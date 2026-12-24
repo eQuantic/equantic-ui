@@ -347,7 +347,7 @@ public class OffersPastTheEdgeTests : IDisposable
     {
         var editor = Editor();
         var form = new Column(gap: Space.S3) { Width = SizeValue.Fill };
-        form.Add(new Text("Filter", TypeRole.LabelL));
+        form.Add(new Text("Filter", TypeRole.Label));
         form.Add(editor);
         form.Add(new TextInput("", title: "Name"));
         form.Add(new Button("Apply"));

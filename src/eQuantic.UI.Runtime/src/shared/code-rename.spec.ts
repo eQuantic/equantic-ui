@@ -27,6 +27,7 @@ const context = {
   theme,
   textPrimary: theme.textPrimary,
   density: 'comfortable',
+  typeScale: 1,
   measureText: (text: string) => text.length * 7,
   monoAdvance: () => 7,
 };

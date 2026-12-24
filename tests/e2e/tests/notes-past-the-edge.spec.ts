@@ -27,8 +27,8 @@ async function mount(page: Page, scene: Scene): Promise<void> {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
     const { StatefulComponent, Text, SizeValue, Column, Box, BoxStyle, ScrollView, Overlay, EdgeInsets } =
       (await import('@equantic/runtime')) as Record<string, any>;
-    const [{ CodeEditor }, { CodeWordCompletionProvider }, { CodeHover }] = await Promise.all(
-      ['CodeEditor', 'CodeWordCompletionProvider', 'CodeHover'].map(load));
+    // The engine is one module of the runtime's set, and the editor another.
+    const [{ CodeEditor }, { CodeWordCompletionProvider, CodeHover }] = await Promise.all(['CodeEditor', 'eQuantic.UI.Code'].map(load));
 
     class Probe extends StatefulComponent {
       build() {
