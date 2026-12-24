@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Text;
 using System.Text.RegularExpressions;
 using eQuantic.UI.Compiler;
 using eQuantic.UI.Compiler.CodeGen;
@@ -1092,63 +1091,16 @@ public sealed class DesignSession
         return Reorder(source, list, from, to, text, path, origin);
     }
 
-    /// <summary>
-    /// Rewrites the stretch of the list the move disturbs, keeping every SLOT where it is.
-    /// <para>
-    /// The elements between the two positions shift by one and the moved one takes the far end. What
-    /// separates them — the comma, the newline, the indentation — is read back from its position and
-    /// written to the same position, so the list keeps the shape the author gave it.
-    /// </para>
-    /// <para>
-    /// The imperfection this leaves is worth naming: a comment written ABOVE a child stays with the
-    /// position rather than travelling with the child. The alternative — rebuilding the list from its
-    /// element texts — loses the comment entirely, which is the worse of the two wrongs.
-    /// </para>
-    /// </summary>
+    /// <summary>Moves an element within its list, as <see cref="WrittenList.Reordered"/> writes it, and says where the
+    /// node landed: an origin the caller was holding now names the sibling it was swapped with.</summary>
     private EditResult Reorder(
         SourceText source, CollectionExpressionSyntax list, int from, int to, string text, string path,
         string origin)
     {
-        var first = Math.Min(from, to);
-        var last = Math.Max(from, to);
-
-        var order = new List<int>();
-        if (from < to)
-        {
-            for (var i = first + 1; i <= last; i++) order.Add(i);
-            order.Add(from);
-        }
-        else
-        {
-            order.Add(from);
-            for (var i = first; i < last; i++) order.Add(i);
-        }
-
-        var rewritten = new StringBuilder();
-        var moved = 0;
-        for (var slot = 0; slot < order.Count; slot++)
-        {
-            if (order[slot] == from) moved = rewritten.Length;
-            rewritten.Append(source.ToString(list.Elements[order[slot]].Span));
-            if (slot + 1 < order.Count)
-            {
-                rewritten.Append(source.ToString(TextSpan.FromBounds(
-                    list.Elements[first + slot].Span.End,
-                    list.Elements[first + slot + 1].SpanStart)));
-            }
-        }
-
-        var span = TextSpan.FromBounds(list.Elements[first].SpanStart, list.Elements[last].Span.End);
-
-        // Where the node lands, read off the text this edit produces. Everything after the edit shifts,
-        // but the moved node is INSIDE the replaced region, so its new offset is the region's start
-        // plus how far into the rewrite it sits.
-        var after = source.Replace(span, rewritten.ToString());
-        var landed = TextSpan.FromBounds(
-            span.Start + moved,
-            span.Start + moved + list.Elements[from].Span.Length);
-
-        return Guarded(source, span, rewritten.ToString(), text, path, Where(after, landed, origin));
+        var (change, offset) = new WrittenList(source, list).Reordered(from, to);
+        var landed = new TextSpan(change.Span.Start + offset, list.Elements[from].Span.Length);
+        return Guarded(
+            source, change.Span, change.NewText!, text, path, Where(source.WithChanges(change), landed, origin));
     }
 
     /// <summary>An origin string for a span, keeping the SPELLING of the path the caller sent — the
@@ -1173,10 +1125,10 @@ public sealed class DesignSession
     /// that this simply does not have.
     /// </para>
     /// <para>
-    /// The moved text is re-indented to its new depth. It is otherwise carried across verbatim — which
-    /// is what makes the compile guard the real fence here: a node written against a local of the
-    /// method it came from stops compiling in its new home, and the refusal quotes the compiler rather
-    /// than inventing a rule.
+    /// The moved text, its comments included, is re-indented to its new depth. It is otherwise carried
+    /// across verbatim — which is what makes the compile guard the real fence here: a node written
+    /// against a local of the method it came from stops compiling in its new home, and the refusal
+    /// quotes the compiler rather than inventing a rule.
     /// </para>
     /// </summary>
     public EditResult MoveAcross(string path, string text, string origin, string target, int index)
@@ -1231,120 +1183,36 @@ public sealed class DesignSession
         if (element.Span.Contains(container.Span))
             return EditResult.Refused("A node cannot be moved inside itself.");
 
+        var (leaving, joining) = (new WrittenList(source, from), new WrittenList(source, into));
+        var moved = leaving.Take(from.Elements.IndexOf(element), joining, index);
+        var (addition, offset) = joining.With(index, moved);
+        var changes = leaving.Without(from.Elements.IndexOf(element)).Append(addition).ToArray();
+        var change = Joined(source, changes);
+
         // The re-indented text is what actually gets WRITTEN, so it is what the landed span has to be
         // measured against. Measuring the original overshoots by exactly the indentation the move
         // removed, and an origin that overshoots resolves to the smallest node containing it — the
         // new parent. The panel would then edit the container the node was just dropped into.
-        var snippet = Reindented(
-            source, element, source.ToString(element.Span),
-            Indentation(source, element.SpanStart), ListIndentation(source, into));
-        var removal = Removal(from.Elements, element);
-        var (at, addition, offset) = Addition(source, into, index, snippet);
-
-        if (removal.Contains(at) && at != removal.Start)
-            return EditResult.Refused("That list is inside the node being moved.");
-
-        // One contiguous region covering both ends, rewritten. The text between them is reproduced
-        // exactly — this is a single replacement for the editor's sake, not a rewrite of what it spans.
-        var changes = new[] { new TextChange(removal, ""), new TextChange(new TextSpan(at, 0), addition) };
-        var after = source.WithChanges(changes);
-
-        var region = TextSpan.FromBounds(Math.Min(removal.Start, at), Math.Max(removal.End, at));
-        var shifted = TextSpan.FromBounds(region.Start, region.End + addition.Length - removal.Length);
+        var landed = new TextSpan(
+            addition.Span.Start + offset + changes
+                .Where(other => other.Span.End <= addition.Span.Start && other != addition)
+                .Sum(other => other.NewText!.Length - other.Span.Length),
+            moved.Node.Length);
 
         return Guarded(
-            source, region, after.ToString(shifted), text, path,
-            Where(after, new TextSpan(
-                (at < removal.Start ? at : at - removal.Length) + offset, snippet.Length), origin));
-    }
-
-    /// <summary>The span a child occupies INCLUDING one separator — the comma after it, or the comma
-    /// before it when it is last. Shared by remove and by move, which take the same bite.</summary>
-    private static TextSpan Removal<T>(SeparatedSyntaxList<T> list, T element) where T : SyntaxNode
-    {
-        var index = list.IndexOf(element);
-        var separators = list.GetSeparators().ToArray();
-
-        if (index + 1 < list.Count)
-            return TextSpan.FromBounds(element.SpanStart, list[index + 1].SpanStart);
-
-        // The last of several: back to the comma before it, so none is left orphaned.
-        if (index > 0) return TextSpan.FromBounds(separators[index - 1].SpanStart, element.Span.End);
-
-        // The ONLY one, and every list in this repo is written with a trailing comma — so taking the
-        // element alone leaves `[ , ]`, which does not parse. Taking the comma too leaves `[ ]`.
-        return TextSpan.FromBounds(
-            element.SpanStart, separators.Length > 0 ? separators[0].Span.End : element.Span.End);
+            source, change.Span, change.NewText!, text, path, Where(source.WithChanges(change), landed, origin));
     }
 
     /// <summary>
-    /// Where a new element goes in a list and the text that puts it there, with the offset of the
-    /// element itself inside that text — which is what says where the node LANDED once it is written.
+    /// Several changes as ONE replacement covering them all, with what stands between them reproduced exactly: one span is
+    /// one <c>WorkspaceEdit</c>, and so one Ctrl+Z.
     /// </summary>
-    private static (int At, string Text, int Offset) Addition(
-        SourceText source, CollectionExpressionSyntax list, int index, string snippet)
+    private static TextChange Joined(SourceText source, IReadOnlyList<TextChange> changes)
     {
-        var elements = list.Elements;
-        if (elements.Count == 0) return (list.OpenBracketToken.Span.End, snippet, 0);
-
-        var position = Math.Clamp(index, 0, elements.Count);
-
-        // A list written on ONE line stays on one line. `columns: [Flex(), Fixed(120)]` is how a Grid
-        // is written and how it reads, and breaking it across lines to add a track would reformat the
-        // author's file to make room for a tool.
-        if (source.Lines.GetLinePosition(list.SpanStart).Line == source.Lines.GetLinePosition(list.Span.End).Line)
-        {
-            return position == elements.Count
-                ? (elements[^1].Span.End, $", {snippet}", 2)
-                : (elements[position].SpanStart, $"{snippet}, ", 0);
-        }
-
-        var indent = Indentation(source, elements[Math.Min(position, elements.Count - 1)].SpanStart);
-        return position == elements.Count
-            ? (elements[^1].Span.End, $",\n{indent}{snippet}", 2 + indent.Length)
-            : (elements[position].SpanStart, $"{snippet},\n{indent}", 0);
-    }
-
-    /// <summary>The indentation the children of a list are written at — its first element's, or the
-    /// line the list opens on when it has none.</summary>
-    private static string ListIndentation(SourceText source, CollectionExpressionSyntax list) =>
-        Indentation(source, list.Elements.Count == 0 ? list.SpanStart : list.Elements[0].SpanStart);
-
-    /// <summary>
-    /// The same text at a new depth. The first line carries no indentation of its own — a span starts
-    /// at the token — so only the continuation lines are re-based, and only where they actually begin
-    /// with the depth they came from. Anything deeper keeps its own nesting, which is the whole point
-    /// of moving the prefix rather than trimming each line.
-    /// </summary>
-    private static string Reindented(
-        SourceText source, SyntaxNode element, string moved, string was, string now)
-    {
-        if (was == now || was.Length == 0) return moved;
-
-        // A line that BEGINS inside a token spanning a line break is not layout. The leading
-        // whitespace of a verbatim or raw string literal is part of what the component renders, and
-        // re-basing it changes the text on the screen — invisibly, because the file still compiles
-        // and the compile guard has nothing to object to.
-        var literals = element.DescendantTokens()
-            .Where(token => token.Text.Contains('\n'))
-            .Select(token => token.Span)
-            .ToArray();
-
-        var original = moved.Split('\n');
-        var lines = (string[])original.Clone();
-        var offset = element.SpanStart;
-
-        for (var i = 0; i < original.Length; i++)
-        {
-            var inside = literals.Any(span => span.Start < offset && offset < span.End);
-            if (i > 0 && !inside && original[i].StartsWith(was, StringComparison.Ordinal))
-                lines[i] = now + original[i][was.Length..];
-
-            // Advanced by the ORIGINAL line, which is what the spans above are measured against.
-            offset += original[i].Length + 1;
-        }
-
-        return string.Join('\n', lines);
+        var ordered = changes.OrderBy(change => change.Span.Start).ToArray();
+        var region = TextSpan.FromBounds(ordered[0].Span.Start, ordered[^1].Span.End);
+        var length = region.Length + ordered.Sum(change => change.NewText!.Length - change.Span.Length);
+        return new TextChange(region, source.WithChanges(ordered).ToString(new TextSpan(region.Start, length)));
     }
 
     /// <summary>
@@ -1375,20 +1243,17 @@ public sealed class DesignSession
                 "This node is not an element of a [ … ] list, so there is nowhere to put a copy of it.");
         }
 
-        var copy = source.ToString(element.Span);
-        var (at, addition, offset) = Addition(
-            source, list, list.Elements.IndexOf(element) + 1, copy);
-
-        var after = source.Replace(new TextSpan(at, 0), addition);
+        var copy = new WrittenElement(source.ToString(element.Span));
+        var (change, offset) = new WrittenList(source, list).With(list.Elements.IndexOf(element) + 1, copy);
         return Guarded(
-            source, new TextSpan(at, 0), addition, text, path,
-            Where(after, new TextSpan(at + offset, copy.Length), origin));
+            source, change.Span, change.NewText!, text, path,
+            Where(source.WithChanges(change), new TextSpan(change.Span.Start + offset, copy.Node.Length), origin));
     }
 
     /// <summary>
     /// Removes a node from its parent's children.
     /// <para>
-    /// The element goes and so does ONE separator — the comma after it, or the comma before it when
+    /// The element goes with its comments and ONE separator — the comma after it, or the comma before it when
     /// it is the last. Taking the element alone leaves a stray comma; taking both leaves a hole.
     /// </para>
     /// </summary>
@@ -1407,9 +1272,9 @@ public sealed class DesignSession
             return EditResult.Refused("This node is not an element of a [ … ] list, so there is nothing to remove it from.");
         }
 
-        // Up to the NEXT element when there is one, so the line and its indentation go together;
-        // back to the previous separator when this is the last, so no comma is orphaned.
-        return Guarded(source, Removal(list.Elements, element), "", text, path);   // the node itself GOES
+        // The node itself GOES, so there is no origin to answer with.
+        var change = Joined(source, new WrittenList(source, list).Without(list.Elements.IndexOf(element)));
+        return Guarded(source, change.Span, change.NewText!, text, path);
     }
 
     /// <summary>
@@ -1445,8 +1310,8 @@ public sealed class DesignSession
         if (index < 0 || index >= written.Elements.Count)
             return EditResult.Refused($"`{list}` has {written.Elements.Count} entries, so there is no {index}.");
 
-        var bite = Removal(written.Elements, written.Elements[index]);
-        return Guarded(source, bite, "", text, path, Moved(source, bite, "", construction, origin));
+        var change = Joined(source, new WrittenList(source, written).Without(index));
+        return Replace(source, change.Span, change.NewText!, text, path, construction, origin);
     }
 
     /// <summary>
@@ -1620,8 +1485,8 @@ public sealed class DesignSession
 
         // Indented like the element it lands beside, so the new line reads as one the author wrote
         // rather than one a tool dropped in.
-        var (at, addition, _) = Addition(source, children, index, snippet);
-        return Insert(source, at, addition, text, path, construction, origin);
+        var (change, _) = new WrittenList(source, children).With(index, new WrittenElement(snippet));
+        return Replace(source, change.Span, change.NewText!, text, path, construction, origin);
     }
 
     /// <summary>What a named list's elements are, when the caller named one and it resolves.</summary>
@@ -1756,14 +1621,6 @@ public sealed class DesignSession
     {
         var single = string.Join(' ', text.Split('\n').Select(line => line.Trim()));
         return single.Length <= 60 ? single : single[..57] + "…";
-    }
-
-    /// <summary>The whitespace at the start of the line a position sits on.</summary>
-    private static string Indentation(SourceText source, int position)
-    {
-        var line = source.Lines.GetLineFromPosition(position);
-        var textOfLine = source.ToString(line.Span);
-        return textOfLine[..(textOfLine.Length - textOfLine.TrimStart().Length)];
     }
 
     /// <summary>
@@ -1950,8 +1807,9 @@ public sealed class DesignSession
             .FirstOrDefault(a => a.Left.ToString() == member);
         if (assignment is null) return EditResult.Refused($"'{member}' is not set here.");
 
-        var bite = Removal(written.Initializer.Expressions, (ExpressionSyntax)assignment);
-        return Guarded(source, bite, "", text, path, Moved(source, bite, "", construction, origin));
+        var change = Joined(
+            source, new WrittenList(source, written.Initializer).Without(written.Initializer.Expressions.IndexOf(assignment)));
+        return Replace(source, change.Span, change.NewText!, text, path, construction, origin);
     }
 
     /// <summary>Where an argument goes when the list is empty: just inside the closing token, which
