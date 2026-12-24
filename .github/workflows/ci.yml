@@ -1,0 +1,43 @@
+name: CI
+
+# A throwaway branch: it proves deliveries on a runner and is never merged.
+on:
+  workflow_dispatch:
+
+jobs:
+  prove:
+    name: ${{ matrix.what }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { what: "hands", script: "hands.sh", os: ubuntu-latest, ref: "7ea26a5ec20d62c4e06c6fb97011dc758a2e19d8" }
+          - { what: "hands-main", script: "hands.sh main", os: ubuntu-latest, ref: "7ea26a5ec20d62c4e06c6fb97011dc758a2e19d8" }
+          - { what: "app-id-android", script: "app-id-android.sh", os: ubuntu-latest, ref: "43b99be2241fca82ded8e27424fa76c9727e97db" }
+          - { what: "lists-android", script: "lists-android.sh", os: ubuntu-latest, ref: "5a5c475029760744d8648e455f6afaee26e9cdee" }
+          - { what: "zeros-budget", script: "budget-2652.sh", os: ubuntu-latest, ref: "1420f62462ffeb4988d9d514e5f0d65fb1527352" }
+          - { what: "zeros-pins", script: "pins.sh", os: ubuntu-latest, ref: "1420f62462ffeb4988d9d514e5f0d65fb1527352" }
+          - { what: "zeros-wide", script: "wide.sh", os: ubuntu-latest, ref: "1420f62462ffeb4988d9d514e5f0d65fb1527352" }
+          - { what: "app-id-tests", script: "app-id-tests.sh", os: ubuntu-latest, ref: "43b99be2241fca82ded8e27424fa76c9727e97db" }
+          - { what: "app-id-iphone", script: "app-id-iphone.sh", os: macos-latest, ref: "43b99be2241fca82ded8e27424fa76c9727e97db" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: proof-branch }
+      - uses: actions/checkout@v4
+        with: { path: repo, ref: "${{ matrix.ref }}", fetch-depth: 0 }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - name: Prove
+        shell: bash
+        env: { EQ_REQUIRE_JS: "1", DOTNET_NOLOGO: "1", DOTNET_CLI_TELEMETRY_OPTOUT: "1", SCRIPT: "${{ matrix.script }}" }
+        run: |
+          mv proof-branch/proof proof
+          mkdir -p out; cd repo; git log -1 --format='%H %s'
+          if command -v cygpath > /dev/null; then export GITHUB_WORKSPACE=$(cygpath -m "$GITHUB_WORKSPACE"); fi
+          set -- $SCRIPT; script=$1; shift
+          bash "$GITHUB_WORKSPACE/proof/$script" "$@"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "${{ matrix.what }}", path: out, if-no-files-found: ignore }
