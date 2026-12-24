@@ -29,7 +29,7 @@ export class CodeDiff extends StatefulComponent {
     _comparedModified: any = null;
     _layout: any = null;
     _toldDocument: any = null;
-    _expanded: any = $eq.collections.hashSet<number>();
+    _expanded!: any;
     _inlineChosen: boolean = false;
     _inlineChoice: boolean = false;
     _offset: number = 0;
@@ -69,10 +69,11 @@ export class CodeDiff extends StatefulComponent {
         super();
         if (original !== undefined) this.original = original;
         if (modified !== undefined) this.modified = modified;
+        this._expanded = $eq.collections.hashSet<number>();
+        this.height = SizeValue.hug;
         if (this.inline === undefined) this.inline = false;
         if (this.context === undefined) this.context = 3;
         if (this.readOnly === undefined) this.readOnly = false;
-        if (this.height === undefined) this.height = SizeValue.hug;
         if (this.maxHeight === undefined) this.maxHeight = 0;
         if (this.size === undefined) this.size = 'small';
         if (this.inverse === undefined) this.inverse = false;

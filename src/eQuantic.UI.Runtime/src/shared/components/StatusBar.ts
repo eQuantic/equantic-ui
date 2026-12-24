@@ -15,8 +15,9 @@ export class StatusBar extends SheetView {
     declare width: SizeValue;
 
     constructor(controller?: any, props?: any) {
+        const $$width: SizeValue = SizeValue.fill;
         super(controller);
-        if (this.width === undefined) this.width = SizeValue.fill;
+        this.width = $$width;
         this._config = this;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
