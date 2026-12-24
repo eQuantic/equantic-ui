@@ -319,14 +319,9 @@ public static class UI
     /// and in a grid whether it is <paramref name="selected"/> and the <paramref name="current"/> one.</summary>
     public static TableViewCell TableViewCell(int row, int column, VisualNode child, bool mark = false,
         int rows = 1, int columns = 1, TableCellRole role = TableCellRole.Cell, bool selected = false,
-        bool current = false, string? key = null) =>
-        new TableViewCell(row, column, child, mark)
+        bool current = false, MotionSpec? glide = null, string? key = null) =>
+        new TableViewCell(row, column, child, mark, rows, columns, role, selected, current, glide)
         {
-            Rows = rows,
-            Columns = columns,
-            Role = role,
-            Selected = selected,
-            Current = current,
             // A cell keys itself by its place unless it is a mark (TableViewCell's constructor), and a key handed in
             // replaces that one: omitted, the cell keeps the key `new` gives it (#2500).
             Key = key ?? (mark ? null : row + ":" + column),
@@ -484,14 +479,8 @@ public static class UI
     /// </summary>
     public static Navigable Navigable(Action<NavigableMove> onMove, IReadOnlyList<VisualNode> rows,
         string label = "", NavigableRole role = NavigableRole.Grid, bool hasHeaderRow = false,
-        (int Row, int Item)? activeCell = null, string? key = null) =>
-        new Navigable(onMove, rows)
-        {
-            Label = label,
-            Role = role,
-            HasHeaderRow = hasHeaderRow,
-            ActiveCell = activeCell, Key = key,
-        };
+        (int Row, int Item)? activeCell = null, Action<string>? onTextSearch = null, string? key = null) =>
+        new Navigable(onMove, rows, label, role, hasHeaderRow, activeCell, onTextSearch) { Key = key };
 
     /// <summary>A keyboard shortcut live while this subtree is mounted (spec S8).</summary>
     public static Shortcut Shortcut(VisualNode child, KeyChord chord, Action onPressed, bool focusScoped = false,
@@ -920,15 +909,18 @@ public static class UI
         NavigationTheme? style = null, Variant variant = Variant.Primary, string? key = null) =>
         new PageIndicator(count, currentIndex, onSelected, style, variant) { Key = key };
 
-    /// <summary>One row of a list (spec B7) — the slots (Leading, Trailing) are init properties.</summary>
+    /// <summary>One row of a list (spec B7), with a slot before its words (<paramref name="leading"/>) and one after them
+    /// (<paramref name="trailing"/>).</summary>
     public static ListItem ListItem(VisualNode title, VisualNode? subtitle = null, Action? onPressed = null,
-        ListTheme? style = null, string? key = null) =>
-        new ListItem(title, subtitle, onPressed, style) { Key = key };
+        ListTheme? style = null, VisualNode? leading = null, VisualNode? trailing = null, float leadingWidth = 24,
+        int subtitleLines = 1, bool selected = false, bool disabled = false, string? key = null) =>
+        new ListItem(title, subtitle, onPressed, style, leading, trailing, leadingWidth, subtitleLines, selected,
+            disabled) { Key = key };
 
     /// <summary>A list built ON DEMAND from an index, for a collection too long to materialize.</summary>
     public static ListView ListView(int count, float itemExtent, Func<int, VisualNode> itemBuilder,
-        SizeValue width = default, SizeValue height = default, string? key = null) =>
-        new ListView(count, itemExtent, itemBuilder) { Width = width, Height = height, Key = key };
+        SizeValue width = default, SizeValue height = default, int overscan = 3, string? key = null) =>
+        new ListView(count, itemExtent, itemBuilder, width, height, overscan) { Key = key };
 
     /// <summary>A scroll view of slivers along one axis, each building only what is in view: lists one after another,
     /// and an app's own slivers (#2065). <paramref name="cacheExtent"/> is how far beyond each edge content stays
@@ -951,34 +943,24 @@ public static class UI
         Func<TreeNode, string, Task>? onRenamed = null, Func<TreeNode, string, Task>? onCreated = null,
         TreeEditRequest? edit = null, TreeReloadRequest? reload = null, IReadOnlyList<string>? busyKeys = null,
         Func<TreeNode, IReadOnlyList<MenuItem>>? menuBuilder = null, Action<TreeNode, int>? onMenuSelect = null,
-        Func<TreeMove, Task>? onMoved = null, Func<TreeMove, bool>? canMove = null, string? key = null) =>
-        new TreeView(roots, selectedKey, onPressed, style)
-        {
-            LoadChildren = loadChildren,
-            OnToggled = onToggled,
-            ExpandedKeys = expandedKeys,
-            RevealPath = revealPath,
-            Label = label,
-            Height = height,
-            RowBuilder = rowBuilder,
-            OnRenamed = onRenamed,
-            OnCreated = onCreated,
-            Edit = edit,
-            Reload = reload,
-            BusyKeys = busyKeys,
-            MenuBuilder = menuBuilder,
-            OnMenuSelect = onMenuSelect,
-            OnMoved = onMoved,
-            CanMove = canMove, Key = key,
-        };
+        Func<TreeMove, Task>? onMoved = null, Func<TreeMove, bool>? canMove = null, SizeValue? width = null,
+        string? key = null) =>
+        new TreeView(roots, selectedKey, onPressed, style, loadChildren, onToggled, expandedKeys, revealPath, label,
+            height, rowBuilder, onRenamed, onCreated, edit, reload, busyKeys, menuBuilder, onMenuSelect, onMoved,
+            canMove, width) { Key = key };
 
     /// <summary>A list beside a detail on a wide window, one pane at a time on a phone (spec B4).
-    /// The panes and their titles arrive as BUILDERS, one call per shape that shows them; the wide
-    /// placeholder and the threshold are init slots.</summary>
+    /// The panes and their titles arrive as BUILDERS, one call per shape that shows them.
+    /// <paramref name="placeholder"/> is what a wide window shows beside the list with nothing chosen, and
+    /// <paramref name="twoPaneFrom"/> is the width the two panes take over at.</summary>
     public static ListDetail ListDetail(Func<VisualNode> list, Func<VisualNode>? detail = null,
         Action? onBack = null, Func<VisualNode?>? listTitle = null, Func<VisualNode?>? title = null,
-        ListTheme? style = null, string? key = null) =>
-        new ListDetail(list, detail, onBack, listTitle, title, style) { Key = key };
+        ListTheme? style = null, VisualNode? placeholder = null, float listWidth = 360,
+        float twoPaneFrom = WindowSizeClasses.ExpandedMinDp, string? key = null) =>
+        new ListDetail(list, detail, onBack, listTitle, title, style, placeholder, listWidth, twoPaneFrom)
+        {
+            Key = key,
+        };
 
     /// <summary>Modal dialog with its action row.</summary>
     public static Dialog Dialog(VisualNode title, VisualNode content, DialogAction[] actions,
