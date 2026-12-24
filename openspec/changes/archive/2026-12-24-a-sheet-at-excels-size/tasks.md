@@ -18,7 +18,7 @@
 - [x] 3.1 The engine's tests, each failing without its line and with the most plausible wrong one
 - [x] 3.2 The same steps in .NET and in the browser's twin, at Excel's size (`FormulaStructureTwinTests`)
 - [x] 3.3 A copy, a cut and a paste measured at Excel's size on both targets
-- [ ] 3.4 The sample's sheet in a browser: ⌘A, ⌘C and ⌘V, and an empty cell copied over a full one
+- [x] 3.4 The sample's sheet in a browser: ⌘A, ⌘C and ⌘V, and an empty cell copied over a full one (`sheet-clipboard.spec.ts`)
 
 ## 4. Documentation
 
