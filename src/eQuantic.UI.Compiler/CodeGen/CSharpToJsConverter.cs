@@ -82,8 +82,8 @@ public class CSharpToJsConverter
     }
 
     /// <summary>The key a resolution in the browser names — see <see cref="BrowserServices.Key"/>.</summary>
-    internal string ServiceKey(string key, ITypeSymbol? service, string? requiredBy, SyntaxNode at) =>
-        BrowserServices.Key(key, service, requiredBy, at, _context);
+    internal string ServiceKey(string key, ITypeSymbol? service, string? requiredBy, SyntaxNode at, bool mayBePassed) =>
+        BrowserServices.Key(key, service, requiredBy, at, _context, mayBePassed);
 
     public void SetSemanticModel(SemanticModel? semanticModel)
     {
