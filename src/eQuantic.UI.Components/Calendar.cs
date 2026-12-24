@@ -154,13 +154,8 @@ public sealed class Calendar : StatefulComponent
 
         var month = new Column(gap: slot?.Gap ?? Space.S2);
         month.Add(header);
-        month.Add(new Navigable(Move, rows)
-        {
-            Label = Label ?? monthTitle,
-            HasHeaderRow = true,
-            ActiveCell = CursorCell(start),
-            Role = NavigableRole.Grid,
-        });
+        month.Add(new Navigable(Move, rows, Label ?? monthTitle, NavigableRole.Grid, hasHeaderRow: true,
+            activeCell: CursorCell(start)));
         return month;
     }
 

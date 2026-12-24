@@ -499,21 +499,15 @@ public static partial class Gallery
         var stat = new eQuantic.UI.Components.Card(cardBody) { Width = SizeValue.Fill };
 
         var rows = new List([
-            new ListItem("Wi-Fi", onPressed: () => { })
-            {
-                Leading = new Icon(Icons.Info, IconSize.Md, theme.TextSecondary),
-                Trailing = new Icon(Icons.ChevronRight, IconSize.Sm, theme.TextMuted),
-            },
-            new ListItem("Marcos Ribeiro", "Invoice #0311 — paid", onPressed: () => { })
-            {
-                Leading = new Avatar("MR", SizeVariant.Medium, "Marcos Ribeiro"),
-                Trailing = new Text("09:12", TypeRole.Caption, theme.TextMuted, maxLines: 1),
-            },
-            new ListItem("Notifications", "Push, email and in-app alerts")
-            {
-                Leading = new Icon(Icons.Notifications, IconSize.Md, theme.TextSecondary),
-                Trailing = new Switch(true, () => { }),
-            },
+            new ListItem("Wi-Fi", onPressed: () => { },
+                leading: new Icon(Icons.Info, IconSize.Md, theme.TextSecondary),
+                trailing: new Icon(Icons.ChevronRight, IconSize.Sm, theme.TextMuted)),
+            new ListItem("Marcos Ribeiro", "Invoice #0311 — paid", onPressed: () => { },
+                leading: new Avatar("MR", SizeVariant.Medium, "Marcos Ribeiro"),
+                trailing: new Text("09:12", TypeRole.Caption, theme.TextMuted, maxLines: 1)),
+            new ListItem("Notifications", "Push, email and in-app alerts",
+                leading: new Icon(Icons.Notifications, IconSize.Md, theme.TextSecondary),
+                trailing: new Switch(true, () => { })),
         ]);
         var listCard = new eQuantic.UI.Components.Card(rows, CardKind.Outlined)
         {
@@ -744,19 +738,13 @@ public static partial class Gallery
         if (state.SheetOpen)
         {
             var options = new List([
-                new ListItem("Instant (PIX)", onPressed: () => mutate(() => state.SheetOpen = false))
-                {
-                    Leading = new Icon(Icons.Play, IconSize.Md, theme.TextSecondary),
-                },
-                new ListItem("Schedule", onPressed: () => mutate(() => state.SheetOpen = false))
-                {
-                    Leading = new Icon(Icons.Refresh, IconSize.Md, theme.TextSecondary),
-                },
-                new ListItem("Remove recipient", onPressed: () => mutate(() => state.SheetOpen = false))
-                {
-                    Leading = new Icon(Icons.Close, IconSize.Md,
-                        theme.Colors(Variant.Destructive).Base),
-                },
+                new ListItem("Instant (PIX)", onPressed: () => mutate(() => state.SheetOpen = false),
+                    leading: new Icon(Icons.Play, IconSize.Md, theme.TextSecondary)),
+                new ListItem("Schedule", onPressed: () => mutate(() => state.SheetOpen = false),
+                    leading: new Icon(Icons.Refresh, IconSize.Md, theme.TextSecondary)),
+                new ListItem("Remove recipient", onPressed: () => mutate(() => state.SheetOpen = false),
+                    leading: new Icon(Icons.Close, IconSize.Md,
+                        theme.Colors(Variant.Destructive).Base)),
             ]);
             var body = Column(Space.S2);
             body.Add(new Text("Transfer options", TypeRole.Label, theme.TextPrimary, maxLines: 1));

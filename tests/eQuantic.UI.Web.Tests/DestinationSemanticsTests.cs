@@ -159,7 +159,7 @@ public class DestinationSemanticsTests
         // A row states no label of its own since #1615, its words naming it, so it is found as the button it lowers to.
         static IReadOnlyList<HtmlNode> Rows(VisualNode node) =>
             Walk(WebRealizer.Lower(node, Theme).Render()).Where(candidate => candidate.Tag == "button").ToList();
-        var current = Rows(new ListItem("Activity", onPressed: () => { }) { Selected = true });
+        var current = Rows(new ListItem("Activity", onPressed: () => { }, selected: true));
         var plain = Rows(new ListItem("Activity", onPressed: () => { }));
 
         current.Should().ContainSingle().Which.Attributes["aria-current"].Should().Be("page");

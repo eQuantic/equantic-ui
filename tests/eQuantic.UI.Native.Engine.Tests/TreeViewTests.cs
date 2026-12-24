@@ -84,13 +84,9 @@ public class TreeViewTests : IDisposable
         IReadOnlyList<string>? reveal = null, IReadOnlyList<TreeNode>? roots = null)
     {
         var harness = new Harness();
-        var tree = new TreeView(roots ?? Files(), onPressed: node => harness.Pressed.Add(node.Key))
-        {
-            Label = "Files",
-            LoadChildren = loader,
-            OnToggled = (node, open) => harness.Toggled.Add($"{node.Key}:{open}"),
-            RevealPath = reveal,
-        };
+        var tree = new TreeView(roots ?? Files(), onPressed: node => harness.Pressed.Add(node.Key),
+            label: "Files", loadChildren: loader,
+            onToggled: (node, open) => harness.Toggled.Add($"{node.Key}:{open}"), revealPath: reveal);
         harness.Host = new PhotonHost(tree, PhotonTheme.Instance, TestSettings.Light, 360, 480);
         harness.Frame();
         // Tab reaches the tree, the one stop it is.
@@ -109,7 +105,7 @@ public class TreeViewTests : IDisposable
         {
             var column = new Column();
             column.Add(new Pressable(new Text("Before", TypeRole.BodyM), () => { }, label: "Before"));
-            if (_shown) column.Add(new TreeView(Files()) { Label = "Files" });
+            if (_shown) column.Add(new TreeView(Files(), label: "Files"));
             return column;
         }
     }
@@ -232,10 +228,7 @@ public class TreeViewTests : IDisposable
         public void Arrive(IReadOnlyList<TreeNode> roots) => SetState(() => Roots = roots);
 
         public override VisualNode Build(ComponentContext context) =>
-            new TreeView(Roots, onPressed: node => Pressed.Add(node.Key))
-            {
-                RevealPath = ["src", "src/Assets"],
-            };
+            new TreeView(Roots, onPressed: node => Pressed.Add(node.Key), revealPath: ["src", "src/Assets"]);
     }
 
     [Fact]
