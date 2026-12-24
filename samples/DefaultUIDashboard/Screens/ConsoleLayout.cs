@@ -170,9 +170,16 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
         };
     }
 
-    /// <summary>The item a page of the stock is about, or null on every other page.</summary>
-    private static string? ItemAt(string location) =>
-        location.StartsWith("/stock/", StringComparison.Ordinal) ? location["/stock/".Length..] : null;
+    /// <summary>
+    /// The item a page of the stock is about, or null on every other page. By the whole address of each item the
+    /// sample has: what follows <c>/stock/</c> may be an address no screen declares, or one the browser escapes.
+    /// </summary>
+    private static string? ItemAt(string location) => location switch
+    {
+        "/stock/bolts" => "bolts",
+        "/stock/nuts" => "nuts",
+        _ => null,
+    };
 
     /// <summary>
     /// The nav's slot: one nav, two homes. Wide, it is docked beside the page. Narrow, it rides a
