@@ -1,0 +1,24 @@
+name: CI
+on: { workflow_dispatch: {} }
+jobs:
+  proof-reader:
+    runs-on: ubuntu-latest
+    permissions: { actions: read, contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash proof/reads.sh
+        env: { GH_TOKEN: "${{ github.token }}", MODE: "actions and contents" }
+  mac-tests-token:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: read }
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash proof/reads.sh
+        env: { GH_TOKEN: "${{ github.token }}", MODE: "contents and pull-requests" }
+  contents-alone:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash proof/reads.sh
+        env: { GH_TOKEN: "${{ github.token }}", MODE: "contents alone" }
