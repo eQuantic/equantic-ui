@@ -444,7 +444,7 @@ public sealed partial class PhotonHost
             : NearEdge(ViewUnder(carry, layer), carry.Pointer) ?? NearEdge(ViewOf(carry.Source), carry.Pointer);
         if (near is not var (region, step)) return false;
         var frames = elapsedMs <= 0 ? 1 : Math.Clamp(elapsedMs / (1000f / 60f), 0, 4);
-        var offset = ScrollClock.OffsetOf(region.Element) ?? region.Fallback;
+        var offset = ScrollOffsetOf(region.Element);
         return _scrolls.ScrollTo(region.Element, offset + step * frames, region.MaxOffset);
     }
 
