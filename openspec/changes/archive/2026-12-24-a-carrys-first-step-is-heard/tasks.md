@@ -4,7 +4,8 @@
 - [x] 1.2 The region of an item in a modal dialog is in that dialog
 - [x] 1.3 An item focused before the page is alive has its region and its description
 - [x] 1.4 The reconciler's children stay before what someone else put after them
-- [ ] 1.5 NVDA with Chrome and with Firefox on the sample's board: the first step is heard
+- [x] 1.5 NVDA with Chrome and with Firefox on the sample's board, in the page and in a modal dialog: the first step is
+  heard, and it was not before
 
 ## 2. Proof and documentation
 
