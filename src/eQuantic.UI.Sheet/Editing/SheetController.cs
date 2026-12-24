@@ -1150,6 +1150,8 @@ public sealed class SheetController : ISheetSurfaceModel
             Kind = SheetEditKind.SetCells,
             Before = new List<SheetCellSnapshot> { old },
             After = new List<SheetCellSnapshot> { Document.Snapshot(cell) },
+            RowsBefore = Document.Rows,
+            ColsBefore = Document.Cols,
             SelectionBefore = selected,
             SelectionAfter = selected,
         };
@@ -1225,7 +1227,8 @@ public sealed class SheetController : ISheetSurfaceModel
                 : inserting ? SheetEditKind.InsertCols : SheetEditKind.DeleteCols,
             At = at,
             Count = Math.Abs(delta),
-            Lines = axis == SheetAxis.Rows ? Document.Rows : Document.Cols,
+            RowsBefore = Document.Rows,
+            ColsBefore = Document.Cols,
             SelectionBefore = Selected(),
         };
         using (Document.BeginStep())
@@ -1257,6 +1260,8 @@ public sealed class SheetController : ISheetSurfaceModel
             At = index,
             OldSize = old,
             NewSize = axis == SheetAxis.Rows ? Document.RowHeight(index) : Document.ColWidth(index),
+            RowsBefore = Document.Rows,
+            ColsBefore = Document.Cols,
             SelectionBefore = selected,
             SelectionAfter = selected,
         });
@@ -1345,11 +1350,12 @@ public sealed class SheetController : ISheetSurfaceModel
 
         var cols = copy is null ? 0 : copy.Cols;
         foreach (var line in grid) cols = Math.Max(cols, line.Count);
+        // Made before the sheet grows, so that its undo gives back the size the sheet had.
+        var write = new SheetWrite(Document, Selected());
         if (origin.Row + rows > Document.Rows) Document.Rows = origin.Row + rows;
         if (origin.Col + cols > Document.Cols) Document.Cols = origin.Col + cols;
         var landed = new SheetRange(origin, Document.Clamp(new CellRef(origin.Row + rows - 1, origin.Col + cols - 1)));
 
-        var write = new SheetWrite(Document, Selected());
         using (Document.BeginStep())
         {
             copy?.PasteInto(Document, landed, write);
@@ -2460,6 +2466,8 @@ public sealed class SheetController : ISheetSurfaceModel
         using (Document.BeginStep())
         {
             Apply(edit, forward: false);
+            Document.Rows = edit.RowsBefore;
+            Document.Cols = edit.ColsBefore;
         }
         Restore(edit.SelectionBefore);
         Reveal();
@@ -2475,6 +2483,8 @@ public sealed class SheetController : ISheetSurfaceModel
         using (Document.BeginStep())
         {
             Apply(edit, forward: true);
+            Document.Rows = edit.RowsAfter;
+            Document.Cols = edit.ColsAfter;
         }
         Restore(edit.SelectionAfter);
         Reveal();
@@ -2528,7 +2538,7 @@ public sealed class SheetController : ISheetSurfaceModel
         }
         else
         {
-            Document.RestoreLines(axis, edit.Lines, edit.RemovedSizes);
+            Document.RestoreSizes(axis, edit.RemovedSizes);
             foreach (var snapshot in edit.Removed) Document.Restore(snapshot);
         }
     }
@@ -2537,6 +2547,8 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         // An edit of the cells ends Excel's copy mode; the size of a row or a column does not touch them.
         if (edit.Kind != SheetEditKind.ResizeRow && edit.Kind != SheetEditKind.ResizeCol) EndCopy();
+        edit.RowsAfter = Document.Rows;
+        edit.ColsAfter = Document.Cols;
         History.Push(edit);
         Changed?.Invoke(edit);
     }

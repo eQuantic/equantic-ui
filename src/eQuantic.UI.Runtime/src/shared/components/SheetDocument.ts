@@ -406,10 +406,9 @@ export class SheetDocument {
         return gone;
     }
 
-    restoreLines(axis: $SheetAxisValue, count: number, sizes: any) {
+    restoreSizes(axis: $SheetAxisValue, sizes: any) {
         let held = axis === 'rows' ? this._rowHeights : this._colWidths;
         for (const size of sizes) $eq.mapSet(held, size.key, size.value);
-        if (axis === 'rows') this.rows = count; else this.cols = count;
         this.sizeVersion = this.sizeVersion + 1 | 0;
     }
 

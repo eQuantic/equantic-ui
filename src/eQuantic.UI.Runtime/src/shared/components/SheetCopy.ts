@@ -43,7 +43,8 @@ export class SheetCopy {
     }
 
     matches(pasted: string) {
-        return pasted.length > 0 && SheetCopy.plain(pasted) === SheetCopy.plain(this.text);
+        let [given, plain] = [SheetCopy.plain(this.text), SheetCopy.plain(pasted)];
+        return plain.length > 0 && (plain === given || plain === given + '\n');
     }
 
     pasteInto(document: SheetDocument, landed: SheetRange, write: SheetWrite) {
@@ -58,10 +59,7 @@ export class SheetCopy {
     }
 
     static plain(text: string) {
-        let plain = $eq.text.replace(text, '\r', '', 'ordinal');
-        let end = plain.length;
-        while (end > 0 && plain[end - 1 | 0] === '\n') end = end - 1 | 0;
-        return $eq.text.substring(plain, 0, end);
+        return $eq.text.replace(text, '\r', '', 'ordinal');
     }
 
     toString(): string {

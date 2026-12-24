@@ -189,10 +189,13 @@ public class FormulaStructureTwinTests
                     ["delete", "rows", "2", "2"], ["size", "3", "16383"], ["undo"], ["size", "3", "16383"], ["redo"], ["size", "3", "16383"]],
                 [["delete", "cols", "10", "9"], ["size", "0", "0"], ["delete", "cols", "10", "1"], ["undo"], ["size", "0", "0"], ["delete", "rows", "0", "99"],
                     ["size", "0", "0"], ["undo"], ["size", "0", "0"]],
+                // A paste that makes the sheet longer, undone with the insert before it and done again.
+                [["insert", "rows", "0", "1"], ["pastetext", "L41", "a\tb\nc\td"], ["size", "0", "0"], ["undo"], ["size", "0", "0"], ["undo"], ["size", "0", "0"],
+                    ["redo"], ["size", "0", "0"], ["redo"], ["size", "0", "0"]],
                 // A copy of a whole sheet, or a whole column, ends at the last cell that holds something, and its paste empties
                 // what its empty cells land on; an empty cell copies as an empty line.
                 [["big"], ["set", "B2", "=1+1"], ["set", "C9", "goes"], ["copy", "A1:XFD1048576"], ["copy", "B1:B1048576"], ["paste", "C1"], ["undo"],
-                    ["copy", "H7"], ["paste", "C9"], ["copy", "A1:C3"], ["set", "XFD1048576", "y"], ["copy", "A1:XFD1048576"], ["cut", "A1:XFD1048576"]],
+                    ["set", "D20", "stays"], ["copy", "B1:B1048576"], ["pastetext", "D1", "2"], ["at", "D20"], ["copy", "H7"], ["paste", "C9"], ["copy", "A1:C3"], ["set", "XFD1048576", "y"], ["copy", "A1:XFD1048576"], ["cut", "A1:XFD1048576"]],
             ];
 
             public static List<string> Run()

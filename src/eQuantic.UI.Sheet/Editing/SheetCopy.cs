@@ -55,8 +55,13 @@ internal sealed class SheetCopy
     public int Cols => _source.ColCount;
 
     /// <summary>Whether <paramref name="pasted"/> is the text this copy gave the clipboard, as a clipboard hands it back:
-    /// with its line breaks as the platform writes them and a last one it may add. An empty text is no copy's.</summary>
-    public bool Matches(string pasted) => pasted.Length > 0 && Plain(pasted) == Plain(Text);
+    /// with its line breaks as the platform writes them and a last one it may add. A text with fewer is another's: <c>x</c>
+    /// is a word, and a whole column that holds it copies as <c>x</c> and a line break. An empty text is no copy's.</summary>
+    public bool Matches(string pasted)
+    {
+        var (given, plain) = (Plain(Text), Plain(pasted));
+        return plain.Length > 0 && (plain == given || plain == given + "\n");
+    }
 
     /// <summary>Writes the copy with its first cell at <paramref name="landed"/>'s, as far as <paramref name="landed"/>
     /// reaches: the cells it remembers, and emptied every other one that holds something, since an empty cell copied clears
@@ -75,11 +80,5 @@ internal sealed class SheetCopy
             if (!kept.Contains(cell.Key)) write.Put(cell, "");
     }
 
-    private static string Plain(string text)
-    {
-        var plain = text.Replace("\r", "");
-        var end = plain.Length;
-        while (end > 0 && plain[end - 1] == '\n') end--;
-        return plain.Substring(0, end);
-    }
+    private static string Plain(string text) => text.Replace("\r", "");
 }

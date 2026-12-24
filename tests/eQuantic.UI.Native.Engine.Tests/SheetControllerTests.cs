@@ -410,13 +410,13 @@ public class SheetControllerTests
         sheet.Document.SetCell(new CellRef(2, 0), "a3");
 
         sheet.Selection = new SheetRange(new CellRef(0, 0), new CellRef(99, 25));
-        sheet.CopyText().Should().Be("\tb1\n\t\na3\t");
+        sheet.CopyText().Should().Be("\tb1\n\t\na3\t\n", "a text that ends before its selection ends with a line break, as Excel's does");
 
         sheet.Selection = new SheetRange(new CellRef(0, 0), new CellRef(99, 0));
-        sheet.CopyText().Should().Be("\n\na3", "a whole column ends at its last cell");
+        sheet.CopyText().Should().Be("\n\na3\n", "a whole column ends at its last cell");
 
         sheet.Selection = new SheetRange(new CellRef(0, 0), new CellRef(0, 25));
-        sheet.CopyText().Should().Be("\tb1", "and so does a whole row");
+        sheet.CopyText().Should().Be("\tb1\n", "and so does a whole row");
 
         sheet.Selection = new SheetRange(new CellRef(0, 0), new CellRef(3, 2));
         sheet.CopyText().Should().Be("\tb1\t\n\t\t\na3\t\t\n\t\t", "a range picked inside the sheet keeps its size");
@@ -435,7 +435,7 @@ public class SheetControllerTests
         sheet.Selection = new SheetRange(new CellRef(0, 1));
         sheet.Paste(column).Should().BeTrue();
 
-        column.Should().Be("a1");
+        column.Should().Be("a1\n");
         sheet.Document.GetCell(new CellRef(0, 1)).Should().Be("a1");
         sheet.Document.GetCell(new CellRef(50, 1)).Should().Be("", "the copy was the whole column, and row 51 of it is empty");
         sheet.Document.GetCell(new CellRef(60, 2)).Should().Be("stays");
@@ -444,6 +444,46 @@ public class SheetControllerTests
         sheet.Undo();
         sheet.Document.GetCell(new CellRef(0, 1)).Should().Be("");
         sheet.Document.GetCell(new CellRef(50, 1)).Should().Be("goes");
+    }
+
+    [Fact]
+    public void AWordCopiedElsewhere_IsNotTheWholeColumnThatHoldsIt()
+    {
+        var sheet = Sheet();
+        sheet.Document.SetCell(new CellRef(0, 0), "Total");
+        sheet.Document.SetCell(new CellRef(50, 1), "stays");
+        sheet.Selection = new SheetRange(new CellRef(0, 0), new CellRef(99, 0));
+        sheet.CopyText();
+
+        // Another program put the same word on the clipboard since: a paste of it is a word, and empties nothing.
+        sheet.Selection = new SheetRange(new CellRef(0, 1));
+        sheet.Paste("Total").Should().BeTrue();
+
+        sheet.Document.GetCell(new CellRef(0, 1)).Should().Be("Total");
+        sheet.Document.GetCell(new CellRef(50, 1)).Should().Be("stays");
+        sheet.Selection.Should().Be(new SheetRange(new CellRef(0, 1)));
+    }
+
+    [Fact]
+    public void APasteThatMadeTheSheetLonger_IsUndoneAndDoneAgainInsideIt()
+    {
+        var sheet = Sheet();
+        sheet.Insert(SheetAxis.Rows, 0).Should().BeTrue();
+        sheet.Selection = new SheetRange(new CellRef(99, 25));
+        sheet.Paste(string.Join("\n", Enumerable.Range(0, 50).Select(line => $"{line}\tx"))).Should().BeTrue();
+        (sheet.Document.Rows, sheet.Document.Cols).Should().Be((149, 27));
+
+        sheet.Undo();
+        (sheet.Document.Rows, sheet.Document.Cols).Should().Be((101, 26), "the paste made it longer, and its undo gives that back");
+        sheet.Undo();
+        (sheet.Document.Rows, sheet.Document.Cols).Should().Be((100, 26));
+
+        sheet.Redo();
+        (sheet.Document.Rows, sheet.Document.Cols).Should().Be((101, 26));
+        sheet.Redo();
+        (sheet.Document.Rows, sheet.Document.Cols).Should().Be((149, 27), "every cell it writes is on the sheet");
+        sheet.Document.GetCell(new CellRef(148, 25)).Should().Be("49");
+        sheet.Selection.Should().Be(new SheetRange(new CellRef(99, 25), new CellRef(148, 26)));
     }
 
     [Theory]
@@ -498,7 +538,7 @@ public class SheetControllerTests
         sheet.Selection = whole;
 
         var copied = sheet.CopyText();
-        copied.Should().Be("\t\n\tx");
+        copied.Should().Be("\t\n\tx\n");
         sheet.Selection = new SheetRange(new CellRef(0, 0));
         sheet.Paste(copied).Should().BeFalse("the copy landed on itself");
         sheet.Selection.Should().Be(whole);

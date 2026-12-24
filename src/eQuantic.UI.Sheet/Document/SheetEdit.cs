@@ -19,10 +19,17 @@ public sealed class SheetEdit
     /// <summary>DeleteRows/DeleteCols: the removed band's populated cells, for restore.</summary>
     public List<SheetCellSnapshot> Removed { get; init; } = new();
 
-    /// <summary>Structure edits: how many lines the sheet had, and the sizes that went with a deleted band or past the
-    /// last line, by the line each stood at, for restore.</summary>
-    internal int Lines { get; init; }
+    /// <summary>Structure edits: the sizes that went with a deleted band or past the last line, by the line each stood at,
+    /// for restore.</summary>
     internal Dictionary<int, float> RemovedSizes { get; init; } = new();
+
+    /// <summary>The rows and columns the sheet had before the edit and has after it, whatever its kind: an insert, a delete
+    /// and a paste past the last line change them, and an undo and a redo put them back, so that a redo never writes a cell
+    /// outside the sheet.</summary>
+    internal int RowsBefore { get; init; }
+    internal int ColsBefore { get; init; }
+    internal int RowsAfter { get; set; }
+    internal int ColsAfter { get; set; }
 
     /// <summary>Resize edits: the size the line had and the size it has.</summary>
     public float OldSize { get; init; }

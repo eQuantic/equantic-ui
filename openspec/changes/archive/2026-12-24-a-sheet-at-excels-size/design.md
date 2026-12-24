@@ -23,8 +23,12 @@ and no function here spills.
 
 **The sizes of the lines are kept by the edit.** An insert that pushes a resized, empty column past XFD loses its width,
 and a delete loses the widths of its band. Both are in the undo step (`SheetEdit.RemovedSizes`), beside the cells it
-already keeps, and so is the number of lines, since a full sheet does not grow by an insert and must not shrink by its
-undo.
+already keeps.
+
+**Every edit keeps the size the sheet had before it and has after it.** A full sheet does not grow by an insert and must
+not shrink by its undo, so the size is recorded and never derived. It is recorded for every kind, since a paste past the
+last line makes the sheet longer too: with the inserts' alone, undoing a paste and the insert before it and doing both
+again put the pasted cells outside the sheet.
 
 **The copy keeps the held cells and the size of the selection.** The text says less than the copy knows: whole columns
 end at the last cell in use, so the text of `A:A` is three lines where the paste has to empty a million cells. The
@@ -33,7 +37,9 @@ so both ends cost what is held. For that the sheet remembers a copy whether it c
 calculator gets with it Excel's rule for a cut, whose second paste does nothing.
 
 **Where the text ends.** Only a selection that reaches the sheet's last row, or its last column, is cut at what it holds.
-Cutting every selection would change what a bounded range pastes into another program, which counts its rows.
+Cutting every selection would change what a bounded range pastes into another program, which counts its rows. A text that
+is cut ends with a line break, as every text of Excel's does: without it a column holding one word copied as that word, and
+the word copied from another program afterwards was taken for the sheet's own copy, whose paste emptied a whole column.
 
 **The bound is one number for every target.** Chrome's longest string is 536 870 888 characters and .NET's is twice that,
 so the bound is Chrome's, computed before anything is built. A copy of everything between A1 and XFD1048576 is over it

@@ -42,7 +42,9 @@ test.describe("The dashboard's sheet and the clipboard", () => {
 
     await clipboard(page).toMatch(/^Ledger\tAmount\t/);
     const lines = (await page.evaluate(() => navigator.clipboard.readText())).split('\n');
-    expect(lines).toHaveLength(43);
+    // The 43 lines and the line break the text of a selection that goes on past them ends with.
+    expect(lines).toHaveLength(44);
+    expect(lines[43]).toBe('');
     expect(lines[42]).toMatch(/^Average\t/);
   });
 

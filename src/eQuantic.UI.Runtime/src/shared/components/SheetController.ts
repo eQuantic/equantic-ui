@@ -903,7 +903,7 @@ export class SheetController {
             }
         }
         let $n2: SheetEdit; 
-        let edit = ($n2 = new SheetEdit(), $n2.kind = 'setCells', $n2.before = [old], $n2.after = [this.document.snapshot(cell)], $n2.selectionBefore = selected, $n2.selectionAfter = selected, $n2);
+        let edit = ($n2 = new SheetEdit(), $n2.kind = 'setCells', $n2.before = [old], $n2.after = [this.document.snapshot(cell)], $n2.rowsBefore = this.document.rows, $n2.colsBefore = this.document.cols, $n2.selectionBefore = selected, $n2.selectionAfter = selected, $n2);
         this.commit(edit);
         return true;
     }
@@ -953,7 +953,7 @@ export class SheetController {
         this.endCopy();
         let inserting = delta > 0;
         let $n3: SheetEdit; 
-        let edit = ($n3 = new SheetEdit(), $n3.kind = axis === 'rows' ? inserting ? 'insertRows' : 'deleteRows' : inserting ? 'insertCols' : 'deleteCols', $n3.at = at, $n3.count = $eq.num.abs(delta, 32), $n3.lines = axis === 'rows' ? this.document.rows : this.document.cols, $n3.selectionBefore = this.selected(), $n3);
+        let edit = ($n3 = new SheetEdit(), $n3.kind = axis === 'rows' ? inserting ? 'insertRows' : 'deleteRows' : inserting ? 'insertCols' : 'deleteCols', $n3.at = at, $n3.count = $eq.num.abs(delta, 32), $n3.rowsBefore = this.document.rows, $n3.colsBefore = this.document.cols, $n3.selectionBefore = this.selected(), $n3);
         {
             const $disposable = this.document.beginStep();
             try {
@@ -979,7 +979,7 @@ export class SheetController {
         if (axis === 'rows') this.document.setRowHeight(index, size); else this.document.setColWidth(index, size);
         let selected = this.selected();
         let $n4: SheetEdit; 
-        this.commit(($n4 = new SheetEdit(), $n4.kind = axis === 'rows' ? 'resizeRow' : 'resizeCol', $n4.at = index, $n4.oldSize = old, $n4.newSize = axis === 'rows' ? this.document.rowHeight(index) : this.document.colWidth(index), $n4.selectionBefore = selected, $n4.selectionAfter = selected, $n4));
+        this.commit(($n4 = new SheetEdit(), $n4.kind = axis === 'rows' ? 'resizeRow' : 'resizeCol', $n4.at = index, $n4.oldSize = old, $n4.newSize = axis === 'rows' ? this.document.rowHeight(index) : this.document.colWidth(index), $n4.rowsBefore = this.document.rows, $n4.colsBefore = this.document.cols, $n4.selectionBefore = selected, $n4.selectionAfter = selected, $n4));
     }
 
     copyText() {
@@ -1031,10 +1031,10 @@ export class SheetController {
         let origin = this._selection.topLeft;
         let cols = copy == null ? 0 : copy.cols;
         for (const line of $eq.collections.listWalk(grid)) cols = Math.max(cols, line.length);
+        let write = new SheetWrite(this.document, this.selected());
         if ((origin.row + rows | 0) > this.document.rows) this.document.rows = origin.row + rows | 0;
         if ((origin.col + cols | 0) > this.document.cols) this.document.cols = origin.col + cols | 0;
         let landed = new SheetRange(origin, this.document.clamp(new CellRef((origin.row + rows | 0) - 1 | 0, (origin.col + cols | 0) - 1 | 0)));
-        let write = new SheetWrite(this.document, this.selected());
         {
             const $disposable = this.document.beginStep();
             try {
@@ -1682,6 +1682,8 @@ export class SheetController {
             const $disposable = this.document.beginStep();
             try {
                 this.apply(edit, false);
+                this.document.rows = edit.rowsBefore;
+                this.document.cols = edit.colsBefore;
             } finally {
                 if ($disposable && typeof $disposable.dispose === 'function') {
                     $disposable.dispose();
@@ -1702,6 +1704,8 @@ export class SheetController {
             const $disposable = this.document.beginStep();
             try {
                 this.apply(edit, true);
+                this.document.rows = edit.rowsAfter;
+                this.document.cols = edit.colsAfter;
             } finally {
                 if ($disposable && typeof $disposable.dispose === 'function') {
                     $disposable.dispose();
@@ -1747,13 +1751,15 @@ export class SheetController {
         if (forward) {
             for (const snapshot of $eq.collections.listWalk(edit.after)) this.document.restore(snapshot);
         } else {
-            this.document.restoreLines(axis, edit.lines, edit.removedSizes);
+            this.document.restoreSizes(axis, edit.removedSizes);
             for (const snapshot of $eq.collections.listWalk(edit.removed)) this.document.restore(snapshot);
         }
     }
 
     commit(edit: SheetEdit) {
         if (edit.kind !== 'resizeRow' && edit.kind !== 'resizeCol') this.endCopy();
+        edit.rowsAfter = this.document.rows;
+        edit.colsAfter = this.document.cols;
         this.history.push(edit);
         this.changed?.(edit);
     }

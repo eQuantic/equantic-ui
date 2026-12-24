@@ -12,8 +12,11 @@ export class SheetEdit {
         this.at = 0;
         this.count = 0;
         this.removed = [];
-        this.lines = 0;
         this.removedSizes = $eq.collections.dictionary<number, number>();
+        this.rowsBefore = 0;
+        this.colsBefore = 0;
+        this.rowsAfter = 0;
+        this.colsAfter = 0;
         this.oldSize = 0;
         this.newSize = 0;
         this.selectionBefore = new SheetSelection(new SheetRange(new CellRef(0, 0)));
@@ -26,8 +29,11 @@ export class SheetEdit {
     at!: number;
     count!: number;
     removed!: SheetCellSnapshot[];
-    lines!: number;
     removedSizes!: any;
+    rowsBefore!: number;
+    colsBefore!: number;
+    rowsAfter!: number;
+    colsAfter!: number;
     oldSize!: number;
     newSize!: number;
     selectionBefore!: SheetSelection;

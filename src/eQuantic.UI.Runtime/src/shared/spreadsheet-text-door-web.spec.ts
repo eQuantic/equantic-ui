@@ -184,7 +184,7 @@ describe("the spreadsheet's text door", () => {
     sheet.document.setCell(B2, 'x');
     sheet.selection = new SheetRange(new CellRef(0, 0), new CellRef(49, 7));
     send('cut');
-    expect(written['text/plain']).toBe('\t\n\tx');
+    expect(written['text/plain']).toBe('\t\n\tx\n');
     expect(sheet.document.getCell(B2)).toBe('');
   });
 

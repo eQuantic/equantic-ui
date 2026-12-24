@@ -483,15 +483,12 @@ public sealed class SheetDocument
         return gone;
     }
 
-    /// <summary>Puts back the sizes a shift took and the number of lines the sheet had: the undo of an insert or a delete,
-    /// which the lines moved back alone do not answer. An insert at Excel's last line adds none to the count, and a delete
-    /// never leaves fewer than one.</summary>
-    internal void RestoreLines(SheetAxis axis, int count, Dictionary<int, float> sizes)
+    /// <summary>Puts back the sizes a shift took: the undo of an insert or a delete, which the lines moved back alone do
+    /// not answer.</summary>
+    internal void RestoreSizes(SheetAxis axis, Dictionary<int, float> sizes)
     {
         var held = axis == SheetAxis.Rows ? _rowHeights : _colWidths;
         foreach (var size in sizes) held[size.Key] = size.Value;
-        if (axis == SheetAxis.Rows) Rows = count;
-        else Cols = count;
         SizeVersion++;
     }
 }
