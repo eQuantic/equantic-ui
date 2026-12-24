@@ -221,16 +221,17 @@ public class ThemeStylesheetTests
         block.Should().Contain(weight);
     }
 
-    /// <summary>A word wider than its text breaks inside it, and a text is no wider than what holds it (#2912). What the two
-    /// do in a browser is `tests/e2e/tests/long-word.spec.ts`: here, that no role is left out.</summary>
+    /// <summary>A word wider than its text breaks inside it, and a text is no wider than what holds it, whatever its role
+    /// (#2912): one rule, which finds every role's class. What it does in a browser is
+    /// `tests/e2e/tests/long-word.spec.ts`.</summary>
     [Theory]
     [MemberData(nameof(EveryTypeRole))]
     public void EveryTypeRole_BreaksAWordWiderThanItsBox(TypeRole role)
     {
-        var index = Css.IndexOf($".eq-type-{role.ToString().ToLowerInvariant()} {{", StringComparison.Ordinal);
-        var block = Css.Substring(index, Css.IndexOf('}', index) - index);
+        Css.Should().Contain("[class*=eq-type-] { max-width: 100%; overflow-wrap: break-word; }");
 
-        block.Should().Contain("  max-width: 100%;").And.Contain("  overflow-wrap: break-word;");
+        WebRealizer.Lower(new Text("word", role), PhotonTheme.Instance).Render().Attributes["class"]
+            .Should().Contain("eq-type-", "the rule finds the text by it");
     }
 
     [Fact]

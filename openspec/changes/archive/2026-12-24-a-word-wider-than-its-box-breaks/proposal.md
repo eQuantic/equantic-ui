@@ -22,9 +22,9 @@ We follow Flutter: the text breaks the word by itself on every target, and there
 
 ## What Changes
 
-- **On the web a word wider than its text breaks inside it.** Every type role carries `overflow-wrap: break-word` and
-  `max-width: 100%`. The server and the browser write the same class, so nothing is added to a node or to the served
-  runtime.
+- **On the web a word wider than its text breaks inside it.** One rule of the theme's stylesheet, `overflow-wrap: break-word`
+  and `max-width: 100%`, finds every type role's class. The server and the browser write that class already, so nothing is
+  added to a node or to the served runtime, and a page grows by 66 bytes.
 - **On Photon a text with runs breaks it too**, on the line the word starts, a link in it included, which stays one stop and
   is heard whole. The cut falls between two letters as a reader sees them.
 - **Photon's stand-in measurer breaks it as every shell's does**, so a test lays a screen out in as many lines as a device.
@@ -46,6 +46,6 @@ break: #2930.
 
 ## Impact
 
-- `src/eQuantic.UI.Web/ThemeStylesheet.cs`, two declarations for each type role
+- `src/eQuantic.UI.Web/ThemeStylesheet.cs`, one rule for every type role
 - `src/eQuantic.UI.Native.Framework`: the layout of a text with runs, and the stand-in measurer
 - `openspec/specs/typography`, `openspec/specs/text-measurement`
