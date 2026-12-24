@@ -157,6 +157,12 @@ the control that had the focus before: the menu's trigger, which keeps it while 
   button and adds a row above it
 - **THEN** the focus is on the button, on the web and on Photon
 
+#### Scenario: A dialog opened after a panel that stopped being modal
+
+- **WHEN** a modal panel that opened with nothing focused is docked by a control inside it, which its own press disables,
+  and a dialog opens later and closes
+- **THEN** the focus does not go to the control that stands on the page at the place the disabled one had in the panel
+
 #### Scenario: A focused scroller
 
 - **WHEN** a shortcut opens a dialog in the browser while a scroller with no `tabindex` has the focus, and the dialog

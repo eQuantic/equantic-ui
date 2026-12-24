@@ -234,6 +234,33 @@ public class ModalFocusStartTests
     }
 
     [Fact]
+    public void AControlDisabledAsItsPanelStopsBeingModal_GivesNoPlaceToADialogOpenedLater()
+    {
+        // The panel's Pin docks it: the panel stays on screen and holds the keyboard no more, and Pin, disabled by its own
+        // press, keeps the host's focus while nothing had it before the panel.
+        Page shown = null!;
+        var host = FocusedOn("Pin", page =>
+        {
+            shown = page;
+            return Layers(
+                Controls(Button("One"), Button("Two"), Button("Three")),
+                new Overlay(Controls(Button("Filter"),
+                    new Pressable(Button("Pin").Child, () => page.Change(1)) { Label = "Pin", Disabled = page.Step > 0 }),
+                    modal: page.Step == 0),
+                page.Step == 2 ? new Overlay(Button("Close", () => page.Change(3))) : null);
+        });
+
+        Press(host, "Enter");
+        host.FocusedId.Should().NotBeNull("the panel is still there, and Pin with it");
+        shown.Change(2);
+        Settle(host);
+        (host.Focused?.Label).Should().Be("Close");
+        Press(host, "Enter");
+
+        host.FocusedId.Should().BeNull("Pin's place was counted in the panel, and is no place of the page's");
+    }
+
+    [Fact]
     public void ARequestMadeAsTheLayerCloses_WinsOverTheReturn()
     {
         var after = new FocusNode();

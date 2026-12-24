@@ -351,6 +351,8 @@ public sealed class FocusManager
             move = EnterLayer();
         }
         else if (asked == null && giving != null) move = GivenBack(giving);
+        // What had the focus in a layer that closed gives no place later: it was counted among that layer's stops.
+        if (IsInAClosedLayer(_lostChain)) _lost = null;
         _closed.Clear();
         return move;
     }

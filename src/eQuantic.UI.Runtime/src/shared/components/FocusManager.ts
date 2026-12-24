@@ -222,6 +222,7 @@ export class FocusManager {
             if ((start = asked) != null && start.to != null) entering.start = start.to;
             move = this.enterLayer();
         } else if (asked == null && giving != null) move = this.givenBack(giving);
+        if (this.isInAClosedLayer(this._lostChain)) this._lost = null;
         $eq.collections.listClear(this._closed);
         return move;
     }
