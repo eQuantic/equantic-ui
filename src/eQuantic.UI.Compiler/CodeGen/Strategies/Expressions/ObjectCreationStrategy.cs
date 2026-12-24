@@ -380,17 +380,8 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             return JsExpr.Call(JsExpr.Member(parts[0], "repeat"), parts[1]);
         }
 
-        // HtmlNode -> Plain Object
-        if (typeName == "HtmlNode")
-        {
-            return arguments.Count == 0 ? JsExpr.Object([]) : Spliced(arguments);
-        }
-        
-        // RenderContext -> Mock or Plain Object (since it's a TS interface)
-        if (typeName == "RenderContext")
-        {
-            return JsExpr.Opaque("{ getService: () => null }");
-        }
+        // A node or a render's context: a plain object, by its name where no model holds its type.
+        if (typeName is NodeShape or ContextShape) return Shape(typeName, arguments);
 
         // An exception the model cannot see: ExceptionCreationStrategy builds every one it can, from
         // its symbol, so here the name is all there is to go on, and it is rooted at System.Exception.
@@ -1012,6 +1003,15 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             BoundArguments.PackedPlace(creation, ctor, context), context);
     }
 
+    /// <summary>The two types the runtime has the shape of alone (<see cref="TypeSymbolExtensions.IsAShape"/>).</summary>
+    private const string NodeShape = "HtmlNode", ContextShape = "RenderContext";
+
+    /// <summary>A value of a type the runtime has the shape of alone: a node is the object of the members
+    /// <paramref name="members"/> names, and a context answers no service.</summary>
+    private static JsExpr Shape(string name, IReadOnlyList<JsExpr> members) =>
+        name == ContextShape ? JsExpr.Opaque("{ getService: () => null }")
+        : members.Count == 0 ? JsExpr.Object([]) : Spliced(members);
+
     private JsExpr ConvertImplicit(ImplicitObjectCreationExpressionSyntax creation, ConversionContext context)
     {
         var ms = context.SemanticHelper.GetSymbol(creation) as IMethodSymbol;
@@ -1033,6 +1033,10 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // of #958).
         if (ms?.ContainingType is { } twinless && ReportIfTwinless(twinless, creation, context))
             return Undefined;
+
+        // `HtmlNode Item() => new() { … }`, as the explicit form: the name is no value to construct.
+        if (ms?.ContainingType is { } shape && shape.IsAShape())
+            return Shape(shape.Name, creation.Initializer is { } initializer ? [context.Converter.ConvertIr(initializer)] : []);
 
         // `Color c = new(1, 2, 3, 4)` builds the data as the explicit form does.
         if (ms?.ContainingType is { } dataTarget && dataTarget.TwinIsData())

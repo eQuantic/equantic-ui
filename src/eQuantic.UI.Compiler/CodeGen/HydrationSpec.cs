@@ -196,9 +196,9 @@ public static class HydrationSpec
             try
             {
                 // A data twin's export is a companion of functions, never a prototype to build on, and an interface
-                // has no twin at all: the runtime exports no value of its name to build on.
+                // or a shape has no twin at all: the runtime exports no value of its name to build on.
                 return MembersSpec(named, referenced, visiting,
-                    twin: named.IsRuntimeProvided() && !named.TwinIsData() && named.TypeKind != TypeKind.Interface
+                    twin: named.IsRuntimeProvided() && !named.TwinIsData() && !named.IsAShape() && named.TypeKind != TypeKind.Interface
                         ? named.Name
                         : null);
             }

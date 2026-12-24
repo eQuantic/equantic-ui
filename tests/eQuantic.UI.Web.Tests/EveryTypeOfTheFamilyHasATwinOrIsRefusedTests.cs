@@ -28,7 +28,6 @@ public class EveryTypeOfTheFamilyHasATwinOrIsRefusedTests
         ["eQuantic.UI.Web.HtmlNode"] = "a node is the object the reconciler reads, `{ tag, attributes, children }`, and HtmlNode.Text is one of its text",
         ["eQuantic.UI.Web.RenderContext"] = "the runtime declares its shape, and a construction is an object that answers no service",
         ["eQuantic.UI.Web.Styling.ClassBuilderExtensions"] = "its functions are `$eq.css`'s own",
-        ["eQuantic.UI.Primitives.CapabilityScope"] = "Resolve is the page's service lookup",
         ["eQuantic.UI.Primitives.FrameTick"] = "a tick is its data",
     };
 
@@ -80,8 +79,11 @@ public class EveryTypeOfTheFamilyHasATwinOrIsRefusedTests
     /// icon pack, whose glyphs are written where a page names them.</summary>
     private static bool CarriesItsSources(string assembly)
     {
-        var directory = Path.Combine(SdkProbe.RepoRoot(), "src", assembly);
-        return File.Exists(Path.Combine(directory, "EqSourceLibrary.marker")) || File.Exists(Path.Combine(directory, "EqIconPack.marker"));
+        // Font Awesome's folders separate the set with a dot, `eQuantic.UI.FontAwesome6.Solid`, and its assemblies do not.
+        var directory = Directory.GetDirectories(Path.Combine(SdkProbe.RepoRoot(), "src"))
+            .FirstOrDefault(each => Path.GetFileName(each).Replace(".", "") == assembly.Replace(".", ""));
+        directory.Should().NotBeNull($"{assembly} is a project of this repository");
+        return File.Exists(Path.Combine(directory!, "EqSourceLibrary.marker")) || File.Exists(Path.Combine(directory!, "EqIconPack.marker"));
     }
 
     /// <summary>

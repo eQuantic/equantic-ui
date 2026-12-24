@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using eQuantic.UI.Compiler.CodeGen;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using Microsoft.CodeAnalysis;
@@ -198,11 +199,41 @@ internal static class PlainClassModule
         return false;
     }
 
-    /// <summary>Marked <c>[ServerOnly]</c>, a type or a method: by its full name, or by the name as written
-    /// where the attribute binds to an error type, a compilation that does not reference it. The one
+    /// <summary>Marked <c>[ServerOnly]</c>, a type or a method, or a method that implements an interface's that is
+    /// (<see cref="ImplementsAServerOnlyContract"/>): by the attribute's full name, or by the name as written
+    /// where it binds to an error type, a compilation that does not reference it. The one
     /// reading of the attribute off a symbol, which every rule that asks one reads (#1140).</summary>
     internal static bool IsServerOnly(ISymbol symbol) =>
+        IsMarkedServerOnly(symbol) || symbol is IMethodSymbol method && ImplementsAServerOnlyContract(method);
+
+    private static bool IsMarkedServerOnly(ISymbol symbol) =>
         symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "ServerOnly" or "ServerOnlyAttribute");
+
+    /// <summary>
+    /// Whether <paramref name="method"/>, or a method it overrides, implements an interface's method marked
+    /// <c>[ServerOnly]</c>: a contract the SERVER calls says it once, and whoever implements it stays there. A page's
+    /// <c>ConfigureMetadata(SeoBuilder)</c> and <c>ConfigureAssets(AssetBuilder)</c> run while the server writes the
+    /// document, and each crossed with everything its body named, code no browser calls, until the build asked the
+    /// builders for a twin the runtime does not have and refused every page that states its title (#2552).
+    /// </summary>
+    internal static bool ImplementsAServerOnlyContract(IMethodSymbol method)
+    {
+        if (method.IsStatic || method.MethodKind is not (MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation)) return false;
+        for (var at = method.OriginalDefinition; at is not null; at = at.OverriddenMethod?.OriginalDefinition)
+            if (at.ContainingType is { TypeKind: TypeKind.Class or TypeKind.Struct } type
+                && ServerOnlyImplementations.GetValue(type, ImplementationsOf).Contains(at))
+                return true;
+        return false;
+    }
+
+    /// <summary>Each type's methods that implement a <c>[ServerOnly]</c> one of an interface, read once.</summary>
+    private static readonly ConditionalWeakTable<INamedTypeSymbol, IReadOnlySet<ISymbol>> ServerOnlyImplementations = new();
+
+    private static IReadOnlySet<ISymbol> ImplementationsOf(INamedTypeSymbol type) =>
+        type.AllInterfaces.Where(contract => !BoundaryShape.IsPlatform(contract))
+            .SelectMany(contract => contract.GetMembers()).OfType<IMethodSymbol>().Where(IsMarkedServerOnly)
+            .Select(member => type.FindImplementationForInterfaceMember(member)?.OriginalDefinition).OfType<ISymbol>()
+            .ToHashSet(SymbolEqualityComparer.Default);
 
     /// <summary>Marked <c>[ServerAction]</c>, read as <see cref="IsServerOnly"/> reads its attribute (#1148).</summary>
     internal static bool IsServerAction(ISymbol symbol) => ServerActionMark(symbol) is not null;

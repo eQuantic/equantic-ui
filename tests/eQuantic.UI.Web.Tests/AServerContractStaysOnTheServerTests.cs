@@ -1,0 +1,92 @@
+using eQuantic.UI.Compiler;
+using FluentAssertions;
+using Microsoft.CodeAnalysis.CSharp;
+
+namespace eQuantic.UI.Web.Tests;
+
+/// <summary>
+/// A page fulfils a contract the SERVER calls, its metadata, its assets or its data, with no attribute of its own, and
+/// nothing of it reaches the browser: the interface's method is <c>[ServerOnly]</c>, and so is whoever implements it
+/// (#2552). Each crossed with everything its body named, code no browser calls, and once the build asked the builders for
+/// a twin the runtime does not have, every page that states its title was refused. Compiled over the contract assemblies
+/// themselves, so an interface that loses its mark fails here.
+/// </summary>
+public class AServerContractStaysOnTheServerTests
+{
+    private const string Head = """
+        using eQuantic.UI.Components;
+        using eQuantic.UI.Primitives;
+        using eQuantic.UI.Server.Assets;
+        using eQuantic.UI.Server.Metadata;
+        using eQuantic.UI.Web;
+        using System.Linq;
+
+        namespace App;
+
+
+        """;
+
+    private const string Built = " public override VisualNode Build(ComponentContext context) => new Text(\"p\", TypeRole.BodyM); }";
+
+    [Theory]
+    [InlineData("public class Page : StatelessComponent, IHandleMetadata { public void ConfigureMetadata(SeoBuilder seo) { seo.Title(\"kept\").Description(\"kept\"); }", "IHandleMetadata's, as the wiki writes it")]
+    [InlineData("public class Page : StatelessComponent, IHandleMetadata { public void ConfigureMetadata(SeoBuilder seo) => seo.Title(\"kept\");", "an expression body")]
+    [InlineData("public class Page : StatelessComponent, IHandleMetadata { void IHandleMetadata.ConfigureMetadata(SeoBuilder seo) => seo.Title(\"kept\");", "an explicit implementation")]
+    [InlineData("public class Page : StatelessComponent, IRequireAssets { public void ConfigureAssets(AssetBuilder assets) { assets.AddStylesheet(\"kept\"); assets.AddScript(\"kept\"); }", "IRequireAssets'")]
+    [InlineData("public class Page : StatefulComponent, IServerPrefetch { public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken) { System.IO.File.ReadAllText(\"kept\"); return System.Threading.Tasks.Task.CompletedTask; }", "IServerPrefetch's")]
+    [InlineData("public abstract class Described : StatelessComponent, IHandleMetadata { public abstract void ConfigureMetadata(SeoBuilder seo); } public class Page : Described { public override void ConfigureMetadata(SeoBuilder seo) => seo.Title(\"kept\");", "an override of a base page's")]
+    public void WhatFulfilsIt_IsLeftOutOfTheTwin(string page, string what)
+    {
+        var (errors, modules) = Compile(Head + page + Built);
+
+        errors.Should().BeEmpty(what);
+        modules["Page"].Should().NotContain("kept", what).And.NotContainAny("configureMetadata", "configureAssets", "prefetchAsync");
+    }
+
+    /// <summary>A method of the app's own that takes a builder is told what keeps it on the server, and kept there it
+    /// builds.</summary>
+    [Fact]
+    public void AMethodThatTakesABuilder_IsRefusedUnlessItIsServerOnly()
+    {
+        const string Page = "public class Page : StatelessComponent, IHandleMetadata { public void ConfigureMetadata(SeoBuilder seo) => Social(seo); "
+            + "@private static void Social(SeoBuilder seo) { seo.Title(\"kept\"); }";
+
+        Compile(Head + Page.Replace("@", "") + Built).Errors.Should().NotBeEmpty().And.OnlyContain(error => error.Contains("EQ2010") && error.Contains("[ServerOnly]"));
+        var kept = Compile(Head + Page.Replace("@", "[ServerOnly] ") + Built);
+        kept.Errors.Should().BeEmpty();
+        kept.Modules["Page"].Should().NotContain("kept");
+    }
+
+    /// <summary>The element contract is the runtime's: an element of the app's that renders its children reads each
+    /// through it.</summary>
+    [Fact]
+    public void AnElementThatRendersItsChildren_Builds()
+    {
+        var (errors, modules) = Compile(Head + """
+            public sealed class Frame : HtmlElement
+            {
+                public override HtmlNode Render()
+                {
+                    return new HtmlNode { Tag = "section", Children = Children.Select(child => child.Render()).ToList() };
+                }
+            }
+            """);
+
+        errors.Should().BeEmpty();
+        modules["Frame"].Should().Contain(".render()");
+    }
+
+    private static (IReadOnlyList<string> Errors, IReadOnlyDictionary<string, string> Modules) Compile(string source)
+    {
+        var tree = CSharpSyntaxTree.ParseText(source, path: "Page.cs");
+        var compilation = ContractAssemblies.Referenced([tree, CSharpSyntaxTree.ParseText("global using System; global using System.Collections.Generic;")]);
+        compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error)
+            .Select(diagnostic => diagnostic.ToString()).Should().BeEmpty("the page is C# that compiles");
+        var compiler = new ComponentCompiler();
+        compiler.SetProjectCompilation(compilation);
+        var results = compiler.CompileSource(source, "Page.cs").ToList();
+        return (results.SelectMany(result => result.Errors).Select(error => $"{error.Code}: {error.Message}").Distinct().ToList(),
+            results.GroupBy(result => result.ComponentName)
+                .ToDictionary(group => group.Key, group => group.First().TypeScript ?? ""));
+    }
+}

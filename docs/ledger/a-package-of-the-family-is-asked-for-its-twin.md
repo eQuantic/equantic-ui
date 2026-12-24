@@ -8,8 +8,9 @@
   Seven types of the vocabulary that only a host uses, `OpenUrlPolicy` and `SvgDocument` among them, were excused in a
   test of the runtime where a page that named one built, and are `[ServerOnly]` now (EQ2010). A type test names its type
   too: `node is FlexNode` wrote `instanceof` of a class the runtime does not export. `ClassBuilderExtensions.JoinClasses`
-  and `WhenClass`, which no page could call, are the runtime's functions, and `string css = builder` answers its classes,
-  where it answered the source of the runtime's class. A test compiles a page that names each public
+  and `WhenClass`, which no page could call, are the runtime's functions, and `string css = builder` is the text of its
+  classes, where it was the builder. A method only the server calls, a page's `ConfigureMetadata` among them, stays on the
+  server by its contract: the interface's method is `[ServerOnly]`, and what implements it needs no mark. A test compiles a page that names each public
   class of each contract assembly and compares the answer with what the bundler exported, so the next package cannot
   bring the defect back. Proposed and archived through OpenSpec (`openspec/specs/transpiler-bcl`,
   `openspec/specs/client-boundary`).

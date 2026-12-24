@@ -36,6 +36,8 @@ public class SyntaxReadsTests
             "keeps the files it read beside each answer, and notes them where the answer is taken",
         ["src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs:Read"] =
             "reads declarations alone (attributes and interface maps), which a save that changed bodies alone leaves as they were",
+        ["src/eQuantic.UI.Compiler/Services/PlainClassModule.cs:ServerOnlyImplementations"] =
+            "reads declarations alone (attributes and interface maps), which a save that changed bodies alone leaves as they were",
         ["src/eQuantic.UI.Compiler/CodeGen/Extensions/FieldSlotExtensions.cs:Descendants"] =
             "reads declarations alone (each type's members and base), which a save that changed bodies alone leaves as they were",
         ["src/eQuantic.UI.Compiler/CodeGen/Extensions/FieldSlotExtensions.cs:Slots"] =

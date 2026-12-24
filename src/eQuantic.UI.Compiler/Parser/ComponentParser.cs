@@ -701,17 +701,25 @@ public class ComponentParser
     /// <para>
     /// The minimal model of a standalone compile answers too: with no reference the attribute binds to an
     /// error type, which still carries its name, the alias target's for an alias. A member that writes no
-    /// attribute and is no partial method can carry none, so it is answered without binding anything,
-    /// which keeps the scans that ask the rule of every node of a declaration as cheap as they were.
+    /// attribute, is no partial method and can implement no interface's can carry none, so it is answered without
+    /// binding anything, which keeps the scans that ask the rule of every node of a declaration cheap.
     /// </para>
     /// </summary>
     private static bool IsServerOnlyMethod(BaseMethodDeclarationSyntax method, SemanticModel? model)
     {
-        if (method.AttributeLists.Count == 0 && !method.Modifiers.Any(SyntaxKind.PartialKeyword)) return false;
+        if (method.AttributeLists.Count == 0 && !method.Modifiers.Any(SyntaxKind.PartialKeyword) && !MayImplementAContract(method)) return false;
         return SymbolOf(method, model) is { } symbol
             ? PlainClassModule.IsServerOnly(symbol)
             : PlainClassModule.IsServerOnlyDeclaration(method);
     }
+
+    /// <summary>Whether a method can implement an interface's as it is written: an instance method that is public or
+    /// names the interface, in a type that names a base or is declared in parts, one of which may.</summary>
+    private static bool MayImplementAContract(BaseMethodDeclarationSyntax method) =>
+        method is MethodDeclarationSyntax { Parent: TypeDeclarationSyntax type } declared
+        && (declared.ExplicitInterfaceSpecifier is not null || declared.Modifiers.Any(SyntaxKind.PublicKeyword))
+        && !declared.Modifiers.Any(SyntaxKind.StaticKeyword)
+        && (type.BaseList is not null || type.Modifiers.Any(SyntaxKind.PartialKeyword));
 
     /// <summary>The method's symbol, an accessor's included, from a model of its own tree, or null where none holds it.</summary>
     private static IMethodSymbol? SymbolOf(SyntaxNode method, SemanticModel? model)
