@@ -63,7 +63,7 @@ The Android bridge SHALL set a field's text selection from the node's selection,
 
 A field's whole text SHALL be the node's `Whole` when it carries one, and its value otherwise. The node and the events SHALL hold it all when it is no longer than 32,000 code units, a length at which the events of two keystrokes fit together in what Android carries at once whatever the script. A longer text SHALL be handed as a page of at most that many, which starts at a line where one starts near by, holds the caret away from its ends, and is the same page while the caret moves inside it. When the caret moves to another page, the bridge SHALL first report where the caret stood, counted in the new page, over a text that holds nothing at that place, and then the move.
 
-An edit of a field that does not hold the keyboard SHALL be reported only when the field's caret moved with it and stands where it ends, as a formula bar's does while a cell is typed into. A field with no selection, as a sheet's surface is, SHALL have neither event.
+An edit of a field that does not hold the keyboard SHALL be reported only when the field's caret moved with it and stands where it ends, as a formula bar's does while a cell is typed into. After any other edit of such a field that moved its caret, the bridge SHALL report where the caret stands now over a text that holds nothing at that place, and neither the edit nor the move, so a reader that speaks what lies between two reports counts the next one from there. A field with no selection, as a sheet's surface is, SHALL have neither event.
 
 A field a person types into SHALL say its value as its text, with its name as the hint, and SHALL carry no content description, whether or not it has a caret. Any other node that has a value SHALL say its name as the content description and its value as its state, and on an Android older than 11, which has no state, the content description SHALL say both.
 
@@ -86,6 +86,11 @@ A field a person types into SHALL say its value as its text, with its name as th
 
 - **WHEN** the caret of a code field of several hundred thousand characters moves onto the next page of its text
 - **THEN** the caret's last place is reported counted in that page, over a text that does not reach it, and then the move, so a reader that speaks what lies between two reports speaks what the caret moved over
+
+#### Scenario: Another file opened while the keyboard is elsewhere
+
+- **WHEN** the caret of a code field stands on line 21, the field is given another text while another control holds the keyboard, and the person then goes into the field and moves the caret down a line
+- **THEN** no text-changed event is reported, the caret's place is reported counted in the new text over a text that does not reach it, and what lies between that report and the next is line 21 of the new text
 
 #### Scenario: A slider's value
 

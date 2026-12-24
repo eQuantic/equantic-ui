@@ -113,7 +113,8 @@ public static class FieldReading
     /// The field that holds the keyboard is told of whole, as Android's own field is told of only while it is focused. A code
     /// field without it can show what is typed elsewhere, as a formula bar does while a cell is typed into, and the text of
     /// another place once the person moves there. So its edit is told only when it moved its caret and ends there, which is
-    /// how typing looks and another cell's text does not.
+    /// how typing looks and another cell's text does not. Of any other edit the reader is told where the caret is counted now,
+    /// with nothing to say of it.
     /// </para>
     /// </summary>
     /// <param name="before">The nodes of the frame before.</param>
@@ -135,12 +136,26 @@ public static class FieldReading
             if (change.Edit is { } edit)
             {
                 if (old.Value is null) change = change with { Edit = null };
-                else if (node.Id != focused && change.Selection?.Focus != edit.From + edit.Added) continue;
+                else if (node.Id != focused && change.Selection?.Focus != edit.From + edit.Added)
+                {
+                    // Nobody typed it, so neither the edit nor the move is anything to hear. The place the reader remembers
+                    // is another one all the same, and it would read from the old one once the caret moves by hand.
+                    if (change.Selection is not { } stands || Math.Max(stands.Focus, Remembered(old, limit)) <= Unheard) continue;
+                    change = change with { Edit = null, Carried = stands, Selection = null };
+                }
             }
             told.Add(new FieldTold(index, change));
         }
         return told;
     }
+
+    /// <summary>How far into a text a place told over nothing to read can still be heard: a shell tells it over one space, which
+    /// a reader would say between the first two places. A caret that went from one to the other stays told as it was.</summary>
+    private const int Unheard = 1;
+
+    /// <summary>The place a reader was told the caret stood at in <paramref name="node"/>, counted in the part it was
+    /// handed.</summary>
+    private static int Remembered(SemanticNode node, int limit) => PartOf(node, limit).Selection?.Focus ?? 0;
 
     /// <summary>A field a person types into: a text field, an editable combobox and a code field.</summary>
     public static bool TypedInto(SemanticNode node) =>

@@ -47,7 +47,9 @@ turns one, with the reader told where the caret is counted now, so a caret reads
 - **Android is told of the field typed into, and of one that shows what is typed.** Android's own field sends these events
   only while it is focused. A sheet shows why: moving to another cell gives its surface another announcement and its formula
   bar another text, and neither is an edit. A field that does not hold the keyboard is told of only when its caret moved with
-  the edit and stands where it ends, which is the formula bar while a cell is typed into.
+  the edit and stands where it ends, which is the formula bar while a cell is typed into. Of any other edit there, another
+  file opened in an editor say, the reader is told where the caret is counted now, over a text with nothing at it, or the
+  next arrow would read from the old place.
 - **A control nobody types into says its name, and its value as its state.** Flutter draws the same line: a text field has
   its value as the text and its label as the hint, and any other node has the value, the label and the hint joined in its
   content description. Android 11 added a state for what a control holds, and a reader says it apart from the name, so it goes

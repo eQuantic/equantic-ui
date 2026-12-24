@@ -172,6 +172,39 @@ public class FieldReadingTests
     }
 
     [Fact]
+    public void AFieldGivenAnotherTextWithoutTheKeyboard_HasItsPlaceToldAgain_WithNothingToSay()
+    {
+        // Another file is opened in an editor while the keyboard is on the list of files: the caret keeps its line, which
+        // starts elsewhere in this text.
+        var before = Numbered(40);
+        var after = string.Join("\n", Enumerable.Range(1, 40).Select(line => $"another line {line}"));
+        var (stood, stands) = (before.IndexOf("line 21", StringComparison.Ordinal), after.IndexOf("another line 21", StringComparison.Ordinal));
+        var listener = new Listener(Code(before, stood), FieldReading.AndroidLimit);
+
+        var opened = Told(Code(before, stood), Code(after, stands), focused: 3).Should().ContainSingle().Subject.Change;
+        opened.Should().Be(new FieldChange(after, Edit: null, Carried: new TextSelection(stands, stands), Selection: null));
+        listener.Hears(opened).Should().BeNull("nobody typed it, and nobody moved the caret");
+
+        // Then the person goes into the editor and presses the down arrow.
+        var next = after.IndexOf("another line 22", StringComparison.Ordinal);
+        var moved = Told(Code(after, stands), Code(after, next), focused: 1).Should().ContainSingle().Subject.Change;
+        listener.Hears(moved).Should().Be("another line 21\n");
+    }
+
+    [Fact]
+    public void AFormulaBarThatShowsTheNextCell_HasItsPlaceToldAgain_UnlessThatWouldBeHeard()
+    {
+        // The entry's caret stood at its end, and the bar at rest has it at the start.
+        var bar = Holding(SemanticRole.CodeField, 7, "98", caret: 2);
+        Told(bar, bar with { Value = "7", Selection = new TextSelection(0, 0) }, focused: 3).Should().ContainSingle()
+            .Which.Change.Should().Be(new FieldChange("7", Edit: null, Carried: new TextSelection(0, 0), Selection: null));
+
+        // A shell tells a place over one space, which lies between these two.
+        bar = Holding(SemanticRole.CodeField, 7, "5", caret: 1);
+        Told(bar, bar with { Value = "7", Selection = new TextSelection(0, 0) }, focused: 3).Should().BeEmpty();
+    }
+
+    [Fact]
     public void AFieldThatShowsWhatIsTypedElsewhere_IsTold()
     {
         // The formula bar while a cell is typed into: the keyboard is the grid's, and the caret moves with the text.
