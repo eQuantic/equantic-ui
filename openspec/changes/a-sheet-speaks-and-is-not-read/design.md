@@ -25,7 +25,11 @@ Chrome and with Firefox:
 | neither | an arrow's cell, read from the field's line, and nothing for a growing range |
 | a status emptied after 500 ms | the same words as the first row, key by key, in both browsers |
 
-So a live field is not an answer on the web, and a region that empties loses nothing.
+So a live field is not an answer on the web, and a region that empties loses nothing. The same run on the sample built
+with the change, beside a second region that kept its words, said the same moves key by key.
+
+Two things it showed are issues of their own: NVDA reads most moves from the field too, so they are said twice (#2842), and
+the region of a keyboard's carry, made as it speaks, loses its first words (#2841).
 
 ## Decisions
 

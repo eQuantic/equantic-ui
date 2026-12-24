@@ -4,10 +4,13 @@
 - [x] 1.2 The server draws the status empty and the field before the grid, as the browser does
 - [x] 1.3 A sheet that arrives on Photon says nothing until it moves
 - [x] 1.4 `AnnouncedTree` leaves the empty region out, and the four entries that waited on #1444 leave the parity baseline
-- [ ] 1.5 NVDA with Chrome and Firefox, and VoiceOver with Safari and Chrome, on the sample's sheet built with the change
+- [x] 1.5 NVDA with Chrome and with Firefox on the sample's sheet built with the change: the same words for every key as
+  before it
+- [ ] 1.6 VoiceOver with Safari and with Chrome, on a Mac of GitHub's when there is one
 
 ## 2. Proof and documentation
 
-- [ ] 2.1 The new tests fail with the change taken out, on each side
+- [x] 2.1 The new tests fail with the change taken out, on the server's side, on Photon's and on the page's, and the page's
+  with each plausible wrong one: a timer left running, a region never emptied, a sheet that speaks as it appears
 - [x] 2.2 A ledger entry under `docs/ledger/`. The wiki says nothing of how a move is announced, and neither does the
   company site
