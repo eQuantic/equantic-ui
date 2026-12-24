@@ -1,0 +1,37 @@
+name: CI
+
+# A throwaway branch: it proves deliveries on a runner and is never merged.
+on:
+  workflow_dispatch:
+
+jobs:
+  prove:
+    name: ${{ matrix.what }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { what: "hands", script: "hands.sh", os: ubuntu-latest, ref: "df7bf500c993d2df0695309c799a5019a0e05d07" }
+          - { what: "hands-main", script: "hands.sh main", os: ubuntu-latest, ref: "df7bf500c993d2df0695309c799a5019a0e05d07" }
+          - { what: "masks", script: "masks.sh", os: ubuntu-latest, ref: "59ba67500822cf4273c808b05c0507da6c02e942" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: proof-branch }
+      - uses: actions/checkout@v4
+        with: { path: repo, ref: "${{ matrix.ref }}", fetch-depth: 0 }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - name: Prove
+        shell: bash
+        env: { EQ_REQUIRE_JS: "1", DOTNET_NOLOGO: "1", DOTNET_CLI_TELEMETRY_OPTOUT: "1", SCRIPT: "${{ matrix.script }}" }
+        run: |
+          mv proof-branch/proof proof
+          mkdir -p out; cd repo; git log -1 --format='%H %s'
+          if command -v cygpath > /dev/null; then export GITHUB_WORKSPACE=$(cygpath -m "$GITHUB_WORKSPACE"); fi
+          set -- $SCRIPT; script=$1; shift
+          bash "$GITHUB_WORKSPACE/proof/$script" "$@"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "${{ matrix.what }}", path: out, if-no-files-found: ignore }
