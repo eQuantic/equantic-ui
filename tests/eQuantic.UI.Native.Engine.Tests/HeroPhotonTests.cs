@@ -533,9 +533,10 @@ public class HeroPhotonTests
     public void AnAnswer_IsLaidOutInTheWindowOfThePage_WhateverTheRoomItIsGiven()
     {
         // The window is 400 wide and the boxes are narrower: an arm is the window's to choose, and so is a share of it.
-        VisualNode Arms(ColorToken narrow, ColorToken wide) => new AdaptiveNode(Filling(narrow), Filling(wide)) { MediumFrom = 300 };
+        var narrow = new Counter(Thumbnail, 20, 20);
+        var wide = new Counter(Mark, 20, 20);
         var (host, _) = Fly(() => Detail(at: new Rect(0, 0, 200, 120),
-            shuttle: _ => Arms(Thumbnail, Mark),
+            shuttle: _ => new AdaptiveNode(narrow, wide) { MediumFrom = 300 },
             placeholder: _ => new Box(new BoxStyle { Width = SizeValue.WindowMinus(300), Height = 20, Background = Cover })));
 
         foreach (var ms in (float[])[1000, 1100])
@@ -545,6 +546,7 @@ public class HeroPhotonTests
             Where(frame, Thumbnail).Should().BeEmpty();
             Where(frame, Cover).Should().ContainSingle().Subject.Width.Should().Be(100);
         }
+        (narrow.Mounted, wide.Mounted, wide.Left).Should().Be((0, 1, 0), "the arm that is drawn is the one that is built and kept");
     }
 
     /// <summary>A component that remembers: it counts what it was told, and is pressed.</summary>

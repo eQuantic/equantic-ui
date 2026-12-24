@@ -144,34 +144,45 @@ test('a picture that is turned and scaled flies as it is drawn', async ({ page }
   });
   await open(page, '/gallery');
   await hydration(page);
-  await page.addStyleTag({ content: rules });
+  // A sheet the page adopts: its policy takes no style it did not write.
+  await page.evaluate((text) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(text);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  }, rules);
   await page.clock.pauseAt(new Date(Date.now() + 60_000));
   await page.locator(wall).scrollIntoViewIfNeeded();
   await page.locator(wall).click();
   await until(page, 'the flight', async () => (await flying(page)).length > 0);
   await page.clock.runFor(150);
 
-  const { room, copy, inside, original, within } = await page.evaluate(() => {
-    const largest = (selector: string): Element =>
-      [...document.querySelectorAll(selector)].sort(
+  const { room, copy, original } = await page.evaluate(() => {
+    const largest = (selector: string): HTMLElement =>
+      [...document.querySelectorAll<HTMLElement>(selector)].sort(
         (a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
-    const box = (element: Element) => {
+    /** Where it is on the screen, the width it was laid out at, and what everything around it scales and turns it by. */
+    const box = (element: HTMLElement) => {
       const { x, y, width, height } = element.getBoundingClientRect();
-      return { x, y, width, height };
+      let shape = new DOMMatrix();
+      for (let at: Element | null = element; at; at = at.parentElement) {
+        const { transform } = getComputedStyle(at);
+        if (transform !== 'none') shape = new DOMMatrix(transform).multiply(shape);
+      }
+      return { x, y, width, height, laid: element.offsetWidth, along: shape.a, across: shape.b };
     };
     const flies = largest('body > [popover="manual"][inert] > *');
     const drawn = largest('[data-eq-hero]:not([inert] *)');
-    const picture = flies.querySelector(`[class="${drawn.className}"]`)!;
-    return {
-      room: box(flies), copy: box(picture), original: box(drawn),
-      inside: box(picture.querySelector('svg, img, canvas') ?? picture),
-      within: box(drawn.querySelector('svg, img, canvas') ?? drawn),
-    };
+    // The gallery's shuttle draws the picture that left under the one that arrives.
+    const copies = flies.querySelectorAll<HTMLElement>(`[class="${drawn.className}"]`);
+    return { room: box(flies), copy: box(copies[copies.length - 1]), original: box(drawn) };
   });
   const scale = Math.max(room.width / original.width, room.height / original.height);
-  for (const [flown, drawn] of [[copy, original], [inside, within]]) {
-    expect(flown.width / (drawn.width * scale)).toBeCloseTo(1, 1);
-    expect(flown.height / (drawn.height * scale)).toBeCloseTo(1, 1);
-  }
+  // 20 degrees at 0.6 of 0.8, before the flight scales it.
+  expect(Math.hypot(original.along, original.across)).toBeCloseTo(0.48, 2);
+  expect(copy.along).toBeCloseTo(original.along * scale, 2);
+  expect(copy.across).toBeCloseTo(original.across * scale, 2);
+  expect(Math.abs(copy.laid - original.laid)).toBeLessThanOrEqual(1);
+  expect(copy.width / (original.width * scale)).toBeCloseTo(1, 1);
+  expect(copy.height / (original.height * scale)).toBeCloseTo(1, 1);
   expect(apart(copy, room), 'the picture is in the middle of its room').toBeLessThan(2);
 });

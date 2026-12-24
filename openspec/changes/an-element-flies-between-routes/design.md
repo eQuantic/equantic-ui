@@ -487,8 +487,8 @@ A live flight keeps the frames coming, as a transition does. Proven through a `P
 - `getBoundingClientRect` answers a box with every transform already in it, and a copy of an element carries its own. The
   copy is therefore laid out at the size the element was laid out at and given the element's whole transform once, about
   the middle of the box, and the placeholder is placed in the space the Hero is laid out in;
-- the frames are asked for before the first one is drawn, since they are what lands a flight and shows its Hero again:
-  what an app writes for a flight (the path, the placeholder, the shuttle) is contained by itself, and costs that alone.
+- what an app writes for a flight (the path, the placeholder, the shuttle) is contained by itself and costs that alone,
+  since the frames are what lands a flight and shows its Hero again.
 
 #### Why the runtime's frame ticker, and not View Transitions
 

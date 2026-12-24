@@ -39,7 +39,6 @@ M = {
  "tree-forgets": (TA, "    this.drawn = next;\n", ""),
  "tree-stays": (TA, "    this.lowering.owner.unmountAll();\n", ""),
  "apart-hero": (LH, "  if (context.apart) return lowerNode(node.child, context, horizontalAxis, path + '/0');\n", ""),
- "subscribes-late": (H, "  subscription ??= ticker.onFrame(frame);\n  for (const flight of decided.started) views.get(flight)?.draw(now);\n", "  for (const flight of decided.started) views.get(flight)?.draw(now);\n  subscription ??= ticker.onFrame(frame);\n"),
  "placeholder-uncaught": (H, "      failed(error);\n      this.placeholder?.dispose();\n", "      throw error;\n      this.placeholder?.dispose();\n"),
  "path-unsaid": (H, "new HeroFlights(failed)", "new HeroFlights()"),
  "closed-overlay": ("lowering/containers.ts", "node.motion && node.open === false ? { ...context, offstage: true } : context", "context"),
