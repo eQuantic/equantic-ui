@@ -34,6 +34,8 @@ The page asks for `/api/pipelines` every 3 seconds, and stops while its tab is h
 - No value from a request or from a state is used as a path: each is a key looked up in a listing
   the board made itself, so `..` and a symbolic link out of the folder reach nothing. A worktree
   whose `.claude` or `.claude/pipelines` is itself a link is not read.
+- It never opens the file an agent's tool was given: it only asks which folder above it is the worktree, to
+  show the file by its path there, whichever link the path goes through (#2657).
 - It never sends the session's key files, nor a shell command an agent ran: a `Bash` call shows its
   description, or only its program's name when it has none.
 - Every text from a state or a transcript is set as text, never as markup.
