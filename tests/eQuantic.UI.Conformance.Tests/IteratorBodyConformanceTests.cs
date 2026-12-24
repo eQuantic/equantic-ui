@@ -24,10 +24,10 @@ public class IteratorBodyConformanceTests
         {
             public IEnumerable<int> Of(int seq) { yield return 1; yield return 2; }
             public IEnumerable<int> this[int _seq] { get { yield return 1; } }
-            public IEnumerable<int> this[string _seq] { get { yield return _seq.Length; } }
             public IEnumerable<int> Helped() { int _seq() => 5; yield return _seq(); yield return 6; }
             public IEnumerable<int> Property { get { static int _seq(int n) => n + 1; yield return _seq(1); } }
         }
+        public class Named { public IEnumerable<int> this[string _seq] { get { yield return _seq.Length; } } }
         public record Unread(int A) { public IEnumerable<int> Of(int seq) { yield return A; } public IEnumerable<int> Helped() { int _seq() => 5; yield return _seq(); yield return A; } }
         public static class Extended
         {
@@ -85,7 +85,7 @@ public class IteratorBodyConformanceTests
         // A parameter no body reads, which is written with an underscore in front, and an indexer's and a receiver's.
         "IEnumerable<int> Of(int seq) { yield return 1; yield return 2; } return string.Join(\",\", Of(9));",
         "ISource s = new Source(); return string.Join(\",\", s.Of(9)) + \"|\" + string.Join(\",\", new Unread(3).Of(9)) + \"|\" + string.Join(\",\", 4.Ten());",
-        "var s = new Source(); return string.Join(\",\", s[4]) + \"|\" + string.Join(\",\", s[\"four\"]) + \"|\" + string.Join(\",\", \"ab\".Eleven) + \"|\" + string.Join(\",\", \"ab\".Long());",
+        "var s = new Source(); return string.Join(\",\", s[4]) + \"|\" + string.Join(\",\", new Named()[\"four\"]) + \"|\" + string.Join(\",\", \"ab\".Eleven) + \"|\" + string.Join(\",\", \"ab\".Long());",
         // Operators, of a class and of a record.
         "var a = new Span2 { From = 1, To = 3 }; var b = new Span2 { From = -1, To = 1 }; return string.Join(\",\", a + b) + \"|\" + string.Join(\",\", ~b);",
         "return string.Join(\",\", new Pair(1, 2) * 2);",
