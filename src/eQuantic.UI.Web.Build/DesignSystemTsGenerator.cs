@@ -354,8 +354,15 @@ public static class DesignSystemTsGenerator
         ts.AppendLine("  },");
         ts.AppendLine("};");
         ts.AppendLine();
-        ts.AppendLine("/** The transpiled shape of `PhotonTheme.Instance` references. */");
-        ts.AppendLine("export const PhotonTheme = { instance: photonTheme };");
+        // A class, as in C#: an app may register it (`AddSingleton<IAppTheme, PhotonTheme>()`), and what the container builds is
+        // written `new PhotonTheme()`.
+        ts.AppendLine("/** The default theme by its name in C#: `PhotonTheme.Instance`, and `new PhotonTheme()` for another of it. */");
+        ts.AppendLine("export class PhotonTheme {");
+        ts.AppendLine("  static readonly instance: AppTheme = Object.setPrototypeOf(photonTheme, PhotonTheme.prototype);");
+        ts.AppendLine("  constructor() {");
+        ts.AppendLine("    Object.assign(this, photonTheme);");
+        ts.AppendLine("  }");
+        ts.AppendLine("}");
     }
 
     /// <summary>The data palette (C# <c>IAppTheme.Data</c>), emitted from the values the theme holds and

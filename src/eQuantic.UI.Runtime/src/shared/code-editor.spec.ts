@@ -28,7 +28,7 @@ import { CodeLocation } from './components/CodeLocation';
 import type { HtmlNode } from '../core/types';
 import { Reconciler } from '../dom/reconciler';
 import { activeShortcuts, resetShortcuts } from '../dom/shortcuts';
-import { commitFocusTraps, resetFocusTraps } from '../dom/focus-trap';
+import { commitFocus } from '../dom/focus-commit';
 import { installFocusManager, resetFocusManager } from '../dom/focus-manager';
 import { rendersOfOnePage } from './test-positions';
 
@@ -1702,7 +1702,6 @@ describe('a code editor at either end of a dialog', () => {
   // runs after these, the completion list's included.
   afterEach(() => {
     document.body.innerHTML = '';
-    resetFocusTraps();
     resetFocusManager();
   });
 
@@ -1710,7 +1709,6 @@ describe('a code editor at either end of a dialog', () => {
    * the editor's input holding the focus. */
   function inDialog(code: string, editorFirst: boolean) {
     document.body.innerHTML = '';
-    resetFocusTraps();
     // The layer's Tab walk is the focus manager's closed-loop scope (#1897): its driver takes the Tab the trap took.
     resetFocusManager();
     installFocusManager();
@@ -1727,7 +1725,7 @@ describe('a code editor at either end of a dialog', () => {
     else layer.append(button, host);
     document.body.appendChild(layer);
     new Reconciler().reconcile(host, null, lowerEditor(editor));
-    commitFocusTraps();
+    commitFocus();
     const input = host.querySelector('textarea')!;
     input.focus();
     return { editor, input, button };

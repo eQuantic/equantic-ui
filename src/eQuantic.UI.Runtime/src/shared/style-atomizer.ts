@@ -14,7 +14,7 @@ import { getPhotonTheme } from './photon-context';
 import { COLLAPSE_MARKER, PINNED_MARKER, SCROLLED_MARKER } from './markers';
 import { createStyleElement } from '../utils/page-nonce';
 import type { HtmlNode } from '../core/types';
-import { reachedInto } from './lowered-records';
+import { reachedInto, writeByRule } from './lowered-records';
 import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from './face-stacks';
 import { REM_VARIABLE } from './css-values';
 import { SPACE_STEPS, spaceVariable } from './space-steps';
@@ -543,19 +543,23 @@ export function atomicDeclaration(
 /**
  * Replace ONE resting declaration of an atomized element: the class that carried the old value
  * goes, and the new one is merged in as mergeAtomicDeclaration merges it, so the class attribute is
- * the one the C# post-pass writes for the same final style.
+ * the one the C# post-pass writes for the same final style. It takes the place of whatever the element
+ * says, so it is a rule for the element's component too: lowered alone, its new root may say another value
+ * where the old one said this one already, which left no difference to do again (#2309).
  */
 export function replaceAtomicDeclaration(
   node: { attributes: Record<string, string | undefined> },
   prop: string,
   value: string,
 ): void {
-  const kept = (node.attributes['class'] ?? '').split(' ').filter((cls) => {
-    const rule = ruleTexts.get(cls);
-    return !(rule && !rule.includes('\u0001') && rule.startsWith(`${prop}:`));
+  writeByRule(node as HtmlNode, (root) => {
+    const kept = (root.attributes['class'] ?? '').split(' ').filter((cls) => {
+      const rule = ruleTexts.get(cls);
+      return !(rule && !rule.includes('\u0001') && rule.startsWith(`${prop}:`));
+    });
+    root.attributes['class'] = kept.join(' ');
+    mergeAtomicDeclaration(root, prop, value);
   });
-  node.attributes['class'] = kept.join(' ');
-  mergeAtomicDeclaration(node, prop, value);
 }
 
 /**

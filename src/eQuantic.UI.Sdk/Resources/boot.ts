@@ -34,6 +34,7 @@ import { settleReducedMotion } from '../../eQuantic.UI.Runtime/src/utils/reduced
 import { settleTypeScale } from '../../eQuantic.UI.Runtime/src/utils/type-scale';
 import { EscapeHatchPage, UiComponent, componentIdentity } from '../../eQuantic.UI.Runtime/src/core/component';
 import { LayoutHost, type LayoutClass } from '../../eQuantic.UI.Runtime/src/core/layout-host';
+import { buildPage } from '../../eQuantic.UI.Runtime/src/core/service-provider';
 import {
   applyPageState,
   fetchPageState,
@@ -545,7 +546,7 @@ async function loadAndMountPage(
     return;
   }
 
-  const component = documentFor(new ComponentClass(), Layout);
+  const component = documentFor(buildPage(ComponentClass), Layout);
   const hydrates =
     hasSSRContent && config.ssr !== false && !!component.getVirtualNode && servedMarkupAgrees;
   // In Development the boot says why it draws over what the server sent, as it says that it hydrates:
@@ -629,7 +630,8 @@ async function loadAndMountPage(
  * Client-side (SPA) navigation: loads the target page bundle and reconciles it into the root against the
  * outgoing page's tree — no hydration (there is no fresh SSR content on a client navigation), no full
  * reload. Reconciling (rather than wiping + remounting) is what makes a shared layout shell persist: the
- * reconciler keeps the shell's DOM and only patches the changed content. The outgoing page is disposed
+ * reconciler keeps the shell's DOM and only patches the changed content. What a page's own components and
+ * scroll views keep goes with the page; a layout's stays (`UseLayout`). The outgoing page is disposed
  * *after* the swap, without tearing down the (now-reconciled) DOM.
  *
  * The outgoing page stays on screen until the new bundle has loaded and rendered — no "Loading…" flash —
@@ -680,7 +682,7 @@ async function navigateToPage(
     applyPageState(payload);
 
     const previous = currentComponent;
-    const instance = new ComponentClass();
+    const instance = buildPage(ComponentClass);
 
     if (previous instanceof LayoutHost && instance instanceof UiComponent) {
       // THE LAYOUT STAYS (#1129): the document shows the next page in the layout's slot. The layout keeps

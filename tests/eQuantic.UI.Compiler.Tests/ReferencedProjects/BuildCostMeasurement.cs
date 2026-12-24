@@ -37,6 +37,7 @@ internal static class BuildCostMeasurement
             solution.RemoveWhatWasWritten();
             coldBuilt = solution.Build();
             coldBuilt.Failed.Should().BeFalse(coldBuilt.Errors);
+            coldBuilt.AppBuild.CompilationsMade.Should().Be(0, "every module of the build is bound in the build's own compilation (#2729)");
             cold.Add(coldBuilt.Elapsed.TotalMilliseconds);
         }
         var previous = coldBuilt!;
@@ -46,6 +47,7 @@ internal static class BuildCostMeasurement
             (warmBuilt, var wasWarm) = solution.Rebuild(previous);
             wasWarm.Should().BeTrue("only the text of a file changed");
             warmBuilt.Failed.Should().BeFalse(warmBuilt.Errors);
+            warmBuilt.AppBuild.CompilationsMade.Should().Be(0, "a save's too");
             warm.Add(warmBuilt.Elapsed.TotalMilliseconds);
             previous = warmBuilt;
         }

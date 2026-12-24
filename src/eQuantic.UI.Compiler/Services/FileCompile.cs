@@ -10,13 +10,11 @@ namespace eQuantic.UI.Compiler.Services;
 /// <param name="Results">Its modules, warnings and errors, in the order the compile gave them.</param>
 /// <param name="Read">The files whose syntax its compile read, by full path, its own among them.</param>
 /// <param name="Uses">The resource strings its code reads, for the culture catalogs.</param>
-/// <param name="Discovered">The resource classes its parse discovered, by catalog id, with their Designer.</param>
 internal sealed record FileCompile(
     string File,
     IReadOnlyList<CompilationResult> Results,
     IReadOnlySet<string> Read,
-    IReadOnlyList<ResourceUse> Uses,
-    IReadOnlyList<KeyValuePair<string, string>> Discovered)
+    IReadOnlyList<ResourceUse> Uses)
 {
     /// <summary>Whether every module of the file compiled: one that failed is compiled again.</summary>
     internal bool Succeeded => Results.All(result => result.Success);
