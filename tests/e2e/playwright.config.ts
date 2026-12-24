@@ -32,9 +32,10 @@ export default defineConfig({
     // numbers it reads are Firefox's as well (#1558).
     // The grid sliver's flexible tracks in a scroller of a fractional width are each engine's own rounding, so whether
     // the last tile stays inside the edge is asked of Firefox too (#2066). What Tab stops at is asked of both (#2124).
+    // Where an open panel stands rests on the browser's top layer, which each engine draws and lays out itself (#2806).
     {
       name: 'firefox',
-      testMatch: /(azulejo|field-guide-collapse|sliver-grid|tab-stops)\.spec\.ts/,
+      testMatch: /(azulejo|field-guide-collapse|panels-over-the-page|sliver-grid|tab-stops)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

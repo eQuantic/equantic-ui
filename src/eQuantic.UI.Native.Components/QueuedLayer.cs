@@ -27,16 +27,15 @@ namespace eQuantic.UI.Native.Components;
 /// shown in a layer of its own looks as it would in place, where the web lowers it.</param>
 /// <param name="Combo">What the layer's listbox says, when a text field it hangs from makes it an editable
 /// combobox's, or null: the option the keyboard is on is said from that field as it changes (#1088).</param>
-/// <param name="KeptInside">The anchored panel the layer holds, or null: the pass moves it back inside the viewport,
-/// <see cref="Anchored.ViewportInset"/> from its edges, once it is laid out (#1933). The panel itself, never the node
-/// that places it, which for a centred placement is a row twice as wide as the anchor's centre.</param>
+/// <param name="Panel">The anchored panel the layer holds, or null: the pass puts it where it has room in the window once
+/// it is laid out (<see cref="AnchoredPanel"/>, #1933, #2696).</param>
 /// <param name="FocusChain">The chain of <see cref="Focus"/> and <see cref="FocusScope"/> nodes the node that queued the
 /// layer stands under (<see cref="InputSink.FocusChain"/>, #1897), zero for none: the layer stands in the focus tree where
 /// its node does, as it stands in the element tree, so a menu opened from inside a modal layer is in the layer's walk.</param>
 /// <param name="Offers">What a code surface or a sheet offers and explains, in place of a layer: laid out already, with the
 /// surface, and only drawn by the pass (#1024). Null for a layer.</param>
 internal readonly record struct QueuedLayer(Overlay? Layer, NodeElement? Holder, bool InScrolledHeader,
-    float? CollapseFraction, ContentStyle? Content, ComboAnnouncement? Combo = null, VisualNode? KeptInside = null,
+    float? CollapseFraction, ContentStyle? Content, ComboAnnouncement? Combo = null, AnchoredPanel? Panel = null,
     int FocusChain = 0, SurfaceOffers? Offers = null)
 {
     /// <summary>The same entry, for a surface whose place in the document moved by <paramref name="returned"/>, the focus

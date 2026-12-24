@@ -243,6 +243,20 @@ public sealed class LayoutNode
     }
 
     /// <summary>
+    /// Shows what this laid-out node holds through <paramref name="viewport"/>, scrolled by <paramref name="offset"/> of
+    /// <paramref name="range"/>: the node takes the viewport's bounds, and everything under it moves up by the offset. The
+    /// realizer's place to cut an anchored panel to the room it has in the window (#2696), which it knows only once the
+    /// panel is laid out. Laid out again as a scroll view, the panel would lose the height it decided for itself, and what
+    /// it holds would lose its place in the element tree, and its state with it.
+    /// </summary>
+    public void ShowThrough(Rect viewport, float range, float offset)
+    {
+        Bounds = viewport;
+        ScrollRange = range;
+        foreach (var child in _children) child.Offset(0, -offset);
+    }
+
+    /// <summary>
     /// Iterate the node ITSELF — <c>foreach (var child in node)</c> — on any path that runs per
     /// frame. It hands back the list's own struct enumerator, so nothing is allocated.
     ///
@@ -310,7 +324,8 @@ public sealed class LayoutNode
     /// <summary>How far a <see cref="ScrollView"/>'s content scrolls, from the measure that made this
     /// node: zero when it fits. The paint walk registers the view's region with it, so the region
     /// carries the range of the measure the tree KEEPS, which is this node's: a scroller measured
-    /// again (a wrapping line that resolved, a Flexible's ceiling) is a second node.</summary>
+    /// again (a wrapping line that resolved, a Flexible's ceiling) is a second node. An anchored panel cut to the room
+    /// the window has for it carries one too (<see cref="ShowThrough"/>).</summary>
     public float ScrollRange { get; internal set; }
 
     /// <summary>

@@ -81,6 +81,41 @@ public class AnchoredRealizerTests
         panel.ClassName.Should().Be("eq-anchor-panel eq-anchor-b-start eq-anchor-match");
     }
 
+    /// <summary>
+    /// The runtime places a tooltip as the styles show it, and hears of it by the animation each rule that reveals one
+    /// starts (`REVEALS`, dom/anchor-panels.ts): the fade takes no time under Reduce Motion, and then it says nothing (#2681).
+    /// </summary>
+    [Fact]
+    public void EveryRuleThatRevealsAPanel_StartsTheAnimationTheRuntimeListensFor()
+    {
+        var css = ThemeStylesheet.Generate(Theme);
+        var reveals = css.Split('\n').Where(rule => rule.StartsWith(".eq-hoverreveal") && rule.Contains("visibility: visible")).ToList();
+
+        reveals.Should().HaveCount(2, "the pointer and the keyboard each reveal one");
+        reveals.Should().OnlyContain(rule => rule.Contains("animation: eq-revealed 1ms;"));
+        css.Should().Contain("@keyframes eq-revealed ");
+        css.Split('\n').Single(rule => rule.StartsWith(".eq-hoverreveal.eq-reveal-suppressed"))
+            .Should().Contain("animation: none !important", "one shown again after Escape is one that shows");
+    }
+
+    /// <summary>
+    /// A hidden panel counts in what a scroller around it scrolls to, and a hint is raised out of there as it shows: the
+    /// scroller lost its end, and the control left the pointer that was on it (#2806). At rest it takes no room.
+    /// </summary>
+    [Fact]
+    public void AHintAtRest_TakesNoRoom_UntilItsFadeStartsAndOnceItIsOver()
+    {
+        var rules = ThemeStylesheet.Generate(Theme).Split('\n').Where(rule => rule.StartsWith(".eq-hoverreveal")).ToList();
+
+        rules.Single(rule => rule.StartsWith(".eq-hoverreveal > "))
+            .Should().Contain(" scale: 0;").And.Contain($", scale {TokenCss.MotionTime(120)} step-end;", "it goes as the fade ends");
+        rules.Where(rule => rule.Contains("visibility: visible"))
+            .Should().OnlyContain(rule => rule.Contains(" scale: none; transition-timing-function: ease-out, ease-out, step-start;"),
+                "and it is back as the fade starts");
+        rules.Single(rule => rule.StartsWith(".eq-hoverreveal.eq-reveal-suppressed"))
+            .Should().Contain(" scale: 0 !important;").And.Contain(" transition-timing-function: ease-out, ease-out, step-end !important;");
+    }
+
     [Fact]
     public void OpenOnHover_LowersRevealHost_PanelAlwaysPresent_NoScrim()
     {

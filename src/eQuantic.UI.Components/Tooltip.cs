@@ -13,6 +13,7 @@ namespace eQuantic.UI.Components;
 /// name whether or not anything is visually revealed.
 /// Escape hides a revealed tooltip without moving pointer or focus (WCAG 1.4.13), and the next
 /// hover or focus reveals it again — Esc is a "not now", never a "never again".
+/// A hint that fits only on the other side of its control opens there (<see cref="PanelPlacement"/>, #2696).
 /// v1 fences: show/hide delay, arrow caret.
 /// </summary>
 public sealed class Tooltip : StatelessComponent

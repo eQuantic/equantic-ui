@@ -8,6 +8,7 @@
 
 import { remapFramesToCSharp, remapStackTrace, RemappedFrame } from './stack-remapper';
 import { RawSourceMap } from './source-map';
+import { keepOnTop } from '../dom/top-layer';
 import { describeFrame, nameFrames, NamedFrame } from './frame-owner';
 
 const isDev = () => typeof window !== 'undefined' && window.__EQ_DEV__ === true;
@@ -90,6 +91,7 @@ export class ErrorOverlay {
       this.overlay = document.createElement('div');
       this.overlay.id = 'equantic-error-overlay';
       document.body.appendChild(this.overlay);
+      keepOnTop(this.overlay);
       document.addEventListener('keydown', this.onKey);
     }
     return this.overlay;

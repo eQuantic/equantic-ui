@@ -21,7 +21,8 @@ when their citations were repointed (#207): A8 Text, A10 Icon and A11 Image are 
 because the code they describe was changed; A9 Heading now names a much smaller gap than it
 was filed with; and B3 AppBar's heading half was FIXED in that pass, leaving the focus anchor
 as what the row holds. B3 AppBar's owner-set `Scrolled` row was spent later (#1558), when the flag
-went and the bar's box began to declare its scrolled look. A row is re-judged only with the measurement that settles it — never
+went and the bar's box began to declare its scrolled look. C13 Tooltip's placement row was spent by #2696, when
+a panel began to open where the window has room for it. A row is re-judged only with the measurement that settles it — never
 because it reads stale.
 
 **A citation names the file and the code, never the line** (#1489). In an evidence block,
@@ -63,6 +64,7 @@ Each of these has a test that names its handoff block, so the figure cannot drif
 | B3 AppBar | a title took only a string and a bar at most three `IconButton`s; the title is now a node inside the level-1 heading, and the cap is gone (#1611) | `NavigationContentTests`, `HeadingOutlineTests` |
 | C7 Slider | thumb 20dp with a 2dp accent ring; the unfilled track painted BorderStrong | `SliderHandoffFidelityTests` |
 | C7 Slider | `role="slider"` with no `aria-valuenow` — invalid ARIA, the value never announced | `AdjustableValueTests` |
+| C13 Tooltip | a hint over a control near the top edge ran out of the window, where the frames flip it below | `AnAnchoredPanelOpensWhereItHasRoomTests`, `anchor-panels.spec.ts` |
 | A11 Image | no `case Image` in the native semantics walk — alt text was silent on Photon | `GraphicSemanticsTests` |
 | B14 ProgressBar | no `role="progressbar"` and no value on either realizer — the bar painted a fact and never stated it | `ProgressSemanticsTests` |
 | B2 ListItem | a pressable row was named by its title alone, so its subtitle was never announced, where the frames merge them | `ListsTakeTheDevelopersContentTests` |
@@ -3612,17 +3614,16 @@ the pill's 40 down.
   ThemeStylesheet.cs  css.AppendLine(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; visibility: visible; }");
   ```
 
-### C13 Tooltip · documented-deviation · **unverified**
+### C13 Tooltip · documented-deviation · **REFUTED**
 
 - **Component**: `src/eQuantic.UI.Components/Tooltip.cs`
 - **Handoff**: "No caret arrow in v1 — proximity + shadow anchor it (flips below near the top edge)."
-- **Code**: Placement is fixed at TopCenter and never flips; the panel is positioned by a static CSS rule (bottom:100%). The AnchorPlacement doc names the reason: "wave 3 v1: the four corner placements; centered variants and viewport flip/clamp are the positioning fence."
+- **Code**: `Placement` is TopCenter by default, and a hint that fits only on the other side of its control opens there, on both targets, since #2696: the rule is `PanelPlacement.cs Down`, which Photon runs and the browser runs transpiled. The audit read it when the placement was a static CSS rule and nothing flipped.
 - **Evidence**:
 
   ```
-  Tooltip.cs  public AnchorPlacement Placement { get; init; } = AnchorPlacement.TopCenter;
-  src/eQuantic.UI.Primitives/Nodes/AnchorPlacement.cs  /// <summary>Where an <see cref="Anchored"/> panel attaches relative to its anchor (wave 3 v1: the
-  /// four corner placements; centered variants and viewport flip/clamp are the positioning fence).</summary>
+  Tooltip.cs  AnchorPlacement placement = AnchorPlacement.TopCenter
+  PanelPlacement.cs  var stays = extent <= named || (extent > other && named >= other);
   ```
 
 ### C14 Select · metric · **unverified**

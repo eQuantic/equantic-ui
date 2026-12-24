@@ -24,8 +24,9 @@ namespace eQuantic.UI.Native.Components;
 /// turned list is tested against its own shape, or the corners of the box around it took the presses aimed at the code
 /// drawn there (#690). Null where none does.</param>
 /// <param name="Local">The panel's box in that space.</param>
+/// <param name="Row">The row the keyboard is on in an anchored list, which the host brings into view (#2696).</param>
 internal readonly record struct PanelLayer(Rect Bounds, Element Panel, int AfterHit, RegionMark From,
-    Element? Surface = null, Matrix2D? Inverse = null, Rect Local = default)
+    Element? Surface = null, Matrix2D? Inverse = null, Rect Local = default, PanelRow? Row = null)
 {
     /// <summary>Whether <paramref name="point"/>, on screen, lands on the panel.</summary>
     public bool Contains(Point point) =>

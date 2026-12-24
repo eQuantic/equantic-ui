@@ -434,10 +434,11 @@ describe('a sheet in a dialog, with a cell being edited', () => {
   });
 });
 
-/** The frames the runtime asks for, run when the spec says. */
+/** The frames the runtime asks for, and a few of those they ask for in turn, run when the spec says: an open panel asks for
+ * every frame there is. */
 const frames: FrameRequestCallback[] = [];
 const runFrames = () => {
-  while (frames.length > 0) frames.shift()!(performance.now());
+  for (let turn = 0; turn < 5; turn++) frames.splice(0).forEach((frame) => frame(performance.now()));
 };
 
 async function settle(): Promise<void> {

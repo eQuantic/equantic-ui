@@ -49,7 +49,8 @@ public class SharedComponentTranspilationTests
     /// Elements, Sorting and Gestures transpiled unmarked, and an object initializer on one of their classes crossed as a
     /// configuration their constructors drop (#1993). The forms' model, the element tree (docs/ELEMENT-TREE-PLAN.md 3.9),
     /// the arithmetic of a sort (#1537), the gesture arena an app's recognizer joins (#1563), the simulations an
-    /// animated value runs on (#1559) and the focus object with the manager that walks it (#1897).
+    /// animated value runs on (#1559), the focus object with the manager that walks it (#1897) and where an anchored panel
+    /// stands (#2696).
     /// </summary>
     internal static readonly IReadOnlyList<string> TranspiledPrimitivesFolders = RuntimeTwins.TranspiledPrimitivesFolders;
 

@@ -1,0 +1,5 @@
+#nullable enable
+eQuantic.UI.Primitives.PanelPlacement
+static eQuantic.UI.Primitives.PanelPlacement.Across(float start, float extent, float window) -> float
+static eQuantic.UI.Primitives.PanelPlacement.Down(float top, float bottom, bool above, float gap, float extent, float window) -> (float Top, float Height)
+static eQuantic.UI.Primitives.PanelPlacement.Edges(float height, float at) -> (float Top, float Bottom)

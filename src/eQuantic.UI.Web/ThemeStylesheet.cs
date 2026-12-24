@@ -323,10 +323,17 @@ public static class ThemeStylesheet
         // Non-modal layers (toasts): input passes through except on the layer's own pressables.
         css.AppendLine(".eq-overlay-passthrough { pointer-events: none; }");
         css.AppendLine(".eq-overlay-passthrough .eq-pressable { pointer-events: auto; }");
-        // Wave 3 anchored overlays: relative host, absolute panel (pure CSS positioning — the
-        // placement classes are the whole mechanism), invisible fixed scrim for tap-outside.
+        // Wave 3 anchored overlays: relative host, absolute panel, invisible fixed scrim for tap-outside. The placement
+        // classes put the panel at the side it names; the runtime then measures it, puts it where the window has room and
+        // draws it in the browser's top layer, which no box of the page cuts (`dom/anchor-panels.ts`, #2696, #2806).
         css.AppendLine(".eq-anchorhost { position: relative; display: flex; flex-direction: column; }");
         css.AppendLine(".eq-anchor-scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1040; background: transparent; border: none; padding: 0; margin: 0; appearance: none; }");
+        // What a browser's own sheet gives an element of its top layer: a popover is centred, framed and filled there, and an
+        // element of ours is raised as it is. At no weight at all, so every class it has still says what it said. The display is
+        // for the moment before it is shown, when that sheet lays a popover out nowhere: an element that was laid out nowhere
+        // starts its transitions over, and a hint would show at once instead of fading in.
+        css.AppendLine(":where([data-eq-raised]) { display: block; inset: auto; width: auto; height: auto; margin: 0; border: 0; padding: 0; "
+            + "overflow: visible; color: inherit; background: none; }");
         // `max-content`, and it is not a nicety: an absolutely positioned panel sizes shrink-to-fit
         // against its CONTAINING BLOCK, which here is the anchor — a 24dp icon button. Every menu
         // therefore collapsed onto its own min-width and wrapped any label longer than that ("
@@ -338,11 +345,10 @@ public static class ThemeStylesheet
         // and every menu, dropdown and picker in the library shares this rule.
         //
         // 100vh and not less, because CSS cannot know where the panel STARTS: it is positioned
-        // against its anchor, and the distance from there to the top of the window is a runtime
-        // fact. So the default is the safety net — never taller than the whole window, scrolls
-        // instead of overflowing — and an author who knows their own offset says it exactly:
-        // `MaxHeight = SizeValue.WindowMinus(88)`. The default protects everyone; the vocabulary
-        // is for being precise.
+        // against its anchor, and the distance from there to the edge of the window is a runtime
+        // fact, which the runtime reads to cut the panel to the room it has. Until it runs, this is
+        // the safety net: never taller than the whole window, scrolls instead of overflowing. An
+        // author who wants a list shorter than its room says it: `MaxHeight = SizeValue.WindowMinus(88)`.
         css.AppendLine(".eq-anchor-panel { position: absolute; z-index: 1050; width: max-content; "
             + "max-width: min(92vw, 420px); max-height: 100vh; overflow-y: auto; }");
         // A PAINTED scrim (ScrimStyle) must dim the page, never its own anchor: the anchor lifts
@@ -364,16 +370,23 @@ public static class ThemeStylesheet
         // visibility:hidden, which takes it out of the accessibility tree as opacity alone does not
         // (#1329); these rules outrank that class, and visibility rides the fade so it flips at its
         // start on the way in and at its end on the way out.
-        css.AppendLine($".eq-hoverreveal > .eq-anchor-panel {{ opacity: 0; pointer-events: none; transition: opacity {TokenCss.MotionTime(120)} ease-out, visibility {TokenCss.MotionTime(120)} ease-out; }}");
-        css.AppendLine(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; visibility: visible; }");
+        // And at rest it takes no room: a hidden box still counts in what a scroller around it scrolls to, so a list ended in
+        // the height of its last row's hint, and lost it as the hint was raised, with the row leaving the pointer (#2806). It
+        // is scaled to nothing once the fade is over, and back before it starts.
+        css.AppendLine($".eq-hoverreveal > .eq-anchor-panel {{ opacity: 0; pointer-events: none; scale: 0; transition: opacity {TokenCss.MotionTime(120)} ease-out, visibility {TokenCss.MotionTime(120)} ease-out, scale {TokenCss.MotionTime(120)} step-end; }}");
+        // The runtime places the panel as it shows, and an animation that moves nothing is how it hears of it, whatever
+        // reveals the panel: the fade says nothing under Reduce Motion, where it takes no time (#2681).
+        css.AppendLine("@keyframes eq-revealed { from { outline-offset: 0; } }");
+        css.AppendLine(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; visibility: visible; scale: none; transition-timing-function: ease-out, ease-out, step-start; animation: eq-revealed 1ms; }");
         // Keyboard FOCUS reveals the same panel — :focus-visible, not :focus-within, because a
         // tooltip popping on every mouse click sits in the way; keyboard users are the ones who
         // cannot hover. Still zero JS.
-        css.AppendLine(".eq-hoverreveal:has(:focus-visible) > .eq-anchor-panel { opacity: 1; visibility: visible; }");
+        css.AppendLine(".eq-hoverreveal:has(:focus-visible) > .eq-anchor-panel { opacity: 1; visibility: visible; scale: none; transition-timing-function: ease-out, ease-out, step-start; animation: eq-revealed 1ms; }");
         // WCAG 1.4.13: Escape hides a revealed panel WITHOUT moving pointer or focus. The class is
         // set by the runtime's suppression controller and cleared when the trigger condition ends
         // (mouseleave/focusout) — !important because it must beat both reveal rules above.
-        css.AppendLine(".eq-hoverreveal.eq-reveal-suppressed > .eq-anchor-panel { opacity: 0 !important; visibility: hidden !important; }");
+        css.AppendLine(".eq-hoverreveal.eq-reveal-suppressed > .eq-anchor-panel { opacity: 0 !important; visibility: hidden !important; scale: 0 !important; "
+            + "transition-timing-function: ease-out, ease-out, step-end !important; animation: none !important; }");
 
         // Link mechanics: the anchor is pure semantics — the child owns every visual (the Pressable
         // contract). display:block keeps flex/stack sizing natural.
