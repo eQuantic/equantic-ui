@@ -51,8 +51,11 @@ public class LocalDeclarationStrategy : IStatementStrategy
                 continue;
             }
 
-            statements.Add(JsStatement.Hoisted(declared,
-                JsStatement.Let(name, Annotation(decl.Declaration, variable, context), init)));
+            var annotation = Annotation(decl.Declaration, variable, context);
+            // One typed as never null starts as C#'s null all the same, which nothing reads.
+            if (variable.Initializer is null && init is JsLiteral && annotation is not ("" or ": any") && !annotation.EndsWith("| null", StringComparison.Ordinal))
+                init = JsExpr.Opaque("null!");
+            statements.Add(JsStatement.Hoisted(declared, JsStatement.Let(name, annotation, init)));
         }
         return JsStatement.Sequence(statements);
     }
@@ -155,12 +158,28 @@ public class LocalDeclarationStrategy : IStatementStrategy
 
         // A tuple declared with no value starts as its zero, `[0, null]`, whose elements TypeScript would type by it, and
         // refuse the text the second one is given next.
-        if (variable.Initializer is null) return context.SemanticHelper.GetType(declaration.Type) is { IsTupleType: true } ? ": any" : "";
+        // One a call is handed by reference is written through an accessor, which TypeScript infers nothing from.
+        if (variable.Initializer is null)
+            return context.SemanticHelper.GetType(declaration.Type) switch
+            {
+                { IsTupleType: true } => ": any",
+                { IsReferenceType: true } type when IsHandedByReference(variable, context) => $": {VariableReference.TypeOf(type, context)}",
+                _ => "",
+            };
 
         if (declaration.Type.IsVar) return "";
 
         return DeclaredTypeAnnotation(declaration, variable.Initializer.Value, context);
     }
+
+    /// <summary>Whether a call of the local's block is handed it by <c>out</c> or <c>ref</c>.</summary>
+    private static bool IsHandedByReference(VariableDeclaratorSyntax variable, ConversionContext context) =>
+        context.SemanticHelper.GetDeclaredSymbol(variable) is ILocalSymbol local
+        && variable.FirstAncestorOrSelf<BlockSyntax>() is { } scope
+        && scope.DescendantNodes().OfType<ArgumentSyntax>().Any(argument =>
+            (argument.RefKindKeyword.IsKind(SyntaxKind.OutKeyword) || argument.RefKindKeyword.IsKind(SyntaxKind.RefKeyword))
+            && argument.Expression is IdentifierNameSyntax name && name.Identifier.ValueText == local.Name
+            && SymbolEqualityComparer.Default.Equals(context.SemanticHelper.GetSymbol(name), local));
 
     /// <summary>
     /// The type of a local inferred from <c>this</c>: the class, by the name its twin has, and the null C# lets it hold

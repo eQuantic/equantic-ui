@@ -141,6 +141,47 @@ public class ReferenceParameterConformanceTests
             """, typeAnnotations: false, ("it", statements));
     }
 
+    /// <summary>What a <c>: this(…)</c> writes, holds in a lambda or declares is the variable the constructor's own body
+    /// has.</summary>
+    [SkippableTheory]
+    [InlineData("return new Held(1).Seen;")] // 19: a lambda of the chain, over a parameter the chain steps
+    [InlineData("return new Kept(1).Seen;")] // 9: over one the body alone writes
+    [InlineData("var cell = new Cell { Value = 1 }; return new KeptCell(cell).Seen * 10 + cell.Value;")] // 91: a member of one, and the caller keeps its own
+    [InlineData("return new Outs(\"a\").Seen;")] // 105: a variable the chain declares
+    [InlineData("return new Outs(\"a\", true, 3).Seen;")] // 8: and with a body that returns early
+    public void AChainAndItsBody_HaveOneVariable(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ModuleGraph.AssertSameAsDotNet(Types + """
+
+            public class Held
+            {
+                public int Seen; public System.Func<int> Read;
+                public Held(System.Func<int> read, int seen) { Read = read; Seen = seen; }
+                public Held(int n) : this(() => n, n++) { n = 9; Seen = Seen * 10 + Read(); }
+            }
+            public class Kept
+            {
+                public int Seen; public System.Func<int> Read;
+                public Kept(System.Func<int> read, bool now) { Read = read; }
+                public Kept(int n) : this(() => n, true) { n = 9; Seen = Read(); }
+            }
+            public class KeptCell
+            {
+                public int Seen; public System.Func<int> Read;
+                public KeptCell(System.Func<int> read, bool now) { Read = read; }
+                public KeptCell(Cell c) : this(() => c.Value, true) { c.Value = 9; Seen = Read(); }
+            }
+            public class Outs
+            {
+                public int Seen;
+                public Outs(out int n, int to) { n = to; Seen = 100; }
+                public Outs(string text) : this(out var q, 5) { Seen += q; }
+                public Outs(string text, bool now, int by) : this(out var own, by) { Seen = own + 5; if (now) return; Seen = 0; }
+            }
+            """, typeAnnotations: false, ("it", statements));
+    }
+
     /// <summary>A constructor's <c>out</c>, which starts as its type's zero whatever the caller's variable held.</summary>
     [SkippableTheory]
     [InlineData("Cell cell; new Maker(out cell); return cell.Value;")] // 3
@@ -204,6 +245,7 @@ public class ReferenceParameterConformanceTests
     [InlineData("var cell = new Cell { Value = 3 }; return Refs.Look(ref cell) * 10 + cell.Value;")] // 33: handed by ref to an in
     [InlineData("Raised f = Refs.Read; var cell = new Cell { Value = 3 }; return f(ref cell) * 10 + cell.Value;")] // 33: a method that only reads it, held by a delegate over ref
     [InlineData("Handed g = Refs.Seen; var f = new Handed(g); var cell = new Cell { Value = 1 }; f(ref cell, out var n); return n * 10 + cell.Value;")] // 16: a delegate made over another
+    [InlineData("Handed g = null!; try { var f = new Handed(g); return \"made\"; } catch (System.ArgumentException) { return \"null\"; }")] // null: over a null one
     [InlineData("Pairing f = (ref int _, ref int _) => { }; int a = 1, b = 2; f(ref a, ref b); return a * 10 + b;")] // 12: two discards
     [InlineData("Reading read = int.TryParse; return (read(\"42\", out var n) ? n : 0) + (read(\"x\", out var m) ? 1 : m);")] // 42: a method of the platform's
     [InlineData("var box = new Box { In = new Cell { Value = 1 } }; var old = box; box.Grow(); return old.In.Value * 100 + box.In.Value * 10 + box.Size;")] // 153: members of this, named with it and without

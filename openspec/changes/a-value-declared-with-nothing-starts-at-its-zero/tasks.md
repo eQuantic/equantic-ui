@@ -12,11 +12,12 @@
 - [ ] 2.2 A part of the place that has an effect is evaluated once and its value still copied. Verify: the rows with `cells[^1]`, an index that steps and a field of a call's answer, in `ATargetInsideAValue_IsWrittenWhereItsVariableStands` and in `APartWrittenIntoAMemberOfAValue_ChangesNoOtherNameThatHoldsIt`
 - [ ] 2.3 A field named through `base` is this object's. Verify: the row over `Low`, which fails when `super` is handed to the arrow and when the field is read off it
 
-- [ ] 2.4 A constructor's `ref` and `out` are the caller's variable. Verify: `AConstructorsRef_IsTheCallersValue` and `AConstructorsOut_FillsTheCallersVariable` fail when the constructor is handed the value, when the place is read again at each write, and when an `out` starts as what the variable held
-- [ ] 2.5 A method's `ref` is a variable of its own. Verify: `AMethodsRef_IsAVariableOfItsOwn` fails when it is written in place, when a delegate's is read by name, and when an override hands it back by its own name alone
-- [ ] 2.6 The receiver of an extension over `ref` is handed back. Verify: `TheReceiverOfAnExtensionOverRef_IsTheCallersVariable` fails when the call leaves it out, and a block's property that writes it is EQ2008
-- [ ] 2.7 `this` is a target, an `out` and a `ref`, and leaves the member as a copy. Verify: `AStructsOwnValue_IsATarget`, whose module does not load on main, and `AStructsMethodThatWritesItWhole_ChangesNoOtherName`
-- [ ] 2.8 A property the base keeps, a parameter a chain writes and a local two sections of a switch share. Verify: `AMemberOfTheBaseAndALocalOfASwitch_AreReached`, and the rows over `Rooted` and `Ranked`
+- [ ] 2.4 Every `ref` and `out` parameter is the caller's variable. Verify: `AConstructorsRef_IsTheCallersValue`, `AConstructorsOut_FillsTheCallersVariable` and `AMethodsRef_IsTheCallersVariable` fail when a body is handed the value and hands it back, when the place is read again at each write, when an `out` starts as what the variable held, and when an accessor reads `this` as its own
+- [ ] 2.5 A method group, a lambda and a delegate built from another, whose parameters are references. Verify: the rows over `Raised`, `Reading` and `new Handed(g)`, and `UntranslatedNameTests` for a method no call translates
+- [ ] 2.6 The receiver of an extension over `ref`, a block's property and indexer included. Verify: `TheReceiverOfAnExtensionOverRef_IsTheCallersVariable` fails when the call leaves it out, and when a block's static member takes one
+- [ ] 2.7 `this` is a target, an `out` and a `ref`, and leaves the member as a copy. Verify: `AStructsOwnValue_IsATarget`, whose module does not load on main, `AStructsMethodThatWritesItWhole_ChangesNoOtherName` and the rows over `Self`
+- [ ] 2.8 A property the base keeps, what a chain and its body share and what a switch's section declares. Verify: `AMemberOfTheBaseAndALocalOfASwitch_AreReached`, `AChainAndItsBody_HaveOneVariable`, and the rows over `Rooted` and `Ranked`
+- [ ] 2.9 The TypeScript of all of it passes the strict type check. Verify: `ATwinPassesTheStrictTscTests` and the runtime's own check over the transpiled engines
 
 ## 3. An empty nullable's default (#408)
 

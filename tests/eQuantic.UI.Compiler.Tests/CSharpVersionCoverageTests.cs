@@ -264,7 +264,7 @@ public class CSharpVersionCoverageTests
     }
 
     [Fact]
-    public void OutLambda_HonoursTheCalleeContract()
+    public void OutLambda_WritesTheVariableItIsHanded()
     {
         var probe = One(Head + """
             public sealed class Probe : StatelessComponent
@@ -280,10 +280,9 @@ public class CSharpVersionCoverageTests
             """, "Probe");
 
         Assert.True(probe.Success);
-        // The callee returns the {$, outs} object the call reads. A lambda names its own parameters, so the call reads each
-        // by its place (#2653).
-        Assert.Contains("return { $: $r, result }", probe.TypeScript);
-        Assert.Contains("Object.values($o)[1]", probe.TypeScript);
+        // The lambda's out is a reference, whatever it is named, which its body writes and the call makes (#2653).
+        Assert.Contains("let parse = (text: string, result: { v: number }) => ", probe.TypeScript);
+        Assert.Contains("parse('42', { get v() { return n; }, set v($v) { n = $v; } })", probe.TypeScript);
     }
 
     [Fact]

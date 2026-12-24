@@ -168,6 +168,9 @@ internal static class VariableReference
         var copies = ValueCopies.WritesACopy(target, context)
             ? string.Concat(holders.Select(holder => $"{JsExprWriter.Write(holder.Copied)}; "))
             : "";
+        // The receiver and the position of an element counted from the end are one value, a pair TypeScript would type by both.
+        if (context.TypeAnnotations && names.Count > 0 && place.StartsWith(Place.ThroughHeld(names[0]), StringComparison.Ordinal))
+            names[0] += ": any";
         var (read, write) = (place, $"{copies}{place} = $v;");
         if (zero is not null)
         {
