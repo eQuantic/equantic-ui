@@ -259,8 +259,8 @@ designed in #2569's change, against Compose's and Flutter's source: a state's si
 that states both of its sides as numbers, and is refused on any other; both glide on the geometry channel
 (`StyleChannels.Size`, which now covers the corners, since `All` is a pinned number); a corner glides
 as it is DRAWN, held to half the box's shorter side first, as Compose's `lerp` of two corner sizes
-does (on the web, for a box that states its width or its height, and on Photon for a box that states a
-side and names corners in a state); the part's look mirrors all three (`PartDiff.CornerRadius`, `.Shape`, `.Width`, `.Height`) and
+does (where a state or a collapsed look names corners and the box states its width or its height); the
+part's look mirrors all three (`PartDiff.CornerRadius`, `.Shape`, `.Width`, `.Height`) and
 states the size a state replaces (`PartStyle.Width`, `.Height`); and a thumb that widens from an
 edge (Flutter's Cupertino switch) is the same member beside a `Transform`.
 
