@@ -18,6 +18,9 @@ internal sealed class LayerFocus
     /// closed in the same pass.</summary>
     public bool Placed { get; set; }
 
+    /// <summary>Whether the layer is on screen in the frame, which <see cref="ModalLayer.OnScreen"/> says.</summary>
+    public bool OnScreen { get; set; }
+
     /// <summary>The position that had the focus when the layer opened, or null when none outside the layer had it.</summary>
     public object? Opener { get; set; }
 
@@ -29,6 +32,21 @@ internal sealed class LayerFocus
 
     /// <summary>The position an ask of the app chose for the layer to start on, until the focus is inside it.</summary>
     public object? Start { get; set; }
+
+    /// <summary>The node in the layer whose autofocus was passed over because another layer stood over this one, until the
+    /// focus is inside it.</summary>
+    public FocusNode? Autofocus { get; set; }
+
+    /// <summary>Whether the focus has been inside the layer while it was the one on top.</summary>
+    public bool Entered { get; private set; }
+
+    /// <summary>The focus is inside the layer, which is on top: where it starts is settled.</summary>
+    public void Enter()
+    {
+        Entered = true;
+        Start = null;
+        Autofocus = null;
+    }
 
     /// <summary>Takes over the opener of <paramref name="closed"/>, a layer that closed and stood beneath this one or in
     /// its place.</summary>

@@ -12,7 +12,6 @@ import type {
   AnchorPlacementValue,
   ITextInputFormatter,
   NavigableMoveValue,
-  NavigableNode,
   PositionedNode,
   PressableNode,
   StyleDiffValue,
@@ -63,6 +62,7 @@ import {
   TreePlace,
 } from './value-types';
 import { Curve, Motion } from './design-system.generated';
+import { bindStyleClasses } from './theme-slots';
 import type { ContentStyle } from './content-style';
 import type { MotionSpec } from './primitive-values';
 import { hashesByValue } from '../utils/hash';
@@ -2220,15 +2220,25 @@ export class Navigable extends VisualNode {
    * crosses as a plain array, so that is the type; the realizer reads exactly two entries. */
   activeCell: readonly number[] | null = null;
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2145).
   constructor(
     onMove: (move: NavigableMoveValue) => void,
     rows: VisualNode[],
-    // `rows` and `onMove` are also constructor parameters: an initializer that sets one reaches the config (#1823).
-    config?: VisualNodeConfig & ConfigOf<NavigableNode, 'rows'> & { rows?: VisualNode[] },
+    label = '',
+    role: 'grid' | 'tree' = 'grid',
+    hasHeaderRow = false,
+    activeCell: readonly number[] | null = null,
+    onTextSearch: ((text: string) => void) | null = null,
+    config?: VisualNodeConfig,
   ) {
     super();
     this.onMove = onMove;
     this.rows = rows;
+    this.label = label;
+    this.role = role;
+    this.hasHeaderRow = hasHeaderRow;
+    this.activeCell = activeCell;
+    this.onTextSearch = onTextSearch;
     if (config) Object.assign(this, config);
   }
 }
@@ -2747,3 +2757,6 @@ hashesByValue(
   VectorShape,
   VectorDrawing,
 );
+
+/** A part look builds boxes and diffs, and cannot import this module (it is imported by the design system it is part of). */
+bindStyleClasses({ BoxStyle, StyleDiff });

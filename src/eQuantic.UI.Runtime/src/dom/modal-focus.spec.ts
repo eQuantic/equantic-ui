@@ -391,6 +391,61 @@ describe('§10 the focus goes to the control in the invoker place when the invok
 
     expect(document.activeElement).toBe(settingsButton);
   });
+
+  it('a dialog that leaves with its exit motion hands the last row’s focus to the row before it, never to its own control', () => {
+    const list = rows('one', 'two', 'three');
+    const dialog = confirmFrom(deleteOf(list.get('three')!));
+
+    // The row goes and the dialog starts leaving in one pass: the reconciler keeps it in the document, unmarked.
+    list.get('three')!.remove();
+    dialog.removeAttribute('data-eq-trap');
+    dialog.setAttribute('data-eq-exiting', '');
+    commitFocus();
+
+    expect(document.activeElement?.textContent).toBe('Delete two');
+  });
+
+  it('an element the browser focuses by itself gets the focus back', () => {
+    // Chromium and Firefox focus a scroller no attribute says a word about, and a custom element that delegates its focus.
+    const log = document.createElement('div');
+    log.style.overflowY = 'auto';
+    document.body.append(button('Before'), log, button('After'));
+    const dialog = confirmFrom(log);
+
+    dialog.remove();
+    commitFocus();
+
+    expect(document.activeElement).toBe(log);
+  });
+
+  it('a control disabled while the dialog was open is not asked to take the focus', () => {
+    const send = button('Send') as HTMLButtonElement;
+    document.body.append(button('Before'), send, button('After'));
+    const dialog = confirmFrom(send);
+    const asked = vi.spyOn(send, 'focus');
+
+    send.disabled = true;
+    dialog.remove();
+    commitFocus();
+
+    expect(asked).not.toHaveBeenCalled();
+    expect(document.activeElement?.textContent).toBe('After');
+  });
+
+  it('what the browser refuses to focus again hands the focus to the control at its place', () => {
+    const link = document.createElement('a');
+    link.href = '/terms';
+    document.body.append(button('Before'), link, button('After'));
+    const dialog = confirmFrom(link);
+
+    // The link lost its address while the dialog was open: a browser focuses it no more.
+    link.removeAttribute('href');
+    link.focus = () => {};
+    dialog.remove();
+    commitFocus();
+
+    expect(document.activeElement?.textContent).toBe('After');
+  });
 });
 
 /**
@@ -693,7 +748,7 @@ describe('§10 what an app says about the focus of a layer', () => {
     new Pressable(new Text(label, 'bodyM'), disabled ? null : pressed, { label, disabled }) as never;
   const controls = (...children: unknown[]) => {
     const column = new Column(4);
-    for (const child of children) column.add(child as never);
+    for (const child of children) if (child !== null) column.add(child as never);
     return column as never;
   };
   const layers = (...children: unknown[]) => {
@@ -856,6 +911,46 @@ describe('§10 what an app says about the focus of a layer', () => {
     }
   });
 
+  it('two dialogs opened by one change each start on their safe action, the lower one once the upper has closed', async () => {
+    setPhotonTheme(photonTheme);
+    const dialog = (title: string, safe: string, close: () => void) =>
+      new Dialog(new Text(title, 'title'), new Text('It goes for good.', 'bodyM'), [
+        new DialogAction(new Text('Delete', 'label'), () => {}, 'destructive'),
+        new DialogAction(new Text(safe, 'label'), close, 'ghost'),
+      ]);
+    const said = () => document.activeElement?.textContent;
+    await pressed('Open', (page) =>
+      layers(
+        controls(pressable('Open', () => page.change(1)), pressable('Beside')),
+        page.step === 1 || page.step === 2 ? dialog('Delete the board?', 'Keep the board', () => page.change(3)) : null,
+        page.step === 1 ? dialog('Delete the card?', 'Keep the card', () => page.change(2)) : null,
+      ),
+    );
+    expect(said()).toBe('Keep the card');
+    (document.activeElement as HTMLElement).click();
+    await settled();
+    expect(said(), 'the lower one starts where it says, not on its first control').toBe('Keep the board');
+    (document.activeElement as HTMLElement).click();
+    await settled();
+    expect(document.activeElement).toBe(labelled('Open'));
+  });
+
+  it('an opener the change that opens the layer disables gets the focus back once it may take it', async () => {
+    const keyed = (node: never, key: string) => Object.assign(node as object, { key }) as never;
+    await pressed('Send', (page) =>
+      layers(
+        controls(
+          page.step === 2 ? keyed(pressable('Sent'), 'sent') : null,
+          keyed(pressable('Before'), 'before'),
+          keyed(pressable('Send', () => page.change(1), page.step === 1), 'send'),
+        ),
+        page.step === 1 ? new Overlay(pressable('Yes', () => page.change(2)), true, 'Send?') : null,
+      ),
+    );
+    await press('Yes');
+    expect(document.activeElement).toBe(labelled('Send'));
+  });
+
   it('an opener that became disabled gives the control at its place', async () => {
     await pressed('Send', (page) =>
       layers(
@@ -1004,6 +1099,26 @@ describe('§10 the first modal layer of a page that has not loaded the focus dri
     second.remove();
     light.commitFocus();
     expect(document.activeElement, 'the second layer gives it back to what opened the second').toBe(other);
+  });
+
+  it('keeps what opened a layer when another replaces it before the driver arrives', async () => {
+    const { light, opener, dialog, arrived } = await page();
+    // A click behind holds the focus on the layer until the module is there, and the next pass swaps the layer.
+    const behind = button('Behind');
+    document.body.insertBefore(behind, dialog);
+    behind.focus();
+    expect(document.activeElement, 'the focus is held on the layer').toBe(dialog);
+    const confirm = button('Yes');
+    const second = layer(confirm);
+    dialog.replaceWith(second);
+    light.commitFocus();
+    await arrived;
+    await nextFrame();
+    expect(document.activeElement).toBe(confirm);
+
+    second.remove();
+    light.commitFocus();
+    expect(document.activeElement).toBe(opener);
   });
 
   it('leaves the focus where the app put it as the layer closed before the driver arrived', async () => {

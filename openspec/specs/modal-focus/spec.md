@@ -104,7 +104,12 @@ the control the layer starts on. A focus that lands behind the topmost layer SHA
 
 When the layer closes, whatever closed it, the focus SHALL go back to that control. When that control
 is gone, or may no longer take the focus, the focus SHALL go to the control that now stands at its place among those Tab
-reaches beneath the layer. Beneath a modal layer that stays open, that place SHALL be inside that layer.
+reaches in the layer that control stood in, or on the page when it stood in none. When the layer on top by then is another
+one, the focus SHALL go into that layer, where it starts, and SHALL NOT go to the control that happens to stand at that
+place in it. When the layer that control stood in is open and the window hides it, the focus SHALL go where that layer
+would give it back. A control disabled while its layer is open, by the change that opened it or by a later one, SHALL get the
+focus back when it may take it as the layer closes. On the web, so SHALL an element the browser focuses with no attribute
+that says so, a scroller or a custom element, and one the browser refuses by then SHALL count as gone.
 
 On every target, a layer that closes while the focus is on a control outside every layer closing in that pass SHALL
 leave the focus there. Of layers that close together, the focus SHALL be given back from the lowest whose recorded
@@ -112,8 +117,9 @@ control can take it, and from the lowest of all when none can. A `RequestFocus()
 the return when it lands on a stop, and SHALL leave the return standing when it lands on none. On the web, a control
 inside an adaptive arm the window hides SHALL count as gone.
 
-A layer that opens as another closes, in its place, and one that stays open over a layer that closes, SHALL give the
-focus back where the one that closed would have. A layer opened again SHALL start as it started the first time. A layer
+A layer that opens as another closes, in its place, and one that stays open over the layers that close, however many,
+SHALL give the focus back where the lowest that closed would have. A layer that opens beneath another SHALL start, once it
+is the one on top, as if it opened then. A layer opened again SHALL start as it started the first time. A layer
 that opened with nothing focused SHALL, when it closes, leave the focus in the layer still open beneath it.
 
 A menu's item SHALL leave the keyboard where it is when it is pressed, so a layer an item opens records
@@ -151,6 +157,18 @@ the control that had the focus before: the menu's trigger, which keeps it while 
 - **WHEN** a confirm opened from a settings dialog closes both at once
 - **THEN** the focus is on the settings dialog's opener, on the web and on Photon
 
+#### Scenario: Two dialogs opened by one change
+
+- **WHEN** a button opens two dialogs in one change, each with a safe action that is not its first, and the upper one is
+  closed, then the lower one
+- **THEN** the focus is on the upper's safe action, then on the lower's, then on the button, on the web and on Photon
+
+#### Scenario: Two dialogs closing under a third
+
+- **WHEN** a button opens a dialog, whose second control opens another, which opens a third, and the first two close
+  together before the third does
+- **THEN** the focus is on the button, on the web and on Photon
+
 #### Scenario: A dialog opened from a menu item
 
 - **WHEN** a row's menu is opened, its Delete item chosen by a pointer or by the keyboard, and the confirm
@@ -167,6 +185,12 @@ the control that had the focus before: the menu's trigger, which keeps it while 
 - **WHEN** a drawer opened from the compact arm's menu is open at 1024, the user focuses a control of the wide
   arm, and the drawer closes
 - **THEN** the focus stays on that control
+
+#### Scenario: A dialog opened from a drawer the window hides
+
+- **WHEN** a menu opens a drawer in the compact arm, a control of the drawer opens a dialog, the window widens so that the
+  drawer is hidden, and the dialog closes
+- **THEN** the focus is on the control now at the menu's place on the page
 
 #### Scenario: A hidden drawer and a dialog on screen closing together
 
@@ -214,6 +238,36 @@ the control that had the focus before: the menu's trigger, which keeps it while 
 
 - **WHEN** a page shows a `Dialog` inside `InFlow`
 - **THEN** nothing in it asks for the focus, and the page's own focus stays where it is
+
+#### Scenario: A layer that replaces another before the driver has loaded
+
+- **WHEN** a layer of an app's own markup opens in the browser and another takes its place before the focus manager's
+  driver arrives, and that one closes
+- **THEN** the focus is on what opened the first
+
+#### Scenario: A button disabled while its dialog is open
+
+- **WHEN** a button opens a dialog and is disabled by the same change, and the confirm that closes the dialog enables the
+  button and adds a row above it
+- **THEN** the focus is on the button, on the web and on Photon
+
+#### Scenario: A dialog opened after a panel that stopped being modal
+
+- **WHEN** a modal panel that opened with nothing focused is docked by a control inside it, which its own press disables,
+  and a dialog opens later and closes
+- **THEN** the focus does not go to the control that stands on the page at the place the disabled one had in the panel
+
+#### Scenario: A dialog that outlives the layer its opener stood in
+
+- **WHEN** a button opens a dialog with no other control and a panel over it, the panel is docked by its one control, which
+  that press disables, a second dialog opens, and the first one closes before it
+- **THEN** closing the second gives the focus back to the button, on the web and on Photon
+
+#### Scenario: A focused scroller
+
+- **WHEN** a shortcut opens a dialog in the browser while a scroller with no `tabindex` has the focus, and the dialog
+  closes
+- **THEN** the focus is on the scroller
 
 #### Scenario: An opener that became disabled
 
