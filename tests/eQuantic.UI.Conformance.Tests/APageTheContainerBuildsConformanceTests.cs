@@ -1,6 +1,9 @@
 using System.Text.Json;
+using eQuantic.UI.Code;
 using eQuantic.UI.Compiler.Tests.ReferencedProjects;
 using eQuantic.UI.Conformance.Tests.Infrastructure;
+using eQuantic.UI.Primitives;
+using eQuantic.UI.Sheet;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -108,6 +111,125 @@ public class APageTheContainerBuildsConformanceTests
             public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
         }
 
+        // Each of these is routed through code of the app's: a type's parameter, a base list, an interface, an override, the
+        // name of a method nothing calls, an extension block.
+        public sealed class OfAType(IMark mark) : StatelessComponent
+        {
+            public string Says() => mark.Of("t");
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
+
+        public sealed class OfABaseList(IMark mark) : StatelessComponent
+        {
+            public string Says() => mark.Of("l");
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
+
+        public sealed class OfAnInterface(IMark mark) : StatelessComponent
+        {
+            public string Says() => mark.Of("i");
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
+
+        public sealed class OfAnExplicitOne(IMark mark) : StatelessComponent
+        {
+            public string Says() => mark.Of("x");
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
+
+        public sealed class OfAnOverride(IMark mark) : StatelessComponent
+        {
+            public string Says() => mark.Of("o");
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
+
+        public sealed class OfAMethodsName(IMark mark) : StatelessComponent
+        {
+            public string Says() => mark.Of("n");
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
+
+        public sealed class OfMapPagesName(IMark mark) : StatelessComponent
+        {
+            public string Says() => mark.Of("m");
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
+
+        public sealed class OfAnExtension(IMark mark) : StatelessComponent
+        {
+            public string Says() => mark.Of("e");
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
+
+        public sealed class OfAnExtendedGroup(IMark mark) : StatelessComponent
+        {
+            public string Says() => mark.Of("g");
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
+
+        // Pages written as DOM, whose prefetch alone uses what they take, and whose constructor is the browser's to run too.
+        [Page("/guarded")]
+        public sealed class Guarded : HtmlElement, IServerPrefetch
+        {
+            private readonly INamer _namer;
+            private string _name = "";
+            public Guarded(INamer namer) { _namer = namer ?? throw new System.ArgumentNullException(nameof(namer)); }
+
+            [ServerOnly]
+            public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken token)
+            {
+                _name = _namer.Name;
+                return System.Threading.Tasks.Task.CompletedTask;
+            }
+
+            public string Says() => "guarded";
+            public override HtmlNode Render() { return new HtmlNode { Tag = "p" }; }
+        }
+
+        [Page("/measured")]
+        public sealed class Measured : HtmlElement, IServerPrefetch
+        {
+            private int _length;
+            private string _name = "";
+            private INamer Kept { get; set { field = value; _length = value.Name.Length; } }
+            public Measured(INamer namer) { Kept = namer; }
+
+            [ServerOnly]
+            public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken token)
+            {
+                _name = Kept.Name;
+                return System.Threading.Tasks.Task.CompletedTask;
+            }
+
+            public string Says() => _length.ToString();
+            public override HtmlNode Render() { return new HtmlNode { Tag = "p" }; }
+        }
+
+        [Page("/configured")]
+        public sealed class Configured(Microsoft.Extensions.Configuration.IConfiguration configuration) : HtmlElement, IServerPrefetch
+        {
+            private string _title = "";
+
+            [ServerOnly]
+            public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken token)
+            {
+                _title = Load();
+                return System.Threading.Tasks.Task.CompletedTask;
+            }
+
+            private string Load() => configuration["Title"] ?? "none";
+            public string Says() => "configured";
+            public override HtmlNode Render() { return new HtmlNode { Tag = "p" }; }
+        }
+
+        [Page("/themed")]
+        public sealed class Themed(IAppTheme theme) : StatelessComponent
+        {
+            public string Says() => (theme is PhotonTheme) + "|" + theme.DisabledOpacity + "|" + theme.Shape(ShapeScale.Medium)
+                + "|" + theme.Elevation(2).Blur + "|" + (theme == PhotonTheme.Instance) + "|" + (PhotonTheme.Instance is PhotonTheme);
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
+
         [Page("/frame")]
         public sealed class Frame : StatelessComponent
         {
@@ -122,6 +244,8 @@ public class APageTheContainerBuildsConformanceTests
         using eQuantic.UI.Code;
         using eQuantic.UI.Primitives;
         using eQuantic.UI.Server;
+        using Microsoft.AspNetCore.Routing;
+        using Microsoft.Extensions.Configuration;
         using Microsoft.Extensions.DependencyInjection;
 
         App.Setup.Register(new ServiceCollection());
@@ -136,6 +260,8 @@ public class APageTheContainerBuildsConformanceTests
                     services.AddSingleton<INamer, Namer>();
                     services.AddSingleton<ITextInputFormatter, Dashes>();
                     services.AddSingleton<ICodeLanguage, JsonLanguage>();
+                    services.AddSingleton<IAppTheme, PhotonTheme>();
+                    services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
                 }
 
                 public static void Map(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app)
@@ -145,6 +271,19 @@ public class APageTheContainerBuildsConformanceTests
                     app.MapPage<Dom>("/dom");
                     app?.MapPage<Asked>("/asked");
                     Section<Helped>(app!, "helped");
+                    new Area<OfAType>().Map(app!);
+                    new Lists().Map(app!);
+                    IPageRouter router = new PageRouter();
+                    router.Route<OfAnInterface>(app!, "/interface");
+                    ((IOtherRouter)new PageRouter()).Send<OfAnExplicitOne>(app!);
+                    RouterKind kind = new DirectKind();
+                    kind.Put<OfAnOverride>(app!);
+                    System.Action<IEndpointRouteBuilder, string> put = Under<string, OfAMethodsName>;
+                    put(app!, "/name");
+                    System.Func<string, string?, IEndpointRouteBuilder> map = app!.MapPage<OfMapPagesName>;
+                    map("/map", null);
+                    app!.Place<OfAnExtension>("/extension");
+                    new Group<OfAnExtendedGroup>(app!).Open("/group");
                 }
 
                 private static void Section<TPage>(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, string name)
@@ -153,10 +292,59 @@ public class APageTheContainerBuildsConformanceTests
                 private static void Under<TGroup, TPage>(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, string route)
                     where TPage : StatelessComponent => app.MapPage<TPage>(route);
             }
+
+            public sealed class Area<TPage> where TPage : class
+            {
+                public void Map(IEndpointRouteBuilder app) => app.MapPage<TPage>("/area");
+            }
+
+            public abstract class AreaBase<TPage> where TPage : class
+            {
+                public void Map(IEndpointRouteBuilder app) => app.MapPage<TPage>("/list");
+            }
+
+            public sealed class Lists : AreaBase<OfABaseList>;
+
+            public interface IPageRouter { void Route<TPage>(IEndpointRouteBuilder app, string route) where TPage : class; }
+            public interface IOtherRouter { void Send<TPage>(IEndpointRouteBuilder app) where TPage : class; }
+
+            // The class that writes the method is not the one that says which interface it answers.
+            public abstract class RouterBase
+            {
+                public void Route<TPage>(IEndpointRouteBuilder app, string route) where TPage : class => app.MapPage<TPage>(route);
+            }
+
+            public sealed class PageRouter : RouterBase, IPageRouter, IOtherRouter
+            {
+                void IOtherRouter.Send<TPage>(IEndpointRouteBuilder app) => app.MapPage<TPage>("/other");
+            }
+
+            public abstract class RouterKind { public abstract void Put<TPage>(IEndpointRouteBuilder app) where TPage : class; }
+            public sealed class DirectKind : RouterKind
+            {
+                public override void Put<TPage>(IEndpointRouteBuilder app) => app.MapPage<TPage>("/kind");
+            }
+
+            public sealed record Group<TPage>(IEndpointRouteBuilder App) where TPage : class;
+
+            public static class RouteBlocks
+            {
+                extension(IEndpointRouteBuilder app)
+                {
+                    public void Place<TPage>(string route) where TPage : class => app.MapPage<TPage>(route);
+                }
+
+                extension<TPage>(Group<TPage> group) where TPage : class
+                {
+                    public void Open(string route) => group.App.MapPage<TPage>(route);
+                }
+            }
         }
         """;
 
-    private static readonly string[] Names = ["Declared", "Extended", "Routed", "Ruled", "Dom", "Paged", "Spoken", "Derived", "Helped", "Asked", "Frame"];
+    private static readonly string[] Names = ["Declared", "Extended", "Routed", "Ruled", "Dom", "Paged", "Spoken", "Derived", "Helped", "Asked", "Frame",
+        "OfAType", "OfABaseList", "OfAnInterface", "OfAnExplicitOne", "OfAnOverride", "OfAMethodsName", "OfMapPagesName", "OfAnExtension",
+        "OfAnExtendedGroup", "Guarded", "Measured", "Configured", "Themed"];
 
     [SkippableFact]
     public void APage_IsBuiltInTheBrowserAsTheServersContainerBuildsIt()
@@ -167,6 +355,25 @@ public class APageTheContainerBuildsConformanceTests
         built.Failed.Should().BeFalse($"the app builds and bundles:\n{built.Errors}");
 
         InTheBrowser(bun, solution, built).Should().Equal(OnTheServer(solution.AssemblyOf("App")));
+    }
+
+    /// <summary>
+    /// A class of the SDK an app registers for a value is written <c>new PhotonTheme()</c> in the browser, so its twin is a
+    /// class too. The default theme's was an object with an <c>instance</c>: the app built, and its page threw as it opened.
+    /// </summary>
+    [SkippableFact]
+    public void EveryClassOfTheSdkAnAppMayRegisterForAValue_IsAClassInTheBrowser()
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        var exports = ConformanceRunner.RuntimeExports.Value.ToHashSet(StringComparer.Ordinal);
+        var registrable = new[] { typeof(IAppTheme), typeof(ICodeLanguage), typeof(SheetController), typeof(StatelessComponent) }
+            .Select(type => type.Assembly).Distinct().SelectMany(assembly => assembly.GetExportedTypes())
+            .Where(type => type is { IsClass: true, IsAbstract: false, IsGenericTypeDefinition: false } && type.GetConstructors().Length > 0
+                && type.GetInterfaces().Any(contract => contract.IsDefined(typeof(NotAServiceAttribute), false)) && exports.Contains(type.Name))
+            .Select(type => type.Name).ToList();
+        registrable.Should().Contain(["PhotonTheme", "JsonLanguage"]);
+
+        ConformanceRunner.RuntimeExportKinds(registrable).Where(kind => kind.Value != "function").Select(kind => kind.Key).Should().BeEmpty();
     }
 
     /// <summary>What each page says, built by .NET's container over the registrations the app wrote.</summary>

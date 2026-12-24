@@ -7,49 +7,44 @@ namespace eQuantic.UI.Compiler.Services;
 /// The pages the app routes with <c>app.MapPage&lt;T&gt;(…)</c>, read from its source (#2070). Nothing on such a class says it
 /// is a page, and its constructor is the container's to call, as that of a <c>[Page]</c> is.
 /// <para>
-/// A route may be written through a method of the app's own, <c>static void Map&lt;T&gt;(…) =&gt; app.MapPage&lt;T&gt;(route)</c>, where
-/// the page is what that method is called with: each such method is followed to its calls, and through any other that hands
-/// it a type parameter in turn. Read at <c>MapPage</c> alone, the page it routes was built with nothing in the browser, and
-/// no diagnostic said so.
+/// A route may be written through the app's own code, <c>static void Map&lt;T&gt;(…) =&gt; app.MapPage&lt;T&gt;(route)</c> or
+/// <c>class Section&lt;T&gt;</c>, where the page is what that type parameter is given. So a type parameter that reaches
+/// <c>MapPage</c> is followed (<see cref="RouteParameter"/>) to every place the sources give it a type, and through any other
+/// type parameter found there in turn. The NAME of a method or a type is read, never its call: <c>Action&lt;…&gt; map =
+/// Put&lt;Home&gt;;</c> routes <c>Home</c> too, and so does a base list that says <c>SectionBase&lt;Home&gt;</c>. A page the
+/// build missed was built with nothing in the browser, and no diagnostic said so.
 /// </para>
 /// </summary>
 internal static class PageRoutes
 {
-    private const string RouteExtensions = "eQuantic.UI.Server.UIExtensions";
-    private const string MapPage = "MapPage";
-
     /// <summary>The pages <paramref name="sources"/> route, each as <see cref="IdentityOf(INamedTypeSymbol)"/> names it.</summary>
     public static HashSet<string> Read(IReadOnlyList<(Compilation Compilation, SyntaxTree Tree)> sources)
     {
         var pages = new HashSet<string>(StringComparer.Ordinal);
-        var routers = new HashSet<(string Method, int Parameter)>();
-        var pending = new Queue<(string Name, string? Method, int Parameter)>([(MapPage, null, 0)]);
-        while (pending.TryDequeue(out var router))
+        var models = new Dictionary<SyntaxTree, SemanticModel>();
+        var implementations = new InterfaceImplementations(sources, ModelOf);
+        var followed = new HashSet<string>(StringComparer.Ordinal);
+        var pending = new Queue<RouteParameter>([RouteParameter.OfMapPage]);
+        while (pending.TryDequeue(out var route))
             foreach (var (compilation, tree) in sources)
-            {
-                SemanticModel? model = null;
-                foreach (var invocation in tree.GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>())
+                foreach (var name in tree.GetRoot().DescendantNodes().OfType<SimpleNameSyntax>())
                 {
-                    // The name first, which costs nothing: a model is asked only about a call that could be a route.
-                    if (NameOf(invocation) != router.Name) continue;
-                    model ??= compilation.GetSemanticModel(tree);
-                    if (model.GetSymbolInfo(invocation).Symbol is not IMethodSymbol called) continue;
-                    var method = called.ReducedFrom ?? called;
-                    if (router.Method is null ? method.ContainingType?.ToDisplayString() != RouteExtensions : IdentityOf(method) != router.Method)
-                        continue;
-                    switch (called.TypeArguments.ElementAtOrDefault(router.Parameter))
+                    // The name first, which costs nothing: a model is asked only about one that could be a route.
+                    if (!route.Names.Contains(name.Identifier.ValueText)) continue;
+                    switch (ModelOf(compilation, tree).GetSymbolInfo(name).Symbol is { } named ? route.GivenBy(named, implementations) : null)
                     {
                         case INamedTypeSymbol page:
                             pages.Add(IdentityOf(page));
                             break;
-                        case ITypeParameterSymbol { DeclaringMethod: { } declaring } handed
-                            when routers.Add((IdentityOf(declaring), handed.Ordinal)):
-                            pending.Enqueue((declaring.Name, IdentityOf(declaring), handed.Ordinal));
+                        case ITypeParameterSymbol handed when RouteParameter.Of(handed) is { } further && followed.Add(further.Key):
+                            pending.Enqueue(further);
                             break;
                     }
                 }
-            }
         return pages;
+
+        SemanticModel ModelOf(Compilation compilation, SyntaxTree tree) =>
+            models.TryGetValue(tree, out var known) ? known : models[tree] = compilation.GetSemanticModel(tree);
     }
 
     /// <summary>A type by its assembly and its name: the page a route names and the class compiled may be symbols of
@@ -57,11 +52,21 @@ internal static class PageRoutes
     public static string IdentityOf(INamedTypeSymbol type) =>
         $"{type.ContainingAssembly?.Name}|{type.OriginalDefinition.ToDisplayString()}";
 
-    private static string IdentityOf(IMethodSymbol method) =>
-        $"{method.ContainingAssembly?.Name}|{method.OriginalDefinition.ToDisplayString()}";
+    /// <summary>
+    /// A method by where it is written, for the same reason, and by its assembly and its name where no source writes it.
+    /// Two local functions of one name and signature read the same, so the name alone made one of them the other's router.
+    /// </summary>
+    public static string IdentityOf(IMethodSymbol method)
+    {
+        var definition = (method.ReducedFrom ?? method).OriginalDefinition;
+        definition = definition.PartialDefinitionPart ?? definition;
+        return definition.DeclaringSyntaxReferences.FirstOrDefault() is { } written
+            ? $"{written.SyntaxTree.FilePath}|{written.Span.Start}"
+            : $"{definition.ContainingAssembly?.Name}|{definition.ToDisplayString()}";
+    }
 
-    /// <summary>The method a call names, as written: <c>MapPage</c> in <c>app.MapPage&lt;T&gt;(…)</c> and in
-    /// <c>app?.MapPage&lt;T&gt;(…)</c>.</summary>
+    /// <summary>The method a call names, as written: <c>AddSingleton</c> in <c>services.AddSingleton&lt;T&gt;(…)</c> and in
+    /// <c>services?.AddSingleton&lt;T&gt;(…)</c>.</summary>
     public static string? NameOf(InvocationExpressionSyntax invocation) => invocation.Expression switch
     {
         MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText,

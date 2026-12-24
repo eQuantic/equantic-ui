@@ -87,11 +87,21 @@ internal sealed class ServiceRegistrations
     public bool IsPage(INamedTypeSymbol component)
     {
         for (var holder = component; holder is not null; holder = holder.BaseType)
-            foreach (var mark in holder.GetAttributes())
+            foreach (var mark in holder.GetAttributes().Where(mark => ReferenceEquals(holder, component) || IsInherited(mark)))
                 for (var type = mark.AttributeClass; type is not null; type = type.BaseType)
                     if (type.Name == "PageAttribute" && type.ContainingNamespace?.ToDisplayString() == "eQuantic.UI.Primitives")
                         return true;
         return _routed.Contains(PageRoutes.IdentityOf(component));
+    }
+
+    /// <summary>Whether a class derived from the one that carries <paramref name="mark"/> has it too, which the attribute's
+    /// own <c>[AttributeUsage]</c>, or the nearest one it inherits, says, and C# answers yes where none does.</summary>
+    private static bool IsInherited(AttributeData mark)
+    {
+        for (var type = mark.AttributeClass; type is not null; type = type.BaseType)
+            if (type.GetAttributes().FirstOrDefault(usage => usage.AttributeClass?.ToDisplayString() == "System.AttributeUsageAttribute") is { } usage)
+                return usage.NamedArguments.FirstOrDefault(argument => argument.Key == nameof(AttributeUsageAttribute.Inherited)).Value.Value is not false;
+        return true;
     }
 
     /// <summary>Whether the build read any registration at all, which is what lets a resolution

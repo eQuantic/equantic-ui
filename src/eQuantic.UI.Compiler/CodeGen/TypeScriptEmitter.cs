@@ -270,7 +270,13 @@ public class TypeScriptEmitter
     /// <summary>
     /// A constructor parameter resolved from the browser's container, into a local of its name.
     /// </summary>
-    private IEnumerable<JsStatement> Resolution(ParameterDefinition service, ComponentDefinition component, bool mayBePassed)
+    /// <param name="service">The parameter.</param>
+    /// <param name="component">The component whose constructor takes it.</param>
+    /// <param name="mayBePassed">Whether someone else could pass it (<see cref="BrowserServices.Key"/>).</param>
+    /// <param name="leavesTheMissingToItsReads">Whether one the browser has not is handed over as missing, rather than
+    /// refused here.</param>
+    private IEnumerable<JsStatement> Resolution(ParameterDefinition service, ComponentDefinition component, bool mayBePassed,
+        bool leavesTheMissingToItsReads = false)
     {
         // Emitting any `$eq.*` REQUIRES the module to import `$eq` — the strategies signal that through
         // UsedHelpers, and this one did not: the resolve line shipped, the import did not, and the page
@@ -288,7 +294,7 @@ public class TypeScriptEmitter
         // so HERE, where the capability is missing, rather than letting undefined travel into its own code and
         // fail at a member access that never mentions capabilities. The two targets have to agree about this,
         // or the browser is the lenient one and the bug only exists there.
-        if (service.IsRequiredService)
+        if (service.IsRequiredService && !leavesTheMissingToItsReads)
             yield return JsStatement.Raw($"if ({local} === undefined || {local} === null) throw new Error("
                 + $"'{component.Name} needs {service.ServiceKey}, and nothing provides one in the browser. "
                 + $"Register it in Program.cs, builder.Services.AddSingleton<{service.ServiceKey}, TImplementation>(), "
@@ -312,7 +318,11 @@ public class TypeScriptEmitter
             && (p.IsRequiredService || p.IsService || AppServices.All(p.ServiceKey).Count > 0)).ToList();
         if (asked.Count == 0) return;
 
-        var statements = asked.SelectMany(p => Resolution(p, component, mayBePassed: false)).ToList();
+        // A package's service (`IConfiguration`) is the server's, and no line of the app's could bring it here. A DOM page may
+        // name one in code only its prefetch runs, which the build cannot tell from the rest, so the page is built without it.
+        var statements = asked.SelectMany(p => Resolution(p, component, mayBePassed: false,
+            leavesTheMissingToItsReads: component.IsPrimitive && p.ServiceType is { } service
+                && !AppServices.IsTheAppsToRegister(service) && service.ContainingAssembly?.IsSdk() != true)).ToList();
         var passed = parameters.Where(p => component.IsPrimitive || !p.IsService)
             .Select(p => asked.Contains(p) ? p.Name.ToJsIdentifier() : "undefined").ToList();
         while (passed[^1] == "undefined") passed.RemoveAt(passed.Count - 1);

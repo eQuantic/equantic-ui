@@ -438,6 +438,43 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
     }
 
     [Fact]
+    public void ALocalFunctionThatRoutesNothing_IsNotTheRouterOfItsName()
+    {
+        // The two read the same, name and signature, and only the first hands its type to MapPage.
+        using var solution = Marked(Takes("Marked", "IMark mark", "mark.Of(\"a\")") + "\n[NotAService] public interface IInk { string Of(); }\n" + Takes("Tile", "IInk ink", "ink.Of()"),
+            "services.AddSingleton<IMark, Stars>();",
+            "One(); Two(); void One() { Show<Marked>(\"/m\"); void Show<T>(string route) => app.MapPage<T>(route); } "
+            + "void Two() { Show<Tile>(\"/t\"); void Show<T>(string route) => System.Console.WriteLine(route + typeof(T).Name); }");
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Marked").Should().Contain("static $fromServices()");
+        built.Module("Tile").Should().NotContain("$fromServices");
+    }
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("[System.AttributeUsage(System.AttributeTargets.Class)]", true)]
+    [InlineData("[System.AttributeUsage(System.AttributeTargets.Class, Inherited = false)]", false)]
+    public void ABasesAttribute_MakesAPageOfWhatExtendsIt_WhereTheAttributeIsInherited(string usage, bool page)
+    {
+        using var solution = Marked(usage + " public sealed class RouteAttribute(string route) : PageAttribute(route);\n"
+            + """
+            [Route("/based")]
+            public abstract class Based(IMark mark) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(mark.Of("a"), TypeRole.BodyM);
+            }
+
+            public sealed class Marked(IMark mark) : Based(mark);
+            """, "services.AddSingleton<IMark, Stars>();");
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Marked")!.Contains("static $fromServices()").Should().Be(page);
+    }
+
+    [Fact]
     public void APageWhoseBaseCarriesTheAttribute_IsAPage()
     {
         using var solution = Marked("""
@@ -468,8 +505,9 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
     /// </summary>
     [Theory]
     [InlineData("(IPosts posts)", "", "posts", "_first")]
-    [InlineData("", "private readonly IPosts _posts; public Blog(IPosts posts) { _posts = posts ?? throw new System.ArgumentNullException(nameof(posts)); }", "_posts", "_first")]
+    [InlineData("", "private readonly IPosts _posts; public Blog(IPosts posts) { _posts = posts!; }", "_posts", "_first")]
     [InlineData("(IPosts posts)", "private IPosts Kept { get; } = posts;", "this.Kept", "_first")]
+    [InlineData("(IPosts posts)", "[ServerOnly] private IPosts Load() => posts;", "Load()", "_first")]
     public void AServiceOnlyThePrefetchOfADomPageReads_StaysOnTheServer(string primary, string members, string read, string shown)
     {
         using var solution = Marked(Posts + Dom(primary, members, read, shown), "services.AddSingleton<IPosts, Posts>();");
@@ -483,6 +521,9 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
     [InlineData("(IPosts posts)", "", "posts", "posts.First()")]
     [InlineData("", "private readonly IPosts _posts; public Blog(IPosts posts) { _posts = posts; }", "_posts", "_posts.First()")]
     [InlineData("(IPosts posts)", "public IPosts Kept { get; } = posts;", "Kept", "_first")]
+    [InlineData("", "private readonly IPosts _posts; public Blog(IPosts posts) { _posts = posts ?? throw new System.ArgumentNullException(nameof(posts)); }", "_posts", "_first")]
+    [InlineData("", "private readonly IPosts _posts; public Blog(IPosts posts) => _posts = posts ?? throw new System.ArgumentNullException(nameof(posts));", "_posts", "_first")]
+    [InlineData("", "private IPosts Kept { get; set { field = value; _first = value.First(); } } public Blog(IPosts posts) { Kept = posts; }", "Kept", "_first")]
     public void AServiceTheBrowserCodeOfADomPageReads_IsAskedFor(string primary, string members, string read, string shown)
     {
         using var solution = Marked(Posts.Replace("System.IO.File.ReadAllText(\"posts.txt\")", "\"first\"")
@@ -491,6 +532,37 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
 
         built.Errors.Should().NotContain("error EQ");
         built.Module("Blog").Should().Contain("$eq.services.provide('IPosts', () => new Posts(), 'singleton')");
+    }
+
+    /// <summary>
+    /// The constructor crosses, and its guard with it, so the browser's page has to be handed what it guards. A class only the
+    /// server can run is refused at the build, where the page used to throw as it opened.
+    /// </summary>
+    [Fact]
+    public void AServiceADomPageGuards_IsRefusedWhereTheBrowserCannotBuildIt()
+    {
+        using var solution = Marked(Posts + Dom("", "private readonly IPosts _posts; public Blog(IPosts posts) { _posts = posts ?? throw new "
+            + "System.ArgumentNullException(nameof(posts)); }", "_posts", "_first"), "services.AddSingleton<IPosts, Posts>();");
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.Errors.Should().Contain("error EQ").And.Contain("System.IO");
+    }
+
+    /// <summary>
+    /// What <c>IConfiguration</c> is to an app: a service neither the app nor the SDK declares. The build cannot tell the code
+    /// only a prefetch runs from the rest, so a page written as DOM is built without it, and never refused with a line that
+    /// tells its author to register what they registered.
+    /// </summary>
+    [Fact]
+    public void AServiceOfAPackages_NeverStopsADomPageAsItIsBuilt()
+    {
+        using var solution = Marked(Dom("(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes)",
+            "private string Load() => scopes is null ? \"none\" : \"some\";", "Load", "_first").Replace("Load.First()", "Load()"), "");
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Blog").Should().Contain("$eq.services.resolve('IServiceScopeFactory')").And.NotContain("nothing provides one in the browser");
     }
 
     private static string Dom(string primary, string members, string read, string shown) =>
