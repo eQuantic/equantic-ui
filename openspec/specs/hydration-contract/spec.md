@@ -83,8 +83,8 @@ other value, a struct or a pair included, SHALL be read member by member.
 
 ### Requirement: A dependency the browser resolves itself never crosses
 
-A constructor parameter whose type is an interface from outside `System` SHALL NOT cross, since the
-browser resolves its own implementation of it.
+A constructor parameter whose type is an interface from outside `System` SHALL NOT cross: the browser resolves
+its own implementation of a service, and of an interface marked `[NotAService]` where the container builds the page.
 
 #### Scenario: A clock
 
@@ -330,8 +330,8 @@ it. A text node SHALL carry the client's text. The first render after hydration 
 
 The browser SHALL name every component a page composes, with or without state, where the lowering
 builds it, by its type and its ordinal among the components of that type in depth-first order, as the
-server's realizer names it. A component SHALL adopt only the entry that names it, on the first load and
-on a client navigation alike.
+server's realizer names it. The first tree the browser builds, on the first load and on a client
+navigation alike, SHALL adopt for each component only the entry that names it.
 
 #### Scenario: A page that mixes components with and without state
 
@@ -445,3 +445,138 @@ it. The page's colors SHALL be right from its first byte, since the browser reso
 
 - **WHEN** the same page is served to a visitor whose cookie says dark, under a system in light mode
 - **THEN** the served switch marks dark, and no component builds after hydration
+
+### Requirement: What the server loaded stays with its component
+
+In a tree the page keeps, the element a component's server data landed on SHALL keep it: every fresh instance built there
+SHALL take it, wherever the element's key moves it, while the component is handed what it was handed when the data
+landed. A fresh instance handed anything else SHALL take the data loaded for a component of its type handed the same key
+and arguments, where the page carries one, and otherwise SHALL keep what its element holds. A component with state keeps
+its instance in its place, and so what it loaded. A member its parent hands another value than it did when the data
+landed SHALL hold the parent's value.
+
+The build SHALL say which members a parent hands a component: a captured parameter, a member other code can set, and one
+construction makes from an argument, but for a delegate and a dependency a constructor takes. Construction is an
+initializer, a constructor of the component or of its bases, and a setter other code can reach, followed through the
+calls that hand an argument to a member and through a member made from another one. Any other member SHALL hold the
+server's value on every build, and so SHALL one that starts from a value made on each build and that the prefetch
+assigns, whoever can set it, unless an argument alone settles that start or a method a constructor calls may. An argument that never crosses SHALL be told by its instance. The build SHALL say too which of the
+members a parent hands the component's code on the server writes: its prefetch, a server-only method, or a method of the
+component one of them calls, as the component overrides it. Where that code hands the component itself on, any of them SHALL count as written.
+
+A component with state that found no data on its first build SHALL keep its own state when its arguments change.
+
+A client navigation that keeps an element SHALL hand it the new payload's entry loaded for what it is handed, wherever
+the page had moved it, or else the one loaded for what it was handed when its data landed, beside which an argument its
+parent changed since SHALL stay. An element the payload has neither for SHALL keep its own. An entry SHALL go to no
+other component while it still answers for the one its name was last loaded for, since it carries neither a key nor an
+argument that never crosses, and a component of the page SHALL take the entry of the place the server drew it at. A
+member the server's code writes carries what was loaded, so it SHALL NOT refuse an entry by itself: among the entries that
+may answer, the one that says the most arguments as they were handed, or as the server last wrote them, SHALL be taken.
+
+#### Scenario: A keyed list reorders
+
+- **WHEN** a page serves `acme=10` and `beta=20`, each row a stateless component that loaded its price and carries its
+  symbol as its `Key`, and a press reverses the list
+- **THEN** the page shows `beta=20` and then `acme=10`, where it went on showing `acme=10` first
+
+#### Scenario: The first row leaves
+
+- **WHEN** a press removes `acme` from the same list
+- **THEN** the page shows `beta=20`, where it showed `acme=10`
+
+#### Scenario: The rows carry no key
+
+- **WHEN** a press removes `acme`, or reverses the list, and the rows carry no `Key`
+- **THEN** every row left shows the price loaded for its own symbol
+
+#### Scenario: A row the server never drew
+
+- **WHEN** a press inserts `new` before them
+- **THEN** the page shows `new=0`, `acme=10` and `beta=20`, where the new row showed `acme=10`
+
+#### Scenario: A known limit, a new row with no key where a place holds data
+
+- **WHEN** a press inserts `new` before them and the rows carry no `Key`
+- **THEN** `new` shows the 10 loaded for `acme`, since nothing tells it from a row whose argument changed, and `acme`
+  and `beta` show their own
+
+#### Scenario: An argument changes
+
+- **WHEN** a press marks another row as chosen, an argument of the same component
+- **THEN** both rows show the mark their page hands them, and each keeps the price it loaded
+
+#### Scenario: A row returns
+
+- **WHEN** a press removes `acme` and the next one adds it back after `beta`
+- **THEN** the page shows `beta=20` and then `acme=10`
+
+#### Scenario: A row returns past every place the server drew
+
+- **WHEN** a press replaces `acme` with `new` at the end of the list and the next one adds `acme` after it
+- **THEN** the page shows `beta=20`, `new=0` and `acme=10`
+
+#### Scenario: A section closes and opens again
+
+- **WHEN** a component without a key leaves the page and the same one returns to its place
+- **THEN** it shows what the server loaded for it
+
+#### Scenario: A member starts from the time of the build
+
+- **WHEN** a component's field starts from `DateTime.UtcNow`, its prefetch sets it, and its page builds again
+- **THEN** it shows the time that was loaded
+
+#### Scenario: A property starts from the time of the build, beside a constructor that is not followed
+
+- **WHEN** a component's prefetch sets a public property that starts from `DateTime.UtcNow`, and its constructor hands
+  its argument to a method of the component
+- **THEN** the property shows the time that was loaded on every build
+
+#### Scenario: An argument fills a member through a call
+
+- **WHEN** a constructor writes `_tags.AddRange(tags)`, and the page hands the component other tags
+- **THEN** it shows the tags its page hands it
+
+#### Scenario: A component with state is handed another one's arguments
+
+- **WHEN** a component with state that the server never drew holds what the reader typed, and its page hands it the
+  arguments of one the server loaded
+- **THEN** it keeps what was typed
+
+#### Scenario: A navigation under a layout that reordered its list
+
+- **WHEN** a layout's list of loaders was reversed, and a link brings `acme=11` and `beta=21`
+- **THEN** the page shows `beta=21` and then `acme=11`, with a key on the rows or without one
+
+#### Scenario: A navigation draws another row at the place of one the layout keeps
+
+- **WHEN** a layout keeps `acme`, and a link brings `zeta=5` at the place `acme` was drawn at and nothing for `acme`
+- **THEN** the page shows `acme=10`, where it showed `zeta=5` in the row of `acme`
+
+#### Scenario: A navigation under a layout that had marked a row
+
+- **WHEN** a layout marked `acme` as chosen, and a link brings `acme=11`, loaded for a row that is not
+- **THEN** the page shows `acme=11` with the mark, where the navigation took the mark off
+
+#### Scenario: A navigation under a layout that added a row like another
+
+- **WHEN** a layout added, before `acme`, a row the entry of `acme` does not tell from it, by its key or by an argument
+  that never crosses, and a link brings `acme=11` and `beta=21`
+- **THEN** the new row shows nothing loaded, `acme` shows 11 and `beta` shows 21, where the place alone handed the new
+  row the 11 and `acme` the 21 of `beta`
+
+#### Scenario: The page could set what the server loads
+
+- **WHEN** a layout's row loads its price into a property other code can set, and a link brings another price
+- **THEN** the row shows the price the link brought, from 0 to 11 as from 10 to 11
+
+#### Scenario: The server spells an argument its own way
+
+- **WHEN** a row's prefetch writes `Symbol = Symbol.ToUpperInvariant()`, and a link draws another row at its place and
+  moves its own to the next one
+- **THEN** the row shows what was loaded for it at its new place
+
+#### Scenario: A row is away while a navigation loads it again
+
+- **WHEN** a layout removed `acme`, a link brings `acme=11`, and the layout adds `acme` back after `beta`
+- **THEN** it shows 11

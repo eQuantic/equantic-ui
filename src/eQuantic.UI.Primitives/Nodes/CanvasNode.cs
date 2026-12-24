@@ -15,6 +15,7 @@ namespace eQuantic.UI.Primitives;
 /// being built, and calls made after it returns belong to nothing.
 /// </para>
 /// </summary>
+[NotAService]
 public interface ICanvasPainter
 {
     // A BOX is a `Rect` and a POINT is a `Point`, because the vocabulary has words for both and an

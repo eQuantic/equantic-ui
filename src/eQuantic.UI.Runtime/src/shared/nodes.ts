@@ -850,8 +850,6 @@ export interface PressableNode extends VisualNodeValue {
   /** This pressable OPENS something (accordion header, select field, menu trigger) — lowers to
    * aria-expanded. null = controls no disclosure at all. */
   expanded?: boolean | null;
-  /** §10 initial focus: when a trap opens around this pressable, focus lands HERE first. */
-  initialFocus?: boolean;
   /** False: a press leaves the keyboard where it is (Flutter's canRequestFocus), and the pressable
    * leaves the Tab order. */
   canRequestFocus?: boolean;

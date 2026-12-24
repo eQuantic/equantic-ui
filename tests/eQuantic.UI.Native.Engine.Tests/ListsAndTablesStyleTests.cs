@@ -41,7 +41,7 @@ public class ListsAndTablesStyleTests
 
     /// <summary>A list-detail wide enough at 400 to draw both panes, and the hairline between them.</summary>
     private static ListDetail TwoPanes(ListTheme? style) =>
-        new(() => new Text("list", TypeRole.BodyM), style: style) { TwoPaneFrom = 100, ListWidth = 120 };
+        new(() => new Text("list", TypeRole.BodyM), style: style, listWidth: 120, twoPaneFrom: 100);
 
     public static TheoryData<Case> Cases => new()
     {

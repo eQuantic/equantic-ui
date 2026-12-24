@@ -64,9 +64,13 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         type is INamedTypeSymbol { IsGenericType: true, IsTupleType: false } named
         && named.TypeKind is TypeKind.Class or TypeKind.Struct
         && (named.Locations.Any(location => location.IsInSource) || named.IsRuntimeProvided())
-        && !named.TypeArguments.Any(ContainsTypeParameter)
-            ? string.Join(", ", named.TypeArguments.Select(RuntimeName))
+            ? ArgumentsOf(named)
             : null;
+
+    /// <summary>The type arguments <paramref name="type"/> is closed over, as the runtime names them, or null where one
+    /// is a type parameter, known only at run time.</summary>
+    internal static string? ArgumentsOf(INamedTypeSymbol type) =>
+        type.TypeArguments.Any(ContainsTypeParameter) ? null : string.Join(", ", type.TypeArguments.Select(RuntimeName));
 
     /// <summary>
     /// A type as the runtime tells types apart, which is what .NET's closed type compares: a tuple's
@@ -745,7 +749,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     /// vocabulary's. One rule answers for the parser and the construction site now, so the two never disagree (#1839).
     /// </summary>
     private static bool DeclaresDependency(IMethodSymbol ctor) =>
-        ctor.ContainingType.IsUiComponent() && ctor.Parameters.Any(p => CapabilityRule.IsDependency(p.Type));
+        ctor.ContainingType.IsUiComponent() && ctor.Parameters.Any(CapabilityRule.IsDependency);
 
     /// <summary>
     /// Whether the twin's constructor leaves this parameter out of its signature: a dependency, when its constructor
@@ -754,7 +758,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     /// before its config are counted by.
     /// </summary>
     private static bool LeavesOut(IParameterSymbol parameter, bool declaresDependency) =>
-        declaresDependency && CapabilityRule.IsDependency(parameter.Type);
+        declaresDependency && CapabilityRule.IsDependency(parameter);
 
     /// <summary>The TS literal for a parameter's C# default value: the constant it is in the parameter's
     /// type (<see cref="ConstantLiteral"/>), an enum's in the enum's representation. Shared with

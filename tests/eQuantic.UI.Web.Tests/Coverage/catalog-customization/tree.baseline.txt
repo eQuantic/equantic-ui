@@ -6,8 +6,8 @@ TreeNode.Icon  glyph  kept: a node's glyph, drawn when no row builder draws the 
 TreeNode.Key  text  kept: the node's identity, never drawn
 TreeNode.Label  text  kept: a node's name, its accessible name and typeahead key; the row builder draws it (#1532)
 TreeReloadRequest.Keys  text  kept: the keys of the nodes whose children are read again, never drawn
+TreeView(busyKeys)  text  kept: the keys of the nodes at work, never drawn
+TreeView(expandedKeys)  text  kept: the open nodes' keys, never drawn
+TreeView(label)  text  kept: the tree's accessible name
+TreeView(revealPath)  text  kept: the keys down to a node to reveal, never drawn
 TreeView(selectedKey)  text  kept: the selected node's key, never drawn
-TreeView.BusyKeys  text  kept: the keys of the nodes at work, never drawn
-TreeView.ExpandedKeys  text  kept: the open nodes' keys, never drawn
-TreeView.Label  text  kept: the tree's accessible name
-TreeView.RevealPath  text  kept: the keys down to a node to reveal, never drawn

@@ -21,6 +21,12 @@
     <InternalsVisibleTo Include="eQuantic.UI.Testing.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The start that waits for a program just written: the bun a hydration runs may be one the build unpacked a moment
+         before (#2805). One source with the compiler's and the SDKs' tasks'. -->
+    <Compile Include="../Shared/BusyProgram.cs" Link="Shared/BusyProgram.cs" />
+  </ItemGroup>
+
   <!--
       THE HYDRATION HARNESS (#1775): Hydration/harness.ts with the DOM the runtime's own tests run in
       (happy-dom, from the runtime's lockfile), bundled by the embedded bun into one script the assembly
