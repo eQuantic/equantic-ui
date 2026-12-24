@@ -25,7 +25,6 @@ public class EveryTypeOfTheFamilyHasATwinOrIsRefusedTests
     /// <summary>What a page may name and the runtime exports nothing of, each with what the build writes instead.</summary>
     private static readonly Dictionary<string, string> WrittenAsSomethingElse = new(StringComparer.Ordinal)
     {
-        ["eQuantic.UI.Web.HtmlNode"] = "a node is the object the reconciler reads, `{ tag, attributes, children }`, and HtmlNode.Text is one of its text",
         ["eQuantic.UI.Web.RenderContext"] = "the runtime declares its shape, and a construction is an object that answers no service",
         ["eQuantic.UI.Web.Styling.ClassBuilderExtensions"] = "its functions are `$eq.css`'s own",
         ["eQuantic.UI.Primitives.FrameTick"] = "a tick is its data",
