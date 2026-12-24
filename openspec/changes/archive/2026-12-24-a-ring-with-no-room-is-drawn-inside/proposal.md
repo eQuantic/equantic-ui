@@ -21,8 +21,8 @@ The focus ring is drawn outside a control, two lines that reach 4dp past its edg
 
 - **A control with no room for a ring outside it has it inside**, over what it holds, with the focus colour on its edge.
   It has no room when what clips it, the window included, cuts it on two opposite sides.
-- **On Photon the ring is the focused control's**: around a pressable's first box, or around what it holds when it holds
-  none, and around the whole of anything else, a row of tabs, a table, a scroll view.
+- **On Photon the ring is the focused control's**, around all of it: a pressable whole, whatever it holds first, a row of
+  tabs, a table, a scroll view.
 - **A code editor draws no ring on Photon**, as on the web and as a sheet does: its caret and its active cell say where
   the focus is.
 

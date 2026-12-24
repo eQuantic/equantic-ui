@@ -147,6 +147,59 @@ test('A row that a list scrolls into view is rung where it comes to stand', asyn
   expect(ring.focus).toBeGreaterThan(2 * (270 + 50 + 230 + 50));
 });
 
+const insetOf = (page: Page): Promise<string> =>
+  page.locator('#control').evaluate((element) => element.style.getPropertyValue('--eq-ring-inset'));
+
+test('A row half scrolled out of a list that fills the window has the ring it had whole', async ({ page }) => {
+  await focus(page, CONTROLS['A Pressable'](CONTENTS['a filled box']), '');
+  // Tab was the last key, so a focus the page gives next shows its ring.
+  await page.locator('#host').evaluate((host) => {
+    host.innerHTML = `<div tabindex="-1" style="position:absolute;inset:0;overflow:auto">
+      <button class="eq-press eq-pressable" id="control" style="width:100%;height:120px"><div style="height:100%;background:#888"></div></button>
+      <div style="height:3000px"></div></div>`;
+    host.firstElementChild!.scrollTop = 60;
+    document.getElementById('control')!.focus({ preventScroll: true });
+  });
+
+  expect(await insetOf(page)).toBe('0px 0px 0px 0px');
+});
+
+test('A box that clips and is drawn smaller than it is laid out leaves its control the whole ring', async ({ page }) => {
+  await focus(page, CONTROLS['A Pressable'](CONTENTS['a filled box']), 'overflow:hidden;border:2px solid #888;transform:scale(0.5)');
+
+  expect(await insetOf(page)).toBe('0px 0px 0px 0px');
+});
+
+test('A cell its table brings into view as it takes the focus is rung where it comes to stand', async ({ page }) => {
+  await page.addInitScript(() => document.addEventListener('focusin', (event) => {
+    // What a table does with its band, heard by the table, which stands under the page.
+    const band = (event.target as Element).closest<HTMLElement>('[data-band]');
+    if (band) band.style.transform = 'translateX(-200px)';
+  }, true));
+  await focus(page, `<div data-band style="width:500px;height:100%">
+    <div style="width:300px;height:100%;margin-left:200px">${CONTROLS['A Pressable'](CONTENTS['a filled box'])}</div></div>`, 'overflow:clip');
+
+  expect(await insetOf(page)).toBe('0px 0px 0px 0px');
+});
+
+test('A menu that opens in a control with its ring inside is over the page, and a press outside reaches its scrim', async ({ page }) => {
+  await focus(page, CONTROLS['A stop of its own'](CONTENTS['a filled box']).replace('overflow:hidden', ''), '');
+  await page.locator('#host').evaluate((host) => {
+    // From one side of the window to the other, over a page that places a layer of its own.
+    host.innerHTML = `<div role="tree" tabindex="0" id="control" style="position:absolute;left:0;right:0;top:100px;height:200px">
+        <div style="height:100%;background:#888"></div></div>
+      <div id="layer" style="position:absolute;left:0;right:0;top:300px;height:200px;z-index:5;background:#ccc"></div>`;
+    document.getElementById('control')!.focus();
+  });
+  expect(await page.locator('#control').getAttribute('data-eq-ring')).toBe('over');
+
+  await page.locator('#control').evaluate((control) => control.insertAdjacentHTML('beforeend',
+    `<div style="position:absolute;left:100px;bottom:0"><div class="eq-anchor-scrim" id="scrim"></div>
+      <div class="eq-anchor-panel" id="panel" style="top:0;width:120px;height:80px;background:#fff"></div></div>`));
+
+  expect(await page.evaluate(() => [[150, 340], [500, 340]].map(([x, y]) => document.elementFromPoint(x, y)?.id))).toEqual(['panel', 'scrim']);
+});
+
 test('A list that is a stop of its own keeps its ring while it scrolls', async ({ page }) => {
   await focus(page, `<div tabindex="0" id="control" style="height:100%;overflow:auto">
     <div style="height:900px;background:#888"></div></div>`, 'overflow:hidden;border-radius:16px');

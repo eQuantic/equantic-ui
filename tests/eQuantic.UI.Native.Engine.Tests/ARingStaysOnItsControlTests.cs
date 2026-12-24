@@ -145,6 +145,25 @@ public class ARingStaysOnItsControlTests
         ring[0].Radii.TopLeft.Should().Be(7);
     }
 
+    /// <summary>A picture and a row have corners of their own, as a box has, and the browser's ring follows them.</summary>
+    [Fact]
+    public void APictureOrARowThatFillsTheControl_GivesTheRingItsCorners()
+    {
+        var avatar = Ring(new Column(gap: 8, cross: CrossAlign.Start) { Press(new Avatar(imageSource: "/ana.png", name: "Ana")), Filled(120, 40) });
+        avatar[0].Radii.TopLeft.Should().BeGreaterThan(avatar[0].Rect.Width / 2 - 1, "the photo is a circle");
+
+        Row Chip(ColorToken? fill) =>
+            new(gap: 8) { Background = fill, CornerRadius = new CornerRadii(12) };
+        foreach (var chip in new[] { Chip(Fill), Chip(null) })
+        {
+            chip.Add(Filled(22, 22));
+            chip.Add(Filled(60, 40));
+            var ring = Ring(Press(chip));
+            RingsOutside(ring, new Rect(20, 20, 90, 40));
+            ring[0].Radii.TopLeft.Should().Be(13);
+        }
+    }
+
     /// <summary>The browser's ring is on the pressable's child, the whole row, whatever its first part is.</summary>
     [Fact]
     public void ARow_IsRungWhole_AndNotAroundItsFirstPart()
@@ -282,6 +301,54 @@ public class ARingStaysOnItsControlTests
         var ring = Ring(new Box(new BoxStyle { Width = 300, Height = 200 }) { Child = new ScrollView(tall) { Offset = 100 } });
 
         ring[0].Color.Should().Be(Gap);
+    }
+
+    /// <summary>What a list scrolls passes under the edges of its card, and of the window, as under its own: a row half
+    /// scrolled out keeps the ring it had, and so does one taller than the list, wherever it stands.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AListThatFillsItsCardOrTheWindow_FlipsNoRingWhileItMoves(bool inACard)
+    {
+        (Rect Rect, Color Color)[] Scrolled(VisualNode content, float across, float down)
+        {
+            VisualNode list = new Box(new BoxStyle { Width = 300, Height = 200 })
+            {
+                Child = new ScrollView(content, across > 0 ? ScrollAxis.Horizontal : ScrollAxis.Vertical),
+            };
+            var host = new PhotonHost(inACard ? Clipped(list) : list, PhotonTheme.Instance, TestSettings.Light,
+                inACard ? 500 : 300, inACard ? 500 : 200);
+            host.RenderFrame(new DisplayListBuilder());
+            host.KeyDown("Tab").Should().BeTrue();
+            host.RenderFrame(new DisplayListBuilder(), 100);
+            host.ScrollBy(150, 100, across, down).Should().BeTrue();
+            for (var i = 0; i < 60; i++) host.RenderFrame(new DisplayListBuilder(), 200 + i * 16);
+            var builder = new DisplayListBuilder();
+            host.RenderFrame(builder, 2000);
+            return [.. builder.Build().Commands.ToArray().Where(c => c.StrokeWidth > 0)
+                .Select(c => (OnScreen(c.Transform, c.Shape.Rect), c.Paint.Color))];
+        }
+
+        var rows = new Column(gap: 0) { Width = SizeValue.Fill };
+        for (var i = 0; i < 20; i++) rows.Add(Press(Filled(SizeValue.Fill, 60)));
+        Scrolled(rows, 0, 30).Should().Equal((new Rect(1, -29, 298, 58), Focus), (new Rect(3, -27, 294, 54), Gap));
+
+        var tall = new Column(gap: 0) { Padding = EdgeInsets.Symmetric(20, 0) };
+        tall.Add(Press(Filled(200, 600)));
+        Scrolled(tall, 0, 100)[0].Color.Should().Be(Gap, "outside");
+
+        var wide = new Row(gap: 0) { Padding = EdgeInsets.Symmetric(0, 20) };
+        wide.Add(Press(Filled(900, 100)));
+        Scrolled(wide, 100, 0)[0].Color.Should().Be(Gap, "outside");
+    }
+
+    /// <summary>What the clips leave of a control can be less high than the two lines of its ring.</summary>
+    [Fact]
+    public void ASliverOfAControl_HasTheLineOfTheFocusAlone()
+    {
+        var ring = Ring(Clipped(Press(Filled(SizeValue.Fill, SizeValue.Fill)), 300, 5));
+
+        ring.Select(stroke => (stroke.Rect, stroke.Color)).Should().Equal((new Rect(21, 21, 298, 3), Focus));
     }
 
     [Fact]

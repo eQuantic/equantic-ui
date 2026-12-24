@@ -24,6 +24,10 @@ const REACH = 4;
 const TOLERANCE = 0.5;
 
 const FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
+/** The browser's own controls that are no field, stops with no `tabindex`. */
+const CONTROLS = new Set(['BUTTON', 'A']);
+/** What can hold no layer of the page's. */
+const REPLACED = new Set(['IMG', 'VIDEO', 'CANVAS', 'IFRAME']);
 
 type Four = [top: number, right: number, bottom: number, left: number];
 
@@ -40,33 +44,44 @@ let installed = false;
 /** The control that has the focus and draws its own ring. */
 let ringed: HTMLElement | null = null;
 
-/** Installs the page's one listener, called from the commit path. A render that writes the control's style again takes what
- * was measured with it, and it is measured again. */
+/** Installs the page's one listener, called from the commit path, and measures the control a person had reached in the
+ * server's page by then. A render that writes the control's style again takes what was measured with it, and it is measured
+ * again. */
 export function installFocusRing(): void {
-  if (ringed?.isConnected && !ringed.style.getPropertyValue(INSET)) ring(ringed);
+  if (ringed && ringed === document.activeElement && !ringed.style.getPropertyValue(INSET)) ring(ringed);
   if (installed || typeof document === 'undefined') return;
   installed = true;
-  document.addEventListener('focusin', onFocusIn, true);
+  document.addEventListener('focusin', onFocusIn);
+  const { activeElement } = document;
+  if (activeElement !== document.body && activeElement instanceof HTMLElement) ring(activeElement);
 }
 
 /** Test seam: uninstall and forget, for a spec that counts what else reads the page. */
 export function resetFocusRing(): void {
-  if (installed) document.removeEventListener('focusin', onFocusIn, true);
+  if (installed) document.removeEventListener('focusin', onFocusIn);
   installed = false;
   ringed = null;
 }
 
+/** Heard after what holds the control: a table brings the cell of a focused control into view as it hears of the focus, and
+ * can hand the focus to another control of its own. */
 function onFocusIn(event: FocusEvent): void {
   ringed = null;
-  if (event.target instanceof HTMLElement) ring(event.target);
+  if (event.target instanceof HTMLElement && event.target === document.activeElement) ring(event.target);
 }
 
 function ring(control: HTMLElement): void {
+  ringed = null;
   // Before anything is asked: the mark takes the browser's own ring away.
   control.removeAttribute(RING);
   const pressable = control.classList.contains(PRESSABLE);
+  const themed = pressable || control.classList.contains(LINK);
+  // The markup before the styles, which cost a layout: every arrow in a sheet moves the focus to another cell.
+  if (!themed && !mayBeAStop(control)) return;
   const style = getComputedStyle(control);
-  if (!pressable && !control.classList.contains(LINK) && !isRungByTheBrowser(control, style)) return;
+  const scroller = scrolls(style.overflowX, control.scrollWidth, control.clientWidth)
+    || scrolls(style.overflowY, control.scrollHeight, control.clientHeight);
+  if (!themed && !(style.outlineStyle === 'auto' && (scroller || control.hasAttribute('tabindex')))) return;
   const own = control.getBoundingClientRect();
   // A ring is drawn in the control's own units, and a transform makes them larger or smaller on screen.
   const scale = scaleOf(control);
@@ -82,9 +97,7 @@ function ring(control: HTMLElement): void {
       corners: cornersOf(around, scale).map((corner) => corner && corner + reach) as unknown as Four,
     };
   }
-  const scroller = scrolls(style.overflowX, control.scrollWidth, control.clientWidth)
-    || scrolls(style.overflowY, control.scrollHeight, control.clientHeight);
-  control.setAttribute(RING, scroller || control.tagName === 'IMG' ? 'edge' : 'over');
+  control.setAttribute(RING, scroller || REPLACED.has(control.tagName) ? 'edge' : 'over');
   const { box, corners } = place;
   // Placed in the control, the ring is measured from inside its border.
   control.style.setProperty(INSET, px([
@@ -109,13 +122,16 @@ function boxOf(holder: Element): Element | null {
 }
 
 /**
- * Whether the browser draws its own ring around `control`, a stop that is no control of the browser's: a row of tabs, a
- * table, a list, an item that is sorted by the keyboard. One whose styles say how its focus looks, or that it shows none,
- * keeps what they say, and so does a field. A layer that takes the focus when it opens (`tabindex="-1"`) is no stop, and
- * fills the window.
+ * Whether the browser may draw its own ring around `control`, a stop that is no control of the browser's: a row of tabs, a
+ * table, a list, an item that is sorted by the keyboard, or a box that scrolls, which a browser makes a stop with no
+ * `tabindex`. One whose styles say how its focus looks, or that it shows none, keeps what they say, and so does a field. A
+ * layer that takes the focus when it opens (`tabindex="-1"`) is no stop, and fills the window.
  */
-const isRungByTheBrowser = (control: HTMLElement, style: CSSStyleDeclaration): boolean =>
-  control.getAttribute('tabindex') === '0' && !FIELDS.has(control.tagName) && style.outlineStyle === 'auto';
+function mayBeAStop(control: HTMLElement): boolean {
+  if (FIELDS.has(control.tagName)) return false;
+  const tabindex = control.getAttribute('tabindex');
+  return tabindex === null ? !CONTROLS.has(control.tagName) : tabindex === '0';
+}
 
 const px = (values: Four): string => values.map((value) => `${Math.round(value * 100) / 100}px`).join(' ');
 
@@ -163,33 +179,47 @@ function clipsAround(control: Element): Clip[] {
   const clips: Clip[] = [];
   const page = document.documentElement;
   let position = getComputedStyle(control).position;
+  // An edge the content scrolls under is no edge of the content, and neither is one around the scroller, which the content
+  // passes in the same move: a row half scrolled out keeps the ring it had, in a list that fills its card or the window too.
+  let [movesAcross, movesDown] = [false, false];
   for (let at = control.parentElement; at && at !== page && at !== document.body; at = at.parentElement) {
     const style = getComputedStyle(at);
     // An absolute box is held, and clipped, by the nearest positioned one around it, and by what holds that. A fixed one is
-    // the window's. One that is transformed holds both.
+    // the window's. One that is transformed or filtered holds both.
     const holds = position === 'fixed' ? false : position !== 'absolute' || style.position !== 'static';
-    if (!holds && style.transform === 'none') continue;
+    if (!holds && !holdsAll(style)) continue;
     position = style.position;
     if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
     const outer = at.getBoundingClientRect();
-    const [top, left] = [outer.top + at.clientTop, outer.left + at.clientLeft];
+    // The box is on screen, and what its border and its scrollbar take of it is said in its own units.
+    const scale = scaleOf(at);
+    movesAcross ||= scrolls(style.overflowX, at.scrollWidth, at.clientWidth);
+    movesDown ||= scrolls(style.overflowY, at.scrollHeight, at.clientHeight);
     clips.push({
-      box: { top, left, right: left + at.clientWidth, bottom: top + at.clientHeight },
-      // An edge the content scrolls under is no edge of the content: a row half scrolled out keeps the ring it had.
-      across: style.overflowX !== 'visible' && !scrolls(style.overflowX, at.scrollWidth, at.clientWidth),
-      down: style.overflowY !== 'visible' && !scrolls(style.overflowY, at.scrollHeight, at.clientHeight),
-      corners: cornersOf(at, scaleOf(at)),
+      box: {
+        top: outer.top + at.clientTop * scale,
+        right: outer.right - (at.offsetWidth - at.clientLeft - at.clientWidth) * scale,
+        bottom: outer.bottom - (at.offsetHeight - at.clientTop - at.clientHeight) * scale,
+        left: outer.left + at.clientLeft * scale,
+      },
+      across: style.overflowX !== 'visible' && !movesAcross,
+      down: style.overflowY !== 'visible' && !movesDown,
+      corners: cornersOf(at, scale),
     });
   }
   const fixed = position === 'fixed';
   clips.push({
     box: { top: 0, left: 0, right: page.clientWidth, bottom: page.clientHeight },
-    across: fixed || page.scrollWidth <= page.clientWidth,
-    down: fixed || page.scrollHeight <= page.clientHeight,
+    across: !movesAcross && (fixed || page.scrollWidth <= page.clientWidth),
+    down: !movesDown && (fixed || page.scrollHeight <= page.clientHeight),
     corners: [0, 0, 0, 0],
   });
   return clips;
 }
+
+/** Whether a box holds, and clips, every box in it, a fixed one and an absolute one included. */
+const holdsAll = (style: CSSStyleDeclaration): boolean =>
+  [style.transform, style.filter, style.backdropFilter].some((value) => !!value && value !== 'none');
 
 const scrolls = (overflow: string, content: number, shown: number): boolean =>
   (overflow === 'auto' || overflow === 'scroll') && content > shown;

@@ -172,8 +172,7 @@ internal sealed partial class EmitVisitor
     /// it over that, moved as the box it goes in was.</summary>
     private static void EndRing(in EmitState s, PendingRing ring)
     {
-        if (!ring.Placed)
-            PlaceRing(s, ring, s.Node is { Source: Pressable, Children: [{ Source: Image image }, ..] } ? image.CornerRadius : default);
+        if (!ring.Placed) PlaceRing(s, ring, default);
         if (ring.Inside is not { } inside || inside.Bounds.IsEmpty) return;
         var moved = ring.Under != s.Input.Transform;
         if (moved)
@@ -184,7 +183,8 @@ internal sealed partial class EmitVisitor
         }
         var (bounds, radii) = inside;
         StrokeRing(s, bounds.Inflate(-1), Grown(radii, -1), s.Theme.FocusRing);
-        StrokeRing(s, bounds.Inflate(-3), Grown(radii, -3), s.Theme.Surface);
+        // What is left of a sliver has no middle for the second line.
+        if (MathF.Min(bounds.Width, bounds.Height) > 6) StrokeRing(s, bounds.Inflate(-3), Grown(radii, -3), s.Theme.Surface);
         if (moved) s.Builder.Pop();
     }
 

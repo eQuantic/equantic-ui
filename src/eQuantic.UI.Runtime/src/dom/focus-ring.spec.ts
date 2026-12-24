@@ -5,7 +5,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { DynamicElement } from '../core/dynamic-element';
-import { RING, installFocusRing } from './focus-ring';
+import { RING, installFocusRing, resetFocusRing } from './focus-ring';
 
 type Box = [left: number, top: number, width: number, height: number];
 
@@ -18,17 +18,21 @@ function el(tag: string, box: Box, style = '', ...children: Element[]): HTMLElem
   made.getBoundingClientRect = () => new DOMRect(x, y, width, height);
   for (const [name, value] of Object.entries({
     clientWidth: width, clientHeight: height, scrollWidth: width, scrollHeight: height, clientLeft: 0, clientTop: 0,
+    offsetWidth: width, offsetHeight: height,
   })) Object.defineProperty(made, name, { value, configurable: true });
   made.append(...children);
   return made;
 }
 
-/** The content of `scroller` is this long. */
-function holding(scroller: HTMLElement, scrollWidth: number, scrollHeight: number): HTMLElement {
-  Object.defineProperty(scroller, 'scrollWidth', { value: scrollWidth, configurable: true });
-  Object.defineProperty(scroller, 'scrollHeight', { value: scrollHeight, configurable: true });
-  return scroller;
+/** The layout of `element` says otherwise than what is drawn. */
+function laidOut(element: HTMLElement, layout: Record<string, number>): HTMLElement {
+  for (const [name, value] of Object.entries(layout)) Object.defineProperty(element, name, { value, configurable: true });
+  return element;
 }
+
+/** The content of `scroller` is this long. */
+const holding = (scroller: HTMLElement, scrollWidth: number, scrollHeight: number): HTMLElement =>
+  laidOut(scroller, { scrollWidth, scrollHeight });
 
 /** A `Pressable` at `box`, with its child filling it. */
 function pressable(box: Box, childStyle = '', style = ''): HTMLElement {
@@ -40,7 +44,12 @@ function pressable(box: Box, childStyle = '', style = ''): HTMLElement {
 /** Puts `root` on the page and the focus on `control`, and answers where its ring goes. */
 function focus(root: Element, control: HTMLElement): { inset: string; radius: string } | 'outside' {
   document.body.append(root);
-  control.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+  if (!control.hasAttribute('tabindex')) control.setAttribute('tabindex', '0');
+  control.focus();
+  return placeOf(control);
+}
+
+function placeOf(control: HTMLElement): { inset: string; radius: string } | 'outside' {
   return control.getAttribute(RING) === 'over'
     ? { inset: control.style.getPropertyValue('--eq-ring-inset'), radius: control.style.getPropertyValue('--eq-ring-radius') }
     : 'outside';
@@ -100,6 +109,53 @@ describe('the focus ring of a control', () => {
     expect(focus(list, control)).toEqual({ inset: WHOLE, radius: WHOLE });
   });
 
+  it.each([
+    ['its card', 'overflow: hidden; border-radius: 16px', [100, 100, 300, 200] as Box],
+    ['the window', '', [0, 0, 300, 200] as Box],
+  ])('is whole on a row half scrolled out of a list that fills %s', (_, around, box) => {
+    const [x, y, width, height] = box;
+    page(x + width, y + height);
+    const row = pressable([x, y - 30, width, 60]);
+    const list = holding(el('div', box, 'overflow-x: auto; overflow-y: auto', row), width, 2000);
+    expect(focus(el('div', box, around, list), row)).toMatchObject({ inset: WHOLE });
+    document.body.replaceChildren();
+
+    const tall = pressable([x + 20, y - 100, 200, 700]);
+    const other = holding(el('div', box, 'overflow-x: auto; overflow-y: auto', tall), width, 2000);
+    expect(focus(el('div', box, around, other), tall)).toBe('outside');
+    document.body.replaceChildren();
+
+    const wide = pressable([x - 100, y + 20, 900, 100]);
+    const strip = holding(el('div', box, 'overflow-x: auto; overflow-y: auto', wide), 2000, height);
+    expect(focus(el('div', box, around, strip), wide)).toBe('outside');
+  });
+
+  it.each([[0.5], [1.02], [1.5]])('is whole in a clip drawn %f times as large as it is laid out', (scale) => {
+    const [width, height] = [300 * scale, 200 * scale];
+    const layout = { offsetWidth: 304, offsetHeight: 204, clientWidth: 300, clientHeight: 200, clientLeft: 2, clientTop: 2 };
+    const control = laidOut(pressable([102, 102, width, height]), { offsetWidth: 300 });
+    const clip = laidOut(el('div', [102 - 2 * scale, 102 - 2 * scale, 304 * scale, 204 * scale], 'overflow: hidden', control), layout);
+    expect(focus(clip, control)).toEqual({ inset: WHOLE, radius: WHOLE });
+  });
+
+  it('is measured once what holds the control has brought it into view, or handed the focus on', () => {
+    // A table's cell, out of view by 62 units, whose table moves it in as the focus reaches it.
+    let left = 262;
+    const control = pressable([0, 100, 150, 40]);
+    const drawn = (): DOMRect => new DOMRect(left, 100, 150, 40);
+    control.getBoundingClientRect = control.firstElementChild!.getBoundingClientRect = drawn;
+    const table = el('div', [100, 100, 250, 40], 'overflow: hidden', control);
+    table.addEventListener('focusin', () => { left = 200; });
+    expect(focus(table, control)).toEqual({ inset: WHOLE, radius: WHOLE });
+    document.body.replaceChildren();
+
+    const [first, last] = [pressable([100, 100, 300, 200]), pressable([100, 100, 300, 200])];
+    const band = el('div', [100, 100, 300, 200], 'overflow: hidden', first, last);
+    band.addEventListener('focusin', (event) => { if (event.target === first) last.focus(); });
+    expect(focus(band, first)).toBe('outside');
+    expect(placeOf(last)).toEqual({ inset: WHOLE, radius: WHOLE });
+  });
+
   it('stays outside a control the list scrolls past both edges', () => {
     const control = pressable([120, 0, 200, 600]);
     const list = holding(el('div', [100, 100, 300, 200], 'overflow-x: auto; overflow-y: auto', control), 300, 2000);
@@ -134,7 +190,7 @@ describe('the focus ring of a control', () => {
     expect(focus(held, control)).toEqual({ inset: WHOLE, radius: WHOLE });
   });
 
-  it('asks the window of a fixed control, and no box around it but one that is transformed', () => {
+  it('asks the window of a fixed control, and no box around it but one that is transformed or filtered', () => {
     const across = pressable([0, 0, 1000, 60], '', 'position: fixed');
     expect(focus(across, across)).toEqual({ inset: WHOLE, radius: WHOLE });
     document.body.replaceChildren();
@@ -147,6 +203,7 @@ describe('the focus ring of a control', () => {
     };
     expect(within('')).toBe('outside');
     expect(within('transform: translateX(10px)')).toEqual({ inset: WHOLE, radius: WHOLE });
+    expect(within('filter: blur(2px)')).toEqual({ inset: WHOLE, radius: WHOLE });
   });
 
   it('is inside a control from one side of the window to the other, and not one taller than a page that scrolls', () => {
@@ -195,7 +252,7 @@ describe('the focus ring of a control', () => {
   it('is said in the units of a control drawn larger than it is laid out', () => {
     // Laid out 300 by 200 and drawn twice as large, in a box that shows its middle.
     const control = pressable([0, 0, 600, 400]);
-    Object.defineProperty(control, 'offsetWidth', { value: 300 });
+    laidOut(control, { offsetWidth: 300 });
     const clip = el('div', [150, 100, 300, 200], 'overflow: hidden; border-radius: 16px', control);
     expect(focus(clip, control)).toEqual({ inset: '50px 75px 50px 75px', radius: '8px 8px 8px 8px' });
   });
@@ -214,11 +271,37 @@ describe('the focus ring of a control', () => {
     expect(control.style.getPropertyValue('--eq-ring-inset')).toBe(WHOLE);
 
     // Not once the focus has left it for something that has none.
-    document.body.append(el('button', [0, 0, 10, 10]));
-    document.body.lastElementChild!.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    const next = el('button', [0, 0, 10, 10]);
+    document.body.append(next);
+    next.focus();
     control.setAttribute('style', '');
     installFocusRing();
     expect(control.style.getPropertyValue('--eq-ring-inset')).toBe('');
+  });
+
+  it('is asked about no more once the control has the room for it outside', () => {
+    const control = pressable([100, 100, 300, 200]);
+    const clip = el('div', [100, 100, 300, 200], 'overflow: hidden', control);
+    focus(clip, control);
+    clip.style.setProperty('overflow-x', 'visible');
+    clip.style.setProperty('overflow-y', 'visible');
+    control.setAttribute('style', 'overflow: visible; transform: none');
+    installFocusRing();
+    expect(control.hasAttribute(RING)).toBe(false);
+
+    const reads = vi.spyOn(globalThis, 'getComputedStyle');
+    installFocusRing();
+    expect(reads).not.toHaveBeenCalled();
+  });
+
+  it('is on the control a person reached before the runtime was there', () => {
+    resetFocusRing();
+    const control = pressable([100, 100, 300, 200]);
+    expect(focus(el('div', [100, 100, 300, 200], 'overflow: hidden', control), control)).toBe('outside');
+
+    installFocusRing();
+
+    expect(placeOf(control)).toEqual({ inset: WHOLE, radius: WHOLE });
   });
 
   it('is on a control whose style a render writes while it has the focus', async () => {
@@ -270,7 +353,7 @@ describe('the focus ring of a control', () => {
     expect(focus(clipped(tabs), tabs)).toEqual({ inset: WHOLE, radius: WHOLE });
   });
 
-  it.each([['span', 'over'], ['img', 'edge']])('is inside a %s sorted by the keyboard, %s what it holds', (tag, where) => {
+  it.each([['span', 'over'], ['img', 'edge'], ['video', 'edge'], ['canvas', 'edge'], ['iframe', 'edge']])('is inside a %s sorted by the keyboard, %s what it holds', (tag, where) => {
     const item = stop(tag, '0');
     focus(clipped(item), item);
     expect(item.getAttribute(RING)).toBe(where);
@@ -283,6 +366,16 @@ describe('the focus ring of a control', () => {
     const list = holding(stop('div', '0', 'overflow-x: auto; overflow-y: auto'), 300, content);
     focus(clipped(list), list);
     expect(list.getAttribute(RING)).toBe(where);
+  });
+
+  it('is on a list the browser makes a stop of, which says no tabindex', () => {
+    const list = holding(stop('div', '0', 'overflow-x: auto; overflow-y: auto'), 300, 2000);
+    document.body.append(clipped(list));
+    // The focus is given while it has one: this DOM gives none to a box without.
+    vi.spyOn(list, 'getAttribute').mockImplementation((name) => (name === 'tabindex' ? null : Element.prototype.getAttribute.call(list, name)));
+    vi.spyOn(list, 'hasAttribute').mockImplementation((name) => name !== 'tabindex' && Element.prototype.hasAttribute.call(list, name));
+    list.focus();
+    expect(list.getAttribute(RING)).toBe('edge');
   });
 
   it.each([

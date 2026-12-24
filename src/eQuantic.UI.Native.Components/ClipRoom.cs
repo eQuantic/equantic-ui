@@ -49,15 +49,20 @@ internal sealed record ClipRoom(Rect Bounds, CornerRadii Radii, bool ScrollsAcro
             if (back is null) return null;
         }
         var (left, top, right, bottom) = (float.MaxValue, float.MaxValue, float.MaxValue, float.MaxValue);
+        // What the content scrolls under is no edge of the content, and neither is what stands around the scroller, which the
+        // content passes in the same move: a list that fills its card or the window flips no ring while it moves.
+        var (movesAcross, movesDown) = (false, false);
         for (var clip = nearest; clip is not null; clip = clip.Around)
         {
             var (shows, _) = clip.SeenFrom(back);
-            if (!clip.ScrollsAcross)
+            movesAcross |= clip.ScrollsAcross;
+            movesDown |= clip.ScrollsDown;
+            if (!movesAcross)
             {
                 left = MathF.Min(left, control.Left - shows.Left);
                 right = MathF.Min(right, shows.Right - control.Right);
             }
-            if (!clip.ScrollsDown)
+            if (!movesDown)
             {
                 top = MathF.Min(top, control.Top - shows.Top);
                 bottom = MathF.Min(bottom, shows.Bottom - control.Bottom);

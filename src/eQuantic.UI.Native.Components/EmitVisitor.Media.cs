@@ -15,6 +15,7 @@ internal sealed partial class EmitVisitor
     private void EmitImageNode(Image image, EmitState s)
     {
         EmitImage(s.Node, image, s.Theme, s.Mode, s.Contrast, s.Builder, s.Motion);
+        PlaceRing(s, image.CornerRadius);
     }
 
     private void EmitCamera(CameraPreview camera, EmitState s)

@@ -287,13 +287,15 @@ public static class ThemeStylesheet
         // holds (#2807): the runtime measures the room when the focus arrives and marks the control (focus-ring.ts), and
         // says what the clips leave of it and how round its corners are. The focus colour is the outer line there, on the
         // edge, and Surface parts it from the content. It is a border, which a high contrast mode of the system keeps
-        // where it drops shadows. The control is a stacking context of its own while it lasts, so no
-        // layer in it is drawn over the ring and the ring is over nothing else. A Link, a row of tabs or a table has the
-        // browser's own outline, which the same clip cuts, and which goes. A list that scrolls what it holds would scroll
-        // the ring away with it, so its ring is an outline of its own, inside its edge.
+        // where it drops shadows. The control is a stacking context of its own while it lasts, so no layer in it is drawn
+        // over the ring and the ring is over nothing else. One that holds a panel or an overlay is none, since those open
+        // over the page and could not leave it: the ring is under them, whose layers start at 1000. A Link, a row of tabs
+        // or a table has the browser's own outline, which the same clip cuts, and which goes. A list that scrolls what it
+        // holds would scroll the ring away with it, so its ring is an outline of its own, inside its edge.
         css.AppendLine(":where([data-eq-ring]:focus-visible) { position: relative; }");
-        css.AppendLine("[data-eq-ring]:focus-visible { outline: none; isolation: isolate; }");
-        css.AppendLine("[data-eq-ring=over]:focus-visible::after { content: \"\"; position: absolute; z-index: 2147483647; "
+        css.AppendLine("[data-eq-ring]:focus-visible { outline: none; }");
+        css.AppendLine("[data-eq-ring=over]:focus-visible:not(:has(.eq-anchor-panel, .eq-overlay)) { isolation: isolate; }");
+        css.AppendLine("[data-eq-ring=over]:focus-visible::after { content: \"\"; position: absolute; z-index: 999; "
             + "inset: var(--eq-ring-inset, 0); border: 2px solid var(--eq-color-focus); border-radius: var(--eq-ring-radius, 0); "
             + "box-shadow: inset 0 0 0 2px var(--eq-color-surface); pointer-events: none; }");
         css.AppendLine("[data-eq-ring=edge]:focus-visible { outline: 2px solid var(--eq-color-focus); outline-offset: -2px; "

@@ -31,7 +31,8 @@ A side counts as cut with less than the ring's 4dp, less half a unit that layout
 ### What scrolls is no edge
 
 An edge a scroll view's content moves under is no edge of that content, so on the axis it scrolls a scroll view cuts
-nothing: a row half scrolled out keeps the ring it had, and no ring flips while a list moves. Across it, and on an axis
+nothing: a row half scrolled out keeps the ring it had, and no ring flips while a list moves. Neither does what stands
+around it, a card or the window the list fills, whose edges the content passes in the same move. Across it, and on an axis
 its content fits, it is a clip like another. That is what gives a row of a list, from one side to the other, its ring.
 
 ### Inside, the focus colour is on the edge
@@ -43,8 +44,9 @@ distance one stands from the other, and what is drawn is on the part of the cont
 
 ### On the web the runtime measures, and the stylesheet draws
 
-CSS has no question for "what clips me", so the first focus of a control reads the boxes around it, in `focusin`, and
-marks the control. The mark changes only the rule that draws: whether a ring shows is still `:focus-visible`'s, and a
+CSS has no question for "what clips me", so the focus of a control reads the boxes around it, in `focusin`, and marks the
+control. The page hears of the focus last, since a table brings a cell in view as it hears of it, and may give the focus to
+another cell. The mark changes only the rule that draws: whether a ring shows is still `:focus-visible`'s, and a
 control the server wrote, before the runtime is there, keeps the ring outside. Both browsers scroll a control into view
 before they tell the page of the focus, so what is measured is where it stands.
 
@@ -58,7 +60,10 @@ under a layer placed over it:
 | `::after` of the control | whole | whole | whole |
 
 `::before` is the slop of a small control's touch target, and `::after` was free. The control is a stacking context while
-it has the focus, so no layer in it is over the ring. The focus colour is the border of that layer and Surface its shadow,
+it has the focus, so no layer in it is over the ring. One that holds a panel or an overlay is none: a tree's menu opens
+over the page from inside the tree, and a stacking context keeps in whatever is placed in it, so the rows below the tree
+were over the menu and a press outside never reached the scrim that closes it. The ring is under those, whose layers start
+at 1000. The focus colour is the border of that layer and Surface its shadow,
 since a high contrast mode of the system keeps borders and drops shadows.
 
 A row of tabs, a table and a list are boxes the browser rings itself. In a box that clips, with the same measure, Firefox
@@ -67,7 +72,8 @@ They take the ring inside as a pressable does, when the outline is the browser's
 looks, or that it shows none, keeps what they say, so an app's own `HtmlElement` is never drawn over. A list that scrolls
 what it holds would scroll the layer away with it, so its ring is one line, an outline of its own drawn inside its edge.
 Something placed in that list over its edge is over the line, and such a list holds no control, or it would be no stop.
-An image that is a stop of its own, an item sorted by the keyboard, can hold no layer either, and has the same line.
+An image, a video or a canvas that is a stop of its own, an item sorted by the keyboard, can hold no layer either, and has
+the same line.
 
 It is measured once, when the focus arrives. A control that comes to fill its clip while it has the focus keeps the ring
 it had until the focus comes back, and so does a table focused by a click, whose ring Chromium shows from the next key on.
@@ -97,8 +103,8 @@ It goes around the control's bounds, whatever the control is. A `Pressable` is a
 web draws the ring on, and what else takes the focus, a slider, a row of tabs, a group of options, a table, a scroll view,
 has the browser's outline, around the whole of it. The first box a pressable held used to carry the ring on Photon, and the
 first draft of this change kept that: a row was rung around the picture it starts with, or around the button it holds, and
-a destination of a navigation bar around its icon's pill, where a browser rings all of it. A box that fills the control
-gives the ring its corners and an image gives its own. A code editor and a sheet have none: both draw where the focus is
+a destination of a navigation bar around its icon's pill, where a browser rings all of it. A box, a row or a picture that
+fills the control gives the ring its corners. A code editor and a sheet have none: both draw where the focus is
 themselves, and the web's rule for them says so.
 
 ### The ring goes where the control is drawn
@@ -106,7 +112,8 @@ themselves, and the web's rule for them says so.
 A box can move itself, a card a hover lifts, and a control and the clip around it can stand under different transforms. On
 Photon the ring inside is drawn at the end of the control, out of the box's own transform, so it is given that transform
 again, and what the clips leave is worked out in the control's own units, from the clips as the control sees them. In a
-browser what is measured is on screen, so it is divided by how much larger than its layout the control is drawn.
+browser what is measured is on screen, so it is divided by how much larger than its layout the control is drawn, and the
+border and the scrollbar of a box that clips are multiplied by how much larger that box is.
 
 ### A pressable whose child draws no box
 
@@ -118,5 +125,7 @@ one either. The first box in the wrapper is measured, and the control draws the 
 
 - A table in a browser moves its cells itself, under bands whose overflow is hidden, so a control wider than its band is
   taken as cut by it and is rung inside, where Photon rings it outside. It is seen whole either way it is scrolled.
+- A drawer and a bottom sheet give the first focus, in a browser, to what dismisses them, which fills the window. A person
+  who opens one with the keyboard sees a ring around the window now, where nothing said that Enter would close it.
 - On Photon what a `Draggable` holds is measured where it was laid out, as its presses are (#2849), so a row swiped open is
   rung as if it were closed.

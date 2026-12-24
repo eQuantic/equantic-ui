@@ -452,6 +452,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     private Nothing FlexThenChildren(FlexNode node, EmitState s)
     {
         if (node.Background is not null) EmitFlexBackground(node, s);
+        // With a corner and no fill it has that corner all the same, which a browser's ring follows.
+        if (node.Background is not null || !node.CornerRadius.IsZero) PlaceRing(s, node.CornerRadius);
         Descend(s);
         return Nothing.Value;
     }
