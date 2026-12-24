@@ -51,9 +51,9 @@ public static class ZonePlacement
     /// The corner one place of a pointer's carry is told from the next by (#2832): <see cref="Place"/>'s before it is kept
     /// inside the zone. An item held at the zone's edge is still carried, and its pointer with it, so each step it goes
     /// past the edge is a place of its own: the guard is asked and the hover reported again, with the item's place kept
-    /// where it is and the pointer where it went. An axis without a step, which the item fills, tells no place from another
-    /// where the zone has a step on the other one: in a day stepped by the half hour, an event as wide as the day is asked
-    /// about once per half hour, however the pointer goes across.
+    /// where it is and the pointer where it went. An axis without a step is held at the edge where the zone has a step on the
+    /// other one and no room for a second such item on this one: a day stepped by the half hour is one column, and an event
+    /// that fills it but for its gutter is asked about once per half hour, however the pointer goes across.
     /// </summary>
     /// <param name="x">The item's start, from the zone's reading start.</param>
     /// <param name="y">The item's top, from the zone's top.</param>
@@ -62,9 +62,10 @@ public static class ZonePlacement
     /// <param name="step">The zone's steps, across and down; 0 on an axis without one.</param>
     public static Point Carried(float x, float y, Size item, Size zone, Size step)
     {
-        var still = step.Height > 0 && step.Width <= 0 && Furthest(zone.Width, item.Width, 0) <= 0;
-        var level = step.Width > 0 && step.Height <= 0 && Furthest(zone.Height, item.Height, 0) <= 0;
-        return new(still ? 0f : Nearest(x, step.Width), level ? 0f : Nearest(y, step.Height));
+        var still = step.Height > 0 && step.Width <= 0 && Furthest(zone.Width, item.Width, 0) < item.Width;
+        var level = step.Width > 0 && step.Height <= 0 && Furthest(zone.Height, item.Height, 0) < item.Height;
+        return new(still ? Snap(x, zone.Width, item.Width, 0) : Nearest(x, step.Width),
+            level ? Snap(y, zone.Height, item.Height, 0) : Nearest(y, step.Height));
     }
 
     /// <summary>

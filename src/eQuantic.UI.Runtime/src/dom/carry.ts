@@ -315,19 +315,23 @@ export function holderUnder(
   carried: HTMLElement,
 ): HTMLElement | null {
   if (typeof document.elementsFromPoint !== 'function') return null;
-  const group = source.getAttribute(mark) ?? '';
   for (const element of document.elementsFromPoint(pointer.x, pointer.y)) {
     // Dimmed where it stood, the item stands over nothing; and a holder inside it would put it inside itself.
     if (carried.contains(element)) continue;
     const layer = element.closest(LAYERS);
     for (let at = element.closest(`[${mark}]`); at; at = at.parentElement?.closest(`[${mark}]`) ?? null) {
       if (layer && !layer.contains(at)) break;
-      if (at.hasAttribute(`${mark}-off`)) continue;
-      if (group === '' ? at === source : at.getAttribute(mark) === group) return at as HTMLElement;
+      if (takes(at, mark, source)) return at as HTMLElement;
     }
     if (covers(element) || element.getAttribute('data-eq-listener') === 'opaque') return null;
   }
   return null;
+}
+
+/** Whether `holder` may take an item of `source`: one of its group that is not off, or with no group the source alone. */
+function takes(holder: Element, mark: string, source: HTMLElement): boolean {
+  const group = source.getAttribute(mark) ?? '';
+  return !holder.hasAttribute(`${mark}-off`) && (group === '' ? holder === source : holder.getAttribute(mark) === group);
 }
 
 /** On the document while a pointer carries an item. A column or a box that paints nothing disclaims the pointer, so the page
@@ -338,12 +342,23 @@ const CARRYING = 'data-eq-carrying';
 /** What stands over the page from inside the element it is declared in: an anchored panel, its scrim, an overlay. */
 const LAYERS = '.eq-anchor-panel, .eq-anchor-scrim, .eq-overlay';
 
-/** The topmost scroller under the pointer in the layer the person sees there: one under a header drawn over its edge is,
- * and one behind a dialog is not. What the carried item holds is aside. */
-function scrollerUnder(pointer: Pointer, carried: HTMLElement): HTMLElement | null {
+/** The topmost scroller under the pointer, in the layer the person sees there, that is or holds what may take the item: one
+ * under a header drawn over its edge is, one behind a dialog is not, and one of notes beside a board is not either. None
+ * where the item's `own` scroller is inside the one found, since the page around a list is near its edge wherever the list
+ * is. What the carried item holds is aside. */
+function scrollerUnder(
+  pointer: Pointer,
+  mark: string,
+  source: HTMLElement,
+  carried: HTMLElement,
+  own: HTMLElement | null,
+): HTMLElement | null {
   const under = (document.elementsFromPoint?.(pointer.x, pointer.y) ?? []).filter((element) => !carried.contains(element));
   const layer = under.find(covers)?.closest(LAYERS) ?? null;
-  return (under.find((element) => element.closest(LAYERS) === layer && scrolls(element)) as HTMLElement | undefined) ?? null;
+  const holds = (element: Element): boolean =>
+    [element, ...Array.from(element.querySelectorAll(`[${mark}]`))].some((at) => takes(at, mark, source));
+  const found = under.find((element) => element.closest(LAYERS) === layer && scrolls(element) && holds(element));
+  return found && !(own && own !== found && found.contains(own)) ? (found as HTMLElement) : null;
 }
 
 /** Whether a carried item is stopped by `element` itself: it draws or answers, and is not only there to close a panel. */
@@ -364,6 +379,8 @@ function hold(copy: HTMLElement, pointerId: number): void {
 export interface PointerCarryRules<Drop> {
   /** The element the item was picked up from: the first the edge scroll looks at. */
   source: HTMLElement;
+  /** The mark of what may take the item, its group as the value ({@link holderUnder}). */
+  mark: string;
   /** The mark every item carries, its id as the value, and the one it carries while it is dimmed. */
   itemMark: string;
   liftedMark: string;
@@ -417,10 +434,11 @@ export function carryByPointer<Drop>(
     // A pointer that stopped lets the copy stand up again.
     if (copy && leans && performance.now() - movedAt > SortPlacement$tiltRestMs) copy.style.setProperty('rotate', '0deg');
     // Where it lands nowhere, over a header drawn at the edge included, it is found under the pointer; and past the edge of
-    // the list the item came from, over what does not scroll, it is that list's.
+    // the list the item came from, it is that list's.
+    const own = scrollerAround(rules.source);
     const scrolled = landing
       ? scrollNear(scrollerAround(landing.holder))
-      : scrollNear(scrollerUnder(pointer, item)) || scrollNear(scrollerAround(rules.source));
+      : scrollNear(scrollerUnder(pointer, rules.mark, rules.source, item, own)) || scrollNear(own);
     if (scrolled) place();
   };
 

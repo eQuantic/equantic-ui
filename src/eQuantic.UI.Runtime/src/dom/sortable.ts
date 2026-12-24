@@ -178,6 +178,7 @@ function onPointerDown(down: PointerEvent): void {
     item,
     {
       source,
+      mark: 'data-eq-sort',
       itemMark: 'data-eq-sort-item',
       liftedMark: 'data-eq-sort-lifted',
       marks: MARKS,

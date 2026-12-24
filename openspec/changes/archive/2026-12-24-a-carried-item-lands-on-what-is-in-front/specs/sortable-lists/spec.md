@@ -26,7 +26,9 @@ that travels more than 5 px and by a finger held still for 250 ms, dimmed in pla
 the pointer and leans with its speed (upright when the person asked for less motion), placed by the same
 arithmetic, with the same guard, hover reports, drop and Escape; the scroll view of the list under the
 pointer SHALL scroll near its edge, under a header pinned or drawn over it too, which takes no drop, and not behind a
-dialog, and the place SHALL count the items scrolled out of sight. The keyboard
+dialog; past the edge of its own list's scroll view the item SHALL go on scrolling that one, and not a page around it; no
+scroll view that holds no list which may take the item SHALL scroll; and the place SHALL count the items scrolled out of
+sight. The keyboard
 SHALL carry an item as on the web, and the focus SHALL follow the dropped item. Each step of a keyboard's carry
 SHALL be said through the polite live region of the list the item was picked up from, in that list's words, which
 the macOS and iOS shells post as an announcement and the Android shell reads from the list's node, marked live while
@@ -44,6 +46,12 @@ it holds words.
 - **WHEN** column `doing` scrolls, holds eight cards, and the pointer carrying `a1` rests near the bottom edge of
   its scroll view for half a second before the release
 - **THEN** the column scrolled, and the drop's `Index` counts the cards scrolled out of sight above the pointer
+
+#### Scenario: Past the foot of a column in a page that scrolls
+
+- **WHEN** a column scrolls inside a page that scrolls too, and a card of it is held just below the column's foot, near the
+  page's
+- **THEN** the column goes on scrolling, and the page stays where it is
 
 #### Scenario: Photon says a keyboard's steps
 

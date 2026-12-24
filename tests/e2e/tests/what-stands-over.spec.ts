@@ -122,7 +122,8 @@ for (const holder of ['zone', 'list', 'files'] as Holder[]) {
     });
 }
 
-type Scene = 'two columns' | 'a tooltip' | 'a frame' | 'a tray' | 'a tray under a veil' | 'a dialog of its own' | 'a header over it';
+type Scene = 'two columns' | 'a tooltip' | 'a frame' | 'a tray' | 'a tray under a veil' | 'a dialog of its own' | 'a header over it'
+  | 'a column in a page that scrolls' | 'notes beside it' | 'a day of one column';
 
 /**
  * A page where what is in the way opens, embeds a document or stays while the week scrolls: a week that takes the item (`week`), and the item
@@ -174,6 +175,18 @@ async function scene(page: Page, kind: Scene): Promise<void> {
         if (on === 'a dialog of its own') {
           const dialog = new v.Overlay(stack(400, 400, at(filled(200, 100), 200, 100)), false);
           return zone('week', stack(400, 400, at(item(), 0, 0), at(dialog, 0, 0)));
+        }
+        const scrolling = (width: number, height: number, child: unknown) => new v.ScrollView(child, 'vertical', { height, width });
+        if (on === 'a column in a page that scrolls') {
+          const column = scrolling(160, 300, zone('tray', stack(160, 1200, at(item(), 0, 0))));
+          return scrolling(400, 400, stack(400, 700, at(column, 376, 20)));
+        }
+        if (on === 'notes beside it')
+          return stack(400, 400, at(zone('week', stack(100, 400, at(item(), 0, 0))), 0, 0), at(scrolling(200, 300, filled(200, 1200)), 0, 150));
+        if (on === 'a day of one column') {
+          // An event as a week draws it: its day but for a gutter of 2 at each side.
+          const event = new v.DragItem(new v.Pressable(filled(96, 48), () => undefined), 'dentist');
+          return stack(400, 400, at(Object.assign(zone('week', stack(100, 400, at(event, 0, 2))), { step: new v.Size(0, 24) }), 0, 0));
         }
         const week = new v.ScrollView(stack(280, 2000, at(zone('week', empty(280, 2000)), 0, 0)), 'vertical', { height: 400, width: 280 });
         return stack(400, 400, at(zone('tray', stack(100, 400, at(item(), 0, 0))), 0, 0), at(week, 0, 120), at(filled(280, 48), 0, 120));
@@ -232,6 +245,8 @@ test('is carried on and let go over a frame, whose page would take the pointer',
   await lift(page, 250, 200, 25);
   const copy = page.locator('body > [inert][aria-hidden="true"]');
   await expect.poll(async () => (await copy.boundingBox())?.x, { message: 'the copy is over the frame' }).toBeGreaterThan(480);
+  const cursor = await page.evaluate(() => getComputedStyle([...document.querySelectorAll(':hover')].pop()!).cursor);
+  expect(cursor, 'the pointer is the hand that carries').toBe('grabbing');
   await page.mouse.up();
 
   await expect(copy).toHaveCount(0);
@@ -270,4 +285,43 @@ test('scrolls the week back under the header drawn over its top', async ({ page 
   await expect.poll(scrolled).toBeLessThan(600);
   await page.mouse.up();
   expect(await said(page, 'week took')).toEqual([]);
+});
+
+/** How far everything in the scene is scrolled, the outermost first. */
+const scrolls = (page: Page) =>
+  page.evaluate(() => [...document.querySelectorAll('#probe *')].filter((one) => one.scrollHeight > one.clientHeight && getComputedStyle(one).overflowY === 'auto').map((one) => Math.round(one.scrollTop)));
+
+test('scrolls the column it came from on, past the edge of it, where the page around it is at its end', async ({ page }) => {
+  await scene(page, 'a column in a page that scrolls');
+  await page.evaluate(() => [...document.querySelectorAll('#probe *')].forEach((one) => (one.scrollTop = one.contains(document.querySelector('#probe [data-eq-zone-item]')) && one.clientHeight === 400 ? 300 : 0)));
+  expect(await scrolls(page)).toEqual([300, 0]);
+
+  // The column stands 76 down now, and its foot 24 above the page's.
+  await page.mouse.move(330, 170);
+  await page.mouse.down();
+  await page.mouse.move(340, 180, { steps: 3 });
+  await page.mouse.move(340, 470, { steps: 5 });
+  await expect.poll(async () => (await scrolls(page))[1]).toBeGreaterThan(300);
+  expect((await scrolls(page))[0]).toBe(300);
+  await page.mouse.up();
+});
+
+test('leaves notes that scroll where they are, which take nothing', async ({ page }) => {
+  await scene(page, 'notes beside it');
+  await lift(page, 250, 290);
+  await page.waitForTimeout(500);
+  expect(await scrolls(page)).toEqual([0]);
+  await page.mouse.up();
+});
+
+test('is one place across a day it fills but for its gutter, however far across it goes', async ({ page }) => {
+  await scene(page, 'a day of one column');
+  await page.mouse.move(320, 90);
+  await page.mouse.down();
+  for (let x = 321; x <= 395; x++) await page.mouse.move(x, 90);
+  const hovered = (await said(page, 'week hovered')).length;
+  await page.mouse.up();
+  // The gutter is 4 wide: the event settles against the end of its day, and stays there.
+  expect(hovered).toBeGreaterThan(0);
+  expect(hovered).toBeLessThanOrEqual(4);
 });

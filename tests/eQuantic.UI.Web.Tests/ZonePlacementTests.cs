@@ -51,6 +51,21 @@ public class ZonePlacementTests
         ZonePlacement.Carried(140, top, new Size(300, 48), new Size(300, 480), new Size(across, down))
             .Should().Be(new Point(x, y));
 
+    /// <summary>A day stepped by the half hour is one column, and an event narrower than it by its gutter is held inside it,
+    /// so that going across it is no place after another. With room for a second event beside it the zone is more than one
+    /// column.</summary>
+    [Theory]
+    [InlineData(96, 140, 4)]    // held at the gutter's end, wherever across the pointer is
+    [InlineData(96, -30, 0)]
+    [InlineData(96, 3, 3)]
+    [InlineData(51, 140, 49)]
+    [InlineData(50, 140, 140)]  // a second event of 50 fits beside it
+    public void ACarriedCorner_IsHeldInAZoneOfOneColumn(float width, float left, float x)
+    {
+        ZonePlacement.Carried(left, 98, new Size(width, 48), new Size(100, 480), new Size(0, 24)).Should().Be(new Point(x, 96));
+        ZonePlacement.Carried(98, left, new Size(48, width), new Size(480, 100), new Size(24, 0)).Should().Be(new Point(96, x));
+    }
+
     /// <summary>A narrow item in a zone stepped on one axis alone goes on by the pixel along the other, inside the zone and
     /// past its edge: a zone of several days reads which one the pointer is over.</summary>
     [Theory]

@@ -311,6 +311,27 @@ public class WhatStandsOverADropZoneTests
     public void TheTooltipOfTheCarriedItem_IsGone_WhileItIsCarried(Holder holder) =>
         CarryOut(holder, From.ATooltip, 60, 90).Heard.Should().Equal("page took dentist");
 
+    /// <summary>The move that lifts the item ends over its own tooltip, and the pointer rests there: the place is asked again
+    /// once the frame that follows shows none.</summary>
+    [Theory]
+    [InlineData(Holder.Zone)]
+    [InlineData(Holder.List)]
+    public void AnItemLiftedStraightOverItsTooltip_IsTakenThere(Holder holder)
+    {
+        var page = new Carrying(holder, From.ATooltip);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 500, 600);
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.PointerMove(10, 20);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        host.RenderFrame(new DisplayListBuilder(), 2000);
+        host.PressDown(10, 20);
+        host.PointerMove(60, 90);
+        host.RenderFrame(new DisplayListBuilder(), 2016);
+        host.PressUp(60, 90);
+
+        page.Heard.Should().Equal("page took dentist");
+    }
+
     [Theory]
     [InlineData(Holder.Zone)]
     [InlineData(Holder.List)]
@@ -437,5 +458,69 @@ public class WhatStandsOverADropZoneTests
         for (var frame = 2; frame < 12; frame++) host.RenderFrame(new DisplayListBuilder(), frame * 16);
 
         host.ScrollOffsetOf(host.LastFrame!.ScrollRegions[0].Element!).Should().BeGreaterThan(0);
+    }
+
+    public enum Beside { AroundTheItemsOwn, BehindADialogWithTheItem, NotesBesideTheHolder }
+
+    /// <summary>A scroll view 220 high that is not the one to scroll: the page around the item's own, 200 high; the page behind
+    /// a dialog that holds the item, and holds the only list or zone; or one of notes, which holds neither.</summary>
+    private sealed class Passive(Holder holder, Beside beside) : StatefulComponent
+    {
+        private static Box Filled(float width, float height) =>
+            new(new BoxStyle { Width = width, Height = height, Background = PhotonTheme.Instance.Surface });
+
+        private static Box Scrolling(float height, VisualNode child) => new(new BoxStyle { Width = 200, Height = height }, new ScrollView(child));
+
+        private VisualNode Own(float height)
+        {
+            var held = new Stack { Width = 100, Height = height };
+            held.Add(new Positioned(holder == Holder.Zone ? new DragItem(Filled(100, 48), "dentist") : new SortableItem(Filled(100, 48), "dentist"),
+                top: 0, start: 0));
+            return holder == Holder.Zone ? new DropZone(held, "own", _ => { }) : new Sortable(held, "own", _ => { });
+        }
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var page = new Stack { Width = 400, Height = 400 };
+            if (beside == Beside.AroundTheItemsOwn)
+            {
+                var around = new Stack { Width = 200, Height = 600 };
+                around.Add(new Positioned(Scrolling(200, Own(600)), top: 0, start: 0));
+                page.Add(new Positioned(Scrolling(220, around), top: 0, start: 0));
+                return page;
+            }
+            if (beside == Beside.NotesBesideTheHolder) page.Add(new Positioned(Own(48), top: 0, start: 0));
+            page.Add(new Positioned(Scrolling(220, Filled(200, 1200)), top: 0, start: 150));
+            if (beside == Beside.NotesBesideTheHolder) return page;
+            var dialog = new Stack { Width = 400, Height = 400 };
+            dialog.Add(Filled(400, 400));
+            dialog.Add(new Positioned(Own(48), top: 0, start: 0));
+            page.Add(new Overlay(dialog));
+            return page;
+        }
+    }
+
+    [Theory]
+    [InlineData(Holder.Zone, Beside.AroundTheItemsOwn)]
+    [InlineData(Holder.List, Beside.AroundTheItemsOwn)]
+    [InlineData(Holder.Zone, Beside.BehindADialogWithTheItem)]
+    [InlineData(Holder.List, Beside.BehindADialogWithTheItem)]
+    [InlineData(Holder.Zone, Beside.NotesBesideTheHolder)]
+    [InlineData(Holder.List, Beside.NotesBesideTheHolder)]
+    public void AScrollView_ThatIsNotWhereTheItemGoes_StaysWhereItIs(Holder holder, Beside beside)
+    {
+        var host = new PhotonHost(new Passive(holder, beside), PhotonTheme.Instance, TestSettings.Light, 500, 600);
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+
+        host.PressDown(10, 10);
+        host.PointerMove(20, 20);
+        host.PointerMove(beside == Beside.AroundTheItemsOwn ? 50 : 200, 210);
+        for (var frame = 2; frame < 12; frame++) host.RenderFrame(new DisplayListBuilder(), frame * 16);
+
+        var offsets = host.LastFrame!.ScrollRegions.Select(view => (view.Bounds.Height, Offset: host.ScrollOffsetOf(view.Element!))).ToList();
+        offsets.Single(view => view.Height == 220).Offset.Should().Be(0);
+        if (beside == Beside.AroundTheItemsOwn)
+            offsets.Single(view => view.Height == 200).Offset.Should().BeGreaterThan(0, "the item's own goes on past its edge");
     }
 }

@@ -20,6 +20,10 @@ internal abstract class CarryGesture(Element item, Element source)
     /// <summary>The list or the zone it comes from, whose live region a keyboard's carry speaks in.</summary>
     public Element Source { get; } = source;
 
+    /// <summary>Whether <paramref name="region"/> may take the item: a list for a list's, a zone for a zone's, one of its
+    /// group that is not off, or with no group its own alone.</summary>
+    public abstract bool Takes(SortRegion region);
+
     /// <summary>What pressed it, and where, in the host's points. A keyboard's carry has no press.</summary>
     public PointerKind Kind { get; init; }
     public Point Start { get; init; }
@@ -39,6 +43,10 @@ internal abstract class CarryGesture(Element item, Element source)
 
     /// <summary>The lift its position keeps, once picked up.</summary>
     public SortLiftState? Lift { get; set; }
+
+    /// <summary>Whether the next frame is the first to show the item lifted, without the tooltip that was over the page: its
+    /// place is asked again there.</summary>
+    public bool JustLifted { get; set; }
 
     /// <summary>Where the pointer is now.</summary>
     public Point Pointer { get; set; }

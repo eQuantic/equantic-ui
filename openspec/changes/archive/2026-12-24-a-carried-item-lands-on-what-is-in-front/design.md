@@ -57,9 +57,10 @@ page the person sees. A scrim an app paints (`Anchored.ScrimStyle`) covers the p
 
 `ZonePlacement.Carried` is the snapped corner without the bounds. The app is still handed `Position` kept inside the zone,
 so nothing it stores changes; what changes is how often it is asked. An axis without a step goes on as any other, by the pixel,
-but for one the item fills in a zone stepped on the other axis: in a day stepped by the half hour, an event as wide as the
-day has one place across it, and would otherwise be a new one at every pixel the pointer goes across. An event narrower than
-the zone does move across it, and a week in one zone reads the day by where it is.
+but for one with no room for a second such item in a zone stepped on the other axis, which is kept inside there too: a day
+stepped by the half hour is one column, an event fills it but for its gutter, and it would otherwise be a new place at every
+pixel the pointer goes across. An event with room for a second one beside it does move across the zone, and a week in one zone
+reads the day by where it is.
 
 Rejected: Flutter's split, a report on every move beside the guard on entry. `OnHovered` builds the component again, so it
 would build a week on every pixel, which is what a report per place is for. Rejected too: comparing `Pointer`, which would
@@ -74,7 +75,8 @@ A key moves an item inside the zones alone, so a place is told apart by where it
 The copy under the pointer is `inert` in a browser, so nothing finds it, and it was also what kept the pointer over the page:
 without it the pointer went into an embedded page, whose document took the release, and hovered whatever it crossed, whose
 tooltip then stood in the item's way. The copy captures the pointer instead, as a canvas and a surface do. On Photon the host
-lets its hover go as the item is lifted, for the same tooltip.
+lets its hover go as the item is lifted, for the same tooltip, and asks the place again over the first frame that shows the
+item lifted, so one lifted by a single move that ends over its tooltip is taken there.
 
 In a browser a tooltip fades out for 120 ms once nothing hovers it, and stands over the zone until it has: an item taken
 straight up past its own was refused there. So the stylesheet puts every tooltip away, at once, while the document is marked
@@ -84,9 +86,11 @@ as carrying. Flutter puts them all away at the press.
 
 It was the one around the holder the item is offered to, and a header over that edge now keeps the item from the holder, so
 the view would stop scrolling back. With no holder, the view is the topmost one under the pointer in the layer the person
-sees there: one whose header is pinned in it or drawn over it by the page is found, and one behind a dialog is not. Then it is
-the item's own, which goes on past its edge as before. Rejected: the view around the topmost thing seen, which finds a header
-pinned inside the view and not one drawn beside it.
+sees there that scrolls a holder which may take the item: one whose header is pinned in it or drawn over it by the page is
+found, one behind a dialog is not, and one of notes beside a board is not either. Then it is the item's own, which goes on past
+its edge as before, and which a page around it does not take the place of: the page is near its own edge wherever the list's
+foot is, and at its end it would move nothing. Rejected: the view around the topmost thing seen, which finds a header pinned
+inside the view and not one drawn beside it.
 
 ### 7. What takes an item takes the pointer while one is carried
 

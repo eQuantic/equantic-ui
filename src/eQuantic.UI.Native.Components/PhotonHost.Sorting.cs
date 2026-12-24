@@ -152,6 +152,7 @@ public sealed partial class PhotonHost
         lift.MaxLean = look.MaxLean!.Value;
         sort.Lift = lift;
         sort.Active = true;
+        sort.JustLifted = !sort.ByKeyboard;
         sort.MovedAtMs = sort.TiltFromMs = _lastTimeMs;
         sort.TiltFromX = sort.Pointer.X;
         NeedsRender = true;
@@ -202,7 +203,7 @@ public sealed partial class PhotonHost
     private void PlaceSort(SortGesture sort)
     {
         var regions = _lastFrame?.SortRegions ?? Array.Empty<SortRegion>();
-        var target = ListUnder(regions, sort);
+        var target = HolderUnder(regions, sort);
         (Element List, Sortable Node, SortDrop Drop)? next = null;
         if (target >= 0)
         {
@@ -236,24 +237,13 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>
-    /// The list under the pointer that takes the item (<see cref="HolderUnder"/>): one of its group, or with no
-    /// group its own list alone, as <see cref="Sortable.Group"/> promises. -1 when none.
-    /// </summary>
-    private int ListUnder(IReadOnlyList<SortRegion> regions, SortGesture sort)
-    {
-        var group = sort.SourceNode.Group;
-        return HolderUnder(regions, sort, region => region.Node is Sortable { Enabled: true } list
-            && (group.Length == 0 ? ReferenceEquals(region.Element, sort.Source) : list.Group == group));
-    }
-
-    /// <summary>
-    /// The list or the zone under the pointer of a carry that <paramref name="takes"/> its item, as an index into
-    /// <paramref name="regions"/>, or -1: what a press there would reach (#2834), by the rule the listeners are found by
+    /// The list or the zone under the pointer of a carry that takes its item (<see cref="CarryGesture.Takes"/>), as an index
+    /// into <paramref name="regions"/>, or -1: what a press there would reach (#2834), by the rule the listeners are found by
     /// (<see cref="ListenerHits"/>), the deepest and topmost first. What stands over a holder and draws or answers there
     /// keeps the drop from it, and what the holder itself holds does not. The carried item is dimmed where it stood and
     /// stands over nothing, nor is a holder inside it one it may be put in: its subtree takes no part.
     /// </summary>
-    private int HolderUnder(IReadOnlyList<SortRegion> regions, CarryGesture carry, Func<SortRegion, bool> takes)
+    private int HolderUnder(IReadOnlyList<SortRegion> regions, CarryGesture carry)
     {
         if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return -1;
         foreach (var index in HeardAt(targets, carry.Pointer, through: carry.Item))
@@ -261,7 +251,7 @@ public sealed partial class PhotonHost
             if (!targets[index].Holder) continue;
             for (var i = regions.Count - 1; i >= 0; i--)
             {
-                if (!ReferenceEquals(regions[i].Element, targets[index].Element) || !takes(regions[i])) continue;
+                if (!ReferenceEquals(regions[i].Element, targets[index].Element) || !carry.Takes(regions[i])) continue;
                 // The hit test reads the box a holder is drawn in; one a transform turned is asked in its own space.
                 if (Covers(regions, i, regions[i].Visible, carry.Pointer)) return i;
             }
@@ -444,8 +434,8 @@ public sealed partial class PhotonHost
     /// <summary>The scroll view under the pointer of a carry scrolls near its edge, by <see cref="SortPlacement.EdgeScroll"/>
     /// a frame, counted in frames of a sixtieth of a second so a faster display does not scroll faster: the one nearest the
     /// list or the zone the item would land in (<paramref name="landing"/>). Where it lands nowhere, over a header drawn at the
-    /// edge included, the one under the pointer; and past the edge of the list the item came from, over what does not
-    /// scroll, that list's.</summary>
+    /// edge included, the one under the pointer that scrolls such a list or zone; and past the edge of the one the item came
+    /// from, that one's, which the page around it does not take the place of.</summary>
     private bool ScrollUnder(CarryGesture carry, Element? landing, float elapsedMs)
     {
         var near = landing is not null
@@ -477,11 +467,14 @@ public sealed partial class PhotonHost
         return null;
     }
 
-    /// <summary>The topmost scroll view under the pointer in the layer the person sees there: one under a header drawn over
-    /// its edge is, and one behind a dialog is not. What the carried item holds is aside (web twin:
+    /// <summary>The topmost scroll view under the pointer, in the layer the person sees there, that scrolls a list or a zone
+    /// which may take the item: one under a header drawn over its edge is, one behind a dialog is not, and one of notes
+    /// beside a board is not either. None where the item's own view is inside the one found, since the page around a list
+    /// is near its edge wherever the list is; and what the carried item holds is aside (web twin:
     /// <c>scrollerUnder</c>).</summary>
     private ScrollRegion? ViewUnder(CarryGesture carry)
     {
+        var holders = _lastFrame?.SortRegions ?? [];
         var targets = _lastFrame?.PointerTargets ?? [];
         Element? front = null;
         for (var i = 0; i < targets.Count; i++)
@@ -493,10 +486,20 @@ public sealed partial class PhotonHost
         }
         var scrolls = _lastFrame?.ScrollRegions ?? [];
         for (var i = scrolls.Count - 1; i >= 0; i--)
+        {
+            var view = scrolls[i].Element;
             if (scrolls[i].MaxOffset > 0 && Covers(scrolls, i, scrolls[i].Bounds, carry.Pointer)
-                && ReferenceEquals(LayerOf(scrolls[i].Element), LayerOf(front)) && !IsUnder(scrolls[i].Element, carry.Item))
-                return scrolls[i];
+                && ReferenceEquals(LayerOf(view), LayerOf(front)) && !IsUnder(view, carry.Item) && ScrollsATaker(view))
+                return ViewOf(carry.Source) is { } own && IsUnder(own.Element, view) ? null : scrolls[i];
+        }
         return null;
+
+        bool ScrollsATaker(Element view)
+        {
+            for (var i = 0; i < holders.Count; i++)
+                if (carry.Takes(holders[i]) && Scrolls(view, holders[i].Element)) return true;
+            return false;
+        }
     }
 
     /// <summary>The overlay an element is drawn in, or null for one of the page.</summary>
@@ -521,7 +524,8 @@ public sealed partial class PhotonHost
             RefocusSorted(id);
         }
         if (_sort is not { Active: true, ByKeyboard: false } sort) return;
-        if (scrolled) PlaceSort(sort);
+        if (scrolled || sort.JustLifted) PlaceSort(sort);
+        sort.JustLifted = false;
         PaintCopy(builder, sort);
     }
 

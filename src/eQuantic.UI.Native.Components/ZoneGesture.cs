@@ -17,6 +17,10 @@ internal sealed class ZoneGesture(Element item, DragItem itemNode, Element sourc
     /// <summary>The node of the zone it comes from.</summary>
     public DropZone SourceNode { get; } = sourceNode;
 
+    /// <inheritdoc/>
+    public override bool Takes(SortRegion region) => region.Node is DropZone { Enabled: true } zone
+        && (SourceNode.Group.Length == 0 ? ReferenceEquals(region.Element, Source) : zone.Group == SourceNode.Group);
+
     /// <summary>The item's size, which a place keeps inside a zone.</summary>
     public Size Size { get; init; }
 

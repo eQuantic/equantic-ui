@@ -144,7 +144,7 @@ public sealed partial class PhotonHost
     private void PlaceZone(ZoneGesture zone)
     {
         var regions = _lastFrame?.SortRegions ?? Array.Empty<SortRegion>();
-        var target = ZoneUnder(regions, zone);
+        var target = HolderUnder(regions, zone);
         (Element Zone, DropZone Node, ZoneDrop Drop, Point Corner)? next = null;
         if (target >= 0)
         {
@@ -184,15 +184,6 @@ public sealed partial class PhotonHost
         if (next is { } now && (was is not { } then || !ReferenceEquals(then.Zone, now.Zone) || then.Corner != now.Corner))
             now.Node.OnHovered?.Invoke(now.Drop);
         zone.Landing = next;
-    }
-
-    /// <summary>The zone under the pointer that takes the item (<see cref="HolderUnder"/>): one of its group, or with no
-    /// group its own zone alone, as <see cref="DropZone.Group"/> promises. -1 when none.</summary>
-    private int ZoneUnder(IReadOnlyList<SortRegion> regions, ZoneGesture zone)
-    {
-        var group = zone.SourceNode.Group;
-        return HolderUnder(regions, zone, region => region.Node is DropZone { Enabled: true } node
-            && (group.Length == 0 ? ReferenceEquals(region.Element, zone.Source) : node.Group == group));
     }
 
     /// <summary>The zone an item belongs to: the nearest one above it, which in tree order is the last zone before it
@@ -242,7 +233,8 @@ public sealed partial class PhotonHost
             if (kept.Step != 0) MoveFocus(kept.Step);
         }
         if (_zone is not { Active: true, ByKeyboard: false } zone) return;
-        if (scrolled) PlaceZone(zone);
+        if (scrolled || zone.JustLifted) PlaceZone(zone);
+        zone.JustLifted = false;
         PaintCopy(builder, zone);
     }
 

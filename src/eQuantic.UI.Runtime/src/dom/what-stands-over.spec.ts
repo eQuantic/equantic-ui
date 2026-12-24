@@ -155,10 +155,11 @@ class Tray extends StatefulComponent {
   }
 }
 
-type Edge = 'a pinned header' | 'a header drawn over it' | 'a dialog' | 'its own end';
+type Edge = 'a pinned header' | 'a header drawn over it' | 'a dialog' | 'its own end' | 'its own end in a page that scrolls' | 'notes';
 
 /** Two holders of one group, and what scrolls: the second with a header at the top of its scroller, pinned in it or drawn
- * over it, or with a dialog there, or the first, the item's own, beside a bar the page draws under it. */
+ * over it, or with a dialog there, or the first, the item's own, beside a bar the page draws under it, or inside a page
+ * that scrolls too. Or notes that scroll, beside the only holder there is. */
 class Scrolled extends StatefulComponent {
   constructor(
     private readonly holder: Holder,
@@ -174,6 +175,15 @@ class Scrolled extends StatefulComponent {
     if (this.edge === 'its own end') {
       page.add(new ScrollView(from) as never);
       page.add(filled(400, 100) as never);
+      return page as never;
+    }
+    if (this.edge === 'its own end in a page that scrolls') {
+      page.add(new ScrollView(from) as never);
+      return new ScrollView(page as never) as never;
+    }
+    if (this.edge === 'notes') {
+      page.add(from);
+      page.add(new ScrollView(filled(200, 1200) as never) as never);
       return page as never;
     }
     const column = new Stack();
@@ -430,6 +440,32 @@ describe('what stands over a zone or a sortable list, while an item is carried (
 
       it("goes on with the item's own, past its edge over what does not scroll", () => {
         expect(near(drawn('its own end'), 50, 210)).toEqual([1]);
+      });
+
+      it("goes on with the item's own, and not with the page around it, which is near its edge there too", () => {
+        const container = mount(new Scrolled(holder, 'its own end in a page that scrolls'));
+        const own = container.querySelector(`[${MARK[holder]}-id="from"]`)!;
+        const around = container.firstElementChild as HTMLElement;
+        // What its scroller shows of it, whose foot is at 200.
+        give(own, { left: 0, top: 0, width: 100, height: 200 });
+        give(container.querySelector(`[${MARK[holder]}-item]`), { left: 0, top: 0, width: 100, height: 48 });
+        scroller(around, { left: 0, top: 0, width: 400, height: 220 });
+        scroller(own.parentElement, { left: 0, top: 0, width: 200, height: 200 });
+        const page = (around.scrollBy = vi.fn() as never);
+
+        expect(near(container, 50, 210)).toEqual([1]);
+        expect(page).not.toHaveBeenCalled();
+      });
+
+      it('leaves notes beside it where they are, which take nothing', () => {
+        const container = mount(new Scrolled(holder, 'notes'));
+        give(container.querySelector(`[${MARK[holder]}-id="from"]`), { left: 0, top: 0, width: 100, height: 48 });
+        give(container.querySelector(`[${MARK[holder]}-item]`), { left: 0, top: 0, width: 100, height: 48 });
+        const view = container.firstElementChild!.children[1];
+        const notes = [view, ...Array.from(view.querySelectorAll('*'))].find((one) => one.className.includes('scroll')) ?? view;
+        scroller(notes, { left: 150, top: 0, width: 200, height: 200 });
+
+        expect(near(container, 200, 190)).toEqual([]);
       });
     });
   });

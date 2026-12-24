@@ -47,14 +47,20 @@ While an item is carried over a zone, the zone's `OnHovered` SHALL receive the `
 its place or its zone changes and not otherwise, and `null` when the item leaves the zone or the carry ends. A place of a
 pointer's carry SHALL be told from the next by the item's corner snapped to the zone's steps BEFORE it is kept inside the
 zone, so each step the item is carried past the zone's edge is a place of its own, whose `Position` is the one kept inside
-and whose `Pointer` is where the pointer is; an axis without a step that the item fills SHALL tell no place from another
-where the zone has a step on the other axis. Before a place is offered, the zone's `Accepts` SHALL be asked, once per place; a place it refuses SHALL be
-neither reported nor dropped on.
+and whose `Pointer` is where the pointer is; an axis without a step on which the zone has no room for a second such item
+SHALL be kept inside the zone there too, where the zone has a step on the other axis. Before a place is offered, the zone's
+`Accepts` SHALL be asked, once per place; a place it refuses SHALL be neither reported nor dropped on.
 
 #### Scenario: A report a half hour, not a pixel
 
 - **WHEN** a zone's step is 24 down and the pointer travels three pixels within the same half hour
 - **THEN** `OnHovered` received no new report for those moves
+
+#### Scenario: A block narrower than its day by a gutter
+
+- **WHEN** a day 100 wide has a step of 24 down and none across, and a block 96 wide held against its end is carried on across
+  the day within the same half hour
+- **THEN** `Accepts` is not asked and `OnHovered` receives no new report
 
 #### Scenario: A closed day
 

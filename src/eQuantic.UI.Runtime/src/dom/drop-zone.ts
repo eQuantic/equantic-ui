@@ -150,6 +150,7 @@ function onPointerDown(down: PointerEvent): void {
     item,
     {
       source,
+      mark: 'data-eq-zone',
       itemMark: 'data-eq-zone-item',
       liftedMark: LIFTED,
       marks: MARKS,
