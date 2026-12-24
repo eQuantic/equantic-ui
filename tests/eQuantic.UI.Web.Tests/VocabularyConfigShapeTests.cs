@@ -357,24 +357,47 @@ public class VocabularyConfigShapeTests
     [Fact]
     public void ATwinBuiltFromItsArguments_TakesNoConfig()
     {
-        var text = MirrorText();
-        var csharp = VocabularyTypesByTwinName.Get();
-        var built = Regex.Matches(text, @"(?:export )?(?:abstract )?\bclass (\w+)[^{]*\{")
-            .Where(declaration => csharp.TryGetValue(declaration.Groups[1].Value, out var type) && IsBuiltFromItsArguments(type))
-            .Select(declaration => (Name: declaration.Groups[1].Value, Body: Body(text, declaration.Index + declaration.Length)))
-            .Where(twin => twin.Body.Contains("constructor(", StringComparison.Ordinal))
-            .ToList();
-        built.Select(twin => twin.Name).Should().Contain(["CornerRadii", "EdgeInsets", "Size", "Point", "Rect", "ShadowSpec"]);
+        var built = Values().Where(twin => IsBuiltFromItsArguments(twin.Type)).ToList();
+        built.Select(twin => twin.Type.Name).Should().Contain(["CornerRadii", "EdgeInsets", "Size", "Point", "Rect", "ShadowSpec"]);
 
-        built.Where(twin => Regex.IsMatch(
-                Body(twin.Body, twin.Body.IndexOf("constructor(", StringComparison.Ordinal) + "constructor(".Length, '(', ')'), @"\bconfig\b"))
-            .Select(twin => twin.Name)
+        built.Where(twin => twin.TakesConfig).Select(twin => twin.Type.Name)
             .Should().BeEmpty("what an initializer sets on such a twin is laid over the built value (TwinIsBuiltFromItsArguments)");
     }
+
+    /// <summary>
+    /// And the other way: eqc hands every other record or struct what an initializer sets as a config, so a twin that
+    /// takes none drops it without a word.
+    /// </summary>
+    [Fact]
+    public void ATwinNotBuiltFromItsArguments_TakesAConfig()
+    {
+        var set = Values().Where(twin => !IsBuiltFromItsArguments(twin.Type)
+            && twin.Type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Any(property => property.SetMethod is { IsPublic: true })).ToList();
+        set.Select(twin => twin.Type.Name).Should().Contain(["BoxStyle", "StyleDiff"]);
+
+        set.Where(twin => !twin.TakesConfig).Select(twin => twin.Type.Name).Should().BeEmpty();
+    }
+
+    /// <summary>The records and the structs of the vocabulary the mirror holds as classes with a constructor, and whether
+    /// that constructor takes a config.</summary>
+    private static IEnumerable<(Type Type, bool TakesConfig)> Values()
+    {
+        var text = MirrorText();
+        var csharp = VocabularyTypesByTwinName.Get();
+        foreach (Match declaration in Regex.Matches(text, @"(?:export )?(?:abstract )?\bclass (\w+)[^{]*\{"))
+        {
+            if (!csharp.TryGetValue(declaration.Groups[1].Value, out var type) || !IsAValue(type)) continue;
+            var body = Body(text, declaration.Index + declaration.Length);
+            var constructor = body.IndexOf("constructor(", StringComparison.Ordinal);
+            if (constructor < 0) continue;
+            yield return (type, Regex.IsMatch(Body(body, constructor + "constructor(".Length, '(', ')'), @"\bconfig\b"));
+        }
+    }
+
+    private static bool IsAValue(Type type) => type.IsValueType || type.GetMethod("<Clone>$") is not null;
 
     /// <summary>The compiler's <c>TwinIsBuiltFromItsArguments</c>, asked of the type: a positional record or struct, or
     /// a record with no public constructor that takes nothing.</summary>
     private static bool IsBuiltFromItsArguments(Type type) =>
-        (type.IsValueType || type.GetMethod("<Clone>$") is not null)
-        && (type.GetMethod("Deconstruct") is not null || (!type.IsValueType && type.GetConstructor(Type.EmptyTypes) is null));
+        type.GetMethod("Deconstruct") is not null || (!type.IsValueType && type.GetConstructor(Type.EmptyTypes) is null);
 }
