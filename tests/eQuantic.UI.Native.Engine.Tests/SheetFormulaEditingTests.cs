@@ -694,6 +694,22 @@ public class SheetFormulaEditingTests : IDisposable
         sheet.Editing.Should().BeTrue();
     }
 
+    /// <summary>A list nobody sees takes no key (#1024): with its cell out of sight, the arrow means what it means in a cell
+    /// being entered, and commits it.</summary>
+    [Fact]
+    public void AnArrow_WithTheListOutOfSight_CommitsTheCell()
+    {
+        var sheet = Sheet("D5");
+        Type(sheet, "=co");
+        sheet.Entry.Completion.IsOpen.Should().BeTrue();
+        sheet.Entry.Completion.IsDrawn = false;
+
+        Key(sheet, "ArrowDown");
+
+        sheet.Editing.Should().BeFalse();
+        sheet.ActiveCell.Should().Be(At("D6"));
+    }
+
     [Fact]
     public void EscapeWithTheList_ClosesOnlyTheList()
     {
