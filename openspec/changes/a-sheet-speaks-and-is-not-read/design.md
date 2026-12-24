@@ -28,6 +28,10 @@ Chrome and with Firefox:
 So a live field is not an answer on the web, and a region that empties loses nothing. The same run on the sample built
 with the change, beside a second region that kept its words, said the same moves key by key.
 
+VoiceOver on macOS 15.8.3, with Safari 27.2, says the same for every key with the change and before it: "A2, Entry 1" for
+the first ↓, "B3, 14.02" for →, "B4, 21.03" as Enter closes an entry, "B4:B5, 2 rows by 1 column" for a range that grows. The
+status is empty 1.2 seconds after each key with the change, and holds the last move before it.
+
 Two things it showed are issues of their own: NVDA reads most moves from the field too, so they are said twice (#2842), and
 the region of a keyboard's carry, made as it speaks, loses its first words (#2841).
 
