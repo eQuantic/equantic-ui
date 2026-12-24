@@ -924,7 +924,10 @@ and columns; otherwise, when the active cell moves, its address and its value as
 the word for blank when it is empty. The words SHALL be in the page's culture, as every string of the
 SDK is. Nothing SHALL be announced when neither changed, and the grid SHALL announce nothing of its own
 while an entry is open in a cell. On Photon an announcement made within a second of the last one SHALL be
-said when that second ends, with the grid's state at that time.
+said when that second ends, with the grid's state at that time. A sheet that has just appeared SHALL announce nothing
+until it moves. The surface's field SHALL hold what the grid says now and SHALL be read before the grid's cells, on every
+target, and what was announced SHALL be found nowhere else on the page: on the web the region it is said through SHALL be
+drawn empty and SHALL be emptied again half a second after it speaks.
 
 #### Scenario: An arrow
 
@@ -952,6 +955,16 @@ said when that second ends, with the grid's state at that time.
 - **WHEN** the user presses → three times within half a second on Photon
 - **THEN** the first move is announced at once, the cell the third one reached is announced when the
   second after the first announcement ends, and the second move is never announced
+
+#### Scenario: A move said once
+
+- **WHEN** the active cell moves to B3 holding `14,02` in a browser, and half a second passes
+- **THEN** a reader heard `B3, 14,02`, the surface's field holds it, and the page holds it in no other place but the cell
+
+#### Scenario: A sheet reached by navigating
+
+- **WHEN** a screen with a spreadsheet replaces another one
+- **THEN** nothing is announced, and the first arrow after it announces the cell it reached
 
 ### Requirement: A reader's activation selects what it activates
 
