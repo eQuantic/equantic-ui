@@ -815,8 +815,9 @@ last reported viewport and its observer; a table viewport's last report; an `InV
 report; a filling canvas's observer; and a code surface's last revealed version. A node that takes a
 position another node held SHALL start with its own state, even when the reconciler draws it on the
 other node's DOM element. A node that keeps its position across a render SHALL keep its state. A heading whose level
-changes is written as another element, and SHALL keep the focus a person had in it: the element at the same place in the
-new heading takes it, without scrolling to it, where the new heading has the same kind of element there.
+changes is written as another element, and SHALL keep what it holds: the elements in it move into the new one and are
+updated there, as in a heading that kept its level. So the focus a person had in it stays where it was, without
+scrolling to it, and a modal layer opened from an element in it gives the focus back to that element.
 
 #### Scenario: A scroll view at another's place on the same DOM element
 
@@ -844,8 +845,14 @@ new heading takes it, without scrolling to it, where the new heading has the sam
 
 - **WHEN** the focus is on a link in the title of an open item, and the list beside it takes a title, so the open item's
   goes from an `h1` to an `h2`
-- **THEN** the link in the `h2` has the focus, and nothing scrolled
-- **AND** a title with another key, or one that has no link there, takes no focus
+- **THEN** the link in the `h2` is the element it was and has the focus, and nothing scrolled
+- **AND** a title with another key is another title, which takes no focus
+
+#### Scenario: A dialog opened from a title that goes one level under
+
+- **WHEN** a dialog opens while the focus is on a link in the open item's title, the list loads its title and its rows
+  behind it, and the dialog closes
+- **THEN** the link has the focus again, and not the row now at its place
 
 #### Scenario: A code surface at another's place
 

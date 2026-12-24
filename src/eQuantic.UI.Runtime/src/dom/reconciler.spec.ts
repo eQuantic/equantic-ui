@@ -175,6 +175,25 @@ describe('a heading whose level changes (#2675)', () => {
     focus.mockRestore();
   });
 
+  it('keeps what it holds, updated in place, with the handlers the new title has', () => {
+    const said: string[] = [];
+    const pressed = (tag: string, says: string): HtmlNode => {
+      const node = title(tag, null, says);
+      node.children[0].children[1].children[0].events = { click: () => said.push(says) };
+      return node;
+    };
+    const reconciler = new Reconciler();
+    reconciler.reconcile(host, null, pressed('h1', 'before'));
+    const link = host.querySelector('a')!;
+    link.addEventListener('click', (event) => event.preventDefault());
+    reconciler.reconcile(host, pressed('h1', 'before'), pressed('h2', 'after'), 0);
+
+    expect(host.querySelector('h2')!.contains(link), 'the link is the element it was').toBe(true);
+    expect(link.getAttribute('aria-label')).toBe('after');
+    link.click();
+    expect(said).toEqual(['after']);
+  });
+
   it('keeps it on the heading that holds it itself', () => {
     const heading = (tag: string): HtmlNode => ({ ...h(tag), attributes: { tabindex: '-1' } });
     const reconciler = new Reconciler();

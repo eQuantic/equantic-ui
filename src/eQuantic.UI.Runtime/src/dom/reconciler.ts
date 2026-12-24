@@ -150,26 +150,6 @@ function focusedIn(node: Node): HTMLElement | null {
 
 const HEADING = /^h[1-6]$/;
 
-/**
- * Replaces a heading by the one its new level writes (#2675). A level is the element's tag, so a title that goes from
- * level 1 to 2 is a new element with everything in it, and the browser drops the focus of what it takes out: a person on
- * a link in the title was on nothing. The element at the same place in the new heading takes the focus, without
- * scrolling to it.
- */
-function replaceHeading(parent: Node, heading: Node, next: Node): void {
-  const held = focusedIn(heading);
-  parent.replaceChild(next, heading);
-  if (held) counterpart(held, heading, next)?.focus({ preventScroll: true });
-}
-
-/** The element of `to` at the place `element` has in `from`, or null where `to` has another kind of element there. */
-function counterpart(element: Node, from: Node, to: Node): HTMLElement | null {
-  if (element === from) return to as HTMLElement;
-  const parent = element.parentNode as Node;
-  const twin = counterpart(parent, from, to)?.childNodes[Array.from(parent.childNodes).indexOf(element as ChildNode)];
-  return twin?.nodeName === element.nodeName ? (twin as HTMLElement) : null;
-}
-
 export class Reconciler {
   private eventListeners: WeakMap<Element, Map<string, EventHandler>> = new WeakMap();
 
@@ -282,14 +262,14 @@ export class Reconciler {
 
     // Case 3: Different node types - replace
     if (this.isDifferentNodeType(oldNode, newNode)) {
+      if (oldNode.key === newNode.key && HEADING.test(oldNode.tag) && HEADING.test(newNode.tag)) {
+        this.writeAtLevel(parentElement, currentElement as Element, oldNode, newNode);
+        return;
+      }
       const newElement = this.createDomElement(newNode, parentElement);
       if (currentElement) {
         this.cleanupEventListeners(currentElement);
-        if (oldNode.key === newNode.key && HEADING.test(oldNode.tag) && HEADING.test(newNode.tag)) {
-          replaceHeading(parentElement, currentElement, newElement);
-        } else {
-          parentElement.replaceChild(newElement, currentElement);
-        }
+        parentElement.replaceChild(newElement, currentElement);
       } else {
         parentElement.appendChild(newElement);
       }
@@ -327,6 +307,23 @@ export class Reconciler {
         this.showWhatThePageHolds(currentElement, newNode);
       }
     }
+  }
+
+  /**
+   * Writes a heading at its new level (#2675). A level is the element's tag, so a title that goes from level 1 to 2
+   * needs another element, and it alone is new: what the heading held moves into it and is updated there, as in a
+   * heading that kept its level. So a link in the title is still the element a dialog opened from it gives the focus
+   * back to, and it keeps the focus a person had on it, given back without scrolling because the browser drops the
+   * focus of what it moves.
+   */
+  private writeAtLevel(parentElement: Element, heading: Element, oldNode: HtmlNode, newNode: HtmlNode): void {
+    const held = focusedIn(heading);
+    const written = this.createDomElement({ ...newNode, children: [] }, parentElement) as HTMLElement;
+    written.append(...Array.from(heading.childNodes));
+    this.cleanupEventListeners(heading);
+    parentElement.replaceChild(written, heading);
+    (held === heading ? written : held)?.focus({ preventScroll: true });
+    this.reconcileChildren(written, oldNode.children || [], newNode.children || []);
   }
 
   /**

@@ -36,32 +36,45 @@ async function headings(page: Page, level?: number): Promise<string[]> {
 }
 
 /**
- * A level is the element's tag, so the title of the open item is a new element once the list beside it takes a title, and
- * the browser drops the focus of what it takes out. The person on the link in it stays on it.
+ * A level is the element's tag, so the title of the open item needs another element once the list beside it takes a title,
+ * and the browser drops the focus of what is moved into it. The person on the link in the title stays on it, and a dialog
+ * they opened from there gives the focus back to it, whatever the list loaded meanwhile.
  */
-test('a title that goes one level under keeps the focus on the link in it (#2675)', async ({ page }) => {
+test('a title that goes one level under keeps the link in it, and the focus on it (#2675)', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await open(page, '/');
   await hydration(page);
   await page.evaluate(async () => {
-    const { StatefulComponent, Text, TextRun } = (await import('@equantic/runtime')) as Record<string, any>;
+    const { Column, Overlay, Pressable, Stack, StatefulComponent, Text, TextRun } =
+      (await import('@equantic/runtime')) as Record<string, any>;
     const { ListDetail } = (await import('@equantic/runtime/ListDetail.js' as string)) as Record<string, any>;
+    const pressable = (label: string) => new Pressable(new Text(label), () => {}, { label });
     class Probe extends StatefulComponent {
       folder: string | null = null;
+      finding = false;
       build() {
         const link = () => new Text('', null, null, 0, null, false, false, null, 0, false, false,
           [new TextRun('Message', null, false, { destination: '/m/1' })]);
-        return new ListDetail(() => new Text('The list'), () => new Text('The message'), () => {},
-          () => (this.folder === null ? null : new Text(this.folder)), link);
+        const list = () => {
+          const rows = new Column(0);
+          if (this.folder !== null) for (const row of ['First', 'Second']) rows.add(pressable(row));
+          return rows;
+        };
+        const root = new Stack();
+        root.add(new ListDetail(list, () => new Text('The message'), () => {},
+          () => (this.folder === null ? null : new Text(this.folder)), link));
+        if (this.finding) root.add(new Overlay(pressable('Close'), true, 'Find'));
+        return root;
       }
     }
     const host = document.createElement('div');
     host.id = 'headings-probe';
     host.style.cssText = 'position: fixed; inset: 0; z-index: 9; background: white;';
     document.body.appendChild(host);
-    const probe = new Probe();
+    const probe = new Probe() as any;
     probe.mount(host);
-    (window as any).nameTheList = () => (probe as any).setState(() => ((probe as any).folder = 'Inbox'));
+    (window as any).nameList = (folder: string | null) => probe.setState(() => (probe.folder = folder));
+    (window as any).showFind = (finding: boolean) => probe.setState(() => (probe.finding = finding));
   });
   await nextFrames(page);
   const title = (level: number) =>
@@ -69,9 +82,19 @@ test('a title that goes one level under keeps the focus on the link in it (#2675
   await title(1).focus();
   await expect(title(1)).toBeFocused();
 
-  await page.evaluate(() => (window as any).nameTheList());
+  await page.evaluate(() => (window as any).nameList('Inbox'));
   await nextFrames(page);
+  await expect(title(2)).toBeFocused();
 
+  await page.evaluate(() => (window as any).nameList(null));
+  await nextFrames(page);
+  await expect(title(1)).toBeFocused();
+
+  await page.evaluate(() => (window as any).showFind(true));
+  await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
+  await page.evaluate(() => (window as any).nameList('Inbox'));
+  await nextFrames(page);
+  await page.evaluate(() => (window as any).showFind(false));
   await expect(title(2)).toBeFocused();
 });
 

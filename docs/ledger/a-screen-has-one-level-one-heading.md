@@ -4,5 +4,6 @@
   one level under it, or keeps the first level where the list has no title. A phone, which shows one pane, reads as it
   did. `AppBar` and `SliverAppBar` take `headingLevel`, for two bars an app places side by side, and `ListDetail` takes it
   for one that stands under the app's own bar. A number outside 1 to 6 is refused where it is written, and nothing is
-  drawn differently. On the web a level is the element's tag, so a title whose level changes is a new element, and it
-  keeps the focus a person had on a link in it ([#2675](https://github.com/eQuantic/equantic-ui/issues/2675)).
+  drawn differently. On the web a level is the element's tag, so a title whose level changes is written as another
+  element, and what it holds moves into it: a person on a link in the title stays on it, and a dialog they opened from
+  there gives the focus back to it ([#2675](https://github.com/eQuantic/equantic-ui/issues/2675)).

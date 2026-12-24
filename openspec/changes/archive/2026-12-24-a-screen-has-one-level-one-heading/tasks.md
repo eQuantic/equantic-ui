@@ -5,7 +5,7 @@
 - [x] 1.1 `AppBar`, `SliverAppBar` and the toolbar they share take a heading level, and the factory mirrors it
 - [x] 1.2 `ListDetail` gives the detail's bar the level under the list's while both are on screen, and takes its own
 - [x] 1.3 A level outside 1 to 6 is refused at the three constructors
-- [x] 1.4 On the web, a heading whose level changes keeps the focus a person had in it
+- [x] 1.4 On the web, a heading whose level changes keeps the elements in it, and the focus a person had there
 - [x] 1.5 The twins, the parity fixture with a wide list-detail, the declared API and the runtime's budget
 
 ## 2. Proof
