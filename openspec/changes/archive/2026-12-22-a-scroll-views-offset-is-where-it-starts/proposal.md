@@ -27,13 +27,17 @@ Here the telling stays data in the tree, as everything a component says to a rea
 
 ## What Changes
 
-- On Photon the first measure of a scroll view writes the node's `Offset` on the view's position, and only the position
-  says where the view stands from then on.
-- On the web every scroll view keeps the offset it was first drawn with on its position, and only that one is applied.
-- On both, a view that turns to the other axis starts at the offset it is built with then. On Photon an `Offset` that is no
-  number, a fraction of a range that is still 0, is 0, as a browser reads it.
+- On Photon the first frame that draws a scroll view writes the node's `Offset` on the view's position, and only the
+  position says where the view stands from then on. The layout reads it and writes nothing: a frame measures a view more
+  than once, and the paint walk writes what the node it keeps says.
+- On the web every scroll view's position adopts its element, one that asks for nothing too, and keeps where the view
+  stands. An element handed from another view is scrolled to its own start, and one that replaces the view's own to where it
+  stood.
+- On both, a view that turns to the other axis starts at the offset it is built with then, and a request it honoured stays
+  honoured. On Photon an `Offset` that is no finite number, a fraction of a range that is still 0, is 0, as a browser reads it.
 - **BREAKING** (experimental track): `ScrollRegion.Fallback` and the `fallback` of `ScrollClock.ScrollBy` go. They carried
-  the node's offset to the host for a view nothing had moved, and no view is without its own now.
+  the node's offset to the host for a view nothing had moved, and no view is without its own now. `ScrollClock.Settle`
+  takes the view's `LayoutNode`, which says where it stands in the new `LayoutNode.ScrollOffset`.
 - A view opened past the end of its content stands at the end and stays there when more content arrives. Photon went on to
   the offset once the content held it. The browser did not: it clamps an assignment, and it is given one.
 
@@ -49,7 +53,7 @@ None.
 
 ## Impact
 
-- **Public surface**: the two removals above, in `eQuantic.UI.Native.Components` and `eQuantic.UI.Native.Framework`.
+- **Public surface**: the removals above, in `eQuantic.UI.Native.Components` and `eQuantic.UI.Native.Framework`.
 - **Developer surface**: none.
 - **An app that moved its view with `Offset`** on desktop or mobile asks with `Request`, which moves it on the web too.
 - **Tests**: `ScrollRequestTests` on the Photon host with no window, `node-states.spec.ts` for the web.

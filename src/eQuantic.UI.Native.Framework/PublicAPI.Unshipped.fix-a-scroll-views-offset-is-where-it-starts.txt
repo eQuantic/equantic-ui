@@ -1,3 +1,6 @@
 #nullable enable
 *REMOVED*[EQX0001]eQuantic.UI.Native.Framework.ScrollClock.ScrollBy(eQuantic.UI.Primitives.Element! at, float delta, float maxOffset, float fallback = 0) -> bool
 [EQX0001]eQuantic.UI.Native.Framework.ScrollClock.ScrollBy(eQuantic.UI.Primitives.Element! at, float delta, float maxOffset) -> bool
+*REMOVED*[EQX0001]static eQuantic.UI.Native.Framework.ScrollClock.Settle(eQuantic.UI.Primitives.Element? at, float standing, float range) -> void
+[EQX0001]eQuantic.UI.Native.Framework.LayoutNode.ScrollOffset.get -> float
+[EQX0001]static eQuantic.UI.Native.Framework.ScrollClock.Settle(eQuantic.UI.Native.Framework.LayoutNode! view) -> void

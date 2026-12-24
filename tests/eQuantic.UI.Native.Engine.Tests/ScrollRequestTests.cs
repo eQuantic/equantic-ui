@@ -127,10 +127,11 @@ public class ScrollRequestTests
         ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(end, "the offset was read when the view was first drawn");
     }
 
-    /// <summary>A fraction of a range that is still 0 is no number. A browser reads that as 0, and kept on the view's
-    /// position it left the view nowhere: no wheel and no other offset brought it back (#2641).</summary>
+    /// <summary>A fraction of a range that is still 0 is no number, or no finite one. A browser reads both as 0, and kept on
+    /// the view's position the first left the view nowhere: no wheel and no other offset brought it back (#2641).</summary>
     [Theory]
     [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
     [InlineData(-40)]
     public void AViewOpenedAtNoOffset_StandsAtItsStart(float offset)
     {
@@ -145,33 +146,107 @@ public class ScrollRequestTests
     }
 
     /// <summary>Where a view stood on one axis says nothing of the other, so one that turns starts at the offset it is
-    /// built with then, as the browser's does.</summary>
-    [Fact]
-    public void AViewThatTurns_StartsAtItsOwnOffsetOnTheOtherAxis()
+    /// built with then, as the browser's does, from wherever the reader had scrolled it.</summary>
+    [Theory]
+    [InlineData(40)]
+    [InlineData(0)]
+    public void AViewThatTurns_StartsAtItsOwnOffsetOnTheOtherAxis(float offset)
     {
         var turning = new Turning();
         var host = new PhotonHost(turning, PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = false };
-        var content = TryFind<Box>(host.RenderFrame(new DisplayListBuilder()).Root)!;
-        (content.Bounds.X, content.Bounds.Y).Should().Be((0, -300));
+        turning.Standing(host).Should().Be((0, 300));
+        host.ScrollBy(Width / 2, Height / 2, 0, 50).Should().BeTrue();
+        turning.Standing(host).Should().Be((0, 350));
 
-        turning.Turn(offset: 40);
-        content = TryFind<Box>(host.RenderFrame(new DisplayListBuilder()).Root)!;
-        (content.Bounds.X, content.Bounds.Y).Should().Be((-40, 0));
+        turning.Build(ScrollAxis.Horizontal, offset);
+        turning.Standing(host).Should().Be((offset, 0));
+        turning.Build(ScrollAxis.Vertical, 0);
+        turning.Standing(host).Should().Be((0, 0), "and turned back it starts again, and not where it was left");
     }
 
-    /// <summary>A view of 800 by 800 in 300 by 200, opened down it at 300 and then across it.</summary>
+    /// <summary>A request is honoured once per version, whatever the view did since: turning replayed the one still in the
+    /// tree, and the view opened where the app had asked it to go on the other axis.</summary>
+    [Fact]
+    public void AViewThatTurns_HonoursNoRequestAgain()
+    {
+        var turning = new Turning();
+        var host = new PhotonHost(turning, PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = false };
+        turning.Standing(host);
+        turning.Build(ScrollAxis.Vertical, 0, new ScrollRequest(1) { Offset = 200 });
+        turning.Standing(host).Should().Be((0, 200));
+
+        turning.Build(ScrollAxis.Horizontal, 40, new ScrollRequest(1) { Offset = 200 });
+        turning.Standing(host).Should().Be((40, 0));
+        turning.Build(ScrollAxis.Vertical, 40, new ScrollRequest(2) { Offset = 100 });
+        turning.Standing(host).Should().Be((0, 100), "a version it has not honoured is one, turned or not");
+    }
+
+    /// <summary>A view of 800 by 800 in 300 by 200, opened down it at 300.</summary>
     private sealed class Turning : StatefulComponent
     {
-        private (ScrollAxis Axis, float Offset) _view = (ScrollAxis.Vertical, 300);
+        private (ScrollAxis Axis, float Offset, ScrollRequest? Request) _view = (ScrollAxis.Vertical, 300, null);
 
-        public void Turn(float offset) => SetState(() => _view = (ScrollAxis.Horizontal, offset));
+        public void Build(ScrollAxis axis, float offset, ScrollRequest? request = null) =>
+            SetState(() => _view = (axis, offset, request));
+
+        /// <summary>How far the next frame shows the content scrolled, across and down.</summary>
+        public (float Across, float Down) Standing(PhotonHost host)
+        {
+            var content = TryFind<Box>(host.RenderFrame(new DisplayListBuilder()).Root)!.Bounds;
+            return (0 - content.X, 0 - content.Y);
+        }
 
         public override VisualNode Build(ComponentContext context) =>
             new ScrollView(new Box(new BoxStyle { Width = 800, Height = 800 }), _view.Axis)
             {
-                Width = SizeValue.Fill, Height = SizeValue.Fill, Offset = _view.Offset,
+                Width = SizeValue.Fill, Height = SizeValue.Fill, Offset = _view.Offset, Request = _view.Request,
             };
     }
+
+    /// <summary>
+    /// A frame can measure a view more than once, and only the measure it keeps says what the view is. A box whose
+    /// minimum bites measures what a <see cref="LayoutBuilder"/> builds in two rooms: a view built down one and across
+    /// the other turned twice in every frame, and each turn opened it again, so no wheel ever moved it.
+    /// </summary>
+    [Fact]
+    public void AViewMeasuredInTwoRooms_ScrollsInTheOneItKeeps()
+    {
+        var host = InTwoRooms(room => View(room.MaxWidth >= 600 ? ScrollAxis.Horizontal : ScrollAxis.Vertical));
+        ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(0);
+
+        for (var notch = 1; notch <= 3; notch++)
+        {
+            host.ScrollBy(Width / 2, Height / 2, 0, 50).Should().BeTrue();
+            ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(50 * notch);
+        }
+    }
+
+    /// <summary>The offset, and the request, are the ones of the view the frame keeps: the first room's was written on the
+    /// position, and the second found the view already opened there.</summary>
+    [Fact]
+    public void AViewMeasuredInTwoRooms_StartsWhereTheOneItKeepsSays()
+    {
+        var host = InTwoRooms(room => View(offset: room.MaxWidth >= 600 ? 400 : 100));
+        ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(100);
+
+        host = InTwoRooms(room => View(request: new ScrollRequest(1) { Offset = room.MaxWidth >= 600 ? 400 : 100 }));
+        ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(100);
+        host.ScrollBy(Width / 2, Height / 2, 0, 50).Should().BeTrue();
+        ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(150, "the request was honoured, once");
+    }
+
+    /// <summary>A view that fills its room over content of 2000 by 2000.</summary>
+    private static ScrollView View(ScrollAxis axis = ScrollAxis.Vertical, float offset = 0, ScrollRequest? request = null) =>
+        new(new Box(new BoxStyle { Width = 2000, Height = 2000 }), axis)
+        {
+            Width = SizeValue.Fill, Height = SizeValue.Fill, Offset = offset, Request = request,
+        };
+
+    /// <summary>What <paramref name="view"/> builds in a box at least 500 wide, 200 high, in a window of 300: measured in
+    /// the row's unbounded room first, and then in 500.</summary>
+    private static PhotonHost InTwoRooms(Func<BoxConstraints, VisualNode> view) =>
+        new(new Row { new Box(new BoxStyle { MinWidth = 500, Height = Height }, new LayoutBuilder(view)) },
+            PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = false };
 
     /// <summary>A request past the end settles at the end the frame's layout gives it (Copilot on #1091): kept
     /// as asked, it moved the view again when the content grew, with no request and no hand on it.</summary>

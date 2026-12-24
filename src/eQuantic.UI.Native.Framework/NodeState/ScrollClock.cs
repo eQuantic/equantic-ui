@@ -39,24 +39,18 @@ public sealed class ScrollClock
     public bool Smooth { get; set; } = true;
 
     /// <summary>Where the view at <paramref name="at"/> stands, or null when there is no view there, or none
-    /// measured yet.</summary>
+    /// drawn yet.</summary>
     public static float? OffsetOf(Element? at) => NodeStates.Find<ScrollState>(at)?.Offset;
 
     /// <summary>
-    /// Writes back where the view at <paramref name="at"/> stands once its frame is laid out, which is where the
-    /// realizer paints it: an offset an app asked for past the end (ScrollView.Request) is kept as asked through
-    /// the frame's measures, any of which may be provisional, and settles at the end the final layout gives it.
-    /// Left as asked, a range that grew later (content added, the window taller) moved the view again with no
-    /// request and no hand on it. A glide's target settles inside <paramref name="range"/> too: a range that
-    /// shrank under a glide left it out of reach, and the glide chased it, never landing and asking for frames
-    /// for ever.
+    /// Writes back where <paramref name="view"/>, a <see cref="ScrollView"/>'s node, stands once its frame is laid out,
+    /// which is where the realizer paints it. The frame's measures read where the view stood and write nothing, since any
+    /// of them may be provisional: this is the node the frame keeps.
     /// </summary>
-    public static void Settle(Element? at, float standing, float range)
+    public static void Settle(LayoutNode view)
     {
-        if (NodeStates.Find<ScrollState>(at) is not { } view) return;
-        view.Offset = standing;
-        var end = MathF.Max(0, range);
-        if (view.Target is { } target && (target < 0 || target > end)) view.Target = Math.Clamp(target, 0, end);
+        if (view.Source is ScrollView scroll)
+            NodeStates.For<ScrollState>(view.Element)?.Settle(scroll, view.ScrollOffset, view.ScrollRange);
     }
 
     /// <summary>

@@ -447,12 +447,13 @@ describe('ScrollView web out-channels', () => {
     const declare = (request?: { version: number; offset: number }) =>
       (render(scrollNode({ request })) as { attributes: Record<string, string> })
         .attributes['data-eq-scroll'];
-    // A view with nothing asked of it carries no marker.
-    expect(declare()).toBeUndefined();
-
     const el = document.createElement('div');
-    el.setAttribute('data-eq-scroll', declare({ version: 1, offset: 900 }));
+    el.setAttribute('data-eq-scroll', declare());
     document.body.append(el);
+    commitScrollViewports();
+    expect(el.scrollTop).toBe(0);
+
+    declare({ version: 1, offset: 900 });
     commitScrollViewports();
     expect(el.scrollTop).toBe(900);
 
@@ -478,9 +479,7 @@ describe('ScrollView web out-channels', () => {
     const el = document.createElement('div');
     document.body.append(el);
     const pass = (node: Partial<ScrollViewNode>) => {
-      const marker = render(scrollNode(node)).attributes['data-eq-scroll'];
-      if (marker === undefined) el.removeAttribute('data-eq-scroll');
-      else el.setAttribute('data-eq-scroll', marker);
+      el.setAttribute('data-eq-scroll', render(scrollNode(node)).attributes['data-eq-scroll']!);
       commitScrollViewports();
     };
     pass({});
@@ -492,27 +491,43 @@ describe('ScrollView web out-channels', () => {
     expect(el.scrollTop, 'a request moves it, as it moves any view').toBe(200);
   });
 
-  it('starts again at its own offset when it turns to the other axis', () => {
+  it('starts again at its own offset when it turns to the other axis, and shows no scroll of the one it left', () => {
     const render = keptRenders();
     const el = document.createElement('div');
     document.body.append(el);
-    const pass = (node: Partial<ScrollViewNode>) => {
+    const standing = (node: Partial<ScrollViewNode>) => {
       el.setAttribute('data-eq-scroll', render(scrollNode(node)).attributes['data-eq-scroll']!);
       commitScrollViewports();
+      return [el.scrollLeft, el.scrollTop];
     };
-    pass({ offset: 80 });
-    expect(el.scrollTop).toBe(80);
+    const request = { version: 1, offset: 200 } as ScrollViewNode['request'];
+    expect(standing({ offset: 80 })).toEqual([0, 80]);
+    expect(standing({ offset: 80, request })).toEqual([0, 200]);
 
-    pass({ axis: 'horizontal', offset: 40 });
-    expect(el.scrollLeft).toBe(40);
-    pass({ axis: 'horizontal', offset: 500 });
-    expect(el.scrollLeft).toBe(40);
+    // The request it honoured is honoured, on this axis as on the other.
+    expect(standing({ axis: 'horizontal', offset: 40, request })).toEqual([40, 0]);
+    expect(standing({ axis: 'horizontal', offset: 500, request })).toEqual([40, 0]);
+    expect(standing({ axis: 'vertical', request })).toEqual([0, 0]);
   });
 
-  it('a plain scroll view declares nothing and carries no marker', () => {
+  it('marks every scroll view, one that asks for nothing too, for its position to adopt its element', () => {
     const lowered = lowerVisualNode(scrollNode({}), context());
     const attrs = (lowered as { attributes: Record<string, string> }).attributes;
-    expect(attrs['data-eq-scroll']).toBeUndefined();
+    expect(attrs['data-eq-scroll']).toBeDefined();
+  });
+
+  it('tells a view that asks for its viewport again what it is, though it is what it was', () => {
+    const render = keptRenders();
+    const el = document.createElement('div');
+    Object.defineProperty(el, 'clientHeight', { value: 400, configurable: true });
+    document.body.append(el);
+    const seen: number[] = [];
+    const onViewportChanged = (viewport: { height: number }) => void seen.push(viewport.height);
+    for (const node of [{ onViewportChanged }, {}, { onViewportChanged }]) {
+      el.setAttribute('data-eq-scroll', render(scrollNode(node)).attributes['data-eq-scroll']!);
+      commitScrollViewports();
+    }
+    expect(seen).toEqual([400, 400]);
   });
 });
 
