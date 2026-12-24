@@ -98,14 +98,17 @@ While something shows, both targets go on telling: a page that scrolls under an 
   and not in the surface's own walk: with no clip, over the page, under a layer opened later. An editor inside a dialog
   queues them while the dialog's layer is walked, so they stand over the dialog. The semantics walk does not change, and a
   reader still finds the options after the field. A note outside the editor can now stand over a field, a link or another
-  editor of the page, so its box is recorded as an anchored panel's is (`AnchoredPanelLayer`), and a press or a pointer there
-  is the note's.
+  editor of the page, so its box is recorded as an anchored panel's is, in one list for both (`PanelLayer`), and a press or a
+  pointer there is the note's. While a phone's keyboard lifts the page, the window the room is read from starts where the
+  lift ends, so what is placed in it is in sight.
 - **The web** raises the wrappers with `toTopLayer` (#2806), at the place of the window the surface's box and the note's
   origin give. They stay in the document where they are, so `aria-controls`, `aria-activedescendant`, the listeners that keep
   the pointer and the live regions hold. The loop that follows an open panel follows them too. In a browser with no top layer
   they stay in the surface, placed in the editor's own view, as today.
 
-A scale around the editor does not reach them, as it does not reach a panel.
+A transform around the editor reaches them on Photon: they are drawn at the exact place the surface was, scaled and turned
+with the code they explain, as they were before, and the room is taken back through that transform, so a list at half the
+size still ends inside the window. The web takes the scale of the surface's box on the page, and turns nothing.
 
 ### A note leaves with its line
 
@@ -130,3 +133,5 @@ able to close it.
 - On a phone's browser the on-screen keyboard shrinks the visual viewport and not the window, and the room reads the window,
   as an anchored panel's does (#2806).
 - An editor in a page the server wrote shows no note until the runtime runs, as today.
+- On Photon a wheel over a list or a note, and a `Listener` or a `ContextTarget` around the editor, hear nothing of the
+  pointer there, as over an anchored panel: what is under it is covered.
