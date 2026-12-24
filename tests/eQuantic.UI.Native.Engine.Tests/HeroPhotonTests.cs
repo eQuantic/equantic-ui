@@ -369,12 +369,13 @@ public class HeroPhotonTests
     [Fact]
     public void ALayerThatPlaysItsExit_FadesWithoutTheHeroesThatFlyOutOfIt()
     {
-        // The dialog holds a picture beside a mark, in a card that flies too: the card and the picture leave for places of
-        // their own, and only the dialog's ground is left to fade.
+        // The dialog holds a picture in a card that flies too, between its ground and a mark over it: the card and the picture
+        // leave for places of their own, and what is painted before and after them is left to fade.
         var card = At(Item, new Hero("card", Fill(Cover, 200, 200, new Hero("photo-7", Fill(Thumbnail, 48, 48))), TwoHundred));
         var dialog = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
         dialog.Add(Filling(Mark));
         dialog.Add(card);
+        dialog.Add(At(new Rect(0, 500, 20, 20), Fill(Mark, 20, 20)));
         var (host, _) = Fly(() =>
         {
             var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
@@ -393,7 +394,7 @@ public class HeroPhotonTests
 
         OpacityOf(first, Mark).Should().Be(1, "the exit starts here");
         var next = Frame(host, 566);
-        Where(next, Mark).Should().ContainSingle("the dialog fades");
+        Where(next, Mark).Should().HaveCount(2, "the dialog fades, with what stands over the card");
         OpacityOf(next, Mark).Should().BeInRange(0.01f, 0.99f);
         foreach (var frame in new[] { first, next })
         {

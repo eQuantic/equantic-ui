@@ -7,29 +7,48 @@ on:
 env:
   DOTNET_NOLOGO: "1"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
-  EQ_REQUIRE_JS: "1"
 
 jobs:
-  dotnet:
-    name: the .NET half's fixes, with and without
+  runtime:
+    name: the runtime
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
-      - name: Prove
-        shell: bash
-        run: |
+      - run: |
+          dotnet build src/eQuantic.UI.Runtime -t:TestRuntime > proof.log 2>&1; r=$?
+          sed -e 's/\x1b\[[0-9;]*m//g' proof.log | grep -aE "error|×|FAIL|Tests |Test Files|AssertionError" | cut -c1-300 | head -60; exit $r
+  suites:
+    name: ${{ matrix.group }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [Native.Engine, Web, Server, Compiler, Conformance]
+    env:
+      EQ_REQUIRE_JS: ${{ matrix.group == 'Conformance' && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: |
           set +e
-          dotnet test tests/eQuantic.UI.Native.Engine.Tests --nologo --filter "FullyQualifiedName~Hero|FullyQualifiedName~Presence" > proof.log 2>&1; a=$?
-          grep -vE "^\s+at (System|Xunit|FluentAssertions)" proof.log | grep -aE "error|Failed|Passed!|Expected|Exception" | sort -u | cut -c1-500 | head -40
-          python3 native-mutants.py 0 1 native exit-keeps,exit-of-a-fade,exit-origin,exit-to-the-end,unmount-in-flight,path-unsaid,host-keeps
-          exit $a
+          git fetch --force --no-tags --depth=2 origin '+refs/tags/v*:refs/tags/v*' > /dev/null 2>&1
+          P=$(ls -d tests/eQuantic.UI.*${{ matrix.group }}*.Tests | grep -v obj); echo "$P"; bad=0
+          for p in $P; do
+            dotnet test $p --configuration Release --nologo --blame-hang-timeout 15m --blame-hang-dump-type none > proof.log 2>&1 || bad=1
+            grep -vE "^\s+at (System|Xunit|FluentAssertions)" proof.log | grep -aE "error [A-Z]|^\s+Failed |Passed!|Failed!|Expected|Exception" | sort -u | cut -c1-700 | head -60
+          done
+          if [ "${{ matrix.group }}" = Native.Engine ]; then python3 native-mutants.py 0 1 native exit-keeps,exit-of-a-fade,exit-origin,exit-to-the-end,unmount-in-flight; fi
+          exit $bad
   browsers:
     name: three browsers
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -53,22 +72,12 @@ jobs:
           make() { dotnet build samples/DefaultUIDashboard -v q --nologo > build.log 2>&1; local r=$?; grep -E "error|Elapsed" build.log | sort -u | head -20 | cut -c1-500; return $r; }
           drive() { (cd tests/e2e && npx playwright test -c proof.config.ts "$@" > proof.log 2>&1; r=$?; grep -vE "^\[WebServer\]" proof.log | head -${LINES_KEPT:-220} | cut -c1-300; exit $r); }
           wrong() { echo "=== without $1"; cp $2 keep.ts; sed -i "$3" $2; cmp -s $2 keep.ts && echo "NOT APPLIED"; make && drive heroes --project chromium; echo "exit $? (1 is what it should be)"; cp keep.ts $2; }
-          R=src/eQuantic.UI.Runtime/src; T=samples/DefaultUIDashboard/Screens/Tilework.cs
-          echo "=== as it is"; make && drive heroes; a=$?
+          R=src/eQuantic.UI.Runtime/src
+          echo "=== as it is"; make && drive heroes animated-builder layout-builder loop-motion reduce-motion custom-layout focus; a=$?
           LINES_KEPT=60
           wrong "the translation" $R/dom/laid-out.ts "s/if (isSet(translate)) steps/if (false) steps/"
-          wrong "the properties taken off" $R/dom/laid-out.ts "s/translate: 'none', //"
-          echo "=== a page built for its room"
-          python3 - <<'PY'
-          p='samples/DefaultUIDashboard/Screens/Tilework.cs'; s=open(p).read()
-          a="Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 640 }, Column(gap: Space.S4, children: ["
-          i=s.index(a); j=s.index("        ]));", i)
-          s=s[:i]+"LayoutBuilder(_ => "+s[i:j]+"        ])));"+s[j+len("        ]));"):]
-          open(p,'w').write(s)
-          PY
-          git diff --stat -- $T; make && drive heroes; b=$?
-          wrong "the wait for the builder, on that page" $R/shared/heroes.ts "s/unfinished = builders.length > 0;/unfinished = false;/"
-          exit $((a + b))
+          wrong "what a drawing is owed" $R/shared/tree-apart.ts "s/^    settleAfterWrite();//"
+          exit $a
       - uses: actions/upload-artifact@v4
         if: always()
         with:

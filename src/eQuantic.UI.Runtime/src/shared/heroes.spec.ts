@@ -10,11 +10,13 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent, StatelessComponent } from '../core/component';
+import { activeFocusTraps } from '../dom/focus-trap';
 import { activeShortcuts } from '../dom/shortcuts';
 import { LayoutHost } from '../core/layout-host';
 import { getRootServiceProvider } from '../core/service-provider';
 import { settledUnder, type StubbedMotionQuery } from '../utils/test-reduced-motion';
 import { AnimatedBuilder } from './animated-builder-node';
+import { Canvas } from './canvas-node';
 import { FlightPath } from './components/FlightPath';
 import { Theme } from './vocabulary';
 import { photonTheme } from './design-system.generated';
@@ -1157,6 +1159,71 @@ describe('what an app draws of a Hero’s flight', () => {
     await page.show(screen);
 
     expect(activeShortcuts()).toHaveLength(0);
+  });
+
+  it('paints the canvas an answer holds, before the frame that brings it is painted', async () => {
+    boxes[''] = new Rect(0, 0, 40, 40);
+    const painted = vi.fn();
+    const canvas = () => new Canvas(painted) as unknown as VisualNode;
+    const { page } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(drawnBy('header', { shuttle: canvas, placeholder: canvas })));
+    expect(painted).toHaveBeenCalledTimes(2);
+
+    frame(100);
+    await endOfTask();
+    expect(painted, 'the shuttle is asked again for the next frame').toHaveBeenCalledTimes(3);
+  });
+
+  it('draws what an answer builds for its room in the frame that brings it, its pictures too', async () => {
+    const inTheRoom = (at: HeroShuttle) =>
+      new LayoutBuilder(() => at.from as never) as unknown as VisualNode;
+    const placeholder = () =>
+      new LayoutBuilder(
+        () => new Text('waiting', 'label') as unknown as VisualNode,
+      ) as unknown as VisualNode;
+    const { page, container } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(drawnBy('header', { shuttle: inTheRoom, placeholder })));
+
+    expect(layer()!.querySelector('picture')?.textContent).toBe('item');
+    expect(container.querySelector('[inert]')!.textContent).toBe('waiting');
+  });
+
+  it('draws the value that moves in a placeholder, frame by frame', async () => {
+    const placeholder = () =>
+      new AnimatedBuilder(
+        1,
+        (value) => new Text(`at ${value}`, 'label') as unknown as VisualNode,
+        FLIGHT,
+        0,
+      ) as unknown as VisualNode;
+    const { page, container } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(drawnBy('header', { placeholder })));
+    expect(container.querySelector('[inert]')!.textContent).toBe('at 0');
+
+    frame(100);
+    expect(container.querySelector('[inert]')!.textContent).toBe('at 0.5');
+  });
+
+  it('draws nothing more for a flight that ended before what it owed was done', async () => {
+    const shuttle = () => new Kept() as unknown as VisualNode;
+    const { page } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(drawnBy('header', { shuttle })));
+    frame(100);
+    Kept.last!.more();
+    frame(200);
+    await endOfTask();
+
+    expect(Kept.log).toEqual(['mounts', 'leaves']);
+  });
+
+  it('takes nobody into a dialog that is only drawn', async () => {
+    const dialog = () =>
+      new Overlay(new Text('flying', 'label') as never, { label: 'Photo' } as never) as never;
+    const { page } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(drawnBy('header', { shuttle: dialog })));
+
+    expect(layer()!.querySelector('[data-eq-trap]')).not.toBeNull();
+    expect(activeFocusTraps()).toHaveLength(0);
   });
 
   it('draws an answer in the look around the Hero, and not in the one its child sets', async () => {

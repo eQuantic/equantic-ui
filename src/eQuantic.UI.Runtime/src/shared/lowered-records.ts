@@ -17,6 +17,9 @@
  * marks the record, and a patch climbs to the nearest record above it that nothing reached into, the
  * page in the end, which lowers whole as before.
  *
+ * An animated builder has a record too: it draws its own frames, with no build of the component above it, so what it
+ * lowers there stands in the page as a component lowered alone does (#2751).
+ *
  * Held weakly, by position and by root: a position that leaves the tree, or a root the page no longer
  * draws, takes its record with it.
  */
@@ -25,18 +28,18 @@ import type { HtmlNode } from '../core/types';
 import type { Element as Position } from './components/Element';
 import { isAtomicClass } from './style-atomizer';
 
-/** The root of a lowering as the component's own lowering left it, before any parent acted on it. */
-interface RootSnapshot {
+/** A node of a lowering as its own lowering left it, before any parent acted on it. */
+export interface RootSnapshot {
   readonly key: string | number | undefined;
   readonly attributes: Readonly<Record<string, string | undefined>>;
   readonly events: Readonly<Record<string, unknown>>;
 }
 
-/** What a component's position lowered to in the last render that lowered it. */
+/** What the position of a component, or of an animated builder, lowered to in the last render that lowered it. */
 export interface LoweredRecord {
-  /** The component's position. */
+  /** The position. */
   readonly position: Position;
-  /** The record of the nearest component above, in the same tree: what a patch climbs to. */
+  /** The record of the nearest one above, in the same tree: what a patch climbs to. */
   readonly parent: LoweredRecord | null;
   /** The root it lowered to, as the page drew it, its parents' changes included. Null: nothing. */
   root: HtmlNode | null;
@@ -44,6 +47,11 @@ export interface LoweredRecord {
   snapshot: RootSnapshot | null;
   /** An ancestor read what this lowered to, or walked into it: it cannot be lowered alone. */
   reachedInto: boolean;
+  /**
+   * The label and description parts, and the controls one could name, that its lowering left to the nodes above it
+   * (`leftOpen`, naming-parts.ts). A lowering alone that leaves others changes what those nodes decided.
+   */
+  leaves: string;
   /** What the lowering needs to lower it again exactly as it did: its context and its ambients. */
   readonly inputs: unknown;
 }
@@ -105,8 +113,8 @@ export function recordOf(position: object): LoweredRecord | null {
 }
 
 /**
- * Lowers a component at `position` through `lower`, and keeps what it lowered to. Every component
- * lowered inside it records itself with this one as its parent.
+ * Lowers what stands at `position` through `lower`, and keeps what it lowered to. Everything recorded
+ * inside it has this one as its parent.
  */
 export function lowerRecorded(
   position: Position,
@@ -114,18 +122,22 @@ export function lowerRecorded(
   lower: () => HtmlNode | null,
   parent: LoweredRecord | null = open,
 ): HtmlNode | null {
-  lowerings++;
-  const record: LoweredRecord = { position, parent, root: null, snapshot: null, reachedInto: false, inputs };
+  if ((position.configuration as { nodeKind?: string }).nodeKind === 'component') lowerings++;
+  const record: LoweredRecord = { position, parent, root: null, snapshot: null, reachedInto: false, leaves: '', inputs };
+  const lowered = lowerWithin(record, lower);
+  keep(record, lowered);
+  return lowered;
+}
+
+/** Runs `lower` with `record` as the lowering in flight, so what is lowered and declared in it stands below `record`. */
+export function lowerWithin<T>(record: LoweredRecord, lower: () => T): T {
   const outer = open;
   open = record;
-  let lowered: HtmlNode | null;
   try {
-    lowered = lower();
+    return lower();
   } finally {
     open = outer;
   }
-  keep(record, lowered);
-  return lowered;
 }
 
 /** Keeps `lowered` as what `record`'s position drew, as its own lowering left it. */
@@ -199,7 +211,12 @@ export function replay(
   return next;
 }
 
-function snapshotOf(node: HtmlNode): RootSnapshot {
+/** Whether `node` is still as `snapshot` left it: nothing above it wrote on it. */
+export function unchanged(node: HtmlNode, snapshot: RootSnapshot): boolean {
+  return same(current(node), snapshot);
+}
+
+export function snapshotOf(node: HtmlNode): RootSnapshot {
   return { key: node.key ?? undefined, attributes: { ...node.attributes }, events: { ...node.events } };
 }
 

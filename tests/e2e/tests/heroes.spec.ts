@@ -68,6 +68,14 @@ test('a picture flies to the page that opens, and the page keeps its place meanw
   expect(start).toHaveLength(2);
   expect(apart(start[0], from), 'the flight starts where the picture was').toBeLessThan(30);
 
+  // What the page draws in the picture's place is measured and painted before the first frame that shows it.
+  const joints = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-eq-hero] + [inert] svg > *')]
+      .map((line) => line.getBoundingClientRect())
+      .map(({ width, height }) => (width > height ? width : height)));
+  expect(joints).toHaveLength(5);
+  expect(Math.max(...joints), 'the joints cross the whole room').toBeGreaterThan(to.width * 0.95);
+
   const widths: number[] = [];
   for (let i = 0; i < 5; i++) {
     const [box] = await flying(page);
@@ -131,11 +139,12 @@ test('nothing flies for a reader who asks for less motion', async ({ page }) => 
  * A picture is drawn as the element it is of: scaled the same both ways by the room it covers, and by its own transform and
  * the ones around it once. Only a browser's layout says so, since the box it answers has them all in it already.
  */
-const shapes = {
-  transform: ['transform: rotate(20deg) scale(0.6)', 'transform: scale(0.8)'],
-  'the properties of its own': ['translate: 30px 10%; rotate: 20deg; scale: 0.6', 'scale: 0.8'],
-};
-for (const [by, declarations] of Object.entries(shapes)) test(`a picture that ${by} turns and scales flies as it is drawn`, async ({ page }) => {
+const shapes = [
+  { by: 'its transform turns and scales', own: 'transform: rotate(20deg) scale(0.6)', around: 'transform: scale(0.8)', scaled: 0.48 },
+  { by: 'the properties of its own turn and scale', own: 'translate: 30px 10%; rotate: 20deg; scale: 0.6', around: 'scale: 0.8', scaled: 0.48 },
+  { by: 'its translation alone moves', own: 'translate: 30px 10%', around: 'scale: 0.8', scaled: 0.8 },
+];
+for (const { by, own, around, scaled } of shapes) test(`a picture ${by} flies as it is drawn`, async ({ page }) => {
   await page.clock.install();
   await open(page, '/gallery/6');
   await hydration(page);
@@ -145,7 +154,7 @@ for (const [by, declarations] of Object.entries(shapes)) test(`a picture that ${
       .sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width);
     const of = (element: Element) => `[class="${element.className}"]`;
     return `${of(drawn)} { ${own}; } ${of(drawn.parentElement!)} { ${around}; }`;
-  }, declarations);
+  }, [own, around]);
   await open(page, '/gallery');
   await hydration(page);
   // A sheet the page adopts: its policy takes no style it did not write.
@@ -183,8 +192,8 @@ for (const [by, declarations] of Object.entries(shapes)) test(`a picture that ${
     return { room: box(flies), copy: box(copies[copies.length - 1]), original: box(drawn) };
   });
   const scale = Math.max(room.width / original.width, room.height / original.height);
-  // 20 degrees at 0.6 of 0.8, before the flight scales it.
-  expect(Math.hypot(original.along, original.across)).toBeCloseTo(0.48, 2);
+  // What the rules scale it to, before the flight does.
+  expect(Math.hypot(original.along, original.across)).toBeCloseTo(scaled, 2);
   expect(copy.along).toBeCloseTo(original.along * scale, 2);
   expect(copy.across).toBeCloseTo(original.across * scale, 2);
   expect(Math.abs(copy.laid - original.laid)).toBeLessThanOrEqual(1);

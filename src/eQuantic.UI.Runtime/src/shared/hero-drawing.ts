@@ -161,6 +161,7 @@ class Answer {
   readonly room = room();
   private readonly tree: TreeApart;
   private readonly covers = new WeakMap<Element, Cover>();
+  private gone = false;
 
   /** @param hero The arriving Hero's element, in whose place the answer is drawn: under what is around it, and under
    * nothing its child sets for itself. */
@@ -182,12 +183,21 @@ class Answer {
     return this.tree.isStale;
   }
 
+  /** Draws `answered` with the pictures in it, before the browser paints. What was built for a room the drawing gave it,
+   * a `LayoutBuilder`'s child, is in the same frame. A component that asks again after that waits for the next one. */
   draw(answered: VisualNodeValue): void {
     this.tree.draw(answered);
+    queueMicrotask(() => {
+      if (this.gone) return;
+      if (this.isStale) this.tree.draw(answered);
+      // The layouts of the app's own are placed in the microtasks that follow the write.
+      queueMicrotask(() => this.fit());
+    });
   }
 
   /** Draws each picture over the room the answer gave it: every room is read before any is written. */
   fit(): void {
+    if (this.gone) return;
     const holders = Array.from(this.room.querySelectorAll<HTMLElement>(`[${PICTURE_MARK}]`));
     for (const holder of holders) {
       const picture = this.pictures.find((taken) => taken.id === holder.getAttribute(PICTURE_MARK));
@@ -207,6 +217,7 @@ class Answer {
   }
 
   dispose(): void {
+    this.gone = true;
     this.tree.dispose();
     this.room.remove();
   }
@@ -279,7 +290,6 @@ class BuiltShuttle implements Shuttle {
       this.last = { progress, width, height, answered: this.builder(shuttle) };
     } else if (!this.answer.isStale) return;
     this.answer.draw(this.last.answered);
-    this.answer.fit();
   }
 
   dispose(): void {
@@ -388,9 +398,9 @@ export class Placeholder {
     this.x += x - (own?.e ?? 0);
     this.y += y - (own?.f ?? 0);
     putAt(stands, this.x, this.y, size);
-    if (!this.built || this.answer.isStale) this.answer.draw(this.answered);
+    if (this.built && !this.answer.isStale) this.answer.fit();
+    else this.answer.draw(this.answered);
     this.built = true;
-    this.answer.fit();
   }
 
   stepOut(): void {
