@@ -70,6 +70,7 @@ const known: Record<string, Record<string, string>> = {
   '/specimen-wall': { 'landmark-one-main': reason.main, region: reason.region, 'label-content-name-mismatch': reason.railName },
   '/table': { ...layout, 'aria-required-children': reason.rows },
   '/ticker': layout,
+  '/trail-log': { 'landmark-one-main': reason.main, region: reason.region, 'label-content-name-mismatch': reason.railName },
   '/uploads': layout,
   '/week': layout,
 };

@@ -13,10 +13,11 @@ import { installContextController } from '../../dom/context-request';
 import { installDragDismissController } from '../../dom/drag-dismiss';
 import type { LinearOpacityGradient, RadialExtent, RadialOpacityGradient } from '../vocabulary';
 import { declareInView } from '../in-view';
+import { declareMeasured } from '../measured';
 import { controlLowered, otherLowered } from '../naming-parts';
 import type { ContextRequest } from '../value-types';
 import { atomicDeclaration, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
-import type { AdjustableNode, ContextTargetNode, DragDismissNode, DraggableNode, DropTargetNode, GroupNode, HoverableNode, InFlowNode, InViewNode, LinkNode, LiveRegionNode, LoopMotionNode, NavigableMoveValue, NavigableNode, OpacityMaskNode, PresenceNode, PressableNode, ProgressNode, ShortcutNode, SimulatedNode, VisualNodeValue } from '../nodes';
+import type { AdjustableNode, ContextTargetNode, DragDismissNode, DraggableNode, DropTargetNode, GroupNode, HoverableNode, InFlowNode, InViewNode, LinkNode, LiveRegionNode, LoopMotionNode, MeasuredNode, NavigableMoveValue, NavigableNode, OpacityMaskNode, PresenceNode, PressableNode, ProgressNode, ShortcutNode, SimulatedNode, VisualNodeValue } from '../nodes';
 import type { TextDirectionValue } from '../enums.generated';
 import { readsRightToLeft } from '../../dom/reading-direction';
 import { declareShortcut, shortcutMark } from '../../dom/shortcuts';
@@ -907,6 +908,25 @@ export function lowerInView(
 }
 
 /**
+ * The C# `LowerMeasured` twin: a div that passes its child's fill and cap through, as a Hoverable's does, and is no
+ * target of the pointer. The marker is the client's alone: the server has no layout to report, so hydration is an
+ * attribute diff.
+ */
+export function lowerMeasured(node: MeasuredNode, context: LoweringContext, path: string): HtmlNode {
+  const fill = fills(node.child);
+  const cap = capsAt(node.child);
+  const host = element('div', {
+    width: fill.width ? '100%' : undefined,
+    'max-width': sizeValue(cap),
+    height: fill.height ? '100%' : undefined,
+  });
+  host.attributes['data-eq-measured'] = declareMeasured(positionOf(context.frame, node), node.onChanged ?? null);
+  const child = lowerNode(node.child, context, null, path + '/0');
+  if (child) host.children.push(child);
+  return host;
+}
+
+/**
  * The child, lowered where it stands. Whether it was asked to draw in the flow is read by the
  * components below from their positions (`underInFlow`), which every tree the browser lowers has, so
  * no ambient channel is armed (#1395).
@@ -1014,6 +1034,11 @@ export const linkStrategy: LoweringStrategy<'link'> = { lower: (node, context, _
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerHoverable`.
  */
 export const hoverableStrategy: LoweringStrategy<'hoverable'> = { lower: (node, context, _horizontalAxis, path) => lowerHoverable(node, context, path) };
+
+/**
+ * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerMeasured`.
+ */
+export const measuredStrategy: LoweringStrategy<'measured'> = { lower: (node, context, _horizontalAxis, path) => lowerMeasured(node, context, path) };
 
 /**
  * C# twin: `WebLoweringVisitor.Interaction.cs`, `LowerDropTarget`.

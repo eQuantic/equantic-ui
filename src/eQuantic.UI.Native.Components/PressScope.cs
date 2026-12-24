@@ -125,8 +125,9 @@ internal sealed class PressScope
     /// there is none.</summary>
     public List<EmitVisitor.FixedChrome>? Fixed { get; set; }
 
-    /// <summary>Whether an <see cref="Primitives.InView"/> reports in this frame: only in a tree that
-    /// is drawn again, a frame realized with a live owner (see <see cref="InViewState"/>).</summary>
+    /// <summary>Whether an <see cref="Primitives.InView"/> and a <see cref="Primitives.Measured"/> report in
+    /// this frame: only in a tree that is drawn again, a frame realized with a live owner (see
+    /// <see cref="InViewState"/>).</summary>
     public bool ReportsInView { get; init; }
 
     public bool PendingFocusRing { get; set; }

@@ -19,6 +19,12 @@ namespace eQuantic.UI.Components;
 /// range moves or the viewport's size changes, so pixels scroll without a build. The protocol runs here, in the build pass, rather than in layout: the difference from
 /// Flutter the parity table states.
 /// </para>
+/// <para>
+/// A box (<see cref="SliverToBoxAdapter"/>) states no extent: it is measured where it stands, and the view keeps what it
+/// measured. A report builds again only when a built range moves or the offset has to be corrected: when the box stood
+/// wholly above what is in view, the view moves its offset by what the box grew by
+/// (<see cref="ScrollView.OffsetCorrection"/>), so what is being read stays put (#2067).
+/// </para>
 /// </summary>
 public sealed class CustomScrollView : StatefulComponent
 {
@@ -27,11 +33,15 @@ public sealed class CustomScrollView : StatefulComponent
     private IReadOnlyList<SliverGeometry> _built = [];
     private SliverSequence _sequence;
     private SliverContext? _sliverContext;
+    private readonly SliverExtents _extents;
+    private float _correction;
+    private float _delivered;
 
     public CustomScrollView(IReadOnlyList<Sliver> slivers)
     {
         Slivers = slivers;
         _sequence = new SliverSequence(slivers);
+        _extents = new SliverExtents(OnMeasured);
     }
 
     public IReadOnlyList<Sliver> Slivers { get; private set; }
@@ -112,6 +122,9 @@ public sealed class CustomScrollView : StatefulComponent
 
     private void OnScrolled(float offset)
     {
+        // A correction is on its way with the next build, and the offset is counted as that build leaves it: a report
+        // made before says where the view stood without it, and the one after where it went.
+        if (Math.Abs(_correction - _delivered) >= 0.5f) return;
         _offset = offset;
         // The context of the last build: a scroll has no component context of its own, and the slivers lay out here with
         // the theme they were built in.
@@ -138,10 +151,33 @@ public sealed class CustomScrollView : StatefulComponent
         SetState(() => _viewport = viewport);
     }
 
+    /// <summary>A box was laid out at another extent than the view counted it at. When it stood wholly before what is in
+    /// view, pinned headers counted, the view moves by the difference; in view or below, the offset stays, so opening a
+    /// disclosure never moves it from under the finger. A first measurement is the same case, from 0.</summary>
+    private void OnMeasured(string place, float extent)
+    {
+        var stood = _extents.StoodAt(place);
+        var previous = _extents.ExtentAt(place);
+        // A place no sliver asked about holds no box of this view's.
+        if (stood is null || extent == previous) return;
+        _extents.Keep(place, extent);
+        if (stood.ScrollOffset > 0 && previous <= stood.ScrollOffset + stood.Overlap)
+        {
+            var grown = extent - previous;
+            _correction += grown;
+            // Moved now, so the next box to report is placed against the offset this one left.
+            _offset = Math.Max(0, _offset + grown);
+        }
+        var laid = LayOut(_offset, _sliverContext!);
+        if (SameRanges(laid) && Math.Abs(_correction - _delivered) < 0.5f) return;
+        SetState(() => { });
+    }
+
     public override VisualNode Build(ComponentContext context)
     {
-        var sliverContext = new SliverContext(context.Theme);
+        var sliverContext = new SliverContext(context.Theme) { Extents = _extents };
         _sliverContext = sliverContext;
+        _extents.BeginBuild();
         var laid = LayOut(_offset, sliverContext);
         var built = new List<SliverGeometry>();
         foreach (var sliver in laid) built.Add(sliver.Geometry);
@@ -156,7 +192,7 @@ public sealed class CustomScrollView : StatefulComponent
         VisualNode content;
         if (Slivers.Count == 1)
         {
-            var lone = Slivers[0].Build(laid[0].Constraints, sliverContext);
+            var lone = Slivers[0].Build(laid[0].Constraints, sliverContext.At(0, Slivers[0]));
             if (lone is Pinned)
             {
                 var holder = SliverSequence.Holder();
@@ -172,11 +208,14 @@ public sealed class CustomScrollView : StatefulComponent
         {
             content = _sequence.Build(laid, sliverContext);
         }
+        _extents.EndBuild();
+        _delivered = _correction;
 
         return new ScrollView(content)
         {
             Width = Width,
             Height = Height,
+            OffsetCorrection = _correction,
             OnScrolled = OnScrolled,
             OnViewportChanged = OnViewportChanged,
         };

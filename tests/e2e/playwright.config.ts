@@ -31,10 +31,11 @@ export default defineConfig({
     // the layout engines decide (a negative sticky top, sticky inside sticky, a calc() as a color-mix percentage), so the
     // numbers it reads are Firefox's as well (#1558).
     // The grid sliver's flexible tracks in a scroller of a fractional width are each engine's own rounding, so whether
-    // the last tile stays inside the edge is asked of Firefox too (#2066). What Tab stops at is asked of both (#2124).
+    // the last tile stays inside the edge is asked of Firefox too (#2066). So is what each engine paints between a box
+    // that resizes above what is read and the offset that follows it (#2067). What Tab stops at is asked of both (#2124).
     {
       name: 'firefox',
-      testMatch: /(azulejo|field-guide-collapse|sliver-grid|tab-stops)\.spec\.ts/,
+      testMatch: /(azulejo|field-guide-collapse|sliver-grid|sliver-to-box-adapter|tab-stops)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

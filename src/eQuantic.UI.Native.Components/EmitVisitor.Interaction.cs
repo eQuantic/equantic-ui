@@ -98,6 +98,16 @@ internal sealed partial class EmitVisitor
             Emit(s with { Node = child });
     }
 
+    // The size the child was laid out at (#2067), reported from the frame that is drawn, which is the measure the tree
+    // kept, and only in a tree that is drawn again, as an InView reports.
+    private void EmitMeasured(Measured measured, EmitState s)
+    {
+        var size = new Size(s.Node.Bounds.Width, s.Node.Bounds.Height);
+        if (s.Press.ReportsInView && MeasuredState.Changed(s.Node.Element, size))
+            measured.OnChanged(size);
+        Descend(s);
+    }
+
     // S5 programmable hover: the region rides the SAME pointer pipeline Style.Hover uses;
     // the host fires OnChanged on the transitions (PhotonHost.PointerMove).
     private void EmitHoverable(Hoverable hoverable, EmitState s)

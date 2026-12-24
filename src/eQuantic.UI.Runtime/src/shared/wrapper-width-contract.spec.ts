@@ -42,6 +42,7 @@ describe('a wrapper carries the whole width contract', () => {
   for (const [name, wrap] of [
     ['pressable', (child: unknown) => ({ nodeKind: 'pressable', child, onPressed: () => {} })],
     ['hoverable', (child: unknown) => ({ nodeKind: 'hoverable', child, onChanged: () => {} })],
+    ['measured', (child: unknown) => ({ nodeKind: 'measured', child, onChanged: () => {} })],
     ['link', (child: unknown) => ({ nodeKind: 'link', child, destination: '/somewhere' })],
     ['adjustable', (child: unknown) => ({ nodeKind: 'adjustable', child, onAdjust: () => {} })],
     ['progress', (child: unknown) => ({ nodeKind: 'progress', child })],
@@ -76,10 +77,11 @@ describe('a wrapper carries the whole width contract', () => {
     ['simulated', (child: unknown) => ({ nodeKind: 'simulated', child, state: {} })],
     ['inFlow', (child: unknown) => ({ nodeKind: 'inFlow', child })],
     ['inView', (child: unknown) => ({ nodeKind: 'inView', child, onChanged: () => {} })],
+    ['measured', (child: unknown) => ({ nodeKind: 'measured', child, onChanged: () => {} })],
   ] as const) {
     it(`the whole contract reaches through a nested ${name}`, () => {
-      // These three are not in the sweep above — they emit no host of their own — so the only way
-      // to exercise their arms is UNDER one that does. `fills` walked them and `capsAt` did not,
+      // The first three are not in the sweep above — they emit no host of their own — so the only way
+      // to exercise their arms is UNDER one that does. A `measured` emits one, and is read through too. `fills` walked them and `capsAt` did not,
       // which handed the role-bearing progress host the child's 100% and none of its maximum: a box
       // announced wider than the bar it names. C# cross-pin:
       // WrapperLayoutTransparencyTests.TheWholeWidthContractReachesThroughAWrapperTheSweepDoesNotList

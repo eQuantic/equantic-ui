@@ -827,6 +827,13 @@ export interface InheritedNode extends VisualNodeValue {
   child: VisualNodeValue;
 }
 
+/** Wire shape of the C# `Measured`: reports the size its child was laid out at, the first included. */
+export interface MeasuredNode extends VisualNodeValue {
+  nodeKind: 'measured';
+  child: VisualNodeValue;
+  onChanged?: (size: Size) => void;
+}
+
 /** Wire shape of the C# `InView` — reports when its child comes on screen, and when it leaves. */
 export interface InViewNode extends VisualNodeValue {
   nodeKind: 'inView';
@@ -1044,6 +1051,9 @@ export interface ScrollViewNode extends VisualNodeValue {
   onViewportChanged?: ((viewport: { width: number; height: number }) => void) | null;
   /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
   fillViewport?: boolean;
+  /** What the content before the offset has grown by, as a running total whose changes the view moves by
+   * (C# `ScrollView.OffsetCorrection`), or null for a view that takes none. */
+  offsetCorrection?: number | null;
 }
 
 /** One axis of a table (the C# `TableSpans`): how many, how far each reaches, where each starts. */

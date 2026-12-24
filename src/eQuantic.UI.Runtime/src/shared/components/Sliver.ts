@@ -6,6 +6,10 @@ import { SliverGeometry } from "./SliverGeometry";
 export abstract class Sliver {
     constructor() {}
 
+    get placeKey(): string | null {
+        return null;
+    }
+
     abstract layout(constraints: SliverConstraints, context: SliverContext): SliverGeometry;
     abstract build(constraints: SliverConstraints, context: SliverContext): VisualNode;
 

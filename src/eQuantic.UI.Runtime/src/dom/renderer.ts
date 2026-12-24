@@ -7,6 +7,7 @@
 import { HtmlNode } from '../core/types';
 import { getReconciler, HydrationResult } from './reconciler';
 import { releaseDetachedScrollViewports } from '../shared/scroll-viewports';
+import { releaseDetachedMeasured } from '../shared/measured';
 import { releaseDetachedTableViewports } from '../shared/table-viewports';
 
 /**
@@ -126,9 +127,10 @@ export class RenderManager {
 
       this.previousVirtualDom = null;
       this.container = null;
-      // No pass follows an unmount, so nothing else would notice the scroll views it took away.
+      // No pass follows an unmount, so nothing else would notice what it took away that was being watched.
       releaseDetachedScrollViewports();
       releaseDetachedTableViewports();
+      releaseDetachedMeasured();
     }
   }
 

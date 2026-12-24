@@ -31,6 +31,8 @@ internal abstract partial class EmailWalk
 
     public Nothing Visit(InView node, Nothing state) => Refuse(node);
 
+    public Nothing Visit(Measured node, Nothing state) => Refuse(node);
+
     public Nothing Visit(LoopMotion node, Nothing state) => Refuse(node);
 
     public Nothing Visit(Navigable node, Nothing state) => Refuse(node);

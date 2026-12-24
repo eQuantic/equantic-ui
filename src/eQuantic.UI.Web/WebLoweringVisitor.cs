@@ -432,6 +432,8 @@ internal sealed partial class WebLoweringVisitor(
 
     public HtmlElement? Visit(InView inView, bool? horizontalAxis) => LowerInView(inView, horizontalAxis);
 
+    public HtmlElement? Visit(Measured measured, bool? horizontalAxis) => LowerMeasured(measured);
+
     public HtmlElement? Visit(InFlow inFlow, bool? horizontalAxis) => LowerInFlow(inFlow, horizontalAxis);
 
     /// <summary>

@@ -1057,18 +1057,31 @@ export class InView extends VisualNode {
   }
 }
 
-/** Mirror of the C# `Hoverable` — pointer-presence callback (S5 programmable hover). */
-export class Hoverable extends VisualNode {
-  readonly nodeKind = 'hoverable';
+/**
+ * A wrapper that tells the app something about its child and draws nothing of its own, which is all `Hoverable` and
+ * `Measured` are. A class that derives from it declares no field with a default: the default would be written after
+ * `config`, and over it.
+ */
+abstract class ReportingNode<T> extends VisualNode {
   child: VisualChild;
-  onChanged: (entered: boolean) => void;
+  onChanged: (value: T) => void;
 
-  constructor(child: VisualChild, onChanged: (entered: boolean) => void, config?: EqConfig) {
+  constructor(child: VisualChild, onChanged: (value: T) => void, config?: EqConfig) {
     super();
     this.child = child;
     this.onChanged = onChanged;
     if (config) Object.assign(this, config);
   }
+}
+
+/** Mirror of the C# `Measured`: reports the size its child was laid out at, the first included. */
+export class Measured extends ReportingNode<Size> {
+  readonly nodeKind = 'measured';
+}
+
+/** Mirror of the C# `Hoverable` — pointer-presence callback (S5 programmable hover). */
+export class Hoverable extends ReportingNode<boolean> {
+  readonly nodeKind = 'hoverable';
 }
 
 /** Mirror of the C# `DropTarget` — an area a person drops files onto. */
@@ -1902,6 +1915,9 @@ export class ScrollView extends VisualNode {
   onViewportChanged: ((viewport: Size) => void) | null = null;
   /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
   fillViewport = false;
+  /** What the content before the offset has grown by, as a running total (C# `ScrollView.OffsetCorrection`), or null
+   * for a view that takes none. */
+  offsetCorrection: number | null = null;
 
   constructor(
     child: VisualChild,
@@ -1916,6 +1932,7 @@ export class ScrollView extends VisualNode {
       onScrolled?: ((offset: number) => void) | null;
       onViewportChanged?: ((viewport: Size) => void) | null;
       fillViewport?: boolean;
+      offsetCorrection?: number | null;
     },
   ) {
     super();

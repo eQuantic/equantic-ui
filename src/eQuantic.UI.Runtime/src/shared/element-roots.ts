@@ -33,6 +33,7 @@ import { commitFrameChannels } from './frame-channels';
 import { scheduleScrollViewportCommit } from './scroll-viewports';
 import { scheduleTableViewportCommit } from './table-viewports';
 import { scheduleInViewCommit } from './in-view';
+import { commitMeasured } from './measured';
 import { scheduleCanvasCommit } from './canvas-surface';
 import { scheduleLayoutBuilderCommit } from './layout-builders';
 import { scheduleCustomLayoutCommit } from './custom-layouts';
@@ -234,6 +235,8 @@ export function exitPass(shortcutsDeclaredBy?: ShortcutDeclarer): void {
   // a windowed list is (offset, viewport), and neither is knowable before the pass has mounted.
   // Measured here, it was the tree before this one (see scroll-viewports.ts).
   scheduleScrollViewportCommit();
+  // A `Measured` reports the size its child was laid out at, read once the pass is written (measured.ts).
+  afterWrite(commitMeasured);
   // A table viewport is measured, arranged and moved there too, and reports what it found.
   scheduleTableViewportCommit();
   // An element cannot be observed before it exists — and at THIS moment it still does not. The

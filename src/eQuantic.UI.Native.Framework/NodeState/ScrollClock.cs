@@ -42,6 +42,11 @@ public sealed class ScrollClock
     /// never did, or there is no view there.</summary>
     public static float? OffsetOf(Element? at) => NodeStates.Find<ScrollState>(at)?.Offset;
 
+    /// <summary>What its content has moved the view at <paramref name="at"/> by so far: its corrections
+    /// (<see cref="ScrollView.OffsetCorrection"/>), without what an end refused, and what an end that came nearer took. The
+    /// host counts a finger's scroll from its press, and moves that start by what this changed by since.</summary>
+    public static float CorrectedOf(Element? at) => NodeStates.Find<ScrollState>(at)?.Corrected ?? 0;
+
     /// <summary>
     /// Writes back where the view at <paramref name="at"/> stands once its frame is laid out, which is where the
     /// realizer paints it: an offset an app asked for past the end (ScrollView.Request) is kept as asked through
@@ -51,12 +56,12 @@ public sealed class ScrollClock
     /// shrank under a glide left it out of reach, and the glide chased it, never landing and asking for frames
     /// for ever.
     /// </summary>
-    public static void Settle(Element? at, float standing, float range)
+    /// <returns>Whether the end of content that shrank since the last frame pulled the view back.</returns>
+    public static bool Settle(Element? at, float standing, float range)
     {
-        if (NodeStates.Find<ScrollState>(at) is not { } view) return;
-        if (view.Offset is { } asked && asked != standing) view.Offset = standing;
-        var end = MathF.Max(0, range);
-        if (view.Target is { } target && (target < 0 || target > end)) view.Target = Math.Clamp(target, 0, end);
+        if (NodeStates.Find<ScrollState>(at) is not { } view) return false;
+        view.Settle(standing, MathF.Max(0, range));
+        return view.Cut > 0;
     }
 
     /// <summary>
@@ -125,6 +130,8 @@ public sealed class ScrollClock
     /// </summary>
     private void Glide(ScrollState view, float standing, float target)
     {
+        // A glide that starts here is counted from where the view stands, cut included.
+        if (view.Target is null) view.TargetCut = view.Cut;
         view.Offset = standing;
         view.Target = target;
         if (view.Listed) return;
@@ -189,6 +196,7 @@ public sealed class ScrollClock
     private static void Land(ScrollState view)
     {
         view.Offset = view.Target;
+        view.Cut = view.TargetCut;
         view.Target = null;
         view.Listed = false;
     }

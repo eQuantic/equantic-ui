@@ -35,6 +35,25 @@ public sealed class ScrollView : SingleChildNode
     public ScrollRequest? Request { get; init; }
 
     /// <summary>
+    /// How much the content before the view's offset has grown, as a RUNNING TOTAL (Flutter's
+    /// <c>scrollOffsetCorrection</c>, as data): the view moves its offset by each change of it, once, so what
+    /// the person is reading stays where it is while something above it resizes. Null, the default, takes none. The
+    /// first value a view states moves nothing, so it states 0 while nothing has grown. A scroll in flight goes on,
+    /// its destination moved by the same amount, and a <see cref="Request"/> the same build makes is applied after
+    /// it, so the request has the last word.
+    /// <para>
+    /// A total and not a step, because two builds may pass before one is drawn and a step would be lost. A browser
+    /// holds whole pixels, so the rest of a fraction goes with the next change. What an end of the content refuses is
+    /// let go, as Flutter clamps a corrected offset: it never moves the view later.
+    /// </para>
+    /// <para>
+    /// Content that shrinks brings its end nearer, which can pull the view back before the correction arrives. The
+    /// change is counted from where the view stood before that, and only then kept inside the content.
+    /// </para>
+    /// </summary>
+    public float? OffsetCorrection { get; init; }
+
+    /// <summary>
     /// Where it IS, whenever that changes — the out channel to the in channel above. A component
     /// that has to know: a list that only builds the rows you can see, a header that shrinks, a
     /// "back to top" that appears past a fold. Without it the offset lives in the host and no
