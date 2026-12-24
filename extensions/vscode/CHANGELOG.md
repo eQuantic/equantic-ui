@@ -5,6 +5,9 @@
 - **A button's label is in the inspector.** A content the file writes as a string, a label or a title, is a text box in
   the panel like any other string. It was left out, because its parameter takes any component. A string
   with an escape only C# has, `\'` or `\U0001F600`, is edited as the C# it is, where it used to empty the panel.
+- **A comment goes with its element.** Removing an element takes the comments above it and at the end of its line, and
+  moving it, by a key, by a drag or to another container, carries them. A removal used to take the next element's comment
+  and leave its own.
 - **A Photon frame, from the native engine itself.** The cube button renders the current buffer
   through Photon's normative rasterizer — real glyphs, real theme, the exact pixels the GPU backends
   are pinned against — in a disposable child process, so a page that hangs comes back as a sentence
