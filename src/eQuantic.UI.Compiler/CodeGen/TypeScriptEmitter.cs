@@ -602,7 +602,8 @@ public class TypeScriptEmitter
                     EmitHydrationMap(c, carried);
                     if (carried.Count > 0)
                         EmitHandedMembers(c, HandedMembers.Of(componentSymbol,
-                            carried.Select(value => value.Key).ToHashSet(StringComparer.Ordinal), classModel.Compilation));
+                            carried.Select(value => value.Key).ToHashSet(StringComparer.Ordinal), classModel.Compilation,
+                            static symbol => symbol.ReadDeclarations().AsEnumerable()));
                 }
 
                 // Computed/get-set/static properties, the statics that initialize in order and the

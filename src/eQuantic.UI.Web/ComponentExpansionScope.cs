@@ -170,8 +170,8 @@ public sealed class ComponentExpansionScope
     }
 
     /// <summary>
-    /// Where the field walk stops: the base a component inherits FROM rather than one it is. Both
-    /// are named rather than inferred from an assembly, because a component the framework ships
+    /// Where the field walk stops: the base a component inherits FROM rather than one it is. Each
+    /// is named rather than inferred from an assembly, because a component the framework ships
     /// (a shared component, a chart) declares state of its own that has to travel like anyone's.
     /// </summary>
     private static bool IsFrameworkBase(Type type) =>

@@ -16,34 +16,68 @@ namespace eQuantic.UI.Web;
 /// that holds none has its defaults, since nothing loads again.</item>
 /// </list>
 /// <para>
-/// A component with state keeps its instance, and what it loaded with it, so only a new one asks. A server builds
-/// nothing after its rounds, and its host keeps none of this.
+/// A component with state keeps its instance, and what it loaded with it, so only a new one asks. The data is the tree's
+/// it was loaded for: a root that takes that tree's place has none. A server builds nothing after its rounds, and its host
+/// keeps none of this.
 /// </para>
 /// </summary>
 internal sealed class LoadedData
 {
+    /// <summary>Every loader the rounds have built, as its parent made it.</summary>
+    private readonly Dictionary<UiComponent, LoadedClaim> _met = new(ReferenceEqualityComparer.Instance);
     private readonly List<LoadedClaim> _claims = [];
     private readonly ConditionalWeakTable<Element, LoadedClaim> _held = [];
     private readonly ConditionalWeakTable<UiComponent, LoadedData> _answered = [];
+    /// <summary>The root of the tree the data was loaded for, once it has settled.</summary>
+    private Element? _root;
 
-    /// <summary>Keeps <paramref name="claim"/> at <paramref name="positions"/>, where the instance that loaded stands.</summary>
-    public void Keep(LoadedClaim claim, IEnumerable<ComponentElement> positions)
+    /// <summary>
+    /// Asked before <paramref name="component"/> builds at <paramref name="position"/>. While the page loads, it notes
+    /// what each loader was handed; afterwards it puts on a fresh instance what was loaded for it. An instance asks once:
+    /// it holds its own state from then on.
+    /// </summary>
+    public void Building(UiComponent component, Element position)
     {
-        _claims.Add(claim);
-        _answered.AddOrUpdate(claim.Component, this);
-        foreach (var position in positions) _held.AddOrUpdate(position, claim);
-    }
+        if (component is not IServerPrefetch) return;
+        if (_root is null)
+        {
+            if (!_met.ContainsKey(component)) _met.Add(component, LoadedClaim.Of(component));
+            return;
+        }
 
-    /// <summary>Puts on <paramref name="component"/>, which <paramref name="position"/> is about to build, what was
-    /// loaded for it. An instance asks once: it holds its own state from then on.</summary>
-    public void PutBack(UiComponent component, Element position)
-    {
-        if (component is not IServerPrefetch || !_answered.TryAdd(component, this)) return;
+        if (!_answered.TryAdd(component, this) || !ReferenceEquals(RootOf(position), _root)) return;
         var handed = HandedValues.Of(component);
         var held = _held.TryGetValue(position, out var own) ? own : null;
         var claim = held?.IsFor(handed) == true ? held : _claims.Find(loaded => loaded.IsFor(handed)) ?? held;
         if (claim is null) return;
         _held.AddOrUpdate(position, claim);
         claim.PutOn(component, handed);
+    }
+
+    /// <summary>
+    /// The page has loaded: each component in <paramref name="loaded"/> leaves what it holds at the positions that hold
+    /// it, under <paramref name="root"/>. One a later round took off the page has none, and leaves nothing, as nothing of
+    /// it crosses.
+    /// </summary>
+    public void Settle(Element root, IReadOnlyDictionary<UiComponent, List<ComponentElement>> loaded)
+    {
+        foreach (var (component, positions) in loaded)
+        {
+            if (positions.Count == 0 || !_met.TryGetValue(component, out var claim)) continue;
+            claim.Land();
+            _claims.Add(claim);
+            _answered.AddOrUpdate(component, this);
+            foreach (var position in positions) _held.AddOrUpdate(position, claim);
+        }
+
+        _met.Clear();
+        _root = root;
+    }
+
+    private static Element RootOf(Element position)
+    {
+        var root = position;
+        while (root.Parent is { } above) root = above;
+        return root;
     }
 }

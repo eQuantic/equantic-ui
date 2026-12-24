@@ -44,6 +44,9 @@ public class HydrationManifestGeneratorTests
     private static string Entry(string component, string declaringType, string member, string kind) =>
         $"[assembly: {Attribute}(\"App.{component}\", \"App.{declaringType}\", \"{member}\", {Kind}.{kind})]";
 
+    private static string HandedEntry(string component, string declaringType, string member) =>
+        $"[assembly: global::eQuantic.UI.Primitives.HandedMember(\"App.{component}\", \"App.{declaringType}\", \"{member}\")]";
+
     private const string Prices = """
         using System;
         using System.Threading;
@@ -121,6 +124,66 @@ public class HydrationManifestGeneratorTests
         var (source, _) = Run(Prices);
 
         source.Should().Contain(Entry("Prices", "LoadingPage", "_status", "Field"));
+    }
+
+    [Fact]
+    public void WhatAParentHands_IsNamed_AndWhatTheComponentHoldsForItselfIsNot()
+    {
+        // `symbol` is captured and `_label` is made from an argument. A parent may hand a clock, which the browser
+        // resolves, and a delegate, which it makes anew on every build: neither says whose the data is.
+        var (source, errors) = Run(Prices);
+
+        errors.Should().BeEmpty();
+        source.Split('\n').Where(line => line.Contains("HandedMember(", StringComparison.Ordinal)).Select(line => line.TrimEnd())
+            .Should().Equal(HandedEntry("Prices", "Prices", "_label"), HandedEntry("Prices", "Prices", "symbol"));
+    }
+
+    [Fact]
+    public void WhatAParentHands_IsNamed_ThoughItNeverCrosses_AndThroughAPropertysOwnField()
+    {
+        var (source, errors) = Run("""
+            using System;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace App;
+
+            public interface IClock { }
+
+            public abstract class Titled : StatelessComponent
+            {
+                private string _title = "";
+                public string Title { get => _title; set => _title = value.Trim(); }
+            }
+
+            public sealed class Marked : Titled, IServerPrefetch
+            {
+                public IClock? Clock { get; set; }
+                public string Seen { get; private set; } = "";
+
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                { Seen = "x"; return Task.CompletedTask; }
+
+                public override VisualNode Build(ComponentContext context) => null!;
+            }
+
+            public sealed class Warmed : StatelessComponent, IServerPrefetch
+            {
+                public IClock? Clock { get; set; }
+
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) => Task.CompletedTask;
+
+                public override VisualNode Build(ComponentContext context) => null!;
+            }
+            """);
+
+        errors.Should().BeEmpty();
+        source.Should().Contain(HandedEntry("Marked", "Marked", "Clock"))
+            .And.Contain(HandedEntry("Marked", "Titled", "_title"))
+            .And.NotContain(HandedEntry("Marked", "Marked", "Seen"))
+            // Nothing of it crosses, so there is nothing to say whose it is.
+            .And.NotContain("App.Warmed");
     }
 
     [Fact]

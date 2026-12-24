@@ -11,16 +11,21 @@ it was handed when it loaded. A fresh instance handed anything else SHALL take t
 handed the same key and arguments, where the page loaded one, and otherwise SHALL keep what its element holds, with the
 arguments its parent hands it. An element that holds none SHALL draw the component's defaults, since nothing loads again.
 
-What a component is handed SHALL be its captured parameters, the members other code can set, and each private field a
-constructor of its type may have filled. A delegate and a service a constructor takes SHALL be left out. A private field
-of a type whose constructors take nothing, one that holds a time or a `Guid` none of them takes, and one that holds an
-object only its instance tells and none of them takes, SHALL be the component's own, and so SHALL a member other code can
-set that starts from a time and that the prefetch assigned. Two values SHALL be the same when they hold the same, whatever
-handlers are inside them, and one with nothing to compare SHALL be told by its instance.
+What a component is handed SHALL be what the build named in the hydration manifest (`hydration-contract`, "The manifest
+names what a component's parent hands it"), read as the parent made the component, before its first build. Two values
+SHALL be the same when they hold the same, whatever handlers are inside them, and one with nothing to compare, or that
+cannot be read, SHALL be told by its instance. An argument the server's code changed in place SHALL be the same argument
+both as it was and as that code left it.
 
-What a component makes for itself and its prefetch does not write, a focus node or a controller, SHALL stay with the
-instance that made it. A component with state SHALL keep its instance, and a new instance of one SHALL take what was
-loaded for it once. Another `PumpPageAsync` SHALL load its page anew and keep nothing of the page before.
+For a component no manifest describes, one a test project declares, every member that would cross SHALL count as handed,
+since nothing says where a value of it came from, and what its parent hands it SHALL win. An object only its instance
+tells SHALL be the component's own there when no code outside can set it and no constructor takes it.
+
+Each instance SHALL take a copy of what was loaded, as the browser builds each one's from the page's data. What a
+component makes for itself and its prefetch does not write, a focus node or a controller, SHALL stay with the instance
+that made it. A component with state SHALL keep its instance, and a new instance of one SHALL take what was loaded for it
+once. The data SHALL be the tree's it was loaded for: a root of another kind has none, and another `PumpPageAsync` SHALL
+load its page anew, over no instance and no data of the page before.
 
 #### Scenario: A page that counts, over a component that loads
 
@@ -49,6 +54,22 @@ loaded for it once. Another `PumpPageAsync` SHALL load its page anew and keep no
 - **WHEN** a component's private field and a property other code can set start from the clock, its prefetch sets both, and
   the page builds again
 - **THEN** both read what was loaded
+
+#### Scenario: An argument its component keeps in another shape
+
+- **WHEN** a page hands a title through a property that trims it into a private field, or a week as a number its
+  constructor makes a date of, and a tap hands another title or another week
+- **THEN** the frame shows the new title and the new date, beside what was loaded
+
+#### Scenario: A component of the test's own
+
+- **WHEN** a test declares a component that loads, with an argument, and a tap hands it another one
+- **THEN** the frame shows the new argument, beside what was loaded
+
+#### Scenario: An instance writes into the list it loaded
+
+- **WHEN** a handler adds an item to a list a stateless component loaded, and the component leaves the page and comes back
+- **THEN** the new instance shows the list as it was loaded
 
 #### Scenario: Another page
 

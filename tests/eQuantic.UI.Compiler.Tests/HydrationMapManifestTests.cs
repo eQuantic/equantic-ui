@@ -1,4 +1,6 @@
 using eQuantic.UI.Compiler;
+using eQuantic.UI.Primitives;
+using Microsoft.CodeAnalysis;
 using Xunit;
 
 namespace eQuantic.UI.Compiler.Tests;
@@ -159,13 +161,33 @@ public class HydrationMapManifestTests
         Assert.Contains("return { identity: { members: {} } };", ServerTwin("LoginPage"));
     }
 
+    /// <summary>The twin of <paramref name="component"/>. What it says its parent hands it, the build's manifest says too:
+    /// a component test reads there what the browser reads on the twin (#2726).</summary>
     private static string GeneratedTwin(string source, string component)
     {
         var compiler = new ComponentCompiler();
-        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Generated.cs"));
+        var project = GeneratedProject.Of(source, "Generated.cs");
+        compiler.SetProjectCompilation(project);
         var result = compiler.CompileSource(source, "Generated.cs").Single(r => r.ComponentName == component);
         Assert.True(result.Success, string.Join("\n", result.Errors.Select(e => e.Message)));
+        Assert.Equal(NamesOf(result.TypeScript, "$handed"), HandedIn(project, component));
         return result.TypeScript;
+    }
+
+    /// <summary>The members the manifest of <paramref name="project"/> says <paramref name="component"/>'s parent hands it,
+    /// by the names of its twin.</summary>
+    private static string[] HandedIn(Compilation project, string component)
+    {
+        var entries = project.Assembly.GetAttributes().Where(entry => Of(entry, 0).Split('.', '+')[^1] == component).ToList();
+        var stores = entries.Where(entry => entry.AttributeClass!.Name == nameof(HydratedMemberAttribute)
+                && entry.ConstructorArguments[3].Value is (int)HydratedMemberKind.BackingField)
+            .Select(entry => Of(entry, 2)).ToHashSet();
+        return [.. entries.Where(entry => entry.AttributeClass!.Name == nameof(HandedMemberAttribute))
+            .Select(entry => Of(entry, 2))
+            .Select(member => (stores.Contains(member) ? "$" : "") + char.ToLowerInvariant(member[0]) + member[1..])
+            .Distinct().Order(StringComparer.Ordinal)];
+
+        static string Of(AttributeData entry, int at) => (string)entry.ConstructorArguments[at].Value!;
     }
 
     [Fact]

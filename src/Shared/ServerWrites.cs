@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace eQuantic.UI.Compiler.CodeGen;
+namespace eQuantic.UI;
 
 /// <summary>
 /// The members a component's own code writes on the SERVER, so what the document says of one is what was

@@ -134,8 +134,10 @@ public sealed class ServerDataRounds
         // in the browser from the same data, rather than the values its parent had before it loaded (#1776).
         var owner = _host.Owner;
         var kept = owner.KeepsInstance;
-        var loaded = new List<LoadedClaim>();
-        _host.Loaded = null;
+        var loaded = new Dictionary<UiComponent, List<ComponentElement>>(ReferenceEqualityComparer.Instance);
+        var data = owner.Live ? new LoadedData() : null;
+        _host.Loaded = data;
+        var settled = false;
         owner.KeepsInstance = static component => component is IServerPrefetch;
         try
         {
@@ -145,7 +147,13 @@ public sealed class ServerDataRounds
                 var due = Next(frame());
                 if (due.Count == 0)
                 {
-                    if (loaded.Count > 0) _host.Loaded = Keep(loaded);
+                    if (data is not null && loaded.Count > 0 && owner.Root is { } root)
+                    {
+                        Collect(root, loaded);
+                        data.Settle(root, loaded);
+                        settled = true;
+                    }
+
                     return true;
                 }
 
@@ -153,14 +161,8 @@ public sealed class ServerDataRounds
 
                 foreach (var component in due)
                 {
-                    var claim = owner.Live && component is UiComponent loader ? LoadedClaim.Of(loader) : null;
                     await load(component).ConfigureAwait(false);
-                    if (claim is not null)
-                    {
-                        claim.Land();
-                        loaded.Add(claim);
-                    }
-
+                    if (component is UiComponent loader) loaded[loader] = [];
                     Loaded(component);
                 }
             }
@@ -168,6 +170,7 @@ public sealed class ServerDataRounds
         finally
         {
             owner.KeepsInstance = kept;
+            if (!settled) _host.Loaded = null;
         }
     }
 
@@ -183,19 +186,6 @@ public sealed class ServerDataRounds
         ArgumentNullException.ThrowIfNull(component);
         if (component is not UiComponent instance || !_positions.TryGetValue(instance, out var held)) return;
         foreach (var position in held) position.MarkNeedsBuild();
-    }
-
-    /// <summary>What was loaded, at the positions that hold it now. A component a later round took off the page
-    /// leaves nothing, as nothing of it crosses.</summary>
-    private LoadedData Keep(List<LoadedClaim> loaded)
-    {
-        var positions = new Dictionary<UiComponent, List<ComponentElement>>(ReferenceEqualityComparer.Instance);
-        foreach (var claim in loaded) positions[claim.Component] = [];
-        if (_host.Owner.Root is { } root) Collect(root, positions);
-        var data = new LoadedData();
-        foreach (var claim in loaded)
-            if (positions[claim.Component] is { Count: > 0 } held) data.Keep(claim, held);
-        return data;
     }
 
     /// <summary>Every position holding one of the components in <paramref name="positions"/>, in tree

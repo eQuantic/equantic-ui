@@ -28,26 +28,32 @@ sees.
   puts it on every fresh instance built there, wherever a key moves the element. A component handed what another one was
   loaded with takes that one's data, and an argument the page hands it another value for is the page's. One nothing was
   loaded for has its defaults.
-- **What a component is handed is read off its type.** eqc reads it from the source and writes it on the twin
-  (`$handed`). A test's component is an object, built with no eqc, so its captured parameters, the members other code can
-  set and the private fields a constructor may have filled are what it was handed. A private field no constructor can have
-  filled, a time or a focus node none of them takes, is the component's own.
+- **The build names what a component is handed.** Only the source says it: eqc reads it there and writes it on the twin
+  (`$handed`), and a component test has the component and not its source. The generator that writes the hydration manifest
+  now writes the same list beside it, by the same rule: the files that hold it move to `src/Shared` and are linked into
+  both. The tester reads it from the assembly of the component under test.
+- **A component a test declares for itself** is built with no generator of the SDK's, so nothing says where its values came
+  from. All of them count as handed, as eqc counts what it cannot read, and what the page hands wins.
 - **The server is as it was.** It builds nothing once a page's rounds have settled, and its host keeps none of this.
 
-One thing the type cannot say: a private field that starts from a number drawn at random, in a component whose
-constructor takes an argument, counts as handed, where eqc sees nobody handed it.
+The first version read it off the type instead: the captured parameters, the members other code can set, and the private
+fields a constructor may have filled, a time left out. It was wrong wherever the source says more than a type does. A title
+a property trims into a field, with no constructor that takes one, and a date made from a number lost the page's new
+argument to the old one, in silence.
 
-No public member changes. The change is in `eQuantic.UI.Web` (`LoadedData`, `LoadedClaim`, `HandedValues`,
-`ContentText`), beside the rounds the server and the tester share, and an app writes nothing for it.
+One public type is new, `HandedMemberAttribute`, which the generator writes and an app never does, as
+`HydratedMemberAttribute` beside it. The rest is in `eQuantic.UI.Web` (`LoadedData`, `LoadedClaim`, `HandedValues`,
+`ComponentFields`, `ContentText`, `ContentCopy`), beside the rounds the server and the tester share.
 
 ## Capabilities
 
 ### Modified Capabilities
 
 - `component-testing`: a page a test changes keeps what it loaded, as the browser keeps it.
+- `hydration-contract`: the manifest names what a component's parent hands it.
 
 ## Impact
 
 A test that asserted the defaults after a tap now reads what the page loaded. It rests on "ask how Flutter solves it" and
 on "one concept is written once" (`docs/PRINCIPLES.md`): the rounds stay one, and the rule is the requirement the runtime
-is held to.
+is held to, and what a parent hands is one rule, written for the browser and for a test.

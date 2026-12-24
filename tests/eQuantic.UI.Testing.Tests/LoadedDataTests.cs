@@ -1,5 +1,8 @@
+using System.Collections.Immutable;
+using System.Globalization;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
+using HydrationSite.Sections;
 using Xunit;
 using static eQuantic.UI.Components.UI;
 
@@ -198,37 +201,138 @@ public class LoadedDataTests
         shown.Should().Equal("acme=10", "", "acme=10");
     }
 
-    /// <summary>A row that says when it was loaded, over fields that start from the time of the build.</summary>
-    private sealed class Stamp : StatelessComponent, IServerPrefetch
-    {
-        private readonly string _symbol;
-        private readonly Guid _made = Guid.NewGuid();
-        private DateTime _opened = DateTime.UtcNow;
-
-        public Stamp(string symbol) => _symbol = symbol;
-
-        public DateTimeOffset LoadedAt { get; set; } = DateTimeOffset.UtcNow;
-
-        [ServerOnly]
-        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
-        {
-            _opened = new DateTime(2026, 12, PriceOf(_symbol));
-            LoadedAt = new DateTimeOffset(2027, 1, PriceOf(_symbol), 0, 0, 0, TimeSpan.Zero);
-            return Task.CompletedTask;
-        }
-
-        public override VisualNode Build(ComponentContext context) => Text(FormattableString.Invariant(
-            $"{_symbol}:{_opened:MMdd}:{LoadedAt:MMdd}:{_made != Guid.Empty}"));
-    }
+    // These are the app's own, built by the SDK, so the hydration manifest says what their page hands them. A
+    // component declared in this project has no manifest, as one declared in an app's test project has none.
 
     [Fact]
     public async Task AMemberThatStartsFromTheTimeOfTheBuild_IsTheServers()
     {
         var shown = await Shown(1, tap => tap == 0
-            ? [new Stamp("acme"), new Stamp("beta")]
-            : [new Stamp("beta"), new Stamp("acme")]);
+            ? [new Stamp("a"), new Stamp("be")]
+            : [new Stamp("be"), new Stamp("a")]);
 
-        shown.Should().Equal("acme:1210:0110:True beta:1220:0120:True", "beta:1220:0120:True acme:1210:0110:True");
+        shown.Should().Equal("a:12/1:2027:32 be:12/2:2027:32", "be:12/2:2027:32 a:12/1:2027:32");
+    }
+
+    [Fact]
+    public async Task ATitleThatItsPropertyKeepsInAField_IsTheParents_ThoughNoConstructorTakesOne()
+    {
+        var shown = await Shown(2, tap => tap switch
+        {
+            0 => [new Headline { Title = "One" }, new Headline { Title = "Three" }],
+            1 => [new Headline { Title = "Three" }, new Headline { Title = "One" }],
+            _ => [new Headline { Title = "Changed" }, new Headline { Title = "One" }],
+        });
+
+        shown.Should().Equal("One=30 Three=50", "Three=50 One=30", "Changed=50 One=30");
+    }
+
+    [Fact]
+    public async Task ATimeMadeFromAnArgumentOfAnotherType_IsTheParents()
+    {
+        var shown = await Shown(2, tap => tap switch
+        {
+            0 => [new Week(0), new Week(1)],
+            1 => [new Week(1), new Week(0)],
+            _ => [new Week(2), new Week(0)],
+        });
+
+        shown.Should().Equal("1=101 8=108", "8=108 1=101", "15=108 1=101");
+    }
+
+    [Fact]
+    public async Task ATimeThatIsHandedAndLoaded_IsTheServers_UntilTheParentHandsAnother()
+    {
+        static Agenda Of(int day) => new() { Day = new DateTime(2026, 12, day, 15, 0, 0) };
+
+        var shown = await Shown(2, tap => tap switch
+        {
+            0 => [Of(1), Of(2)],
+            1 => [Of(2), Of(1)],
+            _ => [Of(3), Of(1)],
+        });
+
+        shown.Should().Equal("1@0=101 2@0=102", "2@0=102 1@0=101", "3@15=102 1@0=101");
+    }
+
+    [Fact]
+    public async Task ACapturedArgumentOfAGenericComponent_IsTheParents_AndANumberDrawnAnewSaysNothing()
+    {
+        var shown = await Shown(1, tap => tap == 0
+            ? [new Tagged<string>("a"), new Tagged<int>(7), new Tagged<string>("b")]
+            : [new Tagged<string>("b"), new Tagged<int>(7), new Tagged<string>("a")]);
+
+        shown.Should().Equal("a=a!:32 7=7!:32 b=b!:32", "b=b!:32 7=7!:32 a=a!:32");
+    }
+
+    [Fact]
+    public async Task TwoComponentsHandedNothing_AreToldApartByTheirType()
+    {
+        var shown = await Shown(1, tap => tap == 0 ? [new Motto(), new Counted()] : [new Counted(), new Motto()]);
+
+        shown.Should().Equal("onward Count 10", "Count 10 onward");
+    }
+
+    [Fact]
+    public async Task AComponentWithState_TakesWhatWasLoadedOnce_AndGoesOnFromIt()
+    {
+        using var tester = new ComponentTester();
+        await tester.PumpPageAsync(new Board(tap => tap % 2 == 1 ? [] : [new Counted()]));
+
+        // The instance that loaded, and then a new one, which took what was loaded.
+        for (var time = 0; time < 2; time++)
+        {
+            tester.Tap("Count 10");
+            tester.Pump();
+            tester.Tap("Count 11");
+            tester.Pump();
+            tester.Find("Count 12");
+            tester.Tap("Next");
+            tester.Pump();
+            tester.Tap("Next");
+            tester.Pump();
+        }
+    }
+
+    /// <summary>A stand-in with the three shapes above, and nothing to say which members a page hands it.</summary>
+    private sealed class StandIn : StatelessComponent, IServerPrefetch
+    {
+        private readonly DateOnly _start;
+        private string _title = "";
+        private int _loaded;
+
+        public StandIn(int offset) => _start = new DateOnly(2026, 12, 1).AddDays(7 * offset);
+
+        public string Title { get => _title; set => _title = value; }
+
+        public DateTime Day { get; set; }
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            Day = Day.Date;
+            _loaded = 100 + _start.Day;
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Text($"{_start.Day}{_title}{Day.Day}@{Day.Hour}={_loaded}");
+    }
+
+    [Fact]
+    public async Task WithNoManifest_WhatAParentHandsIsStillTheParents()
+    {
+        static StandIn Of(int offset, string title, int day) => new(offset) { Title = title, Day = new DateTime(2026, 12, day, 15, 0, 0) };
+
+        var shown = await Shown(4, tap => tap switch
+        {
+            0 => [Of(0, "a", 1)],
+            1 => [Of(1, "a", 1)],
+            2 => [Of(0, "b", 1)],
+            3 => [Of(0, "a", 2)],
+            _ => [Of(0, "a", 1)],
+        });
+
+        shown.Should().Equal("1a1@0=101", "8a1@0=101", "1b1@0=101", "1a2@15=101", "1a1@0=101");
     }
 
     /// <summary>A row handed a day, as a private field and as a property, and one that fills its lists in place.</summary>
@@ -340,6 +444,113 @@ public class LoadedDataTests
         shown.Should().Equal("1:1 2:2", "2:2 1:1");
     }
 
+    /// <summary>A component of the app's own, which another one is handed to draw.</summary>
+    private sealed class Plate(string name) : StatelessComponent
+    {
+        public string Name => name;
+
+        public override VisualNode Build(ComponentContext context) => Text(name);
+    }
+
+    /// <summary>A row its page hands objects with no text, through properties, and with no constructor that takes them.</summary>
+    private sealed class Framed : StatelessComponent, IServerPrefetch
+    {
+        private int _loaded;
+
+        public FocusNode? Mark { get; set; }
+
+        public Plate? Child { get; set; }
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _loaded = Child!.Name.Length;
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Column(children: [Child!, Text($"={_loaded}")]);
+    }
+
+    [Fact]
+    public async Task AnObjectWithNoTextThatAPageSets_IsAnArgument()
+    {
+        var (first, second) = (new FocusNode(), new FocusNode());
+        var (a, bb) = (new Plate("a"), new Plate("bb"));
+
+        var marked = await Shown(1, tap => tap == 0
+            ? [new Framed { Mark = first, Child = a }, new Framed { Mark = second, Child = bb }]
+            : [new Framed { Mark = second, Child = bb }, new Framed { Mark = first, Child = a }]);
+
+        marked.Should().Equal("a =1 bb =2", "bb =2 a =1");
+    }
+
+    [Fact]
+    public async Task ANode_IsToldByItsInstance_AndOneMadeAnewLeavesTheDataInItsPlace()
+    {
+        // The browser tells it the same way, since a node never crosses: a row that takes one is told by its `Key`.
+        var shown = await Shown(1, tap => tap == 0
+            ? [new Framed { Child = new Plate("a") }, new Framed { Child = new Plate("bb") }]
+            : [new Framed { Child = new Plate("bb") }, new Framed { Child = new Plate("a") }]);
+
+        shown.Should().Equal("a =1 bb =2", "bb =1 a =2");
+    }
+
+    /// <summary>A price in a format the server chose, an object with no text.</summary>
+    private sealed class Formatted : StatelessComponent, IServerPrefetch
+    {
+        private IFormatProvider _format = CultureInfo.InvariantCulture;
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _format = CultureInfo.GetCultureInfo("de-DE");
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Text(1.5.ToString("N1", _format));
+    }
+
+    [Fact]
+    public async Task AnObjectWithNoTextThatTheServerLoaded_IsLoaded()
+    {
+        var shown = await Shown(1, _ => [new Formatted()]);
+
+        shown.Should().Equal("1,5", "1,5");
+    }
+
+    /// <summary>A row that adds to an object its page keeps, by hand.</summary>
+    private sealed class Adder(Line line) : StatelessComponent, IServerPrefetch
+    {
+        private int _loaded;
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _loaded = 1;
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Button($"add {_loaded}", onPressed: () => line.Text += "!");
+    }
+
+    [Fact]
+    public async Task AnArgument_StaysThePagesOwnObject()
+    {
+        var line = new Line("tea");
+        using var tester = new ComponentTester();
+        await tester.PumpPageAsync(new Board(_ => [new Adder(line), Text(line.Text)]));
+
+        // The first instance, and one that took what was loaded.
+        for (var time = 0; time < 2; time++)
+        {
+            tester.Tap("Next");
+            tester.Pump();
+            tester.Tap("add 1");
+        }
+
+        line.Text.Should().Be("tea!!");
+    }
+
     /// <summary>A row with a node of its own, which it answers by, and a price the server loads.</summary>
     private sealed class Focused(string symbol, List<FocusNode> drawn) : StatelessComponent, IServerPrefetch
     {
@@ -405,6 +616,289 @@ public class LoadedDataTests
         tester.Tap("acme=10");
         tester.Pump();
         tester.Find("acme=11").Role.Should().Be(SemanticRole.Button);
+    }
+
+    /// <summary>A row whose build writes what it was handed, once: a label it makes on the first build, and a flag.</summary>
+    private sealed class Labelled(string symbol) : StatelessComponent, IServerPrefetch
+    {
+        private string? _label;
+        private bool _isBuilt;
+        private int _price;
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _price = PriceOf(symbol);
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            _label ??= symbol.ToUpperInvariant();
+            _isBuilt = true;
+            return Text($"{_label}={_price}{(_isBuilt ? "" : "?")}");
+        }
+    }
+
+    [Fact]
+    public async Task WhatABuildWrites_SaysNothingOfWhatTheComponentWasHanded()
+    {
+        var shown = await Shown(1, tap => tap == 0
+            ? [new Labelled("acme"), new Labelled("beta")]
+            : [new Labelled("beta"), new Labelled("acme")]);
+
+        shown.Should().Equal("ACME=10 BETA=20", "BETA=20 ACME=10");
+    }
+
+    private sealed record Link(int At, Link? Next);
+
+    /// <summary>A row handed what has no text: a collection no code filled in, and a chain longer than any data is deep.</summary>
+    private sealed class Awkward(string symbol, ImmutableArray<string> tags, Link chain) : StatelessComponent, IServerPrefetch
+    {
+        private int _price;
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _price = PriceOf(symbol);
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) =>
+            Text($"{symbol}{(tags.IsDefault ? "" : "!")}{(chain.Next is null ? "!" : "")}={_price}");
+    }
+
+    [Fact]
+    public async Task AnArgumentThatCannotBeRead_IsToldByItsInstance()
+    {
+        var chain = new Link(0, null);
+        for (var at = 1; at <= 20_000; at++) chain = new Link(at, chain);
+
+        var shown = await Shown(1, tap => tap == 0
+            ? [new Awkward("acme", default, chain), new Awkward("beta", default, chain)]
+            : [new Awkward("beta", default, chain), new Awkward("acme", default, chain)]);
+
+        shown.Should().Equal("acme=10 beta=20", "beta=20 acme=10");
+    }
+
+    private sealed class Line(string text)
+    {
+        public string Text { get; set; } = text;
+    }
+
+    /// <summary>A list the server loads, which the reader changes in place, with no state to keep it.</summary>
+    private sealed class Basket : StatelessComponent, IServerPrefetch
+    {
+        private readonly List<Line> _lines = [];
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _lines.Add(new Line("tea"));
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Button(string.Join("+", _lines.Select(line => line.Text)), onPressed: () =>
+        {
+            _lines[0].Text += "!";
+            _lines.Add(new Line("milk"));
+        });
+    }
+
+    [Fact]
+    public async Task WhatOneInstanceWritesIntoItsList_IsNotWhatWasLoaded()
+    {
+        using var tester = new ComponentTester();
+        await tester.PumpPageAsync(new Board(tap => tap % 2 == 1 ? [] : [new Basket()]));
+
+        // The instance that loaded, and then one that took what was loaded.
+        for (var time = 0; time < 2; time++)
+        {
+            tester.Tap("tea");
+            tester.Tap("Next");
+            tester.Pump();
+            tester.Tap("Next");
+            tester.Pump();
+        }
+
+        tester.Find("tea").Role.Should().Be(SemanticRole.Button);
+    }
+
+    /// <summary>What a page keeps, and its rows call on the server.</summary>
+    private sealed class Market
+    {
+        public string Name { get; init; } = "";
+
+        public int Calls { get; private set; }
+
+        public int Ask()
+        {
+            Calls++;
+            return Name.Length;
+        }
+    }
+
+    /// <summary>A row that changes what it is handed, on the server: it asks an object, and fills a list.</summary>
+    private sealed class Asker(Market market, List<int> answers) : StatelessComponent, IServerPrefetch
+    {
+        private int _answer;
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _answer = market.Ask();
+            answers.Add(_answer);
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Text($"{market.Name}={_answer}[{string.Join("+", answers)}]");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnArgumentTheServersCodeChangesInPlace_StaysTheSameArgument_KeptOrMadeAnew(bool isKept)
+    {
+        var kept = isKept ? new Dictionary<string, (Market, List<int>)> { ["a"] = Made("a"), ["be"] = Made("be") } : null;
+
+        var shown = await Shown(1, tap => tap == 0 ? [Of("a"), Of("be")] : [Of("be"), Of("a")]);
+
+        shown.Should().Equal("a=1[1] be=2[2]", "be=2[2] a=1[1]");
+
+        Asker Of(string name)
+        {
+            var (market, answers) = kept?[name] ?? Made(name);
+            return new Asker(market, answers);
+        }
+
+        static (Market, List<int>) Made(string name) => (new Market { Name = name }, []);
+    }
+
+    private interface IRates
+    {
+        int Of(string symbol);
+    }
+
+    private sealed class Rates(int factor) : IRates
+    {
+        public int Of(string symbol) => factor * PriceOf(symbol);
+    }
+
+    /// <summary>A row that takes a service, which says nothing of whose the row is.</summary>
+    private sealed class Priced(string symbol, IRates rates) : StatelessComponent, IServerPrefetch
+    {
+        private int _price;
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _price = rates.Of(symbol);
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Text($"{symbol}={_price}");
+    }
+
+    [Fact]
+    public async Task AServiceAComponentTakes_IsNoArgument()
+    {
+        var shown = await Shown(1, tap => tap == 0
+            ? [new Priced("acme", new Rates(1)), new Priced("beta", new Rates(1))]
+            : [new Priced("beta", new Rates(2)), new Priced("acme", new Rates(3))]);
+
+        shown.Should().Equal("acme=10 beta=20", "beta=20 acme=10");
+    }
+
+    private sealed record Circle(int Size);
+
+    private sealed record Square(int Size);
+
+    /// <summary>A row handed a list of any shapes.</summary>
+    private sealed class Drawn(IReadOnlyList<object> shapes) : StatelessComponent, IServerPrefetch
+    {
+        private string _loaded = "";
+
+        private string Names => string.Join("+", shapes.Select(shape => shape.GetType().Name[..1]));
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _loaded = Names;
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Text($"{Names}={_loaded}");
+    }
+
+    [Fact]
+    public async Task TwoTypesThatHoldTheSame_AreTwoArguments_AndOneObjectTwiceIsData()
+    {
+        var circle = new Circle(1);
+
+        var shown = await Shown(1, tap => tap == 0
+            ? [new Drawn([circle, circle]), new Drawn([new Square(1), new Square(1)])]
+            : [new Drawn([new Square(1), new Square(1)]), new Drawn([circle, circle])]);
+
+        shown.Should().Equal("C+C=C+C S+S=S+S", "S+S=S+S C+C=C+C");
+    }
+
+    [Fact]
+    public async Task OneInstanceInTwoPlaces_LeavesItsDataInBoth()
+    {
+        var row = new Quote("acme");
+
+        var shown = await Shown(1, tap => tap == 0 ? [row, row] : [new Quote("one"), new Quote("two")]);
+
+        shown.Should().Equal("acme=10 acme=10", "one=10 two=10");
+    }
+
+    [Fact]
+    public async Task OfTwoRowsHandedTheSame_EachKeepsItsOwn_AndANewOneTakesTheFirstOnes()
+    {
+        var price = 10;
+
+        var shown = await Shown(3, tap => tap == 2 ? [] : [new Asking(() => price++), new Asking(() => price++)]);
+
+        // Each keeps its own while its place holds it, and one that comes back finds two that fit it.
+        shown.Should().Equal("10 11", "10 11", "", "10 10");
+    }
+
+    [Fact]
+    public async Task ARootOfTheSameKind_KeepsWhatWasLoaded_AndAnotherKindHasItsDefaults()
+    {
+        using var tester = new ComponentTester();
+        await tester.PumpPageAsync(Column(children: [new Quote("acme")]));
+
+        tester.Pump(Column(children: [Text("again"), new Quote("acme")]));
+        tester.Semantics.Select(stop => stop.Name).Should().Equal("again", "acme=10");
+
+        tester.Pump(eQuantic.UI.Components.UI.Row(children: [new Quote("acme")]));
+        tester.Semantics.Select(stop => stop.Name).Should().Equal("acme=0");
+    }
+
+    /// <summary>A page with state that adds what it loads to what it holds.</summary>
+    private sealed class Collected(string word) : StatefulComponent, IServerPrefetch
+    {
+        private string _said = "";
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _said += word;
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Text(_said);
+    }
+
+    [Fact]
+    public async Task AnotherPageOfTheSameKind_IsAnotherTree_ThoughItHasState()
+    {
+        using var tester = new ComponentTester();
+        await tester.PumpPageAsync(new Collected("tea"));
+        await tester.PumpPageAsync(new Collected("milk"));
+
+        tester.Semantics.Select(stop => stop.Name).Should().Equal("milk");
     }
 
     [Fact]

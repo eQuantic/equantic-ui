@@ -6,44 +6,47 @@ namespace eQuantic.UI.Web;
 /// <summary>What one component loaded on the server, and what it had been handed when it did.</summary>
 internal sealed class LoadedClaim
 {
+    private readonly ComponentFields _fields;
     private readonly HandedValues _handed;
     private readonly Dictionary<FieldInfo, object?> _before;
-    private readonly Dictionary<FieldInfo, object?> _loaded = [];
-    private readonly HashSet<FieldInfo> _own = [];
+    private readonly Dictionary<FieldInfo, (object? Value, bool IsData)> _loaded = [];
 
     private LoadedClaim(UiComponent component)
     {
         Component = component;
+        _fields = ComponentFields.Of(component.GetType());
         _handed = HandedValues.Of(component);
-        _before = Read(component);
+        _before = _fields.Crossing.ToDictionary(field => field, field => field.GetValue(component));
     }
 
-    /// <summary>The instance that loads, as its parent built it: asked before its prefetch runs.</summary>
+    /// <summary>An instance that may load, as its parent made it: asked before its first build.</summary>
     public static LoadedClaim Of(UiComponent component) => new(component);
 
     /// <summary>The instance that loaded, which holds its data already.</summary>
     public UiComponent Component { get; }
 
     /// <summary>
-    /// Takes what the prefetch left on the component: what the page's data carries to the browser. What only the
-    /// instance tells and the prefetch did not write (a focus node, a controller) stays with the instance that made
-    /// it, as it stays with its side there.
+    /// Takes what the component holds once the page has loaded, which is what the page's data carries to the browser: a
+    /// copy, since the instance goes on writing into its own. An argument that is still what its parent handed is no part
+    /// of it, since a fresh instance has it from the same parent. What only the instance tells and nothing wrote (a focus
+    /// node, a controller) stays with the instance that made it, as it stays with its side there.
     /// </summary>
     public void Land()
     {
-        foreach (var (field, value) in Read(Component))
+        foreach (var field in _fields.Crossing)
         {
-            var before = _before[field];
-            var isWritten = field.FieldType.IsValueType ? !Equals(before, value) : !ReferenceEquals(before, value);
-            if (isWritten || ContentText.Of(value) is string) _loaded[field] = value;
-            // One that other code can set, and that starts from the time of the build, is the server's once it loaded it.
-            if (isWritten && HandedValues.IsSettable(field) && HandedValues.IsTime(field.FieldType)
-                && before is not null && !Equals(before, Activator.CreateInstance(before.GetType()))) _own.Add(field);
+            var value = field.GetValue(Component);
+            var told = ContentText.Of(value);
+            if (_handed.Holds(field, told)) continue;
+            if (told is string || !(value is ValueType ? Equals(_before[field], value) : ReferenceEquals(_before[field], value)))
+                _loaded[field] = (told is string ? ContentCopy.Of(value) : value, told is string);
         }
+
+        _handed.Settle();
     }
 
     /// <summary>Whether this was loaded for a component handed what <paramref name="handed"/> says.</summary>
-    public bool IsFor(HandedValues handed) => _handed.IsSame(handed, _own);
+    public bool IsFor(HandedValues handed) => _handed.IsSame(handed);
 
     /// <summary>
     /// Puts what was loaded on <paramref name="component"/>, a fresh instance handed <paramref name="handed"/>. An
@@ -51,11 +54,7 @@ internal sealed class LoadedClaim
     /// </summary>
     public void PutOn(UiComponent component, HandedValues handed)
     {
-        foreach (var (field, value) in _loaded)
-            if (_own.Contains(field) || _handed.IsSame(handed, field)) field.SetValue(component, value);
+        foreach (var (field, (value, isData)) in _loaded)
+            if (_handed.IsSame(handed, field)) field.SetValue(component, isData ? ContentCopy.Of(value) : value);
     }
-
-    private static Dictionary<FieldInfo, object?> Read(UiComponent component) => ComponentExpansionScope.FieldsOf(component.GetType())
-        .Where(field => !typeof(Delegate).IsAssignableFrom(field.FieldType) && !HandedValues.IsDependency(field.FieldType))
-        .ToDictionary(field => field, field => field.GetValue(component));
 }

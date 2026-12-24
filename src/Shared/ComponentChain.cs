@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace eQuantic.UI.Compiler.CodeGen;
+namespace eQuantic.UI;
 
 /// <summary>
 /// A component's type and the app-declared bases it stands on, the component's own first: the types whose
@@ -10,9 +10,14 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// </summary>
 internal sealed class ComponentChain
 {
+    private readonly Func<ISymbol, IEnumerable<SyntaxReference>> _declarationsOf;
+
     /// <param name="component">The component. A base the compilation does not hold in source ends the chain.</param>
-    public ComponentChain(INamedTypeSymbol component)
+    /// <param name="declarationsOf">How the assembly this is linked into reads the source of a symbol: eqc notes each file
+    /// it reads (<c>SymbolSources</c>, #1281).</param>
+    public ComponentChain(INamedTypeSymbol component, Func<ISymbol, IEnumerable<SyntaxReference>> declarationsOf)
     {
+        _declarationsOf = declarationsOf;
         var types = new List<INamedTypeSymbol>();
         for (var type = component; type is not null && type.Locations.Any(at => at.IsInSource); type = type.BaseType)
             types.Add(type.OriginalDefinition);
@@ -21,6 +26,33 @@ internal sealed class ComponentChain
 
     /// <summary>Their definitions, the component's own type first and each base after it.</summary>
     public IReadOnlyList<INamedTypeSymbol> Types { get; }
+
+    /// <summary>The declarations of <paramref name="symbol"/>.</summary>
+    public IEnumerable<SyntaxReference> DeclarationsOf(ISymbol symbol) => _declarationsOf(symbol);
+
+    /// <summary>
+    /// The slot the twin keeps an auto-property's value in, or null for a property that keeps none: the
+    /// property's name, or its store's where its accessors read it through <c>field</c>, which is what
+    /// the hydration manifest says of one (<c>HydratedMemberKind.BackingField</c>).
+    /// </summary>
+    public string? StoreOf(IPropertySymbol property)
+    {
+        if (!KeepsAStore(property)) return null;
+        return IsReadThroughField(DeclarationsOf(property)) ? TwinName.BackingSlot(property.Name) : TwinName.Of(property.Name);
+    }
+
+    /// <summary>Whether the compiler declares a field that keeps <paramref name="property"/>'s value.</summary>
+    public static bool KeepsAStore(IPropertySymbol property) =>
+        property.ContainingType.GetMembers().OfType<IFieldSymbol>().Any(field =>
+            field.IsImplicitlyDeclared && SymbolEqualityComparer.Default.Equals(field.AssociatedSymbol, property));
+
+    /// <summary>Whether a property that keeps a store, declared in <paramref name="declarations"/>, has accessors of its own,
+    /// which read or write it through C#'s <c>field</c>.</summary>
+    public static bool IsReadThroughField(IEnumerable<SyntaxReference> declarations) =>
+        declarations.Select(reference => reference.GetSyntax())
+            .OfType<PropertyDeclarationSyntax>()
+            .Any(declaration => declaration.ExpressionBody is not null
+                || declaration.AccessorList?.Accessors.Any(a => a.Body is not null || a.ExpressionBody is not null) == true);
 
     /// <summary>Where <paramref name="type"/> stands in the chain, or -1.</summary>
     public int IndexOf(INamedTypeSymbol? type)

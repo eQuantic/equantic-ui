@@ -1,9 +1,8 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
-using eQuantic.UI.Compiler.Services;
 
-namespace eQuantic.UI.Compiler.CodeGen;
+namespace eQuantic.UI;
 
 /// <summary>
 /// The members of a component that some of its methods write, through the methods of the component they
@@ -45,7 +44,7 @@ internal sealed class MemberWrites
         // A base's prefetch that calls `LoadAsync()` runs the one the component overrides it with.
         foreach (var other in _chain.OverridesOf(method).OfType<IMethodSymbol>()) Read(other);
 
-        foreach (var reference in method.OriginalDefinition.ReadDeclarations())
+        foreach (var reference in _chain.DeclarationsOf(method.OriginalDefinition))
         {
             var declaration = reference.GetSyntax();
             if (!_compilation.ContainsSyntaxTree(declaration.SyntaxTree))
