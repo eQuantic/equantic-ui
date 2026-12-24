@@ -36,8 +36,10 @@ public class CodeStructureTwinTests
         void Add(int part) => hash = unchecked(hash * 31 + part);
         var document = editor.Document;
         var rules = editor.Highlighter.Language.Rules;
-        var whole = new CodeIndentGuides(document, rules, 0, document.LineCount - 1);
-        var some = new CodeIndentGuides(document, rules, at - 5, at + 5);
+        // One read from the caret's line out, and the editor's own, read line by line.
+        var some = new CodeIndentGuides(document, rules);
+        var near = Said(some.Around(at, at - 5, at + 5));
+        var kept = editor.IndentGuides;
         for (var line = 0; line < document.LineCount; line++)
         {
             foreach (var token in editor.Highlighter.TokensFor(document, line, true))
@@ -48,11 +50,11 @@ public class CodeStructureTwinTests
                 if (token.Kind >= CodeTokenKind.BracketFirst) brackets++;
                 if (token.Kind == CodeTokenKind.BracketUnpaired) unpaired++;
             }
-            Add(whole.LevelOf(line));
+            Add(kept.LevelOf(line));
             Add(some.LevelOf(line));
         }
         string Said(CodeIndentGuide? guide) => guide is { } g ? $"{g.Level}:{g.FirstLine}-{g.LastLine}" : "none";
-        return $"{document.LineCount}|{hash}|{brackets}|{unpaired}|{Said(whole.Around(at))}|{Said(some.Around(at))}";
+        return $"{document.LineCount}|{hash}|{brackets}|{unpaired}|{Said(kept.Around(at, 0, document.LineCount - 1))}|{near}";
     }
 
     private static List<string> RunOnDotNet(Session session)
@@ -120,8 +122,10 @@ public class CodeStructureTwinTests
           const add = (part) => (hash = (Math.imul(hash, 31) + part) | 0);
           const document = editor.document;
           const rules = editor.highlighter.language.rules;
-          const whole = new CodeIndentGuides(document, rules, 0, document.lineCount - 1);
-          const some = new CodeIndentGuides(document, rules, at - 5, at + 5);
+          const said = (guide) => (guide ? `${guide.level}:${guide.firstLine}-${guide.lastLine}` : 'none');
+          const some = new CodeIndentGuides(document, rules);
+          const near = said(some.around(at, at - 5, at + 5));
+          const kept = editor.indentGuides;
           for (let line = 0; line < document.lineCount; line++) {
             for (const token of editor.highlighter.tokensFor(document, line, true)) {
               add(token.start);
@@ -130,11 +134,10 @@ public class CodeStructureTwinTests
               if (token.kind.startsWith('bracket')) brackets++;
               if (token.kind === 'bracketUnpaired') unpaired++;
             }
-            add(whole.levelOf(line));
+            add(kept.levelOf(line));
             add(some.levelOf(line));
           }
-          const said = (guide) => (guide ? `${guide.level}:${guide.firstLine}-${guide.lastLine}` : 'none');
-          return `${document.lineCount}|${hash}|${brackets}|${unpaired}|${said(whole.around(at))}|${said(some.around(at))}`;
+          return `${document.lineCount}|${hash}|${brackets}|${unpaired}|${said(kept.around(at, 0, document.lineCount - 1))}|${near}`;
         };
         for (const [language, steps] of sessions) {
           const editor = new CodeEditorController(text, CodeLanguages.for(language));

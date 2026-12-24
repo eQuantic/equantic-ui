@@ -39,7 +39,8 @@ selection and the text, and a folded line SHALL leave no gap in it. A line SHALL
 The guide of the block the caret's line is in SHALL be drawn in the theme's `TextMuted`, and every other in its
 `BorderStrong`. That block SHALL be the one that opens under the line when the next line is deeper, the one the line
 closes when it starts with one of the language's `OutdentOn` and the line before is deeper, and its own innermost one
-otherwise. In no block, no guide SHALL be stronger. It SHALL hold with the caret out of view, on either side.
+otherwise. In no block, no guide SHALL be stronger. It SHALL hold with the caret out of view, on either side, and a step
+of scrolling SHALL NOT read again the lines between the view and the caret.
 
 #### Scenario: On the braces and between them
 
@@ -50,6 +51,11 @@ otherwise. In no block, no guide SHALL be stronger. It SHALL hold with the caret
 
 - **WHEN** the caret is on the brace that opens a long block and the view is scrolled into its middle
 - **THEN** the guide of that block is the stronger one
+
+#### Scenario: One step more
+
+- **WHEN** a view thousands of lines from the caret, in the same block, scrolls by three lines
+- **THEN** what the step allocates does not grow with the lines between the two
 
 ### Requirement: Each pair of brackets has the colour of its depth
 

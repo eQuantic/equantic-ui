@@ -33,11 +33,14 @@ its text. A colour of code is a `CodeTokenKind` the theme answers.
 
 ## Decisions
 
-- **The guides are read for a run of lines**, and hold nothing between two builds (`CodeIndentGuides`). A line's guides
-  depend on itself, or on the nearest code around it when it is empty, so there is nothing to keep fresh on an edit. The
-  run is the rows in view, and reaches the caret's line when the view is elsewhere, since the strong guide is that
-  block's. Read by the twin in Bun, 60 lines took 0.03 ms, and 100,000 lines, with the caret at the far end of the file,
-  11 ms.
+- **A line's guides are read when they are asked for, and kept while the text is the same** (`CodeIndentGuides`, one per
+  document, held by the controller as it holds the cells of its lines). A line's guides depend on itself, or on the nearest
+  code around it when it is empty. An edit makes another document and drops them, and what is read again is the rows in
+  view.
+- **The caret's block is followed from the caret toward the view**, as far as the view asks and no further, and goes on from
+  there at the next step. VS Code walks from the caret's line too, and stops at the view's edge or after 50,000 lines
+  (`getActiveIndentGuide`). Read anew at every build, each step of a scroll allocated 46 bytes for every line between
+  the view and the caret, and 100,000 lines took the twin 11 ms.
 - **An empty line between code at two depths** is as deep as the shallower of the two and one more: the block goes on to
   the line that closes it. Where no line closes one (`BlocksEndByIndentation`), an empty line after a block is out of it.
   VS Code asks its folding for this, and here it is a rule of the language, which the folding of a later slice can read.

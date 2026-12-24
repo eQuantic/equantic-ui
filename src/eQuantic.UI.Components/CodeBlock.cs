@@ -120,6 +120,13 @@ public sealed class CodeBlock : StatelessComponent
     /// none.</summary>
     public int? ActiveGuideLine { get; init; }
 
+    /// <summary>
+    /// The guides of the document, when whoever composes the block keeps them across builds (an editor does:
+    /// <c>CodeEditorController.IndentGuides</c>). Null, the default, has the block read the lines it draws, and the ones
+    /// between them and <see cref="ActiveGuideLine"/>, at every build.
+    /// </summary>
+    public CodeIndentGuides? IndentGuides { get; init; }
+
     /// <summary>Colours each pair of brackets by how deep it is, and one that closes nothing as a mistake (#1125). Off by
     /// default, and an editor does it.</summary>
     public bool ColorBrackets { get; init; }
@@ -837,10 +844,8 @@ public sealed class CodeBlock : StatelessComponent
     /// </summary>
     private void AddGuides(Stack marks, CodeMetrics metrics, IAppTheme theme, int first, int last, int firstLine, int lastLine)
     {
-        // As far as the caret's line and the ones beside it, which say what block it is in when the view is elsewhere.
-        var at = ActiveGuideLine ?? firstLine;
-        var guides = new CodeIndentGuides(Document, Language.Rules, Math.Min(firstLine, at - 1), Math.Max(lastLine, at + 1));
-        var active = ActiveGuideLine is { } line ? guides.Around(line) : null;
+        var guides = IndentGuides ?? new CodeIndentGuides(Document, Language.Rules);
+        var active = ActiveGuideLine is { } line ? guides.Around(line, firstLine, lastLine) : null;
         for (var level = 1; level <= MostGuides; level++)
         {
             var drawn = false;

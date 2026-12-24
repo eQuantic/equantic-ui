@@ -17,6 +17,7 @@ import { CodeGrid } from "./CodeGrid";
 import { CodeHighlighter } from "./CodeHighlighter";
 import { CodeHistory } from "./CodeHistory";
 import { CodeHoverSession } from "./CodeHoverSession";
+import { CodeIndentGuides } from "./CodeIndentGuides";
 import { CodeInlayHints } from "./CodeInlayHints";
 import { CodeJumpList } from "./CodeJumpList";
 import { CodeKeyBinding } from "./CodeKeyBinding";
@@ -91,6 +92,8 @@ export class CodeEditorController {
         this._widths = null;
         this._widthsTabs = 0;
         this._widest = 0;
+        this._guides = null;
+        this._guidesLanguage = null;
         this._grid = CodeGrid.default;
         this._rowsFromFolds = true;
         this._dragging = false;
@@ -179,6 +182,8 @@ export class CodeEditorController {
     _widths!: number[] | null;
     _widthsTabs!: number;
     _widest!: number;
+    _guides!: CodeIndentGuides | null;
+    _guidesLanguage!: any;
     _grid!: CodeGrid;
     _rowsFromFolds!: boolean;
     _dragging!: boolean;
@@ -288,6 +293,16 @@ export class CodeEditorController {
             this._widest = CodeEditorController.widest(this._widths);
         }
         return Math.max(this._widest, this.inlayHints.widest(this._widths));
+    }
+
+    get indentGuides(): CodeIndentGuides {
+        let language = this.highlighter.language;
+        let kept: any; 
+        if ((kept = this._guides) != null && kept.document === this._document && this._guidesLanguage === language) return kept;
+        let guides = new CodeIndentGuides(this._document, language.rules);
+        this._guides = guides;
+        this._guidesLanguage = language;
+        return guides;
     }
 
     get grid(): CodeGrid {

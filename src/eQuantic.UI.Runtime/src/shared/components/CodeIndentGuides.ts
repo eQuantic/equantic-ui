@@ -5,73 +5,103 @@ import { CodeLanguageRules } from "./CodeLanguageRules";
 import { CodeLineCells } from "./CodeLineCells";
 
 export class CodeIndentGuides {
-    constructor(document: CodeDocument, rules: CodeLanguageRules, first: number, last: number) {
-        this._document = null!;
+    constructor(document: CodeDocument, rules: CodeLanguageRules) {
         this._rules = null!;
-        this._first = 0;
-        this._levels = [];
-        this._document = document;
+        this._step = 0;
+        this._levels = $eq.collections.dictionary<number, number>();
+        this._asked = -1;
+        this._level = 0;
+        this._from = 0;
+        this._to = 0;
+        this._starts = false;
+        this._ends = false;
+        this.document = null!;
+        this.document = document;
         this._rules = rules;
-        this._first = Math.max(first, 0);
-        let step = Math.max(rules.indentWidth, 1);
-        let above = -1;
-        for (let line = this._first - 1 | 0; line >= 0 && above < 0; line = line - 1 | 0) above = CodeIndentGuides.indentOf(document, line, step);
-        let next = this._first;
-        let below = -1;
-        for (let line = this._first; line <= Math.min(last, document.lineCount - 1 | 0); line = line + 1 | 0) {
-            if (next <= line) {
-                below = -1;
-                for (next = line; next < document.lineCount && below < 0; next = next + 1 | 0) below = CodeIndentGuides.indentOf(document, next, step);
-            }
-            let written = next === (line + 1 | 0) && below >= 0;
-            $eq.collections.listAdd(this._levels, written ? CodeIndentGuides.steps(below, step) : CodeIndentGuides.between(above, below, step, rules.blocksEndByIndentation));
-            if (written) above = below;
-        }
+        this._step = Math.max(rules.indentWidth, 1);
     }
 
-    _document!: CodeDocument;
     _rules!: CodeLanguageRules;
-    _first!: number;
-    _levels!: number[];
-
-    static indentOf(document: CodeDocument, line: number, tabSize: number) {
-        let indent = document.indentOf(line);
-        return indent.length === document.line(line).length ? -1 : CodeLineCells.widthOf(indent, tabSize);
-    }
-
-    static steps(width: number, step: number) {
-        return $eq.num.intDiv((width + step | 0) - 1 | 0, step);
-    }
-
-    static between(above: number, below: number, step: number, byIndentation: boolean) {
-        if (above < 0 || below < 0) return 0;
-        if (above === below || above > below && byIndentation) return CodeIndentGuides.steps(below, step);
-        return 1 + $eq.num.intDiv(Math.min(above, below), step) | 0;
-    }
+    _step!: number;
+    _levels!: any;
+    _asked!: number;
+    _level!: number;
+    _from!: number;
+    _to!: number;
+    _starts!: boolean;
+    _ends!: boolean;
+    document!: CodeDocument;
 
     levelOf(line: number) {
-        return line >= this._first && (line - this._first | 0) < this._levels.length ? this._levels[line - this._first | 0] : 0;
+        if (line < 0 || line >= this.document.lineCount) return 0;
+        let known: any; 
+        if ((($0) => ($0.has(line) ? ((known = $0.get(line)), true) : ((known = 0), false)))(this._levels)) return known;
+        let width = this.indentOf(line);
+        if (width >= 0) {
+            let own = this.steps(width);
+            $eq.mapSet(this._levels, line, own);
+            return own;
+        }
+        let first = line;
+        while (first > 0 && this.indentOf(first - 1 | 0) < 0) first = first - 1 | 0;
+        let last = line;
+        while (last < (this.document.lineCount - 1 | 0) && this.indentOf(last + 1 | 0) < 0) last = last + 1 | 0;
+        let level = this.between(first > 0 ? this.indentOf(first - 1 | 0) : -1, last < (this.document.lineCount - 1 | 0) ? this.indentOf(last + 1 | 0) : -1);
+        for (let empty = first; empty <= last; empty = empty + 1 | 0) $eq.mapSet(this._levels, empty, level);
+        return level;
     }
 
-    around(line: number) {
-        let level = this.levelOf(line);
-        if (this.levelOf(line + 1 | 0) > level) return this.reaching(level + 1 | 0, line + 1 | 0);
-        if (this.levelOf(line - 1 | 0) > level && this.closes(line)) return this.reaching(level + 1 | 0, line - 1 | 0);
-        return level === 0 ? null : this.reaching(level, line);
+    around(line: number, first: number, last: number) {
+        if (line !== this._asked) this.ask(line);
+        if (this._level === 0) return null;
+        while (!this._starts && this._from > first) {
+            if (this.levelOf(this._from - 1 | 0) >= this._level) this._from = this._from - 1 | 0; else this._starts = true;
+        }
+        while (!this._ends && this._to < last) {
+            if (this.levelOf(this._to + 1 | 0) >= this._level) this._to = this._to + 1 | 0; else this._ends = true;
+        }
+        let from = Math.max(this._from, first);
+        let to = Math.min(this._to, last);
+        return from > to ? null : new CodeIndentGuide(this._level, from, to);
+    }
+
+    ask(line: number) {
+        this._asked = line;
+        this._starts = false;
+        this._ends = false;
+        this._level = this.levelOf(line);
+        let passed = line;
+        if (this.levelOf(line + 1 | 0) > this._level) {
+            this._level = this._level + 1 | 0;
+            passed = line + 1 | 0;
+        } else if (this.levelOf(line - 1 | 0) > this._level && this.closes(line)) {
+            this._level = this._level + 1 | 0;
+            passed = line - 1 | 0;
+        }
+        this._from = passed;
+        this._to = passed;
+    }
+
+    indentOf(line: number) {
+        let indent = this.document.indentOf(line);
+        return indent.length === this.document.line(line).length ? -1 : CodeLineCells.widthOf(indent, this._step);
+    }
+
+    steps(width: number) {
+        return $eq.num.intDiv((width + this._step | 0) - 1 | 0, this._step);
+    }
+
+    between(above: number, below: number) {
+        if (above < 0 || below < 0) return 0;
+        if (above === below || above > below && this._rules.blocksEndByIndentation) return this.steps(below);
+        return 1 + $eq.num.intDiv(Math.min(above, below), this._step) | 0;
     }
 
     closes(line: number) {
-        let text = this._document.line(line);
-        let at = this._document.indentOf(line).length;
+        if (line >= this.document.lineCount) return false;
+        let text = this.document.line(line);
+        let at = this.document.indentOf(line).length;
         return at < text.length && this._rules.outdentOn.includes(text[at]);
-    }
-
-    reaching(level: number, line: number) {
-        let first = line;
-        while (this.levelOf(first - 1 | 0) >= level) first = first - 1 | 0;
-        let last = line;
-        while (this.levelOf(last + 1 | 0) >= level) last = last + 1 | 0;
-        return new CodeIndentGuide(level, first, last);
     }
 
     toString(): string {

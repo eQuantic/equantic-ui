@@ -953,6 +953,7 @@ public sealed class CodeEditor : StatefulComponent
             ColorBrackets = ColorBrackets,
             ShowIndentGuides = ShowIndentGuides,
             ActiveGuideLine = editor.Caret.Line,
+            IndentGuides = editor.IndentGuides,
         };
 
         // The room over the code, in the surface's coordinates: the viewport, inside the surface, since the
