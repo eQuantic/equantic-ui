@@ -14,6 +14,10 @@ namespace eQuantic.UI.Generators;
 /// What holds a hand may be apart from the component while the hand is the component's own: the copy of a struct, and the
 /// list a query answers. Clearing <c>_nodes.ToList()</c> fills nothing in, and writing to one of its nodes does.
 /// </para>
+/// <para>
+/// An object a hand keeps is followed as the hand is: <c>_menu.Items.Add("loaded")</c> fills the menu in. A text, a number, a
+/// struct and a delegate it keeps are read.
+/// </para>
 /// </summary>
 internal sealed class HandTrail
 {
@@ -51,7 +55,7 @@ internal sealed class HandTrail
 
                 // A name given to it, and the hand written in place of it, which a name is not.
                 case IVariableInitializerOperation { Parent: IVariableDeclaratorOperation declared }:
-                    return Named(declared.Symbol, apart, writes: 1);
+                    return Named(declared.Symbol, apart, declared.Syntax);
                 case IAssignmentOperation assignment when assignment.Target != at:
                     if (assignment.Target is ILocalReferenceOperation target) Given(target, apart);
                     if (assignment is IDeconstructionAssignmentOperation)
@@ -70,7 +74,7 @@ internal sealed class HandTrail
                     foreach (var arm in choice.Arms) Named(arm.Pattern, apart);
                     return null;
                 case IForEachLoopOperation loop when loop.Collection == at:
-                    foreach (var local in loop.Locals) Named(local, apart: false, writes: 0);
+                    foreach (var local in loop.Locals) Named(local, apart: false, writtenBy: null);
                     return null;
 
                 // What is done with it.
@@ -81,7 +85,11 @@ internal sealed class HandTrail
                     continue;
                 case IArgumentOperation argument:
                     if (isNamed && argument.Parameter?.RefKind == RefKind.Out) return null;
-                    return !apart && HandCall.Changes(argument, held) ? argument : null;
+                    if (!apart && HandCall.Changes(argument, held)) return argument;
+                    // `Array.ForEach(_editors, editor => …)` and `Parallel.ForEachAsync`.
+                    if (argument.Parent is IInvocationOperation { TargetMethod: { IsStatic: true, IsExtensionMethod: false } method } over
+                        && BoundaryShape.IsPlatform(method.ContainingType)) NameParameters(over);
+                    return null;
                 case IInvocationOperation call:
                     if (call.Instance != at) return null;
                     if (HandCall.Changes(call, null, held)) return apart ? null : call;
@@ -92,12 +100,12 @@ internal sealed class HandTrail
                     return !apart && HandCall.Changes(group.Method, held) ? group : null;
                 case IArrayElementReferenceOperation element when element.ArrayReference == at:
                     if (HandWrite.Of(element) is { } put) return apart ? null : put;
-                    if (!HostHandRule.IsHand(element.Type)) return null;
+                    if (!IsFollowed(element.Type)) return null;
                     (held, apart) = (element.Type, apart && element.Type?.IsReferenceType != true);
                     continue;
                 case IMemberReferenceOperation member when member.Instance == at:
                     if (HandWrite.Of(member) is { } write) return apart ? null : write;
-                    if (!HostHandRule.IsHand(member.Type)) return null;
+                    if (!IsFollowed(member.Type)) return null;
                     // A property that answers a struct answers a copy of it, where a field is the one it names.
                     (held, apart) = (member.Type, member.Type?.IsReferenceType != true && (apart || member is IPropertyReferenceOperation));
                     continue;
@@ -115,18 +123,30 @@ internal sealed class HandTrail
             if (argument.Parameter?.RefKind == RefKind.Out && argument.Value.DescendantsAndSelf().OfType<ILocalReferenceOperation>().FirstOrDefault() is { } local)
                 Given(local, apart: false);
         if (HandCall.IsGivenOthers(call, receiver)) return false;
-        foreach (var function in call.Arguments.SelectMany(argument => argument.Value.DescendantsAndSelf()).OfType<IAnonymousFunctionOperation>())
-            foreach (var parameter in function.Symbol.Parameters) Named(parameter, apart: false, writes: 0);
-        return HostHandRule.IsHand(call.Type) && HandCall.AnswersItsOwn(call, receiver);
+        NameParameters(call);
+        // An object a hand keeps is followed out of the platform's list of them, where a method of anyone else's may make one.
+        return (HostHandRule.IsHand(call.Type) || (BoundaryShape.IsPlatform(call.TargetMethod.ContainingType) && IsFollowed(call.Type)))
+            && HandCall.AnswersItsOwn(call, receiver);
     }
 
+    private void NameParameters(IInvocationOperation call)
+    {
+        foreach (var parameter in HandCall.LambdasOf(call).SelectMany(function => function.Symbol.Parameters))
+            Named(parameter, apart: false, writtenBy: null);
+    }
+
+    /// <summary>Whether a member or an element of a hand is followed: a hand, and an object it keeps.</summary>
+    private static bool IsFollowed(ITypeSymbol? type) => HostHandRule.IsHand(type)
+        || type is { IsReferenceType: true, SpecialType: not SpecialType.System_String, TypeKind: not (TypeKind.Delegate or TypeKind.TypeParameter) };
+
     /// <summary>Whether what holds the hands a call answers is the call's own to change: a list of them, a struct.</summary>
-    private static bool IsHeldApart(IInvocationOperation call) => !HostHandRule.IsHandItself(call.Type) || call.Type?.IsReferenceType != true;
+    private static bool IsHeldApart(IInvocationOperation call) =>
+        call.Type is not INamedTypeSymbol { IsReferenceType: true } named || BoundaryShape.IsPlatform(named);
 
     /// <summary>A name written by its own reference: with the <c>var</c> beside it, or by a line that writes a local declared
     /// before.</summary>
     private void Given(ILocalReferenceOperation target, bool apart) =>
-        Named(target.Local, apart, HandWrite.Of(target) is null ? 0 : 1);
+        Named(target.Local, apart, HandWrite.Of(target)?.Syntax);
 
     /// <summary>The names a pattern gives: the whole's own, and what it takes from inside it.</summary>
     private IOperation? Named(IPatternOperation pattern, bool apart)
@@ -138,14 +158,14 @@ internal sealed class HandTrail
                     IRecursivePatternOperation recursive => recursive.DeclaredSymbol,
                     IListPatternOperation list => list.DeclaredSymbol,
                     _ => null,
-                } is ILocalSymbol local) Named(local, apart && part == pattern, writes: 0);
+                } is ILocalSymbol local) Named(local, apart && part == pattern, writtenBy: null);
         return null;
     }
 
-    private IOperation? Named(ISymbol name, bool apart, int writes)
+    private IOperation? Named(ISymbol name, bool apart, SyntaxNode? writtenBy)
     {
         var type = name is ILocalSymbol local ? local.Type : ((IParameterSymbol)name).Type;
-        if (HostHandRule.IsHand(type)) _names.Add(new HandName(name, apart || !type.IsReferenceType, writes));
+        if (IsFollowed(type)) _names.Add(new HandName(name, apart || !type.IsReferenceType, writtenBy));
         return null;
     }
 }

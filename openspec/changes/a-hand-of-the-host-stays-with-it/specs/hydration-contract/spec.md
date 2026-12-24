@@ -52,14 +52,15 @@ The build SHALL refuse with EQ2117, an error, a component whose server-only code
 of the host, calls a method on it that may change it, writes one of its members or elements, subscribes to
 one of its events or hands it to a method that may change it. It SHALL follow the hand by the names the
 code gives it alone, a pattern's, a loop's, an `out` argument's and a lambda's parameter included, out of
-the list, the dictionary or the query's answer that holds it, and into the private methods that server-only
-code alone calls. The message SHALL name the component, the member and the place, and say to keep what was
-loaded in a field of its own and use it in `Build`. A read of what a hand answers SHALL be accepted: one
-given by a query, by a method that takes nothing and whose answer is used, and by a method of the app's own
-data that is not named for a change. So SHALL a write to a list or a struct of the code's own that holds the
-hand, any use of a service the container hands a page, and a private method the browser's code calls too,
-from wherever the component is written: another method, an interface's member, a constructor, an initializer
-or a type inside it.
+the list, the dictionary or the query's answer that holds it, into an object the hand keeps, and into the
+private methods that server-only code alone calls. A name written on several lines SHALL be followed where
+each of them gives it a hand. The message SHALL name the component, the member and the place, and say to keep
+what was loaded in a field of its own and use it in `Build`. A read of what a hand answers SHALL be accepted:
+one given by a query, by a method that takes nothing and whose answer is used, and by a method of the app's
+own data whose name's first word is no verb of change. So SHALL a write to a list or a struct of the code's
+own that holds the hand, the making of a record or an object of the SDK's that is given it, any use of a
+service the container hands a page, and a private method the browser's code calls too, from wherever the
+component is written: another method, an interface's member, a constructor, an initializer or a type inside it.
 
 #### Scenario: An editor filled by the prefetch
 
@@ -83,6 +84,23 @@ or a type inside it.
   `Dictionary<string, CodeEditorController>`
 - **THEN** the build fails with EQ2117 naming the page, `_editors` and the call
 
+#### Scenario: A list a hand keeps
+
+- **WHEN** a page's `PrefetchAsync` runs `_editor.KeyBindings.Add(binding)`, or `_chapter.Lines.Add(line)` where
+  `_chapter` is an object of the app's that always holds a node
+- **THEN** the build fails with EQ2117 naming the page, the member and the call
+
+#### Scenario: One of two editors
+
+- **WHEN** a page's `PrefetchAsync` declares `CodeEditorController editor;`, gives it `_first` in one branch and
+  `_second` in the other, and runs `editor.Insert(text)`
+- **THEN** the build fails with EQ2117 naming the call
+
+#### Scenario: A list the other way round
+
+- **WHEN** a page's `PrefetchAsync` counts the nodes of `_nodes.Reverse()`, a query of a read-only list
+- **THEN** the build succeeds
+
 #### Scenario: A list of the code's own
 
 - **WHEN** a page's `PrefetchAsync` runs `var open = _editors.Where(IsOpen).ToList(); open.Clear();`
@@ -96,5 +114,10 @@ or a type inside it.
 
 #### Scenario: A type with no end of types in it
 
-- **WHEN** a page keeps a `Tree<int>`, where `Tree<T>` has a member of type `Tree<List<T>>`
+- **WHEN** a page keeps a `Tree<int>`, where `Tree<T>` is a class or a record with a member of type `Tree<List<T>>`
 - **THEN** the build ends, and the member crosses
+
+#### Scenario: Many of one generic type side by side
+
+- **WHEN** a page keeps a record of nine cells of data, `Cell<int>` to `Cell<decimal>`, and a `Cell<VisualNode>`
+- **THEN** the data it sends holds nothing for it

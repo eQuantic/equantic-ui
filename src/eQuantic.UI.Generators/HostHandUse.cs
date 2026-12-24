@@ -19,9 +19,11 @@ namespace eQuantic.UI.Generators;
 /// nodes a list holds.
 /// </para>
 /// <para>
-/// It follows a hand by the names the code gives it (a local, a pattern's, a loop's, a query's lambda's) and into the private
-/// methods only server-only code calls. It does not follow one that a method of the component's hands back, one under a name
-/// that is given something else too, nor into a method the browser may call too, whose twin does the same there.
+/// It follows a hand by the names the code gives it (a local, a pattern's, a loop's, a query's lambda's), into what it keeps
+/// (<c>_menu.Items</c>) and into the private methods only server-only code calls. It does not follow one that a method of the
+/// component's hands back, one put in a list or an object of the code's own and read out of it again, one under a name that is
+/// given something else too, nor into a method handed the component or one the browser may call too, whose twin does the same
+/// there.
 /// </para>
 /// </summary>
 internal static class HostHandUse
@@ -45,22 +47,30 @@ internal static class HostHandUse
     }
 
     /// <summary>The names <paramref name="body"/> gives a hand the component holds, and the member each names, with a name given
-    /// to a name. One that is given something else too may be that at any line, and is left alone.</summary>
+    /// to a name. One written on several lines is followed where each of them gives it a hand: given something else too, it may
+    /// be that at any line, and is left alone. It is apart from the component where every line says so.</summary>
     private static Dictionary<ISymbol, (ISymbol Hand, bool IsApart)> NamesOf(ISet<ISymbol> hands, IReadOnlyList<IOperation> body)
     {
         var writes = body.Select(Written).OfType<ILocalSymbol>().GroupBy(local => local, SymbolEqualityComparer.Default)
             .ToDictionary(local => local.Key!, local => local.Count(), SymbolEqualityComparer.Default);
-        var names = new Dictionary<ISymbol, (ISymbol, bool)>(SymbolEqualityComparer.Default);
-        for (var known = -1; known < names.Count;)
+        for (var names = new Dictionary<ISymbol, (ISymbol Hand, bool IsApart)>(SymbolEqualityComparer.Default); ;)
         {
-            known = names.Count;
+            var given = new Dictionary<ISymbol, (ISymbol Hand, bool IsApart, HashSet<SyntaxNode> By)>(SymbolEqualityComparer.Default);
             foreach (var operation in body)
                 if (TrailOf(operation, hands, names) is ({ } hand, var trail))
                     foreach (var name in trail.Names)
-                        if (!names.ContainsKey(name.Symbol) && (writes.TryGetValue(name.Symbol, out var written) ? written : 0) == name.Writes)
-                            names.Add(name.Symbol, (hand, name.IsApart));
+                    {
+                        var (first, apart, by) = given.TryGetValue(name.Symbol, out var before) ? before : (hand, true, new HashSet<SyntaxNode>());
+                        if (name.WrittenBy is { } line) by.Add(line);
+                        given[name.Symbol] = (first, apart && name.IsApart, by);
+                    }
+            var known = given.Where(name => name.Value.By.Count == (writes.TryGetValue(name.Key, out var written) ? written : 0))
+                .ToDictionary(name => name.Key, name => (name.Value.Hand, name.Value.IsApart), SymbolEqualityComparer.Default);
+            // What a name is given may itself be a name, so it is asked again until nothing is learnt.
+            if (known.Count == names.Count && known.All(name => names.TryGetValue(name.Key, out var one) && one.IsApart == name.Value.IsApart))
+                return names;
+            names = known;
         }
-        return names;
     }
 
     /// <summary>The local <paramref name="operation"/> gives something, or null: one given nothing is given it by another

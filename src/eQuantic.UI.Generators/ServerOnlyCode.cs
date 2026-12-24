@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace eQuantic.UI.Generators;
@@ -20,6 +21,9 @@ internal sealed class ServerOnlyCode
     private readonly Compilation _compilation;
     private readonly CancellationToken _token;
     private readonly List<IMethodSymbol> _methods = new();
+
+    /// <summary>The methods a call of each member may run: the member itself, and what overrides it.</summary>
+    private readonly Dictionary<ISymbol, List<IMethodSymbol>> _answering = new(SymbolEqualityComparer.Default);
     private readonly Dictionary<ISymbol, IReadOnlyList<IReadOnlyList<IOperation>>> _bodies = new(SymbolEqualityComparer.Default);
 
     public ServerOnlyCode(INamedTypeSymbol component, Compilation compilation, CancellationToken token)
@@ -27,6 +31,12 @@ internal sealed class ServerOnlyCode
         (_component, _compilation, _token) = (component, compilation, token);
         for (var type = component; type is not null && type.IsDeclaredIn(compilation); type = type.BaseType)
             _methods.AddRange(type.GetMembers().OfType<IMethodSymbol>().Where(method => !method.IsImplicitlyDeclared));
+        foreach (var method in _methods)
+            for (var at = method; at is not null; at = at.OverriddenMethod)
+            {
+                if (!_answering.TryGetValue(at.OriginalDefinition, out var answering)) _answering[at.OriginalDefinition] = answering = new();
+                answering.Add(method);
+            }
     }
 
     /// <summary>The operations of each body, whole.</summary>
@@ -45,7 +55,7 @@ internal sealed class ServerOnlyCode
         HostHandRule.IsServerOnly(method)
         || _component.AllInterfaces.FirstOrDefault(contract => contract.ToDisplayString() == PrefetchInterface) is { } prefetch
             && prefetch.GetMembers().Any(member =>
-                _component.FindImplementationForInterfaceMember(member) is IMethodSymbol implementation && Answers(method, implementation));
+                _component.FindImplementationForInterfaceMember(member) is IMethodSymbol implementation && Answering(implementation).Contains(method, SymbolEqualityComparer.Default));
 
     /// <summary>Whether something but the component's own private code runs <paramref name="method"/> in the browser: any
     /// other class may call it, under its own name or an interface's, or it makes the component. A server action's body
@@ -59,30 +69,31 @@ internal sealed class ServerOnlyCode
     /// may call its private members.</summary>
     private IEnumerable<IOperation> CodeOfNoMethod()
     {
-        var methods = new HashSet<SyntaxNode>(_methods.SelectMany(method => method.SourceIn(_compilation)).Select(source => source.GetSyntax(_token)));
+        var methods = new HashSet<SyntaxNode>(_methods.SelectMany(SourcesOf).Select(source => source.GetSyntax(_token)));
         for (var type = _component; type is not null && type.IsDeclaredIn(_compilation); type = type.BaseType)
             foreach (var declaration in type.SourceIn(_compilation))
             {
                 var syntax = declaration.GetSyntax(_token);
                 var model = _compilation.GetSemanticModel(syntax.SyntaxTree);
-                foreach (var node in syntax.DescendantNodes(node => node == syntax || (!methods.Contains(node) && model.GetOperation(node, _token) is null)))
+                // A type declared with what its base is given (`Row(Editor page) : Base("Row")`) has that call for an operation
+                // of its own, with its members still to read.
+                foreach (var node in syntax.DescendantNodes(node =>
+                    node is TypeDeclarationSyntax || (!methods.Contains(node) && model.GetOperation(node, _token) is null)))
                     if (!methods.Contains(node) && model.GetOperation(node, _token) is { } code)
                         foreach (var operation in code.DescendantsAndSelf()) yield return operation;
             }
     }
 
     /// <summary>The component's methods that <paramref name="operation"/> may run.</summary>
-    private IEnumerable<IMethodSymbol> Answering(IOperation operation) =>
-        Called(operation).SelectMany(called => _methods.Where(one => Answers(one, called)));
+    private IEnumerable<IMethodSymbol> Answering(IOperation operation) => Called(operation).SelectMany(Answering);
 
-    /// <summary>Whether a call of <paramref name="called"/> on the component may run <paramref name="method"/>: it is the one,
-    /// or it overrides it.</summary>
-    private static bool Answers(IMethodSymbol method, IMethodSymbol called)
-    {
-        for (var at = method; at is not null; at = at.OverriddenMethod)
-            if (SymbolEqualityComparer.Default.Equals(at.OriginalDefinition, called.OriginalDefinition)) return true;
-        return false;
-    }
+    /// <summary>The component's methods that a call of <paramref name="called"/> on it may run.</summary>
+    private IReadOnlyList<IMethodSymbol> Answering(IMethodSymbol called) =>
+        _answering.TryGetValue(called.OriginalDefinition, out var answering) ? answering : [];
+
+    /// <summary>Where <paramref name="method"/> is written, the body of a partial one included.</summary>
+    private IEnumerable<SyntaxReference> SourcesOf(IMethodSymbol method) =>
+        method.SourceIn(_compilation).Concat(method.PartialImplementationPart?.SourceIn(_compilation) ?? []);
 
     /// <summary>The members <paramref name="roots"/> run, themselves included.</summary>
     private HashSet<ISymbol> Reached(IEnumerable<IMethodSymbol> roots)
@@ -110,7 +121,7 @@ internal sealed class ServerOnlyCode
     {
         if (_bodies.TryGetValue(method, out var known)) return known;
         var bodies = new List<IReadOnlyList<IOperation>>();
-        foreach (var declaration in method.SourceIn(_compilation))
+        foreach (var declaration in SourcesOf(method))
         {
             var syntax = declaration.GetSyntax(_token);
             if (_compilation.GetSemanticModel(syntax.SyntaxTree).GetOperation(syntax, _token) is { } body)

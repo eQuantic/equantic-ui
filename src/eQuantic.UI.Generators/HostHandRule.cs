@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 
@@ -55,11 +56,15 @@ internal static class HostHandRule
     /// The hand a value of <paramref name="type"/> is or always brings with it: a list, a set, a dictionary, an array or
     /// a tuple of them, a type parameter held to one, and a class or a record given one. Null for data.
     /// </summary>
-    public static ITypeSymbol? HandIn(ITypeSymbol? type) => HandIn(type, new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default));
+    public static ITypeSymbol? HandIn(ITypeSymbol? type) =>
+        HandIn(type, new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default), ImmutableStack<INamedTypeSymbol>.Empty);
 
-    private static ITypeSymbol? HandIn(ITypeSymbol? asked, HashSet<ITypeSymbol> seen)
+    /// <param name="asked">The type.</param>
+    /// <param name="seen">Every type asked about so far.</param>
+    /// <param name="around">The types this one was met inside of, the nearest first.</param>
+    private static ITypeSymbol? HandIn(ITypeSymbol? asked, HashSet<ITypeSymbol> seen, ImmutableStack<INamedTypeSymbol> around)
     {
-        if (asked is IArrayTypeSymbol array) return HandIn(array.ElementType, seen);
+        if (asked is IArrayTypeSymbol array) return HandIn(array.ElementType, seen, around);
         if (asked is ITypeParameterSymbol parameter) return seen.Add(parameter) ? First(parameter.ConstraintTypes) : null;
         if (asked is not INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct or TypeKind.Interface } named) return null;
         if (named.IsTupleType) return First(named.TupleElements.Select(element => AlwaysHeld(element, named)));
@@ -69,22 +74,24 @@ internal static class HostHandRule
             if (IsOfTheSdk(at) && !IsData(at)) return named;
 
         // An interface says nothing of what stands behind it, and a type that holds itself was asked already.
-        if (named.TypeKind == TypeKind.Interface || !seen.Add(named) || Grows(named, seen)) return null;
+        if (named.TypeKind == TypeKind.Interface || Grows(named, around) || !seen.Add(named)) return null;
+        around = around.Push(named);
         // One whose base is not known yet, as another generator's is not, has no base here.
         var type = named;
         for (; type is not null && !BoundaryShape.IsPlatform(type); type = type.BaseType)
             if (First(type.GetMembers().Where(WireMember.IsWritten).Select(member => AlwaysHeld(member, named))) is { } held) return held;
         // A list of the app's own is written as the list it derives from.
-        return HandIn(type, seen);
+        return HandIn(type, seen, around);
 
-        ITypeSymbol? First(IEnumerable<ITypeSymbol?> types) => types.Select(held => HandIn(held, seen)).FirstOrDefault(held => held is not null);
+        ITypeSymbol? First(IEnumerable<ITypeSymbol?> types) =>
+            types.Select(held => HandIn(held, seen, around)).FirstOrDefault(held => held is not null);
     }
 
     /// <summary>Whether <paramref name="type"/> is one more of a generic type that holds itself with a longer argument each
     /// time, as <c>Tree&lt;T&gt;</c> with a <c>Tree&lt;List&lt;T&gt;&gt;</c>: no end of types, where the first few say what
-    /// every one holds.</summary>
-    private static bool Grows(INamedTypeSymbol type, HashSet<ITypeSymbol> seen) =>
-        type.IsGenericType && seen.Count(one => SymbolEqualityComparer.Default.Equals(one.OriginalDefinition, type.OriginalDefinition)) > 8;
+    /// every one holds. One met beside the others and not inside them, as nine cells of a row are, grows nothing.</summary>
+    private static bool Grows(INamedTypeSymbol type, ImmutableStack<INamedTypeSymbol> around) =>
+        type.IsGenericType && around.Count(one => SymbolEqualityComparer.Default.Equals(one.OriginalDefinition, type.OriginalDefinition)) >= 8;
 
     /// <summary>The type arguments a type is made with, those of the type it is declared in included: a dictionary's
     /// <c>Values</c> are of a type inside the dictionary's.</summary>
@@ -103,7 +110,8 @@ internal static class HostHandRule
         _ => null,
     };
 
-    private static bool IsOfTheSdk(INamedTypeSymbol type) =>
+    /// <summary>Whether <paramref name="type"/> is one an assembly of the SDK's declares.</summary>
+    public static bool IsOfTheSdk(INamedTypeSymbol type) =>
         type.ContainingAssembly?.GetAttributes().Any(attribute =>
             attribute.AttributeClass?.Name == "AssemblyMetadataAttribute"
             && attribute.ConstructorArguments.Length == 2

@@ -29,7 +29,8 @@ own field had just made. An editor lost its document and a form its fields, and 
 
 ## Impact
 
-- `eQuantic.UI.Generators`: the hydration manifest, which the server and eqc both read, so neither changes.
+- `eQuantic.UI.Generators`: the hydration manifest, which the server and eqc both read.
+- `eQuantic.UI.Compiler`: the description of a generic record that holds itself with a longer argument ends.
 - `openspec/specs/hydration-contract`
 - An app whose prefetch filled in a controller or built nodes of the tree now fails its build, where the browser drew
   something else or nothing.

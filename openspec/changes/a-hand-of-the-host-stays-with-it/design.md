@@ -63,7 +63,9 @@ An app's class that derives from a class of the SDK's is the SDK's in what matte
 
 A generic type may hold itself with a longer argument each time, `Tree<T>` with a `Tree<List<T>>`, and reading its members
 has no end. The generator runs inside the compiler and the editor, where a stack that overflows takes the process with it,
-so eight constructions of one type are read and no more: the ninth is made from the same arguments.
+so eight constructions of one type inside one another are read and no more: the ninth is made from the same arguments.
+Those side by side are not counted, since a row of ten cells has an end. eqc, which describes a record's members to the
+browser, walks the same types and stops at the same depth, where it overflowed.
 
 A service the container hands a page is not a hand, whatever its class: it is the server's to use, and what the browser
 reads of it crosses as its projection, or is EQ2114.
@@ -76,7 +78,7 @@ method called on it or on a hand it answers, one of its members or elements writ
 not one: a prefetch may ask the navigator where the page stands.
 
 What a method does to the object is not known, so the two mistakes were weighed. A method of the platform's says by its
-name (`Remove`, `TryAdd`), and a query of LINQ reads. A method of the SDK's is taken as a read when it is given nothing and
+name's first word (`Remove`, `TryAdd`), and a query of LINQ reads, whatever it is called (`Reverse`). A method of the SDK's is taken as a read when it is given nothing and
 its answer is used, `CopyText()`, and as a fill otherwise, since `Insert(text)` answers whether it did. That refuses a read
 that takes an argument, and the page says the same with the data it loaded. The app's own data that holds a hand, a
 `record Entry(string Title, VisualNode Icon)`, is another matter: the app asks it things, `entry.Matches("a")`, `Of(_entries)`,
@@ -88,11 +90,16 @@ which no browser runs. A name that is given an object of the code's own as well 
 alone. What holds the hands is told from the hands: the list a query answers and the copy of a struct are the code's own,
 so clearing one fills nothing in, and writing to a controller taken from it does.
 
+What a hand keeps goes with it: the bindings of an editor, the lines of a chapter that holds its cover. So an object, a
+list and a dictionary read out of one are followed, and a text, a number, a struct and a delegate are not. A constructor
+keeps what it is given when it is a record's, the platform's or the SDK's, and an app's class may do anything with it.
+
 A private method the browser's code calls too is left alone: its twin fills the browser's own object there. The browser's
 code is all the component is written with that is not the server's: its other methods, an interface's member it implements
 under the interface's name, its constructors, its initializers and the types inside it. A server action is none of it,
-since its body does not cross. What a method hands back is not followed: that is an analysis of the whole program, and the
-wiki says so.
+since its body does not cross. What a method hands back is not followed, nor what is put in an object of the code's own and
+read out of it again, nor a method handed the component itself: that is an analysis of the whole program, and the wiki says
+so.
 
 It is a code of its own. EQ2114 says that the build cannot follow a use, and its remedy is to decide on the server. Here
 the build follows it well, and the remedy is the opposite: keep the data, and give it to the object in the browser.

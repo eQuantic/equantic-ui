@@ -4,7 +4,7 @@ namespace eQuantic.UI.Generators;
 
 /// <summary>A name the code gives a hand of the host, or what holds one: a local, a pattern's, a loop's, a lambda's
 /// parameter.</summary>
-internal readonly struct HandName(ISymbol symbol, bool isApart, int writes)
+internal readonly struct HandName(ISymbol symbol, bool isApart, SyntaxNode? writtenBy)
 {
     /// <summary>The local or the parameter.</summary>
     public ISymbol Symbol { get; } = symbol;
@@ -13,6 +13,7 @@ internal readonly struct HandName(ISymbol symbol, bool isApart, int writes)
     /// hands.</summary>
     public bool IsApart { get; } = isApart;
 
-    /// <summary>How many of the lines that write the name gave it the hand: none where it is declared with it.</summary>
-    public int Writes { get; } = writes;
+    /// <summary>The place that writes the name and gave it the hand, or null where nothing writes it: a loop's name, a
+    /// pattern's, a lambda's parameter.</summary>
+    public SyntaxNode? WrittenBy { get; } = writtenBy;
 }
