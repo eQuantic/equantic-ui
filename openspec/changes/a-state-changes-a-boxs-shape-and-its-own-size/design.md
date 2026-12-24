@@ -299,8 +299,9 @@ shape for every size is what this package follows.
 
 Measured by the build (2026-12-24), on Photon's Reference backend: Material's buttons, whose resting corners were
 999 and are now written held at 20, draw the goldens of rest, hover and focus taken before this change with no
-pixel past the tolerance. Not measured: Safari (the three Chrome measurements were not repeated in a second
-engine), and nothing on a device.
+pixel past the tolerance. In a browser, `control-states.spec.ts` reads the handle half way and at its end, its
+slot and its track unmoved, the corner half way and the ring of a sized surface, in Chrome and in Firefox. Not
+measured: Safari, the composition of `translate` with `transform` in a second engine, and nothing on a device.
 
 ## Settled
 
