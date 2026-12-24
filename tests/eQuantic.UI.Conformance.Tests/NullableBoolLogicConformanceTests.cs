@@ -15,6 +15,8 @@ public class NullableBoolLogicConformanceTests
         public class Form
         {
             public bool? Ok;
+            public bool On;
+            public Form Next;
             private readonly Dictionary<string, bool?> _flags = new() { ["a"] = null, ["b"] = true };
             public bool? this[string name] { get => _flags[name]; set => _flags[name] = value; }
             public Dictionary<string, bool?> Flags => _flags;
@@ -30,6 +32,9 @@ public class NullableBoolLogicConformanceTests
     [InlineData("bool? n = null; var yes = true; return All.Say(n & yes) + All.Say(yes | n) + All.Say(n & false) + All.Say(n ^ yes) + ((n | yes) == true) + (true & yes);")] // one side a bool
     [InlineData("var f = new Form(); f.Ok &= false; f[\"a\"] |= true; f.Flags[\"b\"] ^= true; return All.Say(f.Ok) + All.Say(f[\"a\"]) + All.Say(f[\"b\"]);")]
     [InlineData("var log = \"\"; bool? Of(bool? v, string s) { log += s; return v; } var r = Of(false, \"a\") & Of(null, \"b\"); var q = Of(true, \"c\") | Of(null, \"d\"); return log + All.Say(r) + All.Say(q);")] // both sides run
+    [InlineData("var f = new Form { Next = new Form() }; Form none = null; f?.Ok |= true; f?.On |= true; f?.Next?.Ok &= false; f?.Next.On ^= true; none?.Ok |= true; return All.Say(f.Ok) + All.Say(f.On) + All.Say(f.Next.Ok) + All.Say(f.Next.On);")] // behind `?.`
+    [InlineData("bool?[] all = { null, true }; all?[0] |= true; all?[1] ^= true; return All.Say(all[0]) + All.Say(all[1]);")]
+    [InlineData("var text = \"\"; foreach (var a in All.Values) text += All.Say(!a) + \" \"; return text;")] // `!` of none is none
     public void ALiftedLogicalOperator_AnswersAsDotNet(string statements)
     {
         ModuleGraph.AssertSameAsDotNet(Source, false, ("case", statements));

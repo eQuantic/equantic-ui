@@ -32,27 +32,16 @@ public class EventSubscriptionStrategy : IConversionStrategy
         if (!assignment.IsKind(SyntaxKind.AddAssignmentExpression)
             && !assignment.IsKind(SyntaxKind.SubtractAssignmentExpression)) return false;
 
-        // Only an event or a delegate. Without the model this cannot be decided, and guessing from the
-        // shape would turn `total += price` into a delegate composition.
-        return context.SemanticHelper.GetSymbol(assignment.Left) is IEventSymbol
-            || context.SemanticHelper.GetType(assignment.Left) is { TypeKind: TypeKind.Delegate };
+        // Only an event: a delegate a variable or a member holds is a value, composed as any compound's target is
+        // (AssignmentExpressionStrategy.Next). Without the model this cannot be decided, and guessing from the
+        // shape would turn `total += price` into a subscription.
+        return context.SemanticHelper.GetSymbol(assignment.Left) is IEventSymbol;
     }
 
     public string Convert(SyntaxNode node, ConversionContext context)
     {
         var assignment = (AssignmentExpressionSyntax)node;
-        var adds = assignment.IsKind(SyntaxKind.AddAssignmentExpression);
-        var helper = adds ? Eq.CombineDelegate : Eq.RemoveDelegate;
-        context.UsedHelpers.Add(Eq.Import);
-        // A target evaluates once, as C# does: `Get().Run += h` called Get twice.
-        if (context.SemanticHelper.GetSymbol(assignment.Left) is not IEventSymbol symbol)
-        {
-            JsExpr Next(JsExpr current, IReadOnlyList<JsExpr> operands) => JsExpr.Call(JsExpr.Identifier(helper), current, operands[0]);
-            var value = context.Converter.ConvertIr(assignment.Right);
-            return JsExprWriter.Write(Place.Of(assignment.Left, context) is { } place
-                ? place.Modify([value], Next, answerOld: false)
-                : ReadModifyWrite.Assign(context.Converter.ConvertIr(assignment.Left), [value], Next, answerOld: false, context));
-        }
+        var symbol = (IEventSymbol)context.SemanticHelper.GetSymbol(assignment.Left)!;
         var target = context.Converter.ConvertExpression(assignment.Left);
         return Subscription(symbol, assignment, target,
             () => Receiver(assignment.Left, symbol, symbol.MemberTwinName(), target, context), context);

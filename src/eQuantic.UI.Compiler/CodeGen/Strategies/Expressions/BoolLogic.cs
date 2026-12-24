@@ -33,48 +33,16 @@ internal static class BoolLogic
         if (OnNullableBools(node, context)) return Lifted(op, left, right, context);
         if (!OnBools(node, context)) return null;
 
+        return Combined(op, left, right, context);
+    }
+
+    /// <summary>The operator over two bools, for a binary and for a compound assignment, whose target
+    /// <see cref="ReadModifyWrite"/> or a <see cref="Place"/> evaluates once.</summary>
+    internal static JsExpr Combined(string op, JsExpr left, JsExpr right, ConversionContext context)
+    {
         if (op == "^") return JsExpr.Binary(left, "!==", right);
         context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(op == "|" ? Eq.LogicOr : Eq.LogicAnd), left, right);
-    }
-
-    /// <summary>
-    /// A COMPOUND assignment on a bool — <c>|=</c>, <c>&amp;=</c>, <c>^=</c> — written back as the
-    /// logical operator, or null when it is not one. The TARGET is evaluated once, as C# evaluates it:
-    /// <c>GetState().Flag |= Next()</c> calls <c>GetState()</c> a single time, and a dictionary entry
-    /// is read through the guard that throws for a missing key (<c>$eq.mapGet</c>) with its receiver
-    /// and its key each evaluated once. The template's writer does the binding; a plain name or
-    /// <c>this</c> is simply inlined.
-    /// </summary>
-    public static JsExpr? LowerCompound(AssignmentExpressionSyntax assignment, ConversionContext context)
-    {
-        if (!OnBools(assignment, context)) return null;
-        var op = assignment.OperatorToken.Text[..^1];
-        context.UsedHelpers.Add(Eq.Import);
-        var right = context.Converter.ConvertIr(assignment.Right);
-
-        // A place (a dictionary's entry, an indexer's the twin carries, #427): read through its call and
-        // written back through its call, as every read-modify-write of it is.
-        if (Place.Of(assignment.Left, context) is { } place)
-            return place.Modify([right], (current, operands) =>
-                JsExpr.Callish(Combine(op, JsExprWriter.Write(current), JsExprWriter.Write(operands[0]))), answerOld: false);
-
-        var left = context.Converter.ConvertIr(assignment.Left);
-        return left switch
-        {
-            // A bound part becomes a parameter of the writer's arrow, which a type-checked module
-            // refuses untyped — hence the annotation wherever the output is TypeScript.
-            JsMember member => JsExpr.Template(
-                $"({{0}}.{member.Name} = {Combine(op, $"{{0}}.{member.Name}", "{1}")})",
-                [member.Target, right]),
-            JsIndex index => JsExpr.Template(
-                $"({{0}}[{{1}}] = {Combine(op, "{0}[{1}]", "{2}")})",
-                [index.Target, index.IndexExpression, right]),
-            // A plain name has no receiver to evaluate twice.
-            _ => JsExpr.Binary(left, "=", op == "^"
-                ? JsExpr.Binary(left, "!==", right)
-                : JsExpr.Call(JsExpr.Identifier(op == "|" ? Eq.LogicOr : Eq.LogicAnd), left, right)),
-        };
     }
 
     /// <summary>
@@ -107,15 +75,8 @@ internal static class BoolLogic
 
     private static bool IsNullableBool(ITypeSymbol? type) => type.IsNullableValue() && IsBool(type.UnwrapNullable());
 
-    /// <summary>The logical combination of two template operands — shared with the dictionaries a
-    /// runtime map backs, whose compound assignment is theirs to write.</summary>
-    internal static string Combine(string op, string left, string right) => op switch
-    {
-        "|" => $"{Eq.LogicOr}({left}, {right})",
-        "&" => $"{Eq.LogicAnd}({left}, {right})",
-        _ => $"({left} !== {right})",
-    };
-
+    /// <summary>Whether <paramref name="node"/> is one of these operators over two bools, a binary or a compound
+    /// assignment.</summary>
     internal static bool OnBools(SyntaxNode node, ConversionContext context)
     {
         var operation = context.SemanticHelper.GetOperation(node);

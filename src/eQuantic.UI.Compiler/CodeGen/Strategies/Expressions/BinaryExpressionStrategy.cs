@@ -57,7 +57,7 @@ public class BinaryExpressionStrategy : IExpressionIrStrategy
         // It was handed the null itself, and threw reading a member of it.
         var bound = context.SemanticHelper.GetOperation(binary) as IBinaryOperation;
         if (bound is { OperatorKind: BinaryOperatorKind.ConditionalAnd or BinaryOperatorKind.ConditionalOr, OperatorMethod: { } logicalMethod })
-            return UserDefinedOperators.Conditional(logicalMethod, op, leftIr, rightIr, context);
+            return UserDefinedOperators.Conditional(logicalMethod, op, leftIr, rightIr, bound.IsLifted, context);
         if (bound is { OperatorMethod: { MethodKind: MethodKind.UserDefinedOperator, IsImplicitlyDeclared: false } operatorMethod }
             && UserDefinedOperators.Binary(operatorMethod, op, leftIr, rightIr, bound.IsLifted, context) is { } userDefined)
             return userDefined;

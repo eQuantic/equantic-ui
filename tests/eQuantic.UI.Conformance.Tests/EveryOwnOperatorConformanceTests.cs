@@ -34,6 +34,34 @@ public class EveryOwnOperatorConformanceTests
             public static Mark operator &(Mark a, Mark b) => new(a.X + b.X);
             public static Mark operator |(Mark a, Mark b) => new(a.X * b.X);
             public static Mark operator ^(Mark a, Mark b) => new(a.X - b.X);
+            public static Mark operator +(Mark a, Mark b) => new(a.X + b.X);
+        }
+        public struct Turned
+        {
+            public int X;
+            public static int operator <<(Turned a, int n) => a.X + n;
+            public static int operator |(Turned a, Turned b) => a.X + b.X;
+            public static int operator +(Turned a, int n) => a.X + n;
+            public static implicit operator Turned(int x) => new() { X = x };
+        }
+        public readonly record struct Right(int V)
+        {
+            public static int operator |(long a, Right b) => (int)(a * 10) + b.V;
+            public static int operator +(long a, Right b) => (int)(a * 10) + b.V;
+        }
+        public struct Maybe
+        {
+            public int V;
+            public static bool operator true(Maybe? a) => a is { V: > 0 };
+            public static bool operator false(Maybe? a) => a is { V: < 0 };
+            public static Maybe operator &(Maybe a, Maybe b) => new() { V = a.V + b.V };
+            public static Maybe operator |(Maybe a, Maybe b) => new() { V = a.V * b.V };
+        }
+        public class Tested { public int V; public static bool operator true(Tested a) => a.V > 2; public static bool operator false(Tested a) => a.V < 0; }
+        public class Joined : Tested
+        {
+            public static Joined operator &(Joined a, Joined b) => new() { V = a.V + b.V };
+            public static Joined operator |(Joined a, Joined b) => new() { V = a.V * b.V };
         }
         public class Chain
         {
@@ -63,7 +91,7 @@ public class EveryOwnOperatorConformanceTests
         }
         public class Dot : Badge { }
         public class Certain : Answer { public Certain(string text) : base(text) { } }
-        public class Holder { public Mark M = new(3); private readonly Mark[] _marks = { new(1), new(2) }; public Mark this[int at] { get => _marks[at]; set => _marks[at] = value; } }
+        public class Holder { public Mark M = new(3); public Mark? Q = new Mark(4); public Holder Next; public Func<int, int> Step = n => n + 1; public int Reads; public Holder Read { get { Reads++; return Next; } } private readonly Mark[] _marks = { new(1), new(2) }; public Mark this[int at] { get => _marks[at]; set => _marks[at] = value; } }
         """;
 
     /// <summary>Each case, with annotations and without.</summary>
@@ -86,6 +114,18 @@ public class EveryOwnOperatorConformanceTests
         // Lifted, over a value and over none.
         "Mark? a = new Mark(3); Mark? n = null; return (a & a)?.X + \",\" + ((a & n) is null) + \",\" + (a << 1)?.X + \",\" + ((n << 1) is null);",
         "Mark? a = new Mark(3); Mark? n = null; n &= a; a <<= 1; return (n is null) + \",\" + a?.X;",
+        // Behind `?.`, as anywhere: a member, a nullable one, a member of a member, an array's element, and none.
+        "var h = new Holder { Next = new Holder() }; Holder none = null; h?.M <<= 2; h?.M |= new Mark(2); h?.M += new Mark(1); h?.Q |= new Mark(2); h?.Next?.M |= new Mark(5); h?.Next.M <<= 1; none?.M <<= 2; return h.M.X + \",\" + h.Q?.X + \",\" + h.Next.M.X;",
+        "var marks = new[] { new Mark(1), new Mark(2) }; var i = 0; marks?[i++] <<= 2; marks?[i] |= new Mark(3); return marks[0].X + \",\" + marks[1].X + \",\" + i;",
+        "var h = new Holder { Next = new Holder() }; h?.Read.M <<= 2; h?.Next?.Step += n => n * 5; return h.Next.M.X + \",\" + h.Reads + \",\" + h.Next.Step(4);",
+        // An operator that takes or answers another type than the target's, on its way in and back.
+        "Turned c = 3; c <<= 2; c |= c; c += 2; return c.X;",
+        "var i = 3; i |= new Right(4); i += new Right(1); return i;",
+        "Turned? c = new Turned { X = 3 }; Turned? n = null; c <<= 2; n <<= 2; return c?.X + \",\" + (n is null);",
+        // `&&` and `||` over a nullable value, whose tests take the null and whose `&` and `|` do not.
+        "Maybe? a = new Maybe { V = 1 }; Maybe? b = new Maybe { V = 5 }; Maybe? n = null; return ((a && n) is null) + \",\" + ((n || a) is null) + \",\" + (a && b)?.V + \",\" + (n || b)?.V + \",\" + (n ? 1 : 2) + (a ? 1 : 2);",
+        // The tests a base declares.
+        "var a = new Joined { V = 1 }; var b = new Joined { V = 5 }; return (a && b).V + \",\" + (a || b).V + \",\" + (b || a).V;",
         // The truth of a value, in each place C# asks it.
         "var y = new Answer(\"yes\"); var n = new Answer(\"no\"); var m = new Answer(\"maybe\"); return (y ? 1 : 2) + \",\" + (n ? 1 : 2) + \",\" + (m ? 1 : 2);",
         "var n = new Answer(\"no\"); if (n) return \"true\"; else if ((new Answer(\"yes\"))) return \"else\"; return \"none\";",

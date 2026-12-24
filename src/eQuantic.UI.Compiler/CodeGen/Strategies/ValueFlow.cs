@@ -77,10 +77,19 @@ public static class ValueFlow
     /// <c>when</c> alike, and the value was JavaScript's truth of an object: always true.
     /// </summary>
     private static JsExpr Tested(IOperation value, JsExpr translated, ConversionContext context) =>
-        value.Parent is IUnaryOperation { OperatorKind: UnaryOperatorKind.True, OperatorMethod: { } method } test
-        && ReferenceEquals(test.Operand, value)
+        TruthOf(value) is { OperatorMethod: { } method } test
             ? UserDefinedOperators.Unary(method, "true", translated, test.IsLifted, context) ?? translated
             : translated;
+
+    /// <summary>The test C# makes of <paramref name="value"/>'s truth through an operator its type declares, past the implicit
+    /// conversions around it, or null where nothing asks it. No syntax says it: a default member of a generic interface asks
+    /// here too, whose copy in a class cannot call the interface's operator (<see cref="DefaultInterfaceMembers"/>).</summary>
+    internal static IUnaryOperation? TruthOf(IOperation? value)
+    {
+        while (value?.Parent is IConversionOperation { IsImplicit: true } outer && ReferenceEquals(outer.Operand, value)) value = outer;
+        return value?.Parent is IUnaryOperation { OperatorKind: UnaryOperatorKind.True, OperatorMethod: not null } test
+            && ReferenceEquals(test.Operand, value) ? test : null;
+    }
 
     /// <summary>Whether this conversion is one side of a comparison whose BOTH sides are chars.</summary>
     private static bool BothOperandsAreChars(IConversionOperation conversion)

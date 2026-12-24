@@ -21,11 +21,17 @@ member named `f` off the array and threw (#2847).
 - An operator with no static, C# 14's instance `void operator +=(…)` among them, is refused where it is applied (EQ1004), and
   never written as JavaScript's own.
 - `&`, `|` and `^` over a `bool?`, and their compounds, answer as C#'s three-valued logic does.
+- `!` over a `bool?` that is absent answers null.
+- A compound behind `?.` computes as one without it. It had a rule for a decimal and wrote JavaScript's operator for every other
+  type, so a byte did not wrap, an int divided into a fraction and a type's own operator stored 0.
+- A compound converts between its target's type and the operator's, both ways, as C# does.
 - A delegate held by a member, a tuple's item included, is called as the value a read of that member gives.
 
 ## Impact
 
 - Affected specs: `transpiler-expressions`, `transpiler-statements`.
 - Affected code: `RecordTypeEmitter`, `TypeScriptEmitter`, `UserDefinedOperators`, `ValueFlow`, `BinaryExpressionStrategy`, `BoolLogic`,
-  `AssignmentExpressionStrategy`, `InvocationStrategy`.
+  `AssignmentExpressionStrategy`, `EventSubscriptionStrategy`, `UnaryExpressionStrategy`, `DefaultInterfaceMembers`,
+  `InvocationStrategy`.
+- Two overloads of one of these operators, and one beside a method named as its static (`OpOr`), meet EQ1007 now, as `+` does.
 - The served runtime does not change.
