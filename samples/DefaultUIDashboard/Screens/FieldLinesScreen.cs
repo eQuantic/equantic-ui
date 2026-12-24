@@ -15,7 +15,7 @@ namespace eQuantic.Console;
 /// both hold the same places: the box as tall as its lines, its first line where a field of one line has its text.
 /// </para>
 /// </summary>
-[Page("/fields/lines", Title = "Fields of several lines — eQuantic Console")]
+[Page("/form/lines", Title = "Fields of several lines — eQuantic Console")]
 public sealed class FieldLinesScreen : StatefulComponent
 {
     private readonly FormController _form = new();

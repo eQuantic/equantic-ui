@@ -11,7 +11,7 @@
 
 ## 3. Proof
 
-- [x] 3.1 A screen of the dashboard, `/fields/lines`
+- [x] 3.1 A screen of the dashboard, `/form/lines`
 - [ ] 3.2 Browsers: the box, the first line, Enter, the scroll, the focus, the page with no script
 - [ ] 3.3 Photon: the same places, at two densities and at a larger type scale
 - [ ] 3.4 The realizer, the renderer and the constructor

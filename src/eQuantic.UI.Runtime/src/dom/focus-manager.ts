@@ -16,8 +16,8 @@
  *   server's and the browser's lowering, so hydration compares equal, and a layer that stops being marked (closed,
  *   unmounted, or leaving with its exit animation) is a close. Which control takes the focus as it opens, what it gives
  *   back as it closes, and to which control, are the manager's answers. The focus goes INTO a layer in the frame after
- *   the pass: a dialog a key opened would have its first control pressed by the rest of that key, and a layer coming out
- *   of `visibility: hidden` cannot take the focus until its style lands. It comes BACK in the pass. A focus that lands
+ *   the pass, or a dialog a key opened would have its first control pressed by the rest of that key. A layer kept mounted
+ *   for its motion is visible by then: its `visibility` transitions on the way out alone (#2913). It comes BACK in the pass. A focus that lands
  *   behind the topmost layer by a way Tab does not take (a press on the page, a return from the browser's chrome, an
  *   app's own `focus()`) is brought back by the same question.
  * - TAB. A window `keydown` in the bubble phase, for a Tab nothing prevented (a focused control that consumed it, a
@@ -63,6 +63,7 @@ import { afterWrite, cancelAfterWrite } from '../shared/after-write';
 import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
 import { browserFocusablesUnder, focusablesUnder, mayTakeFocusBack, onScreen, scrollersUnder } from './focusables';
 import { commitFocus, setFocusCommit, setFocusDriverInstaller, takeEarlyOpener } from './focus-commit';
+import { inTheNextFrame } from './next-frame';
 
 /** What marks a stop's chain: a `Focus` or `FocusScope` host, or a modal, open layer. */
 const MARKS = '[data-eq-focus], [data-eq-trap]';
@@ -600,11 +601,9 @@ function enterTheLayer(): void {
 function apply(move: FocusMove): boolean {
   if (move.enters) {
     const at = generation;
-    const enter = () => {
+    inTheNextFrame(() => {
       if (installed && at === generation) enterTheLayer();
-    };
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(enter);
-    else enter();
+    });
     return true;
   }
   const to = move.to as HTMLElement | null;

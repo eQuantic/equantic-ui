@@ -110,6 +110,8 @@
     <!-- And its screen of fields, an editor and a sheet held by their nodes (#1900), as FieldFocusHostTests drives it. -->
     <Compile Include="..\..\samples\DefaultUIDashboard\Screens\FieldFocusScreen.cs" Link="Samples\FieldFocusScreen.cs" />
     <Compile Include="..\..\samples\DefaultUIDashboard\Screens\FieldLinesScreen.cs" Link="Samples\FieldLinesScreen.cs" />
+    <!-- Its layers with a motion (#2913), for LayerMotionHostTests. -->
+    <Compile Include="..\..\samples\DefaultUIDashboard\Screens\LayerFocusScreen.cs" Link="Samples\LayerFocusScreen.cs" />
     <!-- The sheet's formula scenes (#989, 7.2), written once in the dashboard: the page the browser opens builds them from
          these files, and SpreadsheetGoldenTests draws the same ones through the Reference backend into the goldens the
          browser is held to. Compiled in rather than copied, as the two above are. -->

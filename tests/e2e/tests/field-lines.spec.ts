@@ -1,14 +1,14 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
 /**
- * A field of several lines (#2836): the dashboard's `/fields/lines` screen, which Photon lays out too, compiled from the same
+ * A field of several lines (#2836): the dashboard's `/form/lines` screen, which Photon lays out too, compiled from the same
  * file (`FieldLinesHostTests`).
  *
  * What is held here is what only a browser answers: what Enter writes, how tall a `<textarea>` is drawn, and where its first
  * line stands beside what the field draws around it.
  */
 
-const ROUTE = '/fields/lines';
+const ROUTE = '/form/lines';
 
 const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
 

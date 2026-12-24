@@ -84,7 +84,7 @@ import { Listener } from './listener-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
 import { Sortable, SortableItem } from './sortable-nodes';
 import { TableViewCell } from './table-nodes';
-import { Color, ColorToken, EdgeInsets, FontFamily, Point, SizeValue, SortAnnouncements, SpaceScale, StyleChannels, TableRange, Transform2D, type AppTheme } from './value-types';
+import { Color, ColorToken, EdgeInsets, FontFamily, Point, SizeValue, SortAnnouncements, SpaceScale, StyleChannels, TableRange, Transform2D, TreePlace, type AppTheme } from './value-types';
 import { Accordion } from './components/Accordion';
 import { AccordionItem } from './components/AccordionItem';
 import { ContextMenu } from './components/ContextMenu';
@@ -558,6 +558,22 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'raw-gesture-detector': still(new RawGestureDetector(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })), [])),
     focus: still(new Focus(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })))),
     'focus-around-a-control': still(new Focus(new Pressable(new Box(new BoxStyle({ width: 40, height: 40 })), () => {}))),
+    // A field that asks for the keyboard, and a focus around a control nobody can use now (#1900, C# cases of the same names).
+    'focus-autofocus-on-a-field': still(new Focus(new TextEntry('', null, 'Name'), null, true)),
+    'focus-autofocus-on-a-field-that-may-not-take-it': still(new Focus(new TextEntry('', null, 'Name'), null, true, null, false)),
+    'focus-around-a-disabled-field': still(new Focus(new TextEntry('', null, 'Name', null, true))),
+    'focus-around-a-disabled-button': still(
+      new Focus(new Pressable(new Box(new BoxStyle({ width: 40, height: 40 })), () => {}, { disabled: true })),
+    ),
+    'focus-around-a-disabled-tree-item': still(
+      new Focus(
+        new Pressable(new Box(new BoxStyle({ width: 40, height: 40 })), () => {}, {
+          disabled: true,
+          role: 'treeItem',
+          treePlace: new TreePlace(1, 1, 1),
+        }),
+      ),
+    ),
     'focus-scope': still(new FocusScope(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })))),
     'focus-that-may-not-take-the-focus': still(new Focus(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })), null, false, null, false)),
     // A subtree faded along a gradient (#1938): the C# cases of the same names, written by `opacityGradientCss`.
@@ -1516,20 +1532,12 @@ function inLinkLanguage<T>(name: string, lower: () => T): T {
   }
 }
 
-/**
- * A generated ID reduced to its shape. An anchored panel's id is a HASH, and the two sides hash
- * different inputs — safe today only because an open panel never comes from SSR, so the two never
- * meet in one document. Comparing the hashes would fail on a difference the product allows; not
- * comparing them would hide a reference pointing at nothing, which `referencesResolve` checks
- * separately on the un-normalised tree.
- */
+/** An attribute's value as the two sides are compared by it. */
 function normalize(attribute: string, value: string): string {
   // CLASS is compared as a SET: attribute order does not enter the CSS cascade — the stylesheet's
   // does — and the two sides do build the list in a different order. WHICH classes are there is
   // what carries meaning, since each is a hash of a declaration, and that stays pinned.
-  const normalised =
-    attribute === 'class' ? value.split(' ').filter(Boolean).sort().join(' ') : value;
-  return normalised.replace(/eq-panel-[a-z0-9]+/g, 'eq-panel-#');
+  return attribute === 'class' ? value.split(' ').filter(Boolean).sort().join(' ') : value;
 }
 
 /**

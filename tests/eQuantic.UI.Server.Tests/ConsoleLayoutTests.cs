@@ -103,6 +103,8 @@ public class ConsoleLayoutTests
     [InlineData("/charts", "Charts", "/charts")]
     [InlineData("/", "Payments", "/")]
     [InlineData("/passkeys", "Passkeys", "/identity")]
+    [InlineData("/focus/layers", "Focus", "/focus")]
+    [InlineData("/focused", "Not found", null)]
     [InlineData("/map", "Map", null)]
     [InlineData("/no-such-screen", "Not found", null)]
     public void TheLocation_LightsItsDestination_AndNamesThePage(string location, string title, string? lit)
