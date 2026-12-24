@@ -4,8 +4,8 @@ import { UI$badge } from './components/UI$badge';
 import { UI$image } from './components/UI$image';
 import { UI$pageIndicator } from './components/UI$pageIndicator';
 import { UI$text } from './components/UI$text';
-import { LinearGradient, TransitionSpec } from './vocabulary';
-import { CornerRadii, Point } from './value-types';
+import { Brush, GradientLine, GradientStop, TransitionSpec } from './vocabulary';
+import { ColorToken, CornerRadii, Point } from './value-types';
 
 /**
  * Every knob of a text, an image, a badge, an avatar and a page indicator is a constructor argument the factory
@@ -16,7 +16,8 @@ import { CornerRadii, Point } from './value-types';
 describe('text, media and status take every knob through their factory', () => {
   it("a text's five knobs reach the node, each from its own argument", () => {
     const runs = [{ content: 'Read ', color: null, mono: false }];
-    const gradient = new LinearGradient('#204060' as never, '#f0e0d0' as never);
+    const ink = (r: number) => new GradientStop(new ColorToken({ r, g: 0x40, b: 0x60, a: 255 }));
+    const gradient = Brush.linear(new GradientLine(), ink(0x20), ink(0xf0));
     const transition = new TransitionSpec(1, 120);
     const text = UI$text('x', null, null, null, null, false, false, null, 0, true, false, runs as never, gradient, transition);
 

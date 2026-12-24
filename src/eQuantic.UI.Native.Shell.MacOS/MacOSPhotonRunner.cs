@@ -29,7 +29,7 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
             throw new InvalidOperationException(
                 "A Photon window must be created on the MAIN thread — AppKit requires it. Call "
                 + "Run() from Main (the SDK's generated entry point already does), or dispatch to "
-                + "the main queue first. For a headless render use --Photon:ScreenshotPath, which "
+                + "the main queue first. For a headless render use --Eq:Photon:ScreenshotPath, which "
                 + "needs no window at all.");
         }
 
@@ -65,13 +65,13 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
         // The concrete controller only — an app that registered its own IThemeController has
         // taken over the switch, and this attach quietly steps aside.
         var themeController = app.Services.GetService(typeof(IThemeController)) as PhotonThemeController;
-        // Null MEANS follow the system, which is what the option has always documented and what
-        // iOS and Android have always done. This shell answered Light regardless, so a Mac in dark
-        // mode opened every Photon app light.
+        // Null MEANS follow the system, which is what the option has always documented: handed to the window as it
+        // is, so the window can tell a mode the app fixed from the system's, and follows the system's while it is
+        // open (#1382).
         // The window's error boundary (#1452), armed with the app's report and read for the summary.
         var boundary = new eQuantic.UI.Primitives.ComponentBoundary();
         app.ArmBoundary(boundary);
-        window.Run(app.Root(), app.Theme, options.Mode ?? MacSystemSettings.Read().Mode, options.MaxFrames,
+        window.Run(app.Root(), app.Theme, options.Mode, options.MaxFrames,
             themeController, cultureController, boundary);
         ReportFrames($"frames presented: {window.FramesPresented}", app, boundary);
     }
@@ -112,15 +112,6 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
         var textService = new Shell.Apple.CoreTextService();
         var system = MacSystemSettings.Read();
         var mode = options.Mode ?? system.Mode;
-        // The theme controller learns the mode here too, exactly as PhotonWindow.Run does when
-        // attaching it. Without this the app's OWN theme switch falls back to its default while the
-        // frame renders in the resolved mode — a screenshot whose controls misreport the state it
-        // is a picture of. It went unnoticed while the fallback happened to BE the rendered mode;
-        // the day the shells started following the system, the Studio's Light/Dark segmented
-        // control sat on "Light" over a dark frame. Nothing re-renders from a sink here, so the
-        // seeding is the whole of it.
-        (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)?.Attach(mode, _ => { });
-
         // The picture is of what this Mac would show (#499): the window's read of the four, with the mode
         // the frame draws in laid over it, so a Mac at Increase Contrast or Reduce Motion is drawn so.
         var host = new Components.PhotonHost(app.Root(), app.Theme,
@@ -132,6 +123,9 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
             Density = Density.Compact,
         };
         app.ArmBoundary(host.Boundary);
+        // A mode the app applied while it started is what the picture is drawn in, as the window's first frame is.
+        (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)
+            ?.Attach(new Components.SystemSettingsFollower(host, system, chosen: options.Mode).Choose);
 
         var width = (int)options.Width;
         var height = (int)options.Height;

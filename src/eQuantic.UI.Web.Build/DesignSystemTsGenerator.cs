@@ -36,16 +36,20 @@ public static class DesignSystemTsGenerator
             .Where(face => face is { Name.Length: > 0 } && FaceName.IsWellFormed(face.Name)).ToList();
         var named = written.Count > 0;
         var shipped = written.Any(face => face!.Files.Count > 0);
-        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}ThemeValues, TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
+        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
         ts.AppendLine("import type { AppTheme, ShadowSpec } from './value-types';");
         ts.AppendLine("import type { ColorValue, CurveValue } from './nodes';");
         ts.AppendLine("import { DataPalette, DivergingScale, StatusScale } from './data-palette';");
         ts.AppendLine("import { MotionSpec } from './primitive-values';");
         // Each slot the theme fills is built by its family's builder, named for its record
         // (`ControlsTheme` → `controlsTheme`), from the JSON the bridge writes; imported only when used.
-        var builders = ThemeBridge.Slots(theme).Select(slot => Camel(slot.Slot.GetType().Name)).ToList();
-        if (builders.Count > 0)
-            ts.AppendLine($"import {{ {string.Join(", ", builders.Order(StringComparer.Ordinal))} }} from './theme-slots';");
+        // A record that states a fallback of its own (`ButtonTheme.Default`) is written below, whichever slots this theme fills.
+        var fallbacks = ThemeBridge.Defaults().Select(fallback => fallback.GetType()).ToList();
+        var builders = ThemeBridge.Slots(theme).Select(slot => Camel(slot.Slot.GetType().Name))
+            .Concat(fallbacks.Select(record => Camel(record.Name))).Distinct().ToList();
+        var imports = builders.Concat(fallbacks.Select(record => record.Name)).ToList();
+        if (imports.Count > 0)
+            ts.AppendLine($"import {{ {string.Join(", ", imports.Order(StringComparer.Ordinal))} }} from './theme-slots';");
         ts.AppendLine();
         ts.AppendLine("const c = (r: number, g: number, b: number, a: number): ColorValue => ({ r, g, b, a });");
         ts.AppendLine("const t = (light: ColorValue, dark: ColorValue): ColorToken => new ColorToken(light, dark);");
@@ -268,6 +272,15 @@ public static class DesignSystemTsGenerator
     {
         AppendDataPalette(ts, theme.Data);
         ts.AppendLine();
+        // The fallback a slot record states of its own (C# `ButtonTheme.Default`), written once from the C# value and handed to
+        // the twin of its record, which a component merges under the theme's slot.
+        foreach (var fallback in ThemeBridge.Defaults())
+        {
+            var record = fallback.GetType();
+            ts.AppendLine($"/** C# `{record.Name}.Default`: what a theme that states no recipe is drawn by. Defined before the theme, whose slot is it. */");
+            ts.AppendLine($"{record.Name}.defineDefault({Camel(record.Name)}({ThemeBridge.SlotJson(fallback)}));");
+        }
+        ts.AppendLine();
         ts.AppendLine("export const photonTheme: AppTheme = {");
         // Every ColorToken property of the theme CONTRACT, in declaration order — new tokens flow
         // through automatically (and the TS AppTheme interface fails compilation until it catches up).
@@ -287,6 +300,11 @@ public static class DesignSystemTsGenerator
                 + $"{theme.Values.All.Count}: its records reach the browser through the theme bridge.");
         ts.AppendLine("  values: ThemeValues.none,");
         ts.AppendLine($"  disabledOpacity: {Num(theme.DisabledOpacity)},");
+        // The spacing scale, always: transpiled `context.Theme.Spacing` reads `theme.spacing`, so a theme that names no other
+        // grid than the default one carries the default (the bridge's wire omits it, and the browser's theme fills it in).
+        ts.AppendLine(theme.Spacing == SpaceScale.Default
+            ? "  spacing: SpaceScale.default,"
+            : $"  spacing: new SpaceScale({{ {string.Join(", ", Enum.GetValues<SpaceStep>().Where(step => step != SpaceStep.None).Select(step => $"{Camel(step.ToString())}: {Num(theme.Spacing.Of(step))}"))} }}),");
         // The code face, when the theme names one. `IsWellFormed` rather than `Usable` on purpose:
         // this runs at CODEGEN time, where there is no frame and no run tally to record a miss into.
         // The predicate is also what makes the single quotes below safe — it admits letters, digits,
@@ -301,8 +319,11 @@ public static class DesignSystemTsGenerator
             ts.AppendLine($"  onSelection: {Token(onSelection)},");
         // The component slots (docs/ELEMENT-TREE-PLAN.md §3.10) the theme fills, each built from the
         // JSON the bridge writes for it, so a materialized theme and this one hold the same records.
+        // A slot that IS its record's default is that default, as the bridge writes it for the browser.
         foreach (var (name, slot) in ThemeBridge.Slots(theme))
-            ts.AppendLine($"  {name}: {Camel(slot.GetType().Name)}({ThemeBridge.SlotJson(slot)}),");
+            ts.AppendLine(ThemeBridge.IsItsRecordsDefault(slot)
+                ? $"  {name}: {slot.GetType().Name}.default,"
+                : $"  {name}: {Camel(slot.GetType().Name)}({ThemeBridge.SlotJson(slot)}),");
         ts.AppendLine("  colors(variant: string): VariantColors {");
         ts.AppendLine($"    return variantColors[variant] ?? variantColors.{Camel(nameof(Variant.Primary))};");
         ts.AppendLine("  },");
@@ -354,12 +375,18 @@ public static class DesignSystemTsGenerator
         ts.AppendLine("  ],");
     }
 
-    // A token that steps up at ContrastLevel.More carries its More legs too, as the C# token does: a
-    // tile's contrast variants read them (#1937), where every other colour reaches More through its
-    // theme variable.
-    private static string Token(ColorToken token) => token.DiffersAtMore
-        ? $"t({Color(token.Light)}, {Color(token.Dark)}).withMore({Color(token.MoreLight)}, {Color(token.MoreDark)})"
-        : $"t({Color(token.Light)}, {Color(token.Dark)})";
+    // A token that differs from Standard at More or at Medium carries its More pair too, as the C# token does: a
+    // tile's contrast variants read it (#1937), where every other colour reaches More through its theme
+    // variable. Its Medium pair follows when that is not its More pair.
+    private static string Token(ColorToken token)
+    {
+        var text = $"t({Color(token.Light)}, {Color(token.Dark)})";
+        if (token.DiffersAtMore || token.DiffersAtMedium)
+            text += $".withMore({Color(token.MoreLight)}, {Color(token.MoreDark)})";
+        if (token.DiffersAtMedium)
+            text += $".withMedium({Color(token.MediumLight)}, {Color(token.MediumDark)})";
+        return text;
+    }
 
     private static string Color(Color color) => $"c({color.R}, {color.G}, {color.B}, {color.A})";
 

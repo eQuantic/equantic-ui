@@ -370,7 +370,11 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         };
         // The window's error boundary (#1452), armed with the app's report.
         app.ArmBoundary(_host.Boundary);
-        _follower = new SystemSettingsFollower(_host, system, followsMode: app.Options.Mode is null);
+        _follower = new SystemSettingsFollower(_host, system, chosen: app.Options.Mode);
+        // The app's hand on the light and dark switch (#2614), attached before the first frame, so a mode the app
+        // applied while it started is what that frame draws in. The concrete controller only: an app that registered
+        // its own has taken over the switch.
+        (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)?.Attach(_follower.Choose);
         ListenToSystem();
         cultureController?.Attach(_host.Invalidate);
 
@@ -955,15 +959,14 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     }
 
     /// <summary>
-    /// The contrast level Android 14 offers under Accessibility, Color and motion: 0 is standard,
-    /// 0.5 medium and 1 high, and anything above standard is the person asking for more (#340).
-    /// Earlier versions have no such setting.
+    /// The contrast level Android 14 offers under Accessibility, Color and motion, a number from -1 to 1 whose
+    /// interface writes 0 (standard), 0.5 (medium) and 1 (high): <see cref="MaterialContrast"/> selects the level
+    /// of the three from it (#2480). Earlier versions have no such setting.
     /// </summary>
     private ContrastLevel Contrast() =>
         OperatingSystem.IsAndroidVersionAtLeast(34)
         && GetSystemService(UiModeService) is global::Android.App.UiModeManager modes
-        && modes.Contrast > 0
-            ? ContrastLevel.More
+            ? new MaterialContrast(modes.Contrast).Level
             : ContrastLevel.Standard;
 
     private object? _contrastListener;

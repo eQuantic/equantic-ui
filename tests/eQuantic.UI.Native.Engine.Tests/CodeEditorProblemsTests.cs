@@ -161,8 +161,8 @@ public class CodeEditorProblemsTests : IDisposable
     /// <summary>The gutter's marks, by their colour: the dots a marker is drawn as.</summary>
     private static List<(Rect Bounds, ColorToken Color)> Marks(RealizeResult frame) =>
         [.. Descendants(frame.Root)
-            .Where(node => node.Source is Box { Style.Background: { } } && node.Bounds is { Width: 7, Height: 7 })
-            .Select(node => (node.Bounds, ((Box)node.Source).Style.Background!.Value))];
+            .Where(node => node.Source is Box { Style.Background: SolidBrush } && node.Bounds is { Width: 7, Height: 7 })
+            .Select(node => (node.Bounds, ((SolidBrush)((Box)node.Source).Style.Background!).Color))];
 
     private static List<string> Texts(RealizeResult frame) =>
         [.. Descendants(frame.Root).Select(node => node.Source).OfType<Text>().Select(text => text.Content)];

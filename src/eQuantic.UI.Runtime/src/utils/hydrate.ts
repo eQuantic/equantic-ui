@@ -121,9 +121,14 @@ export interface HydratableConstructor {
   readonly $zero?: () => object;
   /**
    * A closed hierarchy's base: which of its twins a payload is, read from the kind every one of them writes as
-   * data (an `OpacityGradient`'s `gradientKind`, a `Pattern`'s `patternKind`), since the wire carries no type.
+   * data (an `OpacityGradient`'s `gradientKind`, a `Brush`'s `brushKind`), since the wire carries no type.
    */
   readonly $kindOf?: (value: Readonly<Record<string, unknown>>) => HydratableConstructor | undefined;
+  /**
+   * A value the twin builds itself from a payload that is not its members' object, or undefined to leave it to the
+   * members: a solid brush crosses as the token it holds (#2528).
+   */
+  readonly $revive?: (value: unknown) => unknown;
 }
 
 export type HydrationSpec =
@@ -347,7 +352,12 @@ export function scalarTagOf(value: unknown): HydrationTag | undefined {
 function instance(incoming: unknown, ctor: HydratableConstructor): unknown {
   if (incoming instanceof (ctor as unknown as new (...args: never[]) => object)) return incoming;
   if (typeof incoming !== 'object' || Array.isArray(incoming)) return incoming;
+  const revived = ctor.$revive?.(incoming);
+  if (revived !== undefined) return revived;
   const source = incoming as Record<string, unknown>;
+  // A closed hierarchy named by its base is rebuilt on the twin of the kind the payload is.
+  const kind = ctor.$kindOf?.(source);
+  if (kind !== undefined && kind !== ctor) return instance(incoming, kind);
   const member = once((key) => {
     const spec = ownSpec(ctor.$hydration, key);
     return spec !== undefined ? hydrate(source[key], spec) : source[key];

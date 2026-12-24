@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using FluentAssertions;
 using Xunit;
 
@@ -12,8 +13,9 @@ namespace eQuantic.UI.Web.Tests;
 /// appsettings, and the <c>dotnet new</c> template parameters — and renaming any of them is a
 /// break a consumer meets as a setting silently ignored, never as a compiler error.
 /// <para>
-/// So this reads the three from the SOURCE — every <c>EQuantic…</c>/<c>Eqc…</c> property the two
-/// SDKs' <c>Sdk.props</c>/<c>Sdk.targets</c> define or read, every configuration section name the
+/// So this reads the three from the SOURCE — every developer-facing property and every item metadata
+/// the two SDKs' <c>Sdk.props</c>/<c>Sdk.targets</c> define or read (parsed as MSBuild reads them,
+/// never matched as text), every configuration section name the
 /// source binds, every template parameter and choice — and compares them with a committed
 /// baseline. Regenerate with <c>EQ_UPDATE_DEVELOPER_SURFACE=1</c> and read the diff: in preview a
 /// line may change with the diff read, and from 1.0 a line may only be added.
@@ -26,13 +28,50 @@ public class DeveloperSurfaceContractTests
 
     private static string BaselinePath => Path.Combine(RepoRoot(), "tests", "eQuantic.UI.Web.Tests", "developer-surface.baseline.txt");
 
-    /// <summary>A developer-facing property: one that names the SDK anywhere in it (a prefix alone
-    /// missed <c>EnableEQuanticUICompilation</c>), or eqc's own, and never an underscore-prefixed
-    /// private one. Read where it is set (an element) and where it is read (a reference).</summary>
-    private static readonly Regex PropertyReference = new(
-        @"\$\(((?:[A-Za-z0-9]*EQuantic|Eqc)[A-Za-z0-9]*)\)", RegexOptions.Compiled);
-    private static readonly Regex PropertyElement = new(
-        @"<((?:[A-Za-z0-9]*EQuantic|Eqc)[A-Za-z0-9]*)[\s/>]", RegexOptions.Compiled);
+    /// <summary>A property read as MSBuild reads it: <c>$(Name)</c> (or <c>$(Name.Member(…))</c>) in an
+    /// attribute or in the text of an element. A comment is not a reading, and a child of an item is
+    /// metadata, never a property.</summary>
+    private static readonly Regex PropertyReference = new(@"\$\(([A-Za-z0-9_]+)[).\[]", RegexOptions.Compiled);
+
+    /// <summary>Metadata the SDK reads from an item type: <c>@(Type->WithMetadataValue('Name', …))</c>.</summary>
+    private static readonly Regex MetadataRead = new(
+        @"@\(\s*([A-Za-z0-9_]+)\s*->\s*WithMetadataValue\(\s*'([^']+)'", RegexOptions.Compiled);
+
+    /// <summary>A name the developer writes: the product's prefix, and no underscore, which is the SDK's
+    /// own (<c>EqcCliPath</c> is eqc's, and follows the same rule).</summary>
+    private static bool IsTheDevelopers(string name) =>
+        !name.StartsWith('_') && name.StartsWith("Eq", StringComparison.Ordinal);
+
+    private static IEnumerable<string> AttributeAndTextValues(XDocument document) =>
+        document.Descendants().SelectMany(element =>
+            element.Attributes().Select(attribute => attribute.Value)
+                .Concat(element.Nodes().OfType<XText>().Select(text => text.Value)));
+
+    private static SortedSet<string> PropertiesOf(IEnumerable<XDocument> documents)
+    {
+        var names = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var document in documents)
+        {
+            foreach (var element in document.Descendants().Where(e => e.Parent?.Name.LocalName == "PropertyGroup"))
+                names.Add(element.Name.LocalName);
+            foreach (var value in AttributeAndTextValues(document))
+                foreach (Match match in PropertyReference.Matches(value))
+                    names.Add(match.Groups[1].Value);
+        }
+        names.RemoveWhere(name => !IsTheDevelopers(name));
+        return names;
+    }
+
+    private static SortedSet<string> MetadataOf(IEnumerable<XDocument> documents)
+    {
+        var lines = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var document in documents)
+            foreach (var value in AttributeAndTextValues(document))
+                foreach (Match match in MetadataRead.Matches(value))
+                    if (!match.Groups[1].Value.StartsWith('_') && IsTheDevelopers(match.Groups[2].Value))
+                        lines.Add($"{match.Groups[1].Value} {match.Groups[2].Value}");
+        return lines;
+    }
 
     /// <summary>A configuration section the source binds: a literal given to GetSection or
     /// BindConfiguration, or a SectionName constant.</summary>
@@ -55,14 +94,10 @@ public class DeveloperSurfaceContractTests
         foreach (var sdk in Sdks())
         {
             var directory = Path.Combine(root, "src", sdk, "Sdk");
-            var names = new SortedSet<string>(StringComparer.Ordinal);
-            foreach (var file in new[] { "Sdk.props", "Sdk.targets" }.Select(f => Path.Combine(directory, f)).Where(File.Exists))
-            {
-                var text = File.ReadAllText(file);
-                foreach (Match match in PropertyReference.Matches(text)) names.Add(match.Groups[1].Value);
-                foreach (Match match in PropertyElement.Matches(text)) names.Add(match.Groups[1].Value);
-            }
-            foreach (var name in names) yield return $"msbuild {sdk} {name}";
+            var documents = new[] { "Sdk.props", "Sdk.targets" }.Select(f => Path.Combine(directory, f)).Where(File.Exists)
+                .Select(file => XDocument.Load(file)).ToList();
+            foreach (var name in PropertiesOf(documents)) yield return $"msbuild {sdk} {name}";
+            foreach (var read in MetadataOf(documents)) yield return $"metadata {sdk} {read}";
         }
 
         var sections = new SortedSet<string>(StringComparer.Ordinal);
@@ -113,6 +148,8 @@ public class DeveloperSurfaceContractTests
         foreach (var sdk in sdks)
             current.Should().Contain(line => line.StartsWith($"msbuild {sdk} ", StringComparison.Ordinal),
                 $"{sdk} defines developer-facing properties, and the scan must reach them");
+        current.Should().Contain(line => line.StartsWith("metadata ", StringComparison.Ordinal),
+            "the SDKs read item metadata an app may put on its items, and the scan must reach it");
         current.Should().Contain(line => line.StartsWith("config ", StringComparison.Ordinal),
             "the source binds configuration sections, and the scan must reach them");
         current.Should().Contain(line => line.StartsWith("template ", StringComparison.Ordinal),
@@ -157,16 +194,18 @@ public class DeveloperSurfaceContractTests
     /// <summary>The rule at both versions, on lines made for the case: the comparison above reads one
     /// version, the one this tree is at, and the other one has to be proved here.</summary>
     [Theory]
-    [InlineData("1.1.0", "msbuild eQuantic.UI.Sdk EQuanticSourceMaps", true)]
-    [InlineData("1.1.0", "config EQuantic:ServerActions", true)]
+    [InlineData("1.1.0", "msbuild eQuantic.UI.Sdk EqSourceMaps", true)]
+    [InlineData("1.1.0", "config Eq:ServerActions", true)]
     [InlineData("1.1.0", "template equantic-app shell", true)]
-    [InlineData("1.1.0", "msbuild eQuantic.UI.Sdk.Native EQuanticBundleId", false)]
+    [InlineData("1.1.0", "msbuild eQuantic.UI.Sdk.Native EqBundleId", false)]
     [InlineData("1.1.0", "template equantic-native shell", false)]
-    [InlineData("1.1.0", "config Photon", false)]
-    [InlineData("1.1.0", "config Photon:Desktop", false)]
-    [InlineData("1.1.0", "config PhotonWeb", true)]
-    [InlineData("2.0.0-preview.1", "msbuild eQuantic.UI.Sdk EQuanticSourceMaps", false)]
-    [InlineData("0.2.0-preview.63", "config EQuantic:ServerActions", false)]
+    [InlineData("1.1.0", "metadata eQuantic.UI.Sdk.Native EmbeddedResource EqFont", false)]
+    [InlineData("1.1.0", "metadata eQuantic.UI.Sdk EmbeddedResource EqFont", true)]
+    [InlineData("1.1.0", "config Eq:Photon", false)]
+    [InlineData("1.1.0", "config Eq:Photon:Desktop", false)]
+    [InlineData("1.1.0", "config Eq:PhotonWeb", true)]
+    [InlineData("2.0.0-preview.1", "msbuild eQuantic.UI.Sdk EqSourceMaps", false)]
+    [InlineData("0.2.0-preview.63", "config Eq:ServerActions", false)]
     public void ALineThatLeaves_IsRefused_OnlyWhenItIsTheContractsAtAStableVersion(string version, string line, bool refused)
     {
         DeveloperSurfaceRule.Refused(version, [line]).Should().HaveCount(refused ? 1 : 0);

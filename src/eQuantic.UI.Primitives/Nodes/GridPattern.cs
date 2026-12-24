@@ -2,7 +2,7 @@ namespace eQuantic.UI.Primitives;
 
 /// <summary>
 /// A repeating hairline GRID: the "graph paper" backdrop marketing surfaces use behind a hero. Square
-/// cells, one colour, rules that start at the placing area's origin (<see cref="Pattern.Area"/>) and
+/// cells, one colour, rules that start at the placing area's origin (<see cref="Brush.Area"/>) and
 /// continue across the clip area on every side. The web writes it as two repeating
 /// <c>linear-gradient</c> layers; Photon draws the rules as fills inside the clip area's rounded
 /// rectangle.
@@ -34,8 +34,13 @@ public sealed record GridPattern(float Cell, ColorToken Color, float LineWidth =
             : "A grid's rule is a line in dp, a finite number above 0.");
 
     /// <inheritdoc/>
-    public override PatternKind PatternKind => PatternKind.Grid;
+    public override BrushKind BrushKind => BrushKind.Grid;
 
-    private protected override TResult Dispatch<TState, TResult>(IPatternVisitor<TState, TResult> visitor, TState state) =>
+    /// <inheritdoc/>
+    public override IReadOnlyList<ColorToken> Colors => [Color];
+
+    private protected override Brush Repaint(IReadOnlyList<ColorToken> colors) => this with { Color = colors[0] };
+
+    private protected override TResult Dispatch<TState, TResult>(IBrushVisitor<TState, TResult> visitor, TState state) =>
         visitor.Visit(this, state);
 }

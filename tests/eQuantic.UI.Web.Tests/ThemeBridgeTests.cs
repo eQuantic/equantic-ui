@@ -166,6 +166,20 @@ public class ThemeBridgeTests
         public string Motto { get; init; } = "</script><script>alert(1)</script>";
     }
 
+    /// <summary>
+    /// An app's looks: a part look whose colours are a literal laid over a role, a state layer of one role over another, and
+    /// a role at a third, the three shapes a colour has when it holds another (#2568's review).
+    /// </summary>
+    public sealed record CuraLooks
+    {
+        public PartStyle Ink { get; init; } = new()
+        {
+            Foreground = ((ThemeColor)new CuraInks().Forest).Over(ColorRole.Base),
+            Hover = new PartDiff { Background = ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base) },
+            Pressed = new PartDiff { Background = ColorRole.Pressed.WithOpacity(1f / 3f) },
+        };
+    }
+
     /// <summary>A slot record that holds a type style, which no slot of the vocabulary does yet.</summary>
     private sealed record LeadSlot(TypeStyle Lead);
 
@@ -299,6 +313,9 @@ public class ThemeBridgeTests
                 },
                 ["motto"] = type.Motto,
             },
+            // A part look held by a theme's own record (#2568's review): what the bridge writes, the hydration eqc writes into the
+            // twin, and what .NET holds, which the browser's revival is read against.
+            ["looks"] = Looks(),
             // A slot that holds the same style, as the slot writer writes it (design.md decision 8): the browser reads
             // a slot's type style as a role's, its face, slant and fluid size included.
             ["slot"] = JsonNode.Parse(ThemeBridge.SlotJson(new LeadSlot(type.Lead))),
@@ -315,6 +332,33 @@ public class ThemeBridgeTests
         File.Exists(path).Should().BeTrue($"the runtime's spec reads {path} — run once with EQ_UPDATE_THEME_JSON=1");
         File.ReadAllText(path).Should().Be(written,
             "theme-values.fixture.json must be regenerated (EQ_UPDATE_THEME_JSON=1) whenever the bridge or the records change");
+    }
+
+    private static JsonObject Looks()
+    {
+        var theme = PhotonTheme.Instance.With(values: [new CuraLooks()]);
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(theme, Record));
+        var ink = new CuraLooks().Ink;
+        static JsonNode Leg(Color c) => new JsonArray(c.R, c.G, c.B, c.A);
+        static JsonArray Resolved(ColorToken? token) => token is { } t
+            ? new JsonArray(Leg(t.Light), Leg(t.Dark), Leg(t.MoreLight), Leg(t.MoreDark), Leg(t.MediumLight), Leg(t.MediumDark))
+            : new JsonArray();
+        return new JsonObject
+        {
+            ["values"] = JsonNode.Parse(json.RootElement.GetProperty("values").GetRawText()),
+            ["twin"] = Twin(typeof(CuraLooks)),
+            ["expected"] = new JsonObject
+            {
+                ["foregroundToken"] = Legs(ink.Foreground!.Value.Token!.Value),
+                ["foregroundUnder"] = "base",
+                ["hoverRole"] = "onBase",
+                ["hoverOpacity"] = (double)ink.Hover!.Background!.Value.Colors[0].Opacity,
+                ["hoverUnder"] = "base",
+                ["pressedOpacity"] = (double)ink.Pressed!.Background!.Value.Colors[0].Opacity,
+                ["hoverResolved"] = Resolved(((SolidBrush)ink.Hover.Background.Value.Resolve(PhotonTheme.Instance)!).Color),
+                ["foregroundResolved"] = Resolved(ink.Foreground.Value.Resolve(PhotonTheme.Instance)),
+            },
+        };
     }
 
     /// <summary>What a token answers, each leg as the browser holds a colour: its four legs, the More ones the Standard

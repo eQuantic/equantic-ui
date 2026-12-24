@@ -7,8 +7,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 
 /// <summary>
 /// Calls to the static methods a user-defined operator becomes in a twin — for types declared IN
-/// SOURCE, whose twin the emitter writes, and for a VOCABULARY type's conversion, whose twin the
-/// runtime carries (<c>IconGlyph.fromIcons</c>). A vocabulary conversion whose hand-written twins take
+/// SOURCE, whose twin the emitter writes, and for a VOCABULARY type's operators and conversion, whose twin the
+/// runtime carries (<c>Space.opMultiply</c>, <c>IconGlyph.fromIcons</c>). A vocabulary conversion whose hand-written twins take
 /// the operand as it is says so with <c>[ConversionPassesThrough]</c> (<c>SizeValue</c> from a number),
 /// and passes it through only where the value lands in one of them; a type from outside the SDK
 /// (<c>Index</c>) keeps the native translation. These helpers answer null for both, and the caller
@@ -35,6 +35,20 @@ public static class UserDefinedOperators
     /// <summary>Whether the operator's declaring type is one this compilation emits.</summary>
     public static bool IsInSource(IMethodSymbol method) =>
         method.ContainingType is { } declaring && declaring.Locations.Any(location => location.IsInSource);
+
+    /// <summary>Whether a unary or a binary operator is CALLED in the twin: always for a type this compilation declares,
+    /// and for a vocabulary type whose twin the runtime carries, which writes the operator as a static as an emitted one
+    /// does (<c>Space.opMultiply</c>). One the type does not mean for the client says so with <c>[ServerOnly]</c>, which the
+    /// fence reads first (<c>Point</c>'s), so a vocabulary operator is either called or refused, and never JavaScript's own,
+    /// which gives NaN for an object and builds.</summary>
+    internal static bool OperatorCrosses(IMethodSymbol method) =>
+        IsInSource(method)
+        || method.ContainingType is { } declaring && declaring.IsRuntimeProvided() && !IsEquality(method);
+
+    /// <summary>Whether the operator is an equality, <c>==</c> or <c>!=</c>. A vocabulary record's is the compiler's, which
+    /// read from a library's metadata is no implicitly declared symbol; its twin carries no static for it, and the equality
+    /// is <c>$eq.equals</c>'s, as for a record declared in source.</summary>
+    private static bool IsEquality(IMethodSymbol method) => method.Name is "op_Equality" or "op_Inequality";
 
     /// <summary>
     /// Whether a conversion is CALLED in the twin, its value landing where <paramref name="at"/>'s does: always for a
@@ -113,7 +127,7 @@ public static class UserDefinedOperators
     public static JsExpr? Unary(IMethodSymbol method, string token, JsExpr operand, bool lifted, ConversionContext context)
     {
         if (Refused(method, context)) return Nothing;
-        if (!IsInSource(method) || RecordTypeEmitter.UnaryOperatorMethodName(token) is not { } name) return null;
+        if (!OperatorCrosses(method) || RecordTypeEmitter.UnaryOperatorMethodName(token) is not { } name) return null;
         var call = Caller(method, name, context);
         return lifted ? NullableLift.Unary(operand, value => call([value]), context) : call([operand]);
     }
@@ -137,7 +151,7 @@ public static class UserDefinedOperators
         ConversionContext context)
     {
         if (Refused(method, context)) return (_, _) => Nothing;
-        if (!IsInSource(method) || RecordTypeEmitter.OperatorMethodName(token) is not { } name) return null;
+        if (!OperatorCrosses(method) || RecordTypeEmitter.OperatorMethodName(token) is not { } name) return null;
         var call = Caller(method, name, context);
         return lifted
             ? (left, right) => NullableLift.Operator(token, left, right, (a, b) => call([a, b]), context)
@@ -145,10 +159,14 @@ public static class UserDefinedOperators
     }
 
     /// <summary>The call of the static <paramref name="name"/> on the operator's twin, introduced where it
-    /// is called, its operands placed by the one writer of a call's arguments.</summary>
+    /// is called, its operands placed by the one writer of a call's arguments. An operator of a generic interface is
+    /// called on its closed type's statics, as its methods are (<see cref="ClosedStatics"/>, #2655): its body reads the
+    /// others through <c>this</c>.</summary>
     private static Func<IReadOnlyList<JsExpr>, JsExpr> Caller(IMethodSymbol method, string name, ConversionContext context)
     {
-        var member = JsExpr.Member(JsExpr.Identifier(method.ContainingType.IntroduceTwin(context)), name);
+        if (context.Converting is { } applied && ClosedStatics.RefusedThrough(method, applied, context)) return _ => Nothing;
+        var home = context.Converting is { } at ? ClosedStatics.Home(method.ContainingType, method, at, context) : null;
+        var member = JsExpr.Member(home ?? JsExpr.Identifier(method.ContainingType.IntroduceTwin(context)), name);
         return operands => JsExpr.Call(member, operands);
     }
 

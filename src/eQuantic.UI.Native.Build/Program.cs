@@ -55,7 +55,7 @@ if (args.Length > 0 && args[0] == "capabilities")
     var plist = Arg("--plist");
     if (appAssembly is null || plist is null)
     {
-        Console.Error.WriteLine("Usage: eqicon capabilities --assembly <app.dll> --plist <out.plist> [--id <app identifier>]");
+        Console.Error.WriteLine("Usage: eqicon capabilities --assembly <app.dll> --plist <out.plist> [--facts <out.plist>] [--id <app identifier>]");
         return 1;
     }
 
@@ -64,6 +64,9 @@ if (args.Length > 0 && args[0] == "capabilities")
     Console.WriteLine(wrote
         ? $"eqicon: wrote {plist}"
         : "eqicon: no device capabilities or URL schemes declared");
+    // And what the app stated about itself by name, in a file the build merges after every other.
+    if (Arg("--facts") is { } facts && PhoneFactManifest.Write(appAssembly, facts))
+        Console.WriteLine($"eqicon: wrote {facts}");
     return 0;
 }
 
@@ -143,7 +146,7 @@ static int Entitlements(string[] args)
     // every single time.
     //
     // MIRRORING THE SDK'S OWN QUESTION, rather than testing for the word "false". `Sdk.targets`
-    // signs with `--options runtime` when and only when EQuanticHardenedRuntime is `true`, compared
+    // signs with `--options runtime` when and only when EqHardenedRuntime is `true`, compared
     // the MSBuild way — case-insensitively — so EVERY other non-empty value is a build with the
     // hardened runtime off. `False` is one (measured: flags=0x2(adhoc), no `runtime` flag), and so
     // are `off`, `0`, and `ture`. A test for the word would have covered the spellings of "false"
@@ -161,15 +164,15 @@ static int Entitlements(string[] args)
         {
             // QUOTING WHAT WAS WRITTEN, because the value is half the diagnosis: `false` is a
             // decision to revisit and `ture` is a typo, and only the developer's own text tells
-            // them apart. Note what this does NOT advise: EQuanticSigningIdentity turns hardening
+            // them apart. Note what this does NOT advise: EqSigningIdentity turns hardening
             // on only where the property is EMPTY, so recommending it here would be the unreachable
             // advice the warning this replaced gave.
             var one = ineffective.Count == 1;
             Console.WriteLine(
                 $"eqicon : warning EQ4003: {string.Join(", ", ineffective)} will be signed into this "
                 + $"app, and only the hardened runtime consults {(one ? "that key" : "those keys")} — "
-                + $"EQuanticHardenedRuntime is '{hardened}' and only 'true' turns it on, so the "
-                + $"system will ignore {(one ? "it" : "them")}. Set EQuanticHardenedRuntime=true, or "
+                + $"EqHardenedRuntime is '{hardened}' and only 'true' turns it on, so the "
+                + $"system will ignore {(one ? "it" : "them")}. Set EqHardenedRuntime=true, or "
                 + $"drop the {(one ? "declaration" : "declarations")}.");
         }
     }

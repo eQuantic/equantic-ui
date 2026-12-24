@@ -5,7 +5,7 @@ EQ0003 eQuantic.UI.Compiler/CodeGen/RecordTypeEmitter.cs eQuantic.UI.Compiler/Co
 EQ1001 eQuantic.UI.Compiler/CodeGen/CSharpToJsConverter.cs
 EQ1002 eQuantic.UI.Compiler/CodeGen/CSharpToJsConverter.cs
 EQ1003 eQuantic.UI.Compiler/CodeGen/CSharpToJsConverter.cs
-EQ1004 eQuantic.UI.Compiler/CodeGen/ConversionContext.cs eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ObjectCreationStrategy.cs eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ObjectInitializer.cs eQuantic.UI.Compiler/CodeGen/Strategies/Types/DateTimeConstructionStrategy.cs
+EQ1004 eQuantic.UI.Compiler/CodeGen/ConversionContext.cs eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ObjectCreationStrategy.cs eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ObjectInitializer.cs eQuantic.UI.Compiler/CodeGen/Strategies/Types/DateTimeConstructionStrategy.cs eQuantic.UI.Compiler/CodeGen/Strategies/Types/RegexStrategy.cs
 EQ1005 eQuantic.UI.Compiler/ComponentCompiler.cs eQuantic.UI.Compiler/Services/AppBuild.cs
 EQ1006 eQuantic.UI.Compiler/Services/AppBuild.cs
 EQ1007 eQuantic.UI.Compiler/Services/MembersOnOneName.cs eQuantic.UI.Compiler/Services/OverloadedMethods.cs
@@ -53,6 +53,8 @@ EQ3004 eQuantic.UI.Native.Generators/EntitlementDeclarations.cs
 EQ3005 eQuantic.UI.Native.Generators/BundleDeclarations.cs
 EQ3006 eQuantic.UI.Native.Generators/PhotonProgramGenerator.cs
 EQ3007 eQuantic.UI.Native.Generators/WorkspaceDeclarations.cs
+EQ3008 eQuantic.UI.Native.Generators/CapabilityDeclarations.cs
+EQ3009 eQuantic.UI.Native.Generators/BundleDeclarations.cs
 EQ3101 eQuantic.UI.Generators/AppFactorySurfaceGenerator.cs
 EQ3102 eQuantic.UI.Generators/AppFactorySurfaceGenerator.cs
 EQ3103 eQuantic.UI.Generators/FormModelGenerator.cs
@@ -71,3 +73,6 @@ EQ4007 eQuantic.UI.Native.Build/GoogleFontDeclarations.cs
 EQ4008 eQuantic.UI.Native.Build/GoogleFontFetch.cs
 EQ4009 eQuantic.UI.Native.Build/GoogleFontFetch.cs
 EQ4010 eQuantic.UI.Sdk.Native/Sdk/Sdk.targets eQuantic.UI.Sdk/Sdk/Sdk.targets
+EQ4011 eQuantic.UI.Sdk.Native/Sdk/EqRetiredNames.targets eQuantic.UI.Sdk/Sdk/EqRetiredNames.targets
+EQ4012 eQuantic.UI.Sdk.Native/Sdk/Sdk.targets eQuantic.UI.Sdk/Sdk/Sdk.targets
+EQ4013 eQuantic.UI.Sdk.Native/Sdk/Sdk.targets eQuantic.UI.Sdk/Sdk/Sdk.targets

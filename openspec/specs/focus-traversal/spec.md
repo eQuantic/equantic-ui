@@ -45,7 +45,9 @@ removes is gone before the keyboard moves. A request made on a node that no `Foc
 honoured when one first shows it. Of two requests made before one write, the later SHALL win. A request SHALL NOT
 scroll, as Flutter's `requestFocus` scrolls nothing: its stop takes the keyboard where it is, and only a stop that
 shows a caret (a text field, a code surface, a sheet) brings it into view, as it does whenever it takes the
-keyboard. A walk (Tab, Shift+Tab, `NextFocus`,
+keyboard. A code surface and a sheet SHALL be brought into view where they type, the caret or the active cell, on
+the web as on Photon, so one taller than its view does not show one of its ends while the caret is off screen. Bringing a stop into view
+SHALL scroll every scroll view that holds it, the innermost first. A walk (Tab, Shift+Tab, `NextFocus`,
 `PreviousFocus`) SHALL bring the stop it reaches into view.
 
 #### Scenario: A rename field closes and the tree takes the keyboard
@@ -77,6 +79,41 @@ keyboard. A walk (Tab, Shift+Tab, `NextFocus`,
 
 - **WHEN** a node around a code editor far down a scroll view is asked for the keyboard
 - **THEN** the editor has the keyboard and is brought into view, on the web as on Photon, as a text field is
+
+#### Scenario: A code editor taller than its view
+
+- **WHEN** a code editor 1600 tall, whose caret is on a line halfway down, stands below the fold of a view 400 tall, and
+  the keyboard is given to it by a request or by Tab
+- **THEN** the caret's line is inside the view, on the web as on Photon
+
+#### Scenario: A sheet taller than its view
+
+- **WHEN** a sheet 1600 tall, whose active cell is halfway down, takes the keyboard the same way
+- **THEN** the active cell is inside the view
+
+#### Scenario: An editor that scrolls itself, in a page that scrolls
+
+- **WHEN** a code editor in a view of its own, scrolled away from its caret, stands below the fold of a page that scrolls,
+  and is asked for the keyboard
+- **THEN** its view and the page's both show the caret's line
+
+#### Scenario: A button in a strip below the fold
+
+- **WHEN** a strip of buttons that scrolls across stands below the fold of a page that scrolls down, and Tab or Shift+Tab
+  reaches a button the strip does not show
+- **THEN** the strip and the page have both scrolled, and the button is on screen, on the web as on Photon
+
+#### Scenario: A sheet scrolled away from its active cell
+
+- **WHEN** a sheet that scrolls its own grid was scrolled thousands of points past its active cell, stands below the fold of
+  a page that scrolls, and is asked for the keyboard
+- **THEN** the page scrolls to the sheet, at the edge its active cell is past, and no further
+
+#### Scenario: Two Tabs before one frame
+
+- **WHEN** two buttons stand one after the other below the fold on Photon, and the Tabs that reach them are pressed before
+  the next frame
+- **THEN** the page has scrolled once to the second button, which is on screen
 
 ### Requirement: One traversal decides Tab, Shift+Tab, NextFocus and PreviousFocus
 
@@ -224,3 +261,138 @@ download them, and its Tab SHALL be the browser's.
 
 - **WHEN** that page opens a modal dialog
 - **THEN** the walk's driver is fetched, and once it has arrived Tab and Shift+Tab cycle inside the dialog
+
+### Requirement: A node moves the focus by direction
+
+`FocusNode.FocusInDirection(TraversalDirection)` SHALL move the keyboard, after the next write, to the nearest
+traversable stop in that direction from the stop that has it, among the stops of its innermost scope (the modal
+scope's when the focus is outside it), decided by the one `FocusManager` from the boxes the stops are drawn in, on the
+web and on Photon alike. A candidate's centre SHALL lie past the focused stop's edge in that direction. A candidate
+that overlaps the focused stop's band (its column going up or down, its row going left or right) SHALL win over any
+that does not, the nearest by the centres' distance along the direction first, then across it; with none in the band,
+the one whose nearer edge is closest across the direction SHALL win, then the nearest along it. Equal distances SHALL
+keep the frame's order. A stop drawn in no box, a control the page hides, SHALL be no candidate and no entry. With no
+stop focused, the first traversable stop that way SHALL take the keyboard: the topmost
+going down, the bottom-most going up, the leftmost going right, the rightmost going left. The call SHALL answer whether
+the keyboard has somewhere to go.
+
+#### Scenario: Down from a keypad's 7 lands on the wide 0 under it
+
+- **WHEN** a keypad lays out 1 to 9 in three rows and a 0 as wide as the rows under them, the 7 has the keyboard, and
+  a handler calls `FocusInDirection(TraversalDirection.Down)` on its node
+- **THEN** after the next write the 0 has the keyboard, on the web as on Photon, and the call answered true
+
+#### Scenario: The band wins over a nearer stop beside it
+
+- **WHEN** a stop below the focused one overlaps its column and another, nearer along the axis, lies wholly to its side
+- **THEN** Down lands on the one in the column
+
+#### Scenario: Nothing in the band
+
+- **WHEN** no stop below the focused one overlaps its column
+- **THEN** Down lands on the stop whose nearer edge is closest to the focused stop's centre across the axis
+
+#### Scenario: Entering with nothing focused
+
+- **WHEN** no stop has the keyboard and a node asks to move Down
+- **THEN** the topmost traversable stop takes it
+
+#### Scenario: A hidden control is nowhere a direction leads
+
+- **WHEN** a page holds a button its stylesheet hides, which answers an empty box at the window's corner, and visible
+  controls, and a node asks to move Down with nothing focused
+- **THEN** the topmost visible control takes the keyboard
+
+### Requirement: A scope says what a move by direction does at its edge
+
+`FocusScopeNode.DirectionalTraversalEdgeBehavior` SHALL decide a move by direction that finds no stop in its scope:
+`Stop`, the default, SHALL move nothing and `FocusInDirection` SHALL answer false; `ClosedLoop` SHALL land on the
+farthest stop the other way, in the band first; `ParentScope` SHALL search the stops of the enclosing scope, and when
+it finds none, that scope's own edge SHALL decide, the page's edge being `Stop`. A modal scope SHALL keep the move
+inside it: `ParentScope` on it SHALL behave as `ClosedLoop`. The `FocusScope` node SHALL write
+`directionalTraversalEdgeBehavior` onto its scope at every build when given.
+
+#### Scenario: A stop edge
+
+- **WHEN** the last stop of a column has the keyboard and its scope keeps the default edge
+- **THEN** Down moves nothing and answers false
+
+#### Scenario: A closed loop wraps to the farthest stop the other way
+
+- **WHEN** the last stop of a column has the keyboard and its scope's directional edge is `ClosedLoop`
+- **THEN** Down lands on the topmost stop of that column
+
+#### Scenario: A parent-scope edge goes on in the page
+
+- **WHEN** the last stop of a scope whose directional edge is `ParentScope` has the keyboard and a stop of the page
+  lies below it
+- **THEN** Down lands on that stop
+
+### Requirement: A move undone takes the same path back
+
+The manager SHALL keep the stops that moves by direction left, each with its direction: a move in the opposite
+direction on the same axis SHALL land on the last of them and remove it, and a move on the other axis SHALL clear them.
+The history SHALL end as soon as anything else moves the keyboard, and SHALL NOT come back when the keyboard returns to
+where the last move by direction put it; a move past a scope's edge SHALL clear it. A stop it names that the frame no
+longer holds, that may no longer take the keyboard, or that is drawn on the other side now SHALL clear it.
+
+#### Scenario: Down then Up returns to where Down started
+
+- **WHEN** the 7 of the keypad has the keyboard, Down lands on the 0, and Up is asked
+- **THEN** the 7 has the keyboard again, where the search alone would have chosen the 8
+
+#### Scenario: A press between the moves
+
+- **WHEN** Down moved the keyboard from the 7 to the 0, a press then gives it to the 9, and Up is asked
+- **THEN** the 6 above the 9 has the keyboard, never the 7
+
+#### Scenario: A list that sorted between the moves
+
+- **WHEN** Down moved the keyboard from a card to the one under it, the list then draws the first card below, and Up is
+  asked
+- **THEN** the keyboard goes to the card drawn above, never down to the first one
+
+### Requirement: The web measures the stops only for a move by direction
+
+The web realizer SHALL read a stop's box only while the manager decides a move by direction. Tab, Shift+Tab and a
+report of where the focus is SHALL read none. A code surface and a sheet SHALL be measured by the surface's box, as on
+Photon, never by the element at the caret that takes their keystrokes.
+
+#### Scenario: An editor under a button
+
+- **WHEN** a button stands over a wide code editor whose caret is far along its line, and Down is asked from the button
+- **THEN** the editor takes the keyboard, on the web as on Photon
+
+#### Scenario: Tab reads no box
+
+- **WHEN** a page with a `Focus` is walked with Tab
+- **THEN** no element's box is read
+
+#### Scenario: An arrow reads the boxes of its scope
+
+- **WHEN** a page holds a scope of four stops and a button outside it, and a handler calls `FocusInDirection` on a
+  node inside the scope
+- **THEN** the boxes read are those of the four stops, and the button's is not
+
+### Requirement: A Tab stop on the web is what the browser stops at
+
+What the web realizer and the focus manager take for a Tab stop SHALL be what Tab stops at in the browser, read from an
+element's tag and attributes by one rule on the server and in the runtime. A `tabindex` SHALL be read by the HTML
+standard's rules for parsing integers, and one that holds no value, or a value past a 32-bit integer, SHALL leave the
+element as it is without one. A disabled form control and a hidden input SHALL be no stop, whatever their `tabindex` says.
+A disabled `fieldset` SHALL take the form controls in it out of the walk, but for the ones in its first `legend`.
+
+#### Scenario: A tabindex that holds no value
+
+- **WHEN** a `Focus` wraps a `div` whose `tabindex` is `"abc"`
+- **THEN** the `Focus` is a stop of its own, on the server's markup and after hydration, as Tab passes over the `div`
+
+#### Scenario: A disabled button with a tabindex
+
+- **WHEN** a scroll view holds only a disabled `button` whose `tabindex` is `"0"`
+- **THEN** the scroll view is a stop of its own, as the browser focuses no disabled button
+
+#### Scenario: A disabled fieldset
+
+- **WHEN** a disabled `fieldset` holds a button in its first `legend` and another after it, and Tab walks the page
+- **THEN** the button in the `legend` has the keyboard, and the other never does

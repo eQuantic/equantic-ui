@@ -100,6 +100,12 @@ export {
   ColorToken,
   SizeValue,
   EdgeInsets,
+  // A distance as the theme's scale states it, and the scale (C# `Space`, `SpaceScale`): the twin's class, which the
+  // generated design system's constants of the same name (design-system.generated.ts) do not shadow here.
+  Space,
+  SpaceScale,
+  LayoutMetrics,
+  ResolvedInsets,
   CornerRadii,
   FluidSize,
   FontFamily,
@@ -119,6 +125,12 @@ export {
   DensityLadder,
   ControlsTheme,
   ButtonTheme,
+  ColorRoleExtensions,
+  PartDiff,
+  PartStyle,
+  ThemeBrush,
+  ThemeColor,
+  VariantStyles,
   AppThemeExtensions,
   DensityPair,
   IconButtonTheme,
@@ -142,8 +154,8 @@ export {
 // Primitives types route to @equantic/runtime implicitly, so a page reading its route needs this
 // name to resolve here or it dies at hydration on an unresolvable import.
 export { RouteValues } from './route-values';
-// Same promise, same failure shape: a page writing BoxStyle.Transform / .Pattern / .Glow names
-// these, and eqc routes every Primitives name here.
+// Same promise, same failure shape: a page writing BoxStyle.Transform or one of these values names
+// it, and eqc routes every Primitives name here.
 export {
   BoxConstraints,
   ContextRequest,
@@ -191,6 +203,12 @@ export {
   Simulated,
   Theme,
   TileLength,
+  Brush,
+  Gradient,
+  GradientLine,
+  GradientStop,
+  LayeredBrush,
+  SolidBrush,
 } from './vocabulary';
 export { VisualNodeExtensions } from './visual-node-extensions';
 // The Primitives VALUE types a page can name — same implicit promise, see primitive-values.ts.
@@ -216,7 +234,6 @@ export { PickedFile } from './picked-file';
 // A file on its way to the server, which a page names when it holds one to show its progress.
 export { Upload } from './upload';
 export {
-  Space,
   Radius,
   IconSize,
   Touch,

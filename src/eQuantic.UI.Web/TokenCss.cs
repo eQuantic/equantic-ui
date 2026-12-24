@@ -125,6 +125,35 @@ public static class TokenCss
     public static string Face(string family, bool mono) =>
         $"\"{family}\", " + (mono ? MonoStack : SansStack);
 
+    /// <summary>
+    /// The custom property a spacing step is read through: <c>--eq-space-s4</c> for <see cref="SpaceStep.S4"/>. Declared on
+    /// <c>:root</c> from the app theme's scale (<see cref="ThemeStylesheet"/>), and again on the child of a
+    /// <see cref="Theme"/> whose scale differs (<see cref="WebLoweringVisitor.SpaceScope"/>), so a step resolves where the
+    /// cascade puts the node. The TypeScript twin is <c>spaceVariable</c>.
+    /// </summary>
+    internal static string SpaceVariable(SpaceStep step) => $"--eq-space-{step.ToString().ToLowerInvariant()}";
+
+    /// <summary>
+    /// What a rung of a scale is declared as: its px, a zero rung too. A step is written <c>calc(var(--eq-space-s4) * 2)</c>,
+    /// where a unitless <c>0</c> is a number and the declaration is invalid, which <see cref="Px"/> writes for zero. The
+    /// runtime's <c>rungValue</c> writes the same text, since a scope's variables are atomic classes hashed from it.
+    /// </summary>
+    internal static string SpaceRung(float dp) => $"{dp.ToString("0.##", CultureInfo.InvariantCulture)}px";
+
+    /// <summary>
+    /// A distance as the CSS length that reaches the page: a LITERAL its px, and a STEP the variable the nearest scale
+    /// declares, <c>var(--eq-space-s4)</c>, <c>calc(var(--eq-space-s2) * 2)</c> where the step is repeated and
+    /// <c>calc(var(--eq-space-s2) * -1)</c> where it is negated. A step of no distance is <c>0</c>, as a literal's is. ONE
+    /// writer for every gap, padding, inset and offset, character for character the runtime's <c>spaceValue</c>: the atomic
+    /// class of a declaration is a hash of this text.
+    /// </summary>
+    public static string Space(Space space)
+    {
+        if (space.IsLiteral || space.Value == 0) return Px(space.Value);
+        var step = $"var({SpaceVariable(space.Step)})";
+        return space.Value == 1 ? step : $"calc({step} * {Number(space.Value)})";
+    }
+
     /// <summary>dp → px (1:1 on web; density is the platform's concern).</summary>
     public static string Px(float dp) => dp switch
     {
@@ -321,7 +350,19 @@ public static class TokenCss
     }
 
     private static string Timing(TransitionSpec spec) =>
-        $"{Number(spec.DurationMs)}ms {Bezier(spec.Easing)}" + (spec.DelayMs > 0 ? $" {Number(spec.DelayMs)}ms" : "");
+        $"{MotionTime(spec.DurationMs)} {Bezier(spec.Easing)}" + (spec.DelayMs > 0 ? $" {MotionTime(spec.DelayMs)}" : "");
+
+    /// <summary>The variable that says how much of its time a transition takes: 1, and 0 for a person who asked the
+    /// system for less motion (<see cref="ThemeStylesheet"/>).</summary>
+    internal const string MotionVariable = "--eq-motion";
+
+    /// <summary>
+    /// The time a transition the SDK writes takes, or waits before it starts. With Reduce Motion on it is none, so the
+    /// new value is drawn at once, as Photon's <c>TransitionClock</c> draws it (#2673). The time carries the variable,
+    /// and no rule of the sheet takes transitions away, because a page may write one of its own through
+    /// <c>HtmlElement</c>, and that one stays as it was written. The TypeScript twin is <c>motionTime</c>.
+    /// </summary>
+    internal static string MotionTime(float ms) => $"calc({Number(ms)}ms * var({MotionVariable}, 1))";
 
     private static IEnumerable<string> TransitionProperties(StyleChannels channels)
     {
@@ -350,29 +391,4 @@ public static class TokenCss
             yield return "max-height";
         }
     }
-
-    /// <summary>The token gradient as a CSS background-image value — `light-dark()` stops keep the
-    /// DOM mode-free exactly like solid fills. A <c>Via</c> midpoint lands as the third stop with
-    /// its percentage position (the design's from/via/to triple).</summary>
-    public static string Gradient(LinearGradient gradient)
-    {
-        var direction = gradient.Direction switch
-        {
-            GradientDirection.ToBottom => "to bottom",
-            GradientDirection.ToBottomRight => "to bottom right",
-            GradientDirection.ToBottomLeft => "to bottom left",
-            _ => "to right",
-        };
-        var via = gradient.Via is { } mid
-            ? $" {Value(mid)} {Number(gradient.ViaPosition * 100)}%,"
-            : "";
-        return $"linear-gradient({direction}, {Value(gradient.From)},{via} {Value(gradient.To)})";
-    }
-
-    /// <summary>The elliptical spotlight as a CSS <c>radial-gradient()</c> — explicit ellipse extent
-    /// and a percentage center, the exact shape <see cref="RadialGradient"/> models.</summary>
-    public static string Glow(RadialGradient glow) =>
-        $"radial-gradient({Px(glow.RadiusX)} {Px(glow.RadiusY)} at "
-        + $"{Number(glow.CenterX * 100)}% {Number(glow.CenterY * 100)}%, "
-        + $"{Value(glow.From)}, {Value(glow.To)})";
 }

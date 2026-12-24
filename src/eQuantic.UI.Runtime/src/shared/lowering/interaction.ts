@@ -6,11 +6,12 @@
 import { assertNever } from '../../utils/assert-never';
 import type { EventHandler, HtmlNode } from '../../core/types';
 import { num } from '../css-values';
+import { exception } from '../../utils/exceptions';
 import { installDraggableController } from '../../dom/draggable';
 import { dropHandlers, installDropGuard } from '../../dom/file-drop';
 import { installContextController } from '../../dom/context-request';
 import { installDragDismissController } from '../../dom/drag-dismiss';
-import type { LinearOpacityGradient, RadialExtent, RadialOpacityGradient } from '../vocabulary';
+import type { LinearOpacityGradient, RadialOpacityGradient } from '../vocabulary';
 import { declareInView } from '../in-view';
 import { controlLowered, otherLowered } from '../naming-parts';
 import type { ContextRequest } from '../value-types';
@@ -20,14 +21,16 @@ import type { TextDirectionValue } from '../enums.generated';
 import { readsRightToLeft } from '../../dom/reading-direction';
 import { declareShortcut, shortcutMark } from '../../dom/shortcuts';
 import { Motion } from '../design-system.generated';
+import { motionTime } from '../css-values';
 import { writtenDestination } from '../../utils/link-scheme';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
+import { PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, controlAtRoot, element, gradientExtentName, gradientFraction, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
 import { containerSettle, semanticsHost } from './semantics';
-import { capsAt, drawsNoBox, fills } from './containers';
+import { asksForAll, capsAt, drawsNoBox, fills, fixedSize, takesTheWidthItIsGiven } from './containers';
+import { keepTheKeyboard } from './focusables';
 
 /** Spec §06 mirror: enter motion — NO wrapper; the mount-playing animation class rides the lowered
  * child's own root (identical DOM to the C# SSR realizer, so hydration adopts it untouched). */
@@ -140,7 +143,7 @@ export function lowerDraggable(
     // --eq-inline and mirrors under rtl; the controller negates the finger's travel by the same
     // direction. A vertical rest is physical, as it always was (C# twin: TokenCss.TowardEnd).
     if (rest !== 0) mergeAtomicDeclaration(child, 'translate', horizontal ? towardEnd(offset) : `0 ${offset}`);
-    const glide = `translate ${Motion.baseMs}ms`;
+    const glide = `translate ${motionTime(Motion.baseMs)}`;
     const own = atomicDeclaration(child, 'transition');
     replaceAtomicDeclaration(child, 'transition', own ? `${own}, ${glide}` : glide);
   }
@@ -191,15 +194,11 @@ export function lowerDragDismiss(
  * writes the mask's RESOLVED stops (`opacityGradientCss`).
  */
 export function lowerOpacityMask(node: OpacityMaskNode, context: LoweringContext, path: string): HtmlNode {
-  const fill = fills(node.child);
+  const child = lowerNode(node.child, context, null, path + '/0');
   const host = element('div', {
-    // A child that hugs leaves the wrapper to shrink around it (the C# twin): the gradient covers the child's bounds.
-    width: fill.width ? '100%' : 'fit-content',
-    'max-width': sizeValue(capsAt(node.child)),
-    height: fill.height ? '100%' : undefined,
+    ...inPlaceOf(node.child, child),
     'mask-image': opacityGradientCss(node.gradient as LinearOpacityGradient | RadialOpacityGradient),
   });
-  const child = lowerNode(node.child, context, null, path + '/0');
   if (child) host.children.push(child);
   return host;
 }
@@ -216,58 +215,69 @@ function opacityGradientCss(gradient: LinearOpacityGradient | RadialOpacityGradi
   const stops =
     resolved.length === 1
       ? `${stop(resolved[0].opacity, '0%')}, ${stop(resolved[0].opacity, '100%')}`
-      : resolved.map((s) => stop(s.opacity, gradientPercent(s.offset))).join(', ');
+      : resolved.map((s) => stop(s.opacity, gradientFraction(s.offset))).join(', ');
   switch (gradient.gradientKind) {
     case 'linear':
       return `linear-gradient(${num(gradient.angle)}deg, ${stops})`;
     case 'radial':
-      return `radial-gradient(${gradientExtent(gradient.extent)} at ${gradientPercent(gradient.center.x)} ${gradientPercent(gradient.center.y)}, ${stops})`;
+      return `radial-gradient(${gradientExtentName(gradient.extent)} at ${gradientFraction(gradient.center.x)} ${gradientFraction(gradient.center.y)}, ${stops})`;
     default:
       return assertNever(gradient, 'gradient kind');
   }
 }
 
 /**
- * A fraction as a CSS percentage to four decimals, the float product the C# writes (`OpacityGradientCss.Percent`): the
- * double product of two floats is exact, and `num` narrows it to the float, one rounding, as C#'s `fraction * 100` is.
+ * The size of a `div` that stands in for its child (C# twin: `InPlaceOf`): what the wrapper draws over its own box, a
+ * mask's gradient, a slide's percentage or the centre a scale grows from, covers the child's bounds and no more. The
+ * 100% of a child that fills, with its cap, `fit-content` around one with a width of its own, and no width for one that
+ * takes the width it is given, a text or a box that hugs, so a centred text stays centred under a fade. Read off what
+ * the child lowered to, because a component says its size only once it has built.
  */
-function gradientPercent(fraction: number): string {
-  return `${num(Math.fround(fraction) * 100)}%`;
+function inPlaceOf(child: VisualNodeValue, lowered: HtmlNode | null): Record<string, string | undefined> {
+  const asked = lowered ? asksForAll(lowered) : undefined;
+  const given = lowered !== null && !fixedSize(child).width && takesTheWidthItIsGiven(lowered);
+  return {
+    width: asked?.width ? '100%' : given ? undefined : 'fit-content',
+    'max-width': asked?.cap,
+    height: asked?.height ? '100%' : undefined,
+  };
 }
 
-/** The ellipse's size, as CSS names it (the C# `OpacityGradientCss.Extent`). */
-function gradientExtent(extent: RadialExtent): string {
-  switch (extent.kind) {
-    case 'fraction':
-      return `${gradientPercent(extent.x)} ${gradientPercent(extent.y)}`;
-    case 'dp':
-      return `${px(extent.x)} ${px(extent.y)}`;
-    case 'closestSide':
-      return 'closest-side';
-    case 'farthestSide':
-      return 'farthest-side';
-    case 'closestCorner':
-      return 'closest-corner';
-    case 'farthestCorner':
-      return 'farthest-corner';
-    default:
-      return assertNever(extent.kind, 'radial extent kind');
-  }
-}
-
-/** Spec §06 mirror: the generated eq-slide-x keyframes animate the wrapper; endpoints ride custom
- * properties at the style TAIL (the C# cross-pin), duration rides the animation shorthand. */
+/** Spec §06 mirror (#713): the generated keyframes of the loop's effect animate the wrapper; the endpoints ride
+ * custom properties at the style TAIL (the C# cross-pin), a percentage for a slide and a number for a scale and an
+ * opacity, and the shorthand carries the rest (`loopAnimation`). C# twin: `WebLoweringVisitor.LowerLoopMotion`. */
 export function lowerLoopMotion(node: LoopMotionNode, context: LoweringContext, path: string): HtmlNode {
+  const slide = node.effect === 'slideX';
+  const child = lowerNode(node.child, context, null, path + '/0');
   const wrapper = element('div', {
-    animation: `eq-slide-x ${node.durationMs}ms linear infinite`,
-    '--eq-loop-from': pct(node.fromX),
-    '--eq-loop-to': pct(node.toX),
+    ...inPlaceOf(node.child, child),
+    animation: loopAnimation(node),
+    '--eq-loop-from': slide ? pct(node.from) : num(node.from),
+    '--eq-loop-to': slide ? pct(node.to) : num(node.to),
   });
   prependClass(wrapper, node.hideAtRest === true ? 'eq-loop eq-loop-rest-hidden' : 'eq-loop');
-  const child = lowerNode(node.child, context, null, path + '/0');
   if (child) wrapper.children.push(child);
   return wrapper;
 }
+
+/** A loop's `animation` shorthand (C# twin: `WebLoweringVisitor.LoopAnimation`): the effect's keyframes, the period,
+ * the curve's own control points as `cubic-bezier()` (`linear` when none), the phase as a negative delay, and
+ * `alternate` for `reverse`, which plays the way back on the same curve backwards, as `CurveSimulation` answers it. */
+export function loopAnimation(node: LoopMotionNode): string {
+  const keyframes = LOOP_KEYFRAMES[node.effect];
+  if (keyframes === undefined) {
+    throw exception('System.ArgumentOutOfRangeException', "A loop's effect has no keyframes. (Parameter 'motion')");
+  }
+  const timing = node.curve ? bezier(node.curve) : 'linear';
+  const phase = node.phase ?? 0;
+  // `num` rounds the product to a single once, which is the C# float product's own rounding.
+  const delay = phase === 0 ? '' : ` ${num(-phase * node.durationMs)}ms`;
+  const direction = node.repeat === 'reverse' ? ' alternate' : '';
+  return `${keyframes} ${node.durationMs}ms ${timing}${delay} infinite${direction}`;
+}
+
+/** The generated keyframes of each loop effect (C#: `ThemeStylesheet`). */
+const LOOP_KEYFRAMES: Readonly<Record<string, string>> = { slideX: 'eq-slide-x', scale: 'eq-scale', fade: 'eq-fade' };
 
 /**
  * C# twin (#622): the hit slop lies UNDER a control's content, and the stylesheet lifts the content
@@ -326,11 +336,10 @@ export function lowerPressable(
   // A pressable whose content IS one control, a Menu around the icon button that opens it, is that control (C# twin,
   // #2319): the control keeps its role and its place in the Tab order and takes the pressable's name and state, and the
   // pressable keeps the press, which the control's own click reaches as it bubbles. A span that is a button holding a
-  // button is two controls nested, which axe calls nested-interactive and a reader meets as two stops for one thing.
+  // button is two controls nested, which axe calls nested-interactive and a reader meets as two stops for one thing. One
+  // that may not take the keyboard lends itself too: the control answers for the keyboard (#2646).
   const lent =
-    wrapping && child && (pressable.role ?? 'button') === 'button' && !disabled && pressable.canRequestFocus !== false
-      ? controlAtRoot(child)
-      : null;
+    wrapping && child && (pressable.role ?? 'button') === 'button' && !disabled ? controlAtRoot(child) : null;
   // A tree item is a div (#1529): ARIA in HTML refuses role="treeitem" on a button, and its keyboard
   // is the tree's (the C# twin decides the same).
   const treeItem = pressable.role === 'treeItem';
@@ -431,10 +440,12 @@ export function lowerPressable(
   if (!disabled && pressable.onPressed) node.events['click'] = pressable.onPressed as EventHandler;
   // A pressable that may not take the keyboard (Flutter's canRequestFocus): out of the Tab order, as
   // the C# realizer writes it, and its press cancelled before the browser moves the focus to it, so
-  // the code a person is typing into keeps the keyboard while they point. The click still comes.
+  // the code a person is typing into keeps the keyboard while they point. The click still comes. One that lent itself to
+  // its control has no place in that order to leave, and a press on that control is the control's (#2646). Any other, a
+  // menu's item, keeps every press inside it from moving the keyboard: its panel closes with what took it (#1812).
   if (pressable.canRequestFocus === false) {
-    node.attributes['tabindex'] = '-1';
-    node.events['mousedown'] = ((event: MouseEvent) => event.preventDefault()) as unknown as EventHandler;
+    if (!lent) node.attributes['tabindex'] = '-1';
+    node.events['mousedown'] = (lent ? keepTheKeyboard : (event: MouseEvent) => event.preventDefault()) as unknown as EventHandler;
   }
 
   // Interaction states (spec §01): mechanics live in the generated stylesheet — every enabled
@@ -444,8 +455,11 @@ export function lowerPressable(
   if (!disabled) {
     // eq-focused carries the ring :focus-visible draws (see the generated stylesheet), so a simulated
     // focus cannot drift from a real one. A simulated PRESS needs no marker: its boxes lay their
-    // Pressed diff inline.
-    prependClass(node, 'eq-pressable' + (pictured & SIMULATED_FOCUSED ? ' eq-focused' : ''));
+    // Pressed diff inline. A pressable that lent itself to its control is no stop of the keyboard's, so the
+    // picture rings the control, where a real focus lands (#2493, the C# twin).
+    const focused = (pictured & SIMULATED_FOCUSED) !== 0;
+    prependClass(node, 'eq-pressable' + (focused && !lent ? ' eq-focused' : ''));
+    if (focused && lent) prependClass(lent, 'eq-focused');
     if (child) liftThroughBoxlessWrappers(child);
   }
 

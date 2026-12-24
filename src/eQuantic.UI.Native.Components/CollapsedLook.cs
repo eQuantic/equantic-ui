@@ -83,8 +83,8 @@ internal readonly struct CollapsedLook
     internal BoxStyle Over(in BoxStyle style)
     {
         var result = style;
-        if (_collapsed.Background is { } background && !Taken(s => s.Background is not null))
-            result = result with { Background = Mix(background, _resting.Background) };
+        if (_collapsed.Background is SolidBrush background && !Taken(s => s.Background is not null))
+            result = result with { Background = Collapse(background.Color, _resting.Background) };
         if (_collapsed.Foreground is { } foreground && !Taken(s => s.Foreground is not null))
             result = result with { Foreground = Mix(foreground, _resting.Foreground ?? _inherited) };
         if (_collapsed.BorderColor is { } border && !Taken(s => s.BorderColor is not null))
@@ -120,6 +120,28 @@ internal readonly struct CollapsedLook
         Blend(from.ScaleY, to.ScaleY),
         Blend(from.TranslateFractionX, to.TranslateFractionX),
         Blend(from.TranslateFractionY, to.TranslateFractionY));
+
+    /// <summary>
+    /// The fill on its way to <paramref name="to"/>: the resting fill's bottom colour blended where it is, under the
+    /// gradients and artwork it rests with, which stay, as the web writes the blend (#2528). A resting fill with no colour
+    /// of its own blends from nothing, under its bottom layer and clipped as that layer is, as CSS clips
+    /// <c>background-color</c>.
+    /// </summary>
+    private Brush Collapse(ColorToken to, Brush? resting) => resting switch
+    {
+        null => Mix(to, null),
+        SolidBrush solid => Blended(to, solid),
+        LayeredBrush { Layers: var layers } when layers[0] is SolidBrush bottom =>
+            Brush.Layered([Blended(to, bottom), .. layers.Skip(1)]),
+        LayeredBrush { Layers: var layers } => Brush.Layered([Under(to, layers[0].ClipTo), .. layers]),
+        _ => Brush.Layered(Under(to, resting.ClipTo), resting),
+    };
+
+    /// <summary>A resting colour on its way to <paramref name="to"/>, placed and clipped as it was.</summary>
+    private SolidBrush Blended(ColorToken to, SolidBrush from) =>
+        new(Mix(to, from.Color)) { Area = from.Area, ClipTo = from.ClipTo };
+
+    private SolidBrush Under(ColorToken to, BoxArea clip) => new(Mix(to, null)) { ClipTo = clip };
 
     /// <summary>A colour on its way from <paramref name="from"/> (transparent where there is none) to
     /// <paramref name="to"/>, resolved in the frame's mode and wrapped back into a token that resolves the same in both.</summary>

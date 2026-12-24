@@ -12,6 +12,7 @@ import { type LoweringContext, type LoweringStrategy, registerLowering } from '.
 import { element, sizeValue } from './styles';
 import { lowerNode } from './walk';
 import { capsAt, fills } from './containers';
+import { holdsFocusable } from './focusables';
 
 /**
  * The focus of a subtree (#1897, the C# LowerFocus twin): a layout-transparent host marked `data-eq-focus` for the
@@ -34,7 +35,7 @@ export function lowerFocus(node: FocusValueNode, context: LoweringContext, path:
   }
   const child = lowerNode(node.child, context, null, path + '/0');
   if (child) host.children.push(child);
-  if ((!child || !takesFocus(child)) && mayTakeFocus) host.attributes['tabindex'] = '0';
+  if ((!child || !holdsFocusable(child)) && mayTakeFocus) host.attributes['tabindex'] = '0';
   return host;
 }
 
@@ -44,6 +45,9 @@ export function lowerFocusScope(node: FocusScopeValueNode, context: LoweringCont
   if (typeof document !== 'undefined') {
     const scope = nodeStateFor(positionOf(context.frame, node), FocusNodeState).scopeFor(node.node);
     if (node.traversalEdgeBehavior != null) scope.traversalEdgeBehavior = node.traversalEdgeBehavior;
+    if (node.directionalTraversalEdgeBehavior != null) {
+      scope.directionalTraversalEdgeBehavior = node.directionalTraversalEdgeBehavior;
+    }
     answerFocus(host, new FocusAttachment(scope, node.onFocusChange ?? null, node.autofocus === true));
   }
   const child = lowerNode(node.child, context, null, path + '/0');
@@ -70,48 +74,6 @@ function answerFocus(host: HtmlNode, attachment: FocusAttachment): void {
     (ev as CustomEvent<FocusHostAnswer>).detail.attachment = attachment;
   }) as unknown as EventHandler;
   installFocusManager();
-}
-
-/**
- * Whether a lowered subtree holds an element the keyboard reaches by Tab of its own: the HTML standard's focusable
- * areas the SDK can write, read from the element and its attributes, which is what the browser decides by. The C#
- * twin (`TakesFocus`) reads the same node shape by the same rule.
- */
-function takesFocus(node: HtmlNode): boolean {
-  if (takesFocusItself(node)) return true;
-  for (const child of node.children ?? []) if (takesFocus(child)) return true;
-  return false;
-}
-
-function takesFocusItself(node: HtmlNode): boolean {
-  const attributes = node.attributes ?? {};
-  const has = (name: string) => attributes[name] !== undefined && attributes[name] !== null;
-  const tabIndex = attributes['tabindex'];
-  if (tabIndex !== undefined && tabIndex !== null) {
-    const index = Number.parseInt(tabIndex, 10);
-    return Number.isNaN(index) || index >= 0;
-  }
-  const editable = attributes['contenteditable'];
-  if (editable !== undefined && editable !== null && editable !== 'false') return true;
-  switch (node.tag) {
-    case 'a':
-    case 'area':
-      return has('href');
-    case 'button':
-    case 'select':
-    case 'textarea':
-      return !has('disabled');
-    case 'input':
-      return !has('disabled') && attributes['type'] !== 'hidden';
-    case 'iframe':
-    case 'summary':
-      return true;
-    case 'audio':
-    case 'video':
-      return has('controls');
-    default:
-      return false;
-  }
 }
 
 /**

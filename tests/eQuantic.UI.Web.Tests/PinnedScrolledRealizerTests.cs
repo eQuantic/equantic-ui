@@ -32,11 +32,10 @@ public class PinnedScrolledRealizerTests
     {
         var css = ScrolledSheet(new StyleDiff
         {
-            Background = Theme.Surface,
+            Background = Brush.Layered(Theme.Surface, Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle)),
             Elevation = 2,
             Opacity = 0.9f,
             BackdropBlur = 24,
-            Gradient = new LinearGradient(Theme.Surface, Theme.SurfaceSubtle),
             Transform = Transform2D.Translate(0, -2),
             Shadows = [new ShadowSpec(0, 12, 0, Theme.FocusRing)],
         });

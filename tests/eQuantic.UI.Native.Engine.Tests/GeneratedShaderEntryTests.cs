@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using FluentAssertions;
@@ -54,6 +55,47 @@ public class GeneratedShaderEntryTests
                 $"the Metal backend loads Sdf.metallib first, so {entry} must be compiled into it "
                 + "(./scripts/generate-shaders.sh with the Xcode Metal Toolchain)");
         }
+    }
+
+    /// <summary>
+    /// The committed metallib is the one the script compiled from the committed <c>Sdf.metal</c> (#2226, #2528). The
+    /// script records the SHA-256 of both, only when it compiles: a run on a machine without the Metal toolchain writes a
+    /// new <c>Sdf.metal</c> and leaves the metallib, which a Mac loads first, drawing the old program, and a library copied
+    /// in by hand is one nothing says the source of. Neither is an entry missing for the other tests here to see. The files
+    /// are read as their bytes, which <c>.gitattributes</c> marks binary, so no checkout rewrites them.
+    /// </summary>
+    [Fact]
+    public void TheCommittedMetallib_IsTheOneCompiledFromTheCommittedMetalSource()
+    {
+        var generated = Path.Combine(Shaders(), "Generated");
+        var committed = new[] { "Sdf.metal", "Sdf.metallib" }.Select(file =>
+            $"{Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(Path.Combine(generated, file))))}  {file}");
+
+        File.ReadAllLines(Path.Combine(generated, "Sdf.metallib.source")).Should().Equal(committed,
+            "a Mac loads Sdf.metallib first, so it must be the one compiled from Sdf.metal: run "
+            + "./scripts/generate-shaders.sh on a Mac with the Xcode Metal Toolchain "
+            + "(xcodebuild -downloadComponent MetalToolchain) and commit what it writes");
+    }
+
+    /// <summary>
+    /// The committed metallib runs on every macOS an app of the SDK does (#2226): each of its functions names the version
+    /// it was compiled for, and that is the one <c>MacAppBundle</c> writes as an app's oldest. Compiled with no version,
+    /// it named the macOS of the machine that ran the script, which was 27.2 for the one before this test.
+    /// </summary>
+    [Fact]
+    public void TheCommittedMetallib_IsCompiledForTheOldestMacOSAnAppStates()
+    {
+        var metallib = Encoding.Latin1.GetString(File.ReadAllBytes(Path.Combine(Shaders(), "Generated", "Sdf.metallib")));
+        var bundle = File.ReadAllText(Path.Combine(Shaders(), "..", "..", "eQuantic.UI.Native.Build", "MacAppBundle.cs"));
+        var oldest = Regex.Match(bundle, @"Text\(""LSMinimumSystemVersion"", ""(?<version>[0-9.]+)""\)").Groups["version"].Value;
+        oldest.Should().NotBeEmpty("MacAppBundle states the oldest macOS an app runs on");
+
+        var compiledFor = Regex.Matches(metallib, @"-apple-macosx(?<version>\d+\.\d+)").Select(match => match.Groups["version"].Value)
+            .Distinct().ToList();
+
+        compiledFor.Should().Equal([oldest],
+            "a Mac loads Sdf.metallib first, and one older than the version it names is outside what it was compiled for: "
+            + "scripts/generate-shaders.sh passes that version to the compiler");
     }
 
     [Fact]

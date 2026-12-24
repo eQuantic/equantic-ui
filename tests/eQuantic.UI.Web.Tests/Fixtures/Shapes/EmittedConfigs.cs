@@ -23,5 +23,8 @@ public static class EmittedConfigs
     public static SafeArea Inset(VisualNode child) => new SafeArea(child) { Edges = 3 };
 
     public static LinearGradient Downward() =>
-        new LinearGradient(new ColorToken(Color.Black), new ColorToken(Color.White)) { Direction = GradientDirection.ToBottom };
+        new LinearGradient(GradientDirection.ToBottom, [new ColorToken(Color.Black), new ColorToken(Color.White)])
+        {
+            ClipTo = BoxArea.Padding,
+        };
 }

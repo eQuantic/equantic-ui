@@ -32,6 +32,9 @@ export type BiometricResultValue =
 
 export type BoxAreaValue = 'border' | 'padding' | 'content';
 
+export type BrushKindValue =
+  'solid' | 'linear' | 'radial' | 'grid' | 'drawing' | 'image' | 'layered';
+
 export type CodeCommandValue =
   'none' | 'cursorLeft' | 'cursorLeftSelect' | 'cursorRight' | 'cursorRightSelect' | 'cursorUp'
   | 'cursorUpSelect' | 'cursorDown' | 'cursorDownSelect' | 'cursorWordLeft' | 'cursorWordLeftSelect'
@@ -98,9 +101,15 @@ export type CodeTokenKindValue =
 
 export type CollapseModeValue = 'parallax' | 'pin' | 'none';
 
+export type ColorRoleValue =
+  'background' | 'surface' | 'surfaceSubtle' | 'surfaceHighlight' | 'border' | 'borderStrong'
+  | 'textPrimary' | 'textSecondary' | 'textMuted' | 'textInverse' | 'focusRing' | 'linkColor'
+  | 'scrim' | 'selection' | 'placeholder' | 'scrollbarThumb' | 'scrollbarTrack' | 'base' | 'onBase'
+  | 'pressed' | 'subtle' | 'onSubtle' | 'hover';
+
 export type ConsentStateValue = 'unknown' | 'granted' | 'denied';
 
-export type ContrastLevelValue = 'standard' | 'more';
+export type ContrastLevelValue = 'standard' | 'more' | 'medium';
 
 export type CrossAlignValue = 'start' | 'center' | 'end' | 'stretch';
 
@@ -114,7 +123,7 @@ export type DragAxisValue = 'vertical' | 'horizontal';
 
 export type FileSaveOutcomeValue = 'cancelled' | 'offered' | 'saved';
 
-export type FocusRequestKindValue = 'focus' | 'unfocus' | 'next' | 'previous';
+export type FocusRequestKindValue = 'focus' | 'unfocus' | 'next' | 'previous' | 'direction';
 
 export type FontWeightValue =
   'thin' | 'extraLight' | 'light' | 'regular' | 'medium' | 'semiBold' | 'bold' | 'extraBold'
@@ -124,7 +133,11 @@ export type GestureArenaPhaseValue = 'open' | 'closed' | 'decided';
 
 export type GestureDispositionValue = 'accepted' | 'rejected';
 
-export type GradientDirectionValue = 'toRight' | 'toBottom' | 'toBottomRight' | 'toBottomLeft';
+export type GradientDirectionValue =
+  'toRight' | 'toBottom' | 'toBottomRight' | 'toBottomLeft' | 'toLeft' | 'toTop' | 'toTopRight'
+  | 'toTopLeft';
+
+export type GradientLineKindValue = 'direction' | 'angle' | 'between';
 
 export type HitTestBehaviorValue = 'deferToChild' | 'opaque' | 'translucent';
 
@@ -146,7 +159,7 @@ export type KeyboardConventionValue = 'standard' | 'apple';
 
 export type LiveRegionUrgencyValue = 'polite' | 'assertive';
 
-export type LoopEffectValue = 'slideX';
+export type LoopEffectValue = 'slideX' | 'scale' | 'fade';
 
 export type MainAlignValue = 'start' | 'center' | 'end' | 'spaceBetween';
 
@@ -171,8 +184,6 @@ export type OpacityGradientKindValue = 'linear' | 'radial';
 export type PasskeyOutcomeValue =
   'unavailable' | 'succeeded' | 'cancelled' | 'alreadyRegistered' | 'failed';
 
-export type PatternKindValue = 'grid' | 'drawing' | 'image';
-
 export type PermissionStateValue =
   'notDetermined' | 'granted' | 'denied' | 'limited' | 'unavailable';
 
@@ -190,7 +201,8 @@ export type PressableRoleValue =
   | 'gridCell' | 'treeItem';
 
 export type RadialExtentKindValue =
-  'farthestCorner' | 'closestSide' | 'farthestSide' | 'closestCorner' | 'fraction' | 'dp';
+  'farthestCorner' | 'closestSide' | 'farthestSide' | 'closestCorner' | 'fraction' | 'dp'
+  | 'closestSideCircle' | 'farthestSideCircle' | 'closestCornerCircle' | 'farthestCornerCircle';
 
 export type ScrollAxisValue = 'vertical' | 'horizontal' | 'both';
 
@@ -235,6 +247,9 @@ export type SizeKindValue = 'hug' | 'fill' | 'fixed' | 'windowMinus';
 
 export type SizeVariantValue = 'small' | 'medium' | 'large' | 'xLarge';
 
+export type SpaceStepValue =
+  'none' | 's1' | 's2' | 's3' | 's4' | 's5' | 's6' | 's8' | 's10' | 's12' | 's16';
+
 export type TableCellRoleValue = 'cell' | 'columnHeader' | 'rowHeader';
 
 export type TableRoleValue = 'group' | 'table' | 'grid';
@@ -255,6 +270,8 @@ export type ThemeModeValue = 'light' | 'dark';
 export type TileAttachmentValue = 'box' | 'window';
 
 export type TileRepeatValue = 'repeat' | 'once' | 'spaced' | 'fitted';
+
+export type TraversalDirectionValue = 'up' | 'right' | 'down' | 'left';
 
 export type TraversalEdgeBehaviorValue = 'closedLoop' | 'parentScope' | 'stop';
 
@@ -291,6 +308,7 @@ export type {
     AppLifecycleStateValue as $AppLifecycleStateValue,
     BiometricResultValue as $BiometricResultValue,
     BoxAreaValue as $BoxAreaValue,
+    BrushKindValue as $BrushKindValue,
     CodeCommandValue as $CodeCommandValue,
     CodeCompletionKindValue as $CodeCompletionKindValue,
     CodeCompletionTriggerValue as $CodeCompletionTriggerValue,
@@ -307,6 +325,7 @@ export type {
     CodeSymbolKindValue as $CodeSymbolKindValue,
     CodeTokenKindValue as $CodeTokenKindValue,
     CollapseModeValue as $CollapseModeValue,
+    ColorRoleValue as $ColorRoleValue,
     ConsentStateValue as $ConsentStateValue,
     ContrastLevelValue as $ContrastLevelValue,
     CrossAlignValue as $CrossAlignValue,
@@ -319,6 +338,7 @@ export type {
     GestureArenaPhaseValue as $GestureArenaPhaseValue,
     GestureDispositionValue as $GestureDispositionValue,
     GradientDirectionValue as $GradientDirectionValue,
+    GradientLineKindValue as $GradientLineKindValue,
     HitTestBehaviorValue as $HitTestBehaviorValue,
     HydratedMemberKindValue as $HydratedMemberKindValue,
     IconGlyphStyleValue as $IconGlyphStyleValue,
@@ -336,7 +356,6 @@ export type {
     NetworkKindValue as $NetworkKindValue,
     OpacityGradientKindValue as $OpacityGradientKindValue,
     PasskeyOutcomeValue as $PasskeyOutcomeValue,
-    PatternKindValue as $PatternKindValue,
     PermissionStateValue as $PermissionStateValue,
     PointerCursorValue as $PointerCursorValue,
     PointerKindValue as $PointerKindValue,
@@ -361,6 +380,7 @@ export type {
     SheetValueKindValue as $SheetValueKindValue,
     SizeKindValue as $SizeKindValue,
     SizeVariantValue as $SizeVariantValue,
+    SpaceStepValue as $SpaceStepValue,
     TableCellRoleValue as $TableCellRoleValue,
     TableRoleValue as $TableRoleValue,
     TextAlignmentValue as $TextAlignmentValue,
@@ -371,6 +391,7 @@ export type {
     ThemeModeValue as $ThemeModeValue,
     TileAttachmentValue as $TileAttachmentValue,
     TileRepeatValue as $TileRepeatValue,
+    TraversalDirectionValue as $TraversalDirectionValue,
     TraversalEdgeBehaviorValue as $TraversalEdgeBehaviorValue,
     TypeRoleValue as $TypeRoleValue,
     UploadRefusalValue as $UploadRefusalValue,

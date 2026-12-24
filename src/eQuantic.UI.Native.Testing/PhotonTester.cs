@@ -68,7 +68,8 @@ public sealed class PhotonTester : IDisposable
     /// Comfortable for a touch screen.</param>
     /// <param name="mode">The theme's mode the frame paints in.</param>
     /// <param name="typeScale">The system's text size, as a multiple of the theme's.</param>
-    /// <param name="contrast">The contrast level the person asked their system for, which the frame paints at.</param>
+    /// <param name="contrast">The contrast level the person asked their system for, which the frame paints at: Standard,
+    /// Medium (Android's middle setting) or More.</param>
     /// <param name="reducedMotion">Whether the person asked their system for less motion, which a component reads
     /// from its context (<see cref="ComponentContext.ReducedMotion"/>) and the frame runs its motion at.</param>
     public PhotonTester(IAppTheme? theme = null, CultureInfo? culture = null, float width = 1280f,
@@ -179,6 +180,20 @@ public sealed class PhotonTester : IDisposable
         Draw();
     }
 
+    /// <summary>What a screen reader announces in the last frame, in reading order: each stop's role, name, value and
+    /// states, as the shells hand them to their platforms. <c>ComponentTester.Semantics</c> says the same of the web,
+    /// in the same words.</summary>
+    public IReadOnlyList<SemanticNode> Semantics
+    {
+        get
+        {
+            ThrowIfDisposed();
+            if (_host is null || _frame is null) throw NothingDrawn();
+            using var culture = new CultureScope(Culture);
+            return _host.Semantics();
+        }
+    }
+
     /// <summary>The node a screen reader announces as <paramref name="name"/>, as the last frame laid it
     /// out: a button by its label, a text by what it says.</summary>
     /// <exception cref="InvalidOperationException">No node is announced so, or more than one is; the
@@ -237,10 +252,8 @@ public sealed class PhotonTester : IDisposable
     private MeasuredNode Locate(string name, SemanticRole? role)
     {
         ArgumentNullException.ThrowIfNull(name);
-        ThrowIfDisposed();
-        if (_host is null || _frame is null) throw NothingDrawn();
 
-        var announced = _host.Semantics();
+        var announced = Semantics;
         var matches = announced.Where(node => node.Label == name && (role is null || node.Role == role)).ToList();
         if (matches.Count == 1) return Measured(matches[0]);
 

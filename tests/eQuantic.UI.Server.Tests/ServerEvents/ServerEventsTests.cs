@@ -305,7 +305,7 @@ public class ServerEventsTests
     {
         await using var app = await ServerEventsApp.StartAsync(
             events => events.Topic("room:{roomId}", rule => rule.AllowAnonymous()),
-            configuration: new Dictionary<string, string?> { ["EQuantic:ServerEvents:MaxTopicsPerConnection"] = "2" });
+            configuration: new Dictionary<string, string?> { ["Eq:ServerEvents:MaxTopicsPerConnection"] = "2" });
         await using var stream = await app.OpenStreamAsync();
 
         (await app.SubscribeAsync(stream.ConnectionId, "room:a")).Should().BeNull();
@@ -321,7 +321,7 @@ public class ServerEventsTests
         var publish = async () => await app.PublishAsync(Room("a"), new string('x', 64));
 
         (await publish.Should().ThrowAsync<InvalidOperationException>())
-            .WithMessage("*'room:a'*16 bytes*EQuantic:ServerEvents:MaxPayloadBytes*");
+            .WithMessage("*'room:a'*16 bytes*Eq:ServerEvents:MaxPayloadBytes*");
     }
 
     [Fact]
@@ -488,7 +488,7 @@ public class ServerEventsTests
                 if (Interlocked.Increment(ref authorizing) == requests) allIn.TrySetResult();
                 return await decided.Task;
             })),
-            configuration: new Dictionary<string, string?> { ["EQuantic:ServerEvents:MaxTopicsPerConnection"] = "2" });
+            configuration: new Dictionary<string, string?> { ["Eq:ServerEvents:MaxTopicsPerConnection"] = "2" });
         await using var stream = await app.OpenStreamAsync();
 
         var subscribing = Enumerable.Range(0, requests).Select(i => app.SubscribeAsync(stream.ConnectionId, $"room:{i}")).ToList();
@@ -634,6 +634,27 @@ public class ServerEventsTests
         response.StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
     }
 
+    /// <summary>A body that announces no length was held to the cap by Kestrel's own limit alone, and this server has none
+    /// to write (#2731).</summary>
+    [Theory]
+    [InlineData("subscribe")]
+    [InlineData("release")]
+    public async Task ABodyPastTheCapThatAnnouncesNoLength_IsRefused_WhateverTheServersOwnLimit(string action)
+    {
+        await using var app = await AnonymousApp();
+        await using var stream = await app.OpenStreamAsync();
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/_equantic/events/{stream.ConnectionId}/{action}")
+        {
+            Content = new StringContent($$"""{"topic":"room:a","padding":"{{new string('x', 16 * 1024)}}"}""",
+                System.Text.Encoding.UTF8, "application/json"),
+        };
+        request.Headers.TransferEncodingChunked = true;
+
+        using var response = await app.Client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
+    }
+
     /// <summary>The refusal's body is the client's protocol: an app's own JSON naming never renames it.</summary>
     [Fact]
     public async Task ARefusal_NamesItsReasonAsTheClientReadsIt_WhateverTheAppsJsonSettings()
@@ -659,10 +680,10 @@ public class ServerEventsTests
     {
         var starting = () => ServerEventsApp.StartAsync(
             events => events.Topic("prices", rule => rule.AllowAnonymous()),
-            configuration: new Dictionary<string, string?> { [$"EQuantic:ServerEvents:{setting}"] = value });
+            configuration: new Dictionary<string, string?> { [$"Eq:ServerEvents:{setting}"] = value });
 
         (await starting.Should().ThrowAsync<OptionsValidationException>())
-            .WithMessage($"*EQuantic:ServerEvents:{setting} is*");
+            .WithMessage($"*Eq:ServerEvents:{setting} is*");
     }
 
     /// <summary>A library and the app may each declare their topics: one set of endpoints, every topic kept.</summary>

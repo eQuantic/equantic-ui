@@ -67,6 +67,27 @@ public class ComponentTesterTests
         moving.Html.Should().Contain("reduced motion: False");
     }
 
+    /// <summary>Writes the mode its context answers for the app (#2613).</summary>
+    private sealed class Mode : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => Text($"mode: {context.AppMode}");
+    }
+
+    [Fact]
+    public void TheModeATestNames_IsTheOneAComponentReads()
+    {
+        using (var dark = new ComponentTester(mode: ThemeMode.Dark))
+        {
+            dark.Pump(new Mode());
+            dark.Mode.Should().Be(ThemeMode.Dark);
+            dark.Html.Should().Contain("mode: Dark");
+        }
+
+        using var light = new ComponentTester();
+        light.Pump(new Mode());
+        light.Html.Should().Contain("mode: Light");
+    }
+
     /// <summary>Says which theme it was built with, so the test can see the one it named reached the
     /// build rather than the default.</summary>
     private sealed class ThemeName : StatelessComponent
@@ -312,6 +333,36 @@ public class ComponentTesterTests
             Name = "Accept",
             Checked = (SemanticCheck?)SemanticCheck.On,
         });
+    }
+
+    /// <summary>A button that toggles, a filter chip, and one that toggles nothing.</summary>
+    private sealed class Filters : StatefulComponent
+    {
+        private bool _income = true;
+
+        public override VisualNode Build(ComponentContext context) => Row(children:
+        [
+            Pressable(Text("Income"), () => SetState(() => _income = !_income), selected: _income),
+            Button("Apply", onPressed: () => { }),
+        ]);
+    }
+
+    [Fact]
+    public void AButtonThatToggles_SaysWhetherItIsSelected_AndOneThatTogglesNothingSaysNeither()
+    {
+        using var tester = new ComponentTester();
+        tester.Pump(new Filters());
+
+        tester.Find(SemanticRole.Button, "Income").Selected.Should().BeTrue();
+        tester.Find("Income").ToString().Should().Contain("selected").And.NotContain("not selected");
+
+        tester.Tap("Income");
+        tester.Pump();
+
+        tester.Find(SemanticRole.Button, "Income").Selected.Should().BeFalse();
+        tester.Find("Income").ToString().Should().Contain("not selected");
+        tester.Find("Apply").Selected.Should().BeNull("a button that toggles nothing has no state to say");
+        tester.Find("Apply").ToString().Should().NotContain("selected");
     }
 
     [Theory]

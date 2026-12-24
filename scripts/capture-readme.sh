@@ -19,13 +19,15 @@
 # git ignores, and a capture that drew nothing is refused where it is taken.
 #
 # What each target needs: `web` a Google Chrome (EQ_CHROME names another), `desktop` and `ios` a Mac,
-# `ios` an iOS simulator runtime, `android` an emulator already booted, and every one a python3 with
-# Pillow, which reads each capture. The emulator is its owner's: `android` replaces no Wallet it
+# `ios` an iOS simulator runtime, `android` an emulator already booted with Android 12 or later, and
+# every one a python3 with Pillow, which reads each capture. The emulator is its owner's: `android` replaces no Wallet it
 # finds there, and photographs one only when EQ_README_ANDROID_INSTALLED=1 says it is this tree's.
 #
 # A capture that cannot be taken stops the target at once, saying why: a python3 with no Pillow before
 # anything is built, a screenshot with its own error, and a check with its own refusal. Only a picture
-# of nothing is waited out, since that is an app that has not drawn yet (#1198).
+# of nothing is waited out, since that is an app that has not drawn yet (#1198). On the emulator, the
+# status bar's demo mode and the end of the splash screen are read back from it, and one that never
+# comes fails the target by name (#2654).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -156,9 +158,9 @@ desktop_frame() {
     local sample="$1" mode="$2" section="$3"
     local out; out="$RAW/desktop-$(lower "$mode")-$(lower "$section").png"
     rm -f "$out"
-    # --Photon:ScreenshotPath draws one settled frame with no window and no GPU, and exits.
-    (cd "$sample/bin/Debug/net10.0" && dotnet PhotonDesktop.dll --Photon:ScreenshotPath "$out" \
-        --Photon:Mode "$mode" --section "$section" --culture en-US) > "$RAW/desktop.log" 2>&1
+    # --Eq:Photon:ScreenshotPath draws one settled frame with no window and no GPU, and exits.
+    (cd "$sample/bin/Debug/net10.0" && dotnet PhotonDesktop.dll --Eq:Photon:ScreenshotPath "$out" \
+        --Eq:Photon:Mode "$mode" --section "$section" --culture en-US) > "$RAW/desktop.log" 2>&1
     drew "$out"
 }
 
@@ -263,6 +265,7 @@ android_screen() {
     # A Debug build reads debug.mono.env as its environment.
     adb shell "setprop debug.mono.env 'screen=$name'"
     adb shell am start -n "$activity" > /dev/null 2>&1
+    android_until "$package did not take its splash screen away in a minute" android_shown "$package"
     when_drawn "$out" android_photograph
 }
 
@@ -277,6 +280,56 @@ android_demo() {
     adb shell am broadcast -a com.android.systemui.demo "$@" > /dev/null
 }
 
+# android_until <what to say when it never is> <command that answers whether it is...>: asks once a
+# second, for up to a minute.
+android_until() {
+    local otherwise="$1" seconds=0
+    shift
+    until "$@"; do
+        [ "$seconds" -lt 60 ] || fail "$otherwise"
+        sleep 1
+        seconds=$((seconds + 1))
+    done
+}
+
+# android_bar <isDemoModeAllowed | isInDemoMode>: whether the status bar says so of itself.
+android_bar() {
+    case "$(adb shell dumpsys activity service com.android.systemui/.SystemUIService DemoModeController 2> /dev/null)" in
+        *"$1=true"*) return 0 ;;
+    esac
+    return 1
+}
+
+# android_shown <package>: whether the app's own window is up and the splash screen the system shows
+# before it is gone. The splash holds the app's icon, so its colours pass for a picture, and on an
+# emulator just booted it stayed for ten seconds.
+android_shown() {
+    local windows; windows="$(adb shell dumpsys window windows 2> /dev/null | tr -d '\r')"
+    case "$windows" in *" Splash Screen $1"*) return 1 ;; esac
+    grep -qE "Window\{[0-9a-f]+ u[0-9]+ $1/[^ ]+\}" <<< "$windows"
+}
+
+# The status bar as a picture shows it. The bar notices the setting that lets it be staged a moment
+# after the setting is written, and drops a command that comes before: with the clock's dropped and a
+# later one taken, it is in demo mode and shows the real time. So it is asked whether it allows the
+# demo mode before the first command, and being in it is read back after the last.
+# The demo mode's own way of hiding the notifications does nothing on Android 16, and a flag does.
+android_stage() {
+    adb shell settings put global sysui_demo_allowed 1
+    android_until "the emulator's status bar did not allow its demo mode in a minute, so a picture would show the real clock" \
+        android_bar isDemoModeAllowed
+    android_demo -e command enter
+    android_demo -e command clock -e hhmm 0941
+    android_demo -e command battery -e level 100 -e plugged false
+    android_demo -e command network -e wifi show -e level 4
+    android_demo -e command network -e mobile show -e datatype none -e level 4
+    android_until "the emulator's status bar did not enter its demo mode in a minute, so a picture would show the real clock" \
+        android_bar isInDemoMode
+    local said
+    said="$(adb shell cmd statusbar send-disable-flag notification-icons 2>&1)" \
+        || fail "the emulator did not hide the icons of its notifications: ${said:-it said nothing}"
+}
+
 # quoted <text>: the text as ONE word for the shell `adb shell` hands its command to. What is put
 # back was read from the device, and debug.mono.env is a list its developer wrote with `|` between
 # the names, which that shell would take for a pipe.
@@ -288,6 +341,7 @@ quoted() {
 android_restore() {
     adb shell am force-stop "$ANDROID_PACKAGE"
     android_demo -e command exit
+    adb shell cmd statusbar send-disable-flag none
     adb shell "cmd uimode night $(quoted "$ANDROID_NIGHT")"
     adb shell "setprop debug.mono.env $(quoted "$ANDROID_ENVIRONMENT")"
     if [ "$ANDROID_DEMO" = null ]; then
@@ -303,8 +357,15 @@ android_restore() {
 android() {
     command -v adb > /dev/null || fail "no adb on the PATH"
     [ "$(adb get-state 2> /dev/null)" = device ] || fail "no Android emulator is running. Boot one with a GPU the app can present through (-gpu host)"
-    local sample="$ROOT/samples/WalletMobile" apk there version answer activity
+    local sample="$ROOT/samples/WalletMobile" apk there version answer activity release
     ANDROID_PACKAGE=tech.equantic.wallet
+
+    # Android's status bar says whether it is staged from Android 12 (API 31) on. One older cannot be
+    # asked, and its picture could show the real clock with nothing to tell, so it is refused before
+    # anything is built.
+    release="$(adb shell getprop ro.build.version.release | tr -d '\r')"
+    [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 31 ] \
+        || fail "this emulator runs Android $release, whose status bar does not say whether it shows the staged clock. Boot one with Android 12 or later"
 
     # What is on the emulator is its owner's. A Wallet already there is never replaced: it is
     # photographed when the caller says it is this tree's build (EQ_README_ANDROID_INSTALLED=1),
@@ -342,13 +403,7 @@ android() {
     adb shell input keyevent KEYCODE_WAKEUP
     adb shell wm dismiss-keyguard
     adb shell cmd uimode night yes > /dev/null
-    adb shell settings put global sysui_demo_allowed 1
-    android_demo -e command enter
-    android_demo -e command clock -e hhmm 0941
-    android_demo -e command battery -e level 100 -e plugged false
-    android_demo -e command network -e wifi show -e level 4
-    android_demo -e command network -e mobile show -e datatype none -e level 4
-    android_demo -e command notifications -e visible false
+    android_stage
 
     android_screen "$ANDROID_PACKAGE" "$activity" Transactions
     android_screen "$ANDROID_PACKAGE" "$activity" Cards

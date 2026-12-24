@@ -14,7 +14,7 @@ import { writtenDestination } from '../../utils/link-scheme';
 import { declareFamily } from '../face-declarations';
 import { MONO_STACK, SANS_STACK } from '../face-stacks';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { element, gradientValue, prependClass, px, textControlOf, transitionValue, type StyleEntries } from './styles';
+import { backgroundEntries, element, prependClass, px, textControlOf, transitionValue, type StyleEntries } from './styles';
 import { warmsOnHover } from './interaction';
 
 /**
@@ -274,7 +274,7 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
   // Gradient text — mirrors the C# realizer, including keeping `color` as the readable fallback
   // for a browser without background-clip:text. Property ORDER follows HtmlStyle.ToCssString.
   if (text.gradient) {
-    style['background-image'] = gradientValue(text.gradient);
+    Object.assign(style, backgroundEntries(text.gradient));
     style['-webkit-background-clip'] = 'text';
     style['background-clip'] = 'text';
     style['-webkit-text-fill-color'] = 'transparent';

@@ -44,7 +44,7 @@ internal readonly record struct PatternPlacement(RRect Border, RRect Padding, RR
     };
 
     /// <summary>
-    /// Where <paramref name="pattern"/> is placed: its <see cref="Pattern.Area"/>, or the window when it
+    /// Where <paramref name="pattern"/> is placed: its <see cref="Brush.Area"/>, or the window when it
     /// is attached to the window and nothing above it transforms. <paramref name="window"/> is the window
     /// in the box's local space; a box under a transform places a window-attached pattern in its own
     /// area, as CSS Transforms 1 §6 paints a fixed background under a transform as a scrolling one.

@@ -97,9 +97,13 @@ public class ComponentParityFixtureTests
         ("control-states-disabled-simulated",
             new Simulated(SimulatedState.Pressed | SimulatedState.Focused, DisabledControlStates()), NoPresses),
         // A picture of a control holding another (#616): both producers picture the OUTER one, and the
-        // inner control's boxes keep their real focus and press rules, as a real press stops there.
+        // inner control's boxes keep their real focus and press rules, as a real press stops there. The outer
+        // one holds nothing else and lent itself to the inner, so the ring is the inner's (#2493).
         ("nested-control-simulated",
             new Simulated(SimulatedState.Pressed | SimulatedState.Focused, NestedControlStates()), NoPresses),
+        // A pressable that lent itself to the one button it holds, pictured focused (#2493): the button is marked.
+        ("lent-pressable-focused-simulated", new Simulated(SimulatedState.Focused,
+            new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { })), NoPresses),
         // A draggable resting OPEN over a box with its own transform, a colour fade and a hover that
         // lifts it (#511): the offset rides `translate` on both producers, beside the box's
         // `transform`, and its glide joins the box's transition list instead of replacing it.
@@ -109,7 +113,11 @@ public class ComponentParityFixtureTests
             Transform = Transform2D.Scale(0.5f),
             Transition = new TransitionSpec(StyleChannels.Colors),
             Hover = new StyleDiff { Transform = Transform2D.Translate(0, -2) },
-        }), _ => { }) { Axis = DragAxis.Horizontal, Min = -80, Max = 0, RestOffset = -80 }, NoPresses),
+        }), _ => { },
+            axis: DragAxis.Horizontal,
+            min: -80,
+            max: 0,
+            restOffset: -80), NoPresses),
         // What only the SDK draws or hears follows the direction (#1569), each under a right to left page and
         // each written the same on both producers: a glyph that matches the direction turns through the
         // sign the nearest [dir] sets, and one that does not is drawn as before; a horizontal rest is
@@ -118,14 +126,24 @@ public class ComponentParityFixtureTests
         ("icon-pack-glyph-rtl", new Directionality(TextDirection.RightToLeft,
             new Icon(new IconGlyph("arrowLeft", "M19 12H5m7-7-7 7 7 7", IconGlyphStyle.Stroke))), NoPresses),
         ("draggable-rest-px-rtl", new Directionality(TextDirection.RightToLeft,
-            new Draggable(new Box(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface }), _ => { })
-            { Axis = DragAxis.Horizontal, Min = -96, Max = 0, RestOffset = -96 }), NoPresses),
+            new Draggable(new Box(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface }), _ => { },
+                axis: DragAxis.Horizontal,
+                min: -96,
+                max: 0,
+                restOffset: -96)), NoPresses),
         ("draggable-rest-normalized-rtl", new Directionality(TextDirection.RightToLeft,
-            new Draggable(new Box(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface }), _ => { })
-            { Axis = DragAxis.Horizontal, Min = 0, Max = 1, RestOffset = 0.25f, Normalized = true }), NoPresses),
+            new Draggable(new Box(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface }), _ => { },
+                axis: DragAxis.Horizontal,
+                min: 0,
+                max: 1,
+                restOffset: 0.25f,
+                normalized: true)), NoPresses),
         ("draggable-rest-vertical-rtl", new Directionality(TextDirection.RightToLeft,
-            new Draggable(new Box(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface }), _ => { })
-            { Axis = DragAxis.Vertical, Min = 0, Max = 100, RestOffset = 40 }), NoPresses),
+            new Draggable(new Box(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface }), _ => { },
+                axis: DragAxis.Vertical,
+                min: 0,
+                max: 100,
+                restOffset: 40)), NoPresses),
         // A drop area over a box that fills across: the same transparent div on both producers, the
         // fill passed through, and the four drag events declared by the server and attached by the client.
         ("drop-target", new DropTarget(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }), _ => { }), NoPresses),
@@ -184,8 +202,8 @@ public class ComponentParityFixtureTests
         {
             ScrolledStyle = new StyleDiff
             {
-                Background = Theme.Surface, BorderWidth = 1, BorderColor = Theme.Border, Elevation = 2,
-                Opacity = 0.9f, BackdropBlur = 24, Gradient = new LinearGradient(Theme.Surface, Theme.SurfaceSubtle),
+                Background = Brush.Layered(Theme.Surface, Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle)),
+                BorderWidth = 1, BorderColor = Theme.Border, Elevation = 2, Opacity = 0.9f, BackdropBlur = 24,
                 Transform = Transform2D.Translate(0, -2), Shadows = [new ShadowSpec(0, 12, 0, Theme.FocusRing)],
             },
             Transition = new TransitionSpec(StyleChannels.Colors),
@@ -266,6 +284,20 @@ public class ComponentParityFixtureTests
             new Text("after", TypeRole.BodyM, Theme.TextPrimary),
             new Primitives.Theme(SubtreeFacesTheme.Section(Theme), new Text("again", TypeRole.BodyM, Theme.TextPrimary)))),
             NoPresses),
+        // A section that states another spacing scale (#2448): its theme writes a space scope on its child's own element, the
+        // marker and the ten variables a step is written through as atomic classes, and nothing where its scale is the one in
+        // effect. Of two sections on one element the inner one is written, and one going back to the default scale inside
+        // another writes the default's variables.
+        ("theme-spacing-differ", new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(6)), FacedLines()), NoPresses),
+        ("theme-spacing-equal", new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(4)), FacedLines()), NoPresses),
+        ("theme-spacing-nested", new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(6)),
+            new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(8)),
+                new Text("Pricing", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        ("theme-spacing-nested-apart", new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(6)), Stack(Space.S2,
+            new Primitives.Theme(Theme, Stack(Space.S2, new Text("inside", TypeRole.BodyM, Theme.TextPrimary))),
+            new Text("after", TypeRole.BodyM, Theme.TextPrimary),
+            new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(6)), new Text("again", TypeRole.BodyM, Theme.TextPrimary)))),
+            NoPresses),
         // A child centred by a start at half the stack and a shift of half itself back: the shift moves
         // toward the end through the token sheet's --eq-inline, so it stays centred in both directions.
         ("shifted-centre", ShiftedCentre(), NoPresses),
@@ -288,7 +320,7 @@ public class ComponentParityFixtureTests
         // region at all and stayed green. Found by a review of the PR that added both.
         ("toast", new Toast("Card removed", Variant.Info, "Undo", () => { }), NoPresses),
         ("stepper", new Stepper(3), NoPresses),
-        ("stepper-labelled", new Stepper(3) { Label = "quantity" }, NoPresses),
+        ("stepper-labelled", new Stepper(3, label: "quantity"), NoPresses),
         ("pagination", new Pagination(5, 2), NoPresses),
         ("page-indicator", new PageIndicator(4, 1), NoPresses),
         ("tooltip", new Tooltip(new Text("hover", TypeRole.BodyM, Theme.TextPrimary), "the tip"), NoPresses),
@@ -306,6 +338,9 @@ public class ComponentParityFixtureTests
         ("pressable-around-a-yielded-checkbox", new Pressable(
             new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }) { Role = PressableRole.Checkbox },
             () => { }) { Label = "Open" }, NoPresses),
+        // One that may not take the keyboard is its button all the same, whose place in the Tab order stands (#2646).
+        ("pressable-that-takes-no-keyboard-around-a-button", new Pressable(
+            new IconButton(new Icon(Icons.Info), "Help"), () => { }) { Label = "Open", CanRequestFocus = false }, NoPresses),
         ("pressable-around-a-disabled-yielded-pressable", new Pressable(
             new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }) { Disabled = true },
             () => { }) { Label = "Open" }, NoPresses),
@@ -467,6 +502,27 @@ public class ComponentParityFixtureTests
         ("merge-a-heading-over-an-image", new MergeSemantics(new Image("/logo.png", 96, 24, label: "Acme"), 1), NoPresses),
         ("merge-a-heading-keeps-a-control", new MergeSemantics(Line(false,
             new Text("Inbox", TypeRole.Title, Theme.TextPrimary), new Pressable(new Text("Close", TypeRole.BodyM, Theme.TextPrimary), () => { })), 2), NoPresses),
+        // And one that says nothing is no heading (#2060): a title of spaces, and one made only of controls.
+        // Spaces, not "": a text of no characters has no node in the server's tree and one in the client's (text-input).
+        ("merge-a-heading-with-nothing-to-say", new MergeSemantics(new Text("  ", TypeRole.Title, Theme.TextPrimary), 1), NoPresses),
+        ("merge-a-heading-of-controls-alone", new MergeSemantics(Line(false,
+            new Pressable(new Text("Choose an account", TypeRole.BodyM, Theme.TextPrimary), () => { })), 1), NoPresses),
+        ("merge-a-heading-that-is-a-link", new MergeSemantics(new Text("", TypeRole.Title, Theme.TextPrimary,
+            spans: [new TextRun("Acme") { Destination = "/home" }]), 1), NoPresses),
+        // Named by its author, over a control or not, and what an inner merge already made one control of.
+        ("merge-a-heading-of-a-group-over-a-picture", new MergeSemantics(new Group(new Image("/logo.png", 96, 24)) { Label = "Acme" }, 1), NoPresses),
+        ("merge-a-heading-around-a-merged-group", new MergeSemantics(new MergeSemantics(new Group(
+            new Pressable(new Text("Choose", TypeRole.BodyM, Theme.TextPrimary), () => { })) { Label = "Acme" }), 1), NoPresses),
+        ("merge-a-heading-around-a-merged-named-link", new MergeSemantics(new MergeSemantics(new Semantics(
+            new Link("/", new Image("/logo.png", 96, 24))) { Label = "Acme" }), 1), NoPresses),
+        ("merge-a-heading-over-a-picture-named-with-spaces", new MergeSemantics(new Image("/logo.png", 96, 24, label: "  "), 1), NoPresses),
+        ("merge-a-heading-named-over-a-link", new MergeSemantics(new Semantics(
+            new Link("/", new Image("/logo.png", 96, 24))) { Label = "Acme" }, 1), NoPresses),
+        ("merge-a-heading-of-a-named-group", new MergeSemantics(new Group(Line(false,
+            new Text("beta", TypeRole.Caption, Theme.TextPrimary),
+            new Pressable(new Text("Choose", TypeRole.BodyM, Theme.TextPrimary), () => { }))) { Label = "Acme" }, 1), NoPresses),
+        ("merge-a-heading-around-a-merged-link", new MergeSemantics(new MergeSemantics(new Text("", TypeRole.Title, Theme.TextPrimary,
+            spans: [new TextRun("Welcome to "), new TextRun("Acme") { Destination = "/home" }])), 1), NoPresses),
         // The navigation's content half (#1611): a title that is not a string, and destinations that are nodes.
         ("app-bar-row-title", new AppBar(Line(false, new Text("Acme"), new Text("beta", TypeRole.Caption)),
             actions: [new IconButton(new Icon(Icons.Search), "Search"), new Text("Help")]), NoPresses),
@@ -707,19 +763,19 @@ public class ComponentParityFixtureTests
     {
         Width = 40,
         Height = 40,
-        Background = Theme.Surface,
+        Background = Brush.Layered(Theme.Surface, new GridPattern(16, Theme.Border)),
         Elevation = 1,
         Shadow = new ShadowSpec(0, 24, 0, Theme.FocusRing),
         Shadows = [new ShadowSpec(2, 4, 0, Theme.Border), new ShadowSpec(0, 0, 0, Theme.Border)],
         InsetHighlight = Theme.SurfaceSubtle,
-        Patterns = [new GridPattern(16, Theme.Border)],
         Transform = Transform2D.Rotate(2),
         Hover = new StyleDiff
         {
             Elevation = 3,
             Shadows = [new ShadowSpec(4, 32, 2, Theme.FocusRing)],
             Transform = Transform2D.Translate(0, -2),
-            Gradient = new LinearGradient(Theme.SurfaceSubtle, Theme.Surface),
+            Background = Brush.Layered(Theme.Surface, new GridPattern(16, Theme.Border),
+                Brush.Linear(GradientDirection.ToRight, Theme.SurfaceSubtle, Theme.Surface)),
             BackdropBlur = 8,
             Opacity = 0.9f,
         },
@@ -742,10 +798,7 @@ public class ComponentParityFixtureTests
         Height = 200,
         BorderWidth = 2,
         BorderColor = Theme.Border,
-        Gradient = new LinearGradient(Theme.Scrim, new ColorToken(Color.Transparent)),
-        Glow = new RadialGradient(Theme.Colors(Variant.Info).Base, new ColorToken(Color.Transparent), 0.5f, 0.5f, 200, 120),
-        Patterns =
-        [
+        Background = Brush.Layered(
             new GridPattern(24, Theme.Border, 2) { Area = BoxArea.Border, ClipTo = BoxArea.Padding, Attachment = TileAttachment.Window },
             new DrawingPattern(TileArt, TileLength.Fraction(0.25f), 40, new ColorToken(Color.FromRgb(0x33, 0x44, 0x55)))
             {
@@ -766,19 +819,18 @@ public class ComponentParityFixtureTests
                 Area = BoxArea.Border,
                 ClipTo = BoxArea.Content,
             },
-        ],
+            Brush.Radial(new Point(0.5f, 0.5f), RadialExtent.Dp(200, 120), Theme.Colors(Variant.Info).Base, new ColorToken(Color.Transparent)),
+            Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent))),
     });
 
     private static Box BoxPatternThemed() => new(new BoxStyle
     {
         Width = 320,
         Height = 200,
-        Patterns =
-        [
+        Background = Brush.Layered(
             new DrawingPattern(TileArt, 48),
             new DrawingPattern(TileArt, 48, tint: Theme.TextMuted),
-            new ImagePattern("img/linen.png", 120) { DarkSource = "img/linen-dark.png" },
-        ],
+            new ImagePattern("img/linen.png", 120) { DarkSource = "img/linen-dark.png" }),
     });
 
     /// <summary>The stack of the directionality cases: a box with more padding at its start and a border at its
@@ -955,6 +1007,9 @@ public class ComponentParityFixtureTests
     [
         ("bridge-faces-differ", FacedLines(), new SubtreeFacesTheme(Theme, text: null, SubtreeFacesTheme.VictorMono), null),
         ("bridge-faces-equal", FacedLines(), new SubtreeFacesTheme(Theme, text: null, mono: null), null),
+        // A bridge on another grid than the document's carries the space scope on its root (#2448).
+        ("bridge-spacing-differ", FacedLines(), Theme.With(spacing: SpaceScale.OnGrid(6)), null),
+        ("bridge-spacing-equal", FacedLines(), Theme.With(spacing: SpaceScale.OnGrid(4)), null),
         ("bridge-styled-list", new List([new ListItem("Inbox")], style: new ListTheme { ItemHeight = 61 }),
             new SubtreeFacesTheme(Theme, text: null, SubtreeFacesTheme.VictorMono), null),
         // A bridge with no theme of its own, in a document whose text face is not Photon's, holding a section with

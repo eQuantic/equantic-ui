@@ -225,7 +225,9 @@ internal sealed partial class WebLoweringVisitor
         else if (!hasInputs) svg.RawAttributes["aria-hidden"] = "true";
 
         // Every run the artwork paints with, declared once and referenced by the shapes. The id is
-        // the hash of the gradient ITSELF, so two shapes sharing a run share a def.
+        // the hash of the gradient ITSELF unless another run holds it, so two shapes sharing a run
+        // share a def and two runs never share an id (#1947): the sink that holds the definitions
+        // owns the ids, and the shape names the one it answers.
         //
         // WHERE that def goes is the document's business, not this drawing's. Inline, a second
         // drawing with the same run declares the same id again, and `url(#id)` binds to the first in
@@ -233,22 +235,13 @@ internal sealed partial class WebLoweringVisitor
         // media query hides. A paint server in a display:none subtree is not rendered, so the shape
         // came out unpainted on the layout it was meant for. With a sink armed the runs go to the
         // page's one container instead; without one — a drawing realized alone, a unit test — they
-        // stay inline, because there is no document to put a container in.
-        if (_channels?.Gradients is { } sink)
-        {
-            foreach (var gradient in WebRealizer.Gradients(drawing.Artwork))
-                sink.Add(gradient.Key, gradient.Value);
-        }
-        else
-        {
-            var defs = new RealizedElement("defs");
-            foreach (var gradient in WebRealizer.Gradients(drawing.Artwork))
-                defs.Children.Add(WebRealizer.GradientElement(gradient.Key, gradient.Value));
-            if (defs.Children.Count > 0) svg.Children.Add(defs);
-        }
-
+        // stay inline, in a sink of the drawing's own, because there is no document to put a container in.
+        var sink = _channels?.Gradients;
+        var gradients = sink ?? new GradientSink();
         var shapes = drawing.Artwork.Shapes;
-        var paths = DrawingElements.Shapes(drawing.Artwork);
+        var paths = DrawingElements.Shapes(drawing.Artwork, gradients);
+        if (sink is null && !gradients.IsEmpty) svg.Children.Add(gradients.Defs());
+
         for (var i = 0; i < paths.Count; i++)
         {
             if (shapes[i].IsInput) MakeInput(paths[i], shapes[i]);
@@ -287,7 +280,7 @@ internal sealed partial class WebLoweringVisitor
     /// colour and width, and its opacity — the members of a <see cref="StyleDiff"/> a path has.</summary>
     private static IEnumerable<(string Property, string Value)> ShapeHoverDeclarations(StyleDiff hover)
     {
-        if (hover.Background is { } fill) yield return ("fill", TokenCss.Value(fill));
+        if (hover.Background is SolidBrush fill) yield return ("fill", TokenCss.Value(fill.Color));
         if (hover.BorderColor is { } stroke) yield return ("stroke", TokenCss.Value(stroke));
         if (hover.BorderWidth is { } width) yield return ("stroke-width", TokenCss.Number(width));
         if (hover.Opacity is { } opacity) yield return ("opacity", TokenCss.Number(opacity));

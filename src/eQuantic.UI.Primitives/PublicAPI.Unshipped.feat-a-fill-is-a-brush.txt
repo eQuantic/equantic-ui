@@ -1,0 +1,253 @@
+#nullable enable
+*REMOVED*abstract eQuantic.UI.Primitives.Pattern.<Clone>$() -> eQuantic.UI.Primitives.Pattern!
+*REMOVED*abstract eQuantic.UI.Primitives.Pattern.PatternKind.get -> eQuantic.UI.Primitives.PatternKind
+*REMOVED*eQuantic.UI.Primitives.IPatternVisitor<TState, TResult>
+*REMOVED*eQuantic.UI.Primitives.IPatternVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.DrawingPattern! pattern, TState state) -> TResult
+*REMOVED*eQuantic.UI.Primitives.IPatternVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.GridPattern! pattern, TState state) -> TResult
+*REMOVED*eQuantic.UI.Primitives.IPatternVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.ImagePattern! pattern, TState state) -> TResult
+*REMOVED*eQuantic.UI.Primitives.LinearGradient.Deconstruct(out eQuantic.UI.Primitives.ColorToken From, out eQuantic.UI.Primitives.ColorToken To, out eQuantic.UI.Primitives.GradientDirection Direction) -> void
+*REMOVED*eQuantic.UI.Primitives.LinearGradient.Direction.get -> eQuantic.UI.Primitives.GradientDirection
+*REMOVED*eQuantic.UI.Primitives.LinearGradient.Direction.init -> void
+*REMOVED*eQuantic.UI.Primitives.LinearGradient.From.get -> eQuantic.UI.Primitives.ColorToken
+*REMOVED*eQuantic.UI.Primitives.LinearGradient.From.init -> void
+*REMOVED*eQuantic.UI.Primitives.LinearGradient.LinearGradient() -> void
+*REMOVED*eQuantic.UI.Primitives.LinearGradient.LinearGradient(eQuantic.UI.Primitives.ColorToken From, eQuantic.UI.Primitives.ColorToken To, eQuantic.UI.Primitives.GradientDirection Direction = eQuantic.UI.Primitives.GradientDirection.ToRight) -> void
+*REMOVED*eQuantic.UI.Primitives.LinearGradient.To.get -> eQuantic.UI.Primitives.ColorToken
+*REMOVED*eQuantic.UI.Primitives.LinearGradient.To.init -> void
+*REMOVED*eQuantic.UI.Primitives.LinearGradient.Via.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.LinearGradient.Via.init -> void
+*REMOVED*eQuantic.UI.Primitives.LinearGradient.ViaPosition.get -> float
+*REMOVED*eQuantic.UI.Primitives.LinearGradient.ViaPosition.init -> void
+*REMOVED*eQuantic.UI.Primitives.Pattern.Accept<TState, TResult>(eQuantic.UI.Primitives.IPatternVisitor<TState, TResult>! visitor, TState state) -> TResult
+*REMOVED*eQuantic.UI.Primitives.Pattern.Area.get -> eQuantic.UI.Primitives.BoxArea
+*REMOVED*eQuantic.UI.Primitives.Pattern.Area.init -> void
+*REMOVED*eQuantic.UI.Primitives.Pattern.ClipTo.get -> eQuantic.UI.Primitives.BoxArea
+*REMOVED*eQuantic.UI.Primitives.Pattern.ClipTo.init -> void
+*REMOVED*eQuantic.UI.Primitives.PatternKind
+*REMOVED*eQuantic.UI.Primitives.PatternKind.Drawing = 1 -> eQuantic.UI.Primitives.PatternKind
+*REMOVED*eQuantic.UI.Primitives.PatternKind.Grid = 0 -> eQuantic.UI.Primitives.PatternKind
+*REMOVED*eQuantic.UI.Primitives.PatternKind.Image = 2 -> eQuantic.UI.Primitives.PatternKind
+*REMOVED*eQuantic.UI.Primitives.RadialGradient.CenterX.get -> float
+*REMOVED*eQuantic.UI.Primitives.RadialGradient.CenterX.init -> void
+*REMOVED*eQuantic.UI.Primitives.RadialGradient.CenterY.get -> float
+*REMOVED*eQuantic.UI.Primitives.RadialGradient.CenterY.init -> void
+*REMOVED*eQuantic.UI.Primitives.RadialGradient.Deconstruct(out eQuantic.UI.Primitives.ColorToken From, out eQuantic.UI.Primitives.ColorToken To, out float CenterX, out float CenterY, out float RadiusX, out float RadiusY) -> void
+*REMOVED*eQuantic.UI.Primitives.RadialGradient.From.get -> eQuantic.UI.Primitives.ColorToken
+*REMOVED*eQuantic.UI.Primitives.RadialGradient.From.init -> void
+*REMOVED*eQuantic.UI.Primitives.RadialGradient.RadialGradient() -> void
+*REMOVED*eQuantic.UI.Primitives.RadialGradient.RadialGradient(eQuantic.UI.Primitives.ColorToken From, eQuantic.UI.Primitives.ColorToken To, float CenterX, float CenterY, float RadiusX, float RadiusY) -> void
+*REMOVED*eQuantic.UI.Primitives.RadialGradient.RadiusX.get -> float
+*REMOVED*eQuantic.UI.Primitives.RadialGradient.RadiusX.init -> void
+*REMOVED*eQuantic.UI.Primitives.RadialGradient.RadiusY.get -> float
+*REMOVED*eQuantic.UI.Primitives.RadialGradient.RadiusY.init -> void
+*REMOVED*eQuantic.UI.Primitives.RadialGradient.To.get -> eQuantic.UI.Primitives.ColorToken
+*REMOVED*eQuantic.UI.Primitives.RadialGradient.To.init -> void
+*REMOVED*eQuantic.UI.Primitives.RadialOpacityGradient.Radii(eQuantic.UI.Primitives.Size box) -> eQuantic.UI.Primitives.Size
+*REMOVED*eQuantic.UI.Primitives.StyleDiff.Background.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.StyleDiff.Gradient.get -> eQuantic.UI.Primitives.LinearGradient?
+*REMOVED*eQuantic.UI.Primitives.StyleDiff.Gradient.init -> void
+*REMOVED*eQuantic.UI.Primitives.BoxStyle.Background.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.Text.Gradient.get -> eQuantic.UI.Primitives.LinearGradient?
+*REMOVED*eQuantic.UI.Primitives.BoxStyle.Glow.get -> eQuantic.UI.Primitives.RadialGradient?
+*REMOVED*eQuantic.UI.Primitives.BoxStyle.Glow.init -> void
+*REMOVED*eQuantic.UI.Primitives.BoxStyle.Gradient.get -> eQuantic.UI.Primitives.LinearGradient?
+*REMOVED*eQuantic.UI.Primitives.BoxStyle.Gradient.init -> void
+*REMOVED*eQuantic.UI.Primitives.BoxStyle.Patterns.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.Pattern!>?
+*REMOVED*eQuantic.UI.Primitives.BoxStyle.Patterns.init -> void
+*REMOVED*override eQuantic.UI.Primitives.DrawingPattern.PatternKind.get -> eQuantic.UI.Primitives.PatternKind
+*REMOVED*override eQuantic.UI.Primitives.GridPattern.PatternKind.get -> eQuantic.UI.Primitives.PatternKind
+*REMOVED*override eQuantic.UI.Primitives.ImagePattern.PatternKind.get -> eQuantic.UI.Primitives.PatternKind
+*REMOVED*virtual eQuantic.UI.Primitives.Pattern.EqualityContract.get -> System.Type!
+*REMOVED*virtual eQuantic.UI.Primitives.Pattern.PrintMembers(System.Text.StringBuilder! builder) -> bool
+*REMOVED*eQuantic.UI.Primitives.FlexNode.Background.get -> eQuantic.UI.Primitives.ColorToken?
+eQuantic.UI.Primitives.BoxStyle.Background.get -> eQuantic.UI.Primitives.Brush?
+static eQuantic.UI.Primitives.Brush.Radial(eQuantic.UI.Primitives.Point center, eQuantic.UI.Primitives.RadialExtent extent, params eQuantic.UI.Primitives.GradientStop[]! stops) -> eQuantic.UI.Primitives.RadialGradient!
+static eQuantic.UI.Primitives.Brush.Layered(params eQuantic.UI.Primitives.Brush![]! layers) -> eQuantic.UI.Primitives.LayeredBrush!
+abstract eQuantic.UI.Primitives.Brush.<Clone>$() -> eQuantic.UI.Primitives.Brush!
+eQuantic.UI.Primitives.Brush
+eQuantic.UI.Primitives.Brush.Brush(eQuantic.UI.Primitives.Brush! original) -> void
+override eQuantic.UI.Primitives.Brush.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.Brush.GetHashCode() -> int
+override eQuantic.UI.Primitives.Brush.ToString() -> string!
+static eQuantic.UI.Primitives.Brush.operator !=(eQuantic.UI.Primitives.Brush? left, eQuantic.UI.Primitives.Brush? right) -> bool
+static eQuantic.UI.Primitives.Brush.operator ==(eQuantic.UI.Primitives.Brush? left, eQuantic.UI.Primitives.Brush? right) -> bool
+virtual eQuantic.UI.Primitives.Brush.EqualityContract.get -> System.Type!
+virtual eQuantic.UI.Primitives.Brush.Equals(eQuantic.UI.Primitives.Brush? other) -> bool
+virtual eQuantic.UI.Primitives.Brush.PrintMembers(System.Text.StringBuilder! builder) -> bool
+abstract eQuantic.UI.Primitives.Brush.BrushKind.get -> eQuantic.UI.Primitives.BrushKind
+virtual eQuantic.UI.Primitives.Brush.Area.get -> eQuantic.UI.Primitives.BoxArea
+virtual eQuantic.UI.Primitives.Brush.Area.init -> void
+virtual eQuantic.UI.Primitives.Brush.ClipTo.get -> eQuantic.UI.Primitives.BoxArea
+virtual eQuantic.UI.Primitives.Brush.ClipTo.init -> void
+abstract eQuantic.UI.Primitives.Brush.Colors.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ColorToken>!
+eQuantic.UI.Primitives.Brush.WithColors(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ColorToken>! colors) -> eQuantic.UI.Primitives.Brush!
+virtual eQuantic.UI.Primitives.Brush.WithOpacity(float opacity) -> eQuantic.UI.Primitives.Brush!
+eQuantic.UI.Primitives.Brush.Accept<TState, TResult>(eQuantic.UI.Primitives.IBrushVisitor<TState, TResult>! visitor, TState state) -> TResult
+static eQuantic.UI.Primitives.Brush.implicit operator eQuantic.UI.Primitives.Brush!(eQuantic.UI.Primitives.ColorToken color) -> eQuantic.UI.Primitives.Brush!
+static eQuantic.UI.Primitives.Brush.implicit operator eQuantic.UI.Primitives.Brush?(eQuantic.UI.Primitives.ColorToken? color) -> eQuantic.UI.Primitives.Brush?
+static eQuantic.UI.Primitives.Brush.Solid(eQuantic.UI.Primitives.ColorToken color) -> eQuantic.UI.Primitives.SolidBrush!
+static eQuantic.UI.Primitives.Brush.Linear(eQuantic.UI.Primitives.GradientLine line, params eQuantic.UI.Primitives.GradientStop[]! stops) -> eQuantic.UI.Primitives.LinearGradient!
+static eQuantic.UI.Primitives.Brush.Radial(params eQuantic.UI.Primitives.GradientStop[]! stops) -> eQuantic.UI.Primitives.RadialGradient!
+eQuantic.UI.Primitives.BrushKind
+eQuantic.UI.Primitives.BrushKind.Solid = 0 -> eQuantic.UI.Primitives.BrushKind
+eQuantic.UI.Primitives.BrushKind.Linear = 1 -> eQuantic.UI.Primitives.BrushKind
+eQuantic.UI.Primitives.BrushKind.Radial = 2 -> eQuantic.UI.Primitives.BrushKind
+eQuantic.UI.Primitives.BrushKind.Grid = 3 -> eQuantic.UI.Primitives.BrushKind
+eQuantic.UI.Primitives.BrushKind.Drawing = 4 -> eQuantic.UI.Primitives.BrushKind
+eQuantic.UI.Primitives.BrushKind.Image = 5 -> eQuantic.UI.Primitives.BrushKind
+eQuantic.UI.Primitives.BrushKind.Layered = 6 -> eQuantic.UI.Primitives.BrushKind
+override eQuantic.UI.Primitives.DrawingPattern.BrushKind.get -> eQuantic.UI.Primitives.BrushKind
+override eQuantic.UI.Primitives.DrawingPattern.Colors.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ColorToken>!
+override eQuantic.UI.Primitives.DrawingPattern.WithOpacity(float opacity) -> eQuantic.UI.Primitives.Brush!
+eQuantic.UI.Primitives.FlexNode.Background.get -> eQuantic.UI.Primitives.Brush?
+eQuantic.UI.Primitives.Gradient
+eQuantic.UI.Primitives.Gradient.Gradient(eQuantic.UI.Primitives.Gradient! original) -> void
+override abstract eQuantic.UI.Primitives.Gradient.<Clone>$() -> eQuantic.UI.Primitives.Gradient!
+override eQuantic.UI.Primitives.Gradient.EqualityContract.get -> System.Type!
+override eQuantic.UI.Primitives.Gradient.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.Gradient.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override eQuantic.UI.Primitives.Gradient.ToString() -> string!
+override sealed eQuantic.UI.Primitives.Gradient.Equals(eQuantic.UI.Primitives.Brush? other) -> bool
+static eQuantic.UI.Primitives.Gradient.operator !=(eQuantic.UI.Primitives.Gradient? left, eQuantic.UI.Primitives.Gradient? right) -> bool
+static eQuantic.UI.Primitives.Gradient.operator ==(eQuantic.UI.Primitives.Gradient? left, eQuantic.UI.Primitives.Gradient? right) -> bool
+eQuantic.UI.Primitives.Gradient.Stops.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.GradientStop>!
+eQuantic.UI.Primitives.Gradient.Resolved.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.GradientStop>!
+override eQuantic.UI.Primitives.Gradient.Colors.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ColorToken>!
+eQuantic.UI.Primitives.Gradient.ColorAt(float t, eQuantic.UI.Primitives.ThemeMode mode, eQuantic.UI.Primitives.ContrastLevel contrast) -> eQuantic.UI.Primitives.Color
+eQuantic.UI.Primitives.Gradient.Sampled(eQuantic.UI.Primitives.ThemeMode mode, eQuantic.UI.Primitives.ContrastLevel contrast) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.GradientStop>!
+virtual eQuantic.UI.Primitives.Gradient.Equals(eQuantic.UI.Primitives.Gradient? other) -> bool
+override eQuantic.UI.Primitives.Gradient.GetHashCode() -> int
+eQuantic.UI.Primitives.GradientDirection.ToLeft = 4 -> eQuantic.UI.Primitives.GradientDirection
+eQuantic.UI.Primitives.GradientDirection.ToTop = 5 -> eQuantic.UI.Primitives.GradientDirection
+eQuantic.UI.Primitives.GradientDirection.ToTopRight = 6 -> eQuantic.UI.Primitives.GradientDirection
+eQuantic.UI.Primitives.GradientDirection.ToTopLeft = 7 -> eQuantic.UI.Primitives.GradientDirection
+eQuantic.UI.Primitives.GradientLine
+eQuantic.UI.Primitives.GradientLine.Equals(eQuantic.UI.Primitives.GradientLine other) -> bool
+eQuantic.UI.Primitives.GradientLine.GradientLine() -> void
+override eQuantic.UI.Primitives.GradientLine.GetHashCode() -> int
+static eQuantic.UI.Primitives.GradientLine.operator !=(eQuantic.UI.Primitives.GradientLine left, eQuantic.UI.Primitives.GradientLine right) -> bool
+static eQuantic.UI.Primitives.GradientLine.operator ==(eQuantic.UI.Primitives.GradientLine left, eQuantic.UI.Primitives.GradientLine right) -> bool
+~override eQuantic.UI.Primitives.GradientLine.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.GradientLine.ToString() -> string
+eQuantic.UI.Primitives.GradientLine.Kind.get -> eQuantic.UI.Primitives.GradientLineKind
+eQuantic.UI.Primitives.GradientLine.Direction.get -> eQuantic.UI.Primitives.GradientDirection
+eQuantic.UI.Primitives.GradientLine.Degrees.get -> float
+eQuantic.UI.Primitives.GradientLine.Start.get -> eQuantic.UI.Primitives.Point
+eQuantic.UI.Primitives.GradientLine.End.get -> eQuantic.UI.Primitives.Point
+static eQuantic.UI.Primitives.GradientLine.Angle(float degrees) -> eQuantic.UI.Primitives.GradientLine
+static eQuantic.UI.Primitives.GradientLine.Between(eQuantic.UI.Primitives.Point start, eQuantic.UI.Primitives.Point end) -> eQuantic.UI.Primitives.GradientLine
+static eQuantic.UI.Primitives.GradientLine.implicit operator eQuantic.UI.Primitives.GradientLine(eQuantic.UI.Primitives.GradientDirection direction) -> eQuantic.UI.Primitives.GradientLine
+eQuantic.UI.Primitives.GradientLine.Across(eQuantic.UI.Primitives.Size box) -> (eQuantic.UI.Primitives.Point Start, eQuantic.UI.Primitives.Point End)
+eQuantic.UI.Primitives.GradientLineKind
+eQuantic.UI.Primitives.GradientLineKind.Direction = 0 -> eQuantic.UI.Primitives.GradientLineKind
+eQuantic.UI.Primitives.GradientLineKind.Angle = 1 -> eQuantic.UI.Primitives.GradientLineKind
+eQuantic.UI.Primitives.GradientLineKind.Between = 2 -> eQuantic.UI.Primitives.GradientLineKind
+eQuantic.UI.Primitives.GradientStop
+eQuantic.UI.Primitives.GradientStop.Deconstruct(out eQuantic.UI.Primitives.ColorToken Color, out float? Offset) -> void
+eQuantic.UI.Primitives.GradientStop.Equals(eQuantic.UI.Primitives.GradientStop other) -> bool
+eQuantic.UI.Primitives.GradientStop.GradientStop() -> void
+eQuantic.UI.Primitives.GradientStop.GradientStop(eQuantic.UI.Primitives.ColorToken Color, float? Offset = null) -> void
+override eQuantic.UI.Primitives.GradientStop.GetHashCode() -> int
+static eQuantic.UI.Primitives.GradientStop.operator !=(eQuantic.UI.Primitives.GradientStop left, eQuantic.UI.Primitives.GradientStop right) -> bool
+static eQuantic.UI.Primitives.GradientStop.operator ==(eQuantic.UI.Primitives.GradientStop left, eQuantic.UI.Primitives.GradientStop right) -> bool
+~override eQuantic.UI.Primitives.GradientStop.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.GradientStop.ToString() -> string
+eQuantic.UI.Primitives.GradientStop.Color.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Primitives.GradientStop.Color.init -> void
+eQuantic.UI.Primitives.GradientStop.Offset.get -> float?
+eQuantic.UI.Primitives.GradientStop.Offset.init -> void
+static eQuantic.UI.Primitives.GradientStop.implicit operator eQuantic.UI.Primitives.GradientStop(eQuantic.UI.Primitives.ColorToken color) -> eQuantic.UI.Primitives.GradientStop
+override eQuantic.UI.Primitives.GridPattern.BrushKind.get -> eQuantic.UI.Primitives.BrushKind
+override eQuantic.UI.Primitives.GridPattern.Colors.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ColorToken>!
+eQuantic.UI.Primitives.IBrushVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.SolidBrush! brush, TState state) -> TResult
+eQuantic.UI.Primitives.IBrushVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.LinearGradient! gradient, TState state) -> TResult
+eQuantic.UI.Primitives.IBrushVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.RadialGradient! gradient, TState state) -> TResult
+eQuantic.UI.Primitives.IBrushVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.GridPattern! pattern, TState state) -> TResult
+eQuantic.UI.Primitives.IBrushVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.DrawingPattern! pattern, TState state) -> TResult
+eQuantic.UI.Primitives.IBrushVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.ImagePattern! pattern, TState state) -> TResult
+eQuantic.UI.Primitives.IBrushVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.LayeredBrush! brush, TState state) -> TResult
+eQuantic.UI.Primitives.IBrushVisitor<TState, TResult>
+override eQuantic.UI.Primitives.ImagePattern.BrushKind.get -> eQuantic.UI.Primitives.BrushKind
+override eQuantic.UI.Primitives.ImagePattern.Colors.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ColorToken>!
+eQuantic.UI.Primitives.LayeredBrush
+override eQuantic.UI.Primitives.LayeredBrush.<Clone>$() -> eQuantic.UI.Primitives.LayeredBrush!
+override eQuantic.UI.Primitives.LayeredBrush.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.LayeredBrush.ToString() -> string!
+override sealed eQuantic.UI.Primitives.LayeredBrush.Equals(eQuantic.UI.Primitives.Brush? other) -> bool
+static eQuantic.UI.Primitives.LayeredBrush.operator !=(eQuantic.UI.Primitives.LayeredBrush? left, eQuantic.UI.Primitives.LayeredBrush? right) -> bool
+static eQuantic.UI.Primitives.LayeredBrush.operator ==(eQuantic.UI.Primitives.LayeredBrush? left, eQuantic.UI.Primitives.LayeredBrush? right) -> bool
+eQuantic.UI.Primitives.LayeredBrush.LayeredBrush(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.Brush!>! layers) -> void
+eQuantic.UI.Primitives.LayeredBrush.Layers.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.Brush!>!
+override eQuantic.UI.Primitives.LayeredBrush.BrushKind.get -> eQuantic.UI.Primitives.BrushKind
+override eQuantic.UI.Primitives.LayeredBrush.Area.get -> eQuantic.UI.Primitives.BoxArea
+override eQuantic.UI.Primitives.LayeredBrush.Area.init -> void
+override eQuantic.UI.Primitives.LayeredBrush.ClipTo.get -> eQuantic.UI.Primitives.BoxArea
+override eQuantic.UI.Primitives.LayeredBrush.ClipTo.init -> void
+override eQuantic.UI.Primitives.LayeredBrush.Colors.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ColorToken>!
+override eQuantic.UI.Primitives.LayeredBrush.WithOpacity(float opacity) -> eQuantic.UI.Primitives.Brush!
+eQuantic.UI.Primitives.LayeredBrush.Equals(eQuantic.UI.Primitives.LayeredBrush? other) -> bool
+override eQuantic.UI.Primitives.LayeredBrush.GetHashCode() -> int
+eQuantic.UI.Primitives.LinearGradient.Line.get -> eQuantic.UI.Primitives.GradientLine
+override eQuantic.UI.Primitives.LinearGradient.BrushKind.get -> eQuantic.UI.Primitives.BrushKind
+override eQuantic.UI.Primitives.LinearGradient.<Clone>$() -> eQuantic.UI.Primitives.LinearGradient!
+override sealed eQuantic.UI.Primitives.LinearGradient.Equals(eQuantic.UI.Primitives.Gradient? other) -> bool
+eQuantic.UI.Primitives.LinearGradient.LinearGradient(eQuantic.UI.Primitives.GradientLine line, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.GradientStop>! stops) -> void
+override abstract eQuantic.UI.Primitives.Pattern.<Clone>$() -> eQuantic.UI.Primitives.Pattern!
+override eQuantic.UI.Primitives.Pattern.EqualityContract.get -> System.Type!
+override eQuantic.UI.Primitives.Pattern.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override sealed eQuantic.UI.Primitives.Pattern.Equals(eQuantic.UI.Primitives.Brush? other) -> bool
+static eQuantic.UI.Primitives.RadialExtent.ClosestSideCircle.get -> eQuantic.UI.Primitives.RadialExtent
+static eQuantic.UI.Primitives.RadialExtent.FarthestSideCircle.get -> eQuantic.UI.Primitives.RadialExtent
+static eQuantic.UI.Primitives.RadialExtent.ClosestCornerCircle.get -> eQuantic.UI.Primitives.RadialExtent
+static eQuantic.UI.Primitives.RadialExtent.FarthestCornerCircle.get -> eQuantic.UI.Primitives.RadialExtent
+eQuantic.UI.Primitives.RadialExtent.RadiiOn(eQuantic.UI.Primitives.Point center, eQuantic.UI.Primitives.Size box) -> eQuantic.UI.Primitives.Size
+eQuantic.UI.Primitives.RadialExtentKind.ClosestSideCircle = 6 -> eQuantic.UI.Primitives.RadialExtentKind
+eQuantic.UI.Primitives.RadialExtentKind.FarthestSideCircle = 7 -> eQuantic.UI.Primitives.RadialExtentKind
+eQuantic.UI.Primitives.RadialExtentKind.ClosestCornerCircle = 8 -> eQuantic.UI.Primitives.RadialExtentKind
+eQuantic.UI.Primitives.RadialExtentKind.FarthestCornerCircle = 9 -> eQuantic.UI.Primitives.RadialExtentKind
+eQuantic.UI.Primitives.RadialGradient.RadialGradient(eQuantic.UI.Primitives.Point center, eQuantic.UI.Primitives.RadialExtent extent, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.GradientStop>! stops) -> void
+eQuantic.UI.Primitives.RadialGradient.Center.get -> eQuantic.UI.Primitives.Point
+eQuantic.UI.Primitives.RadialGradient.Extent.get -> eQuantic.UI.Primitives.RadialExtent
+override eQuantic.UI.Primitives.RadialGradient.BrushKind.get -> eQuantic.UI.Primitives.BrushKind
+override eQuantic.UI.Primitives.RadialGradient.<Clone>$() -> eQuantic.UI.Primitives.RadialGradient!
+override sealed eQuantic.UI.Primitives.RadialGradient.Equals(eQuantic.UI.Primitives.Gradient? other) -> bool
+override eQuantic.UI.Primitives.SolidBrush.BrushKind.get -> eQuantic.UI.Primitives.BrushKind
+override eQuantic.UI.Primitives.SolidBrush.Colors.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ColorToken>!
+eQuantic.UI.Primitives.SolidBrush
+eQuantic.UI.Primitives.SolidBrush.Equals(eQuantic.UI.Primitives.SolidBrush? other) -> bool
+override eQuantic.UI.Primitives.SolidBrush.<Clone>$() -> eQuantic.UI.Primitives.SolidBrush!
+override eQuantic.UI.Primitives.SolidBrush.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.SolidBrush.GetHashCode() -> int
+override eQuantic.UI.Primitives.SolidBrush.ToString() -> string!
+override sealed eQuantic.UI.Primitives.SolidBrush.Equals(eQuantic.UI.Primitives.Brush? other) -> bool
+static eQuantic.UI.Primitives.SolidBrush.operator !=(eQuantic.UI.Primitives.SolidBrush? left, eQuantic.UI.Primitives.SolidBrush? right) -> bool
+static eQuantic.UI.Primitives.SolidBrush.operator ==(eQuantic.UI.Primitives.SolidBrush? left, eQuantic.UI.Primitives.SolidBrush? right) -> bool
+eQuantic.UI.Primitives.SolidBrush.SolidBrush(eQuantic.UI.Primitives.ColorToken color) -> void
+eQuantic.UI.Primitives.SolidBrush.Color.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Primitives.StyleDiff.Background.get -> eQuantic.UI.Primitives.Brush?
+eQuantic.UI.Primitives.Text.Gradient.get -> eQuantic.UI.Primitives.Gradient?
+eQuantic.UI.Primitives.Text.Text(string! content, eQuantic.UI.Primitives.TypeRole? role = null, eQuantic.UI.Primitives.ColorToken? color = null, int? maxLines = null, eQuantic.UI.Primitives.TextAlignment? align = null, bool mono = false, bool tabular = false, eQuantic.UI.Primitives.TypeStyle? styleOverride = null, int headingLevel = 0, bool italic = false, bool excludeFromSemantics = false, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TextRun!>? spans = null, eQuantic.UI.Primitives.Gradient? gradient = null, eQuantic.UI.Primitives.TransitionSpec? transition = null) -> void
+eQuantic.UI.Primitives.PartDiff.Background.get -> eQuantic.UI.Primitives.ThemeBrush?
+eQuantic.UI.Primitives.PartStyle.Background.get -> eQuantic.UI.Primitives.ThemeBrush?
+eQuantic.UI.Primitives.ThemeBrush.WithOpacity(float opacity) -> eQuantic.UI.Primitives.ThemeBrush
+eQuantic.UI.Primitives.ThemeBrush.Resolve(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary) -> eQuantic.UI.Primitives.Brush?
+eQuantic.UI.Primitives.ThemeBrush.Equals(eQuantic.UI.Primitives.ThemeBrush other) -> bool
+override eQuantic.UI.Primitives.ThemeBrush.GetHashCode() -> int
+eQuantic.UI.Primitives.ThemeBrush
+eQuantic.UI.Primitives.ThemeBrush.ThemeBrush() -> void
+static eQuantic.UI.Primitives.ThemeBrush.operator !=(eQuantic.UI.Primitives.ThemeBrush left, eQuantic.UI.Primitives.ThemeBrush right) -> bool
+static eQuantic.UI.Primitives.ThemeBrush.operator ==(eQuantic.UI.Primitives.ThemeBrush left, eQuantic.UI.Primitives.ThemeBrush right) -> bool
+~override eQuantic.UI.Primitives.ThemeBrush.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.ThemeBrush.ToString() -> string
+eQuantic.UI.Primitives.ThemeBrush.ThemeBrush(eQuantic.UI.Primitives.Brush? shape, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ThemeColor>? colors, float opacity = 1) -> void
+eQuantic.UI.Primitives.ThemeBrush.Shape.get -> eQuantic.UI.Primitives.Brush?
+eQuantic.UI.Primitives.ThemeBrush.Colors.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ThemeColor>!
+eQuantic.UI.Primitives.ThemeBrush.Opacity.get -> float
+static eQuantic.UI.Primitives.ThemeBrush.None.get -> eQuantic.UI.Primitives.ThemeBrush
+eQuantic.UI.Primitives.ThemeBrush.IsNone.get -> bool
+static eQuantic.UI.Primitives.ThemeBrush.Of(eQuantic.UI.Primitives.Brush! shape, params eQuantic.UI.Primitives.ThemeColor[]! colors) -> eQuantic.UI.Primitives.ThemeBrush
+static eQuantic.UI.Primitives.ThemeBrush.implicit operator eQuantic.UI.Primitives.ThemeBrush(eQuantic.UI.Primitives.ThemeColor color) -> eQuantic.UI.Primitives.ThemeBrush
+static eQuantic.UI.Primitives.ThemeBrush.implicit operator eQuantic.UI.Primitives.ThemeBrush(eQuantic.UI.Primitives.ColorRole role) -> eQuantic.UI.Primitives.ThemeBrush
+static eQuantic.UI.Primitives.ThemeBrush.implicit operator eQuantic.UI.Primitives.ThemeBrush(eQuantic.UI.Primitives.ColorToken token) -> eQuantic.UI.Primitives.ThemeBrush
+static eQuantic.UI.Primitives.ThemeBrush.implicit operator eQuantic.UI.Primitives.ThemeBrush(eQuantic.UI.Primitives.Brush! brush) -> eQuantic.UI.Primitives.ThemeBrush
+*REMOVED*eQuantic.UI.Primitives.Text.Text(string! content, eQuantic.UI.Primitives.TypeRole? role = null, eQuantic.UI.Primitives.ColorToken? color = null, int? maxLines = null, eQuantic.UI.Primitives.TextAlignment? align = null, bool mono = false, bool tabular = false, eQuantic.UI.Primitives.TypeStyle? styleOverride = null, int headingLevel = 0, bool italic = false, bool excludeFromSemantics = false, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TextRun!>? spans = null, eQuantic.UI.Primitives.LinearGradient? gradient = null, eQuantic.UI.Primitives.TransitionSpec? transition = null) -> void

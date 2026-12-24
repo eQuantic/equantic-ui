@@ -67,6 +67,7 @@ Each of these has a test that names its handoff block, so the figure cannot drif
 | B14 ProgressBar | no `role="progressbar"` and no value on either realizer — the bar painted a fact and never stated it | `ProgressSemanticsTests` |
 | B2 ListItem | a pressable row was named by its title alone, so its subtitle was never announced, where the frames merge them | `ListsTakeTheDevelopersContentTests` |
 | B18 Banner · C4 Toast (web) | neither could be announced: a banner was an unannotated Box, a toast a non-modal layer both realizers strip every semantic from. Photon carries the region and its urgency and does not POST yet — the semantics tree is a per-frame snapshot with no diff (#247) | `LiveRegionSemanticsTests` |
+| A1 Box | a gradient ran only toward two sides and two corners, so no other angle could be written (#2528) | `AGradientRunsAsTheBrowserDrawsItTests` |
 
 ### Found while fixing, not by the audit
 
@@ -157,12 +158,11 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  PhotonHost.cs  _pan = null;\n_panBeside = null;\n_contextHold = null;
-          if (_drag is null)
+  PhotonHost.cs  if (_drag is null && _tablePress is not { Active: true })
           {
               var scrollRegions = _lastFrame.ScrollRegions;
-              … _pan = (region.Element, region.Axis, region.MaxOffset, along,
-                      _scrolls.Get(region.Path) ?? region.Fallback, along, _lastTimeMs, 0, false);
+              … var pan = (region.Element, region.Axis, region.MaxOffset, along,
+                      ScrollClock.OffsetOf(region.Element) ?? region.Fallback, along, _lastTimeMs, 0f, false, space);
   ```
 
 ### A8 Text · semantics · **REFUTED**
@@ -226,7 +226,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Button.cs`
 - **Handoff**: Hit rect: Small "≥48 (slop)", Medium "≥48 (slop)" — "Sizes — toggle "Hit areas" in the top bar: Small 32 · hit 48 / Medium 40 · hit 48".
-- **Code**: The Button never asks for the hit rect: Button.cs:62-66 reads the size ladder for height, padding, gap and the two type sizes and asks for no hit slot at all — `Touch.MinTarget` has zero references in Button.cs, and no min-size reaches the tree. (The row was filed against `ButtonStyles.Metrics`, a tuple whose seventh slot the Button discarded; the tuple is gone and the seven calls are read straight, which changes the mechanism and not the outcome.) Only the Photon realizer expands (EmitVisitor.Interaction.cs ExpandHitRect, called at :15). The web path has no equivalent: `Touch.MinTarget` has zero references in src/eQuantic.UI.Web and src/eQuantic.UI.Runtime, and neither lowerPressable (src/eQuantic.UI.Runtime/src/shared/lowering/) nor LowerPressable (WebLoweringVisitor.Interaction.cs LowerPressable) nor the generated `.eq-pressable` rules (ThemeStylesheet.cs:91-106) set any minimum. On web a Small button's tap target is 32×32 and a Medium's is 40×40.
+- **Code**: The Button never asks for the hit rect: Button.cs Build reads the size ladder for height, padding, gap and the two type sizes and asks for no hit slot at all — `Touch.MinTarget` has zero references in Button.cs, and no min-size reaches the tree. (The row was filed against `ButtonStyles.Metrics`, a tuple whose seventh slot the Button discarded; the tuple is gone and the seven calls are read straight, which changes the mechanism and not the outcome.) Only the Photon realizer expands (EmitVisitor.Interaction.cs ExpandHitRect, called at :15). The web path has no equivalent: `Touch.MinTarget` has zero references in src/eQuantic.UI.Web and src/eQuantic.UI.Runtime, and neither lowerPressable (src/eQuantic.UI.Runtime/src/shared/lowering/) nor LowerPressable (WebLoweringVisitor.Interaction.cs LowerPressable) nor the generated `.eq-pressable` rules (ThemeStylesheet.cs:91-106) set any minimum. On web a Small button's tap target is 32×32 and a Medium's is 40×40.
 - **Evidence**:
 
   ```
@@ -241,7 +241,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Button.cs  var inert = Disabled || Loading;  → Button.cs:143 `Disabled = inert` → WebLoweringVisitor.Interaction.cs  Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,  /  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
+  Button.cs  var inert = Disabled || Loading;  → Button.cs  Disabled = inert,  → WebLoweringVisitor.Interaction.cs  Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,  /  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
   ```
 
 ### A13 IconButton · semantics · **CONFIRMED**
@@ -416,7 +416,7 @@ the pill's 40 down.
   ```
   Chip.cs  var box = new Box(new BoxStyle
   Chip.cs      Background = fill,
-  Button.cs  Hover = inert || hoverFill is null ? null : new StyleDiff { Background = hoverFill },
+  ButtonTheme.cs  Hover = new PartDiff { Background = ColorRole.Hover },
   ```
 
 ### B9 TextInput · missing-feature · **CONFIRMED**
@@ -943,7 +943,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Accordion.cs`
 - **Handoff**: content padding 0/16/16
-- **Code**: EdgeInsets is (Start, Top, End, Bottom) (src/eQuantic.UI.Primitives/Layout/LayoutTypes.cs:8), so the content pads 12 / 0 / 12 / 12 with Space.S3 = 12 (Tokens.cs:12). The top of 0 matches; the sides and bottom are 12 where the handoff says 16 (Space.S4).
+- **Code**: EdgeInsets is (Start, Top, End, Bottom) (src/eQuantic.UI.Primitives/Layout/LayoutTypes.cs:8), so the content pads 12 / 0 / 12 / 12 with Space.S3 = 12 (`Space.cs`). The top of 0 matches; the sides and bottom are 12 where the handoff says 16 (Space.S4).
 - **Evidence**:
 
   ```
@@ -1013,7 +1013,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/PageIndicator.cs`
 - **Handoff**: gap S2 8
-- **Code**: The dot row is built with Space.S1 = 4 (src/eQuantic.UI.Primitives/Theme/Tokens.cs:10), half the spec'd S2 = 8 (Tokens.cs:11). The tap-target wrapper also pads with Space.S1 (line 88), so the visual gap between two tappable dots is 4+4+4 rather than 8.
+- **Code**: The dot row is built with Space.S1 = 4 (`src/eQuantic.UI.Primitives/Theme/Space.cs`), half the spec'd S2 = 8. The tap-target wrapper also pads with Space.S1 (line 88), so the visual gap between two tappable dots is 4+4+4 rather than 8.
 - **Evidence**:
 
   ```
@@ -1354,7 +1354,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Button.cs  var inert = Disabled || Loading;   (Button.cs:49-51 doc: "The button reads disabled to assistive tech for the duration, which is the truth: it cannot be actioned.")
+  Button.cs  var inert = Disabled || Loading;   (the doc of Loading: "The button reads disabled to assistive tech for the duration, which is the truth: it cannot be actioned.")
   ```
 
 ### A12 Button · behaviour · **CONFIRMED**
@@ -1365,7 +1365,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs  css.AppendLine(":where(.eq-pressable > :first-child) { transition: background-color var(--eq-motion-fast) ease-out; }");   with ThemeStylesheet.cs  --eq-motion-fast: {Motion.FastMs}ms;
+  ThemeStylesheet.cs  css.AppendLine(":where(.eq-pressable > :first-child) { transition: background-color var(--eq-motion-fast) ease-out; }");   with ThemeStylesheet.cs  --eq-motion-fast: {TokenCss.MotionTime(Motion.FastMs)};
   ```
 
 ### A12 Button · missing-feature · **unverified**
@@ -1969,11 +1969,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/EmptyState.cs`
 - **Handoff**: All shapes share one 1.4s phase (single global clock — no sparkle chaos).
-- **Code**: Native does share a global clock (EmitVisitor.Containers.cs:242, `motion.TimeMs % loop.DurationMs / loop.DurationMs`). Web does not: LowerLoopMotion emits a plain CSS animation with no animation-delay, so each element's phase starts at its own mount time. Skeletons for a region that begins loading later shimmer out of phase with the ones already on screen — the sparkle chaos the rule forbids — and web disagrees with native.
+- **Code**: Native does share a global clock (`LoopValue` in EmitVisitor.Containers.cs reads every loop at the frame's `motion.TimeMs`). Web does not: LowerLoopMotion emits a CSS animation whose only delay is the loop's own phase, 0 for a skeleton, so each element's period starts at its own mount time. Skeletons for a region that begins loading later shimmer out of phase with the ones already on screen — the sparkle chaos the rule forbids — and web disagrees with native.
 - **Evidence**:
 
   ```
-  WebLoweringVisitor.Interaction.cs  Animation = $"eq-slide-x {motion.DurationMs}ms linear infinite",
+  WebLoweringVisitor.Interaction.cs  return $"{keyframes} {motion.DurationMs}ms {timing}{delay} infinite{direction}";
   ```
 
 ### B16 Skeleton · missing-feature · **CONFIRMED**
@@ -2298,7 +2298,7 @@ the pill's 40 down.
   ```
   SegmentedControl.cs  return new Adjustable(track,
   SegmentedControl.cs      direction => OnChanged.Invoke((SelectedIndex + direction + count) % count))
-  SegmentedControl.cs      Role = AdjustableRole.Radiogroup,
+  SegmentedControl.cs      role: AdjustableRole.Radiogroup);
   ```
 
 ### C6 SegmentedControl · missing-feature · **unverified**
@@ -2581,7 +2581,7 @@ the pill's 40 down.
   ```
   Tooltip.cs  Padding = slot?.TooltipPadding ?? EdgeInsets.Symmetric(Space.S2, Space.S1),
   LayoutTypes.cs  public static EdgeInsets Symmetric(float horizontal, float vertical) =>
-  Tokens.cs  public const float S1 = 4;
+  Space.cs  public const float S1 = 4;
       public const float S2 = 8;
   ```
 
@@ -2684,12 +2684,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Box.cs`
 - **Handoff**: Background — ColorToken, or LinearGradient(from, to, angle) — exactly 2 stops (fence).
-- **Code**: LinearGradient carries an optional third stop, Via, at ViaPosition (src/eQuantic.UI.Primitives/Nodes/LinearGradient.cs), and the web emits it as a real middle stop (TokenCss.Gradient). The type's doc names the break and its reason — the design system's from/via/to triples need the hue turn — and states the Photon fence: the shader interpolates two stops, so native paints From→To and the midpoint is web-only (EmitVisitor.Chrome.cs:33-34). So a via-gradient is a genuine cross-target appearance difference.
+- **Code**: Wider than the handoff's fence since #2528, on both targets: a gradient is a kind of `Brush` that takes any number of stops, each with an offset of its own or none, and Photon draws them all, as the web does. The two-stop limit, and the middle stop only the web painted, went with the struct that carried them.
 - **Evidence**:
 
   ```
-  /// <summary>Optional middle stop at <see cref="ViaPosition"/>. <c>null</c> = plain 2-stop.</summary>
-  public ColorToken? Via { get; init; }
+  src/eQuantic.UI.Primitives/Nodes/LinearGradient.cs  public LinearGradient(GradientLine line, IReadOnlyList<GradientStop> stops) : base(stops) => Line = line;
   ```
 
 ### A1 Box · documented-deviation · **unverified**
@@ -2733,26 +2732,22 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Box.cs`
 - **Handoff**: LinearGradient(from, to, angle)
-- **Code**: The axis is a four-value closed enum, not an angle: ToRight, ToBottom, ToBottomRight, ToBottomLeft (src/eQuantic.UI.Primitives/Nodes/GradientDirection.cs), and TokenCss.Gradient emits only those four CSS keywords. A gradient at any other angle cannot be authored.
+- **Code**: FIXED since the audit (see "Closed since the audit ran"): the line a gradient runs along is a side, a corner, an angle in degrees or two points (`GradientLine`), and both targets read it as CSS reads its own.
 - **Evidence**:
 
   ```
-  public readonly record struct LinearGradient(
-      ColorToken From,
-      ColorToken To,
-      GradientDirection Direction = GradientDirection.ToRight)
+  src/eQuantic.UI.Primitives/Nodes/GradientLine.cs  public static GradientLine Angle(float degrees) => OpacityGradient.Holds(degrees)
   ```
 
 ### A1 Box · semantics · **unverified**
 
 - **Component**: `src/eQuantic.UI.Primitives/Nodes/Box.cs`
 - **Handoff**: A Box is the engine's rrect surfaced as a widget: 1 fill draw + optional border draw + optional shadow draw. … Paint order: shadow → fill (solid or 2-stop linear gradient) → border (inside stroke) → child.
-- **Code**: BoxStyle carries two further fill layers beyond the single fill: Patterns, a list of repeating layers (a hairline grid, a vector drawing or an image, src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs), and Glow, a radial gradient (121). Both reach paint — EmitChrome takes gradient, patterns and glow together (EmitVisitor.Chrome.cs:121) and the web stacks them as background-image layers (Patterns/BackgroundLayers.cs BackgroundLayers). The documented order is grid below gradient, glow above the grid, which is a four-layer fill, not one.
+- **Code**: The fill is one `Brush` since #2528, and it may be several layers: a colour, a gradient, a grid, a drawing or an image, painted in the order they are written, the last on top (`Brush.Layered`). Photon draws them bottom up (BrushPainter.cs) and the web writes them as one list of background layers (Patterns/BrushLayers.cs), so a Box is still not the handoff's one fill draw. The rest of the order holds.
 - **Evidence**:
 
   ```
-  public GridPattern? Pattern { get; init; }
-  public RadialGradient? Glow { get; init; }
+  src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs  public Brush? Background
   ```
 
 ### A1 Box · documented-deviation · **unverified**
@@ -2863,7 +2858,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Native.Framework/NodeState/ScrollClock.cs`
 - **Handoff**: Platform-native curves. iOS: exponential decay (normal rate 0.998) + rubber-band overscroll. Android: fling friction + stretch overscroll (scale transform — inside the fence; no glow arc).
-- **Code**: One platform-agnostic curve, no overscroll of either kind: the glide is a fixed 0.022-per-ms chase of a target with a flat FlingReach of 90, clamped hard to [0, maxOffset] (ScrollClock.cs ScrollTo, ScrollClock.cs:82 Fling) so there is nothing to rubber-band or stretch. The ScrollView node names the fence and the reason — the platform physics wait for the native interaction system. Worth reviewing because the same fence still claims "today the scroll position is the programmatic Offset", which the ScrollStore compositor has since overtaken.
+- **Code**: One platform-agnostic curve, no overscroll of either kind: the glide is a fixed 0.022-per-ms chase of a target with a flat FlingReach of 90, clamped hard to [0, maxOffset] (ScrollClock.cs ScrollTo, ScrollClock.cs Fling) so there is nothing to rubber-band or stretch. The ScrollView node names the fence and the reason — the platform physics wait for the native interaction system. Worth reviewing because the same fence still claims "today the scroll position is the programmatic Offset", which the ScrollStore compositor has since overtaken.
 - **Evidence**:
 
   ```
@@ -2998,22 +2993,22 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Button.cs`
 - **Handoff**: Variant × state grid — Link has Default / Pressed / Focused / Disabled columns (only Loading is "n/a").
-- **Code**: Link is the one variant with no pressed treatment at all: pressedFill is null, so Pressable.PressedBackground is null and neither realizer paints anything on touch-down. The comment names it and gives the reason — the pressed TEXT swap needs a text channel in the style diff, which does not exist yet.
+- **Code**: Link is the one variant with no pressed treatment at all: since #2568 a button's kinds are recipes, and the SDK's own for Link (ButtonTheme.cs Recipes) states its padding and no press, so neither realizer paints anything on touch-down. The text channel the row was filed against exists now (`PartDiff.Foreground`), so a theme can state the pressed TEXT swap (`Link = new PartStyle { Pressed = … }`), and Material's text button states its own press. Photon's recipe still states none.
 - **Evidence**:
 
   ```
-  Button.cs  ColorToken? pressedFill = Variant switch\n        {\n            Variant.Link => null,   (Button.cs:98 "(Link's pressed TEXT swap joins with rich text.)")
+  ButtonTheme.cs  Link = new PartStyle { Padding = EdgeInsets.Symmetric(6, 0) },
   ```
 
 ### A12 Button · documented-deviation · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Button.cs`
 - **Handoff**: "Hover (pointer-only): filled variants = Base→Pressed midpoint fill · Outline/Ghost = SurfaceSubtle fill · Link = underline (§10 rule)."
-- **Code**: The two filled/quiet rules are exact (colors.Hover is Base.MidpointWith(Pressed), ColorToken.cs:51; Outline/Ghost take theme.SurfaceSubtle), but Link has no hover treatment: hoverFill is null and no underline channel exists. The comment names it and states the reason; the web test even pins the absence (Wave2ComponentTests.cs:76-77 "link.Css.Should().NotContain(":hover")").
+- **Code**: The two filled/quiet rules are exact (a filled recipe hovers to `ColorRole.Hover`, which is Base.MidpointWith(Pressed); Outline and Ghost to `ColorRole.SurfaceSubtle`), but Link has no hover treatment: its recipe states none (ButtonTheme.cs Recipes), and a state has no underline to state. The web test even pins the absence (Wave2ComponentTests: "link.Css.Should().NotContain(":hover")").
 - **Evidence**:
 
   ```
-  Button.cs  ColorToken? hoverFill = Variant switch\n        {\n            Variant.Link => null,   (Button.cs:107-108 "Link's hover is an underline, which joins when the style diff grows a text channel.")
+  ButtonTheme.cs  // Link is an inline-text control: no fill ever, minimal padding (spec A12).
   ```
 
 ### A12 Button · behaviour · **unverified**
@@ -3024,7 +3019,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Button.cs  var container = new Box(new BoxStyle\n        {\n            Height = height,
+  Button.cs  var container = new Box(look.ApplyTo(new BoxStyle\n        {\n            Height = height,
   ```
 
 ### A13 IconButton · documented-deviation · **CONFIRMED**
@@ -3123,13 +3118,13 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Avatar.cs`
 - **Handoff**: initials "tinted 2-stop gradient hashed from the name"
-- **Code**: A single flat Subtle fill, not a 2-stop gradient (src/eQuantic.UI.Components/Avatar.cs). The class doc names the deviation and gives the reason — "the spec's 2-stop gradient hash upgrades this when gradient tokens land" (Avatar.cs). Worth reviewing because that reason is now stale: BoxStyle already carries a token-based 2-stop gradient (src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs and the LinearGradient(ColorToken From, ColorToken To) record at src/eQuantic.UI.Primitives/Nodes/LinearGradient.cs).
+- **Code**: A single flat Subtle fill, not a 2-stop gradient (src/eQuantic.UI.Components/Avatar.cs). The class doc names the deviation and gives the reason — "the spec's 2-stop gradient hash upgrades this when gradient tokens land" (Avatar.cs). Worth reviewing because that reason is now stale: a box is filled with a gradient of the theme's colours (BoxStyle.Background takes a Brush, and Brush.Linear is one).
 - **Evidence**:
 
   ```
   Avatar.cs  /// from the name, else from the words of a string child (the spec's 2-stop gradient hash upgrades this when gradient tokens land); the
   Avatar.cs  Background = hasInitials ? tint.Subtle : theme.SurfaceSubtle,
-  src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs  public LinearGradient? Gradient { get; init; }
+  src/eQuantic.UI.Primitives/Nodes/BoxStyle.cs  public Brush? Background
   ```
 
 ### B7 Badge · missing-feature · **CONFIRMED**
@@ -3280,8 +3275,8 @@ the pill's 40 down.
 
   ```
   Switch.cs:12 — `/// Fence: the slide/crossfade motion between the two ends joins the animation system.`
-  WebLoweringVisitor.Interaction.cs  var glide = $"translate {Motion.BaseMs}ms";
-  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  const glide = `translate ${Motion.baseMs}ms`;
+  WebLoweringVisitor.Interaction.cs  var glide = $"translate {TokenCss.MotionTime(Motion.BaseMs)}";
+  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  const glide = `translate ${motionTime(Motion.baseMs)}`;
   draggable.ts  function handBack(surface: HTMLElement): void {
   ```
 
@@ -3486,7 +3481,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Slider.cs  OnMoved = f => OnChanged?.Invoke(Quantize(Min + f * span, step)),
+  Slider.cs  onMoved: f => OnChanged?.Invoke(Quantize(Min + f * span, step)),
   ```
 
 ### C8 Stepper · behaviour · **unverified**
@@ -3597,7 +3592,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs  css.AppendLine(".eq-hoverreveal > .eq-anchor-panel { opacity: 0; pointer-events: none; transition: opacity 120ms ease-out, visibility 120ms ease-out; }");
+  ThemeStylesheet.cs  css.AppendLine($".eq-hoverreveal > .eq-anchor-panel {{ opacity: 0; pointer-events: none; transition: opacity {TokenCss.MotionTime(120)} ease-out, visibility {TokenCss.MotionTime(120)} ease-out; }}");
   Tokens.cs  public const int FastMs = 100;
   ```
 

@@ -172,7 +172,10 @@ count is an integer or a string of digits, never a boolean.
 The board SHALL show an agent as working on a delivery when its `agent-<id>.meta.json` carries no
 `finished`, its session is in Claude Code's session registry with a live process, and its id is in
 the delivery's state or its transcript's last `gitBranch` is the delivery's branch. What it is doing
-SHALL be the last tool its transcript records.
+SHALL be the last tool its transcript records. A file that tool was given SHALL be shown by its path in
+the delivery's worktree, whether the path it was given is the worktree's real one or goes through a
+symbolic link, and by its whole path when it is outside the worktree. A link in the worktree SHALL keep
+the name it has there.
 
 #### Scenario: A session that ended
 
@@ -188,6 +191,16 @@ SHALL be the last tool its transcript records.
 
 - **WHEN** a working agent's transcript ends with a `Bash` tool use described as `Run the reader's self-test`, after a line longer than 256 KiB
 - **THEN** the board shows `Bash: Run the reader's self-test`, its context as the last usage's sum, and the time since its first record
+
+#### Scenario: A repository opened through a link
+
+- **WHEN** the worktree is `/private/var/two`, `/var` is a link to `/private/var`, and an agent reads `/var/two/src/a.py`
+- **THEN** the board shows `Read: src/a.py`
+
+#### Scenario: A file outside the worktree
+
+- **WHEN** an agent of the same delivery reads `/var/two-more/a.py`
+- **THEN** the board shows that whole path
 
 ### Requirement: The board answers the loopback, and only what it is asked by name
 
@@ -224,3 +237,27 @@ exit non-zero when a case fails, and CI's `roadmap` job SHALL run it.
 
 - **WHEN** the reader stops counting a token written as a string
 - **THEN** `--self-test` exits 1 naming the case, and the `roadmap` job fails
+
+### Requirement: The build lock says what it was waited for
+
+Every run through the host's build lock SHALL leave in a record the command, the folder it ran in, when it was asked
+for, when it had the lock, when it ended, its exit code and how many waited before it, whatever becomes of the process
+that asked for it. A summary SHALL say, from the record alone and over all of it or its last hours, how long the lock was held
+and waited for and which runs the waits were spent behind, naming as unknown what was spent behind a run the record does
+not hold. The record SHALL be readable by its owner alone, and a record that cannot be written SHALL NOT change what the
+command answers.
+
+#### Scenario: A run's caller is killed
+
+- **WHEN** a session kills the process that asked for a build while the build holds the lock, and the build then ends with 3
+- **THEN** the record holds that run with exit code 3 and the time it held the lock
+
+#### Scenario: Two runs waited behind one
+
+- **WHEN** a suite holds the lock for 300 seconds, and a build and a script wait 200 and 100 of them
+- **THEN** the summary says 300 seconds were waited behind the suite
+
+#### Scenario: The disk refuses the record
+
+- **WHEN** the record cannot be written and the command exits with 5
+- **THEN** the run says it was not recorded, and exits with 5

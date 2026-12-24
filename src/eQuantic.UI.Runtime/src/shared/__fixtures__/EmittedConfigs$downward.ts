@@ -1,6 +1,6 @@
-import { Color, ColorToken, LinearGradient } from "@equantic/runtime";
+import { Color, ColorToken, GradientLine, GradientStop, LinearGradient } from "@equantic/runtime";
 
 export function EmittedConfigs$downward() {
-    return new LinearGradient(new ColorToken(Color.black), new ColorToken(Color.white), 'toRight', { direction: 'toBottom' });
+    return new LinearGradient(GradientLine.fromGradientDirection('toBottom'), [GradientStop.fromColorToken(new ColorToken(Color.black)), GradientStop.fromColorToken(new ColorToken(Color.white))], { clipTo: 'padding' });
 }
 

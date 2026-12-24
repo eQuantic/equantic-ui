@@ -60,12 +60,12 @@ public class PatternVocabularyTests
     [Fact]
     public void ATileWithNeitherALengthNorAFit_IsRefused_WhereItEntersTheBox()
     {
-        var unsized = () => new BoxStyle { Patterns = [new DrawingPattern(Art)] };
+        var unsized = () => new BoxStyle { Background = new DrawingPattern(Art) };
         unsized.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("Fit");
 
-        var fitted = () => new BoxStyle { Patterns = [new DrawingPattern(Art) { Fit = ImageFit.Contain }] };
+        var fitted = () => new BoxStyle { Background = new DrawingPattern(Art) { Fit = ImageFit.Contain } };
         fitted.Should().NotThrow("a fit sizes the tile");
-        var grid = () => new BoxStyle { Patterns = [new GridPattern(24, Theme.Border)] };
+        var grid = () => new BoxStyle { Background = new GridPattern(24, Theme.Border) };
         grid.Should().NotThrow("a grid is sized by its cell");
     }
 
@@ -226,21 +226,23 @@ public class PatternVocabularyTests
     // -- The closed set ------------------------------------------------------------------------------
 
     /// <summary>
-    /// A type outside the vocabulary cannot be a pattern: a record's copy constructor must stay
+    /// A type outside the vocabulary cannot be a brush: a record's copy constructor must stay
     /// protected, so a derived record could chain to it, and only the private protected dispatch
     /// keeps it out. Compiled against the real assembly, as an app's code would be.
     /// </summary>
     [Theory]
-    [InlineData("Pattern")]
-    [InlineData("ArtworkPattern")]
-    public void ATypeOutsideTheVocabulary_CannotDeriveAKind(string root)
+    [InlineData("Brush", "new SolidBrush(default(ColorToken))")]
+    [InlineData("Gradient", "Brush.Linear(GradientDirection.ToRight, default(ColorToken))")]
+    [InlineData("Pattern", "new DrawingPattern(VectorDrawing.Empty, 1)")]
+    [InlineData("ArtworkPattern", "new DrawingPattern(VectorDrawing.Empty, 1)")]
+    public void ATypeOutsideTheVocabulary_CannotDeriveAKind(string root, string original)
     {
         var source = $$"""
             using eQuantic.UI.Primitives;
             public sealed record Outside : {{root}}
             {
                 public Outside(Outside original) : base(original) { }
-                public Outside() : base(new DrawingPattern(VectorDrawing.Empty, 1)) { }
+                public Outside() : base({{original}}) { }
             }
             """;
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
@@ -261,13 +263,22 @@ public class PatternVocabularyTests
     public void Accept_HandsEachKindToItsOwnVisit()
     {
         var names = new KindNames();
-        ((Pattern)new GridPattern(8, Theme.Border)).Accept(names, 0).Should().Be("grid");
-        ((Pattern)new DrawingPattern(Art, 8)).Accept(names, 0).Should().Be("drawing");
-        ((Pattern)new ImagePattern("a.png", 8)).Accept(names, 0).Should().Be("image");
+        var black = new ColorToken(Color.Black);
+        ((Brush)new GridPattern(8, Theme.Border)).Accept(names, 0).Should().Be("grid");
+        ((Brush)new DrawingPattern(Art, 8)).Accept(names, 0).Should().Be("drawing");
+        ((Brush)new ImagePattern("a.png", 8)).Accept(names, 0).Should().Be("image");
+        ((Brush)black).Accept(names, 0).Should().Be("solid");
+        ((Brush)Brush.Linear(GradientDirection.ToRight, black)).Accept(names, 0).Should().Be("linear");
+        ((Brush)Brush.Radial(black)).Accept(names, 0).Should().Be("radial");
+        ((Brush)Brush.Layered(black)).Accept(names, 0).Should().Be("layered");
     }
 
-    private sealed class KindNames : IPatternVisitor<int, string>
+    private sealed class KindNames : IBrushVisitor<int, string>
     {
+        public string Visit(SolidBrush brush, int state) => "solid";
+        public string Visit(LinearGradient gradient, int state) => "linear";
+        public string Visit(RadialGradient gradient, int state) => "radial";
+        public string Visit(LayeredBrush brush, int state) => "layered";
         public string Visit(GridPattern pattern, int state) => "grid";
         public string Visit(DrawingPattern pattern, int state) => "drawing";
         public string Visit(ImagePattern pattern, int state) => "image";

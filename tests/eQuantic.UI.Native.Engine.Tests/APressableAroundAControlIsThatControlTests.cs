@@ -54,6 +54,22 @@ public class APressableAroundAControlIsThatControlTests
         Photon(Tree()).Should().Equal([("Open", (bool?)null)], "Photon reads the pressable, as the web does");
     }
 
+    /// <summary>Two pressables around one button: the outer one's name stands, and the inner one's only where the outer one
+    /// has none, on both targets (#2492). Photon kept the inner one's, the last the walk met.</summary>
+    [Fact]
+    public void TwoPressablesAroundOneButton_NameItByTheOuterOne_OnEitherTarget()
+    {
+        VisualNode Tree(string? outer) => new Pressable(
+            new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { }) { Label = "Inner", Expanded = true },
+            () => { }) { Label = outer };
+
+        Web(Tree("Outer")).Should().Equal([("Outer", (bool?)true)], "the web writes the outer one's name over the inner's");
+        Photon(Tree("Outer")).Should().Equal([("Outer", (bool?)true)], "and Photon keeps the outer one's");
+
+        Web(Tree(null)).Should().Equal([("Inner", (bool?)true)], "an outer one with no words leaves the inner's");
+        Photon(Tree(null)).Should().Equal([("Inner", (bool?)true)], "on Photon as on the web");
+    }
+
     /// <summary>A label with no words names nothing: the button keeps its own name on both targets.</summary>
     [Fact]
     public void AnEmptyLabel_LeavesTheButtonItsOwnName_OnEitherTarget()
@@ -62,6 +78,70 @@ public class APressableAroundAControlIsThatControlTests
 
         Web(Tree()).Should().Equal([("Help", (bool?)null)], "the web keeps the icon button's name");
         Photon(Tree()).Should().Equal([("Help", (bool?)null)], "Photon keeps it as well");
+    }
+
+    /// <summary>What the pressable says of being selected is the button's to say too, over the button's own state, and a
+    /// pressable that says nothing leaves the button's (#2624).</summary>
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(null, true, true)]
+    [InlineData(null, null, null)]
+    public void WhetherItIsSelected_IsTheButtonsToSay_OnEitherTarget(bool? around, bool? button, bool? said)
+    {
+        VisualNode Tree() => new Pressable(
+            new Pressable(new Text("Income"), () => { }) { Selected = button }, () => { }) { Selected = around };
+
+        using var tester = new ComponentTester(Theme);
+        tester.Pump(Tree());
+        tester.Semantics.Should().ContainSingle().Which.Selected.Should().Be(said, "the web writes it on the button");
+
+        var host = new PhotonHost(Tree(), Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        host.Semantics().Should().ContainSingle().Which.Selected.Should().Be(said, "Photon says it as the web does");
+    }
+
+    /// <summary>A checkbox and a switch say whether they are checked: a pressable around one that states it is selected
+    /// makes neither a button that is on (#2624).</summary>
+    [Theory]
+    [InlineData(PressableRole.Checkbox)]
+    [InlineData(PressableRole.Switch)]
+    public void WhetherItIsSelected_IsNotACheckboxesToSay_OnEitherTarget(PressableRole role)
+    {
+        VisualNode Tree() => new Pressable(
+            new Pressable(new Text("Income"), () => { }) { Role = role }, () => { })
+            { Selected = true };
+
+        using var tester = new ComponentTester(Theme);
+        tester.Pump(Tree());
+        tester.Semantics.Should().ContainSingle().Which.Selected.Should().BeNull("its state is whether it is checked");
+
+        var host = new PhotonHost(Tree(), Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        host.Semantics().Should().ContainSingle().Which.Selected.Should().BeNull("Photon says it as the web does");
+    }
+
+    /// <summary>Two pressables around one button: the outermost one that says whether it is selected says it for the
+    /// button, and one that says nothing leaves what the next one says (#2492, #2624).</summary>
+    [Theory]
+    [InlineData(true, false, null, true)]
+    [InlineData(null, true, false, true)]
+    [InlineData(null, false, true, false)]
+    [InlineData(null, null, true, true)]
+    public void WhetherItIsSelected_IsTheOutermostOnesToSay_OnEitherTarget(bool? outer, bool? inner, bool? button, bool? said)
+    {
+        VisualNode Tree() => new Pressable(
+            new Pressable(
+                new Pressable(new Text("Income"), () => { }) { Selected = button }, () => { }) { Selected = inner },
+            () => { }) { Selected = outer };
+
+        using var tester = new ComponentTester(Theme);
+        tester.Pump(Tree());
+        tester.Semantics.Should().ContainSingle().Which.Selected.Should().Be(said, "the web writes the outer one's over the inner one's");
+
+        var host = new PhotonHost(Tree(), Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        host.Semantics().Should().ContainSingle().Which.Selected.Should().Be(said, "Photon says it as the web does");
     }
 
     /// <summary>A pressable around a link yields to it, a span that says it is a button, and a pressable around THAT

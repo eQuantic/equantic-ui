@@ -20,16 +20,13 @@ docs/HANDOFF-FIDELITY-AUDIT.md AppBar.cs 3
 docs/HANDOFF-FIDELITY-AUDIT.md Badge.cs 4
 docs/HANDOFF-FIDELITY-AUDIT.md BottomNavigation.cs 8
 docs/HANDOFF-FIDELITY-AUDIT.md BottomSheet.cs 10
-docs/HANDOFF-FIDELITY-AUDIT.md Button.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md Card.cs 2
 docs/HANDOFF-FIDELITY-AUDIT.md Checkbox.cs 9
 docs/HANDOFF-FIDELITY-AUDIT.md Chip.cs 10
-docs/HANDOFF-FIDELITY-AUDIT.md ColorToken.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md CoreTextService.cs 2
 docs/HANDOFF-FIDELITY-AUDIT.md DataTable.cs 2
 docs/HANDOFF-FIDELITY-AUDIT.md Dialog.cs 6
-docs/HANDOFF-FIDELITY-AUDIT.md EmitVisitor.Chrome.cs 5
-docs/HANDOFF-FIDELITY-AUDIT.md EmitVisitor.Containers.cs 1
+docs/HANDOFF-FIDELITY-AUDIT.md EmitVisitor.Chrome.cs 3
 docs/HANDOFF-FIDELITY-AUDIT.md EmitVisitor.Interaction.cs 5
 docs/HANDOFF-FIDELITY-AUDIT.md EmitVisitor.Media.cs 3
 docs/HANDOFF-FIDELITY-AUDIT.md EmitVisitor.Text.cs 1
@@ -58,7 +55,6 @@ docs/HANDOFF-FIDELITY-AUDIT.md PhotonViewController.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md PullToRefresh.cs 11
 docs/HANDOFF-FIDELITY-AUDIT.md RadioGroup.cs 4
 docs/HANDOFF-FIDELITY-AUDIT.md SafeAreaTests.cs 1
-docs/HANDOFF-FIDELITY-AUDIT.md ScrollClock.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md SearchField.cs 5
 docs/HANDOFF-FIDELITY-AUDIT.md SegmentedControl.cs 12
 docs/HANDOFF-FIDELITY-AUDIT.md Slider.cs 2
@@ -72,10 +68,9 @@ docs/HANDOFF-FIDELITY-AUDIT.md TextInput.cs 12
 docs/HANDOFF-FIDELITY-AUDIT.md TextInputRealizerTests.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md ThemeStylesheet.cs 17
 docs/HANDOFF-FIDELITY-AUDIT.md Toast.cs 10
-docs/HANDOFF-FIDELITY-AUDIT.md Tokens.cs 26
+docs/HANDOFF-FIDELITY-AUDIT.md Tokens.cs 23
 docs/HANDOFF-FIDELITY-AUDIT.md UI.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md UIExtensions.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md WalletApp.cs 1
-docs/HANDOFF-FIDELITY-AUDIT.md Wave2ComponentTests.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md draggable.ts 5
 docs/HANDOFF-FIDELITY-AUDIT.md reconciler.ts 1

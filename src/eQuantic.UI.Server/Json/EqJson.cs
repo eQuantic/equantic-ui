@@ -5,6 +5,8 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Server.Json;
 
@@ -21,7 +23,7 @@ namespace eQuantic.UI.Server.Json;
 /// integer-like keys (<see cref="DictionaryPairsConverter"/>).
 /// Reads stay lenient (string <i>or</i> number). This keeps Server Action payloads and SSR state precise.
 /// </summary>
-public static class EqJson
+public static partial class EqJson
 {
     /// <summary>Shared options instance (camelCase, Int64/UInt64 as string).</summary>
     public static readonly JsonSerializerOptions Options = Create(JsonNamingPolicy.CamelCase);
@@ -48,11 +50,109 @@ public static class EqJson
         options.Converters.Add(new FlagsEnumConverter());
         options.Converters.Add(new DictionaryPairsConverter());
         options.Converters.Add(new ColorTokenConverter());
+        options.Converters.Add(new SolidBrushConverter());
+        options.TypeInfoResolver = (options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver())
+            .WithAddedModifier(WriteTheKindHeld)
+            .WithAddedModifier(LeaveTheDerivedOut);
     }
 
     /// <summary>
-    /// A <see cref="eQuantic.UI.Primitives.ColorToken"/> crosses as its twin holds it: its light and dark legs, and
-    /// its More legs only where it steps up at <see cref="eQuantic.UI.Primitives.ContrastLevel.More"/>. Written as
+    /// A closed hierarchy of the vocabulary (<see cref="Brush"/>, <c>OpacityGradient</c>) is written as the kind a
+    /// value holds: System.Text.Json writes a value as its DECLARED type, so a member typed with the base crossed as the
+    /// base's members alone, and a gradient arrived with no stop (#2528). No type is named on the wire: the kind every
+    /// one of them writes as data says which twin rebuilds it. An abstract type of the vocabulary that declares such a
+    /// kind, or stands under one that does, is such a hierarchy.
+    /// </summary>
+    private static void WriteTheKindHeld(JsonTypeInfo info)
+    {
+        var type = info.Type;
+        // A type a converter reads (a fill a Server Action is handed) has no members to say this about.
+        if (info.Kind != JsonTypeInfoKind.Object || !type.IsAbstract || type.Assembly != typeof(Brush).Assembly
+            || !NamesItsKind(type)) return;
+        var polymorphism = new JsonPolymorphismOptions();
+        foreach (var kind in type.Assembly.GetExportedTypes()
+                     .Where(candidate => !candidate.IsAbstract && candidate.IsSubclassOf(type)))
+            polymorphism.DerivedTypes.Add(new JsonDerivedType(kind));
+        if (polymorphism.DerivedTypes.Count > 0) info.PolymorphismOptions = polymorphism;
+    }
+
+    /// <summary>
+    /// What a fill derives is not data (#2528): its colours are read from its members and a gradient's resolved stops
+    /// from its stops, so neither crosses, and the browser's twins answer both themselves.
+    /// </summary>
+    private static void LeaveTheDerivedOut(JsonTypeInfo info)
+    {
+        if (info.Kind != JsonTypeInfoKind.Object || !typeof(Brush).IsAssignableFrom(info.Type)) return;
+        for (var i = info.Properties.Count - 1; i >= 0; i--)
+            if (info.Properties[i].AttributeProvider is System.Reflection.PropertyInfo { Name: nameof(Brush.Colors) or nameof(Gradient.Resolved) })
+                info.Properties.RemoveAt(i);
+    }
+
+    private static bool NamesItsKind(Type type)
+    {
+        for (var at = type; at is { IsAbstract: true }; at = at.BaseType)
+            if (at.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance
+                    | System.Reflection.BindingFlags.DeclaredOnly)
+                .Any(property => property.PropertyType.IsEnum && property.GetMethod?.IsAbstract == true))
+                return true;
+        return false;
+    }
+
+    /// <summary>
+    /// A solid brush laid where every solid is, crosses as the token it holds, so what a fill of one colour writes is
+    /// what it wrote when a fill was a colour (#2528). One laid or clipped elsewhere says so beside its colour, or the
+    /// area would be lost on the way. The browser reads a bare token as a solid (<c>Brush.$revive</c>).
+    /// </summary>
+    private sealed class SolidBrushConverter : JsonConverter<SolidBrush>
+    {
+        public override void Write(Utf8JsonWriter writer, SolidBrush value, JsonSerializerOptions options)
+        {
+            if (value is { Area: BoxArea.Border, ClipTo: BoxArea.Border })
+            {
+                JsonSerializer.Serialize(writer, value.Color, options);
+                return;
+            }
+            writer.WriteStartObject();
+            Member(writer, options, nameof(value.BrushKind), value.BrushKind);
+            Member(writer, options, nameof(value.Color), value.Color);
+            Member(writer, options, nameof(value.Area), value.Area);
+            Member(writer, options, nameof(value.ClipTo), value.ClipTo);
+            writer.WriteEndObject();
+        }
+
+        public override SolidBrush Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            using var document = JsonDocument.ParseValue(ref reader);
+            var root = document.RootElement;
+            if (Find(root, nameof(SolidBrush.Color)) is not { } color)
+                return new SolidBrush(root.Deserialize<ColorToken>(options));
+            var solid = new SolidBrush(color.Deserialize<ColorToken>(options));
+            if (Find(root, nameof(SolidBrush.Area)) is { } area) solid = solid with { Area = area.Deserialize<BoxArea>(options) };
+            if (Find(root, nameof(SolidBrush.ClipTo)) is { } clip) solid = solid with { ClipTo = clip.Deserialize<BoxArea>(options) };
+            return solid;
+        }
+
+        private static void Member<T>(Utf8JsonWriter writer, JsonSerializerOptions options, string member, T value)
+        {
+            writer.WritePropertyName(options.PropertyNamingPolicy?.ConvertName(member) ?? member);
+            JsonSerializer.Serialize(writer, value, options);
+        }
+    }
+
+    /// <summary>The member of an object named <paramref name="member"/>, in any casing, or null.</summary>
+    private static JsonElement? Find(JsonElement element, string member)
+    {
+        if (element.ValueKind != JsonValueKind.Object) return null;
+        foreach (var property in element.EnumerateObject())
+            if (string.Equals(property.Name, member, StringComparison.OrdinalIgnoreCase)) return property.Value;
+        return null;
+    }
+
+    /// <summary>
+    /// A <see cref="eQuantic.UI.Primitives.ColorToken"/> crosses as its twin holds it: its light and dark legs, its
+    /// More pair where it differs from Standard at either level, and its Medium pair where that is not its More pair
+    /// (the fewest legs that say it: a reader states each pair it finds, so what comes back equals what was written).
+    /// Written as
     /// its public properties, every token carried both More legs, equal to its Standard ones when it states none, and
     /// the browser, which reads a More leg's presence as the token switching at More, wrote a contrast switch for a
     /// token the server wrote without one: a token of a theme's own record hydrated to another class. The browser's
@@ -68,10 +168,15 @@ public static class EqJson
             writer.WriteStartObject();
             Leg(writer, options, nameof(value.Light), value.Light);
             Leg(writer, options, nameof(value.Dark), value.Dark);
-            if (value.DiffersAtMore)
+            if (value.DiffersAtMore || value.DiffersAtMedium)
             {
                 Leg(writer, options, nameof(value.MoreLight), value.MoreLight);
                 Leg(writer, options, nameof(value.MoreDark), value.MoreDark);
+            }
+            if (value.DiffersAtMedium)
+            {
+                Leg(writer, options, nameof(value.MediumLight), value.MediumLight);
+                Leg(writer, options, nameof(value.MediumDark), value.MediumDark);
             }
             writer.WriteEndObject();
         }
@@ -80,7 +185,7 @@ public static class EqJson
         {
             if (reader.TokenType != JsonTokenType.StartObject)
                 throw new JsonException($"A colour token is read from an object of its legs, not from {reader.TokenType}.");
-            eQuantic.UI.Primitives.Color? light = null, dark = null, moreLight = null, moreDark = null;
+            eQuantic.UI.Primitives.Color? light = null, dark = null, moreLight = null, moreDark = null, mediumLight = null, mediumDark = null;
             while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
             {
                 var name = reader.GetString();
@@ -90,11 +195,19 @@ public static class EqJson
                 else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.Dark))) dark = Color(ref reader, options);
                 else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.MoreLight))) moreLight = Color(ref reader, options);
                 else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.MoreDark))) moreDark = Color(ref reader, options);
+                else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.MediumLight))) mediumLight = Color(ref reader, options);
+                else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.MediumDark))) mediumDark = Color(ref reader, options);
                 else reader.Skip();
             }
             var standard = light ?? throw new JsonException("A colour token names its light leg.");
             var token = new eQuantic.UI.Primitives.ColorToken(standard, dark ?? standard);
-            return moreLight is null && moreDark is null ? token : token.WithMore(moreLight ?? token.Light, moreDark ?? token.Dark);
+            // Each pair found is stated, and a leg a present pair lacks is the one the token answers without it: the other
+            // level's, then the Standard one.
+            if (moreLight is not null || moreDark is not null)
+                token = token.WithMore(moreLight ?? mediumLight ?? token.Light, moreDark ?? mediumDark ?? token.Dark);
+            if (mediumLight is not null || mediumDark is not null)
+                token = token.WithMedium(mediumLight ?? moreLight ?? token.Light, mediumDark ?? moreDark ?? token.Dark);
+            return token;
         }
 
         private static void Leg(Utf8JsonWriter writer, JsonSerializerOptions options, string member, eQuantic.UI.Primitives.Color color)

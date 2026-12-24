@@ -151,7 +151,8 @@ public enum TextureFormat : byte
 
     /// <summary>
     /// One IEEE 754 single per texel, four little-endian bytes (#1938): DATA, never decoded (no sRGB view, no
-    /// normalization) and read only by <c>Load</c>, never through a sampler. An opacity mask's stops.
+    /// normalization) and read only by <c>Load</c>, never through a sampler. An opacity mask's stops, and a
+    /// gradient's (<see cref="ColorStops"/>).
     /// </summary>
     R32Float = 2,
 }
@@ -300,6 +301,36 @@ public sealed class DisplayList
     }
 
     /// <summary>
+    /// The pixels of a surface <paramref name="width"/> by <paramref name="height"/> that <paramref name="command"/>
+    /// can paint (#2608): <see cref="Reach"/> rounded outward to whole pixels and cut to the surface, so a GPU draw of
+    /// the command shades nothing else. A command that reaches no pixel of the surface answers an empty rectangle,
+    /// which no renderer draws, and one whose reach is not a number answers the whole surface, as
+    /// <see cref="LayerMeetsSurface"/> reads it.
+    /// </summary>
+    internal static RhiScissor ScissorOf(in DrawCommand command, int width, int height) =>
+        Scissor(Reach(in command), width, height);
+
+    /// <summary>The pixels of a surface <paramref name="width"/> by <paramref name="height"/> that a region
+    /// painted through <paramref name="region"/>, a device-space rounded rectangle, can reach: its rect widened by the
+    /// pixel its edge's anti-aliasing and the rounding of the rect add, as <see cref="Reach"/> widens a clip.</summary>
+    internal static RhiScissor ScissorOfRegion(RRect region, int width, int height) =>
+        Scissor(new Bounds(region.Rect.Left - 1, region.Rect.Top - 1, region.Rect.Right + 1, region.Rect.Bottom + 1),
+            width, height);
+
+    private static RhiScissor Scissor(Bounds reach, int width, int height)
+    {
+        if (float.IsNaN(reach.Left) || float.IsNaN(reach.Top) || float.IsNaN(reach.Right) || float.IsNaN(reach.Bottom))
+            return RhiScissor.Surface(width, height);
+
+        // Cut to the surface in floats first, so an infinite edge never meets the cast to an int.
+        var left = (int)MathF.Floor(Math.Clamp(reach.Left, 0, width));
+        var top = (int)MathF.Floor(Math.Clamp(reach.Top, 0, height));
+        var right = (int)MathF.Ceiling(Math.Clamp(reach.Right, 0, width));
+        var bottom = (int)MathF.Ceiling(Math.Clamp(reach.Bottom, 0, height));
+        return right <= left || bottom <= top ? default : new RhiScissor(left, top, right - left, bottom - top);
+    }
+
+    /// <summary>
     /// A device-space box by its edges. Empty only when all four edges are numbers and the box has none of the area
     /// between them: a box with a NaN edge, on either axis, is never empty, so a command whose transform or clip
     /// made one reaches everything rather than nothing. A transform carries a NaN into both axes, but a clip, baked
@@ -324,9 +355,13 @@ public sealed class DisplayList
 public sealed class DisplayListBuilder
 {
     private readonly List<DrawCommand> _commands = new();
-    private readonly Stack<Matrix2D> _stack = new();
+    private readonly Stack<(Matrix2D Current, Matrix2D? Placed)> _stack = new();
     private readonly Stack<RRect?> _clipStack = new();
     private Matrix2D _current = Matrix2D.Identity;
+
+    /// <summary>Under a <see cref="PushPaintTransform"/>, the current transform without it: where a shape is placed,
+    /// and so the pixels its edges land on. Null where nothing but its place moves it.</summary>
+    private Matrix2D? _placed;
     private RRect? _clip;
 
     public void Clear(Color color) =>
@@ -399,7 +434,7 @@ public sealed class DisplayListBuilder
         {
             Kind = DrawCommandKind.TiledTexture,
             // NOT Normalized(): the radii slots carry the extent and the repeat flags (see the kind's doc).
-            Shape = new RRect(OnDevicePixels(area, _current), new CornerRadii(
+            Shape = new RRect(OnDevicePixels(area), new CornerRadii(
                 tiling.Extent.Width, tiling.Extent.Height, tiling.RepeatX ? 1 : 0, tiling.RepeatY ? 1 : 0)),
             Paint = new Paint
             {
@@ -422,7 +457,7 @@ public sealed class DisplayListBuilder
     /// red action under its closed surface, on an Android emulator at 2.625 device pixels a dp. On whole pixels each
     /// covers the pixel or none of it. The corners keep their antialiasing, as a browser's do.
     /// </summary>
-    public void FillRRect(in RRect shape, in Paint paint) => Fill(new RRect(OnDevicePixels(shape.Rect, _current), shape.Radii), paint);
+    public void FillRRect(in RRect shape, in Paint paint) => Fill(new RRect(OnDevicePixels(shape.Rect), shape.Radii), paint);
 
     private void Fill(in RRect shape, in Paint paint) => _commands.Add(new DrawCommand
     {
@@ -434,12 +469,14 @@ public sealed class DisplayListBuilder
     });
 
     /// <summary>
-    /// <paramref name="rect"/> with each edge moved to the nearest whole device pixel under <paramref name="transform"/>,
-    /// back in local space; unchanged where the transform turns or skews it, which no pixel grid lines up with. A fill
-    /// thinner than a pixel keeps one, so a hairline never vanishes.
+    /// <paramref name="rect"/> with each edge moved to the nearest whole device pixel under the transform that places
+    /// it, back in local space; unchanged where that transform turns or skews it, which no pixel grid lines up with. A
+    /// fill thinner than a pixel keeps one, so a hairline never vanishes. A <see cref="PushPaintTransform"/> is no part
+    /// of the place: it moves what already landed on its pixels.
     /// </summary>
-    private static Rect OnDevicePixels(Rect rect, in Matrix2D transform)
+    public Rect OnDevicePixels(Rect rect)
     {
+        var transform = _placed ?? _current;
         if (!AxisAligned(transform)) return rect;
         var (left, right) = Snap(rect.Left * transform.M11 + transform.M31, rect.Right * transform.M11 + transform.M31);
         var (top, bottom) = Snap(rect.Top * transform.M22 + transform.M32, rect.Bottom * transform.M22 + transform.M32);
@@ -456,6 +493,7 @@ public sealed class DisplayListBuilder
     /// </summary>
     private Rect DeviceRect(Rect rect)
     {
+        if (_placed is not null) return _current.TransformBounds(OnDevicePixels(rect));
         var device = _current.TransformBounds(rect);
         if (!AxisAligned(_current)) return device;
         var (left, right) = Snap(device.Left, device.Right);
@@ -587,11 +625,28 @@ public sealed class DisplayListBuilder
     /// <summary>Composes <paramref name="transform"/> ON TOP of the current one (applied first, like nesting).</summary>
     public void PushTransform(in Matrix2D transform)
     {
-        _stack.Push(_current);
+        _stack.Push((_current, _placed));
+        // Inside a paint transform, a place is still a place: the pixels move with it, and not with the paint.
+        if (_placed is { } placed) _placed = transform * placed;
         _current = transform * _current;
     }
 
-    public void Pop() => _current = _stack.Pop();
+    /// <summary>
+    /// Composes <paramref name="transform"/> as <see cref="PushTransform"/> does, as a transform of the PAINT: what is
+    /// drawn under it lands on the device pixels it would land on without it, and is moved from there, as a browser
+    /// applies a CSS transform to a box it has already snapped. A dot that pulses (#713) then grows smoothly about one
+    /// centre. Snapped again at every size, it grew in jumps of a pixel, was oval by one and left its centre by half.
+    /// A transform about a point of a box takes the point from where the box lands (<see cref="OnDevicePixels"/>).
+    /// </summary>
+    public void PushPaintTransform(in Matrix2D transform)
+    {
+        _stack.Push((_current, _placed));
+        _placed ??= _current;
+        _current = transform * _current;
+    }
+
+    /// <summary>Ends the last <see cref="PushTransform"/> or <see cref="PushPaintTransform"/>.</summary>
+    public void Pop() => (_current, _placed) = _stack.Pop();
 
     private int _openLayers;
 
@@ -707,7 +762,7 @@ public sealed class DisplayListBuilder
     /// gradient and <paramref name="stops"/> give at that pixel's LOCAL point, and nothing outside
     /// <paramref name="local"/>. <paramref name="geometry"/> is a linear or a radial <see cref="Paint"/> whose
     /// points are the mask's axis or its centre and radii, in the current local space, exactly as
-    /// <see cref="Paint.Linear"/> and <see cref="Paint.Radial"/> carry them; its colors are never read.
+    /// <see cref="Paint.GradientStart"/> and <see cref="Paint.GradientEnd"/> carry them; its colors are never read.
     /// <paramref name="stops"/> is the <see cref="TextureFormat.R32Float"/> texture <see cref="MaskStops.Texture"/>
     /// lays out, whatever the number of stops: rows of at most <see cref="MaskStops.TextureWidth"/> offsets, then as
     /// many rows of opacities. The node's rect lands on whole device pixels where the transform keeps it
@@ -729,7 +784,7 @@ public sealed class DisplayListBuilder
         _commands.Add(new DrawCommand
         {
             Kind = DrawCommandKind.BeginLayer,
-            Shape = new RRect(OnDevicePixels(local, _current)),
+            Shape = new RRect(OnDevicePixels(local)),
             Paint = geometry,
             StrokeWidth = 1f,
             TextureId = RegisterTexture(stops),
@@ -787,6 +842,7 @@ public sealed class DisplayListBuilder
         _stack.Clear();
         _clipStack.Clear();
         _current = Matrix2D.Identity;
+        _placed = null;
         _clip = null;
         _openLayers = 0;
     }

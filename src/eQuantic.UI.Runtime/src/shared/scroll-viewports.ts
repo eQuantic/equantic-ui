@@ -5,7 +5,7 @@
  * `commitScrollViewports()` runs once the pass has been WRITTEN, finds the real elements, applies the
  * offset ONCE (the browser owns the position after adoption — re-applying every pass would fight the
  * user's own scrolling) and each request the app made since once per version, and
- * reports the measured viewport whenever it changed. A windowed list is (offset, viewport) and
+ * reports the measured viewport's size whenever its width or its height changed. A windowed list is (offset, viewport) and
  * neither is knowable before layout — this is where layout has happened.
  *
  * What it remembers between passes (that the offset was applied, the request honoured, the viewport
@@ -30,6 +30,7 @@
 import type { Element as Position } from './components/Element';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
 import { readsRightToLeft } from '../dom/reading-direction';
+import { Size } from './value-types';
 
 export interface ScrollViewportDeclaration {
   horizontal: boolean;
@@ -37,7 +38,8 @@ export interface ScrollViewportDeclaration {
   offset?: number;
   /** Where the app asks it to go after that: applied once per version (C# `ScrollRequest`). */
   request?: { readonly version: number; readonly offset: number };
-  onViewportChanged?: (extent: number) => void;
+  /** The viewport's size, both extents of the room inside the scroller (C# `ScrollView.OnViewportChanged`). */
+  onViewportChanged?: (viewport: Size) => void;
 }
 
 /** The element a scroll view's position adopted, and which position that was. */
@@ -62,7 +64,14 @@ export class ScrollViewportState implements NodeState {
   view: AdoptedScrollElement | null = null;
   /** The version of the last request honoured: the same request built again moves nothing. */
   requested: number | undefined = undefined;
-  viewport: number | undefined = undefined;
+  /** The size last reported, both extents: a change of either reports again. */
+  viewport: Size | undefined = undefined;
+  /** The size reported before that one, while the view's own box stayed as it was. */
+  before: Size | undefined = undefined;
+  /** The view's own box at the last report, a scrollbar that takes space included. */
+  box: Size | undefined = undefined;
+  /** Whether the room across the axis is held at the narrower of two it kept going between (`reportViewport`). */
+  held = false;
   observer: ResizeObserver | undefined = undefined;
 
   /** Adopts `view`: a new element is scrolled to the declared offset, and one another position held
@@ -76,6 +85,9 @@ export class ScrollViewportState implements NodeState {
     view.__eqScroll = this;
     this.requested = undefined;
     this.viewport = undefined;
+    this.before = undefined;
+    this.box = undefined;
+    this.held = false;
     const offset = declaration.offset ?? 0;
     if (offset || handedOver) scrollTo(view, declaration.horizontal, offset);
   }
@@ -221,7 +233,21 @@ export function commitScrollViewports(): void {
   declared.clear();
 }
 
-/** Reports the viewport's extent on its axis when it changed since it was last reported. */
+/** Whether both extents are the same, `other` being none before anything was read. */
+const sameSize = (size: Size, other: Size | undefined): boolean =>
+  other !== undefined && size.width === other.width && size.height === other.height;
+
+/**
+ * Reports the viewport's size when its width or its height changed since it was last reported: a sliver that lays
+ * tiles across a vertical view needs the width as much as a window of rows needs the height. Reported once the
+ * view has an extent along its axis, which a view the browser has not laid out has not.
+ *
+ * A scrollbar that takes space can leave no width that is true: content laid out in the whole width overflows, the bar
+ * comes, and laid out in what the bar leaves it fits, so the bar goes. Reported each time, a grid built again for as long
+ * as the page stood open. So when the room goes back to what it was with the view's own box unchanged, the narrower of the
+ * two stands, as a browser keeps the bar for content of its own, until the box changes. What it costs is a list that
+ * goes short, long and short again in one box: it is laid out in the width beside the bar, and drawn across the whole.
+ */
 function reportViewport(state: ScrollViewportState): void {
   // A scroll view that stopped asking lost its marker with its declaration: its old callback is
   // not called for a size nobody wants any more.
@@ -231,11 +257,28 @@ function reportViewport(state: ScrollViewportState): void {
     return;
   }
   const declaration = state.declaration;
-  const extent = declaration?.horizontal ? view.clientWidth : view.clientHeight;
-  if (extent > 0 && extent !== state.viewport) {
-    state.viewport = extent;
-    // A client extent is an integer, exact as a single, but the seam rounds like every other
-    // float-typed one rather than lean on that fact about the DOM.
-    declaration?.onViewportChanged?.(Math.fround(extent));
+  // A client extent is an integer, exact as a single, but the seam rounds like every other
+  // float-typed one rather than lean on that fact about the DOM: the `Size` twin holds each as one.
+  const viewport = new Size(view.clientWidth, view.clientHeight);
+  const extent = declaration?.horizontal ? viewport.width : viewport.height;
+  const last = state.viewport;
+  if (extent <= 0 || sameSize(viewport, last)) return;
+
+  const box = new Size(view.offsetWidth, view.offsetHeight);
+  const resized = !sameSize(box, state.box);
+  if (resized) {
+    state.box = box;
+    state.before = undefined;
+    state.held = false;
   }
+  const across = declaration?.horizontal ? 'height' : 'width';
+  if (last !== undefined) {
+    if (state.held && viewport[across] > last[across]) return;
+    if (viewport[across] < last[across] && sameSize(viewport, state.before)) state.held = true;
+  }
+
+  // What was reported in another box says nothing of a scrollbar in this one.
+  state.before = resized ? undefined : last;
+  state.viewport = viewport;
+  declaration?.onViewportChanged?.(viewport);
 }

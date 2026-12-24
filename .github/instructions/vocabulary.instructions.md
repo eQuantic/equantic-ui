@@ -13,5 +13,6 @@ Components are written once, here, and each realizer lowers them to its target. 
 - A string a person reads hardcoded, an accessibility label included.
 - A component tested on one target only, or a state (pressed, focus, selection) proved by a golden alone.
 - A style member (of BoxStyle, StyleDiff, ContentStyle, TypeStyle, TextRun or a value they hold) that arrives without every realizer drawing it, or without its line in that realizer's style-coverage baseline naming the issue that closes it or the evidence that the target cannot (StyleCoverageTests).
+- A new kind of a closed set (`Brush`, and `Pattern` under it) that arrives without every realizer's `Visit` of it and, for a brush, its `Colors`, which a theme's fill (`ThemeBrush`) replaces by position.
 - A new value in a vocabulary enum (SemanticRole, NodeKind and their siblings) inserted or renumbered: they are append-only (EnumValueAbiTests).
 - A compatibility member kept beside a changed one while the version is a preview.

@@ -56,7 +56,7 @@ public abstract class StyleCoverageSuite
         var surface = StyleSurface.Instance;
         var names = surface.Paths.Select(path => path.Name).ToHashSet(StringComparer.Ordinal);
 
-        names.Should().Contain(["BoxStyle.InsetHighlight", "BoxStyle.Blur", "BoxStyle.Gradient.Via"],
+        names.Should().Contain(["BoxStyle.InsetHighlight", "BoxStyle.Blur", "BoxStyle.Background:LinearGradient.Stops[].Offset"],
             "the members the plan of #2451 names are where the suite reads them");
         foreach (var (owner, member) in new[]
                  {
@@ -74,15 +74,15 @@ public abstract class StyleCoverageSuite
         unreached.Should().BeEmpty("every member of the five roots is reached from the stage's box or a node of rule 3");
 
         foreach (var value in Enum.GetValues<GradientDirection>())
-            names.Should().Contain($"BoxStyle.Gradient.Direction={value}", "every value of an enum a member takes is asked about");
+            names.Should().Contain($"BoxStyle.Background:LinearGradient.Line={value}", "every side and corner a line runs toward is asked about");
         var enumMembers = surface.Paths.Where(path => path.Value is not null)
             .GroupBy(path => path.Name[..path.Name.LastIndexOf('=')]);
         foreach (var member in enumMembers)
-            member.Count().Should().Be(Enum.GetValues(member.First().Leaf).Length, $"{member.Key} is asked at every value");
+            member.Count().Should().Be(StyleSample.Cases(member.First().Leaf)!.Count, $"{member.Key} is asked at every value");
 
-        foreach (var kind in typeof(Pattern).Assembly.GetExportedTypes().Where(t => !t.IsAbstract && typeof(Pattern).IsAssignableFrom(t)))
-            names.Should().Contain(name => name.StartsWith($"BoxStyle.Patterns[]:{kind.Name}.", StringComparison.Ordinal),
-                $"every kind of Pattern is asked about, {kind.Name} included");
+        foreach (var kind in typeof(Brush).Assembly.GetExportedTypes().Where(t => !t.IsAbstract && typeof(Brush).IsAssignableFrom(t)))
+            names.Should().Contain(name => name.StartsWith($"BoxStyle.Background:{kind.Name}.", StringComparison.Ordinal),
+                $"every kind of Brush is asked about, {kind.Name} included");
 
         surface.Nodes.Should().Contain([typeof(Text), typeof(Icon), typeof(Image), typeof(Vector), typeof(Drawing), typeof(Spinner)],
             "the nodes with no child are the ones rule 3 reads");
@@ -226,16 +226,30 @@ public abstract class StyleCoverageSuite
         var reference = StyleStage.Default.Reference(path);
         var held = reference.Get(path);
         if (path.Value is null || (held is not null && !Equals(path.Value, held))) return (reference, StyleSample.For(path, held));
-        foreach (var other in Enum.GetValues(path.Leaf).Cast<object>().Where(value => !Equals(value, path.Value)))
-            if (TryWith(reference, path, other) is { } elsewhere)
-                return (elsewhere, [path.Value]);
+        OwnerRefusedException? owner = null;
+        foreach (var other in StyleSample.Cases(path.Leaf)!.Where(value => !Equals(value, path.Value)))
+            try
+            {
+                return (reference.With(path, other), [path.Value]);
+            }
+            catch (OwnerRefusedException refused)
+            {
+                owner = refused;
+            }
+            catch (ArgumentException)
+            {
+                // Its own refusal of this value: another may be taken.
+            }
+        // Every other value refused by a value above: the member is written there at this value alone (a collapsed
+        // look's fill is laid and clipped at the border box, #2528), so nothing an app writes there changes a drawing.
+        if (owner is not null) throw owner;
         throw new InvalidOperationException($"{path.Name}: the stage accepts no other value to compare it with.");
     }
 
     /// <summary>
     /// True when a value above <paramref name="path"/>'s member refuses every sample the member takes
     /// (<see cref="OwnerRefusedException"/>): <c>BoxStyle.Collapsed</c> refuses a diff that sets a border width or a
-    /// gradient. No app can write the member there, so no realizer is asked about it.
+    /// fill that is not one colour. No app can write the member there, so no realizer is asked about it.
     /// </summary>
     internal static bool OwnerRefuses(StylePath path)
     {

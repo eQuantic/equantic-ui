@@ -75,6 +75,6 @@ describe('a drawing whose shapes are inputs', () => {
         new VectorShape('M0 0 L1 1', VectorPaint.none, undefined, undefined, undefined, undefined, {
           hover: new StyleDiff({ elevation: 2 }),
         }),
-    ).toThrow(/fill \(Background\)/);
+    ).toThrow(/fill \(Background, one colour\)/);
   });
 });

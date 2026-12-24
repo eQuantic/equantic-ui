@@ -23,6 +23,10 @@ internal static class StyleSample
         new(Color.FromRgb(0x10, 0xA0, 0xF0), Color.FromRgb(0xF0, 0xA0, 0x10)),
     ];
 
+    /// <summary>The colours a sample takes, for a census that states a colour of its own through another type (a
+    /// <see cref="ThemeColor"/> that is a literal), so that one value of the suite names every colour it moves to.</summary>
+    public static IReadOnlyList<ColorToken> Tokens => Colors;
+
     private static readonly VectorDrawing Mark = new(0, 0, 24, 24,
         [new VectorShape("M2 12 L12 2 L22 12 L12 22 Z", new VectorPaint(VectorPaintKind.Solid, Color.FromRgb(0x30, 0x90, 0x30)))]);
 
@@ -30,8 +34,44 @@ internal static class StyleSample
     [
         typeof(bool), typeof(byte), typeof(int), typeof(long), typeof(float), typeof(double), typeof(string),
         typeof(ColorToken), typeof(Color), typeof(SizeValue), typeof(TileLength), typeof(FontFamily), typeof(VectorDrawing),
-        typeof(IconGlyph),
+        typeof(IconGlyph), typeof(GradientLine), typeof(RadialExtent),
     ];
+
+    /// <summary>A gradient's line in each of its forms: toward each side and corner, at an angle and between two
+    /// points.</summary>
+    private static readonly object[] Lines =
+    [
+        .. Enum.GetValues<GradientDirection>().Select(direction => (object)(GradientLine)direction),
+        GradientLine.Angle(30),
+        GradientLine.Between(new Point(0.1f, 0.2f), new Point(0.7f, 0.9f)),
+    ];
+
+    /// <summary>A radial gradient's size in each of its forms.</summary>
+    private static readonly object[] Extents =
+    [
+        RadialExtent.ClosestSide, RadialExtent.FarthestSide, RadialExtent.ClosestCorner, RadialExtent.FarthestCorner,
+        RadialExtent.ClosestSideCircle, RadialExtent.FarthestSideCircle, RadialExtent.ClosestCornerCircle,
+        RadialExtent.FarthestCornerCircle, RadialExtent.Fraction(0.3f, 0.6f), RadialExtent.Dp(40, 70),
+    ];
+
+    /// <summary>The values a type is asked at, one path each: an enum's, and the forms of a value only its factories make.
+    /// Null for a type asked once.</summary>
+    public static IReadOnlyList<object>? Cases(Type type)
+    {
+        if (type.IsEnum) return Enum.GetValues(type).Cast<object>().ToList();
+        if (type == typeof(GradientLine)) return Lines;
+        return type == typeof(RadialExtent) ? Extents : null;
+    }
+
+    /// <summary>A case as a path names it.</summary>
+    public static string Label(object value) => value switch
+    {
+        GradientLine { Kind: GradientLineKind.Angle } line => $"Angle{line.Degrees}",
+        GradientLine { Kind: GradientLineKind.Between } => nameof(GradientLineKind.Between),
+        GradientLine line => line.Direction.ToString(),
+        RadialExtent extent => extent.Kind.ToString(),
+        _ => value.ToString()!,
+    };
 
     /// <summary>True for a type a member is set to whole: an enum, or a type with a sample here.</summary>
     public static bool IsWhole(Type type)
@@ -81,6 +121,17 @@ internal static class StyleSample
         if (core == typeof(FontFamily)) return [new FontFamily("Sample Face"), new FontFamily("Other Face")];
         if (core == typeof(VectorDrawing)) return [Mark];
         if (core == typeof(IconGlyph)) return [new IconGlyph("diamond", "M2 12 L12 2 L22 12 L12 22 Z")];
+        if (StyleSurface.ElementOf(core) == typeof(Brush))
+            // The layers of a layered brush: one of each other kind, which a layered brush takes apart.
+            return
+            [
+                new Brush[]
+                {
+                    Brush.Solid(Colors[0]), Brush.Linear(GradientDirection.ToBottom, Colors[0], Colors[1]),
+                    Brush.Radial(Colors[1], Colors[0]), new GridPattern(10, Colors[1]), new DrawingPattern(Mark, 13),
+                    new ImagePattern("img/sample.png", 14, 14),
+                },
+            ];
         if (StyleSurface.ElementOf(core) is { } element)
         {
             // A list of whole values: the stage's, one longer.

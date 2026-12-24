@@ -46,7 +46,7 @@ public class ComponentCompiler
     }
 
     /// <summary>What each module's source map carries. The SDK passes Full in Debug and None
-    /// everywhere else (<c>EQuanticSourceMaps</c>); a direct CLI run keeps Full.</summary>
+    /// everywhere else (<c>EqSourceMaps</c>); a direct CLI run keeps Full.</summary>
     public SourceMapMode SourceMaps { get; set; } = SourceMapMode.Full;
 
     /// <summary>The directory a map's <c>sources</c> are named relative to: the project's. Unset,
@@ -647,8 +647,10 @@ public class ComponentCompiler
         SemanticModel model)
     {
         // A function module is written from its member alone, and names what that member names.
-        var declarations = new List<SyntaxNode> { component.FunctionSyntax ?? declaration };
-        if (!component.IsStaticFunction && model.GetDeclaredSymbol(declaration) is INamedTypeSymbol self)
+        var declarations = component.FunctionSyntax is { } function
+            ? new List<SyntaxNode> { function }
+            : component.IsStaticHelper ? InterfaceStatics.Written(declaration).ToList() : [declaration];
+        if (!component.IsStaticFunction && !component.IsStaticHelper && model.GetDeclaredSymbol(declaration) is INamedTypeSymbol self)
             declarations.AddRange(DefaultInterfaceMembers.Of(self, model.Compilation)
                 .Select(inherited => inherited.Declaration).OfType<SyntaxNode>());
         var asComponent = !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction && !component.IsUnionType
@@ -836,9 +838,9 @@ public class ComponentCompiler
                 return result;
             }
 
-            // Static utility class — emit as its own module of static members.
+            // Static utility class, or an interface's statics (#2655) — emit as its own module of static members.
             if (component.IsStaticHelper &&
-                component.ValueTypeSyntax is Microsoft.CodeAnalysis.CSharp.Syntax.ClassDeclarationSyntax staticClass)
+                component.ValueTypeSyntax is Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax staticClass)
             {
                 var sm = component.SyntaxTree != null ? _semanticModelProvider.GetSemanticModel(component.SyntaxTree) : null;
                 result.TypeScript = _tsEmitter.EmitStaticHelperModule(staticClass, sm);

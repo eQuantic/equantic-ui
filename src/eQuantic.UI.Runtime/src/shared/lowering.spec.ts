@@ -148,6 +148,24 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     expect(effectiveStyle(node)).toContain('gap: 8px');
   });
 
+  it.each([
+    ['start', 'flex-start'],
+    ['center', 'safe center'],
+    ['end', 'safe flex-end'],
+    ['spaceBetween', 'space-between'],
+  ] as const)('a line whose main axis is %s never pushes its start out of reach (#2596)', (main, css) => {
+    for (const nodeKind of ['row', 'column'] as const) {
+      const line = {
+        nodeKind,
+        gap: 0,
+        main,
+        cross: 'center',
+        children: [box({ width: { kind: 'fixed', value: 20 }, height: { kind: 'fixed', value: 20 } })],
+      } as VisualNodeValue;
+      expect(effectiveStyle(lowerVisualNode(line, ctx)).split('; ')).toContain(`justify-content: ${css}`);
+    }
+  });
+
   it('Column defaults to stretch', () => {
     const column: VisualNodeValue = {
       nodeKind: 'column',
@@ -291,6 +309,48 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     const taking = lowerVisualNode({ ...pressable, canRequestFocus: undefined } as VisualNodeValue, ctx);
     expect(taking.attributes['tabindex']).toBeUndefined();
     expect(taking.events['mousedown']).toBeUndefined();
+  });
+
+  /** C# twin and Photon: APressableThatLentItselfIsOneStopTests. */
+  it('Pressable that may not take the keyboard is the button it holds, and a press on that button is the button\'s (#2646)', () => {
+    const words = (content: string) => ({ nodeKind: 'text', content, role: 'label', maxLines: 1 });
+    const button = { nodeKind: 'pressable', child: words('Help'), onPressed: () => {}, label: 'Help' };
+    const node = lowerVisualNode(
+      { nodeKind: 'pressable', child: button, onPressed: () => {}, canRequestFocus: false } as VisualNodeValue,
+      ctx,
+    );
+    expect([node.tag, node.attributes['role'], node.attributes['tabindex']]).toEqual(['span', undefined, undefined]);
+    expect([node.children[0].tag, node.children[0].attributes['tabindex']]).toEqual(['button', undefined]);
+
+    const wrapper = document.createElement('span');
+    const inside = document.createElement('button');
+    const text = document.createElement('b');
+    wrapper.append(inside);
+    inside.append(text);
+    wrapper.addEventListener('mousedown', node.events['mousedown'] as unknown as EventListener);
+    const keeps = (on: Element) => !on.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    expect([keeps(wrapper), keeps(inside), keeps(text)], 'the wrapper keeps the keyboard where it is, the button takes it')
+      .toEqual([true, false, false]);
+  });
+
+  /** A menu's row is no such pair: the keyboard stays on the trigger, whatever the press lands on in the row (#1812). */
+  it('Pressable that may not take the keyboard and is not its content keeps every press inside from moving it (#2646)', () => {
+    const words = (content: string) => ({ nodeKind: 'text', content, role: 'label', maxLines: 1 });
+    const pin = { nodeKind: 'pressable', child: words('Pin'), onPressed: () => {}, label: 'Pin' };
+    const row = { nodeKind: 'row', gap: 0, children: [words('Report'), pin] };
+    for (const item of [{ child: pin, role: 'menuItem' }, { child: row, role: 'menuItem' }, { child: row }]) {
+      const node = lowerVisualNode(
+        { nodeKind: 'pressable', onPressed: () => {}, canRequestFocus: false, ...item } as unknown as VisualNodeValue,
+        ctx,
+      );
+      expect(node.attributes['tabindex']).toBe('-1');
+      const element = document.createElement('span');
+      const inside = document.createElement('button');
+      element.append(inside);
+      element.addEventListener('mousedown', node.events['mousedown'] as unknown as EventListener);
+      const moves = inside.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+      expect(moves, 'the browser would focus the button, and the menu closes with it').toBe(false);
+    }
   });
 
   it('Pressable disabled swallows the handler and sets the attribute', () => {

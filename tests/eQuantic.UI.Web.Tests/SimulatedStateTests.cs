@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 
@@ -67,6 +68,36 @@ public class SimulatedStateTests
         html.Should().MatchRegex("class=\"[^\"]*eq-focused", "the control is marked, so the ring is drawn");
     }
 
+    /// <summary>A pressable whose content IS one control lends itself to it (#2319), and a real focus lands on that
+    /// control, so a pictured one marks it and not the span around it (#2493): the ring stood around the wrapper's box,
+    /// where the keyboard never puts it. A pressable that holds a control among other things is a stop of its own and
+    /// keeps its ring.</summary>
+    [Fact]
+    public void ASimulatedFocusOfALendingPressable_MarksTheControlItLentItselfTo()
+    {
+        static IconButton Help() => new(new Icon(Icons.Info), "Help");
+        VisualNode[] pairs =
+        [
+            new Primitives.Pressable(Help(), () => { }),
+            new Primitives.Pressable(new Primitives.Pressable(Help(), () => { }), () => { }),
+            new Menu(Help(), [new MenuItem("One")]),
+        ];
+
+        foreach (var pair in pairs)
+        {
+            var (html, _) = Render(new Simulated(SimulatedState.Focused, pair));
+            Regex.Matches(html, "<(\\w+)[^>]*\\beq-focused\\b").Select(match => match.Groups[1].Value)
+                .Should().Equal(["button"], "the ring is the button's: {0}", html);
+        }
+
+        var row = new Row();
+        row.Add(new Text("Help", TypeRole.BodyM));
+        row.Add(Help());
+        var (around, _) = Render(new Simulated(SimulatedState.Focused, new Primitives.Pressable(row, () => { })));
+        Regex.Matches(around, "<(\\w+)[^>]*\\beq-focused\\b").Select(match => match.Groups[1].Value)
+            .Should().Equal(["span"], "a row that holds a button is focused itself");
+    }
+
     /// <summary>A picture of a DISABLED control shows no press and no focus: the control's simulated
     /// states are masked for its subtree, as the real ones never select under it (found by Copilot
     /// on #617). A hover is the box's own state and is still pictured.</summary>
@@ -129,7 +160,7 @@ public class SimulatedStateTests
         var t when t == typeof(ColorToken) => Theme.FocusRing,
         var t when t == typeof(float) => 0.5f,
         var t when t == typeof(int) => 3,
-        var t when t == typeof(LinearGradient) => new LinearGradient(Theme.Surface, Theme.SurfaceSubtle),
+        var t when t == typeof(Brush) => Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle),
         var t when t == typeof(Transform2D) => Transform2D.Translate(0, -2),
         var t when t == typeof(IReadOnlyList<ShadowSpec>) => new[] { new ShadowSpec(4, 8, 0, Theme.Border) },
         var t => throw new InvalidOperationException(

@@ -144,9 +144,10 @@ is not the owner's.
    request waits for the owner's: the owner's own pull requests, every session's included, are
    approved by `.github/workflows/approve-owner-pull-requests.yml` (#1847), which runs on
    `pull_request_target` as `main` holds it and approves only when the author, the actor of the event and
-   every commit are the owner's account. A pull request's own run skips the four macOS jobs, which hold the scarcest
-   runners and report as skipped, satisfying their checks: the queue's run is the one that runs them
-   (#1385), and a pull request that changes the Apple track asks for them on its branch first with
+   every commit are the owner's account. A pull request's own run skips `test (macos-latest)` and `samples`, which need
+   a Mac, the scarcest runner, and `build-packages`; they report as skipped, satisfying their checks: the queue's run is
+   the one that runs them (#1385), asking again inside the run for a Mac GitHub did not give, never for a test that failed
+   (#2678), and a pull request that changes the Apple track asks for them on its branch first with
    `gh workflow run ci.yml --ref <branch>`. Until the queue is on, when `main` moved after the CI ran, merge `main` into the
    pull request first (CI runs again, and it costs no Copilot round), then `gh pr merge <n> --squash`.
    Either way the squash takes the repository's default, the pull request's title and its commits'
@@ -212,7 +213,10 @@ of a page than its prose. So a page is written the way the site reads it (#2181)
   release goes out before the pull request merges. The wiki's Home, under "For contributors", says
   how N is read from git, what `symbol`, `src` and `note` are and what `<!-- eq:releases -->` does,
   and `WikiVersionMarkTests` holds each mark of the English pages to the first release whose files
-  hold its symbol. A change to what a section already documents is a subsection of its own, under
+  hold its symbol. The mark is the first thing under its heading and the only one in its section, since
+  the site gives a whole section to the last mark in it, wherever that mark sits, and
+  `WikiMarkPlaceTests` fails naming each one, in any language, that is anywhere else (#2619). A change
+  to what a section already documents is a subsection of its own, under
   its own mark, and the older section's text and example stay as they were: a reader who pins an
   older release on the site reads them, and the site's CI compiles every C# example against the release the site is built
   from, except one under the mark of a later release (`DocsSnippetTests`), so an unmarked example

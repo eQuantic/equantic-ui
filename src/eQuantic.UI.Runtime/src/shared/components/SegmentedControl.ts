@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, Adjustable, Box, BoxStyle, BuildContext, CornerRadii, EdgeInsets, Flexible, Motion, Pressable, Row, SegmentedTheme, SizeValue, StatelessComponent, Text, TransitionSpec, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, Adjustable, Box, BoxStyle, Brush, BuildContext, CornerRadii, EdgeInsets, Flexible, Motion, Pressable, Row, SegmentedTheme, SizeValue, StatelessComponent, Text, TransitionSpec, VisualNode } from "../runtime-exports";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { ControlMetrics$labelSize } from "./ControlMetrics$labelSize";
 import { ControlMetrics$paddingX } from "./ControlMetrics$paddingX";
@@ -48,14 +48,14 @@ export class SegmentedControl extends StatelessComponent {
             let label = new Row(0, 'start', 'center', false, null, null, { width: this.stretch ? SizeValue.fill : SizeValue.hug, height: SizeValue.fill, main: 'center', cross: 'center' });
             let builder: any; 
             if ((builder = this.segmentBuilder) != null) label.add(builder(index)); else label.add(new Text($eq.collections.item(this.segments, index), 'label', selected ? theme.textPrimary : theme.textSecondary, 1, null, false, false, null, 0, false, false, null, null, TransitionSpec.of(1, Motion.press), { styleOverride: theme.type('label').withSize(ControlMetrics$labelSize(context, this.size, ladder)) }));
-            let segment = new Box(new BoxStyle({ width: this.stretch ? SizeValue.fill : SizeValue.hug, height: SizeValue.fill, padding: this.stretch ? new EdgeInsets() : EdgeInsets.symmetric(ControlMetrics$paddingX(context, this.size, ladder), 0), background: selected ? slot?.thumbFill ?? theme.surface : null, foreground: selected ? theme.textPrimary : theme.textSecondary, cornerRadius: new CornerRadii(Math.fround(trackRadius - inset)), elevation: selected ? slot?.thumbElevation ?? 1 : 0, transition: TransitionSpec.of(1 | 8, Motion.press) }), label);
+            let segment = new Box(new BoxStyle({ width: this.stretch ? SizeValue.fill : SizeValue.hug, height: SizeValue.fill, padding: this.stretch ? new EdgeInsets() : EdgeInsets.symmetric(ControlMetrics$paddingX(context, this.size, ladder), 0), background: selected ? Brush.fromColorToken(slot?.thumbFill ?? theme.surface) : null, foreground: selected ? theme.textPrimary : theme.textSecondary, cornerRadius: new CornerRadii(Math.fround(trackRadius - inset)), elevation: selected ? slot?.thumbElevation ?? 1 : 0, transition: TransitionSpec.of(1 | 8, Motion.press) }), label);
             let press = new Pressable(segment, this.disabled || selected ? null : () => this.onChanged?.(index), { disabled: this.disabled, label: $eq.collections.item(this.segments, index), role: 'radio', selected: selected });
             row.add(this.stretch ? new Flexible(press, 1) : press);
         }
         let track = new Box(new BoxStyle({ width: this.stretch ? SizeValue.fill : SizeValue.hug, height: height, padding: EdgeInsets.all(inset), background: slot?.trackFill ?? theme.surfaceSubtle, cornerRadius: new CornerRadii(trackRadius), borderWidth: slot?.trackBorderWidth ?? 0, borderColor: slot?.trackBorderColor ?? theme.borderStrong, opacity: this.disabled ? theme.disabledOpacity : 1 }), row);
         if (this.disabled || this.onChanged == null || $eq.collections.count(this.segments) === 0) return track;
         let count = $eq.collections.count(this.segments);
-        return new Adjustable(track, (direction: number) => this.onChanged!($eq.num.intRem((this.selectedIndex + direction | 0) + count | 0, count)), { role: 'radiogroup' });
+        return new Adjustable(track, (direction: number) => this.onChanged!($eq.num.intRem((this.selectedIndex + direction | 0) + count | 0, count)), null, 'radiogroup');
     }
 }
 

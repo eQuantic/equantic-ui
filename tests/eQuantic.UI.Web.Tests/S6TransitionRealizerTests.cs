@@ -27,12 +27,12 @@ public class S6TransitionRealizerTests
     {
         TransitionOf(new BoxStyle { Transition = TransitionSpec.Colors(150) })
             .Should().Be(
-                "background-color 150ms cubic-bezier(0.2, 0, 0, 1), "
-                + "background-image 150ms cubic-bezier(0.2, 0, 0, 1), "
-                + "border-color 150ms cubic-bezier(0.2, 0, 0, 1), "
-                + "color 150ms cubic-bezier(0.2, 0, 0, 1), "
-                + "fill 150ms cubic-bezier(0.2, 0, 0, 1), "
-                + "stroke 150ms cubic-bezier(0.2, 0, 0, 1)");
+                "background-color calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), "
+                + "background-image calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), "
+                + "border-color calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), "
+                + "color calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), "
+                + "fill calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), "
+                + "stroke calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)");
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public class S6TransitionRealizerTests
         {
             Transition = new TransitionSpec(StyleChannels.Opacity | StyleChannels.Transform, 200),
         }).Should().Be(
-            "opacity 200ms cubic-bezier(0.2, 0, 0, 1), transform 200ms cubic-bezier(0.2, 0, 0, 1)");
+            "opacity calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), transform calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)");
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public class S6TransitionRealizerTests
     {
         TransitionOf(new BoxStyle { Transition = new TransitionSpec(StyleChannels.Filters, 300) })
             .Should().Be(
-                "filter 300ms cubic-bezier(0.2, 0, 0, 1), backdrop-filter 300ms cubic-bezier(0.2, 0, 0, 1)");
+                "filter calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), backdrop-filter calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)");
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public class S6TransitionRealizerTests
         TransitionOf(new BoxStyle
         {
             Transition = new TransitionSpec(StyleChannels.Opacity, 100, 40) { Easing = Curve.Decelerate },
-        }).Should().Be("opacity 100ms cubic-bezier(0, 0, 0, 1) 40ms");
+        }).Should().Be("opacity calc(100ms * var(--eq-motion, 1)) cubic-bezier(0, 0, 0, 1) calc(40ms * var(--eq-motion, 1))");
     }
 
     /// <summary>A curve a component makes, its points written in four places, as the TS lowering
@@ -70,14 +70,14 @@ public class S6TransitionRealizerTests
         TransitionOf(new BoxStyle
         {
             Transition = new TransitionSpec(StyleChannels.Opacity, 150) { Easing = new Curve(0.2f, 0.9f, 0.3f, 1.25f) },
-        }).Should().Be("opacity 150ms cubic-bezier(0.2, 0.9, 0.3, 1.25)");
+        }).Should().Be("opacity calc(150ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0.9, 0.3, 1.25)");
     }
 
     [Fact]
     public void Size_IsTheMorphChannel()
     {
         TransitionOf(new BoxStyle { Transition = new TransitionSpec(StyleChannels.Size, 320) })
-            .Should().StartWith("width 320ms").And.Contain("max-width 320ms");
+            .Should().StartWith("width calc(320ms * var(--eq-motion, 1))").And.Contain("max-width calc(320ms * var(--eq-motion, 1))");
     }
 
     [Fact]
@@ -88,24 +88,55 @@ public class S6TransitionRealizerTests
             new Primitives.Box(new BoxStyle { Transition = new TransitionSpec(StyleChannels.Opacity, 200) }),
             Theme, 1f, sink);
 
-        sink.Css.Should().Contain("{transition:opacity 200ms cubic-bezier(0.2, 0, 0, 1)}");
+        sink.Css.Should().Contain("{transition:opacity calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)}");
     }
 
     [Fact]
-    public void Gradient_Via_LandsAsTheThirdStopAtItsPosition()
+    public void AGradientsMiddleStop_LandsAtItsOffset()
     {
         var element = WebRealizer.Lower(new Primitives.Box(new BoxStyle
         {
-            Gradient = new LinearGradient(Theme.Surface, Theme.Background, GradientDirection.ToBottomRight)
-            {
-                Via = Theme.SurfaceSubtle,
-                ViaPosition = 0.4f,
-            },
+            Background = Brush.Linear(GradientDirection.ToBottomRight,
+                Theme.Surface, new GradientStop(Theme.SurfaceSubtle, 0.4f), Theme.Background),
         }), Theme);
 
         element.Style!.BackgroundImage.Should().Contain("40%",
             "the midpoint carries its own position, like the design system's from/via/to triples");
         element.Style.BackgroundImage.Should().StartWith("linear-gradient(to bottom right,");
+    }
+
+    /// <summary>A change to or from a fill that is not one colour applies at once (#2528). CSS takes the transition from
+    /// the style arrived at, so the box leaves <c>background-color</c> out whether the other fill is at rest or in a state,
+    /// which covers entering and leaving it.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFillThatIsNotOneColour_LeavesTheColourOutOfTheTransition(bool atRest)
+    {
+        Brush gradient = Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.Background);
+        var box = new BoxStyle
+        {
+            Background = atRest ? gradient : Theme.Surface,
+            Hover = new StyleDiff { Background = atRest ? Theme.Surface : gradient },
+            Transition = TransitionSpec.Colors(150),
+        };
+
+        TransitionOf(box).Should().StartWith("background-image calc(150ms * var(--eq-motion, 1))")
+            .And.NotContain("background-color");
+    }
+
+    /// <summary>A box with no transition of its own says so where a state swaps its fill: the theme's sheet glides
+    /// <c>background-color</c> on the first child of a pressable.</summary>
+    [Fact]
+    public void AStateThatSwapsTheFillOfABoxWithNoTransition_SaysTheColourDoesNotGlide()
+    {
+        TransitionOf(new BoxStyle
+        {
+            Background = Theme.Surface,
+            Pressed = new StyleDiff { Background = Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.Background) },
+        }).Should().Be("background-color 0s");
+        TransitionOf(new BoxStyle { Background = Theme.Surface, Pressed = new StyleDiff { Background = Theme.Background } })
+            .Should().BeNull("a colour to a colour takes the theme's glide");
     }
 
     [Fact]
@@ -124,11 +155,11 @@ public class S6TransitionRealizerTests
     }
 
     [Fact]
-    public void Gradient_WithoutVia_StaysTwoStop()
+    public void AGradientWithNoOffsets_WritesNone()
     {
         var element = WebRealizer.Lower(new Primitives.Box(new BoxStyle
         {
-            Gradient = new LinearGradient(Theme.Surface, Theme.Background),
+            Background = Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.Background),
         }), Theme);
 
         element.Style!.BackgroundImage.Should().NotContain("%");

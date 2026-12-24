@@ -1,4 +1,4 @@
-import { $eq, $TextAlignmentValue, Adjustable, Box, BoxStyle, BuildContext, Column, ContentStyle, Draggable, EdgeInsets, Grid, GridTrack, Icon, IconGlyph, Motion, Positioned, Pressable, RangeValue, Row, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, TableTheme, Text, TransitionSpec, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $TextAlignmentValue, Adjustable, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, Draggable, EdgeInsets, Grid, GridTrack, Icon, IconGlyph, Motion, Positioned, Pressable, RangeValue, Row, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, TableTheme, Text, TransitionSpec, UiComponent, VisualNode } from "../runtime-exports";
 import { Checkbox } from "./Checkbox";
 import { DataColumn } from "./DataColumn";
 import { DataRow } from "./DataRow";
@@ -162,11 +162,11 @@ export class DataTable extends StatefulComponent {
         let color = slot?.resizeHandleColor ?? theme.focusRing;
         let resize = this._config.onColumnResized!;
         let edge = new Box(new BoxStyle({ width: SizeValue.fixed(DataTable.handleWidth), height: SizeValue.fill, cursor: 'colResize', borderSides: 2, borderWidth: 0, borderColor: color, hover: new StyleDiff({ borderWidth: DataTable.edgeLineWidth }) }));
-        let surface = new Draggable(edge, null, { axis: 'horizontal', follows: false, restOffset: width, min: min, max: max, onMoved: (next: number) => resize(index, next) });
+        let surface = new Draggable(edge, null, 'horizontal', min, max, width, (next: number) => resize(index, next), false, false);
         return new Adjustable(surface, (direction: number) => {
             let next = Math.min(max, Math.max(min, Math.fround(width + Math.fround(Math.fround(direction) * DataTable.resizeStep))));
             if (next !== width) resize(index, next);
-        }, { role: 'separator', axis: 'horizontal', label: SdkStrings.resizeColumn(column.header), value: new RangeValue(width, min, max) });
+        }, new RangeValue(width, min, max), 'separator', null, 'horizontal', SdkStrings.resizeColumn(column.header));
     }
 
     static dropLine(theme: any, slot: any) {
@@ -240,7 +240,7 @@ export class DataTable extends StatefulComponent {
         for (const index of $eq.collections.listWalk(order)) {
             grid.add(DataTable.cell(index < $eq.collections.count(row.cells) ? $eq.collections.item(row.cells, index) : new Box(new BoxStyle()), $eq.collections.item(this._config.columns, index).align, slot));
         }
-        let box = new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.dataRowHeight ?? 52, background: selected ? theme.colors('primary').subtle : null, borderWidth: slot?.borderWidth ?? 1, borderColor: slot?.borderColor ?? theme.border, hover: new StyleDiff({ background: slot?.hoverFill ?? theme.surfaceSubtle }), transition: TransitionSpec.of(1, Motion.press) }), grid, { key: row.key });
+        let box = new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.dataRowHeight ?? 52, background: selected ? Brush.fromColorToken(theme.colors('primary').subtle) : null, borderWidth: slot?.borderWidth ?? 1, borderColor: slot?.borderColor ?? theme.border, hover: new StyleDiff({ background: slot?.hoverFill ?? theme.surfaceSubtle }), transition: TransitionSpec.of(1, Motion.press) }), grid, { key: row.key });
         let onRowPressed = this._config.onRowPressed;
         return onRowPressed == null ? box : new Pressable(box, () => onRowPressed(row));
     }

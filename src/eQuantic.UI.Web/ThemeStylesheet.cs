@@ -99,14 +99,8 @@ public static class ThemeStylesheet
         css.AppendLine($"  --eq-radius-lg: {TokenCss.Px(theme.Shape(ShapeScale.Large))};");
         css.AppendLine($"  --eq-radius-xl: {TokenCss.Px(theme.Shape(ShapeScale.ExtraLarge))};");
         css.AppendLine("  --eq-radius-full: 9999px;");
-        foreach (var (name, value) in new (string, float)[]
-                 {
-                     ("s1", Space.S1), ("s2", Space.S2), ("s3", Space.S3), ("s4", Space.S4), ("s5", Space.S5),
-                     ("s6", Space.S6), ("s8", Space.S8), ("s10", Space.S10), ("s12", Space.S12), ("s16", Space.S16),
-                 })
-        {
-            css.AppendLine($"  --eq-space-{name}: {TokenCss.Px(value)};");
-        }
+        foreach (var step in Enum.GetValues<SpaceStep>().Where(step => step != SpaceStep.None))
+            css.AppendLine($"  {TokenCss.SpaceVariable(step)}: {TokenCss.SpaceRung(theme.Spacing.Of(step))};");
 
         // The theme's CODE FACE, as the variable both sides already read. `MonoStack` is
         // `var(--eq-font-mono, …)`, so declaring it here reaches the role class, every node that
@@ -120,10 +114,12 @@ public static class ThemeStylesheet
         if (FaceName.Usable(theme.TextFamily?.Name) is { } text)
             css.AppendLine($"  {TokenCss.FontFamilyVariable}: {TokenCss.FaceVariable(text, mono: false)};");
 
-        // Motion (§06).
-        css.AppendLine($"  --eq-motion-fast: {Motion.FastMs}ms;");
-        css.AppendLine($"  --eq-motion-base: {Motion.BaseMs}ms;");
-        css.AppendLine($"  --eq-motion-slow: {Motion.SlowMs}ms;");
+        // Motion (§06). How much of its time a transition takes (#2673): the query below brings it to none for a
+        // person who asked for less motion, and every time the SDK writes on a transition is multiplied by it.
+        css.AppendLine($"  {TokenCss.MotionVariable}: 1;");
+        css.AppendLine($"  --eq-motion-fast: {TokenCss.MotionTime(Motion.FastMs)};");
+        css.AppendLine($"  --eq-motion-base: {TokenCss.MotionTime(Motion.BaseMs)};");
+        css.AppendLine($"  --eq-motion-slow: {TokenCss.MotionTime(Motion.SlowMs)};");
         css.AppendLine($"  --eq-curve-standard: cubic-bezier({Cubic(Curve.Standard)});");
         css.AppendLine($"  --eq-curve-decelerate: cubic-bezier({Cubic(Curve.Decelerate)});");
         css.AppendLine($"  --eq-curve-accelerate: cubic-bezier({Cubic(Curve.Accelerate)});");
@@ -140,6 +136,9 @@ public static class ThemeStylesheet
         // inherited from there: after :root, which these tie with, so the nearest `dir` wins.
         css.AppendLine("[dir=ltr] { --eq-inline: 1; }");
         css.AppendLine("[dir=rtl] { --eq-inline: -1; }");
+        // Less motion (#2673): no transition the SDK writes takes any time, colour included, as on Photon. The variable
+        // is read where a transition is used, so a page that is open follows the setting both ways with no render.
+        css.AppendLine($"@media (prefers-reduced-motion: reduce) {{ :root {{ {TokenCss.MotionVariable}: 0; }} }}");
 
         // Contrast levels (§01): the same variables at ContrastLevel.More, under the query the browser
         // answers from the system's own setting. Every atomic class reads a theme colour through its
@@ -365,7 +364,7 @@ public static class ThemeStylesheet
         // visibility:hidden, which takes it out of the accessibility tree as opacity alone does not
         // (#1329); these rules outrank that class, and visibility rides the fade so it flips at its
         // start on the way in and at its end on the way out.
-        css.AppendLine(".eq-hoverreveal > .eq-anchor-panel { opacity: 0; pointer-events: none; transition: opacity 120ms ease-out, visibility 120ms ease-out; }");
+        css.AppendLine($".eq-hoverreveal > .eq-anchor-panel {{ opacity: 0; pointer-events: none; transition: opacity {TokenCss.MotionTime(120)} ease-out, visibility {TokenCss.MotionTime(120)} ease-out; }}");
         css.AppendLine(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; visibility: visible; }");
         // Keyboard FOCUS reveals the same panel — :focus-visible, not :focus-within, because a
         // tooltip popping on every mouse click sits in the way; keyboard users are the ones who
@@ -499,12 +498,18 @@ public static class ThemeStylesheet
         // (#1332): aria-describedby reads it all the same.
         css.AppendLine(".eq-announcement { position: absolute; width: 1px; height: 1px; margin: -1px; border: 0; padding: 0; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }");
 
-        // Loop motion (spec §06, transform-only): ONE keyframe pair per effect reads its per-element
-        // endpoints from custom properties the realizers set at the style tail; duration rides the
-        // animation shorthand. `prefers-reduced-motion` statically replaces movement — the browser
-        // twin of PhotonHost.Settings.ReducedMotion (native renders at rest and stops requesting frames).
+        // Loop motion (spec §06, transform and opacity only): ONE keyframe pair per effect reads its
+        // per-element endpoints from custom properties the realizers set at the style tail; duration,
+        // curve, phase and direction ride the animation shorthand. A scale is about the wrapper's own
+        // centre (transform-origin's default), and a fade composites the wrapper's subtree as one
+        // group. `prefers-reduced-motion` statically replaces movement — the browser twin of
+        // PhotonHost.Settings.ReducedMotion (native renders at rest and stops requesting frames). It is
+        // !important because the shorthand it takes away is an atomic class of its own weight, in the page's
+        // sheet, which comes after this one: without it every loop kept moving under Reduce Motion.
         css.AppendLine("@keyframes eq-slide-x { 0% { transform: translateX(var(--eq-loop-from)); } 100% { transform: translateX(var(--eq-loop-to)); } }");
-        css.AppendLine("@media (prefers-reduced-motion: reduce) { .eq-loop { animation: none; } .eq-loop-rest-hidden { visibility: hidden; } }");
+        css.AppendLine("@keyframes eq-scale { 0% { transform: scale(var(--eq-loop-from)); } 100% { transform: scale(var(--eq-loop-to)); } }");
+        css.AppendLine("@keyframes eq-fade { 0% { opacity: var(--eq-loop-from); } 100% { opacity: var(--eq-loop-to); } }");
+        css.AppendLine("@media (prefers-reduced-motion: reduce) { .eq-loop { animation: none !important; } .eq-loop-rest-hidden { visibility: hidden; } }");
 
         return css.ToString();
     }

@@ -17,7 +17,6 @@ builder.Services.AddUI(options =>
 var app = builder.Build();
 
 app.UseStaticFiles();
-app.UseServerActions();
 app.MapUI();
 
 app.Run();

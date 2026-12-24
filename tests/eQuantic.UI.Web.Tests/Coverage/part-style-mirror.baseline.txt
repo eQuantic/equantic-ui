@@ -1,0 +1,36 @@
+# What a part's look does not carry of the style vocabulary (#2568), measured by PartStyleMirrorTests the day PartStyle arrived.
+# A part look (PartStyle, and PartDiff for a state) mirrors BoxStyle, ContentStyle and StyleDiff by name and type: a colour
+# as a ThemeColor, a brush as a ThemeBrush, a StyleDiff as a PartDiff, every member nullable. Every member of those three that it does NOT carry is
+# a line here, with why, and a member added to one of them later fails the test until it is mirrored or given a line.
+# The list may ONLY SHRINK: a line whose member the look now carries fails until it is removed, and one whose member is
+# gone fails too. A line is written by hand; the update (EQ_UPDATE_PART_STYLE_MIRROR=1) only drops the lines that no
+# longer occur, and never writes the sentence that would justify a new one.
+#
+# An entry is Type.Member. Its reason opens with its kind:
+#   anatomy:   what the component is (a size, a clip, a cursor, a line limit), which no theme restyles
+#   later #N:  the shape of the member is reworked by issue N, and mirroring it now would be removed with it
+#
+# path  reason
+BoxStyle.AspectRatio  anatomy: a proportion the component keeps
+BoxStyle.BackdropBlur  later #2528: a brush the fill is, with the veil behind it
+BoxStyle.Blur  later #2451: the filter vocabulary's reshape
+BoxStyle.BorderSides  later #712: a border states its line and each of its sides
+BoxStyle.Clip  anatomy: whether the box clips its children
+BoxStyle.Collapsed  anatomy: a collapsing header's own look, which its component states
+BoxStyle.Cursor  anatomy: the pointer the control shows
+BoxStyle.Height  anatomy: the control's size, from its ladder
+BoxStyle.InsetHighlight  later #2482: a shadow is stated as its author states it
+BoxStyle.MaxHeight  anatomy: the control's size
+BoxStyle.MaxWidth  anatomy: the control's size
+BoxStyle.MinHeight  anatomy: the control's size
+BoxStyle.MinWidth  anatomy: the control's size, from its ladder and its slot
+BoxStyle.Scrolled  anatomy: a pinned header's own look, which its component states
+BoxStyle.Shadow  later #2482: a shadow is stated as its author states it
+BoxStyle.Shadows  later #2482: a shadow is stated as its author states it
+BoxStyle.Transform  later #2451: the transform vocabulary's reshape
+BoxStyle.Width  anatomy: the control's size, and whether it fills its parent
+ContentStyle.Align  anatomy: how a line of text sits, which the component decides
+ContentStyle.MaxLines  anatomy: a line limit, which is what the component is
+StyleDiff.BackdropBlur  later #2528: a brush the fill is, with the veil behind it
+StyleDiff.Shadows  later #2482: a shadow is stated as its author states it
+StyleDiff.Transform  later #2451: the transform vocabulary's reshape

@@ -29,4 +29,16 @@ public enum RadialExtentKind : byte
 
     /// <summary>A radius on each axis in dp.</summary>
     Dp = 5,
+
+    /// <summary>The circle that reaches the closest side.</summary>
+    ClosestSideCircle = 6,
+
+    /// <summary>The circle that reaches the farthest side.</summary>
+    FarthestSideCircle = 7,
+
+    /// <summary>The circle that reaches the closest corner.</summary>
+    ClosestCornerCircle = 8,
+
+    /// <summary>The circle that reaches the farthest corner.</summary>
+    FarthestCornerCircle = 9,
 }

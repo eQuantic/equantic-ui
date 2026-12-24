@@ -117,7 +117,7 @@ public class ConsoleComponentTests
         var tree = (Column)new DataTable(Columns, [Row("a")]).Build(Ctx);
         var row = (Box)tree.Children[1];
         row.Style.Hover.Should().NotBeNull("a hover that re-rendered the table would stutter");
-        row.Style.Hover!.Background.Should().Be(PhotonTheme.Instance.SurfaceSubtle);
+        row.Style.Hover!.Background.Should().Be(Brush.Solid(PhotonTheme.Instance.SurfaceSubtle));
     }
 
     [Fact]
@@ -265,7 +265,7 @@ public class ConsoleComponentTests
     {
         var row = (Row)((Pressable)new Checkbox(false) { Indeterminate = true }.Build(Ctx)).Child;
         var box = (Box)row.Children[0];
-        box.Style.Background.Should().Be(PhotonTheme.Instance.Colors(Variant.Primary).Base);
+        box.Style.Background.Should().Be(Brush.Solid(PhotonTheme.Instance.Colors(Variant.Primary).Base));
         box.Style.BorderWidth.Should().Be(0);
     }
 }

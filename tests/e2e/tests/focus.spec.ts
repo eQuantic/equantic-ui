@@ -1,13 +1,14 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * The keyboard focus moved from code, and one walk for Tab (#1897).
+ * The keyboard focus moved from code, and one walk for Tab (#1897), and by direction (#1898).
  *
  * The dashboard's `/focus` screen holds a search field in a `Focus` with a node of its own, a `FocusScope` of results
  * whose edge goes on in the page, each result in a `Focus` with its own node, and a "Start over" button after them.
  * Enter in the field asks the first result shown for the keyboard, the arrows call the focused result's `NextFocus()`
  * and `PreviousFocus()`, and Escape gives the field the keyboard back; the line under the heading follows each
- * `Focus`'s `onFocusChange`. Photon drives the same screen, compiled from the same file, with the same keys
+ * `Focus`'s `onFocusChange`. Under them a keypad's arrows call the focused key's `FocusInDirection`, which the manager
+ * decides from where each key is drawn. Photon drives the same screen, compiled from the same file, with the same keys
  * (`FocusNodeHostTests`).
  *
  * The second half measures the claim the driver rests on: the order the one `FocusManager` walks is the browser's
@@ -28,6 +29,9 @@ const result = (page: Page, city: string) =>
   page.getByRole('group', { name: 'Results', exact: true }).getByRole('button', { name: city, exact: true });
 const field = (page: Page) => page.getByRole('textbox', { name: 'Search a city' });
 const startOver = (page: Page) => page.getByRole('button', { name: 'Start over', exact: true });
+const key = (page: Page, name: string) =>
+  page.getByRole('group', { name: 'Keypad', exact: true }).getByRole('button', { name, exact: true });
+const typed = (page: Page) => page.getByRole('group', { name: 'Typed', exact: true });
 
 test.describe('The dashboard\'s Focus screen', () => {
   test('Enter opens the results, the arrows walk them and on past the last, Escape goes back', async ({ page }) => {
@@ -88,6 +92,43 @@ test.describe('The dashboard\'s Focus screen', () => {
       landed[key] = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
     }
     expect(landed).toEqual({ ArrowDown: 'Start over', Tab: 'Start over' });
+  });
+
+  test('the keypad\'s arrows move the keyboard to the nearest key that way, and Up retraces Down', async ({ page }) => {
+    await open(page, '/focus');
+    await key(page, '0').click();
+    await expect(typed(page)).toHaveText('Typed: 0');
+
+    await page.keyboard.press('ArrowUp');
+    // Nothing to retrace: the key nearest above the 0's centre.
+    await expect(key(page, '8')).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(key(page, '7')).toBeFocused();
+    // The 0 lies under the 7, where Tab's order goes on to the 8.
+    await page.keyboard.press('ArrowDown');
+    await expect(key(page, '0')).toBeFocused();
+    // Up after Down takes the same path back, where the search alone picks the 8.
+    await page.keyboard.press('ArrowUp');
+    await expect(key(page, '7')).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(key(page, '4')).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(key(page, '5')).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(key(page, '6')).toBeFocused();
+    // The keypad's scope keeps the keyboard at its edge, its directional edge being Stop.
+    await page.keyboard.press('ArrowRight');
+    await expect(key(page, '6')).toBeFocused();
+    await expect(keyboardLine(page)).toHaveText('The keyboard is on the key 6.');
+
+    await page.keyboard.press('Enter');
+    await expect(typed(page), 'the key the arrows reached is the one Enter presses').toHaveText('Typed: 06');
+
+    // Back from the 6, past the 1: Tab leaves the keypad at its edge rather than wrapping inside it.
+    for (let press = 0; press < 5; press++) await page.keyboard.press('Shift+Tab');
+    await expect(key(page, '1')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(startOver(page), 'the keypad hands Tab back to the page').toBeFocused();
   });
 });
 
@@ -442,4 +483,99 @@ test.describe('The manager\'s Tab order is the browser\'s', () => {
       expect(orders['driver Tab'], `${stop} is reached`).toContain(stop);
     }
   });
+});
+
+/** A pressable that may not take the keyboard, around a button that may: the pair is the button, on the web as on Photon. */
+test('a wrapper that takes no keyboard leaves it to the button it holds, by Tab and by a press (#2646)', async ({ page }) => {
+  await open(page, '/');
+  await page.evaluate(async () => {
+    const { StatelessComponent, Box, BoxStyle, EdgeInsets, Pressable, Row, Text } =
+      (await import('@equantic/runtime')) as Record<string, any>;
+    const heard: string[] = ((window as any).heard = []);
+    const button = (name: string) => new Pressable(new Text(name), () => heard.push(name));
+    class Probe extends StatelessComponent {
+      build() {
+        const row = new Row(20);
+        row.add(button('Before'));
+        row.add(new Pressable(new Box(new BoxStyle({ padding: EdgeInsets.all(30) }), button('Help')), () => heard.push('card'), {
+          canRequestFocus: false,
+        }));
+        row.add(button('After'));
+        return row;
+      }
+    }
+    const host = document.createElement('div');
+    host.id = 'pair-probe';
+    host.style.cssText = 'position: fixed; left: 20px; top: 80px; z-index: 9; background: white;';
+    document.body.appendChild(host);
+    new Probe().mount(host);
+  });
+  const named = (name: string) => page.locator('#pair-probe').getByRole('button', { name, exact: true });
+  const heard = () => page.evaluate(() => (window as any).heard.splice(0));
+  await expect(page.locator('#pair-probe').getByRole('button'), 'the wrapper is no button of its own').toHaveCount(3);
+
+  await named('Before').focus();
+  await page.keyboard.press('Tab');
+  await expect(named('Help')).toBeFocused();
+  await page.keyboard.press('Enter');
+  expect(await heard()).toEqual(['Help', 'card']);
+  await page.keyboard.press('Tab');
+  await expect(named('After')).toBeFocused();
+
+  const help = (await named('Help').boundingBox())!;
+  await page.mouse.click(help.x - 15, help.y + help.height / 2);
+  expect(await heard()).toEqual(['card']);
+  await expect(named('After'), 'a press on the padding is the wrapper\'s, which takes no keyboard').toBeFocused();
+  await page.mouse.click(help.x + help.width / 2, help.y + help.height / 2);
+  expect(await heard()).toEqual(['Help', 'card']);
+  await expect(named('Help'), 'a press on the button is the button\'s').toBeFocused();
+});
+
+/** What is no such pair keeps every press inside it from moving the keyboard: a menu's row closes with the button in it. */
+test('a press inside a row, or on the padding of a wrapper in between, leaves the keyboard where it was (#2646)', async ({ page }) => {
+  await open(page, '/');
+  await page.evaluate(async () => {
+    const { StatelessComponent, Box, BoxStyle, EdgeInsets, Pressable, Row, Text } =
+      (await import('@equantic/runtime')) as Record<string, any>;
+    const heard: string[] = ((window as any).heard = []);
+    const button = (name: string) => new Pressable(new Text(name), () => heard.push(name));
+    class Probe extends StatelessComponent {
+      build() {
+        const item = new Row(10);
+        item.add(new Text('Report'));
+        item.add(button('Pin'));
+        const row = new Row(20);
+        row.add(button('Before'));
+        row.add(new Pressable(item, () => heard.push('item'), { role: 'menuItem', canRequestFocus: false }));
+        row.add(
+          new Pressable(
+            new Pressable(new Box(new BoxStyle({ padding: EdgeInsets.all(30) }), button('Help')), () => heard.push('between')),
+            () => heard.push('outer'),
+            { canRequestFocus: false },
+          ),
+        );
+        return row;
+      }
+    }
+    const host = document.createElement('div');
+    host.id = 'row-probe';
+    host.style.cssText = 'position: fixed; left: 20px; top: 80px; z-index: 9; background: white;';
+    document.body.appendChild(host);
+    new Probe().mount(host);
+  });
+  const named = (name: string) => page.locator('#row-probe').getByRole('button', { name, exact: true });
+  const heard = () => page.evaluate(() => (window as any).heard.splice(0));
+
+  await named('Before').focus();
+  await named('Pin').click();
+  expect(await heard()).toEqual(['Pin', 'item']);
+  await expect(named('Before'), 'the row keeps the keyboard where it is, the button in it included').toBeFocused();
+
+  const help = (await named('Help').boundingBox())!;
+  await page.mouse.click(help.x - 15, help.y + help.height / 2);
+  expect(await heard()).toEqual(['between', 'outer']);
+  await expect(named('Before'), 'and so does the outer one of two around a button').toBeFocused();
+  await named('Help').click();
+  expect(await heard()).toEqual(['Help', 'between', 'outer']);
+  await expect(named('Help')).toBeFocused();
 });

@@ -781,12 +781,18 @@ public class SharedComponentTranspilationTests
         button.Should().Contain("new BoxStyle({ height: height");
         // A `const` INLINES at the use site — the same thing Roslyn does for a C# consumer, and what
         // lets a component default to a constant from an assembly the bundle never ships.
-        button.Should().Contain("minWidth: slot?.minWidth ?? 64");
+        button.Should().Contain("minWidth: this.style?.minWidth ?? (slot?.minWidth ?? (own.minWidth ?? 64))");
 
         // Each rung read on its own, through the theme's slots in the plan's order (#1241): the
         // button's own ladder, then the theme's Controls, then Sizing, at the context's density. The
         // instance's own style comes ahead of the theme's slot (#1606).
-        button.Should().Contain("let slot = ButtonTheme.merge(theme.button, this.style)");
+        button.Should().Contain("let ladder = ControlsTheme.merge(own.controls, ControlsTheme.merge((slot?.controls ?? null), (this.style?.controls ?? null)))");
+        // The kind is the recipe the slot states for the variant, laid over the box the component built (#2568): the
+        // component names no variant of its own. Only that variant's look is read: merging the tables whole merged the
+        // other kinds' looks too, on every build.
+        button.Should().Contain("let look = VariantStyles.lookOf(own.container, (slot?.container ?? null), this.variant)");
+        button.Should().Contain("look = PartStyle.merge(look, mine.of(this.variant))");
+        button.Should().Contain("look.applyTo(new BoxStyle({ height: height");
         button.Should().Contain("let height = ControlMetrics$height(context, this.size, ladder)");
         button.Should().Contain("let labelSize = ControlMetrics$labelSize(context, this.size, ladder)");
         button.Should().Contain("let gap = ControlMetrics$gap(context, this.size, ladder)");
@@ -889,6 +895,31 @@ public class SharedComponentTranspilationTests
         sharedPage.Should().Contain("Button");
         sharedPage.Should().Contain("from \"@equantic/runtime\"");
         sharedPage.Should().NotContain("from \"./Button\"");
+    }
+
+    /// <summary>
+    /// A list-detail's titles are builders (#2086), and a string still reads through the lambda: the words cross as
+    /// the node C# converts them to on the lambda's return, through the conversion's twin, so each call returns a new
+    /// node as it does in C#.
+    /// </summary>
+    [Fact]
+    public void AListDetailsStringTitle_CrossesAsTheNodeItsBuilderReturns()
+    {
+        var page = TranspilePage("""
+            using eQuantic.UI.Primitives;
+            using eQuantic.UI.Components;
+            using eQuantic.UI.Web;
+
+            namespace eQuantic.UI.Web.Tests.Fixtures;
+
+            public class InboxPage : StatelessComponent
+            {
+                public override IComponent Build(RenderContext context) =>
+                    new VisualNodeComponent(new ListDetail(() => new Text("The list"), listTitle: () => "Inbox"));
+            }
+            """, "InboxPage.cs");
+
+        page.Should().Contain("() => VisualNode.fromString('Inbox')");
     }
 
     [Fact]

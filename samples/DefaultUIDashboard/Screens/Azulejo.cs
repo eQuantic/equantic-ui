@@ -78,8 +78,7 @@ public static class Azulejo
                 Width = SizeValue.Fill,
                 Height = SizeValue.Fill,
                 CornerRadius = new CornerRadii(28),
-                Background = new ColorToken(Field),
-                Patterns = [new DrawingPattern(HeroTile, TileSize)],
+                Background = Brush.Layered(new ColorToken(Field), new DrawingPattern(HeroTile, TileSize)),
             })), top: -64, end: -80, bottom: 64, start: 80, bottomFraction: 0.04f, startFraction: 0.08f),
             profile,
         ]);
@@ -217,7 +216,7 @@ public static class Azulejo
         {
             Width = size,
             Height = size,
-            Patterns = [new DrawingPattern(tile, TileSize)],
+            Background = new DrawingPattern(tile, TileSize),
         }));
 
     /// <summary>

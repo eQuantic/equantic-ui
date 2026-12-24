@@ -57,7 +57,7 @@ internal sealed partial class WebLoweringVisitor
         if (_frame is not null || _context.InFlow) return Lower(inFlow.Child, horizontalAxis, LoweringPath.Child);
         var outer = _context;
         _context = new ComponentContext(outer.Theme, outer.TypeScale, outer.Density, _measurer.Measure, outer.Route, inFlow: true,
-            reducedMotion: outer.ReducedMotion);
+            reducedMotion: outer.ReducedMotion, appMode: outer.AppMode);
         try
         {
             return Lower(inFlow.Child, horizontalAxis, LoweringPath.Child);
@@ -446,51 +446,84 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerOpacityMask(OpacityMask opacityMask)
     {
-        var fills = Fills(opacityMask.Child);
-        var element = new RealizedElement("div")
-        {
-            Style = new HtmlStyle
-            {
-                // A child that hugs leaves the wrapper to shrink around it: a block in a column would stretch to the
-                // column and draw the gradient across that width, where the node's bounds are the child's (found in
-                // Chrome and Firefox, 604 dp wide around a 400 dp box).
-                Width = fills.Width ? "100%" : "fit-content",
-                MaxWidth = Size(CapsAt(opacityMask.Child)),
-                Height = fills.Height ? "100%" : null,
-                MaskImage = opacityMask.Gradient.Accept(OpacityGradientCss.Instance, Nothing.Value),
-            },
-        };
-        if (Lower(opacityMask.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
-            element.Children.Add(child);
+        var child = Lower(opacityMask.Child, horizontalAxis: null, LoweringPath.Child);
+        var style = InPlaceOf(opacityMask.Child, child);
+        style.MaskImage = opacityMask.Gradient.Accept(OpacityGradientCss.Instance, Nothing.Value);
+        var element = new RealizedElement("div") { Style = style };
+        if (child is not null) element.Children.Add(child);
         return element;
     }
 
     /// <summary>
-    /// Spec §06 loop motion: a layout-transparent div carrying the GENERATED keyframe animation —
-    /// the effect maps to a keyframe name, endpoints ride custom properties at the style tail
-    /// (fractions of the element's own width — CSS translateX(%) has the same base as the native
-    /// realizer's offset math), duration rides the animation shorthand. `prefers-reduced-motion`
-    /// disables it in the generated stylesheet (the .eq-loop class is the hook).
+    /// The size of a <c>div</c> that stands in for <paramref name="child"/> in the parent's layout (TS twin:
+    /// <c>inPlaceOf</c>). What the wrapper draws it draws over its own box, a mask's gradient, a slide's percentage, the
+    /// centre a scale grows from, and that box is the child's: the 100% of a child that fills, with its cap, and
+    /// <c>fit-content</c> around a child with a width of its own, which a block in a column would span instead (a mask
+    /// was 604 dp wide around a 400 dp box, found in Chrome and Firefox). A child that takes the width it is given, a
+    /// text or a box that hugs, is given it: the wrapper states none, so a centred text stays centred under a fade.
+    /// Both are read off what the child LOWERED to, because a component says its size only once it has built.
+    /// </summary>
+    private HtmlStyle InPlaceOf(VisualNode child, HtmlElement? lowered)
+    {
+        var (fillsWidth, fillsHeight, cap) = lowered is null ? default : AsksForAll(lowered);
+        var given = lowered is not null && !FixedSize(child).Width && TakesTheWidthItIsGiven(lowered);
+        return new HtmlStyle
+        {
+            Width = fillsWidth ? "100%" : given ? null : "fit-content",
+            MaxWidth = cap,
+            Height = fillsHeight ? "100%" : null,
+        };
+    }
+
+    /// <summary>
+    /// Spec §06 loop motion (#713): a div with its child's own bounds (<see cref="InPlaceOf"/>) carrying the
+    /// GENERATED keyframes of its effect (<c>eq-slide-x</c>, <c>eq-scale</c>, <c>eq-fade</c>), the endpoints in custom
+    /// properties at the style tail, in the effect's unit: a percentage of the element's own width for a slide (CSS translateX(%) has the same base as
+    /// the native realizer's offset), a number for a scale and an opacity. The shorthand carries the rest
+    /// (<see cref="LoopAnimation"/>). <c>prefers-reduced-motion</c> disables it in the generated stylesheet (the
+    /// .eq-loop class is the hook). The TypeScript twin is <c>lowerLoopMotion</c>.
     /// </summary>
     private HtmlElement LowerLoopMotion(LoopMotion motion)
     {
+        var slide = motion.Effect == LoopEffect.SlideX;
+        var child = Lower(motion.Child, horizontalAxis: null, LoweringPath.Child);
+        var style = InPlaceOf(motion.Child, child);
+        style.Animation = LoopAnimation(motion);
+        style.CustomProperties = new Dictionary<string, string>
+        {
+            ["--eq-loop-from"] = slide ? TokenCss.Percent(motion.From) : TokenCss.Number(motion.From),
+            ["--eq-loop-to"] = slide ? TokenCss.Percent(motion.To) : TokenCss.Number(motion.To),
+        };
         var element = new RealizedElement("div")
         {
             // Decorative loops additionally hide under prefers-reduced-motion (generated rule).
             ClassName = motion.HideAtRest ? "eq-loop eq-loop-rest-hidden" : "eq-loop",
-            Style = new HtmlStyle
-            {
-                Animation = $"eq-slide-x {motion.DurationMs}ms linear infinite",
-                CustomProperties = new Dictionary<string, string>
-                {
-                    ["--eq-loop-from"] = TokenCss.Percent(motion.FromX),
-                    ["--eq-loop-to"] = TokenCss.Percent(motion.ToX),
-                },
-            },
+            Style = style,
         };
-        if (Lower(motion.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
-            element.Children.Add(child);
+        if (child is not null) element.Children.Add(child);
         return element;
+    }
+
+    /// <summary>
+    /// A loop's <c>animation</c> shorthand: its effect's keyframes, the period, the curve's own control points as
+    /// <c>cubic-bezier()</c> (<c>linear</c> when it has none), the phase as a negative delay, which starts the loop that
+    /// far into its period, and <c>alternate</c> for <see cref="AnimationRepeat.Reverse"/>, which plays the way back on
+    /// the same curve backwards, as <see cref="CurveSimulation"/> answers it on Photon. The TypeScript twin is
+    /// <c>loopAnimation</c>.
+    /// </summary>
+    internal static string LoopAnimation(LoopMotion motion)
+    {
+        var keyframes = motion.Effect switch
+        {
+            LoopEffect.SlideX => "eq-slide-x",
+            LoopEffect.Scale => "eq-scale",
+            LoopEffect.Fade => "eq-fade",
+            _ => throw new ArgumentOutOfRangeException(nameof(motion), motion.Effect, "A loop's effect has no keyframes."),
+        };
+        var timing = motion.Curve is { } curve ? TokenCss.Bezier(curve) : "linear";
+        var delay = motion.Phase == 0 ? "" : $" {TokenCss.Number(-(motion.Phase * motion.DurationMs))}ms";
+        var direction = motion.Repeat == AnimationRepeat.Reverse ? " alternate" : "";
+        return $"{keyframes} {motion.DurationMs}ms {timing}{delay} infinite{direction}";
     }
     /// <summary>
     /// The cap a FILL child puts on itself, walked the same way <see cref="Fills"/> walks the fill
@@ -638,8 +671,9 @@ internal sealed partial class WebLoweringVisitor
         // A pressable whose content IS one control, a Menu around the icon button that opens it, is that control (TS twin,
         // #2319): the control keeps its role and its place in the Tab order and takes the pressable's name and state, and
         // the pressable keeps the press, which the control's own click reaches as it bubbles. A span that is a button
-        // holding a button is two controls nested, which axe calls nested-interactive and a reader meets as two stops.
-        var lent = wrapping && pressable.Role == PressableRole.Button && !pressable.Disabled && pressable.CanRequestFocus
+        // holding a button is two controls nested, which axe calls nested-interactive and a reader meets as two stops. One
+        // that may not take the keyboard lends itself too: the control answers for the keyboard (#2646).
+        var lent = wrapping && pressable.Role == PressableRole.Button && !pressable.Disabled
             ? ControlAtRoot(child!)
             : null;
         // A tree item is a div (#1529): ARIA in HTML refuses role="treeitem" on a button, and its
@@ -678,9 +712,12 @@ internal sealed partial class WebLoweringVisitor
         {
             // eq-focused carries the ring :focus-visible draws — see TokenCss. It is added, not
             // substituted, so a simulated control still behaves like the control it is picturing. A
-            // simulated PRESS needs no marker: its boxes lay their Pressed diff inline.
-            element.ClassName = "eq-pressable"
-                + (pictured.HasFlag(SimulatedState.Focused) ? " eq-focused" : "") + " " + PressableReset;
+            // simulated PRESS needs no marker: its boxes lay their Pressed diff inline. A pressable that lent
+            // itself to its control is no stop of the keyboard's, so the picture rings the control, where a real
+            // focus lands (#2493).
+            var focused = pictured.HasFlag(SimulatedState.Focused);
+            element.ClassName = "eq-pressable" + (focused && lent is null ? " eq-focused" : "") + " " + PressableReset;
+            if (focused && lent is not null) lent.ClassName = $"eq-focused {lent.ClassName}";
             if (child is not null) LiftThroughBoxlessWrappers(child);
         }
 
@@ -806,12 +843,13 @@ internal sealed partial class WebLoweringVisitor
         }
 
         // A pressable that may not take the keyboard (Flutter's canRequestFocus) leaves the Tab
-        // order. The press's own focus move is cancelled by the runtime's mousedown, which the server
-        // never dispatches and declares all the same, so the parity net notices the client losing
+        // order, unless it lent itself to its control, whose place it is. The press's own focus move is
+        // cancelled by the runtime's mousedown, which lets a press on that control through, and which the
+        // server never dispatches and declares all the same, so the parity net notices the client losing
         // it. TS twin: lowerPressable.
         if (!pressable.CanRequestFocus)
         {
-            element.TabIndex = -1;
+            if (lent is null) element.TabIndex = -1;
             element.OnMouseDown = static _ => { };
         }
 
@@ -1011,7 +1049,7 @@ internal sealed partial class WebLoweringVisitor
             // surface glides to its rest from wherever the finger left it. JOINED to the box's own
             // list, since an element keeps one `transition` as well, and the glide used to replace
             // the box's colour fade.
-            var glide = $"translate {Motion.BaseMs}ms";
+            var glide = $"translate {TokenCss.MotionTime(Motion.BaseMs)}";
             child.Style.Transition = child.Style.Transition is { Length: > 0 } own ? $"{own}, {glide}" : glide;
         }
 

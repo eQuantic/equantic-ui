@@ -54,6 +54,8 @@ public static class Transpiler
         TestReferences.Of(typeof(System.Collections.Generic.List<>).Assembly.Location),
         TestReferences.Of(typeof(System.Collections.Generic.Stack<>).Assembly.Location),
         TestReferences.Of(typeof(System.DateOnly).Assembly.Location),
+        // A case that says `using System.Text.RegularExpressions;` reads Regex and its matches (#1131).
+        TestReferences.Of(typeof(System.Text.RegularExpressions.Regex).Assembly.Location),
         TestReferences.Of(Assembly.Load("System.Runtime").Location),
         TestReferences.Of(Assembly.Load("System.Collections").Location),
         // System.Uri's statics, which a component reaches to build a link (#1805).
@@ -63,6 +65,9 @@ public static class Transpiler
         TestReferences.Of(typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location),
         // The mask engine, which the SDK hands every app and puts in scope: a case reaches it the same way.
         TestReferences.Of(typeof(eQuantic.UI.Masking.MaskFormatter).Assembly.Location),
+        // The editor's and the spreadsheet's engines, whose methods an app calls: their twins are the runtime's (#2561).
+        TestReferences.Of(typeof(eQuantic.UI.Code.CodeDocument).Assembly.Location),
+        TestReferences.Of(typeof(eQuantic.UI.Sheet.SheetReference).Assembly.Location),
         // The component library, which the SDK hands every app: a case that says `using eQuantic.UI.Components;`
         // builds a component whose twin eqc transpiled into the runtime (#2425).
         TestReferences.Of(typeof(eQuantic.UI.Components.Card).Assembly.Location),

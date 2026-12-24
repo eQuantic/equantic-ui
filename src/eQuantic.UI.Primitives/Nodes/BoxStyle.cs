@@ -1,8 +1,8 @@
 namespace eQuantic.UI.Primitives;
 
 /// <summary>
-/// Box appearance + sizing (spec A1) — the engine fence surfaced as style: solid background,
-/// 2-stop linear gradient, inside border, per-corner radius, Elevation shadow, rrect Clip.
+/// Box appearance + sizing (spec A1) — the engine fence surfaced as style: a background brush,
+/// inside border, per-corner radius, Elevation shadow, rrect Clip.
 /// Opacity groups join as the engine grows that primitive (speced, deliberately not stubbed).
 /// </summary>
 public readonly record struct BoxStyle
@@ -36,8 +36,19 @@ public readonly record struct BoxStyle
 
     public EdgeInsets Padding { get; init; }
 
-    /// <summary>Solid background token; <c>null</c> = transparent (layout-only Box).</summary>
-    public ColorToken? Background { get; init; }
+    /// <summary>
+    /// What the box is filled with: a colour (a <see cref="ColorToken"/> converts to one), a gradient,
+    /// repeating artwork, or several of these over one another (<see cref="Brush.Layered"/>). <c>null</c> =
+    /// nothing is painted (a layout-only Box).
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A tile with neither a width, a height nor a fit.</exception>
+    public Brush? Background
+    {
+        get => _background;
+        init => _background = Brush.Sized(value);
+    }
+
+    private readonly Brush? _background;
 
     /// <summary>
     /// The colour the text and the icons inside take when they name none of their own: Flutter's
@@ -56,41 +67,6 @@ public readonly record struct BoxStyle
     /// look of the box above it member by member; <c>null</c> = take the one above.
     /// </summary>
     public ContentStyle? Content { get; init; }
-
-    /// <summary>2-stop linear gradient fill (the engine fence's exact gradient primitive) — draws
-    /// OVER <see cref="Background"/> when both are set (translucent stops show the solid through,
-    /// the CSS background-image/background-color composition). <c>null</c> = no gradient.</summary>
-    public LinearGradient? Gradient { get; init; }
-
-    /// <summary>
-    /// Repeating artwork behind the content (#1937): a grid, a vector tile or a raster tile, each a
-    /// <see cref="Pattern"/>. The list paints IN ORDER, the last on top, as a <see cref="Stack"/>
-    /// orders its children, and every pattern sits above <see cref="Background"/> and below
-    /// <see cref="Glow"/> and <see cref="Gradient"/>: from the bottom, the background colour, the
-    /// patterns, the glow, the gradient. <c>null</c> or empty = none.
-    /// <para>Equality is the list's reference, as for <see cref="Shadows"/>.</para>
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">A tile with neither a width, a height nor a fit,
-    /// which a pattern's own initializer cannot refuse, since its fit is set after its constructor.</exception>
-    public IReadOnlyList<Pattern>? Patterns
-    {
-        get => _patterns;
-        init
-        {
-            if (value is not null)
-                foreach (var pattern in value)
-                    if (pattern is null) throw new ArgumentNullException(nameof(Patterns), "A pattern of the list is null.");
-                    else if (pattern is ArtworkPattern { IsSized: false } unsized)
-                        throw new ArgumentOutOfRangeException(nameof(ArtworkPattern.Fit), unsized, ArtworkPattern.Unsized);
-            _patterns = value;
-        }
-    }
-
-    private readonly IReadOnlyList<Pattern>? _patterns;
-
-    /// <summary>Elliptical "spotlight" glow, painted ABOVE the patterns and the solid background and
-    /// below <see cref="Gradient"/>. <c>null</c> = none.</summary>
-    public RadialGradient? Glow { get; init; }
 
     public CornerRadii CornerRadius { get; init; }
 
@@ -244,21 +220,24 @@ public readonly record struct BoxStyle
     /// glide behind the finger; a hover on that same member snaps for the same reason.
     /// </para>
     /// <para>
-    /// A <see cref="StyleDiff.Gradient"/> does not interpolate, and a <see cref="StyleDiff.BorderWidth"/> moves layout, so a
-    /// diff that sets either is refused where it is written.
+    /// Only one colour interpolates into another, and a <see cref="StyleDiff.BorderWidth"/> moves layout, so a diff
+    /// whose <see cref="StyleDiff.Background"/> is not one plain colour, or that sets a border width, is refused where
+    /// it is written. A plain colour is a <see cref="SolidBrush"/> laid and clipped at the border box: where a fill is
+    /// laid or clipped does not blend either, and the collapse keeps the resting fill's.
     /// </para>
     /// </summary>
-    /// <exception cref="ArgumentException">A diff that sets <see cref="StyleDiff.Gradient"/> or
-    /// <see cref="StyleDiff.BorderWidth"/>, naming the member.</exception>
+    /// <exception cref="ArgumentException">A diff whose <see cref="StyleDiff.Background"/> is not a
+    /// <see cref="SolidBrush"/> at the border box, or that sets <see cref="StyleDiff.BorderWidth"/>, naming the
+    /// member.</exception>
     public StyleDiff? Collapsed
     {
         get => _collapsed;
         init
         {
-            if (value?.Gradient is not null)
+            if (value?.Background is not (null or SolidBrush { Area: BoxArea.Border, ClipTo: BoxArea.Border }))
                 throw new ArgumentException(
-                    "A collapsed look cannot set Gradient: a gradient does not interpolate between two looks.",
-                    nameof(Collapsed));
+                    "A collapsed look's Background is one plain colour: a gradient or artwork does not interpolate between two looks, and neither does where a fill is laid or clipped.",
+                    nameof(StyleDiff.Background));
             if (value?.BorderWidth is not null)
                 throw new ArgumentException(
                     "A collapsed look cannot set BorderWidth: a border's width moves layout, and a collapse moves only paint.",

@@ -14,9 +14,9 @@
 
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <!-- This assembly is also a program, MacLifecycleWindowHost, which a case starts to open a REAL Mac window on its
-         main thread, the only thread AppKit takes a window on: its entry point replaces the one the test SDK would
-         generate, as the web tests' ArgumentEcho does. -->
+    <!-- This assembly is also a program, MacWindowPrograms, which a case starts to open a REAL Mac window on its
+         main thread, the only thread AppKit takes a window on (MacLifecycleWindowHost, MacSettingsWindowHost): its
+         entry point replaces the one the test SDK would generate, as the web tests' ArgumentEcho does. -->
     <GenerateProgramFile>false</GenerateProgramFile>
   </PropertyGroup>
 
@@ -34,6 +34,12 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The facts an iPhone's manifest leaves out, as the generator and eqicon compile them: neither shows it to
+         this assembly, and a case that wrote the keys again would hold a list of its own. -->
+    <Compile Include="..\..\src\Shared\PhoneFactRule.cs" Link="Shared\PhoneFactRule.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -117,6 +123,7 @@
     <Compile Include="..\Shared\ChildProcess.cs" Link="Shared\ChildProcess.cs" />
     <Compile Include="..\Shared\ResxAccessors.cs" Link="Shared\ResxAccessors.cs" />
     <Compile Include="..\Shared\SheetSlotTheme.cs" Link="Shared\SheetSlotTheme.cs" />
+    <Compile Include="..\Shared\RecolouredSurfaces.cs" Link="Shared\RecolouredSurfaces.cs" />
     <!-- A section that names its own faces (#2300), the one theme every subtree-face case places. -->
     <Compile Include="..\Shared\SubtreeFacesTheme.cs" Link="Shared\SubtreeFacesTheme.cs" />
     <!-- Every style member reaches every realizer (#2527): the enumeration, the samples, the stage, the baseline and

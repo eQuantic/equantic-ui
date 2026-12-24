@@ -419,6 +419,13 @@ SHALL be the heading, named by the parts it hides: an `h{level}` when every elem
 content (a `span`, an `a`, a `br`, an `img`, an `svg` with its descendants), and a `div` with `role="heading"` and
 `aria-level` otherwise, decided from the realizer's own output, and the same on the server and in the browser.
 No `Text` inside SHALL be a heading of its own unless it names a level itself.
+A merge none of whose parts says anything SHALL be no heading on any target: the web SHALL write neither the heading's tag
+nor its role and level, and what the merge draws SHALL not change. A name of spaces says nothing. The words of a linked
+run are the words of the text that holds it: they name the heading, and the link stays a stop after it. A group its
+author named, and a part named over a control, name the heading by that name. The web SHALL hide none of the three while
+it holds a control, since that would hide the control with it, and SHALL hide a named group that holds none, so a reader
+does not hear its name again. What an inner merge already made one control of SHALL name no heading around it, and a
+control inside a part its author named makes no such control, since Photon hears the part whole.
 
 #### Scenario: Two texts are one heading
 
@@ -443,6 +450,47 @@ No `Text` inside SHALL be a heading of its own unless it names a level itself.
   read on both targets
 - **THEN** the readings are `StaticText "Inbox" (level 2)` and then `Button "Close"`, and pressing the button calls
   its handler
+
+#### Scenario: A title with nothing to say
+
+- **WHEN** `AppBar("", leading: IconButton(Icon(Icons.ChevronLeft), "Back"))` is read on both targets
+- **THEN** both readings are `Button "Back"` alone, and the web has no `h1` and no `role="heading"`
+- **AND** a title of spaces reads the same
+
+#### Scenario: A title made only of controls
+
+- **WHEN** `MergeSemantics(Row[Button("Choose an account")], headingLevel: 1)` is read on both targets
+- **THEN** both readings are `Button "Choose an account"` alone, and the web writes no `role="heading"` and no `aria-level`
+
+#### Scenario: A title that is a link
+
+- **WHEN** `MergeSemantics(Text("", spans: [TextRun("Acme", destination: "/home")]), headingLevel: 1)` is read on both
+  targets
+- **THEN** both readings are `StaticText "Acme" (level 1)` and then `Link "Acme"`, and the web hides neither
+
+#### Scenario: A title its author named over a control
+
+- **WHEN** `AppBar(Semantics(Link("/", Image(logo))) { Label = "Acme" })`, or the same with a `Group`, is read on both
+  targets
+- **THEN** both readings start with `StaticText "Acme" (level 1)`, and the web does not hide the part
+
+#### Scenario: A named group with no control in it
+
+- **WHEN** `AppBar(Group(Image(logo)) { Label = "Acme" })` is read on both targets
+- **THEN** both readings are `StaticText "Acme" (level 1)` alone
+
+#### Scenario: A picture named with spaces
+
+- **WHEN** a heading merge holds `Image(logo, label: "  ")` alone
+- **THEN** neither target reads a heading or a picture
+
+#### Scenario: What an inner merge took
+
+- **WHEN** a heading merge holds a merge with no level around `Text("", spans: ["Welcome to ", link "Acme"])`
+- **THEN** both targets read the link and no heading, and the web names the link "Welcome to Acme"
+- **AND** a merge with no level around a named group over a button gives the heading around it no name either
+- **AND** a merge with no level around `Semantics(Link("/", Image(logo))) { Label = "Acme" }` leaves the heading around it
+  named "Acme"
 
 #### Scenario: A level outside the six is refused
 
@@ -537,7 +585,21 @@ the popup an anchored panel gives it. On the web that control is the element the
 around the pressable gives it (`aria-describedby`): the wrapper SHALL keep the press, which the control's click reaches
 as it bubbles, and SHALL take no role and no place in the Tab order. A link or a drawing's input shape SHALL be lent
 nothing, since it is no pressable and its keyboard does not reach the wrapper's press. On Photon the stop SHALL carry
-the wrapper's id, whose press it is.
+the wrapper's id, whose press it is. A key on the focused stop or a reader's activation SHALL run the control's press and
+then the wrapper's, as the web clicks the control and the click reaches the wrapper (#2494). A tap or a pointer's release
+SHALL run the presses from what it lands on out: both on the control, and the wrapper's alone on what the wrapper shows
+around it. The wrapper SHALL be the one around the place that was pressed, since one pressable object may stand in two.
+The pair SHALL hold the keyboard at its one stop: a pointer that presses the control SHALL leave the focus there, and a
+wrapper with no press of its own around a control that has one SHALL be a stop, which runs the control's. A pair whose
+control may not take the keyboard (`CanRequestFocus = false`) SHALL be no stop, whatever presses the wrappers have, and a
+pointer that presses it SHALL NOT bring the keyboard to it. The control that decides SHALL be the innermost one: a wrapper
+that may not take the keyboard itself, the outermost one or one in between, SHALL be read as the control all the same and
+SHALL NOT take the pair out of the Tab order when the control may take it (#2646). A pointer that presses the control SHALL
+then leave the focus on the pair, and one that presses what such a wrapper shows around it, another wrapper inside it
+included, SHALL leave the focus where it was. A pressable that may not take the keyboard and is not the one control it holds,
+a menu's item, SHALL go on keeping every press inside it from moving the focus on the web (#1812).
+Where a wrapper stands around another, every press SHALL run from the control out, and the outermost one's label, state
+and id SHALL stand, an inner one filling only what those around it left unsaid (#2492).
 
 #### Scenario: A menu's icon button
 
@@ -545,3 +607,54 @@ the wrapper's id, whose press it is.
   `PhotonHost.Semantics()`
 - **THEN** both read one button, "Help", collapsed, and the web's markup holds no `role="button"` wrapper and one
   `<button aria-haspopup="menu">`
+
+#### Scenario: Activating a menu's icon button that has a press of its own
+
+- **WHEN** a `Menu` around an `IconButton` with its own press is focused on Photon and takes Enter, or is tapped
+- **THEN** the icon button's press runs and the menu opens, as one click does on the web
+
+#### Scenario: A card's padding around its one control
+
+- **WHEN** a pressable card holds one control inside its padding, and is tapped in its corner and then on the control
+- **THEN** the corner runs the card's press alone, and the control runs its own and then the card's, on both targets
+
+#### Scenario: Tab after a click on a menu's icon button
+
+- **WHEN** a menu's icon button that stands between two buttons is clicked on Photon, and Tab is pressed
+- **THEN** the click leaves the focus on the node the semantics name, and Tab goes on to the button after it
+
+#### Scenario: A pressable with no press of its own
+
+- **WHEN** a pressable labelled `Help` with no press stands around an icon button that has one, and Tab and Enter are pressed
+- **THEN** Tab reaches the one stop, and Enter runs the icon button's press, on both targets
+
+#### Scenario: A pressable around a control that may not take the keyboard
+
+- **WHEN** a pressable with a press of its own stands around a pressable whose `CanRequestFocus` is false
+- **THEN** Tab passes the pair by on both targets, and a tap on the control runs its press and then the wrapper's
+
+#### Scenario: A pressable that may not take the keyboard around a button that may
+
+- **WHEN** a card whose `CanRequestFocus` is false, with a press of its own and padding, stands around a button between two
+  other buttons
+- **THEN** Tab stops at the pair, Enter and a press on the button run the button's press and then the card's, the press
+  leaves the focus on the pair, and a press on the padding runs the card's alone and leaves the focus where it was, on both
+  targets
+
+#### Scenario: A wrapper in between, inside one that may not take the keyboard
+
+- **WHEN** a pressable with padding stands around a button, inside a pressable whose `CanRequestFocus` is false, and the
+  padding is pressed
+- **THEN** the focus stays where it was, on both targets, and a press on the button leaves it on the pair
+
+#### Scenario: A button drawn in a menu's item
+
+- **WHEN** a menu's item whose content holds a button is pressed on that button on the web
+- **THEN** the button's press runs, then the item's, and the keyboard stays on the menu's trigger
+
+#### Scenario: Two pressables around one button
+
+- **WHEN** a pressable labelled `Outer` stands around a pressable labelled `Inner` around an icon button, each with a
+  press of its own, and the button is activated by a key, by a reader or by a tap on Photon
+- **THEN** the button's press runs, then the inner pressable's, then the outer one's, and both targets name the one
+  button `Outer`
