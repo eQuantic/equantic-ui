@@ -8,20 +8,28 @@ import { hydration } from '../support/pages';
  * is served with, in the dashboard's page.
  */
 type Around = 'a row' | 'only it, a pressable' | 'an item that may not take the keyboard' | 'a link';
-type Control = 'a button' | 'a disabled button' | 'a button with nothing to run' | 'a link' | 'a link in a sentence' | 'a field' | 'a disabled field';
+type Control =
+  | 'a button' | 'a disabled button' | 'a disabled button of the library' | 'an open panel' | 'a link in a disabled item' | 'a button with nothing to run'
+  | 'a link' | 'a link in a sentence' | 'a field' | 'a disabled field';
 
 async function mount(page: Page, around: Around, control: Control): Promise<void> {
   await page.goto('/');
   await hydration(page);
   await page.evaluate(async ([outer, inner]) => {
     const v = (await import('@equantic/runtime' as string)) as Record<string, any>;
+    const { Button } = (await import('@equantic/runtime/Button.js' as string)) as Record<string, any>;
     const heard: string[] = ((window as any).heard = []);
     const row = () => void heard.push('row');
     const pin = (run: (() => void) | null, rest: object = {}) => new v.Pressable(new v.Text('Pin'), run, { label: 'Pin', ...rest });
     const controls: Record<string, () => unknown> = {
       'a button': () => pin(() => heard.push('Pin')),
       'a disabled button': () => pin(() => heard.push('Pin'), { disabled: true }),
+      // What it draws is a box, a target by itself inside the `<button disabled>`.
+      'a disabled button of the library': () => Object.assign(new Button(new v.Text('Pin'), 'primary', 'medium', () => heard.push('Pin')), { disabled: true }),
       'a button with nothing to run': () => pin(null),
+      'a link in a disabled item': () =>
+        new v.Pressable(new v.Row(8).with(new v.Text('Draft')).with(new v.Link('/board', new v.Text('Pin'))), () => heard.push('Pin'), { disabled: true }),
+      'an open panel': () => new v.Anchored(new v.Text('Pin'), new v.Text('Choose one'), 'bottomStart', null, 4, true),
       'a link': () => new v.Link('/board', new v.Text('Pin')),
       'a link in a sentence': () =>
         Object.assign(new v.Text(''), { spans: [new v.TextRun('See the '), new v.TextRun('Pin', null, false, { destination: '/board' })] }),
@@ -70,12 +78,17 @@ test('a button in a row is pressed alone, by the pointer and by the keyboard', a
   expect(await heard(page)).toEqual(['Pin', 'row', 'Pin', 'Pin']);
 });
 
-test('a disabled button in a row leaves the press to the row', async ({ page }) => {
-  await mount(page, 'a row', 'a disabled button');
+for (const control of ['a disabled button', 'a disabled button of the library'] as const) {
+  test(`${control} in a row leaves the press to the row, wherever on it the pointer lands`, async ({ page }) => {
+    await mount(page, 'a row', control);
+    const button = page.locator('#probe button[disabled]');
+    const box = (await button.boundingBox())!;
 
-  await press(page, 'Pin');
-  expect(await heard(page)).toEqual(['row']);
-});
+    await press(page, 'Pin');
+    await page.mouse.click(box.x + 2, box.y + box.height / 2);
+    expect(await heard(page)).toEqual(['row', 'row']);
+  });
+}
 
 test('a button with nothing to run leaves the press to the row', async ({ page }) => {
   await mount(page, 'a row', 'a button with nothing to run');
@@ -96,7 +109,7 @@ test('a button in a link is pressed, and the link is not followed until it is pr
   await expect.poll(() => at(page)).toBe('/board');
 });
 
-for (const control of ['a disabled button', 'a button with nothing to run'] as const) {
+for (const control of ['a disabled button', 'a disabled button of the library', 'a button with nothing to run'] as const) {
   test(`${control} in a link leaves the press to the link, which is followed`, async ({ page }) => {
     await mount(page, 'a link', control);
 
@@ -106,7 +119,7 @@ for (const control of ['a disabled button', 'a button with nothing to run'] as c
   });
 }
 
-for (const control of ['a link', 'a link in a sentence'] as const) {
+for (const control of ['a link', 'a link in a sentence', 'a link in a disabled item'] as const) {
   test(`${control} in a row is followed, and the row is not pressed`, async ({ page }) => {
     await mount(page, 'a row', control);
 
@@ -116,18 +129,32 @@ for (const control of ['a link', 'a link in a sentence'] as const) {
   });
 }
 
-test('a link that is all a pressable holds is followed, and the pressable is pressed, by the pointer and by Enter', async ({ page }) => {
-  for (const how of ['the pointer', 'Enter']) {
+test('a link that is all a pressable holds is followed, and the pressable is pressed, however it is asked', async ({ page }) => {
+  const enter = () => page.keyboard.press('Enter');
+  const ways: Record<string, () => Promise<void>> = {
+    'the pointer': () => press(page, 'Pin'),
+    'Enter on the link': () => page.locator('#probe a').focus().then(enter),
+    'Enter on the pressable, which Tab reaches first': () => page.locator('#probe .eq-pressable').focus().then(enter),
+    // What a screen reader does with the element it reads: it clicks it, and counts no click.
+    'a reader on the pressable': () => page.locator('#probe .eq-pressable').evaluate((pressable: HTMLElement) => pressable.click()),
+  };
+  for (const [how, ask] of Object.entries(ways)) {
     await mount(page, 'only it, a pressable', 'a link');
-    if (how === 'Enter') {
-      await page.locator('#probe a').focus();
-      await page.keyboard.press('Enter');
-    } else {
-      await press(page, 'Pin');
-    }
+    await ask();
     await expect.poll(() => at(page), how).toBe('/board');
     expect(await heard(page), how).toEqual(['row']);
   }
+});
+
+test('a press in a panel open inside a link follows no link, and one beside it does', async ({ page }) => {
+  await mount(page, 'a link', 'an open panel');
+
+  await press(page, 'Choose one');
+  await page.waitForTimeout(300);
+  expect(at(page)).toBe('/');
+
+  await press(page, 'Report.pdf');
+  await expect.poll(() => at(page)).toBe('/board');
 });
 
 test('a disabled field leaves the press to what is around it, the row or the link', async ({ page }) => {

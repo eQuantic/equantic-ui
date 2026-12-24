@@ -368,6 +368,18 @@ describe('the gesture arena, in the browser', () => {
       expect(followed).toEqual(['the router: /orders', 'the browser']);
     });
 
+    it.each(['input', 'div'])('is no press of what keeps its own in it, a field or an open panel (%s): the recognizer is alone', (held) => {
+      const { words } = linkUnderADetector({});
+      const inside = document.createElement(held);
+      if (held === 'div') inside.className = 'eq-anchor-panel';
+      words.appendChild(inside);
+
+      pointer(inside, 'pointerdown', 10, 10);
+      pointer(document, 'pointerup', 10, 10);
+
+      expect(log).toEqual(['add 10,10', 'accept', 'up 10,10']);
+    });
+
     it("leaves a secondary button to the recognizer, since its release clicks no link", () => {
       const { words } = linkUnderADetector({});
 

@@ -11,13 +11,15 @@
 
 /** What the lowering writes on what a click presses: an enabled pressable and an input shape of a drawing. */
 const PRESSED = '.eq-pressable, .eq-shape';
-/** What takes a press and is no pressable: a link, a field, a surface of code or of cells, and what stands over the page
- * from inside the control's element, an anchored panel or an overlay. */
-const TAKES =
-  'a[href], input, textarea, select, [contenteditable="true"], [contenteditable=""], [data-eq-code], [data-eq-sheet], .eq-anchor-panel, .eq-overlay';
+/** What keeps a press and is neither a pressable nor a link: a field, a surface of code or of cells, and what stands over
+ * the page from inside the control's element, an anchored panel or an overlay. */
+const KEEPS =
+  'input, textarea, select, [contenteditable="true"], [contenteditable=""], [data-eq-code], [data-eq-sheet], .eq-anchor-panel, .eq-overlay';
+const LINK = 'a[href]';
 
-/** The control each click pressed last, which is the innermost one but for the pressables that lent themselves to it. */
-const pressed = new WeakMap<Event, Element>();
+/** The controls each click presses, found as it reaches the first of them, before any of their presses redraws the page: the
+ * innermost one, and the pressables that lent themselves to it. */
+const pressed = new WeakMap<Event, Set<Element>>();
 
 /**
  * Whether the click the element of a listener hears is a press of that element, which then has taken it. An element that is
@@ -26,23 +28,76 @@ const pressed = new WeakMap<Event, Element>();
 export function takesThePress(event: Event): boolean {
   const control = event.currentTarget as Element;
   if (!control.matches(PRESSED)) return true;
-  const inner = pressed.get(event);
-  if (inner) {
-    // One that lent itself took no role, and the control it is lent to is the nearest one inside it.
-    if (control.localName !== 'span' || control.hasAttribute('role') || inner.parentElement?.closest(PRESSED) !== control) return false;
-  } else {
-    const taker = (event.target as Element).closest(TAKES);
-    if (taker && taker !== control && control.contains(taker) && !isTheLinkOf(taker, control)) return false;
+  const controls = pressed.get(event);
+  if (controls) return controls.has(control);
+
+  const target = event.target as Element;
+  const taker = target.closest(`${LINK}, ${KEEPS}`);
+  const only = theLinkIn(control);
+  if (taker && taker !== control && control.contains(taker) && taker !== only) return false;
+  // A reader clicks the element it reads, and counts no click: of a pressable around one link, it asks for the link.
+  if (only && target === control && (event as MouseEvent).detail === 0) {
+    pressed.set(event, new Set());
+    clickOn(only);
+    return false;
   }
-  pressed.set(event, control);
+  pressed.set(event, withThoseLentTo(control));
   // The link the control stands in is around it: the browser follows it by default, and so does the router.
-  if (control.closest('a[href]')) event.preventDefault();
+  if (target.closest(LINK)?.contains(control)) event.preventDefault();
   return true;
 }
 
-/** Whether `taker` is a `Link` and all that `control` holds, through the boxes that hold only it. */
-function isTheLinkOf(taker: Element, control: Element): boolean {
-  if (!taker.classList.contains('eq-link')) return false;
-  for (let at = taker; at !== control; at = at.parentElement!) if (at.parentElement!.childNodes.length > 1) return false;
-  return true;
+/** A control and the pressables that lent themselves to it, one around another: one that did took no role, where one that
+ * holds a control beside other content says it is a button, and the control it is lent to is the nearest one inside it,
+ * whether that one has something to run or not. */
+function withThoseLentTo(control: Element): Set<Element> {
+  const controls = new Set([control]);
+  for (let at = around(control); at && !at.hasAttribute('role'); at = around(at)) controls.add(at);
+  return controls;
+}
+
+function around(control: Element): Element | null | undefined {
+  return control.parentElement?.closest(PRESSED);
+}
+
+/** The `Link` that is all `control` holds, through whatever holds nothing else, or null. */
+export function theLinkIn(control: Element): Element | null {
+  let at: Element | null = control;
+  while (at && at.childNodes.length === 1) {
+    at = at.firstElementChild;
+    if (at?.matches('.eq-link[href]')) return at;
+  }
+  return null;
+}
+
+/** Clicks an element as the browser does for a key on a `<button>` or a link: it counts none, and bubbles. */
+export function clickOn(element: Element): void {
+  element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window }));
+}
+
+let installed = false;
+
+/** Listens, once, from the first `Link` that is lowered, for the clicks on what a link holds. */
+export function installLinkGuard(): void {
+  if (installed || typeof window === 'undefined') return;
+  installed = true;
+  window.addEventListener('click', keepsFromTheLink, true);
+}
+
+/**
+ * The browser and the router follow a link whatever of it was clicked, and a click on a field, a surface or a panel the link
+ * holds is no press of it. It is asked before either, at the click, since what a link holds changes with no drawing of the
+ * link. A box the browser ticks at the click, which only a page's own HTML has, keeps that default.
+ */
+function keepsFromTheLink(event: MouseEvent): void {
+  if (!(event.target instanceof Element)) return;
+  const taker = event.target.closest(`${LINK}, ${KEEPS}`);
+  if (taker?.matches(KEEPS) && !taker.matches('[type="checkbox"], [type="radio"]') && taker.closest(LINK)?.matches('.eq-link')) event.preventDefault();
+}
+
+/** The control a pointer that lands on `target` presses, a pressable's element, a shape's or a link's, or null: a field, a
+ * surface or a panel that stands in one keeps the press from it. */
+export function pressedAt(target: Element | null): Element | null {
+  const nearest = target?.closest(`${PRESSED}, ${LINK}, ${KEEPS}`);
+  return nearest && !nearest.matches(KEEPS) ? nearest : null;
 }

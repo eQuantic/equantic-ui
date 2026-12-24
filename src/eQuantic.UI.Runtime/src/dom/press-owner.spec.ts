@@ -5,11 +5,13 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { StatefulComponent } from '../core/component';
+import { DynamicElement } from '../core/dynamic-element';
 import { ListItem } from '../shared/components/ListItem';
 import { Switch } from '../shared/components/Switch';
 import { photonTheme } from '../shared/design-system.generated';
 import { setPhotonTheme } from '../shared/photon-context';
 import { Box, BoxStyle, Drawing, Link, Pressable, Row, Text, TextEntry, TextRun, VectorDrawing, VectorPaint, VectorShape } from '../shared/vocabulary';
+import { EdgeInsets } from '../shared/value-types';
 import { resetPressKeys } from './press-keys';
 
 setPhotonTheme(photonTheme);
@@ -189,6 +191,104 @@ describe('a press inside a press', () => {
 
     expect(click(words('Open'))).toBe(false);
     expect(heard).toEqual(['row']);
+  });
+
+  it('is both\'s though the control is replaced by its own press, or one with nothing to run stands between', () => {
+    mount(new Pressable(new Box(new BoxStyle({}), button('Remove')), () => heard.push('around')));
+    // Between two listeners of a person's click the browser runs what waits, and the page is drawn again.
+    const box = words('Remove').closest('button')!.parentElement!;
+    box.addEventListener('click', () => box.replaceChildren(document.createElement('button')));
+    click(words('Remove'));
+    expect(heard).toEqual(['Remove', 'around']);
+
+    host.remove();
+    mount(new Pressable(new Pressable(button('Pin'), null as never), () => heard.push('outer')));
+    click(words('Pin'));
+    expect(heard).toEqual(['Pin', 'outer']);
+  });
+
+  it('is the menu\'s item\'s whose content is a link, through the row the menu draws it in', () => {
+    mount(new ListItem(new Link('/help', new Text('Help')) as never, null, () => heard.push('row')));
+
+    expect(click(words('Help'))).toBe(true);
+    expect(heard).toEqual(['row']);
+  });
+
+  it('is a reader\'s on a pressable around one link, which is followed too, and a pointer\'s beside the link is not', () => {
+    mount(new Pressable(new Box(new BoxStyle({ padding: EdgeInsets.all(8) }), new Link('/help', new Text('Help'))), () => heard.push('close')));
+    const around = host.querySelector('.eq-pressable')!;
+    const followed: boolean[] = [];
+    host.addEventListener('click', (event) => (event.target as Element).closest('a') && followed.push(!event.defaultPrevented));
+
+    around.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
+    expect([heard, followed]).toEqual([['close'], [true]]);
+    click(around);
+    expect([heard, followed]).toEqual([['close', 'close'], [true]]);
+
+    // Of a row that begins with a link, a reader asks for the row.
+    host.remove();
+    mount(new Pressable(new Row(8).with(new Link('/help', new Text('Help'))).with(new Text('Report.pdf')), () => heard.push('row')));
+    host.addEventListener('click', (event) => heard.push((event.target as Element).localName));
+    host.querySelector('.eq-pressable')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
+    expect(heard).toEqual(['row', 'span']);
+  });
+
+  it('is heard by an element the page writes by hand, whoever\'s it is', () => {
+    const card = new DynamicElement({ tagName: 'section', onClick: () => heard.push('section'), children: [button('Pin')] } as never);
+    mount(card);
+
+    click(words('Pin'));
+
+    expect(heard).toEqual(['Pin', 'section']);
+  });
+
+  it('is what a link holds that keeps it: a field drawn later, a surface of code, a panel and a dialog, and no box of the page\'s own', async () => {
+    let edit = () => {};
+    class Name extends StatefulComponent {
+      private editing = false;
+      build() {
+        edit = () => this.setState(() => (this.editing = true));
+        return (this.editing ? new TextEntry('', () => {}, 'City') : new Text('Porto')) as never;
+      }
+    }
+    mount(new Link('/orders', beside(new Name())));
+    edit();
+    await Promise.resolve();
+    expect(click(host.querySelector('input')!), 'a field').toBe(false);
+
+    const link = host.querySelector('a')!;
+    const held = (markup: string) => {
+      const box = document.createElement('div');
+      box.innerHTML = markup;
+      link.appendChild(box);
+      return click(box.querySelector('i') ?? box.firstElementChild!);
+    };
+    expect(held('<div data-eq-code><i></i></div>'), 'code').toBe(false);
+    expect(held('<div data-eq-sheet><i></i></div>'), 'cells').toBe(false);
+    expect(held('<div class="eq-anchor-panel"><i></i></div>'), 'a panel').toBe(false);
+    expect(held('<div class="eq-overlay"><i></i></div>'), 'a dialog').toBe(false);
+    expect(held('<div class="eq-anchor-panel"><a href="/other"><i></i></a></div>'), 'a link in the panel').toBe(true);
+    expect(held('<input type="checkbox">'), 'a box the browser ticks').toBe(true);
+    expect(click(words('Report.pdf')), 'the link').toBe(true);
+
+    // The app's router reads the default on the document, whichever of the two began to listen first.
+    const prevented: boolean[] = [];
+    const router = (event: Event): void => void prevented.push(event.defaultPrevented);
+    document.addEventListener('click', router);
+    click(link.querySelector('input')!);
+    document.removeEventListener('click', router);
+    expect(prevented, 'the router').toEqual([true]);
+  });
+
+  it('keeps its default in a field that stands in no link, and in a link the page writes by hand', () => {
+    mount(new Row(8).with(new Link('/help', new Text('Help'))).with(new TextEntry('', () => {}, 'City')));
+    expect(click(host.querySelector('input')!)).toBe(true);
+
+    const own = document.createElement('a');
+    own.href = '/own';
+    own.innerHTML = '<input>';
+    host.appendChild(own);
+    expect(click(own.firstElementChild!)).toBe(true);
   });
 
   it('is no control\'s around what stands over the page from inside it', () => {

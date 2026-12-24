@@ -9,6 +9,8 @@
  * Only the control that HAS the keyboard hears it: a key typed in a field inside it, or on a link inside it, is theirs.
  */
 
+import { clickOn, theLinkIn } from './press-owner';
+
 /** What the lowering writes for such a control. One that lent itself to the control it holds takes no role and no focus,
  * one that is disabled carries no `eq-pressable`, and a tree's item is a `div`, whose keyboard is the tree's. */
 const KEYED = 'span.eq-pressable[role], .eq-shape';
@@ -64,8 +66,8 @@ function onKeyUp(event: KeyboardEvent): void {
   if (control && keyed(event) === control) press(control);
 }
 
-/** The click the browser sends for a key on a `<button>`, which counts none and bubbles: what is around the control hears it
- * as it hears a pointer's, and leaves the press to it (`press-owner.ts`). */
+/** What is around the control hears the click as it hears a pointer's, and leaves the press to it (`press-owner.ts`). A
+ * pressable whose content is one link is clicked on the link, which is followed as the pressable runs (#2747). */
 function press(control: Element): void {
-  control.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window }));
+  clickOn(theLinkIn(control) ?? control);
 }

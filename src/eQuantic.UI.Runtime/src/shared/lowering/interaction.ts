@@ -20,7 +20,7 @@ import type { AdjustableNode, ContextTargetNode, DragDismissNode, DraggableNode,
 import type { TextDirectionValue } from '../enums.generated';
 import { readsRightToLeft } from '../../dom/reading-direction';
 import { installPressKeys } from '../../dom/press-keys';
-import { clickWithEvent } from '../../dom/reconciler';
+import { installLinkGuard } from '../../dom/press-owner';
 import { declareShortcut, shortcutMark } from '../../dom/shortcuts';
 import { Motion } from '../design-system.generated';
 import { motionTime } from '../css-values';
@@ -103,8 +103,7 @@ export function lowerLink(node: LinkNode, context: LoweringContext, path: string
   }
   const child = lowerNode(node.child, context, null, path + '/0');
   if (child) anchor.children.push(child);
-  // A press in a field the link holds is the field's (#2747), and the browser would follow the link as well.
-  if (child && holdsAField(child)) anchor.events['click'] = clickWithEvent(keepTheFieldsPress) as unknown as EventHandler;
+  installLinkGuard();
   return anchor;
 }
 
@@ -837,15 +836,6 @@ function numberCells(
     counter.next++;
   }
   for (const child of node.children ?? []) numberCells(child as HtmlNode, role, scope, row, counter);
-}
-
-/** Whether a lowered subtree holds a text field. */
-function holdsAField(node: HtmlNode): boolean {
-  return /^(input|textarea|select)$/.test(node.tag) || (node.children ?? []).some(holdsAField);
-}
-
-function keepTheFieldsPress(event: Event): void {
-  if (typedIntoAField(event)) event.preventDefault();
 }
 
 /** Whether an event's target is a text field (or inside one): what it receives is the field's, never the

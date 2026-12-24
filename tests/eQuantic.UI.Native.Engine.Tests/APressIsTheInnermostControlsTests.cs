@@ -336,13 +336,115 @@ public class APressIsTheInnermostControlsTests
     }
 
     [Fact]
-    public void ATapOnAFieldOrALinkInACard_PressesNoCard()
+    public void ATapOnALinkOrAFieldInACard_IsTheirs_AndPressesNoCard()
     {
-        var host = Open(Card(Beside(new Link("/orders", Filled(60, 40))), () => _heard.Add("card")));
+        var link = Open(Card(Beside(new Link("/orders", Filled(60, 40))), () => _heard.Add("card")));
+        link.Tap(120, 20).Should().BeTrue();
+        _heard.Should().Equal("/orders");
+        link.Tap(50, 20).Should().BeTrue();
+        _heard.Should().Equal("/orders", "card");
 
-        host.Tap(120, 20).Should().BeTrue();
-        _heard.Should().BeEmpty();
-        host.Tap(50, 20).Should().BeTrue();
-        _heard.Should().Equal("card");
+        var field = Open(Card(Beside(new TextInput("", _ => { }, title: "Name")), () => _heard.Add("typed")));
+        var at = field.LastFrame!.TextRegions[0].Bounds.Center;
+        field.Tap(at.X, at.Y).Should().BeTrue();
+        _heard.Should().Equal("/orders", "card");
+    }
+
+    [Fact]
+    public void AMenuWhoseItemIsALink_ChoosesTheItem_AndFollowsTheLink()
+    {
+        var host = Open(new Menu(Filled(60, 40), [new MenuItem("Orders")], _ => _heard.Add("chosen"),
+            itemBuilder: _ => new Link("/orders", new Text("Orders"))));
+        Press(host, 20);
+        for (var frame = 0; frame < 40; frame++) host.RenderFrame(new DisplayListBuilder(), timeMs: 16 * frame);
+        var link = host.LastFrame!.LinkRegions[0].Bounds.Center;
+
+        Press(host, link.X, link.Y);
+
+        _heard.Should().Equal("chosen", "/orders");
+    }
+
+    [Fact]
+    public void APanelOpenInALink_KeepsThePressFromIt()
+    {
+        var host = Open(new Link("/orders", Beside(new Anchored(Filled(60, 40), Filled(120, 80), open: true))));
+
+        Press(host, 120, 80);
+        _heard.Should().BeEmpty("the panel is what the pointer is on, from 44 down");
+
+        Press(host, 50);
+        _heard.Should().Equal("/orders");
+    }
+
+    [Fact]
+    public void ThePointerOverADisabledButton_IsWhatAPressThereDoes()
+    {
+        Open(Beside(Inert(disabled: true))).CursorAt(120, 20).Should().Be(CursorShape.NotAllowed);
+        Open(Card(Beside(Inert(disabled: true)), null)).CursorAt(120, 20).Should().Be(CursorShape.NotAllowed);
+        Open(Card(Beside(Inert(disabled: true)), () => { })).CursorAt(120, 20).Should().Be(CursorShape.Pointer);
+        Open(new Link("/orders", Beside(Inert(disabled: true)))).CursorAt(120, 20).Should().Be(CursorShape.Pointer);
+    }
+
+    /// <summary>A page's field, code or cells, and over all of it what the page draws in front: a sheet's row, a dialog's or
+    /// a pinned header's.</summary>
+    private PhotonHost Over(string behind, VisualNode front)
+    {
+        var page = new Stack();
+        page.Add(new Box(new BoxStyle { Width = 300, Height = 100 }, behind switch
+        {
+            "field" => new TextInput("", _ => { }, "Behind"),
+            "code" => new CodeEditor("one two three four five six", "csharp") { ShowLineNumbers = false, Height = SizeValue.Fixed(100) },
+            _ => new SheetSurface(Filled(300, 100), new SheetController(rows: 5, cols: 3)),
+        }));
+        page.Add(front);
+        var host = Open(page);
+        var frame = host.LastFrame!;
+        var box = behind switch
+        {
+            "field" => frame.TextRegions[0].Bounds,
+            "code" => frame.CodeRegions[0].Bounds,
+            _ => frame.SheetRegions[0].Bounds,
+        };
+        box.Contains(new Point(120, 37)).Should().BeTrue($"the page's {behind} lies under the link, at {box}");
+        return host;
+    }
+
+    private static bool TookTheKeyboard(PhotonHost host) =>
+        host.TextTarget is not null || host.CodeTarget is not null || host.SheetTarget is not null;
+
+    [Theory]
+    [InlineData("field", false)]
+    [InlineData("field", true)]
+    [InlineData("code", false)]
+    [InlineData("code", true)]
+    [InlineData("cells", false)]
+    [InlineData("cells", true)]
+    public void WhatLiesBehindTheRow_TakesNoPartInWhoseThePressIs(string behind, bool inert)
+    {
+        VisualNode link = new Link("/orders", inert ? Inert(disabled: true) : Filled(60, 40));
+        var host = Over(behind, Card(Beside(link), () => _heard.Add("row")));
+
+        host.CursorAt(120, 37).Should().Be(CursorShape.Pointer);
+        Press(host, 120, 37);
+
+        _heard.Should().Equal("/orders");
+        TookTheKeyboard(host).Should().BeFalse($"the page's {behind} is behind the row");
+
+        Press(host, 50, 37);
+        _heard.Should().Equal("/orders", "row");
+    }
+
+    [Theory]
+    [InlineData("field")]
+    [InlineData("code")]
+    [InlineData("cells")]
+    public void ADisabledButtonOfALink_LeavesThePressToTheLink_AndNotToWhatLiesBehind(string behind)
+    {
+        var host = Over(behind, new Link("/orders", Beside(Inert(disabled: true))));
+
+        Press(host, 120, 37);
+
+        _heard.Should().Equal("/orders");
+        TookTheKeyboard(host).Should().BeFalse();
     }
 }

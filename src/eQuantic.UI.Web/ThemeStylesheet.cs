@@ -270,8 +270,12 @@ public static class ThemeStylesheet
         // enabled pressable lets the click reach the pressable that composed it — a Menu whose
         // trigger is a disabled-looking Button still opens. Without this the browser suppresses
         // the click on the disabled control entirely and the wrapper never hears it. A link around it is
-        // around it the same way (#2747): an aria-disabled one let the click through, and a disabled one did not.
-        css.AppendLine(":is(.eq-pressable, .eq-link) :is([disabled], [aria-disabled=\"true\"]) { pointer-events: none; }");
+        // around it the same way (#2747): an aria-disabled one let the click through, and a disabled one did not. What the
+        // disabled one draws is a target by itself (`.eq-box`), and the browser suppresses a click on it as well, so it lets
+        // the pointer through too. Only a plain button is written `disabled`: one that holds a control is aria-disabled, and
+        // that control keeps its press.
+        const string around = ":is(.eq-pressable, .eq-link)";
+        css.AppendLine($"{around} :is([disabled], [aria-disabled=\"true\"]), {around} [disabled] * {{ pointer-events: none; }}");
         // The ring is a slot in the child's OWN shadow list (TokenCss.RingSlot leads every list the
         // realizers write), never a rule of its own: a box-shadow rule here outranked the box's, so
         // keyboard focus took a raised or glowing control's elevation and glow away, where the
@@ -344,8 +348,12 @@ public static class ThemeStylesheet
         // instead of overflowing — and an author who knows their own offset says it exactly:
         // `MaxHeight = SizeValue.WindowMinus(88)`. The default protects everyone; the vocabulary
         // is for being precise.
+        //
+        // An open panel takes the pointer over its whole box, as on Photon (#2321): `pointer-events` inherits, and the row
+        // it hangs in paints nothing and disclaims it, so a panel that holds words and no box let a press through to the
+        // page under it (#2747). One closed, or shown by a hover, says `none` for itself.
         css.AppendLine(".eq-anchor-panel { position: absolute; z-index: 1050; width: max-content; "
-            + "max-width: min(92vw, 420px); max-height: 100vh; overflow-y: auto; }");
+            + "max-width: min(92vw, 420px); max-height: 100vh; overflow-y: auto; pointer-events: auto; }");
         // A PAINTED scrim (ScrimStyle) must dim the page, never its own anchor: the anchor lifts
         // between the scrim (1040) and the panel (1050).
         css.AppendLine(".eq-anchor-above { position: relative; z-index: 1045; }");

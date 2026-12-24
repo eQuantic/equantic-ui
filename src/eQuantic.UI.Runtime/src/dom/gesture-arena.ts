@@ -34,11 +34,10 @@ import { clickGuards, type ClickGuard } from './click-guard';
 import { readPointer } from './held-pointer';
 import { holdSelection, releaseSelection } from './pointer-gesture';
 import { heardAt } from './pointer-listener';
+import { pressedAt } from './press-owner';
 
 /** What the lowering marks a detector with. */
 const DETECTOR = '[data-eq-gestures]';
-/** What takes a press: an enabled `Pressable`, a drawing's input shape, and a link, a `Link`'s anchor or a run's (#2756). */
-const PRESS = '.eq-pressable, .eq-shape, a[href]';
 /** How long after the up the click of a press that lost is still swallowed (`followPointer`'s window). */
 const CLICK_AFTER_UP_MS = 50;
 
@@ -198,7 +197,7 @@ function onDown(event: PointerEvent): void {
   const target = event.target instanceof Element ? event.target : null;
   const kind = kindOf(event);
   // A secondary button's release clicks nothing: a press would only take the pointer from a recognizer that wants it.
-  const press = event.button === 2 ? null : target?.closest(PRESS) ?? null;
+  const press = event.button === 2 ? null : pressedAt(target);
   const arena: Arena = {
     pointerId: event.pointerId,
     down: event,

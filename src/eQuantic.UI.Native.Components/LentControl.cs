@@ -53,18 +53,13 @@ internal static class LentControl
         }
     }
 
-    /// <summary>The position of the link a pressable's content IS, through the boxes, the components and the pressables
-    /// that only hold it, or null (#2747). Such a pressable runs when the link is followed, as it does in a
+    /// <summary>The position of the link a pressable's content IS, through whatever holds nothing else, or null (#2747): a
+    /// menu's item is a row that holds what the app draws. Such a pressable runs when the link is followed, as it does in a
     /// browser, where the link's click bubbles to it: a menu closes with the link a person follows in it.</summary>
     public static Element? LinkOf(LayoutNode laidOut)
     {
-        var at = laidOut;
-        while (OnlyChildOf(at) is { } only)
-        {
-            if (only.Source is Link) return only.Element;
-            if (only.Source is not (Box or UiComponent or Pressable)) return null;
-            at = only;
-        }
+        for (var at = OnlyChildOf(laidOut); at is not null; at = OnlyChildOf(at))
+            if (at.Source is Link) return at.Element;
         return null;
     }
 

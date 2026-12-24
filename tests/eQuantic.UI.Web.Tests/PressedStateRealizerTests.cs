@@ -174,6 +174,7 @@ public class PressedStateRealizerTests
     {
         var css = ThemeStylesheet.Generate(Theme);
         css.Should().Contain(
-            ":is(.eq-pressable, .eq-link) :is([disabled], [aria-disabled=\"true\"]) { pointer-events: none; }");
+            ":is(.eq-pressable, .eq-link) :is([disabled], [aria-disabled=\"true\"]), :is(.eq-pressable, .eq-link) [disabled] * { pointer-events: none; }",
+            "what a disabled one draws is a target by itself, and the click is suppressed there too");
     }
 }
