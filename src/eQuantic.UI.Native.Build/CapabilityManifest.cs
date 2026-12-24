@@ -35,11 +35,8 @@ public static class CapabilityManifest
     /// the same <c>builder.Workspace.Opens…</c> lines the policy is built from, with the app's own.
     /// </para>
     /// <para>
-    /// With nothing declared the file is REMOVED, not merely left unwritten: the SDK merges it
-    /// whenever it exists, so one left by an earlier build would go on asking for a permission, or
-    /// answering a scheme, the app has since stopped declaring. And it is written only when what it
-    /// says CHANGED: Apple's packaging rewrites the app's manifest whenever this file is newer, so
-    /// a file touched on every build would cost every build that work.
+    /// What the app stated by name is a file of its own (<see cref="PhoneFactManifest"/>), and how both are kept
+    /// between builds is <see cref="PartialManifest.Save"/>'s.
     /// </para>
     /// </summary>
     public static bool Write(string assemblyPath, string plistPath, string? identifier = null)
@@ -56,25 +53,12 @@ public static class CapabilityManifest
         var asked = OpenedSchemes.Read(assemblyPath).Union(schemes, StringComparer.Ordinal)
             .Order(StringComparer.Ordinal).ToArray();
 
-        if (keys.Length == 0 && asked.Length == 0)
-        {
-            // Asked of the file: Delete answers a missing DIRECTORY with an exception, and a
-            // first build has not made it yet.
-            if (File.Exists(plistPath)) File.Delete(plistPath);
-            return false;
-        }
-
-        var document = PropertyListWriter.Document(plist =>
+        return PartialManifest.Save(plistPath, keys.Length == 0 && asked.Length == 0 ? null : PropertyListWriter.Document(plist =>
         {
             foreach (var (key, reason) in keys) plist.String(key!, reason);
             BundleManifest.WriteUrlTypes(plist, identifier, schemes);
             if (asked.Length > 0) plist.StringArray("LSApplicationQueriesSchemes", asked);
-        });
-        if (File.Exists(plistPath) && File.ReadAllText(plistPath) == document) return true;
-
-        Directory.CreateDirectory(Path.GetDirectoryName(plistPath)!);
-        File.WriteAllText(plistPath, document);
-        return true;
+        }));
     }
 
     /// <summary>Every capability this assembly declared, with the sentence given for it.</summary>
@@ -127,13 +111,10 @@ public static class CapabilityManifest
     public static string? AppleKey(string capability) => capability switch
     {
         "Camera" => "NSCameraUsageDescription",
-        "Microphone" => "NSMicrophoneUsageDescription",
         "PhotoLibrary" => "NSPhotoLibraryUsageDescription",
-        "PhotoLibraryAdd" => "NSPhotoLibraryAddUsageDescription",
         "Location" => "NSLocationWhenInUseUsageDescription",
         "Motion" => "NSMotionUsageDescription",
         "Biometrics" => "NSFaceIDUsageDescription",
-        "Contacts" => "NSContactsUsageDescription",
-        _ => null,   // Notifications is a runtime prompt on Apple platforms, not a manifest key.
+        _ => null,
     };
 }

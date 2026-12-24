@@ -285,7 +285,6 @@ public class MethodDefinition
 {
     public string Name { get; set; } = string.Empty;
     public string ReturnType { get; set; } = "void";
-    public List<string> TypeParameters { get; set; } = new();
     public List<ParameterDefinition> Parameters { get; set; } = new();
     public string Body { get; set; } = string.Empty;
     /// <summary>A <c>static</c> helper belongs to the CLASS — call sites are qualified with the class
