@@ -32,7 +32,13 @@ VoiceOver on macOS 15.8.3, with Safari 27.2, says the same for every key with th
 the first ↓, "B3, 14.02" for →, "B4, 21.03" as Enter closes an entry, "B4:B5, 2 rows by 1 column" for a range that grows. The
 status is empty 1.2 seconds after each key with the change, and holds the last move before it.
 
-Two things it showed are issues of their own: NVDA reads most moves from the field too, so they are said twice (#2842), and
+VoiceOver with Chrome 159 was heard on pages whose status ends its words with a mark, which tells them from the field's. With
+the change and before it the status says every move and the growing range: "A3, Entry 2 from status", "B3, 14.02 from status",
+"B4:B5, 2 rows by 1 column from status". With the change it says the cell as Enter closes an entry too, and is empty 1.2
+seconds after each key. The page without the change and without the mark was lost: VoiceOver was still reading it when the
+keys began, and they moved its own cursor.
+
+Two things it showed are issues of their own: both readers take ↓ and ↑ from the field too, so they are said twice (#2842), and
 the region of a keyboard's carry, made as it speaks, loses its first words (#2841).
 
 ## Decisions

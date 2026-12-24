@@ -6,7 +6,8 @@
 - [x] 1.4 `AnnouncedTree` leaves the empty region out, and the four entries that waited on #1444 leave the parity baseline
 - [x] 1.5 NVDA with Chrome and with Firefox on the sample's sheet built with the change: the same words for every key as
   before it
-- [ ] 1.6 VoiceOver with Safari and with Chrome, on a Mac of GitHub's when there is one
+- [x] 1.6 VoiceOver with Safari and with Chrome, on GitHub's Macs: the same moves as before the change, and an empty status
+  after each
 
 ## 2. Proof and documentation
 
