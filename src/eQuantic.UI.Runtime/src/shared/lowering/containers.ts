@@ -12,7 +12,7 @@ import type { Element as Position } from '../components/Element';
 import { noteThreshold } from '../adaptive-window';
 import { beginParts, boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
 import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_COLLAPSED, HEADER_SCROLLED, atomicDeclaration, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
-import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, OverlayNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
+import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
 import { declareShortcut } from '../../dom/shortcuts';
 import { collapsedDeclarations, collapsedProperties } from '../collapsed-look';
 import { installScrolledController } from '../scrolled-pinned';
@@ -41,47 +41,6 @@ const ANCHOR_MOTION_LIFT = 8;
 const PINNED_LAYER = '100';
 
 const FLOATING_CHROME_LAYER = '110';
-
-/** Phase C mirror: the generated fixed inset-0 stacking layer (.eq-overlay). */
-export function lowerOverlay(node: OverlayNode, context: LoweringContext, path: string): HtmlNode {
-  const layer: HtmlNode = {
-    tag: 'div',
-    attributes: {
-      class: node.modal === false ? 'eq-overlay eq-overlay-passthrough' : 'eq-overlay',
-    },
-    events: {},
-    children: [],
-  };
-  // §10 dialog semantics + the trap marker (C# twin: LowerOverlay). A modal layer that is OPEN is
-  // a dialog: aria-modal is what tells assistive tech the page behind is inert, tabindex=-1 makes
-  // the container itself the initial-focus fallback, and data-eq-trap is what the client's
-  // focus-trap controller discovers after each pass. A non-modal layer (toasts) is none of this,
-  // and a closed one is not a dialog RIGHT NOW — it is hidden, out of hit-testing and focus.
-  const modalAndOpen = node.modal !== false && node.open !== false;
-  if (modalAndOpen) {
-    // C# twin: alertdialog is the assertive sibling; the label is the dialog's NAME.
-    layer.attributes['role'] = node.alert === true ? 'alertdialog' : 'dialog';
-    layer.attributes['aria-modal'] = 'true';
-    if (node.label) layer.attributes['aria-label'] = node.label;
-    layer.attributes['tabindex'] = '-1';
-    layer.attributes['data-eq-trap'] = '';
-  }
-  if (node.motion) {
-    // Keep-mounted open/close (C# twin): the layer fades both ways; closed is hidden, so it leaves
-    // hit-testing and the focus order.
-    appendDeclarations(layer, {
-      transition: motionTransition(node.motion, false),
-      ...(node.open === false
-        ? { opacity: '0', visibility: 'hidden', 'pointer-events': 'none' }
-        : {}),
-    });
-  }
-  // A layer of a live tree is SHOWN before it lowers, so its components build in the slot that keeps
-  // them (C# twin); a frame that lowers no layer leaves the slot to be taken out at its end.
-  const child = lowerNode(showLayer(node, node.child, context), context, null, path + '/0');
-  if (child) layer.children.push(child);
-  return layer;
-}
 
 /**
  * An item of a scroller's line that fills its viewport (C# twin: FillsViewport): it never shrinks under its
@@ -1219,7 +1178,7 @@ export function numberItemRows(node: HtmlNode, panelId: string, counter: { next:
 
 /** Atomizes extra declarations onto an ALREADY-lowered node (the C# realizer's equivalent of
  * assigning more members on `element.Style` before the atomizer runs). */
-function appendDeclarations(node: HtmlNode, entries: Record<string, string | undefined>): void {
+export function appendDeclarations(node: HtmlNode, entries: Record<string, string | undefined>): void {
   const extra = atomicAttrs(entries);
   if (extra['class']) {
     const existing = node.attributes['class'];
@@ -1679,17 +1638,6 @@ export const anchoredStrategy: LoweringStrategy<'anchored'> = {
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerScrollView`.
  */
 export const scrollViewStrategy: LoweringStrategy<'scrollView'> = { lower: (node, context, horizontalAxis, path) => lowerScrollView(node, context, horizontalAxis, path) };
-
-/**
- * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerOverlay`.
- */
-export const overlayStrategy: LoweringStrategy<'overlay'> = {
-  lower: (node, context, _horizontalAxis, path) => lowerOverlay(node, context, path),
-  settle: (node, lowered, mark) => {
-    if (node.modal !== false && node.open !== false) containerLowered(mark, lowered);
-    else boundaryLowered(mark);
-  },
-};
 
 /**
  * Outside a Stack there is no anchor frame — degrade to the child (parity with the realizers).

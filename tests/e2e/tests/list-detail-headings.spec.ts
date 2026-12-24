@@ -45,10 +45,11 @@ test('a title that goes one level under keeps the link in it, and the focus on i
   await open(page, '/');
   await hydration(page);
   await page.evaluate(async () => {
-    const { Column, Overlay, Pressable, Stack, StatefulComponent, Text, TextRun } =
+    const { Column, Pressable, Stack, StatefulComponent, Text, TextRun } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const { ListDetail } = (await import('@equantic/runtime/ListDetail.js' as string)) as Record<string, any>;
-    const pressable = (label: string) => new Pressable(new Text(label), () => {}, { label });
+    const { Dialog } = (await import('@equantic/runtime/Dialog.js' as string)) as Record<string, any>;
+    const { DialogAction } = (await import('@equantic/runtime/DialogAction.js' as string)) as Record<string, any>;
     class Probe extends StatefulComponent {
       folder: string | null = null;
       finding = false;
@@ -57,13 +58,13 @@ test('a title that goes one level under keeps the link in it, and the focus on i
           [new TextRun('Message', null, false, { destination: '/m/1' })]);
         const list = () => {
           const rows = new Column(0);
-          if (this.folder !== null) for (const row of ['First', 'Second']) rows.add(pressable(row));
+          if (this.folder !== null) for (const row of ['First', 'Second']) rows.add(new Pressable(new Text(row), () => {}, { label: row }));
           return rows;
         };
         const root = new Stack();
         root.add(new ListDetail(list, () => new Text('The message'), () => {},
           () => (this.folder === null ? null : new Text(this.folder)), link));
-        if (this.finding) root.add(new Overlay(pressable('Close'), true, 'Find'));
+        if (this.finding) root.add(new Dialog(new Text('Find'), new Text('Nothing yet'), [new DialogAction('Close', () => {})]));
         return root;
       }
     }
@@ -91,7 +92,7 @@ test('a title that goes one level under keeps the link in it, and the focus on i
   await expect(title(1)).toBeFocused();
 
   await page.evaluate(() => (window as any).showFind(true));
-  await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
+  await expect(page.locator('#headings-probe').getByRole('button', { name: 'Close' })).toBeFocused();
   await page.evaluate(() => (window as any).nameList('Inbox'));
   await nextFrames(page);
   await page.evaluate(() => (window as any).showFind(false));
