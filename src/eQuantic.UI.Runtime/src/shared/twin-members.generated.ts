@@ -36,7 +36,7 @@ import type { Sortable, SortableItem } from './sortable-nodes';
 import type { TableViewCell, TableViewport } from './table-nodes';
 import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, ChipTheme, ControlsTheme, DensityLadder, DensityPair, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, ProgressTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SortableTheme, TableTheme } from './theme-slots';
 import type { Upload } from './upload';
-import type { BoxConstraints, Color, ColorToken, ContextRequest, CornerRadii, EdgeInsets, FaceName, FluidSize, FontFamily, FontFile, FrameMessage, FramePost, LayoutMetrics, Point, PointerEvent, Rect, ResolvedInsets, ScrollRequest, ShadowSpec, Size, SizeValue, SortAnnouncements, SortDrop, SpaceScale, TableOffset, TableRange, TableScrollRequest, TextEdit, TextEditingValue, TextReading, ThemeValues, Transform2D, TreePlace, TypeStyle, VariantColors, WebContent, ZoneAnnouncements, ZoneDrop } from './value-types';
+import type { BoxConstraints, Color, ColorToken, ContextRequest, CornerRadii, EdgeInsets, FaceName, FluidSize, FontFamily, FontFile, FrameMessage, FramePost, LayoutMetrics, Point, PointerEvent, Rect, ResolvedInsets, ScrollRequest, ShadowSpec, Size, SizeValue, SortAnnouncements, SortDrop, Space, SpaceScale, TableOffset, TableRange, TableScrollRequest, TextEdit, TextEditingValue, TextReading, ThemeValues, Transform2D, TreePlace, TypeStyle, VariantColors, WebContent, ZoneAnnouncements, ZoneDrop } from './value-types';
 import type { VisualNodeExtensions } from './visual-node-extensions';
 import type { AdaptiveNode, Adjustable, Anchored, ArtworkPattern, Box, BoxStyle, Column, ContextTarget, CuratedIcons, DescriptionPart, Directionality, DragDismiss, Draggable, Drawing, DrawingPattern, DropTarget, ExcludeSemantics, Flexible, GlobalKey, Grid, GridPattern, GridTrack, Group, Hoverable, Icon, IconGlyph, Image, ImagePattern, InFlow, InView, InheritedComponent, KeyChord, LabelPart, LayoutId, LinearGradient, LinearOpacityGradient, Link, LiveRegion, LoopMotion, MergeSemantics, Navigable, OpacityGradient, OpacityMask, OpacityStop, Overlay, Pattern, Pinned, Positioned, Presence, Pressable, Progress, RadialExtent, RadialGradient, RadialOpacityGradient, RangeValue, Row, SafeArea, ScrollView, Semantics, Shortcut, Simulated, Spacer, Spinner, Stack, StyleDiff, TableSpans, Text, TextEntry, TextRun, Theme, TileLength, TransitionSpec, Vector, VectorDrawing, VectorGradient, VectorPaint, VectorShape, VectorStop, VisualNode } from './vocabulary';
 import type { WebFrame } from './web-frame-node';
@@ -44,33 +44,48 @@ import type { DragItem, DropZone } from './zone-nodes';
 
 type Callable = (...args: never[]) => unknown;
 
-/** Members C# reads as values: a method in their place hands the page the function itself. */
-type Reads<T, K extends { [M in keyof T]-?: Extract<T[M], Callable> extends never ? M : never }[keyof T]> = T[K];
+/** Whether a member may hold nothing. One whose type is `unknown` says nothing of it, and is taken. */
+type MayBeNothing<V> = unknown extends V ? false : undefined extends V ? true : null extends V ? true : false;
+
+/** Members C# reads as values and never finds null: a method in their place hands the page the function itself, and
+ * an optional member reads as undefined, where C# finds the type's default. */
+type Reads<T, K extends { [M in keyof T]-?: MayBeNothing<T[M]> extends true ? never : Extract<T[M], Callable> extends never ? M : never }[keyof T]> = T[K];
+
+/** Members C# reads as values that may be null, and a page asks for one with `is null`, which finds undefined too. */
+type MayRead<T, K extends { [M in keyof T]-?: Extract<T[M], Callable> extends never ? M : never }[keyof T]> = T[K];
 
 /** Members C# calls: a value in their place is no function. */
 type Calls<T, K extends { [M in keyof T]-?: T[M] extends Callable ? M : never }[keyof T]> = T[K];
 
-/** Members that hold a delegate, a value that is a function on both sides. */
-type Holds<T, K extends keyof T> = T[K];
+/** Members that hold a delegate, a value that is a function on both sides, and never null in C#. */
+type Holds<T, K extends { [M in keyof T]-?: MayBeNothing<T[M]> extends true ? never : M }[keyof T]> = T[K];
+
+/** Members that hold a delegate or null. */
+type MayHold<T, K extends keyof T> = T[K];
 
 export type AdaptiveNodeMembers = [
-    Reads<AdaptiveNode, 'alignSelf' | 'bookmark' | 'compact' | 'expanded' | 'expandedFrom' | 'globalKey' | 'gridSpan' | 'key' | 'medium' | 'mediumFrom' | 'nodeKind'>,
+    Reads<AdaptiveNode, 'compact' | 'expandedFrom' | 'gridSpan' | 'mediumFrom' | 'nodeKind'>,
+    MayRead<AdaptiveNode, 'alignSelf' | 'bookmark' | 'expanded' | 'globalKey' | 'key' | 'medium'>,
     Calls<AdaptiveNode, 'resolveIndex' | 'resolveWidth'>,
 ];
 
 export type AdjustableMembers = [
-    Reads<Adjustable, 'alignSelf' | 'axis' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'key' | 'label' | 'nodeKind' | 'role' | 'spoken' | 'value' | 'valueText'>,
+    Reads<Adjustable, 'axis' | 'child' | 'gridSpan' | 'label' | 'nodeKind' | 'role'>,
+    MayRead<Adjustable, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'spoken' | 'value' | 'valueText'>,
     Holds<Adjustable, 'onAdjust'>,
 ];
 
 export type AnchoredMembers = [
-    Reads<Anchored, 'activeIndex' | 'alignSelf' | 'anchor' | 'at' | 'bookmark' | 'describesAnchor' | 'gap' | 'globalKey' | 'gridSpan' | 'key' | 'matchAnchorWidth' | 'motion' | 'nodeKind' | 'open' | 'openOnHover' | 'panel' | 'panelRole' | 'placement' | 'scrimStyle'>,
-    Holds<Anchored, 'onDismiss'>,
+    Reads<Anchored, 'activeIndex' | 'anchor' | 'describesAnchor' | 'gap' | 'gridSpan' | 'matchAnchorWidth' | 'nodeKind' | 'open' | 'openOnHover' | 'panel' | 'panelRole' | 'placement'>,
+    MayRead<Anchored, 'alignSelf' | 'at' | 'bookmark' | 'globalKey' | 'key' | 'motion' | 'scrimStyle'>,
+    MayHold<Anchored, 'onDismiss'>,
 ];
 
 export type AnimatedBuilderMembers = [
-    Reads<AnimatedBuilder, 'alignSelf' | 'arrivalValue' | 'bookmark' | 'from' | 'globalKey' | 'gridSpan' | 'key' | 'motion' | 'nodeKind' | 'repeat' | 'value'>,
-    Holds<AnimatedBuilder, 'builder' | 'onEnd'>,
+    Reads<AnimatedBuilder, 'arrivalValue' | 'gridSpan' | 'motion' | 'nodeKind' | 'repeat' | 'value'>,
+    MayRead<AnimatedBuilder, 'alignSelf' | 'bookmark' | 'from' | 'globalKey' | 'key'>,
+    MayHold<AnimatedBuilder, 'onEnd'>,
+    Holds<AnimatedBuilder, 'builder'>,
     Calls<AnimatedBuilder, 'start' | 'update'>,
 ];
 
@@ -79,16 +94,18 @@ export type AppThemeExtensionsMembers = [
 ];
 
 export type ArtworkPatternMembers = [
-    Reads<ArtworkPattern, 'anchor' | 'area' | 'attachment' | 'clipTo' | 'fit' | 'height' | 'horizontalRepeat' | 'offset' | 'patternKind' | 'verticalRepeat' | 'width'>,
+    Reads<ArtworkPattern, 'anchor' | 'area' | 'attachment' | 'clipTo' | 'height' | 'horizontalRepeat' | 'offset' | 'patternKind' | 'verticalRepeat' | 'width'>,
+    MayRead<ArtworkPattern, 'fit'>,
 ];
 
 export type BadgeThemeMembers = [
-    Reads<BadgeTheme, 'actionSpacing' | 'actionsGap' | 'avatarFill' | 'avatarGlyphColor' | 'avatarGlyphSize' | 'avatarLabelSize' | 'avatarLabelWeight' | 'avatarSize' | 'bodyGap' | 'countHeight' | 'countLabelLineHeight' | 'countLabelSize' | 'countLabelWeight' | 'countPaddingX' | 'dotSize' | 'emptyBodyColor' | 'emptyPaddingX' | 'emptyPaddingY' | 'emptyTitleColor' | 'emptyTitleLineHeight' | 'emptyTitleSize' | 'emptyTitleWeight' | 'neutralColor' | 'neutralFill' | 'offlineColor' | 'ringColor' | 'ringWidth' | 'wellFill' | 'wellGap' | 'wellIconColor' | 'wellIconSize' | 'wellSize'>,
+    MayRead<BadgeTheme, 'actionSpacing' | 'actionsGap' | 'avatarFill' | 'avatarGlyphColor' | 'avatarGlyphSize' | 'avatarLabelSize' | 'avatarLabelWeight' | 'avatarSize' | 'bodyGap' | 'countHeight' | 'countLabelLineHeight' | 'countLabelSize' | 'countLabelWeight' | 'countPaddingX' | 'dotSize' | 'emptyBodyColor' | 'emptyPaddingX' | 'emptyPaddingY' | 'emptyTitleColor' | 'emptyTitleLineHeight' | 'emptyTitleSize' | 'emptyTitleWeight' | 'neutralColor' | 'neutralFill' | 'offlineColor' | 'ringColor' | 'ringWidth' | 'wellFill' | 'wellGap' | 'wellIconColor' | 'wellIconSize' | 'wellSize'>,
     Calls<typeof BadgeTheme, 'merge'>,
 ];
 
 export type BoxMembers = [
-    Reads<Box, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind' | 'style'>,
+    Reads<Box, 'gridSpan' | 'nodeKind' | 'style'>,
+    MayRead<Box, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'key'>,
 ];
 
 export type BoxConstraintsMembers = [
@@ -99,11 +116,12 @@ export type BoxConstraintsMembers = [
 ];
 
 export type BoxStyleMembers = [
-    Reads<BoxStyle, 'aspectRatio' | 'backdropBlur' | 'background' | 'blur' | 'borderColor' | 'borderSides' | 'borderWidth' | 'clip' | 'collapsed' | 'content' | 'cornerRadius' | 'cursor' | 'elevation' | 'focus' | 'foreground' | 'glow' | 'gradient' | 'height' | 'hover' | 'insetHighlight' | 'maxHeight' | 'maxWidth' | 'minHeight' | 'minWidth' | 'opacity' | 'padding' | 'patterns' | 'pressed' | 'scrolled' | 'shadow' | 'shadows' | 'transform' | 'transition' | 'width'>,
+    Reads<BoxStyle, 'aspectRatio' | 'backdropBlur' | 'blur' | 'borderColor' | 'borderSides' | 'borderWidth' | 'clip' | 'cornerRadius' | 'cursor' | 'elevation' | 'height' | 'maxHeight' | 'maxWidth' | 'minHeight' | 'minWidth' | 'padding' | 'width'>,
+    MayRead<BoxStyle, 'background' | 'collapsed' | 'content' | 'focus' | 'foreground' | 'glow' | 'gradient' | 'hover' | 'insetHighlight' | 'opacity' | 'patterns' | 'pressed' | 'scrolled' | 'shadow' | 'shadows' | 'transform' | 'transition'>,
 ];
 
 export type ButtonThemeMembers = [
-    Reads<ButtonTheme, 'controls' | 'labelTracking' | 'labelWeight' | 'linkPaddingX' | 'minWidth' | 'outlineColor' | 'outlineWidth' | 'quietFill'>,
+    MayRead<ButtonTheme, 'controls' | 'labelTracking' | 'labelWeight' | 'linkPaddingX' | 'minWidth' | 'outlineColor' | 'outlineWidth' | 'quietFill'>,
     Calls<typeof ButtonTheme, 'merge'>,
 ];
 
@@ -112,17 +130,20 @@ export type CalendarNamesMembers = [
 ];
 
 export type CalendarThemeMembers = [
-    Reads<CalendarTheme, 'cellSize' | 'dayColor' | 'dayHoverFill' | 'dayRole' | 'gap' | 'headerGap' | 'openerColor' | 'openerIconSize' | 'panelBorderColor' | 'panelBorderWidth' | 'panelElevation' | 'panelFill' | 'panelPadding' | 'panelRadius' | 'titleColor' | 'titleRole' | 'todayRingWidth' | 'weekdayColor' | 'weekdayHeight' | 'weekdayRole'>,
+    MayRead<CalendarTheme, 'cellSize' | 'dayColor' | 'dayHoverFill' | 'dayRole' | 'gap' | 'headerGap' | 'openerColor' | 'openerIconSize' | 'panelBorderColor' | 'panelBorderWidth' | 'panelElevation' | 'panelFill' | 'panelPadding' | 'panelRadius' | 'titleColor' | 'titleRole' | 'todayRingWidth' | 'weekdayColor' | 'weekdayHeight' | 'weekdayRole'>,
     Calls<typeof CalendarTheme, 'merge'>,
 ];
 
 export type CameraPreviewMembers = [
-    Reads<CameraPreview, 'alignSelf' | 'bookmark' | 'cornerRadius' | 'globalKey' | 'gridSpan' | 'height' | 'key' | 'label' | 'nodeKind' | 'session' | 'width'>,
+    Reads<CameraPreview, 'cornerRadius' | 'gridSpan' | 'height' | 'label' | 'nodeKind' | 'width'>,
+    MayRead<CameraPreview, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'session'>,
 ];
 
 export type CanvasMembers = [
-    Reads<Canvas, 'alignSelf' | 'bookmark' | 'globalKey' | 'gridSpan' | 'height' | 'key' | 'label' | 'nodeKind' | 'width'>,
-    Holds<Canvas, 'draw' | 'onPointerCancel' | 'onPointerDown' | 'onPointerLeave' | 'onPointerMove' | 'onPointerUp'>,
+    Reads<Canvas, 'gridSpan' | 'height' | 'nodeKind' | 'width'>,
+    MayRead<Canvas, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'label'>,
+    MayHold<Canvas, 'onPointerCancel' | 'onPointerDown' | 'onPointerLeave' | 'onPointerMove' | 'onPointerUp'>,
+    Holds<Canvas, 'draw'>,
 ];
 
 export type CanvasPointerMembers = [
@@ -131,18 +152,19 @@ export type CanvasPointerMembers = [
 ];
 
 export type CardThemeMembers = [
-    Reads<CardTheme, 'borderWidth' | 'elevatedBorderColor' | 'elevation' | 'filledColor' | 'shape'>,
+    MayRead<CardTheme, 'borderWidth' | 'elevatedBorderColor' | 'elevation' | 'filledColor' | 'shape'>,
     Calls<typeof CardTheme, 'merge'>,
 ];
 
 export type ChipThemeMembers = [
-    Reads<ChipTheme, 'controls' | 'fill' | 'gap' | 'iconSize' | 'labelLineHeight' | 'labelSize' | 'labelTracking' | 'labelWeight' | 'outlineColor' | 'outlineWidth' | 'paddingX' | 'pressOpacity' | 'radius' | 'removeIconSize' | 'selectedBorderWidth'>,
+    MayRead<ChipTheme, 'controls' | 'fill' | 'gap' | 'iconSize' | 'labelLineHeight' | 'labelSize' | 'labelTracking' | 'labelWeight' | 'outlineColor' | 'outlineWidth' | 'paddingX' | 'pressOpacity' | 'radius' | 'removeIconSize' | 'selectedBorderWidth'>,
     Calls<typeof ChipTheme, 'merge'>,
 ];
 
 export type CodeSurfaceMembers = [
-    Reads<CodeSurface, 'alignSelf' | 'autofocus' | 'bookmark' | 'caretColor' | 'child' | 'description' | 'globalKey' | 'gridSpan' | 'highlightedOption' | 'invalid' | 'key' | 'label' | 'model' | 'nodeKind' | 'notes' | 'options' | 'optionsOrigin'>,
-    Holds<CodeSurface, 'onChanged'>,
+    Reads<CodeSurface, 'autofocus' | 'child' | 'gridSpan' | 'highlightedOption' | 'invalid' | 'model' | 'nodeKind' | 'notes' | 'optionsOrigin'>,
+    MayRead<CodeSurface, 'alignSelf' | 'bookmark' | 'caretColor' | 'description' | 'globalKey' | 'key' | 'label' | 'options'>,
+    MayHold<CodeSurface, 'onChanged'>,
 ];
 
 export type ColorMembers = [
@@ -156,7 +178,8 @@ export type ColorTokenMembers = [
 ];
 
 export type ColumnMembers = [
-    Reads<Column, 'alignSelf' | 'background' | 'bookmark' | 'children' | 'cornerRadius' | 'cross' | 'gap' | 'globalKey' | 'gridSpan' | 'height' | 'key' | 'main' | 'nodeKind' | 'padding' | 'runGap' | 'width' | 'wrap'>,
+    Reads<Column, 'children' | 'cornerRadius' | 'cross' | 'gap' | 'gridSpan' | 'height' | 'main' | 'nodeKind' | 'padding' | 'width' | 'wrap'>,
+    MayRead<Column, 'alignSelf' | 'background' | 'bookmark' | 'globalKey' | 'key' | 'runGap'>,
     Calls<Column, 'add' | 'getEnumerator'>,
 ];
 
@@ -166,21 +189,22 @@ export type ComponentContextMembers = [
 ];
 
 export type ContentStyleMembers = [
-    Reads<ContentStyle, 'align' | 'iconSize' | 'maxLines' | 'role' | 'type'>,
+    MayRead<ContentStyle, 'align' | 'iconSize' | 'maxLines' | 'role' | 'type'>,
     Calls<typeof ContentStyle, 'merge'>,
 ];
 
 export type ContextRequestMembers = [
-    Reads<ContextRequest, 'at'>,
+    MayRead<ContextRequest, 'at'>,
 ];
 
 export type ContextTargetMembers = [
-    Reads<ContextTarget, 'alignSelf' | 'bookmark' | 'child' | 'enabled' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind'>,
+    Reads<ContextTarget, 'child' | 'enabled' | 'gridSpan' | 'nodeKind'>,
+    MayRead<ContextTarget, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
     Holds<ContextTarget, 'onRequested'>,
 ];
 
 export type ControlsThemeMembers = [
-    Reads<ControlsTheme, 'gap' | 'height' | 'icon' | 'labelSize' | 'paddingX' | 'radius'>,
+    MayRead<ControlsTheme, 'gap' | 'height' | 'icon' | 'labelSize' | 'paddingX' | 'radius'>,
     Calls<typeof ControlsTheme, 'merge'>,
 ];
 
@@ -204,12 +228,14 @@ export type CurveMembers = [
 ];
 
 export type CustomMultiChildLayoutMembers = [
-    Reads<CustomMultiChildLayout, 'alignSelf' | 'bookmark' | 'children' | 'delegate' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind'>,
+    Reads<CustomMultiChildLayout, 'children' | 'delegate' | 'gridSpan' | 'nodeKind'>,
+    MayRead<CustomMultiChildLayout, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
     Calls<CustomMultiChildLayout, 'add'>,
 ];
 
 export type CustomSingleChildLayoutMembers = [
-    Reads<CustomSingleChildLayout, 'alignSelf' | 'bookmark' | 'child' | 'delegate' | 'globalKey' | 'gridSpan' | 'key' | 'laidOutChild' | 'multiChildDelegate' | 'nodeKind'>,
+    Reads<CustomSingleChildLayout, 'child' | 'delegate' | 'gridSpan' | 'laidOutChild' | 'multiChildDelegate' | 'nodeKind'>,
+    MayRead<CustomSingleChildLayout, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type DataPaletteMembers = [
@@ -219,26 +245,28 @@ export type DataPaletteMembers = [
 ];
 
 export type DensityLadderMembers = [
-    Reads<DensityLadder, 'comfortable' | 'compact'>,
+    MayRead<DensityLadder, 'comfortable' | 'compact'>,
     Calls<typeof DensityLadder, 'merge'>,
 ];
 
 export type DensityPairMembers = [
-    Reads<DensityPair, 'comfortable' | 'compact'>,
+    MayRead<DensityPair, 'comfortable' | 'compact'>,
     Calls<typeof DensityPair, 'merge'>,
 ];
 
 export type DescriptionPartMembers = [
-    Reads<DescriptionPart, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind'>,
+    Reads<DescriptionPart, 'child' | 'gridSpan' | 'nodeKind'>,
+    MayRead<DescriptionPart, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type DevelopmentNoticesMembers = [
-    Holds<typeof DevelopmentNotices, 'sink'>,
+    MayHold<typeof DevelopmentNotices, 'sink'>,
     Calls<typeof DevelopmentNotices, 'say'>,
 ];
 
 export type DirectionalityMembers = [
-    Reads<Directionality, 'alignSelf' | 'bookmark' | 'child' | 'direction' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind'>,
+    Reads<Directionality, 'child' | 'direction' | 'gridSpan' | 'nodeKind'>,
+    MayRead<Directionality, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type DivergingScaleMembers = [
@@ -246,36 +274,45 @@ export type DivergingScaleMembers = [
 ];
 
 export type DragDismissMembers = [
-    Reads<DragDismiss, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind'>,
-    Holds<DragDismiss, 'onDismiss'>,
+    Reads<DragDismiss, 'child' | 'gridSpan' | 'nodeKind'>,
+    MayRead<DragDismiss, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
+    MayHold<DragDismiss, 'onDismiss'>,
 ];
 
 export type DragItemMembers = [
-    Reads<DragItem, 'alignSelf' | 'bookmark' | 'child' | 'enabled' | 'globalKey' | 'gridSpan' | 'id' | 'key' | 'name' | 'nodeKind'>,
+    Reads<DragItem, 'child' | 'enabled' | 'gridSpan' | 'id' | 'name' | 'nodeKind'>,
+    MayRead<DragItem, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type DraggableMembers = [
-    Reads<Draggable, 'alignSelf' | 'axis' | 'bookmark' | 'child' | 'follows' | 'globalKey' | 'gridSpan' | 'key' | 'max' | 'min' | 'nodeKind' | 'normalized' | 'restOffset'>,
-    Holds<Draggable, 'onMoved' | 'onReleased'>,
+    Reads<Draggable, 'axis' | 'child' | 'follows' | 'gridSpan' | 'max' | 'min' | 'nodeKind' | 'normalized' | 'restOffset'>,
+    MayRead<Draggable, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
+    MayHold<Draggable, 'onMoved' | 'onReleased'>,
 ];
 
 export type DrawingMembers = [
-    Reads<Drawing, 'alignSelf' | 'artwork' | 'aspect' | 'bookmark' | 'globalKey' | 'gridSpan' | 'height' | 'key' | 'label' | 'nodeKind' | 'tint' | 'width'>,
+    Reads<Drawing, 'artwork' | 'aspect' | 'gridSpan' | 'height' | 'nodeKind' | 'width'>,
+    MayRead<Drawing, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'label' | 'tint'>,
     Calls<Drawing, 'heightAt'>,
 ];
 
 export type DrawingPatternMembers = [
-    Reads<DrawingPattern, 'anchor' | 'area' | 'artwork' | 'attachment' | 'clipTo' | 'fit' | 'height' | 'horizontalRepeat' | 'offset' | 'opacity' | 'patternKind' | 'tint' | 'verticalRepeat' | 'width'>,
+    Reads<DrawingPattern, 'anchor' | 'area' | 'artwork' | 'attachment' | 'clipTo' | 'height' | 'horizontalRepeat' | 'offset' | 'opacity' | 'patternKind' | 'verticalRepeat' | 'width'>,
+    MayRead<DrawingPattern, 'fit' | 'tint'>,
 ];
 
 export type DropTargetMembers = [
-    Reads<DropTarget, 'alignSelf' | 'bookmark' | 'child' | 'enabled' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind'>,
-    Holds<DropTarget, 'onDragOverChanged' | 'onDropped'>,
+    Reads<DropTarget, 'child' | 'enabled' | 'gridSpan' | 'nodeKind'>,
+    MayRead<DropTarget, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
+    MayHold<DropTarget, 'onDragOverChanged'>,
+    Holds<DropTarget, 'onDropped'>,
 ];
 
 export type DropZoneMembers = [
-    Reads<DropZone, 'alignSelf' | 'announcements' | 'bookmark' | 'child' | 'enabled' | 'globalKey' | 'gridSpan' | 'group' | 'id' | 'key' | 'label' | 'nodeKind' | 'step'>,
-    Holds<DropZone, 'accepts' | 'describes' | 'onDropped' | 'onHovered'>,
+    Reads<DropZone, 'child' | 'enabled' | 'gridSpan' | 'group' | 'id' | 'label' | 'nodeKind' | 'step'>,
+    MayRead<DropZone, 'alignSelf' | 'announcements' | 'bookmark' | 'globalKey' | 'key'>,
+    MayHold<DropZone, 'accepts' | 'describes' | 'onHovered'>,
+    Holds<DropZone, 'onDropped'>,
 ];
 
 export type EdgeInsetsMembers = [
@@ -285,7 +322,8 @@ export type EdgeInsetsMembers = [
 ];
 
 export type ExcludeSemanticsMembers = [
-    Reads<ExcludeSemantics, 'alignSelf' | 'bookmark' | 'child' | 'excluding' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind'>,
+    Reads<ExcludeSemantics, 'child' | 'excluding' | 'gridSpan' | 'nodeKind'>,
+    MayRead<ExcludeSemantics, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type FaceNameMembers = [
@@ -297,7 +335,8 @@ export type FileFilterMembers = [
 ];
 
 export type FlexibleMembers = [
-    Reads<Flexible, 'alignSelf' | 'animateChanges' | 'basis' | 'bookmark' | 'child' | 'flex' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind' | 'shrink'>,
+    Reads<Flexible, 'animateChanges' | 'basis' | 'child' | 'flex' | 'gridSpan' | 'nodeKind' | 'shrink'>,
+    MayRead<Flexible, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type FluidSizeMembers = [
@@ -306,13 +345,15 @@ export type FluidSizeMembers = [
 ];
 
 export type FocusMembers = [
-    Reads<Focus, 'alignSelf' | 'autofocus' | 'bookmark' | 'canRequestFocus' | 'child' | 'focusNode' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind' | 'skipTraversal'>,
-    Holds<Focus, 'onFocusChange'>,
+    Reads<Focus, 'autofocus' | 'child' | 'gridSpan' | 'nodeKind'>,
+    MayRead<Focus, 'alignSelf' | 'bookmark' | 'canRequestFocus' | 'focusNode' | 'globalKey' | 'key' | 'skipTraversal'>,
+    MayHold<Focus, 'onFocusChange'>,
 ];
 
 export type FocusScopeMembers = [
-    Reads<FocusScope, 'alignSelf' | 'autofocus' | 'bookmark' | 'child' | 'directionalTraversalEdgeBehavior' | 'globalKey' | 'gridSpan' | 'key' | 'node' | 'nodeKind' | 'traversalEdgeBehavior'>,
-    Holds<FocusScope, 'onFocusChange'>,
+    Reads<FocusScope, 'autofocus' | 'child' | 'gridSpan' | 'nodeKind'>,
+    MayRead<FocusScope, 'alignSelf' | 'bookmark' | 'directionalTraversalEdgeBehavior' | 'globalKey' | 'key' | 'node' | 'traversalEdgeBehavior'>,
+    MayHold<FocusScope, 'onFocusChange'>,
 ];
 
 export type FontFamilyMembers = [
@@ -336,11 +377,12 @@ export type GeoLocationMembers = [
 ];
 
 export type GlobalKeyMembers = [
-    Reads<GlobalKey, 'label'>,
+    MayRead<GlobalKey, 'label'>,
 ];
 
 export type GridMembers = [
-    Reads<Grid, 'alignSelf' | 'bookmark' | 'children' | 'columns' | 'gap' | 'globalKey' | 'gridSpan' | 'height' | 'key' | 'nodeKind' | 'padding' | 'rowGap' | 'width'>,
+    Reads<Grid, 'children' | 'columns' | 'gap' | 'gridSpan' | 'height' | 'nodeKind' | 'padding' | 'width'>,
+    MayRead<Grid, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'rowGap'>,
     Calls<Grid, 'add' | 'getEnumerator'>,
 ];
 
@@ -355,20 +397,23 @@ export type GridTrackMembers = [
 ];
 
 export type GroupMembers = [
-    Reads<Group, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'key' | 'label' | 'nodeKind'>,
+    Reads<Group, 'child' | 'gridSpan' | 'label' | 'nodeKind'>,
+    MayRead<Group, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type HoverableMembers = [
-    Reads<Hoverable, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind'>,
+    Reads<Hoverable, 'child' | 'gridSpan' | 'nodeKind'>,
+    MayRead<Hoverable, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
     Holds<Hoverable, 'onChanged'>,
 ];
 
 export type IconMembers = [
-    Reads<Icon, 'alignSelf' | 'bookmark' | 'color' | 'globalKey' | 'glyph' | 'gridSpan' | 'key' | 'label' | 'nodeKind' | 'size'>,
+    Reads<Icon, 'glyph' | 'gridSpan' | 'nodeKind'>,
+    MayRead<Icon, 'alignSelf' | 'bookmark' | 'color' | 'globalKey' | 'key' | 'label' | 'size'>,
 ];
 
 export type IconButtonThemeMembers = [
-    Reads<IconButtonTheme, 'controls' | 'glyphColor' | 'iconSize' | 'outlineColor' | 'outlineWidth' | 'quietFill' | 'radius' | 'tonalPressOpacity'>,
+    MayRead<IconButtonTheme, 'controls' | 'glyphColor' | 'iconSize' | 'outlineColor' | 'outlineWidth' | 'quietFill' | 'radius' | 'tonalPressOpacity'>,
     Calls<typeof IconButtonTheme, 'merge'>,
 ];
 
@@ -377,33 +422,39 @@ export type IconGlyphMembers = [
 ];
 
 export type ImageMembers = [
-    Reads<Image, 'alignSelf' | 'bookmark' | 'cornerRadius' | 'darkSource' | 'fit' | 'focalPoint' | 'globalKey' | 'gridSpan' | 'height' | 'key' | 'label' | 'nodeKind' | 'source' | 'width' | 'zoom'>,
+    Reads<Image, 'cornerRadius' | 'fit' | 'focalPoint' | 'gridSpan' | 'height' | 'label' | 'nodeKind' | 'source' | 'width' | 'zoom'>,
+    MayRead<Image, 'alignSelf' | 'bookmark' | 'darkSource' | 'globalKey' | 'key'>,
 ];
 
 export type ImageDataMembers = [
-    Reads<ImageData, 'byteCount' | 'bytes' | 'height' | 'mimeType' | 'name' | 'width'>,
+    Reads<ImageData, 'byteCount' | 'bytes' | 'height' | 'mimeType' | 'width'>,
+    MayRead<ImageData, 'name'>,
     Calls<ImageData, 'toDataUri'>,
 ];
 
 export type ImagePatternMembers = [
-    Reads<ImagePattern, 'anchor' | 'area' | 'attachment' | 'clipTo' | 'darkSource' | 'fit' | 'height' | 'horizontalRepeat' | 'offset' | 'patternKind' | 'source' | 'verticalRepeat' | 'width'>,
+    Reads<ImagePattern, 'anchor' | 'area' | 'attachment' | 'clipTo' | 'height' | 'horizontalRepeat' | 'offset' | 'patternKind' | 'source' | 'verticalRepeat' | 'width'>,
+    MayRead<ImagePattern, 'darkSource' | 'fit'>,
 ];
 
 export type InFlowMembers = [
-    Reads<InFlow, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind'>,
+    Reads<InFlow, 'child' | 'gridSpan' | 'nodeKind'>,
+    MayRead<InFlow, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type InViewMembers = [
-    Reads<InView, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind' | 'threshold'>,
+    Reads<InView, 'child' | 'gridSpan' | 'nodeKind' | 'threshold'>,
+    MayRead<InView, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
     Holds<InView, 'onChanged'>,
 ];
 
 export type InheritedComponentMembers = [
-    Reads<InheritedComponent, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind'>,
+    Reads<InheritedComponent, 'child' | 'gridSpan' | 'nodeKind'>,
+    MayRead<InheritedComponent, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type InputThemeMembers = [
-    Reads<InputTheme, 'borderColor' | 'borderWidth' | 'captionGap' | 'captionRole' | 'controls' | 'disabledFill' | 'fill' | 'focusBorderWidth' | 'gap' | 'iconSize' | 'labelGap' | 'labelRole' | 'paddingX' | 'panelBorderColor' | 'panelElevation' | 'panelRowHeight' | 'pickerGap' | 'pickerPaddingX' | 'radius' | 'searchFill' | 'searchRadius'>,
+    MayRead<InputTheme, 'borderColor' | 'borderWidth' | 'captionGap' | 'captionRole' | 'controls' | 'disabledFill' | 'fill' | 'focusBorderWidth' | 'gap' | 'iconSize' | 'labelGap' | 'labelRole' | 'paddingX' | 'panelBorderColor' | 'panelElevation' | 'panelRowHeight' | 'pickerGap' | 'pickerPaddingX' | 'radius' | 'searchFill' | 'searchRadius'>,
     Calls<typeof InputTheme, 'merge'>,
 ];
 
@@ -414,24 +465,28 @@ export type KeyChordMembers = [
 ];
 
 export type LabelPartMembers = [
-    Reads<LabelPart, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'key' | 'namesContainer' | 'nodeKind'>,
+    Reads<LabelPart, 'child' | 'gridSpan' | 'namesContainer' | 'nodeKind'>,
+    MayRead<LabelPart, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type LayoutBuilderMembers = [
-    Reads<LayoutBuilder, 'alignSelf' | 'bookmark' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind'>,
+    Reads<LayoutBuilder, 'gridSpan' | 'nodeKind'>,
+    MayRead<LayoutBuilder, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
     Holds<LayoutBuilder, 'builder'>,
 ];
 
 export type LayoutIdMembers = [
-    Reads<LayoutId, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'id' | 'key' | 'nodeKind'>,
+    Reads<LayoutId, 'child' | 'gridSpan' | 'id' | 'nodeKind'>,
+    MayRead<LayoutId, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type LayoutMetricsMembers = [
-    Reads<LayoutMetrics, 'windowWidth'>,
+    MayRead<LayoutMetrics, 'windowWidth'>,
 ];
 
 export type LinearGradientMembers = [
-    Reads<LinearGradient, 'direction' | 'from' | 'to' | 'via' | 'viaPosition'>,
+    Reads<LinearGradient, 'direction' | 'from' | 'to' | 'viaPosition'>,
+    MayRead<LinearGradient, 'via'>,
 ];
 
 export type LinearOpacityGradientMembers = [
@@ -439,43 +494,48 @@ export type LinearOpacityGradientMembers = [
 ];
 
 export type LinkMembers = [
-    Reads<Link, 'alignSelf' | 'bookmark' | 'child' | 'current' | 'destination' | 'globalKey' | 'gridSpan' | 'keepsPosition' | 'key' | 'label' | 'nodeKind' | 'opensBeside'>,
+    Reads<Link, 'child' | 'current' | 'destination' | 'gridSpan' | 'keepsPosition' | 'nodeKind' | 'opensBeside'>,
+    MayRead<Link, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'label'>,
 ];
 
 export type ListThemeMembers = [
-    Reads<ListTheme, 'chevronColor' | 'chevronSize' | 'dividerColor' | 'dividerInset' | 'dividerThickness' | 'headerGap' | 'headerHeight' | 'itemGap' | 'itemHeight' | 'itemPaddingX' | 'itemPaddingY' | 'quietFill' | 'sectionPaddingBottom' | 'sectionPaddingX' | 'subtitleColor' | 'swipeActionGap' | 'swipeActionWidth' | 'swipeIconSize' | 'swipeSurface' | 'textGap' | 'threeLineItemHeight' | 'titleColor' | 'titleLineHeight' | 'titleSize' | 'titleWeight' | 'treeDropColor' | 'treeGap' | 'treeIconColor' | 'treeIndent' | 'treePaddingX' | 'treeRowHeight' | 'treeRowShape' | 'twoLineItemHeight'>,
+    MayRead<ListTheme, 'chevronColor' | 'chevronSize' | 'dividerColor' | 'dividerInset' | 'dividerThickness' | 'headerGap' | 'headerHeight' | 'itemGap' | 'itemHeight' | 'itemPaddingX' | 'itemPaddingY' | 'quietFill' | 'sectionPaddingBottom' | 'sectionPaddingX' | 'subtitleColor' | 'swipeActionGap' | 'swipeActionWidth' | 'swipeIconSize' | 'swipeSurface' | 'textGap' | 'threeLineItemHeight' | 'titleColor' | 'titleLineHeight' | 'titleSize' | 'titleWeight' | 'treeDropColor' | 'treeGap' | 'treeIconColor' | 'treeIndent' | 'treePaddingX' | 'treeRowHeight' | 'treeRowShape' | 'twoLineItemHeight'>,
     Calls<typeof ListTheme, 'merge'>,
 ];
 
 export type ListenerMembers = [
-    Reads<Listener, 'alignSelf' | 'behavior' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'holdsPointer' | 'key' | 'nodeKind'>,
-    Holds<Listener, 'onPointerCancel' | 'onPointerDown' | 'onPointerHover' | 'onPointerMove' | 'onPointerScroll' | 'onPointerUp'>,
+    Reads<Listener, 'behavior' | 'child' | 'gridSpan' | 'holdsPointer' | 'nodeKind'>,
+    MayRead<Listener, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
+    MayHold<Listener, 'onPointerCancel' | 'onPointerDown' | 'onPointerHover' | 'onPointerMove' | 'onPointerScroll' | 'onPointerUp'>,
 ];
 
 export type LiveRegionMembers = [
-    Reads<LiveRegion, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'key' | 'label' | 'nodeKind' | 'urgency'>,
+    Reads<LiveRegion, 'child' | 'gridSpan' | 'label' | 'nodeKind' | 'urgency'>,
+    MayRead<LiveRegion, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type LoopMotionMembers = [
-    Reads<LoopMotion, 'alignSelf' | 'bookmark' | 'child' | 'curve' | 'durationMs' | 'effect' | 'from' | 'globalKey' | 'gridSpan' | 'hideAtRest' | 'key' | 'nodeKind' | 'phase' | 'repeat' | 'to'>,
+    Reads<LoopMotion, 'child' | 'durationMs' | 'effect' | 'from' | 'gridSpan' | 'hideAtRest' | 'nodeKind' | 'phase' | 'repeat' | 'to'>,
+    MayRead<LoopMotion, 'alignSelf' | 'bookmark' | 'curve' | 'globalKey' | 'key'>,
 ];
 
 export type MarkdownThemeMembers = [
-    Reads<MarkdownTheme, 'blockGap' | 'body' | 'bodyColor' | 'codeInverse' | 'codeLineNumbers' | 'heading1' | 'heading2' | 'heading3' | 'heading4' | 'headingColor' | 'headingSpace' | 'inlineCodeColor' | 'inlineCodeMaxSize' | 'listGap' | 'listIndent' | 'markerColor' | 'markerGap' | 'quoteIndent' | 'quotePaddingY' | 'quoteRuleColor' | 'quoteRuleWidth' | 'subheadingSpace' | 'tableBorderColor' | 'tableBorderWidth' | 'tableCellPaddingX' | 'tableCellPaddingY' | 'tableHeaderFill' | 'tableHeaderPaddingY' | 'tableRadius'>,
+    MayRead<MarkdownTheme, 'blockGap' | 'body' | 'bodyColor' | 'codeInverse' | 'codeLineNumbers' | 'heading1' | 'heading2' | 'heading3' | 'heading4' | 'headingColor' | 'headingSpace' | 'inlineCodeColor' | 'inlineCodeMaxSize' | 'listGap' | 'listIndent' | 'markerColor' | 'markerGap' | 'quoteIndent' | 'quotePaddingY' | 'quoteRuleColor' | 'quoteRuleWidth' | 'subheadingSpace' | 'tableBorderColor' | 'tableBorderWidth' | 'tableCellPaddingX' | 'tableCellPaddingY' | 'tableHeaderFill' | 'tableHeaderPaddingY' | 'tableRadius'>,
     Calls<typeof MarkdownTheme, 'merge'>,
 ];
 
 export type MenuThemeMembers = [
-    Reads<MenuTheme, 'itemGap' | 'itemPadding' | 'menuMinWidth' | 'menuPadding' | 'panelBorderWidth' | 'panelElevation' | 'panelShape' | 'popoverPadding' | 'tooltipFill' | 'tooltipPadding' | 'tooltipShape' | 'tooltipText'>,
+    MayRead<MenuTheme, 'itemGap' | 'itemPadding' | 'menuMinWidth' | 'menuPadding' | 'panelBorderWidth' | 'panelElevation' | 'panelShape' | 'popoverPadding' | 'tooltipFill' | 'tooltipPadding' | 'tooltipShape' | 'tooltipText'>,
     Calls<typeof MenuTheme, 'merge'>,
 ];
 
 export type MergeSemanticsMembers = [
-    Reads<MergeSemantics, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'headingLevel' | 'key' | 'nodeKind'>,
+    Reads<MergeSemantics, 'child' | 'gridSpan' | 'nodeKind'>,
+    MayRead<MergeSemantics, 'alignSelf' | 'bookmark' | 'globalKey' | 'headingLevel' | 'key'>,
 ];
 
 export type ModalThemeMembers = [
-    Reads<ModalTheme, 'bottomSheetElevation' | 'bottomSheetGap' | 'bottomSheetPadding' | 'bottomSheetShape' | 'dialogActionGap' | 'dialogElevation' | 'dialogGap' | 'dialogGutter' | 'dialogMaxWidth' | 'dialogPadding' | 'dialogShape' | 'dialogTextGap' | 'drawerElevation' | 'drawerPadding' | 'handleColor' | 'handleHeight' | 'handleWidth'>,
+    MayRead<ModalTheme, 'bottomSheetElevation' | 'bottomSheetGap' | 'bottomSheetPadding' | 'bottomSheetShape' | 'dialogActionGap' | 'dialogElevation' | 'dialogGap' | 'dialogGutter' | 'dialogMaxWidth' | 'dialogPadding' | 'dialogShape' | 'dialogTextGap' | 'drawerElevation' | 'drawerPadding' | 'handleColor' | 'handleHeight' | 'handleWidth'>,
     Calls<typeof ModalTheme, 'merge'>,
 ];
 
@@ -501,12 +561,14 @@ export type MultiChildLayoutDelegateMembers = [
 ];
 
 export type NavigableMembers = [
-    Reads<Navigable, 'activeCell' | 'alignSelf' | 'bookmark' | 'globalKey' | 'gridSpan' | 'hasHeaderRow' | 'key' | 'label' | 'nodeKind' | 'role' | 'rows'>,
-    Holds<Navigable, 'onMove' | 'onTextSearch'>,
+    Reads<Navigable, 'gridSpan' | 'hasHeaderRow' | 'label' | 'nodeKind' | 'role' | 'rows'>,
+    MayRead<Navigable, 'activeCell' | 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
+    MayHold<Navigable, 'onTextSearch'>,
+    Holds<Navigable, 'onMove'>,
 ];
 
 export type NavigationThemeMembers = [
-    Reads<NavigationTheme, 'appBarHeight' | 'appBarPaddingX' | 'background' | 'barHeight' | 'barIconSize' | 'barLabelLineHeight' | 'barLabelSize' | 'barLabelTracking' | 'barLabelWeight' | 'barPillHeight' | 'barPillWidth' | 'crumbColor' | 'crumbGap' | 'currentCrumbColor' | 'currentDotWidth' | 'dotColor' | 'dotGap' | 'dotRadius' | 'dotSize' | 'ellipsisColor' | 'inactiveColor' | 'indicatorInset' | 'indicatorRadius' | 'indicatorThickness' | 'pageCellSize' | 'pageColor' | 'pageGap' | 'pageRadius' | 'paginationGap' | 'pillLabelGap' | 'pillPressOpacity' | 'pillRadius' | 'quietFill' | 'railBorderColor' | 'railBorderWidth' | 'railGap' | 'railIconSize' | 'railItemHeight' | 'railPaddingY' | 'railPillHeight' | 'railPillWidth' | 'railSelectedLabelLineHeight' | 'railSelectedLabelSize' | 'railSelectedLabelWeight' | 'railWidth' | 'scrolledElevation' | 'separatorColor' | 'separatorSize' | 'tabHeight' | 'tabLabelLineHeight' | 'tabLabelSize' | 'tabLabelTracking' | 'tabLabelWeight' | 'tabSelectedLabelWeight' | 'titleColor' | 'titleGap' | 'titleInset' | 'titleLineHeight' | 'titleSize' | 'titleWeight'>,
+    MayRead<NavigationTheme, 'appBarHeight' | 'appBarPaddingX' | 'background' | 'barHeight' | 'barIconSize' | 'barLabelLineHeight' | 'barLabelSize' | 'barLabelTracking' | 'barLabelWeight' | 'barPillHeight' | 'barPillWidth' | 'crumbColor' | 'crumbGap' | 'currentCrumbColor' | 'currentDotWidth' | 'dotColor' | 'dotGap' | 'dotRadius' | 'dotSize' | 'ellipsisColor' | 'inactiveColor' | 'indicatorInset' | 'indicatorRadius' | 'indicatorThickness' | 'pageCellSize' | 'pageColor' | 'pageGap' | 'pageRadius' | 'paginationGap' | 'pillLabelGap' | 'pillPressOpacity' | 'pillRadius' | 'quietFill' | 'railBorderColor' | 'railBorderWidth' | 'railGap' | 'railIconSize' | 'railItemHeight' | 'railPaddingY' | 'railPillHeight' | 'railPillWidth' | 'railSelectedLabelLineHeight' | 'railSelectedLabelSize' | 'railSelectedLabelWeight' | 'railWidth' | 'scrolledElevation' | 'separatorColor' | 'separatorSize' | 'tabHeight' | 'tabLabelLineHeight' | 'tabLabelSize' | 'tabLabelTracking' | 'tabLabelWeight' | 'tabSelectedLabelWeight' | 'titleColor' | 'titleGap' | 'titleInset' | 'titleLineHeight' | 'titleSize' | 'titleWeight'>,
     Calls<typeof NavigationTheme, 'merge'>,
 ];
 
@@ -516,7 +578,7 @@ export type NetworkStateMembers = [
 ];
 
 export type NoticeThemeMembers = [
-    Reads<NoticeTheme, 'bannerBodyWeight' | 'bannerGap' | 'bannerIconGap' | 'bannerLineHeight' | 'bannerPadding' | 'bannerShape' | 'bannerTextSize' | 'bannerTitleWeight' | 'consentBorderWidth' | 'consentElevation' | 'consentPadding' | 'consentShape' | 'toastDot' | 'toastElevation' | 'toastFill' | 'toastGap' | 'toastMargin' | 'toastMaxWidth' | 'toastPadding' | 'toastShape' | 'toastText'>,
+    MayRead<NoticeTheme, 'bannerBodyWeight' | 'bannerGap' | 'bannerIconGap' | 'bannerLineHeight' | 'bannerPadding' | 'bannerShape' | 'bannerTextSize' | 'bannerTitleWeight' | 'consentBorderWidth' | 'consentElevation' | 'consentPadding' | 'consentShape' | 'toastDot' | 'toastElevation' | 'toastFill' | 'toastGap' | 'toastMargin' | 'toastMaxWidth' | 'toastPadding' | 'toastShape' | 'toastText'>,
     Calls<typeof NoticeTheme, 'merge'>,
 ];
 
@@ -525,7 +587,8 @@ export type OpacityGradientMembers = [
 ];
 
 export type OpacityMaskMembers = [
-    Reads<OpacityMask, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gradient' | 'gridSpan' | 'key' | 'nodeKind'>,
+    Reads<OpacityMask, 'child' | 'gradient' | 'gridSpan' | 'nodeKind'>,
+    MayRead<OpacityMask, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type OpacityStopMembers = [
@@ -533,11 +596,13 @@ export type OpacityStopMembers = [
 ];
 
 export type OverlayMembers = [
-    Reads<Overlay, 'alert' | 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'key' | 'label' | 'modal' | 'motion' | 'nodeKind' | 'open'>,
+    Reads<Overlay, 'alert' | 'child' | 'gridSpan' | 'modal' | 'nodeKind' | 'open'>,
+    MayRead<Overlay, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'label' | 'motion'>,
 ];
 
 export type PasskeyResultMembers = [
-    Reads<PasskeyResult, 'credential' | 'outcome'>,
+    Reads<PasskeyResult, 'outcome'>,
+    MayRead<PasskeyResult, 'credential'>,
 ];
 
 export type PatternMembers = [
@@ -554,7 +619,8 @@ export type PickedFileMembers = [
 ];
 
 export type PinnedMembers = [
-    Reads<Pinned, 'alignSelf' | 'bookmark' | 'child' | 'collapseExtent' | 'float' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind' | 'offset' | 'scrolledStyle' | 'transition'>,
+    Reads<Pinned, 'child' | 'collapseExtent' | 'float' | 'gridSpan' | 'nodeKind' | 'offset'>,
+    MayRead<Pinned, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'scrolledStyle' | 'transition'>,
     Reads<typeof Pinned, 'scrolledBase'>,
 ];
 
@@ -569,24 +635,28 @@ export type PointerEventMembers = [
 ];
 
 export type PositionedMembers = [
-    Reads<Positioned, 'alignSelf' | 'anchorsBottom' | 'anchorsEnd' | 'anchorsStart' | 'anchorsTop' | 'bookmark' | 'bottom' | 'bottomFraction' | 'child' | 'end' | 'endFraction' | 'globalKey' | 'gridSpan' | 'key' | 'layer' | 'nodeKind' | 'shiftX' | 'shiftY' | 'start' | 'startFraction' | 'top' | 'topFraction'>,
+    Reads<Positioned, 'anchorsBottom' | 'anchorsEnd' | 'anchorsStart' | 'anchorsTop' | 'child' | 'gridSpan' | 'layer' | 'nodeKind' | 'shiftX' | 'shiftY'>,
+    MayRead<Positioned, 'alignSelf' | 'bookmark' | 'bottom' | 'bottomFraction' | 'end' | 'endFraction' | 'globalKey' | 'key' | 'start' | 'startFraction' | 'top' | 'topFraction'>,
 ];
 
 export type PresenceMembers = [
-    Reads<Presence, 'alignSelf' | 'bookmark' | 'child' | 'enter' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind'>,
+    Reads<Presence, 'child' | 'enter' | 'gridSpan' | 'nodeKind'>,
+    MayRead<Presence, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type PressableMembers = [
-    Reads<Pressable, 'alignSelf' | 'bookmark' | 'canRequestFocus' | 'child' | 'disabled' | 'expanded' | 'globalKey' | 'gridSpan' | 'initialFocus' | 'key' | 'label' | 'mixed' | 'nodeKind' | 'role' | 'selected' | 'treePlace'>,
-    Holds<Pressable, 'onPressed'>,
+    Reads<Pressable, 'canRequestFocus' | 'child' | 'disabled' | 'gridSpan' | 'initialFocus' | 'mixed' | 'nodeKind' | 'role'>,
+    MayRead<Pressable, 'alignSelf' | 'bookmark' | 'expanded' | 'globalKey' | 'key' | 'label' | 'selected' | 'treePlace'>,
+    MayHold<Pressable, 'onPressed'>,
 ];
 
 export type ProgressMembers = [
-    Reads<Progress, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'key' | 'label' | 'nodeKind' | 'spoken' | 'value' | 'valueText'>,
+    Reads<Progress, 'child' | 'gridSpan' | 'label' | 'nodeKind'>,
+    MayRead<Progress, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'spoken' | 'value' | 'valueText'>,
 ];
 
 export type ProgressThemeMembers = [
-    Reads<ProgressTheme, 'barHeight' | 'barShape' | 'prominentBarHeight' | 'refreshSpinner' | 'skeletonFill' | 'skeletonHighlight' | 'skeletonLineHeight' | 'skeletonShape' | 'trackColor'>,
+    MayRead<ProgressTheme, 'barHeight' | 'barShape' | 'prominentBarHeight' | 'refreshSpinner' | 'skeletonFill' | 'skeletonHighlight' | 'skeletonLineHeight' | 'skeletonShape' | 'trackColor'>,
     Calls<typeof ProgressTheme, 'merge'>,
 ];
 
@@ -609,7 +679,8 @@ export type RangeValueMembers = [
 ];
 
 export type RawGestureDetectorMembers = [
-    Reads<RawGestureDetector, 'alignSelf' | 'behavior' | 'bookmark' | 'child' | 'gestures' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind'>,
+    Reads<RawGestureDetector, 'behavior' | 'child' | 'gestures' | 'gridSpan' | 'nodeKind'>,
+    MayRead<RawGestureDetector, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type RectMembers = [
@@ -633,12 +704,14 @@ export type RouteValuesMembers = [
 ];
 
 export type RowMembers = [
-    Reads<Row, 'alignSelf' | 'background' | 'bookmark' | 'children' | 'cornerRadius' | 'cross' | 'gap' | 'globalKey' | 'gridSpan' | 'height' | 'key' | 'main' | 'nodeKind' | 'padding' | 'runGap' | 'width' | 'wrap'>,
+    Reads<Row, 'children' | 'cornerRadius' | 'cross' | 'gap' | 'gridSpan' | 'height' | 'main' | 'nodeKind' | 'padding' | 'width' | 'wrap'>,
+    MayRead<Row, 'alignSelf' | 'background' | 'bookmark' | 'globalKey' | 'key' | 'runGap'>,
     Calls<Row, 'add' | 'getEnumerator'>,
 ];
 
 export type SafeAreaMembers = [
-    Reads<SafeArea, 'alignSelf' | 'bookmark' | 'child' | 'edges' | 'extra' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind'>,
+    Reads<SafeArea, 'child' | 'edges' | 'extra' | 'gridSpan' | 'nodeKind'>,
+    MayRead<SafeArea, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type ScrollRequestMembers = [
@@ -646,26 +719,29 @@ export type ScrollRequestMembers = [
 ];
 
 export type ScrollViewMembers = [
-    Reads<ScrollView, 'alignSelf' | 'axis' | 'bookmark' | 'child' | 'fillViewport' | 'globalKey' | 'gridSpan' | 'height' | 'key' | 'nodeKind' | 'offset' | 'request' | 'width'>,
-    Holds<ScrollView, 'onScrolled' | 'onViewportChanged'>,
+    Reads<ScrollView, 'axis' | 'child' | 'fillViewport' | 'gridSpan' | 'height' | 'nodeKind' | 'offset' | 'width'>,
+    MayRead<ScrollView, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'request'>,
+    MayHold<ScrollView, 'onScrolled' | 'onViewportChanged'>,
 ];
 
 export type SegmentedThemeMembers = [
-    Reads<SegmentedTheme, 'borderColor' | 'borderWidth' | 'controls' | 'iconSize' | 'inset' | 'thumbElevation' | 'thumbFill' | 'trackBorderColor' | 'trackBorderWidth' | 'trackFill'>,
+    MayRead<SegmentedTheme, 'borderColor' | 'borderWidth' | 'controls' | 'iconSize' | 'inset' | 'thumbElevation' | 'thumbFill' | 'trackBorderColor' | 'trackBorderWidth' | 'trackFill'>,
     Calls<typeof SegmentedTheme, 'merge'>,
 ];
 
 export type SelectionControlsThemeMembers = [
-    Reads<SelectionControlsTheme, 'borderColor' | 'borderWidth' | 'box' | 'checkboxRadius' | 'labelGap' | 'radioDot' | 'radioRowHeight' | 'radioSize' | 'sliderMinWidth' | 'sliderRestTrack' | 'sliderThumbBorder' | 'sliderThumbBorderColor' | 'sliderThumbElevation' | 'sliderThumbSize' | 'sliderTrackHeight' | 'switchHeight' | 'switchInset' | 'switchOffTrack' | 'switchThumb' | 'switchThumbElevation' | 'switchWidth' | 'thumbFill'>,
+    MayRead<SelectionControlsTheme, 'borderColor' | 'borderWidth' | 'box' | 'checkboxRadius' | 'labelGap' | 'radioDot' | 'radioRowHeight' | 'radioSize' | 'sliderMinWidth' | 'sliderRestTrack' | 'sliderThumbBorder' | 'sliderThumbBorderColor' | 'sliderThumbElevation' | 'sliderThumbSize' | 'sliderTrackHeight' | 'switchHeight' | 'switchInset' | 'switchOffTrack' | 'switchThumb' | 'switchThumbElevation' | 'switchWidth' | 'thumbFill'>,
     Calls<typeof SelectionControlsTheme, 'merge'>,
 ];
 
 export type SemanticsMembers = [
-    Reads<Semantics, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'key' | 'label' | 'nodeKind'>,
+    Reads<Semantics, 'child' | 'gridSpan' | 'label' | 'nodeKind'>,
+    MayRead<Semantics, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type ServerConnectionMembers = [
-    Reads<ServerConnection, 'lastEventId' | 'state'>,
+    Reads<ServerConnection, 'state'>,
+    MayRead<ServerConnection, 'lastEventId'>,
     Reads<typeof ServerConnection, 'disconnected'>,
 ];
 
@@ -682,22 +758,25 @@ export type ShadowSpecMembers = [
 ];
 
 export type SheetSurfaceMembers = [
-    Reads<SheetSurface, 'alignSelf' | 'announcement' | 'bookmark' | 'caretColor' | 'child' | 'globalKey' | 'gridSpan' | 'highlightedOption' | 'key' | 'label' | 'model' | 'nodeKind' | 'notes' | 'options' | 'optionsOrigin'>,
-    Holds<SheetSurface, 'onChanged'>,
+    Reads<SheetSurface, 'announcement' | 'child' | 'gridSpan' | 'highlightedOption' | 'model' | 'nodeKind' | 'notes' | 'optionsOrigin'>,
+    MayRead<SheetSurface, 'alignSelf' | 'bookmark' | 'caretColor' | 'globalKey' | 'key' | 'label' | 'options'>,
+    MayHold<SheetSurface, 'onChanged'>,
 ];
 
 export type SheetThemeMembers = [
-    Reads<SheetTheme, 'activeOutline' | 'cellBackground' | 'cellText' | 'dimmedOutline' | 'dimmedRangeFill' | 'entrySelection' | 'fillHandle' | 'fillPreview' | 'gridline' | 'headerBackground' | 'headerSelectedBackground' | 'headerSelectedText' | 'headerText' | 'headerWholeBackground' | 'headerWholeText' | 'rangeFill' | 'rangeOutline' | 'references'>,
+    MayRead<SheetTheme, 'activeOutline' | 'cellBackground' | 'cellText' | 'dimmedOutline' | 'dimmedRangeFill' | 'entrySelection' | 'fillHandle' | 'fillPreview' | 'gridline' | 'headerBackground' | 'headerSelectedBackground' | 'headerSelectedText' | 'headerText' | 'headerWholeBackground' | 'headerWholeText' | 'rangeFill' | 'rangeOutline' | 'references'>,
     Calls<typeof SheetTheme, 'referencesOf'>,
 ];
 
 export type ShortcutMembers = [
-    Reads<Shortcut, 'alignSelf' | 'bookmark' | 'child' | 'chord' | 'enabled' | 'focusScoped' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind'>,
+    Reads<Shortcut, 'child' | 'chord' | 'enabled' | 'focusScoped' | 'gridSpan' | 'nodeKind'>,
+    MayRead<Shortcut, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
     Holds<Shortcut, 'onPressed'>,
 ];
 
 export type SimulatedMembers = [
-    Reads<Simulated, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind' | 'state'>,
+    Reads<Simulated, 'child' | 'gridSpan' | 'nodeKind' | 'state'>,
+    MayRead<Simulated, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type SingleChildLayoutDelegateMembers = [
@@ -710,7 +789,7 @@ export type SizeMembers = [
 ];
 
 export type SizeLadderMembers = [
-    Reads<SizeLadder, 'large' | 'medium' | 'small' | 'xLarge'>,
+    MayRead<SizeLadder, 'large' | 'medium' | 'small' | 'xLarge'>,
     Calls<typeof SizeLadder, 'merge'>,
 ];
 
@@ -729,21 +808,29 @@ export type SortAnnouncementsMembers = [
 ];
 
 export type SortDropMembers = [
-    Reads<SortDrop, 'depth' | 'from' | 'index' | 'into' | 'to'>,
+    Reads<SortDrop, 'from' | 'index' | 'to'>,
+    MayRead<SortDrop, 'depth' | 'into'>,
 ];
 
 export type SortableMembers = [
-    Reads<Sortable, 'alignSelf' | 'announcements' | 'axis' | 'bookmark' | 'child' | 'enabled' | 'globalKey' | 'gridSpan' | 'group' | 'id' | 'indent' | 'key' | 'label' | 'nests' | 'nodeKind' | 'style'>,
-    Holds<Sortable, 'accepts' | 'onDropped' | 'onHovered'>,
+    Reads<Sortable, 'axis' | 'child' | 'enabled' | 'gridSpan' | 'group' | 'id' | 'indent' | 'label' | 'nests' | 'nodeKind'>,
+    MayRead<Sortable, 'alignSelf' | 'announcements' | 'bookmark' | 'globalKey' | 'key' | 'style'>,
+    MayHold<Sortable, 'accepts' | 'onHovered'>,
+    Holds<Sortable, 'onDropped'>,
 ];
 
 export type SortableItemMembers = [
-    Reads<SortableItem, 'alignSelf' | 'bookmark' | 'child' | 'depth' | 'enabled' | 'globalKey' | 'gridSpan' | 'id' | 'key' | 'name' | 'nodeKind'>,
+    Reads<SortableItem, 'child' | 'depth' | 'enabled' | 'gridSpan' | 'id' | 'name' | 'nodeKind'>,
+    MayRead<SortableItem, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type SortableThemeMembers = [
-    Reads<SortableTheme, 'copyElevation' | 'copyOpacity' | 'liftedOpacity' | 'maxLean'>,
+    MayRead<SortableTheme, 'copyElevation' | 'copyOpacity' | 'liftedOpacity' | 'maxLean'>,
     Calls<typeof SortableTheme, 'merge'>,
+];
+
+export type SpaceMembers = [
+    Reads<Space, 'isLiteral' | 'step' | 'value'>,
 ];
 
 export type SpaceScaleMembers = [
@@ -754,12 +841,14 @@ export type SpaceScaleMembers = [
 ];
 
 export type SpacerMembers = [
-    Reads<Spacer, 'alignSelf' | 'animateChanges' | 'bookmark' | 'fixedLength' | 'flex' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind'>,
+    Reads<Spacer, 'animateChanges' | 'fixedLength' | 'flex' | 'gridSpan' | 'nodeKind'>,
+    MayRead<Spacer, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
     Calls<typeof Spacer, 'fixed'>,
 ];
 
 export type SpinnerMembers = [
-    Reads<Spinner, 'alignSelf' | 'bookmark' | 'color' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind' | 'size'>,
+    Reads<Spinner, 'gridSpan' | 'nodeKind' | 'size'>,
+    MayRead<Spinner, 'alignSelf' | 'bookmark' | 'color' | 'globalKey' | 'key'>,
 ];
 
 export type SpringSpecMembers = [
@@ -768,7 +857,8 @@ export type SpringSpecMembers = [
 ];
 
 export type StackMembers = [
-    Reads<Stack, 'align' | 'alignSelf' | 'bookmark' | 'children' | 'globalKey' | 'gridSpan' | 'height' | 'key' | 'nodeKind' | 'width'>,
+    Reads<Stack, 'align' | 'children' | 'gridSpan' | 'height' | 'nodeKind' | 'width'>,
+    MayRead<Stack, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
     Calls<Stack, 'add'>,
 ];
 
@@ -777,7 +867,8 @@ export type StatusScaleMembers = [
 ];
 
 export type StyleDiffMembers = [
-    Reads<StyleDiff, 'backdropBlur' | 'background' | 'borderColor' | 'borderWidth' | 'elevation' | 'foreground' | 'gradient' | 'isEmpty' | 'opacity' | 'shadows' | 'transform'>,
+    Reads<StyleDiff, 'isEmpty'>,
+    MayRead<StyleDiff, 'backdropBlur' | 'background' | 'borderColor' | 'borderWidth' | 'elevation' | 'foreground' | 'gradient' | 'opacity' | 'shadows' | 'transform'>,
 ];
 
 export type TableOffsetMembers = [
@@ -790,7 +881,8 @@ export type TableRangeMembers = [
 ];
 
 export type TableScrollRequestMembers = [
-    Reads<TableScrollRequest, 'offset' | 'reveal' | 'version'>,
+    Reads<TableScrollRequest, 'version'>,
+    MayRead<TableScrollRequest, 'offset' | 'reveal'>,
 ];
 
 export type TableSpansMembers = [
@@ -799,22 +891,25 @@ export type TableSpansMembers = [
 ];
 
 export type TableThemeMembers = [
-    Reads<TableTheme, 'borderColor' | 'borderWidth' | 'cellPaddingX' | 'cellPaddingY' | 'columnDropColor' | 'columnGap' | 'dataHeaderColor' | 'dataRowHeight' | 'headerFill' | 'headerIconGap' | 'headerUppercase' | 'hoverFill' | 'resizeHandleColor' | 'rowMinHeight' | 'selectionColumnWidth' | 'sortIconSize' | 'sortedHeaderColor' | 'tableHeaderColor'>,
+    MayRead<TableTheme, 'borderColor' | 'borderWidth' | 'cellPaddingX' | 'cellPaddingY' | 'columnDropColor' | 'columnGap' | 'dataHeaderColor' | 'dataRowHeight' | 'headerFill' | 'headerIconGap' | 'headerUppercase' | 'hoverFill' | 'resizeHandleColor' | 'rowMinHeight' | 'selectionColumnWidth' | 'sortIconSize' | 'sortedHeaderColor' | 'tableHeaderColor'>,
     Calls<typeof TableTheme, 'merge'>,
 ];
 
 export type TableViewCellMembers = [
-    Reads<TableViewCell, 'alignSelf' | 'bookmark' | 'child' | 'column' | 'columns' | 'current' | 'glide' | 'globalKey' | 'gridSpan' | 'key' | 'mark' | 'nodeKind' | 'role' | 'row' | 'rows' | 'selected'>,
+    Reads<TableViewCell, 'child' | 'column' | 'columns' | 'current' | 'gridSpan' | 'mark' | 'nodeKind' | 'role' | 'row' | 'rows' | 'selected'>,
+    MayRead<TableViewCell, 'alignSelf' | 'bookmark' | 'glide' | 'globalKey' | 'key'>,
 ];
 
 export type TableViewportMembers = [
-    Reads<TableViewport, 'alignSelf' | 'bookmark' | 'canRequestFocus' | 'cells' | 'columns' | 'globalKey' | 'gridSpan' | 'height' | 'key' | 'label' | 'nodeKind' | 'pinnedColumns' | 'pinnedRows' | 'request' | 'role' | 'rows' | 'scroll' | 'width'>,
-    Holds<TableViewport, 'onScrolled' | 'onViewportChanged'>,
+    Reads<TableViewport, 'canRequestFocus' | 'cells' | 'columns' | 'gridSpan' | 'height' | 'nodeKind' | 'pinnedColumns' | 'pinnedRows' | 'role' | 'rows' | 'scroll' | 'width'>,
+    MayRead<TableViewport, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'label' | 'request'>,
+    MayHold<TableViewport, 'onScrolled' | 'onViewportChanged'>,
     Calls<TableViewport, 'add'>,
 ];
 
 export type TextMembers = [
-    Reads<Text, 'align' | 'alignSelf' | 'bookmark' | 'color' | 'content' | 'excludeFromSemantics' | 'globalKey' | 'gradient' | 'gridSpan' | 'headingLevel' | 'italic' | 'key' | 'maxLines' | 'mono' | 'nodeKind' | 'plainContent' | 'role' | 'spans' | 'styleOverride' | 'tabular' | 'transition'>,
+    Reads<Text, 'content' | 'excludeFromSemantics' | 'gridSpan' | 'headingLevel' | 'italic' | 'mono' | 'nodeKind' | 'plainContent' | 'tabular'>,
+    MayRead<Text, 'align' | 'alignSelf' | 'bookmark' | 'color' | 'globalKey' | 'gradient' | 'key' | 'maxLines' | 'role' | 'spans' | 'styleOverride' | 'transition'>,
 ];
 
 export type TextEditMembers = [
@@ -827,8 +922,9 @@ export type TextEditingValueMembers = [
 ];
 
 export type TextEntryMembers = [
-    Reads<TextEntry, 'alignSelf' | 'autofocus' | 'bookmark' | 'description' | 'disabled' | 'formatter' | 'globalKey' | 'gridSpan' | 'invalid' | 'key' | 'kind' | 'label' | 'lines' | 'nodeKind' | 'obscure' | 'placeholder' | 'role' | 'selectOnFocus' | 'value'>,
-    Holds<TextEntry, 'onChanged' | 'onFocusChanged' | 'onSubmit'>,
+    Reads<TextEntry, 'autofocus' | 'disabled' | 'gridSpan' | 'invalid' | 'kind' | 'lines' | 'nodeKind' | 'obscure' | 'role' | 'selectOnFocus' | 'value'>,
+    MayRead<TextEntry, 'alignSelf' | 'bookmark' | 'description' | 'formatter' | 'globalKey' | 'key' | 'label' | 'placeholder'>,
+    MayHold<TextEntry, 'onChanged' | 'onFocusChanged' | 'onSubmit'>,
 ];
 
 export type TextReadingMembers = [
@@ -836,11 +932,13 @@ export type TextReadingMembers = [
 ];
 
 export type TextRunMembers = [
-    Reads<TextRun, 'color' | 'content' | 'destination' | 'italic' | 'mono' | 'styleOverride' | 'weight'>,
+    Reads<TextRun, 'content' | 'italic' | 'mono'>,
+    MayRead<TextRun, 'color' | 'destination' | 'styleOverride' | 'weight'>,
 ];
 
 export type ThemeMembers = [
-    Reads<Theme, 'alignSelf' | 'bookmark' | 'child' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind' | 'value'>,
+    Reads<Theme, 'child' | 'gridSpan' | 'nodeKind' | 'value'>,
+    MayRead<Theme, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type ThemeValuesMembers = [
@@ -871,13 +969,15 @@ export type TreePlaceMembers = [
 ];
 
 export type TypeStyleMembers = [
-    Reads<TypeStyle, 'family' | 'fluid' | 'italic' | 'lineHeight' | 'maxScale' | 'mono' | 'size' | 'tracking' | 'weight'>,
+    Reads<TypeStyle, 'italic' | 'lineHeight' | 'maxScale' | 'mono' | 'size' | 'tracking' | 'weight'>,
+    MayRead<TypeStyle, 'family' | 'fluid'>,
     Calls<TypeStyle, 'atWindow' | 'scaledLineHeight' | 'scaledSize' | 'withFluidSize' | 'withSize'>,
     Calls<typeof TypeStyle, 'ofSize'>,
 ];
 
 export type UploadMembers = [
-    Reads<Upload, 'error' | 'file' | 'policy' | 'refusal' | 'result' | 'sent' | 'size' | 'state'>,
+    Reads<Upload, 'file' | 'policy' | 'sent' | 'size' | 'state'>,
+    MayRead<Upload, 'error' | 'refusal' | 'result'>,
     Calls<Upload, 'cancel' | 'pause' | 'resume' | 'subscribe'>,
 ];
 
@@ -895,7 +995,8 @@ export type VariantColorsMembers = [
 ];
 
 export type VectorMembers = [
-    Reads<Vector, 'alignSelf' | 'bookmark' | 'color' | 'globalKey' | 'glyph' | 'gridSpan' | 'height' | 'key' | 'label' | 'nodeKind' | 'size'>,
+    Reads<Vector, 'glyph' | 'gridSpan' | 'height' | 'nodeKind' | 'size'>,
+    MayRead<Vector, 'alignSelf' | 'bookmark' | 'color' | 'globalKey' | 'key' | 'label'>,
 ];
 
 export type VectorDrawingMembers = [
@@ -908,15 +1009,17 @@ export type VectorGradientMembers = [
 ];
 
 export type VectorPaintMembers = [
-    Reads<VectorPaint, 'alpha' | 'color' | 'gradient' | 'isGradient' | 'kind' | 'paints'>,
+    Reads<VectorPaint, 'alpha' | 'color' | 'isGradient' | 'kind' | 'paints'>,
+    MayRead<VectorPaint, 'gradient'>,
     Calls<VectorPaint, 'resolve'>,
     Reads<typeof VectorPaint, 'inherit' | 'none'>,
     Calls<typeof VectorPaint, 'gradients' | 'solid'>,
 ];
 
 export type VectorShapeMembers = [
-    Reads<VectorShape, 'evenOdd' | 'fill' | 'hover' | 'isInput' | 'label' | 'opacity' | 'path' | 'selected' | 'stroke' | 'strokeWidth'>,
-    Holds<VectorShape, 'onPressed'>,
+    Reads<VectorShape, 'evenOdd' | 'fill' | 'isInput' | 'opacity' | 'path' | 'stroke' | 'strokeWidth'>,
+    MayRead<VectorShape, 'hover' | 'label' | 'selected'>,
+    MayHold<VectorShape, 'onPressed'>,
 ];
 
 export type VectorStopMembers = [
@@ -924,7 +1027,8 @@ export type VectorStopMembers = [
 ];
 
 export type VisualNodeMembers = [
-    Reads<VisualNode, 'alignSelf' | 'bookmark' | 'globalKey' | 'gridSpan' | 'key' | 'nodeKind'>,
+    Reads<VisualNode, 'gridSpan' | 'nodeKind'>,
+    MayRead<VisualNode, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
 ];
 
 export type VisualNodeExtensionsMembers = [
@@ -937,8 +1041,9 @@ export type WebContentMembers = [
 ];
 
 export type WebFrameMembers = [
-    Reads<WebFrame, 'alignSelf' | 'bookmark' | 'content' | 'cornerRadius' | 'globalKey' | 'gridSpan' | 'height' | 'key' | 'nodeKind' | 'post' | 'sandbox' | 'title' | 'width'>,
-    Holds<WebFrame, 'onMessage'>,
+    Reads<WebFrame, 'content' | 'cornerRadius' | 'gridSpan' | 'height' | 'nodeKind' | 'sandbox' | 'title' | 'width'>,
+    MayRead<WebFrame, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'post'>,
+    MayHold<WebFrame, 'onMessage'>,
 ];
 
 export type WindowSizeClassesMembers = [

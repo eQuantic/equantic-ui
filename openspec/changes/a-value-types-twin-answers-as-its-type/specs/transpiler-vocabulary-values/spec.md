@@ -7,8 +7,9 @@
 Every public member of a vocabulary type whose twin is written by hand SHALL be on that twin, instance and static,
 inherited members included, in the shape C# gives it: a value where C# reads a property or a field, a function where C#
 calls a method, and SHALL answer in the browser what it answers in .NET. A member no page has a use for SHALL be marked
-`[ServerOnly]`, so that the build refuses the read (EQ2010). The type check of the runtime SHALL fail on a member a twin
-lacks or holds in another shape, naming it. The members SHALL be derived from the vocabulary, never listed.
+`[ServerOnly]`, so that the build refuses the read (EQ2010). A member C# never holds null SHALL hold C#'s default until
+something sets it. The type check of the runtime SHALL fail on a member a twin lacks, holds in another shape, or may leave
+undefined where C# never holds null, naming it. The members SHALL be derived from the vocabulary, never listed.
 
 #### Scenario: A box's insets added up
 
@@ -24,6 +25,16 @@ lacks or holds in another shape, naming it. The members SHALL be derived from th
 
 - **WHEN** it runs `foreach (var child in new Row { new Text("a"), new Text("b") })`
 - **THEN** the loop runs twice, as in .NET, where the row was no iterable
+
+#### Scenario: A member nothing set
+
+- **WHEN** it reads `new BoxStyle().Width.Kind`, `new Text("a").GridSpan` and `new BoxStyle().Cursor`
+- **THEN** they answer `Hug`, 0 and `Default`, where the first read threw and the others were `undefined`
+
+#### Scenario: A photograph a person picked
+
+- **WHEN** a component calls `ToDataUri()` on what `IPhotoLibrary.PickImageAsync` answered
+- **THEN** it answers the image's data URI, where the call threw
 
 #### Scenario: A member added to a vocabulary type
 
@@ -45,7 +56,8 @@ lacks or holds in another shape, naming it. The members SHALL be derived from th
 
 A twin SHALL refuse every argument its C# type refuses, and no other, with the exception .NET throws: the same type, the
 same parameter's name, an actual value where .NET's has one, and the same message, whether the argument came through a
-constructor, an object initializer or a static method.
+constructor, an object initializer, a `with` expression or a static method. An argument SHALL be refused though an object
+initializer sets the same member after it, since C# runs the constructor first.
 
 #### Scenario: A size off the scale
 
@@ -62,6 +74,16 @@ constructor, an object initializer or a static method.
 
 - **WHEN** it evaluates `new LayoutId(null, child)`
 - **THEN** it throws `ArgumentNullException` naming `id`, as in .NET, where the node was built
+
+#### Scenario: A copy that breaks the rule
+
+- **WHEN** it evaluates `new GridPattern(10, ink) with { Cell = 0 }`
+- **THEN** it throws the `ArgumentOutOfRangeException` .NET throws, where the copy was made
+
+#### Scenario: An argument the initializer replaces
+
+- **WHEN** it evaluates `new Spacer(0) { Flex = 2 }`
+- **THEN** it throws, as in .NET, where the spacer was built with the 2
 
 #### Scenario: A type that refused nothing
 

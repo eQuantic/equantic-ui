@@ -68,7 +68,10 @@ function declaredArity(Klass: { toString(): string }): number {
 }
 
 /** Abstract bases are never constructed by transpiled code — only their concrete subclasses are. */
-const abstractBases = new Set(['VisualNode', 'FlexNode', 'TableSpans', 'Pattern', 'ArtworkPattern', 'OpacityGradient']);
+const abstractBases = new Set(['VisualNode', 'FlexNode', 'InheritedComponent', 'TableSpans', 'Pattern', 'ArtworkPattern', 'OpacityGradient']);
+
+/** A child for the nodes that refuse none. */
+const leaf = new vocabulary.Text('a');
 
 /**
  * The positional arguments of a twin whose constructor refuses what the C# one refuses before any
@@ -83,6 +86,14 @@ const requiredArguments: Record<string, unknown[]> = {
   LinearOpacityGradient: [90, [new vocabulary.OpacityStop(0, 1)]],
   RadialOpacityGradient: [new Point(0.5, 0.5), new vocabulary.RadialExtent(), [new vocabulary.OpacityStop(0, 1)]],
   OpacityMask: [new vocabulary.LinearOpacityGradient(90, [new vocabulary.OpacityStop(0, 1)]), undefined],
+  // A node that needs what it is given refuses nothing in its place (#2359).
+  Grid: [[vocabulary.GridTrack.flex()]],
+  LayoutId: ['a', leaf],
+  Theme: [{}, leaf],
+  Directionality: ['leftToRight', leaf],
+  LayoutBuilder: [() => leaf],
+  CustomMultiChildLayout: [{}],
+  CustomSingleChildLayout: [{}, leaf],
 };
 
 /**

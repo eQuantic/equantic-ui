@@ -37,6 +37,7 @@ public class VocabularyRefusalConformanceTests
     [InlineData("GridTrack.AutoFill(float.PositiveInfinity)")]
     [InlineData("new Grid([GridTrack.AutoFill(100), GridTrack.Flex()])")]
     [InlineData("new Grid([GridTrack.AutoFill(100)])")]
+    [InlineData("new Grid(null)")]
     // ---- headings ----
     [InlineData("new Text(\"a\", headingLevel: 7)")]
     [InlineData("new Text(\"a\") { HeadingLevel = -1 }")]
@@ -112,10 +113,46 @@ public class VocabularyRefusalConformanceTests
     [InlineData("new UploadPolicy(\" \", [], 1)")]
     [InlineData("new UploadPolicy(\"a\", null, 1)")]
     [InlineData("new UploadPolicy(\"a\", [], 0)")]
+    [InlineData("new RouteValues(null, null, null)")]
+    [InlineData("new RouteValues(null, null, \"/\")")]
+    // ---- the records of a theme ----
+    [InlineData("ThemeValues.Of((object)null)")]
+    [InlineData("ThemeValues.Of(1)")]
+    [InlineData("ThemeValues.Of(1.5f)")]
+    [InlineData("ThemeValues.Of(true)")]
+    [InlineData("ThemeValues.Of(ImageFit.Cover)")]
+    [InlineData("ThemeValues.Of(\"a record of reference type\")")]
+    // ---- a value refused where a copy changes it (#2359) ----
+    [InlineData("new GridPattern(10, default) with { Cell = 0 }")]
+    [InlineData("new GridPattern(10, default) with { Cell = 5 }")]
+    [InlineData("new ImagePattern(\"a.png\", 10) with { DarkSource = \"\" }")]
+    [InlineData("new ImagePattern(\"a.png\", 10) with { Anchor = new Point(2, 0) }")]
+    [InlineData("new VectorShape(\"M0 0\", VectorPaint.Inherit) with { Hover = new StyleDiff { Elevation = 1 } }")]
+    // ---- an argument refused before the initializer replaces it ----
+    [InlineData("new Flexible(new Text(\"a\"), -1) { Flex = 2 }")]
+    [InlineData("new Spacer(0) { Flex = 2 }")]
+    [InlineData("new GridPattern(0, default) { Cell = 5 }")]
+    [InlineData("new Text(\"a\", headingLevel: 9) { HeadingLevel = 2 }")]
+    [InlineData("new ContentStyle { IconSize = 20 } with { IconSize = 18 }")]
     public void ARefusal_IsTheExceptionDotNetThrows(string built)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(
             Refusal + "return Refusal(() => { var built = " + built + "; });");
+    }
+
+    /// <summary>Two of the refusals name the value they refuse, a record and a list, whose text is not the browser's yet
+    /// (#2838): the first line of the message, the argument and whether the value is there are.</summary>
+    [SkippableTheory]
+    [InlineData("new BoxStyle { Patterns = [new ImagePattern(\"a.png\", 10) { Fit = ImageFit.Cover }] }")]
+    [InlineData("new BoxStyle { Patterns = [new ImagePattern(\"a.png\", 10)] }")]
+    [InlineData("new BoxStyle { Patterns = [null] }")]
+    [InlineData("new BoxStyle { Patterns = null }")]
+    [InlineData("new LinearOpacityGradient(0, [])")]
+    public void ARefusalThatNamesARecord_IsTheExceptionDotNetThrows(string built)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(
+            Refusal + "return Refusal(() => { var built = " + built + "; }).Split('\\n')[0];");
     }
 }

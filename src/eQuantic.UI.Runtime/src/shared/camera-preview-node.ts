@@ -17,7 +17,7 @@ export class CameraPreview extends VisualNode {
   session: { id: string } | null;
   width: number;
   height: number;
-  cornerRadius?: CornerRadii;
+  cornerRadius: CornerRadii = new CornerRadii();
   label = '';
 
   constructor(

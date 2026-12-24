@@ -12,9 +12,13 @@ from its C# type with nothing said at the build.
   compared against `NaN`, and drew a number that did not fit (#2193). Thirty-one members of seventeen types were missing:
   `EdgeInsets.Horizontal`, `CornerRadii.IsZero`, `Transform2D.IsIdentity`, `VectorPaint.Alpha`, `ImageData.ToDataUri()`,
   `Motion.ExitFor()` and `Positioned.AnchorsStart` among them, and the enumerator of a `Row`, a `Grid` and a `Stack`.
+- **A member nothing had set was `undefined` too**, where C# gives the type's default: `GridSpan` of every node, the
+  width and the height of a box, a row, a grid and a stack, a box's `BorderColor` and `Cursor`, the `CornerRadius` of an
+  image, a camera's preview and a frame, and `SafeArea.Extra`.
 - **A twin refused an argument with JavaScript's `RangeError` or `TypeError`.** A page's `catch (ArgumentException)` took
   the refusal on the server and on Photon, and not in the browser, where it went on to the next handler or to the
-  component's boundary. Some twins refused nothing: a `Spinner` of 18, a `Vector` of 0, a `LayoutId` with no id.
+  component's boundary. Some twins refused nothing: a `Spinner` of 18, a `Vector` of 0, a `LayoutId` with no id. A copy
+  made with `with` was never refused, and neither was an argument whose member an object initializer set again.
 
 ## What Changes
 
@@ -23,9 +27,14 @@ from its C# type with nothing said at the build.
   `Touch.WheelTravel` and `CalendarNames.DayNamesShortFor`, which only a realizer or a host's own code calls. They
   failed in a page before.
 - **The runtime's type check holds it.** A generated module names each member on its twin, in the shape C# gives it (a
-  value, a method, a delegate a member holds), and `tsc` fails on one the twin lacks. Nothing imports the module, so it
+  value, a method, a delegate a member holds), and `tsc` fails on one the twin lacks, or may leave undefined where C#
+  never holds null. Nothing imports the module, so it
   ships nothing. It takes the place of a test that read the twins' text with patterns, and saw static members alone.
-- **A refusal is .NET's exception**: its type, its parameter's name, its actual value and its words.
+- **A member holds C#'s default** until something sets it.
+- **A refusal is .NET's exception**: its type, its parameter's name, its actual value and its words. A twin states what
+  its members refuse once (`$settle`), and the constructor, an object initializer and `with` each run it.
+- **What a device hands a page is the C# value.** A photograph picked and a frame captured are an `ImageData`, whose
+  `ToDataUri()` a page calls, where they were an object with its fields.
 
 ## Capabilities
 
@@ -40,5 +49,5 @@ from its C# type with nothing said at the build.
 - `src/eQuantic.UI.Primitives/`: `[ServerOnly]` on five members. No signature changes.
 - The refusals of #2359 follow `docs/PRINCIPLES.md`: one type, one answer on every target.
 
-Not here, each with an issue of its own: a vocabulary struct's default (#2837), the text of a vocabulary record (#2838)
-and `new PhotonTheme()` (#2839).
+Not here, each with an issue of its own: a vocabulary struct's default (#2837), the text of a vocabulary record (#2838),
+`new PhotonTheme()` (#2839) and a null handed to a `params` parameter (#2852).

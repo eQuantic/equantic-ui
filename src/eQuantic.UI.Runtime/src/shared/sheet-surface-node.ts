@@ -4,7 +4,6 @@
  * does has it registered before the node is built (openspec: the-web-realizer-lowers-each-node-through-its-own-strategy).
  * The classes are moved unchanged from `vocabulary.ts`, which imports none of them.
  */
-import type { ColorTokenValue } from './nodes';
 import { type EqConfig, type VisualChild } from './vocabulary';
 import { OfferingSurface } from './offering-surface';
 import './lowering/sheet-surface';
@@ -16,19 +15,11 @@ import './lowering/sheet-surface';
  */
 export class SheetSurface extends OfferingSurface {
   readonly nodeKind = 'sheetSurface';
-  child: VisualChild;
-  model: unknown;
-  onChanged: (() => void) | null = null;
-  label: string | null = null;
   /** What the grid says now, published as a polite announcement (C# `SheetSurface.Announcement`). */
   announcement = '';
-  /** The caret's ink, or null for the theme's text colour (C# `CaretColor`). */
-  caretColor: ColorTokenValue | null = null;
 
   constructor(child: VisualChild, model: unknown, config?: EqConfig) {
-    super();
-    this.child = child;
-    this.model = model;
+    super(child, model);
     if (config) Object.assign(this, config);
   }
 }

@@ -34,7 +34,7 @@ import type {
 import type { HtmlNode } from '../core/types';
 import type { AppTheme, ContextRequest, Size } from './value-types';
 import { iconPaths, iconsMatchingTextDirection } from './icons.generated';
-import { exception } from '../utils/exceptions';
+import { exception, receiver } from '../utils/exceptions';
 import {
   invalidArgument,
   refused,
@@ -59,6 +59,8 @@ import { CanvasPointer } from './canvas-pointer';
 import type { PickedFile } from './picked-file';
 export { CanvasPointer };
 import { floatText } from './css-values';
+import { initialize, type Settled } from '../utils/initializer';
+import { listAdd, listWalk } from '../utils/list-version';
 import { lowerVisualNode } from './lowering';
 import { ambientLoweringContext, registerDirectionalityNode, registerThemeNode } from './photon-context';
 import {
@@ -66,6 +68,7 @@ import {
   Color,
   CornerRadii,
   EdgeInsets,
+  NO_COLOR,
   Point,
   ScrollRequest,
   ShadowSpec,
@@ -135,8 +138,8 @@ export abstract class VisualNode {
 
   /** Spec S1 `align-self` — overrides the parent flex container's cross alignment for this child. */
   alignSelf?: CrossAlignValue | null;
-  /** Spec S4 — how many grid COLUMNS this child spans. */
-  gridSpan?: number;
+  /** Spec S4: how many grid COLUMNS this child spans, 0 and 1 being its own alone. */
+  gridSpan = 0;
 
   /** Lowers this subtree with the ambient Photon context — the web pipeline's `Component.render()` seam. */
   render(): HtmlNode {
@@ -260,9 +263,9 @@ type BoxStyleConfig = Partial<Omit<BoxStyle, 'width' | 'height' | 'maxWidth' | '
 
 /** Mirror of the C# `BoxStyle` record — constructed from the transpiled initializer config object.
  * Raw numbers normalize to fixed sizes (C#'s implicit float→SizeValue conversion). */
-export class BoxStyle {
-  width?: SizeValue;
-  height?: SizeValue;
+export class BoxStyle implements Settled {
+  width: SizeValue = SizeValue.hug;
+  height: SizeValue = SizeValue.hug;
   minWidth = 0;
   minHeight = 0;
   /** The C# `SizeValue` caps, Hug (unbounded) unless set. A number is the size its float converts to, a zero
@@ -277,7 +280,7 @@ export class BoxStyle {
   content?: ContentStyle | null;
   cornerRadius: CornerRadii = new CornerRadii();
   borderWidth = 0;
-  borderColor?: ColorTokenValue;
+  borderColor: ColorTokenValue = NO_COLOR;
   /** Every edge (C# `BorderSides.All` = 15) — so nothing written before this changes. */
   borderSides = 15;
   elevation = 0;
@@ -312,18 +315,19 @@ export class BoxStyle {
   /** The nearest collapsing header's collapse (C# `BoxStyle.Collapsed`, #1558). */
   collapsed?: StyleDiff | null;
   /** CSS cursor mirror — the C# PointerCursor member name in camelCase ('crosshair', 'colResize'). */
-  cursor?: string;
+  cursor = 'default';
 
   constructor(config?: BoxStyleConfig) {
-    if (!config) return;
-    const { width, height, maxWidth, maxHeight, ...rest } = config;
-    Object.assign(this, rest);
+    if (config) initialize(this, config);
+  }
+
+  $settle(): void {
     // A number arrives raw: C#'s float to SizeValue conversion passes through, and the twin makes it the size C#
     // made (SizeSeamsTests holds every member a number reaches this way, #2418).
-    this.width = SizeValue.from(width);
-    this.height = SizeValue.from(height);
-    this.maxWidth = SizeValue.from(maxWidth) ?? SizeValue.hug;
-    this.maxHeight = SizeValue.from(maxHeight) ?? SizeValue.hug;
+    this.width = SizeValue.from(this.width);
+    this.height = SizeValue.from(this.height);
+    this.maxWidth = SizeValue.from(this.maxWidth);
+    this.maxHeight = SizeValue.from(this.maxHeight);
     // The C# `Collapsed` init accessor's refusals: a gradient does not interpolate, and a border width moves layout.
     if (this.collapsed?.gradient != null) {
       throw invalidArgument('A collapsed look cannot set Gradient: a gradient does not interpolate between two looks.', 'Collapsed');
@@ -338,10 +342,10 @@ export class BoxStyle {
     // sized by neither is refused where it enters a box, the first place both are known.
     for (const pattern of this.patterns ?? []) {
       if (pattern == null) {
-        throw exception('System.ArgumentNullException', "A pattern of the list is null. (Parameter 'Patterns')");
+        throw exception('System.ArgumentNullException', 'A pattern of the list is null.', { paramName: 'Patterns' });
       }
       if (pattern instanceof ArtworkPattern && !pattern.isSized) {
-        throw exception('System.ArgumentOutOfRangeException', UNSIZED_TILE);
+        throw exception('System.ArgumentOutOfRangeException', UNSIZED_TILE, { paramName: 'Fit', actualValue: pattern });
       }
     }
   }
@@ -362,6 +366,17 @@ export class Box extends VisualNode {
     this.child = child;
     if (config) Object.assign(this, config);
   }
+}
+
+/**
+ * What an object initializer sets on a node with a width and a height, each of which arrives as the number C#'s
+ * conversion took and is held as the size it made.
+ */
+export function assignSized(node: { width: SizeValue; height: SizeValue }, config: object | null | undefined): void {
+  if (!config) return;
+  Object.assign(node, config);
+  node.width = SizeValue.from(node.width);
+  node.height = SizeValue.from(node.height);
 }
 
 interface FlexConfig extends VisualNodeConfig {
@@ -386,17 +401,17 @@ abstract class ContainerNode extends VisualNode {
   children: VisualChild[] = [];
 
   add(child: VisualChild): void {
-    this.children.push(child);
+    listAdd(this.children, child);
   }
 
   /** C# twin of `VisualNodeExtensions.With` — add a child and hand the container back. */
   with(child: VisualChild): this {
-    this.children.push(child);
+    this.add(child);
     return this;
   }
 
   getEnumerator(): IterableIterator<VisualChild> {
-    return this.children[Symbol.iterator]();
+    return listWalk(this.children);
   }
 
   [Symbol.iterator](): IterableIterator<VisualChild> {
@@ -415,8 +430,8 @@ abstract class FlexNode extends ContainerNode {
    * (the ES2022 class-field order) — the exact hydration bug the e2e identity test caught. */
   cross: CrossAlignValue;
   padding: EdgeInsetsValue = new EdgeInsets();
-  width?: SizeValue;
-  height?: SizeValue;
+  width: SizeValue = SizeValue.hug;
+  height: SizeValue = SizeValue.hug;
   background?: ColorTokenValue | null;
   cornerRadius: CornerRadii = new CornerRadii();
 
@@ -424,11 +439,7 @@ abstract class FlexNode extends ContainerNode {
     super();
     this.gap = gap;
     this.cross = defaultCross;
-    if (!config) return;
-    const { width, height, ...rest } = config;
-    Object.assign(this, rest);
-    if (width !== undefined) this.width = SizeValue.from(width);
-    if (height !== undefined) this.height = SizeValue.from(height);
+    assignSized(this, config);
   }
 }
 
@@ -542,19 +553,19 @@ export class Draggable extends VisualNode {
 /** Mirror of the C# `SafeArea` — the system's own margins, which only the host knows. */
 export class SafeArea extends VisualNode {
   readonly nodeKind = 'safeArea';
-  extra: EdgeInsets | null = null;
+  extra: EdgeInsets = EdgeInsets.zero;
 
   constructor(
     readonly child: VisualChild,
     readonly edges = 15,
-    config?: SingleChildNodeConfig & { edges?: number; extra?: EdgeInsets | null },
+    config?: SingleChildNodeConfig & { edges?: number; extra?: EdgeInsets },
   ) {
     super();
     if (config) Object.assign(this, config);
   }
 }
 
-export class Pinned extends VisualNode {
+export class Pinned extends VisualNode implements Settled {
   /** C# `Pinned.ScrolledThreshold`: how far, in dp, a header's surface scrolls before its scrolled style applies. */
   static readonly scrolledThreshold = 8;
   /** C# `Pinned.ScrolledBase`: what the scrolled style is laid over, the hairline along the bottom edge
@@ -581,7 +592,10 @@ export class Pinned extends VisualNode {
     },
   ) {
     super();
-    if (config) Object.assign(this, config);
+    initialize(this, config);
+  }
+
+  $settle(): void {
     // The C# `CollapseExtent` init accessor's refusal: NaN and infinity are no distance either.
     if (!Number.isFinite(this.collapseExtent) || this.collapseExtent < 0) {
       throw refusedSingle('CollapseExtent', this.collapseExtent, 'A header collapses by a distance of zero or more, and never by less than none.');
@@ -697,13 +711,13 @@ export class Grid extends ContainerNode {
   gap: number;
   rowGap?: number | null;
   padding: EdgeInsetsValue = new EdgeInsets();
-  width?: SizeValue;
-  height?: SizeValue;
+  width: SizeValue = SizeValue.hug;
+  height: SizeValue = SizeValue.hug;
 
   constructor(columns: GridTrack[], gap = 0, rowGap: number | null = null, config?: GridConfig) {
     super();
     // The C# constructor's refusal, word for word: an auto-fill track is the whole column list.
-    if (columns?.length > 1 && columns.some((c) => c.repeats))
+    if (receiver(columns).length > 1 && columns.some((c) => c.repeats))
       throw invalidArgument(
         "An auto-fill track (GridTrack.AutoFill) is the grid's whole column list; it cannot stand beside another track.",
         'columns',
@@ -711,11 +725,7 @@ export class Grid extends ContainerNode {
     this.columns = columns;
     this.gap = gap;
     this.rowGap = rowGap;
-    if (!config) return;
-    const { width, height, ...rest } = config;
-    Object.assign(this, rest);
-    if (width !== undefined) this.width = SizeValue.from(width);
-    if (height !== undefined) this.height = SizeValue.from(height);
+    assignSized(this, config);
   }
 }
 
@@ -786,19 +796,6 @@ export class Column extends FlexNode {
 const HEADING_LEVELS =
   "A heading level is 1 to 6 — HTML has six, and every other target's outline is read from the same number.";
 
-/**
- * A heading level as the C# `Text` accepts it — 1 to 6, or 0 for text that is not a heading.
- * Throws where C# throws, because whoever builds a Text is CODE and a wrong level is a bug in it.
- * The lowering is the other half and behaves differently on purpose: it reads plain objects that
- * may predate the field, so it degrades rather than taking the page down.
- */
-function level(value: number): number {
-  if (!Number.isInteger(value) || value < 0 || value > 6) {
-    throw refusedInt32('HeadingLevel', value, `${HEADING_LEVELS} 0 is text that is not a heading.`);
-  }
-  return value;
-}
-
 interface TextConfig extends VisualNodeConfig {
   /** Also constructor parameters: an initializer that sets one reaches the config (#1823). */
   content?: string;
@@ -817,7 +814,7 @@ interface TextConfig extends VisualNodeConfig {
   // C# has no initializer for them (#2147).
 }
 
-export class Text extends VisualNode {
+export class Text extends VisualNode implements Settled {
   readonly nodeKind = 'text';
   content: string;
   /** Null takes the role of the box around it, and `bodyL` where none states one (C# `Text.Role`, #1577). */
@@ -874,7 +871,7 @@ export class Text extends VisualNode {
     this.color = color;
     this.maxLines = maxLines;
     if (typeof align === 'object' && align !== null) {
-      Object.assign(this, align);
+      initialize(this, align);
     } else {
       if (align !== undefined) this.align = align;
       if (mono !== undefined) this.mono = mono;
@@ -886,13 +883,21 @@ export class Text extends VisualNode {
       if (spans !== undefined) this.spans = spans;
       if (gradient !== undefined) this.gradient = gradient;
       if (transition !== undefined) this.transition = transition;
-      if (config) Object.assign(this, config);
+      initialize(this, config);
     }
-    // LAST, after every path that can write the field — the positional argument, the config in
-    // the align slot, and the config in the trailing slot, which the object initializer of the C#
-    // side becomes. Checking any earlier only guards the writes that came before it, which is the
-    // bug this line replaced: a trailing `{ headingLevel: 7 }` overwrote a validated value.
-    this.headingLevel = level(this.headingLevel);
+  }
+
+  /**
+   * A heading level as the C# `Text` accepts it, 1 to 6, or 0 for text that is not a heading, whichever path wrote it:
+   * the positional argument, the config in the align slot or the trailing one the C# object initializer becomes. The
+   * lowering is the other half and behaves differently on purpose: it reads plain objects that may predate the field,
+   * so it degrades rather than taking the page down.
+   */
+  $settle(): void {
+    const level = this.headingLevel;
+    if (!Number.isInteger(level) || level < 0 || level > 6) {
+      throw refusedInt32('HeadingLevel', level, `${HEADING_LEVELS} 0 is text that is not a heading.`);
+    }
   }
 
   /**
@@ -1334,7 +1339,7 @@ export class Shortcut extends VisualNode {
   readonly nodeKind = 'shortcut';
   child: VisualChild;
   chord: KeyChord;
-  onPressed: (() => void) | null;
+  onPressed: () => void;
   /** Only while the keyboard focus is inside this subtree: a component's own chord. */
   focusScoped = false;
   /** Whether the chord answers at all (C# `Shortcut.Enabled`): off, it stays in the tree and the key
@@ -1344,7 +1349,7 @@ export class Shortcut extends VisualNode {
   constructor(
     child: VisualChild,
     chord: KeyChord,
-    onPressed: (() => void) | null = null,
+    onPressed: () => void,
     focusScoped = false,
     enabled = true,
     config?: EqConfig,
@@ -1490,7 +1495,7 @@ export abstract class Pattern {
  * Mirror of the C# `GridPattern`: repeating hairline grid (square cell, token line color). The C#
  * init accessors' refusals run once the config is applied, word for word.
  */
-export class GridPattern extends Pattern {
+export class GridPattern extends Pattern implements Settled {
   readonly patternKind = 'grid' as const;
   cell: number;
   color: ColorTokenValue;
@@ -1501,7 +1506,10 @@ export class GridPattern extends Pattern {
     this.cell = cell;
     this.color = color;
     this.lineWidth = lineWidth;
-    if (config) Object.assign(this, config);
+    initialize(this, config);
+  }
+
+  $settle(): void {
     if (!(this.cell > 0 && Number.isFinite(this.cell))) {
       throw refusedSingle('Cell', this.cell, "A grid's cell is the distance between its rules in dp, a finite number above 0.");
     }
@@ -1573,14 +1581,14 @@ const EMPTY_SOURCE = "A tile's image source names the image it repeats, so it is
 
 /** Why a tile with neither a length nor a fit is refused (C# `ArtworkPattern.Unsized`). */
 const UNSIZED_TILE =
-  "A tile needs a width, a height or a Fit: it is never sized by its artwork's own pixels, which are not dp. (Parameter 'Fit')";
+  "A tile needs a width, a height or a Fit: it is never sized by its artwork's own pixels, which are not dp.";
 
 /**
  * Mirror of the C# `ArtworkPattern` (#1937): what a drawing tile and an image tile share — the size,
  * the repetition per axis and the position. The C# init accessors' refusals run once the config is
  * applied, word for word, so a page refuses in the browser what it refuses on the server.
  */
-export abstract class ArtworkPattern extends Pattern {
+export abstract class ArtworkPattern extends Pattern implements Settled {
   width: TileLength;
   height: TileLength;
   fit: ImageFitValue | null = null;
@@ -1600,8 +1608,7 @@ export abstract class ArtworkPattern extends Pattern {
     return this.fit != null || !this.width.isAuto || !this.height.isAuto;
   }
 
-  /** The C# refusals of the members the config sets. */
-  protected refuse(): void {
+  $settle(): void {
     if (this.fit != null && !(this.width.isAuto && this.height.isAuto)) {
       throw refusedValue('Fit', this.fit, 'A tile is sized by a fit or by its lengths, never both: a fit beside a width or a height has nothing left to decide.', (fit) => fit.charAt(0).toUpperCase() + fit.slice(1));
     }
@@ -1633,8 +1640,11 @@ export class DrawingPattern extends ArtworkPattern {
     throwIfNull(artwork, 'artwork');
     this.artwork = artwork;
     this.tint = tint;
-    if (config) Object.assign(this, config);
-    this.refuse();
+    initialize(this, config);
+  }
+
+  $settle(): void {
+    super.$settle();
     if (!(this.opacity >= 0 && this.opacity <= 1)) {
       throw refusedSingle('Opacity', this.opacity, "A tile's opacity is a fraction from 0 (nothing shows) to 1 (fully opaque).");
     }
@@ -1653,8 +1663,11 @@ export class ImagePattern extends ArtworkPattern {
       throw refusedValue('source', source, EMPTY_SOURCE, String);
     }
     this.source = source;
-    if (config) Object.assign(this, config);
-    this.refuse();
+    initialize(this, config);
+  }
+
+  $settle(): void {
+    super.$settle();
     if (this.darkSource === '') {
       throw refusedValue('DarkSource', this.darkSource, EMPTY_SOURCE, String);
     }
@@ -1789,7 +1802,10 @@ export abstract class OpacityGradient {
   protected constructor(stops: OpacityStop[]) {
     throwIfNull(stops, 'stops');
     if (stops.length === 0) {
-      throw refused('stops', 'A gradient needs at least one stop: with none there is no opacity to give any point.');
+      throw exception('System.ArgumentOutOfRangeException', 'A gradient needs at least one stop: with none there is no opacity to give any point.', {
+        paramName: 'stops',
+        actualValue: stops,
+      });
     }
     for (const stop of stops) {
       if (!OpacityGradient.holds(stop.offset)) {
@@ -1888,9 +1904,9 @@ export class ScrollView extends VisualNode {
   readonly nodeKind = 'scrollView';
   child: VisualChild;
   axis: string;
-  width?: SizeValue;
-  height?: SizeValue;
-  offset: number;
+  width: SizeValue = SizeValue.hug;
+  height: SizeValue = SizeValue.hug;
+  offset = 0;
   /** Where it is asked to go, honoured once per version (C# `ScrollView.Request`). */
   request: ScrollRequest | null = null;
   /** Where it IS, whenever that changes — what a windowed list reads to know what to build. */
@@ -1919,10 +1935,7 @@ export class ScrollView extends VisualNode {
     super();
     this.child = child;
     this.axis = axis;
-    if (config) Object.assign(this, config);
-    this.offset = config?.offset ?? 0;
-    if (config?.width !== undefined) this.width = SizeValue.from(config.width);
-    if (config?.height !== undefined) this.height = SizeValue.from(config.height);
+    assignSized(this, config);
   }
 }
 
@@ -1933,7 +1946,7 @@ export class Image extends VisualNode {
   height: number;
   fit: string;
   label: string;
-  cornerRadius?: CornerRadii;
+  cornerRadius: CornerRadii = new CornerRadii();
   darkSource?: string | null;
   /** C# `Image.FocalPoint` (#1785): fractions of the picture, 0..1 on each axis; the centre by default. */
   focalPoint: Point = new Point(0.5, 0.5);
@@ -2482,7 +2495,7 @@ export class VectorPaint {
 }
 
 /** Mirror of the C# `VectorShape`: a picture, and with `onPressed` an input as well (#674). */
-export class VectorShape {
+export class VectorShape implements Settled {
   path: string;
   fill: VectorPaint;
   stroke: VectorPaint;
@@ -2517,11 +2530,13 @@ export class VectorShape {
     this.onPressed = null;
     this.selected = null;
     this.hover = null;
-    if (config) Object.assign(this, config);
+    initialize(this, config);
+  }
+
+  $settle(): void {
     // The C# `Hover` init's refusal, word for word, so a diff a path cannot apply fails the same way
     // on both targets.
-    // Read back through its declared type: the null above is what the narrowing saw, not the config.
-    const diff = this.hover as StyleDiff | null;
+    const diff = this.hover;
     if (diff && (diff.elevation != null || diff.gradient != null || diff.backdropBlur != null
       || diff.transform != null || diff.shadows != null))
       throw invalidArgument(
@@ -2601,7 +2616,7 @@ export class Drawing extends VisualNode {
     // A number arrives raw: the C# float → SizeValue conversion passes through to the twin. The
     // C# constructor's refusals, word for word, so a bad width fails the same way on both targets.
     // A width eqc never omits; only the vocabulary probe builds one without it.
-    const size = SizeValue.from(width) ?? SizeValue.fill;
+    const size = width == null ? SizeValue.fill : SizeValue.from(width);
     if (size.kind === 'fixed' && size.value <= 0) throw refused('width', 'A drawing needs a positive width.');
     if (size.kind === 'hug')
       throw refused('width', "A drawing has no content to hug: give it a width in dp, or SizeValue.Fill for its parent's.");
@@ -2624,15 +2639,15 @@ export class Drawing extends VisualNode {
 
   /** The height this drawing takes at `width` dp: the decided one, or the aspect's. */
   heightAt(width: number): number {
-    return this.height > 0 ? this.height : width / this.aspect;
+    return this.height > 0 ? this.height : Math.fround(width / this.aspect);
   }
 }
 
 export class Stack extends ContainerNode {
   readonly nodeKind = 'stack';
   align: string;
-  width?: SizeValue;
-  height?: SizeValue;
+  width: SizeValue = SizeValue.hug;
+  height: SizeValue = SizeValue.hug;
 
   constructor(
     align = 'topStart',
@@ -2640,10 +2655,7 @@ export class Stack extends ContainerNode {
   ) {
     super();
     this.align = align;
-    // Everything the initializer set lands first; the two sizes are then NORMALIZED over it.
-    if (config) Object.assign(this, config);
-    if (config?.width !== undefined) this.width = SizeValue.from(config.width);
-    if (config?.height !== undefined) this.height = SizeValue.from(config.height);
+    assignSized(this, config);
   }
 }
 
@@ -2708,7 +2720,7 @@ interface FlexibleConfig extends SingleChildNodeConfig {
   animateChanges?: boolean;
 }
 
-export class Flexible extends VisualNode {
+export class Flexible extends VisualNode implements Settled {
   readonly nodeKind = 'flexible';
   child: VisualChild;
   /** CSS flex-grow. 0 takes no share of the leftover: the child keeps its basis, or its content. */
@@ -2725,33 +2737,30 @@ export class Flexible extends VisualNode {
     this.flex = flex;
     this.basis = basis;
     this.shrink = shrink;
-    if (config) Object.assign(this, config);
-    // LAST, after every path that writes a number, for the reason Text checks its heading level
-    // there: the trailing config is the C# object initializer, and it runs after the parameters.
-    refuseFlexNumbers(this);
+    initialize(this, config);
   }
-}
 
-/**
- * A Flexible's numbers as the C# accepts them (#680), refused where C# refuses them rather than
- * clamped: a clamp once turned `flex: 0` into an item that grew. A weight and a shrink are whole
- * numbers, zero or more; a basis is a finite size, zero or more. The lowering reads plain objects
- * and degrades instead, like Text's heading level.
- */
-function refuseFlexNumbers(flexible: Flexible): void {
-  const whole = (value: number) => Number.isInteger(value) && value >= 0;
-  if (!whole(flexible.flex)) {
-    throw refusedInt32(
-      'Flex',
-      flexible.flex,
-      'A flex weight is zero or more. Zero takes no share of the leftover: the child keeps its basis, or its own size when it has none.',
-    );
-  }
-  if (!Number.isFinite(flexible.basis) || flexible.basis < 0) {
-    throw refusedSingle('Basis', flexible.basis, 'A flex basis is a size in dp, zero or more, and zero is no basis.');
-  }
-  if (!whole(flexible.shrink)) {
-    throw refusedInt32('Shrink', flexible.shrink, 'A flex shrink is zero or more, and zero refuses to give space back.');
+  /**
+   * A Flexible's numbers as the C# accepts them (#680), refused where C# refuses them rather than
+   * clamped: a clamp once turned `flex: 0` into an item that grew. A weight and a shrink are whole
+   * numbers, zero or more; a basis is a finite size, zero or more. The lowering reads plain objects
+   * and degrades instead, like Text's heading level.
+   */
+  $settle(): void {
+    const whole = (value: number) => Number.isInteger(value) && value >= 0;
+    if (!whole(this.flex)) {
+      throw refusedInt32(
+        'Flex',
+        this.flex,
+        'A flex weight is zero or more. Zero takes no share of the leftover: the child keeps its basis, or its own size when it has none.',
+      );
+    }
+    if (!Number.isFinite(this.basis) || this.basis < 0) {
+      throw refusedSingle('Basis', this.basis, 'A flex basis is a size in dp, zero or more, and zero is no basis.');
+    }
+    if (!whole(this.shrink)) {
+      throw refusedInt32('Shrink', this.shrink, 'A flex shrink is zero or more, and zero refuses to give space back.');
+    }
   }
 }
 
@@ -2770,7 +2779,7 @@ export class Spinner extends VisualNode {
   }
 }
 
-export class Spacer extends VisualNode {
+export class Spacer extends VisualNode implements Settled {
   readonly nodeKind = 'spacer';
   flex: number;
   fixedLength: number;
@@ -2784,9 +2793,11 @@ export class Spacer extends VisualNode {
     super();
     this.flex = flex;
     this.fixedLength = 0;
-    if (config) Object.assign(this, config);
-    // LAST, after the trailing config the C# initializer becomes, as the C# accessor refuses it:
-    // a weight below 1 used to be raised to 1 here without a word (#691).
+    initialize(this, config);
+  }
+
+  $settle(): void {
+    // A weight below 1 used to be raised to 1 here without a word (#691).
     if (!Number.isInteger(this.flex) || this.flex < 1) {
       throw refusedInt32(
         'Flex',

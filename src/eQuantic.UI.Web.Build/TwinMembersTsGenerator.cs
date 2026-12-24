@@ -55,14 +55,24 @@ public static class TwinMembersTsGenerator
         ts.AppendLine();
         ts.AppendLine("type Callable = (...args: never[]) => unknown;");
         ts.AppendLine();
-        ts.AppendLine("/** Members C# reads as values: a method in their place hands the page the function itself. */");
-        ts.AppendLine("type Reads<T, K extends { [M in keyof T]-?: Extract<T[M], Callable> extends never ? M : never }[keyof T]> = T[K];");
+        ts.AppendLine("/** Whether a member may hold nothing. One whose type is `unknown` says nothing of it, and is taken. */");
+        ts.AppendLine("type MayBeNothing<V> = unknown extends V ? false : undefined extends V ? true : null extends V ? true : false;");
+        ts.AppendLine();
+        ts.AppendLine("/** Members C# reads as values and never finds null: a method in their place hands the page the function itself, and");
+        ts.AppendLine(" * an optional member reads as undefined, where C# finds the type's default. */");
+        ts.AppendLine("type Reads<T, K extends { [M in keyof T]-?: MayBeNothing<T[M]> extends true ? never : Extract<T[M], Callable> extends never ? M : never }[keyof T]> = T[K];");
+        ts.AppendLine();
+        ts.AppendLine("/** Members C# reads as values that may be null, and a page asks for one with `is null`, which finds undefined too. */");
+        ts.AppendLine("type MayRead<T, K extends { [M in keyof T]-?: Extract<T[M], Callable> extends never ? M : never }[keyof T]> = T[K];");
         ts.AppendLine();
         ts.AppendLine("/** Members C# calls: a value in their place is no function. */");
         ts.AppendLine("type Calls<T, K extends { [M in keyof T]-?: T[M] extends Callable ? M : never }[keyof T]> = T[K];");
         ts.AppendLine();
-        ts.AppendLine("/** Members that hold a delegate, a value that is a function on both sides. */");
-        ts.AppendLine("type Holds<T, K extends keyof T> = T[K];");
+        ts.AppendLine("/** Members that hold a delegate, a value that is a function on both sides, and never null in C#. */");
+        ts.AppendLine("type Holds<T, K extends { [M in keyof T]-?: MayBeNothing<T[M]> extends true ? never : M }[keyof T]> = T[K];");
+        ts.AppendLine();
+        ts.AppendLine("/** Members that hold a delegate or null. */");
+        ts.AppendLine("type MayHold<T, K extends keyof T> = T[K];");
         foreach (var twin in twins)
         {
             ts.AppendLine();
@@ -74,23 +84,33 @@ public static class TwinMembersTsGenerator
         return ts.ToString();
     }
 
-    /// <summary>Every public type of the vocabulary with a twin written in <paramref name="modules"/>, by its name.</summary>
+    /// <summary>Every public type of the vocabulary with a twin written in <paramref name="modules"/>, by its name. A type
+    /// may be a class in one module and a table of constants in another, as <see cref="Space"/>'s steps are in the
+    /// generated design system: its twin is the class, the one whose instances a page holds.</summary>
+    /// <exception cref="InvalidOperationException">Two modules declare the twin of one type alike, so neither can be told
+    /// to be it.</exception>
     private static IEnumerable<Twin> Twins(IReadOnlyDictionary<string, string> modules)
     {
         foreach (var type in typeof(VisualNode).Assembly.GetExportedTypes().OrderBy(NameOf, StringComparer.Ordinal))
         {
             if (type.IsEnum || type.IsInterface || typeof(Delegate).IsAssignableFrom(type)) continue;
             var name = NameOf(type);
-            foreach (var (module, text) in modules.OrderBy(pair => pair.Key, StringComparer.Ordinal))
-            {
-                var declared = Regex.Match(text, $@"^export (?:abstract )?(class|const) {name}\b(<[^>{{]*>)?", RegexOptions.Multiline);
-                if (!declared.Success) continue;
-                var instance = declared.Groups[1].Value != "class" ? null
-                    : declared.Groups[2].Success ? $"{name}<{string.Join(", ", type.GetGenericArguments().Select(_ => "unknown"))}>"
-                    : name;
-                if (Uses(type, name, instance) is { Count: > 0 } uses) yield return new Twin(name, module, uses);
-                break;
-            }
+            var declared = modules.OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                .Select(pair => (Module: pair.Key, Match: Regex.Match(pair.Value,
+                    $@"^export (?:abstract )?(class|const) {name}\b(<[^>{{]*>)?", RegexOptions.Multiline)))
+                .Where(candidate => candidate.Match.Success)
+                .GroupBy(candidate => candidate.Match.Groups[1].Value)
+                .OrderBy(kind => kind.Key == "class" ? 0 : 1)
+                .FirstOrDefault()?.ToList();
+            if (declared is null) continue;
+            if (declared.Count > 1)
+                throw new InvalidOperationException($"{name} has a twin in each of {string.Join(" and ", declared.Select(d => d.Module))}: "
+                    + "which one a page holds cannot be told, so one of them takes another name.");
+            var (module, match) = declared[0];
+            var instance = match.Groups[1].Value != "class" ? null
+                : match.Groups[2].Success ? $"{name}<{string.Join(", ", type.GetGenericArguments().Select(_ => "unknown"))}>"
+                : name;
+            if (Uses(type, name, instance) is { Count: > 0 } uses) yield return new Twin(name, module, uses);
         }
     }
 
@@ -118,10 +138,15 @@ public static class TwinMembersTsGenerator
         && !WrittenOtherwise.Contains(member.Name) && !SetByADesignHost.Contains(member.Name)
         && member.GetCustomAttribute<ServerOnlyAttribute>() is null;
 
-    private static string KindOf(MemberInfo member) =>
-        member is MethodInfo ? "Calls"
-        : typeof(Delegate).IsAssignableFrom(member is PropertyInfo property ? property.PropertyType : ((FieldInfo)member).FieldType) ? "Holds"
-        : "Reads";
+    private static string KindOf(MemberInfo member)
+    {
+        if (member is MethodInfo) return "Calls";
+        var (type, nullability) = member is PropertyInfo property
+            ? (property.PropertyType, new NullabilityInfoContext().Create(property))
+            : (((FieldInfo)member).FieldType, new NullabilityInfoContext().Create((FieldInfo)member));
+        var nullable = nullability.ReadState != NullabilityState.NotNull;
+        return typeof(Delegate).IsAssignableFrom(type) ? nullable ? "MayHold" : "Holds" : nullable ? "MayRead" : "Reads";
+    }
 
     private static bool IsStatic(MemberInfo member) => member switch
     {

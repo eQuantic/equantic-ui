@@ -51,6 +51,7 @@ export class AnimatedBuilder extends VisualNode {
 
   /** Hands the run a build of this node, at `nowMs` on the host's clock. */
   update(animation: ValueAnimation, reduced: boolean, nowMs: number): void {
+    throwIfNull(animation, 'animation');
     animation.retarget(this.value, this.from, this.motion, this.repeat, reduced, nowMs);
   }
 }

@@ -57,6 +57,20 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("return Motion.ExitFor(Motion.SlowMs) + \"|\" + Motion.ExitFor(100) + \"|\" + Motion.ExitFor(-100) + \"|\" + Motion.ExitFor(int.MaxValue);")]
     // ---- the shape of a drawing's grid, a float ----
     [InlineData("return new VectorDrawing(0, 0, 1, 3, []).Aspect;")]
+    [InlineData("var d = new Drawing(new VectorDrawing(0, 0, 8, 7, []), 105); return (d.Aspect == d.Artwork.Aspect) + \"|\" + (d.HeightAt(105) == 105 / d.Artwork.Aspect) + \"|\" + d.HeightAt(105);")]
+    [InlineData("return (double)new Drawing(new VectorDrawing(0, 0, 1, 3, []), 10).Aspect;")]
+    // ---- what a member holds before anything sets it: C#'s default, never null ----
+    [InlineData("return new Text(\"a\").GridSpan + new Row().GridSpan;")]
+    [InlineData("var s = new BoxStyle(); return s.Width.Kind + \"|\" + s.Height.Kind + \"|\" + (s.Width == SizeValue.Hug) + \"|\" + s.Cursor + \"|\" + s.BorderColor.Light.A + \"|\" + s.CornerRadius.IsZero;")]
+    [InlineData("var r = new Row(); var c = new Column(); return r.Width.Kind + \"|\" + r.Height.Kind + \"|\" + c.Width.Kind + \"|\" + c.Height.Kind;")]
+    [InlineData("var g = new Grid([GridTrack.Flex()]); var s = new Stack(); return g.Width.Kind + \"|\" + g.Height.Kind + \"|\" + s.Width.Kind + \"|\" + s.Height.Kind;")]
+    [InlineData("var v = new ScrollView(new Text(\"a\")); return v.Width.Kind + \"|\" + v.Height.Kind + \"|\" + v.Offset;")]
+    [InlineData("var c = new Canvas(null); var h = new Canvas(null) { Width = SizeValue.Hug }; return c.Width.Kind + \"|\" + c.Height.Kind + \"|\" + h.Width.Kind;")]
+    [InlineData("var f = new WebFrame(WebContent.Url(\"/a\"), \"a\"); return f.Width.Kind + \"|\" + f.Height.Kind + \"|\" + f.CornerRadius.IsZero;")]
+    [InlineData("return new Image(\"a.png\", 10, 10).CornerRadius.IsZero;")]
+    [InlineData("return new SafeArea(new Text(\"a\")).Extra.Horizontal;")]
+    [InlineData("return new ShadowSpec(1, 0, 0, default).Color.Light.A;")]
+    [InlineData("var s = new BoxStyle { Width = 12, MaxHeight = 4 }; return s.Width.Kind + \"|\" + s.Width.Value + \"|\" + s.Height.Kind;")]
     public void AMemberTheTwinLacked_AnswersAsInDotNet(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");

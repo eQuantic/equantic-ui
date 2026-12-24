@@ -7,7 +7,9 @@
  */
 
 import { round as dotnetRound } from '../utils/dotnet-math';
+import { Boxed } from '../utils/box';
 import { exception } from '../utils/exceptions';
+import { heldType } from '../utils/unboxing';
 import { invalidArgument, refused, refusedSingle, throwIfNull } from '../utils/guards';
 import type { SpaceStepValue } from './enums.generated';
 import type { ColorValue, ShadowSpecValue, SizeKindValue, TypeStyleValue } from './nodes';
@@ -291,6 +293,9 @@ export class ColorToken {
   }
 }
 
+/** C# `default(ColorToken)`: transparent black in both modes, what a member of the type holds until something sets it. */
+export const NO_COLOR = new ColorToken({ r: 0, g: 0, b: 0, a: 0 });
+
 function sameColor(a: ColorValue, b: ColorValue): boolean {
   return a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
 }
@@ -335,9 +340,10 @@ export class SizeValue {
     return SizeValue.fixed(dp);
   }
 
-  /** A size as a node twin receives it: a number (C#'s implicit float→SizeValue), a size, or nothing. */
-  static from(value: SizeValue | number | undefined | null): SizeValue | undefined {
-    if (value === undefined || value === null) return undefined;
+  /** A size as a node twin receives it: a number (C#'s implicit float→SizeValue), a size, or nothing, which is the
+   * hug C#'s `default(SizeValue)` is. */
+  static from(value: SizeValue | number | undefined | null): SizeValue {
+    if (value === undefined || value === null) return SizeValue.hug;
     return typeof value === 'number' ? SizeValue.fixed(value) : value;
   }
 }
@@ -383,13 +389,31 @@ export class WebContent {
   }
 }
 
-export class EdgeInsets {
+/** The sums of four insets, which C# reads off `EdgeInsets` and `ResolvedInsets` alike. */
+abstract class InsetSums {
+  abstract readonly start: number;
+  abstract readonly top: number;
+  abstract readonly end: number;
+  abstract readonly bottom: number;
+
+  get horizontal(): number {
+    return f(this.start + this.end);
+  }
+
+  get vertical(): number {
+    return f(this.top + this.bottom);
+  }
+}
+
+export class EdgeInsets extends InsetSums {
   constructor(
     readonly start = 0,
     readonly top = 0,
     readonly end = 0,
     readonly bottom = 0,
-  ) {}
+  ) {
+    super();
+  }
 
   static all(value: number): EdgeInsets {
     return new EdgeInsets(value, value, value, value);
@@ -400,14 +424,6 @@ export class EdgeInsets {
   }
 
   static readonly zero = new EdgeInsets();
-
-  get horizontal(): number {
-    return f(this.start + this.end);
-  }
-
-  get vertical(): number {
-    return f(this.top + this.bottom);
-  }
 }
 
 /**
@@ -433,25 +449,18 @@ export class LayoutMetrics {
 }
 
 /** Mirror of the C# `ResolvedInsets`: an inset once the theme has said what its steps mean, with the sums a measure reads. */
-export class ResolvedInsets {
+export class ResolvedInsets extends InsetSums {
   readonly start: number;
   readonly top: number;
   readonly end: number;
   readonly bottom: number;
 
   constructor(start = 0, top = 0, end = 0, bottom = 0) {
+    super();
     this.start = start;
     this.top = top;
     this.end = end;
     this.bottom = bottom;
-  }
-
-  get horizontal(): number {
-    return f(this.start + this.end);
-  }
-
-  get vertical(): number {
-    return f(this.top + this.bottom);
   }
 }
 
@@ -1213,7 +1222,7 @@ export class ShadowSpec {
     readonly offsetY = 0,
     readonly blur = 0,
     readonly spread = 0,
-    readonly color: ColorToken = undefined as unknown as ColorToken,
+    readonly color: ColorToken = NO_COLOR,
     config?: Partial<ShadowSpecValue>,
   ) {
     if (config) Object.assign(this, config);
@@ -1302,20 +1311,45 @@ export class ThemeValues {
   }
 }
 
+/**
+ * Whether a value C# hands over as `object` is of a value type, as far as the browser tells: a box, a number, a bool
+ * and a long are, a struct the compiler wrote carries its zero, and a string is not.
+ */
+function isOfAValueType(value: unknown): boolean {
+  if (typeof value === 'string' || typeof value === 'function') return false;
+  if (typeof value !== 'object' || value instanceof Boxed) return true;
+  return typeof ((value as object).constructor as { $zero?: unknown }).$zero === 'function';
+}
+
+/**
+ * `GetType().Name`, as far as the browser tells it. A bundle renames a class, and a record's text still begins with the
+ * name C# gave it.
+ */
+function typeNameOf(value: unknown): string {
+  if (value instanceof Boxed) return shortName(value.type);
+  const { $record } = (value as object).constructor as { $record?: unknown };
+  return ($record === true && /^(\w+) \{/.exec(String(value))?.[1]) || shortName(heldType(value));
+}
+
+/** The last part of a type's full name. */
+function shortName(name: string): string {
+  return name.slice(Math.max(name.lastIndexOf('.'), name.lastIndexOf('+')) + 1);
+}
+
 /** C# `ThemeValues`' refusals, in its words: a null, a value that is no record, and two records of one class. */
 function refuse(records: readonly unknown[]): void {
   const seen = new Set<unknown>();
   records.forEach((record, i) => {
     if (record == null)
       throw exception('System.ArgumentException', `A theme's value is a record, and the one at position ${i} is null. (Parameter 'records')`);
-    if (typeof record !== 'object')
+    if (isOfAValueType(record))
       throw exception(
         'System.ArgumentException',
-        `A theme's value is a record of reference type, and ${typeof record} is a value type: declare it as a record class, so a subtree can lay its own over it. (Parameter 'records')`,
+        `A theme's value is a record of reference type, and ${typeNameOf(record)} is a value type: declare it as a record class, so a subtree can lay its own over it. (Parameter 'records')`,
       );
     const type = (record as object).constructor;
     if (seen.has(type)) {
-      const name = (type as { name?: string }).name ?? 'the record';
+      const name = typeNameOf(record);
       throw exception(
         'System.ArgumentException',
         `A theme carries one ${name}, and ${name} was given twice: a record is keyed by its type. (Parameter 'records')`,
@@ -1846,6 +1880,6 @@ hashesByValue(
  * the artwork itself: a drawing whose asset failed to generate should lose a logo, not throw.
  */
 export function artworkAspect(artwork: { width: number; height: number } | null | undefined): number {
-  const aspect = artwork && artwork.height > 0 ? artwork.width / artwork.height : 1;
+  const aspect = artwork && artwork.height > 0 ? f(artwork.width / artwork.height) : 1;
   return aspect > 0 ? aspect : 1;
 }

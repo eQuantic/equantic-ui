@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using eQuantic.UI.Web.Build;
 using FluentAssertions;
 
@@ -42,8 +43,9 @@ public class TwinMembersTsGeneratorTests
     }
 
     /// <summary>
-    /// The three ways a member is held, each on the type it was measured on: a value that is computed, the static field a
-    /// twin once declared as a method, a method, and a property whose value is a delegate.
+    /// The ways a member is held, each on the type it was measured on: a value that is computed, the static field a twin
+    /// once declared as a method, a method, and a property whose value is a delegate; and, of a value and of a delegate,
+    /// whether C# may hold null, since a twin that leaves any other undefined answers what C# never does.
     /// </summary>
     [Fact]
     public void AMember_IsNamedInTheShapeCSharpGivesIt()
@@ -53,7 +55,33 @@ public class TwinMembersTsGeneratorTests
         Members(generated, "EdgeInsets").Should().Contain("Reads<EdgeInsets, ").And.Contain("'horizontal'");
         Members(generated, "VectorPaint").Should().MatchRegex(@"Reads<typeof VectorPaint, [^>]*'none'");
         Members(generated, "EdgeInsets").Should().MatchRegex(@"Calls<typeof EdgeInsets, [^>]*'symmetric'");
-        Members(generated, "Pressable").Should().MatchRegex(@"Holds<Pressable, [^>]*'onPressed'");
+        Members(generated, "Pressable").Should().MatchRegex(@"MayHold<Pressable, [^>]*'onPressed'");
+        Members(generated, "Shortcut").Should().MatchRegex(@" Holds<Shortcut, [^>]*'onPressed'");
+        Members(generated, "BoxStyle").Should().MatchRegex(@" Reads<BoxStyle, [^>]*'cursor'[^>]*'width'")
+            .And.MatchRegex(@"MayRead<BoxStyle, [^>]*'background'");
+    }
+
+    /// <summary>The design system's module writes a table of constants named as the class <c>Space</c> is, and comes first
+    /// by name: the twin is the class, whose members a page reads off a distance.</summary>
+    [Fact]
+    public void AType_WhoseNameATableOfConstantsShares_IsTheClass()
+    {
+        var generated = Generate();
+
+        Members(generated, "Space").Should().Contain("'isLiteral'").And.Contain("'step'");
+        Regex.Match(generated, @"import type \{[^}]*\bSpace\b[^}]*\} from '([^']+)'").Groups[1].Value.Should().Be("./value-types");
+    }
+
+    [Fact]
+    public void ATypeWithTwoTwins_IsRefused()
+    {
+        var generate = () => TwinMembersTsGenerator.Generate(new Dictionary<string, string>
+        {
+            ["one"] = "export class Space {",
+            ["two"] = "export class Space {",
+        });
+
+        generate.Should().Throw<InvalidOperationException>().WithMessage("Space has a twin in each of one and two*");
     }
 
     /// <summary>A member marked <c>[ServerOnly]</c> is refused where a page reads it (EQ2010), so no twin owes it.</summary>
