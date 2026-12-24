@@ -797,6 +797,13 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'text-input-kind': still(
       new TextInput('a@b', null, new Text('E-mail'), null, new Text('Where the receipt goes'), null, null, 'large', null, 'email', 'to', '@work'),
     ),
+    // Several lines (#2836): the first stands where the field of one line has its text, with what is beside it on that line.
+    'text-input-lines': still(
+      new TextInput(
+        'one\ntwo', () => {}, new Text('Message'), null, new Text('Typed into'), null, new Icon(IconGlyph.fromIcons('mail')), 'large',
+        new Icon(IconGlyph.fromIcons('info')), 'text', 'to', 'all', null, null, false, false, false, null, 4,
+      ),
+    ),
     'text-input-typed': still(new TextInput('value', () => {}, new Text('Label'), null, new Text('Typed into'))),
     'money-input': still(new MoneyInput(123450n, null, new Text('Price'), Currency.euro, null, null, null, new Text('VAT included'))),
     'number-input': still(new NumberInput(3, null, new Text('Lead time'), 'days', 1, 30, null, new Text('Working days'))),
