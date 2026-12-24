@@ -1506,9 +1506,11 @@ whose condition asks the interface's own `operator true` SHALL be refused with E
 
 ### Requirement: A compound assignment behind a null-conditional access computes as one without it
 
-`a?.B op= v` and `a?[i] op= v` SHALL write what `a.B op= v` and `a[i] op= v` write over the receiver read once, whatever
-the operator and the target's type: a type's own operator, a nullable one, a bool, a fixed-width number, a decimal, an enum, a
-date and a delegate. The receiver and the index SHALL be evaluated once, and nothing after a null receiver SHALL be.
+`a?.B op= v` over a member of an object, and `a?[i] op= v` over an element of a one-dimensional array, SHALL compute what
+`a.B op= v` and `a[i] op= v` compute over the receiver read once, whatever the operator and the target's type: a type's own
+operator, a nullable one, a bool, a fixed-width number, a decimal, an enum, a date and a delegate. The receiver and the index
+SHALL be evaluated once, and nothing after a null receiver SHALL be. An entry of a dictionary or of a type's own indexer, an
+element counted from the end, and an element of what the receiver holds SHALL be refused there (EQ1004).
 
 #### Scenario: A type's own operator behind a null-conditional access
 

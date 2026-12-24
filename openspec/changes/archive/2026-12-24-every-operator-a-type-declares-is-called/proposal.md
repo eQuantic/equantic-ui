@@ -22,7 +22,7 @@ member named `f` off the array and threw (#2847).
   never written as JavaScript's own.
 - `&`, `|` and `^` over a `bool?`, and their compounds, answer as C#'s three-valued logic does.
 - `!` over a `bool?` that is absent answers null.
-- A compound behind `?.` computes as one without it. It had a rule for a decimal and wrote JavaScript's operator for every other
+- A compound behind `?.` computes its value as one without it. It had a rule for a decimal and wrote JavaScript's operator for every other
   type, so a byte did not wrap, an int divided into a fraction and a type's own operator stored 0.
 - A compound converts between its target's type and the operator's, both ways, as C# does.
 - A delegate held by a member, a tuple's item included, is called as the value a read of that member gives.

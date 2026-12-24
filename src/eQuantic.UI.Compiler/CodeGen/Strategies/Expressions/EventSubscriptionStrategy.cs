@@ -18,10 +18,9 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 /// <para>
 /// The rewrite composes an invocation list through <c>$eq.delegates</c>, which keeps what C#
 /// promises: handlers run in the order they were added, and removing one drops the LAST occurrence.
-/// Gated on the left side being an EVENT or a DELEGATE, an <c>Action</c> field, local or property included,
-/// whose <c>+=</c> is <c>Delegate.Combine</c> just the same: a numeric `+=` is still addition. A delegate
-/// field's was emitted literally, so the backing field an event's own accessors compose into held the text
-/// of its handlers, and the event threw when raised (#746).
+/// Gated on the left side being an EVENT: a numeric `+=` is still addition, and a delegate that a field, a local or a
+/// property holds is a value, whose <c>+=</c> is <c>Delegate.Combine</c> as any compound's operator is
+/// (<see cref="AssignmentExpressionStrategy"/>, #746).
 /// </para>
 /// </summary>
 public class EventSubscriptionStrategy : IConversionStrategy

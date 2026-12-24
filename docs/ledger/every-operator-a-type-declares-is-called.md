@@ -3,5 +3,5 @@
   `operator true` and `operator false`, which a condition, `&&` and `||` ask. A component's twin had no operator or
   conversion of its own at all, and its call threw. An operator with no static is refused where it is applied, and two
   overloads of one, or one beside a method named as its static (`OpOr`), are refused as `+`'s are (EQ1007). `&`, `|`, `^` and
-  `!` over a `bool?` are C#'s three-valued logic, a compound behind `?.` computes as one without it (`bytes?[0] += 10` wraps),
-  and a delegate held in a tuple's item is called.
+  `!` over a `bool?` are C#'s three-valued logic, a compound behind `?.` computes its value as one without it
+  (`bytes?[0] += 10` wraps), and a delegate held in a tuple's item is called.

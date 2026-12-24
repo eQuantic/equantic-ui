@@ -63,6 +63,13 @@ public class EveryOwnOperatorConformanceTests
             public static Joined operator &(Joined a, Joined b) => new() { V = a.V + b.V };
             public static Joined operator |(Joined a, Joined b) => new() { V = a.V * b.V };
         }
+        public interface ITested { int V { get; } public static bool operator true(ITested a) => a.V > 2; public static bool operator false(ITested a) => a.V < 0; }
+        public interface IJoined : ITested
+        {
+            public static IJoined operator &(IJoined a, IJoined b) => new Seam { V = a.V + b.V };
+            public static IJoined operator |(IJoined a, IJoined b) => new Seam { V = a.V * b.V };
+        }
+        public class Seam : IJoined { public int V { get; init; } }
         public class Chain
         {
             public List<string> Names = new();
@@ -126,6 +133,7 @@ public class EveryOwnOperatorConformanceTests
         "Maybe? a = new Maybe { V = 1 }; Maybe? b = new Maybe { V = 5 }; Maybe? n = null; return ((a && n) is null) + \",\" + ((n || a) is null) + \",\" + (a && b)?.V + \",\" + (n || b)?.V + \",\" + (n ? 1 : 2) + (a ? 1 : 2);",
         // The tests a base declares.
         "var a = new Joined { V = 1 }; var b = new Joined { V = 5 }; return (a && b).V + \",\" + (a || b).V + \",\" + (b || a).V;",
+        "IJoined a = new Seam { V = 1 }; IJoined b = new Seam { V = 5 }; return (a && b).V + \",\" + (a || b).V + \",\" + (b || a).V + \",\" + (a ? 1 : 2);",
         // The truth of a value, in each place C# asks it.
         "var y = new Answer(\"yes\"); var n = new Answer(\"no\"); var m = new Answer(\"maybe\"); return (y ? 1 : 2) + \",\" + (n ? 1 : 2) + \",\" + (m ? 1 : 2);",
         "var n = new Answer(\"no\"); if (n) return \"true\"; else if ((new Answer(\"yes\"))) return \"else\"; return \"none\";",

@@ -177,10 +177,13 @@ public static class UserDefinedOperators
     internal static JsExpr Conditional(IMethodSymbol method, string token, JsExpr left, JsExpr right, bool lifted,
         ConversionContext context)
     {
-        // The tests are declared by the type that declares the operator, or by a base of it.
+        // The tests are declared by the type that declares the operator, or by a base of it, an interface's included.
         IMethodSymbol? test = null;
+        IMethodSymbol? Of(INamedTypeSymbol type) =>
+            type.GetMembers(token == "&&" ? "op_False" : "op_True").OfType<IMethodSymbol>().FirstOrDefault();
         for (var declaring = method.ContainingType; test is null && declaring is not null; declaring = declaring.BaseType)
-            test = declaring.GetMembers(token == "&&" ? "op_False" : "op_True").OfType<IMethodSymbol>().FirstOrDefault();
+            test = Of(declaring);
+        test ??= method.ContainingType.AllInterfaces.Select(Of).FirstOrDefault(declared => declared is not null);
         var hole = JsExpr.Identifier("{0}");
         if (test is null || Unary(test, token == "&&" ? "false" : "true", hole, lifted: false, context) is not { } asked
             || BinaryCall(method, token[..1], lifted, context)?.Invoke(hole, JsExpr.Identifier("{1}")) is not { } both)
