@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
@@ -13,14 +14,23 @@ namespace eQuantic.UI.Native.Components;
 /// show is taken out when the frame's tree ends.
 /// </para>
 /// </summary>
-/// <param name="boundary">The window's error boundary, which the components a Hero's builder answers build through.</param>
-public sealed class HeroClock(ComponentBoundary boundary)
+public sealed class HeroClock
 {
-    private readonly HeroFlights _flights = new();
+    private readonly ComponentBoundary _boundary;
+    private readonly HeroFlights _flights;
     private readonly Dictionary<HeroFlight, HeroShow> _shows = [];
     private readonly List<HeroState> _left = [];
     private readonly List<HeroState> _arrived = [];
+    private ComponentContext? _components;
     private int _frame;
+
+    /// <param name="boundary">The window's error boundary, which the components a Hero's builder answers build through,
+    /// and which hears of a path that throws as it does of them.</param>
+    public HeroClock(ComponentBoundary boundary)
+    {
+        _boundary = boundary;
+        _flights = new HeroFlights(PathFailed);
+    }
 
     /// <summary>Whether a flight is in progress: the host keeps the frames coming while one is.</summary>
     public bool AnyActive => _flights.Live.Count > 0;
@@ -57,6 +67,7 @@ public sealed class HeroClock(ComponentBoundary boundary)
     /// Hero a flight goes to as the flight has it.</summary>
     internal void Commit(DisplayListBuilder frame, LayoutContext layout, MotionScope motion, double nowMs)
     {
+        _components = layout.Components;
         if (_left.Count > 0 || _arrived.Count > 0) Decide(motion, nowMs);
         if (!AnyActive) return;
         // From the last place to the first: drawing one over again moves what was drawn after it, and nothing before it.
@@ -92,11 +103,18 @@ public sealed class HeroClock(ComponentBoundary boundary)
         {
             var from = _left.First(hero => ReferenceEquals(hero.Position, flight.From.Position));
             var to = _arrived.First(hero => ReferenceEquals(hero.Position, flight.To.Position));
-            _shows.Add(flight, new HeroShow(flight, from, to, boundary));
+            _shows.Add(flight, new HeroShow(flight, from, to, _boundary));
         }
         _left.Clear();
         _arrived.Clear();
     }
+
+    private void PathFailed(Exception error) =>
+        _boundary.BuildContained(new HeroBuilt(() =>
+        {
+            ExceptionDispatchInfo.Throw(error);
+            return null!;
+        }), _components!);
 
     private void End(IReadOnlyList<HeroFlight> flights)
     {

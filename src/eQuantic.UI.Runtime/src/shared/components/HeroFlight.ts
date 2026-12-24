@@ -5,9 +5,11 @@ import { HeroShuttle } from "./HeroShuttle";
 import { HeroSide } from "./HeroSide";
 
 export class HeroFlight {
-    constructor(from: HeroSide, to: HeroSide, start: Rect, reduced: boolean, nowMs: number) {
+    constructor(from: HeroSide, to: HeroSide, start: Rect, reduced: boolean, nowMs: number, pathFailed: ((exception: Error) => void) | null = null) {
         this._run = null!;
         this._startMs = 0;
+        this._pathFailed = null;
+        this._straight = false;
         this._fadeStartMs = null;
         this.from = null!;
         this.to = null!;
@@ -19,11 +21,14 @@ export class HeroFlight {
         this.start = start;
         this._run = new CurveSimulation(0, 1, to.motion.durationMs, to.motion.curve);
         this._startMs = nowMs;
+        this._pathFailed = pathFailed;
         if (reduced) this.reduce(nowMs);
     }
 
     _run!: CurveSimulation;
     _startMs!: number;
+    _pathFailed!: ((exception: Error) => void) | null;
+    _straight!: boolean;
     _fadeStartMs!: number | null;
     from!: HeroSide;
     to!: HeroSide;
@@ -68,7 +73,17 @@ export class HeroFlight {
     }
 
     boxAt(destination: Rect, nowMs: number) {
-        return (this.to.node.path ?? FlightPath.straight).at(this.start, destination, this.progressAt(nowMs));
+        let progress = this.progressAt(nowMs);
+        let path: any; 
+        if ((path = this.to.node.path) != null && !this._straight) {
+            try {
+                return path.at(this.start, destination, progress);
+            } catch (error: any) {
+                this._straight = true;
+                this._pathFailed?.(error);
+            }
+        }
+        return FlightPath.straight.at(this.start, destination, progress);
     }
 
     opacityAt(nowMs: number) {

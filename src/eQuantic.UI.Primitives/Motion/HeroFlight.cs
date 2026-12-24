@@ -16,6 +16,8 @@ public sealed class HeroFlight
 
     private readonly CurveSimulation _run;
     private readonly double _startMs;
+    private readonly Action<Exception>? _pathFailed;
+    private bool _straight;
     private double? _fadeStartMs;
 
     /// <param name="from">The Hero that left.</param>
@@ -23,7 +25,9 @@ public sealed class HeroFlight
     /// <param name="start">The box the flight starts from.</param>
     /// <param name="reduced">Whether Reduce Motion is on.</param>
     /// <param name="nowMs">The frame's time on the host's clock, in milliseconds.</param>
-    public HeroFlight(HeroSide from, HeroSide to, Rect start, bool reduced, double nowMs)
+    /// <param name="pathFailed">Told what the arriving Hero's path threw, once: the flight goes on straight.</param>
+    public HeroFlight(HeroSide from, HeroSide to, Rect start, bool reduced, double nowMs,
+        Action<Exception>? pathFailed = null)
     {
         ArgumentNullException.ThrowIfNull(from);
         ArgumentNullException.ThrowIfNull(to);
@@ -32,6 +36,7 @@ public sealed class HeroFlight
         Start = start;
         _run = new CurveSimulation(0, 1, to.Motion.DurationMs, to.Motion.Curve);
         _startMs = nowMs;
+        _pathFailed = pathFailed;
         if (reduced) Reduce(nowMs);
     }
 
@@ -56,9 +61,24 @@ public sealed class HeroFlight
     public double ProgressAt(double nowMs) => _run.X(Seconds(_startMs, nowMs));
 
     /// <summary>The box in flight at <paramref name="nowMs"/>, toward <paramref name="destination"/>, the arriving Hero's
-    /// box at that frame.</summary>
-    public Rect BoxAt(Rect destination, double nowMs) =>
-        (To.Node.Path ?? FlightPath.Straight).At(Start, destination, ProgressAt(nowMs));
+    /// box at that frame. A path an app writes that throws costs the path alone: the flight goes on straight.</summary>
+    public Rect BoxAt(Rect destination, double nowMs)
+    {
+        var progress = ProgressAt(nowMs);
+        if (To.Node.Path is { } path && !_straight)
+        {
+            try
+            {
+                return path.At(Start, destination, progress);
+            }
+            catch (Exception error)
+            {
+                _straight = true;
+                _pathFailed?.Invoke(error);
+            }
+        }
+        return FlightPath.Straight.At(Start, destination, progress);
+    }
 
     /// <summary>How opaque the arriving Hero is drawn at its own place at <paramref name="nowMs"/>: not at all while it
     /// flies, and more each frame while it fades in.</summary>

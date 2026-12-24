@@ -18,6 +18,7 @@ import type { HeroNode } from './nodes';
 import { reducedMotion } from '../utils/reduced-motion';
 import { afterWrite } from './after-write';
 import { beforeEachWrite } from './before-write';
+import { reportComponentFailure } from './component-boundary';
 import type { Element as Position } from './components/Element';
 import type { HeroFlight } from './components/HeroFlight';
 import { HeroFlights } from './components/HeroFlights';
@@ -56,6 +57,8 @@ export class HeroState implements NodeState {
   context!: LoweringContext;
   within: HeroState[] = [];
   private motion!: MotionSpec;
+  /** Whether it stands in a layer the page keeps closed, where it is on no screen though its element is on the page. */
+  offstage = false;
   private id = '';
   private box: Rect = NOWHERE;
   private drawn: HTMLElement | null = null;
@@ -66,9 +69,14 @@ export class HeroState implements NodeState {
     this.context = { ...context, frame: undefined };
     this.id = String(position.id);
     this.within = heroesAround(position);
-    this.motion = (node.motion as MotionSpec | null) ?? (context.faces ?? getPhotonTheme()).motionRoles.flight;
-    left.delete(this);
-    if (!shown.has(this)) arriving.add(this);
+    this.motion =
+      (node.motion as MotionSpec | null) ?? (context.faces ?? getPhotonTheme()).motionRoles.flight;
+    this.offstage = context.offstage === true;
+    if (this.offstage) this.leave();
+    else {
+      left.delete(this);
+      if (!shown.has(this)) arriving.add(this);
+    }
     return this.id;
   }
 
@@ -90,7 +98,7 @@ export class HeroState implements NodeState {
 
   /** What the Hero looks like now, or null when the page shows none. */
   picture(box: Rect = this.box): Picture | null {
-    return this.drawn === null || box.isEmpty ? null : new Picture(this.drawn, box);
+    return this.drawn === null || box.isEmpty ? null : new Picture(drawnIn(this.drawn), box);
   }
 
   side(box: Rect = this.box): HeroSide {
@@ -98,8 +106,12 @@ export class HeroState implements NodeState {
   }
 
   dispose(): void {
-    if (arriving.delete(this)) return;
-    shown.delete(this);
+    this.leave();
+  }
+
+  /** No screen shows the Hero any more. */
+  private leave(): void {
+    if (arriving.delete(this) || !shown.delete(this)) return;
     left.add(this);
     // The page a navigation leaves is taken down after the next one is written, when no pass is ending.
     afterWrite(commit);
@@ -129,14 +141,28 @@ function heroesAround(position: Position): HeroState[] {
   return around;
 }
 
+/** The elements `element` is drawn by: itself, or the ones it holds that draw a box when it draws none. */
+function boxed(element: Element | null): HTMLElement[] {
+  if (element === null) return [];
+  const { width, height } = element.getBoundingClientRect();
+  if (width > 0 || height > 0) return [element as HTMLElement];
+  return getComputedStyle(element).display === 'contents'
+    ? Array.from(element.children).flatMap(boxed)
+    : [];
+}
+
+/** The one element `element` is drawn by, or itself when several draw it. */
+function drawnIn(element: HTMLElement): HTMLElement {
+  const drawn = boxed(element);
+  return drawn.length === 1 ? drawn[0] : element;
+}
+
 /** The box `element` is drawn in, in the window: its own, or the one around what it holds when it draws none. */
 function boxOf(element: Element | null): Rect {
-  if (element === null) return NOWHERE;
-  const own = element.getBoundingClientRect();
-  if (own.width > 0 || own.height > 0) return new Rect(own.left, own.top, own.width, own.height);
-  if (getComputedStyle(element).display !== 'contents') return NOWHERE;
-  const inner = Array.from(element.children, boxOf).filter((box) => !box.isEmpty);
-  if (inner.length === 0) return NOWHERE;
+  const inner = boxed(element)
+    .map((drawn) => drawn.getBoundingClientRect())
+    .map((box) => new Rect(box.left, box.top, box.width, box.height));
+  if (inner.length < 2) return inner[0] ?? NOWHERE;
   return Rect.fromLTRB(
     Math.min(...inner.map((box) => box.left)),
     Math.min(...inner.map((box) => box.top)),
@@ -147,11 +173,16 @@ function boxOf(element: Element | null): Rect {
 
 // ---- the commit -----------------------------------------------------------------------------------
 
-const flights = new HeroFlights();
+const flights = new HeroFlights(failed);
 const views = new Map<HeroFlight, FlightView>();
 /** What the Heroes a builder may draw looked like before the write that takes them away. */
 const pictures = new Map<HeroState, Picture | null>();
 let subscription: { dispose(): void } | null = null;
+
+/** What an app writes for a flight threw: it costs that alone, as a component's throw costs its own subtree. */
+function failed(error: unknown): void {
+  reportComponentFailure('Hero', error);
+}
 
 /** Before a write: the boxes of the Heroes on the page whose tag the pass brought again. */
 function readBefore(): void {
@@ -166,7 +197,11 @@ function readBefore(): void {
   const page = heroesOnThePage();
   for (const state of again) state.measure(page);
   // Only a builder is handed the picture of the one that leaves.
-  const drawnBy = new Set(Array.from(arriving).filter((state) => state.node.shuttle).map((state) => state.node.tag));
+  const drawnBy = new Set(
+    Array.from(arriving)
+      .filter((state) => state.node.shuttle)
+      .map((state) => state.node.tag),
+  );
   for (const state of again)
     if (state.node.shuttle || drawnBy.has(state.node.tag)) pictures.set(state, state.picture());
 }
@@ -200,14 +235,12 @@ function commit(): void {
   arriving.clear();
   left.clear();
   for (const flight of decided.ended) close(flight);
-  for (const flight of decided.started) {
-    const view = new FlightView(flight);
-    views.set(flight, view);
-    view.draw(now);
-  }
+  for (const flight of decided.started) views.set(flight, new FlightView(flight));
   pictures.clear();
-  if (views.size > 0) subscription ??= ticker.onFrame(frame);
-  else rest();
+  if (views.size === 0) return rest();
+  // The frames first: they are what lands a flight, and so what shows its Hero again.
+  subscription ??= ticker.onFrame(frame);
+  for (const flight of decided.started) views.get(flight)?.draw(now);
 }
 
 /** A frame of the flights: those that are over land, and the rest are drawn where they are. */
@@ -238,7 +271,9 @@ class FlightView {
   private readonly to: HeroState;
   private shuttle: Shuttle | null = null;
   private placeholder: Placeholder | null = null;
-  private held: { element: Element; animation: Animation } | null = null;
+  private readonly arriving = new Held();
+  /** The Hero that left, while a layer that closes still shows it: the page has it once, in flight. */
+  private readonly leaving = new Held();
   /** The arriving Hero's box as it was last seen: one the page hides on the way is flown to where it was. */
   private destination: Rect;
 
@@ -257,11 +292,24 @@ class FlightView {
     const element = this.to.element();
     const box = boxOf(element);
     if (!box.isEmpty) this.destination = box;
-    this.hold(element, this.flight.opacityAt(now));
+    this.arriving.at(this.flight.opacityAt(now), boxed(element));
+    const from = this.flight.from.position as HeroState;
     if (this.flight.fades) this.land();
+    else if (from.offstage) this.leaving.at(0, boxed(from.element()));
     this.shuttle?.draw(this.flight.boxAt(this.destination, now), this.flight.progressAt(now));
     if (element === null || box.isEmpty) this.stepOut();
-    else this.placeholder?.draw(element, box);
+    else this.stand(element, box);
+  }
+
+  /** Draws what stands at the Hero's place. One that cannot be drawn is not there, and the flight goes on. */
+  private stand(element: HTMLElement, box: Rect): void {
+    try {
+      this.placeholder?.draw(element, drawnIn(element), box);
+    } catch (error) {
+      failed(error);
+      this.placeholder?.dispose();
+      this.placeholder = null;
+    }
   }
 
   /** Takes what stands at the Hero's place out of the page, where a write is about to come. False when nothing does. */
@@ -272,31 +320,45 @@ class FlightView {
 
   /** The flight is over, or its Hero left: the element is drawn as the page draws it, and nothing else is. */
   close(): void {
-    this.held?.animation.cancel();
-    this.held = null;
+    this.arriving.release();
     this.land();
   }
 
   private land(): void {
+    this.leaving.release();
     this.shuttle?.dispose();
     this.shuttle = null;
     this.placeholder?.dispose();
     this.placeholder = null;
   }
+}
 
-  /**
-   * Holds the arriving element at `opacity` of its own, as an animation stopped on its way to it. A style written on the
-   * element would be lost to a render that writes the element's own, and a transition of its would answer it.
-   */
-  private hold(element: Element | null, opacity: number): void {
-    if (element !== this.held?.element) {
-      this.held?.animation.cancel();
-      this.held =
-        element === null || typeof element.animate !== 'function'
-          ? null
-          : { element, animation: heldAnimation(element) };
+/**
+ * Elements held at an opacity of their own, each by an animation stopped on its way to it. A style written on one would be
+ * lost to a render that writes the element's own, and a transition of its would answer it. They are the ones that draw a
+ * box: a wrapper that draws none has no opacity either.
+ */
+class Held {
+  private elements: readonly Element[] = [];
+  private animations: readonly Animation[] = [];
+
+  at(opacity: number, elements: readonly Element[]): void {
+    if (
+      elements.length !== this.elements.length ||
+      elements.some((held, index) => held !== this.elements[index])
+    ) {
+      this.release();
+      this.elements = elements;
+      this.animations = elements
+        .filter((held) => typeof held.animate === 'function')
+        .map(heldAnimation);
     }
-    if (this.held) this.held.animation.currentTime = opacity * HOLD_MS;
+    for (const animation of this.animations) animation.currentTime = opacity * HOLD_MS;
+  }
+
+  release(): void {
+    for (const animation of this.animations) animation.cancel();
+    this.elements = this.animations = [];
   }
 }
 

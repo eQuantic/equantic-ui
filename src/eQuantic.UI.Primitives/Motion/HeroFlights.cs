@@ -14,8 +14,9 @@ namespace eQuantic.UI.Primitives;
 /// from the box the flight had reached.</item>
 /// </list>
 /// </summary>
+/// <param name="pathFailed">Told what a Hero's path threw, once for its flight, which goes on straight.</param>
 [TwinIsTranspiled]
-public sealed class HeroFlights
+public sealed class HeroFlights(Action<Exception>? pathFailed = null)
 {
     private readonly List<HeroFlight> _live = [];
 
@@ -53,7 +54,7 @@ public sealed class HeroFlights
             var from = left[0];
             var turned = ended.FirstOrDefault(flight => ReferenceEquals(flight.To.Position, from.Position) && !flight.Fades);
             var start = turned is null ? from.Box : turned.BoxAt(from.Box, nowMs);
-            var next = new HeroFlight(from, to, start, reduced, nowMs);
+            var next = new HeroFlight(from, to, start, reduced, nowMs, pathFailed);
             // A motion of no duration arrives at once: there is no frame to draw it in.
             if (next.IsDone(nowMs)) continue;
             _live.Add(next);

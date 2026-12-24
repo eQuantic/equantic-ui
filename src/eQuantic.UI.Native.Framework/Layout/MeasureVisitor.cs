@@ -186,7 +186,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     private LayoutNode MeasureFloating(Pinned node, LayoutContext ctx, Element? at)
     {
         var result = ctx.Node(node);
-        var window = LayoutConstraints.Of(ctx.WindowWidth, ctx.WindowHeight)
+        var window = LayoutConstraints.Of(ctx.RoomWidth, ctx.RoomHeight)
             .Stretched(StretchKind.Block, StretchKind.None)
             .DecidedByContent(false, true);
         result.Adopt(Measure(node.Child, window, ctx, at?.ChildAt(0)));

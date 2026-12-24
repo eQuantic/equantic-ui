@@ -26,7 +26,9 @@ import type { AppTheme } from './value-types';
 import {
   Box,
   Column,
+  InView,
   MotionSpec,
+  Overlay,
   Rect,
   Row,
   Stack,
@@ -47,8 +49,49 @@ let clock = 0;
 let motion: StubbedMotionQuery;
 /** The box of the element that shows each text. */
 let boxes: Record<string, Rect> = {};
+/** The size the element that shows each text was laid out at, where a transform draws it at another. */
+let laid: Record<string, readonly [width: number, height: number]> = {};
 /** The texts whose box was read, in order. */
 let read: string[] = [];
+
+/** The browser's matrix, as far as the lowering's transforms go: this DOM has none. */
+class Matrix {
+  a = 1;
+  b = 0;
+  c = 0;
+  d = 1;
+  e = 0;
+  f = 0;
+
+  constructor(from: string | number[]) {
+    if (typeof from !== 'string') [this.a, this.b, this.c, this.d, this.e, this.f] = from;
+    else {
+      const [, scale] = /scale\(([-0-9.]+)\)/.exec(from) ?? [];
+      const [, x, y] = /translate\(([-0-9.]+)px, ([-0-9.]+)px\)/.exec(from) ?? [];
+      if (scale) this.a = this.d = Number(scale);
+      if (x) [this.e, this.f] = [Number(x), Number(y)];
+    }
+  }
+
+  multiply(by: Matrix): Matrix {
+    return new Matrix([
+      this.a * by.a,
+      0,
+      0,
+      this.d * by.d,
+      this.a * by.e + this.e,
+      this.d * by.f + this.f,
+    ]);
+  }
+
+  inverse(): Matrix {
+    return new Matrix([1 / this.a, 0, 0, 1 / this.d, -this.e / this.a, -this.f / this.d]);
+  }
+
+  transformPoint({ x, y }: { x: number; y: number }): { x: number; y: number } {
+    return { x: this.a * x + this.e, y: this.d * y + this.f };
+  }
+}
 
 function frame(now: number): void {
   clock = now;
@@ -62,6 +105,7 @@ beforeEach(() => {
   nextId = 1;
   clock = 0;
   read = [];
+  laid = {};
   boxes = { item: ITEM, header: HEADER };
   document.body.innerHTML = '';
   vi.stubGlobal('requestAnimationFrame', (run: (now: number) => void) => {
@@ -90,6 +134,16 @@ beforeEach(() => {
       box.height,
     );
   });
+  for (const [name, side] of [
+    ['offsetWidth', 0],
+    ['offsetHeight', 1],
+  ] as const)
+    vi.spyOn(HTMLElement.prototype, name, 'get').mockImplementation(function (this: HTMLElement) {
+      const shows = this.textContent ?? '';
+      const box = boxes[shows];
+      return laid[shows]?.[side] ?? (side === 0 ? box?.width : box?.height) ?? 0;
+    });
+  vi.stubGlobal('DOMMatrixReadOnly', Matrix);
   motion = settledUnder(false);
   getRootServiceProvider().registerInstance('IFrameTicker', new WebFrameTicker());
 });
@@ -390,6 +444,118 @@ describe('a Hero in the browser', () => {
     expect(opacityOf(container, 'header')).toBe(1);
   });
 
+  it('flies straight when its path throws, and says so once', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const lost = new FlightPath(() => {
+      throw new Error('no way');
+    });
+    const { page, container } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(hero('header', 'photo-7', lost)));
+
+    expect(flown()).toEqual(ITEM);
+    frame(100);
+    expect(flown()).toEqual(Rect.lerp(ITEM, HEADER, 0.5));
+    frame(200);
+    expect(layer()).toBeNull();
+    expect(opacityOf(container, 'header')).toBe(1);
+    expect(said).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds the element a wrapper that draws no box holds, and pictures it', async () => {
+    const { page, container } = await mounted(listOf(hero('item')));
+    const seen = new InView(new Text('header', 'label') as never, () => {});
+    await page.show(detailOf(new Hero('photo-7', seen as never, FLIGHT)));
+
+    const wrapper = container.querySelector('[data-eq-hero]')!;
+    expect(getComputedStyle(wrapper).display).toBe('contents');
+    const [held] = wrapper.firstElementChild!.getAnimations();
+    expect(held.currentTime).toBe(0);
+    expect(wrapper.getAnimations()).toHaveLength(0);
+    frame(200);
+    expect(wrapper.firstElementChild!.getAnimations()).toHaveLength(0);
+  });
+
+  /** A layer that keeps `shows` while it is closed, over whatever else the screen has. */
+  const layered = (open: boolean, shows: string, ...under: VisualNode[]) =>
+    listOf(new Overlay(hero(shows) as never, true, null, false, open, FLIGHT as never), ...under);
+
+  it('is on no screen in a layer the page keeps closed', async () => {
+    const { page, container } = await mounted(layered(false, 'kept', hero('item')));
+    boxes.kept = new Rect(100, 100, 200, 200);
+    await page.show(layered(false, 'kept', new Text('one', 'label'), hero('header')));
+
+    // Neither side shows the tag twice, and the layer's own Hero is held by nobody.
+    expect(flown()).toEqual(ITEM);
+    expect(opacityOf(container, 'kept')).toBe(1);
+    frame(200);
+    expect(layer()).toBeNull();
+  });
+
+  it('flies into a layer that opens, and out of one that closes, which shows it no more', async () => {
+    boxes.kept = new Rect(100, 100, 200, 200);
+    const { page, container } = await mounted(layered(false, 'kept', hero('item')));
+    await page.show(layered(true, 'kept'));
+    expect(flown()).toEqual(ITEM);
+    expect(opacityOf(container, 'kept')).toBe(0);
+    frame(200);
+    expect(opacityOf(container, 'kept')).toBe(1);
+
+    await page.show(layered(false, 'kept', hero('item')));
+    expect(flown()).toEqual(boxes.kept);
+    expect(opacityOf(container, 'kept')).toBe(0);
+    expect(opacityOf(container, 'item')).toBe(0);
+    frame(400);
+    expect(opacityOf(container, 'kept')).toBe(1);
+    expect(opacityOf(container, 'item')).toBe(1);
+  });
+
+  /** The copy in flight, by the words it shows. */
+  const copyOf = (shows: string) =>
+    Array.from(layer()!.querySelectorAll<HTMLElement>('[aria-hidden]')).find(
+      (at) => at.textContent === shows && !at.hasAttribute('inert'),
+    )!;
+
+  it('flies the picture of one drawn at half its size at that size', async () => {
+    const half = new Box(
+      { transform: { scaleX: 0.5, scaleY: 0.5 } } as never,
+      new Text('header', 'label') as never,
+    );
+    boxes.header = new Rect(100, 50, 200, 120);
+    laid.header = [400, 240];
+    const { page } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(new Hero('photo-7', half as never, FLIGHT)));
+
+    const { width, height, left, top, transform } = copyOf('header').style;
+    expect([width, height, left, top]).toEqual(['400px', '240px', '-100px', '-60px']);
+    expect(transform).toBe('matrix(0.5, 0, 0, 0.5, 0, 0)');
+  });
+
+  it('flies the picture of one under a box that scales it as that box draws it', async () => {
+    boxes.header = new Rect(100, 50, 200, 120);
+    laid.header = [400, 240];
+    const { page } = await mounted(listOf(hero('item')));
+    const scaled = new Box(
+      { transform: { scaleX: 0.5, scaleY: 0.5 } } as never,
+      hero('header') as never,
+    );
+    await page.show(detailOf(scaled));
+
+    const { width, transform } = copyOf('header').style;
+    expect([width, transform]).toEqual(['400px', 'matrix(0.5, 0, 0, 0.5, 0, 0)']);
+  });
+
+  it('flies the picture of one its own transform moves without moving it again', async () => {
+    const aside = new Box(
+      { transform: { translateX: 30 } } as never,
+      new Text('header', 'label') as never,
+    );
+    const { page } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(new Hero('photo-7', aside as never, FLIGHT)));
+
+    const { width, transform } = copyOf('header').style;
+    expect([width, transform]).toEqual(['100%', 'none']);
+  });
+
   it('is found by a mark of the runtime’s, on its child’s element, and adds none of its own', async () => {
     const { container } = await mounted(
       listOf(new Hero('card', hero('item', 'photo') as VisualNode)),
@@ -654,6 +820,44 @@ describe('what an app draws of a Hero’s flight', () => {
     frame(200);
     expect(stands()).toBeNull();
     expect(handed).toEqual([[400, 200]]);
+  });
+
+  it('lands the flight without a placeholder that cannot be drawn', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const placeholder = () => ({ nodeKind: 'nothing the page knows' }) as unknown as VisualNode;
+    const { page, container } = await mounted(listOf(hero('item')));
+    await page.show(detailOf(drawnBy('header', { placeholder })));
+
+    expect(flown()).toEqual(ITEM);
+    expect(container.querySelector('[inert]')).toBeNull();
+    frame(100);
+    expect(flown()).toEqual(Rect.lerp(ITEM, HEADER, 0.5));
+    frame(200);
+    expect(opacityOf(container, 'header')).toBe(1);
+    expect(said).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the placeholder the size the Hero was laid out at, under a box that scales both', async () => {
+    const handed: [number, number][] = [];
+    const placeholder = (at: HeroPlaceholder) => {
+      handed.push([at.size.width, at.size.height]);
+      return new Text('waiting', 'label');
+    };
+    boxes.header = new Rect(100, 50, 200, 120);
+    boxes[''] = boxes.waiting = new Rect(0, 0, 200, 120);
+    laid.header = [400, 240];
+    const { page, container } = await mounted(listOf(hero('item')));
+    const scaled = new Box(
+      { transform: { scaleX: 0.5, scaleY: 0.5 } } as never,
+      drawnBy('header', { placeholder }) as never,
+    );
+    await page.show(detailOf(scaled));
+
+    const stands = container.querySelector('[data-eq-hero]')!.nextElementSibling as HTMLElement;
+    expect(handed).toEqual([[400, 240]]);
+    expect([stands.style.width, stands.style.height]).toEqual(['400px', '240px']);
+    // 100 by 50 on the screen are twice that in the box that halves it.
+    expect(stands.style.transform).toBe('translate(200px, 100px)');
   });
 
   it('keeps the arriving Hero’s own component under its placeholder', async () => {

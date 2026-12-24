@@ -511,6 +511,42 @@ public class HeroPhotonTests
         failures.Select(error => error.Message).Should().BeEquivalentTo(["no placeholder", "no shuttle"]);
     }
 
+    [Fact]
+    public void APathThatThrows_IsReported_AndTheFlightGoesOnStraight()
+    {
+        var failures = new List<string>();
+        var page = new Screens(() => List(),
+            () => Detail(path: new FlightPath((_, _, _) => throw new InvalidOperationException("no way"))));
+        var boundary = new ComponentBoundary { Report = (_, error) => failures.Add(error.Message) };
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 600, boundary: boundary);
+        Frame(host, 0);
+        page.Show(1);
+
+        ShouldBe(Where(Frame(host, 1000), Picture).Should().ContainSingle().Subject, Item);
+        ShouldBe(Where(Frame(host, 1100), Picture).Should().ContainSingle().Subject, Between(0.5));
+        Where(Frame(host, 1200), Picture).Should().Equal(Header);
+        failures.Should().Equal("no way");
+        boundary.Contained.Should().ContainSingle("a run that lost a path is not a clean one");
+    }
+
+    [Fact]
+    public void AnAnswer_IsLaidOutInTheWindowOfThePage_WhateverTheRoomItIsGiven()
+    {
+        // The window is 400 wide and the boxes are narrower: an arm is the window's to choose, and so is a share of it.
+        VisualNode Arms(ColorToken narrow, ColorToken wide) => new AdaptiveNode(Filling(narrow), Filling(wide)) { MediumFrom = 300 };
+        var (host, _) = Fly(() => Detail(at: new Rect(0, 0, 200, 120),
+            shuttle: _ => Arms(Thumbnail, Mark),
+            placeholder: _ => new Box(new BoxStyle { Width = SizeValue.WindowMinus(300), Height = 20, Background = Cover })));
+
+        foreach (var ms in (float[])[1000, 1100])
+        {
+            var frame = Frame(host, ms);
+            Where(frame, Mark).Should().ContainSingle("the page's window is past the threshold, at every size of the flight");
+            Where(frame, Thumbnail).Should().BeEmpty();
+            Where(frame, Cover).Should().ContainSingle().Subject.Width.Should().Be(100);
+        }
+    }
+
     /// <summary>A component that remembers: it counts what it was told, and is pressed.</summary>
     private sealed class Counter(ColorToken color, float width, float height) : StatefulComponent
     {

@@ -21,7 +21,6 @@ eQuantic.UI.Primitives.HeroCommit.Started.init -> void
 eQuantic.UI.Primitives.HeroCommit.Ended.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.HeroFlight!>!
 eQuantic.UI.Primitives.HeroCommit.Ended.init -> void
 eQuantic.UI.Primitives.HeroFlight
-eQuantic.UI.Primitives.HeroFlight.HeroFlight(eQuantic.UI.Primitives.HeroSide! from, eQuantic.UI.Primitives.HeroSide! to, eQuantic.UI.Primitives.Rect start, bool reduced, double nowMs) -> void
 eQuantic.UI.Primitives.HeroFlight.From.get -> eQuantic.UI.Primitives.HeroSide!
 eQuantic.UI.Primitives.HeroFlight.To.get -> eQuantic.UI.Primitives.HeroSide!
 eQuantic.UI.Primitives.HeroFlight.Start.get -> eQuantic.UI.Primitives.Rect
@@ -33,7 +32,6 @@ eQuantic.UI.Primitives.HeroFlight.OpacityAt(double nowMs) -> double
 eQuantic.UI.Primitives.HeroFlight.IsDone(double nowMs) -> bool
 eQuantic.UI.Primitives.HeroFlight.Reduce(double nowMs) -> void
 eQuantic.UI.Primitives.HeroFlights
-eQuantic.UI.Primitives.HeroFlights.HeroFlights() -> void
 eQuantic.UI.Primitives.HeroFlights.Live.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.HeroFlight!>!
 eQuantic.UI.Primitives.HeroFlights.Commit(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.HeroSide!>! departures, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.HeroSide!>! arrivals, bool reduced, double nowMs) -> eQuantic.UI.Primitives.HeroCommit!
 eQuantic.UI.Primitives.HeroFlights.Advance(bool reduced, double nowMs) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.HeroFlight!>!
@@ -108,3 +106,5 @@ eQuantic.UI.Primitives.HeroPicture.HeroPicture(object! drawing) -> void
 eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>.Visit(eQuantic.UI.Primitives.HeroPicture! node, TState state) -> TResult
 override sealed eQuantic.UI.Primitives.HeroPicture.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
 override sealed eQuantic.UI.Primitives.HeroPicture.NodeKind.get -> string!
+eQuantic.UI.Primitives.HeroFlight.HeroFlight(eQuantic.UI.Primitives.HeroSide! from, eQuantic.UI.Primitives.HeroSide! to, eQuantic.UI.Primitives.Rect start, bool reduced, double nowMs, System.Action<System.Exception!>? pathFailed = null) -> void
+eQuantic.UI.Primitives.HeroFlights.HeroFlights(System.Action<System.Exception!>? pathFailed = null) -> void

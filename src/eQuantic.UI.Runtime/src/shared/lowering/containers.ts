@@ -78,7 +78,8 @@ export function lowerOverlay(node: OverlayNode, context: LoweringContext, path: 
   }
   // A layer of a live tree is SHOWN before it lowers, so its components build in the slot that keeps
   // them (C# twin); a frame that lowers no layer leaves the slot to be taken out at its end.
-  const child = lowerNode(showLayer(node, node.child, context), context, null, path + '/0');
+  const stage = node.motion && node.open === false ? { ...context, offstage: true } : context;
+  const child = lowerNode(showLayer(node, node.child, context), stage, null, path + '/0');
   if (child) layer.children.push(child);
   return layer;
 }
@@ -1311,7 +1312,9 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
   // scope here too: a dialog panel takes the parts inside it, as a modal layer does, and any other panel drops them
   // (#1916, C# twin).
   const mark = beginParts();
-  const content = lowerNode(showLayer(node, node.panel, context), context, null, path + '/1');
+  // A hover panel is shown by the page's rules alone, which tell nobody: what is in it is never on a screen.
+  const stage = closed || node.openOnHover === true ? { ...context, offstage: true } : context;
+  const content = lowerNode(showLayer(node, node.panel, context), stage, null, path + '/1');
   if (content) panel.children.push(content);
   if (node.panelRole === 'dialog') containerLowered(mark, panel);
   else boundaryLowered(mark);
