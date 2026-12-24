@@ -70,6 +70,7 @@ internal sealed class FrameRegions
         _pointer?.Clear();
         _pointerStarted = false;
         _sorts?.Clear();
+        _scrollsOffScreen?.Clear();
         _transformed?.Clear();
         _notes?.Clear();
         // The chains too (#1897): kept, they grew by every chain of every recycled frame, a table that doubled as it went
@@ -177,6 +178,19 @@ internal sealed class FrameRegions
         (IReadOnlyList<SortRegion>?)_sorts ?? Array.Empty<SortRegion>();
 
     private List<SortRegion>? _sorts;
+
+    /// <summary>
+    /// The scroll views with somewhere to move that the clips leave nothing of: no pointer reaches one, and a stop inside
+    /// one is still walked to, which scrolls it and then what holds it (#2400). LAZY like the live regions: a frame with
+    /// every scroll view on screen allocates nothing for it.
+    /// </summary>
+    public List<ScrollRegion> ScrollsOffScreen => _scrollsOffScreen ??= [];
+
+    /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
+    public IReadOnlyList<ScrollRegion> ScrollsOffScreenOrEmpty =>
+        (IReadOnlyList<ScrollRegion>?)_scrollsOffScreen ?? Array.Empty<ScrollRegion>();
+
+    private List<ScrollRegion>? _scrollsOffScreen;
 
     /// <summary>
     /// The regions registered under a transform, each with what turns a point back into its own

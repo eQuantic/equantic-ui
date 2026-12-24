@@ -120,16 +120,6 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
         using var system = new WindowsSettings();
         var read = system.Read();
         var settings = options.Mode is { } fixedMode ? read with { Mode = fixedMode } : read;
-        var mode = settings.Mode;
-        // The theme controller learns the mode here too, exactly as PhotonWindow.Run does when
-        // attaching it. Without this the app's OWN theme switch falls back to its default while the
-        // frame renders in the resolved mode — a screenshot whose controls misreport the state it
-        // is a picture of. It went unnoticed while the fallback happened to BE the rendered mode;
-        // the day the shells started following the system, the Studio's Light/Dark segmented
-        // control sat on "Light" over a dark frame. Nothing re-renders from a sink here, so the
-        // seeding is the whole of it.
-        (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)?.Attach(mode, _ => { });
-
         var host = new PhotonHost(app.Root(), app.Theme,
             settings, options.Width, options.Height, textService)
         {
@@ -139,6 +129,9 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
             Density = Density.Compact,
         };
         app.ArmBoundary(host.Boundary);
+        // A mode the app applied while it started is what the picture is drawn in, as the window's first frame is.
+        (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)
+            ?.Attach(new SystemSettingsFollower(host, read, chosen: options.Mode).Choose);
 
         var width = (int)options.Width;
         var height = (int)options.Height;

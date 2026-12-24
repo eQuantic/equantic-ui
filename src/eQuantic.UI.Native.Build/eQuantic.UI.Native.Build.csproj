@@ -15,6 +15,9 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <AssemblyName>eqicon</AssemblyName>
+        <!-- The SDKs run `dotnet eqicon.dll`. An apphost is the packing machine's own native program, which the
+             package would carry to every other system. -->
+        <UseAppHost>false</UseAppHost>
         <Description>Renders an app's icon — declared in C# as an IAppIcon — into the asset catalog its platform installs from.</Description>
     </PropertyGroup>
 
