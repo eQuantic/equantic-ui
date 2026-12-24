@@ -3641,23 +3641,20 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>What takes a press at <paramref name="point"/> and is no pressable: a field, a code or a sheet surface, in
-    /// the order a press asks them, or a link, the innermost of the two where one is in the other.</summary>
+    /// the order a press asks them, or the link, which a field in it keeps the press from.</summary>
     private Element? TakerUnder(Point point, RegionMark above)
     {
         var frame = _lastFrame!;
-        Element? taker = null;
-        for (var i = frame.TextRegions.Count - 1; i >= above.Texts && taker is null; i--)
+        for (var i = frame.TextRegions.Count - 1; i >= above.Texts; i--)
             if (Covers(frame.TextRegions, i, frame.TextRegions[i].Visible ?? frame.TextRegions[i].Bounds, point))
-                taker = frame.TextRegions[i].Element;
-        for (var i = frame.CodeRegions.Count - 1; i >= above.Codes && taker is null; i--)
+                return frame.TextRegions[i].Element;
+        for (var i = frame.CodeRegions.Count - 1; i >= above.Codes; i--)
             if (Covers(frame.CodeRegions, i, frame.CodeRegions[i].Visible ?? frame.CodeRegions[i].Bounds, point))
-                taker = frame.CodeRegions[i].Element;
-        for (var i = frame.SheetRegions.Count - 1; i >= above.Sheets && taker is null; i--)
+                return frame.CodeRegions[i].Element;
+        for (var i = frame.SheetRegions.Count - 1; i >= above.Sheets; i--)
             if (Covers(frame.SheetRegions, i, frame.SheetRegions[i].Visible ?? frame.SheetRegions[i].Bounds, point))
-                taker = frame.SheetRegions[i].Element;
-        if (LinkAt(point, above) is not (var link and >= 0)) return taker;
-        var linked = frame.LinkRegions[link].Element;
-        return taker is null || IsUnder(linked, taker) ? linked : taker;
+                return frame.SheetRegions[i].Element;
+        return LinkAt(point, above) is var link and >= 0 ? frame.LinkRegions[link].Element : null;
     }
 
     /// <summary>

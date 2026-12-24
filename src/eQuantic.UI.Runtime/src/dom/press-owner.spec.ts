@@ -9,7 +9,7 @@ import { ListItem } from '../shared/components/ListItem';
 import { Switch } from '../shared/components/Switch';
 import { photonTheme } from '../shared/design-system.generated';
 import { setPhotonTheme } from '../shared/photon-context';
-import { Box, BoxStyle, Drawing, Link, Pressable, Row, Text, TextEntry, VectorDrawing, VectorPaint, VectorShape } from '../shared/vocabulary';
+import { Box, BoxStyle, Drawing, Link, Pressable, Row, Text, TextEntry, TextRun, VectorDrawing, VectorPaint, VectorShape } from '../shared/vocabulary';
 import { resetPressKeys } from './press-keys';
 
 setPhotonTheme(photonTheme);
@@ -132,6 +132,29 @@ describe('a press inside a press', () => {
 
     click(host.querySelector('input')!);
     expect(heard).toEqual([]);
+  });
+
+  it('is the field\'s that is all a pressable holds, which is no link to follow', () => {
+    mount(new Pressable(new TextEntry('', () => {}, 'City'), () => heard.push('around')));
+
+    click(host.querySelector('input')!);
+    expect(heard).toEqual([]);
+  });
+
+  it('is a sentence\'s link\'s alone, though the link is all the sentence says', () => {
+    const sentence = Object.assign(new Text(''), { spans: [new TextRun('Help', null, false, { destination: '/help' } as never)] });
+    mount(new Pressable(sentence, () => heard.push('around')));
+
+    expect(click(words('Help'))).toBe(true);
+    expect(heard).toEqual([]);
+  });
+
+  it('is the pressable\'s around a disabled one that holds one link, which is followed', () => {
+    const between = new Pressable(new Link('/help', new Text('Help')), () => heard.push('between'), { disabled: true } as never);
+    mount(new Pressable(between, () => heard.push('close')));
+
+    expect(click(words('Help'))).toBe(true);
+    expect(heard).toEqual(['close']);
   });
 
   it('is a drawing shape\'s that is a control', () => {

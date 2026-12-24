@@ -30,7 +30,7 @@ public class PressedStateRealizerTests
     [InlineData(".eq-x:hover", 0, 2, 0)]
     [InlineData(":where(.eq-pressable:hover) .eq-x.eq-x:not(:where(.eq-pressable:not(:hover) .eq-x))", 0, 2, 0)]
     [InlineData(".eq-pressable:focus-visible .eq-x:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-x))", 0, 3, 0)]
-    [InlineData(".eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .eq-x:not(:where(.eq-pressable:not(:active) .eq-x))", 0, 4, 0)]
+    [InlineData(".eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,a[href],.eq-shape,input,textarea,select):active))) .eq-x:not(:where(.eq-pressable:not(:active) .eq-x))", 0, 4, 0)]
     [InlineData("html :where([data-eq-scrolled]) .eq-x:not(:where([data-eq-scrolled] [data-eq-pinned]:not([data-eq-scrolled]) .eq-x))", 0, 1, 1)]
     [InlineData(".a:not(.b, #c) li", 1, 1, 1)]
     [InlineData(":where(.eq-pressable > :first-child)", 0, 0, 0)]
@@ -52,7 +52,7 @@ public class PressedStateRealizerTests
         // A theme colour is read through its variable, whose fallback is its Standard pair.
         var pressed = TokenCss.ValueAt(Theme.Colors(Variant.Primary).Pressed, ContrastLevel.Standard);
         RuleWriting(css, surface, $@"background-color:[^{{}}]*{Regex.Escape(pressed)}[^{{}}]*")
-            .Selector.Should().StartWith(".eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .",
+            .Selector.Should().StartWith(".eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,a[href],.eq-shape,input,textarea,select):active))) .",
                 "the surface's own Pressed diff, in the pressed family");
     }
 

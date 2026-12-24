@@ -36,7 +36,7 @@ internal sealed partial class EmitVisitor
             ? s.Input.Under(moved)
             : s.Input;
         input.Add(new HitRegion(ExpandHitRect(s.Node.Bounds, s.Press.Density), s.Node.Bounds, pressable,
-            PositionOf(s.Node)) 
+            PositionOf(s.Node))
         {
             Lent = LentControl.PressOf(pressable, s.Node),
             OnlyLink = LentControl.LinkOf(s.Node),

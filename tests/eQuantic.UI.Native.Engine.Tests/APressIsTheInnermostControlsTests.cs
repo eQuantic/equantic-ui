@@ -137,6 +137,23 @@ public class APressIsTheInnermostControlsTests
         _heard.Should().Equal("/orders");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AButtonOverALink_InACardThatHoldsBoth_LeavesItsPressToTheCard(bool disabled)
+    {
+        var stack = new Stack();
+        stack.Add(new Link("/orders", Filled(200, 100)));
+        stack.Add(Inert(disabled));
+        var host = Open(Card(Beside(stack), () => _heard.Add("card")));
+
+        Press(host, 120);
+        _heard.Should().Equal("card");
+
+        Press(host, 220);
+        _heard.Should().Equal("card", "/orders");
+    }
+
     [Fact]
     public void AFieldInALink_TakesTheCaret_AndTheLinkIsNotFollowed()
     {
@@ -281,6 +298,41 @@ public class APressIsTheInnermostControlsTests
 
         Press(host, 30);
         _heard.Should().Equal("/orders");
+    }
+
+    [Fact]
+    public void ADisabledPressableBetweenTheTwo_IsNotRun_AndTheOneAroundItIs()
+    {
+        var between = new Pressable(new Link("/orders", Filled(60, 40)), () => _heard.Add("between")) { Disabled = true };
+        var host = Open(new Pressable(between, () => _heard.Add("close")));
+
+        Press(host, 30);
+        _heard.Should().Equal("close", "/orders");
+    }
+
+    [Fact]
+    public void ASentencesLink_IsFollowedAlone_ThoughItIsAllTheSentenceSays()
+    {
+        var host = Open(Card(new Text("", spans: [new TextRun("Orders") { Destination = "/orders" }]), () => _heard.Add("card")));
+        var link = host.LastFrame!.LinkRegions[0].Bounds.Center;
+
+        Press(host, link.X, link.Y);
+        _heard.Should().Equal("/orders");
+    }
+
+    [Fact]
+    public void AFieldThatIsAllAPressableHolds_TakesThePress_AndADisabledOneLeavesIt()
+    {
+        var open = Open(Card(new TextInput("", _ => { }, title: "Quantity"), () => _heard.Add("card")));
+        var field = open.LastFrame!.TextRegions[0].Bounds.Center;
+        Press(open, field.X, field.Y);
+        open.HasTextFocus.Should().BeTrue();
+        _heard.Should().BeEmpty();
+
+        var closed = Open(Card(new TextInput("", _ => { }, title: "Quantity", disabled: true), () => _heard.Add("card")));
+        Press(closed, field.X, field.Y);
+        closed.HasTextFocus.Should().BeFalse();
+        _heard.Should().Equal("card");
     }
 
     [Fact]

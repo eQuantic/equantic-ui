@@ -8,7 +8,7 @@ import { hydration } from '../support/pages';
  * is served with, in the dashboard's page.
  */
 type Around = 'a row' | 'only it, a pressable' | 'an item that may not take the keyboard' | 'a link';
-type Control = 'a button' | 'a disabled button' | 'a button with nothing to run' | 'a link' | 'a field' | 'a disabled field';
+type Control = 'a button' | 'a disabled button' | 'a button with nothing to run' | 'a link' | 'a link in a sentence' | 'a field' | 'a disabled field';
 
 async function mount(page: Page, around: Around, control: Control): Promise<void> {
   await page.goto('/');
@@ -23,6 +23,8 @@ async function mount(page: Page, around: Around, control: Control): Promise<void
       'a disabled button': () => pin(() => heard.push('Pin'), { disabled: true }),
       'a button with nothing to run': () => pin(null),
       'a link': () => new v.Link('/board', new v.Text('Pin')),
+      'a link in a sentence': () =>
+        Object.assign(new v.Text(''), { spans: [new v.TextRun('See the '), new v.TextRun('Pin', null, false, { destination: '/board' })] }),
       'a field': () => new v.TextEntry('', () => {}, 'City'),
       'a disabled field': () => new v.TextEntry('Pin', () => {}, 'City', null, true),
     };
@@ -104,13 +106,15 @@ for (const control of ['a disabled button', 'a button with nothing to run'] as c
   });
 }
 
-test('a link in a row is followed, and the row is not pressed', async ({ page }) => {
-  await mount(page, 'a row', 'a link');
+for (const control of ['a link', 'a link in a sentence'] as const) {
+  test(`${control} in a row is followed, and the row is not pressed`, async ({ page }) => {
+    await mount(page, 'a row', control);
 
-  await press(page, 'Pin');
-  await expect.poll(() => at(page)).toBe('/board');
-  expect(await heard(page)).toEqual([]);
-});
+    await press(page, 'Pin');
+    await expect.poll(() => at(page)).toBe('/board');
+    expect(await heard(page)).toEqual([]);
+  });
+}
 
 test('a link that is all a pressable holds is followed, and the pressable is pressed, by the pointer and by Enter', async ({ page }) => {
   for (const how of ['the pointer', 'Enter']) {
@@ -151,7 +155,7 @@ for (const around of ['a row', 'an item that may not take the keyboard', 'a link
   });
 }
 
-for (const control of ['a button', 'a link', 'a field'] as const) {
+for (const control of ['a button', 'a link', 'a link in a sentence', 'a field'] as const) {
   test(`a row has its pressed look under its own press, and none under the press of ${control} in it`, async ({ page }) => {
     await mount(page, 'a row', control);
     const surface = page.locator('#probe .eq-pressable > *').first();

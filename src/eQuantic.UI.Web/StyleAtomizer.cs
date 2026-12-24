@@ -372,7 +372,7 @@ public sealed class StyleSink
         ControlFocus =>
             $".eq-pressable:focus-visible .{className}:not(:where(.eq-pressable:focus-visible .eq-pressable .{className}))",
         ControlPressed =>
-            $".eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,.eq-link,.eq-shape,input,textarea,select):active))) .{className}"
+            $".eq-pressable.eq-pressable:active:not(:where(:has(:is(.eq-pressable,a[href],.eq-shape,input,textarea,select):active))) .{className}"
             + $":not(:where(.eq-pressable:not(:active) .{className}))",
         HeaderScrolled =>
             $"html :where([{ScrolledMarker}]) .{className}"

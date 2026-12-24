@@ -169,7 +169,7 @@ describe('Router (happy-dom)', () => {
     return a;
   }
 
-  function click(a: HTMLAnchorElement): MouseEvent {
+  function click(a: HTMLElement): MouseEvent {
     const e = new window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
     a.dispatchEvent(e);
     return e;
@@ -196,6 +196,16 @@ describe('Router (happy-dom)', () => {
     const [match] = onNavigate.mock.calls[0];
     expect(match.page).toBe('Counter');
     expect(window.location.pathname).toBe('/counter');
+  });
+
+  it('leaves a link alone whose click a control inside it took (#2747)', () => {
+    const link = anchor({ href: '/counter' });
+    const button = link.appendChild(document.createElement('button'));
+    button.addEventListener('click', (event) => event.preventDefault());
+
+    click(button);
+    expect(onNavigate).not.toHaveBeenCalled();
+    expect(window.location.pathname).not.toBe('/counter');
   });
 
   it('passes captured params to the navigation handler', () => {
