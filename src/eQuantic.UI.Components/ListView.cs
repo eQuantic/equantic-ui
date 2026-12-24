@@ -18,11 +18,16 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class ListView : StatelessComponent
 {
-    public ListView(int count, float itemExtent, Func<int, VisualNode> itemBuilder)
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2145).</summary>
+    public ListView(int count, float itemExtent, Func<int, VisualNode> itemBuilder, SizeValue width = default,
+        SizeValue height = default, int overscan = 3)
     {
         Count = count;
         ItemExtent = itemExtent;
         ItemBuilder = itemBuilder;
+        Width = width;
+        Height = height;
+        Overscan = overscan;
     }
 
     public int Count { get; }
@@ -31,10 +36,10 @@ public sealed class ListView : StatelessComponent
 
     /// <summary>Rows built beyond each edge of the viewport, so a scroll shows content instead of
     /// a blank margin while the next window builds.</summary>
-    public int Overscan { get; init; } = 3;
+    public int Overscan { get; }
 
-    public SizeValue Width { get; init; }
-    public SizeValue Height { get; init; }
+    public SizeValue Width { get; }
+    public SizeValue Height { get; }
 
     public override VisualNode Build(ComponentContext context) =>
         new CustomScrollView(Count == 0 || ItemExtent <= 0
