@@ -12,6 +12,15 @@ export class MoneyInput extends StatefulComponent {
     declare title: any;
     declare semanticLabel: any;
     declare currency: Currency;
+
+    get focusNode() {
+        return this._entry.focusNode;
+    }
+
+    get autofocus() {
+        return this._entry.autofocus;
+    }
+
     declare min: any;
     declare max: any;
     declare placeholder: any;

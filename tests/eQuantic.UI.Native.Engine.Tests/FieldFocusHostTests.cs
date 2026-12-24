@@ -144,7 +144,7 @@ public class FieldFocusHostTests
 
         Press(host, "f", KeyModifiers.Command);
         Type(host, "two");
-        host.TextTarget?.Value.Should().Be("two", "the find field has the keyboard");
+        (host.TextTarget?.Value).Should().Be("two", "the find field has the keyboard");
         Press(host, "Escape");
         Type(host, "y");
         editor.Editor.Document.Text.Should().Be("// x yvar total = 1;");

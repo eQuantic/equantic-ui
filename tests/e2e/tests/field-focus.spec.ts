@@ -104,7 +104,7 @@ test('an editor a press opens takes what is typed, and its find field gives the 
   await button(page, 'Open it').click();
   await expect(keyboardLine(page)).toHaveText('The keyboard is on the editor.');
   await page.keyboard.type('// x ');
-  await expect(page.locator('.eq-code').first()).toContainText('// x var total = 1;');
+  await expect(page.locator('.eq-code-surface')).toContainText('// x var total = 1;');
 
   await page.keyboard.press('ControlOrMeta+f');
   await page.keyboard.type('two');
@@ -113,7 +113,7 @@ test('an editor a press opens takes what is typed, and its find field gives the 
   await page.keyboard.press('Escape');
   await expect(find).toHaveCount(0);
   await page.keyboard.type('y');
-  await expect(page.locator('.eq-code').first()).toContainText('// x yvar total = 1;');
+  await expect(page.locator('.eq-code-surface')).toContainText('// x yvar total = 1;');
 });
 
 test('a sheet a press opens takes what is typed into its active cell', async ({ page }) => {
