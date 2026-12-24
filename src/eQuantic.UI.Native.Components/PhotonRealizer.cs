@@ -251,15 +251,16 @@ public sealed class RealizeResult
     public IReadOnlyList<FocusAttachment>? ChainOf(FocusStop stop) =>
         stop.FocusChain == 0 ? null : FocusChains[stop.FocusChain - 1];
 
-    /// <summary>The scope of the topmost modal and open layer, which every stop under the layer stands under, or null
-    /// when none is shown (#1897): what the focus walk keeps inside, as it keeps to <see cref="ModalLayerRoot"/>'s layer.
-    /// The scope is kept at the position that holds the layer, which is the parent of the layer's own.</summary>
-    internal FocusScopeNode? ModalFocusScope()
+    /// <summary>The modal and open layers of the frame, bottom to top, put into <paramref name="layers"/> as the focus
+    /// manager takes them (#1899). Each one's scope, which every stop under the layer stands under, is kept at the position
+    /// that holds the layer, the parent of the layer's own, so it is the same for as long as the layer stays.</summary>
+    internal void ModalLayers(List<ModalLayer> layers)
     {
-        for (var i = OverlayLayers.Count - 1; i >= 0; i--)
-            if (OverlayLayers[i] is { Modal: true, Open: true })
-                return NodeStates.Find<FocusNodeState>(OverlayRoots[i].Element?.Parent)?.Layer;
-        return null;
+        layers.Clear();
+        for (var i = 0; i < OverlayLayers.Count; i++)
+            if (OverlayLayers[i] is { Modal: true, Open: true }
+                && NodeStates.Find<FocusNodeState>(OverlayRoots[i].Element?.Parent)?.Layer is { } scope)
+                layers.Add(new ModalLayer(scope, null, true));
     }
 
     /// <summary>Editable code surfaces, in paint order (topmost last).</summary>
@@ -307,16 +308,6 @@ public sealed class RealizeResult
         for (var i = OverlayLayers.Count - 1; i >= 0; i--)
             if (OverlayLayers[i] is { Modal: true, Open: true }) return OverlayRoots[i].Element;
         return null;
-    }
-
-    /// <summary>Where every modal and open layer of this frame was built, bottom to top: the layers that
-    /// record the focus they give back when they close (#1811).</summary>
-    internal List<Element> ModalLayerRoots()
-    {
-        var roots = new List<Element>();
-        for (var i = 0; i < OverlayLayers.Count; i++)
-            if (OverlayLayers[i] is { Modal: true, Open: true } && OverlayRoots[i].Element is { } root) roots.Add(root);
-        return roots;
     }
 
     /// <summary>Editable fields, in paint order (topmost last).</summary>
