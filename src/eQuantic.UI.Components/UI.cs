@@ -795,10 +795,9 @@ public static class UI
         bool obscure = false, Action<bool>? onFocusChanged = null, ITextInputFormatter? formatter = null,
         bool titleHidden = false, string? key = null) =>
         new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
-            style, semanticLabel, disabled, autofocus, obscure, onFocusChanged)
+            style, semanticLabel, disabled, autofocus, obscure, onFocusChanged, formatter)
         {
-            TitleHidden = titleHidden,
-            Formatter = formatter, Key = key,
+            TitleHidden = titleHidden, Key = key,
         };
 
     /// <summary>The search entry. Null placeholder = the SDK's localized default.</summary>
