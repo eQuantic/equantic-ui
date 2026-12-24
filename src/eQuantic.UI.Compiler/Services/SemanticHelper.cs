@@ -266,6 +266,16 @@ public class SemanticHelper
         _semanticModel is not null
         && (ReferenceEquals(node.SyntaxTree, _semanticModel.SyntaxTree) || _speculated.ContainsKey(node.SyntaxTree));
 
+    /// <summary>
+    /// Whether <paramref name="loop"/> runs and nothing in it leaves it: its end is not reachable, and no <c>return</c>,
+    /// <c>yield break</c>, <c>goto</c> or labelled jump goes out of it. C#'s flow analysis says so, which binds a
+    /// <c>break</c> to its loop, folds a constant condition and reads no statement that cannot run. False where no model can
+    /// be asked. A <c>throw</c> is not one of its exits, and is the caller's to read.
+    /// </summary>
+    internal bool NeverLeft(StatementSyntax loop) => Knows(loop)
+        && ModelOf(loop).AnalyzeControlFlow(loop) is
+            { Succeeded: true, StartPointIsReachable: true, EndPointIsReachable: false, ExitPoints.IsEmpty: true };
+
     /// <summary>The model that answers for <paramref name="node"/>: the one a tree was speculated in
     /// (<see cref="Speculate"/>), and the file's otherwise.</summary>
     private SemanticModel ModelOf(SyntaxNode node) =>

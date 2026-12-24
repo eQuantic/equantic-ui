@@ -90,9 +90,16 @@ public class IteratorTests
     [InlineData("while (true) yield return 1;")]                       // no block around the yield
     [InlineData("while (true) { for (var i = 0; i < 3; i++) { break; } yield return 1; }")]
     [InlineData("while (true) { switch (1) { case 1: break; } yield return 1; }")]
+    // A break of a loop that deconstructs, a jump inside the loop, one that cannot run, and a condition that is a constant.
+    [InlineData("while (true) { foreach (var (a, b) in new[] { (1, 2) }) { if (a == 1) break; } yield return 1; }")]
+    [InlineData("var n = 1; while (true) { switch (n) { case 1: goto case 2; case 2: yield return n; break; } }")]
+    [InlineData("while (true) { yield return 1; if (false) break; }")]
+    [InlineData("const bool always = true; while (always) yield return 1;")]
+    [InlineData("for (var i = 0; 1 == 1; i++) yield return i;")]
+    [InlineData("outer: while (true) { while (true) { yield return 1; continue outer; } }")]
     public void EveryEndlessShape_IsCaught(string loop)
     {
-        // The last two matter most: those breaks belong to the inner loop and to the switch. Neither
+        // An inner loop's break and a switch's matter most: those breaks belong to the inner loop and to the switch. Neither
         // is a way out of the endless one, and reading them as one would let a hang through.
         Endless($"private IEnumerable<int> Go() {{ {loop} }}").Should().BeTrue();
     }
@@ -106,6 +113,10 @@ public class IteratorTests
     [InlineData("foreach (var x in new[] { 1, 2 }) yield return x;")]
     [InlineData("while (true) { switch (1) { case 1: yield break; } yield return 1; }")]
     [InlineData("while (true) { switch (1) { case 1: return; } yield return 1; }")]
+    // A break out of the loop from one inside it, by its label, and an expression that throws.
+    [InlineData("outer: while (true) { for (var i = 0; ; i++) { if (i == 2) break outer; yield return i; } }")]
+    [InlineData("var i = 0; var xs = new string[] { \"a\", null }; while (true) { yield return (xs[i++] ?? throw new Exception(\"done\")).Length; }")]
+    [InlineData("var n = 0; while (true) { if (n > 2) goto done; yield return n++; } done: yield return 9;")]
     public void ALoopWithAWayOut_IsFine(string loop)
     {
         Endless($"private IEnumerable<int> Go() {{ {loop} }}").Should().BeFalse();

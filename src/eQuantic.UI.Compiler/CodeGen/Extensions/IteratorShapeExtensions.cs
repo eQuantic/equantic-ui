@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 
@@ -21,65 +22,17 @@ public static class IteratorShapeExtensions
         body.OwnStatements().OfType<YieldStatementSyntax>().Any();
 
     /// <summary>
-    /// The loop in an iterator body that can never finish: it yields, and no path out of it exists
-    /// — no <c>yield break</c>, no <c>return</c>, no <c>break</c> of its own, nothing thrown. In C#
-    /// that is an ordinary infinite generator, useful because the caller stops taking. Materialised
-    /// eagerly it is a hang, so it is worth a name rather than a frozen tab.
+    /// The loop in an iterator body that can never finish: it yields, and nothing that runs in it leaves it, by C#'s own
+    /// reading of its flow (<see cref="SemanticHelper.NeverLeft"/>), nor throws. In C# that is an ordinary infinite
+    /// generator, useful because the caller stops taking. Materialised eagerly it is a hang, so it is worth a name rather
+    /// than a frozen tab. None is found in a body no model can be asked of.
     /// </summary>
-    public static SyntaxNode? FindEndlessYieldLoop(this BlockSyntax? body) =>
-        body.OwnStatements()
-            .FirstOrDefault(node => node.LoopBodyIfEndless() is { } loopBody
-                                    && loopBody.OwnStatements().OfType<YieldStatementSyntax>()
-                                        .Any(y => !y.IsKind(SyntaxKind.YieldBreakStatement))
-                                    && !loopBody.HasWayOut());
-
-    /// <summary>
-    /// The body of a loop whose CONDITION never becomes false — <c>while (true)</c>, <c>for (;;)</c>
-    /// and <c>do … while (true)</c>. Anything else is assumed to terminate; guessing further would
-    /// be guessing.
-    /// </summary>
-    private static StatementSyntax? LoopBodyIfEndless(this SyntaxNode node) => node switch
-    {
-        WhileStatementSyntax w when w.Condition.IsAlwaysTrue() => w.Statement,
-        DoStatementSyntax d when d.Condition.IsAlwaysTrue() => d.Statement,
-        ForStatementSyntax f when f.Condition is null || f.Condition.IsAlwaysTrue() => f.Statement,
-        _ => null,
-    };
-
-    private static bool IsAlwaysTrue(this ExpressionSyntax condition) =>
-        condition is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.TrueLiteralExpression);
-
-    /// <summary>Whether anything inside this loop body can leave it.</summary>
-    private static bool HasWayOut(this StatementSyntax loopBody) =>
-        loopBody.OwnStatements().Any(node => node.LeavesTheLoop(loopBody));
-
-    /// <summary>
-    /// Leaving the METHOD leaves the loop with it, wherever it sits. A <c>break</c> is the one that
-    /// has to be read in context: it belongs to the nearest enclosing loop OR switch, so an inner
-    /// loop's break — and a switch case's — is not this loop's way out.
-    /// </summary>
-    private static bool LeavesTheLoop(this SyntaxNode node, StatementSyntax loopBody) => node switch
-    {
-        BreakStatementSyntax => node.BindsTo(loopBody),
-        ReturnStatementSyntax or ThrowStatementSyntax or GotoStatementSyntax => true,
-        YieldStatementSyntax y => y.IsKind(SyntaxKind.YieldBreakStatement),
-        _ => false,
-    };
-
-    /// <summary>Whether this <c>break</c> binds to the loop whose body is <paramref name="loopBody"/>.</summary>
-    private static bool BindsTo(this SyntaxNode breakStatement, StatementSyntax loopBody)
-    {
-        foreach (var ancestor in breakStatement.Ancestors())
-        {
-            if (ancestor == loopBody.Parent) return true;   // reached OUR loop with nothing in between
-            if (ancestor.IsBreakScope()) return false;      // something nearer already claimed it
-        }
-        return false;
-    }
-
-    private static bool IsBreakScope(this SyntaxNode node) =>
-        node is WhileStatementSyntax or DoStatementSyntax or ForStatementSyntax
-            or ForEachStatementSyntax or SwitchStatementSyntax;
+    internal static SyntaxNode? FindEndlessYieldLoop(this BlockSyntax? body, SemanticHelper semantics) =>
+        body.OwnStatements().OfType<StatementSyntax>()
+            .Where(node => node is WhileStatementSyntax or DoStatementSyntax or ForStatementSyntax)
+            .FirstOrDefault(loop => loop.OwnStatements().Any(node => node.IsKind(SyntaxKind.YieldReturnStatement))
+                                    && !loop.OwnStatements().Any(node => node is ThrowStatementSyntax or ThrowExpressionSyntax)
+                                    && semantics.NeverLeft(loop));
 
     /// <summary>Every node this body owns — the ones a nested lambda or local function owns are its own.</summary>
     private static IEnumerable<SyntaxNode> OwnStatements(this SyntaxNode? body) =>

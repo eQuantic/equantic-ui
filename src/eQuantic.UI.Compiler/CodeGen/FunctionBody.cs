@@ -47,7 +47,7 @@ internal static class FunctionBody
     /// </summary>
     private static void ReportIfEndless(BlockSyntax body, CSharpToJsConverter converter)
     {
-        if (body.FindEndlessYieldLoop() is not { } loop) return;
+        if (body.FindEndlessYieldLoop(converter.SemanticHelper) is not { } loop) return;
         converter.Report(loop, ConversionSeverity.Error, "EQ2005",
             "This iterator never finishes, and iterators are MATERIALISED into an array — the loop "
             + "would run forever instead of yielding lazily. Give the loop an end (a bound, a "
