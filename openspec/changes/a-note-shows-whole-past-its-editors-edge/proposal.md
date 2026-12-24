@@ -1,6 +1,6 @@
 # Proposal
 
-Closes #1024, a Bug under #295 (Track I, the code editor's intelligence).
+Closes #1024 and #2924, two Bugs under #295 (Track I, the code editor's intelligence).
 
 ## Why
 
@@ -20,6 +20,8 @@ and the caret does not move. An editor that fills a short pane does the same nea
   scroller around the editor, the note is not drawn, and it comes back with the line.
 - **What is not drawn takes no key.** ↑ and ↓ move the caret while no panel shows, and Enter breaks the line while no list
   does.
+- **In a browser, a code editor and a sheet drawn scaled take the pointer where it is.** A press puts the caret where it
+  lands, and the pointer resting on a word explains that word (#2924).
 
 What a person sees change in an editor that already had room: a card on the first visible line stands above that line, over
 what the page has there, where it used to turn under the line. VS Code does the same.

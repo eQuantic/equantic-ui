@@ -18,6 +18,7 @@ import { lowerNode } from './walk';
 import { textLeaf } from './text';
 import { lowerOffers } from './offers';
 import { declareSurfaceRoom } from '../surface-rooms';
+import { pointIn } from '../../dom/box-edges';
 import { keyboardConvention } from '../../dom/keyboard-convention';
 import {
   doorModifiers,
@@ -205,10 +206,8 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   // The pointer's whole life goes to the model: the press, every move while it is held — which is
   // what draws a selection — and the release. CAPTURED on the press, so a drag that leaves the
   // surface keeps reporting until the button comes up, the way a selection drag does everywhere.
-  const local = (event: MouseEvent) => {
-    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    return { x: event.clientX - box.left, y: event.clientY - box.top };
-  };
+  const local = (event: MouseEvent) =>
+    pointIn(event.currentTarget as HTMLElement, event.clientX, event.clientY);
   // The keyboard goes to the surface's input, WITHOUT the scroll `focus()` does by default: the
   // surface is taller than its viewport, so the browser scrolled the page to bring its top into
   // view on every press — measured: 78px on the first click of a double click, which put the second
@@ -302,7 +301,7 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
     // changed next, with no move, is heard there, and the pointer looks as the model answers there now.
     if (event.pointerType === 'touch') return;
     const box = element.getBoundingClientRect();
-    if (at.x < 0 || at.y < 0 || at.x > box.width || at.y > box.height) return;
+    if (at.x < 0 || at.y < 0 || event.clientX > box.left + box.width || event.clientY > box.top + box.height) return;
     resting = { model, element, id, clientX: event.clientX, clientY: event.clientY, modifiers: held, changed };
     element.style.cursor = cssCursor(model.cursorAt(at));
   }) as unknown as EventHandler;
@@ -355,8 +354,7 @@ function restingAt(rest: CodeRest): { x: number; y: number } | null {
     : rest.element;
   if (!element) return null;
   rest.element = element;
-  const box = element.getBoundingClientRect();
-  return { x: rest.clientX - box.left, y: rest.clientY - box.top };
+  return pointIn(element, rest.clientX, rest.clientY);
 }
 
 let watchingModifiers = false;

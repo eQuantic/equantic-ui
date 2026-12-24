@@ -104,6 +104,15 @@ describe('the spreadsheet pointer on the web', () => {
     settledUnder(true);
   });
 
+  it('selects the cell a press lands on, in a sheet drawn at another size', () => {
+    const { sheet, surface, view } = build();
+    surface.getBoundingClientRect = () => new DOMRect(100, 40, 450, 300);
+    Object.defineProperty(surface, 'offsetWidth', { value: 900 });
+    const at = middle(2, 3);
+    mousePress(cellElement(view), { x: 100 + at.x / 2, y: 40 + at.y / 2 });
+    expect(sheet.activeCell).toEqual(new CellRef(2, 3));
+  });
+
   it("selects a range with a mouse's drag, captured until it lifts", () => {
     const { sheet, view } = build();
     const on = cellElement(view);

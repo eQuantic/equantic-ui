@@ -589,10 +589,12 @@ function pointer(
   type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointerleave' | 'mousedown',
   x: number,
   y: number,
-  options: { detail?: number; shift?: boolean; buttons?: number; pointerType?: string } = {},
+  options: { detail?: number; shift?: boolean; buttons?: number; pointerType?: string; half?: boolean } = {},
 ) {
   const target = {
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 4096, height: 4096 }),
+    // Drawn at half the size it is laid out at, when the case says so.
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: options.half ? 2048 : 4096, height: options.half ? 2048 : 4096 }),
+    offsetWidth: 4096,
     // The pointer's look, which a hover sets from the model's answer (#1084).
     style: {} as Record<string, string>,
     setPointerCapture: () => {},
@@ -855,6 +857,14 @@ describe('code surface pointer (the SAME model the native host drives)', () => {
 
     // Found by Copilot reviewing #1008: a move over the button was a hover of the code hidden under it.
     expect(phases).toEqual(['exit']);
+  });
+
+  it('takes a press where it lands in the code, drawn at another size', () => {
+    const { editor, lowered } = surfaceFor('one two three\nfour');
+    const [x, y] = cell(1, 3);
+    pointer(lowered, 'pointerdown', x / 2, y / 2, { half: true });
+    pointer(lowered, 'mousedown', x / 2, y / 2, { half: true });
+    expect([editor.caret.line, editor.caret.column]).toEqual([1, 3]);
   });
 
   it('two presses take the word, three the line — counted by the mousedown', () => {

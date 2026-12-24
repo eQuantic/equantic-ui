@@ -15,6 +15,7 @@ import { textLeaf } from './text';
 import { capsAt, fills } from './containers';
 import { lowerOffers } from './offers';
 import { declareSurfaceRoom } from '../surface-rooms';
+import { pointIn } from '../../dom/box-edges';
 import { focusSurface, focusedVersions, mark, openTextDoor, readAfterRender } from './text-door';
 
 /**
@@ -129,11 +130,6 @@ export function lowerSheetSurface(
     focusSurface(id, 'data-eq-sheet');
   }
 
-  const local = (target: HTMLElement, clientX: number, clientY: number) => {
-    const box = target.getBoundingClientRect();
-    return { x: clientX - box.left, y: clientY - box.top };
-  };
-
   // A press is the sheet's unless something drawn inside the surface takes it, as on Photon, where a
   // press goes to what is drawn on top: a header's pressable, a resize grip (`[data-eq-drag]`), or the
   // table's scrollbar, which cancels the pointerdown it takes.
@@ -177,7 +173,7 @@ export function lowerSheetSurface(
   // sheet, and a point read after it landed five rows below the one pressed.
   const begin = (event: MouseEvent, kind: string, clicks: number) => {
     const target = event.currentTarget as HTMLElement;
-    const at = local(target, event.clientX, event.clientY);
+    const at = pointIn(target, event.clientX, event.clientY);
     // The model hears that a press takes the keyboard BEFORE it moves: the field that held it blurs (the formula bar's).
     model.pressBegins();
     target.querySelector<HTMLElement>('textarea.eq-code-input')?.focus({ preventScroll: true });
@@ -229,7 +225,7 @@ export function lowerSheetSurface(
       // A pointer resting on the sheet, no button held, looks as the engine answers: a crosshair where a
       // press would grab the fill handle. A finger has no hover.
       if (event.buttons === 0 && event.pointerType !== 'touch') {
-        const cursor = notTheSheets(event) ? 'default' : model.cursorAt(local(target, event.clientX, event.clientY));
+        const cursor = notTheSheets(event) ? 'default' : model.cursorAt(pointIn(target, event.clientX, event.clientY));
         target.style.cursor = cursor === 'default' ? '' : cssCursor(cursor);
       }
       return;
@@ -240,7 +236,7 @@ export function lowerSheetSurface(
       cancel();
       return;
     }
-    if (model.handlePointer('move', local(target, event.clientX, event.clientY), modifiersOf(event), 1, press.kind)) {
+    if (model.handlePointer('move', pointIn(target, event.clientX, event.clientY), modifiersOf(event), 1, press.kind)) {
       changed();
     }
   }) as unknown as EventHandler;
@@ -253,7 +249,7 @@ export function lowerSheetSurface(
     // A release the browser follows with a click, which is this press's; a pan's is followed by none, and
     // a mark left for it would swallow the next reader's activation.
     if (phase === 'up') sheetClicksAnswered.add(model);
-    const at = local(ended.target, event.clientX, event.clientY);
+    const at = pointIn(ended.target, event.clientX, event.clientY);
     if (model.handlePointer(phase, at, modifiersOf(event), 1, ended.kind)) changed();
   }) as unknown as EventHandler;
 
@@ -272,7 +268,7 @@ export function lowerSheetSurface(
     const cell = (event.target as Element | null)?.closest?.('[data-eq-cell]') as HTMLElement | null;
     if (!cell) return;
     const box = cell.getBoundingClientRect();
-    const at = local(event.currentTarget as HTMLElement, box.left + box.width / 2, box.top + box.height / 2);
+    const at = pointIn(event.currentTarget as HTMLElement, box.left + box.width / 2, box.top + box.height / 2);
     model.handlePointer('down', at, 0, 1, 'mouse');
     model.handlePointer('up', at, 0, 1, 'mouse');
     changed();
