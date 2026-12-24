@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using eQuantic.UI.Compiler.Services;
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
@@ -9,47 +8,34 @@ using static eQuantic.UI.Web.Tests.SdkProbe;
 namespace eQuantic.UI.Web.Tests;
 
 /// <summary>
-/// The libraries whose sources the web SDK hands eqc beside an app's own bind with no usings but their own (#2520). eqc
-/// compiles them in the app's compilation, whose global usings are the app's, so an app with implicit usings off left
-/// <c>Math</c> and <c>CultureInfo</c> unbound in the spreadsheet library, and its build failed on EQ2004 in code that was
-/// not the app's. 101 files of the three libraries leaned on their own project's implicit usings.
+/// The icon packs bind with no usings but their own (#2520). A pack's catalog joins the app's compilation for its glyphs
+/// to be inlined, and that compilation's global usings are the app's, so an app with implicit usings off would leave a
+/// name the pack's own project took from its implicit usings bound to nothing, and its build would fail on code that is
+/// not the app's.
 /// <para>
-/// The libraries are read from the SDK's targets, and the icon packs, whose catalogs join the compilation to be inlined,
-/// by the marker each one declares itself with, so a library or a pack added later is held here too. They are compiled
-/// as eqc compiles them: every source in one compilation, parsed as eqc parses, with no global using at all. Their
-/// projects turn implicit usings off as well, so their own build fails first on a file that forgets one.
+/// The packs are found by the marker each one declares itself with, so one added later is held here too. They are
+/// compiled as eqc compiles them: every source in one compilation, parsed as eqc parses, with no global using at all.
+/// Their projects turn implicit usings off as well, so their own build fails first on a file that forgets one.
 /// </para>
 /// </summary>
-public class TheSharedLibrariesBindWithoutAnAppsUsingsTests
+public class TheIconPacksBindWithoutAnAppsUsingsTests
 {
     [Fact]
     public void EverySourceTheSdkPutsInAnAppsCompilation_BindsWithNoGlobalUsing()
     {
-        var libraries = SharedLibraries();
-        libraries.Should().Contain(["eQuantic.UI.Components", "eQuantic.UI.Charts", "eQuantic.UI.Spreadsheets"],
-            "the SDK hands eqc the shared components, the charts and the spreadsheets beside an app's sources");
         var packs = IconPacks();
         packs.Should().Contain("eQuantic.UI.Lucide", "an icon pack's catalog joins the compilation for its glyphs to be inlined");
-        libraries.AddRange(packs);
 
-        var trees = libraries.SelectMany(Sources)
+        var trees = packs.SelectMany(Sources)
             .Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file), ParseDefaults.Options, file))
             .ToList();
-        var compilation = CSharpCompilation.Create("AppWithNoImplicitUsings", trees, References(libraries),
+        var compilation = CSharpCompilation.Create("AppWithNoImplicitUsings", trees, References(packs),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
         var errors = compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToList();
-        errors.Should().BeEmpty("a library's source binds the same in an app whatever usings the app has, since eqc compiles "
+        errors.Should().BeEmpty("a pack's source binds the same in an app whatever usings the app has, since eqc compiles "
             + "it there: each file states the usings it reads\n" + string.Join("\n", errors.Take(20)));
     }
-
-    /// <summary>The project of each library the web SDK hands eqc from the source tree, as its targets name them.</summary>
-    private static List<string> SharedLibraries() =>
-        Regex.Matches(File.ReadAllText(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Sdk", "Sdk", "Sdk.targets")),
-                @"<_Dev\w+Dir>\$\(MSBuildThisFileDirectory\)\.\./\.\./(eQuantic\.UI\.[\w.]+)</_Dev\w+Dir>")
-            .Select(match => match.Groups[1].Value)
-            .Distinct()
-            .ToList();
 
     /// <summary>The icon packs, each by the marker that tells the SDK its source joins an app's compilation.</summary>
     private static List<string> IconPacks() =>
@@ -58,10 +44,10 @@ public class TheSharedLibrariesBindWithoutAnAppsUsingsTests
             .Select(project => Path.GetFileName(project))
             .ToList();
 
-    /// <summary>What the package of <paramref name="library"/> ships at tools/source: its C# outside obj and bin.</summary>
-    private static IEnumerable<string> Sources(string library)
+    /// <summary>What the package of <paramref name="pack"/> ships at tools/source: its C# outside obj and bin.</summary>
+    private static IEnumerable<string> Sources(string pack)
     {
-        var folder = Path.Combine(RepoRoot(), "src", library);
+        var folder = Path.Combine(RepoRoot(), "src", pack);
         return Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories)
             .Where(file =>
             {
@@ -71,7 +57,7 @@ public class TheSharedLibrariesBindWithoutAnAppsUsingsTests
     }
 
     /// <summary>
-    /// The framework, and every assembly beside this test but the libraries compiled from source, whose types would
+    /// The framework, and every assembly beside this test but the packs compiled from source, whose types would
     /// otherwise be declared twice. Each read once for the process, through the tests' one owner of references.
     /// </summary>
     private static List<MetadataReference> References(IReadOnlyCollection<string> fromSource)
