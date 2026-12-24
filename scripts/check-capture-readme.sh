@@ -8,6 +8,11 @@
 #   a picture of nothing          waited out, the one refusal another picture cures
 #   the simulator's screenshot    written where the simulator may write, then moved into the raw folder
 #   the simulator staged          its status bar, and the keyboard's introduction marked as seen
+#   the emulator staged           its status bar commanded once it allows its demo mode, never before (#2654)
+#   a bar that never allows it    said by name, with no picture taken and the settings put back
+#   a splash screen               waited out, and said by name when it never goes
+#   an Android that cannot say    refused before anything is built, naming the one it needs
+#   a flag the emulator refuses   the emulator's own words, with no picture taken
 #
 # Both causes were found on a Mac with the repository on an external volume, where the simulator could
 # not write under /Volumes and the python3 had no Pillow. Each was sent to /dev/null, so the target ended
@@ -165,6 +170,110 @@ grep -qxF "simctl status_bar probe-udid override --time 9:41 --batteryState char
   "$case_dir/calls/xcrun" || failed "staging: the status bar was not set: $(cat "$case_dir/calls/xcrun")"
 grep -qxF "simctl spawn probe-udid defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true" \
   "$case_dir/calls/xcrun" || failed "staging: the keyboard's introduction was not marked as seen: $(cat "$case_dir/calls/xcrun")"
+
+# An emulator with the Wallet on it, for CASE. Its status bar notices the setting that allows its demo
+# mode NOTICES calls after it is written, and drops every command before that, as Android's does; any
+# command it takes puts it in demo mode. The Wallet's splash screen is up for the first SPLASH questions
+# about its windows after each start. A screenshot says what the screen would show.
+emulator() {
+  local notices="$1" splash="$2"
+  : > "$case_dir/put"
+  echo 36 > "$case_dir/sdk"
+  echo 16 > "$case_dir/release"
+  echo 0 > "$case_dir/checks"
+  cat > "$stubs/adb" <<EOF
+#!/usr/bin/env bash
+echo "\$*" >> "$case_dir/calls/adb"
+now=\$(grep -c '' "$case_dir/calls/adb")
+put=\$(cat "$case_dir/put")
+allowed=false
+[ -n "\$put" ] && [ \$((now - put)) -gt $notices ] && allowed=true
+in_demo=false
+[ -f "$case_dir/in-demo" ] && in_demo=true
+asked=\$(cat "$case_dir/asked" 2> /dev/null || echo 0)
+case "\$*" in
+  get-state) echo device ;;
+  "shell getprop ro.build.version.sdk") cat "$case_dir/sdk" ;;
+  "shell getprop ro.build.version.release") cat "$case_dir/release" ;;
+  "shell cmd statusbar send-disable-flag notification-icons")
+    [ ! -f "$case_dir/flag-refused" ] || { echo "Unknown command: send-disable-flag"; exit 255; } ;;
+  "shell pm path "*) echo "package:/data/app/base.apk" ;;
+  "shell settings get global sysui_demo_allowed") echo null ;;
+  "shell cmd uimode night") echo "Night mode: no" ;;
+  "shell cmd package resolve-activity "*) echo "tech.equantic.wallet/crc64.MainActivity" ;;
+  "shell settings put global sysui_demo_allowed 1") echo "\$now" > "$case_dir/put" ;;
+  *"SystemUIService DemoModeController") printf '      isInDemoMode=%s\n      isDemoModeAllowed=%s\n' "\$in_demo" "\$allowed" ;;
+  "shell am broadcast "*)
+    [ "\$allowed" = true ] || exit 0
+    touch "$case_dir/in-demo"
+    case "\$*" in *"command clock -e hhmm 0941") touch "$case_dir/clock" ;; esac ;;
+  "shell am start "*) echo 0 > "$case_dir/asked" ;;
+  "shell dumpsys window windows")
+    echo \$((asked + 1)) > "$case_dir/asked"
+    [ "\$asked" -ge $splash ] || echo "  Window #4 Window{4ce1 u0 Splash Screen tech.equantic.wallet}:"
+    echo "  Window #5 Window{9a0b u0 tech.equantic.wallet/crc64.MainActivity}:" ;;
+  "exec-out screencap -p")
+    [ -f "$case_dir/clock" ] && printf '9:41 ' || printf 'the real clock '
+    [ "\$asked" -gt $splash ] && printf 'the Wallet' || printf 'the splash screen' ;;
+esac
+exit 0
+EOF
+  chmod +x "$stubs/adb"
+}
+
+# 5c. The bar notices late: its clock is commanded once it allows its demo mode, and the splash screen is
+#     waited out, on both screens.
+fixture bar-notices-late
+emulator 3 4
+EQ_README_ANDROID_INSTALLED=1 captured android
+[ "$status" -eq 0 ] || failed "a bar that notices late: the capture failed: $(cat "$case_dir/out")"
+for name in transactions cards; do
+  shown="$(cat "$raw/android-dark-$name.png" 2> /dev/null)"
+  [ "$shown" = "9:41 the Wallet" ] || failed "a bar that notices late: the $name picture shows '$shown', not '9:41 the Wallet'"
+done
+hidden="$(grep -n 'send-disable-flag notification-icons' "$case_dir/calls/adb" | head -1 | cut -d: -f1)"
+first="$(grep -n '^exec-out' "$case_dir/calls/adb" | head -1 | cut -d: -f1)"
+[ -n "$hidden" ] && [ "$hidden" -lt "${first:-0}" ] || failed "the notifications' icons were not hidden before the first picture"
+grep -qxF 'shell cmd statusbar send-disable-flag none' "$case_dir/calls/adb" || failed "the notifications' icons were not put back"
+
+# 5d. The bar never allows it: the target says so, takes no picture, and puts back what it changed.
+fixture bar-never-allows
+emulator 100000 0
+EQ_README_ANDROID_INSTALLED=1 captured android
+[ "$status" -ne 0 ] || failed "a bar that never allows its demo mode: the capture passed"
+said "did not allow its demo mode" || failed "a bar that never allows its demo mode: it was not said: $(cat "$case_dir/out")"
+grep -q '^exec-out' "$case_dir/calls/adb" && failed "a bar that never allows its demo mode: a picture was taken"
+grep -qxF 'shell settings delete global sysui_demo_allowed' "$case_dir/calls/adb" || failed "a bar that never allows its demo mode: the setting was not put back"
+grep -qF "shell cmd uimode night 'no'" "$case_dir/calls/adb" || failed "a bar that never allows its demo mode: the night mode was not put back"
+
+# 5e. A splash screen that never goes: said by name, with no picture of it taken.
+fixture splash-stays
+emulator 0 100000
+EQ_README_ANDROID_INSTALLED=1 captured android
+[ "$status" -ne 0 ] || failed "a splash screen that stays: the capture passed"
+said "did not take its splash screen away" || failed "a splash screen that stays: it was not said: $(cat "$case_dir/out")"
+grep -q '^exec-out' "$case_dir/calls/adb" && failed "a splash screen that stays: a picture was taken"
+
+# 5f. An Android whose status bar cannot say whether it is staged: refused at once, naming the one it
+#     needs, with nothing built and nothing changed on the emulator.
+fixture android-9
+emulator 0 0
+echo 28 > "$case_dir/sdk"
+echo 9 > "$case_dir/release"
+EQ_README_ANDROID_INSTALLED=1 captured android
+[ "$status" -ne 0 ] || failed "Android 9: the capture passed"
+said "runs Android 9" && said "Android 12 or later" || failed "Android 9: the version it needs was not said: $(cat "$case_dir/out")"
+[ "$(calls dotnet)" -eq 0 ] && [ "$(calls sleep)" -eq 0 ] || failed "Android 9: it was built or waited for before it was refused"
+grep -qE '^(exec-out|shell (settings put|cmd uimode night yes))' "$case_dir/calls/adb" && failed "Android 9: the emulator was changed or photographed"
+
+# 5g. A status bar that refuses the flag: the emulator's own words, not a script that ends in silence.
+fixture flag-refused
+emulator 0 0
+touch "$case_dir/flag-refused"
+EQ_README_ANDROID_INSTALLED=1 captured android
+[ "$status" -ne 0 ] || failed "a refused flag: the capture passed"
+said "Unknown command: send-disable-flag" || failed "a refused flag: the emulator's words were not said: $(cat "$case_dir/out")"
+grep -q '^exec-out' "$case_dir/calls/adb" && failed "a refused flag: a picture was taken"
 
 # 6. The exit the check gives a picture of nothing is one number in both files.
 in_shell="$(sed -n 's/^NOTHING_DRAWN=\([0-9]*\)$/\1/p' "$root/scripts/capture-readme.sh")"

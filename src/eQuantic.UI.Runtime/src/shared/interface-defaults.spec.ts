@@ -78,7 +78,10 @@ describe('AppThemeExtensions.with, the C# OverriddenTheme (E6a, #1241)', () => {
     const theme = AppThemeExtensions.with(photonTheme, null, button);
 
     expect(theme.button?.minWidth).toBe(88);
-    expect(theme.button?.labelWeight).toBe(photonTheme.button?.labelWeight);
+    // Photon's Button slot is the SDK's own (`ButtonTheme.default`), as C# answers it: the slot given is laid over it, so
+    // what it leaves null is the default's and the theme answers one whole recipe table.
+    expect(photonTheme.button).toBe(ButtonTheme.default);
+    expect(theme.button?.container).toBe(ButtonTheme.default.container);
     expect(theme.controls).toBe(photonTheme.controls);
     expect(theme.colors('primary')).toBe(photonTheme.colors('primary'));
     expect(theme.code('keyword')).toEqual(photonTheme.code('keyword'));
