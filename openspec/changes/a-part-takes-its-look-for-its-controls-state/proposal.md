@@ -50,7 +50,8 @@ missing is the rest of the sentence:
   })
   ```
 
-Nothing is removed. One behaviour changes: a box inside a disabled `Pressable` no longer applies its `Hover`.
+One public signature is removed, on the experimental track: `PhotonRealizer.Realize` gains `heldControlAt`. One
+behaviour changes: a box inside a disabled `Pressable` no longer applies its `Hover`.
 
 ## Capabilities
 
@@ -76,7 +77,10 @@ None.
 - **The email realizer**: the node lowers to its child.
 - **eqc**: nothing new to translate; the node's twin is generated as every node's is.
 - **The SDKs and the templates**: untouched.
-- **Public surface**: grows, in `eQuantic.UI.Primitives` and `eQuantic.UI.Components` (contract). A realizer
+- **Public surface**: grows, in `eQuantic.UI.Primitives` and `eQuantic.UI.Components` (contract), with
+  `PartStyle.StatesNothing` beside the node, and in `eQuantic.UI.Native.Framework` (experimental, what
+  `ControlStates` reads of the node and of a held pointer). `PhotonRealizer.Realize` (experimental,
+  `eQuantic.UI.Native.Components`) gains `heldControlAt`, so its old signature goes. A realizer
   written outside the SDK implements one more visit. **Developer surface outside C#**: does not move.
 - **Principles**: 2 (the issue's case stated as the capability: any control, not the button), 4, 5 (`Control`
   is every platform's word), 6 (`design.md`, "Prior art"), 9 (a node and a selector where a component kept state

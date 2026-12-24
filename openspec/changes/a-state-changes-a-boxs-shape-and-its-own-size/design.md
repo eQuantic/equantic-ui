@@ -96,8 +96,8 @@ outside the box moves: its parent measures and places it at its resting size, as
 `Transform` already is to position: "anchored at the box CENTER… layout is untouched".
 
 - **The box states BOTH of its sides.** A state's `Width` or `Height` is legal on a box whose own `Width` AND
-  `Height` are fixed numbers, whichever side the state changes. Every realizer refuses any other box where it
-  realizes it, with one message the vocabulary writes (`StyleDiff.RequireStatedSize(in BoxStyle)`: "A state sets
+  `Height` are fixed numbers, whichever side the state changes. The web, the runtime's twin and Photon refuse any
+  other box where each realizes it, with one message the vocabulary writes (`StyleDiff.RequireStatedSize(in BoxStyle)`: "A state sets
   Width on a box that does not state both its Width and its Height as numbers: state both, since a state's size
   replaces the box's own and nothing around the box may move"). Why both: a new width can wrap the content again
   and change a hugging height, so the box's room would change and move its siblings, which this decision rules
@@ -240,23 +240,28 @@ half way through a linear glide, 14. A handle of 16 is 28 pressed about the same
 | A state's corners | `border-radius` in the state's rule, the drawn radii written | radii resolved per frame, held to the rectangle | none | `StyleCoverageSuite` (#2527) enumerates `StyleDiff` by reflection and fails on each of the three members until the web, the twin and Photon draw it |
 | A state's size | the slot, and `width` and `height` in the state's rule | the resting size to the parent, the state's rectangle to the box and its content | none | the same suite; a cross-pin of the handle's rectangles on both targets, at rest, pressed and half way |
 | The glide | the geometry channel's properties; less motion is the SDK's one rule (#2673) | the clock's tracks | none | a frame half way on Photon; the computed values half way in a browser; Photon's under less motion |
-| A box that does not state both sides | refused | refused | refused | one test per realizer, reading the vocabulary's message |
+| A box that does not state both sides | refused | refused | not asked: it draws no state | one test per realizer, reading the vocabulary's message |
 | The ring of a sized surface | round the box inside the slot | round the frame's rectangle | none | a focused control whose surface a state sizes draws the ring round the box's drawn rectangle |
 | The part's look | none of its own: `ApplyTo` answers a `BoxStyle` | the same | the same | `PartStyleMirrorTests`; `ThemeSlotsTests` (every member crosses and merges) |
 | Material's pressed button, and the handle | a golden each, with the token's number asserted beside it | the same | none | the assertions of D8 |
 
-**What a target itself cannot do.** One thing, on the web: a box that states NEITHER side and whose corners a
-state changes glides the radii as written, so a change from a full corner shows at the end of the glide (the
-measurement of D4). CSS interpolates the computed radius and has no unit for "half this box's side" that
-interpolates against a length. Photon glides the drawn radii for every box. The ladder's line is that box alone:
-the catalog's controls state their height, and so does any box a state sizes.
+**What is not held.** Corners are held only where the box states a side AND a look of it names corners, on both
+targets, from one file (`src/Shared/StateCorners.cs` and its twin). Any other box keeps its radii as written, and
+each target holds them where it draws: a box that states neither side and whose corners a state changes
+interpolates the written radii, so a change from a full corner shows at the end of the glide (the measurement of
+D4). On the web nothing could hold it, since CSS has no unit for "half this box's side" that interpolates against a
+length. The ladder's line is that box alone: the catalog's controls state their height, and so does any box a state
+sizes.
 
 ## The surface that moves
 
 - `eQuantic.UI.Primitives`: `StyleDiff.CornerRadius`, `.Width`, `.Height` and `StyleDiff.RequireStatedSize`;
   `PartDiff.CornerRadius`, `.Shape`, `.Width`, `.Height`; `PartStyle.Width`, `.Height`. `PartDiff.Resolve`
-  reads the theme's shape. Nothing goes.
-- `eQuantic.UI.Native.Framework` (experimental): `ControlStates`.
+  reads the theme's shape. Nothing goes from it.
+- `eQuantic.UI.Native.Framework` (experimental): `ControlStates`, `ControlScope`, `ActiveStates`,
+  `LayoutContext.States`, and `GlideChannel.StateWidth`, `.StateHeight` and `.Corner`.
+- `eQuantic.UI.Native.Components` (experimental): one public signature goes. `PhotonRealizer.Realize` gains a
+  `heldControlAt` parameter, which #2602 of the same pull request needs, so the shape without it is removed.
 - `eQuantic.UI.Material`: no name; its buttons' pressed shape.
 - The runtime's twins: `shared/nodes.ts`, `shared/style-atomizer.ts`, `shared/lowering/styles.ts`,
   `shared/theme-slots.ts`, the generated design system.

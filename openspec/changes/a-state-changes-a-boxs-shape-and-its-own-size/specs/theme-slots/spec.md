@@ -34,8 +34,9 @@ test, and each SHALL cross to the browser.
 
 ### Requirement: Material's buttons take their pressed shape from their tokens
 
-Under `MaterialTheme`, a pressed button SHALL be drawn with the corners its size's `PressedContainerShape` token
-states, gliding from its resting shape on the geometry channel, on the web and on Photon.
+Under `MaterialTheme`, a pressed button of every size SHALL be drawn with corners of the theme's small step, 8,
+which is the `PressedContainerShape` token of the 32 and the 40 high buttons, gliding from its resting shape on
+the geometry channel, on the web and on Photon.
 
 #### Scenario: The 40 high button
 

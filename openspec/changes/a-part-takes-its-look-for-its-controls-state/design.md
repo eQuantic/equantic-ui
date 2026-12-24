@@ -102,7 +102,7 @@ Pressable(onPressed: Save, child:
     Box(new BoxStyle { Foreground = grey26, Hover = new() { Background = grey96, Foreground = grey14 } },
         Row(children: [
             Box(new BoxStyle { Hover = new() { Foreground = brand80 }, Pressed = new() { Foreground = brand70 } },
-                Icon(Icons.Save)),
+                Icon(Icons.Check)),
             Text("Save"),
         ])))
 
@@ -266,7 +266,11 @@ are `brandWeb`'s own entries, which the theme is built from.
 
 - `eQuantic.UI.Primitives`: `Control` (`NodeKind` "control"), `IVisualNodeVisitor<…>.Visit(Control, …)`,
   `ButtonTheme.Icon`. `eQuantic.UI.Components`: the `Control` factory. `eQuantic.UI.Material`: its buttons' icon.
-  The runtime: the node's twin, its lowering, the three families in `shared/style-atomizer.ts`. Nothing goes.
+  `eQuantic.UI.Primitives` also gains `PartStyle.StatesNothing`. `eQuantic.UI.Native.Framework` (experimental):
+  `ControlStates`' members for the node and for a held pointer, `HeldControlAt` among them.
+  `eQuantic.UI.Native.Components` (experimental): `PhotonRealizer.Realize` gains `heldControlAt`, so the shape
+  without it is removed, the one public signature that goes.
+  The runtime: the node's twin, its lowering, the three families in `shared/style-atomizer.ts`.
 - The developer surface outside C#: nothing.
 - What an app meets: a box inside a DISABLED `Pressable` no longer applies its own `Hover`. A realizer of an
   app's own (`IVisualNodeVisitor`) gains one member to implement.

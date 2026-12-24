@@ -50,9 +50,10 @@ centre.
 
 ### Requirement: A state's size replaces a size the box states
 
-Every realizer SHALL refuse a box whose state sets `Width` or `Height` while the box does not state both its own
+The web realizer, the runtime's twin and Photon SHALL refuse a box whose state sets `Width` or `Height` while the box does not state both its own
 `Width` and its own `Height` as fixed numbers, with the vocabulary's own message naming the member.
-`BoxStyle.Collapsed` SHALL refuse, where it is written, a diff that sets `Width` or `Height`.
+`BoxStyle.Collapsed` SHALL refuse, where it is written, a diff that sets `Width` or `Height`. The email realizer
+draws no state and asks nothing of one.
 
 #### Scenario: A state's width on a box that hugs
 
@@ -76,8 +77,9 @@ Every realizer SHALL refuse a box whose state sets `Width` or `Height` while the
 
 A box whose `Transition` names `StyleChannels.Size` SHALL glide its corners and a state's size between two looks
 under that transition, on the web and on Photon, a glide reversed mid-flight starting from what is drawn. Each
-corner SHALL be interpolated as it is drawn, held first to half the box's shorter side, on Photon for every box
-and on the web for a box that states its width or its height. A box whose transition does not name the channel
+corner of a box that states its width or its height, and whose states or collapsed look name corners, SHALL be
+interpolated as it is drawn, held first to half the shorter side its look states, on both targets; any other
+box's corners are interpolated as written and held where each target draws them. A box whose transition does not name the channel
 SHALL change both at once. While a size glides, nothing outside the box SHALL move.
 
 #### Scenario: A full corner half way to a small one

@@ -20,7 +20,7 @@ never laid out again. Flutter draws the same handle with a painter, so there too
   active.
 - **A state states the box's own size.** `StyleDiff.Width` and `.Height` give the box's rectangle that size
   about its centre, lay out what it holds in it, and move nothing around it. The box states both of its sides:
-  every realizer refuses a state's size on a box whose own width and height are not both numbers.
+  the web and Photon refuse a state's size on a box whose own width and height are not both numbers.
 - **Both glide with the box's transition**, on the geometry channel (`StyleChannels.Size`, which now covers a
   box's corners). A corner glides as it is drawn, held to half the box's shorter side first. A person who asked
   for less motion sees the change at once: Photon's clock snaps, and the web's one rule for it is #2673's.
@@ -44,7 +44,8 @@ never laid out again. Flutter draws the same handle with a painter, so there too
   })
   ```
 
-Nothing is removed. A box whose transition names `StyleChannels.Size` or `All` now glides a corner a rebuild
+One public signature is removed, on the experimental track: `PhotonRealizer.Realize` gains a parameter
+(`heldControlAt`, which #2602 of the same pull request needs). A box whose transition names `StyleChannels.Size` or `All` now glides a corner a rebuild
 changed, where it snapped.
 
 ## Capabilities
@@ -71,7 +72,9 @@ None.
 - **The components**: none changes. The catalog's `Switch` takes the handle's sizes in #2572.
 - **The SDKs and the templates**: untouched.
 - **Public surface**: grows, in `eQuantic.UI.Primitives` (contract) and `eQuantic.UI.Native.Framework`
-  (experimental). **Developer surface outside C#**: does not move.
+  (experimental: `ControlStates`, `ControlScope`, `ActiveStates`, `LayoutContext.States`,
+  `GlideChannel.StateWidth`, `.StateHeight`, `.Corner`). `PhotonRealizer.Realize` (experimental,
+  `eQuantic.UI.Native.Components`) gains `heldControlAt`, so its old signature goes. **Developer surface outside C#**: does not move.
 - **Principles**: 4 (written once, realized per target), 5 (the names are the box's own, no target's), 6
   (Flutter first: `design.md`, "Prior art"), 9 (the structural fix: the control's states reach layout, where a
   painter per component is what the frameworks have), 15 (the part's look mirrors the box's). It bends none.
