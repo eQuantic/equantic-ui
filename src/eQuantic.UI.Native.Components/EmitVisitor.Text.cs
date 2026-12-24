@@ -222,6 +222,7 @@ internal sealed partial class EmitVisitor
 
         var advance = 0f;
         var shift = 0f;
+        var caretHeight = node.Text?.LineHeight ?? style.LineHeight;
         if (motion.TextRasterizer is null)
         {
             // No platform text service — headless tests, and any surface where glyphs are not
@@ -257,22 +258,48 @@ internal sealed partial class EmitVisitor
 
                 var rect = new Rect(node.Bounds.X - shift, node.Bounds.Y,
                     width, raster.Texture.Height / motion.RenderScale);
-                if (shift > 0 || width > node.Bounds.Width)
+                var glyphs = raster.Texture;
+                var ink = token.Resolve(mode, contrast);
+                // The selection's band stands UNDER the glyphs, as a browser paints it: a theme may answer an opaque
+                // one, which would cover the text it marks.
+                var (selectedFrom, selectedTo) = editing && !entry.Disabled && press.SelectionEnd > press.SelectionStart
+                    ? Stretch(rasterizer, press.SelectionStart, press.SelectionEnd)
+                    : (0f, 0f);
+                if (selectedTo > selectedFrom)
+                    builder.FillRRect(
+                        new RRect(new Rect(node.Bounds.X + selectedFrom, node.Bounds.Y, selectedTo - selectedFrom, caretHeight),
+                            new CornerRadii(1)),
+                        Paint.Solid(section.Selection.Resolve(mode, contrast)));
+                if (selectedTo > selectedFrom && section.OnSelection is { } onSelection)
+                {
+                    // The same glyphs in three windows, so the selected ones are drawn once, in their own colour.
+                    GlyphsWithin(0, selectedFrom, ink);
+                    GlyphsWithin(selectedFrom, selectedTo, onSelection.Resolve(mode, contrast));
+                    GlyphsWithin(selectedTo, node.Bounds.Width, ink);
+                }
+                else if (shift > 0 || width > node.Bounds.Width)
                 {
                     builder.PushClip(new RRect(node.Bounds, default));
-                    builder.Glyphs(rect, token.Resolve(mode, contrast), raster.Texture);
+                    builder.Glyphs(rect, ink, glyphs);
                     builder.PopClip();
                 }
                 else
                 {
-                    builder.Glyphs(rect, token.Resolve(mode, contrast), raster.Texture);
+                    builder.Glyphs(rect, ink, glyphs);
+                }
+
+                void GlyphsWithin(float from, float to, Color color)
+                {
+                    if (to <= from) return;
+                    builder.PushClip(new RRect(new Rect(node.Bounds.X + from, node.Bounds.Y, to - from,
+                        MathF.Max(node.Bounds.Height, rect.Height)), default));
+                    builder.Glyphs(rect, color, glyphs);
+                    builder.PopClip();
                 }
             }
         }
 
         if (!editing || entry.Disabled) return;
-
-        var caretHeight = node.Text?.LineHeight ?? style.LineHeight;
 
         // The composition's underline — the one visual that says "this text is not yours yet". The
         // desktop's sits at the caret outside the value; a phone keyboard's is a range of the value.
@@ -283,31 +310,12 @@ internal sealed partial class EmitVisitor
                 : (0, 0);
         if (underlineTo > underlineFrom && motion.TextRasterizer is { } markedRasterizer)
         {
-            var from = MeasureUpTo(markedRasterizer, value, underlineFrom, style, motion) - shift;
-            var to = MeasureUpTo(markedRasterizer, value, underlineTo, style, motion) - shift;
-            from = MathF.Max(from, 0);
-            to = MathF.Min(to, node.Bounds.Width);
+            var (from, to) = Stretch(markedRasterizer, underlineFrom, underlineTo);
             if (to > from)
                 builder.FillRRect(
                     new RRect(new Rect(node.Bounds.X + from, node.Bounds.Y + caretHeight - 2f, to - from, 1.5f),
                         new CornerRadii(0.75f)),
                     Paint.Solid(section.TextPrimary.Resolve(mode, contrast)));
-        }
-
-        // The selection band. Drawn AFTER the glyphs and translucent rather than under them and
-        // opaque: the text stays legible through it, which is what every platform does, and it
-        // saves measuring the run twice to paint around it.
-        if (press.SelectionEnd > press.SelectionStart && motion.TextRasterizer is { } selectionRasterizer)
-        {
-            var from = MeasureUpTo(selectionRasterizer, value, press.SelectionStart, style, motion) - shift;
-            var to = MeasureUpTo(selectionRasterizer, value, press.SelectionEnd, style, motion) - shift;
-            from = MathF.Max(from, 0);
-            to = MathF.Min(to, node.Bounds.Width);
-            if (to > from)
-                builder.FillRRect(
-                    new RRect(new Rect(node.Bounds.X + from, node.Bounds.Y, to - from, caretHeight),
-                        new CornerRadii(1)),
-                    Paint.Solid(section.Selection.Resolve(mode, contrast)));
         }
 
         // The caret is drawn WITH the selection, not instead of it. The band says which characters
@@ -318,6 +326,11 @@ internal sealed partial class EmitVisitor
             new RRect(new Rect(node.Bounds.X + advance - shift, node.Bounds.Y, CaretWidth, caretHeight),
                 new CornerRadii(0)),
             Paint.Solid(section.TextPrimary.Resolve(mode, contrast)));
+
+        // Where the characters from `start` to `end` stand in the field, as far as it shows them.
+        (float From, float To) Stretch(Framework.ITextRasterizer rasterizer, int start, int end) =>
+            (MathF.Max(MeasureUpTo(rasterizer, value, start, style, motion) - shift, 0),
+                MathF.Min(MeasureUpTo(rasterizer, value, end, style, motion) - shift, node.Bounds.Width));
     }
 
     private static void EmitEntryPlaceholder(LayoutNode node, string text, IAppTheme section, ThemeMode mode, ContrastLevel contrast, DisplayListBuilder builder)

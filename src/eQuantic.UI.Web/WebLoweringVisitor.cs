@@ -581,10 +581,14 @@ internal sealed partial class WebLoweringVisitor(
         {
             root.Colors = colors;
             root.ClassName = string.IsNullOrEmpty(root.ClassName) ? ColorScope : $"{ColorScope} {root.ClassName}";
-            if (!_underForeground)
+            root.Style ??= new HtmlStyle();
+            if (!_underForeground && root.Style.Color is null)
             {
-                root.Style ??= new HtmlStyle();
-                root.Style.Color ??= $"var({InkVariable}, {colors.TextPrimary})";
+                root.Style.Color = $"var({InkVariable}, {colors.TextPrimary})";
+                // A header's collapsed colour outranks the resting one at every fraction, so it starts from the same ink.
+                for (var at = 0; at < root.PseudoDeclarations.Count; at++)
+                    if (root.PseudoDeclarations[at] is { Pseudo: StyleSink.HeaderCollapsed, Prop: "color" } collapsed)
+                        root.PseudoDeclarations[at] = collapsed with { Value = CollapsedLook.From(collapsed.Value, colors.TextPrimary) };
             }
         }
         root.ScrollbarColor ??= colors.StatesScrollbars ? ThemeColors.Scrollbars

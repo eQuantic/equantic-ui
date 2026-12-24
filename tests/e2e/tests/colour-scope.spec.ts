@@ -31,7 +31,8 @@ async function selectedGlyph(page: Page, near: string): Promise<string> {
     const probe = document.createElement('span');
     probe.id = 'selection-probe';
     probe.textContent = '██████';
-    probe.style.cssText = 'display:inline-block;font:32px/32px monospace';
+    // As wide as its glyphs, so its middle is one: a column stretches a child across.
+    probe.style.cssText = 'display:block;width:max-content;font:32px/32px monospace';
     element.after(probe);
     const range = document.createRange();
     range.selectNodeContents(probe);
@@ -99,6 +100,8 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
         await expectColours(page, scheme, level as 0 | 1);
 
+        // Every hover of the SDK's is for a device that can: without one the case would read the ink at rest and blame it.
+        expect(await page.evaluate(() => matchMedia('(hover: hover)').matches), 'the browser has a pointer that hovers').toBe(true);
         await labelled(page, 'under a hover').hover();
         await expect.poll(() => colourOf(page, 'under a hover'), 'the colour the box states under the pointer').toBe(rgb(LINK[scheme][level]));
 

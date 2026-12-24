@@ -1431,6 +1431,16 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new Theme(brandColours(), new Pressable(new Text('Pricing', 'bodyM'), () => {})),
       ),
     ),
+    'theme-colours-on-a-collapsing-header': still(
+      new Pinned(
+        new Theme(
+          brandColours(),
+          new Box(new BoxStyle({ collapsed: new StyleDiff({ foreground: photonTheme.linkColor }) }), new Text('Pricing', 'bodyM')),
+        ),
+        0,
+        { collapseExtent: 144 },
+      ),
+    ),
     'bridge-colours-differ': still(new VisualNodeComponent(colouredLines() as never, brandColours())),
     'bridge-spacing-differ': still(new VisualNodeComponent(facedLines() as never, spacingTheme(6))),
     'bridge-spacing-equal': still(new VisualNodeComponent(facedLines() as never, spacingTheme(4))),

@@ -65,6 +65,18 @@ export function collapsedProperties(collapsed: StyleDiffValue): Set<string> {
   return properties;
 }
 
+/** How a blend that starts from the inherited colour ends. */
+const INHERITED = ', currentcolor)';
+
+/**
+ * `color`, the colour a collapsed look wrote, starting from `ink` where it started from the one the box inherits (C#
+ * `CollapsedLook.From`). A section's own root says its ink at rest (#2310), and there `currentcolor` is the colour from
+ * outside the section, at every fraction of the header.
+ */
+export function collapsedFrom(color: string, ink: string): string {
+  return color.endsWith(INHERITED) ? `${color.slice(0, -INHERITED.length)}, ${ink})` : color;
+}
+
 /**
  * The declarations of a collapsed look, in the order `diffEntries` writes a state's. `shown` are the diffs of the
  * states a picture shows (a simulated hover, focus, press): a member one of them sets is left to it, and the two

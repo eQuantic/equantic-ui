@@ -121,7 +121,41 @@ public class SubtreeThemeColoursTests
         var frame = Frame(host);
 
         frame.Single(c => c.Kind == DrawCommandKind.Texture).Paint.Color.Should().Be(Ink.Resolve(mode, contrast), "the text");
-        Fills(frame).Should().Equal([Wash.Resolve(mode, contrast), Ink.Resolve(mode, contrast)], "the band over the selected character, then the caret");
+        Fills(frame).Should().Equal([Wash.Resolve(mode, contrast), Ink.Resolve(mode, contrast)], "the band of the selected character, then the caret");
+    }
+
+    /// <summary>
+    /// A theme may answer an opaque selection. The band stands under the text, never over it, and the selected characters are
+    /// drawn once, in the colour the theme answers for them, as a browser's <c>::selection</c> draws them.
+    /// </summary>
+    [Fact]
+    public void AFieldsOpaqueSelection_StandsUnderItsText_WhoseSelectedCharactersTakeOnSelection()
+    {
+        var (plain, marked) = (Selecting(Brand), Selecting(RecolouredTheme.Of(Brand, (nameof(IAppTheme.OnSelection), Stated))));
+
+        plain.Select(command => command.Paint.Color).Should().Equal([Wash.Light, Ink.Light, Ink.Light], "the band, the text, the caret");
+        plain[1].Kind.Should().Be(DrawCommandKind.Texture);
+
+        marked.Select(command => command.Paint.Color).Should().Equal(
+            [Wash.Light, Ink.Light, Stated.Light, Ink.Light, Ink.Light], "the band, the text before, the selected, the text after, the caret");
+        var band = marked[0].Shape.Rect;
+        var windows = marked[1..4].Select(command => command.Clip!.Value.Rect).ToArray();
+        windows[1].X.Should().Be(band.X);
+        windows[1].Right.Should().Be(band.Right);
+        windows[0].Right.Should().Be(band.X, "no character is drawn in two colours");
+        windows[2].X.Should().Be(band.Right);
+
+        static DrawCommand[] Selecting(IAppTheme theme)
+        {
+            var host = Host(new Theme(theme, new TextEntry("typed", _ => { }, label: "Field")), TestSettings.Light);
+            var field = host.RenderFrame(new DisplayListBuilder()).TextRegions.Single().Bounds;
+            host.PressDown(field.Center.X, field.Center.Y);
+            host.PressUp(field.Center.X, field.Center.Y);
+            host.KeyDown("Home");
+            host.KeyDown("ArrowRight");
+            host.KeyDown("ArrowRight", KeyModifiers.Shift);
+            return Frame(host).Where(command => command.Kind is DrawCommandKind.FillRRect or DrawCommandKind.Texture).ToArray();
+        }
     }
 
     /// <summary>A surface whose carets name no colour of their own, of code and of a sheet: the ink is the section's.</summary>

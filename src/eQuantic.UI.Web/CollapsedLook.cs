@@ -70,6 +70,17 @@ internal sealed class CollapsedLook
         }
     }
 
+    /// <summary>
+    /// <paramref name="color"/>, the colour a look of this kind wrote, starting from <paramref name="ink"/> where it started
+    /// from the one the box inherits. A section's own root says its ink at rest (#2310), and there <c>currentcolor</c> is
+    /// the colour from outside the section, at every fraction of the header (TS twin: <c>collapsedFrom</c>).
+    /// </summary>
+    internal static string From(string color, string ink) =>
+        color.EndsWith(Inherited, StringComparison.Ordinal) ? $"{color[..^Inherited.Length]}, {ink})" : color;
+
+    /// <summary>How a blend that starts from the inherited colour ends.</summary>
+    private const string Inherited = ", currentcolor)";
+
     /// <summary>The declarations, in the order a state's diff writes its own (<c>DiffDeclarations</c>).</summary>
     internal IEnumerable<(string Property, string Value)> Declarations()
     {

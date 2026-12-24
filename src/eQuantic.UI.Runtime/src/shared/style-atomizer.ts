@@ -738,6 +738,34 @@ export function atomizePseudo(pseudo: string, entries: Record<string, string | u
   return classes.join(' ');
 }
 
+/** `value`, a colour, as the variable it is among the colours of `colors`, or as it is where it is none of them. */
+export function asVariable(value: string, colors: AppTheme): string {
+  return rewrite(value, colorsOf(colors).variables);
+}
+
+/**
+ * What an atomized element says of `prop` under the state `family`, said again as `change` makes it of its value: the class
+ * of the new declaration takes the place of the old one's. Nothing where the element says none.
+ */
+export function restateUnder(
+  node: { attributes: Record<string, string | undefined> },
+  family: string,
+  prop: string,
+  change: (value: string) => string,
+): void {
+  const owned = `${family}\u0001${prop}:`;
+  const classes = (node.attributes['class'] ?? '').split(' ');
+  if (!classes.some((cls) => ruleTexts.get(cls)?.startsWith(owned))) return;
+  node.attributes['class'] = classes
+    .map((cls) => {
+      const rule = ruleTexts.get(cls);
+      if (!rule?.startsWith(owned)) return cls;
+      const declaration = declarationFor(prop, change(rule.slice(owned.length)));
+      return own(`${family}|${declaration}`, family, declaration);
+    })
+    .join(' ');
+}
+
 /** The family of a pinned header's OWN scroll-linked rule (C# `StyleSink.ClassForScrolled`). */
 const SCROLLED = 'scrolled';
 

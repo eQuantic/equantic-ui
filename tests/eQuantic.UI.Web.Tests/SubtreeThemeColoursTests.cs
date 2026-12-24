@@ -1,8 +1,10 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using eQuantic.UI.Material;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Server.Json;
 using eQuantic.UI.Tests;
 using eQuantic.UI.Web;
 using FluentAssertions;
@@ -154,6 +156,26 @@ public class SubtreeThemeColoursTests
         HtmlRenderer.RenderNode(resting).Should().Contain(Block(Brand));
     }
 
+    /// <summary>
+    /// A header that collapses blends its text's colour at every fraction, over what it says at rest: as a section's own
+    /// root it starts from the section's ink, where <c>currentcolor</c> would be the page's. In a box inside the section
+    /// the inherited colour is the section's already, and a foreground above the section is what both start from.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ACollapsingHeaderThatIsASectionsRoot_StartsFromTheSectionsInk(bool framed)
+    {
+        Box Bar() => new(new BoxStyle { Collapsed = new StyleDiff { Foreground = Plum } }, Plain());
+        string Collapsed(VisualNode node) => Lower(new Pinned(node) { CollapseExtent = 144 }, framed).Css.Split('}')
+            .Single(rule => rule.Contains("{color:color-mix(", StringComparison.Ordinal));
+        var ink = $", var(--eq-color-text-primary, {TokenCss.ValueAt(Ivory, ContrastLevel.Standard)}))";
+
+        Collapsed(new Theme(Brand, Bar())).Should().EndWith(ink).And.NotContain("currentcolor");
+        Collapsed(new Theme(Brand, Column(Bar()))).Should().EndWith(", currentcolor)");
+        Collapsed(new Box(new BoxStyle { Foreground = Ivory }, new Theme(Brand, Bar()))).Should().EndWith(", currentcolor)");
+    }
+
     /// <summary>A field's text, and the carets of a sheet and of code, name their ink themselves: it is the nearest theme's.</summary>
     [Theory]
     [InlineData(false)]
@@ -165,7 +187,7 @@ public class SubtreeThemeColoursTests
                  {
                      () => new TextEntry("a", _ => { }, label: "Field"),
                      () => new CodeSurface(Plain(), new eQuantic.UI.Code.CodeEditorController("x")),
-                     () => new SheetSurface(Plain(), new eQuantic.UI.Sheet.SheetController()),
+                     () => new SheetSurface(Plain(), Editing()),
                  })
         {
             var (inside, insideCss) = Lower(new Theme(Brand, Column(node())), framed);
@@ -175,6 +197,14 @@ public class SubtreeThemeColoursTests
             Occurrences(HtmlRenderer.RenderNode(inside) + Rules(insideCss, ThemeColors.Of(Brand).Block, Ink(Brand)), ink)
                 .Should().BePositive($"{node().NodeKind} draws in the section's ink");
             (HtmlRenderer.RenderNode(outside) + outsideCss).Should().NotContain(ink);
+        }
+
+        // A sheet writes a caret only while a cell is being edited.
+        static eQuantic.UI.Sheet.SheetController Editing()
+        {
+            var sheet = new eQuantic.UI.Sheet.SheetController(rows: 4, cols: 4);
+            sheet.BeginEdit("a", eQuantic.UI.Sheet.SheetEditMode.Edit);
+            return sheet;
         }
     }
 
@@ -302,7 +332,8 @@ public class SubtreeThemeColoursTests
             return KeyValuePair.Create(entry.Name, (JsonNode?)new JsonObject
             {
                 // One line of text each: indented, every number of them would be a line of the file.
-                ["theme"] = ThemeBridge.SerializeJson(entry.Theme),
+                ["theme"] = ThemeBridge.SerializeJson(entry.Theme,
+                    record => JsonSerializer.Serialize(record, record.GetType(), EqJson.Options)),
                 ["block"] = colors.Block,
                 ["textPrimary"] = colors.TextPrimary,
                 ["statesScrollbars"] = colors.StatesScrollbars,

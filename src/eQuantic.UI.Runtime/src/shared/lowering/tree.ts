@@ -12,7 +12,8 @@ import { faceVariable, FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from '../face-
 import { COLOR_SCOPE, INK_VARIABLE } from '../markers';
 import { reachedInto, writeByRule } from '../lowered-records';
 import { SPACE_STEPS, spaceVariable } from '../space-steps';
-import { blockClass, mergeAtomicClass, mergeAtomicDeclaration, restingDeclaration } from '../style-atomizer';
+import { asVariable, blockClass, HEADER_COLLAPSED, mergeAtomicClass, mergeAtomicDeclaration, restateUnder, restingDeclaration } from '../style-atomizer';
+import { collapsedFrom } from '../collapsed-look';
 import { colorsOf, sameColors, SCROLLBARS } from '../theme-colors';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { prependClass, rungValue } from './styles';
@@ -134,13 +135,17 @@ function scopeWhereColorsDiffer(element: HtmlNode, theme: AppTheme, outer: AppTh
   const colors = colorsOf(theme);
   const scrollbars = colors.statesScrollbars ? SCROLLBARS : colorsOf(outer).statesScrollbars ? 'auto' : null;
   writeByRule(element, (root) => {
-    const sayUnsaid = (prop: string, value: string): void => {
-      if (restingDeclaration(root, prop) === undefined) mergeAtomicDeclaration(root, prop, value, theme);
+    const sayUnsaid = (prop: string, value: string): boolean => {
+      if (restingDeclaration(root, prop) !== undefined) return false;
+      mergeAtomicDeclaration(root, prop, value, theme);
+      return true;
     };
     if (!carries(root, COLOR_SCOPE)) {
       prependClass(root, COLOR_SCOPE);
       mergeAtomicClass(root, blockClass(colors.block));
-      if (!underForeground) sayUnsaid('color', `var(${INK_VARIABLE}, ${colors.textPrimary})`);
+      // A header's collapsed colour outranks the resting one at every fraction, so it starts from the same ink.
+      if (!underForeground && sayUnsaid('color', `var(${INK_VARIABLE}, ${colors.textPrimary})`))
+        restateUnder(root, HEADER_COLLAPSED, 'color', (color) => collapsedFrom(color, asVariable(colors.textPrimary, theme)));
     }
     if (scrollbars) sayUnsaid('scrollbar-color', scrollbars);
   });

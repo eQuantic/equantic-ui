@@ -16,7 +16,7 @@ import { lowerVisualNode } from './lowering';
 import { componentLowerings } from './lowered-records';
 import { COLOR_SCOPE } from './markers';
 import { sectionInEffect, setPhotonTheme } from './photon-context';
-import { atomicClass, blockClass, declarationFor, hashState, restingDeclaration, stateStyle } from './style-atomizer';
+import { atomicClass, blockClass, declarationFor, hashState, HEADER_COLLAPSED, restingDeclaration, stateStyle } from './style-atomizer';
 import { colorsOf, SCROLLBARS } from './theme-colors';
 import { ColorToken, SpaceScale, type AppTheme } from './value-types';
 import { VisualNodeComponent } from './visual-node-component';
@@ -154,6 +154,17 @@ describe("the ink of what names no colour is the nearest theme's, under a foregr
 
     expect(stateStyle(root, ':hover')).not.toContain('--eq-ink');
     expect(restingDeclaration(root.children[0], 'color')).toBeUndefined();
+  });
+
+  it("starts a collapsing header's colour from the section's ink on the section's own root, and from what it inherits elsewhere", () => {
+    const bar = () => box({ collapsed: state(PLUM) as never }, plain());
+    const collapsed = (node: HtmlNode) => stateStyle(node, HEADER_COLLAPSED);
+
+    const own = collapsed(lower(new Theme(BRAND, bar())));
+    expect(own).toContain(`* 100%), ${tokenValue(IVORY)})`);
+    expect(own).not.toContain(', currentcolor)');
+    expect(collapsed(lower(new Theme(BRAND, column(bar()))).children[0])).toContain(', currentcolor)');
+    expect(collapsed(lower(box({ foreground: IVORY }, new Theme(BRAND, bar()))).children[0])).toContain(', currentcolor)');
   });
 
   it("scopes the control that is a section's child, whose text inherits its ink", () => {

@@ -50,8 +50,9 @@ describe('a box blends into its collapsed look as its header collapses', () => {
       `background-color: ${mix(2, 'transparent')}`,
     );
     // No foreground of its own is the one it inherits, which only `currentcolor` can name.
+    // It hands that colour to a section below through the cascade, as every state's foreground does (#2310).
     expect(collapsed(new BoxStyle({ collapsed: new StyleDiff({ foreground: solid(3) }) }))).toBe(
-      `color: ${mix(3, 'currentcolor')}`,
+      `--eq-ink: currentcolor; color: ${mix(3, 'currentcolor')}`,
     );
     expect(
       collapsed(
