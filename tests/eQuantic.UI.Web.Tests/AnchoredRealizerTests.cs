@@ -106,14 +106,14 @@ public class AnchoredRealizerTests
     public void AHintAtRest_TakesNoRoom_UntilItsFadeStartsAndOnceItIsOver()
     {
         var rules = ThemeStylesheet.Generate(Theme).Split('\n').Where(rule => rule.StartsWith(".eq-hoverreveal")).ToList();
-        var fade = TokenCss.MotionTime(120);
 
         rules.Single(rule => rule.StartsWith(".eq-hoverreveal > "))
-            .Should().Contain(" scale: 0;").And.Contain($", scale 0s {fade};", "it goes after the fade, never with it");
+            .Should().Contain(" scale: 0;").And.Contain($", scale {TokenCss.MotionTime(120)} step-end;", "it goes as the fade ends");
         rules.Where(rule => rule.Contains("visibility: visible"))
-            .Should().OnlyContain(rule => rule.Contains(" scale: none; transition-delay: 0s;"), "and it is back before the fade");
+            .Should().OnlyContain(rule => rule.Contains(" scale: none; transition-timing-function: ease-out, ease-out, step-start;"),
+                "and it is back as the fade starts");
         rules.Single(rule => rule.StartsWith(".eq-hoverreveal.eq-reveal-suppressed"))
-            .Should().Contain(" scale: 0 !important;").And.Contain($"transition-delay: 0s, 0s, {fade} !important;");
+            .Should().Contain(" scale: 0 !important;").And.Contain(" transition-timing-function: ease-out, ease-out, step-end !important;");
     }
 
     [Fact]
