@@ -211,7 +211,7 @@ internal sealed class AnnouncedTree
     /// empty, there is nothing in it for a reader to land on. The browser writes what a surface says there and takes it
     /// out a moment later, so it is no part of what a reader finds (#1444).
     /// </summary>
-    private static bool IsSilentVoice(HtmlNode node) =>
+    private bool IsSilentVoice(HtmlNode node) =>
         Attribute(node, "class") is { } names && names.Split(' ').Contains("eq-announcement")
         && Collapse(TextOf(node)).Length == 0;
 
