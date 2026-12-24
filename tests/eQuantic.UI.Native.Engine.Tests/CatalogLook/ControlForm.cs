@@ -86,7 +86,7 @@ internal sealed record ControlForm(Control Control, string Name, bool FirstCellO
                 var thrown = (object?[])basis.Arguments.Clone();
                 thrown[parameter.Position] = value;
                 var form = basis with { Arguments = thrown };
-                yield return Make(form, $"{from} {Named(parameter.Name!, value)}", true, ControlMatrix.Build);
+                yield return Make(form, $"{from} {Named(parameter.Name!, value)}", IsReadOnce(basis, parameter.Name!), ControlMatrix.Build);
             }
         }
         // A builder or a handler the control may go without, given: what the control draws for the developer's own content (the
@@ -104,9 +104,7 @@ internal sealed record ControlForm(Control Control, string Name, bool FirstCellO
                      .Where(property => IsSwitch(property.PropertyType) && property.SetMethod is { IsPublic: true }
                          && !carried.Contains(property.Name)))
             foreach (var value in ThrowsOnAProperty(basis, property))
-                // The disabled condition is a look of every kind (#2568): a recipe states what disabled changes for each variant,
-                // so a control that has a variant is drawn disabled in all of them, where every other switch is read once.
-                yield return Make(basis, $"{from} {Named(property.Name, value)}", property.Name != "Disabled" || basis.Variant is null, (control, cell) =>
+                yield return Make(basis, $"{from} {Named(property.Name, value)}", IsReadOnce(basis, property.Name), (control, cell) =>
                 {
                     var node = ControlMatrix.Build(control, cell);
                     property.SetValue(node, value);
@@ -114,10 +112,16 @@ internal sealed record ControlForm(Control Control, string Name, bool FirstCellO
                 });
         foreach (var parameter in SwitchesOfAnOverride(basis))
             foreach (var value in ThrowsOnAProperty(basis, PropertyOf(basis.Type, parameter)!))
-                yield return Make(basis, $"{from} {Named(PropertyOf(basis.Type, parameter)!.Name, value)}", true, (control, cell) =>
+                yield return Make(basis, $"{from} {Named(PropertyOf(basis.Type, parameter)!.Name, value)}", IsReadOnce(basis, parameter.Name!), (control, cell) =>
                     Rebuilt(control, ControlMatrix.Build(control, cell), parameter, value));
         foreach (var state in States(basis, from)) yield return state;
     }
+
+    /// <summary>The disabled condition is a look of every kind (#2568): a recipe states what disabled changes for each variant, so a
+    /// control that has a variant is drawn disabled in all of them, where every other switch is read once. A control takes it as
+    /// an argument or as a property (#2143), and both are the same condition.</summary>
+    private static bool IsReadOnce(Control basis, string switched) =>
+        basis.Variant is null || !string.Equals(switched, "Disabled", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The switches of a control an override builds that no setter reaches: a constructor parameter whose property only
     /// reads (#2143). The override chooses its own arguments, so the control is built again from what the built one holds. None
