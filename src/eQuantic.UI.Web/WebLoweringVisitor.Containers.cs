@@ -282,9 +282,8 @@ internal sealed partial class WebLoweringVisitor
     /// Wave 3 anchored overlay: a position:relative host wrapping the anchor; while Open, an
     /// invisible fixed scrim (a real Pressable — tap-outside dismisses through the ordinary event
     /// pipeline) and the absolute panel, positioned by the generated placement classes. The gap rides
-    /// the margin on the placement axis as an atomic declaration. The runtime moves a panel only where
-    /// the classes cannot know the page: past the viewport's edge (#1933) or inside a box that cuts it
-    /// (#2681), in <c>dom/anchor-panels.ts</c>.
+    /// the margin on the placement axis as an atomic declaration. The classes hold until the runtime runs: it
+    /// draws every open panel over the page and places it in the window (#2806), in <c>dom/anchor-panels.ts</c>.
     /// </summary>
     private HtmlElement LowerAnchored(Anchored anchored)
     {

@@ -6,8 +6,8 @@ namespace eQuantic.UI.Primitives;
 /// layout (the node is layout-transparent); the panel exists only while <see cref="Open"/> and
 /// paints ABOVE the page. When <see cref="OnDismiss"/> is set, an invisible viewport scrim behind
 /// the panel consumes the outside tap and fires it (tap-outside-closes). Web realizes as a
-/// position:relative host with an absolute panel, which CSS puts where its placement names, SSR-exact, and the
-/// runtime moves only where CSS cannot know the page (the rules below); native
+/// position:relative host with an absolute panel, which CSS puts where its placement names, SSR-exact, and which the
+/// runtime draws over the page and places by the rules below; native
 /// queues a synthetic overlay layer with the panel <c>Positioned</c> from the anchor's absolute
 /// bounds. A dismissible OPEN panel declares Escape through the shortcut pipeline (close = the
 /// same <see cref="OnDismiss"/> the scrim fires), and a hover-revealed one is Esc-SUPPRESSED by

@@ -35,7 +35,7 @@ export default defineConfig({
     // Where an open panel stands rests on the browser's top layer, which each engine draws and lays out itself (#2806).
     {
       name: 'firefox',
-      testMatch: /(azulejo|field-guide-collapse|panels-over-the-page|sliver-grid|tab-stops)\.spec\.ts/,
+      testMatch: /(azulejo|field-guide-collapse|panels-and-what-opens-after|panels-over-the-page|sliver-grid|tab-stops)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

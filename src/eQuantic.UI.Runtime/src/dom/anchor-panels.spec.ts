@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PanelPlacement$across } from '../shared/components/PanelPlacement$across';
 import { commitAnchoredPanels, placePanel, placePanelsIn } from './anchor-panels';
+import { keepOnTop } from './top-layer';
 
 /** What a case says of a panel: its anchor, where its placement hangs it, and its box. */
 interface Hung {
@@ -109,6 +110,11 @@ function hang(options: Hung = {}): {
     const hung = placement.endsWith('end') ? left + wide - panelWidth() : left;
     return (at ? left + at.x + gap : hung) + moved;
   };
+  // The size a browser lays it out at is the one it is drawn at: nothing scales a panel.
+  Object.defineProperties(panel, {
+    offsetWidth: { configurable: true, get: () => panel.getBoundingClientRect().width },
+    offsetHeight: { configurable: true, get: () => panel.getBoundingClientRect().height },
+  });
   host.getBoundingClientRect = () => rect(left, anchor.top, wide, anchor.height);
   Object.defineProperty(host, 'offsetWidth', { configurable: true, value: wide / scale });
   panel.getBoundingClientRect = () => rect(leftOf(), topOf(), panelWidth(), panelHeight());
@@ -338,6 +344,16 @@ describe('an anchored panel opens where it has room (#2696)', () => {
     expect(panel.getBoundingClientRect().right).toBe(352);
   });
 
+  it('one as wide as its field stays as wide where a scrollbar takes room in it', () => {
+    const { panel, box } = hang({ anchor: { top: 120, height: 40 }, wide: 200, height: 480 });
+    panel.classList.add('eq-anchor-match');
+    Object.defineProperty(box, 'offsetWidth', { configurable: true, value: 200 });
+    Object.defineProperty(box, 'clientWidth', { configurable: true, value: 185 });
+    placePanel(panel);
+    expect(box.style.overflowY).toBe('auto');
+    expect(acrossOf(panel)).toEqual([10, 210]);
+  });
+
   it('puts back what it wrote, and nothing the app has written since', () => {
     const { panel, box, anchorAt } = hang({ anchor: { top: 120, height: 40 }, height: 300 });
     box.style.maxHeight = '900px';
@@ -468,6 +484,68 @@ describe('when a panel is placed', () => {
     expect(spanOf(panel)[0]).toBe(176);
   });
 
+  it('and by no pass that moves nothing: to measure a list uncut would lose the wheel that is moving it', () => {
+    const { panel, box } = hang({ anchor: { top: 120, height: 40 }, height: 480 });
+    commitAnchoredPanels();
+    const cuts = vi.spyOn(box.style, 'setProperty');
+    commitAnchoredPanels();
+    expect(cuts).not.toHaveBeenCalled();
+    panel.classList.replace('eq-anchor-b-start', 'eq-anchor-b-end');
+    commitAnchoredPanels();
+    expect(cuts).toHaveBeenCalled();
+  });
+
+  it('and by a pass that makes what it scrolls longer, moves what it opens towards, or turns the page', () => {
+    const { panel, box, host } = hang({ anchor: { top: 120, height: 40 }, height: 480 });
+    commitAnchoredPanels();
+    const cuts = vi.spyOn(box.style, 'setProperty');
+    const again = (change: () => void): boolean => {
+      change();
+      cuts.mockClear();
+      commitAnchoredPanels();
+      return cuts.mock.calls.length > 0;
+    };
+    const longer = () =>
+      Object.defineProperty(box, 'scrollHeight', { configurable: true, value: 900 });
+    expect(again(longer)).toBe(true);
+    expect(again(() => (panel.style.marginTop = '9px'))).toBe(true);
+    expect(again(() => (host.style.direction = 'rtl'))).toBe(true);
+    expect(again(() => {})).toBe(false);
+  });
+
+  it('and one that holds nothing asks for no frame, until something is in it with a pass or with none', async () => {
+    const observed: Element[] = [];
+    let told = (_: { target: Element }[]): void => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(tell: typeof told) {
+          told = tell;
+        }
+        observe = (element: Element) => observed.push(element);
+        unobserve = (element: Element) => observed.splice(observed.indexOf(element), 1);
+      },
+    );
+    vi.resetModules();
+    const { commitAnchoredPanels: commit } = await import('./anchor-panels');
+    const { panel } = hang();
+    const full = panel.getBoundingClientRect;
+    panel.getBoundingClientRect = () => rect(0, 0, 0, 0);
+    const asks = vi.spyOn(globalThis, 'requestAnimationFrame');
+    commit();
+    commit();
+    expect([asks.mock.calls.length, isRaised(panel), observed]).toEqual([0, false, [panel]]);
+    told([{ target: panel }]);
+    expect([asks.mock.calls.length, observed]).toEqual([0, [panel]]);
+    panel.getBoundingClientRect = full;
+    told([{ target: panel }]);
+    expect([asks.mock.calls.length, isRaised(panel), observed]).toEqual([1, true, []]);
+    asks.mockRestore();
+    vi.unstubAllGlobals();
+    panel.remove();
+    commit();
+  });
+
   it('at once in a box that says it moved its content, and nowhere else', () => {
     const [moved, still] = [hang(), hang()];
     commitAnchoredPanels();
@@ -584,6 +662,69 @@ describe('an open panel is drawn over the page (#2806)', () => {
     expect([drawn.panel.style.overflow, bare.panel.style.overflowY]).toEqual(['visible', 'auto']);
   });
 
+  /** A dialog or a toast, written at the end of the page or inside what is given. */
+  function layer(inside: HTMLElement = document.body): HTMLElement {
+    const element = document.createElement('div');
+    element.className = 'eq-overlay';
+    inside.appendChild(element);
+    return element;
+  }
+
+  it('under a dialog or a toast opened after it, and over one that was there before', () => {
+    const before = layer();
+    commitAnchoredPanels();
+    const { panel } = hang();
+    commitAnchoredPanels();
+    expect([...topLayer]).toEqual([panel]);
+    const [dialog, toast] = [layer(), layer()];
+    commitAnchoredPanels();
+    expect([...topLayer]).toEqual([panel, dialog, toast]);
+    const inside = hang();
+    dialog.appendChild(inside.host);
+    commitAnchoredPanels();
+    expect([...topLayer]).toEqual([panel, dialog, toast, inside.panel]);
+    expect(isRaised(before)).toBe(false);
+  });
+
+  it('with a dialog left in the page while no panel is open', () => {
+    const { host } = hang();
+    commitAnchoredPanels();
+    host.remove();
+    const dialog = layer();
+    commitAnchoredPanels();
+    expect(isRaised(dialog)).toBe(false);
+  });
+
+  it('and a dialog that is on its way out goes back up, in its place, and its panel fades with it', () => {
+    const { panel } = hang();
+    commitAnchoredPanels();
+    const dialog = layer();
+    const menu = hang();
+    dialog.appendChild(menu.host);
+    commitAnchoredPanels();
+    expect(menu.panel.classList.contains('eq-presence-exit-fade')).toBe(false);
+    document.body.append(dialog);
+    topLayer.delete(dialog);
+    topLayer.delete(menu.panel);
+    dialog.setAttribute('data-eq-exiting', '');
+    commitAnchoredPanels();
+    expect([...topLayer]).toEqual([panel, dialog, menu.panel]);
+    expect(menu.panel.classList.contains('eq-presence-exit-fade')).toBe(true);
+    expect(panel.classList.contains('eq-presence-exit-fade')).toBe(false);
+  });
+
+  it('and a copy carried over it stays over it for as long as it is in the page', () => {
+    const [first, second] = [document.createElement('div'), document.createElement('div')];
+    document.body.append(first, second);
+    keepOnTop(first);
+    keepOnTop(second);
+    first.remove();
+    const shows = vi.spyOn(HTMLElement.prototype, 'showPopover');
+    const { panel } = hang();
+    commitAnchoredPanels();
+    expect(shows.mock.contexts).toEqual([panel, second]);
+  });
+
   it('stays in the page, inside its edges, where the browser has no top layer', () => {
     delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
     const { panel } = hang({ left: 300 });
@@ -636,6 +777,41 @@ describe('a panel leaves with its anchor (#2806)', () => {
     nested.anchorAt(200);
     commitAnchoredPanels();
     expect([dialog, outer, nested].map(({ panel }) => isRaised(panel))).toEqual([true, true, true]);
+  });
+
+  it('and comes back under what was opened over it, a panel inside it and a dialog', async () => {
+    const outer = hang();
+    around(outer.host, 'auto', () => [0, 80, 360, 300]);
+    const scrim = document.createElement('div');
+    scrim.className = 'eq-anchor-scrim';
+    outer.panel.before(scrim);
+    commitAnchoredPanels();
+    const inner = hang();
+    outer.panel.appendChild(inner.host);
+    commitAnchoredPanels();
+    const dialog = document.createElement('div');
+    dialog.className = 'eq-overlay';
+    document.body.appendChild(dialog);
+    commitAnchoredPanels();
+    const order = [scrim, outer.panel, inner.panel, dialog];
+    expect([...topLayer]).toEqual(order);
+    outer.anchorAt(30);
+    await frames();
+    expect([scrim, outer.panel].map(isRaised)).toEqual([false, false]);
+    outer.anchorAt(100);
+    await frames();
+    expect([...topLayer]).toEqual(order);
+  });
+
+  it('and not where its anchor is no taller than a line, at the edge of the scroller', () => {
+    const { panel, host } = hang({ anchor: { top: 90, height: 0 } });
+    around(host, 'auto', () => [0, 90, 360, 60]);
+    commitAnchoredPanels();
+    expect(isRaised(panel)).toBe(true);
+    const past = hang({ anchor: { top: 50, height: 40 } });
+    around(past.host, 'auto', () => [0, 90, 360, 60]);
+    commitAnchoredPanels();
+    expect(isRaised(past.panel)).toBe(false);
   });
 
   it('back in the page as it closes, in that frame and with no pass, once its glide is over, with no room of its own', async () => {

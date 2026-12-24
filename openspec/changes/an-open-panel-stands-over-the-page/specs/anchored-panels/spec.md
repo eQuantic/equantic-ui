@@ -71,6 +71,13 @@ SHALL leave with its anchor: while a scroller around it, a `TableView` with its 
 part of the anchor, by a scroll or by getting shorter, the panel SHALL be cut where the anchor is, still open, and SHALL come
 back with it. A scroller outside the dialog the panel is in is not one around it.
 
+What opens last SHALL be on top on the web: a dialog or a toast opened while a panel is open is over that panel, a panel opened
+in a dialog is over the dialog, and one opened in another panel stays over it when both leave the page's sight and come back. A
+panel in a layer that fades out SHALL fade with it.
+
+A panel that stands still while the page renders SHALL be left as it is, so the wheel that moves a cut list goes on. An open
+panel that holds nothing SHALL ask the page for no frame, and SHALL be placed as it gets something to show.
+
 A closed panel that stays mounted, for its motion, and a tooltip at rest SHALL take no room in what a scroller around them
 scrolls, so nothing the page holds moves as one opens.
 
@@ -172,6 +179,36 @@ scrolls, so nothing the page holds moves as one opens.
 - **WHEN** a list is scrolled to its end, and the pointer rests on a control of its last row that has a tooltip under it
 - **THEN** the list ends at that row, the tooltip is drawn whole, and the control stays under the pointer
 
+#### Scenario: A dialog opened over an open popover
+
+- **WHEN** a popover is open, in the page or in a box with an `Elevation`, and the app opens a dialog
+- **THEN** the dialog is drawn over the popover and takes the presses there, and a toast shown then is over both
+
+#### Scenario: A menu whose item closes its dialog
+
+- **WHEN** a menu in a dialog is open and its item closes the dialog
+- **THEN** the menu fades with the dialog, in the same time
+
+#### Scenario: A list in a popover whose anchor leaves and returns
+
+- **WHEN** a `Select` is open in an open popover, and a scroller takes the popover's anchor out of sight and back
+- **THEN** the list is over the popover, and every point of it takes a press
+
+#### Scenario: The wheel over a cut list while the page renders
+
+- **WHEN** a list cut to its room is scrolled by four steps of the wheel while the page renders every 40 ms
+- **THEN** it ends where it ends with no render, in Chromium and in Firefox
+
+#### Scenario: A page with a panel that has nothing to say
+
+- **WHEN** a page at rest holds an open `Anchored` whose panel is empty, as a field's message is until the field is refused
+- **THEN** the page asks the browser for no frame, and the message stands in its place once there is one
+
+#### Scenario: A cut list and its scrollbar
+
+- **WHEN** a list as wide as its field is cut to its room, where a scrollbar takes room
+- **THEN** it is as wide as its field still
+
 #### Scenario: Tab from a control whose panel is open
 
 - **WHEN** a menu in a row that scrolls across is open and the person presses Tab
@@ -203,8 +240,9 @@ scrolls and when the window changes size.
 
 An open `Anchored` panel that fits on neither side of its anchor SHALL take the side with more room, the one its placement
 names when they are equal, and SHALL be as tall as that room. The box that draws it SHALL keep its border and its corners
-and SHALL scroll what it holds, and a panel that draws no box SHALL scroll whole. The shadow of that box SHALL show on all of
-its sides, cut or not. A row past its edge SHALL take no press. Where the anchor takes more of the window than that side leaves, the panel SHALL stand over the
+and SHALL scroll what it holds, and a panel that draws no box SHALL scroll whole, as one whose content is wider than a panel
+may be does. The shadow of the box that draws it SHALL show on all of its sides, cut or not. A row past its edge SHALL take
+no press. Where the anchor takes more of the window than that side leaves, the panel SHALL stand over the
 anchor instead, against the window's edge on the side its placement names. A panel placed again SHALL keep how far it was
 scrolled.
 
@@ -231,13 +269,15 @@ scrolled.
 ### Requirement: An open list shows the option the keyboard is on
 
 An open `Anchored` panel that is a menu or a listbox and is cut to its room SHALL show the option its `ActiveIndex` names
-when it opens and when that option changes, moving what it holds by no more than it takes. While the option stays the
+when it opens and when that option changes, moving what it holds only as far as shows that option whole, with the half row
+Photon keeps between a revealed row and the edge. While the option stays the
 same, the list SHALL stay where a person scrolled it. The page SHALL NOT scroll.
 
 #### Scenario: The arrows pass the last option in sight
 
 - **WHEN** the arrow moves the keyboard to an option under the foot of a list cut to its room
-- **THEN** the list scrolls until that option's foot is at its own, on the web and on Photon
+- **THEN** the list scrolls until that option is whole in sight, its foot at the list's own on the web and half a row above it on
+  Photon
 
 #### Scenario: A select opened on a late option
 

@@ -72,6 +72,14 @@ it, and a raised box that comes later is over it.
 What a browser's own sheet gives a popover, a frame, a fill and the middle of the window, is taken back by one rule at no
 weight, so every class the panel has still says what it said.
 
+The order in the top layer is the order things opened in. A panel that leaves with its anchor keeps its place, and what was
+opened after it is raised again over it as it comes back. A dialog or a toast stands in the page while no panel is open, as it
+did, and one the app opens while a panel is open is raised over it. Without that a dialog opened from a popover stood under
+it, which on `main` happened to a popover directly in the page alone.
+
+An element of the top layer takes no opacity from the boxes around it, so a panel in a dialog that fades out is given the same
+exit animation, on the same clock.
+
 The scrim that takes the press outside is raised under its panel, since a box that clips would cut it as well. One that is
 painted stays in the page: it dims the page and not its own anchor, and raised it would cover it. A carried copy and the dev
 loop's error card are kept over every panel.
@@ -83,8 +91,10 @@ the same frame, and of the window for one that is pinned. What was written is pu
 and only where the value still reads as it was written, so a value a render wrote since is kept.
 
 While a panel is open its anchor's box and its own size are read in every frame. A scroll moves the anchor, and so do an
-image that arrives above it and a font, with no pass and no event that says so. Nothing is written while it stands. The
-read is of the open panels alone, and stops when the last one closes.
+image that arrives above it and a font, with no pass and no event that says so. Nothing is written while it stands, a render
+of the page included: to place a panel again is to measure it uncut, and a list uncut for a moment loses the wheel that is
+moving it, in Firefox. The read is of the open panels that hold something, and stops when the last one closes. One that is
+open and empty, as a field's message is until there is one, is looked at by a `ResizeObserver` alone.
 
 A panel leaves with its anchor: while a scroller around it, or a table's view, shows no part of the anchor, the panel is put
 back in the page, where that scroller has it. It stays open, and it is raised again as the anchor comes back.
@@ -122,7 +132,8 @@ anchor is whether they show it.
 - Two panels hung from the same field, a formula's hint and its list, are placed on their own and may overlap at the foot
   of a short window.
 - Until the runtime runs, a panel the server wrote open stands where its placement puts it, no taller than the window.
-- A dialog opened by the app while a panel stays open is drawn under the panel, as it was.
+- A panel wider than it may be, 420 for a popover, scrolls across at its own element, which cuts its box's shadow there.
+- A cut list whose rows get narrower while it is open keeps the width it opened with, where a scrollbar takes room.
 - An ancestor's scale and opacity do not reach an open panel on the web, as on Photon, where it is a layer of the window: it
   is drawn at its own size, and is as wide as its anchor is drawn where it asks to match it.
 - In a browser with no `showPopover` the panel stays in the page, inside the window's start and end edges, and what cuts its

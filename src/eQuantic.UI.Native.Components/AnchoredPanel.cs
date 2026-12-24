@@ -51,7 +51,7 @@ internal sealed record AnchoredPanel(VisualNode Panel, Positioned Place, Rect An
             var offset = Math.Clamp(ScrollClock.OffsetOf(keeps) ?? 0, 0, range);
             ScrollClock.Settle(keeps, offset, range);
             Cut(panel, place, shown, range, offset);
-            scroll = new ScrollRegion(shown, keeps, range, ScrollAxis.Vertical, 0);
+            scroll = new ScrollRegion(shown, keeps, range, ScrollAxis.Vertical, 0) { Drawn = offset };
         }
         var row = PanelRow.Find(panel, Lists ? Active : -1);
         return new PlacedPanel(panel, shown, scroll,

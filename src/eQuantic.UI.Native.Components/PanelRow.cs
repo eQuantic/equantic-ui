@@ -9,7 +9,7 @@ namespace eQuantic.UI.Native.Components;
 /// </summary>
 /// <param name="Keeps">The position that keeps which row was last shown (<see cref="PanelRowState"/>): the layer's own,
 /// which leaves the tree with the list, so a list opened again shows its row again.</param>
-/// <param name="Index">Which row it is, counted as <see cref="Find"/> counts.</param>
+/// <param name="Index">Which row it is, counted as <see cref="Find(LayoutNode, int)"/> counts.</param>
 /// <param name="Element">The row's position.</param>
 /// <param name="Bounds">Where it is laid out.</param>
 internal readonly record struct PanelRow(Element Keeps, int Index, Element Element, Rect Bounds)
