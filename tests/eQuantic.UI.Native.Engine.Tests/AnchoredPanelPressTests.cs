@@ -71,10 +71,13 @@ public class AnchoredPanelPressTests
     private static Point Middle(Rect box) => new(box.X + box.Width / 2, box.Y + box.Height / 2);
 
     /// <summary>A page whose <paramref name="under"/> stands below an anchor, and an open panel hung under the anchor, over
-    /// it: the panel's box is 260 wide with 16dp of padding around <paramref name="content"/>.</summary>
-    private static PhotonHost Open(Probe probe, bool dismissable, VisualNode? under, VisualNode content, out RealizeResult frame)
+    /// it: the panel's box is 260 wide with 16dp of padding around <paramref name="content"/>. What
+    /// <paramref name="before"/> holds stands above the anchor, and a layer of its is under the panel.</summary>
+    private static PhotonHost Open(Probe probe, bool dismissable, VisualNode? under, VisualNode content, out RealizeResult frame,
+        VisualNode? before = null)
     {
         var root = new Column(gap: 0) { Width = SizeValue.Fill };
+        if (before is not null) root.Add(before);
         var panel = new Box(new BoxStyle { Width = 260, Padding = EdgeInsets.All(16) }, content);
         root.Add(new Anchored(new Box(new BoxStyle { Width = 100, Height = 40 }), panel,
             open: true,
@@ -204,12 +207,14 @@ public class AnchoredPanelPressTests
     public void ANoteOfThePageUnderThePanel_TakesNoPressFromAControlOfThePanel(Kind kind)
     {
         var probe = new Probe();
-        var code = new Column { Width = SizeValue.Fill };
-        code.Add(new Pressable(new Box(new BoxStyle { Width = 120, Height = 60 }), () => probe.Pressed.Add("under")));
-        code.Add(new Box(new BoxStyle { Width = 120, Height = 200 }));
-        var card = new Box(new BoxStyle { Width = 200, Height = 100, Background = PhotonTheme.Instance.Surface });
-        var page = new CodeSurface(code, new CodeEditorController("page")) { Notes = [new Positioned(card, top: 0, start: 0)] };
-        var host = Open(probe, dismissable: false, page, Make(kind, "inside", probe, 100, 40), out var frame);
+        var under = new Pressable(new Box(new BoxStyle { Width = 120, Height = 60 }), () => probe.Pressed.Add("under"));
+        var card = new Box(new BoxStyle { Width = 200, Height = 150, Background = PhotonTheme.Instance.Surface });
+        // Before the anchor: both stand in the window's layer, one over the other as the document has them (#1024).
+        var code = new CodeSurface(new Box(new BoxStyle { Width = 120, Height = 10 }), new CodeEditorController("page"))
+        {
+            Notes = [new Positioned(card, top: 0, start: 0)],
+        };
+        var host = Open(probe, dismissable: false, under, Make(kind, "inside", probe, 100, 40), out var frame, before: code);
         var own = Region(frame, kind);
         var at = new Point(own.X + 10, own.Y + 10);
         var pressable = frame.HitRegions.Single().Bounds;

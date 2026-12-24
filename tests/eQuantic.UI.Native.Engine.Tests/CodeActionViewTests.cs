@@ -310,18 +310,19 @@ public class CodeActionViewTests : IDisposable
         screen.Text.Should().StartWith("v20");
     }
 
-    /// <summary>In an editor of a few lines the list keeps to the room it has, as the completion's does.</summary>
+    /// <summary>In an editor of a few lines the list shows whole, past the editor's edge and inside the window, as the
+    /// completion's does (#1024).</summary>
     [Fact]
-    public void InASmallEditor_TheListStaysInTheView()
+    public void InASmallEditor_TheListShowsWhole_InsideTheWindow()
     {
         var screen = new Screen("a;\ntotal = 1;\nb;", new Offers([.. Enumerable.Range(0, 9).Select(i => Writes($"Action {i}", $"v{i}"))]),
             width: 260, tall: 110);
         screen.Click(1, 2);
         screen.Ask();
-        screen.Rows.Should().NotBeEmpty();
+        screen.Rows.Should().HaveCount(9);
         var frame = screen.Frame.Offered()!.Value;
-        frame.Bottom.Should().BeLessThanOrEqualTo(110.5f);
-        frame.Right.Should().BeLessThanOrEqualTo(260.5f);
+        frame.Bottom.Should().BeInRange(111, 400 - Anchored.ViewportInset, "the editor ends at 110, and the window at 400");
+        frame.Right.Should().BeLessThanOrEqualTo(260 - Anchored.ViewportInset);
     }
 
     [Fact]

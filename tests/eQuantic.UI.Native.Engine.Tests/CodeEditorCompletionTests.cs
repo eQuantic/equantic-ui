@@ -145,7 +145,8 @@ public class CodeEditorCompletionTests
         Settle(host);
         ClickAt(host, editor, 1, 0);
 
-        var frame = Type(host, "    Co");
+        // Far enough in for the list to keep its distance from the window's edge where the labels put it.
+        var frame = Type(host, "        Co");
 
         editor.Editor.Completion.IsOpen.Should().BeTrue("a word started by typing opens the list");
         var offered = frame.Offered();
@@ -229,21 +230,21 @@ public class CodeEditorCompletionTests
     }
 
     [Fact]
-    public void WhereNeitherSideHoldsAPage_TheRoomierOneShowsWhatFits()
+    public void WhereNeitherSideOfTheWindowHoldsAPage_TheRoomierOneShowsWhatFits()
     {
         var editor = new CodeEditor("var Column = 1;\n\n\n", "csharp")
         {
             ShowLineNumbers = false,
             Completions = [new ListCompletionProvider(Items(30))],
         };
-        var host = Host(editor);
+        var host = Host(editor, height: 160);
         Settle(host);
         ClickAt(host, editor, 1, 0);
 
         Type(host, "I");
 
         var shown = Shown(host).Count;
-        shown.Should().BeInRange(1, 11, "an editor that hugs four lines has room for a few rows, never a page");
+        shown.Should().BeInRange(2, 11, "a window this short has room for a few rows under the line, never a page");
         editor.Editor.Completion.PageSize.Should().Be(shown, "PageDown steps by the rows shown");
     }
 
@@ -483,7 +484,7 @@ public class CodeEditorCompletionTests
         // The list's height on the web for one row: the row, its padding and its frame.
         var listHeight = grid.Cell.Height + 2 * (Space.S1 + 1);
         // The lowest line with room for that row under it, and so with none for documentation too.
-        var line = (int)((300 - grid.Origin.Y - listHeight) / grid.Cell.Height) - 1;
+        var line = (int)((300 - Anchored.ViewportInset - grid.Origin.Y - listHeight) / grid.Cell.Height) - 1;
         ClickAt(host, editor, line, 0);
 
         var frame = Type(host, "Col");

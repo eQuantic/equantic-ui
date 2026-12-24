@@ -2,6 +2,8 @@ using eQuantic.UI.Code;
 using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Native.Engine.Reference;
+using eQuantic.UI.Native.Engine.Tests.Golden;
 using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
@@ -252,7 +254,7 @@ public class OffersPastTheEdgeTests : IDisposable
     {
         var editor = Editor();
         var card = new Box(new BoxStyle { Width = 300, Height = 60, Clip = true, Background = PhotonTheme.Instance.Surface }, editor);
-        var host = Host(Page(Tall(100), new Overlay(new Positioned(card, top: 100, start: 100))));
+        var host = Host(Page(Tall(100), new Overlay(new Box(new BoxStyle { Padding = new EdgeInsets(100, 100, 0, 0) }, card))));
 
         var frame = TypeIn(host, editor, "Item");
 
@@ -332,6 +334,38 @@ public class OffersPastTheEdgeTests : IDisposable
         StandsInTheWindow(list);
         list.Height.Should().BeApproximately(scale * (Options(host).Count * editor.Editor.Grid.Cell.Height + 2 * (Space.S1 + 1)), 1f,
             "drawn at the size of the code it completes");
+    }
+
+    // ---- pixels ---------------------------------------------------------------------------------
+
+    /// <summary>A form with an editor one line tall, its list open over the field and the button under it, light and dark, on
+    /// the reference backend. What the picture is of is asserted beside it.</summary>
+    [Theory]
+    [InlineData(ThemeMode.Light, "code-list-past-the-edge-light")]
+    [InlineData(ThemeMode.Dark, "code-list-past-the-edge-dark")]
+    public void AListPastTheEdge_RendersThePhotonPixels(ThemeMode mode, string golden)
+    {
+        var editor = Editor();
+        var form = new Column(gap: Space.S3) { Width = SizeValue.Fill };
+        form.Add(new Text("Filter", TypeRole.LabelL));
+        form.Add(editor);
+        form.Add(new TextInput("", title: "Name"));
+        form.Add(new Button("Apply"));
+        using var backend = new ReferenceBackend();
+        using var surface = backend.CreateSurface(360, 320);
+        var host = new PhotonHost(new Box(new BoxStyle { Padding = EdgeInsets.All(Space.S4), Width = SizeValue.Fill,
+            Height = SizeValue.Fill, Background = PhotonTheme.Instance.Background }, form),
+            PhotonTheme.Instance, TestSettings.In(mode), 360, 320) { Density = Density.Compact };
+        TypeIn(host, editor, "Item0");
+        host.RenderFrame(new DisplayListBuilder(), timeMs: 500);
+        var builder = new DisplayListBuilder();
+        var frame = host.RenderFrame(builder, timeMs: 1000);
+        backend.Render(builder.Build(), surface);
+
+        Options(host).Should().HaveCount(10, "Item00 to Item09");
+        frame.OfferedBy(RegionOf(frame, editor))!.Value.Bottom.Should().BeGreaterThan(frame.TextRegions.Single().Bounds.Bottom,
+            "the list stands over the field");
+        GoldenImage.Match(surface, golden);
     }
 
     // ---- what a note stands over ----------------------------------------------------------------
@@ -425,22 +459,31 @@ public class OffersPastTheEdgeTests : IDisposable
             new Rect(0, 20, 200, 120)), "scrolled 30, its first 20 are over the scroller's top");
     }
 
-    /// <summary>A phone's keyboard lifts a form that has nothing to scroll: the part of the layout in sight starts where the
-    /// lift ends, and the list stands inside it as it is drawn.</summary>
+    /// <summary>A phone's keyboard lifts a form that has nothing to scroll until its field shows, and the window a surface is
+    /// told of is then the one it is drawn in: what is left of it over the keyboard, from where the lift starts.</summary>
     [Fact]
-    public void OverAPhonesKeyboard_TheListStandsInTheWindowThatIsLeft()
+    public void InAFormLiftedOverAPhonesKeyboard_TheRoomToldIsTheWindowItIsDrawnIn()
     {
-        var editor = Editor();
-        var host = Host(Page(Tall(300), editor));
-        TypeIn(host, editor, "It");
+        var told = new List<SurfaceRoom>();
+        var surface = new CodeSurface(new Box(new BoxStyle { Width = 200, Height = 60 }), new CodeEditorController("code"))
+        {
+            OnRoomChanged = told.Add,
+        };
+        var host = Host(Page(Tall(150), surface, Tall(100), new TextEntry("", _ => { }, placeholder: "Name")));
+        var field = Settle(host).TextRegions.Single().Bounds;
+        Click(host, field.X + 4, field.Center.Y);
+        var laid = host.CaretRect()!.Value;
 
         host.ViewInsets = new EdgeInsets(0, 0, 0, 200);
         Settle(host);
         Settle(host);
 
-        var rows = Options(host);
-        rows.Should().NotBeEmpty();
-        rows.Should().OnlyContain(row => row.Bounds.Top >= Anchored.ViewportInset && row.Bounds.Bottom <= 200 - Anchored.ViewportInset,
-            "as drawn, every row is over the keyboard and under the window's top");
+        var lift = laid.Y - host.CaretRect()!.Value.Y;
+        lift.Should().BeGreaterThan(0, "the field ends under the keyboard, and nothing scrolls it up");
+        var inset = Anchored.ViewportInset;
+        var room = told[^1];
+        room.Window.Y.Should().BeApproximately(inset - (150 - lift), 0.01f, "the surface is drawn as far up as the form was lifted");
+        room.Window.Height.Should().BeApproximately(WindowHeight - 200 - 2 * inset, 0.01f, "and the keyboard has the rest");
+        room.Shown.Top.Should().BeApproximately(MathF.Max(0, lift - 150), 0.01f, "what the lift took off the window's top is out of sight");
     }
 }
