@@ -142,10 +142,50 @@ for (const [what, put] of Object.entries(LINKS)) {
 
       await expect(page).toHaveURL(/\/board$/);
     });
+
+    // A middle button's release is an `auxclick`, which no `click` listener hears and which opens the link in a tab.
+    test('a middle button held until the recognizer won opens no tab, and a middle click opens one', async ({ page, context }) => {
+      await open(page);
+      const at = await put(page);
+      // The sample's recognizer takes the primary button alone: it is told this one is, and the browser is not.
+      await page.evaluate(() => window.addEventListener('pointerdown', (down) => {
+        Object.defineProperty(down, 'buttons', { value: 1 });
+      }, { capture: true }));
+
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down({ button: 'middle' });
+      await page.waitForTimeout(600);
+      await page.mouse.up({ button: 'middle' });
+
+      await expect(report(page, 'Moved'), 'the hold was the card\'s').toContainText('by (0, 0)');
+      await page.waitForTimeout(500);
+      expect(context.pages()).toHaveLength(1);
+
+      const opened = context.waitForEvent('page');
+      await page.mouse.click(at.x, at.y, { button: 'middle' });
+      await opened;
+      await expect(page).toHaveURL(/\/gestures$/);
+    });
+
+    // Firefox counts one click for Enter on a link, as for a pointer's, and says the pointer it has none of is -1.
+    test('Enter on it follows it while a pointer the recognizer won is still held there', async ({ page }) => {
+      await open(page);
+      const at = await put(page);
+
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.waitForTimeout(600);
+      await page.evaluate(([x, y]) => document.elementFromPoint(x, y)!.closest('a')!.focus(), [at.x, at.y]);
+      await page.keyboard.press('Enter');
+
+      await expect(page).toHaveURL(/\/board$/);
+      await page.mouse.up();
+    });
   });
 }
 
 test.describe('A gesture of the app\'s own, with a finger', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'the finger is one Chromium\'s own protocol sends');
   test.use({ hasTouch: true });
 
   test('a hold then a drag moves the card, and the list does not scroll', async ({ page }) => {

@@ -35,8 +35,11 @@ export interface ClickGuards {
    * before the router and anything under the pointer hear it, and lets go after `ms` if no such click came, or, with
    * no `ms`, once its time is started ({@link ClickGuard.expireAfter}). An owner that goes with its page lets go of its
    * guards first: a page torn down under a running time has lost what the time would call.
+   *
+   * `button` is the one the gesture went down with, the primary when it is left out. The release of any other sends an
+   * `auxclick` and no `click`, and the browser opens a link in a new tab at a middle one.
    */
-  arm(host: EventTarget, ms?: number, accepts?: (event: MouseEvent) => boolean): ClickGuard;
+  arm(host: EventTarget, ms?: number, accepts?: (event: MouseEvent) => boolean, button?: number): ClickGuard;
   /** Lets go, at once, of every guard this owner armed and still holds, timer and listener. */
   release(): void;
 }
@@ -45,8 +48,9 @@ export interface ClickGuards {
 export function clickGuards(): ClickGuards {
   const held = new Set<() => void>();
   return {
-    arm(on: EventTarget, ms?: number, accepts?: (event: MouseEvent) => boolean): ClickGuard {
+    arm(on: EventTarget, ms?: number, accepts?: (event: MouseEvent) => boolean, button = 0): ClickGuard {
       const host = (on as Partial<Document>).defaultView ?? on;
+      const sent = button === 0 ? 'click' : 'auxclick';
       let timer: ReturnType<typeof setTimeout> | undefined;
       // The click it stops is the one it waited for: it goes then, with its timer.
       const stop = (event: Event): void => {
@@ -58,7 +62,7 @@ export function clickGuards(): ClickGuards {
       function release(): void {
         if (!held.delete(release)) return;
         if (timer !== undefined) clearTimeout(timer);
-        host.removeEventListener('click', stop, { capture: true });
+        host.removeEventListener(sent, stop, { capture: true });
       }
       const guard: ClickGuard = {
         expireAfter(after: number): void {
@@ -68,7 +72,7 @@ export function clickGuards(): ClickGuards {
         },
         release,
       };
-      host.addEventListener('click', stop, { capture: true });
+      host.addEventListener(sent, stop, { capture: true });
       held.add(release);
       if (ms !== undefined) guard.expireAfter(ms);
       return guard;

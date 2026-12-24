@@ -202,7 +202,7 @@ function onDown(event: PointerEvent): void {
   if (detectors.length === 0) return;
   const target = event.target instanceof Element ? event.target : null;
   const kind = kindOf(event);
-  // A secondary button's release clicks nothing: a link would only take the pointer from a recognizer that wants it.
+  // A secondary button's release clicks nothing: a press would only take the pointer from a recognizer that wants it.
   const press = event.button === 2 ? null : target?.closest(PRESS) ?? null;
   const disabled = press?.matches('a[href]') ? target!.closest(DISABLED) : null;
   const arena: Arena = {
@@ -440,15 +440,25 @@ function end(arena: Arena): void {
 
 /** The press lost: the click its release ends in presses nothing. A release somewhere else is a click on what holds both
  * ends, so a card's own press is stopped too when the pointer went down on a link inside it, or came up beside a button
- * inside a link. A click the keyboard sends counts none (`detail` is 0), and is a person's own while a pointer is held. */
+ * inside a link. A click the keyboard sends is a person's own, whatever is held meanwhile. */
 function swallowClick(arena: Arena): void {
   const press = arena.press;
   const host = press?.ownerDocument;
   if (!press || !host || arena.unswallow) return;
   // The guard's time starts at the arena's end (`end`): the press can lose before its up.
-  arena.unswallow = guards.arm(host, undefined, ({ target, detail }) =>
-    detail !== 0 && target instanceof Node && (press.contains(target) || target.contains(press)));
+  const { button } = arena.down;
+  arena.unswallow = guards.arm(host, undefined, (event) => {
+    const { target } = event;
+    return event.button === button && !isKeyboards(event) && target instanceof Node
+      && (press.contains(target) || target.contains(press));
+  }, button);
   // Lost after the pointer ended is not possible: the arena is decided at the latest at the up.
+}
+
+/** Whether the keyboard sent this click. It counts none, except that Firefox counts one for Enter on a link, and says, as
+ * every browser whose click is a `PointerEvent` does, that the pointer it came from is none. */
+function isKeyboards(click: MouseEvent): boolean {
+  return click.detail === 0 || (click as Partial<PointerEvent>).pointerId === -1;
 }
 
 /**

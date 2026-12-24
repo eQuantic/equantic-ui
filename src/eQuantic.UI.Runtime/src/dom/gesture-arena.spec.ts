@@ -129,8 +129,19 @@ function pointer(on: EventTarget, type: string, x: number, y: number, init: Poin
 }
 
 /** The click a release sends, or Enter's on the focused control, which counts no click. */
-function click(on: Element, detail = 1): void {
-  on.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }));
+function click(on: Element): void {
+  on.dispatchEvent(new PointerEvent('click', { bubbles: true, cancelable: true, detail: 1, pointerId: 1 }));
+}
+
+/** Enter on `on`, as each browser sends its click: Firefox counts one on a link, and none on a button. */
+function enter(on: Element, browser: 'Chromium' | 'Firefox'): void {
+  const detail = browser === 'Firefox' && on.matches('a[href]') ? 1 : 0;
+  on.dispatchEvent(new PointerEvent('click', { bubbles: true, cancelable: true, detail, pointerId: -1 }));
+}
+
+/** What the release of a middle button sends, in place of a `click`. */
+function middleClick(on: Element): void {
+  on.dispatchEvent(new PointerEvent('auxclick', { bubbles: true, cancelable: true, detail: 1, pointerId: 1, button: 1 }));
 }
 
 /** A finger's `touchmove` beside its pointer events: whether the page kept the browser from panning. */
@@ -366,6 +377,26 @@ describe('the gesture arena, in the browser', () => {
       expect(log).toEqual(['add 10,10', 'accept', 'up 10,10']);
     });
 
+    it('takes a middle button as a press, whose loss opens no tab', () => {
+      const { words, followed } = linkUnderADetector({ acceptOnMove: true });
+      words.parentElement!.addEventListener('auxclick', (e) => {
+        if (!e.defaultPrevented) followed.push('a tab');
+      });
+
+      pointer(words, 'pointerdown', 10, 10, { buttons: 4, button: 1 });
+      pointer(document, 'pointermove', 30, 10, { buttons: 4 });
+      pointer(document, 'pointerup', 30, 10, { button: 1 });
+      middleClick(words);
+      expect(log).toEqual(['add 10,10', 'move 30,10', 'accept', 'up 30,10']);
+      expect(followed).toEqual([]);
+
+      pointer(words, 'pointerdown', 10, 10, { buttons: 4, button: 1 });
+      pointer(document, 'pointerup', 10, 10, { button: 1 });
+      middleClick(words);
+      expect(log.slice(4)).toEqual(['add 10,10', 'up 10,10', 'reject']);
+      expect(followed).toEqual(['a tab']);
+    });
+
     it.each([
       ['disabled', ''],
       ['aria-disabled', 'true'],
@@ -386,6 +417,19 @@ describe('the gesture arena, in the browser', () => {
       expect(log).toEqual(['add 10,10', 'accept', 'up 10,10']);
       expect(followed).toEqual([]);
     });
+  });
+
+  it("gives a secondary button over a button to the recognizer, since its release presses nothing", () => {
+    const press = button(clicks);
+    const d = detector([factoryOf(() => new Probe(log, {}))], press);
+    document.body.appendChild(d);
+    placeAt(d, 0, 0);
+    under(press, d);
+
+    pointer(press, 'pointerdown', 10, 10, { buttons: 2, button: 2 });
+    pointer(document, 'pointerup', 10, 10, { button: 2 });
+
+    expect(log).toEqual(['add 10,10', 'accept', 'up 10,10']);
   });
 
   it("takes a drawing's shape from its press, as it does a button", () => {
@@ -410,9 +454,11 @@ describe('the gesture arena, in the browser', () => {
 
   // The browser clicks the nearest element that holds the down and the up.
   it.each([
-    ['a card that is pressed, from a link inside it', 'pressable', 'link'],
-    ['a link, from a button inside it', 'link', 'pressable'],
-  ])("a lost press that comes up beside itself presses nothing of %s", (_what, outer, inner) => {
+    ['a card that is pressed, from a link inside it', 'Chromium', 'pressable', 'link'],
+    ['a card that is pressed, from a link inside it', 'Firefox', 'pressable', 'link'],
+    ['a link, from a button inside it', 'Chromium', 'link', 'pressable'],
+    ['a link, from a button inside it', 'Firefox', 'link', 'pressable'],
+  ] as const)("a lost press that comes up beside itself presses nothing of %s, and Enter as %s sends it does", (_what, browser, outer, inner) => {
     const make = (kind: string): HTMLElement => {
       if (kind === 'pressable') return button(clicks);
       const link = document.createElement('a');
@@ -436,7 +482,7 @@ describe('the gesture arena, in the browser', () => {
     pointer(document, 'pointermove', 60, 10);
     // Enter on the focused holder, while the pointer is held, is a person's own.
     const own = outer === 'link' ? 'the link' : 'click';
-    click(holder, 0);
+    enter(holder, browser);
     expect(clicks).toEqual([own]);
 
     pointer(document, 'pointerup', 60, 10);

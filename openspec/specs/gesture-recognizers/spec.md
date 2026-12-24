@@ -103,10 +103,12 @@ hold, a scroll view's pan and a table viewport's pan SHALL each join the arena o
 keep its own arming: a press SHALL never accept before the up and SHALL win only as the first member at the
 sweep; a drag, a sort and a pan SHALL accept when they arm, a context hold when its menu is asked. A built-in
 that is rejected SHALL drop what it armed, and a press that lost SHALL press nothing and follow no link. A link's
-press is the press of a `Link`, or of a run of text that links, that no control inside it took. A disabled `Pressable`
-inside a link SHALL keep the tap from it, and the link SHALL NOT be followed. A secondary button's down SHALL be no
-press. Where no recognizer takes a pointer, every built-in SHALL resolve as it does with no detector on the page. A field, a code surface and a sheet surface SHALL NOT join the arena:
-they keep the press they take.
+press is the press of a `Link`, or of a run of text that links, that no control inside it took. Where a recognizer takes
+the pointer, a disabled `Pressable` inside a link SHALL keep the tap from the link, which SHALL NOT be followed. A
+secondary button's down SHALL be no press. In a browser a middle button's down on a link SHALL be a press of it, and one
+that lost SHALL open no tab. Where no recognizer takes a pointer, every built-in SHALL resolve as it does with no
+detector on the page. A field, a code surface and a sheet surface SHALL NOT join the arena: they keep the press they
+take.
 
 #### Scenario: A hold takes a button's press
 

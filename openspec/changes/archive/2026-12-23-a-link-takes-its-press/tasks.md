@@ -14,7 +14,8 @@
 - [x] 2.3 A lost press stops the click of a release beside it, on what holds both ends
 - [x] 2.4 A secondary button is no press, a disabled control inside a link keeps the tap from it, and a drawing's
   shape is a press
-- [x] 2.5 Tests of all of it, and the gestures screen held and clicked in Chromium and in Firefox
+- [x] 2.5 A lost press of a middle button opens no tab, and Enter on a link is a person's own in Firefox too
+- [x] 2.6 Tests of all of it, and the gestures screen held and clicked in Chromium and in Firefox
 
 ## 3. Records
 
