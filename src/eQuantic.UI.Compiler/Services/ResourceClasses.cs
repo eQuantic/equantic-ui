@@ -5,8 +5,8 @@ namespace eQuantic.UI.Compiler.Services;
 
 /// <summary>One rewritten accessor read: the catalog id, the resx key, and where the Designer
 /// lives (the .resx sits beside it). Carried on the ConversionContext exactly as diagnostics are —
-/// the semantic model's compilation is an EPHEMERAL replace-per-file instance, so nothing durable
-/// may key on it.</summary>
+/// the semantic model's compilation may be one made for a single file (an editor's buffer), so nothing
+/// durable may key on it.</summary>
 public readonly record struct ResourceUse(string Id, string Key, string DesignerPath);
 
 /// <summary>
@@ -63,8 +63,8 @@ public static class ResourceClasses
         type.ReadDeclarations().FirstOrDefault()?.SyntaxTree.FilePath ?? "";
 
     /// <summary>The catalog id for a resource class — minimal unique across the app's own set.
-    /// A pure function of the compilation (cached per instance; ephemeral instances re-derive the
-    /// same answer, so fragmentation is harmless).</summary>
+    /// A pure function of the compilation (cached per instance; one made for a single file derives the
+    /// same answer again, so fragmentation is harmless).</summary>
     public static string IdFor(Compilation compilation, INamedTypeSymbol type)
     {
         var ids = IdCache.GetValue(compilation, BuildIds);

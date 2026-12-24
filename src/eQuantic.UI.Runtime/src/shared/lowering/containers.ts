@@ -123,8 +123,8 @@ export function lowerScrollView(
   if (reachable) view.attributes['tabindex'] = '0';
   // The out-channels a WINDOWED LIST lives on (the native realizer has carried them all along):
   // the scroll event reports where the view is; the after-pass sweep reports how tall the
-  // viewport turned out to be (and applies the initial offset once, on adoption — the browser
-  // owns the position after that).
+  // viewport turned out to be, and applies the offset the view is opened at — the browser
+  // owns the position after that.
   if (node.onScrolled) {
     const onScrolled = node.onScrolled;
     view.events['scroll'] = ((event: Event) => {
@@ -136,14 +136,12 @@ export function lowerScrollView(
       onScrolled(Math.fround(scrollOffsetOf(target, horizontal)));
     }) as EventHandler;
   }
-  if (node.onViewportChanged || node.offset || node.request) {
-    view.attributes['data-eq-scroll'] = declareScrollViewport(positionOf(context.frame, node), {
-      horizontal,
-      offset: node.offset,
-      request: node.request ?? undefined,
-      onViewportChanged: node.onViewportChanged ?? undefined,
-    });
-  }
+  view.attributes['data-eq-scroll'] = declareScrollViewport(positionOf(context.frame, node), {
+    horizontal,
+    offset: node.offset,
+    request: node.request ?? undefined,
+    onViewportChanged: node.onViewportChanged ?? undefined,
+  });
   return view;
 }
 
