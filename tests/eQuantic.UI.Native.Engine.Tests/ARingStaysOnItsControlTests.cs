@@ -252,6 +252,18 @@ public class ARingStaysOnItsControlTests
             inside ? [cell.Inflate(-1), cell.Inflate(-3)] : [cell.Inflate(1), cell.Inflate(3)], because);
     }
 
+    /// <summary>A held column cuts its cells on both sides however far the others scroll beside it.</summary>
+    [Fact]
+    public void AControlThatFillsAHeldColumn_IsRungInside_WhereTheOthersScrollSideways()
+    {
+        var table = new TableView(new UniformTableSpans(4, 28), new UniformTableSpans(4, 96),
+            (_, column) => column == 0 ? Press(Filled(SizeValue.Fill, SizeValue.Fill)) : Filled(40, 20)) { PinnedColumns = 1 };
+
+        var ring = Ring(new Box(new BoxStyle { Width = 300, Height = 100 }) { Child = table }, tabs: 3);
+
+        RingsInside(ring, new Rect(20, 48, 96, 28));
+    }
+
     [Fact]
     public void AControlCutOnOneSide_OrOnTwoThatMeet_KeepsTheRingOutside()
     {
