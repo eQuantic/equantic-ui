@@ -19,7 +19,9 @@
  *   parent's: a row marked as chosen keeps its price. An element that holds none has its defaults.
  *
  * What a component is handed is what the build says its parent hands it (`static $handed`): a member of
- * its own is always the server's, whatever a fresh instance starts it from.
+ * its own is always the server's, whatever a fresh instance starts it from. An object it was handed stays
+ * the parent's own, as in .NET, where what either does to it the other sees (#2942): the document's copy of
+ * it lands only where it says something else, which is what the server's code made of it.
  *
  * A navigation brings a new answer for a tree the layout keeps, drawn by the server as it first stood. An
  * element takes from it the data loaded for what it is handed, looked for first under the name its own
@@ -53,6 +55,8 @@ interface Claim {
   readonly name: string;
   /** What its component had been handed when the data landed, before it did. */
   readonly handed: Handed;
+  /** Whether each object of those stayed as it was handed, by the member, once it has been asked. */
+  readonly untouched: Map<string, boolean>;
 }
 
 /** What an element took. The element is the key, so a list that reorders moves its rows' data. */
@@ -88,12 +92,16 @@ export function takeServerData(component: object, element: Element, name: string
     return;
   }
   claimOfElement.set(element, claim);
-  // What the parent hands NOW wins: a member it changed since the data was taken is not the server's.
-  takeServerFields(
-    component,
-    claim.loaded,
-    (member) => !handed.members.has(member) || Object.is(handed.members.get(member), claim.handed.members.get(member)),
-  );
+  takeServerFields(component, claim.loaded, (member, loaded) => {
+    if (!handed.members.has(member)) return true;
+    // What the parent hands NOW wins: a member it changed since the data was taken is not the server's, and
+    // neither is an object the server left as it was handed.
+    const then = claim.handed.members.get(member);
+    if (!Object.is(handed.members.get(member), then)) return false;
+    let untouched = claim.untouched.get(member);
+    if (untouched === undefined) claim.untouched.set(member, (untouched = isLeftAs(then, loaded())));
+    return !untouched;
+  });
 }
 
 /** Whether `element` holds data still, which it keeps where a navigation brought the document none. */
@@ -170,7 +178,7 @@ function lastClaimsOf(owner: BuildOwner): Map<string, Claim> {
 /** Takes the document's entry under `name`, which it carries, for a component handed `handed`. */
 function claimEntry(name: string, handed: Handed, last: Map<string, Claim>): Claim {
   const loaded = serverFieldsOf(name)!;
-  const claim: Claim = { loaded, name, handed };
+  const claim: Claim = { loaded, name, handed, untouched: new Map() };
   claimOfEntry.set(loaded, claim);
   last.set(name, claim);
   return claim;
@@ -245,6 +253,24 @@ function witnessOf(value: unknown): unknown {
 /** JSON writes a NaN and both infinities as null, and the server writes them by their names. */
 function named(_: string, value: unknown): unknown {
   return typeof value === 'number' && !Number.isFinite(value) ? String(value) : value;
+}
+
+/** Whether `loaded` is an object that says what `handed`, the witness of one, does. */
+function isLeftAs(handed: unknown, loaded: unknown): boolean {
+  if (typeof loaded !== 'object' || loaded === null || typeof handed !== 'string') return false;
+  const said = witnessOf(loaded) as string;
+  // A twin holds its members in the order its constructor sets them, and the server writes the ones the type
+  // declares first: the texts of one value may differ by the order alone.
+  return said === handed || inOrder(said) === inOrder(handed);
+}
+
+/** `text` with the members of every object in the order of their names. */
+function inOrder(text: string): string {
+  return JSON.stringify(JSON.parse(text), (_, value: unknown) =>
+    typeof value !== 'object' || value === null || Array.isArray(value)
+      ? value
+      : Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))),
+  );
 }
 
 function has(target: object, member: string): boolean {
