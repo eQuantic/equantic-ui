@@ -65,8 +65,15 @@ public sealed class BenchmarkRun(RunOptions options)
             _json.Write(folder.ParityFile, parity.Result);
             if (!parity.Result.Passed)
             {
+                foreach (var failure in parity.Result.Failures) Console.Error.WriteLine("FAILED: " + failure);
                 foreach (var difference in parity.Result.Differences) Console.Error.WriteLine("PARITY: " + difference);
-                Console.Error.WriteLine("The apps do not behave alike. That is a benchmark bug and nothing was measured.");
+                foreach (var (id, log) in parity.Result.Browser)
+                    foreach (var request in log.FailedRequests)
+                        Console.Error.WriteLine($"REQUEST: {id} at '{request.Step}': {request.Request} {request.Status?.ToString() ?? request.Error}");
+                Console.Error.WriteLine(parity.Result.Differences.Count > 0
+                    ? "The apps do not behave alike. That is a benchmark bug and nothing was measured."
+                    : "A step of the check could not be read, so nothing was measured.");
+                Console.Error.WriteLine($"What each browser said is in {folder.ParityFile}");
                 return 2;
             }
 

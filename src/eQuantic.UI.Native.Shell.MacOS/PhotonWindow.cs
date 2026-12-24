@@ -249,23 +249,21 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
             IconRasterizer = new CoreGraphicsIconRasterizer(),
         };
 
-        // What lays each later read of the system over the host (#1382): the members the system changed, the mode only
-        // when the app fixed none, and what the app chose kept.
-        var follower = new SystemSettingsFollower(host, system, followsMode: mode is null);
+        // What lays each later read of the system over the host (#1382): the members the system changed, and the mode
+        // only while the app chose none.
+        var follower = new SystemSettingsFollower(host, system, chosen: mode);
 
         // The app's hand on the light/dark switch, attached now that the host exists: flipping
         // the mode re-realizes the SAME tree against the other palette on the next frame.
-        themeController?.Attach(settings.Mode, next =>
-        {
-            host.Settings = host.Settings with { Mode = next };
-        });
+        themeController?.Attach(follower.Choose);
         // The culture hand's repaint: the statics are already the controller's job — the window
         // only lends the hand that makes a switch visible on the next frame.
         cultureController?.Attach(host.Invalidate);
 
         // Reads the system again when macOS announces a change, and hands the read to the follower. The line exists only
-        // when a change reached the host: it is what the person's check at System Settings reads. A mode the system
-        // moved reaches the app's switch too, as a switch the app made does, so the switch says what the frame draws.
+        // when a change reached the host: it is what the person's check at System Settings reads. A component that shows
+        // the mode reads it from the frame. The controller is not told: what it is given is the app's choice, and the
+        // system's mode handed to it would stop the window following the system (#2613).
         void FollowSystem(string announced)
         {
             var before = host.Settings;
@@ -273,7 +271,6 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
             var now = host.Settings;
             if (now == before) return;
             Console.WriteLine($"[photon] the system's settings reached the host ({announced}): {now}");
-            if (now.Mode != before.Mode) themeController?.Apply(now.Mode);
         }
 
         // Followed from here until the run ends: a window that is closed follows nothing.

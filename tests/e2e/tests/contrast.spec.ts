@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
 import { hydration, nextFrames } from '../support/pages';
 
@@ -84,3 +86,55 @@ test('a screen the runtime builds after a navigation reads the same level', asyn
   expect(await markPainted(page, MUTED.light.standard), 'no muted text paints its Standard leg at More').toBe(0);
   expect(await markPainted(page, MUTED.light.more), 'the screen the runtime built paints the More leg').toBeGreaterThan(0);
 });
+
+interface SlotColour {
+  name: string;
+  /** The colour as the server writes it: two, four or six legs. */
+  wire: string;
+  /** What .NET answers for it: light and dark, then the More pair, then the Medium pair. */
+  legs: string[];
+}
+
+/** What `ASlotsColourCrossesWithEveryPairTests` writes, a colour of each shape a theme can state. */
+const SLOT_COLOURS: SlotColour[] = JSON.parse(readFileSync(join(__dirname, '..', '..', '..',
+  'src', 'eQuantic.UI.Runtime', 'src', 'shared', 'slot-colours.fixture.json'), 'utf8')).shapes;
+
+/**
+ * A colour a theme states in a slot is a colour of its own, with no variable of the theme's behind it: the class the
+ * browser writes holds the legs it read. It read the first two, so a field stepped up as the server drew it and stayed
+ * at its Standard border from the moment the page hydrated (#2703). The slot is stated in the script the server links
+ * the theme by, in the form the server writes it in, and every field the browser draws reads it from there.
+ */
+for (const legs of [4, 6]) {
+  const colour = SLOT_COLOURS.find((shape) => shape.legs[0] !== shape.legs[2] && JSON.parse(shape.wire).length === legs)!;
+  test(`a slot's colour of ${legs} legs steps up once the browser has drawn it`, async ({ page }) => {
+    const rgbOf = (leg: string) => `rgb(${leg.split(' ').slice(0, 3).join(', ')})`;
+    let stated = 0;
+    await page.route('**/_equantic/shell/*.js', async (route) => {
+      const response = await route.fetch();
+      const script = await response.text();
+      if (!script.startsWith('window.__EQ_THEME__')) return route.fulfill({ response });
+      stated++;
+      return route.fulfill({
+        response,
+        body: `${script}window.__EQ_THEME__.input = { ...window.__EQ_THEME__.input, borderColor: ${colour.wire} };\n`,
+      });
+    });
+    const borders = () => page.evaluate(() => Array.from(document.body.querySelectorAll('*'))
+      .map((element) => getComputedStyle(element))
+      .filter((style) => parseFloat(style.borderTopWidth) > 0)
+      .map((style) => style.borderTopColor));
+
+    await page.emulateMedia({ colorScheme: 'light', contrast: 'no-preference' });
+    await page.goto('/form');
+    await hydrated(page);
+    expect(stated, 'the server links the theme').toBe(1);
+    const drawn = (await borders()).filter((border) => border === rgbOf(colour.legs[0])).length;
+    expect(drawn, 'the fields the browser drew read the slot').toBeGreaterThan(0);
+
+    await page.emulateMedia({ colorScheme: 'light', contrast: 'more' });
+    const raised = await borders();
+    expect(raised.filter((border) => border === rgbOf(colour.legs[2])).length, 'every one of them steps up').toBe(drawn);
+    expect(raised, 'and none stays at its Standard colour').not.toContain(rgbOf(colour.legs[0]));
+  });
+}

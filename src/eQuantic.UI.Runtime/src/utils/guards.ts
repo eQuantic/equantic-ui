@@ -8,11 +8,15 @@
  * caller's argument text; the type's default equality, or its ordering; and how a value of the type is
  * written in the current culture, as `string.Format` writes it in the message, called only to throw.
  */
+import { box, SINGLE } from './box';
 import { Decimal } from './decimal';
 import { exception, receiver } from './exceptions';
 import { format } from './format';
 import { comparerOf, type Ordering } from './ordering';
 import { isWhiteSpace } from './white-space';
+
+/** What `ThrowIfNegative` says of a value it refuses. */
+const NON_NEGATIVE = 'must be a non-negative value.';
 
 /** The type's `EqualityComparer<T>.Default.Equals`. */
 type Equality = (value: unknown, other: unknown) => boolean;
@@ -47,7 +51,7 @@ export function throwIfNullOrWhiteSpace(argument: string | null, paramName: stri
 
 /** `ArgumentOutOfRangeException.ThrowIfNegative(value, paramName)`. */
 export function throwIfNegative<T>(value: T, paramName: string | null, text: (value: T) => string): void {
-  if (isNegative(value)) throw outOfRange(value, paramName, text, 'must be a non-negative value.');
+  if (isNegative(value)) throw outOfRange(value, paramName, text, NON_NEGATIVE);
 }
 
 /**
@@ -55,13 +59,57 @@ export function throwIfNegative<T>(value: T, paramName: string | null, text: (va
  * of a collection of .NET's, where .NET checks it with that guard: its `ParamName`, its `ActualValue` and its
  * words, the value written as the current culture writes an `int`. The collections wrote the words by hand,
  * so `ActualValue` reached C# as null while the message stated it (#1273).
+ *
+ * It compares, where `throwIfNegative` reads the sign: an `int` has one zero, and JavaScript answers `-0` for
+ * the quotient of -1 and 2 and for the remainder of -4 and 2, which a real's guard refuses as .NET's does.
  */
 export function throwIfNegativeCount(value: number, paramName: string): void {
-  throwIfNegative(value, paramName, int32Text);
+  if (value < 0) throw outOfRange(value, paramName, int32Text, NON_NEGATIVE);
+}
+
+/**
+ * `new ArgumentOutOfRangeException(paramName, value, message)`, for a value the runtime refuses on .NET's
+ * behalf with words of its own: `ActualValue` answers the value, and the message ends with it, written by
+ * `text` as `string.Format` writes it in the current culture. The throws wrote the last line by hand, so
+ * the message stated a value `ActualValue` did not hold (#1273, #2676).
+ */
+export function refusedValue<T>(paramName: string | null, value: T, message: string, text: (value: T) => string): Error {
+  return exception('System.ArgumentOutOfRangeException', message, {
+    paramName,
+    actualValue: value,
+    actualText: value == null ? undefined : text(value),
+  });
+}
+
+/**
+ * {@link refusedValue} for an `int`: a count, an index or a capacity. An `int` has one zero, so the `-0` JavaScript
+ * computes for a quotient is held as `0`, the one the message states.
+ */
+export function refusedInt32(paramName: string, value: number, message: string): Error {
+  return refusedValue(paramName, value + 0, message, int32Text);
+}
+
+/** A `long` as `string.Format` writes it in the current culture. */
+export function int64Text(value: bigint): string {
+  return format(value, null);
+}
+
+/**
+ * {@link refusedValue} for a `float`, which `ActualValue`, an `object`, holds boxed with its type, as eqc boxes
+ * one: the bare number wrote a double's digits, `-0.10000000149011612` for the -0.1 the message states, and was
+ * no `float` to a type test.
+ */
+export function refusedSingle(paramName: string, value: number, message: string): Error {
+  return refusedValue(paramName, box(value, SINGLE), message, (held) => format(held, null));
+}
+
+/** `ThrowIfLessThan(capacity, count)`'s exception: a collection trimmed to less than it holds. */
+export function refusedCapacity(capacity: number, count: number): Error {
+  return refusedInt32('capacity', capacity, `capacity ('${int32Text(capacity)}') must be greater than or equal to '${int32Text(count)}'.`);
 }
 
 /** An `int` as `string.Format` writes it in the current culture. */
-function int32Text(value: number): string {
+export function int32Text(value: number): string {
   return format(value, null, undefined, undefined, 'int32');
 }
 
@@ -166,11 +214,7 @@ function outOfRange<T>(
   rule: string,
   write: (value: T, text: (value: T) => string) => string = shown,
 ): Error {
-  return exception('System.ArgumentOutOfRangeException', `${paramName ?? ''} ('${write(value, text)}') ${rule}`, {
-    paramName,
-    actualValue: value,
-    actualText: value == null ? undefined : text(value),
-  });
+  return refusedValue(paramName, value, `${paramName ?? ''} ('${write(value, text)}') ${rule}`, text);
 }
 
 function nullArgument(paramName: string | null): Error {

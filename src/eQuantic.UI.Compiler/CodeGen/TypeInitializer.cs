@@ -129,12 +129,12 @@ internal static class TypeInitializer
                 break;
             case PropertyDeclarationSyntax property when Strategies.Expressions.FieldExpressionStrategy.UsesBackingField(property):
                 yield return new(Strategies.Expressions.FieldExpressionStrategy.BackingSlot(property), property.Type,
-                    property.Initializer, property);
+                    property.StartValue(), property);
                 break;
             case PropertyDeclarationSyntax { ExpressionBody: null, AccessorList: { } accessors } property
                 when !property.Modifiers.Any(SyntaxKind.AbstractKeyword)
                     && accessors.Accessors.All(accessor => accessor.Body is null && accessor.ExpressionBody is null):
-                yield return new(property.Identifier.ValueText.ToCamelCase(), property.Type, property.Initializer, property);
+                yield return new(property.Identifier.ValueText.ToCamelCase(), property.Type, property.StartValue(), property);
                 break;
         }
     }
@@ -207,12 +207,23 @@ internal static class TypeInitializer
     /// bare name is its twin's static, defined where it is declared: <c>static readonly int Max =
     /// Default * 2;</c> above <c>const int Default = 50;</c> read it before it was defined, and answered
     /// NaN where .NET answers 100. Null for an initializer C# does not fold, which is converted as the
-    /// expression it is.
+    /// expression it is. A member or a float the static holds as <c>object</c>, <c>Enum</c> or an interface is
+    /// boxed with its type, as the conversion of the expression boxes it (#2499).
     /// </summary>
     public static string? Constant(EqualsValueClauseSyntax initializer, SemanticModel? model, CSharpToJsConverter converter) =>
         model is not null && ConstantValue(initializer, model) is { } value
-            ? converter.ConstantOf(value.ConstantValue.Value, value.Type)
+            ? converter.ConstantOf(value.ConstantValue.Value, value.Type, BoxedAs(value))
             : null;
+
+    /// <summary>The type a constant is boxed with on its way into the static, or null where it is not boxed:
+    /// what <see cref="ConstantValue"/> read past to find the constant.</summary>
+    private static ITypeSymbol? BoxedAs(IOperation constant)
+    {
+        for (var at = constant.Parent; at is IConversionOperation conversion; at = at.Parent)
+            if (conversion.GetConversion().IsBoxing && Strategies.Boxing.Carries(conversion.Operand.Type) && Strategies.Boxing.IsABox(conversion.Type))
+                return conversion.Operand.Type;
+        return null;
+    }
 
     /// <summary>
     /// The members that hold the ordered statics: the slots, the failure, the initializer that builds

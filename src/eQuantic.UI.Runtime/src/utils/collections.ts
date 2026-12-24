@@ -16,7 +16,7 @@ import {
 } from './dictionary';
 import { equals } from './equals';
 import { exception } from './exceptions';
-import { throwIfNegativeCount } from './guards';
+import { refusedCapacity, refusedInt32, throwIfNegativeCount } from './guards';
 import { HashSet } from './hash-set';
 import { sameBy, sameItem, type KeyEquality } from './key-equality';
 import { collectionCount } from './slots';
@@ -45,11 +45,9 @@ const INVALID_OFF_LEN =
 function copyInto<T>(items: readonly T[], array: T[] | null, arrayIndex: number, namesTheValue: boolean): void {
   if (array == null) throw argumentNull('array');
   if (arrayIndex < 0 || arrayIndex > array.length) {
-    const actual = namesTheValue ? `\nActual value was ${arrayIndex}.` : '';
-    throw exception(
-      'System.ArgumentOutOfRangeException',
-      `${INDEX_LESS_OR_EQUAL} (Parameter 'arrayIndex')${actual}`,
-    );
+    throw namesTheValue
+      ? refusedInt32('arrayIndex', arrayIndex, INDEX_LESS_OR_EQUAL)
+      : exception('System.ArgumentOutOfRangeException', `${INDEX_LESS_OR_EQUAL} (Parameter 'arrayIndex')`);
   }
   if (array.length - arrayIndex < items.length) throw exception('System.ArgumentException', INVALID_OFF_LEN);
   items.forEach((item, at) => (array[arrayIndex + at] = item));
@@ -94,14 +92,6 @@ function sequenceCapacity(source: unknown, length: number): number {
   let capacity = 4;
   while (capacity < length) capacity = Math.min(capacity * 2, MAX_LENGTH);
   return capacity;
-}
-
-/** `ArgumentOutOfRangeException.ThrowIfLessThan(capacity, count)`'s words. */
-function lessThanCount(capacity: number, count: number): Error {
-  return exception(
-    'System.ArgumentOutOfRangeException',
-    `capacity ('${capacity}') must be greater than or equal to '${count}'. (Parameter 'capacity')\nActual value was ${capacity}.`,
-  );
 }
 
 /** `TrimExcess()`'s threshold: a capacity is trimmed while what it holds is under nine tenths of it. */
@@ -183,7 +173,7 @@ export class Queue<T> {
     }
     const [asked] = capacity;
     throwIfNegativeCount(asked, 'capacity');
-    if (asked < this.items.length) throw lessThanCount(asked, this.items.length);
+    if (asked < this.items.length) throw refusedCapacity(asked, this.items.length);
     if (asked !== this._capacity) this.setCapacity(asked);
   }
 
@@ -304,7 +294,7 @@ export class Stack<T> {
     }
     const [asked] = capacity;
     throwIfNegativeCount(asked, 'capacity');
-    if (asked < this.items.length) throw lessThanCount(asked, this.items.length);
+    if (asked < this.items.length) throw refusedCapacity(asked, this.items.length);
     this._capacity = asked;
   }
 
@@ -547,10 +537,7 @@ export class LinkedList<T> implements Iterable<T> {
     if (array == null) throw argumentNull('array');
     throwIfNegativeCount(index, 'index');
     if (index > array.length) {
-      throw exception(
-        'System.ArgumentOutOfRangeException',
-        `Must be less than or equal to the size of the collection. (Parameter 'index')\nActual value was ${index}.`,
-      );
+      throw refusedInt32('index', index, 'Must be less than or equal to the size of the collection.');
     }
     if (array.length - index < this._count) {
       throw exception('System.ArgumentException', 'Insufficient space in the target location to copy the information.');

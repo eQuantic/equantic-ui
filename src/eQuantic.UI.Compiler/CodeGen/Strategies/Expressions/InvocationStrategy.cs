@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.Services;
 using eQuantic.UI.Compiler.CodeGen.Ir;
@@ -31,13 +32,18 @@ public class InvocationStrategy : IExpressionIrStrategy
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
         var invocation = (InvocationExpressionSyntax)node;
+        var symbol = context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol;
+        // A record's own Deconstruct has no method on its twin (#2561). In `?.` binding shape it is a transit, which its
+        // conditional access rebuilds.
+        if (symbol is not null && DeconstructionPattern.IsTheCompilers(symbol) && !invocation.IsNullConditional())
+            return Deconstructed(invocation, symbol, context);
         var byReference = ByReferenceArguments(invocation, context);
-        // Only a method the compiler EMITS returns the object this unwraps. A framework method with
-        // an `out` either has a strategy of its own (higher priority, never reaching here) or is
-        // already reported as untranslatable.
-        var unwraps = byReference.Count > 0
-            && context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol method
-            && method.Locations.Any(location => location.IsInSource);
+        // A method the compiler EMITS returns the object this unwraps, one of this build's and one of the SDK's own,
+        // whose twins are emitted with the runtime: left out, `SheetReference.TryParse(text, …, out var range)` was
+        // the object itself, which is always true, and `range` was never assigned (#2561). The platform's either has
+        // a strategy of its own (higher priority, never reaching here) or is reported as untranslatable.
+        var unwraps = byReference.Count > 0 && symbol is { ContainingType: { } declaring }
+            && (symbol.Locations.Any(location => location.IsInSource) || declaring.IsFramework());
 
         // A `ref` target counted from the end is read by the call and written back after it, through
         // ONE receiver and ONE position, as C# evaluates them: held in a temporary the enclosing
@@ -60,7 +66,7 @@ public class InvocationStrategy : IExpressionIrStrategy
 
         // A generic method builds its record where the type arguments are only known at run time, and the value
         // comes back unmarked to the code that knows them: the call's own type closes it (#687).
-        if (context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol { OriginalDefinition.ReturnType: var open } bound
+        if (symbol is { OriginalDefinition.ReturnType: var open } bound
             && ObjectCreationStrategy.ContainsTypeParameter(open)
             && ObjectCreationStrategy.ClosureOf(bound.ReturnType) is { } typeArguments)
         {
@@ -73,13 +79,17 @@ public class InvocationStrategy : IExpressionIrStrategy
         // An `out` target counted from the end is held before the call, as C# evaluates it: what it reads
         // is a template no value can be assigned to, and the receiver would run again after the call.
         var parts = new List<JsExpr>();
+        // The value an out writes a member of is given its copy here where an earlier out of the call replaces it.
+        string Copied(ArgumentSyntax argument) => context.SemanticHelper.GetOperation(argument) is IArgumentOperation handed
+            ? ValueCopies.CopiedAtTheWrite(handed, ValueCopies.HoldersOf(handed, context))
+            : "";
         var assignments = byReference
             .Where(entry => entry.Target.Length > 0)
             .Select(entry =>
             {
                 if (throughTemporary.TryGetValue(entry.Argument, out var held))
                     return $"{Place.ThroughHeld(held.Name)} = $o.{entry.Field}, ";
-                if (entry.Held is null) return $"{entry.Target} = $o.{entry.Field}, ";
+                if (entry.Held is null) return $"{Copied(entry.Argument)}{entry.Target} = $o.{entry.Field}, ";
                 parts.Add(entry.Held);
                 return $"{Place.ThroughHeld("{" + (parts.Count - 1) + "}")} = $o.{entry.Field}, ";
             })
@@ -96,6 +106,58 @@ public class InvocationStrategy : IExpressionIrStrategy
         var unwrapped = Unwrapped("{" + (parts.Count - 1) + "}");
         return JsExpr.Template(holds.Count == 0 ? unwrapped : $"({string.Concat(holds)}{unwrapped})", parts);
     }
+
+    /// <summary>
+    /// An explicit call of a record's own <c>Deconstruct</c>, which the C# compiler writes and the twin does not carry: it
+    /// reads the members the method hands out, off the record it is called on, or off <c>this</c> where it is written bare
+    /// or on <c>base</c>, which is this same object. C# takes the record first and then each place an out names, in the
+    /// order they are written, so all of them are arguments here, and only then does the method read its parts and assign
+    /// them, in the record's order whatever order names them: <c>p.Deconstruct(Y: out xs[i++], X: out xs[i++])</c> is
+    /// <c>(($o, $p1, $p2, $p3, $p4) => ($p3[$p4] = $o.x, $p1[$p2] = $o.y))(p, xs, i++, xs, i++)</c>. A discarded part is
+    /// read too, since its getter runs. The fences ask what they ask of any call, and of each member the call reads, which
+    /// the source does not name.
+    /// </summary>
+    private static JsExpr Deconstructed(InvocationExpressionSyntax invocation, IMethodSymbol deconstruct, ConversionContext context)
+    {
+        ReportIfUntranslatable(deconstruct, deconstruct.Name, invocation, context);
+        List<JsExpr> taken = [invocation.Expression is MemberAccessExpressionSyntax { Expression: not BaseExpressionSyntax } access
+            ? context.Converter.ConvertIr(access.Expression)
+            : JsExpr.This];
+        string Taken(JsExpr part)
+        {
+            if (JsExprWriter.IsFixed(part)) return JsExprWriter.Write(part);
+            taken.Add(part);
+            return $"$p{taken.Count - 1}";
+        }
+        var places = new (ArgumentSyntax Argument, string Target, List<ValueCopies.Holder> Holders)[deconstruct.Parameters.Length];
+        foreach (var argument in invocation.ArgumentList.Arguments)
+        {
+            var holders = new List<ValueCopies.Holder>();
+            places[PartOf(deconstruct, argument).Ordinal] = (argument, OutArgument.IsDiscard(argument, context)
+                ? ""
+                : OutArgument.Place(argument, context, Taken, holders) + " = ", holders);
+        }
+        // The value a part is written into is given its copy here, by the places taken, where an earlier part replaces it.
+        string Copied(IParameterSymbol part) =>
+            context.SemanticHelper.GetOperation(places[part.Ordinal].Argument) is IArgumentOperation handed
+            && ValueCopies.HoldersOf(handed, context).Count > 0
+                ? ValueCopies.CopiedAtTheWrite(handed, places[part.Ordinal].Holders)
+                : "";
+        var assigned = deconstruct.Parameters.Select(part =>
+        {
+            DeconstructionPattern.PartMember(deconstruct, part)?.ReportIfHostOnly(invocation, context);
+            return $"{Copied(part)}{places[part.Ordinal].Target}$o.{part.Name.ToCamelCase()}";
+        });
+        var names = string.Join(", ", taken.Select((_, at) => at == 0 ? "$o" : $"$p{at}"));
+        return JsExpr.Call(JsExpr.Arrow(names, JsExpr.Opaque($"({string.Join(", ", assigned)})")), taken);
+    }
+
+    /// <summary>The part of a record's own <c>Deconstruct</c> that <paramref name="argument"/> takes: the one it names,
+    /// or the one at its place in the list.</summary>
+    private static IParameterSymbol PartOf(IMethodSymbol deconstruct, ArgumentSyntax argument) =>
+        argument.NameColon?.Name.Identifier.ValueText is { } name
+            ? deconstruct.Parameters.First(part => part.Name == name)
+            : deconstruct.Parameters[((ArgumentListSyntax)argument.Parent!).Arguments.IndexOf(argument)];
 
     /// <summary>Each `out`/`ref` argument: what it assigns to, and the field of the result object it
     /// takes that from (the callee's parameter name). `out _` discards, so it has no target.</summary>
@@ -333,6 +395,11 @@ public class InvocationStrategy : IExpressionIrStrategy
             // refuses as a reserved word, beside the `package$` it had declared.
             if (delegateTarget.IsInScopeBinding())
                 return JsExpr.Callish($"{delegateIdentifier.Identifier.ValueText.ToJsIdentifier()}({args})");
+            // A STATIC one is on the class that declares it, as its bare read is written: `Twice(n)` in an instance
+            // method called `this.twice(n)`, which the instance never had (#2701).
+            if (delegateTarget is IFieldSymbol { IsStatic: true } or IPropertySymbol { IsStatic: true } or IEventSymbol { IsStatic: true })
+                return JsExpr.Callish($"{JsExprWriter.WriteIn(context.Converter.ConvertIr(delegateIdentifier), JsPrecedence.Call)}"
+                    + $"{ProvenNotNull(delegateTarget, delegateIdentifier, context)}({args})");
             // A delegate FIELD is called in its slot, which moves a case apart from a method (#396):
             // `check(n)` inside `Check(int n)` called the method itself, and never returned.
             return JsExpr.Callish($"this.{delegateIdentifier.MemberSlot(context)}{ProvenNotNull(delegateTarget, delegateIdentifier, context)}({args})");
@@ -387,7 +454,7 @@ public class InvocationStrategy : IExpressionIrStrategy
                 context.UsedAppTypes.Add(declaring.TwinReference());
             // By the name the bound method holds on its twin (#563), on its closed type's statics where the
             // class keeps them per closure (#1855).
-            var home = ClosedStatics.Home(declaring, invocation, context) ?? StaticHome(declaring, context);
+            var home = ClosedStatics.Home(declaring, symbol, invocation, context) ?? StaticHome(declaring, context);
             return JsExpr.Call(JsExpr.Member(home, TwinMethodName.Of(symbol, methodName)), argIrs);
         }
 
