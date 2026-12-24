@@ -156,7 +156,7 @@ internal sealed partial class EmitVisitor
     /// for the end of the control's subtree when the clips around it leave it no room there (#2807).</summary>
     private static void PlaceRing(in EmitState s, CornerRadii radii)
     {
-        if (s.Press.Ring is { Placed: false } ring && ring.Around == s.Node.Bounds) PlaceRing(s, ring, radii);
+        if (s.Ring is { Placed: false } ring && ring.Around == s.Node.Bounds) PlaceRing(s, ring, radii);
     }
 
     private static void PlaceRing(in EmitState s, PendingRing ring, CornerRadii radii)

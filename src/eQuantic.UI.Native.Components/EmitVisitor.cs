@@ -168,9 +168,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         var nestedInPicture = press.InControl && node.Source is Pressable { Disabled: false };
         var pictured = (press.Simulated & SimulatedState.Focused) != 0 && node.Source is Pressable { Disabled: false }
             && !nestedInPicture;
-        var outerRing = press.Ring;
         var ring = focusTracked || pictured
-            ? press.Ring = new PendingRing(node.Bounds, focusTracked ? press.Room : null)
+            ? new PendingRing(node.Bounds, focusTracked ? s.RoomHere() : null)
             : null;
 
         // The control's press and focus reach EVERY box inside it, for as long as its subtree is
@@ -210,12 +209,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             // A disabled control's boxes keep their own hover, as before.
             press.ControlHovered = null;
         }
-        node.Source.Accept(this, s);
-        if (ring is not null)
-        {
-            EndRing(s, ring);
-            press.Ring = outerRing;
-        }
+        node.Source.Accept(this, ring is null ? s : s with { Ring = ring });
+        if (ring is not null) EndRing(s, ring);
         press.InPressedControl = outerPressed;
         press.InFocusedControl = outerFocused;
         press.Simulated = outerSimulated;
@@ -300,7 +295,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// </summary>
     private static void DeferFixed(EmitState s) =>
         (s.Press.Fixed ??= []).Add(new FixedChrome(
-            s with { Input = s.Input.AtTheWindow(), UnderTransform = false },
+            s with { Input = s.Input.AtTheWindow(), UnderTransform = false, Ring = null, Room = null },
             s.Press.SurfaceScrolled, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Input.PlaceInDocument));
 
     /// <summary>Paints the layer's fixed chrome, in the order it was written, each returning its stops, shortcuts and

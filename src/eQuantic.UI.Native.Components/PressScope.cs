@@ -115,15 +115,7 @@ internal sealed class PressScope
 
     /// <summary>The window, the surface of fixed chrome: what a floating <see cref="Primitives.Pinned"/> shows is
     /// measured against it, whatever scrollers it is written in (#2161).</summary>
-    public Rect Window
-    {
-        get;
-        init
-        {
-            field = value;
-            Room = new ClipRoom(value, default, ScrollsAcross: false, ScrollsDown: false, Under: null, Around: null);
-        }
-    }
+    public Rect Window { get; init; }
 
     /// <summary>How deep the paint walk is in this layer: back at zero, the layer's root is drawn and its
     /// <see cref="Fixed"/> chrome follows it.</summary>
@@ -136,13 +128,6 @@ internal sealed class PressScope
     /// <summary>Whether an <see cref="Primitives.InView"/> reports in this frame: only in a tree that
     /// is drawn again, a frame realized with a live owner (see <see cref="InViewState"/>).</summary>
     public bool ReportsInView { get; init; }
-
-    /// <summary>The focus ring of the control whose subtree is being drawn; null while no focused control's is.</summary>
-    public PendingRing? Ring { get; set; }
-
-    /// <summary>The clip around what is being drawn, the window at the root: whether the focused control has room for its
-    /// ring (#2807). A frame with no focus keeps the window's alone.</summary>
-    public ClipRoom? Room { get; set; }
 
     /// <summary>
     /// True while the subtree of the PRESSED control is drawn, set by its <see cref="Pressable"/>
