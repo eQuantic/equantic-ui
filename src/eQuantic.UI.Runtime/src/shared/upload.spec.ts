@@ -147,7 +147,7 @@ class FakeXhr {
   }
 }
 
-const models = new UploadPolicy('models', [new FileFilter('3D models', 'stl', 'obj')], 1000n);
+const models = new UploadPolicy('models', [new FileFilter('3D models', ['stl', 'obj'])], 1000n);
 /** Small parts, no pauses, a second of the server's Retry-After as a millisecond, and the test's own turns. */
 let quick: UploadOptions;
 
@@ -500,7 +500,7 @@ describe('Upload', () => {
 
 describe('UploadPolicy', () => {
   it('accepts by the end of the name, without case, and a policy without filters accepts anything', () => {
-    const archives = new UploadPolicy('archives', [new FileFilter('Archives', '.tar.gz', 'ZIP')], 10n);
+    const archives = new UploadPolicy('archives', [new FileFilter('Archives', ['.tar.gz', 'ZIP'])], 10n);
 
     expect(archives.accepts('backup.TAR.GZ')).toBe(true);
     expect(archives.accepts('backup.gz')).toBe(false);

@@ -222,10 +222,10 @@ public static class DesignSystemTsGenerator
     /// <summary>A family as its twin is built: its name, which the face rule keeps safe inside single
     /// quotes, and each file it ships, whose names no rule vets and so are written as JSON strings.</summary>
     private static string Family(FontFamily family) =>
-        $"new FontFamily('{family.Name}'" + string.Concat(family.Files.Select(file =>
-            $", new FontFile({JsonSerializer.Serialize(file.Assembly)}, {JsonSerializer.Serialize(file.Resource)}, "
+        $"new FontFamily('{family.Name}', [" + string.Join(", ", family.Files.Select(file =>
+            $"new FontFile({JsonSerializer.Serialize(file.Assembly)}, {JsonSerializer.Serialize(file.Resource)}, "
             + $"{file.MinWeight.ToString(CultureInfo.InvariantCulture)}, {file.MaxWeight.ToString(CultureInfo.InvariantCulture)}, "
-            + $"{(file.Italic ? "true" : "false")})")) + ")";
+            + $"{(file.Italic ? "true" : "false")})")) + "])";
 
     private static void AppendTypeScale(CodeWriter ts, IAppTheme theme)
     {

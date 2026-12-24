@@ -39,18 +39,13 @@ export class ImageData {
 
 /**
  * The C# `FileFilter` — one entry of a picker's format list: the label a person reads and the
- * extensions it stands for, without the dot. C# takes the extensions as `params`, and eqc passes each
- * one as an argument of its own, so they are gathered here as C# gathers them.
+ * extensions it stands for, without the dot.
  */
 export class FileFilter {
-  readonly extensions: readonly string[];
-
   constructor(
     readonly label: string,
-    ...extensions: string[]
-  ) {
-    this.extensions = extensions;
-  }
+    readonly extensions: readonly string[],
+  ) {}
 }
 
 /** The C# `GeoLocation` — one position fix, with how much to trust it. */

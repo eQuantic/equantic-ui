@@ -6,8 +6,8 @@ namespace eQuantic.UI.Conformance.Tests;
 /// <summary>
 /// A <c>params</c> parameter of a method is the array it is in C#: a call that lists its elements packs them, and an
 /// array handed whole is passed as it is. It was a rest parameter, so a whole array was spread past an engine's
-/// argument cap and the callee got a copy (#1159). A constructor's stays a rest parameter, which its overloads
-/// dispatch on (#1192).
+/// argument cap and the callee got a copy (#1159). A constructor's is too (#1192), and so is one of the SDK's own types
+/// (#2852).
 /// </summary>
 public class ParamsArrayConformanceTests
 {
@@ -92,4 +92,37 @@ public class ParamsArrayConformanceTests
     [InlineData("var a = new[] { 5 }; var r = new RecP(1, 2); var s = new RecP(a); return r.Xs.Length + \"|\" + object.ReferenceEquals(a, s.Xs);")] // 2|True
     public void AConstructorsParamsParameter_IsTheArrayItIs(string statements) =>
         ModuleGraph.AssertSameAsDotNet(Constructors, false, ("case", statements));
+
+    /// <summary>
+    /// A <c>params</c> parameter of the SDK's own types. It stayed a rest parameter in a twin written by hand, and
+    /// JavaScript refuses to spread null, so a page that handed one null threw a TypeError before the method ran
+    /// (#2852). Null as a literal and in a variable, elements listed, an array handed whole and none.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("try { ThemeValues.Of(null!); return \"built\"; } catch (System.ArgumentNullException e) { return e.ParamName + \"|\" + e.Message; }")]
+    [InlineData("object[]? none = null; try { ThemeValues.None.With(none!); return \"built\"; } catch (System.ArgumentNullException e) { return e.ParamName + \"|\" + e.Message; }")]
+    [InlineData("return ThemeValues.Of().All.Count + \"|\" + ThemeValues.Of(new FontFamily(\"a\")).All.Count + \"|\" + ThemeValues.Of(new object[] { new FontFamily(\"a\"), new FileFilter(\"b\") }).With(new FileFilter(\"c\")).All.Count;")]
+    [InlineData("var none = new FileFilter(\"None\", null!); return (none.Extensions == null) + \"|\" + none.Label;")]
+    [InlineData("string[]? held = null; var none = new FileFilter(Extensions: held!, Label: \"None\"); return (none.Extensions == null) + \"|\" + none.Label;")]
+    [InlineData("var kept = new[] { \"png\" }; var images = new FileFilter(\"Images\", kept); kept[0] = \"jpg\"; return images.Extensions[0] + \"|\" + object.ReferenceEquals(kept, images.Extensions);")]
+    [InlineData("var none = new FontFamily(\"None\", (FontFile[])null!); return (none.Files == null).ToString();")]
+    [InlineData("var file = new FontFile(\"App\", \"a.ttf\", 400, 700); var files = new System.Collections.Generic.List<FontFile> { file, file }; var family = new FontFamily(\"Brand\", files); return family.Files.Count + \"|\" + new FontFamily(\"Brand\", file).Files.Count + \"|\" + new FontFamily(\"Brand\", [file, file]).Files.Count + \"|\" + new FontFamily(\"Brand\").Files.Count + \"|\" + object.ReferenceEquals(files, family.Files);")]
+    [InlineData("return SortWords.Fill(\"{0} of {1}\", \"two\", \"three\") + \"|\" + SortWords.Fill(\"{0} of {1}\", new[] { \"two\", \"three\" }) + \"|\" + SortWords.Fill(\"{0}\");")]
+    [InlineData("try { return SortWords.Fill(\"{0}\", (string[])null!); } catch (System.NullReferenceException) { return \"null\"; }")]
+    public void AParamsParameterOfTheSdks_IsTheArrayItIs(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
+    }
+
+    /// <summary>The builder of a page's class names, whose every method takes its classes so, and answered another list
+    /// than C#'s for a prefix over a string of several.</summary>
+    [SkippableTheory]
+    [InlineData("return ClassBuilder.Create(\"flex\", \"gap-4\").Add(\"p-6\", null, \"flex\").When(true, \"a\", \"b\").When(false, \"c\").Build();")]
+    [InlineData("var held = new[] { \"flex\", \"gap-4\" }; return ClassBuilder.Create(held).Hover(held).Build() + \"|\" + ClassBuilder.Create().Build();")]
+    [InlineData("return ClassBuilder.Create().WithPrefix(\"dark:\", \"from-a  via-b\", \" \", null).Build();")]
+    [InlineData("return ClassBuilder.Create().Hover(\"a\").Focus(\"a\").Active(\"a\").FocusWithin(\"a\").Placeholder(\"a\").Visited(\"a\").Disabled(\"a\").Odd(\"a\").Even(\"a\").First(\"a\").Last(\"a\").Before(\"a\").After(\"a\").GroupHover(\"a\").Dark(\"a\").Sm(\"a\").Md(\"a\").Lg(\"a\").Xl(\"a\").Xl2(\"a\").Build();")]
+    [InlineData("string[]? none = null; try { return ClassBuilder.Create().When(false, none!).Build() + ClassBuilder.Create().Add(none!).Build(); } catch (System.NullReferenceException) { return \"null\"; }")]
+    public void TheClassBuilder_TakesItsClassesAsInDotNet(string statements) =>
+        ModuleGraph.AssertSameAsDotNet("using eQuantic.UI.Web.Styling;", false, ("case", statements));
 }

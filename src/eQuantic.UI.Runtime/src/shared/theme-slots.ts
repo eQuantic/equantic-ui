@@ -761,11 +761,11 @@ export type TypeTuple = readonly [
  * component reads after hydration is the one it read on the server, its files and its equality too.
  */
 export function fontFamily(data: FontFamilyData): FontFamily {
-  if (typeof data === 'string') return new FontFamily(data);
+  if (typeof data === 'string') return new FontFamily(data, []);
   const [name, ...files] = data;
   return new FontFamily(
     name,
-    ...files.map(([assembly, resource, minWeight, maxWeight, italic]) => new FontFile(assembly, resource, minWeight, maxWeight, italic)),
+    files.map(([assembly, resource, minWeight, maxWeight, italic]) => new FontFile(assembly, resource, minWeight, maxWeight, italic)),
   );
 }
 
@@ -1190,7 +1190,7 @@ export class AppThemeExtensions {
         // A scale is one grid and no slot to merge: the one given replaces the theme's whole.
         if (key === 'spacing') return spacing ?? (Reflect.get(target, key, target) as SpaceScale | undefined) ?? SpaceScale.default;
         if (key === 'values' && values !== null) {
-          laid ??= (Reflect.get(target, key, target) as ThemeValues).with(...values);
+          laid ??= (Reflect.get(target, key, target) as ThemeValues).with(values);
           return laid;
         }
         if (given.has(key)) {

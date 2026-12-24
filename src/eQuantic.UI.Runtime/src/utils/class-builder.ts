@@ -1,197 +1,163 @@
 /**
  * ClassBuilder - Fluent builder for combining CSS classes
  *
- * TypeScript implementation that mirrors eQuantic.UI.Core.Styling.ClassBuilder (C#).
- * Provides a clean, chainable API for building CSS class strings with support for:
- * - Conditional classes
- * - State variants (hover, focus, active, dark mode)
- * - Responsive breakpoints
- * - Automatic duplicate removal
+ * The twin of the C# `eQuantic.UI.Web.Styling.ClassBuilder`, member for member. Every C# `params` parameter is the array
+ * it is there (#2852), so a page's call hands one.
  */
+import { hasNonWhiteSpace } from './white-space';
+
+/** What a C# `params string?[]` hands. */
+type Classes = readonly (string | null | undefined)[];
 
 export class ClassBuilder {
-  private classes: string[] = [];
-  private added: Set<string> = new Set();
+  private readonly classes: string[] = [];
+  private readonly added = new Set<string>();
 
-  /**
-   * Creates a new empty ClassBuilder instance.
-   */
-  static create(...initialClasses: (string | null | undefined)[]): ClassBuilder {
-    const builder = new ClassBuilder();
-    if (initialClasses.length > 0) {
-      builder.add(...initialClasses);
-    }
-    return builder;
+  /** C# `ClassBuilder.Create()` and `Create(params string?[])`. */
+  static create(initialClasses: Classes = []): ClassBuilder {
+    return new ClassBuilder().add(initialClasses);
   }
 
-  /**
-   * Adds one or more CSS classes.
-   * Duplicate classes are automatically ignored (based on the exact string provided).
-   */
-  add(...classes: (string | null | undefined)[]): this {
+  /** Adds each class once, in the order given: a null or a blank one adds nothing. */
+  add(classes: Classes): this {
     for (const className of classes) {
-      if (className && className.trim()) {
-        if (!this.added.has(className)) {
-          this.added.add(className);
-          this.classes.push(className);
-        }
-      }
+      if (!hasNonWhiteSpace(className) || this.added.has(className)) continue;
+      this.added.add(className);
+      this.classes.push(className);
     }
     return this;
   }
 
-  /**
-   * Conditionally adds classes if the condition is true.
-   *
-   * @example
-   * .when(isActive, "bg-blue-600", "text-white")
-   */
-  when(condition: boolean, ...classes: (string | null | undefined)[]): this {
-    if (condition) {
-      this.add(...classes);
-    }
+  /** Adds the classes when the condition holds: `.when(isActive, ['bg-blue-600', 'text-white'])`. */
+  when(condition: boolean, classes: Classes): this {
+    return condition ? this.add(classes) : this;
+  }
+
+  /** Adds each class with a prefix, each one of a string that holds several: `.withPrefix('dark:', ['from-a via-b'])`
+   * adds `dark:from-a dark:via-b`. */
+  withPrefix(prefix: string, classes: Classes): this {
+    for (const className of classes)
+      if (hasNonWhiteSpace(className))
+        for (const one of className.split(/[ \t\n\r]+/)) if (one.length > 0) this.add([prefix + one]);
     return this;
   }
 
-  /**
-   * Adds classes with a custom prefix.
-   *
-   * @example
-   * .withPrefix("hover:", "bg-gray-100", "scale-110")
-   * // => "hover:bg-gray-100 hover:scale-110"
-   */
-  withPrefix(prefix: string, ...classes: (string | null | undefined)[]): this {
-    for (const className of classes) {
-      if (className && className.trim()) {
-        this.add(`${prefix}${className}`);
-      }
-    }
-    return this;
+  /** Adds the classes with the `hover:` prefix. */
+  hover(classes: Classes): this {
+    return this.withPrefix('hover:', classes);
   }
 
-  /**
-   * Adds classes with the 'hover:' prefix.
-   */
-  hover(...classes: (string | null | undefined)[]): this {
-    return this.withPrefix('hover:', ...classes);
+  /** Adds the classes with the `focus:` prefix. */
+  focus(classes: Classes): this {
+    return this.withPrefix('focus:', classes);
   }
 
-  /**
-   * Adds classes with the 'focus:' prefix.
-   */
-  focus(...classes: (string | null | undefined)[]): this {
-    return this.withPrefix('focus:', ...classes);
+  /** Adds the classes with the `active:` prefix. */
+  active(classes: Classes): this {
+    return this.withPrefix('active:', classes);
   }
 
-  /**
-   * Adds classes with the 'active:' prefix.
-   */
-  active(...classes: (string | null | undefined)[]): this {
-    return this.withPrefix('active:', ...classes);
+  /** Adds the classes with the `focus-within:` prefix. */
+  focusWithin(classes: Classes): this {
+    return this.withPrefix('focus-within:', classes);
   }
 
-  /**
-   * Adds classes with the 'dark:' prefix for dark mode.
-   */
-  dark(...classes: (string | null | undefined)[]): this {
-    return this.withPrefix('dark:', ...classes);
+  /** Adds the classes with the `placeholder:` prefix. */
+  placeholder(classes: Classes): this {
+    return this.withPrefix('placeholder:', classes);
   }
 
-  /**
-   * Adds classes with the 'group-hover:' prefix.
-   */
-  groupHover(...classes: (string | null | undefined)[]): this {
-    return this.withPrefix('group-hover:', ...classes);
+  /** Adds the classes with the `visited:` prefix. */
+  visited(classes: Classes): this {
+    return this.withPrefix('visited:', classes);
   }
 
-  /**
-   * Adds classes with the 'focus-within:' prefix.
-   */
-  focusWithin(...classes: (string | null | undefined)[]): this {
-    return this.withPrefix('focus-within:', ...classes);
+  /** Adds the classes with the `disabled:` prefix. */
+  disabled(classes: Classes): this {
+    return this.withPrefix('disabled:', classes);
   }
 
-  /**
-   * Adds responsive classes for the specified breakpoint.
-   *
-   * @param breakpoint Breakpoint prefix (sm, md, lg, xl, 2xl)
-   * @param classes Classes to apply at this breakpoint
-   */
-  responsive(breakpoint: string, ...classes: (string | null | undefined)[]): this {
-    return this.withPrefix(`${breakpoint}:`, ...classes);
+  /** Adds the classes with the `odd:` prefix. */
+  odd(classes: Classes): this {
+    return this.withPrefix('odd:', classes);
   }
 
-  /**
-   * Adds classes for the 'sm' breakpoint (640px+).
-   */
-  sm(...classes: (string | null | undefined)[]): this {
-    return this.responsive('sm', ...classes);
+  /** Adds the classes with the `even:` prefix. */
+  even(classes: Classes): this {
+    return this.withPrefix('even:', classes);
   }
 
-  /**
-   * Adds classes for the 'md' breakpoint (768px+).
-   */
-  md(...classes: (string | null | undefined)[]): this {
-    return this.responsive('md', ...classes);
+  /** Adds the classes with the `first:` prefix. */
+  first(classes: Classes): this {
+    return this.withPrefix('first:', classes);
   }
 
-  /**
-   * Adds classes for the 'lg' breakpoint (1024px+).
-   */
-  lg(...classes: (string | null | undefined)[]): this {
-    return this.responsive('lg', ...classes);
+  /** Adds the classes with the `last:` prefix. */
+  last(classes: Classes): this {
+    return this.withPrefix('last:', classes);
   }
 
-  /**
-   * Adds classes for the 'xl' breakpoint (1280px+).
-   */
-  xl(...classes: (string | null | undefined)[]): this {
-    return this.responsive('xl', ...classes);
+  /** Adds the classes with the `before:` prefix. */
+  before(classes: Classes): this {
+    return this.withPrefix('before:', classes);
   }
 
-  /**
-   * Adds classes for the '2xl' breakpoint (1536px+).
-   */
-  xl2(...classes: (string | null | undefined)[]): this {
-    return this.responsive('2xl', ...classes);
+  /** Adds the classes with the `after:` prefix. */
+  after(classes: Classes): this {
+    return this.withPrefix('after:', classes);
   }
 
-  /**
-   * Builds the final class string by joining all classes with spaces.
-   */
+  /** Adds the classes with the `group-hover:` prefix. */
+  groupHover(classes: Classes): this {
+    return this.withPrefix('group-hover:', classes);
+  }
+
+  /** Adds the classes with the `dark:` prefix. */
+  dark(classes: Classes): this {
+    return this.withPrefix('dark:', classes);
+  }
+
+  /** Adds the classes with the `sm:` prefix. */
+  sm(classes: Classes): this {
+    return this.withPrefix('sm:', classes);
+  }
+
+  /** Adds the classes with the `md:` prefix. */
+  md(classes: Classes): this {
+    return this.withPrefix('md:', classes);
+  }
+
+  /** Adds the classes with the `lg:` prefix. */
+  lg(classes: Classes): this {
+    return this.withPrefix('lg:', classes);
+  }
+
+  /** Adds the classes with the `xl:` prefix. */
+  xl(classes: Classes): this {
+    return this.withPrefix('xl:', classes);
+  }
+
+  /** Adds the classes with the `2xl:` prefix. */
+  xl2(classes: Classes): this {
+    return this.withPrefix('2xl:', classes);
+  }
+
+  /** The classes in one string, a space between two. */
   build(): string {
     return this.classes.join(' ');
   }
 
-  /**
-   * Returns the built class string.
-   */
   toString(): string {
     return this.build();
   }
 }
 
-/**
- * Joins multiple class strings with spaces, filtering out null or empty values.
- *
- * @example
- * joinClasses("flex", "items-center", null, "gap-4")
- * // => "flex items-center gap-4"
- */
-export function joinClasses(...classes: (string | null | undefined)[]): string {
-  return classes.filter((c) => c && c.trim()).join(' ');
+/** C# `ClassBuilderExtensions.JoinClasses`: the strings that hold something, a space between two. */
+export function joinClasses(classes: Classes): string {
+  return classes.filter(hasNonWhiteSpace).join(' ');
 }
 
-/**
- * Conditionally returns a class string.
- *
- * @example
- * whenClass(isActive, "text-blue-600", "text-gray-600")
- */
-export function whenClass(
-  condition: boolean,
-  className?: string,
-  fallback?: string,
-): string | undefined {
+/** C# `ClassBuilderExtensions.WhenClass`: `className` when the condition holds, else `fallback`. */
+export function whenClass(condition: boolean, className: string | null, fallback: string | null = null): string | null {
   return condition ? className : fallback;
 }

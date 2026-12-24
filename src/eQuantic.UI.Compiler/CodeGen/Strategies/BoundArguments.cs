@@ -165,23 +165,20 @@ internal sealed class BoundArguments
         } && !TakesAnArray(parameter);
 
     /// <summary>
-    /// Whether a params parameter is the array it is in C#, on a twin a build writes, this one's or a referenced
-    /// project's, which reaches it as metadata: a call that lists its elements packs them, and an array handed whole is
-    /// passed as it is, so it meets no argument cap and the callee holds the caller's array (#1159). A constructor's
-    /// too, whose overloads count it as the one argument it is (#1192). A parameter of the SDK's own stays a rest
-    /// parameter, which a hand-written twin may spell.
+    /// Whether a params parameter is the array it is in C#, on the twin of a type of the app's, of a referenced
+    /// project's, which reaches the build as metadata, or of the SDK's own, written by a build or by hand: a call that
+    /// lists its elements packs them, and an array handed whole is passed as it is, so it meets no argument cap, the
+    /// callee holds the caller's array (#1159, #1192), and null handed whole is null there, which a rest parameter can
+    /// never be (#2852). A type of .NET's own answers for its calls in the strategy that translates them.
     /// </summary>
     internal static bool TakesAnArray(IParameterSymbol parameter) =>
         parameter is { IsParams: true, ContainingSymbol: IMethodSymbol { ContainingType: { } type } }
-        && !type.IsFramework() && !BoundaryShape.IsPlatform(type);
+        && !BoundaryShape.IsPlatform(type);
 
-    /// <summary>Whether a method's parameter a build of <paramref name="compilation"/> writes is a rest parameter: a
-    /// params one that does not <see cref="TakesAnArray"/>. The method is that build's own, and a component's arrives
-    /// here as rewritten syntax no model binds, so it is the build that is asked. With no compilation, no call
-    /// packs anything either.</summary>
+    /// <summary>Whether a method's parameter is written as a rest parameter: a params one a compile with no model
+    /// reads, where no call packs anything either. Every other is the array it is (<see cref="TakesAnArray"/>).</summary>
     internal static bool IsRest(ParameterSyntax parameter, Compilation? compilation) =>
-        parameter.Modifiers.Any(SyntaxKind.ParamsKeyword)
-        && (compilation?.Assembly is not { } assembly || assembly.IsSdk());
+        parameter.Modifiers.Any(SyntaxKind.ParamsKeyword) && compilation is null;
 
     /// <summary>
     /// A call's arguments in parameter order, with the elements a call lists for a params parameter that

@@ -1013,17 +1013,13 @@ export class FontFile {
 /**
  * C# `FontFamily` twin: a family by name, and the files that ship it. The browser sets text in it by
  * its NAME, which is all a page needs: a family with files was declared by the server, and one with
- * none is the platform's. `params` in C#, so the files are a rest parameter, as eqc passes them.
+ * none is the platform's.
  */
 export class FontFamily {
-  readonly files: readonly FontFile[];
-
   constructor(
     readonly name: string,
-    ...files: FontFile[]
-  ) {
-    this.files = files;
-  }
+    readonly files: readonly FontFile[],
+  ) {}
 
   toString(): string {
     return this.name;
@@ -1200,8 +1196,8 @@ export class ThemeValues {
   /** C# `ThemeValues.None`: the set with no record. */
   static readonly none: ThemeValues = new ThemeValues([]);
 
-  /** C# `ThemeValues.Of`: `params` there, so the records are a rest parameter, as eqc passes them. */
-  static of(...records: object[]): ThemeValues {
+  /** C# `ThemeValues.Of`. */
+  static of(records: readonly object[]): ThemeValues {
     refuse(records);
     return records.length === 0 ? ThemeValues.none : new ThemeValues(records.map((record) => ({ record })));
   }
@@ -1241,7 +1237,7 @@ export class ThemeValues {
    * C# `With`: this set with `records` laid over it, each replacing the record of its class where that one stood, a
    * record of a class it does not hold added after the rest. A set never changes: this answers a new one.
    */
-  with(...records: object[]): ThemeValues {
+  with(records: readonly object[]): ThemeValues {
     refuse(records);
     if (records.length === 0) return this;
     const laid = [...this.entries];
@@ -1256,6 +1252,7 @@ export class ThemeValues {
 
 /** C# `ThemeValues`' refusals, in its words: a null, a value that is no record, and two records of one class. */
 function refuse(records: readonly unknown[]): void {
+  if (records == null) throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'records')");
   const seen = new Set<unknown>();
   records.forEach((record, i) => {
     if (record == null)

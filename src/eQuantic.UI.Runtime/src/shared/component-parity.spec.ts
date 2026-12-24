@@ -1360,7 +1360,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       new Theme(
         section(),
         new Theme(
-          { ...photonTheme, textFamily: new FontFamily('Newsreader'), monoFamily: new FontFamily('Victor Mono') } as AppTheme,
+          { ...photonTheme, textFamily: new FontFamily('Newsreader', []), monoFamily: new FontFamily('Victor Mono', []) } as AppTheme,
           new Text('Pricing', 'bodyM', photonTheme.textPrimary),
         ),
       ),
@@ -1368,7 +1368,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'theme-faces-mono-child': still(new Theme(section(), new Text('let x = 1;', 'bodyM', photonTheme.textPrimary, null, null, true))),
     // Bridges drawn in a theme of their own (C# twin: `BridgeCases`, review of #2315).
     'bridge-faces-differ': still(
-      new VisualNodeComponent(facedLines() as never, { ...photonTheme, monoFamily: new FontFamily('Victor Mono') } as AppTheme),
+      new VisualNodeComponent(facedLines() as never, { ...photonTheme, monoFamily: new FontFamily('Victor Mono', []) } as AppTheme),
     ),
     'bridge-faces-equal': still(new VisualNodeComponent(facedLines() as never, { ...photonTheme } as AppTheme)),
     'bridge-themeless-in-a-faced-document': still(
@@ -1377,7 +1377,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'bridge-styled-list': still(
       new VisualNodeComponent(
         new List([new ListItem(VisualNode.fromString('Inbox'))], true, new ListTheme({ itemHeight: 61 })) as never,
-        { ...photonTheme, monoFamily: new FontFamily('Victor Mono') } as AppTheme,
+        { ...photonTheme, monoFamily: new FontFamily('Victor Mono', []) } as AppTheme,
       ),
     ),
     // Sections on different elements (C# twin, #2300).
@@ -1458,12 +1458,12 @@ class InDocument {
 
 /** A document whose text face is its own (C# twin: `FacedDocument`). */
 function facedDocument(): AppTheme {
-  return { ...photonTheme, textFamily: new FontFamily('Atkinson Hyperlegible Next') } as AppTheme;
+  return { ...photonTheme, textFamily: new FontFamily('Atkinson Hyperlegible Next', []) } as AppTheme;
 }
 
 /** The section the face cases place, Photon's theme with its own faces (C# twin: `SubtreeFacesTheme.Section`). */
 function section(): AppTheme {
-  return { ...photonTheme, textFamily: new FontFamily('Fraunces'), monoFamily: new FontFamily('Victor Mono') } as AppTheme;
+  return { ...photonTheme, textFamily: new FontFamily('Fraunces', []), monoFamily: new FontFamily('Victor Mono', []) } as AppTheme;
 }
 
 /** Photon's theme on a grid of `unit` dp (C# twin: `Theme.With(spacing: SpaceScale.OnGrid(unit))`). */

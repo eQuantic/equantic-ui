@@ -85,11 +85,7 @@ describe('the faces of a family a page names', () => {
   const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
   const probe = (name: string) =>
-    new FontFamily(
-      name,
-      new FontFile('Acme.App', 'eQuantic.UI.Fonts/Probe Sans.ttf', 200, 800),
-      new FontFile('Acme.App', 'eQuantic.UI.Fonts/Probe-Italic.otf', 400, 400, true),
-    );
+    new FontFamily(name, [new FontFile('Acme.App', 'eQuantic.UI.Fonts/Probe Sans.ttf', 200, 800), new FontFile('Acme.App', 'eQuantic.UI.Fonts/Probe-Italic.otf', 400, 400, true)]);
 
   /** A style element as the server writes the page's faces in its head. */
   const serverDeclares = (name: string) => {
@@ -120,7 +116,7 @@ describe('the faces of a family a page names', () => {
     const { declareFamily } = await import('./face-declarations');
     const inserted = vi.spyOn(CSSStyleSheet.prototype, 'insertRule');
 
-    declareFamily(new FontFamily('Roboto+Mono', new FontFile('Acme.App', 'eQuantic.UI.Fonts/RobotoMono.ttf', 400, 400)));
+    declareFamily(new FontFamily('Roboto+Mono', [new FontFile('Acme.App', 'eQuantic.UI.Fonts/RobotoMono.ttf', 400, 400)]));
     await settled();
 
     expect(inserted.mock.calls[0][0]).toContain('font-family: "Roboto+Mono";');
@@ -309,7 +305,7 @@ describe('the faces of a family a page names', () => {
     const rebuild = vi.fn();
 
     setPassInvalidator(rebuild);
-    measurePhotonText('Handgloves', { size: 17, lineHeight: 22, weight: 'regular', tracking: 0, family: new FontFamily('Brand Sans') });
+    measurePhotonText('Handgloves', { size: 17, lineHeight: 22, weight: 'regular', tracking: 0, family: new FontFamily('Brand Sans', []) });
     setPassInvalidator(null);
     fonts.fail({ family: 'Brand Sans', style: 'italic', weight: '400', status: 'error' });
 
@@ -332,7 +328,7 @@ describe('the faces of a family a page names', () => {
     const rebuild = vi.fn();
 
     setPassInvalidator(rebuild);
-    measurePhotonText('Handgloves', { size: 17, lineHeight: 22, weight: 'regular', tracking: 0, family: new FontFamily('Nowhere Sans') });
+    measurePhotonText('Handgloves', { size: 17, lineHeight: 22, weight: 'regular', tracking: 0, family: new FontFamily('Nowhere Sans', []) });
     setPassInvalidator(null);
     fonts.fail({ family: 'Probe Theme', style: 'italic', weight: '400', status: 'error' });
 
@@ -342,7 +338,7 @@ describe('the faces of a family a page names', () => {
   it('declares nothing for a family that ships no file', async () => {
     const { declareFamily } = await import('./face-declarations');
 
-    declareFamily(new FontFamily('Georgia'));
+    declareFamily(new FontFamily('Georgia', []));
 
     expect(declaredRules()).toEqual([]);
   });
