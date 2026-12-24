@@ -18,6 +18,7 @@ import { Box, BoxStyle, Column, Overlay, Pressable, Stack, Text, TextEntry } fro
 import { Focus, FocusScope } from '../shared/focus-nodes';
 import { installFocusManager, resetFocusManager } from './focus-manager';
 import { declarationFor, gateExpandedFrom, hashDeclaration } from '../shared/style-atomizer';
+import { resetFocusRing } from './focus-ring';
 import { resetFocusTraps } from './focus-trap';
 import { resetShortcuts } from './shortcuts';
 
@@ -159,6 +160,8 @@ describe('the focus manager on the web', () => {
     const page = new Scoped(null);
     mount(page);
     await nextFrame();
+    // The room of the ring is read of the control that has the focus and of what is around it (focus-ring.ts).
+    resetFocusRing();
     const read: string[] = [];
     const measure = drawColumn(read);
     try {
@@ -811,6 +814,7 @@ describe('content the manager does not own', () => {
       });
     }
     Object.defineProperty(named('Rows'), 'clientHeight', { configurable: true, get: () => 100 });
+    resetFocusRing();
     const styles = vi.spyOn(window, 'getComputedStyle');
     named('A').focus();
 

@@ -146,8 +146,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
 
     /// <summary>
     /// The press and focus reads every node makes before its own door runs: a Pressable arms its
-    /// focus ring, which the first descendant Box draws, and lends its press and focus to every box
-    /// of its subtree, so this cannot live in any one door. A pressed FILL is no part of it: it is the
+    /// focus ring, which the first descendant Box draws, or this once its subtree is drawn, and lends its press and
+    /// focus to every box of its subtree, so this cannot live in any one door. A pressed FILL is no part of it: it is the
     /// <c>Pressed</c> diff of the box it fills, laid over that box's style like any state (#616).
     /// </summary>
     private void Dispatch(in EmitState s)
@@ -160,16 +160,17 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         // disabled while held is still tracked here, and the CURRENT node is what decides (#508).
         var disabledControl = node.Source is Pressable { Disabled: true };
         var pressTracked = !disabledControl && press.IsPressed(node);
-        var focusTracked = !disabledControl
+        // A code surface and a sheet draw their own focus, the caret and the active cell, and no ring, as on the web.
+        var focusTracked = !disabledControl && node.Source is not (CodeSurface or SheetSurface)
             && (press.Focused is not null || press.FocusedId != 0)
             && press.IsFocused(node);
         // A control nested in another under a picture is not the one pictured, and draws no ring.
         var nestedInPicture = press.InControl && node.Source is Pressable { Disabled: false };
-        if (focusTracked)
-            press.PendingFocusRing = true;
-        else if ((press.Simulated & SimulatedState.Focused) != 0 && node.Source is Pressable { Disabled: false }
-            && !nestedInPicture)
-            press.PendingFocusRing = true;
+        var pictured = (press.Simulated & SimulatedState.Focused) != 0 && node.Source is Pressable { Disabled: false }
+            && !nestedInPicture;
+        var outerRing = press.Ring;
+        var ring = focusTracked || pictured ? press.Ring = new PendingRing(
+            node.Source is Pressable ? null : node.Bounds, focusTracked ? press.Room : null) : null;
 
         // The control's press and focus reach EVERY box inside it, for as long as its subtree is
         // drawn (#508): set around its own visit, which draws the subtree, and restored after. The
@@ -209,6 +210,11 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             press.ControlHovered = null;
         }
         node.Source.Accept(this, s);
+        if (ring is not null)
+        {
+            EndRing(s, ring);
+            press.Ring = outerRing;
+        }
         press.InPressedControl = outerPressed;
         press.InFocusedControl = outerFocused;
         press.Simulated = outerSimulated;

@@ -121,12 +121,32 @@ public class S5StateRealizerTests
 
         css.Should().Contain("@property --eq-ring { syntax: \"*\"; inherits: false; }",
             "a shadowed box inside the control draws no ring of its own");
-        css.Should().Contain(".eq-pressable:focus-visible > :first-child, .eq-focused > :first-child "
+        css.Should().Contain(".eq-pressable:not([data-eq-ring-inside]):focus-visible > :first-child, .eq-focused > :first-child "
             + "{ --eq-ring: 0 0 0 2px var(--eq-color-surface), 0 0 0 4px var(--eq-color-focus); }");
         css.Should().Contain(":where(.eq-pressable:focus-visible > :first-child, .eq-focused > :first-child) "
             + "{ box-shadow: var(--eq-ring); }", "a surface with no list of its own still draws the ring");
         css.Should().NotMatchRegex(@"(?<!:where\()\.eq-pressable:focus-visible > :first-child \{ box-shadow",
             "no rule may replace the surface's own list");
+    }
+
+    /// <summary>
+    /// A control that fills a box that clips has no room for the ring outside it, and the runtime marks it when the focus
+    /// arrives (#2807): the ring is drawn inside, in a layer of the control's own over what it holds, with the focus colour
+    /// on the edge. A link's own outline is cut the same way, and goes. No rule of position outranks the control's own.
+    /// </summary>
+    [Fact]
+    public void AControlWithNoRoomAroundIt_IsRungInside_OverWhatItHolds()
+    {
+        var css = ThemeStylesheet.Generate(Theme);
+
+        css.Should().Contain(":where([data-eq-ring-inside]:focus-visible) { position: relative; }",
+            "a control placed by its own styles stays where they put it");
+        css.Should().Contain("[data-eq-ring-inside]:focus-visible { outline: none; isolation: isolate; }");
+        css.Should().Contain("[data-eq-ring-inside=over]:focus-visible::after { content: \"\"; position: absolute; z-index: 2147483647; "
+            + "inset: var(--eq-ring-inset, 0); border: 2px solid var(--eq-color-focus); border-radius: var(--eq-ring-radius, 0); "
+            + "box-shadow: inset 0 0 0 2px var(--eq-color-surface); pointer-events: none; }");
+        css.Should().Contain("[data-eq-ring-inside=edge]:focus-visible { outline: 2px solid var(--eq-color-focus); outline-offset: -2px; "
+            + "border-radius: var(--eq-ring-radius, 0); }", "a list would scroll a layer of its own away with what it holds");
     }
 
     // ---- #504: a state writes every member of its diff, and the lists it shares with the base ---

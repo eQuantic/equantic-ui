@@ -51,6 +51,11 @@ internal sealed partial class EmitVisitor
         // in a third channel, after paint and input.
         var outerSurface = s.Press.Surface;
         s.Press.Surface = Intersect(outerSurface, s.Node.Bounds);
+        // An edge the content moves under is no edge of the content: a row half scrolled out keeps the ring it had.
+        var outerRoom = s.Press.Room;
+        var moves = s.Node.ScrollRange > 0;
+        s.Press.Room = Room(s, s.Node.Bounds, default, across: moves && scrollView.Axis != ScrollAxis.Vertical,
+            down: moves && scrollView.Axis != ScrollAxis.Horizontal);
         var stops = s.Input.StopCount;
         EmitChildren(s with { Input = scrolled });
         // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, as it is on the web, so a person
@@ -60,6 +65,7 @@ internal sealed partial class EmitVisitor
         if (region is { } own && s.Node.Children.Count > 0 && s.Input.StopCount == stops)
             s.Input.Add(new FocusStop(own.Element.Id, own.Element, null, null, s.Node.Bounds, Scroller: own));
         s.Press.Surface = outerSurface;
+        s.Press.Room = outerRoom;
         s.Press.SurfaceScrolled = outerScrolled;
         s.Builder.PopClip();
     }
@@ -73,10 +79,20 @@ internal sealed partial class EmitVisitor
         // Clipped out is not on screen either — the same three channels as a ScrollView.
         var outer = s.Press.Surface;
         s.Press.Surface = Intersect(outer, s.Node.Bounds);
+        var outerRoom = s.Press.Room;
+        s.Press.Room = Room(s, s.Node.Bounds, clipBox.Style.CornerRadius);
         EmitChildren(s with { Input = confined });
         s.Press.Surface = outer;
+        s.Press.Room = outerRoom;
         s.Builder.PopClip();
     }
+
+    /// <summary>The room a clip at <paramref name="bounds"/> leaves what it holds, where it is drawn on screen: a clip and a
+    /// control in it can stand under different transforms. The one around it in a frame with no focus, which asks nothing.</summary>
+    private static ClipRoom? Room(in EmitState s, Rect bounds, CornerRadii radii, bool across = false, bool down = false) =>
+        s.Press.Focused is null && s.Press.FocusedId == 0
+            ? s.Press.Room
+            : new ClipRoom(s.Input.Locate(bounds).Bounds, radii, across, down, s.Press.Room);
 
     private void EmitSheet(SheetSurface sheetSurface, EmitState s)
     {

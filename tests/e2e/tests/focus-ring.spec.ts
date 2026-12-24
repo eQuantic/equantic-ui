@@ -1,0 +1,132 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/**
+ * A control that fills a box that clips shows its focus ring (#2807), in the dashboard's own page, with its stylesheet and
+ * its runtime: the boxes are put into the page, and what is read is the picture. A ring outside the control is cut whole
+ * there, and a ring on the control's child is under what the child holds, which no computed style says.
+ */
+
+const FOCUS = 'rgb(255, 0, 0)';
+const SURFACE = 'rgb(0, 255, 0)';
+
+/** How many pixels of the picture are of the ring's two colours. */
+interface Ring {
+  focus: number;
+  surface: number;
+}
+
+/** What a control holds: a filled box, a picture, and a picture under a layer placed over it. */
+const CONTENTS: Record<string, string> = {
+  'a filled box': '<div style="width:100%;height:100%;background:#888"></div>',
+  'a picture': `<img alt="" style="display:block;width:100%;height:100%" src="data:image/svg+xml,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#888"/></svg>',
+  )}">`,
+  'a picture under a layer':
+    '<div style="position:relative;width:100%;height:100%;background:#888"><div style="position:absolute;inset:0;z-index:5;background:#777"></div></div>',
+};
+
+const CONTROLS: Record<string, (content: string) => string> = {
+  'A Pressable': (content) =>
+    `<button class="eq-press eq-pressable" id="control" style="width:100%;height:100%">${content}</button>`,
+  'A Link': (content) => `<a class="eq-link" id="control" href="/board" style="height:100%;pointer-events:auto">${content}</a>`,
+  // What the browser rings itself: a row of tabs or a table.
+  'A stop of its own': (content) =>
+    `<div role="tablist" tabindex="0" id="control" style="position:relative;width:100%;height:100%;overflow:hidden">${content}</div>`,
+};
+
+/** Puts `control` in a box of 300 by 200 at (100, 100) with `style`, over the page, and Tab on it. */
+async function focus(page: Page, control: string, style: string): Promise<void> {
+  await page.goto('/gestures');
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(
+    ([html, css, focusColour, surfaceColour]) => {
+      document.documentElement.style.setProperty('--eq-color-focus', focusColour);
+      document.documentElement.style.setProperty('--eq-color-surface', surfaceColour);
+      const host = document.createElement('div');
+      host.id = 'host';
+      host.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff';
+      host.innerHTML = `<button id="before" style="position:absolute;top:0;left:0">Before</button>
+        <div style="position:absolute;left:100px;top:100px;width:300px;height:200px;${css}">${html}</div>`;
+      document.body.append(host);
+      document.getElementById('before')!.focus();
+    },
+    [control, style, FOCUS, SURFACE],
+  );
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.activeElement?.id)).toBe('control');
+}
+
+/** The ring's pixels in a picture of the box and 10 units around it. */
+async function ringOf(page: Page): Promise<Ring> {
+  const png = await page.screenshot({ clip: { x: 90, y: 90, width: 320, height: 220 }, animations: 'disabled' });
+  return page.evaluate(async (source) => {
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    const ring = { focus: 0, surface: 0 };
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] > 240 && data[i + 1] < 15 && data[i + 2] < 15) ring.focus++;
+      if (data[i] < 15 && data[i + 1] > 240 && data[i + 2] < 15) ring.surface++;
+    }
+    return ring;
+  }, `data:image/png;base64,${png.toString('base64')}`);
+}
+
+for (const [control, made] of Object.entries(CONTROLS)) {
+  for (const [content, html] of Object.entries(CONTENTS)) {
+    test(`${control} that fills a box that clips shows its whole ring over ${content}`, async ({ page }) => {
+      await focus(page, made(html), 'overflow:hidden;border-radius:16px');
+
+      const ring = await ringOf(page);
+      // Two lines of two units around 300 by 200 with corners of 16: 2 * (300 + 200 - 4 * 16) * 2 of straight edge each.
+      expect(ring.focus).toBeGreaterThan(1744);
+      expect(ring.surface).toBeGreaterThan(1700);
+    });
+  }
+}
+
+test('A Pressable with room around it keeps its ring outside, and nothing over what it holds', async ({ page }) => {
+  await focus(page, CONTROLS['A Pressable'](CONTENTS['a filled box']), '');
+
+  expect(await page.locator('#control').getAttribute('data-eq-ring-inside')).toBeNull();
+  const ring = await ringOf(page);
+  // Outside, the two lines go around 304 by 204 and 308 by 208.
+  expect(ring.surface).toBeGreaterThan(2000);
+  expect(ring.focus).toBeGreaterThan(2000);
+});
+
+test('A row that a list scrolls into view is rung where it comes to stand', async ({ page }) => {
+  const rows = Array.from({ length: 8 }, (_, i) =>
+    `<button class="eq-press eq-pressable" ${i === 7 ? 'id="control"' : 'tabindex="-1"'} style="flex:none;width:100%;height:60px">
+      ${CONTENTS['a filled box']}</button>`).join('');
+  // Firefox makes a scrolling box a stop of its own.
+  await focus(page, `<div tabindex="-1" style="height:200px;overflow:auto;border-radius:16px;outline:none">
+    <div style="display:flex;flex-direction:column">${rows}</div></div>`, '');
+
+  // The last row ends the list, whose two lower corners are round.
+  const radius = await page.locator('#control').evaluate((element) => element.style.getPropertyValue('--eq-ring-radius'));
+  expect(radius).toBe('0px 0px 16px 16px');
+  const ring = await ringOf(page);
+  expect(ring.focus).toBeGreaterThan(2 * (270 + 50 + 230 + 50));
+});
+
+test('A list that is a stop of its own keeps its ring while it scrolls', async ({ page }) => {
+  await focus(page, `<div tabindex="0" id="control" style="height:100%;overflow:auto">
+    <div style="height:900px;background:#888"></div></div>`, 'overflow:hidden;border-radius:16px');
+  await page.locator('#control').evaluate((element) => element.scrollTo(0, 300));
+
+  // Its one line of the ring, whole, which the list does not carry away with what it holds.
+  expect((await ringOf(page)).focus).toBeGreaterThan(1700);
+});
+
+test('A stop whose styles say how its focus looks keeps what they say', async ({ page }) => {
+  await focus(page, '<div tabindex="0" id="control" style="height:100%;outline:none"></div>', 'overflow:hidden');
+
+  expect(await ringOf(page)).toEqual({ focus: 0, surface: 0 });
+});

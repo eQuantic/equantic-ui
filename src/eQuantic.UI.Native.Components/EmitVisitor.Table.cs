@@ -80,8 +80,11 @@ internal sealed partial class EmitVisitor
     {
         s.Builder.PushClip(new RRect(band));
         var input = mark ? s.Input.Under(new Rect(band.X, band.Y, 0, 0)).WithoutFocusStops() : s.Input.Under(band);
-        var outerSurface = s.Press.Surface;
+        var (outerSurface, outerRoom) = (s.Press.Surface, s.Press.Room);
         s.Press.Surface = Intersect(outerSurface, band);
+        // What is held on an axis does not move under the band, and nothing does on an axis the grid fits.
+        s.Press.Room = Room(s, band, default, across: (which & 1) == 0 && viewport.Scroll.TrackOf(ScrollAxis.Horizontal) is not null,
+            down: (which & 2) == 0 && viewport.Scroll.TrackOf(ScrollAxis.Vertical) is not null);
         foreach (var child in s.Node)
         {
             if (child.Source is not TableViewCell cell || cell.Mark != mark) continue;
@@ -89,6 +92,7 @@ internal sealed partial class EmitVisitor
             Emit(s with { Node = child, Input = input });
         }
         s.Press.Surface = outerSurface;
+        s.Press.Room = outerRoom;
         s.Builder.PopClip();
     }
 

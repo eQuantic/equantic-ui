@@ -1,0 +1,285 @@
+using eQuantic.UI.Components;
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// The focus ring on Photon is the focused control's (#2830), and it is seen: outside the control where there is room, and
+/// inside it where the clips around the control leave none (#2807).
+/// </summary>
+public class ARingStaysOnItsControlTests
+{
+    private static readonly Color Gap = PhotonTheme.Instance.Surface.Resolve(ThemeMode.Light, ContrastLevel.Standard);
+    private static readonly Color Focus = PhotonTheme.Instance.FocusRing.Resolve(ThemeMode.Light, ContrastLevel.Standard);
+    private static readonly ColorToken Fill = new(Color.FromRgb(0x20, 0x80, 0x40));
+
+    private static Box Filled(SizeValue width, SizeValue height, float radius = 0) =>
+        new(new BoxStyle { Width = width, Height = height, Background = Fill, CornerRadius = new CornerRadii(radius) });
+
+    private static Pressable Press(VisualNode child) => new(child, () => { });
+
+    private static Box Clipped(VisualNode child, float width = 300, float height = 200, float radius = 0, EdgeInsets padding = default) =>
+        new(new BoxStyle { Width = width, Height = height, Clip = true, CornerRadius = new CornerRadii(radius), Padding = padding }) { Child = child };
+
+    /// <summary>The strokes of the ring Tab leaves, 20 units inside the window, each with the clip it is drawn under.</summary>
+    private static (Rect Rect, CornerRadii Radii, Color Color, bool Seen)[] Ring(VisualNode page, int tabs = 1)
+    {
+        var host = new PhotonHost(new Box(new BoxStyle { Padding = EdgeInsets.All(20) }) { Child = page },
+            PhotonTheme.Instance, TestSettings.Light, 500, 500);
+        for (var i = 0; i < 4; i++) host.RenderFrame(new DisplayListBuilder(), i * 16);
+        for (var i = 0; i < tabs; i++) host.KeyDown("Tab").Should().BeTrue();
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder, 1000);
+        return
+        [
+            .. builder.Build().Commands.ToArray().Where(c => c.StrokeWidth > 0).Select(c => (c.Shape.Rect, c.Shape.Radii,
+                c.Paint.Color, Seen: c.Clip is not { } clip || Holds(clip.Rect, c.Shape.Rect.Inflate(1)))),
+        ];
+    }
+
+    private static bool Holds(Rect outer, Rect inner) =>
+        inner.Left >= outer.Left && inner.Top >= outer.Top && inner.Right <= outer.Right && inner.Bottom <= outer.Bottom;
+
+    private static void RingsOutside((Rect Rect, CornerRadii Radii, Color Color, bool Seen)[] ring, Rect control) =>
+        ring.Select(stroke => (stroke.Rect, stroke.Color)).Should()
+            .Equal((control.Inflate(1), Gap), (control.Inflate(3), Focus));
+
+    private static void RingsInside((Rect Rect, CornerRadii Radii, Color Color, bool Seen)[] ring, Rect control)
+    {
+        ring.Select(stroke => (stroke.Rect, stroke.Color)).Should()
+            .Equal((control.Inflate(-1), Focus), (control.Inflate(-3), Gap));
+        ring.Should().OnlyContain(stroke => stroke.Seen, "no clip cuts it");
+    }
+
+    // ---- the control's own (#2830)
+
+    [Fact]
+    public void AText_IsRungAndNotTheBoxAfterIt()
+    {
+        VisualNode Page() => new Column(gap: 8, cross: CrossAlign.Start)
+        {
+            Press(new Text("Open", TypeRole.BodyM)), Filled(120, 40),
+        };
+        var host = new PhotonHost(Page(), PhotonTheme.Instance, TestSettings.Light, 500, 500);
+        host.RenderFrame(new DisplayListBuilder());
+        var text = host.LastFrame!.HitRegions[0].Drawn;
+
+        text.Width.Should().BeInRange(20, 60, "the control is as wide as its word");
+        RingsOutside(Ring(Page()), text with { X = text.X + 20, Y = text.Y + 20 });
+    }
+
+    [Fact]
+    public void AnImage_IsRungWithItsOwnCorners()
+    {
+        var ring = Ring(new Column(gap: 8) { Press(new Image("/a.png", 100, 60, cornerRadius: new CornerRadii(8))), Filled(120, 40) });
+
+        RingsOutside(ring, new Rect(20, 20, 100, 60));
+        ring[0].Radii.TopLeft.Should().Be(9);
+    }
+
+    [Fact]
+    public void AnAdjustableAndAScrollView_AreRungThemselves()
+    {
+        RingsOutside(Ring(new Column(gap: 8) { new Adjustable(new Text("50%", TypeRole.BodyM), _ => { }), Filled(120, 40) }),
+            new Rect(20, 20, 460, 20));
+        RingsOutside(Ring(new Column(gap: 8, cross: CrossAlign.Start)
+        {
+            new Box(new BoxStyle { Width = 200, Height = 40 }) { Child = new ScrollView(new Text("Terms", TypeRole.BodyM)) },
+            Filled(120, 40),
+        }), new Rect(20, 20, 200, 40));
+    }
+
+    /// <summary>One stop for the whole group, as on the web, whose first box is the first tab, the first option's circle or a
+    /// cell: a ring around that says the focus is where it is not.</summary>
+    [Fact]
+    public void AGroupThatIsOneStop_IsRungWhole_AndNotAroundItsFirstPart()
+    {
+        RingsOutside(Ring(new Tabs(["One", "Two", "Three"], 2, _ => { })), new Rect(20, 20, 460, 48));
+
+        var options = Ring(new RadioGroup(["One", "Two", "Three"], 2, _ => { })).Where(stroke => stroke.Rect.Width > 20).ToArray();
+        RingsOutside(options, new Rect(20, 20, 460, 140));
+
+        var table = new TableView(new UniformTableSpans(4, 28), new UniformTableSpans(4, 96), (_, _) => Filled(40, 20));
+        RingsOutside(Ring(new Box(new BoxStyle { Width = 300, Height = 100 }) { Child = table }), new Rect(20, 20, 300, 100));
+
+        var cards = new Column(gap: 8) { Padding = EdgeInsets.All(10) };
+        cards.Add(Filled(80, 200));
+        RingsOutside(Ring(new Box(new BoxStyle { Width = 200, Height = 60 }) { Child = new ScrollView(cards) }),
+            new Rect(20, 20, 200, 60));
+    }
+
+    [Fact]
+    public void AGroupWhoseBoxFillsIt_IsRungWithThatBoxsCorners()
+    {
+        var ring = Ring(new SegmentedControl(["A", "B"], 1, _ => { }));
+
+        ring[0].Rect.Should().Be(new Rect(20, 20, 460, 40).Inflate(1));
+        ring[0].Radii.TopLeft.Should().BeGreaterThan(1, "the track is round");
+    }
+
+    [Fact]
+    public void ACodeEditor_ShowsItsCaretAndNoRing_AsOnTheWeb()
+    {
+        Ring(new Column(gap: 8) { new CodeEditor("let a = 1;", "typescript"), Filled(120, 40) })
+            .Should().NotContain(stroke => stroke.Color == Focus);
+    }
+
+    [Fact]
+    public void TheFirstBoxOfTheControl_StillCarriesTheRing()
+    {
+        var ring = Ring(new Column(gap: 8) { Press(Filled(80, 30, 6)), Filled(120, 40) });
+
+        RingsOutside(ring, new Rect(20, 20, 80, 30));
+        ring[0].Radii.TopLeft.Should().Be(7);
+    }
+
+    // ---- where it goes (#2807)
+
+    [Fact]
+    public void AControlThatFillsABoxThatClips_IsRungInside()
+    {
+        var ring = Ring(Clipped(Press(Filled(SizeValue.Fill, SizeValue.Fill))));
+
+        RingsInside(ring, new Rect(20, 20, 300, 200));
+    }
+
+    [Fact]
+    public void TheRingInside_FollowsTheRounderOfTheTwoCorners()
+    {
+        Ring(Clipped(Press(Filled(SizeValue.Fill, SizeValue.Fill)), radius: 16))[0].Radii.TopLeft.Should().Be(15, "the clip's");
+        Ring(Clipped(Press(Filled(SizeValue.Fill, SizeValue.Fill, 24)), radius: 16))[0].Radii.TopLeft.Should().Be(23, "the control's");
+    }
+
+    [Fact]
+    public void TheRingInside_IsDrawnOverWhatTheControlHolds()
+    {
+        var host = new PhotonHost(Clipped(Press(new Image("/a.png", 300, 200))), PhotonTheme.Instance, TestSettings.Light, 300, 200);
+        host.RenderFrame(new DisplayListBuilder());
+        host.KeyDown("Tab").Should().BeTrue();
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder);
+
+        var commands = builder.Build().Commands.ToArray();
+        commands[^1].StrokeWidth.Should().Be(2);
+        commands[^2].StrokeWidth.Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData(4f, false, "the whole ring has room")]
+    [InlineData(3f, true, "the ring would lose its outer line on every side")]
+    public void TheRoomIsTheRings(float padding, bool inside, string because)
+    {
+        var ring = Ring(Clipped(Press(Filled(SizeValue.Fill, SizeValue.Fill)), padding: EdgeInsets.All(padding)));
+
+        ring[0].Color.Should().Be(inside ? Focus : Gap, because);
+    }
+
+    [Fact]
+    public void ARowFromOneEdgeOfAListToTheOther_IsRungInside()
+    {
+        var list = new Column(gap: 0) { Width = SizeValue.Fill };
+        for (var i = 0; i < 20; i++) list.Add(Press(Filled(SizeValue.Fill, 40)));
+
+        var ring = Ring(new Box(new BoxStyle { Width = 300, Height = 200 }) { Child = new ScrollView(list) }, tabs: 2);
+
+        RingsInside(ring, new Rect(20, 60, 300, 40));
+    }
+
+    /// <summary>What a table holds is clipped to its own band, so a control that fills a held cell has no room there, and one
+    /// among the cells that scroll has the room its neighbours are drawn in.</summary>
+    [Theory]
+    [InlineData(2, 20, 20, true, "the corner is a band of one cell")]
+    [InlineData(3, 116, 20, true, "the held row is as high as the cell")]
+    [InlineData(6, 116, 48, false, "the cells that scroll cut nothing of each other")]
+    public void AControlThatFillsATablesCell_IsRungInside_WhereTheCellIsHeld(int tabs, float x, float y, bool inside,
+        string because)
+    {
+        var table = new TableView(new UniformTableSpans(4, 28), new UniformTableSpans(3, 96),
+            (_, _) => Press(Filled(SizeValue.Fill, SizeValue.Fill))) { PinnedRows = 1, PinnedColumns = 1 };
+
+        var ring = Ring(new Box(new BoxStyle { Width = 300, Height = 100 }) { Child = table }, tabs);
+
+        var cell = new Rect(x, y, 96, 28);
+        ring.Select(stroke => stroke.Rect).Should().Equal(
+            inside ? [cell.Inflate(-1), cell.Inflate(-3)] : [cell.Inflate(1), cell.Inflate(3)], because);
+    }
+
+    [Fact]
+    public void AControlCutOnOneSide_OrOnTwoThatMeet_KeepsTheRingOutside()
+    {
+        var corner = new Column(gap: 0) { Press(Filled(100, 40)) };
+
+        RingsOutside(Ring(Clipped(corner)), new Rect(20, 20, 100, 40));
+    }
+
+    [Fact]
+    public void AControlScrolledPastBothEdges_KeepsTheRingItHad()
+    {
+        // Taller than the list it scrolls in, with room at its sides: wherever the list stands, its top and its bottom are cut.
+        var tall = new Column(gap: 0) { Padding = EdgeInsets.Symmetric(20, 0) };
+        tall.Add(Press(Filled(200, 600)));
+
+        var ring = Ring(new Box(new BoxStyle { Width = 300, Height = 200 }) { Child = new ScrollView(tall) { Offset = 100 } });
+
+        ring[0].Color.Should().Be(Gap);
+    }
+
+    [Fact]
+    public void AControlWiderThanTheClip_IsRungOnWhatIsSeenOfIt()
+    {
+        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        stack.Add(new Positioned(Press(Filled(400, 300)), top: -50, start: -50));
+
+        var ring = Ring(Clipped(stack));
+
+        RingsInside(ring, new Rect(20, 20, 300, 200));
+    }
+
+    [Fact]
+    public void AControlMovedIntoTheClip_IsMeasuredWhereItIsDrawn()
+    {
+        // The second page of a strip, 300 to the right of the first and moved back by as much.
+        var strip = new Row(gap: 0) { Filled(300, 200), Press(Filled(300, 200)) };
+        var moved = new Box(new BoxStyle { Width = 600, Height = 200, Transform = Transform2D.Translate(-300) }) { Child = strip };
+
+        var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
+        stack.Add(new Positioned(moved, top: 0, start: 0));
+
+        var ring = Ring(Clipped(stack));
+
+        ring.Select(stroke => (stroke.Rect, stroke.Color)).Should().Equal(
+            [(new Rect(321, 21, 298, 198), Focus), (new Rect(323, 23, 294, 194), Gap)], "all of it is seen, once it is moved");
+    }
+
+    [Fact]
+    public void ALinkThatFillsABoxThatClips_IsRungInside()
+    {
+        RingsInside(Ring(Clipped(new Link("/orders", Filled(SizeValue.Fill, SizeValue.Fill)))), new Rect(20, 20, 300, 200));
+    }
+
+    [Fact]
+    public void AControlThatFillsTheWindow_IsRungInside()
+    {
+        var host = new PhotonHost(Press(Filled(SizeValue.Fill, SizeValue.Fill)), PhotonTheme.Instance, TestSettings.Light, 300, 200);
+        host.RenderFrame(new DisplayListBuilder());
+        host.KeyDown("Tab").Should().BeTrue();
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder);
+
+        builder.Build().Commands.ToArray().Where(c => c.StrokeWidth > 0).Select(c => c.Shape.Rect).Should()
+            .Equal(new Rect(1, 1, 298, 198), new Rect(3, 3, 294, 194));
+    }
+
+    [Fact]
+    public void APicturedFocus_IsRungOutside_AsTheBrowserDrawsIt()
+    {
+        var host = new PhotonHost(Clipped(new Simulated(SimulatedState.Focused, Press(Filled(SizeValue.Fill, SizeValue.Fill)))),
+            PhotonTheme.Instance, TestSettings.Light, 400, 400);
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder);
+
+        builder.Build().Commands.ToArray().Where(c => c.StrokeWidth > 0).Select(c => c.Paint.Color).Should().Equal(Gap, Focus);
+    }
+}
