@@ -302,39 +302,42 @@ public class CodeSemanticTokensTests : IDisposable
     {
         var service = Naming("amount", CodeTokenKind.Parameter);
         var editor = Editor(Source, service);
+        var ui = new HeldUiThread();
+        UiDispatcher.Current = ui;
         editor.SemanticTokens.Delay = TimeSpan.FromMilliseconds(40);
         var asked = service.Asked;
-        var answered = new TaskCompletionSource();
-        editor.SemanticTokens.Changed += () => answered.TrySetResult();
 
         editor.Selection = new CodeRange(new CodePosition(3, 1));
         foreach (var c in " amount") editor.HandleText(c.ToString());
         service.Asked.Should().Be(asked);
 
-        await answered.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        await ui.RunUntil(() => service.Asked > asked);
+        await ui.RunFor(editor.SemanticTokens.Delay);
         service.Asked.Should().Be(asked + 1);
         Drawn(editor, 3, CodeTokenKind.Parameter).Should().Be("amount");
     }
 
-    /// <summary>The answer is about a text three characters behind, and it lands where that text went.</summary>
     [Fact]
     public async Task ServicesTakenOutWhileAnEditWaits_TakeTheirColours_AndNothingFails()
     {
         var editor = Editor(Source, Naming("amount", CodeTokenKind.Parameter));
         var failures = new List<Exception>();
         editor.SemanticTokens.Failed += failures.Add;
-        var changed = new TaskCompletionSource();
-        editor.SemanticTokens.Changed += () => changed.TrySetResult();
+        var changed = false;
+        editor.SemanticTokens.Changed += () => changed = true;
+        var ui = new HeldUiThread();
+        UiDispatcher.Current = ui;
         editor.SemanticTokens.Delay = TimeSpan.FromMilliseconds(20);
 
         Type(editor, 2, 4, 4, " ");
         editor.SemanticTokens.Providers.Clear();
-        await changed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await ui.RunUntil(() => changed);
 
         Drawn(editor, 2, CodeTokenKind.Parameter).Should().BeEmpty("nobody says what it means any more");
         failures.Should().BeEmpty();
     }
 
+    /// <summary>The answer is about the text before the edits, and it lands where that text went.</summary>
     [Fact]
     public void AnAnswerToATextEditedSince_IsMovedThroughTheEdits_AndAskedAgain()
     {
