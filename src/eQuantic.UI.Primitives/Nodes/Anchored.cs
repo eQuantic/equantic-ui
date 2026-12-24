@@ -14,9 +14,10 @@ namespace eQuantic.UI.Primitives;
 /// the runtime controller (WCAG 1.4.13). A panel its placement would put past the viewport's start or end edge
 /// is moved back inside, <see cref="ViewportInset"/> from the edge, on both targets (#1933), and a box that cuts
 /// what it holds (<see cref="BoxStyle.Clip"/>) cuts no panel opened inside it (#2681). v1 fences: a vertical flip (a
-/// panel near the bottom does not open upward), and, on the web, a scroller, which cuts the panels opened straight
-/// inside it, and a box with <see cref="BoxStyle.Clip"/> that has a transform, a blur or a backdrop blur, or holds the
-/// panel inside a box that has one, which cuts it still (#2806).
+/// panel near the bottom does not open upward, except on the web one taken out of a box that would cut it), and, on the
+/// web (#2806), a scroller, which cuts the panels opened straight inside it, a box with <see cref="BoxStyle.Clip"/> that
+/// has a transform, a blur or a backdrop blur, or holds the panel inside a box that has one, which cuts it still, and a
+/// raised box (<see cref="BoxStyle.Elevation"/>) that comes after the anchor's, which is drawn over the panel.
 /// </summary>
 public sealed class Anchored : VisualNode
 {

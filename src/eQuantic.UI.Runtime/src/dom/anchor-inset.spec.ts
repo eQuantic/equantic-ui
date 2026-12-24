@@ -215,6 +215,15 @@ describe('a panel leaves a box that cuts it (#2681)', () => {
     expect([inside.style.cssText, outside.style.cssText]).toEqual(['', '']);
   });
 
+  it('leaves a box whose border it would stand under, since a box cuts inside its borders', () => {
+    viewport(1280);
+    const held = [0, 1].map(() => hung({ x: 40, y: 60 }, [160, 120]));
+    const boxes = held.map((panel) => boxAt('hidden', [30, 50, 175, 400], panel.parentElement!));
+    boxes[1].style.borderRight = '10px solid black';
+    commitAnchoredPanels();
+    expect(held.map((panel) => panel.style.position)).toEqual(['', 'fixed']);
+  });
+
   it('is as wide as its field where the vocabulary says so, which a fixed box would read of the viewport', () => {
     viewport(1280);
     const panel = hung({ x: 40, y: 60 }, [160, 120]);
@@ -393,6 +402,24 @@ describe('a panel leaves a box that cuts it (#2681)', () => {
     commitAnchoredPanels();
     expect(where(panel)).toEqual(['fixed', 40, ANCHOR_VIEWPORT_INSET]);
     expect(panel.style.maxHeight).toBe(`${window.innerHeight - 2 * ANCHOR_VIEWPORT_INSET}px`);
+  });
+
+  it('is no taller than the window leaves it where a box around it draws it larger', () => {
+    viewport(1280);
+    const panel = hung({ x: 40, y: 60 }, [160, window.innerHeight]);
+    boxAt('hidden', [30, 50, 120, 50], panel.parentElement!);
+    // Laid out 80 wide and drawn 160: what is written on it is drawn twice as large.
+    Object.defineProperty(panel, 'offsetWidth', { value: 80 });
+    const drawn = panel.getBoundingClientRect;
+    panel.getBoundingClientRect = () => {
+      const { x, y, width } = drawn();
+      const tallest = 2 * Number.parseFloat(panel.style.maxHeight || 'Infinity');
+      return new DOMRect(x, y, width, Math.min(window.innerHeight, tallest));
+    };
+    commitAnchoredPanels();
+    expect(panel.getBoundingClientRect().height).toBe(
+      window.innerHeight - 2 * ANCHOR_VIEWPORT_INSET,
+    );
   });
 
   it("is a dialog's own, whatever scrolls around the dialog in the document", () => {
