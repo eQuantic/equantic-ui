@@ -128,9 +128,9 @@ function pointer(on: EventTarget, type: string, x: number, y: number, init: Poin
   return event;
 }
 
-/** What the browser fires after an up that pressed `on`. */
-function click(on: Element): void {
-  on.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+/** The click a release sends, or Enter's on the focused control, which counts no click. */
+function click(on: Element, detail = 1): void {
+  on.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }));
 }
 
 /** A finger's `touchmove` beside its pointer events: whether the page kept the browser from panning. */
@@ -369,8 +369,9 @@ describe('the gesture arena, in the browser', () => {
     it.each([
       ['disabled', ''],
       ['aria-disabled', 'true'],
-    ])('leaves the tap to the recognizer where a control of the link is disabled (%s)', (attribute, value) => {
-      const { words } = linkUnderADetector({});
+    ])('follows nothing from a disabled control inside it, whose tap is the recognizer\'s (%s)', (attribute, value) => {
+      const { words, followed } = linkUnderADetector({});
+      const link = words.parentElement!;
       const control = document.createElement('button');
       control.setAttribute(attribute, value);
       words.replaceWith(control);
@@ -378,9 +379,33 @@ describe('the gesture arena, in the browser', () => {
 
       pointer(words, 'pointerdown', 10, 10);
       pointer(document, 'pointerup', 10, 10);
+      // Chromium and Firefox click an `aria-disabled` control as any other, and the link where the release is beside a
+      // `disabled` one.
+      click(attribute === 'disabled' ? link : words);
 
       expect(log).toEqual(['add 10,10', 'accept', 'up 10,10']);
+      expect(followed).toEqual([]);
     });
+  });
+
+  it("takes a drawing's shape from its press, as it does a button", () => {
+    const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    shape.setAttribute('class', 'eq-shape');
+    shape.addEventListener('click', () => clicks.push('the shape'));
+    const drawing = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    drawing.appendChild(shape);
+    const d = detector([factoryOf(() => new Probe(log, { acceptOnMove: true }))], drawing as unknown as HTMLElement);
+    document.body.appendChild(d);
+    placeAt(d, 0, 0);
+    under(shape as unknown as HTMLElement, d);
+
+    pointer(shape, 'pointerdown', 10, 10);
+    pointer(document, 'pointermove', 30, 10);
+    pointer(document, 'pointerup', 30, 10);
+    click(shape as unknown as HTMLElement);
+
+    expect(log).toEqual(['add 10,10', 'move 30,10', 'accept', 'up 30,10']);
+    expect(clicks).toEqual([]);
   });
 
   // The browser clicks the nearest element that holds the down and the up.
@@ -409,14 +434,19 @@ describe('the gesture arena, in the browser', () => {
 
     pointer(press, 'pointerdown', 10, 10);
     pointer(document, 'pointermove', 60, 10);
+    // Enter on the focused holder, while the pointer is held, is a person's own.
+    const own = outer === 'link' ? 'the link' : 'click';
+    click(holder, 0);
+    expect(clicks).toEqual([own]);
+
     pointer(document, 'pointerup', 60, 10);
     click(holder);
     expect(log).toEqual(['add 10,10', 'move 60,10', 'accept', 'up 60,10']);
-    expect(clicks).toEqual([]);
+    expect(clicks).toEqual([own]);
 
-    // The next one is a person's own.
-    click(beside);
-    expect(clicks).toEqual([outer === 'link' ? 'the link' : 'click']);
+    // The guard went with that click: the next one is a person's own.
+    click(holder);
+    expect(clicks).toEqual([own, own]);
   });
 
   it('keeps the browser from panning, selecting and opening a menu only once a recognizer has won the finger', () => {

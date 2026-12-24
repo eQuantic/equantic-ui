@@ -28,9 +28,14 @@ the link out of the arena, so a tap goes to a recognizer that waits, where a but
 
 The arena reads the nearest of the two around the element pressed, so a button inside a link keeps its own press. An
 anchor of the app's own markup is a link too, which is why the selector names the `href` and not the `Link`'s class. A
-disabled control inside a link leaves the arena with no press, as on Photon: the browser clicks nothing there, so the
-link as first member would have won a tap that then did nothing. And a down of another button is no press, since its
-release is no click: the link would have taken a secondary tap from the recognizer and done nothing with it.
+disabled `Pressable` inside a link keeps the tap from it, as on Photon, so the link is no member then. Its click is
+stopped all the same: Chromium and Firefox click an `aria-disabled` control as any other, and click the link when the
+release is beside a `disabled` one. And a secondary button's down is no press, since its release is no click: the link
+would have taken a secondary tap from the recognizer and done nothing with it. A drawing's input shape is a press too,
+which it was not, so a recognizer that won over one left it pressed.
+
+The guard on a lost press's click takes a click of the pointer alone. The keyboard's counts no click (`detail` is 0),
+and Enter on a focused card while a link inside it is held is a person's own.
 
 The browser fires the click of a release beside the press on the nearest element that holds both ends. With a link as
 the press, that can be a card with a press of its own, so the guard stops a click on what holds the press as well as one

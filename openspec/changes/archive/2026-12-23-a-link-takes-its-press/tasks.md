@@ -12,7 +12,8 @@
 - [x] 2.1 A link is a press of the arena, and the guard hears the click before the router
 - [x] 2.2 A run that links takes the pointer, on the server and in the browser
 - [x] 2.3 A lost press stops the click of a release beside it, on what holds both ends
-- [x] 2.4 Only the primary button is a press, and a disabled control inside a link keeps the tap from it
+- [x] 2.4 A secondary button is no press, a disabled control inside a link keeps the tap from it, and a drawing's
+  shape is a press
 - [x] 2.5 Tests of all of it, and the gestures screen held and clicked in Chromium and in Firefox
 
 ## 3. Records

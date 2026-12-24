@@ -36,7 +36,7 @@ export interface ClickGuards {
    * no `ms`, once its time is started ({@link ClickGuard.expireAfter}). An owner that goes with its page lets go of its
    * guards first: a page torn down under a running time has lost what the time would call.
    */
-  arm(host: EventTarget, ms?: number, accepts?: (event: Event) => boolean): ClickGuard;
+  arm(host: EventTarget, ms?: number, accepts?: (event: MouseEvent) => boolean): ClickGuard;
   /** Lets go, at once, of every guard this owner armed and still holds, timer and listener. */
   release(): void;
 }
@@ -45,12 +45,12 @@ export interface ClickGuards {
 export function clickGuards(): ClickGuards {
   const held = new Set<() => void>();
   return {
-    arm(on: EventTarget, ms?: number, accepts?: (event: Event) => boolean): ClickGuard {
+    arm(on: EventTarget, ms?: number, accepts?: (event: MouseEvent) => boolean): ClickGuard {
       const host = (on as Partial<Document>).defaultView ?? on;
       let timer: ReturnType<typeof setTimeout> | undefined;
       // The click it stops is the one it waited for: it goes then, with its timer.
       const stop = (event: Event): void => {
-        if (accepts && !accepts(event)) return;
+        if (accepts && !accepts(event as MouseEvent)) return;
         event.stopPropagation();
         event.preventDefault();
         release();

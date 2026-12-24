@@ -99,8 +99,8 @@ class Finger {
 
 /**
  * The two links a card holds: the title of "Book the venue", a run of its text that links to the board, and a `Link` as
- * the lowering writes one, put around another card's title. Both are real anchors, whose click the browser fires itself
- * and the app's router reads first.
+ * the lowering writes one, put around another card's title. The run is the one a click did not reach (#2825). Both are
+ * real anchors, whose click the browser fires itself and the app's router reads first.
  */
 const LINKS: Record<string, (page: Page) => Promise<{ x: number; y: number }>> = {
   'A run that links': (page) => titleOf(page, 'Book the venue'),
@@ -134,7 +134,7 @@ for (const [what, put] of Object.entries(LINKS)) {
       await expect(page).toHaveURL(/\/gestures$/);
     });
 
-    test('a click follows it (#2825)', async ({ page }) => {
+    test('a click follows it', async ({ page }) => {
       await open(page);
       const at = await put(page);
 
