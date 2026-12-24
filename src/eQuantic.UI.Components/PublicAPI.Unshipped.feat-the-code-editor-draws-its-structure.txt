@@ -3,6 +3,8 @@ eQuantic.UI.Components.CodeBlock.ActiveGuideLine.get -> int?
 eQuantic.UI.Components.CodeBlock.ActiveGuideLine.init -> void
 eQuantic.UI.Components.CodeBlock.ColorBrackets.get -> bool
 eQuantic.UI.Components.CodeBlock.ColorBrackets.init -> void
+eQuantic.UI.Components.CodeBlock.IndentGuides.get -> eQuantic.UI.Code.CodeIndentGuides?
+eQuantic.UI.Components.CodeBlock.IndentGuides.init -> void
 eQuantic.UI.Components.CodeBlock.ShowIndentGuides.get -> bool
 eQuantic.UI.Components.CodeBlock.ShowIndentGuides.init -> void
 eQuantic.UI.Components.CodeEditor.ColorBrackets.get -> bool

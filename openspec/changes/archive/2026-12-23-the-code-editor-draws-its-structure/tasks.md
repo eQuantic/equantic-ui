@@ -1,6 +1,6 @@
 ## 1. The engine
 
-- [x] 1.1 `CodeIndentGuides` and `CodeIndentGuide`: the guides of a run of lines, and the one of the block a line is in
+- [x] 1.1 `CodeIndentGuides` and `CodeIndentGuide`: the guides of each line, read once, and the one of the block a line is in
 - [x] 1.2 The brackets of each line by their depth, dropped with the grammar's tokens, and laid over a line's colours
 - [x] 1.3 `ColoredBrackets` and `BlocksEndByIndentation` on a language's rules
 

@@ -667,6 +667,24 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         return cells;
     }
 
+    private CodeIndentGuides? _guides;
+    private ICodeLanguage? _guidesLanguage;
+
+    /// <summary>The indentation guides of the text there is (#1125), kept with what was read of them until the text or its
+    /// language is another.</summary>
+    public CodeIndentGuides IndentGuides
+    {
+        get
+        {
+            var language = Highlighter.Language;
+            if (_guides is { } kept && kept.Document == _document && _guidesLanguage == language) return kept;
+            var guides = new CodeIndentGuides(_document, language.Rules);
+            _guides = guides;
+            _guidesLanguage = language;
+            return guides;
+        }
+    }
+
     /// <summary>Line <paramref name="line"/>'s advances, measured by <paramref name="measure"/>.</summary>
     private CodeLineAdvances AdvancesOf(int line, Func<string, float> measure)
     {

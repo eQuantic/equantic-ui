@@ -1,99 +1,142 @@
 namespace eQuantic.UI.Code;
 
 /// <summary>
-/// The indentation guides of a run of lines (#1125): how many stand on each one, and which block a line is in. Read from
-/// the text and the language's <see cref="CodeLanguageRules.IndentWidth"/> alone, so every language has them, and only for
-/// the lines asked about, so a long file costs what is on screen.
+/// The indentation guides of a document (#1125): how many stand on each line, and which block a line is in. Read from
+/// the text and the language's <see cref="CodeLanguageRules.IndentWidth"/> alone, so every language has them.
+/// <para>
+/// A line is read the first time it is asked about and kept, so a long file costs what is on screen, and one kept between
+/// two builds (<see cref="CodeEditorController.IndentGuides"/>) costs the lines a scroll brings in.
+/// </para>
 /// </summary>
 public sealed class CodeIndentGuides
 {
-    private readonly CodeDocument _document;
     private readonly CodeLanguageRules _rules;
-    private readonly int _first;
-    private readonly List<int> _levels = [];
+    private readonly int _step;
+    private readonly Dictionary<int, int> _levels = new();
+    // The block last asked about: the line it was asked by, the level of its guide or 0 for none, how far that guide was
+    // followed on either side, and whether it ends there.
+    private int _asked = -1;
+    private int _level;
+    private int _from;
+    private int _to;
+    private bool _starts;
+    private bool _ends;
 
-    /// <summary>Reads the lines of <paramref name="document"/> from <paramref name="first"/> to
-    /// <paramref name="last"/>.</summary>
-    public CodeIndentGuides(CodeDocument document, CodeLanguageRules rules, int first, int last)
+    /// <summary>The guides of <paramref name="document"/>, by the <paramref name="rules"/> of its language.</summary>
+    public CodeIndentGuides(CodeDocument document, CodeLanguageRules rules)
     {
-        _document = document;
+        Document = document;
         _rules = rules;
-        _first = Math.Max(first, 0);
-        var step = Math.Max(rules.IndentWidth, 1);
-        // The nearest lines with code on either side, which say how deep an empty one stands.
-        var above = -1;
-        for (var line = _first - 1; line >= 0 && above < 0; line--) above = IndentOf(document, line, step);
-        var next = _first;
-        var below = -1;
-        for (var line = _first; line <= Math.Min(last, document.LineCount - 1); line++)
+        _step = Math.Max(rules.IndentWidth, 1);
+    }
+
+    /// <summary>The text they are the guides of.</summary>
+    internal CodeDocument Document { get; }
+
+    /// <summary>How many guides stand on <paramref name="line"/>, at columns 0, one step, two steps and so on. None on
+    /// one the document does not have.</summary>
+    public int LevelOf(int line)
+    {
+        if (line < 0 || line >= Document.LineCount) return 0;
+        if (_levels.TryGetValue(line, out var known)) return known;
+        var width = IndentOf(line);
+        if (width >= 0)
         {
-            if (next <= line)
-            {
-                below = -1;
-                for (next = line; next < document.LineCount && below < 0; next++) below = IndentOf(document, next, step);
-            }
-            // The line below is this one when it has code, and it is the one above from here on.
-            var written = next == line + 1 && below >= 0;
-            _levels.Add(written ? Steps(below, step) : Between(above, below, step, rules.BlocksEndByIndentation));
-            if (written) above = below;
+            var own = Steps(width);
+            _levels[line] = own;
+            return own;
         }
+        // The nearest lines with code on either side say how deep an empty one stands, and every empty one between them.
+        var first = line;
+        while (first > 0 && IndentOf(first - 1) < 0) first--;
+        var last = line;
+        while (last < Document.LineCount - 1 && IndentOf(last + 1) < 0) last++;
+        var level = Between(first > 0 ? IndentOf(first - 1) : -1, last < Document.LineCount - 1 ? IndentOf(last + 1) : -1);
+        for (var empty = first; empty <= last; empty++) _levels[empty] = level;
+        return level;
+    }
+
+    /// <summary>
+    /// The guide of the block <paramref name="line"/> is in, over the lines from <paramref name="first"/> to
+    /// <paramref name="last"/>: the one that opens under it when it opens a block, the one it closes when it closes one, and
+    /// its own innermost otherwise. Null on a line in none, and when the block has no line there.
+    /// <para>
+    /// The guide is followed from the line only as far as it is asked about, and from there on the next time, so a view that
+    /// scrolls away from the caret in one long block does not read the lines between them at every step.
+    /// </para>
+    /// </summary>
+    public CodeIndentGuide? Around(int line, int first, int last)
+    {
+        if (line != _asked) Ask(line);
+        if (_level == 0) return null;
+        while (!_starts && _from > first)
+        {
+            if (LevelOf(_from - 1) >= _level) _from--;
+            else _starts = true;
+        }
+        while (!_ends && _to < last)
+        {
+            if (LevelOf(_to + 1) >= _level) _to++;
+            else _ends = true;
+        }
+        var from = Math.Max(_from, first);
+        var to = Math.Min(_to, last);
+        return from > to ? null : new CodeIndentGuide(_level, from, to);
+    }
+
+    /// <summary>Finds the guide of the block <paramref name="line"/> is in, and a line it passes.</summary>
+    private void Ask(int line)
+    {
+        _asked = line;
+        _starts = false;
+        _ends = false;
+        _level = LevelOf(line);
+        var passed = line;
+        if (LevelOf(line + 1) > _level)
+        {
+            _level++;
+            passed = line + 1;
+        }
+        else if (LevelOf(line - 1) > _level && Closes(line))
+        {
+            _level++;
+            passed = line - 1;
+        }
+        _from = passed;
+        _to = passed;
     }
 
     /// <summary>The columns the indentation of <paramref name="line"/> is drawn across, or -1 for a line with no code.</summary>
-    private static int IndentOf(CodeDocument document, int line, int tabSize)
+    private int IndentOf(int line)
     {
-        var indent = document.IndentOf(line);
-        return indent.Length == document.Line(line).Length ? -1 : CodeLineCells.WidthOf(indent, tabSize);
+        var indent = Document.IndentOf(line);
+        return indent.Length == Document.Line(line).Length ? -1 : CodeLineCells.WidthOf(indent, _step);
     }
 
     /// <summary>The guides an indentation of <paramref name="width"/> columns has: one at the start of each step it
     /// reaches into, the first at column 0.</summary>
-    private static int Steps(int width, int step) => (width + step - 1) / step;
+    private int Steps(int width) => (width + _step - 1) / _step;
 
     /// <summary>
     /// The guides of an empty line between code indented <paramref name="above"/> and <paramref name="below"/>. The
     /// guide of a block goes on through it to the line that closes the block, and where a language closes none
-    /// (<paramref name="byIndentation"/>), an empty line after a block is out of it. At either end of the document there are none.
+    /// (<see cref="CodeLanguageRules.BlocksEndByIndentation"/>), an empty line after a block is out of it. At either end of
+    /// the document there are none.
     /// </summary>
-    private static int Between(int above, int below, int step, bool byIndentation)
+    private int Between(int above, int below)
     {
         if (above < 0 || below < 0) return 0;
-        if (above == below || (above > below && byIndentation)) return Steps(below, step);
-        return 1 + Math.Min(above, below) / step;
-    }
-
-    /// <summary>How many guides stand on <paramref name="line"/>, at columns 0, one step, two steps and so on. None on
-    /// one outside the lines read.</summary>
-    public int LevelOf(int line) => line >= _first && line - _first < _levels.Count ? _levels[line - _first] : 0;
-
-    /// <summary>
-    /// The guide of the block <paramref name="line"/> is in, over the lines read: the one that opens under it when it
-    /// opens a block, the one it closes when it closes one, and its own innermost otherwise. Null on a line in none.
-    /// </summary>
-    public CodeIndentGuide? Around(int line)
-    {
-        var level = LevelOf(line);
-        if (LevelOf(line + 1) > level) return Reaching(level + 1, line + 1);
-        if (LevelOf(line - 1) > level && Closes(line)) return Reaching(level + 1, line - 1);
-        return level == 0 ? null : Reaching(level, line);
+        if (above == below || (above > below && _rules.BlocksEndByIndentation)) return Steps(below);
+        return 1 + Math.Min(above, below) / _step;
     }
 
     /// <summary>Whether <paramref name="line"/> starts with what closes a block, a brace, and does not merely follow
     /// one.</summary>
     private bool Closes(int line)
     {
-        var text = _document.Line(line);
-        var at = _document.IndentOf(line).Length;
+        if (line >= Document.LineCount) return false;
+        var text = Document.Line(line);
+        var at = Document.IndentOf(line).Length;
         return at < text.Length && _rules.OutdentOn.Contains(text[at]);
-    }
-
-    /// <summary>The guide of <paramref name="level"/> that passes <paramref name="line"/>, as far as it goes.</summary>
-    private CodeIndentGuide Reaching(int level, int line)
-    {
-        var first = line;
-        while (LevelOf(first - 1) >= level) first--;
-        var last = line;
-        while (LevelOf(last + 1) >= level) last++;
-        return new CodeIndentGuide(level, first, last);
     }
 }

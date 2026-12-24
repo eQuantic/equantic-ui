@@ -1,6 +1,7 @@
 #nullable enable
 *REMOVED*eQuantic.UI.Code.CodeHighlighter.TokensFor(eQuantic.UI.Code.CodeDocument! document, int line) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeToken>!
 eQuantic.UI.Code.CodeHighlighter.TokensFor(eQuantic.UI.Code.CodeDocument! document, int line, bool colorBrackets = false) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeToken>!
+eQuantic.UI.Code.CodeEditorController.IndentGuides.get -> eQuantic.UI.Code.CodeIndentGuides!
 eQuantic.UI.Code.CodeIndentGuide
 eQuantic.UI.Code.CodeIndentGuide.CodeIndentGuide() -> void
 eQuantic.UI.Code.CodeIndentGuide.CodeIndentGuide(int Level, int FirstLine, int LastLine) -> void
@@ -13,8 +14,8 @@ eQuantic.UI.Code.CodeIndentGuide.LastLine.init -> void
 eQuantic.UI.Code.CodeIndentGuide.Level.get -> int
 eQuantic.UI.Code.CodeIndentGuide.Level.init -> void
 eQuantic.UI.Code.CodeIndentGuides
-eQuantic.UI.Code.CodeIndentGuides.Around(int line) -> eQuantic.UI.Code.CodeIndentGuide?
-eQuantic.UI.Code.CodeIndentGuides.CodeIndentGuides(eQuantic.UI.Code.CodeDocument! document, eQuantic.UI.Code.CodeLanguageRules! rules, int first, int last) -> void
+eQuantic.UI.Code.CodeIndentGuides.Around(int line, int first, int last) -> eQuantic.UI.Code.CodeIndentGuide?
+eQuantic.UI.Code.CodeIndentGuides.CodeIndentGuides(eQuantic.UI.Code.CodeDocument! document, eQuantic.UI.Code.CodeLanguageRules! rules) -> void
 eQuantic.UI.Code.CodeIndentGuides.LevelOf(int line) -> int
 eQuantic.UI.Code.CodeLanguageRules.BlocksEndByIndentation.get -> bool
 eQuantic.UI.Code.CodeLanguageRules.BlocksEndByIndentation.init -> void

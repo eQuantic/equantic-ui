@@ -53,6 +53,7 @@ export class CodeBlock extends StatelessComponent {
     declare lineCells: ((value: number) => CodeLineCells) | null;
     declare showIndentGuides: boolean;
     declare activeGuideLine: any;
+    declare indentGuides: any;
     declare colorBrackets: boolean;
     declare rows: any;
     declare fillerDocument: any;
@@ -460,10 +461,9 @@ export class CodeBlock extends StatelessComponent {
     }
 
     addGuides(marks: Stack, metrics: CodeBlock$CodeMetrics, theme: any, first: number, last: number, firstLine: number, lastLine: number) {
-        let at = this.activeGuideLine ?? firstLine;
-        let guides = new CodeIndentGuides(this.document, this.language.rules, Math.min(firstLine, at - 1 | 0), Math.max(lastLine, at + 1 | 0));
+        let guides = this.indentGuides ?? new CodeIndentGuides(this.document, this.language.rules);
         let line: any; 
-        let active = (line = this.activeGuideLine) != null ? guides.around(line) : null;
+        let active = (line = this.activeGuideLine) != null ? guides.around(line, firstLine, lastLine) : null;
         for (let level = 1; level <= CodeBlock.mostGuides; level = level + 1 | 0) {
             let drawn = false;
             let from = -1;

@@ -1,7 +1,7 @@
 - **2026-12-22 · The code editor draws what is inside what**: a guide goes down each level of the indentation, the one of
   the block the caret is in stronger, and each pair of brackets has one of three colours by its depth, with a fourth for
-  a bracket that closes nothing. No language service is asked: `CodeIndentGuides` reads the lines in view, and the
-  brackets are held per line beside the grammar's tokens. An empty line took the most care. In C# the block goes on
+  a bracket that closes nothing. No language service is asked: `CodeIndentGuides` reads the lines in view, each
+  once until the text changes, and the brackets are held per line beside the grammar's tokens. An empty line took the most care. In C# the block goes on
   through it to the brace that closes it, and in Python nothing closes a block, so the line after one is out of it, which
   is now a rule of the language (`BlocksEndByIndentation`). A bracket in a string counts for nothing, and
   that meant teaching the grammars what a string is: a quoted key of JSON, a character given to an attribute, and a
