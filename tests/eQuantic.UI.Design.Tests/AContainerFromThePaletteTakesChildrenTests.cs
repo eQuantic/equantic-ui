@@ -25,6 +25,7 @@ public sealed class AContainerFromThePaletteTakesChildrenTests
     [InlineData("Badges", "Badges(icons: [])")]
     [InlineData("Listed", "Listed(items: [])")]
     [InlineData("Spread", "Spread(children: [])")]
+    [InlineData("Layers", "Layers(@base: [])")]
     public void AnAppsOwnContainer_IsOfferedWithItsListsEmpty(string name, string snippet) =>
         _project.Entry(name).Snippet.Should().Be(snippet);
 
@@ -158,6 +159,7 @@ public sealed class AContainerFromThePaletteTakesChildrenTests
                 public static VisualNode Badges(IReadOnlyCollection<Icon>? icons = null) => Text("");
                 public static VisualNode Listed(List<VisualNode>? items = null) => Text("");
                 public static VisualNode Spread(params VisualNode[] children) => Text("");
+                public static VisualNode Layers(IReadOnlyList<VisualNode>? @base = null) => Text("");
                 public static VisualNode Tagged(IReadOnlyList<string>? tags = null) => Text("");
                 public static VisualNode Built(Func<VisualNode>? builder = null) => Text("");
             }
@@ -167,6 +169,7 @@ public sealed class AContainerFromThePaletteTakesChildrenTests
         [
             ("Shelf", ["children"]), ("Section", ["children"]), ("Rows", ["rows"]), ("Sides", ["start", "end"]),
             ("Badges", ["icons"]), ("Listed", ["items"]), ("Spread", ["children"]),
+            ("Layers", ["base"]),
         ];
 
         private readonly string _directory = Path.Combine(Path.GetTempPath(), "eq-containers-" + Guid.NewGuid().ToString("N"));

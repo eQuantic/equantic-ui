@@ -1403,7 +1403,9 @@ public sealed class DesignSession
         {
             if (ElementOf(parameter.Type).IsVisualNode() && TakesACollectionExpression(parameter.Type))
             {
-                arguments.Add($"{parameter.Name}: []");
+                // A symbol's name has no `@`, which a parameter called by a keyword is written with.
+                var name = SyntaxFacts.GetKeywordKind(parameter.Name) == SyntaxKind.None ? parameter.Name : "@" + parameter.Name;
+                arguments.Add($"{name}: []");
                 continue;
             }
 
