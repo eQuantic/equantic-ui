@@ -131,8 +131,10 @@ public class ALinksTapIsAPressTests
         followed.Should().BeEmpty();
     }
 
+    /// <summary>A button that takes no press leaves it to the link around it (#2747), as a disabled button of Flutter's leaves
+    /// the tap to the tile it stands in.</summary>
     [Fact]
-    public void ADisabledButtonInsideTheLink_KeepsTheTapFromIt()
+    public void ADisabledButtonInsideTheLink_LeavesTheTapToIt()
     {
         var recognizer = new AcrossRecognizer();
         var (host, followed) = Open(Detecting(recognizer,
@@ -140,8 +142,7 @@ public class ALinksTapIsAPressTests
 
         Drag(host, PointerKind.Touch, (40, 30), (42, 30));
 
-        recognizer.Heard.Should().Equal("accept");
-        followed.Should().BeEmpty();
+        followed.Should().Equal("/orders");
     }
 
     [Theory]
@@ -175,18 +176,6 @@ public class ALinksTapIsAPressTests
 
         Drag(host, PointerKind.Mouse, (privacy.X, privacy.Y), (privacy.X, privacy.Y));
         followed.Should().Equal("/privacy");
-    }
-
-    [Fact]
-    public void AFieldInsideTheLink_TakesTheCaret_AndTheLinkIsFollowed()
-    {
-        var (host, followed) = Open(new Link("/orders", new TextInput("", _ => { }, title: "Quantity")));
-        var field = host.LastFrame!.TextRegions[0].Bounds.Center;
-
-        Drag(host, PointerKind.Mouse, (field.X, field.Y), (field.X, field.Y));
-
-        host.HasTextFocus.Should().BeTrue("the caret went into the field");
-        followed.Should().Equal(["/orders"], "Chromium and Firefox follow the link of a field that was clicked");
     }
 
     [Fact]

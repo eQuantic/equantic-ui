@@ -1,0 +1,221 @@
+using eQuantic.UI.Components;
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Primitives;
+using eQuantic.UI.Sheet;
+using FluentAssertions;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// A press belongs to the innermost control under it (#2747): a pressable, a link or a field drawn beside other things in a
+/// pressable or a link takes its own press and nothing around it hears it, and one that takes none, disabled or with nothing
+/// to run, leaves it to what is around it. The browser's answers are press-inside-a-press.spec.ts's.
+/// </summary>
+public class APressIsTheInnermostControlsTests
+{
+    private readonly List<string> _heard = [];
+
+    private static Box Filled(float width, float height) => new(new BoxStyle
+    {
+        Width = width, Height = height, Background = new ColorToken(Color.FromRgb(0x10, 0x20, 0x30)),
+    });
+
+    /// <summary>A line of a filled box 100 wide, which is no control, and <paramref name="control"/> after it.</summary>
+    private static Row Beside(VisualNode control)
+    {
+        var row = new Row(gap: 0);
+        row.Add(Filled(100, 60));
+        row.Add(control);
+        return row;
+    }
+
+    private Pressable Card(VisualNode content, Action? onPressed) => new(content, onPressed);
+
+    private PhotonHost Open(VisualNode page)
+    {
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 300) { SmoothScroll = false };
+        host.NavigationRequested = to => _heard.Add(to);
+        host.RenderFrame(new DisplayListBuilder());
+        return host;
+    }
+
+    private static void Press(PhotonHost host, float x, float y = 20)
+    {
+        host.PressDown(x, y);
+        host.PressUp(x, y);
+    }
+
+    private Pressable Pin(Action? onPressed, bool disabled = false) =>
+        new(Filled(60, 40), onPressed) { Label = "Pin", Disabled = disabled };
+
+    /// <summary>A button that takes no press: disabled, or with nothing to run.</summary>
+    private Pressable Inert(bool disabled) => Pin(disabled ? () => _heard.Add("pin") : null, disabled);
+
+    [Fact]
+    public void ALinkInACard_IsFollowed_AndTheCardIsNotPressed()
+    {
+        var host = Open(Card(Beside(new Link("/orders", Filled(60, 40))), () => _heard.Add("card")));
+
+        Press(host, 120);
+        _heard.Should().Equal("/orders");
+        host.CursorAt(120, 20).Should().Be(CursorShape.Pointer);
+
+        Press(host, 50);
+        _heard.Should().Equal("/orders", "card");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFieldInACard_TakesTheCaret_AndTheCardIsNotPressed(bool cardPresses)
+    {
+        var host = Open(Card(Beside(new TextInput("", _ => { }, title: "Name")),
+            cardPresses ? () => _heard.Add("card") : null));
+        var field = host.LastFrame!.TextRegions[0].Bounds.Center;
+
+        Press(host, field.X, field.Y);
+
+        host.HasTextFocus.Should().BeTrue();
+        _heard.Should().BeEmpty();
+        host.CursorAt(field.X, field.Y).Should().Be(CursorShape.Text);
+
+        Press(host, 50);
+        _heard.Should().Equal(cardPresses ? ["card"] : []);
+    }
+
+    [Fact]
+    public void ASheetInACard_TakesThePress_AndTheCardDoesNot()
+    {
+        var sheet = new SheetController(rows: 5, cols: 3);
+        var host = Open(Card(Beside(new SheetSurface(Filled(200, 100), sheet)), () => _heard.Add("card")));
+
+        Press(host, 250, 50);
+
+        _heard.Should().BeEmpty();
+        host.SheetTarget.Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AButtonThatTakesNoPress_LeavesItToTheLinkAroundIt(bool disabled)
+    {
+        var host = Open(new Link("/orders", Beside(Inert(disabled))));
+
+        Press(host, 120);
+
+        _heard.Should().Equal("/orders");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AButtonThatTakesNoPress_InALinkInACard_LeavesItToTheLink(bool disabled)
+    {
+        var host = Open(Card(Beside(new Link("/orders", Beside(Inert(disabled)))), () => _heard.Add("card")));
+
+        Press(host, 220);
+
+        _heard.Should().Equal("/orders");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AButtonOverALinkItIsNotIn_KeepsThePressFromIt(bool disabled)
+    {
+        var stack = new Stack();
+        stack.Add(new Link("/orders", Filled(200, 100)));
+        stack.Add(Inert(disabled));
+        var host = Open(stack);
+
+        Press(host, 20);
+        _heard.Should().BeEmpty();
+
+        Press(host, 120);
+        _heard.Should().Equal("/orders");
+    }
+
+    [Fact]
+    public void AFieldInALink_TakesTheCaret_AndTheLinkIsNotFollowed()
+    {
+        var host = Open(new Link("/orders", Beside(new TextInput("", _ => { }, title: "Quantity"))));
+        var field = host.LastFrame!.TextRegions[0].Bounds.Center;
+
+        Press(host, field.X, field.Y);
+        host.HasTextFocus.Should().BeTrue();
+        _heard.Should().BeEmpty();
+
+        Press(host, 50);
+        _heard.Should().Equal("/orders");
+    }
+
+    [Fact]
+    public void ACardInALink_TakesThePress_AndALinkInTheCardTakesItsOwn()
+    {
+        var host = Open(new Link("/orders",
+            Beside(Card(Beside(new Link("/help", Filled(60, 40))), () => _heard.Add("card")))));
+
+        Press(host, 50);
+        Press(host, 150);
+        Press(host, 220);
+
+        _heard.Should().Equal("/orders", "card", "/help");
+    }
+
+    /// <summary>A menu's item keeps the keyboard on its trigger, whatever stands in the item: the item's button runs alone,
+    /// a link is followed, and only a field, which is typed into, takes the keyboard (#1812).</summary>
+    [Fact]
+    public void WhatStandsInAPressableThatMayNotTakeTheKeyboard_LeavesItWhereItWas()
+    {
+        var column = new Column(gap: 0);
+        column.Add(new Pressable(Filled(200, 40), () => { }) { Label = "Trigger" });
+        VisualNode Item(VisualNode content) =>
+            new Pressable(Beside(content), () => _heard.Add("item")) { Role = PressableRole.MenuItem, CanRequestFocus = false };
+        column.Add(Item(Pin(() => _heard.Add("pin"))));
+        column.Add(Item(new Link("/help", Filled(60, 40))));
+        column.Add(Item(new TextInput("", _ => { }, title: "Name")));
+        var host = Open(column);
+        host.FocusNext().Should().BeTrue();
+        var trigger = host.FocusedId;
+
+        Press(host, 120, 60);
+        _heard.Should().Equal("pin");
+        host.FocusedId.Should().Be(trigger);
+
+        Press(host, 120, 120);
+        _heard.Should().Equal("pin", "/help");
+        host.FocusedId.Should().Be(trigger);
+
+        var field = host.LastFrame!.TextRegions[0].Bounds.Center;
+        Press(host, field.X, field.Y);
+        host.HasTextFocus.Should().BeTrue();
+        _heard.Should().Equal("pin", "/help");
+    }
+
+    /// <summary>A pressable around one control is that control, and a press on it still runs both, whatever is around the
+    /// two.</summary>
+    [Fact]
+    public void ACardAroundOneControl_StillRunsBoth_AndTheCardAroundTheTwoDoesNot()
+    {
+        var pair = new Pressable(new Box(new BoxStyle { Padding = EdgeInsets.All(10) }, Pin(() => _heard.Add("pin"))),
+            () => _heard.Add("around")) { Label = "Open" };
+        var host = Open(Card(Beside(pair), () => _heard.Add("card")));
+
+        Press(host, 130, 30);
+
+        _heard.Should().Equal("pin", "around");
+    }
+
+    [Fact]
+    public void ATapOnAFieldOrALinkInACard_PressesNoCard()
+    {
+        var host = Open(Card(Beside(new Link("/orders", Filled(60, 40))), () => _heard.Add("card")));
+
+        host.Tap(120, 20).Should().BeTrue();
+        _heard.Should().BeEmpty();
+        host.Tap(50, 20).Should().BeTrue();
+        _heard.Should().Equal("card");
+    }
+}
