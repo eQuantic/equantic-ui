@@ -116,6 +116,17 @@ public sealed class LayoutContext
             reducedMotion: reducedMotion, appMode: appMode);
     }
 
+    /// <summary>
+    /// This context for a tree laid out apart from the page's, in a room of its own: what a Hero's builder answers
+    /// (#1561). It resolves the same tokens and measures the same text, and holds none of the clocks that remember, so
+    /// nothing of the tree leaves an exit or a transition behind it, and none of the page's nodes.
+    /// </summary>
+    public LayoutContext Apart() => new(Theme, Measurer, TypeScale, Density, ReducedMotion, Components.AppMode)
+    {
+        TimeMs = TimeMs,
+        Log = Log,
+    };
+
     /// <summary>How tight this target's controls are (see <see cref="Primitives.Density"/>).</summary>
     public Density Density { get; }
 
@@ -424,8 +435,11 @@ public static class LayoutEngine
     /// overlay layer the look of the boxes above the node that queued it, so a panel shown in a layer
     /// of its own measures in the look it would have had in place.
     /// </param>
+    /// <param name="rootStretchHeight">What <paramref name="rootStretch"/> says of the width, said of the height: a page
+    /// hugs its content there, and what a Hero's builder answers fills its room on both axes (#1561).</param>
     public static LayoutNode Layout(VisualNode root, float viewportWidth, float viewportHeight, LayoutContext context,
-        StretchKind rootStretch = StretchKind.None, Element? rootElement = null, ContentStyle? around = null)
+        StretchKind rootStretch = StretchKind.None, Element? rootElement = null, ContentStyle? around = null,
+        StretchKind rootStretchHeight = StretchKind.None)
     {
         rootElement ??= new ComponentBoundary().StructuralOwner().Build(root, context.Components, viewportWidth, rebuildAll: true);
         context.WindowWidth = viewportWidth;
@@ -435,7 +449,7 @@ public static class LayoutEngine
         // each Overlay subtree) and they share this context, so they share its visitor.
         var node = context.MeasurePass.MeasureRoot(
             root,
-            LayoutConstraints.Of(viewportWidth, viewportHeight).Stretched(rootStretch, StretchKind.None),
+            LayoutConstraints.Of(viewportWidth, viewportHeight).Stretched(rootStretch, rootStretchHeight),
             rootElement,
             around);
         Absolutize(node, 0, 0, viewportWidth);

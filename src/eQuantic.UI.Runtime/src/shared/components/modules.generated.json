@@ -281,6 +281,7 @@
     "HeroCommit": "HeroCommit",
     "HeroFlight": "HeroFlight",
     "HeroFlights": "HeroFlights",
+    "HeroPicture": "hero-node",
     "HeroPlaceholder": "HeroPlaceholder",
     "HeroShuttle": "HeroShuttle",
     "HeroSide": "HeroSide",
@@ -740,7 +741,8 @@
       "module": "shared/hero-node",
       "entry": "hero-node",
       "exports": [
-        "Hero"
+        "Hero",
+        "HeroPicture"
       ]
     },
     {

@@ -75,6 +75,21 @@ internal readonly record struct EmitState(
 
     private readonly IAppTheme? _faces;
 
+    /// <summary>
+    /// This state for a subtree drawn apart from the frame's, into <paramref name="builder"/>: a picture, or a tree of
+    /// its own. Nothing of the frame hears of it: no input, no press, focus or hover, no clock that remembers, no
+    /// layer queued over the page. It is drawn again wherever it is carried, as a moved picture is (#1937).
+    /// </summary>
+    public EmitState Apart(DisplayListBuilder builder) => this with
+    {
+        Input = new InputSink(new FrameRegions()),
+        Press = new PressScope(null, null, density: Press.Density) { Surface = Press.Surface, Window = Press.Window },
+        Motion = Motion.Still(),
+        Builder = builder,
+        Overlays = [],
+        UnderTransform = true,
+    };
+
     /// <summary>What a node that names <paramref name="own"/> (or no colour) is drawn in.</summary>
     public ColorToken Ink(ColorToken? own) => own ?? Foreground ?? Theme.TextPrimary;
 }
