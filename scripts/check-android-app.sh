@@ -9,14 +9,14 @@
 #
 # So the native template's app is moved to net10.0-android and given an SVG and an icon drawn from it, which has the
 # catalog written before .NET for Android's cleaning, and it builds:
-#   from clean, again with nothing changed, and after a property changed;
+#   from clean, again with nothing changed, and after the project and a property changed;
 #   then with a Java class of its own to bind, twice, with the compiler's generated files written to disk too, since those
 #   go to the same folder by default;
 #   then with what an SDK before this one left in that folder, which an app that takes a newer SDK still has;
 #   then with the Java class gone, and its binding gone with it;
 #   then cleaned, which leaves nothing the SDK wrote.
-# The app states no id, as the template writes it, so the first build gives it the default and says so, and the one after a
-# property changed states it (#2798).
+# The app states no id, as the template writes it, so the first build gives it the default and says so, and the third is of
+# the project with one stated (#2798).
 # After each build the files are looked for on disk, where the visual editor reads them, not only in the exit code.
 # It needs the android workload and a JDK.
 set -euo pipefail
@@ -113,7 +113,11 @@ build second "again, with nothing changed"
 for file in $(find "$obj" \( -name '*.Designer.cs' -o -name 'Vectors.g.cs' \) -newer "$work/after-first"); do
   said "a build with nothing changed wrote $file again" second
 done
-build changed "after a property changed" -p:ApplicationVersion=7 -p:EqBundleId=com.acme.gate
+# Stated in the project, where an app states it: .NET for Android writes the manifest again when the project's file changed,
+# and not for a property of the command line alone.
+sed 's|</TargetFramework>|</TargetFramework><EqBundleId>com.acme.gate</EqBundleId>|' Gate.csproj > stated && mv stated Gate.csproj
+grep -q com.acme.gate Gate.csproj || said "the template's project did not take an id" second
+build changed "after the project stated its id" -p:ApplicationVersion=7
 identified changed com.acme.gate
 
 cat > Greeter.java <<'JAVA'
