@@ -638,7 +638,7 @@ describe('a panel leaves with its anchor (#2806)', () => {
     expect([dialog, outer, nested].map(({ panel }) => isRaised(panel))).toEqual([true, true, true]);
   });
 
-  it('back as its component made it when it closes, in that frame and with no pass, once its glide is over', async () => {
+  it('back in the page as it closes, in that frame and with no pass, once its glide is over, with no room of its own', async () => {
     const { panel } = hang();
     const own = panel.style.cssText;
     commitAnchoredPanels();
@@ -649,14 +649,18 @@ describe('a panel leaves with its anchor (#2806)', () => {
     expect(isRaised(panel)).toBe(true);
     glides.pop();
     await frames();
-    expect([panel.style.cssText, isRaised(panel)]).toEqual([`${own} visibility: hidden;`, false]);
+    expect([panel.style.cssText, isRaised(panel)]).toEqual([`${own} visibility: hidden; scale: 0;`, false]);
   });
 
-  it('inside the window while it is closed and mounted, where the page would scroll sideways to it', () => {
+  it('and takes no room while it is closed and mounted, where a scroller would scroll to it', () => {
     const { panel } = hang({ left: 300 });
     panel.style.visibility = 'hidden';
     commitAnchoredPanels();
-    expect([isRaised(panel), ...acrossOf(panel)]).toEqual([false, 152, 352]);
+    expect([isRaised(panel), panel.style.scale]).toEqual([false, '0']);
+
+    panel.style.visibility = '';
+    commitAnchoredPanels();
+    expect([isRaised(panel), panel.style.scale], 'whole again before it is measured').toEqual([true, '']);
   });
 
   it('and an element a pass gave to other content keeps nothing of it', () => {

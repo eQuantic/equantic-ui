@@ -78,6 +78,18 @@ describe('a box that cuts stands at its start unless the focus is in it (#2681)'
     expect(standsAt(box), 'something else has it').toEqual([0, 0]);
   });
 
+  it('keeps its scroll while an open panel scrolls in it, the keyboard being in the field it hangs from (#2696)', () => {
+    const { box, buttons } = page(CUT, 'hidden');
+    // What a panel taller than its room writes on the box that draws it (`anchor-panels.ts`).
+    box.style.overflowY = 'auto';
+    buttons[2].focus();
+    scroll(box);
+    expect(standsAt(box)).toEqual([40, 12]);
+    buttons[1].focus();
+    buttons[2].focus();
+    expect(standsAt(box), 'the focus came into it and left').toEqual([40, 12]);
+  });
+
   it('goes back once a render has taken the focused control away, which no event says', async () => {
     const { box, buttons } = page(CUT, 'hidden');
     buttons[1].focus();

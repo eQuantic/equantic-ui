@@ -142,12 +142,13 @@ async function panelOf(page: Page, name: string) {
     const host = panel.parentElement!.getBoundingClientRect();
     const [left, right, top, bottom] = [box.left + 12, box.right - 12, box.top + 12, box.bottom - 12];
     const corners = [[left, top], [right, top], [left, bottom], [right, bottom]];
+    // A distance of a hair less than none rounds to a zero of its own, which no zero equals here.
+    const from = (at: number) => Math.round(at) + 0;
     return {
       covered: corners.filter(([x, y]) => !panel.contains(document.elementFromPoint(x, y))).length,
-      start: Math.round(box.left - host.left),
-      end: Math.round(box.right - host.right),
-      under: Math.round(box.top - host.bottom),
-      style: panel.getAttribute('style') ?? '',
+      start: from(box.left - host.left),
+      end: from(box.right - host.right),
+      under: from(box.top - host.bottom),
     };
   }, name);
 }
@@ -157,10 +158,10 @@ test('a list, a menu and a tooltip opened in a cell are drawn whole, past the ce
   const probe = page.locator('#table-probe');
   const lists = probe.getByRole('combobox');
 
-  // Outside the table no box cuts the list, and nothing is written on it: it stands where the stylesheet puts it.
+  // Outside the table no box cuts the list: it is where every other one is compared with.
   await lists.nth(3).click();
   const place = { covered: 0, start: 0, end: 0, under: 4 };
-  expect(await panelOf(page, 'Enterprise'), 'the list outside the table').toEqual({ ...place, style: '' });
+  expect(await panelOf(page, 'Enterprise'), 'the list outside the table').toEqual(place);
   await page.keyboard.press('Escape');
 
   // In a cell it stands at the same place against its field, as wide as the field, past the table's bottom edge in the last row.
@@ -208,7 +209,7 @@ test('a list opened in a cell follows its field when the page moves it, with no 
   expect(await panelOf(page, 'Enterprise'), 'moved down').toMatchObject({ covered: 0, start: 0, under: 4 });
 });
 
-test('a list opened near the bottom of the window stands above its field, or comes up into the window (#2681)', async ({ page }) => {
+test('a list opened in a cell near the foot of the window opens over its field, cut to the room there (#2681, #2696)', async ({ page }) => {
   await mountTable(page);
   const field = page.locator('#table-probe').getByRole('combobox').nth(2);
   const { y, height } = (await field.boundingBox())!;
@@ -223,13 +224,15 @@ test('a list opened near the bottom of the window stands above its field, or com
   const box = (await panel.boundingBox())!;
   expect(Math.round(box.y + box.height), 'it ends 4 above its field').toBe(Math.round(y) - 4);
 
-  // The page moves the table up, and the window with it: over the field there is no room for the list any more.
+  // The page moves the table up, and the window with it: over the field, the side with the more room still, there is not
+  // enough for the list any more.
   const up = Math.round(y) - 60;
   await page.locator('#table-probe').evaluate((host, up) => (host.style.top = `${80 - up}px`), up);
   await page.setViewportSize({ width: 1280, height: bottom - up });
   await nextFrames(page);
   const moved = (await panel.boundingBox())!;
-  expect(Math.round(moved.y + moved.height), 'it ends 8 above the window\'s edge').toBe(bottom - up - 8);
+  expect(Math.round(moved.y), 'it starts 8 inside the window').toBe(8);
+  expect(Math.round(moved.y + moved.height), 'and ends 4 above its field, which it never covers').toBe(60 - 4);
 });
 
 test('a tooltip that grows once it is shown stays at its anchor (#2681)', async ({ page }) => {
@@ -403,21 +406,22 @@ test('every tooltip the styles show in a cell is drawn whole, whatever shows it 
 test('a list longer than the window, opened in a cell, keeps what it shows when the page renders again (#2681)', async ({ page }) => {
   await mountCell(page, 'long');
   await page.locator('#table-probe').getByRole('combobox').click();
-  const list = page.locator('#table-probe .eq-anchor-panel', { hasText: 'Plan 79' });
-  const end = await list.evaluate((panel) => {
-    panel.scrollTop = panel.scrollHeight;
-    return panel.scrollTop;
+  // The box that draws the list scrolls, inside a panel that cuts nothing.
+  const list = page.locator('#table-probe .eq-anchor-panel', { hasText: 'Plan 79' }).locator('> *');
+  const end = await list.evaluate((box) => {
+    box.scrollTop = box.scrollHeight;
+    return box.scrollTop;
   });
   expect(end).toBeGreaterThan(100);
   await page.locator('#table-probe').getByText('Again').dispatchEvent('click');
   await nextFrames(page);
-  expect(await list.evaluate((panel) => panel.scrollTop)).toBe(end);
+  expect(await list.evaluate((box) => box.scrollTop)).toBe(end);
 });
 
 test('a panel that was whole in the box that cuts leaves it when it grows past it (#2681)', async ({ page }) => {
   await mountCell(page, 'whole');
   await page.locator('#table-probe').getByRole('button', { name: 'Open' }).click();
-  expect(await panelOf(page, 'The panel')).toEqual({ covered: 0, start: 0, end: expect.any(Number), under: 4, style: '' });
+  expect(await panelOf(page, 'The panel')).toMatchObject({ covered: 0, start: 0, under: 4 });
   // What a picture that arrives in it does.
   await page.locator('#table-probe .eq-anchor-panel').evaluate((panel) => ((panel.firstElementChild as HTMLElement).style.height = '160px'));
   expect(await panelOf(page, 'The panel'), 'grown').toMatchObject({ covered: 0, start: 0, under: 4 });

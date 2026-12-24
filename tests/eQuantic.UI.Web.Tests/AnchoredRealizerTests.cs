@@ -98,6 +98,24 @@ public class AnchoredRealizerTests
             .Should().Contain("animation: none !important", "one shown again after Escape is one that shows");
     }
 
+    /// <summary>
+    /// A hidden panel counts in what a scroller around it scrolls to, and a hint is raised out of there as it shows: the
+    /// scroller lost its end, and the control left the pointer that was on it (#2806). At rest it takes no room.
+    /// </summary>
+    [Fact]
+    public void AHintAtRest_TakesNoRoom_UntilItsFadeStartsAndOnceItIsOver()
+    {
+        var rules = ThemeStylesheet.Generate(Theme).Split('\n').Where(rule => rule.StartsWith(".eq-hoverreveal")).ToList();
+        var fade = TokenCss.MotionTime(120);
+
+        rules.Single(rule => rule.StartsWith(".eq-hoverreveal > "))
+            .Should().Contain(" scale: 0;").And.Contain($", scale 0s {fade};", "it goes after the fade, never with it");
+        rules.Where(rule => rule.Contains("visibility: visible"))
+            .Should().OnlyContain(rule => rule.Contains(" scale: none; transition-delay: 0s;"), "and it is back before the fade");
+        rules.Single(rule => rule.StartsWith(".eq-hoverreveal.eq-reveal-suppressed"))
+            .Should().Contain(" scale: 0 !important;").And.Contain($"transition-delay: 0s, 0s, {fade} !important;");
+    }
+
     [Fact]
     public void OpenOnHover_LowersRevealHost_PanelAlwaysPresent_NoScrim()
     {

@@ -198,7 +198,8 @@ function isPinned(element: HTMLElement): boolean {
 const windowWidth = (): number => document.documentElement.clientWidth || window.innerWidth;
 const windowHeight = (): number => document.documentElement.clientHeight || window.innerHeight;
 
-/** Moves a panel that stays in the page inside the window's start and end edges, where the page would scroll sideways to it. */
+/** Moves an open panel that stays in the page inside the window's start and end edges, where the page would scroll sideways
+ * to it. */
 function keepAcross(panel: HTMLElement): void {
   const { left, width } = panel.getBoundingClientRect();
   if (width === 0) return;
@@ -300,8 +301,10 @@ export function placePanel(panel: HTMLElement): void {
   if (shows && raise(panel, host)) stand(panel, host, anchor);
   else {
     lower(panel);
-    // A closed one that stays mounted, to glide, counts in what the page scrolls to.
-    if (!panel.matches(REVEALED)) keepAcross(panel);
+    if (open) keepAcross(panel);
+    // A closed one that stays mounted, to glide, counts in what a scroller around it scrolls to, and would leave it as it is
+    // raised, with its anchor moving under the press: it takes no room. The styles say so for a hover-revealed one.
+    else if (!panel.matches(REVEALED)) write(panel, panel, 'scale', '0');
   }
   if (scrolled.scrollTop !== offset) scrolled.scrollTop = offset;
   if (!open) {

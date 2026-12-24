@@ -31,6 +31,11 @@ function putBack(focused: Element | null): void {
  * its overflow keeps its scroll. */
 const CUTS = `.${LAYOUT_BOX}.${atomicClass(declarationFor('overflow', 'hidden'))}`;
 
+/** Whether `box` cuts what it holds. The box of an open panel that is taller than its room scrolls it, whatever its class
+ * says (`anchor-panels.ts`), and a person reads it where they left it. */
+const cuts = (box: Element): boolean =>
+  box.matches(CUTS) && getComputedStyle(box).overflowY !== 'auto';
+
 /** What the keyboard's ring takes around a control (`--eq-ring`, `ThemeStylesheet`). */
 const RING = 4;
 
@@ -80,13 +85,13 @@ function onFocusIn(event: FocusEvent): void {
   for (let box: HTMLElement | null = control.parentElement; box; box = box.parentElement) {
     // A panel leaves the boxes around it (`anchor-panels.ts`), and so does a dialog's layer.
     if (box.matches('.eq-anchor-panel') || getComputedStyle(box).position === 'fixed') return;
-    if (box.matches(CUTS)) show(box, control);
+    if (cuts(box)) show(box, control);
   }
 }
 
 function onScroll(event: Event): void {
   const box = event.target;
-  if (!(box instanceof Element) || !box.matches(CUTS)) return;
+  if (!(box instanceof Element) || !cuts(box)) return;
   scrolled.add(box);
   putBack(document.activeElement);
 }
