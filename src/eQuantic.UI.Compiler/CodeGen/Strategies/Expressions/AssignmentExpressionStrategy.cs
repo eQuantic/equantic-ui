@@ -338,21 +338,38 @@ internal static class NullConditionalAssignment
             return Guard(parameter, t, $"({subscription})", receiver);
         }
 
-        if (Bound(assignment.Left, t, context) is not { } target) return null;
-        var write = ValueCopies.BehindAGuard(assignment, Written(assignment, target, context), part => Bound(part, t, context), context);
-        return Guard(parameter, t, $"({JsExprWriter.Write(write)})", receiver);
+        var once = ValueCopies.ReadOnce(assignment, context);
+        if (Bound(assignment.Left, t, once, context) is not { } target) return null;
+        var write = ValueCopies.BehindAGuard(assignment, Written(assignment, target, context), part => Bound(part, t, once, context), context);
+        if (once is null) return Guard(parameter, t, $"({JsExprWriter.Write(write)})", receiver);
+        var read = JsExpr.Binary(JsExpr.Identifier(Once), "=", Bound(once, t, null, context) ?? Position(once, t, context));
+        return Guard(context.TypeAnnotations ? $"({t}: any, {Once}?: any)" : $"({t}, {Once})", t,
+            $"({JsExprWriter.Write(JsExpr.Binary(read, ",", write))})", receiver);
     }
+
+    /// <summary>What a write of a value reads once (<see cref="ValueCopies.ReadOnce"/>), a parameter of the guard's own that
+    /// nothing is passed for, so the write needs no function of its own around it.</summary>
+    private const string Once = "$o";
+
+    /// <summary>The position an index names, one counted from the end over the guarded value.</summary>
+    private static JsExpr Position(ExpressionSyntax index, string t, ConversionContext context) =>
+        index is PrefixUnaryExpressionSyntax { RawKind: (int)Microsoft.CodeAnalysis.CSharp.SyntaxKind.IndexExpression, Operand: var back }
+            ? JsExpr.Binary(JsExpr.Member(JsExpr.Identifier(t), "length"), "-", context.Converter.ConvertIr(back))
+            : context.Converter.ConvertIr(index);
 
     /// <summary>
     /// What an assignment behind the guard writes, over the guarded value: the member at the end of a path, or an element.
     /// Null where the path roots anywhere else (a call, say, which is no assignable target). It is a node at each step, so
     /// a compound that reads its target before it writes it runs the path once: written as text, <c>b?.Current.Field += "a"</c>
-    /// read <c>Current</c> twice, one object's text written to another's.
+    /// read <c>Current</c> twice, one object's text written to another's. <paramref name="once"/> is what was read already.
     /// </summary>
-    private static JsExpr? Bound(ExpressionSyntax target, string t, ConversionContext context) => target switch
+    private static JsExpr? Bound(ExpressionSyntax target, string t, ExpressionSyntax? once, ConversionContext context) => target switch
     {
+        _ when target == once => JsExpr.Identifier(Once),
+        ElementBindingExpressionSyntax { ArgumentList.Arguments: [{ Expression: var index }] } when index == once =>
+            JsExpr.Index(JsExpr.Identifier(t), JsExpr.Identifier(Once)),
         MemberBindingExpressionSyntax binding => JsExpr.Member(JsExpr.Identifier(t), binding.Name.MemberSlot(context)),
-        MemberAccessExpressionSyntax { Expression: var owner } access when Bound(owner, t, context) is { } held =>
+        MemberAccessExpressionSyntax { Expression: var owner } access when Bound(owner, t, once, context) is { } held =>
             Types.TupleMemberAccessStrategy.Element(access, context) is { } element
                 ? JsExpr.Index(held, element)
                 : JsExpr.Member(held, access.Name.MemberSlot(context)),

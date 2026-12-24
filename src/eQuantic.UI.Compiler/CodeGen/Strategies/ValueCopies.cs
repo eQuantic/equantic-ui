@@ -28,8 +28,9 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// <para>
 /// A write through a readonly field outside its constructor, a <c>foreach</c> or <c>using</c>
 /// variable, an <c>in</c> or <c>ref</c> parameter, or a path whose evaluation has effects
-/// (<c>items[i++].X = 1</c>), one with a getter in it among them, is done in place, as before. A path behind <c>?.</c> follows
-/// the same rules over the value it guards (<see cref="BehindAGuard"/>).
+/// (<c>items[i++].X = 1</c>), one with a property in it among them, is done in place, as before. A path behind <c>?.</c> follows
+/// the same rules over the value it guards (<see cref="BehindAGuard"/>), and what it cannot ask twice is read once first
+/// (<see cref="ReadOnce"/>), so it is copied whatever leads to it.
 /// </para>
 /// </summary>
 internal static class ValueCopies
@@ -106,7 +107,7 @@ internal static class ValueCopies
     /// <summary>
     /// A write behind <c>?.</c>, after the copies the values along its path need: <c>b?.Pair.N = 2</c> leaves another name of the
     /// pair as it was, as the same write with no guard does (#2665). <paramref name="place"/> writes a part of the path over the
-    /// guarded value.
+    /// guarded value, over what was read once already.
     /// </summary>
     internal static JsExpr BehindAGuard(AssignmentExpressionSyntax assignment, JsExpr write, Func<ExpressionSyntax, JsExpr?> place, ConversionContext context)
     {
@@ -114,6 +115,24 @@ internal static class ValueCopies
             || Written(operation, context) is not { } owner || !IsMutableValue(owner.Type)) return write;
         var holders = new List<Holder>();
         return HoldersBefore(owner, assignment, holders, context, place) ? Sequence(holders, write) : write;
+    }
+
+    /// <summary>
+    /// What a write of a value behind <c>?.</c> reads once, before the copies and the write name it again: the object whose field
+    /// holds the value, <c>b?.Next.Pair.N = 5</c>, or the index of the element that is it, <c>a?[i + 1].X = 5</c>, wherever
+    /// reading either twice could answer another or do its work again.
+    /// </summary>
+    internal static ExpressionSyntax? ReadOnce(AssignmentExpressionSyntax assignment, ConversionContext context)
+    {
+        if (context.SemanticHelper.GetOperation(assignment) is not { } operation
+            || Written(operation, context) is not { } storage || !IsMutableValue(storage.Type)) return null;
+        while (storage is IFieldReferenceOperation { Instance: { } value } && IsMutableValue(value.Type)) storage = value;
+        return storage switch
+        {
+            IFieldReferenceOperation { Instance: { } holder } when !PureBehindAGuard(holder) => holder.Syntax as ExpressionSyntax,
+            IArrayElementReferenceOperation { Indices: [var index] } when !Pure(index) => index.Syntax as ExpressionSyntax,
+            _ => null,
+        };
     }
 
     /// <summary>What holds a value one of whose members is written: the value's type, and the place that is given a copy
@@ -260,7 +279,8 @@ internal static class ValueCopies
     private static bool HoldersBefore(IOperation storage, SyntaxNode at, List<Holder> holders, ConversionContext context,
         Func<ExpressionSyntax, JsExpr?>? guarded = null)
     {
-        bool Pure(IOperation part) => ValueCopies.Pure(part) || guarded is not null && PureBehindAGuard(part);
+        // Behind a guard what could not be read twice was read once already (ReadOnce).
+        bool Pure(IOperation part) => guarded is not null || ValueCopies.Pure(part);
         switch (storage)
         {
             case IInstanceReferenceOperation:

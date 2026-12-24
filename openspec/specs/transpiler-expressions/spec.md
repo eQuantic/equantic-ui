@@ -1372,11 +1372,14 @@ believed, the elements of an array a loop calls for (`text.Split(' ')`) included
 is written with where no constructor gives the field another.
 
 A type's own conversion to a text SHALL be what is added, a class's and a struct's alike, and a null of a nullable struct
-SHALL be converted to a null, with no call to the operator, which adds nothing.
+SHALL be converted to a null, with no call to the operator, which adds nothing. On the left of a `??` it SHALL run over the
+value alone, once, and what it answers SHALL be the answer, a null included. A nullable number converted by a type's own
+operator SHALL reach it as the type the operator takes, wherever C# writes no cast: a `foreach`, a tuple, a spread.
 
-A write behind `?.` of a member of a value, a tuple or a struct, SHALL leave every other name of that value as it was, as the
-same write with no guard does, and one that reaches its object through a dictionary's entry or an indexer of the app's SHALL
-read it as .NET reads it, a key that is not there throwing.
+A write behind `?.` of a member of a value, a tuple or a struct, SHALL leave every other name of that value as it was,
+whatever the path to it goes through, a property, a list or an index that is worked out, each read once. One that reaches
+its object through a dictionary's entry or an indexer of the app's SHALL read it as .NET reads it, a key that is not there
+throwing.
 
 #### Scenario: A null text
 
@@ -1408,6 +1411,16 @@ read it as .NET reads it, a key that is not there throwing.
 
 - **WHEN** `Email? e = null; return "a" + e;` runs over a struct with an implicit conversion to `string`
 - **THEN** it answers `a`, as in .NET, and the operator is not called
+
+#### Scenario: A type's own conversion on the left of a `??`
+
+- **WHEN** `Email? e = new Email("a"); return "x" + (e ?? "d");` runs over a struct with an implicit conversion to `string`
+- **THEN** it answers what the conversion does; it was the struct's name
+
+#### Scenario: A value of a property's object written behind a guard
+
+- **WHEN** `var copy = b.Next.Pair; b?.Next.Pair.N = 5;` runs, `Next` a property and `Pair` a tuple
+- **THEN** `copy.N` is as it was and `b.Next.Pair.N` is 5; the write was lost
 
 #### Scenario: A pair written behind a guard
 

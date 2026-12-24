@@ -111,8 +111,13 @@ internal static class TextNullness
         var writes = WritesAround(read);
         if (!writes.Of.TryGetValue(variable, out var written)) return false;
         var shared = writes.Shared.Contains(variable);
-        return written.Any(each => each.IsAnElement || (each.Value is not { } value ? shared
-            : MayBeNone(value, asked, context) || shared && FlowSaysNull(value, context)));
+        return written.Any(each => each switch
+        {
+            { TakesNoNull: true } => false,
+            { IsAnElement: true } => true,
+            { Value: { } value } => MayBeNone(value, asked, context) || shared && FlowSaysNull(value, context),
+            _ => shared,
+        });
     }
 
     private static Written WritesAround(IOperation read)
@@ -123,8 +128,9 @@ internal static class TextNullness
     }
 
     /// <summary>What is written to a variable: a value, an element of an array or a span whatever holds it, or something with
-    /// no value of its own to read.</summary>
-    private readonly record struct Write(IOperation? Value, bool IsAnElement = false);
+    /// no value of its own to read. The first value a pattern or an <c>out</c> gives (<c>o is Person p</c>, <c>out var p</c>)
+    /// is what flow says of it, and is counted so that a write after it is known to be a second one.</summary>
+    private readonly record struct Write(IOperation? Value, bool IsAnElement = false, bool TakesNoNull = false);
 
     /// <summary>A member's variables: what is written to each, and which a nested function shares.</summary>
     private sealed record Written(Dictionary<ISymbol, List<Write>> Of, HashSet<ISymbol> Shared);
@@ -159,6 +165,12 @@ internal static class TextNullness
                 // `parts[0] is var t`, `[var first, ..]`: a pattern that takes a null takes it as it is.
                 case IDeclarationPatternOperation { MatchesNull: true, DeclaredSymbol: ILocalSymbol caught }:
                     Add(caught, Matched(operation));
+                    break;
+                case IPatternOperation pattern when Named(pattern) is { } matched:
+                    Add(matched, new Write(null, TakesNoNull: true));
+                    break;
+                case IArgumentOperation { Value: IDeclarationExpressionOperation { Expression: ILocalReferenceOperation { Local: var made } } }:
+                    Add(made, new Write(null, TakesNoNull: true));
                     break;
                 // `Clear(ref s)`: a write with no value of its own to read.
                 case IArgumentOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out, Value: var handed } when Variable(handed) is { } lent:
@@ -196,7 +208,21 @@ internal static class TextNullness
         IPatternCaseClauseOperation { Parent.Parent: ISwitchOperation choice } => new Write(choice.Value),
         IListPatternOperation { InputType: var list } => new Write(null, IsAnElement: list is IArrayTypeSymbol || IsASpan(list)),
         IBinaryPatternOperation or INegatedPatternOperation => Matched(pattern.Parent),
+        // `(parts[0], n) is (var first, 1)`: each part of a tuple the source spells out is matched with its own.
+        IRecursivePatternOperation { DeconstructionSubpatterns: var parts } whole when pattern is IPatternOperation part
+            && parts.IndexOf(part) is >= 0 and var at && Matched(whole).Value is { } taken
+            && Unconverted(taken) is ITupleOperation { Elements: var values } && values.Length == parts.Length
+            => new Write(values[at]),
         _ => default,
+    };
+
+    /// <summary>The variable a pattern names: <c>Person p</c>, <c>{ } p</c>, <c>[..] all</c>.</summary>
+    private static ILocalSymbol? Named(IPatternOperation pattern) => pattern switch
+    {
+        IDeclarationPatternOperation typed => typed.DeclaredSymbol as ILocalSymbol,
+        IRecursivePatternOperation members => members.DeclaredSymbol as ILocalSymbol,
+        IListPatternOperation list => list.DeclaredSymbol as ILocalSymbol,
+        _ => null,
     };
 
     private static ISymbol? Variable(IOperation operation) => operation switch

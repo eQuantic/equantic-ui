@@ -70,6 +70,9 @@ public class NullTextAppendedConformanceTests
             public string Switched() { var parts = new string[2]; switch (parts[0]) { case var t: return t + "a"; } }
             public string Chosen() { var parts = new string[2]; return parts[0] switch { "x" => "x", var t => t + "a" }; }
             public string Both() { var parts = new string[2]; return parts[0] is var t and not "x" ? t + "a" : "no"; }
+            public string InATuple() { var p = new string[2]; return (p[0], p[1]) switch { (var a, var b) => a + b + "." }; }
+            public string OfATuple() { var p = new string[2]; return (p[0], 1) is (var a, 1) ? a + "a" : "no"; }
+            public string CaseOfATuple() { var p = new string[2]; switch ((p[0], p[1])) { case (var a, var b): return a + b + "."; } }
             public string Filled() { var parts = new string[2]; string? t = null; var s = "x"; s += t ??= parts[0]; return s; }
             public string Loop() { var s = ""; foreach (var t in new List<string?> { "a", null, "b" }) s += t; return s; }
         }
@@ -84,6 +87,10 @@ public class NullTextAppendedConformanceTests
             public string Field() { if (_p.Kept is null) return "no"; Swap(); return _p.Kept + "a"; }
             public string Local() { var p = new Person("ana"); Action swap = () => p = new Person(null); if (p.Nick is null) return "no"; swap(); return p.Nick + "a"; }
             public string Given(Person p) { Action swap = () => p = new Person(null); if (p.Nick is null) return "no"; swap(); return p.Nick + "a"; }
+            private static bool Get(out Person p) { p = new Person("ana"); return true; }
+            public string Out() { if (!Get(out var p)) return "no"; Action swap = () => p = new Person(null); if (p.Nick is null) return "no"; swap(); return p.Nick + "a"; }
+            public string Typed(object o) { if (o is not Person p) return "no"; Action swap = () => p = new Person(null); if (p.Nick is null) return "no"; swap(); return p.Nick + "a"; }
+            public string There(Person? o) { if (o is not { } p) return "no"; Action swap = () => p = new Person(null); if (p.Nick is null) return "no"; swap(); return p.Nick + "a"; }
             public string Same() { if (_kept.Nick is null) return "no"; Swap(); return _kept.Nick + "a"; }
         }
         public struct Email { public string At; public Email(string at) { At = at; } public static implicit operator string(Email e) => e.At + "!"; public static string operator +(Email a, Email b) => a.At + "&" + b.At; }
@@ -92,7 +99,7 @@ public class NullTextAppendedConformanceTests
         public struct Line { public Point From; public Point To; public (int A, string? B) Pair; }
         public class Shape
         {
-            public Point P; public Line L; public (int N, string? Name) Pair = (1, null); public Shape? Next; public int Asked;
+            public Point P; public Line L; public (int N, string? Name) Pair = (1, null); public Shape? Next; public Shape? Held { get; set; } public int Asked;
             public Shape Same { get { Asked++; return this; } }
         }
         public class Shelf
@@ -102,6 +109,11 @@ public class NullTextAppendedConformanceTests
         }
         public class Two { public static implicit operator string(Two t) => "two"; }
         public class Nothing { public static implicit operator string?(Nothing n) => null; }
+        public class Money { public long V; public Money(long v) { V = v; } public static implicit operator Money(long v) => new Money(v); }
+        public class Price { public decimal V; public Price(decimal v) { V = v; } public static implicit operator Price(decimal v) => new Price(v); }
+        public class Code { public int V; public Code(int v) { V = v; } public static implicit operator Code(int v) => new Code(v); }
+        public struct Cents { public long V; public static implicit operator Cents(long v) => new Cents { V = v }; }
+        public static class Given { public static (int? First, int Second) Of(int? n) => (n, 1); }
         """;
 
     private static void Same(bool annotate, params (string Name, string Statements)[] cases) =>
@@ -196,6 +208,7 @@ public class NullTextAppendedConformanceTests
         ("a variable taken apart", "return new Elements().Apart() + new Elements().Nested();"),
         ("a list pattern's variable", "return new Elements().Listed();"),
         ("a pattern's variable", "return new Elements().Caught() + new Elements().Switched() + new Elements().Chosen() + new Elements().Both();"),
+        ("an element a pattern takes out of a tuple", "return new Elements().InATuple() + new Elements().OfATuple() + new Elements().CaseOfATuple();"),
         ("a variable filled where it was null", "return new Elements().Filled();"),
         ("a loop over texts that may be null", "return new Elements().Loop();"),
         ("a readonly array a constructor replaces", "return new Replaced(2).Of();"));
@@ -207,6 +220,9 @@ public class NullTextAppendedConformanceTests
         ("a field of a field's", "return new Holder().Field();"),
         ("a variable a lambda replaces", "return new Holder().Local();"),
         ("a parameter a lambda replaces", "return new Holder().Given(new Person(\"g\"));"),
+        ("a variable an out gave and a lambda replaces", "return new Holder().Out();"),
+        ("a variable a type pattern gave", "return new Holder().Typed(new Person(\"g\"));"),
+        ("a variable a property pattern gave", "return new Holder().There(new Person(\"g\"));"),
         ("one nothing replaces", "return new Holder().Same();"));
 
     /// <summary>A type's own conversion to a text is what C# adds, a null one as nothing.</summary>
@@ -218,7 +234,22 @@ public class NullTextAppendedConformanceTests
         ("a struct's, into a text", "string t = new Email(\"e\"); string u = new Phone(\"p\"); return t + u;"),
         ("a nullable struct's", "Email? e = new Email(\"e\"); Phone? p = new Phone(\"p\"); var s = \"a\" + e + p; s += e; s += p; string? t = e; return s + t;"),
         ("a null struct's", "Email? e = null; Phone? p = null; var s = \"a\" + e + p; s += e; s += p; string? t = e; return s + (t == null);"),
-        ("a sum of the type's own", "var e = new Email(\"e\"); return e + e;"));
+        ("a sum of the type's own", "var e = new Email(\"e\"); return e + e;"),
+        ("the left of a ??", "Email? e = new Email(\"e\"); Two? t = new Two(); var s = \"a\" + (e ?? \"d\") + (t ?? \"d\"); s += e ?? \"d\"; string u = t ?? \"d\"; return s + u.Length;"),
+        ("the left of a ??, once, and its right only for a null", "var k = 0; string K() { k++; return \"d\"; } Email? E() { k += 10; return new Email(\"e\"); } Email? none = null; return (E() ?? K()) + (none ?? K()) + k;"),
+        ("a null the left's conversion answers", "Nothing? n = new Nothing(); string? s = n ?? \"d\"; return s == null;"));
+
+    /// <summary>A type's own conversion of a nullable number runs over a value alone, converted first to what the operator takes.</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void ANullableNumber_ReachesATypesConversionAsWhatItTakes(bool annotate) => Same(annotate,
+        ("a loop's", "var s = \"\"; foreach (Money? m in new int?[] { 5, null, 6 }) s += m is null ? \"-\" : (m.V + 1L) + \";\"; return s;"),
+        ("a loop's, compared", "var n = 0; foreach (Money? m in new int?[] { 5, 7 }) if (m!.V == 5L) n++; return n;"),
+        ("into a decimal", "var s = \"\"; foreach (Price? m in new int?[] { 5, 6 }) s += (m!.V + 1.5m) + \";\"; return s;"),
+        ("a char into a number", "var n = 0; foreach (Code? m in new char?[] { 'A' }) n += m!.V + 1; return n;"),
+        ("into a struct", "var s = \"\"; foreach (Cents? m in new int?[] { 5, null }) s += (m?.V + 1L) + \";\"; return s;"),
+        ("a tuple's", "(Money? M, int K) x = Given.Of(5); (Money? M, int K) y = Given.Of(null); return (x.M!.V + 1L) + \"|\" + (y.M is null);"),
+        ("a deconstruction's", "Money? a; int b; (a, b) = Given.Of(5); return (a!.V + 1L) + \"\" + b;"),
+        ("a spread's", "int?[] ns = { 5, 6 }; Money?[] ms = [.. ns]; return ms[1]!.V + 1L;"));
 
     /// <summary>A write behind <c>?.</c> leaves a copy of the value it writes in as it was, and reads its path once.</summary>
     [SkippableTheory, InlineData(true), InlineData(false)]
@@ -229,6 +260,12 @@ public class NullTextAppendedConformanceTests
         ("a value inside a value", "var b = new Shape(); var copy = b.L; var from = b.L.From; b?.L.From.X = 2; b?.L.From.Name += \"b\"; b?.L.Pair.B += \"c\"; return copy.From.X + copy.From.Name + copy.Pair.B + from.X + \"|\" + b.L.From.X + b.L.From.Name + b.L.Pair.B;"),
         ("an array's element", "var ps = new Point[2]; var copy = ps[0]; ps?[0].X = 2; ps?[0].Name += \"a\"; return copy.X + copy.Name + \"|\" + ps[0].X + ps[0].Name;"),
         ("behind two guards", "var b = new Shape { Next = new Shape() }; var copy = b.Next.P; b?.Next?.P.X = 5; b?.Next.P.X += 1; return copy.X + \"|\" + b.Next.P.X;"),
+        ("through a property", "var b = new Shape { Held = new Shape() }; var copy = b.Held.Pair; b?.Held.Pair.N = 5; b?.Held.Pair.Name += \"a\"; return copy.N + copy.Name + \"|\" + b.Held.Pair.N + b.Held.Pair.Name;"),
+        ("an object of a list", "var l = new List<Shape> { new Shape() }; var copy = l[0].P; l?[0].P.X = 5; return copy.X + \"|\" + l[0].P.X;"),
+        ("an object of a dictionary, once", "var d = new Dictionary<string, Shape> { [\"k\"] = new Shape() }; var k = 0; string K() { k++; return \"k\"; } var copy = d[\"k\"].L; d?[K()].L.From.Name += \"x\"; return copy.From.Name + \"|\" + d[\"k\"].L.From.Name + k;"),
+        ("an index worked out", "var a = new Point[3]; var i = 1; var copy = a[2]; a?[i + 1].X = 5; a?[^1].X += 1; return copy.X + \"|\" + a[2].X;"),
+        ("an index that steps", "var a = new Point[3]; var i = 1; var copy = a[1]; a?[i++].X = 5; a?[^(i++)].X += 1; return copy.X + \"|\" + a[1].X + i;"),
+        ("a value that writes behind a guard of its own", "var b = new Shape { Held = new Shape() }; var d = new Shape { Held = new Shape() }; var copy = b.Held.Pair; b?.Held.Pair.N = (int)(d?.Held.Pair.N = 7)!; return copy.N + \"|\" + b.Held.Pair.N + d.Held.Pair.N;"),
         ("a path behind a getter, once", "var b = new Shape(); b?.Same.P.X = 5; b?.Same.P.X += 1; return b.P.X + \"|\" + b.Asked;"),
         ("the value it answers", "var b = new Shape(); var copy = b.P; var n = b?.P.X = 5; return copy.X + \"|\" + n + b.P.X;"),
         ("nothing behind it", "Shape? b = null; b?.P.X = 5; b?.Pair.Name += \"a\"; return b == null;"));
