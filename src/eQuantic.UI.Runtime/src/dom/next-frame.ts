@@ -11,12 +11,17 @@ export function inTheNextFrame(run: () => void): void {
     queueMicrotask(run);
     return;
   }
+  inAFrameOrAfter(BACKSTOP_MS, run);
+}
+
+/** Runs `run` once, never before this returns: in the next frame, or after `ms` when no frame comes first. */
+export function inAFrameOrAfter(ms: number, run: () => void): void {
   let done = false;
   const once = (): void => {
     if (done) return;
     done = true;
     run();
   };
-  requestAnimationFrame(once);
-  setTimeout(once, BACKSTOP_MS);
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(once);
+  setTimeout(once, ms);
 }
