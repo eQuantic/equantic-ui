@@ -209,7 +209,7 @@ public sealed class AppFactorySurfaceGenerator : IIncrementalGenerator
                 ? (p.IsRequired
                     ? $"global::eQuantic.UI.Primitives.CapabilityScope.Require<{Unannotated(p.Type)}>(\"{component.Name}\")"
                     : $"global::eQuantic.UI.Primitives.CapabilityScope.Resolve<{Unannotated(p.Type)}>()")
-                : p.Name));
+                : p.Argument));
             source.AppendLine($"    /// <summary>Builds a <see cref=\"{component.Name}\"/>.</summary>");
             // Qualified on the RIGHT of `new` only: the factory's own name shadows the type inside
             // this class, so `new Panel(…)` here would bind to the method and not compile.
@@ -253,7 +253,7 @@ public sealed class AppFactorySurfaceGenerator : IIncrementalGenerator
     private sealed class Component
     {
         public Component(string ns, string name, string fullName, int electedCount,
-            List<(string Type, string Name, string? Default, bool IsDependency, bool IsRequired, string Allowed)> parameters, Location location,
+            List<(string Type, string Name, string? Default, string Argument, bool IsDependency, bool IsRequired, string Allowed)> parameters, Location location,
             bool hasStatics, bool isReferenced, int keyAt)
         {
             Namespace = ns; Name = name; FullName = fullName;
@@ -276,7 +276,7 @@ public sealed class AppFactorySurfaceGenerator : IIncrementalGenerator
         /// <summary>Globally qualified, so the factory body is never ambiguous.</summary>
         public string FullName { get; }
         public int ElectedCount { get; }
-        public List<(string Type, string Name, string? Default, bool IsDependency, bool IsRequired, string Allowed)> Parameters { get; }
+        public List<(string Type, string Name, string? Default, string Argument, bool IsDependency, bool IsRequired, string Allowed)> Parameters { get; }
         public Location Location { get; }
     }
 
@@ -294,9 +294,10 @@ public sealed class AppFactorySurfaceGenerator : IIncrementalGenerator
 
         var parameters = chosen.Parameters
             .Select(p => (
-                Type: p.Type.ToDisplayString(FullyQualifiedWithNullability),
+                Type: TypeOf(p),
                 Name: Written(p.Name),
-                Default: DefaultLiteral(p),
+                Default: p.IsParams ? (p.Type.IsRefLikeType ? "default" : "null") : DefaultLiteral(p),
+                Argument: p.IsParams && !p.Type.IsRefLikeType ? Written(p.Name) + " ?? []" : Written(p.Name),
                 IsDependency: CapabilityRule.IsDependency(p.Type),
                 IsRequired: CapabilityRule.IsRequired(p),
                 Allowed: AllowedValues(p)))
@@ -315,6 +316,17 @@ public sealed class AppFactorySurfaceGenerator : IIncrementalGenerator
                 && member.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal),
             symbol.Locations.All(location => !location.IsInSource),
             FactorySurface.KeyAt(chosen));
+    }
+
+    /// <summary>
+    /// A parameter's type in the factory. A <c>params</c> collection is written as one the caller may leave out, null
+    /// for none, since leaving it out of the constructor is what an empty one means: a plain array had to be passed,
+    /// and after a parameter with a default it was CS1737 in a file the developer never wrote (#2744).
+    /// </summary>
+    private static string TypeOf(IParameterSymbol parameter)
+    {
+        var type = parameter.Type.ToDisplayString(FullyQualifiedWithNullability);
+        return !parameter.IsParams || parameter.Type.IsRefLikeType || type.EndsWith("?") ? type : type + "?";
     }
 
     /// <summary>A parameter's name as code writes it: one that is a word of C#'s, <c>@event</c>, keeps its sign.</summary>
@@ -369,25 +381,35 @@ public sealed class AppFactorySurfaceGenerator : IIncrementalGenerator
         var value = parameter.ExplicitDefaultValue;
         if (value is null) return parameter.Type.IsValueType ? "default" : "null";
 
-        var enumType = parameter.Type.TypeKind == TypeKind.Enum ? parameter.Type : null;
-        if (enumType is not null)
+        // A nullable parameter's default is a value of the type under it, SizeVariant? size = SizeVariant.Large.
+        var type = parameter.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
+            ? nullable.TypeArguments[0]
+            : parameter.Type;
+        if (type.TypeKind == TypeKind.Enum)
         {
-            var member = enumType.GetMembers().OfType<IFieldSymbol>()
+            var name = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            var member = type.GetMembers().OfType<IFieldSymbol>()
                 .FirstOrDefault(f => f.HasConstantValue && Equals(f.ConstantValue, value));
-            if (member is not null)
-                return $"{enumType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{member.Name}";
-            return "default";
+            // Flags put together have no member of their own, and what they mean is their value.
+            return member is not null ? $"{name}.{Written(member.Name)}" : $"({name})({value})";
         }
 
         return value switch
         {
             bool flag => flag ? "true" : "false",
-            string text => "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"",
-            char c => "'" + c + "'",
-            float f => f.ToString(System.Globalization.CultureInfo.InvariantCulture) + "f",
-            double d => d.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            string text => SymbolDisplay.FormatLiteral(text, quote: true),
+            char c => SymbolDisplay.FormatLiteral(c, quote: true),
+            float f => Special(f, "float") ?? f.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "f",
+            double d => Special(d, "double") ?? d.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "d",
             decimal m => m.ToString(System.Globalization.CultureInfo.InvariantCulture) + "m",
             _ => System.Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? "default",
         };
     }
+
+    /// <summary>A number no literal writes, by the name its type gives it. Null for every other.</summary>
+    private static string? Special(double value, string type) =>
+        double.IsNaN(value) ? type + ".NaN"
+        : double.IsPositiveInfinity(value) ? type + ".PositiveInfinity"
+        : double.IsNegativeInfinity(value) ? type + ".NegativeInfinity"
+        : null;
 }

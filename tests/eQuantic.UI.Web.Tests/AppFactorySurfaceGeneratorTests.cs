@@ -197,16 +197,36 @@ public class AppFactorySurfaceGeneratorTests
                 public override VisualNode Build(ComponentContext context) => new Text(Maker);
             }
 
+            public sealed class Stamp : StatelessComponent
+            {
+                [UiFactory, SetsRequiredMembers]
+                public Stamp(string maker) => Maker = maker;
+                public Stamp(string maker, int year) { }
+                public required string Maker { get; init; }
+                public override VisualNode Build(ComponentContext context) => new Text(Maker);
+            }
+
+            public sealed class Mark : StatelessComponent
+            {
+                [SetsRequiredMembers]
+                public Mark(string maker) => Maker = maker;
+                public Mark(string maker, int year) { }
+                public required string Maker { get; init; }
+                public override VisualNode Build(ComponentContext context) => new Text(Maker);
+            }
+
             public static class Screen
             {
-                public static VisualNode[] All() => [new Tile { Title = "a" }, new Badge(2) { Name = "b" }, Seal("c")];
+                public static VisualNode[] All() =>
+                    [new Tile { Title = "a" }, new Badge(2) { Name = "b" }, Seal("c"), Stamp("d"), new Mark("e")];
             }
             """);
 
         errors.Should().BeEmpty();
         diagnostics.Should().BeEmpty();
-        source.Should().Contain("Seal(string maker, string? key = null)")
-            .And.NotContain("Tile(").And.NotContain("Badge(");
+        source.Should().Contain("Seal(string maker, string? key = null)").And.Contain("Stamp(string maker, string? key = null)")
+            .And.NotContain("Tile(").And.NotContain("Badge(")
+            .And.NotContain("Mark(", "the constructor mirrored is the widest, and it leaves the member to the caller");
     }
 
     /// <summary>A parameter named by a word of C#'s own is written as the constructor writes it.</summary>
@@ -231,6 +251,53 @@ public class AppFactorySurfaceGeneratorTests
 
         errors.Should().BeEmpty();
         source.Should().Contain("Entry(string @event, bool @checked = false, string? key = null) => new global::Demo.Entry(@event, @checked)");
+    }
+
+    /// <summary>
+    /// A default is written so that a call which leaves it out builds what the constructor alone builds (#2744): a text
+    /// or a character with one that has to be escaped, a number no literal writes, and an enum's value where the
+    /// parameter is nullable or the value is flags with no member of their own. Each of the first ones stopped the app
+    /// in the generated file, and the last one built with another value and said nothing.
+    /// </summary>
+    [Theory]
+    [InlineData("string text = \"a\\n\\\"b\\\\\"", "string text = \"a\\n\\\"b\\\\\"")]
+    [InlineData("char mark = '\\''", "char mark = '\\''")]
+    [InlineData("char mark = '\\\\'", "char mark = '\\\\'")]
+    [InlineData("char mark = '\\n'", "char mark = '\\n'")]
+    [InlineData("float most = float.PositiveInfinity", "float most = float.PositiveInfinity")]
+    [InlineData("float? least = float.NegativeInfinity", "float? least = float.NegativeInfinity")]
+    [InlineData("double none = double.NaN", "double none = double.NaN")]
+    [InlineData("double share = 0.1", "double share = 0.1d")]
+    [InlineData("double zero = -0.0", "double zero = -0d")]
+    [InlineData("long far = long.MinValue", "long far = -9223372036854775808")]
+    [InlineData("byte? few = 5", "byte? few = 5")]
+    [InlineData("System.DayOfWeek? day = System.DayOfWeek.Friday", "global::System.DayOfWeek? day = global::System.DayOfWeek.Friday")]
+    [InlineData("SafeEdges edges = SafeEdges.Top | SafeEdges.Start", "global::eQuantic.UI.Primitives.SafeEdges edges = (global::eQuantic.UI.Primitives.SafeEdges)(5)")]
+    [InlineData("SafeEdges? edges = SafeEdges.Top | SafeEdges.Start", "global::eQuantic.UI.Primitives.SafeEdges? edges = (global::eQuantic.UI.Primitives.SafeEdges)(5)")]
+    [InlineData("Turn turn = Turn.@default", "global::Demo.Turn turn = global::Demo.Turn.@default")]
+    public void ADefault_IsWrittenAsTheValueItIs(string parameter, string written)
+    {
+        var (source, _, errors) = RunCompiled($$"""
+            using eQuantic.UI.Primitives;
+
+            namespace Demo;
+
+            public enum Turn { left = 1, @default = 2 }
+
+            public sealed class Tile({{parameter}}) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text("x");
+                private readonly object? _kept = {{parameter.Split(' ')[1]}};
+            }
+
+            public static class Screen
+            {
+                public static VisualNode First() => Tile();
+            }
+            """);
+
+        errors.Should().BeEmpty(source);
+        source.Should().Contain($"Tile({written}");
     }
 
     private const string Card = """
@@ -477,8 +544,9 @@ public class AppFactorySurfaceGeneratorTests
 
     /// <summary>
     /// A component whose constructor ends in a <c>params</c> array keeps a factory that compiles (#2500, found by the
-    /// review): the factory writes the array as a plain array, so the key follows it, as an optional parameter must.
-    /// Placed before it, the key was an optional parameter before a required one (CS1737) and the app did not build.
+    /// review), and one that may be called without the array, as the constructor may: it took a plain array, which a
+    /// caller had to pass, and which after a parameter with a default was an optional parameter before a required one,
+    /// CS1737 (#2744).
     /// </summary>
     [Fact]
     public void AComponentWithAParamsArray_KeepsAFactoryThatCompiles_TheKeyAfterIt()
@@ -493,15 +561,29 @@ public class AppFactorySurfaceGeneratorTests
                 public override VisualNode Build(ComponentContext context) => new Text(title + items.Length);
             }
 
+            public sealed class Tally(string tag, int size = 2, params int[]? items) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(tag + size + items!.Length);
+            }
+
+            public sealed class Marks(string tag, params System.ReadOnlySpan<int> items) : StatelessComponent
+            {
+                private readonly int _count = items.Length;
+                public override VisualNode Build(ComponentContext context) => new Text(tag + _count);
+            }
+
             public sealed class Screen : StatelessComponent
             {
                 public override VisualNode Build(ComponentContext context) => Tags("t", ["a", "b"], key: "tags");
+                public VisualNode[] Without() => [Tags("t"), Tally("t"), Tally("t", 3, [1]), Marks("t"), Marks("t", [1, 2])];
             }
             """);
 
         diagnostics.Should().BeEmpty();
         errors.Should().BeEmpty(source);
-        source.Should().Contain("Tags(string title, string[] items, string? key = null) => new global::Demo.Tags(title, items) { Key = key };");
+        source.Should().Contain("Tags(string title, string[]? items = null, string? key = null) => new global::Demo.Tags(title, items ?? []) { Key = key };")
+            .And.Contain("Tally(string tag, int size = 2, int[]? items = null, string? key = null) => new global::Demo.Tally(tag, size, items ?? []) { Key = key };")
+            .And.Contain("Marks(string tag, global::System.ReadOnlySpan<int> items = default, string? key = null) => new global::Demo.Marks(tag, items) { Key = key };");
     }
 
     [Fact]
@@ -614,6 +696,7 @@ public class AppFactorySurfaceGeneratorTests
             {
                 [UiFactory] public Badge(string label) { }
                 [UiFactory] public Badge(int count) { }
+                public required string Name { get; init; }
                 public override VisualNode Build(ComponentContext context) => new Text("x");
             }
             """);

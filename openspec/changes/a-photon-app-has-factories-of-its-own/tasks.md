@@ -10,7 +10,8 @@
 ## 2. The SDKs
 
 - [x] 2.1 The native SDK hands the generator the referenced projects, writes the files to disk and removes a stale one
-- [ ] 2.2 A Photon app calls its own factories on Windows and on Android, from the source tree and from packages
+- [x] 2.2 A Photon app calls its own factories, from the source tree in the Studio sample, and from packages on Windows and on
+  Android
 
 ## 3. The visual editor
 

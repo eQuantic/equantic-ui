@@ -6,5 +6,7 @@
   preview compiled its sources with the warnings the SDK silences, and an experimental API is one that stops a compilation. The
   Studio sample calls what it shares with the dashboard by its factories, but for the two pages among them, and the native
   template composes a component of its own. On both SDKs a component with a `required` member its caller sets has no factory:
-  the one written for it did not compile. Proposed and archived through OpenSpec (`openspec/specs/component-factories`, `openspec/specs/design-engine`),
+  the one written for it did not compile. Neither did one whose constructor has a default with a line break in it, an infinity
+  or an enum's value under a nullable type, or a `params` array after a default, which is now a parameter the caller may leave
+  out. Proposed and archived through OpenSpec (`openspec/specs/component-factories`, `openspec/specs/design-engine`),
   [#2744](https://github.com/eQuantic/equantic-ui/issues/2744).

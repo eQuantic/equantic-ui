@@ -28,6 +28,9 @@ For someone who writes either kind:
 - **A component with a `required` member its caller sets has no factory**, and is composed with `new` and its initializer. The
   one written for it did not compile, in a file nobody wrote, and a Photon app that has such a component would have met that
   now. So would one whose constructor has a parameter named by a word of C#'s own, whose factory keeps the name's sign now.
+- **A factory's defaults are the constructor's.** One with a line break or a quote in it, an infinity, an enum's value under a
+  nullable type, or a `params` array after another default did not compile either, and a combination of flags with no member of
+  its own built with none of them, and said nothing.
 - **The visual editor draws a native frame of a project whose build generates interceptors or unsafe code.** The native SDK
   turns .NET's configuration binding generator on for every app, and what it writes answers only for the exact text of the
   file it was generated from. Neither does an API marked `[Experimental]` stop a frame: every Photon app's `Program.cs` uses

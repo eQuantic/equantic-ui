@@ -55,7 +55,14 @@ that stops a compilation, an `[Experimental]` API's.
 
 A factory could take the member as a parameter of its own and set it in the initializer. It would then no longer mirror the
 constructor, which is the one rule a reader of a call goes by, and which the hydration manifest reads a call by. The author has
-the choice already: a constructor parameter, or `[SetsRequiredMembers]` on a constructor that sets it.
+the choice already: a constructor parameter, or `[SetsRequiredMembers]` on the constructor the factory mirrors.
+
+### A `params` collection is one the caller may leave out
+
+A factory cannot keep the word `params`: the node's `key` follows it. Written as a plain array it had to be passed, and after a
+parameter with a default it did not compile. Dropping the defaults before it would compile and take from the caller what the
+constructor gives. It is optional and null instead, and the factory hands the constructor an empty one, so a call that leaves it
+out means what it means with `new`. A collection on the stack (`params ReadOnlySpan<T>`) has no null, and its default is empty.
 
 ## Risks
 

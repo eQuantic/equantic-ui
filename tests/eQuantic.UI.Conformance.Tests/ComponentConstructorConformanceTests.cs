@@ -43,6 +43,17 @@ public class ComponentConstructorConformanceTests
         {
             public static string Of(string tag, int size = 2, params int[] items) => tag + size + "|" + items.Length;
         }
+        [System.Flags] public enum Edges { None = 0, Top = 1, Bottom = 2, Start = 4 }
+        public sealed class Tile(Edges edges = Edges.Top | Edges.Start, string mark = "a\n\"b\\", float most = float.PositiveInfinity) : StatelessComponent
+        {
+            public string Says() => ((int)edges) + "|" + mark + "|" + (most > 1e30f);
+            public override VisualNode Build(ComponentContext context) => new Text(Says(), TypeRole.BodyM);
+        }
+        public static class AppUI
+        {
+            public static Tally Tally(string tag, int size = 2, int[]? items = null, string? key = null) => new Tally(tag, size, items ?? []) { Key = key };
+            public static Tile Tile(Edges edges = (Edges)(5), string mark = "a\n\"b\\", float most = float.PositiveInfinity, string? key = null) => new Tile(edges, mark, most) { Key = key };
+        }
         """;
 
     private static readonly (string Name, string Statements)[] Cases =
@@ -55,6 +66,10 @@ public class ComponentConstructorConformanceTests
         ("null passed for the params list, which C# passes as the array, not inside one", "return new Badge(\"b\", null).Says();"),
         ("a plain class's constructor ending in params", "return new Line(\"l\").Says() + \"/\" + new Line(\"l\", 5, 1, 2).Says();"),
         ("a record's constructor ending in params", "return new Row(\"r\").Says() + \"/\" + new Row(\"r\", 5, 1, 2).Says();"),
+        ("a factory as the surface writes it, called without the params list, with it, and with a key (#2744)",
+            "return AppUI.Tally(\"t\").Says() + \"/\" + AppUI.Tally(\"t\", 3, [4, 5]).Says() + \"/\" + AppUI.Tally(\"t\", key: \"k\").Key;"),
+        ("a factory whose defaults are flags with no member of their own, a text to escape and an infinity (#2744)",
+            "return AppUI.Tile().Says() + \"/\" + new Tile().Says();"),
         ("a method ending in params", "return Sums.Of(\"m\") + \"/\" + Sums.Of(\"m\", 5, 1, 2);"),
     ];
 

@@ -113,7 +113,8 @@ internal static class FactorySurface
     {
         for (var at = symbol; at is not null; at = at.BaseType)
             if (at.GetMembers().Any(member => member is IPropertySymbol { IsRequired: true } or IFieldSymbol { IsRequired: true }))
-                return Elect(symbol, out _) is { } chosen
+                // Two elected constructors are the surface's error to report (EQ3101), so the component stays in it.
+                return Elect(symbol, out var elected) is { } chosen && elected <= 1
                     && !chosen.GetAttributes().Any(a => a.AttributeClass?.Name == "SetsRequiredMembersAttribute");
         return false;
     }
@@ -146,9 +147,8 @@ internal static class FactorySurface
     /// <summary>
     /// Where the factory's <c>key</c> sits among <see cref="Parameters"/> (#2500): the node's
     /// <c>VisualNode.Key</c>, every factory's last tail, as the SDK's own factories take it. It comes before a
-    /// trailing <c>children</c> that has a default, which stays last, and after every other parameter otherwise: a
-    /// <c>params</c> array included, which the factory writes as a plain array, so an optional key before it would be
-    /// an optional parameter before a required one (CS1737). -1 where the constructor takes a <c>key</c> of its own,
+    /// trailing <c>children</c> that has a default, which stays last, and after every other parameter otherwise, a
+    /// <c>params</c> array included, so a call that writes the constructor's arguments in order reads the same. -1 where the constructor takes a <c>key</c> of its own,
     /// which is the one the factory mirrors. One rule for the factory the surface writes and for the analysis that
     /// reads a call to it.
     /// </summary>

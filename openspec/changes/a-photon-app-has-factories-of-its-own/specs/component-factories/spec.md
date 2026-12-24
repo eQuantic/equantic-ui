@@ -32,8 +32,7 @@ else either SDK's generators write or check.
 ### Requirement: A member the caller sets keeps its component out of the surface
 
 A component with a `required` member, its own or a base's, that the constructor its factory would mirror does not say it sets
-SHALL get no factory, and SHALL be composed with `new` and its initializer. A parameter whose name is a word of C#'s own SHALL
-keep its sign in the factory. So an app that builds with neither SDK's surface builds with it.
+SHALL get no factory, and SHALL be composed with `new` and its initializer.
 
 #### Scenario: A required member
 
@@ -45,10 +44,34 @@ keep its sign in the factory. So an app that builds with neither SDK's surface b
 - **WHEN** `Seal(string maker)` sets its `required` member and is marked `[SetsRequiredMembers]`
 - **THEN** the surface holds `Seal(string maker)`
 
+#### Scenario: Two constructors elected
+
+- **WHEN** a component with a `required` member marks two constructors `[UiFactory]`
+- **THEN** the build says so with EQ3101, as it does for any component
+
+### Requirement: A factory takes what the constructor takes
+
+A factory SHALL compile whatever its constructor's parameters are, and a call that leaves a parameter out SHALL build what the
+constructor builds without it. A parameter whose name is a word of C#'s own SHALL keep its sign. A default SHALL be written as
+the value it is: a text or a character escaped, a number no literal writes by its name, an enum's value cast to its type where
+no member has it, and the same under a nullable type. A `params` collection SHALL be a parameter the caller may leave out,
+which hands the constructor an empty one.
+
 #### Scenario: A parameter named by a keyword
 
 - **WHEN** a component's constructor takes `string @event`
 - **THEN** the app compiles, and its factory takes `string @event`
+
+#### Scenario: Flags with no member of their own
+
+- **WHEN** a component's constructor takes `SafeEdges edges = SafeEdges.Top | SafeEdges.Start`, and a screen composes it with no
+  argument
+- **THEN** the component gets the top and the start, and not `None`
+
+#### Scenario: A collection after a default
+
+- **WHEN** a component's constructor is `Tally(string tag, int size = 2, params int[] items)`
+- **THEN** the app compiles, and `Tally("a")` builds one of size 2 with no items
 
 ## MODIFIED Requirements
 
