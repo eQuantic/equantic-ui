@@ -32,9 +32,11 @@ export default defineConfig({
     // numbers it reads are Firefox's as well (#1558).
     // The grid sliver's flexible tracks in a scroller of a fractional width are each engine's own rounding, so whether
     // the last tile stays inside the edge is asked of Firefox too (#2066). What Tab stops at is asked of both (#2124).
+    // A control of several nodes is a host that generates no box, and a sized state is a slot around one: what each engine
+    // matches and glides there is read in both (#2569, #2602).
     {
       name: 'firefox',
-      testMatch: /(azulejo|field-guide-collapse|sliver-grid|tab-stops)\.spec\.ts/,
+      testMatch: /(azulejo|control-states|field-guide-collapse|sliver-grid|tab-stops)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],
