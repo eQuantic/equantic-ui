@@ -148,19 +148,46 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
             lineHasContent = false;
         }
 
+        // The word the line now holds, broken inside it where it is wider than the room, as every shell's
+        // measurer breaks it: false where the line limit cut it there. A room of nothing breaks no word.
+        bool BreakWord(int from, int to, float word)
+        {
+            if (cap <= 0 || word <= cap + Rounding)
+            {
+                lineWidth = MathF.Min(lineWidth, cap);
+                return true;
+            }
+            lineWidth -= word;
+            for (var i = from; i < to; i++)
+            {
+                var advance = Advance(paragraph[i], size) + tracking;
+                if (i > from && lineWidth + advance > cap + Rounding)
+                {
+                    if (maxLines > 0 && lines.Count + 1 >= maxLines)
+                    {
+                        lineWidth = cap;
+                        CommitLine(ellipsized: true);
+                        return false;
+                    }
+                    CommitLine();
+                    lineHasContent = true;
+                }
+                lineWidth = MathF.Min(lineWidth + advance, cap);
+            }
+            return true;
+        }
+
         var start = 0;
         for (var i = 0; i <= paragraph.Length; i++)
         {
             if (i < paragraph.Length && paragraph[i] != ' ') continue;
             if (i > start)
             {
-                var wordWidth = WordWidth(paragraph.Substring(start, i - start), size, tracking);
+                var wordWidth = WordWidth(paragraph.AsSpan(start, i - start), size, tracking);
                 var candidate = lineWidth + spaces + wordWidth;
                 if (candidate <= maxWidth || !lineHasContent)
                 {
-                    // Fits (or is the line's first word — a single overlong word occupies the line,
-                    // clipped by wrap).
-                    lineWidth = MathF.Min(candidate, cap);
+                    lineWidth = candidate;
                     lineHasContent = true;
                 }
                 else
@@ -173,9 +200,10 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
                         return;
                     }
                     CommitLine();
-                    lineWidth = MathF.Min(wordWidth, cap);
+                    lineWidth = wordWidth;
                     lineHasContent = true;
                 }
+                if (!BreakWord(start, i, wordWidth)) return;
                 spaces = 0;
             }
             if (i < paragraph.Length) spaces += spaceWidth;
@@ -190,7 +218,10 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
         if (lineHasContent || paragraph.Length == 0) CommitLine();
     }
 
-    private static float WordWidth(string word, float size, float tracking)
+    /// <summary>How far two sums of the same widths differ by rounding alone.</summary>
+    private const float Rounding = 0.01f;
+
+    private static float WordWidth(ReadOnlySpan<char> word, float size, float tracking)
     {
         var width = 0f;
         foreach (var c in word) width += Advance(c, size) + tracking;

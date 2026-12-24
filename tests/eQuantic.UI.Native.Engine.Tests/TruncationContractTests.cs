@@ -112,6 +112,30 @@ public class TruncationContractTests
             "every platform measurer rasterizes, so the pixel assertions below ask each of them");
     }
 
+    /// <summary>A word wider than its box is broken inside it by every measurer, and by the layout of a rich text over each of
+    /// them, so a screen takes as many lines whichever way its sentence is written (#2912). The web's half is
+    /// `long-word.spec.ts`. The reference measurer kept the word on one line, and so did a rich text on every platform.</summary>
+    [Theory]
+    [MemberData(nameof(Available))]
+    public void AWordWiderThanItsBox_IsBrokenInAPlainTextAndInARichOne(string name)
+    {
+        const string word = "Datenschutzerklärungsformularübersicht";
+        var measurer = Named(name);
+        foreach (var room in new[] { 160f, 100f, 60f })
+        {
+            var plain = measurer.Measure(word, Style, 1f, room, maxLines: 0);
+            var rich = LayoutEngine.Layout(new Text("", TypeRole.BodyM, spans: [new TextRun(word)]), room, 1000,
+                new LayoutContext(PhotonTheme.Instance, measurer)).Text!;
+
+            plain.Lines.Should().HaveCountGreaterThan(1, "{0} breaks the word in {1}", name, room);
+            rich.Lines.Should().HaveCount(plain.Lines.Count, "{0} breaks both the same in {1}", name, room);
+            plain.Lines.Concat(rich.Lines).Should().OnlyContain(line => line.Width <= room + 0.5f && !line.Ellipsized);
+        }
+
+        measurer.Measure(word, Style, 1f, maxWidth: 100, maxLines: 2).Lines.Should().HaveCount(2)
+            .And.Contain(line => line.Ellipsized, "{0} cuts the line the limit ends the word on", name);
+    }
+
     /// <summary>A line that was cut says so. The neutral fact, which is all a caller should need.</summary>
     [Theory]
     [MemberData(nameof(Available))]

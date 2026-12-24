@@ -1,3 +1,4 @@
+using System.Globalization;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Primitives;
 
@@ -114,6 +115,11 @@ internal sealed partial class MeasureVisitor
             if (reported > widest) widest = reported;
         }
 
+        // A room of nothing breaks no word: the flex pass hands one down when a row has nothing left to
+        // give, and a line per letter there would make the row as tall as the word is long.
+        bool IsWiderThanItsLine(float width) => limit > 0 && width > limit + Rounding;
+        bool IsLastLine() => maxLines > 0 && line + 1 >= maxLines;
+
         foreach (var run in spans)
         {
             if (cut) break;
@@ -140,7 +146,7 @@ internal sealed partial class MeasureVisitor
                     spacesWidth = 0;
                     // The line is full, and a cap says there is no next one: the paragraph ends
                     // HERE, with the mark inside the measurement, right after the last word.
-                    if (maxLines > 0 && line + 1 >= maxLines)
+                    if (IsLastLine())
                     {
                         fragments.RemoveRange(fragments.Count - hanging, hanging);
                         x = Ellipsize(fragments, runStyle, x, limit, line, lineHeight, ctx);
@@ -153,8 +159,33 @@ internal sealed partial class MeasureVisitor
                     fragment = fragment with { X = 0, Y = line * lineHeight, Line = line };
                 }
 
+                // A word wider than a whole line is broken inside it, on the line it starts, as each shell
+                // breaks a plain text's and as the web does (overflow-wrap: break-word, #2912). It ran out of
+                // its line, and the realizer clipped what was past the room.
+                while (IsWiderThanItsLine(fragment.Width) && !IsLastLine())
+                {
+                    var (piece, pieceWidth) = PieceWithin(fragment.Content, runStyle, limit - fragment.X, ctx);
+                    if (piece.Length == fragment.Content.Length) break;
+                    fragments.Add(fragment with { Content = piece, Width = pieceWidth });
+                    CommitLine(fragment.X + pieceWidth, ellipsized: false);
+                    line++;
+                    x = 0;
+                    spaces = 0;
+                    spacesWidth = 0;
+                    var rest = fragment.Content[piece.Length..];
+                    width = ctx.Measurer.Measure(rest, runStyle, ctx.TypeScale, float.PositiveInfinity, 1).Width;
+                    fragment = fragment with { Content = rest, X = 0, Y = line * lineHeight, Width = width, Line = line };
+                }
+
                 fragments.Add(fragment);
                 x += spacesWidth + width;
+                if (IsWiderThanItsLine(width) && IsLastLine())
+                {
+                    x = Ellipsize(fragments, runStyle, x, limit, line, lineHeight, ctx);
+                    spacesWidth = 0;
+                    cut = true;
+                    break;
+                }
                 spaces = 0;
                 spacesWidth = 0;
                 lineHasWord = true;
@@ -254,6 +285,20 @@ internal sealed partial class MeasureVisitor
             .Measure(mark, tail?.Style ?? fallback, ctx.TypeScale, float.PositiveInfinity, 1).Width;
     }
 
+    /// <summary>How far two sums of the same widths differ by rounding alone: a word measured again in the room its own
+    /// width made is not wider than it.</summary>
+    private const float Rounding = 0.01f;
+
+    /// <summary>What a broken word leaves on a line <paramref name="room"/> wide: as much of it as fits, and at least its first
+    /// letter, so a room narrower than one still moves on.</summary>
+    private (string Text, float Width) PieceWithin(string word, TypeStyle style, float room, LayoutContext ctx)
+    {
+        var piece = LongestPrefixWithin(word, style, room, ctx);
+        if (piece.Text.Length > 0) return piece;
+        var letter = word[..StringInfo.GetNextTextElementLength(word)];
+        return (letter, ctx.Measurer.Measure(letter, style, ctx.TypeScale, float.PositiveInfinity, 1).Width);
+    }
+
     /// <summary>
     /// The longest prefix of <paramref name="word"/> that measures within <paramref name="room"/>,
     /// and what it measures. Empty when not one character fits.
@@ -273,19 +318,25 @@ internal sealed partial class MeasureVisitor
     /// monotonic — each character adds a positive advance and the design system has no negative
     /// tracking — and a shaper's kerning is bounded by the glyph it adds.
     /// </para>
+    ///
+    /// <para>
+    /// The cut falls between two letters as a reader sees them: an emoji of several code points, or a
+    /// letter and the accent written after it, stays whole.
+    /// </para>
     /// </summary>
     private (string Text, float Width) LongestPrefixWithin(string word, TypeStyle style, float room,
         LayoutContext ctx)
     {
-        if (room <= 0 || word.Length <= 1) return (string.Empty, 0);
+        if (room <= 0) return (string.Empty, 0);
 
+        var letters = StringInfo.ParseCombiningCharacters(word);
         var best = (Text: string.Empty, Width: 0f);
-        int low = 1, high = word.Length - 1;
+        int low = 1, high = letters.Length - 1;
 
         while (low <= high)
         {
             var take = (low + high) / 2;
-            var candidate = word[..take];
+            var candidate = word[..letters[take]];
             var width = ctx.Measurer
                 .Measure(candidate, style, ctx.TypeScale, float.PositiveInfinity, 1).Width;
 

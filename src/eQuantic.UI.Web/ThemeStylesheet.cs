@@ -205,6 +205,14 @@ public static class ThemeStylesheet
             css.AppendLine($"  line-height: {TokenCss.LineHeight(style)};");
             css.AppendLine($"  font-weight: {(int)style.Weight};");
             css.AppendLine($"  letter-spacing: {TokenCss.LetterSpacing(style)};");
+            // A word wider than its text breaks inside it, as Photon's and Flutter's do (#2912): CSS lets it run out of the
+            // box. `break-word` and not `anywhere`, which counts a break between any two letters as room to give, so a short
+            // word beside a long sentence in a row was squeezed to a letter a line. A text is no wider than what holds it for
+            // the same reason: in a line, or at the start of a column, it is as wide as its longest word, and there is then
+            // nothing to break. Neither adds to an entry, which is `width: 100%` and keeps one line, nor to a line that
+            // does not wrap, which the bound lets end in its ellipsis.
+            css.AppendLine("  max-width: 100%;");
+            css.AppendLine("  overflow-wrap: break-word;");
             // The face a theme cut this ROLE in, on the class rather than inline on every node. The
             // client's lowering cannot read the theme's type scale — its component context is
             // opaque there — so a role face emitted inline by SSR would vanish on the first

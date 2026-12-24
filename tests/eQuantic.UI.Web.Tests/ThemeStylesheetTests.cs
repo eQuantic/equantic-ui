@@ -221,6 +221,18 @@ public class ThemeStylesheetTests
         block.Should().Contain(weight);
     }
 
+    /// <summary>A word wider than its text breaks inside it, and a text is no wider than what holds it (#2912). What the two
+    /// do in a browser is `tests/e2e/tests/long-word.spec.ts`: here, that no role is left out.</summary>
+    [Theory]
+    [MemberData(nameof(EveryTypeRole))]
+    public void EveryTypeRole_BreaksAWordWiderThanItsBox(TypeRole role)
+    {
+        var index = Css.IndexOf($".eq-type-{role.ToString().ToLowerInvariant()} {{", StringComparison.Ordinal);
+        var block = Css.Substring(index, Css.IndexOf('}', index) - index);
+
+        block.Should().Contain("  max-width: 100%;").And.Contain("  overflow-wrap: break-word;");
+    }
+
     [Fact]
     public void Elevation_EmitsShadowClasses_FromTheSpecs()
     {

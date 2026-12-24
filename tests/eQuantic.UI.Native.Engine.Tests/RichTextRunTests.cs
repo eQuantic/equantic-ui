@@ -273,6 +273,79 @@ public class RichTextRunTests
     }
 
     /// <summary>
+    /// A word wider than its line is broken inside it, as a plain text's is and as the web breaks one (#2912): on a line of its
+    /// own, as much of it on each line as fits, and what comes after it goes on where it ends. It ran out of its line, and what
+    /// was past the room was clipped. A <c>|</c> splits the sentence into runs. The room is 40, five letters of this measurer.
+    /// </summary>
+    [Theory]
+    [InlineData("alphabetical", 0, "alpha/betic/al")]
+    [InlineData("see alphabetical", 0, "see /alpha/betic/al")]
+    [InlineData("see |alphabetical| of", 0, "see /alpha/betic/al of")]
+    [InlineData("alphabetical now", 0, "alpha/betic/al /now")]
+    [InlineData("  alphabetical", 0, "  alp/habet/ical")]
+    [InlineData("alphabetical", 3, "alpha/betic/al")]
+    [InlineData("alphabetical", 2, "alpha/beti…")]
+    [InlineData("alphabetical now", 1, "alph…")]
+    [InlineData("alpha beta", 0, "alpha /beta")]
+    public void AWordWiderThanItsLine_IsBrokenInsideIt(string runs, int maxLines, string lines)
+    {
+        var text = new Text("", TypeRole.BodyM, maxLines: maxLines, spans: [.. runs.Split('|').Select(run => new TextRun(run))]);
+
+        var node = LayoutOf(text, width: 40);
+
+        string.Join("/", node.TextRuns!.GroupBy(piece => piece.Line).Select(line => string.Concat(line.Select(piece => piece.Content))))
+            .Should().Be(lines);
+        node.TextRuns!.Where(piece => piece.Content != " ")
+            .Should().OnlyContain(piece => piece.X >= 0 && piece.X + piece.Width <= 40, "each piece is drawn in the room");
+        node.Text!.Lines.Should().HaveCount(lines.Split('/').Length);
+        node.Text!.Lines[^1].Ellipsized.Should().Be(lines.EndsWith('…'), "a line says it was cut");
+        node.Bounds.Height.Should().Be(node.Text!.Lines.Count * PhotonTheme.Instance.Type(TypeRole.BodyM).LineHeight,
+            "the text is as tall as the lines it drew");
+    }
+
+    /// <summary>The cut falls between two letters as a reader sees them. A family is eight code units and one letter: wider than
+    /// the room by itself, it takes a line whole.</summary>
+    [Fact]
+    public void ABrokenWord_KeepsEachLetterWhole()
+    {
+        var node = LayoutOf(new Text("", TypeRole.BodyM, spans: [new TextRun("ab👨‍👩‍👧cde\u0301f")]), width: 32);
+
+        node.TextRuns!.Select(piece => piece.Content).Should().Equal("ab", "👨‍👩‍👧", "cde\u0301", "f");
+    }
+
+    /// <summary>A word measured again in the room its own width made is whole, whatever the sums on the way rounded; and a room
+    /// of nothing, which a row with nothing left to give hands down, makes no line of each letter.</summary>
+    [Theory]
+    [InlineData(96f)]
+    [InlineData(95.995f)]
+    [InlineData(0f)]
+    public void AWordInARoomItsOwnWidthMade_OrInNone_IsWhole(float room)
+    {
+        var node = LayoutOf(new Text("", TypeRole.BodyM, spans: [new TextRun("alphabetical")]), room);
+
+        node.TextRuns!.Select(piece => piece.Content).Should().Equal("alphabetical");
+    }
+
+    /// <summary>A link that is one word over three lines is one stop, heard by the whole word.</summary>
+    [Fact]
+    public void ABrokenLink_IsOneStop_HeardWhole()
+    {
+        var service = new WidthByStyle();
+        var broken = new Text("", TypeRole.BodyM, spans: [new TextRun("alphabetical") { Destination = "/broken" }]);
+        var host = new PhotonHost(new Rich(broken), PhotonTheme.Instance, TestSettings.Light, 40, 200, measurer: service)
+        {
+            TextRasterizer = service,
+        };
+
+        var frame = host.RenderFrame(new DisplayListBuilder());
+
+        var link = host.Semantics().Should().ContainSingle(node => node.Role == SemanticRole.Link).Which;
+        link.Label.Should().Be("alphabetical");
+        frame.LinkRegions.Should().HaveCount(3).And.OnlyContain(region => region.Id == link.Id);
+        frame.FocusStops.Should().ContainSingle(stop => stop.Id == link.Id);
+    }
+
+    /// <summary>
     /// Two links in one sentence are told apart, and what ends the first is the words between them:
     /// the rule is ADJACENCY plus the same destination, which needs nothing added to
     /// <see cref="TextFragment"/> — a measurement's shape, not an input route's.
