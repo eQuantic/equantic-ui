@@ -127,6 +127,52 @@ public class ScrollRequestTests
         ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(end, "the offset was read when the view was first drawn");
     }
 
+    /// <summary>A fraction of a range that is still 0 is no number. A browser reads that as 0, and kept on the view's
+    /// position it left the view nowhere: no wheel and no other offset brought it back (#2641).</summary>
+    [Theory]
+    [InlineData(float.NaN)]
+    [InlineData(-40)]
+    public void AViewOpenedAtNoOffset_StandsAtItsStart(float offset)
+    {
+        var asked = new Asked { Offset = offset };
+        var host = new PhotonHost(asked, PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = false };
+        ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(0);
+
+        host.ScrollBy(Width / 2, Height / 2, 0, 40).Should().BeTrue();
+        ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(40);
+        asked.Ask(new ScrollRequest(1) { Offset = offset });
+        ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(0);
+    }
+
+    /// <summary>Where a view stood on one axis says nothing of the other, so one that turns starts at the offset it is
+    /// built with then, as the browser's does.</summary>
+    [Fact]
+    public void AViewThatTurns_StartsAtItsOwnOffsetOnTheOtherAxis()
+    {
+        var turning = new Turning();
+        var host = new PhotonHost(turning, PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = false };
+        var content = TryFind<Box>(host.RenderFrame(new DisplayListBuilder()).Root)!;
+        (content.Bounds.X, content.Bounds.Y).Should().Be((0, -300));
+
+        turning.Turn(offset: 40);
+        content = TryFind<Box>(host.RenderFrame(new DisplayListBuilder()).Root)!;
+        (content.Bounds.X, content.Bounds.Y).Should().Be((-40, 0));
+    }
+
+    /// <summary>A view of 800 by 800 in 300 by 200, opened down it at 300 and then across it.</summary>
+    private sealed class Turning : StatefulComponent
+    {
+        private (ScrollAxis Axis, float Offset) _view = (ScrollAxis.Vertical, 300);
+
+        public void Turn(float offset) => SetState(() => _view = (ScrollAxis.Horizontal, offset));
+
+        public override VisualNode Build(ComponentContext context) =>
+            new ScrollView(new Box(new BoxStyle { Width = 800, Height = 800 }), _view.Axis)
+            {
+                Width = SizeValue.Fill, Height = SizeValue.Fill, Offset = _view.Offset,
+            };
+    }
+
     /// <summary>A request past the end settles at the end the frame's layout gives it (Copilot on #1091): kept
     /// as asked, it moved the view again when the content grew, with no request and no hand on it.</summary>
     [Fact]

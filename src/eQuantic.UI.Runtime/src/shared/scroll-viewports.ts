@@ -34,7 +34,7 @@ import { Size } from './value-types';
 
 export interface ScrollViewportDeclaration {
   horizontal: boolean;
-  /** Programmatic position to apply on ADOPTION only. */
+  /** Where the view starts: read when it is first lowered, or when it turns to the other axis, and never again. */
   offset?: number;
   /** Where the app asks it to go after that: applied once per version (C# `ScrollRequest`). */
   request?: { readonly version: number; readonly offset: number };
@@ -60,6 +60,10 @@ export class ScrollViewportState implements NodeState {
   /** What the latest pass declared: a rebuilt tree hands over a new closure over new state every
    * pass, and the observer reads whichever is current when the size changes. */
   declaration: ScrollViewportDeclaration | null = null;
+  /** The axis the view was opened on, or undefined before it was lowered (C# `ScrollState.Horizontal`). */
+  horizontal: boolean | undefined = undefined;
+  /** The offset it was opened with, which a later pass never changes (#2641). */
+  opened = 0;
   /** The element this position adopted, or null before the first commit and after it let go. */
   view: AdoptedScrollElement | null = null;
   /** The version of the last request honoured: the same request built again moves nothing. */
@@ -74,8 +78,8 @@ export class ScrollViewportState implements NodeState {
   held = false;
   observer: ResizeObserver | undefined = undefined;
 
-  /** Adopts `view`: a new element is scrolled to the declared offset, and one another position held
-   * before is scrolled there even when none is declared, so it never shows where it was left. */
+  /** Adopts `view`: a new element is scrolled to the offset the view was opened with, and one another position held
+   * before is scrolled there even when that is none, so it never shows where it was left. */
   adopt(view: AdoptedScrollElement, declaration: ScrollViewportDeclaration): void {
     const before = view.__eqScroll;
     const handedOver = before !== undefined && before !== this;
@@ -88,8 +92,7 @@ export class ScrollViewportState implements NodeState {
     this.before = undefined;
     this.box = undefined;
     this.held = false;
-    const offset = declaration.offset ?? 0;
-    if (offset || handedOver) scrollTo(view, declaration.horizontal, offset);
+    if (this.opened || handedOver) scrollTo(view, declaration.horizontal, this.opened);
   }
 
   /** Stops watching the element's size: it left the document, or nothing asks for its viewport. */
@@ -115,11 +118,21 @@ export class ScrollViewportState implements NodeState {
 const declared = new Map<string, ScrollViewportState>();
 
 /**
- * Declares what the scroll view at `position` wants, on the state the position keeps, and answers
- * the id the lowering stamps on its element as `data-eq-scroll`.
+ * Declares what the scroll view at `position` wants, on the state the position keeps, and answers the id the lowering
+ * stamps on its element as `data-eq-scroll`, or undefined for a view that wants nothing. Every scroll view declares: one
+ * drawn at 0 that wanted nothing was not known here, and the first offset it was built with later moved it (#2641).
  */
-export function declareScrollViewport(position: Position, declaration: ScrollViewportDeclaration): string {
+export function declareScrollViewport(
+  position: Position,
+  declaration: ScrollViewportDeclaration,
+): string | undefined {
   const state = nodeStateFor(position, ScrollViewportState);
+  if (state.horizontal !== declaration.horizontal) {
+    state.horizontal = declaration.horizontal;
+    state.opened = declaration.offset ?? 0;
+    state.letGo();
+  }
+  if (!declaration.onViewportChanged && !declaration.offset && !declaration.request) return undefined;
   state.declaration = declaration;
   const id = String(position.id);
   declared.set(id, state);

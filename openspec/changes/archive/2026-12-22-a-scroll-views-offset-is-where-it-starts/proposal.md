@@ -5,10 +5,11 @@ Closes #2641, a sub-issue of #2498.
 ## Why
 
 `ScrollView.Offset` is documented as where the view starts, read when it is first drawn and never again, and a component
-that moves its view later asks with `Request`. The web keeps that: it applies the offset once, to the element the view's
-position adopts. Photon read the node's offset on every layout until something wrote one on the view's position, so a
-page that built its view again with another offset, with nobody scrolling in between, moved on desktop and mobile and
-stayed on the web.
+that moves its view later asks with `Request`. Photon read the node's offset on every layout until something wrote one on the
+view's position, so a page that built its view again with another offset, with nobody scrolling in between, moved on
+desktop and mobile. The web applied the offset once, to the element the view's position adopts, and adopted an element
+only once the view had an offset, a request or a callback: one drawn at 0 that asked for nothing took the first offset it
+was built with later for its first, and moved there, from wherever the reader had scrolled it.
 
 Two of the SDK's own Photon tests moved their page that way, so the difference was in the tests as a feature.
 
@@ -28,6 +29,9 @@ Here the telling stays data in the tree, as everything a component says to a rea
 
 - On Photon the first measure of a scroll view writes the node's `Offset` on the view's position, and only the position
   says where the view stands from then on.
+- On the web every scroll view keeps the offset it was first drawn with on its position, and only that one is applied.
+- On both, a view that turns to the other axis starts at the offset it is built with then. On Photon an `Offset` that is no
+  number, a fraction of a range that is still 0, is 0, as a browser reads it.
 - **BREAKING** (experimental track): `ScrollRegion.Fallback` and the `fallback` of `ScrollClock.ScrollBy` go. They carried
   the node's offset to the host for a view nothing had moved, and no view is without its own now.
 - A view opened past the end of its content stands at the end and stays there when more content arrives. Photon went on to

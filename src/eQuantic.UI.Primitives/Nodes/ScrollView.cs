@@ -21,8 +21,8 @@ public sealed class ScrollView : SingleChildNode
     public SizeValue Width { get; init; }
     public SizeValue Height { get; init; }
 
-    /// <summary>Where the view starts, in dp (≥ 0, toward the content end): read when it is first drawn,
-    /// and never again. A component that moves its view later asks with <see cref="Request"/>. On a
+    /// <summary>Where the view starts, in dp (≥ 0, toward the content end): read when it is first drawn, or
+    /// when it turns to the other <see cref="Axis"/>, and never again. A component that moves its view later asks with <see cref="Request"/>. On a
     /// horizontal axis it counts from the reading START, so 0 is the right edge of a view that reads right
     /// to left on the web, as Flutter's <c>ScrollPosition.pixels</c> does.</summary>
     public float Offset { get; init; }

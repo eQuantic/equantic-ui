@@ -266,19 +266,21 @@ internal sealed partial class MeasureVisitor
         // first measure of a frame may be a provisional one (a Flexible's ceiling, a line not wrapped
         // yet), whose range would have spent the request on the wrong end.
         var state = NodeStates.For<ScrollState>(at);
-        if (state is { Opened: false })
+        if (state is not null && state.Horizontal != horizontal)
         {
-            state.Opened = true;
-            state.Offset = MathF.Max(0, scroll.Offset);
+            state.Horizontal = horizontal;
+            state.Offset = Asked(scroll.Offset);
+            state.Target = null;
+            state.Requested = null;
         }
         if (scroll.Request is { } request && state is not null && state.Requested != request.Version)
         {
             state.Requested = request.Version;
-            state.Offset = MathF.Max(0, request.Offset);
+            state.Offset = Asked(request.Offset);
             state.Target = null;
         }
         // A tree measured with no elements keeps nothing, so its view stands at its own offset.
-        var offset = Math.Clamp(state?.Offset ?? scroll.Offset, 0, maxOffset);
+        var offset = Math.Clamp(state?.Offset ?? Asked(scroll.Offset), 0, maxOffset);
         result.ScrollRange = maxOffset;
         child.Bounds = child.Bounds with
         {
@@ -293,6 +295,10 @@ internal sealed partial class MeasureVisitor
 
         return result;
     }
+
+    /// <summary>An offset as an app writes one: nothing under 0, and 0 for one that is no number, as a browser reads it. A
+    /// fraction of a range that was still 0 is that, and kept on the position it would leave the view nowhere.</summary>
+    private static float Asked(float offset) => offset > 0 ? offset : 0;
 
     /// <summary>
     /// Content that fills its viewport (<see cref="ScrollView.FillViewport"/>, #1143): measured again at the

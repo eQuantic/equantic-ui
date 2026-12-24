@@ -7,13 +7,14 @@ namespace eQuantic.UI.Native.Framework;
 /// </summary>
 internal sealed class ScrollState : IDisposable
 {
-    /// <summary>Where the view stands: the node's own <c>Offset</c> from its first measure (<see cref="Opened"/>),
+    /// <summary>Where the view stands: the node's own <c>Offset</c> from its first measure (<see cref="Horizontal"/>),
     /// and then where the host scrolled it or the app asked it to go.</summary>
     public float Offset;
 
-    /// <summary>Whether the first measure wrote the node's own <c>Offset</c>, which starts the view and never moves
-    /// it again (#2641).</summary>
-    public bool Opened;
+    /// <summary>The axis the view was opened on, or null before its first measure, which writes the node's own
+    /// <c>Offset</c>: it starts the view and never moves it again (#2641). A view that turns to the other axis is
+    /// opened again, since where it stood on one says nothing of the other.</summary>
+    public bool? Horizontal;
 
     /// <summary>Where the view glides to, or null when it does not.</summary>
     public float? Target;

@@ -319,7 +319,7 @@ describe('ScrollView web out-channels', () => {
       const mine = document.createElement('div');
       mine.setAttribute(
         'data-eq-scroll',
-        declareScrollViewport(another, { horizontal: false, onViewportChanged: () => {} }),
+        declareScrollViewport(another, { horizontal: false, onViewportChanged: () => {} })!,
       );
       Object.defineProperty(mine, 'clientHeight', { value: 300, configurable: true });
       document.body.append(mine);
@@ -466,6 +466,47 @@ describe('ScrollView web out-channels', () => {
     declare({ version: 2, offset: 60 });
     commitScrollViewports();
     expect(el.scrollTop).toBe(60);
+  });
+
+  // The offset is where a view starts, and a view drawn at 0 has started there (#2641). It asked for nothing until it was
+  // built with an offset, which was taken for its first and moved it.
+  it.each([
+    ['nobody scrolled', 0],
+    ['the reader scrolled', 300],
+  ])('stays where it stands when a view drawn at 0 that %s is built again with an offset', (_, standing) => {
+    const render = keptRenders();
+    const el = document.createElement('div');
+    document.body.append(el);
+    const pass = (node: Partial<ScrollViewNode>) => {
+      const marker = render(scrollNode(node)).attributes['data-eq-scroll'];
+      if (marker === undefined) el.removeAttribute('data-eq-scroll');
+      else el.setAttribute('data-eq-scroll', marker);
+      commitScrollViewports();
+    };
+    pass({});
+    el.scrollTop = standing;
+
+    pass({ offset: 500 });
+    expect(el.scrollTop).toBe(standing);
+    pass({ offset: 500, request: { version: 1, offset: 200 } });
+    expect(el.scrollTop, 'a request moves it, as it moves any view').toBe(200);
+  });
+
+  it('starts again at its own offset when it turns to the other axis', () => {
+    const render = keptRenders();
+    const el = document.createElement('div');
+    document.body.append(el);
+    const pass = (node: Partial<ScrollViewNode>) => {
+      el.setAttribute('data-eq-scroll', render(scrollNode(node)).attributes['data-eq-scroll']!);
+      commitScrollViewports();
+    };
+    pass({ offset: 80 });
+    expect(el.scrollTop).toBe(80);
+
+    pass({ axis: 'horizontal', offset: 40 });
+    expect(el.scrollLeft).toBe(40);
+    pass({ axis: 'horizontal', offset: 500 });
+    expect(el.scrollLeft).toBe(40);
   });
 
   it('a plain scroll view declares nothing and carries no marker', () => {

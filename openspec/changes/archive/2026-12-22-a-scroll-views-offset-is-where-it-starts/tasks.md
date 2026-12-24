@@ -8,5 +8,7 @@
 - [x] 1.4 `HeaderScrolledNativeTests`, `PinnedScrolledNativeTests` and `ACollapsedLookOnPhotonTests` ask with `Request`.
 - [x] 1.5 The wrong versions fail the new tests: Photon as it was, a view opened at 0 whose offset is never written, and an
       offset past the end kept as asked.
-- [x] 1.6 The ledger entry and the Upgrading entry.
-- [x] 1.7 The suites.
+- [x] 1.6 `declareScrollViewport` takes every scroll view, and one drawn at 0 that asks for nothing is known from its first
+      pass: `scroll-viewport.spec.ts` builds it again with an offset, scrolled and not.
+- [x] 1.7 The ledger entry and the Upgrading entry.
+- [x] 1.8 The suites.

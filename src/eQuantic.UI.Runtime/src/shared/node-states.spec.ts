@@ -87,7 +87,7 @@ describe('a scroll view keeps its state on its position', () => {
 
     view.setAttribute(
       'data-eq-scroll',
-      declareScrollViewport(before, { horizontal: false, request: { version: 1, offset: 120 } }),
+      declareScrollViewport(before, { horizontal: false, request: { version: 1, offset: 120 } })!,
     );
     commitScrollViewports();
     expect(view.scrollTop).toBe(120);
@@ -98,7 +98,7 @@ describe('a scroll view keeps its state on its position', () => {
     // request has the same version: it is a request this position never honoured.
     view.setAttribute(
       'data-eq-scroll',
-      declareScrollViewport(after, { horizontal: false, request: { version: 1, offset: 40 } }),
+      declareScrollViewport(after, { horizontal: false, request: { version: 1, offset: 40 } })!,
     );
     commitScrollViewports();
 
@@ -111,13 +111,13 @@ describe('a scroll view keeps its state on its position', () => {
       new ScrollView(new Text('after', 'bodyM')),
     );
     const view = aScrollElement();
-    view.setAttribute('data-eq-scroll', declareScrollViewport(before, { horizontal: false, offset: 80 }));
+    view.setAttribute('data-eq-scroll', declareScrollViewport(before, { horizontal: false, offset: 80 })!);
     commitScrollViewports();
     view.scrollTop = 300;
 
     view.setAttribute(
       'data-eq-scroll',
-      declareScrollViewport(after, { horizontal: false, onViewportChanged: () => {} }),
+      declareScrollViewport(after, { horizontal: false, onViewportChanged: () => {} })!,
     );
     commitScrollViewports();
 
@@ -127,7 +127,7 @@ describe('a scroll view keeps its state on its position', () => {
   it('keeps the offset the reader scrolled to while the same position draws it', () => {
     const [position] = positionsOf(new ScrollView(new Text('kept', 'bodyM')));
     const view = aScrollElement();
-    view.setAttribute('data-eq-scroll', declareScrollViewport(position, { horizontal: false, offset: 80 }));
+    view.setAttribute('data-eq-scroll', declareScrollViewport(position, { horizontal: false, offset: 80 })!);
     commitScrollViewports();
     view.scrollTop = 300;
 
@@ -140,7 +140,7 @@ describe('a scroll view keeps its state on its position', () => {
   it('stays where it stands when it is built again with another offset (#2641)', () => {
     const [position] = positionsOf(new ScrollView(new Text('kept', 'bodyM')));
     const view = aScrollElement();
-    view.setAttribute('data-eq-scroll', declareScrollViewport(position, { horizontal: false, offset: 80 }));
+    view.setAttribute('data-eq-scroll', declareScrollViewport(position, { horizontal: false, offset: 80 })!);
     commitScrollViewports();
 
     // Nobody scrolled it: the offset is where the view starts, and only a request moves it.
@@ -166,7 +166,7 @@ describe('a scroll view keeps its state on its position', () => {
       },
       configurable: true,
     });
-    view.setAttribute('data-eq-scroll', declareScrollViewport(position, { horizontal: false, offset: 300 }));
+    view.setAttribute('data-eq-scroll', declareScrollViewport(position, { horizontal: false, offset: 300 })!);
     commitScrollViewports();
     expect(view.scrollTop).toBe(100);
 
@@ -183,7 +183,7 @@ describe('a scroll view keeps its state on its position', () => {
     const view = aScrollElement();
     view.setAttribute(
       'data-eq-scroll',
-      declareScrollViewport(frame.elementAt(scroll)!, { horizontal: false, onViewportChanged: () => {} }),
+      declareScrollViewport(frame.elementAt(scroll)!, { horizontal: false, onViewportChanged: () => {} })!,
     );
     commitScrollViewports();
     expect(disconnected).toEqual([]);
