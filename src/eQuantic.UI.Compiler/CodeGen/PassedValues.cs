@@ -73,7 +73,7 @@ internal static class PassedValues
     /// <summary>Whether the compiler writes every accessor of <paramref name="property"/>. A backing field alone does not say
     /// so: <c>set { field = value; _length = value.First().Length; }</c> has one, and reads what it keeps.</summary>
     private static bool IsAutomatic(IPropertySymbol property) =>
-        property.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is PropertyDeclarationSyntax { ExpressionBody: null, AccessorList.Accessors: var accessors }
+        property.ReadDeclarations().FirstOrDefault()?.GetSyntax() is PropertyDeclarationSyntax { ExpressionBody: null, AccessorList.Accessors: var accessors }
         && accessors.All(accessor => accessor is { Body: null, ExpressionBody: null });
 
     private static bool IsWritten(IdentifierNameSyntax name) =>

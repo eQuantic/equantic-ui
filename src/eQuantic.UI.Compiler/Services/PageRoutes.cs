@@ -60,7 +60,7 @@ internal static class PageRoutes
     {
         var definition = (method.ReducedFrom ?? method).OriginalDefinition;
         definition = definition.PartialDefinitionPart ?? definition;
-        return definition.DeclaringSyntaxReferences.FirstOrDefault() is { } written
+        return definition.ReadDeclarations().FirstOrDefault() is { } written
             ? $"{written.SyntaxTree.FilePath}|{written.Span.Start}"
             : $"{definition.ContainingAssembly?.Name}|{definition.ToDisplayString()}";
     }
