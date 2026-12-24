@@ -280,9 +280,10 @@ public class CSharpVersionCoverageTests
             """, "Probe");
 
         Assert.True(probe.Success);
-        // Callee returns the {outs, $} object the call-site unwrap reads.
+        // The callee returns the {$, outs} object the call reads. A lambda names its own parameters, so the call reads each
+        // by its place (#2653).
         Assert.Contains("return { $: $r, result }", probe.TypeScript);
-        Assert.Contains("$o.result", probe.TypeScript);
+        Assert.Contains("Object.values($o)[1]", probe.TypeScript);
     }
 
     [Fact]
@@ -389,6 +390,28 @@ public class CSharpVersionCoverageTests
 
         Assert.Equal(!refused, cells.Success);
         Assert.Equal(refused, cells.Errors.Any(error => error.Code == "EQ2008" && error.Message.Contains("'c'")));
+    }
+
+    /// <summary>A call takes each reference back by the name the method it is bound to gives it, so an override that names
+    /// one parameter as the base names another has no answer that fits both, and is refused (#2653).</summary>
+    [Theory]
+    [InlineData("out int second, out int first", true)]
+    [InlineData("out int one, out int two", false)]
+    [InlineData("out int first, out int second", false)]
+    public void AnOverrideThatSwapsTheNamesOfItsOuts_IsRefused(string parameters, bool refused)
+    {
+        var names = parameters.Split(", ").Select(parameter => parameter.Split(' ')[^1]).ToArray();
+        var over = Compile(Head + $$"""
+            public abstract class Base { public abstract void Read(out int first, out int second); }
+            public class Over : Base { public override void Read({{parameters}}) { {{names[0]}} = 1; {{names[1]}} = 2; } }
+            public sealed class Probe : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text("", TypeRole.BodyM, null);
+            }
+            """).Single(result => result.ComponentName == "Over");
+
+        Assert.Equal(!refused, over.Success);
+        Assert.Equal(refused, over.Errors.Any(error => error.Code == "EQ2008" && error.Message.Contains("name them as the declaration does")));
     }
 
     /// <summary>A constructor is handed a reference to the caller's variable, and <c>this</c> is none (#2653).</summary>

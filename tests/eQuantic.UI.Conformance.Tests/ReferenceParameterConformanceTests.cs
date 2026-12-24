@@ -167,6 +167,7 @@ public class ReferenceParameterConformanceTests
     [InlineData("Base it = new Over(); var cell = new Cell { Value = 1 }; it.Move(ref cell, out var n); return n * 10 + cell.Value;")] // 16: nor an override's
     [InlineData("IMover it = new Mover(); var cell = new Cell { Value = 1 }; it.Move(ref cell, out var n); return n * 10 + cell.Value;")] // 16: nor an interface's
     [InlineData("var it = new Mover(); var cell = new Cell { Value = 1 }; it.Move(ref cell, out var n); return n * 10 + cell.Value;")] // 16
+    [InlineData("Handed f = new Over().Move; var cell = new Cell { Value = 1 }; f(ref cell, out var n); return n * 10 + cell.Value;")] // 16: a delegate made from an override with names of its own
     [InlineData("var cell = new Cell { Value = 1 }; return Refs.Read(ref cell) * 10 + Refs.Read(in cell);")] // 11: one that is only read
     public void AMethodsRef_IsAVariableOfItsOwn(string statements)
     {

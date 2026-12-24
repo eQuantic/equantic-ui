@@ -99,6 +99,26 @@ public sealed class ATwinPassesTheStrictTscTests
     public void AReturnTheTwinShapesItself_IsSaidAsTheTwinReturnsIt(string members, string head) =>
         Compile(members).Should().Contain(head);
 
+    /// <summary>A constructor's <c>ref</c> and <c>out</c> is a reference to the caller's variable, whose one member is of the
+    /// parameter's type, and one the call discards is of any (#2653).</summary>
+    [Fact]
+    public void AConstructorsReference_IsOfItsParametersType()
+    {
+        var twin = Compile("""
+            public Node(ref int depth, out string name, out Node? next) { depth++; name = ""; next = null; }
+            public static Node Make() { var at = 1; return new Node(ref at, out _, out var next); }
+            """);
+
+        twin.Should().Contain("constructor(depth: { v: number }, name: { v: string }, next: { v: Node | null }) {")
+            .And.Contain("new Node({ get v() { return at; }, set v($v) { at = $v; } }, { v: undefined! }, { get v() { return next; }, set v($v) { next = $v; } })");
+    }
+
+    /// <summary>A local two sections of a <c>switch</c> share is declared once, with the zero that says its type (#2653).</summary>
+    [Fact]
+    public void ALocalTheSectionsOfASwitchShare_IsDeclaredOnceAheadOfIt() =>
+        Compile("public int Pick(int n) { switch (n) { case 1: int c = 1; return c; case 2: c = 5; return c; default: return 0; } }")
+            .Should().Contain("let c = 0;").And.NotContain("let c = 1").And.Contain("c = 1;");
+
     /// <summary>A null C# lets through only where it is returned, a cast of one included: one handed to a call is not, and a value type's
     /// default is never one.</summary>
     [Theory]

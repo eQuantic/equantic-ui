@@ -395,7 +395,7 @@ public static class TypeSymbolExtensions
 
     /// <summary>The receiver an extension block declares for <paramref name="symbol"/>, a member of the block's that is
     /// called on a value: <c>c</c> in <c>extension(ref Cell c) { … }</c>. Null for any other member.</summary>
-    public static IParameterSymbol? ExtensionBlockReceiver(this ISymbol? symbol) =>
+    internal static IParameterSymbol? ExtensionBlockReceiver(this ISymbol? symbol) =>
         symbol is { IsStatic: false, ContainingType: { IsExtension: true, ExtensionParameter: { } receiver } } ? receiver : null;
 
     /// <summary>

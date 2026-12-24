@@ -112,7 +112,8 @@ A `ref` parameter of a method, a local function or a lambda, and the receiver of
 an extension block's, SHALL be a variable of the body's own, which holds the caller's value and is handed back when the body
 ends. Writing it, a member or the whole, SHALL change no other name that holds the value. A receiver's place SHALL be
 evaluated once, before the call's arguments. A call SHALL take what is handed back whatever names the body gives its
-parameters, through a delegate, an override or an interface. An extension property or indexer whose getter writes its `ref`
+parameters, through a delegate, an override or an interface, and an override that gives one such parameter the name its base
+gives another SHALL be a build error. An extension property or indexer whose getter writes its `ref`
 receiver SHALL be a build error, since it answers its value alone.
 
 #### Scenario: Another name that holds the value

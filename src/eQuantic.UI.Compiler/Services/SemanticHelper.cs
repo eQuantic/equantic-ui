@@ -129,7 +129,7 @@ public class SemanticHelper
     /// An argument of a call as bound. Roslyn gives its operation the argument's own syntax only where the value stands
     /// bare in it: in parentheses, <c>out (cell.Value)</c>, the operation is the value's parent.
     /// </summary>
-    public IArgumentOperation? GetArgument(ArgumentSyntax argument)
+    internal IArgumentOperation? GetArgument(ArgumentSyntax argument)
     {
         if (GetOperation(argument) is IArgumentOperation bound) return bound;
         var value = argument.Expression;

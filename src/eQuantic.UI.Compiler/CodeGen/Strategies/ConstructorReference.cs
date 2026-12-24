@@ -63,7 +63,7 @@ internal static class ConstructorReference
             ? ValueCopies.Unassigned(context.SemanticHelper.GetType(argument), context)
             : null;
         if (OutArgument.IsDiscard(handed, context))
-            return JsExpr.Opaque($"{{ {Value}: {(zero is null ? "undefined" : JsExprWriter.Write(zero))} }}");
+            return JsExpr.Opaque($"{{ {Value}: {(zero is not null ? JsExprWriter.Write(zero) : context.Converter.TypeAnnotations ? "undefined!" : "undefined")} }}");
 
         var target = argument;
         while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;

@@ -47,6 +47,30 @@ internal static class OutParameters
     /// read before it is written, so it stays.</summary>
     public static bool IsOut(ParameterSyntax parameter) => parameter.Modifiers.Any(SyntaxKind.OutKeyword);
 
+    /// <summary>
+    /// What the object that hands them back holds: each parameter under its own name, in order, since a delegate reads one
+    /// by its place, and after them each under the other names a caller knows it by. Two parameters one name stands for
+    /// (an override that names a base's <c>a, b</c> as <c>b, a</c>) have no object that says both, and are refused.
+    /// </summary>
+    private static List<string> Carried(IReadOnlyList<ParameterSyntax> byReference, CSharpToJsConverter converter)
+    {
+        var carried = byReference.Select(parameter => parameter.Identifier.ValueText.ToJsIdentifier()).ToList();
+        var holders = carried.ToDictionary(name => name, name => name, StringComparer.Ordinal);
+        for (var at = 0; at < byReference.Count; at++)
+        {
+            var name = carried[at];
+            foreach (var called in converter.NamesOfACaller(byReference[at]))
+            {
+                if (holders.TryAdd(called, name)) carried.Add($"{called}: {name}");
+                else if (holders[called] != name)
+                    converter.Report(byReference[at], ConversionSeverity.Error, "EQ2008",
+                        $"'{name}' is '{called}' in the declaration this method answers for, and '{called}' is another "
+                        + "parameter handed back here. A call takes each by its name: name them as the declaration does.");
+            }
+        }
+        return carried;
+    }
+
     /// <summary>An <c>out</c> parameter as the body's <c>let</c> declares it: by its type in TypeScript, where it has one
     /// to say (<see cref="CSharpToJsConverter.OutParameterType"/>), and <c>any</c> otherwise. One the body may fill a member
     /// at a time (<c>void Read(out Cell c) { c.Value = 3; }</c>) starts as its zero, as a local declared with no value does
@@ -90,11 +114,7 @@ internal static class OutParameters
         var owner = (block?.Parent ?? (expressionBody?.Parent is ArrowExpressionClauseSyntax arrow ? arrow.Parent : expressionBody?.Parent))
             ?? byReference[0];
         var declared = byReference.Where(IsOut).Select(p => Declared(p, converter)).ToArray();
-        var carried = byReference.SelectMany(p =>
-        {
-            var name = p.Identifier.ValueText.ToJsIdentifier();
-            return converter.NamesOfACaller(p).Select(called => $"{called}: {name}").Prepend(name);
-        });
+        var carried = Carried(byReference, converter);
 
         // The wrapper's statements stand one level into the body, the arrow's head among them, and
         // the arrow's block one level further: the body converts there, so what it lays out (a
