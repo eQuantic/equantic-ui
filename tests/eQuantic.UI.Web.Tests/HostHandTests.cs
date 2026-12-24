@@ -171,6 +171,7 @@ public class HostHandTests
             {
                 private readonly FocusNode _own = new();
                 [System.Text.Json.Serialization.JsonIgnore] public FocusNode Own => _own;
+                [System.Text.Json.Serialization.JsonIgnore] public FocusNode Focus { get; set; } = new();
                 public int Count { get; set; }
                 public void Add() => Count++;
             }
@@ -199,10 +200,13 @@ public class HostHandTests
     // Through the members, the elements and the names that reach it.
     [InlineData("FocusNode[] _held = new FocusNode[1];", "_held[0] = new FocusNode();", "_held[0] = new FocusNode()")]
     [InlineData("List<FocusNode> _held = [];", "_held[0] = new FocusNode();", "_held[0] = new FocusNode()")]
+    [InlineData("FocusNode[] _held = new FocusNode[1];", "var nodes = _held; nodes[0] = new FocusNode();", "nodes[0] = new FocusNode()")]
     [InlineData("CodeEditorController[] _held = [];", "_held[0].Insert(\"loaded\");", "_held[0].Insert(\"loaded\")")]
     [InlineData("CodeEditorController? _held;", "if (_held is { } editor) editor.Insert(\"loaded\");", "editor.Insert(\"loaded\")")]
     [InlineData("CodeEditorController _held = new();", "var editor = _held; editor.Insert(\"loaded\");", "editor.Insert(\"loaded\")")]
     [InlineData("CodeEditorController _held = new();", "var first = _held; var editor = first; editor.Insert(\"loaded\");", "editor.Insert(\"loaded\")")]
+    // A name read before the line that makes it one, which a loop comes back to.
+    [InlineData("CodeEditorController _held = new();", "CodeEditorController? last = null, kept = null; for (var i = 0; i < 2; i++) { last = kept; kept = _held; } last!.Insert(\"loaded\");", "last!.Insert(\"loaded\")")]
     [InlineData("CodeEditorController _held = new();", "CodeEditorController editor; editor = _held; editor.Insert(\"loaded\");", "editor.Insert(\"loaded\")")]
     [InlineData("List<CodeEditorController> _held = [];", "foreach (var editor in _held) editor.Insert(\"loaded\");", "editor.Insert(\"loaded\")")]
     [InlineData("List<CodeEditorController> _held = [];", "_held.First().Insert(\"loaded\");", "_held.First().Insert(\"loaded\")")]
@@ -276,6 +280,12 @@ public class HostHandTests
                 .Replace("StatefulComponent, IServerPrefetch", "Loading").Replace("public Task Prefetch", "public override Task Prefetch"))
             .Reported.Should().ContainSingle().Which.Id.Should().Be("EQ2117");
 
+    /// <summary>What the component marks is the server's, whoever calls it.</summary>
+    [Fact]
+    public void WhatIsMarkedServerOnly_IsTheServersToo() =>
+        Run(Page("private CodeEditorController _held = new();", rest: "[ServerOnly] public void Load() => _held.Insert(\"loaded\");"))
+            .Reported.Should().ContainSingle().Which.Id.Should().Be("EQ2117");
+
     /// <summary>A private member only the server's code calls is the server's: a method, a setter, one that calls
     /// another.</summary>
     [Theory]
@@ -305,6 +315,7 @@ public class HostHandTests
     [InlineData("List<AccordionItem> _held = [];", "if (_held.Any()) _pressed = 1;")]
     [InlineData("List<FocusNode> _held = [];", "if (_held.Contains(new FocusNode())) _pressed = _held.Count;")]
     [InlineData("List<FocusNode> _held = [];", "var all = _held.ToList(); all.Add(new FocusNode());")]
+    [InlineData("List<FocusNode> _held = [];", "var all = new List<FocusNode>(_held); all.Add(new FocusNode());")]
     [InlineData("Dictionary<string, FocusNode> _held = [];", "if (_held.TryGetValue(\"a\", out var node)) _pressed = 1;")]
     [InlineData("Navigator _held = null!;", "ArgumentNullException.ThrowIfNull(_held);")]
     [InlineData("FocusNode _held = new();", "var all = new List<FocusNode> { _held }; all.Add(_held); _pressed = all.Count;")]
