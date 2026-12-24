@@ -11,7 +11,7 @@ import { positionOf } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { cssCursor, element, prependClass, px, sizeValue } from './styles';
 import { lowerNode } from './walk';
-import { textLeaf } from './text';
+import { textLeaves } from './text';
 import { capsAt, fills } from './containers';
 import { lowerOffers } from './offers';
 import { focusSurface, focusedVersions, mark, openTextDoor, readAfterRender } from './text-door';
@@ -99,13 +99,13 @@ export function lowerSheetSurface(
   // The door's value is what the grid says now (#1333, C# twin: LowerSheetSurface), as Photon gives the
   // field it: a reader arriving on the sheet hears where it is from the field itself.
   const said = node.announcement ?? '';
-  if (said.length > 0) input.children = [textLeaf(said)];
+  input.children = textLeaves(said);
   view.children.push(input);
   readAfterRender('data-eq-sheet', id, model, { text: said, anchor: said.length, focus: said.length });
 
   // What the grid says now (C# twin: LowerSheetSurface, #1081): a visually hidden polite status, which a
   // reader speaks each time its words change, wherever its focus is.
-  const announcement = element('div', {}, node.announcement ? [textLeaf(node.announcement)] : []);
+  const announcement = element('div', {}, textLeaves(said));
   prependClass(announcement, 'eq-announcement');
   announcement.attributes['role'] = 'status';
   announcement.attributes['aria-live'] = 'polite';

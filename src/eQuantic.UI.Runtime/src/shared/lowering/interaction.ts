@@ -460,7 +460,8 @@ export function lowerPressable(
     // list of links), and only the current one carries the attribute — every destination
     // announcing "not current" is worse than silence.
     if (pressable.selected === true) node.attributes['aria-current'] = 'page';
-  } else if (pressable.selected !== undefined && pressable.selected !== null) {
+  } else if (pressable.selected !== undefined && pressable.selected !== null && (said.attributes['role'] ?? 'button') === 'button') {
+    // A button's word and no other role's: a checkbox the pressable lent itself to says what it is in aria-checked (#2803).
     said.attributes['aria-pressed'] = pressable.selected ? 'true' : 'false';
   }
   if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
@@ -497,7 +498,7 @@ export function lowerPressable(
 
 /** Whether a lowered subtree already carries an interactive ELEMENT — see {@link lowerPressable}. */
 function wrapsAnInteractive(node: HtmlNode): boolean {
-  if (node.tag === 'button' || node.tag === 'a') return true;
+  if (FOCUSABLE_TAGS.has(node.tag)) return true;
   // A control that is not a button element and says it is one (C# twin): an input shape of a
   // drawing (#674), or a pressable that already yielded.
   if (node.attributes?.['role'] === 'button') return true;

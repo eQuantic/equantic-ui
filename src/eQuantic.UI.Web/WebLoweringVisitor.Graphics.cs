@@ -221,7 +221,7 @@ internal sealed partial class WebLoweringVisitor
         // every concelho out of the reader's reach with the picture (#674).
         var hasInputs = drawing.Artwork.Shapes.Any(shape => shape.IsInput);
         if (hasInputs) svg.RawAttributes["role"] = "group";
-        if (drawing.Label is { } label) svg.RawAttributes["aria-label"] = label;
+        if (drawing.Label is { Length: > 0 } label) svg.RawAttributes["aria-label"] = label;
         else if (!hasInputs) svg.RawAttributes["aria-hidden"] = "true";
 
         // Every run the artwork paints with, declared once and referenced by the shapes. The id is
@@ -271,7 +271,7 @@ internal sealed partial class WebLoweringVisitor
         path.Style = new HtmlStyle { Cursor = "pointer", PointerEvents = "visibleFill" };
         path.Role = "button";
         path.TabIndex = 0;
-        path.AriaLabel = shape.Label;
+        path.AriaLabel = Name(shape.Label);
         if (shape.Selected is { } selected) path.AriaPressed = selected ? "true" : "false";
         path.OnClick = shape.OnPressed;
         path.OnKeyDown = key =>
@@ -333,7 +333,7 @@ internal sealed partial class WebLoweringVisitor
         {
             svg.RawAttributes["fill"] = "currentColor";
         }
-        if (label is { })
+        if (label is { Length: > 0 })
         {
             // A10: "with label → image role". An aria-label on a bare <svg> gives the node a NAME
             // and no role, so a screen reader announces the words and cannot say what they belong

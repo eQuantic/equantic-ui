@@ -15,7 +15,7 @@ import { DISPOSABLE, nodeStateFor, positionOf, type NodeState } from '../node-st
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { cssCursor, element, prependClass, px } from './styles';
 import { lowerNode } from './walk';
-import { textLeaf } from './text';
+import { textLeaves } from './text';
 import { lowerOffers } from './offers';
 import { doorModifiers, focusSurface, focusedVersions, keyboardConvention, mark, openTextDoor, readAfterRender } from './text-door';
 
@@ -136,7 +136,7 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   // Written as the textarea's content, as the server writes it; the live value and the selection are
   // kept in step with the model after each render (readAfterRender).
   const reading = model.reading;
-  if (reading.text.length > 0) input.children = [textLeaf(reading.text)];
+  input.children = textLeaves(reading.text);
   // Invalid, and why (#1078, C# twin: LowerCodeSurface): a state, and the description a text entry's twin
   // gives, hidden, named by the door's aria-describedby and present from the first paint, so a description
   // that appears changes attributes rather than the surface's shape. The component that shows the words
@@ -149,7 +149,7 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   if (node.description) {
     const descriptionId = `eq-desc-${hashDeclaration(node.description)}`;
     description.attributes['id'] = descriptionId;
-    description.children.push(textLeaf(node.description));
+    description.children.push(...textLeaves(node.description));
     input.attributes['aria-describedby'] = descriptionId;
   }
   surface.children.push(input, description);
