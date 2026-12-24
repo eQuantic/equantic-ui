@@ -883,6 +883,10 @@ jobs:
     # tag, and only when the change touches code (#1421).
     if: ${{ !cancelled() && github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v') && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
     runs-on: macos-latest
+    # The wiki's check-out reads the pull requests of a merge group.
+    permissions:
+      contents: read
+      pull-requests: read
     timeout-minutes: 360
     steps: &mac-tests
       - uses: actions/checkout@v4
@@ -946,6 +950,9 @@ jobs:
     needs: [mac-tests-1]
     if: ${{ !cancelled() && needs.mac-tests-1.result == 'abandoned' }}
     runs-on: macos-latest
+    permissions:
+      contents: read
+      pull-requests: read
     timeout-minutes: 360
     steps: *mac-tests
 
@@ -954,6 +961,9 @@ jobs:
     needs: [mac-tests-2]
     if: ${{ !cancelled() && needs.mac-tests-2.result == 'abandoned' }}
     runs-on: macos-latest
+    permissions:
+      contents: read
+      pull-requests: read
     timeout-minutes: 360
     steps: *mac-tests
 
@@ -962,6 +972,9 @@ jobs:
     needs: [mac-tests-3]
     if: ${{ !cancelled() && needs.mac-tests-3.result == 'abandoned' }}
     runs-on: macos-latest
+    permissions:
+      contents: read
+      pull-requests: read
     timeout-minutes: 360
     steps: *mac-tests
 
@@ -970,6 +983,9 @@ jobs:
     needs: [mac-tests-4]
     if: ${{ !cancelled() && needs.mac-tests-4.result == 'abandoned' }}
     runs-on: macos-latest
+    permissions:
+      contents: read
+      pull-requests: read
     timeout-minutes: 360
     steps: *mac-tests
 
@@ -988,6 +1004,10 @@ jobs:
     needs: [changes, test-runtime, mac-tests-1, mac-tests-2, mac-tests-3, mac-tests-4, mac-tests-5]
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
     runs-on: ubuntu-latest
+    # On a tag the proof is read from the runs of the tag's commit.
+    permissions:
+      actions: read
+      contents: read
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
@@ -1025,6 +1045,8 @@ jobs:
     # release's tag.
     if: ${{ !cancelled() && github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v') && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
     runs-on: macos-latest
+    permissions:
+      contents: read
     # The job takes 15 to 23 minutes. Three merge groups held a runner 60 minutes instead, the edit-to-view
     # step sitting until the runner died with no log, and the queue waited on each (#1473). A job's limit
     # is enforced by the service, so it holds even where a starved runner cannot end its own step.
@@ -1329,6 +1351,8 @@ jobs:
     needs: [mac-samples-1]
     if: ${{ !cancelled() && needs.mac-samples-1.result == 'abandoned' }}
     runs-on: macos-latest
+    permissions:
+      contents: read
     timeout-minutes: 60
     steps: *mac-samples
 
@@ -1337,6 +1361,8 @@ jobs:
     needs: [mac-samples-2]
     if: ${{ !cancelled() && needs.mac-samples-2.result == 'abandoned' }}
     runs-on: macos-latest
+    permissions:
+      contents: read
     timeout-minutes: 60
     steps: *mac-samples
 
@@ -1345,6 +1371,8 @@ jobs:
     needs: [mac-samples-3]
     if: ${{ !cancelled() && needs.mac-samples-3.result == 'abandoned' }}
     runs-on: macos-latest
+    permissions:
+      contents: read
     timeout-minutes: 60
     steps: *mac-samples
 
@@ -1353,6 +1381,8 @@ jobs:
     needs: [mac-samples-4]
     if: ${{ !cancelled() && needs.mac-samples-4.result == 'abandoned' }}
     runs-on: macos-latest
+    permissions:
+      contents: read
     timeout-minutes: 60
     steps: *mac-samples
 
@@ -1362,6 +1392,9 @@ jobs:
     needs: [changes, test-runtime, mac-samples-1, mac-samples-2, mac-samples-3, mac-samples-4, mac-samples-5]
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4

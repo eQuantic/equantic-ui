@@ -72,6 +72,14 @@ answer() {
 # ---- how ci.yml asks -------------------------------------------------------------------------------
 # GitHub has no loop over jobs, so each ask is a job of its own and nothing but this keeps them the same.
 
+# token <work>: what the token of an ask may do, as ci.yml must write it: read, and no more than its steps ask for.
+# The tests check out the wiki as the merge group leaves it, which reads the group's pull requests.
+token() {
+  echo "    permissions:"
+  echo "      contents: read"
+  [ "$1" != tests ] || echo "      pull-requests: read"
+}
+
 # later_ask <work> <check name> <ask> <minutes>: the job of an ask after the first, as ci.yml must write it.
 later_ask() {
   local work=$1 check=$2 n=$3 minutes=$4 before=mac-$1-$(($3 - 1))
@@ -81,6 +89,7 @@ later_ask() {
     needs: [$before]
     if: \${{ !cancelled() && needs.$before.result == 'abandoned' }}
     runs-on: macos-latest
+$(token "$work")
     timeout-minutes: $minutes
     steps: *mac-$work
 YAML
@@ -88,6 +97,7 @@ YAML
 
 # reader <work> <job> <check name>: the job of a required name, as ci.yml must write it. `!cancelled()` and no
 # other status function: without one, an ask no runner took would skip it, and a skipped check counts as passed.
+# Its token reads the runs, which is where the proof of a tag's commit is.
 reader() {
   local work=$1 job=$2 check=$3 n asks_of=""
   for ((n = 1; n <= asks; n++)); do asks_of="$asks_of, mac-$work-$n"; done
@@ -97,6 +107,9 @@ reader() {
     needs: [changes, test-runtime$asks_of]
     if: \${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
@@ -231,6 +244,8 @@ wiring() {
     done
     grep -qxF -- "    if: \${{ !cancelled() && github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v') && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}" <<< "$body" ||
       echo "mac-$work-1 takes a Mac on a pull request, on a tag or in a cancelled run"
+    [ "$(awk '/^    [^ ]/ { on = /^    permissions:/ } on' <<< "$body")" = "$(token "$work")" ] ||
+      echo "the token of mac-$work-1 may do another thing than its steps ask for"
     for ((n = 2; n <= asks; n++)); do
       [ "$(job "$file" "mac-$work-$n")" = "$(later_ask "$work" "$check" "$n" "$minutes")" ] || echo "mac-$work-$n is not ask $n of mac-$work-1"
     done
@@ -362,6 +377,18 @@ self_test() {
 "
   control "runs other steps the second time" "mac-samples-2 is not ask 2" "/^  mac-samples-2:/,/^  mac-samples-3:/s/steps: \*mac-samples/steps: *mac-tests/"
   control "takes a Mac for a pull request" "mac-tests-1 takes a Mac on a pull request" "/^  mac-tests-1:/,/^    runs-on:/s/github.event_name != 'pull_request' && //"
+  control "gives the Mac's tests the default token, which may write" "the token of mac-tests-1 may do another thing" "/^  mac-tests-1:/,/^    timeout-minutes:/{
+    /^    permissions:/d
+    /^      contents: read/d
+    /^      pull-requests: read/d
+  }"
+  control "gives an ask a token that may write" "the token of mac-samples-1 may do another thing" "/^  mac-samples-1:/,/^    timeout-minutes:/s/contents: read/contents: write/"
+  control "gives a later ask another token than the first" "mac-tests-3 is not ask 3" "/^  mac-tests-3:/,/^    timeout-minutes:/{
+    /^      pull-requests: read/d
+  }"
+  control "reads a tag's proof with a token that cannot read the runs" "test-macos is not the job that reads" "/^  test-macos:/,/^    timeout-minutes:/{
+    /^      actions: read/d
+  }"
   control "asks once for one more Mac" "a Mac is asked for once only by pack" "/^  pack:/,/^    runs-on:/s/runs-on: .*/runs-on: macos-latest/"
   control "asks once for a Mac through a matrix" "a Mac is asked for once only by test" "/^  test:/,/^    steps:/s/windows-latest\]/windows-latest, macos-latest]/"
   control "packs the macOS runtimes on a Mac" "a Mac is asked for once only by build-platform-runtimes" "/^  build-platform-runtimes:/,/^    strategy:/s/^    runs-on: .*/    runs-on: \${{ matrix.os }}/"
