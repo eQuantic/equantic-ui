@@ -272,7 +272,7 @@ public sealed class DisplayList
         if ((uint)begin >= (uint)commands.Length || commands[begin].Kind != DrawCommandKind.BeginLayer)
             throw new ArgumentOutOfRangeException(nameof(begin), begin, "Not the index of a BeginLayer of this list.");
 
-        if (commands[begin].LayerBlur > 0) return Place(begin, width, height, out _, out _);
+        if (commands[begin].LayerBlur > 0) return !PaintedBy(begin, width, height, out _, out _).IsEmpty;
 
         var limit = new Bounds(0, 0, width, height);
         if (commands[begin].OpacityMask is not null)
@@ -323,15 +323,16 @@ public sealed class DisplayList
     {
         if ((uint)begin >= (uint)_commands.Length || !(_commands[begin].LayerBlur > 0))
             throw new ArgumentException($"No blurred layer begins at command {begin}.", nameof(begin));
-        if (!Place(begin, width, height, out var target, out var end)) return null;
+        var painted = PaintedBy(begin, width, height, out var spread, out var end);
+        if (painted.IsEmpty) return null;
 
         var (deviationX, deviationY) = _commands[begin].DeviceBlur;
         var kernel = BlurKernel.Gaussian(deviationX, deviationY);
         // Whole halvings, so no level drops a row, and steps large enough that a box that moves keeps its target's size.
         var step = Math.Max(32, 1 << kernel.Levels);
-        var (x, y) = ((int)MathF.Floor(target.Left), (int)MathF.Floor(target.Top));
-        var across = ((int)MathF.Ceiling(target.Right) - x + step - 1) / step * step;
-        var down = ((int)MathF.Ceiling(target.Bottom) - y + step - 1) / step * step;
+        var (spreadX, spreadY) = SpreadOf(in _commands[begin]);
+        var (x, across) = Side(painted.Left, painted.Right, spread.Left, spread.Right, spreadX, step);
+        var (y, down) = Side(painted.Top, painted.Bottom, spread.Top, spread.Bottom, spreadY, step);
 
         var content = new List<DrawCommand>(end - begin - 1);
         var moved = Matrix2D.Translation(-x, -y);
@@ -351,25 +352,38 @@ public sealed class DisplayList
     private const float LongestTarget = 4096;
 
     /// <summary>
-    /// The pixels a blurred layer's target covers, and where the layer ends. It is what the layer paints of the surface with
-    /// a spread around it, for a pyramid repeats its target's last row past the edge, and a coarse level's last row is a
+    /// Where a blurred layer's target begins along one axis and how long it is. It is what the layer paints of the surface
+    /// with a spread around it, for a pyramid repeats its target's last row past the edge, and a coarse level's last row is a
     /// block of pixels: a target that ended with what it holds blurred a box beside the window's edge against itself. So a
-    /// side of it lies where the spread has ended, or a spread away from every pixel painted. False when nothing is.
+    /// side of it lies where the spread has ended, or a spread away from every pixel painted. It begins a whole number of
+    /// steps from where the layer's own spread begins, so the pyramid's blocks lie on the same pixels of a box whatever cuts
+    /// it: they followed the cut, and a box that scrolled under a window's edge shimmered.
     /// </summary>
-    private bool Place(int begin, int width, int height, out Bounds target, out int end)
+    private static (int At, int Length) Side(float near, float far, float first, float last, float spread, int step)
+    {
+        // Past the longest target the room around what is painted is cut short, never what is painted. The whole steps add
+        // less than one at each end.
+        var room = MathF.Min(spread, MathF.Max(0, (LongestTarget - 2 * step - (far - near)) / 2));
+        var at = (int)MathF.Floor(MathF.Max(near - room, first));
+        // Past this a pixel is less than a float tells apart, and what holds everything begins nowhere.
+        if (MathF.Abs(first) < 1 << 24) at -= (at - (int)MathF.Floor(first)) % step;
+        var length = (int)MathF.Ceiling(MathF.Min(far + room, last)) - at;
+        return (at, (length + step - 1) / step * step);
+    }
+
+    /// <summary>What the blurred layer that begins at <paramref name="begin"/> paints of a surface, all that it paints with
+    /// its <paramref name="spread"/>, and where it ends.</summary>
+    private Bounds PaintedBy(int begin, int width, int height, out Bounds spread, out int end)
     {
         ref readonly var command = ref _commands[begin];
         var held = ReachOfContent(begin, out end);
         var seen = new Bounds(0, 0, width, height);
         if (command.Clip is { } clip) seen = seen.Cut(Bounds.Around(clip.Rect));
         var (spreadX, spreadY) = SpreadOf(in command);
-        var spread = held.Grown(spreadX, spreadY);
+        spread = held.Grown(spreadX, spreadY);
         var painted = spread.Cut(seen);
-        // Past the longest target the room around what is painted is cut short, never what is painted.
-        target = painted.Grown(
-            MathF.Min(spreadX, MathF.Max(0, (LongestTarget - (painted.Right - painted.Left)) / 2)),
-            MathF.Min(spreadY, MathF.Max(0, (LongestTarget - (painted.Bottom - painted.Top)) / 2))).Cut(spread);
-        return !painted.IsEmpty;
+        // A clip that is not a number cuts nothing here, as it leaves a command its whole surface.
+        return painted.IsNumber ? painted : new Bounds(0, 0, width, height);
     }
 
     private static (float X, float Y) SpreadOf(in DrawCommand layer)

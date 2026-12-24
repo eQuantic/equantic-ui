@@ -130,10 +130,10 @@ public class ABoxBlursItselfTests(ITestOutputHelper output)
 
         for (var i = 0; i < 230; i += 5)
         {
-            ((int)first[i, 50]).Should().BeCloseTo(free[230 + i, 280], 2, $"{i} px from the left edge");
-            ((int)first[50, i]).Should().BeCloseTo(free[280, 230 + i], 2, $"{i} px from the top edge");
-            ((int)last[Side - 1 - i, Side - 50]).Should().BeCloseTo(free[329 - i, 280], 2, $"{i} px from the right edge");
-            ((int)last[Side - 50, Side - 1 - i]).Should().BeCloseTo(free[280, 329 - i], 2, $"{i} px from the bottom edge");
+            ((int)first[i, 50]).Should().BeCloseTo(free[230 + i, 280], 1, $"{i} px from the left edge");
+            ((int)first[50, i]).Should().BeCloseTo(free[280, 230 + i], 1, $"{i} px from the top edge");
+            ((int)last[Side - 1 - i, Side - 50]).Should().BeCloseTo(free[329 - i, 280], 1, $"{i} px from the right edge");
+            ((int)last[Side - 50, Side - 1 - i]).Should().BeCloseTo(free[280, 329 - i], 1, $"{i} px from the bottom edge");
         }
     }
 
