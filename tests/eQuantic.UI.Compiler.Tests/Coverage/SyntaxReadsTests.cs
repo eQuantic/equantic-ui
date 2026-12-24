@@ -54,6 +54,8 @@ public class SyntaxReadsTests
     {
         "ISymbol", "INamedTypeSymbol", "ITypeSymbol", "IMethodSymbol", "IPropertySymbol", "IFieldSymbol",
         "IEventSymbol", "IAssemblySymbol", "INamespaceSymbol", "IModuleSymbol", "Compilation", "CSharpCompilation",
+        // One key that is either, the type or the whole compilation an answer was read from.
+        "object",
     };
 
     [Fact]
