@@ -184,7 +184,7 @@ public class StateShapeRealizerTests
     {
         var css = ThemeStylesheet.Generate(Theme);
 
-        css.Should().Contain(":where(.eq-slot) { position: relative; pointer-events: none; transition: none; }");
+        css.Should().Contain(":where(.eq-slot) { position: relative; pointer-events: none; }");
         css.Should().Contain(".eq-pressable > .eq-slot:first-child, .eq-focused > .eq-slot:first-child { --eq-ring: initial; }");
         css.Should().Contain(".eq-pressable:focus-visible > .eq-slot:first-child > .eq-box, .eq-focused > .eq-slot:first-child > .eq-box "
             + "{ --eq-ring: 0 0 0 2px var(--eq-color-surface), 0 0 0 4px var(--eq-color-focus); }");

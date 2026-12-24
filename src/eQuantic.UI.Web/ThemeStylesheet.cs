@@ -286,7 +286,7 @@ public static class ThemeStylesheet
         // A box a state resizes stands in a slot of its resting size, centred on it (#2569, WebLoweringVisitor.Slot). The
         // slot is no surface: it takes no pointer, and the rules that reach a control's surface reach the box inside it, so
         // the fill fades and the ring is drawn round the box's drawn rectangle and never round its resting one.
-        css.AppendLine($":where(.{WebLoweringVisitor.StateSlot}) {{ position: relative; pointer-events: none; transition: none; }}");
+        css.AppendLine($":where(.{WebLoweringVisitor.StateSlot}) {{ position: relative; pointer-events: none; }}");
         css.AppendLine($".{WebLoweringVisitor.StateSlot} > .{WebLoweringVisitor.LayoutBox} "
             + "{ position: absolute; left: 50%; top: 50%; margin: 0; translate: -50% -50%; }");
         var sizedSurface = $"> .{WebLoweringVisitor.StateSlot}:first-child > .{WebLoweringVisitor.LayoutBox}";
