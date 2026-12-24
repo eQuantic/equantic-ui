@@ -17,10 +17,16 @@ namespace eQuantic.UI.Primitives;
 /// opens on the side its placement names when it fits there, and on the other side of the anchor when it fits only
 /// there. One that fits on neither takes the side with more room, is as tall as that room, scrolls what it holds and
 /// shows the row the keyboard is on (#2696). One past the start or the end edge is moved back inside,
-/// <see cref="ViewportInset"/> from it (#1933). A box that cuts what it holds (<see cref="BoxStyle.Clip"/>) cuts no panel
-/// opened inside it (#2681).
+/// <see cref="ViewportInset"/> from it (#1933).
 /// </para>
-/// v1 fence: on the web, a scroller cuts the panels opened straight inside it.
+/// <para>
+/// It stands over the page, on both targets. No box around its anchor cuts it, one that cuts what it holds
+/// (<see cref="BoxStyle.Clip"/>, #2681), one that scrolls or one with a transform, and none that comes after the anchor is
+/// drawn over it, one with a <see cref="BoxStyle.Elevation"/> included (#2806). It follows its anchor, and it is drawn at
+/// its own size where a box around the anchor scales what it holds.
+/// </para>
+/// v1 fence: on the web a painted scrim (<see cref="ScrimStyle"/>) stands in the page, where a box that cuts, scrolls or
+/// has a transform cuts it.
 /// </summary>
 public sealed class Anchored : VisualNode
 {

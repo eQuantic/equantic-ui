@@ -21,7 +21,10 @@ internal sealed partial class EmitVisitor
         if (s.Node.Element is { } at)
         {
             var range = s.Node.ScrollRange;
-            region = new ScrollRegion(s.Node.Bounds, at, range, scrollView.Axis, scrollView.Offset);
+            region = new ScrollRegion(s.Node.Bounds, at, range, scrollView.Axis, scrollView.Offset)
+            {
+                Drawn = Math.Clamp(ScrollClock.OffsetOf(at) ?? scrollView.Offset, 0, range),
+            };
             s.Input.Add(region.Value);
             // The out channel: a component that windows its content needs the offset and the viewport's
             // size, both extents of it, and none is knowable before layout. Reported from the realized

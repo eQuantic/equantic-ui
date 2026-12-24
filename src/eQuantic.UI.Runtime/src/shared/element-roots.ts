@@ -26,6 +26,7 @@ import { commitShortcuts, type ShortcutDeclarer } from '../dom/shortcuts';
 import { commitFocusTraps } from '../dom/focus-trap';
 import { commitFocus } from '../dom/focus-commit';
 import { afterWrite } from './after-write';
+import { scheduleCutBoxReturn } from '../dom/cut-boxes';
 import { installHoverRevealSuppression } from '../dom/hover-reveal';
 import { commitAnchoredPanels } from '../dom/anchor-panels';
 import { attachCameraStreams } from './devices/camera';
@@ -51,6 +52,8 @@ export class ElementRoots {
   private reuse = false;
   /** What the page's own build returned last, which a render its owners asked for lowers again. */
   private lastBuilt: { readonly tree: unknown } | null = null;
+  /** Whether the page's own build read the app's mode, which it does with no position to be registered (#2613). */
+  private pageReadsAppMode = false;
 
   /**
    * @param onBuildRequested How the page hears that one of its owners has a marked position: the
@@ -131,6 +134,29 @@ export class ElementRoots {
     return reuse;
   }
 
+  /** The page is about to build: what its last build read is forgotten. */
+  beginPageBuild(): void {
+    this.pageReadsAppMode = false;
+  }
+
+  /** The page's own build read the app's mode. */
+  notePageReadsAppMode(): void {
+    this.pageReadsAppMode = true;
+  }
+
+  /**
+   * The app's mode changed. A page that read it itself builds. Where it did not, the owners mark the positions that
+   * did, which asks for a render of those alone, and of nothing where none did.
+   */
+  appModeChanged(): void {
+    if (this.pageReadsAppMode) {
+      this.requestPageBuild();
+      this.onBuildRequested?.();
+      return;
+    }
+    for (const owner of this.slots) owner?.markAppModeReaders();
+  }
+
   /** The tree the page built last, for a render its owners asked for. */
   get last(): unknown {
     return this.lastBuilt?.tree;
@@ -180,6 +206,10 @@ export function enterPass(
   setPassInvalidator(invalidator);
 }
 
+/** The anchored panels are placed last of what the write sets off: a scroll view given an offset, a table view that moves its
+ * cells' layer and a custom layout each move the anchor in a turn of their own, and all of theirs were asked for by then. */
+const placeAnchoredPanels = (): void => afterWrite(commitAnchoredPanels);
+
 export function exitPass(shortcutsDeclaredBy?: ShortcutDeclarer): void {
   if (!activePass) return;
   activePass.depth--;
@@ -196,9 +226,10 @@ export function exitPass(shortcutsDeclaredBy?: ShortcutDeclarer): void {
   // removed is gone before the focus moves, and a node first shown by the pass is attached (#1897).
   afterWrite(commitFocus);
   installHoverRevealSuppression();
+  scheduleCutBoxReturn();
   // An anchored panel goes where it has room once the pass is written and its box can be measured (#1933, #2696), as
   // Photon's realizer puts it once its layer is laid out.
-  afterWrite(commitAnchoredPanels);
+  afterWrite(placeAnchoredPanels);
   // A CameraPreview lowered this pass has a fresh <video>, which exists once the pass is written: the
   // stream attaches then, at the moment the traps reconcile (#1830).
   afterWrite(attachCameraStreams);

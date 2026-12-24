@@ -16,6 +16,7 @@
  * from where the viewport starts.
  */
 
+import { placePanelsIn } from '../dom/anchor-panels';
 import { joinGestureArena, type ArenaMembership } from '../dom/arena-membership';
 import { clickGuards, type ClickGuards } from '../dom/click-guard';
 import { logger } from '../utils/logger';
@@ -406,6 +407,8 @@ function paint(view: TableElement): void {
   }
   placeScrollbar(bands[8] as HTMLElement | undefined, scroll, 'vertical');
   placeScrollbar(bands[9] as HTMLElement | undefined, scroll, 'horizontal');
+  // A panel out of its cell is placed against the layer this moved, or against the window where the layer is not moved.
+  placePanelsIn(view);
 }
 
 function placeScrollbar(track: HTMLElement | undefined, scroll: TableScrollModelLike, axis: string): void {

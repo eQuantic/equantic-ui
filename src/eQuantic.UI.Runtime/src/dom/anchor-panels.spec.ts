@@ -1,38 +1,55 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PanelPlacement$across } from '../shared/components/PanelPlacement$across';
-import { commitAnchoredPanels, placePanel } from './anchor-panels';
+import { commitAnchoredPanels, placePanel, placePanelsIn } from './anchor-panels';
 
 /** What a case says of a panel: its anchor, where its placement hangs it, and its box. */
 interface Hung {
   anchor?: { top: number; height: number };
   placement?: string;
-  at?: number;
+  at?: { x: number; y: number };
   left?: number;
+  /** How wide the anchor is, the panel's own width when it is not said. */
+  wide?: number;
   width?: number;
   height?: number;
   gap?: number;
   hover?: boolean;
+  /** What a box around the anchor draws it at. */
+  scale?: number;
 }
 
 const rect = (left: number, top: number, width: number, height: number): DOMRect =>
-  ({
-    left,
-    top,
-    width,
-    height,
-    right: left + width,
-    bottom: top + height,
-    x: left,
-    y: top,
-    toJSON: () => ({}),
-  }) as DOMRect;
+  new DOMRect(left, top, width, height);
 
-const moved = (panel: HTMLElement, axis: 0 | 1): number =>
-  Number.parseFloat((panel.style.translate || '0px 0px').split(' ')[axis] ?? '0') || 0;
+const pixels = (length: string): number => Number.parseFloat(length) || 0;
+
+/** The browser's top layer: happy-dom has none, and what one does is told by this set, in the order it was raised. */
+const topLayer = new Set<Element>();
+const matches = Element.prototype.matches;
+
+const isRaised = (element: Element): boolean =>
+  topLayer.has(element) && element.isConnected && element.hasAttribute('popover');
+
+beforeEach(() => {
+  topLayer.clear();
+  HTMLElement.prototype.showPopover = function (this: HTMLElement): void {
+    topLayer.delete(this);
+    topLayer.add(this);
+  };
+  Element.prototype.matches = function (this: Element, selector: string): boolean {
+    return selector === ':popover-open' ? isRaised(this) : matches.call(this, selector);
+  };
+});
+
+afterEach(() => {
+  Element.prototype.matches = matches;
+  delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
+});
 
 /**
  * A panel with one box in it. happy-dom lays nothing out, so the boxes are the ones a browser measures: a cut is the
- * box's height, the panel's follows it, and the panel stands where its placement puts one of that height, plus its move.
+ * box's height, and the panel's follows it. In the page the panel stands where its placement hangs it, plus its move, and
+ * in the top layer at its own top and left, plus its margin and the half a centred placement takes back.
  */
 function hang(options: Hung = {}): {
   panel: HTMLElement;
@@ -45,9 +62,11 @@ function hang(options: Hung = {}): {
     at,
     left = 10,
     width = 200,
+    wide = width,
     height = 120,
     gap = 4,
     hover = false,
+    scale = 1,
   } = options;
   const anchor = options.anchor ?? { top: 100, height: 40 };
   const host = document.createElement('div');
@@ -56,7 +75,8 @@ function hang(options: Hung = {}): {
   panel.className = at === undefined ? `eq-anchor-panel eq-anchor-${placement}` : 'eq-anchor-panel';
   const over = placement.startsWith('t');
   panel.style.setProperty(`${hover ? 'padding' : 'margin'}-${over ? 'bottom' : 'top'}`, `${gap}px`);
-  if (at !== undefined) panel.style.top = `${at}px`;
+  if (at !== undefined)
+    Object.assign(panel.style, { left: `${at.x}px`, top: `${at.y}px`, marginLeft: `${gap}px` });
   const box = document.createElement('div');
   box.style.backgroundColor = 'rgb(255, 255, 255)';
   box.style.boxSizing = 'border-box';
@@ -64,35 +84,47 @@ function hang(options: Hung = {}): {
   host.appendChild(panel);
   document.body.appendChild(host);
 
-  const bridge = hover ? gap : 0;
   const cutOf = (element: HTMLElement): number => {
-    const cut = Number.parseFloat(element.style.maxHeight);
-    return Number.isNaN(cut) ? Infinity : cut;
+    const most = Number.parseFloat(element.style.maxHeight);
+    return Number.isNaN(most) ? Infinity : most;
   };
   const boxHeight = (): number => Math.min(height, cutOf(box));
-  const panelHeight = (): number => Math.min(boxHeight() + bridge, cutOf(panel));
+  const panelHeight = (): number => Math.min(boxHeight() + (hover ? gap : 0), cutOf(panel));
+  const panelWidth = (): number => Math.max(width, pixels(panel.style.minWidth));
+  const own = (edge: 'top' | 'left'): number => pixels(panel.style[edge]);
+  const page = (axis: 'scrollX' | 'scrollY'): number =>
+    panel.style.position === 'fixed' ? 0 : window[axis];
   const margin = hover ? 0 : gap;
-  // Out of its host, a panel stands at its own top and left, plus the margin it hangs by.
-  const fixed = (): boolean => panel.style.position === 'fixed';
-  const named = (): number =>
-    over ? anchor.top - margin - panelHeight() : anchor.top + (at ?? anchor.height) + margin;
-  const topOf = (): number =>
-    (fixed() ? Number.parseFloat(panel.style.top) + (over ? 0 : margin) : named()) +
-    moved(panel, 1);
-  const leftOf = (): number =>
-    (fixed() ? Number.parseFloat(panel.style.left) : left) + moved(panel, 0);
-  host.getBoundingClientRect = () => rect(left, anchor.top, width, anchor.height);
-  Object.defineProperty(host, 'offsetWidth', { configurable: true, value: width });
-  panel.getBoundingClientRect = () => rect(leftOf(), topOf(), width, panelHeight());
-  box.getBoundingClientRect = () => rect(leftOf(), topOf() + pad(panel), width, boxHeight());
+  const topOf = (): number => {
+    if (isRaised(panel)) return own('top') + pixels(panel.style.marginTop) - page('scrollY');
+    if (at) return anchor.top + at.y + gap;
+    return over ? anchor.top - margin - panelHeight() : anchor.top + anchor.height + margin;
+  };
+  const leftOf = (): number => {
+    if (isRaised(panel)) {
+      const back = placement.endsWith('center') ? panelWidth() / 2 : 0;
+      return own('left') + pixels(panel.style.marginLeft) - back - page('scrollX');
+    }
+    const moved = pixels((panel.style.translate || '0px').split(' ')[0]);
+    const hung = placement.endsWith('end') ? left + wide - panelWidth() : left;
+    return (at ? left + at.x + gap : hung) + moved;
+  };
+  host.getBoundingClientRect = () => rect(left, anchor.top, wide, anchor.height);
+  Object.defineProperty(host, 'offsetWidth', { configurable: true, value: wide / scale });
+  panel.getBoundingClientRect = () => rect(leftOf(), topOf(), panelWidth(), panelHeight());
+  box.getBoundingClientRect = () =>
+    rect(leftOf(), topOf() + pixels(panel.style.paddingTop), panelWidth(), boxHeight());
   return { panel, box, host, anchorAt: (top) => (anchor.top = top) };
 }
-
-const pad = (panel: HTMLElement): number => Number.parseFloat(panel.style.paddingTop) || 0;
 
 const spanOf = (element: HTMLElement): [number, number] => {
   const at = element.getBoundingClientRect();
   return [at.top, at.bottom];
+};
+
+const acrossOf = (element: HTMLElement): [number, number] => {
+  const at = element.getBoundingClientRect();
+  return [at.left, at.right];
 };
 
 function sizeWindow(width: number, height: number): void {
@@ -106,10 +138,23 @@ function sizeWindow(width: number, height: number): void {
   });
 }
 
+/** Two frames: the anchors of the open panels are looked at in each. */
+const frames = (): Promise<void> =>
+  new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+
+/** What the stylesheet does as it shows a hover-revealed panel. */
+function reveal(panel: HTMLElement): void {
+  panel.style.visibility = 'visible';
+  const shown = new Event('animationstart', { bubbles: true });
+  panel.dispatchEvent(Object.assign(shown, { animationName: 'eq-revealed' }));
+}
+
 beforeEach(() => sizeWindow(360, 400));
 
+// Nothing of one case is left open for the next.
 afterEach(() => {
   document.body.innerHTML = '';
+  commitAnchoredPanels();
 });
 
 describe('an anchored panel keeps inside the start and end edges (#1933)', () => {
@@ -122,18 +167,38 @@ describe('an anchored panel keeps inside the start and end edges (#1933)', () =>
     expect(PanelPlacement$across(start, 334, width)).toBe(expected);
   });
 
-  it('is moved by its translate, and measured again from where its placement put it', () => {
+  it('stands there, and goes back to its anchor in a window wide enough to hold it', () => {
     sizeWindow(390, 844);
     const { panel } = hang({ left: 306, width: 334 });
     placePanel(panel);
-    expect(moved(panel, 0)).toBe(-258);
+    expect(acrossOf(panel)).toEqual([48, 382]);
     placePanel(panel);
-    expect(moved(panel, 0)).toBe(-258);
-    // Measured from the moved box instead, a window wide enough to hold the panel where its placement put it would
-    // leave the old move standing.
+    expect(acrossOf(panel)).toEqual([48, 382]);
     sizeWindow(1280, 844);
     placePanel(panel);
-    expect(panel.style.translate).toBe('');
+    expect(acrossOf(panel)).toEqual([306, 640]);
+  });
+
+  it.each([
+    ['b-start', 'ltr', 100],
+    ['b-end', 'ltr', 80],
+    ['t-end', 'ltr', 80],
+    ['b-start', 'rtl', 80],
+    ['t-end', 'rtl', 100],
+    ['b-center', 'ltr', 90],
+    ['t-center', 'rtl', 90],
+  ])('hangs by the end its placement names: %s, %s, from %d', (placement, direction, expected) => {
+    const { panel, host } = hang({ placement, left: 100, wide: 60, width: 80 });
+    host.style.direction = direction;
+    placePanel(panel);
+    expect(acrossOf(panel)).toEqual([expected, expected + 80]);
+  });
+
+  it('is as wide as its field where the vocabulary says so, as wide as the field is drawn', () => {
+    const { panel } = hang({ left: 10, wide: 300, width: 200, scale: 1.5 });
+    panel.classList.add('eq-anchor-match');
+    placePanel(panel);
+    expect(acrossOf(panel)).toEqual([10, 310]);
   });
 });
 
@@ -157,13 +222,19 @@ describe('an anchored panel opens where it has room (#2696)', () => {
     [100, 104],
     [330, 206],
   ])('a menu at the pointer, %d down its target, stands at %d', (at, expected) => {
-    const { panel } = hang({ anchor: { top: 0, height: 400 }, at });
+    const { panel } = hang({ anchor: { top: 0, height: 400 }, at: { x: 30, y: at } });
     placePanel(panel);
-    expect(spanOf(panel)[0]).toBe(expected);
+    expect([spanOf(panel)[0], acrossOf(panel)[0]]).toEqual([expected, 44]);
+  });
+
+  it('a menu at a point of a target drawn larger stands at that point as it is drawn', () => {
+    const { panel } = hang({ anchor: { top: 0, height: 400 }, at: { x: 30, y: 50 }, scale: 2 });
+    placePanel(panel);
+    expect([spanOf(panel)[0], acrossOf(panel)[0]]).toEqual([104, 74]);
   });
 
   it('a list at the foot of a field opens over the whole field', () => {
-    const { panel } = hang({ anchor: { top: 300, height: 40 }, at: 40 });
+    const { panel } = hang({ anchor: { top: 300, height: 40 }, at: { x: 0, y: 40 } });
     placePanel(panel);
     expect(spanOf(panel)[1]).toBe(296);
   });
@@ -289,13 +360,12 @@ describe('an anchored panel opens where it has room (#2696)', () => {
     // Taller than the bound the stylesheet holds it to, as long as it is not lifted from it.
     Object.defineProperty(panel, 'scrollHeight', { configurable: true, value: 300 });
     Object.defineProperty(panel, 'clientHeight', { configurable: true, value: 280 });
-    const own = panel.style.cssText;
     placePanel(panel);
     expect(panel.style.maxHeight).toBe('228px');
     anchorAt(0);
     Object.defineProperty(panel, 'clientHeight', { configurable: true, value: 300 });
     placePanel(panel);
-    expect(panel.style.cssText).toBe(own);
+    expect([panel.style.maxHeight, panel.style.overflow]).toEqual(['', 'visible']);
   });
 
   it('a list placed again keeps how far it was scrolled', () => {
@@ -341,14 +411,39 @@ describe('an anchored panel opens where it has room (#2696)', () => {
 });
 
 describe('when a panel is placed', () => {
-  it('the open ones once a pass is written, and a hover-revealed one when it is reached', () => {
+  it('the open ones once a pass is written, and a hover-revealed one as it shows', () => {
     const open = hang({ anchor: { top: 300, height: 40 } });
     const tip = hang({ anchor: { top: 300, height: 40 }, hover: true });
+    tip.panel.style.visibility = 'hidden';
+    const rest = tip.panel.style.cssText;
     commitAnchoredPanels();
     expect(spanOf(open.panel)[0]).toBe(176);
-    expect(tip.panel.style.translate).toBe('');
-    tip.host.dispatchEvent(new Event('pointerover', { bubbles: true }));
+    expect([tip.panel.style.cssText, isRaised(tip.panel)]).toEqual([rest, false]);
+    reveal(tip.panel);
     expect(spanOf(tip.panel)[1]).toBe(300);
+    expect([...topLayer]).toEqual([open.panel, tip.panel]);
+  });
+
+  it('a hover-revealed one that showed before the runtime listened, as in a page the server wrote', async () => {
+    const [shown, hidden] = [hang({ hover: true }), hang({ hover: true })];
+    hidden.panel.style.visibility = 'hidden';
+    vi.resetModules();
+    (await import('./anchor-panels')).commitAnchoredPanels();
+    expect([isRaised(shown.panel), isRaised(hidden.panel)]).toEqual([true, false]);
+  });
+
+  it('a hover-revealed one that grows while it shows, until it hides', async () => {
+    const box = { width: 60 };
+    const { panel } = hang({ hover: true, left: 300 });
+    panel.getBoundingClientRect = () => rect(300, 140, box.width, 30);
+    reveal(panel);
+    expect(pixels(panel.style.left)).toBe(292);
+    box.width = 200;
+    commitAnchoredPanels();
+    expect(pixels(panel.style.left)).toBe(152);
+    panel.style.visibility = 'hidden';
+    await frames();
+    expect([panel.style.left, panel.hasAttribute('popover')]).toEqual(['', false]);
   });
 
   it('an open one inside a hover-revealed one too, whose own host says it is open', () => {
@@ -359,15 +454,27 @@ describe('when a panel is placed', () => {
     expect(spanOf(nested.panel)[0]).toBe(176);
   });
 
-  it('when what holds its anchor scrolls, and not when it scrolls itself', () => {
-    const { panel, box, anchorAt } = hang({ anchor: { top: 100, height: 40 } });
+  it('when its anchor moves, by a scroll or by anything else, with no pass, and nothing is written while it stands', async () => {
+    const { panel, anchorAt } = hang({ anchor: { top: 100, height: 40 } });
     commitAnchoredPanels();
     expect(spanOf(panel)[0]).toBe(144);
+    const writes = new MutationObserver(() => {});
+    writes.observe(panel, { attributes: true, subtree: true });
+    await frames();
+    expect(writes.takeRecords()).toHaveLength(0);
+    writes.disconnect();
     anchorAt(300);
-    box.dispatchEvent(new Event('scroll'));
-    expect(spanOf(panel)[0]).toBe(344);
-    document.dispatchEvent(new Event('scroll'));
+    await frames();
     expect(spanOf(panel)[0]).toBe(176);
+  });
+
+  it('at once in a box that says it moved its content, and nowhere else', () => {
+    const [moved, still] = [hang(), hang()];
+    commitAnchoredPanels();
+    moved.anchorAt(120);
+    still.anchorAt(120);
+    placePanelsIn(moved.host);
+    expect([spanOf(moved.panel)[0], spanOf(still.panel)[0]]).toEqual([164, 144]);
   });
 
   it('when the window changes height', () => {
@@ -380,135 +487,185 @@ describe('when a panel is placed', () => {
   });
 });
 
-describe('a panel leaves a box that cuts it (#2681)', () => {
-  /** A box at a place of its own that does not show what overflows it, or scrolls it, around what it is given. */
-  function around(
-    held: HTMLElement,
-    overflow: string,
-    at: () => [left: number, top: number, width: number, height: number],
-  ): HTMLElement {
-    const box = document.createElement('div');
-    box.style.overflowX = box.style.overflowY = overflow;
-    box.getBoundingClientRect = () => rect(...at());
-    held.before(box);
-    box.appendChild(held);
-    return box;
-  }
+/** A box at a place of its own that does not show what overflows it, or scrolls it, around what it is given. */
+function around(
+  held: HTMLElement,
+  overflow: string,
+  at: () => [left: number, top: number, width: number, height: number],
+): HTMLElement {
+  const box = document.createElement('div');
+  box.style.overflowX = box.style.overflowY = overflow;
+  box.getBoundingClientRect = () => rect(...at());
+  held.before(box);
+  box.appendChild(held);
+  return box;
+}
 
-  const where = (panel: HTMLElement): [string, number, number] => {
-    const at = panel.getBoundingClientRect();
-    return [panel.style.position, at.left, at.top];
-  };
-
-  // Nothing of one case is left out of its box for the next.
-  afterEach(() => {
-    document.body.innerHTML = '';
+describe('an open panel is drawn over the page (#2806)', () => {
+  it('in the top layer, over the scrim that takes the press outside it, and once', () => {
+    const { panel, host } = hang();
+    const scrim = document.createElement('div');
+    scrim.className = 'eq-anchor-scrim';
+    panel.before(scrim);
+    const raises = vi.spyOn(HTMLElement.prototype, 'showPopover');
     commitAnchoredPanels();
+    expect([...topLayer]).toEqual([scrim, panel]);
+    commitAnchoredPanels();
+    expect(raises).toHaveBeenCalledTimes(2);
+    expect(panel.parentElement).toBe(host);
   });
 
-  it.each(['hidden', 'clip'])(
-    'stands fixed where it was, over a box of overflow %s',
+  it('with a painted scrim left in the page, under its anchor', () => {
+    const { panel, host } = hang();
+    const [anchor, scrim] = [document.createElement('div'), document.createElement('div')];
+    [anchor.className, scrim.className] = ['eq-anchor-above', 'eq-anchor-scrim'];
+    host.prepend(anchor, scrim);
+    commitAnchoredPanels();
+    expect([...topLayer]).toEqual([panel]);
+  });
+
+  it('over a scrim that came after it', () => {
+    const { panel } = hang();
+    commitAnchoredPanels();
+    const scrim = document.createElement('div');
+    scrim.className = 'eq-anchor-scrim';
+    panel.before(scrim);
+    commitAnchoredPanels();
+    expect([...topLayer]).toEqual([scrim, panel]);
+  });
+
+  it('again when a pass moves it in the document, which puts it back in the page', () => {
+    const { panel, host } = hang();
+    commitAnchoredPanels();
+    document.body.prepend(host);
+    topLayer.clear();
+    commitAnchoredPanels();
+    expect(isRaised(panel)).toBe(true);
+  });
+
+  it('laid out by the page, so it scrolls with it, or fixed where its anchor does not', () => {
+    const [page, pinned] = [hang(), hang()];
+    around(pinned.host, 'visible', () => [0, 0, 360, 400]).style.position = 'sticky';
+    window.scrollX = 30;
+    window.scrollY = 500;
+    commitAnchoredPanels();
+    const { position, left, top } = page.panel.style;
+    expect([position, left, top]).toEqual(['absolute', '40px', '640px']);
+    expect(pinned.panel.style.position).toBe('fixed');
+    expect(spanOf(page.panel)[0]).toBe(144);
+    expect(spanOf(pinned.panel)[0]).toBe(144);
+    window.scrollX = window.scrollY = 0;
+  });
+
+  it.each(['hidden', 'clip', 'auto', 'scroll'])(
+    'whole, out of a box of overflow %s',
     (overflow) => {
       const { panel, host } = hang();
       around(host, overflow, () => [0, 90, 360, 60]);
       commitAnchoredPanels();
-      expect(where(panel)).toEqual(['fixed', 10, 144]);
-      // A second pass finds it out of the box, and measures it from its placement again.
-      commitAnchoredPanels();
-      expect(where(panel)).toEqual(['fixed', 10, 144]);
+      expect([isRaised(panel), ...spanOf(panel)]).toEqual([true, 144, 264]);
     },
   );
 
-  it('opens on the side with room, and is cut to it, out of the box as inside it', () => {
-    // The last row of a table at the foot of the window: over its field, where the cell would show nothing of it.
+  it('on the side with room, and cut to it, out of a box that would show nothing of it there', () => {
     const low = hang({ anchor: { top: 300, height: 40 } });
     around(low.host, 'hidden', () => [0, 290, 360, 60]);
     const long = hang({ anchor: { top: 120, height: 40 }, height: 480 });
     around(long.host, 'hidden', () => [0, 110, 360, 60]);
     commitAnchoredPanels();
-    expect([low.panel.style.position, ...spanOf(low.panel)]).toEqual(['fixed', 176, 296]);
-    expect([long.panel.style.position, ...spanOf(long.panel)]).toEqual(['fixed', 164, 392]);
-    expect(long.box.style.maxHeight).toBe('228px');
+    expect(spanOf(low.panel)).toEqual([176, 296]);
+    expect(spanOf(long.panel)).toEqual([164, 392]);
   });
 
-  it('writes nothing on a panel that no box cuts, inside a box that cuts or outside any', () => {
-    const [inside, outside] = [hang(), hang()];
-    around(inside.host, 'hidden', () => [0, 0, 360, 400]);
-    const own = outside.panel.style.cssText;
+  it('with nothing of its own cut, so its shadow shows, and cut itself where no box draws it (#2738)', () => {
+    const [drawn, bare] = [hang(), hang({ height: 480 })];
+    bare.box.style.backgroundColor = '';
     commitAnchoredPanels();
-    expect([inside.panel.style.cssText, outside.panel.style.cssText]).toEqual([own, own]);
+    expect([drawn.panel.style.overflow, bare.panel.style.overflowY]).toEqual(['visible', 'auto']);
   });
 
-  it('is as wide as its field where the vocabulary says so, which a fixed box would read of the window', () => {
-    const { panel, host } = hang();
-    panel.classList.add('eq-anchor-match');
-    around(host, 'hidden', () => [0, 90, 360, 60]);
+  it('stays in the page, inside its edges, where the browser has no top layer', () => {
+    delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
+    const { panel } = hang({ left: 300 });
     commitAnchoredPanels();
-    expect(panel.style.minWidth).toBe('200px');
+    expect([panel.hasAttribute('popover'), ...acrossOf(panel)]).toEqual([false, 152, 352]);
   });
+});
 
-  it('leaves the panels of a scroller to the scroller, even with a box that cuts around it', () => {
-    const { panel, host } = hang();
-    const own = panel.style.cssText;
-    const view = around(host, 'auto', () => [0, 90, 360, 60]);
-    around(view, 'hidden', () => [0, 90, 360, 60]);
-    commitAnchoredPanels();
-    expect(panel.style.cssText).toBe(own);
-  });
-
-  it('comes back inside the window from where it stands, and stays in a box that holds it there', () => {
-    const cut = hang({ left: 300 });
-    around(cut.host, 'hidden', () => [290, 90, 70, 60]);
-    const held = hang({ left: 300 });
-    around(held.host, 'hidden', () => [0, 0, 360, 400]);
-    commitAnchoredPanels();
-    expect(where(cut.panel)).toEqual(['fixed', 360 - 8 - 200, 144]);
-    expect(where(held.panel)).toEqual(['', 360 - 8 - 200, 144]);
-  });
-
-  it('follows its anchor in a scroll, goes back with it out of the scroller, and leaves it again when it returns', () => {
+describe('a panel leaves with its anchor (#2806)', () => {
+  it.each(['a scroller', 'a table'])('goes back in the page while %s hides it', async (what) => {
     const { panel, host, anchorAt } = hang();
-    const cell = around(host, 'hidden', () => {
-      const { top } = host.getBoundingClientRect();
-      return [0, top - 10, 360, 60];
-    });
-    const view = around(cell, 'auto', () => [0, 80, 360, 300]);
-    commitAnchoredPanels();
-    const scrollTo = (top: number): [string, number, number] => {
-      anchorAt(top);
-      view.dispatchEvent(new Event('scroll'));
-      return where(panel);
-    };
-    expect(scrollTo(90)).toEqual(['fixed', 10, 134]);
-    expect(scrollTo(30)[0]).toBe('');
-    expect(scrollTo(100)).toEqual(['fixed', 10, 144]);
-  });
-
-  it('is left alone while it is closed, and goes back to its host when it closes', () => {
-    const { panel, host } = hang();
-    around(host, 'hidden', () => [0, 90, 360, 60]);
-    panel.style.visibility = 'hidden';
+    const view = around(host, what === 'a table' ? 'hidden' : 'auto', () => [0, 80, 360, 300]);
+    if (what === 'a table') view.setAttribute('data-eq-table', '');
     const own = panel.style.cssText;
     commitAnchoredPanels();
+    const scrollTo = async (top: number): Promise<boolean> => {
+      anchorAt(top);
+      await frames();
+      return isRaised(panel);
+    };
+    expect(await scrollTo(60)).toBe(true);
+    expect(await scrollTo(30)).toBe(false);
     expect(panel.style.cssText).toBe(own);
-    panel.style.visibility = 'visible';
-    commitAnchoredPanels();
-    expect(panel.style.position).toBe('fixed');
-    panel.style.visibility = 'hidden';
-    commitAnchoredPanels();
-    expect(panel.style.cssText).toBe(own);
+    expect(await scrollTo(100)).toBe(true);
+    expect(spanOf(panel)[0]).toBe(144);
   });
 
-  it('leaves the cell when the pointer reaches it, as a tooltip does, and follows the passes from then on', () => {
-    const { panel, host, anchorAt } = hang({ hover: true });
-    around(host, 'hidden', () => [0, 90, 360, 60]);
+  it('and while a scroller too short to show it does, with no move of its own', async () => {
+    const { panel, host } = hang({ anchor: { top: 260, height: 40 } });
+    const view = { height: 300 };
+    around(host, 'auto', () => [0, 0, 360, view.height]);
     commitAnchoredPanels();
-    expect(panel.style.position).toBe('');
-    host.dispatchEvent(new Event('pointerover', { bubbles: true }));
-    expect(where(panel)).toEqual(['fixed', 10, 140]);
-    anchorAt(110);
+    const at = async (height: number): Promise<boolean> => {
+      view.height = height;
+      await frames();
+      return isRaised(panel);
+    };
+    expect([await at(300), await at(200), await at(300)]).toEqual([true, false, true]);
+  });
+
+  it('and not for a scroller around the dialog or the panel it is in, which scrolls neither', () => {
+    const [dialog, outer] = [hang(), hang()];
+    const layer = around(dialog.host, 'visible', () => [0, 0, 360, 400]);
+    layer.style.position = 'fixed';
+    around(layer, 'auto', () => [0, 0, 360, 50]);
+    const nested = hang();
+    outer.panel.appendChild(nested.host);
+    around(outer.host, 'auto', () => [0, 0, 360, 110]);
     commitAnchoredPanels();
-    expect(where(panel)).toEqual(['fixed', 10, 150]);
+    nested.anchorAt(200);
+    commitAnchoredPanels();
+    expect([dialog, outer, nested].map(({ panel }) => isRaised(panel))).toEqual([true, true, true]);
+  });
+
+  it('back as its component made it when it closes, in that frame and with no pass, once its glide is over', async () => {
+    const { panel } = hang();
+    const own = panel.style.cssText;
+    commitAnchoredPanels();
+    const glides: unknown[] = [{}];
+    panel.getAnimations = () => glides as Animation[];
+    panel.style.visibility = 'hidden';
+    await frames();
+    expect(isRaised(panel)).toBe(true);
+    glides.pop();
+    await frames();
+    expect([panel.style.cssText, isRaised(panel)]).toEqual([`${own} visibility: hidden;`, false]);
+  });
+
+  it('inside the window while it is closed and mounted, where the page would scroll sideways to it', () => {
+    const { panel } = hang({ left: 300 });
+    panel.style.visibility = 'hidden';
+    commitAnchoredPanels();
+    expect([isRaised(panel), ...acrossOf(panel)]).toEqual([false, 152, 352]);
+  });
+
+  it('and an element a pass gave to other content keeps nothing of it', () => {
+    const { panel } = hang();
+    commitAnchoredPanels();
+    panel.className = 'eq-col';
+    panel.style.cssText = 'color: red;';
+    commitAnchoredPanels();
+    expect([panel.style.cssText, panel.hasAttribute('popover')]).toEqual(['color: red;', false]);
   });
 });
 

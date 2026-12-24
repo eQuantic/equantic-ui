@@ -561,7 +561,7 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private string MotionTransition(TransitionSpec motion, bool withTransform)
     {
-        var timing = $"{TokenCss.Number(motion.DurationMs)}ms {TokenCss.Bezier(motion.Easing)}";
+        var timing = $"{TokenCss.MotionTime(motion.DurationMs)} {TokenCss.Bezier(motion.Easing)}";
         return withTransform
             ? $"opacity {timing}, transform {timing}, visibility {timing}"
             : $"opacity {timing}, visibility {timing}";

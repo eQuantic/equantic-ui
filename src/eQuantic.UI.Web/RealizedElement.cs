@@ -21,6 +21,10 @@ internal sealed class RealizedElement : HtmlElement, IPseudoStyled, IAdaptiveGat
     /// (the runtime scroll listener sets it) — converted by the atomizer like pseudo variants.</summary>
     public List<(string Prop, string Value)> ScrolledDeclarations { get; } = new();
 
+    /// <summary>What a merge whose stop is a control read (<see cref="MergedReading"/>): it has all become that
+    /// control's, so a heading merge around it takes no part from it. Never written into the markup.</summary>
+    public bool MergedIntoAControl { get; set; }
+
     /// <summary>Attributes emitted VERBATIM (no data- prefix) — SVG needs viewBox/fill/d as-is.</summary>
     public Dictionary<string, string>? RawAttributes { get; set; }
 
