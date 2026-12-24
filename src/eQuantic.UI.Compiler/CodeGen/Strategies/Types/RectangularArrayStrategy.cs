@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -52,7 +53,7 @@ public class RectangularArrayStrategy : IExpressionIrStrategy
             case ArrayCreationExpressionSyntax { Initializer: null } sized:
                 return Sized(sized, context);
             case ArrayCreationExpressionSyntax { Initializer: { } initializer } creation:
-                return Filled(initializer, creation.Type.RankSpecifiers[0].Rank, context.SemanticHelper.GetType(creation), context);
+                return Filled(initializer, creation.Type.RankSpecifiers[0].Rank, context.SemanticHelper.GetType(creation), context, creation.Type.RankSpecifiers[0].Sizes);
             case ImplicitArrayCreationExpressionSyntax creation:
                 return Filled(creation.Initializer, creation.Commas.Count + 1, context.SemanticHelper.GetType(creation), context);
             case InitializerExpressionSyntax initializer when Declared(initializer) is { } declared:
@@ -82,17 +83,21 @@ public class RectangularArrayStrategy : IExpressionIrStrategy
 
     /// <summary>
     /// The values of a nested initializer in the order they are written, row after row, beside the length of each
-    /// dimension, which is how many initializers the level holds: C# requires every row to be as long as the
-    /// first, and a level with nothing in it leaves the lengths below it 0.
+    /// dimension: the size written for it, a constant C# checks the initializer against, or how many initializers the
+    /// level holds, every row being as long as the first. A level with nothing in it leaves the lengths below it 0,
+    /// where <c>new int[0, 3] { }</c> says 3.
     /// </summary>
-    private static JsExpr Filled(InitializerExpressionSyntax initializer, int rank, ITypeSymbol? type, ConversionContext context)
+    private static JsExpr Filled(InitializerExpressionSyntax initializer, int rank, ITypeSymbol? type, ConversionContext context,
+        IReadOnlyList<ExpressionSyntax>? sizes = null)
     {
         context.UsedHelpers.Add(Eq.Import);
         var lengths = new List<JsExpr>();
         IReadOnlyList<ExpressionSyntax> level = [initializer];
         for (var dimension = 0; dimension < rank; dimension++)
         {
-            lengths.Add(JsExpr.Literal((level.FirstOrDefault() as InitializerExpressionSyntax)?.Expressions.Count.ToString() ?? "0"));
+            lengths.Add(JsExpr.Literal(sizes is not null && context.SemanticHelper.TryGetConstantValue(sizes[dimension], out var size)
+                ? Convert.ToInt64(size, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)
+                : (level.FirstOrDefault() as InitializerExpressionSyntax)?.Expressions.Count.ToString() ?? "0"));
             level = [.. level.OfType<InitializerExpressionSyntax>().SelectMany(row => row.Expressions)];
         }
         var values = JsExpr.Array([.. level.Select(value => context.Converter.ConvertIr(value))]);

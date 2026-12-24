@@ -119,6 +119,10 @@ public class RectangularArrayConformanceTests
         ("enums", "var g = new[,] { { Hue.Red, Hue.Blue } }; return g[0, 1];"),
         ("empty rows", "var g = new int[,] { { }, { } }; return g.GetLength(0) + \"|\" + g.GetLength(1) + \"|\" + g.Length;"),
         ("empty", "int[,] g = { }; return g.GetLength(0) + \"|\" + g.GetLength(1);"),
+        ("no row, sized", "var g = new int[0, 3] { }; return g.GetLength(0) + \"|\" + g.GetLength(1) + \"|\" + g.GetUpperBound(1) + \"|\" + g.Length;"),
+        ("no row of rank 3, sized", "var g = new int[0, 3, 2] { }; return g.GetLength(0) + \"|\" + g.GetLength(1) + \"|\" + g.GetLength(2);"),
+        ("empty rows of rank 3, sized", "const int Deep = 3; var g = new int[2, 0, Deep] { { }, { } }; return g.GetLength(0) + \"|\" + g.GetLength(1) + \"|\" + g.GetLength(2);"),
+        ("sized by a char", "var g = new int['\\u0001', 2] { { 4, 5 } }; return g.GetLength(0) + \"|\" + g[0, 1];"),
         ("rows of arrays", "var g = new int[2][,]; g[1] = new[,] { { 4, 5 } }; return g[1][0, 1] + (g[0] == null ? 10 : 0);"),
         ("a static field", "return Board.Of(1, 2) + Board.Of(0, 0);"),
         ("a property", "var b = new Board(); b.Cells[1, 1]++; return b.Cells[1, 1];"));

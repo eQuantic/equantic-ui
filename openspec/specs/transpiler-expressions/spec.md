@@ -1126,8 +1126,10 @@ write it through that one receiver and position, whatever the method, another ar
 the names the place is written with. What the call evaluates before it, the receiver, the delegate it calls and the
 arguments written ahead of it, SHALL be evaluated before it where one of them runs code or reads what a later one changes, and an argument written
 after a reference that could change what it refers to SHALL be evaluated before the value is read. A place whose names
-nothing can move SHALL be named again: a local or a parameter that no other argument and no lambda or local function
-writes, `this`, a constant and a readonly field.
+nothing can move SHALL be named again: a local or a parameter that no other argument and no lambda, local function or
+query writes, `this`, a constant, and a readonly field of a class or of a readonly struct outside the constructor that
+sets it. A readonly field of another struct SHALL be taken once like any other place, since a method can give `this`
+another value whole.
 
 #### Scenario: A ref element counted from the end
 
@@ -1407,7 +1409,7 @@ SHALL be refused with the call's diagnostic, reported where the group is written
 
 A rectangular array, `T[,]` and every higher rank, SHALL hold one element for each place its dimensions name. Created by
 its sizes, each element SHALL be its type's default, a struct's each its own. Created by its values, each SHALL be the
-value written at its place. Every form C# reads or writes an element by SHALL reach that element alone, its receiver and
+value written at its place, and a size written beside them SHALL be its dimension's length where no row says it. Every form C# reads or writes an element by SHALL reach that element alone, its receiver and
 its indexes evaluated once: a read, an assignment, a compound one, a step, `??=`, `?[…]`, a deconstruction's target, and
 a `ref` or an `out` argument. An index outside its own dimension SHALL throw `IndexOutOfRangeException`, and a negative
 size `OverflowException`, in .NET's words.
@@ -1416,6 +1418,11 @@ size `OverflowException`, in .NET's words.
 
 - **WHEN** `var g = new int[2, 3]; g[1, 2] = 5; return g[1, 2] + "|" + g[0, 2];`
 - **THEN** it answers `5|0`, as .NET does, where the write threw
+
+#### Scenario: A size beside no row
+
+- **WHEN** `var g = new int[0, 3] { }; return g.GetLength(0) + "|" + g.GetLength(1);`
+- **THEN** it answers `0|3`, as .NET does
 
 #### Scenario: An array of structs
 

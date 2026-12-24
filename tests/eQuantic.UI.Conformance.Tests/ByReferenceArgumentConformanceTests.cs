@@ -47,6 +47,44 @@ public class ByReferenceArgumentConformanceTests
             public string OfAnIn() { Reads(in Own); return Own.X.ToString(); }
             public string OfItsOwn() { var kept = Own; Own.In(in Line[N]); return Own.X + "|" + kept.X; }
         }
+        public struct Ver
+        {
+            public string Text; private int _read;
+            public Ver(string text) { Text = text; _read = 0; }
+            public int Reads => _read;
+            public override bool Equals(object? other) { _read++; return other is Ver ver && ver.Text == Text; }
+            public override int GetHashCode() => 0;
+        }
+        public struct Mark : IEquatable<Mark>
+        {
+            private int _read;
+            public int Reads => _read;
+            public bool Equals(Mark other) { _read++; return true; }
+            public override bool Equals(object? other) => other is Mark mark && Equals(mark);
+            public override int GetHashCode() => 0;
+        }
+        public class Shelf
+        {
+            public Ver At { get; set; } = new Ver("a"); public readonly Ver Kept = new Ver("a"); public Ver Own = new Ver("a"); public Mark Mark { get; set; }
+            public Ver Make() => Own;
+            private static bool Asks(in Ver ver) => ver.Equals(new Ver("a"));
+            public string OfAnIn() => Asks(in Own) + "|" + Own.Reads;
+        }
+        public struct Sel
+        {
+            public readonly int[] Cells;
+            public Sel(int[] cells) { Cells = cells; }
+            public void Step(ref int cell, int[] other) { this = new Sel(other); cell += 5; }
+            public string Bare(int[] other) { var old = Cells; Step(ref Cells[0], other); return old[0] + "|" + Cells[0]; }
+            public string This(int[] other) { var old = Cells; this.Step(ref this.Cells[0], other); return old[0] + "|" + Cells[0]; }
+        }
+        public class Made
+        {
+            public readonly int[] Cells = new int[2]; public int[] Old;
+            public Made() { Old = Cells; Put(ref Cells[0], (Cells = new[] { 7, 7 }).Length); }
+            private static void Put(ref int cell, int by) => cell = by;
+            public string Show() => string.Join(",", Old) + "|" + string.Join(",", Cells);
+        }
         public delegate void Act(int by, ref int cell);
         public class Cell { public int V; public int[] Items = { 1, 2, 3 }; }
         public class Desk
@@ -148,7 +186,13 @@ public class ByReferenceArgumentConformanceTests
         ("a long for its index", "long b = 1; var a = new int[3]; void Up(ref int v) { b++; v++; } Up(ref a[b]); return string.Join(\",\", a);"),
         ("a char's distance", "var c = 'a'; var a = new int[3]; void Up(ref int v) { c++; v++; } Up(ref a[c - 'a']); return string.Join(\",\", a);"),
         ("a static's initializer", "return Fixed.Show;"),
-        ("a constructor's base call", "return new Derived().Got + \"|\" + string.Join(\",\", Fixed.A);"));
+        ("a constructor's base call", "return new Derived().Got + \"|\" + string.Join(\",\", Fixed.A);"),
+        ("a variable a query steps", "var i = 0; var a = new int[3]; var q = from x in new[] { 1, 2 } select i++; void Walk(IEnumerable<int> all, ref int v) { foreach (var one in all) v += 5; } Walk(q, ref a[i]); return string.Join(\",\", a);"),
+        ("a variable a query's clause steps", "var i = 0; var a = new int[3]; var q = from x in new[] { 1, 2 } where i++ >= 0 select x; void Walk(IEnumerable<int> all, ref int v) { foreach (var one in all) v += one; } Walk(q, ref a[i]); return string.Join(\",\", a);"),
+        ("a struct's readonly field, this replaced", "return new Sel(new int[1]).Bare(new int[1]);"),
+        ("a struct's readonly field on this, this replaced", "return new Sel(new int[1]).This(new int[1]);"),
+        ("a struct variable's readonly field, the variable replaced", "var old = new int[1]; var s = new Sel(old); s.Step(ref s.Cells[0], new int[1]); return old[0] + \"|\" + s.Cells[0];"),
+        ("a readonly field its constructor replaces", "return new Made().Show();"));
 
     [SkippableTheory, InlineData(true), InlineData(false)]
     public void APlaceAnotherArgumentMoves_IsTakenWhereItIsWritten(bool annotate) => Same(annotate,
@@ -172,6 +216,7 @@ public class ByReferenceArgumentConformanceTests
         ("an element", "return new Desk().CodeAfter();"),
         ("a field", "return new Desk().CodeAfterAField();"),
         ("a variable", "var i = 1; new Desk().AddTo(ref i, i++); return i;"),
+        ("a variable a query steps", "var i = 1; var q = from x in new[] { 1, 2 } select i++; int Of(ref int a, int b) => a * 10 + b; return Of(ref i, q.Count(x => x > 0));"),
         ("an in", "return new Desk().InToo();"));
 
     /// <summary>The delegate a call names is read before the arguments, as every receiver is: one of them can give the name
@@ -229,6 +274,18 @@ public class ByReferenceArgumentConformanceTests
         ("a list's item", "return new Yard().OfAnItem();"),
         ("an in parameter's", "return new Yard().OfAnIn();"),
         ("a field's own", "return new Yard().OfItsOwn();"));
+
+    /// <summary>A value's own <c>Equals(object)</c> is a method that can write it too, and another strategy writes its
+    /// call.</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void AnEqualsThatWrites_LeavesWhatItWasReadFrom(bool annotate) => Same(annotate,
+        ("a property's", "var s = new Shelf(); return s.At.Equals(new Ver(\"a\")) + \"|\" + s.At.Reads;"),
+        ("a readonly field's", "var s = new Shelf(); return s.Kept.Equals(new Ver(\"b\")) + \"|\" + s.Kept.Reads;"),
+        ("a call's", "var s = new Shelf(); return s.Make().Equals(new Ver(\"a\")) + \"|\" + s.Own.Reads;"),
+        ("a foreach variable's", "var all = new[] { new Ver(\"a\") }; var same = false; foreach (var ver in all) same = ver.Equals(new Ver(\"a\")); return same + \"|\" + all[0].Reads;"),
+        ("an in parameter's", "return new Shelf().OfAnIn();"),
+        ("through a typed one that writes", "var s = new Shelf(); return s.Mark.Equals((object)s.Mark) + \"|\" + s.Mark.Reads;"),
+        ("a field's own", "var s = new Shelf(); var held = s.Own; return s.Own.Equals(new Ver(\"a\")) + \"|\" + s.Own.Reads + \"|\" + held.Reads;"));
 
     /// <summary>What nothing moves is as it was.</summary>
     [SkippableTheory, InlineData(true), InlineData(false)]
