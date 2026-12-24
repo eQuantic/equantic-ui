@@ -54,9 +54,8 @@ the value the expression gives.
 
 ### Requirement: A local function's out parameter reaches its caller
 
-A local function with an `out` or `ref` parameter SHALL follow the callee contract every call site
-unwraps, as a method's and a lambda's do: the out leaves the signature, and the function hands its
-value and each out back in one object.
+A local function with an `out` or `ref` parameter SHALL take the variable its caller hands it, as a method's
+and a lambda's do, and answer its own value.
 
 #### Scenario: A measuring helper
 

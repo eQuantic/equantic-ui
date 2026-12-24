@@ -529,8 +529,8 @@ the caller of the delegate passes beyond the delegate's parameters SHALL reach t
 SHALL be read once, where the delegate is made, and a null one SHALL be refused there, as .NET refuses
 to make the delegate: with an ArgumentException for a method .NET calls directly and a
 NullReferenceException for a virtual one. A group whose call has no translation SHALL fail the build
-with the call's own refusal, reported where the group is written, and a group whose method hands a
-value back through an `out` or a `ref` parameter SHALL fail the build with EQ2004.
+with the call's own refusal, reported where the group is written. An `out` or a `ref` parameter of the
+method SHALL be the function's, a reference to the variable the delegate is handed.
 
 #### Scenario: A reader handed to Select, in the page's culture
 
@@ -568,15 +568,15 @@ value back through an `out` or a `ref` parameter SHALL fail the build with EQ200
 
 - **WHEN** a component writes `SpanReader read = TimeSpan.TryParse`, with
   `delegate bool SpanReader(string text, out TimeSpan value)`
-- **THEN** the build fails with EQ2004 naming `System.TimeSpan.TryParse`
+- **THEN** the build fails with EQ2004 naming `System.TimeSpan.TryParse`, whose call has no translation, and
+  `Reading read = int.TryParse`, whose call has one, fills the variable `read("42", out var n)` hands it, as in .NET
 
 ### Requirement: A delegate built with new is the function it is built from
 
 `new D(x)`, where `D` is a delegate type, SHALL be the function `x` is where `x` is a method group or
 a lambda. Where `x` is another delegate, it SHALL be a new function over `x`'s `Invoke`, as .NET builds
 it, and never `x` itself: `x` read once where the new one is made, and a null `x` refused there with
-the ArgumentException .NET throws. Where `D`'s parameters hand a value back through an out or a ref, a
-delegate built from another SHALL fail the build with EQ2004.
+the ArgumentException .NET throws, whatever `D`'s parameters are.
 
 #### Scenario: Three delegates built with new
 
@@ -591,6 +591,12 @@ delegate built from another SHALL fail the build with EQ2004.
 - **THEN** `g == f` is False, `g` calls the `f` it was made over, and the null one throws ArgumentException
   "Delegate to an instance method cannot have null 'this'." where it is made, as in .NET, where `g` was
   `f` itself
+
+#### Scenario: A delegate over ref built from another
+
+- **WHEN** browser-side code makes `var f = new Handed(g)` over a delegate `g` of
+  `delegate void Handed(ref Cell cell, out int before)` and calls `f(ref cell, out var n)`
+- **THEN** `g`'s body writes `cell` and `n`, as in .NET, where the build failed with EQ2004
 
 ### Requirement: A struct's operator over nullable values is lifted as C# lifts it
 
@@ -865,9 +871,9 @@ one value whatever expression it is written as.
 
 #### Scenario: An out target after code
 
-- **WHEN** `Put(Swap(), out a[^1])` is built, `Swap` assigning another array to `a`
-- **THEN** the build fails with EQ1004, since the element is taken before the call and C# takes it after
-  `Swap` ran
+- **WHEN** `Put(Swap(), out a[^1])` runs, `Swap` assigning another array to `a`
+- **THEN** the element of the array `a` holds after `Swap` ran is written, as in .NET, where the build failed with
+  EQ1004
 
 ### Requirement: An explicit cast of a double or a float saturates as .NET does
 
@@ -1120,7 +1126,7 @@ Two delegates SHALL be equal when they have the same target and the same method,
 
 ### Requirement: A ref or out argument's element is taken once
 
-An element of an array passed as a `ref` or `out` argument SHALL have its receiver and its position evaluated once, before the call, in the order C# evaluates the arguments, and the call SHALL read it and the write-back write it through that one receiver and position, whether the element is counted from the end or, where its receiver or position runs code, from the start. An argument taken before the call SHALL NOT count as code run ahead of the arguments after it.
+An element of an array passed as a `ref` or `out` argument SHALL have its receiver and its position evaluated once, before the call, in the order C# evaluates the arguments, and every read and write of the parameter SHALL go through that one receiver and position, whether the element is counted from the end or from the start.
 
 #### Scenario: A ref element counted from the end
 
@@ -1459,3 +1465,142 @@ the instance's method bound to `this`.
 
 - **WHEN** `Func<string, string> mine = Mine<string>` is made on an object and called
 - **THEN** it runs on that object
+
+### Requirement: An empty nullable's GetValueOrDefault is its type's zero
+
+`GetValueOrDefault()` with no argument, over a nullable that holds nothing, SHALL answer the default of the value's type as
+the `default` keyword answers it, for every type the browser has a zero of, and a new value each time for a struct that is
+not readonly.
+
+#### Scenario: A date, an identifier and a character
+
+- **WHEN** `d.GetValueOrDefault().Year` runs over an empty `DateTime? d`, `g.GetValueOrDefault() == Guid.Empty` over an
+  empty `Guid? g`, and `(int)c.GetValueOrDefault()` over an empty `char? c`
+- **THEN** they answer 1, true and 0, as in .NET, where the browser threw or answered null
+
+#### Scenario: A struct
+
+- **WHEN** `s.GetValueOrDefault().Row` runs over an empty nullable of `struct Spot { public int Row; }`
+- **THEN** it answers 0
+
+#### Scenario: A type parameter
+
+- **WHEN** `x.GetValueOrDefault()` runs over an empty `T? x` in a method generic over a struct `T`, called with an `int`, and
+  1 is added to the answer
+- **THEN** the sum is 1, though the method is not told what `T` is
+
+### Requirement: What a call hands by reference is the caller's variable
+
+A `ref` and an `out` parameter of a method, a constructor, a local function, a lambda and a delegate, of any type, and
+the receiver of an extension over `ref`, a classic one's or an extension block's member's, SHALL be the caller's variable:
+what the body writes, a member or the whole, SHALL be in that variable at once, whatever else names the variable while the
+body runs and however the body ends, and what it reads SHALL be what the variable holds then. The receiver and the index
+the variable is reached through SHALL be evaluated once, in the argument's place among the others. No other name that held
+the variable's value SHALL change. A body that hands the parameter on SHALL hand on the same variable. An `out` of a
+mutable struct or of a tuple SHALL start as its type's zero whatever the variable held. An `in` and a `ref readonly`
+parameter are only read, and SHALL take the value, through a delegate whose own parameter is a `ref` too. A static member
+of an extension block SHALL take no receiver.
+
+A mutable struct or a tuple the body of a call holds by another name than the reference SHALL be one variable with it: the
+struct a method runs on, `this` handed by reference, and an `in` or a `ref readonly` of the same call, where the reference
+names the same variable when the call runs, or a member of it. What is written by one name SHALL be read by the other while
+the body runs, and no name outside the call SHALL change. Two forms SHALL be a build error (EQ2008), each with a local to
+hand instead: a reference to a variable the held value is a member of, as in `box.Cell.Both(ref box)`, and one handed to a
+parameter whose type is a type parameter under a constraint, since the body may change the value through an interface.
+
+#### Scenario: A number and a text
+
+- **WHEN** `public Stepper(ref int n, int by) { n += by; n++; }` runs as `new Stepper(ref at, 4)` over an `at` of 1
+- **THEN** `at` is 6, as in .NET, where the browser left it at 1
+
+#### Scenario: A member written, with another name that held the value
+
+- **WHEN** `var old = cell; Refs.Bump(ref cell);` runs a method that adds 5 to `c.Value`, over a `cell` whose `Value` is 1
+- **THEN** `cell.Value` is 6 and `old.Value` is 1
+
+#### Scenario: The whole and then a member of it
+
+- **WHEN** a body runs `(c, c.Value) = (put.At, 5)` over its `ref Cell c` and a `put.At` whose `Value` is 1
+- **THEN** the caller's `Value` is 5 and `put.At.Value` is 1
+
+#### Scenario: One variable by two names
+
+- **WHEN** `void Mirror(ref int a, ref int b) { a = 3; b += 1; }` runs as `Mirror(ref at, ref at)`
+- **THEN** `at` is 4, in a method as in a constructor
+
+#### Scenario: A variable the body reads by its own name
+
+- **WHEN** `Bump(ref At)` runs a method that adds 5 to its `ref Cell c` and then reads the static `At.Value`, which was 1
+- **THEN** it reads 6
+
+#### Scenario: A body that throws after it wrote
+
+- **WHEN** a method writes `c.Value = 5` through its `ref` and throws, and the caller catches
+- **THEN** the caller's `cell.Value` is 5
+
+#### Scenario: The struct the method runs on
+
+- **WHEN** `void Both(ref Cell o) { Value++; o.Value += 10; Value++; }` runs as `cell.Both(ref cell)` over a `cell` whose
+  `Value` is 1, with `old` declared as `var old = cell;`
+- **THEN** `cell.Value` is 13 and `old.Value` is 1, where the browser gave `cell` a new value and left the method writing the
+  one before it
+
+#### Scenario: Two elements that may be one
+
+- **WHEN** `cells[i].Take(ref cells[j])` runs, once with `i` and `j` at 1 and once with `j` at 0
+- **THEN** the first writes one element by both names and the second two, as in .NET
+
+#### Scenario: An in beside a ref of one variable
+
+- **WHEN** `int RefIn(ref Cell a, in Cell b) { a.Value = 9; return b.Value; }` runs as `RefIn(ref cell, in cell)`
+- **THEN** it answers 9
+
+#### Scenario: This, and a body that throws
+
+- **WHEN** a struct's method runs `try { Fail(ref this); } catch { }`, whose body writes `c.Value = 7` and throws
+- **THEN** `Value` is 7 in the `catch` and after it
+
+#### Scenario: This, and an argument after it that writes the struct
+
+- **WHEN** a struct's method whose `Value` is 1 runs `Raise(ref this, Value++) * 10 + Value`, whose body adds its second
+  argument to `c.Value` and answers it
+- **THEN** it answers 33
+
+#### Scenario: A value inside the variable handed
+
+- **WHEN** a component runs `box.Cell.Both(ref box)`
+- **THEN** the build fails with EQ2008 and says to hand a local
+
+#### Scenario: Handed on
+
+- **WHEN** a constructor hands its `ref Cell c` on to a method that swaps two of them, and another hands its own to its
+  base's constructor, which writes `c.Value = 5`
+- **THEN** the callers' variables hold what the method and the base's constructor wrote
+
+#### Scenario: Parameters named otherwise
+
+- **WHEN** `delegate void Handed(ref Cell cell, out int before)` holds the lambda `(ref Cell x, out int seen) => …`, and an
+  interface's `Move(ref Cell c, out int n)` is answered by `Move(ref Cell cell, out int seen)`, inherited or not
+- **THEN** both calls fill the caller's two variables
+
+#### Scenario: A delegate over ref made of a method that only reads
+
+- **WHEN** `delegate int Raised(ref Cell cell)` holds `static int Read(ref readonly Cell c) => c.Value` and is called over a
+  `cell` whose `Value` is 3
+- **THEN** it answers 3
+
+#### Scenario: The receiver of an extension
+
+- **WHEN** `var cell = put.At; cell.Add(4);` runs `static void Add(this ref Cell c, int by) { c.Value += by; }`, and
+  `cells[i++].Add(4)` runs over an array's element
+- **THEN** `cell` and the element hold 5, `put.At.Value` is 1, and `i` stepped once
+
+#### Scenario: A property of an extension block that writes its receiver
+
+- **WHEN** `extension(ref Cell c) { public int Stepped { get { c.Value++; return c.Value; } } }` is read as `cell.Stepped`
+- **THEN** it answers the stepped value, and `cell` holds it
+
+#### Scenario: A struct's own value
+
+- **WHEN** `public void Go() { new Wrote(ref this); }` runs a constructor that writes `s.X = 4` through its `ref`
+- **THEN** the value `Go` was called on holds 4, and another name that held it before does not
