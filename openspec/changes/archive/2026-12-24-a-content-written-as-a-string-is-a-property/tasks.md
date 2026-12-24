@@ -6,6 +6,8 @@
 - [x] 1.2 Arguments, initializer members and the members of a value ask it
 - [x] 1.3 A property's options are asked with the type it is answered as
 
+- [x] 1.4 The panel edits as C# a string whose escapes JSON does not read
+
 ## 2. Proof
 
 - [x] 2.1 A button's label is answered as a string, set, and read back

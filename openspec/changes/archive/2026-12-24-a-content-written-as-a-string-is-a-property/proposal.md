@@ -26,4 +26,6 @@ The label of a button, the most ordinary edit there is, could neither be seen no
 - `src/eQuantic.UI.Design/DesignSession.cs`: one rule, `EditedAs`, asked by the three places that list properties.
 - `setProperty` changes nothing: it already wrote an argument by its name, whatever its type.
 - `openspec/specs/design-engine`
-- The VS Code extension draws a string property as a text box and quotes what is typed, so it needs no change.
+- `extensions/vscode/src/preview.ts`: the panel draws a string property as a text box and reads the literal with
+  `JSON.parse`, which throws on an escape only C# has (`\'`, `\U0001F600`) and left the panel without one property. A
+  label is where those are written, so such a literal is edited as the C# it is, and `verify-webview.mjs` holds it.
