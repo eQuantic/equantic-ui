@@ -6,7 +6,7 @@
  */
 import type { TableCellRoleValue, TableRoleValue } from './enums.generated';
 import { Size, SizeValue, TableOffset, TableScrollRequest } from './value-types';
-import { type EqConfig, type VisualChild, VisualNode } from './vocabulary';
+import { type EqConfig, type SingleChildNodeConfig, type VisualChild, VisualNode } from './vocabulary';
 import './lowering/table';
 
 /**
@@ -32,12 +32,31 @@ export class TableViewCell extends VisualNode {
   /** In a grid, whether the cell is the current one. */
   current = false;
 
-  constructor(row: number, column: number, child: VisualChild, mark = false, config?: EqConfig) {
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2145).
+  constructor(
+    row: number,
+    column: number,
+    child: VisualChild,
+    mark = false,
+    rows = 1,
+    columns = 1,
+    role: TableCellRoleValue = 'cell',
+    selected = false,
+    current = false,
+    glide: TableViewCell['glide'] = null,
+    config?: SingleChildNodeConfig,
+  ) {
     super();
     this.row = row;
     this.column = column;
     this.child = child;
     this.mark = mark;
+    this.rows = rows;
+    this.columns = columns;
+    this.role = role;
+    this.selected = selected;
+    this.current = current;
+    this.glide = glide;
     if (!mark) this.key = row + ':' + column;
     if (config) Object.assign(this, config);
   }
