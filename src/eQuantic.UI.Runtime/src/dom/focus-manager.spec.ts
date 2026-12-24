@@ -943,45 +943,6 @@ describe('a field’s focus (#1900)', () => {
     commitFocusNodes();
     expect(selected('Typed'), 'no autofocus put it there, so a person did').toEqual([0, 0]);
   });
-
-  it('leaves the focus where the person moved it while a field asked for was not shown yet', async () => {
-    const page = new Fields();
-    mount(page);
-    await nextFrame();
-    named('A').focus();
-    const focus = HTMLElement.prototype.focus;
-    let refusals = 1;
-    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement, options?: FocusOptions) {
-      if (this === named('First') && refusals-- > 0) {
-        queueMicrotask(() => focus.call(named('Second')));
-        return;
-      }
-      focus.call(this, options);
-    });
-
-    page.first.requestFocus();
-    await until(() => refusals === 0);
-    await new Promise((resolve) => setTimeout(resolve, 70));
-    await nextFrame();
-    expect(focusedName()).toBe('Second');
-  });
-
-  it('asks again in the next frame for a field the write has not shown yet', async () => {
-    const page = new Fields();
-    mount(page);
-    await nextFrame();
-    named('A').focus();
-    const focus = HTMLElement.prototype.focus;
-    let refusals = 1;
-    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement, options?: FocusOptions) {
-      if (refusals-- > 0) return;
-      focus.call(this, options);
-    });
-
-    page.first.requestFocus();
-    await until(() => focusedName() === 'First');
-    expect(page.first.hasPrimaryFocus).toBe(true);
-  });
 });
 
 describe('a page with no focus node', () => {

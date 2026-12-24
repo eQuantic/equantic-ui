@@ -1377,6 +1377,285 @@
         { "focused": null },
         { "apply": true, "move": "into D2", "focus": "D2", "hasFocus": ["d", "d2"], "primary": "d2", "heard": ["d.changed", "d.onFocusChange true", "d2.changed", "d2.onFocusChange true"] }
       ]
+    },
+    {
+      "name": "a layer that closes over one its opener did not stand in gives the focus to where that one starts",
+      "nodes": { "d": { "scope": true }, "e": { "scope": true } },
+      "frame": { "stops": [["A"], ["B"], ["C"], ["D"]] },
+      "steps": [
+        { "focused": "D", "focus": "D" },
+        { "attach": { "stops": [["A"], ["B"], ["C"], ["D"], ["D1", "d"], ["D2", "d"], ["D3", "d"], ["D4", "d"], ["E1", "e"]], "layers": [["d"], ["e"]] } },
+        { "focused": "D" },
+        { "apply": true, "move": "into E1", "focus": "E1", "heard": ["e.changed", "e.onFocusChange true"], "hasFocus": ["e"] },
+        { "attach": { "stops": [["A"], ["B"], ["C"], ["D"], ["D1", "d"], ["D2", "d"], ["D3", "d"], ["D4", "d"]], "layers": [["d"]] }, "focus": null, "heard": ["e.changed", "e.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "into D1", "focus": "D1", "heard": ["d.changed", "d.onFocusChange true"], "hasFocus": ["d"] },
+        { "attach": { "stops": [["A"], ["B"], ["C"], ["D"]] }, "focus": null, "heard": ["d.changed", "d.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "back to D", "focus": "D" }
+      ]
+    },
+    {
+      "name": "a layer that closes over one opened beneath it since gives the focus to where that one starts",
+      "nodes": { "d": { "scope": true }, "e": { "scope": true } },
+      "frame": { "stops": [["A"], ["B"]] },
+      "steps": [
+        { "focused": "B", "focus": "B" },
+        { "attach": { "stops": [["A"], ["B"], ["E1", "e"]], "layers": [["e"]] } },
+        { "focused": "B" },
+        { "apply": true, "move": "into E1", "focus": "E1", "heard": ["e.changed", "e.onFocusChange true"], "hasFocus": ["e"] },
+        { "attach": { "stops": [["A"], ["B"], ["D1", "d"], ["D2", "d"], ["E1", "e"]], "layers": [["d"], ["e"]] } },
+        { "focused": "E1" },
+        { "apply": true, "move": "none" },
+        { "attach": { "stops": [["A"], ["B"], ["D1", "d"], ["D2", "d"]], "layers": [["d"]] }, "focus": null, "heard": ["e.changed", "e.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "into D1", "focus": "D1", "heard": ["d.changed", "d.onFocusChange true"], "hasFocus": ["d"] },
+        { "attach": { "stops": [["A"], ["B"]] }, "focus": null, "heard": ["d.changed", "d.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "back to B", "focus": "B" }
+      ]
+    },
+    {
+      "name": "a layer opened beneath another starts on its autofocus once it is the one on top, and only the first time",
+      "nodes": { "d": { "scope": true }, "d2": { }, "e": { "scope": true } },
+      "frame": { "stops": [["A"]] },
+      "steps": [
+        { "focused": "A", "focus": "A" },
+        { "attach": { "stops": [["A"], ["D1", "d"], ["D2", "d", "d2"], ["E1", "e"]], "layers": [["d"], ["e"]], "autofocus": ["d2"] } },
+        { "focused": "A" },
+        { "apply": true, "move": "into E1", "focus": "E1", "heard": ["e.changed", "e.onFocusChange true"], "hasFocus": ["e"] },
+        { "attach": { "stops": [["A"], ["D1", "d"], ["D2", "d", "d2"]], "layers": [["d"]], "autofocus": ["d2"] }, "focus": null, "heard": ["e.changed", "e.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "into D2", "focus": "D2", "hasFocus": ["d", "d2"], "primary": "d2", "heard": ["d.changed", "d.onFocusChange true", "d2.changed", "d2.onFocusChange true"] },
+        { "tab": true, "move": "to D1", "focus": "D1", "hasFocus": ["d"], "primary": null, "heard": ["d2.changed", "d2.onFocusChange false"] },
+        { "focused": "A", "focus": "A", "hasFocus": [], "heard": ["d.changed", "d.onFocusChange false"] },
+        { "attach": { "stops": [["A"], ["D1", "d"]], "layers": [["d"]] } },
+        { "enter": true, "move": "into D1", "focus": "D1", "heard": ["d.changed", "d.onFocusChange true"], "hasFocus": ["d"] }
+      ]
+    },
+    {
+      "name": "an autofocus shown beneath another layer asks for nothing in a layer the focus has been in",
+      "nodes": { "d": { "scope": true }, "d2": { }, "e": { "scope": true } },
+      "frame": { "stops": [["A"]] },
+      "steps": [
+        { "focused": "A", "focus": "A" },
+        { "attach": { "stops": [["A"], ["D1", "d"]], "layers": [["d"]] } },
+        { "focused": "A" },
+        { "apply": true, "move": "into D1", "focus": "D1", "heard": ["d.changed", "d.onFocusChange true"], "hasFocus": ["d"] },
+        { "focused": null, "focus": null, "heard": ["d.changed", "d.onFocusChange false"], "hasFocus": [] },
+        { "attach": { "stops": [["A"], ["D1", "d"], ["D2", "d", "d2"], ["E1", "e"]], "layers": [["d"], ["e"]], "autofocus": ["d2"] } },
+        { "focused": null },
+        { "apply": true, "move": "into E1", "focus": "E1", "heard": ["e.changed", "e.onFocusChange true"], "hasFocus": ["e"] },
+        { "attach": { "stops": [["A"], ["D1", "d"], ["D2", "d", "d2"]], "layers": [["d"]], "autofocus": ["d2"] }, "focus": null, "heard": ["e.changed", "e.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "into D1", "focus": "D1", "heard": ["d.changed", "d.onFocusChange true"], "hasFocus": ["d"] }
+      ]
+    },
+    {
+      "name": "two layers that close together under a third leave it the opener on the page",
+      "nodes": { "d": { "scope": true }, "e": { "scope": true }, "f": { "scope": true } },
+      "frame": { "stops": [["A"], ["B"], ["C"]] },
+      "steps": [
+        { "focused": "C", "focus": "C" },
+        { "attach": { "stops": [["A"], ["B"], ["C"], ["D1", "d"], ["D2", "d"]], "layers": [["d"]] } },
+        { "focused": "C" },
+        { "apply": true, "move": "into D1", "focus": "D1", "heard": ["d.changed", "d.onFocusChange true"], "hasFocus": ["d"] },
+        { "tab": true, "move": "to D2", "focus": "D2" },
+        { "attach": { "stops": [["A"], ["B"], ["C"], ["D1", "d"], ["D2", "d"], ["E1", "e"]], "layers": [["d"], ["e"]] } },
+        { "focused": "D2" },
+        { "apply": true, "move": "into E1", "focus": "E1", "hasFocus": ["e"], "heard": ["d.changed", "d.onFocusChange false", "e.changed", "e.onFocusChange true"] },
+        { "attach": { "stops": [["A"], ["B"], ["C"], ["D1", "d"], ["D2", "d"], ["E1", "e"], ["F1", "f"]], "layers": [["d"], ["e"], ["f"]] } },
+        { "focused": "E1" },
+        { "apply": true, "move": "into F1", "focus": "F1", "hasFocus": ["f"], "heard": ["e.changed", "e.onFocusChange false", "f.changed", "f.onFocusChange true"] },
+        { "attach": { "stops": [["A"], ["B"], ["C"], ["F1", "f"]], "layers": [["f"]] } },
+        { "focused": "F1" },
+        { "apply": true, "move": "none" },
+        { "attach": { "stops": [["A"], ["B"], ["C"]] }, "focus": null, "heard": ["f.changed", "f.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "back to C", "focus": "C" }
+      ]
+    },
+    {
+      "name": "a control the change that opens its layer disables gets the focus back once it may take it",
+      "nodes": { "d": { "scope": true } },
+      "frame": { "stops": [["A"], ["B"], ["C"]] },
+      "steps": [
+        { "focused": "B", "focus": "B" },
+        { "attach": { "stops": [["A"], ["C"], ["D1", "d"]], "layers": [["d"]] }, "focus": null },
+        { "focused": "B", "focus": "B" },
+        { "focused": null, "focus": null },
+        { "apply": true, "move": "into D1", "focus": "D1", "heard": ["d.changed", "d.onFocusChange true"], "hasFocus": ["d"] },
+        { "attach": { "stops": [["N"], ["A"], ["B"], ["C"]] }, "focus": null, "heard": ["d.changed", "d.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "back to B", "focus": "B" }
+      ]
+    },
+    {
+      "name": "a control the change that opens its layer disables for good gives its place",
+      "nodes": { "d": { "scope": true } },
+      "frame": { "stops": [["A"], ["B"], ["C"]] },
+      "steps": [
+        { "focused": "B", "focus": "B" },
+        { "attach": { "stops": [["A"], ["C"], ["D1", "d"]], "layers": [["d"]] }, "focus": null },
+        { "focused": "B", "focus": "B" },
+        { "focused": null, "focus": null },
+        { "apply": true, "move": "into D1", "focus": "D1", "heard": ["d.changed", "d.onFocusChange true"], "hasFocus": ["d"] },
+        { "attach": { "stops": [["A"], ["C"]] }, "focus": null, "heard": ["d.changed", "d.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "back to C", "focus": "C" }
+      ]
+    },
+    {
+      "name": "a control of a layer that closes, disabled by the change that opens the next, opened nothing",
+      "nodes": { "d": { "scope": true }, "e": { "scope": true } },
+      "frame": { "stops": [["A"], ["B"]] },
+      "steps": [
+        { "focused": "B", "focus": "B" },
+        { "attach": { "stops": [["A"], ["B"], ["D1", "d"]], "layers": [["d"]] } },
+        { "focused": "B" },
+        { "apply": true, "move": "into D1", "focus": "D1", "heard": ["d.changed", "d.onFocusChange true"], "hasFocus": ["d"] },
+        { "attach": { "stops": [["A"], ["B"], ["E1", "e"]], "layers": [["e"]] }, "focus": null, "heard": ["d.changed", "d.onFocusChange false"], "hasFocus": [] },
+        { "focused": "D1", "focus": "D1" },
+        { "focused": null, "focus": null },
+        { "apply": true, "move": "into E1", "focus": "E1", "heard": ["e.changed", "e.onFocusChange true"], "hasFocus": ["e"] },
+        { "attach": { "stops": [["A"], ["B"]] }, "focus": null, "heard": ["e.changed", "e.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "back to B", "focus": "B" }
+      ]
+    },
+    {
+      "name": "a layer still drawn while it leaves is no place for the focus of an opener that is gone",
+      "nodes": { "d": { "scope": true } },
+      "frame": { "stops": [["A"], ["B"]] },
+      "steps": [
+        { "focused": "B", "focus": "B" },
+        { "attach": { "stops": [["A"], ["B"], ["D1", "d"]], "layers": [["d"]] } },
+        { "focused": "B" },
+        { "apply": true, "move": "into D1", "focus": "D1", "heard": ["d.changed", "d.onFocusChange true"], "hasFocus": ["d"] },
+        { "attach": { "stops": [["A"], ["D1", "d"]] } },
+        { "focused": "D1" },
+        { "apply": true, "move": "back to A", "focus": "A", "heard": ["d.changed", "d.onFocusChange false"], "hasFocus": [] }
+      ]
+    },
+    {
+      "name": "a layer opened from one the window has hidden since gives the focus back where the hidden one would",
+      "nodes": { "d": { "scope": true }, "e": { "scope": true } },
+      "frame": { "stops": [["A"], ["Menu"]] },
+      "steps": [
+        { "focused": "Menu", "focus": "Menu" },
+        { "attach": { "stops": [["A"], ["Menu"], ["D1", "d"], ["D2", "d"]], "layers": [["d"]] } },
+        { "focused": "Menu" },
+        { "apply": true, "move": "into D1", "focus": "D1", "heard": ["d.changed", "d.onFocusChange true"], "hasFocus": ["d"] },
+        { "attach": { "stops": [["A"], ["Menu"], ["D1", "d"], ["D2", "d"], ["E1", "e"]], "layers": [["d"], ["e"]] } },
+        { "focused": "D1" },
+        { "apply": true, "move": "into E1", "focus": "E1", "heard": ["d.changed", "d.onFocusChange false", "e.changed", "e.onFocusChange true"], "hasFocus": ["e"] },
+        { "attach": { "stops": [["A"], ["W"], ["E1", "e"]], "layers": [["d", "drawer", "hidden"], ["e"]] } },
+        { "focused": "E1" },
+        { "apply": true, "move": "none" },
+        { "attach": { "stops": [["A"], ["W"]], "layers": [["d", "drawer", "hidden"]] }, "focus": null, "heard": ["e.changed", "e.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "back to W", "focus": "W" }
+      ]
+    },
+    {
+      "name": "the first of two autofocuses shown beneath another layer is where their layer starts",
+      "nodes": { "d": { "scope": true }, "d2": {}, "d3": {}, "e": { "scope": true } },
+      "frame": { "stops": [["A"]] },
+      "steps": [
+        { "focused": "A", "focus": "A" },
+        { "attach": { "stops": [["A"], ["D1", "d"], ["D2", "d", "d2"], ["D3", "d", "d3"], ["E1", "e"]], "layers": [["d"], ["e"]], "autofocus": ["d2", "d3"] } },
+        { "focused": "A" },
+        { "apply": true, "move": "into E1", "focus": "E1", "heard": ["e.changed", "e.onFocusChange true"], "hasFocus": ["e"] },
+        { "attach": { "stops": [["A"], ["D1", "d"], ["D2", "d", "d2"], ["D3", "d", "d3"]], "layers": [["d"]], "autofocus": ["d2", "d3"] }, "focus": null, "heard": ["e.changed", "e.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "into D2", "focus": "D2", "hasFocus": ["d", "d2"], "primary": "d2", "heard": ["d.changed", "d.onFocusChange true", "d2.changed", "d2.onFocusChange true"] }
+      ]
+    },
+    {
+      "name": "a focus that landed in a layer behind the one on top does not end the autofocus of that layer",
+      "nodes": { "d": { "scope": true }, "d2": {}, "e": { "scope": true } },
+      "frame": { "stops": [["A"]] },
+      "steps": [
+        { "focused": "A", "focus": "A" },
+        { "attach": { "stops": [["A"], ["D1", "d"], ["D2", "d", "d2"], ["E1", "e"]], "layers": [["d"], ["e"]], "autofocus": ["d2"] } },
+        { "focused": "A" },
+        { "apply": true, "move": "into E1", "focus": "E1", "heard": ["e.changed", "e.onFocusChange true"], "hasFocus": ["e"] },
+        { "focused": "D1", "focus": "D1", "heard": ["e.changed", "e.onFocusChange false", "d.changed", "d.onFocusChange true"], "hasFocus": ["d"] },
+        { "enter": true, "move": "into E1", "focus": "E1", "heard": ["d.changed", "d.onFocusChange false", "e.changed", "e.onFocusChange true"], "hasFocus": ["e"] },
+        { "attach": { "stops": [["A"], ["D1", "d"], ["D2", "d", "d2"]], "layers": [["d"]], "autofocus": ["d2"] }, "focus": null, "heard": ["e.changed", "e.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "into D2", "focus": "D2", "hasFocus": ["d", "d2"], "primary": "d2", "heard": ["d.changed", "d.onFocusChange true", "d2.changed", "d2.onFocusChange true"] }
+      ]
+    },
+    {
+      "name": "a layer drawn under the two it was opened from gives the focus back to the page once both have closed",
+      "nodes": { "d": { "scope": true }, "e": { "scope": true }, "f": { "scope": true } },
+      "frame": { "stops": [["A"], ["B"], ["C"]] },
+      "steps": [
+        { "focused": "C", "focus": "C" },
+        { "attach": { "stops": [["A"], ["B"], ["C"], ["D1", "d"]], "layers": [["d"]] } },
+        { "focused": "C" },
+        { "apply": true, "move": "into D1", "focus": "D1", "heard": ["d.changed", "d.onFocusChange true"], "hasFocus": ["d"] },
+        { "attach": { "stops": [["A"], ["B"], ["C"], ["D1", "d"], ["E1", "e"]], "layers": [["d"], ["e"]] } },
+        { "focused": "D1" },
+        { "apply": true, "move": "into E1", "focus": "E1", "heard": ["d.changed", "d.onFocusChange false", "e.changed", "e.onFocusChange true"], "hasFocus": ["e"] },
+        { "attach": { "stops": [["A"], ["B"], ["C"], ["F1", "f"], ["D1", "d"], ["E1", "e"]], "layers": [["f"], ["d"], ["e"]] } },
+        { "focused": "E1" },
+        { "apply": true, "move": "none" },
+        { "attach": { "stops": [["A"], ["B"], ["C"], ["F1", "f"]], "layers": [["f"]] }, "focus": null, "heard": ["e.changed", "e.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "into F1", "focus": "F1", "heard": ["f.changed", "f.onFocusChange true"], "hasFocus": ["f"] },
+        { "attach": { "stops": [["A"], ["B"], ["C"]] }, "focus": null, "heard": ["f.changed", "f.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "back to C", "focus": "C" }
+      ]
+    },
+    {
+      "name": "a control left with the focus in a layer that closed opened nothing in a later frame",
+      "nodes": { "d": { "scope": true }, "e": { "scope": true } },
+      "frame": { "stops": [["A"], ["B"], ["C"]] },
+      "steps": [
+        { "attach": { "stops": [["A"], ["B"], ["C"], ["D1", "d"], ["D2", "d"]], "layers": [["d"]] } },
+        { "focused": null },
+        { "apply": true, "move": "into D1", "focus": "D1", "heard": ["d.changed", "d.onFocusChange true"], "hasFocus": ["d"] },
+        { "tab": true, "move": "to D2", "focus": "D2" },
+        { "attach": { "stops": [["A"], ["B"], ["C"]] }, "focus": null, "heard": ["d.changed", "d.onFocusChange false"], "hasFocus": [] },
+        { "focused": "D2", "focus": "D2" },
+        { "focused": null, "focus": null },
+        { "apply": true, "move": "none" },
+        { "attach": { "stops": [["A"], ["B"], ["C"], ["E1", "e"]], "layers": [["e"]] } },
+        { "focused": "D2", "focus": "D2" },
+        { "focused": null, "focus": null },
+        { "apply": true, "move": "into E1", "focus": "E1", "heard": ["e.changed", "e.onFocusChange true"], "hasFocus": ["e"] },
+        { "attach": { "stops": [["A"], ["B"], ["C"]] }, "focus": null, "heard": ["e.changed", "e.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "none" }
+      ]
+    },
+    {
+      "name": "a dialog opened over a layer whose panel was docked gives the focus back where that layer would",
+      "nodes": { "d": { "scope": true }, "e": { "scope": true }, "f": { "scope": true } },
+      "frame": { "stops": [["A"], ["X"]] },
+      "steps": [
+        { "focused": "X", "focus": "X" },
+        { "attach": { "stops": [["A"], ["X"], ["P", "d", "e"]], "layers": [["d"], ["e"]] } },
+        { "focused": "X" },
+        { "apply": true, "move": "into P", "focus": "P", "heard": ["d.changed", "d.onFocusChange true", "e.changed", "e.onFocusChange true"], "hasFocus": ["d", "e"] },
+        { "attach": { "stops": [["A"], ["X"]], "layers": [["d"]] }, "focus": null, "heard": ["d.changed", "d.onFocusChange false", "e.changed", "e.onFocusChange false"], "hasFocus": [] },
+        { "focused": "P", "focus": "P" },
+        { "focused": null, "focus": null },
+        { "apply": true, "move": "none" },
+        { "attach": { "stops": [["A"], ["X"], ["F", "f"]], "layers": [["d"], ["f"]] } },
+        { "focused": "P", "focus": "P" },
+        { "focused": null, "focus": null },
+        { "apply": true, "move": "into F", "focus": "F", "heard": ["f.changed", "f.onFocusChange true"], "hasFocus": ["f"] },
+        { "attach": { "stops": [["A"], ["X"], ["F", "f"]], "layers": [["f"]] } },
+        { "focused": "F" },
+        { "apply": true, "move": "none" },
+        { "attach": { "stops": [["A"], ["X"]] }, "focus": null, "heard": ["f.changed", "f.onFocusChange false"], "hasFocus": [] },
+        { "focused": null },
+        { "apply": true, "move": "back to X", "focus": "X" }
+      ]
     }
   ]
 }

@@ -225,7 +225,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Button.cs`
 - **Handoff**: Hit rect: Small "≥48 (slop)", Medium "≥48 (slop)" — "Sizes — toggle "Hit areas" in the top bar: Small 32 · hit 48 / Medium 40 · hit 48".
-- **Code**: The Button never asks for the hit rect: Button.cs:62-66 reads the size ladder for height, padding, gap and the two type sizes and asks for no hit slot at all — `Touch.MinTarget` has zero references in Button.cs, and no min-size reaches the tree. (The row was filed against `ButtonStyles.Metrics`, a tuple whose seventh slot the Button discarded; the tuple is gone and the seven calls are read straight, which changes the mechanism and not the outcome.) Only the Photon realizer expands (EmitVisitor.Interaction.cs ExpandHitRect, called at :15). The web path has no equivalent: `Touch.MinTarget` has zero references in src/eQuantic.UI.Web and src/eQuantic.UI.Runtime, and neither lowerPressable (src/eQuantic.UI.Runtime/src/shared/lowering/) nor LowerPressable (WebLoweringVisitor.Interaction.cs LowerPressable) nor the generated `.eq-pressable` rules (ThemeStylesheet.cs:91-106) set any minimum. On web a Small button's tap target is 32×32 and a Medium's is 40×40.
+- **Code**: The Button never asks for the hit rect: Button.cs Build reads the size ladder for height, padding, gap and the two type sizes and asks for no hit slot at all — `Touch.MinTarget` has zero references in Button.cs, and no min-size reaches the tree. (The row was filed against `ButtonStyles.Metrics`, a tuple whose seventh slot the Button discarded; the tuple is gone and the seven calls are read straight, which changes the mechanism and not the outcome.) Only the Photon realizer expands (EmitVisitor.Interaction.cs ExpandHitRect, called at :15). The web path has no equivalent: `Touch.MinTarget` has zero references in src/eQuantic.UI.Web and src/eQuantic.UI.Runtime, and neither lowerPressable (src/eQuantic.UI.Runtime/src/shared/lowering/) nor LowerPressable (WebLoweringVisitor.Interaction.cs LowerPressable) nor the generated `.eq-pressable` rules (ThemeStylesheet.cs:91-106) set any minimum. On web a Small button's tap target is 32×32 and a Medium's is 40×40.
 - **Evidence**:
 
   ```
@@ -240,7 +240,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Button.cs  var inert = Disabled || Loading;  → Button.cs:143 `Disabled = inert` → WebLoweringVisitor.Interaction.cs  Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,  /  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
+  Button.cs  var inert = Disabled || Loading;  → Button.cs  Disabled = inert,  → WebLoweringVisitor.Interaction.cs  Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,  /  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
   ```
 
 ### A13 IconButton · semantics · **CONFIRMED**
@@ -415,7 +415,7 @@ the pill's 40 down.
   ```
   Chip.cs  var box = new Box(new BoxStyle
   Chip.cs      Background = fill,
-  Button.cs  Hover = inert || hoverFill is null ? null : new StyleDiff { Background = hoverFill },
+  ButtonTheme.cs  Hover = new PartDiff { Background = ColorRole.Hover },
   ```
 
 ### B9 TextInput · missing-feature · **CONFIRMED**
@@ -1353,7 +1353,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Button.cs  var inert = Disabled || Loading;   (Button.cs:49-51 doc: "The button reads disabled to assistive tech for the duration, which is the truth: it cannot be actioned.")
+  Button.cs  var inert = Disabled || Loading;   (the doc of Loading: "The button reads disabled to assistive tech for the duration, which is the truth: it cannot be actioned.")
   ```
 
 ### A12 Button · behaviour · **CONFIRMED**
@@ -2997,22 +2997,22 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Button.cs`
 - **Handoff**: Variant × state grid — Link has Default / Pressed / Focused / Disabled columns (only Loading is "n/a").
-- **Code**: Link is the one variant with no pressed treatment at all: pressedFill is null, so Pressable.PressedBackground is null and neither realizer paints anything on touch-down. The comment names it and gives the reason — the pressed TEXT swap needs a text channel in the style diff, which does not exist yet.
+- **Code**: Link is the one variant with no pressed treatment at all: since #2568 a button's kinds are recipes, and the SDK's own for Link (ButtonTheme.cs Recipes) states its padding and no press, so neither realizer paints anything on touch-down. The text channel the row was filed against exists now (`PartDiff.Foreground`), so a theme can state the pressed TEXT swap (`Link = new PartStyle { Pressed = … }`), and Material's text button states its own press. Photon's recipe still states none.
 - **Evidence**:
 
   ```
-  Button.cs  ColorToken? pressedFill = Variant switch\n        {\n            Variant.Link => null,   (Button.cs:98 "(Link's pressed TEXT swap joins with rich text.)")
+  ButtonTheme.cs  Link = new PartStyle { Padding = EdgeInsets.Symmetric(6, 0) },
   ```
 
 ### A12 Button · documented-deviation · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/Button.cs`
 - **Handoff**: "Hover (pointer-only): filled variants = Base→Pressed midpoint fill · Outline/Ghost = SurfaceSubtle fill · Link = underline (§10 rule)."
-- **Code**: The two filled/quiet rules are exact (colors.Hover is Base.MidpointWith(Pressed), ColorToken.cs:51; Outline/Ghost take theme.SurfaceSubtle), but Link has no hover treatment: hoverFill is null and no underline channel exists. The comment names it and states the reason; the web test even pins the absence (Wave2ComponentTests.cs:76-77 "link.Css.Should().NotContain(":hover")").
+- **Code**: The two filled/quiet rules are exact (a filled recipe hovers to `ColorRole.Hover`, which is Base.MidpointWith(Pressed); Outline and Ghost to `ColorRole.SurfaceSubtle`), but Link has no hover treatment: its recipe states none (ButtonTheme.cs Recipes), and a state has no underline to state. The web test even pins the absence (Wave2ComponentTests: "link.Css.Should().NotContain(":hover")").
 - **Evidence**:
 
   ```
-  Button.cs  ColorToken? hoverFill = Variant switch\n        {\n            Variant.Link => null,   (Button.cs:107-108 "Link's hover is an underline, which joins when the style diff grows a text channel.")
+  ButtonTheme.cs  // Link is an inline-text control: no fill ever, minimal padding (spec A12).
   ```
 
 ### A12 Button · behaviour · **unverified**
@@ -3023,7 +3023,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Button.cs  var container = new Box(new BoxStyle\n        {\n            Height = height,
+  Button.cs  var container = new Box(look.ApplyTo(new BoxStyle\n        {\n            Height = height,
   ```
 
 ### A13 IconButton · documented-deviation · **CONFIRMED**

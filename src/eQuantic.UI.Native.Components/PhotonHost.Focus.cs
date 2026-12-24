@@ -41,8 +41,9 @@ public sealed partial class PhotonHost
     private readonly Dictionary<int, FocusPlace> _places = [];
     private readonly List<int> _leftPlaces = [];
 
-    /// <summary>The frame's stops as the manager takes them, refilled by every <see cref="AttachFocus"/>.</summary>
-    private readonly List<TraversalStop> _traversal = [];
+    /// <summary>The frame's stops as the manager takes them, and the ones of the frame before, which it still reads as it
+    /// takes these: <see cref="AttachFocus"/> swaps the two and refills.</summary>
+    private List<TraversalStop> _traversal = [], _traversalBefore = [];
 
     /// <summary>The frame's modal layers as the manager takes them, refilled by every <see cref="AttachFocus"/>.</summary>
     private readonly List<ModalLayer> _modalLayers = [];
@@ -68,6 +69,7 @@ public sealed partial class PhotonHost
     {
         var frame = _lastFrame!;
         _attachedFrames++;
+        (_traversal, _traversalBefore) = (_traversalBefore, _traversal);
         _traversal.Clear();
         var stops = frame.FocusStops;
         AttachApart(frame, 0);
@@ -76,13 +78,33 @@ public sealed partial class PhotonHost
             AttachStop(frame, stops[i], apart: false);
             AttachApart(frame, stops[i].Id);
         }
-        foreach (var (id, place) in _places)
-            if (place.Seen != _attachedFrames) _leftPlaces.Add(id);
-        foreach (var id in _leftPlaces) _places.Remove(id);
-        _leftPlaces.Clear();
+        ForgetLeftPlaces();
         frame.ModalLayers(_modalLayers);
         _focus.Attach(_traversal, _modalLayers);
-        ReportFocus();
+        // The control that has the focus may be no stop of this frame: the change that opened a dialog disabled the button
+        // that opened it. It is what a layer opened now gives the focus back to, so it is told this once, and the report
+        // before a request is answered says that nothing a person can use has the focus.
+        if (FocusedId is { } id && _places.TryGetValue(id, out var held) && held.Seen != _attachedFrames)
+        {
+            held.Visible = _focusVisible;
+            _focus.Focused(held);
+        }
+        else ReportFocus();
+    }
+
+    /// <summary>Drops the places of the stops this frame does not hold, but for the ones that may hold a stop again: the
+    /// control that has the focus, and what an open layer gives the focus back to, which a dialog often disables while it
+    /// is open (#1899). Under a new object the manager would not know the opener when it is a stop again.</summary>
+    private void ForgetLeftPlaces()
+    {
+        foreach (var (id, place) in _places)
+            if (place.Seen != _attachedFrames && id != FocusedId) _leftPlaces.Add(id);
+        if (_leftPlaces.Count == 0) return;
+        if (_focus.KeepsAnOpener)
+            foreach (var opener in _focus.Openers)
+                if (opener is FocusPlace place) _leftPlaces.Remove(place.Id);
+        foreach (var id in _leftPlaces) _places.Remove(id);
+        _leftPlaces.Clear();
     }
 
     /// <summary>One place the focus can stand in the frame, handed to the manager with what it says of itself.</summary>
@@ -141,7 +163,7 @@ public sealed partial class PhotonHost
     /// focus says it as it is made, so a field hears it was left before the button pressed next runs its handler.</summary>
     private void ReportFocus()
     {
-        var at = FocusedId is { } id && _places.TryGetValue(id, out var place) ? place : null;
+        var at = FocusedId is { } id && _places.TryGetValue(id, out var place) && place.Seen == _attachedFrames ? place : null;
         if (at is not null)
         {
             at.Visible = _focusVisible;

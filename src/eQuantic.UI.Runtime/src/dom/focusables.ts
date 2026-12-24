@@ -6,7 +6,7 @@
  * A LEAF: nothing here may reach the runtime's export barrel.
  */
 
-import { adaptiveGateOpen, declarationFor, hashDeclaration, isAdaptiveGate } from '../shared/style-atomizer';
+import { adaptiveGateOpen, atomizeEntries, isAdaptiveGate } from '../shared/style-atomizer';
 import { CONTROLS, reachOf, type Reach } from '../shared/tab-stops';
 
 /**
@@ -83,12 +83,15 @@ export function focusablesUnder(scope: ParentNode, seen: Map<Element, boolean> =
 }
 
 /**
- * Whether `element` may take the focus as the document stands, Tab reaching it or not: a cell of a roving grid opens a
- * dialog and gets the focus back from it (#1899). One that left, is disabled, hidden, inert, leaving or in an arm the
- * window hides may not.
+ * Whether `element`, which had the focus once, may take it again as the document stands, Tab reaching it or not: a cell of
+ * a roving grid opens a dialog and gets the focus back from it (#1899). One that left, is disabled, hidden, inert, leaving
+ * or in an arm the window hides may not. An element whose attributes say nothing of the keyboard may: Chromium and
+ * Firefox focus a scroller by themselves, and a custom element that delegates its focus to its shadow root. The browser
+ * has the last word: one it refuses is no stop (`commitFocusNodes`).
  */
-export function mayTakeFocus(element: Element, seen: Map<Element, boolean> = new Map()): boolean {
-  return element.isConnected && reach(element) !== 'none' && element.closest(LEFT_OUT) === null && onScreen(element, seen);
+export function mayTakeFocusBack(element: Element, seen: Map<Element, boolean> = new Map()): boolean {
+  const disabled = CONTROLS.includes(element.localName) && reach(element) === 'none';
+  return element.isConnected && !disabled && element.closest(LEFT_OUT) === null && onScreen(element, seen);
 }
 
 /** Every element the BROWSER's own Tab could land on under `scope`, the ones the walk leaves out included. */
@@ -100,18 +103,14 @@ export function browserFocusablesUnder(scope: ParentNode): HTMLElement[] {
 const SCROLLS = ['auto', 'scroll'];
 
 /** The atomic classes a lowering writes for a box that scrolls on an axis (a `ScrollView`): the markup names its
- * scrollers by class, so finding them reads no style. */
+ * scrollers by class, so finding them reads no style. Each declaration's class is the one the registry names it by,
+ * which is not always the hash of its text: a class belongs to one declaration, and a name another one took is the
+ * next of its probe sequence (#1947). */
 function scrollingClasses(axis: 'overflow-x' | 'overflow-y'): string {
   return [axis, 'overflow']
-    .flatMap((name) => SCROLLS.map((value) => `.eq-${hashDeclaration(declarationFor(name, value))}`))
+    .flatMap((name) => SCROLLS.map((value) => `.${atomizeEntries({ [name]: value }).class}`))
     .join(', ');
 }
-
-const SCROLLS_ACROSS = scrollingClasses('overflow-x');
-const SCROLLS_DOWN = scrollingClasses('overflow-y');
-
-/** A box that may scroll: one the lowering wrote as a scroller, or an escape hatch's with its overflow inline. */
-const MAY_SCROLL = `${SCROLLS_ACROSS}, ${SCROLLS_DOWN}, [style*="overflow"]`;
 
 /**
  * The scrollers the browser's own Tab stops at, so the keyboard can scroll them, by each engine's own rule (measured in
@@ -133,14 +132,18 @@ const MAY_SCROLL = `${SCROLLS_ACROSS}, ${SCROLLS_DOWN}, [style*="overflow"]`;
 export function scrollersUnder(scope: ParentNode, seen: Map<Element, boolean> = new Map()): HTMLElement[] {
   const firefox = isFirefox();
   const found: HTMLElement[] = [];
+  const scrollsAcross = scrollingClasses('overflow-x');
+  const scrollsDown = scrollingClasses('overflow-y');
+  // A box that may scroll: one the lowering wrote as a scroller, or an escape hatch's with its overflow inline.
+  const mayScroll = `${scrollsAcross}, ${scrollsDown}, [style*="overflow"]`;
   // From the last to the first, so a box is read after the ones it holds.
-  for (const element of Array.from(scope.querySelectorAll<HTMLElement>(MAY_SCROLL)).reverse()) {
+  for (const element of Array.from(scope.querySelectorAll<HTMLElement>(mayScroll)).reverse()) {
     if (reach(element) !== 'none') continue;
     if (!firefox && holdsAStop(element, found, seen)) continue;
     if (element.closest(LEFT_OUT) !== null || !onScreen(element, seen)) continue;
     const inline = element.style;
-    const across = element.matches(SCROLLS_ACROSS) || SCROLLS.includes(inline.overflowX);
-    const down = element.matches(SCROLLS_DOWN) || SCROLLS.includes(inline.overflowY);
+    const across = element.matches(scrollsAcross) || SCROLLS.includes(inline.overflowX);
+    const down = element.matches(scrollsDown) || SCROLLS.includes(inline.overflowY);
     if (!across && !down) continue;
     const wider = element.scrollWidth > element.clientWidth;
     const taller = element.scrollHeight > element.clientHeight;

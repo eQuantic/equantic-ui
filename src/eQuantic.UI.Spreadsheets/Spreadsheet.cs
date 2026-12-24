@@ -805,11 +805,9 @@ public sealed class Spreadsheet : SheetView
     /// <summary>A mark over a range of the sheet, in the table's indices (one past the headers), keyed and gliding
     /// when <paramref name="glide"/> is given.</summary>
     private static TableViewCell Mark(SheetRange range, VisualNode child, string? key = null, MotionSpec? glide = null) =>
-        new(range.TopRow + 1, range.LeftCol + 1, child, mark: true)
+        new(range.TopRow + 1, range.LeftCol + 1, child, mark: true, rows: range.BottomRow - range.TopRow + 1,
+            columns: range.RightCol - range.LeftCol + 1, glide: glide)
         {
-            Rows = range.BottomRow - range.TopRow + 1,
-            Columns = range.RightCol - range.LeftCol + 1,
             Key = key,
-            Glide = glide,
         };
 }

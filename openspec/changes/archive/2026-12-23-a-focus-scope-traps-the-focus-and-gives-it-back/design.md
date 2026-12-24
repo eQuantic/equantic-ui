@@ -69,19 +69,36 @@ and a closed layer takes no `autofocus` of the page's.
 ### The return, and who wins
 
 Of the layers that closed, the lowest whose opener is still a stop gives the focus back, and the lowest of all when none
-is. It goes to the opener, or to the stop now at its place beneath the layers still open. A focus outside every closed
+is. It goes to the opener, or to the stop now at its place among those of the layer it stood in, or of the page. A place
+counted among the stops of another layer is whichever control stands there, the destructive one as well as any, so when
+the layer on top is not the opener's the focus goes into that layer, where it starts. A focus outside every closed
 layer stays. The opener that got the focus back is watched until the focus moves: when it leaves in a later frame, its
 place takes it. An ask of the app that lands wins over a layer's move in the same frame, and one that lands nowhere
 leaves the layer's move standing.
 
 A layer that takes the place of another in the same pass (the next step of a wizard), and one left open over a layer
-that closed, take over the opener of the one that went: it stood beneath both. When several open in its place the
+that closed, take over the opener of the one that went: it stood beneath both. The opener is followed down through every
+layer that closed until it stands in one still open or on the page. When several open in its place the
 lowest takes it over, and the ones above it give the focus back into it. A layer opened again is a new layer, so
 it does not start where it was left. With nothing to give back, a layer that opened with nothing focused, the focus goes
 into the layer still open beneath, and nowhere when there is none.
 
 The browser's stops are what Tab reaches, and an opener may be a control Tab does not reach (a cell of a roving grid), so
-the manager says which openers it keeps and the driver adds them, as it adds the element that has the focus.
+the manager says which openers it keeps and the driver adds them, as it adds the element that has the focus. What may be
+added is the browser's to say, since it focuses elements whose markup does not tell (a scroller, a custom element that
+delegates its focus): the driver leaves out a disabled control and one off screen, and asks again without the opener when
+the browser refused it.
+
+A control may lose the focus it can take while its layer is open: a Send disabled by its own press, the most common
+opener there is. The manager keeps the chain and the place of the focused position a frame dropped, so the layer that
+opens in that frame still records it, and Photon keeps the position's object while a layer gives the focus back to it.
+
+### A layer that opens beneath another
+
+`Autofocus` is asked once, as the position is shown, and nothing behind the modal scope takes the focus, so the ask of a
+dialog that opens under another would be spent unheard. The layer keeps it, the first of its asks, until the focus has
+been inside it while it was the one on top. A layer the focus has been in asks for nothing, as a scope with a focused
+child asks for nothing.
 
 ### `Focus(autofocus: true)` in the place of `InitialFocus`
 

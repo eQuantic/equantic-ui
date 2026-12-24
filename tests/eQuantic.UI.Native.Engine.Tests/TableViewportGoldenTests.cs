@@ -27,11 +27,7 @@ public class TableViewportGoldenTests
             BorderColor = PhotonTheme.Instance.FocusRing,
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
-        }), mark: true)
-        {
-            Rows = 5,
-            Columns = 2,
-        };
+        }), mark: true, rows: 5, columns: 2);
         var table = new TableView(rows, columns, (row, column) =>
         {
             var pinned = row == 0 || column == 0;
