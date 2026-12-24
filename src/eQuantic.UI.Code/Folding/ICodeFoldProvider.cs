@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Code;
 
 /// <summary>
@@ -6,6 +8,7 @@ namespace eQuantic.UI.Code;
 /// and should honour the token. With none, the editor folds by indentation (<see cref="IndentationFoldProvider"/>),
 /// which works for every language, those with no braces included; an app with a parser hands better ones.
 /// </summary>
+[NotAService]
 public interface ICodeFoldProvider
 {
     Task<IReadOnlyList<CodeFold>> FoldsAsync(CodeDocument document, CancellationToken cancellation);

@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Code;
 
 /// <summary>
@@ -8,6 +10,7 @@ namespace eQuantic.UI.Code;
 /// after the caret moved or the text changed is dropped, so a provider may take its time and should honour the
 /// token.
 /// </summary>
+[NotAService]
 public interface ICodeDefinitionProvider
 {
     Task<IReadOnlyList<CodeLocation>> DefinitionsAsync(CodeDocument document, CodePosition position,
