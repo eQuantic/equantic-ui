@@ -857,7 +857,11 @@ public class ComponentParser
         // instance state when referenced in members (Build, helpers), so model them as a constructor whose
         // params the emitter assigns to fields (`this.id = id`); IdentifierStrategy prefixes references with
         // `this.`. (Records route through RecordTypeEmitter, not here.)
-        if (classDecl.ParameterList is { Parameters.Count: > 0 } primary)
+        // One of no parameters is a constructor too where it hands its base something: `class Wide() : Sized(3)`
+        // called `super()` with nothing (#2772).
+        if (classDecl.ParameterList is { } primary
+            && (primary.Parameters.Count > 0
+                || classDecl.BaseList?.Types.FirstOrDefault() is PrimaryConstructorBaseTypeSyntax { ArgumentList.Arguments.Count: > 0 }))
         {
             var primaryDef = new MethodDefinition
             {

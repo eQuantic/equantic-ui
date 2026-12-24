@@ -131,6 +131,8 @@ internal sealed class TwinConstructor
     {
         var constructors = ConstructorsOf(type);
         _converter.SetCurrentClass(type.TwinTypeName());
+        var symbol = hasBase || type is not StructDeclarationSyntax ? _modelFor(type)?.GetDeclaredSymbol(type) as INamedTypeSymbol : null;
+        var hands = hasBase && HandedStarts.AreHandedBy(symbol);
         var single = constructors.Roots.Count == 1 ? constructors.Roots[0] : null;
         var arrived = single is null ? "$a" : "arguments";
 
@@ -184,16 +186,17 @@ internal sealed class TwinConstructor
         {
             statements.AddRange(EvaluatedBeforeTheBase(state));
             var implicitException = ImplicitExceptionBase(type);
-            if (single is not null)
-                statements.AddRange(SuperCall(single, clause, implicitException));
-            else
-                // Every branch calls it, the last one whatever arrived, as JavaScript requires of a
-                // derived class's constructor.
-                statements.Add(Chain(constructors.Roots.Select((root, i) => (
+            // Every branch calls it, the last one whatever arrived, as JavaScript requires of a derived class's
+            // constructor.
+            IReadOnlyList<JsStatement> baseCall = single is not null
+                ? SuperCall(single, clause, implicitException)
+                : [Chain(constructors.Roots.Select((root, i) => (
                     i == constructors.Roots.Count - 1 ? null : (JsExpr?)JsExpr.Binary(JsExpr.Identifier("$k"), "===", JsExpr.Literal(i.ToString())),
-                    SuperCall(root, clause, implicitException))).ToList()));
+                    SuperCall(root, clause, implicitException))).ToList())];
+            statements.AddRange(hands ? Handing(type.TwinTypeName(), [], state, baseCall) : baseCall);
         }
-        statements.AddRange(Started(state, hasBase));
+        if (!hands) statements.AddRange(Started(state, hasBase));
+        if (HandedStarts.AreTakenBy(symbol)) statements.Add(Taking(type.TwinTypeName()));
 
         if (single is not null)
             statements.AddRange(RootBody(single, constructors.Alternates));
@@ -224,6 +227,27 @@ internal sealed class TwinConstructor
                 && type is not RecordDeclarationSyntax && type.SharesParameter(parameter, _modelFor(parameter))
             ? Shared(start.Slot, ParameterName(parameter, primary: true))
             : Written(start, hasBase)) with { Origin = start.Origin });
+
+    /// <summary>The base's call with the members handed over around it (<see cref="HandedStarts"/>): each is written before
+    /// the base's constructor could write it, whatever it is.</summary>
+    /// <param name="twin">The twin whose constructor calls its base.</param>
+    /// <param name="first">What is written before them: the parameters a component's instance holds.</param>
+    /// <param name="state">The members.</param>
+    /// <param name="baseCall">The call.</param>
+    internal IReadOnlyList<JsStatement> Handing(string twin, IReadOnlyList<JsStatement> first, IReadOnlyList<Start> state,
+        IReadOnlyList<JsStatement> baseCall)
+    {
+        List<JsStatement> starts = [.. first, .. Started([.. state.Select(start => start with { WrittenByTheBase = false })], hasBase: true)];
+        if (starts.Count > 0) _converter.UsedHelpers.Add(Eq.Import);
+        return HandedStarts.Handing(twin, starts, baseCall, _annotations, _layout);
+    }
+
+    /// <summary>What takes the members the derived types handed over (<see cref="HandedStarts"/>).</summary>
+    internal JsStatement Taking(string twin)
+    {
+        _converter.UsedHelpers.Add(Eq.Import);
+        return HandedStarts.Taking(twin);
+    }
 
     private static JsStatement Written(Start start, bool hasBase)
     {

@@ -91,6 +91,17 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     }
 
     [Fact]
+    public async Task AValueOfABasesName_CrossesBesideTheBases()
+    {
+        // A parameter over the base's property and over its private method, and an override's store over the base's.
+        var (html, drawn) = await CrossAsync("/crossing-title", nameof(CrossingTitlePage));
+
+        html.Should().Contain("#LOADED ada? x! 5 3");
+        drawn[0].Should().Be("#LOADED ada? x! 5 3");
+        drawn[1].Should().Be(drawn[0]);
+    }
+
+    [Fact]
     public async Task AMemberTheRuntimeTypeHides_CrossesAsTheOneCSharpRead()
     {
         // The page reads CrossingBaseOptions.Title; the container hands it a CrossingBrandedOptions whose

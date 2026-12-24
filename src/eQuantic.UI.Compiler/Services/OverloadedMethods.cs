@@ -292,6 +292,8 @@ internal static class OverloadedMethods
         {
             var name = parameter.Identifier.ValueText;
             var lowered = name.ToCamelCase();
+            // One held in a slot of its own, beside an inherited member of its name, meets no member.
+            if (parameter.HeldSlot(model) != lowered) continue;
             if (members.FirstOrDefault(member => member.Name != name && member.Name.ToCamelCase() == lowered) is not { Name: not null } other)
                 continue;
             var position = parameter.Identifier.GetLocation().GetLineSpan().StartLinePosition;
@@ -319,7 +321,7 @@ internal static class OverloadedMethods
         SemanticModel? model)
     {
         foreach (var parameter in type.ParameterList?.Parameters ?? default)
-            if (type.HoldsParameter(parameter, model))
+            if (type.HoldsParameter(parameter, model) && parameter.HeldSlot(model) == TwinName.Of(parameter.Identifier.ValueText))
                 yield return (parameter.Identifier.ValueText, $"{type.Identifier.ValueText}({parameter.Identifier.ValueText})", parameter.Identifier);
         foreach (var member in type.TwinMembers())
         {

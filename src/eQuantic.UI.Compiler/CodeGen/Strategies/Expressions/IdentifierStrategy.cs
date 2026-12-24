@@ -207,7 +207,7 @@ public class IdentifierStrategy : IExpressionIrStrategy
                 if (isMemberName) return JsExpr.Identifier(name.ToCamelCase());
                 return ReadsTheParameterItself((IParameterSymbol)symbol, context)
                     ? JsExpr.Identifier(name.ToCamelCase().ToJsIdentifier())
-                    : JsExpr.ThisMember(name.ToCamelCase());
+                    : JsExpr.ThisMember(((IParameterSymbol)symbol).HeldSlot());
             }
         }
 

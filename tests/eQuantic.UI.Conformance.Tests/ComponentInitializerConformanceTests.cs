@@ -390,6 +390,348 @@ public class ComponentInitializerConformanceTests
         ("a plain class's stepped parameter", "return new PlainCounted(4).Shown;"),
     ];
 
+    private const string Read = Header + """
+        public abstract class Shell : StatelessComponent
+        {
+            protected Shell() { Slug = Title.ToLowerInvariant(); Area = Width * 2; }
+            public virtual string Title { get; } = "None";
+            public virtual int Width { get; init; } = 3;
+            public string Slug { get; }
+            public int Area { get; }
+            public override VisualNode Build(ComponentContext context) => new Text(Slug + Title + Area + Width);
+        }
+
+        public class Home : Shell
+        {
+            public override string Title { get; } = "Home";
+            public override int Width { get; init; } = Steps.At("wwww");
+            public string Shown => Slug + Title + base.Title + Area + "|" + Width + base.Width;
+        }
+
+        public sealed class Inner : Home { public override string Title { get; } = "Inner" + Steps.At("i"); }
+
+        public sealed class Bare : Shell { public string Shown => Slug + Title + Area; }
+
+        public abstract class Hooks : StatefulComponent
+        {
+            private readonly string _own = "own";
+            public string Said { get; } = "";
+            protected Hooks(int start) { Said = Describe() + _own + start; }
+            private string Describe() => "<" + Told() + ">";
+            protected virtual string Told() => "base";
+            public override VisualNode Build(ComponentContext context) => new Text(Said);
+        }
+
+        public sealed class Teller(string name, int start) : Hooks(start)
+        {
+            private readonly List<string> _words = new() { name, "b" };
+            private int _count = start;
+            private string? _none;
+            private readonly Func<string> _late = () => name + "!";
+            protected override string Told() { _count++; name += "?"; return string.Join(",", _words) + _count + (_none ?? "null") + name + _late(); }
+            public string Shown => Said + _count + name;
+        }
+
+        public abstract class Fielded : StatelessComponent
+        {
+            protected Fielded() { Told = Text; }
+            public abstract string Text { get; init; }
+            public string Told { get; }
+            public override VisualNode Build(ComponentContext context) => new Text(Text);
+        }
+
+        public sealed class Trimmed : Fielded
+        {
+            public override string Text { get => field + "."; init => field = value.Trim(); } = " as written ";
+        }
+
+        public class Rules
+        {
+            public Rules() { Names.Add("required"); Size = Names.Count + Width; }
+            public virtual List<string> Names { get; } = new();
+            protected virtual int Width => 1;
+            public int Size { get; }
+        }
+
+        public class EmailRules(int extra) : Rules
+        {
+            public override List<string> Names { get; } = new() { "email" };
+            protected override int Width => extra;
+            public string Shown => string.Join(",", Names) + Size + base.Names.Count;
+        }
+
+        public record Shape(string Name)
+        {
+            public Shape(string name, bool tagged) : this(name) { if (tagged) Tag = Kind.ToUpperInvariant() + Sides; }
+            public virtual string Kind { get; init; } = "shape";
+            public virtual int Sides { get; } = 0;
+            public string Tag { get; init; } = "none";
+        }
+
+        public record Drawn
+        {
+            public Drawn() { Tag = Kind.ToUpperInvariant() + Sides; }
+            public virtual string Kind { get; init; } = "drawn";
+            public virtual int Sides { get; }
+            public string Tag { get; }
+        }
+
+        public record Square(string Name) : Drawn
+        {
+            public override string Kind { get; init; } = "square" + Name;
+            public override int Sides { get; } = 4;
+        }
+
+        public abstract class Nest : StatelessComponent
+        {
+            protected Nest(string inside) { Seen = Mark + "(" + inside + ")"; }
+            public virtual string Mark { get; } = "nest";
+            public string Seen { get; }
+            public override VisualNode Build(ComponentContext context) => new Text(Seen);
+        }
+
+        public sealed class Twig(string mark, Nest? inside = null) : Nest(inside == null ? "" : inside.Seen)
+        {
+            public override string Mark { get; } = mark == "" ? throw new ArgumentException("no mark") : mark;
+        }
+
+        public sealed class Failing(string mark) : Nest(Fail(mark))
+        {
+            private static string Fail(string mark) => mark == "" ? throw new ArgumentException("no mark") : mark;
+            public static string Tried(string mark) { try { return new Failing(mark).Seen; } catch (ArgumentException) { return "caught"; } }
+            public override string Mark { get; } = "f" + mark;
+        }
+
+        public sealed class Trying(string mark) : Nest(Failing.Tried(mark) + Failing.Tried("in"))
+        {
+            public override string Mark { get; } = "t" + Failing.Tried("");
+        }
+        """;
+
+    private static readonly (string Name, string Statements)[] ReadCases =
+    [
+        ("a component's overridden properties", "Steps.Log = \"\"; return new Home().Shown + new Bare().Shown + Steps.Log;"),
+        ("two levels below", "Steps.Log = \"\"; var i = new Inner(); return i.Shown + i.Title + Steps.Log;"),
+        ("a configuration after it", "return new Home { Width = 9 }.Shown;"),
+        ("what a method it overrides reads", "var t = new Teller(\"a\", 4); return t.Shown;"),
+        ("a store the property guards", "var t = new Trimmed(); return t.Told + t.Text;"),
+        ("a plain class's", "var e = new EmailRules(12); return e.Shown + new Rules().Size;"),
+        ("a record's", "var s = new Square(\"x\"); return s.Tag + s.Kind + s.Sides + new Drawn().Tag + (s == new Square(\"x\")) + (s with { Kind = \"k\" }).Tag;"),
+        ("one built for another's base call", "return new Twig(\"a\", new Twig(\"b\", new Twig(\"c\"))).Seen;"),
+        ("one that throws on the way", "return new Trying(\"\").Seen + new Trying(\"x\").Seen + Failing.Tried(\"\") + new Twig(\"z\").Seen;"),
+    ];
+
+    private const string OnOneName = Header + """
+        public abstract class Titled : StatelessComponent
+        {
+            protected Titled(string title) { Title = title; }
+            public virtual string Title { get; }
+            public string BaseTitle => Title;
+            public override VisualNode Build(ComponentContext context) => new Text(Title);
+        }
+
+        public sealed class Over(string title) : Titled(title + "x")
+        {
+            public override string Title { get; } = title + "y";
+            public string Below => BaseTitle + base.Title;
+        }
+
+        public sealed class Always() : Titled("t") { public override string Title { get; } = "over"; public string Below => BaseTitle + base.Title; }
+
+        public abstract class Sized : StatelessComponent
+        {
+            protected Sized(string title, int width) { Title = title.Trim(); if (width > 3) Width = width; }
+            public virtual string Title { get; } = "none";
+            public virtual int Width { get; } = 7;
+            public string Below => Title + Width;
+            public override VisualNode Build(ComponentContext context) => new Text(Title);
+        }
+
+        public sealed class Small(int width) : Sized(" t", width)
+        {
+            public override string Title { get; } = "over";
+            public override int Width { get; }
+            public string Shown => Below + base.Title + base.Width;
+        }
+
+        public sealed class Paired : StatelessComponent
+        {
+            public Paired(string title, int rank) { (Title, Rank) = (title, rank); }
+            public string Title { get; }
+            public int Rank { get; }
+            public override VisualNode Build(ComponentContext context) => new Text(Title);
+        }
+
+        public class Counts : StatelessComponent
+        {
+            public Counts(string title) { Length = title.Length; }
+            public virtual string Title { get; } = "def";
+            public string Caption { get; set; } = "cap";
+            public int Length { get; }
+            public override VisualNode Build(ComponentContext context) => new Text(Title);
+        }
+
+        public sealed class Unwritten : StatelessComponent
+        {
+            public Unwritten(string caption, int level) { if (level > 3) Caption = caption; }
+            public string Caption { get; set; } = "cap";
+            public int Level { get; } = 5;
+            public override VisualNode Build(ComponentContext context) => new Text(Caption);
+        }
+
+        public class Heading : StatelessComponent
+        {
+            public Heading(string title) { Title = title.ToUpperInvariant(); }
+            public string Title { get; set; }
+            public override VisualNode Build(ComponentContext context) => new Text(Title);
+        }
+
+        public sealed class Raw(string title) : Heading(title)
+        {
+            public string Own() => title;
+            public string Shown => Title + title;
+        }
+
+        public class Many(int count) : StatelessComponent
+        {
+            public long Count { get; init; } = count;
+            public override VisualNode Build(ComponentContext context) => new Text("" + Count);
+        }
+
+        public sealed class More(int count) : Many(count + 1)
+        {
+            private readonly Func<int> _read = () => count;
+            public string Shown => Count * 4_000_000_000L + "|" + count + _read();
+            public void Step() => count++;
+        }
+
+        public class Kept(string title) : StatelessComponent
+        {
+            public string First() => title;
+            public override VisualNode Build(ComponentContext context) => new Text(title);
+        }
+
+        public class KeptAgain(string title) : Kept(title + "b") { public string Second() => title; }
+
+        public sealed class KeptThrice(string title) : KeptAgain(title + "c") { public string Third() => title; }
+
+        public class PlainHeading(string title) { public string Title { get; set; } = title.ToUpperInvariant(); }
+
+        public class PlainRaw(string title) : PlainHeading(title)
+        {
+            public string Own() { title += "."; return title; }
+            public string Shown => Title + title;
+        }
+
+        public abstract class Grid : StatelessComponent
+        {
+            public abstract int Columns { get; }
+            public abstract bool Wide { get; set; }
+            public string Shown => Columns + "|" + Wide;
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+
+        public sealed class Three : Grid
+        {
+            public override int Columns { get; } = 3;
+            public override bool Wide { get; set; } = true;
+        }
+
+        public sealed class Four(int columns) : Grid
+        {
+            public override int Columns => columns;
+            public override bool Wide { get => columns > 3; set => columns = value ? 9 : 0; }
+        }
+
+        public class First : StatelessComponent
+        {
+            public virtual int N { get; set; } = 1;
+            public override VisualNode Build(ComponentContext context) => new Text("" + N);
+        }
+
+        public abstract class Second : First { public abstract override int N { get; set; } }
+
+        public sealed class Third : Second { public override int N { get; set; } = 3; }
+
+        public class Numbered(int n) : StatelessComponent
+        {
+            public string Shown => "n" + n;
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+
+        public sealed class Fixed() : Numbered(3) { }
+
+        public class Subtitled : StatelessComponent
+        {
+            public virtual string? Sub { get; set; } = "sub";
+            public override VisualNode Build(ComponentContext context) => new Text(Sub ?? "");
+        }
+
+        public sealed class Guarded : Subtitled { public override string? Sub { get => field ?? "none"; set; } }
+
+        public sealed class Alone : StatelessComponent
+        {
+            public string? Sub { get => field ?? "none"; set; }
+            public override VisualNode Build(ComponentContext context) => new Text(Sub ?? "");
+        }
+        """;
+
+    private static readonly (string Name, string Statements)[] OnOneNameCases =
+    [
+        ("a base's parameter of its virtual property's name", "return new Over(\"t\").Below + new Always().Below;"),
+        ("one its body writes under a condition", "return new Small(9).Shown + new Small(2).Shown;"),
+        ("ones its body writes as a tuple", "var p = new Paired(\"t\", 4); return p.Title + p.Rank;"),
+        ("ones its body never writes", "var c = new Counts(\"tt\"); var u = new Unwritten(\"new\", 2); return c.Title + c.Length + c.Caption + u.Caption + u.Level + new Unwritten(\"new\", 4).Caption;"),
+        ("a parameter over an inherited property", "var r = new Raw(\"Dd\"); return r.Shown + r.Own();"),
+        ("a parameter over an inherited property of another type", "var m = new More(2); m.Step(); return m.Shown;"),
+        ("a parameter each level captures", "var k = new KeptThrice(\"a\"); return k.First() + \"|\" + k.Second() + \"|\" + k.Third();"),
+        ("a plain class's parameter over an inherited property", "var p = new PlainRaw(\"Dd\"); p.Title += \"!\"; return p.Own() + p.Shown;"),
+        ("an abstract property's first value", "var f = new Four(4); return new Three().Shown + f.Shown;"),
+        ("a property declared abstract again", "var t = new Third(); t.N++; return t.N + \"|\" + new First().N;"),
+        ("a base clause with no parameters", "return new Fixed().Shown;"),
+        ("a setter of the compiler's beside a getter with a body", "var g = new Guarded(); var a = new Alone(); var before = g.Sub + a.Sub; g.Sub = \"x\"; a.Sub = \"y\"; return before + g.Sub + a.Sub;"),
+    ];
+
+    private const string Stepped = Header + """
+        public sealed class Counter : StatefulComponent
+        {
+            public Counter(int w) { W = w; W++; W += 2; }
+            public int W { get => field + 1; } = 3;
+            public override VisualNode Build(ComponentContext context) => new Text("" + W);
+        }
+
+        public sealed class Worded : StatefulComponent
+        {
+            public Worded(string? w) { W = w ?? ""; W ??= "def"; W += "!"; (this.W) += "?"; }
+            public string? W { get => field == "" ? null : field; }
+            public override VisualNode Build(ComponentContext context) => new Text(W ?? "null");
+        }
+
+        public record Score
+        {
+            public Score(int w) { W = w; W -= 1; --W; Last = W++; }
+            public int W { get => field + 10; }
+            public int Last { get; }
+        }
+
+        public class Ranked
+        {
+            public Ranked() { Rank += 1; Open |= true; }
+            public virtual int Rank { get; } = 1;
+            public virtual bool Open { get; }
+        }
+
+        public class Over : Ranked { public override int Rank { get; } = 10; public string Below => base.Rank + "|" + Rank + base.Open; }
+        """;
+
+    private static readonly (string Name, string Statements)[] SteppedCases =
+    [
+        ("a number", "return new Counter(10).W;"),
+        ("a text", "return new Worded(null).W + new Worded(\"a\").W;"),
+        ("a record's", "var s = new Score(20); return s.W + \"|\" + s.Last;"),
+        ("one a derived type overrides", "return new Over().Below + new Ranked().Rank;"),
+    ];
+
     [SkippableTheory]
     [InlineData(true)]
     [InlineData(false)]
@@ -419,4 +761,22 @@ public class ComponentInitializerConformanceTests
     [InlineData(false)]
     public void ALambdaAnInitializerMakes_ReadsTheParameterTheInstanceHolds(bool typeAnnotations) =>
         ModuleGraph.AssertSameAsDotNet(Lambdas, typeAnnotations, LambdaCases);
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ABasesConstructor_ReadsTheDerivedTypesFirstValues(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Read, typeAnnotations, ReadCases);
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AParameterAndAPropertyOfOneName_KeepAValueEach(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(OnOneName, typeAnnotations, OnOneNameCases);
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AReadAndWriteOfAPropertyWithNoSetter_ReadsTheGetterAndWritesTheStore(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Stepped, typeAnnotations, SteppedCases);
 }

@@ -146,6 +146,7 @@
          of the hydration manifest under it, so the twin adopts it into the member that reads it. -->
     <Compile Include="../Shared/TwinName.cs" Link="Shared/TwinName.cs" />
     <Compile Include="../Shared/JsNames.cs" Link="Shared/JsNames.cs" />
+    <Compile Include="../Shared/RuntimeAssemblyNames.cs" Link="Shared/RuntimeAssemblyNames.cs" />
   </ItemGroup>
 
 </Project>

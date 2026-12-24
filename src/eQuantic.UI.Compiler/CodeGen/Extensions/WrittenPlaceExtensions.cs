@@ -28,4 +28,15 @@ internal static class WrittenPlaceExtensions
             _ => false,
         };
     }
+
+    /// <summary>Whether <paramref name="node"/> is written where it is read too: the left of a compound assignment,
+    /// <c>??=</c> included, or the operand of an increment or a decrement.</summary>
+    internal static bool IsReadAndWritten(this SyntaxNode node)
+    {
+        var place = node;
+        while (place.Parent is ParenthesizedExpressionSyntax) place = place.Parent;
+        return place.IsWritten() && place.Parent is PrefixUnaryExpressionSyntax or PostfixUnaryExpressionSyntax
+            || place.Parent is AssignmentExpressionSyntax assignment && assignment.Left == place
+               && !assignment.IsKind(SyntaxKind.SimpleAssignmentExpression);
+    }
 }

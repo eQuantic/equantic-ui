@@ -640,7 +640,8 @@ export function restorePageState(page: object, saved: PageState): Set<string> {
   for (const key of Object.keys(saved.fields ?? {})) {
     if (skip.has(key) || !Object.prototype.hasOwnProperty.call(page, key)) continue;
     decided.add(key);
-    const held = own(page, key);
+    // Read through the instance: a parameter it shares with a function of its constructor is an accessor of its own.
+    const held = (page as Record<string, unknown>)[key];
     const declared = ownSpec(declaredSpecs, key);
     try {
       const carried = Object.prototype.hasOwnProperty.call(specs, key) ? specs[key] : null;

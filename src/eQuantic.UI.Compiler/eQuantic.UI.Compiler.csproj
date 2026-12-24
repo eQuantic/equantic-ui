@@ -33,6 +33,7 @@
         <Compile Include="../Shared/CapabilityRule.cs" Link="Shared/CapabilityRule.cs" />
         <Compile Include="../Shared/TwinName.cs" Link="Shared/TwinName.cs" />
         <Compile Include="../Shared/JsNames.cs" Link="Shared/JsNames.cs" />
+        <Compile Include="../Shared/RuntimeAssemblyNames.cs" Link="Shared/RuntimeAssemblyNames.cs" />
         <Compile Include="../Shared/ResourceShape.cs" Link="Shared/ResourceShape.cs" />
         <!-- What a theme's record may hold and which calls read one (#2464): the analyzer both SDKs carry asks the
              same, so a record eqc lowers a read of is refused for the reason the build gave. -->

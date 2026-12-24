@@ -116,6 +116,36 @@ public class HydrationNamesTests
         public override VisualNode Build(ComponentContext context) => new Text($"{base.Half} {Half}", TypeRole.BodyM);
     }
 
+    public abstract class Heading(string title, string mark) : StatefulComponent
+    {
+        public string Title { get; } = title.ToUpperInvariant();
+        private string Symbol() => mark;
+        public int this[int i] => i + Symbol().Length;
+    }
+
+    /// <summary>
+    /// Parameters it captures under the name of its base's property, private method, captured parameter and indexer,
+    /// one under a name no base has, and one under the name of a private method of <c>StatefulComponent</c>.
+    /// </summary>
+    public sealed class Titled(string title, string symbol, string mark, int item, string own, bool markPositions)
+        : Heading(title.Trim(), mark.Trim()), IServerPrefetch
+    {
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            title += "!";
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) =>
+            new Text($"{title} {symbol} {mark} {item} {own} {markPositions} {Title}", TypeRole.BodyM);
+    }
+
+    [Page("/hydration-titled")]
+    public sealed class TitledPage : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => new Titled("ada", "s", "m", 4, "o", true);
+    }
+
     /// <summary>A primary-constructor parameter a member reads, so the C# compiler gives it a field.</summary>
     public sealed class CapturedProbe(string symbol)
     {
@@ -161,6 +191,18 @@ public class HydrationNamesTests
 
         Names(quote).Should().Equal(["symbol"]);
         quote.GetProperty("symbol").GetString().Should().Be("ACME");
+    }
+
+    [Fact]
+    public async Task ACapturedParameterOfABasesName_CrossesIntoASlotOfItsOwn()
+    {
+        // eqc's rule for the twin's slot, over what reflection answers (HeldParameterExtensions).
+        var titled = PayloadKeys.Get(await PayloadOf("/hydration-titled"), typeof(Titled));
+
+        const string own = "$HydrationNamesTests$Titled";
+        Names(titled).Should().Equal([$"item{own}", "mark", $"mark{own}", "markPositions", "own", $"symbol{own}", "title", $"title{own}"]);
+        titled.GetProperty("title").GetString().Should().Be("ADA");
+        titled.GetProperty($"title{own}").GetString().Should().Be("ada!");
     }
 
     [Fact]

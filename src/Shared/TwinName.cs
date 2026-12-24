@@ -43,6 +43,17 @@ internal static class TwinName
         overriding is null ? "$" + Of(property) : "$" + Of(property) + "$" + overriding;
 
     /// <summary>
+    /// The slot a twin holds a primary constructor's parameter in when a member reads it: its twin name, and one that
+    /// names the type that captures it, <c>title$Home</c>, where a base has a member of that name. C# keeps the
+    /// parameter in a field of its own, and on one name the derived type's was written over the inherited one (#2772).
+    /// </summary>
+    /// <param name="parameter">The parameter's C# name.</param>
+    /// <param name="meeting">The twin name of the type that captures it, where it inherits a member of the parameter's
+    /// name; null for any other.</param>
+    public static string HeldSlot(string parameter, string? meeting) =>
+        meeting is null ? Of(parameter) : Of(parameter) + "$" + meeting;
+
+    /// <summary>
     /// The name a type's twin and its module take: its own name after the twin names of the types that
     /// contain it, joined by <c>$</c> (<c>Cart$Item</c>, <c>A$B$C</c>, #584), which no C# name can hold,
     /// so a nested type's twin never meets a top-level one's. eqc names a module by it, from a symbol or a

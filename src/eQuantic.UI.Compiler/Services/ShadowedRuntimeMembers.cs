@@ -1,4 +1,5 @@
 using eQuantic.UI.Compiler.CodeGen;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.Models;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -164,8 +165,10 @@ public static class ShadowedRuntimeMembers
         foreach (var parameter in component.Constructors
                      .Where(ctor => ctor.IsPrimaryConstructor)
                      .SelectMany(ctor => ctor.Parameters)
-                     .Where(parameter => component.IsPrimitive || component.ClassSyntax is not { } type || parameter.Node is not { } declared
-                         || type.HoldsParameter(declared, model)))
+                     .Where(parameter => component.ClassSyntax is not { } type || parameter.Node is not { } declared
+                         || (type.HoldsParameter(declared, model)
+                             // One the instance holds in a slot of its own, beside an inherited member of its name, lands on none.
+                             && declared.HeldSlot(model) == TwinName.Of(parameter.Name))))
         {
             Collides(parameter.Name, "primary-constructor parameter");
         }

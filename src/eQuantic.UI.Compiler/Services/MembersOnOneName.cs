@@ -180,7 +180,8 @@ internal static class MembersOnOneName
     /// indexer is <see cref="OverloadedMethods"/>' to judge, which knows the names it takes beside an
     /// explicit implementation of an interface's, and so is an explicit implementation. A record's
     /// positional parameter is its property, unless a member of the body declares its name, and a class's
-    /// or a struct's is held only where a member reads it, and is that member where one declares its name.
+    /// or a struct's is held only where a member reads it, and is that member where one declares its name. An
+    /// <c>HtmlElement</c>'s is held whether or not a member reads it (<see cref="TypeDeclarationExtensions.HoldsParameter"/>).
     /// </summary>
     private static IEnumerable<Member> Members(TypeDeclarationSyntax type, bool allStatic, bool isComponent, SemanticModel? model)
     {
@@ -193,8 +194,10 @@ internal static class MembersOnOneName
         foreach (var parameter in type.ParameterList?.Parameters ?? default)
         {
             var held = parameter.Identifier.ValueText;
-            if (declared.Contains(held) || !type.HoldsParameter(parameter, model)) continue;
-            yield return new(held.ToCamelCase(), false, $"{name}({held})", parameter.Identifier, Held: true);
+            // An HtmlElement's instance holds the parameter beside a member of its very name (HoldsParameter), which is
+            // no parameter's to be read as.
+            if ((declared.Contains(held) && !IsAnElement(type, ownModel)) || !type.HoldsParameter(parameter, model)) continue;
+            yield return new(parameter.HeldSlot(model), false, $"{name}({held})", parameter.Identifier, Held: true);
         }
 
         // A partial member's defining half is the member its implementing half declares (#1172).
@@ -268,6 +271,9 @@ internal static class MembersOnOneName
             }
         }
     }
+
+    private static bool IsAnElement(TypeDeclarationSyntax type, SemanticModel? model) =>
+        (model?.GetDeclaredSymbol(type) as ITypeSymbol).ResolveComponentBase() == ComponentBaseKind.HtmlElement;
 
     /// <summary>The C# names a member of the body declares, which a primary constructor's parameter of
     /// the same name is one with.</summary>

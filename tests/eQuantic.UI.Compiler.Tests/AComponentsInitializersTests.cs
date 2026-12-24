@@ -61,6 +61,34 @@ public sealed class AComponentsInitializersTests
         twin.IndexOf("this._shown = $$_shown", StringComparison.Ordinal).Should().BeGreaterThan(twin.IndexOf("super(", StringComparison.Ordinal), twin);
     }
 
+    /// <summary>What a derived type hands to its base, and nothing where the base's constructor reads only its own.</summary>
+    [Fact]
+    public void ABasesConstructorThatReadsWhatADerivedTypeSupplies_TakesItsFirstValues()
+    {
+        var source = $"public abstract class Shell : StatelessComponent {{ protected Shell() {{ Slug = Title + \"!\"; }} public virtual string Title {{ get; }} = \"App\"; public string Slug {{ get; }} }} public sealed class Home : Shell {{ public override string Title {{ get; }} = \"Home\"; {Build} }}";
+
+        Twin("Shell", source).Should().Contain("$eq.starts.take(this, new.target, Shell);");
+        var home = Twin("Home", source);
+        home.Should().Contain("const $handed = $eq.starts.hand(Home, function (this: any) {").And.Contain("$eq.starts.back($handed);");
+        home.IndexOf("this.$title$Home = 'Home'", StringComparison.Ordinal).Should().BePositive(home)
+            .And.BeLessThan(home.IndexOf("super(", StringComparison.Ordinal), home);
+    }
+
+    [Theory]
+    [InlineData("Own = 1; Told();")]
+    [InlineData("Own = Sealed.Length;")]
+    [InlineData("Own = new Other().Title.Length;")]
+    [InlineData("Own = title.Length;")]
+    public void ABasesConstructorThatReadsOnlyItsOwn_TakesNothing(string body)
+    {
+        var source = "public class Other { public virtual string Title => \"o\"; } public abstract class Root : StatelessComponent { public virtual string Sealed => \"r\"; }"
+            + $" public abstract class Shell : Root {{ protected Shell(string title) {{ {body} }} private void Told() => Own++; public int Own {{ get; set; }} public virtual string Title {{ get; }} = \"App\"; public sealed override string Sealed => \"s\"; }}"
+            + $" public sealed class Home : Shell {{ public Home() : base(\"t\") {{ }} public override string Title {{ get; }} = \"Home\"; {Build} }}";
+
+        Twin("Shell", source).Should().NotContain("$eq.starts");
+        Twin("Home", source).Should().NotContain("$eq.starts");
+    }
+
     /// <summary>An <c>HtmlElement</c>'s twin starts only its public properties (#1541), so what a private one is given is read
     /// off the instance: a parameter let go of there left it with nothing.</summary>
     [Fact]
