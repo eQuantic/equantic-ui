@@ -5,8 +5,11 @@
 On Photon, an `Icon`, a `Vector` and every shape of a `Drawing` SHALL be rasterized so that a texel of the raster is one
 device pixel. With nothing but the device's scale around it, the curve's box SHALL stand on whole device pixels, as a fill
 does. Under a scale `Transform` the curve SHALL stand where the transform puts it, a fraction of a pixel included, each
-axis at its own scale, and SHALL NOT be moved to whole pixels. A curve that is turned or skewed, and one larger than the
-largest raster, MAY be sampled from a raster made at another size.
+axis at its own scale, and SHALL NOT be moved to whole pixels. A loop that scales the paint SHALL keep the centre the box
+has at rest. Ink that runs past the viewBox SHALL end where the box ends. Under a scale, a shape of a `Drawing` SHALL be
+rasterized no larger than the part of the artwork it reaches, and no raster SHALL be longer than 4096 device pixels
+because of a scale. A curve that is turned or skewed, one larger than the largest raster, and a `Drawing` whose shapes
+together pass a frame's budget of bytes, MAY be sampled from a raster made at another size.
 
 #### Scenario: A disc under a scale near one
 
@@ -18,6 +21,16 @@ largest raster, MAY be sampled from a raster made at another size.
 
 - **WHEN** a disc is drawn in a box 150.25dp wide at a device scale of 2, with no transform around it
 - **THEN** no pixel is further than an eighth from the coverage of the disc that fills the box's whole pixels
+
+#### Scenario: A map magnified
+
+- **WHEN** a map of 400 shapes, 400dp wide at a device scale of 2, is drawn four times as large
+- **THEN** each shape's raster is as large as the shape, and together they are about the map once
+
+#### Scenario: Ink past the viewBox
+
+- **WHEN** a drawing whose background runs past its viewBox is drawn a thousandth larger
+- **THEN** the pixels at its border are covered as far as the box covers them, and no further
 
 #### Scenario: A scale that animates
 

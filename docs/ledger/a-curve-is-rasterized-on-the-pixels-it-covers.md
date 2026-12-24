@@ -6,4 +6,5 @@
   a fractional size lost a row with no transform at all. The raster is now the device pixels the curve covers, with the
   curve where the transform puts it, a fraction of a pixel included, and each axis at its own scale. It is placed there
   through the glyph's viewBox, so no platform's rasterizer changed. The rasters kept are bounded by their bytes, since a
-  scale that animates asks for another at every frame (`openspec/specs/transformed-surfaces`).
+  scale that animates asks for another at every frame. A shape of a drawing is rasterized where it is and no larger, and
+  no raster passes 4096 pixels a side because of a scale (`openspec/specs/transformed-surfaces`).

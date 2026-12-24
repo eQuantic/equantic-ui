@@ -90,6 +90,9 @@ internal sealed partial class EmitVisitor
         // The laid-out box, not the node's own numbers: a filling drawing learns its size there.
         var paints = new ArtworkPaint(drawing.Artwork, s.Node.Bounds);
         var shapes = drawing.Artwork.Shapes;
+        // Past a frame's budget the shapes are drawn from the rasters they have with no scale around them, magnified.
+        if (curve.Scaled && BytesOf(drawing.Artwork, curve, s.Node.Bounds) > PatternTileCache.BudgetBytes)
+            curve = CurveRaster.AtScale(s.Node.Bounds, s.Motion.RenderScale, s.Motion.RenderScale);
         for (var i = 0; i < shapes.Count; i++)
         {
             var shape = shapes[i];
@@ -117,8 +120,36 @@ internal sealed partial class EmitVisitor
             // The shape's own fill rule travels with its path, as the web's fill-rule does (#1210).
             var glyph = new IconGlyph("", shape.Path, style, drawing.Artwork.ViewBox,
                 shape.StrokeWidth, shape.EvenOdd);
-            EmitCurve(drawingIcons, glyph, paints.For(shape, paint, inherited), curve, s);
+            // At another size than its own, a shape's raster is the part of the artwork the shape reaches.
+            var part = curve.Scaled ? curve.Cut(ReachOf(drawing.Artwork, shape, style, s.Node.Bounds)) : curve;
+            if (part is { } drawn) EmitCurve(drawingIcons, glyph, paints.For(shape, paint, inherited), drawn, s);
         }
+    }
+
+    /// <summary>What a shape can paint in <paramref name="box"/>: its path's hull, and half the stroke around it, whose
+    /// joins and caps are round.</summary>
+    private static Rect ReachOf(VectorDrawing artwork, VectorShape shape, IconGlyphStyle style, Rect box)
+    {
+        var hull = ShapeHit.BoundsOf(artwork, shape, box);
+        if (style != IconGlyphStyle.Stroke) return hull;
+        var x = artwork.Width > 0 ? shape.StrokeWidth / 2 * box.Width / artwork.Width : 0;
+        var y = artwork.Height > 0 ? shape.StrokeWidth / 2 * box.Height / artwork.Height : 0;
+        return Rect.FromLTRB(hull.Left - x, hull.Top - y, hull.Right + x, hull.Bottom + y);
+    }
+
+    /// <summary>The bytes of coverage a frame asks for to draw every shape of <paramref name="artwork"/> on
+    /// <paramref name="curve"/>.</summary>
+    private static long BytesOf(VectorDrawing artwork, in CurveRaster curve, Rect box)
+    {
+        var bytes = 0L;
+        foreach (var shape in artwork.Shapes)
+        {
+            if (shape.Fill.Paints) bytes += Bytes(curve.Cut(ReachOf(artwork, shape, IconGlyphStyle.Fill, box)));
+            if (shape.Stroke.Paints) bytes += Bytes(curve.Cut(ReachOf(artwork, shape, IconGlyphStyle.Stroke, box)));
+        }
+        return bytes;
+
+        static long Bytes(CurveRaster? part) => part is { } raster ? (long)raster.Pixels.Width * raster.Pixels.Height : 0;
     }
 
     /// <summary>

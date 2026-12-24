@@ -64,6 +64,7 @@ public sealed class IconRasterCache
         if (_entries.Count >= MaxEntries) DropOldest();
         // The pixels are the raster's whole size, so the rasterizer is asked for them at a scale of 1.
         var raster = rasterizer.Rasterize(pixels.Framed(glyph), pixels.Width, pixels.Height, 1);
+        if (raster is not null) pixels.Bound(raster.Alpha);
         var entry = new Entry(key, raster is null || raster.Width <= 0 || raster.Height <= 0
             ? null
             : new TextureData(raster.Width, raster.Height, raster.Alpha)) { Frame = _frame };

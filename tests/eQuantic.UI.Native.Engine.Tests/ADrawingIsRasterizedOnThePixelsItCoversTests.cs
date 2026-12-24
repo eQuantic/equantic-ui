@@ -39,7 +39,7 @@ public class ADrawingIsRasterizedOnThePixelsItCoversTests(ITestOutputHelper outp
 
     /// <summary>The ink of the page, a pixel's black as 0 to 1, with the disc in a box of <paramref name="size"/> dp at
     /// (<paramref name="x"/>, <paramref name="y"/>), scaled about its middle.</summary>
-    private static float[,] Ink(Target target, Shown shown, float size, float x, float y, float scaleX, float scaleY, float device)
+    private static float[,] Ink(Target target, VisualNode shown, float size, float x, float y, float scaleX, float scaleY, float device)
     {
         if (target == Target.Metal) Skip.IfNot(OperatingSystem.IsMacOS() && MetalBackend.IsSupported, "No Metal device on this host.");
         var stack = new Stack();
@@ -48,7 +48,7 @@ public class ADrawingIsRasterizedOnThePixelsItCoversTests(ITestOutputHelper outp
             Width = size,
             Height = size,
             Transform = scaleX == 1 && scaleY == 1 ? null : Transform2D.Scale(scaleX, scaleY),
-        }, Show(shown, size)), top: y, start: x));
+        }, shown), top: y, start: x));
         var page = new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }, stack);
         var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, Side / device, Side / device)
         {
@@ -133,7 +133,7 @@ public class ADrawingIsRasterizedOnThePixelsItCoversTests(ITestOutputHelper outp
     [MemberData(nameof(Cases))]
     public void ACurveIsTheEllipseItShouldBe(Target target, Shown shown, float size, float x, float y, float scaleX, float scaleY, float device)
     {
-        var ink = Ink(target, shown, size, x, y, scaleX, scaleY, device);
+        var ink = Ink(target, Show(shown, size), size, x, y, scaleX, scaleY, device);
 
         // With nothing but the device's scale around it, the box stands on whole pixels as every fill does (#1344).
         // Under a scale it stands where the transform puts it.
@@ -146,5 +146,42 @@ public class ADrawingIsRasterizedOnThePixelsItCoversTests(ITestOutputHelper outp
         var (wrong, worst) = Against(ink, cx, cy, rx, ry, $"{target} {shown} {size} at {x},{y} scaled {scaleX},{scaleY} on {device}x");
         wrong.Should().Be(0, "every pixel of the edge is the ellipse's");
         worst.Should().BeLessThan(1 / 8f);
+    }
+
+    /// <summary>A shape smaller than its artwork is rasterized where it is and no larger, and lands on the same pixels.</summary>
+    [SkippableTheory]
+    [InlineData(Target.Reference)]
+    [InlineData(Target.Metal)]
+    public void AShapeOfALargerArtwork_IsTheEllipseItShouldBe(Target target)
+    {
+        const string spot = "M 90 70 A 40 40 0 1 1 170 70 A 40 40 0 1 1 90 70 Z";   // about (130, 70), 40 units across its half
+        var artwork = new Drawing(new VectorDrawing(0, 0, 200, 200,
+            [new VectorShape(spot, VectorPaint.Solid(Color.FromRgb(0, 0, 0)), VectorPaint.None)]), 316);
+        var ink = Ink(target, artwork, 316, 40.3f, 50.6f, 1.012f, 0.988f, 1);
+
+        var unit = 316 / 200f;
+        var (cx, cy) = (40.3f + 158 + 30 * unit * 1.012f, 50.6f + 158 - 30 * unit * 0.988f);
+        var (wrong, _) = Against(ink, cx, cy, 40 * unit * 1.012f, 40 * unit * 0.988f, $"{target} a spot of a larger artwork");
+        wrong.Should().Be(0);
+    }
+
+    /// <summary>Ink past the viewBox ends where the box does, on a fraction of a pixel too: a border that grows with its
+    /// scale grows smoothly.</summary>
+    [SkippableTheory]
+    [InlineData(Target.Reference)]
+    [InlineData(Target.Metal)]
+    public void InkPastTheViewBox_EndsWithTheBox(Target target)
+    {
+        var artwork = new Drawing(new VectorDrawing(0, 0, 200, 200,
+            [new VectorShape("M-50 -50H250V250H-50Z", VectorPaint.Solid(Color.FromRgb(0, 0, 0)), VectorPaint.None)]), 300);
+        // From 40 to 340 about 190, a thousandth larger: 0.15 of a pixel past each side.
+        var ink = Ink(target, artwork, 300, 40, 50, 1.001f, 1.001f, 1);
+
+        output.WriteLine($"{target}: {ink[38, 200]:F2} {ink[39, 200]:F2} {ink[40, 200]:F2}, {ink[339, 200]:F2} {ink[340, 200]:F2}, {ink[39, 49]:F2}");
+        ink[38, 200].Should().Be(0);
+        ink[39, 200].Should().BeApproximately(0.15f, 0.03f);
+        ink[40, 200].Should().BeApproximately(1, 0.01f);
+        ink[340, 200].Should().BeApproximately(0.15f, 0.03f);
+        ink[39, 49].Should().BeApproximately(0.0225f, 0.02f);
     }
 }

@@ -33,6 +33,8 @@ of where a curve stands.
   raster it makes: `IIconRasterizer` does not change.
 - The rasters kept are bounded by their bytes as well as their count, because a scale that animates asks for another
   raster at every frame.
+- What a scale can cost is bounded: a shape of a drawing is rasterized where it is and no larger, no raster passes 4096
+  pixels a side because of a scale, and a drawing whose shapes together pass the budget is drawn from its resting rasters.
 - A field's text is measured at the device's scale, as before, and drawn from a raster made at the scale it is drawn at.
 - **BREAKING** (experimental, `EQX0001`): `IconRasterCache.Get` leaves the public surface. It took a size in dp and a
   scale, which cannot say where a curve stands.

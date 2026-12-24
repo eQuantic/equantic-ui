@@ -257,10 +257,12 @@ internal sealed partial class EmitVisitor
 
                 // MEASURED at the device's scale and DRAWN at the scale around the field (#2430): the caret stands where it
                 // stands with no scale, whichever raster its measure comes from, and the glyphs are as sharp as a Text's.
+                // A line being edited has no width to wrap at, so past the longest raster the measured one is magnified.
                 var drawn = DrawnScale(builder, motion);
                 var glyphs = raster;
-                if (drawn != motion.RenderScale && (motion.TextCache ?? TextRasterCache.Shared).Get(rasterizer, shown, style,
-                        motion.TypeScale, editing ? float.MaxValue : node.Bounds.Width, 1, drawn, TextAlignment.Start) is { } sharp)
+                if (drawn != motion.RenderScale && (drawn < motion.RenderScale || width * drawn <= CurveRaster.LongestSide)
+                    && (motion.TextCache ?? TextRasterCache.Shared).Get(rasterizer, shown, style, motion.TypeScale,
+                        editing ? float.MaxValue : node.Bounds.Width, 1, drawn, TextAlignment.Start) is { } sharp)
                     glyphs = sharp;
                 else
                     drawn = motion.RenderScale;
