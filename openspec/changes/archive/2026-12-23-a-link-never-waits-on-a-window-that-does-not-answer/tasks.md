@@ -17,7 +17,7 @@
 - [x] 2.7 A link a window refused is said so in the log. A test reads it, with a window that answers 0.
 - [x] 2.8 A test waits until Windows calls a silent window hung and reads that the hand-over ends in less than half the limit.
 - [x] 2.9 The file dialogs are owned by the app's window, and `ComeForward` raises the window's last active popup. A test opens a real file dialog, puts another window in front, hands a link over and reads the dialog's owner and the foreground window.
-- [ ] 2.10 Check on a Windows runner: the tests of 2.5 to 2.9 pass, and each fails without what it holds.
+- [x] 2.10 Check on a Windows runner (run 51474635452, 2026-12-24): the tests of 2.5 to 2.9 pass, and each fails without what it holds.
 
 ## 3. One way to declare a native call (#2735)
 
