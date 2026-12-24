@@ -807,8 +807,9 @@ of plain text SHALL keep the id it has today.
 
 `ListDetail` SHALL take `Title` and `ListTitle` as builders that may return no node (`Func<VisualNode?>?`), passed to
 its constructor as `listTitle` and `title` after `onBack`, which the factory mirrors. It SHALL call each builder once
-for every shape that shows its pane, the compact and the wide, and hand each call's tree to that pane's `AppBar` as
-its title, so the bar's title type, one line, colour and heading apply to whatever the app built. The wide
+for every shape that shows its pane, the compact and the wide, after that pane's own builder, and hand each call's tree
+to that pane's `AppBar` as its title, so the bar's title type, one line, colour and heading apply to whatever the app
+built. The wide
 shape shows the detail's pane with nothing chosen too, so the detail's title is built then as well, over the
 placeholder. A null builder, or a builder that returns no node, SHALL draw no bar, as a null string did. No node of
 the built tree SHALL be reachable by two paths.
@@ -830,6 +831,11 @@ the built tree SHALL be reachable by two paths.
 - **WHEN** the title builder returns a stateful component of the app's own, with an item chosen
 - **THEN** on the web each shape mounts its own instance of the title, each built once, and on Photon the shape that
   is laid out builds one, and no instance is reachable by two paths
+
+#### Scenario: A title that says what its pane just found
+
+- **WHEN** the list's builder counts its rows into a field and the title is `listTitle: () => $"Inbox ({_shown})"`
+- **THEN** on both targets, in each shape and from the first frame, the title reads the count of the rows drawn under it
 
 #### Scenario: A builder that returns no title
 

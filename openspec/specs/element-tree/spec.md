@@ -814,7 +814,9 @@ SHALL leave the tree with it. This covers a scroll view's applied offset, its la
 last reported viewport and its observer; a table viewport's last report; an `InView`'s observer and last
 report; a filling canvas's observer; and a code surface's last revealed version. A node that takes a
 position another node held SHALL start with its own state, even when the reconciler draws it on the
-other node's DOM element. A node that keeps its position across a render SHALL keep its state.
+other node's DOM element. A node that keeps its position across a render SHALL keep its state. A heading whose level
+changes is written as another element, and SHALL keep the focus a person had in it: the element at the same place in the
+new heading takes it, without scrolling to it, where the new heading has the same kind of element there.
 
 #### Scenario: A scroll view at another's place on the same DOM element
 
@@ -837,6 +839,13 @@ other node's DOM element. A node that keeps its position across a render SHALL k
 
 - **WHEN** a scroll view that reports its viewport leaves the tree
 - **THEN** the observer watching its element is disconnected
+
+#### Scenario: A title goes one level under with the focus in it
+
+- **WHEN** the focus is on a link in the title of an open item, and the list beside it takes a title, so the open item's
+  goes from an `h1` to an `h2`
+- **THEN** the link in the `h2` has the focus, and nothing scrolled
+- **AND** a title with another key, or one that has no link there, takes no focus
 
 #### Scenario: A code surface at another's place
 

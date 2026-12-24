@@ -70,6 +70,23 @@ public class ListDetailTests
             .And.Contain("The message body", "and the detail has its own");
     }
 
+    /// <summary>A title says what its pane's builder just found (#2675): the list counts its rows, and the first frame's
+    /// bar over it reads that count. With the title built first it read none, and a build behind from then on.</summary>
+    [Theory]
+    [InlineData(390)]
+    [InlineData(1100)]
+    public void ATitleReadsWhatItsPaneJustCounted(float width)
+    {
+        var rows = 0;
+        VisualNode Counted()
+        {
+            rows = 2;
+            return Inbox();
+        }
+
+        TextsAt(new ListDetail(Counted, listTitle: () => $"Inbox ({rows})"), width).Should().Contain("Inbox (2)");
+    }
+
     /// <summary>Wide with nothing chosen still shows a designed screen rather than a blank half.</summary>
     [Fact]
     public void OnATablet_NothingChosenShowsTheEmptyState()

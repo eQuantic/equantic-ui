@@ -93,15 +93,16 @@ public sealed class ListDetail : StatelessComponent
     /// too, drawn in the bar's title type and heard as one heading (<see cref="HeadingLevel"/>). Called once
     /// per shape that shows the detail's PANE, and each call must return a NEW tree. The wide shape always shows that pane,
     /// so the builder also runs while nothing is chosen, over the <see cref="Placeholder"/>, and answers for
-    /// it: <c>title: () =&gt; open?.Title</c>. Null, or a builder that returns nothing, draws no bar, for a
-    /// detail that carries its own header.
+    /// it: <c>title: () =&gt; open?.Title</c>. In each shape it runs after the pane's own builder, so it may say what
+    /// that one found. Null, or a builder that returns nothing, draws no bar, for a detail that carries its own header.
     /// </summary>
     public Func<VisualNode?>? Title { get; }
 
     /// <summary>
     /// Builds the list's own title, handed to the bar above the list in both shapes. Any node, like
-    /// <see cref="Title"/>, and called once per shape that shows the list, each call returning a NEW
-    /// tree. Null, or a builder that returns nothing, draws no bar.
+    /// <see cref="Title"/>, and called once per shape that shows the list, after <see cref="List"/>, each call
+    /// returning a NEW tree: <c>listTitle: () =&gt; $"Inbox ({_shown})"</c> says what the list just counted. Null, or a
+    /// builder that returns nothing, draws no bar.
     /// </summary>
     public Func<VisualNode?>? ListTitle { get; }
 
@@ -142,7 +143,8 @@ public sealed class ListDetail : StatelessComponent
         // Built per variant, never shared — the app's panes included, which is why they arrive as
         // builders: a node belongs to one tree, and both of these are real trees (the web emits
         // both, Photon lays out one). The titles too: each pane is handed what its title's builder answered for it.
-        static VisualNode Pane(VisualNode? title, int level, VisualNode body, IconButton? leading = null)
+        // A pane is built before its title in each shape, so a title may say what its pane's builder just found.
+        static VisualNode Pane(VisualNode body, VisualNode? title, int level, IconButton? leading = null)
         {
             var column = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
             // A builder that returns nothing draws no bar, as a null title did (`() => open?.Subject` for an item
@@ -162,22 +164,23 @@ public sealed class ListDetail : StatelessComponent
             OnBack is { } goBack ? new Shortcut(detail, KeyChord.Escape, goBack) : detail;
 
         var compact = Detail is { } chosen
-            ? WithBack(Pane(Title?.Invoke(), HeadingLevel, chosen(), Back()))
-            : Pane(ListTitle?.Invoke(), HeadingLevel, List());
+            ? WithBack(Pane(chosen(), Title?.Invoke(), HeadingLevel, Back()))
+            : Pane(List(), ListTitle?.Invoke(), HeadingLevel);
 
         // Both panes are on screen, so one title names it and the other is under that one: the list's, where it has one,
         // and what is open belongs to it. A title with no words draws its bar and is no heading on either target, so it
         // names nothing and the detail's keeps the level.
+        var list = List();
         var listTitle = ListTitle?.Invoke();
         var listIsNamed = listTitle is not null && !(listTitle is Text words && string.IsNullOrWhiteSpace(words.PlainContent));
         var detailLevel = listIsNamed ? Math.Min(HeadingLevel + 1, 6) : HeadingLevel;
         var wide = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
         wide.Add(new Box(new BoxStyle { Width = ListWidth, Height = SizeValue.Fill },
-            Pane(listTitle, HeadingLevel, List())));
+            Pane(list, listTitle, HeadingLevel)));
         wide.Add(new Divider(axis: DividerAxis.Vertical));
         // Wide, there is nowhere to go BACK to — both panes are already here, and an affordance that
         // returns you to something you can see is how an adaptive layout reads as broken.
-        wide.Add(new Flexible(Pane(Title?.Invoke(), detailLevel, Detail is { } open ? open() : Placeholder ?? Nothing())));
+        wide.Add(new Flexible(Pane(Detail is { } open ? open() : Placeholder ?? Nothing(), Title?.Invoke(), detailLevel)));
 
         VisualNode adaptive = new AdaptiveNode(compact, medium: null, expanded: wide)
         {

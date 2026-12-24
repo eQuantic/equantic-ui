@@ -190,6 +190,31 @@ public class ListDetailTests
     }
 
     /// <summary>
+    /// In each shape a pane is built before its title, so a title may say what its pane's builder just found (#2675):
+    /// here the list counts its rows, and the bar over it reads that count and not the one of the build before.
+    /// </summary>
+    [Theory]
+    [InlineData(false, "list 1, over list 1, list 2, over list 2, over nothing")]
+    [InlineData(true, "detail 1, over detail 1, list 1, over list 1, detail 2, over detail 2")]
+    public void InEachShape_APaneIsBuiltBeforeItsTitle(bool chosen, string expected)
+    {
+        var order = new List<string>();
+        var (lists, details) = (0, 0);
+
+        VisualNode Built(string name)
+        {
+            order.Add(name);
+            return new Text(name);
+        }
+
+        new ListDetail(() => Built($"list {++lists}"), chosen ? () => Built($"detail {++details}") : null,
+            listTitle: () => Built($"over list {lists}"),
+            title: () => Built(details == 0 ? "over nothing" : $"over detail {details}")).BuildContainedAlone(Context());
+
+        string.Join(", ", order).Should().Be(expected);
+    }
+
+    /// <summary>
     /// A title of the app's own, a glyph beside the words, is the bar's title in each shape, and the bar makes it
     /// the screen's one heading, named by its words: a row is a box, so the heading is a <c>div</c> with
     /// <c>role="heading"</c> at level 1 holding the glyph and the words.

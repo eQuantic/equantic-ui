@@ -136,11 +136,37 @@ function moveKept(parent: Node, node: Node, anchor: Node | null): void {
       // A node `moveBefore` refuses (another document, a parent it cannot hold) moves the old way.
     }
   }
-  const document = node.ownerDocument;
-  const active = document?.activeElement as HTMLElement | null | undefined;
-  const held = active && active !== document?.body && node.contains(active) ? active : null;
+  const held = focusedIn(node);
   parent.insertBefore(node, anchor);
-  if (held && document?.activeElement !== held) held.focus({ preventScroll: true });
+  if (held && node.ownerDocument?.activeElement !== held) held.focus({ preventScroll: true });
+}
+
+/** The element that holds the focus where it is `node` or inside it, else null. */
+function focusedIn(node: Node): HTMLElement | null {
+  const active = node.ownerDocument?.activeElement as HTMLElement | null | undefined;
+  return active && active !== node.ownerDocument?.body && node.contains(active) ? active : null;
+}
+
+const HEADING = /^h[1-6]$/;
+
+/**
+ * Replaces a heading by the one its new level writes (#2675). A level is the element's tag, so a title that goes from
+ * level 1 to 2 is a new element with everything in it, and the browser drops the focus of what it takes out: a person on
+ * a link in the title was on nothing. The element at the same place in the new heading takes the focus, without
+ * scrolling to it.
+ */
+function replaceHeading(parent: Node, heading: Node, next: Node): void {
+  const held = focusedIn(heading);
+  parent.replaceChild(next, heading);
+  if (held) counterpart(held, heading, next)?.focus({ preventScroll: true });
+}
+
+/** The element of `to` at the place `element` has in `from`, or null where `to` has another kind of element there. */
+function counterpart(element: Node, from: Node, to: Node): HTMLElement | null {
+  if (element === from) return to as HTMLElement;
+  const parent = element.parentNode as Node;
+  const twin = counterpart(parent, from, to)?.childNodes[Array.from(parent.childNodes).indexOf(element as ChildNode)];
+  return twin?.nodeName === element.nodeName ? (twin as HTMLElement) : null;
 }
 
 export class Reconciler {
@@ -258,7 +284,11 @@ export class Reconciler {
       const newElement = this.createDomElement(newNode, parentElement);
       if (currentElement) {
         this.cleanupEventListeners(currentElement);
-        parentElement.replaceChild(newElement, currentElement);
+        if (oldNode.key === newNode.key && HEADING.test(oldNode.tag) && HEADING.test(newNode.tag)) {
+          replaceHeading(parentElement, currentElement, newElement);
+        } else {
+          parentElement.replaceChild(newElement, currentElement);
+        }
       } else {
         parentElement.appendChild(newElement);
       }
