@@ -374,6 +374,10 @@ public static class ThemeStylesheet
         // tooltip popping on every mouse click sits in the way; keyboard users are the ones who
         // cannot hover. Still zero JS.
         css.AppendLine(".eq-hoverreveal:has(:focus-visible) > .eq-anchor-panel { opacity: 1; visibility: visible; }");
+        // While an item is carried nothing is explained, as in Flutter, where a press puts every tooltip away: one still
+        // fading out stood in the way of what the item was carried to (#2834). At once, with no fade, and after the two
+        // rules that reveal it, which weigh the same.
+        css.AppendLine("[data-eq-carrying] .eq-hoverreveal > .eq-anchor-panel { opacity: 0; visibility: hidden; transition-duration: 0s; }");
         // WCAG 1.4.13: Escape hides a revealed panel WITHOUT moving pointer or focus. The class is
         // set by the runtime's suppression controller and cleared when the trigger condition ends
         // (mouseleave/focusout) — !important because it must beat both reveal rules above.

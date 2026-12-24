@@ -204,12 +204,19 @@ test('is not kept from it by the tooltip of the item, nor by those it passes ove
   await scene(page, 'a tooltip');
   // The pointer rests on the card before it is picked up, as a person's does, and its tooltip opens above it.
   await page.mouse.move(350, 444);
-  await expect(page.locator('#probe .eq-anchor-panel').first()).toBeVisible();
+  const own = page.locator('#probe .eq-anchor-panel').first();
+  await expect(own).toBeVisible();
+  await expect.poll(() => own.evaluate((panel) => getComputedStyle(panel).opacity)).toBe('1');
+  const at = (await own.boundingBox())!;
 
-  // Up past its own tooltip and over the other card, whose own stays closed, at a hand's pace: a tooltip takes a moment to
-  // open.
+  // Straight to where its own tooltip stands, sooner than one takes to fade out.
   await page.mouse.down();
-  for (let y = 444; y >= 210; y -= 5) {
+  await page.mouse.move(350, 434);
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  expect(await said(page, 'week')).not.toContain('week left');
+
+  // And up over the other card, whose own stays closed, at a hand's pace: a tooltip takes a moment to open.
+  for (let y = Math.round(at.y); y >= 210; y -= 5) {
     await page.mouse.move(350, y);
     await page.waitForTimeout(12);
   }

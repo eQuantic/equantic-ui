@@ -332,7 +332,7 @@ export function holderUnder(
 
 /** On the document while a pointer carries an item. A column or a box that paints nothing disclaims the pointer, so the page
  * behind it is pressed, and a zone written on one was found nowhere but over what it holds: the theme's stylesheet gives the
- * holders the pointer while this is there (`ThemeStylesheet`), which the carry has captured. */
+ * holders the pointer while this is there (`ThemeStylesheet`), which the carry has captured, and puts every tooltip away. */
 const CARRYING = 'data-eq-carrying';
 
 /** What stands over the page from inside the element it is declared in: an anchored panel, its scrim, an overlay. */
@@ -476,8 +476,8 @@ export function carryByPointer<Drop>(
       armed: () => {
         copy = lift(item, rules.look, rules.marks);
         // The copy holds the pointer while it is carried, though no pointer finds it: over a frame the page heard no move
-        // and no release, and what the pointer passes over would take its hover, opening its tooltip in the item's way. A
-        // finger's is the browser's to hold, on what it pressed.
+        // and no release, and what the pointer passes over would take its hover, and the look of it. A finger's is the
+        // browser's to hold, on what it pressed.
         if (down.pointerType !== 'touch') hold(copy, down.pointerId);
         undim = keepDimmed(item, rules.itemMark, rules.liftedMark, rules.look);
         releaseShortcuts = holdShortcuts();

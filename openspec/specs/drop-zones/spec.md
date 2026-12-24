@@ -155,7 +155,7 @@ down from what is painted last, the innermost zone of the item's group around ea
 that draws or answers there is met. What stands over a zone and draws or answers there SHALL keep the item from it: a box
 that paints, a control, an open anchored panel, an opaque listener, and a dialog or another layer over the page though it is
 declared inside the zone. What the zone itself holds SHALL NOT, and neither SHALL a box that paints nothing, the scrim that
-closes an open panel when it paints nothing, the carried item where it stood, its tooltip, nor the copy that follows the
+closes an open panel when it paints nothing, the carried item where it stood, a tooltip, nor the copy that follows the
 pointer. The pointer that carries an item SHALL be the carry's until its release, over an embedded page too. A zone that paints
 nothing SHALL be found over the whole of its box while an item is carried, and SHALL take no press from the page behind it.
 

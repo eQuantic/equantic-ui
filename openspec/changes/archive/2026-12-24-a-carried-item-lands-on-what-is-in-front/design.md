@@ -76,6 +76,10 @@ without it the pointer went into an embedded page, whose document took the relea
 tooltip then stood in the item's way. The copy captures the pointer instead, as a canvas and a surface do. On Photon the host
 lets its hover go as the item is lifted, for the same tooltip.
 
+In a browser a tooltip fades out for 120 ms once nothing hovers it, and stands over the zone until it has: an item taken
+straight up past its own was refused there. So the stylesheet puts every tooltip away, at once, while the document is marked
+as carrying. Flutter puts them all away at the press.
+
 ### 6. The scroll view near whose edge the pointer is
 
 It was the one around the holder the item is offered to, and a header over that edge now keeps the item from the holder, so
