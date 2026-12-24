@@ -626,7 +626,7 @@ internal sealed partial class WebLoweringVisitor
         var (width, height, cap) = AsksForAll(child);
         // FILL means the parent's extent, never more, as LowerFlex writes it: a flex item's
         // automatic minimum would let one long line grow the wrapper past its parent.
-        if (width) (style.Width, style.MaxWidth, style.MinWidth) = ("100%", cap, "0");
+        if (width) (style.Width, style.MaxWidth, style.MinWidth) = ("100%", cap ?? style.MaxWidth, "0");
         if (height) (style.Height, style.MinHeight) = ("100%", "0");
         return width || height;
     }
