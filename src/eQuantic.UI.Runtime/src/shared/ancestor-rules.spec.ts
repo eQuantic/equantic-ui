@@ -10,7 +10,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { componentLowerings } from './lowered-records';
-import { atomicClass, declarationFor } from './style-atomizer';
+import { effectiveStyle } from './style-atomizer';
 import type { VisualNodeValue } from './nodes';
 import { Sortable, SortableItem } from './sortable-nodes';
 import { Adjustable, Column, Directionality, DragDismiss, Draggable, Pressable, Text } from './vocabulary';
@@ -135,9 +135,8 @@ const zone = (child: unknown) => new DropZone(child as never, 'zone', () => {}, 
 
 const bookmarked = (node: unknown) => Object.assign(node as object, { bookmark: 'here' });
 
-/** The atomic class of the pointer a surface takes, and of the one an element that paints nothing lets through. */
-const TAKES = atomicClass(declarationFor('pointer-events', 'auto'));
-const LETS_THROUGH = atomicClass(declarationFor('pointer-events', 'none'));
+/** What the classes an element's markup carries declare, whatever they are named. */
+const styleOf = (markup: string): string => effectiveStyle({ attributes: { class: /class="([^"]*)"/.exec(markup)?.[1] } });
 const element = (container: string) => container.slice(container.indexOf('>') + 1, container.indexOf('>', container.indexOf('>') + 1));
 
 const CASES: readonly Case[] = [
@@ -190,9 +189,9 @@ describe('what an ancestor writes by what its child says itself', () => {
   ])('$name takes the pointer after its child stops taking it itself', async ({ around }) => {
     const { patched } = await changeAndCompare(() => around(new Changes(button, plain)));
 
-    const item = element(patched);
-    expect(item).toContain(TAKES);
-    expect(item, 'the two would leave the answer to the order of the rules').not.toContain(LETS_THROUGH);
+    const item = styleOf(element(patched));
+    expect(item).toContain('pointer-events: auto');
+    expect(item, 'the two would leave the answer to the order of the rules').not.toContain('pointer-events: none');
   });
 
   it.each([
