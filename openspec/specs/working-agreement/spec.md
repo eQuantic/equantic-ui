@@ -447,6 +447,10 @@ image named by its path in the repository, which GitHub draws on every branch an
 the package's own release, written when the package packs, since nuget.org shows a readme's HTML as
 text and draws nothing from a path.
 
+A capture taken on an Android emulator SHALL be taken only once the emulator's status bar has said it allows its demo
+mode, has then been commanded, and says it is in it, and only while the app's own window is up and the system's splash
+screen is not. What never comes SHALL fail the target by name, with what the script changed on the emulator put back.
+
 #### Scenario: A pictured screen changes
 
 - **WHEN** a file a picture's screen is written in changes
@@ -513,6 +517,26 @@ text and draws nothing from a path.
 - **WHEN** the repository lives where the simulator may not write, as an external volume under `/Volumes`
 - **THEN** the simulator's screenshot is written into the user's temporary directory and moved into the
   raw captures, and the target takes its pictures
+
+#### Scenario: A status bar that notices late
+
+- **WHEN** the emulator's status bar notices the setting that allows its demo mode only some time after it is written
+- **THEN** no command is sent before it does, and every picture shows 9:41
+
+#### Scenario: A status bar that never allows its demo mode
+
+- **WHEN** a minute passes and the status bar has not said it allows its demo mode
+- **THEN** the target fails naming the demo mode, takes no picture, and puts the emulator's settings back
+
+#### Scenario: A splash screen
+
+- **WHEN** the system still shows the app's splash screen
+- **THEN** no picture is taken, and after a minute of it the target fails naming the splash screen
+
+#### Scenario: An Android that cannot say
+
+- **WHEN** the emulator runs an Android older than 12, whose status bar does not say whether it is in its demo mode
+- **THEN** the target fails before it builds anything, naming the emulator's Android and the one it needs
 
 ### Requirement: A docs guard reads every language a page is written in
 

@@ -39,6 +39,10 @@ public class MemberAccessStrategy : IExpressionIrStrategy
             nested.RegisterIntroduced(context);
             return JsExpr.Identifier(twin);
         }
+        // A nested interface is named for a static of its own, or of an interface it extends (#2655).
+        if (context.SemanticHelper.GetSymbol(node) is INamedTypeSymbol { TypeKind: TypeKind.Interface } face
+            && TypeReceiver.Of(face, memberAccess, context) is { } holder)
+            return holder;
         var receiver = context.Converter.ConvertIr(memberAccess.Expression);
         // The receiver's text, fenced for receiver position — what the template branches splice.
         var expr = JsExprWriter.WriteIn(receiver, JsPrecedence.Call);
