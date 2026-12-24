@@ -117,7 +117,10 @@ in order, up to its end or its `yield break`. The body SHALL run when it is call
 lambda or a local function inside it yields or returns SHALL be that function's, and the outer body SHALL go on filling
 its own sequence after it. A variable of the app's own SHALL keep its value whatever it is named: a parameter of the
 function, read or not, one it captures, and the variable of a loop, whether or not the loop converts its element. A body
-whose loop never ends SHALL be refused with EQ2005, whatever declares it.
+whose loop never ends SHALL be refused with EQ2005, whatever declares it, and C#'s own flow SHALL say whether one does: a
+`break` leaves the loop it is written in or the one its label names, a condition that is a constant is that constant, and
+what cannot run leaves nothing. A loop that throws SHALL end where nothing inside it catches what it throws, a statement's or an
+expression's. A method the loop calls is not read: one that only ends by what that method throws is refused.
 
 #### Scenario: A local function that yields
 
@@ -158,3 +161,14 @@ whose loop never ends SHALL be refused with EQ2005, whatever declares it.
 
 - **WHEN** `IEnumerable<int> Naturals() { var i = 0; while (true) yield return i++; }` is declared inside a method
 - **THEN** the build refuses it with EQ2005
+
+#### Scenario: A loop left by its label, or by a throw
+
+- **WHEN** `outer: while (true) { for (var i = 0; ; i++) { if (i == 2) break outer; yield return i; } }` is an iterator's body, or
+  `while (true) yield return xs[i++] ?? throw new InvalidOperationException();`
+- **THEN** each builds, and answers `0,1` and .NET's exception
+
+#### Scenario: A break that is another loop's
+
+- **WHEN** an iterator's body is `while (true) { foreach (var (a, b) in pairs) { if (a == 1) break; } yield return 1; }`
+- **THEN** the build refuses it with EQ2005, where it built and the tab hung

@@ -94,6 +94,7 @@ public class IteratorTests
     [InlineData("while (true) { foreach (var (a, b) in new[] { (1, 2) }) { if (a == 1) break; } yield return 1; }")]
     [InlineData("var n = 1; while (true) { switch (n) { case 1: goto case 2; case 2: yield return n; break; } }")]
     [InlineData("while (true) { yield return 1; if (false) break; }")]
+    [InlineData("while (true) { try { throw new Exception(\"kept\"); } catch (Exception) { } yield return 1; }")]
     [InlineData("const bool always = true; while (always) yield return 1;")]
     [InlineData("for (var i = 0; 1 == 1; i++) yield return i;")]
     [InlineData("outer: while (true) { while (true) { yield return 1; continue outer; } }")]
@@ -116,6 +117,7 @@ public class IteratorTests
     // A break out of the loop from one inside it, by its label, and an expression that throws.
     [InlineData("outer: while (true) { for (var i = 0; ; i++) { if (i == 2) break outer; yield return i; } }")]
     [InlineData("var i = 0; var xs = new string[] { \"a\", null }; while (true) { yield return (xs[i++] ?? throw new Exception(\"done\")).Length; }")]
+    [InlineData("while (true) { try { if (1 > 2) throw new Exception(\"done\"); } finally { } yield return 1; }")]
     [InlineData("var n = 0; while (true) { if (n > 2) goto done; yield return n++; } done: yield return 9;")]
     public void ALoopWithAWayOut_IsFine(string loop)
     {

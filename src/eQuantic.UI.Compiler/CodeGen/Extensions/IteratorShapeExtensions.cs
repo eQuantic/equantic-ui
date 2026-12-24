@@ -23,7 +23,7 @@ public static class IteratorShapeExtensions
 
     /// <summary>
     /// The loop in an iterator body that can never finish: it yields, and nothing that runs in it leaves it, by C#'s own
-    /// reading of its flow (<see cref="SemanticHelper.NeverLeft"/>), nor throws. In C# that is an ordinary infinite
+    /// reading of its flow (<see cref="SemanticHelper.NeverLeft"/>), nor throws out of it. In C# that is an ordinary infinite
     /// generator, useful because the caller stops taking. Materialised eagerly it is a hang, so it is worth a name rather
     /// than a frozen tab. None is found in a body no model can be asked of.
     /// </summary>
@@ -31,8 +31,15 @@ public static class IteratorShapeExtensions
         body.OwnStatements().OfType<StatementSyntax>()
             .Where(node => node is WhileStatementSyntax or DoStatementSyntax or ForStatementSyntax)
             .FirstOrDefault(loop => loop.OwnStatements().Any(node => node.IsKind(SyntaxKind.YieldReturnStatement))
-                                    && !loop.OwnStatements().Any(node => node is ThrowStatementSyntax or ThrowExpressionSyntax)
+                                    && !loop.OwnStatements().Any(node => node.ThrowsOutOf(loop))
                                     && semantics.NeverLeft(loop));
+
+    /// <summary>Whether <paramref name="node"/> throws, a statement or an expression, and no <c>catch</c> inside
+    /// <paramref name="loop"/> may take it: the loop goes on after one that does.</summary>
+    private static bool ThrowsOutOf(this SyntaxNode node, SyntaxNode loop) =>
+        node is ThrowStatementSyntax or ThrowExpressionSyntax
+        && !node.Ancestors().TakeWhile(ancestor => ancestor != loop).OfType<TryStatementSyntax>()
+            .Any(guarded => guarded.Catches.Count > 0 && guarded.Block.Span.Contains(node.Span));
 
     /// <summary>Every node this body owns — the ones a nested lambda or local function owns are its own.</summary>
     private static IEnumerable<SyntaxNode> OwnStatements(this SyntaxNode? body) =>
