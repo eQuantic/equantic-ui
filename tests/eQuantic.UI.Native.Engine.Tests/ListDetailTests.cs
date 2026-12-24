@@ -192,6 +192,8 @@ public class ListDetailTests
     [InlineData(390, "Inbox", 1, "Message detail 1")]
     [InlineData(1100, "Inbox", 1, "Inbox 1, Message detail 2")]
     [InlineData(1100, null, 1, "Message detail 1")]
+    [InlineData(1100, "", 1, "Message detail 1")]
+    [InlineData(1100, " ", 1, "Message detail 1")]
     [InlineData(390, "Inbox", 2, "Message detail 2")]
     [InlineData(1100, "Inbox", 2, "Inbox 2, Message detail 3")]
     [InlineData(1100, null, 2, "Message detail 2")]

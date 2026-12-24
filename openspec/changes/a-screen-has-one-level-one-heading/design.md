@@ -34,6 +34,10 @@ while nothing is chosen.
 An outline that begins at level 2 has no name for the screen. The list's builder decides: one that returns nothing draws
 no bar, so the component asks it first, once per shape as before, and gives the detail its level from the answer.
 
+A text with no words draws its bar and is no heading on either target (#2060), so it counts as no title. A title that
+says nothing some other way, an image with no label or a row of controls alone, is found out only once it is lowered,
+after the detail's level is decided, so the detail stays at the next level under it: that title needs a label.
+
 ### The level is the bar's parameter, and not a depth the pane hands down
 
 An ambient depth, as `headingoffset` is, would reach every heading in a pane, the app's own `Text(headingLevel: 2)`

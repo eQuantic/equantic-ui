@@ -103,7 +103,8 @@ the built tree SHALL be reachable by two paths.
 At every width a `ListDetail` SHALL have at most one title at the level that names the screen, `headingLevel`, 1 by default
 and taken by its constructor and its factory. The compact shape's one title SHALL be at that level. In the wide shape the
 list's title SHALL be at that level and the detail's at the next one down, 6 at most, and where the list draws no title,
-with no builder or with one that returns nothing, the detail's SHALL be at that level. A number outside 1 to 6 SHALL be
+with no builder or with one that returns nothing, or draws a text with no words,
+the detail's SHALL be at that level. A number outside 1 to 6 SHALL be
 refused by the constructor. Headings the app writes inside the panes SHALL keep the level the app gave them.
 
 #### Scenario: Both panes on screen
@@ -121,6 +122,11 @@ refused by the constructor. Headings the app writes inside the panes SHALL keep 
 
 - **WHEN** the list's title builder returns nothing and the detail's returns "Message detail", on a wide window
 - **THEN** "Message detail" is the one level-1 heading
+
+#### Scenario: A list title with no words
+
+- **WHEN** the list's title builder returns `""` and the detail's returns "Message detail", on a wide window
+- **THEN** the list's bar is drawn, and "Message detail" is the one level-1 heading
 
 #### Scenario: Under a bar of the app's own
 

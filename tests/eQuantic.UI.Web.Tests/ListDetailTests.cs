@@ -240,11 +240,13 @@ public class ListDetailTests
     /// A screen has ONE level-1 heading, and the wide shape has both bars on screen (#2675): each was an <c>h1</c>, so a
     /// reader and a crawler met two names for one page. The list's names it and the detail's is one level under. The compact
     /// shape shows one pane, so its title is the name; so is the detail's where the list has none, a builder that returns
-    /// nothing included.
+    /// nothing included, or one that returns a text with no words, which is no heading on either target.
     /// </summary>
     [Theory]
     [InlineData("Inbox", 1, "h1 Message detail", "h1 Inbox, h2 Message detail")]
     [InlineData(null, 1, "h1 Message detail", "h1 Message detail")]
+    [InlineData("", 1, "h1 Message detail", "h1 Message detail")]
+    [InlineData(" ", 1, "h1 Message detail", "h1 Message detail")]
     [InlineData("Inbox", 2, "h2 Message detail", "h2 Inbox, h3 Message detail")]
     [InlineData(null, 2, "h2 Message detail", "h2 Message detail")]
     [InlineData("Inbox", 6, "h6 Message detail", "h6 Inbox, h6 Message detail")]

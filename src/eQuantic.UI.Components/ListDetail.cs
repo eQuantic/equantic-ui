@@ -126,7 +126,7 @@ public sealed class ListDetail : StatelessComponent
     /// The level of the heading that names this list-detail, 1 to 6: 1, the screen's own, unless something above it names
     /// the screen, as an app's bar over the whole window does. On a phone that is the title of the one pane on screen. On a
     /// wide window it is the list's title, and the detail's is the next level down, since what is open belongs to the list
-    /// beside it; with no list title, the detail's keeps this level.
+    /// beside it; with no list title, or one with no words, the detail's keeps this level.
     /// </summary>
     public int HeadingLevel { get; }
 
@@ -166,9 +166,11 @@ public sealed class ListDetail : StatelessComponent
             : Pane(ListTitle?.Invoke(), HeadingLevel, List());
 
         // Both panes are on screen, so one title names it and the other is under that one: the list's, where it has one,
-        // and what is open belongs to it.
+        // and what is open belongs to it. A title with no words draws its bar and is no heading on either target, so it
+        // names nothing and the detail's keeps the level.
         var listTitle = ListTitle?.Invoke();
-        var detailLevel = listTitle is null ? HeadingLevel : Math.Min(HeadingLevel + 1, 6);
+        var listIsNamed = listTitle is not null && !(listTitle is Text words && string.IsNullOrWhiteSpace(words.PlainContent));
+        var detailLevel = listIsNamed ? Math.Min(HeadingLevel + 1, 6) : HeadingLevel;
         var wide = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
         wide.Add(new Box(new BoxStyle { Width = ListWidth, Height = SizeValue.Fill },
             Pane(listTitle, HeadingLevel, List())));
