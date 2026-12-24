@@ -102,7 +102,7 @@ internal static class PlatformMemberRead
     {
         if (IsFromRefusedRead(node, context)) return false;
         var written = !NothingCarries(symbol);
-        if (written && !(IsWritten(node) && IsReadOnlyCarried(symbol))) return false;
+        if (written && !(node.IsWritten() && IsReadOnlyCarried(symbol))) return false;
 
         var read = context.SemanticHelper.Original(node);
         context.RefusedReads.Add(read);
@@ -170,27 +170,6 @@ internal static class PlatformMemberRead
     private static bool IsReadOnlyCarried(ISymbol? symbol) =>
         symbol is IPropertySymbol
         && Root(symbol).Type is "System.Globalization.NumberFormatInfo" or "System.Globalization.DateTimeFormatInfo" or "System.Globalization.TextInfo";
-
-    /// <summary>Whether <paramref name="node"/> is written: the left of an assignment, simple or compound,
-    /// the operand of an increment or a decrement, or an argument passed by <c>ref</c> or <c>out</c>, never by
-    /// <c>in</c>.</summary>
-    private static bool IsWritten(SyntaxNode node)
-    {
-        var place = node;
-        while (place.Parent is ParenthesizedExpressionSyntax) place = place.Parent;
-        return place.Parent switch
-        {
-            AssignmentExpressionSyntax assignment => assignment.Left == place,
-            PrefixUnaryExpressionSyntax unary => unary.IsKind(SyntaxKind.PreIncrementExpression)
-                || unary.IsKind(SyntaxKind.PreDecrementExpression),
-            PostfixUnaryExpressionSyntax unary => unary.IsKind(SyntaxKind.PostIncrementExpression)
-                || unary.IsKind(SyntaxKind.PostDecrementExpression),
-            // `in` passes a read-only reference: a read.
-            ArgumentSyntax argument => argument.RefKindKeyword.IsKind(SyntaxKind.RefKeyword)
-                || argument.RefKindKeyword.IsKind(SyntaxKind.OutKeyword),
-            _ => false,
-        };
-    }
 
     internal static bool IsFromRefusedRead(SyntaxNode node, ConversionContext context)
     {

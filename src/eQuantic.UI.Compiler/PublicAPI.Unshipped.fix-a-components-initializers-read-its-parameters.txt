@@ -1,0 +1,4 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Compiler.CodeGen.CSharpToJsConverter.WithConstructorParametersInScope<T>(System.Func<T>! convert) -> T
+*REMOVED*eQuantic.UI.Compiler.CodeGen.ConversionContext.ConstructorParametersInScope.get -> bool
+*REMOVED*eQuantic.UI.Compiler.CodeGen.ConversionContext.ConstructorParametersInScope.set -> void

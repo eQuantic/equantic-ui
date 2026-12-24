@@ -384,7 +384,7 @@ public class RecordTypeEmitter
         // class's constructor comes from, so the two reach, chain and base alike.
         var twin = new TwinConstructor(_converter, _lowering, ModelFor, _annotations, JsLayout.Compact);
         sb.Append(Written(twin.Build(type,
-            members.Select(member => twin.StartOf(member.Store, member.Declaration, member.TsType)).ToList(),
+            members.Select(member => twin.StartOf(member.Store, member.Declaration, member.TsType, hasBase: baseName is not null)).ToList(),
             hasBase: baseName is not null, clause,
             TypeInitializer.HasStaticConstructor(type) ? TypeInitializer.Start(name) : null)));
 

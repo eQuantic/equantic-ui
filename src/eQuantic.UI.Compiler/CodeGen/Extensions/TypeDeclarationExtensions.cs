@@ -142,6 +142,37 @@ public static class TypeDeclarationExtensions
     }
 
     /// <summary>
+    /// Whether a function an initializer or the base clause makes shares <paramref name="parameter"/> with the
+    /// members, one of them writing it: <c>Func&lt;int&gt; _read = () =&gt; count;</c> beside a method that steps
+    /// <c>count</c>. C# keeps one <c>count</c> for both. Over a base the twin evaluates the initializer before
+    /// there is a <c>this</c>, so the function reads the constructor's own parameter, and the instance reads and
+    /// writes that same one (<see cref="TwinConstructor.Shared"/>) instead of a copy of it (#2772).
+    /// </summary>
+    internal static bool SharesParameter(this TypeDeclarationSyntax type, ParameterSyntax parameter, SemanticModel? model)
+    {
+        var name = parameter.Identifier.ValueText;
+        var symbol = model?.SyntaxTree == parameter.SyntaxTree ? model.GetDeclaredSymbol(parameter) : null;
+        var named = type.DescendantNodes().OfType<IdentifierNameSyntax>()
+            .Where(identifier => identifier.Identifier.ValueText == name
+                && (symbol is null || SymbolEqualityComparer.Default.Equals(model!.GetSymbolInfo(identifier).Symbol, symbol)))
+            .ToList();
+        return named.Any(identifier => identifier.IsWritten()) && named.Any(KeptByAFunctionOfTheConstructors);
+
+        bool KeptByAFunctionOfTheConstructors(IdentifierNameSyntax identifier)
+        {
+            var inAFunction = false;
+            for (var node = identifier.Parent; node is not null && node != type; node = node.Parent)
+            {
+                inAFunction |= node is AnonymousFunctionExpressionSyntax;
+                if (node is BaseListSyntax
+                    or EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax or VariableDeclaratorSyntax { Parent.Parent: BaseFieldDeclarationSyntax } })
+                    return inAFunction;
+            }
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Whether a derived record's positional parameter names a property its BASE already has, so the
     /// record makes none of its own (<c>record Dog(string Name) : Animal(Name)</c>: the name is
     /// Animal's). Asked of the model, which knows what the record itself declares; without one, a

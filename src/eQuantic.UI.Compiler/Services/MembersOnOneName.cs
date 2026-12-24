@@ -34,8 +34,7 @@ namespace eQuantic.UI.Compiler.Services;
 /// own, #563), a property, an event and a held primary constructor's parameter camelCased, an operator
 /// and a conversion under the static the twin calls, an extension block's members as statics of the
 /// class. The two accessors of a property are one member, and so are the two halves of a partial property
-/// or event, a positional parameter its record redeclares (#546), and a component's parameter that only
-/// initializes the member of its name. The second member on a key is
+/// or event, and a positional parameter its record redeclares (#546). The second member on a key is
 /// refused, naming the first. An explicit interface implementation is left out, as the overload check
 /// leaves it out: its name is the interface's (#1139).
 /// </para>
@@ -64,8 +63,7 @@ internal static class MembersOnOneName
     /// <param name="type">The declaration whose twin is being written.</param>
     /// <param name="sourcePath">Where it lives, for the error.</param>
     /// <param name="isComponent">Whether the twin is a component's, whose <c>[ServerAction]</c> crosses as a
-    /// stub of its name, whose instance holds every parameter of its primary constructor, and whose runtime
-    /// names are EQ2011's.</param>
+    /// stub of its name, and whose runtime names are EQ2011's.</param>
     /// <param name="model">The model of the declaration's tree: it says where a field's slot moved, which
     /// method hides a member, and which primary constructor's parameter an instance holds.</param>
     /// <param name="errors">Where the refusal goes: the first member that lands on a taken key.</param>
@@ -183,8 +181,6 @@ internal static class MembersOnOneName
     /// explicit implementation of an interface's, and so is an explicit implementation. A record's
     /// positional parameter is its property, unless a member of the body declares its name, and a class's
     /// or a struct's is held only where a member reads it, and is that member where one declares its name.
-    /// A component's is held whether or not a member reads it: its constructor writes every parameter it is
-    /// handed onto the instance. One that only initializes the member of its name is that member.
     /// </summary>
     private static IEnumerable<Member> Members(TypeDeclarationSyntax type, bool allStatic, bool isComponent, SemanticModel? model)
     {
@@ -197,7 +193,7 @@ internal static class MembersOnOneName
         foreach (var parameter in type.ParameterList?.Parameters ?? default)
         {
             var held = parameter.Identifier.ValueText;
-            if ((!isComponent && declared.Contains(held)) || !Holds(type, parameter, isComponent, model)) continue;
+            if (declared.Contains(held) || !type.HoldsParameter(parameter, model)) continue;
             yield return new(held.ToCamelCase(), false, $"{name}({held})", parameter.Identifier, Held: true);
         }
 
@@ -271,58 +267,6 @@ internal static class MembersOnOneName
                     break;
             }
         }
-    }
-
-    /// <summary>
-    /// Whether the twin holds a primary constructor's parameter on each instance as a member of its own,
-    /// which every pass that puts the twin's members on their keys asks: a record's as its property, a
-    /// class's or a struct's where a member reads it (<see cref="TypeDeclarationExtensions.HoldsParameter"/>),
-    /// and a component's whether or not one does, since its constructor writes every parameter it is handed
-    /// onto the instance, beside a method and an indexer's <c>item</c> alike. A component's parameter that
-    /// only initializes the member of its name is that member.
-    /// </summary>
-    internal static bool Holds(TypeDeclarationSyntax type, ParameterSyntax parameter, bool isComponent, SemanticModel? model) =>
-        isComponent ? !OnlyInitializesItsNamesake(type, parameter, model) : type.HoldsParameter(parameter, model);
-
-    /// <summary>
-    /// Whether a component's parameter is read nowhere but as the whole initializer of the property or the
-    /// field of its name, whatever its case and in any parentheses (<c>PolicyHref { get; init; } = policyHref</c>,
-    /// the C# 12 idiom), an auto-property's or a field's, with no conversion between the two: the twin's
-    /// constructor writes the parameter into that member's
-    /// slot, and the initializer, which runs only where the slot is still empty, would have written the same
-    /// value, so the two are one member. Any other initializer is skipped there (<c>= policyHref?.Trim()</c>
-    /// held the untrimmed value, and <c>long Count = count</c> an int where every read takes a long), and
-    /// any other read sees the slot after a prop wrote it.
-    /// </summary>
-    private static bool OnlyInitializesItsNamesake(TypeDeclarationSyntax type, ParameterSyntax parameter, SemanticModel? model)
-    {
-        model = model?.SyntaxTree == parameter.SyntaxTree ? model : null;
-        var name = parameter.Identifier.ValueText;
-        var symbol = model?.GetDeclaredSymbol(parameter);
-        var reads = type.Members.SelectMany(member => member.DescendantNodes().OfType<IdentifierNameSyntax>())
-            .Where(identifier => identifier.Identifier.ValueText == name
-                && (symbol is null || SymbolEqualityComparer.Default.Equals(model!.GetSymbolInfo(identifier).Symbol, symbol)))
-            .Take(2)
-            .ToList();
-        if (reads is not [ExpressionSyntax whole]) return false;
-        while (whole.Parent is ParenthesizedExpressionSyntax parenthesized) whole = parenthesized;
-        if (whole.Parent is not EqualsValueClauseSyntax initializer) return false;
-        var key = name.ToCamelCase();
-        var (member, memberType) = initializer.Parent switch
-        {
-            // A property with an accessor of its own is written through it: the constructor's write ran its
-            // setter (`init => field = value * 2` held 6 for 3), where C# initializes the store.
-            PropertyDeclarationSyntax property when PropertyStore.IsAuto(property) => (property.Identifier.ValueText, property.Type),
-            VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Parent: FieldDeclarationSyntax } declaration } variable =>
-                (variable.Identifier.ValueText, declaration.Type),
-            _ => (null, null),
-        };
-        if (member?.ToCamelCase() != key) return false;
-        // The same value only where the initializer converts nothing, asked of the bound tree, and of the
-        // types as written where there is none.
-        return model is not null
-            ? model.GetConversion(initializer.Value).IsIdentity
-            : parameter.Type?.ValueText() == memberType?.ValueText();
     }
 
     /// <summary>The C# names a member of the body declares, which a primary constructor's parameter of

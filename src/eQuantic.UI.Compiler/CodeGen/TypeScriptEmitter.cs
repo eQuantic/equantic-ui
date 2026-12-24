@@ -263,24 +263,44 @@ public class TypeScriptEmitter
     /// JavaScript (#1574). A component's twin and an <c>HtmlElement</c>'s write their parameters through this one
     /// writer (#1837).
     /// </summary>
-    private string ConstructorParameter(ParameterDefinition parameter) => parameter.DefaultValueNode != null
-        ? Lowering.ParamWithDefault(parameter.Name.ToJsIdentifier(), "any", _converter.ConvertExpression(parameter.DefaultValueNode, parameter.Type))
-        : OptionalParam(parameter.Name.ToJsIdentifier(), "any");
+    private string ConstructorParameter(ParameterDefinition parameter, bool primary) => parameter.DefaultValueNode != null
+        ? Lowering.ParamWithDefault(ParameterName(parameter, primary), "any", _converter.ConvertExpression(parameter.DefaultValueNode, parameter.Type))
+        : OptionalParam(ParameterName(parameter, primary), "any");
+
+    /// <summary>The name a component's constructor binds a parameter under, which is the one every read of it in the
+    /// constructor is converted to: a primary constructor's camelCased, as the state a member reads it from is, and an
+    /// explicit one's as written (<see cref="TwinConstructor.ParameterName"/>). Bound as written, a primary
+    /// <c>int Width</c> was a parameter <c>Width</c> beside a base call that read <c>width</c>.</summary>
+    private static string ParameterName(ParameterDefinition parameter, bool primary) =>
+        (primary ? parameter.Name.ToCamelCase() : parameter.Name).ToJsIdentifier();
 
     /// <summary>
-    /// What a constructor's parameters store before its body runs. A PRIMARY constructor's parameters are implicit
-    /// fields, always stored. An explicit constructor with a body stores only a parameter that names a real,
+    /// What a constructor's parameters store before its body runs. A PRIMARY constructor's parameter is stored where a
+    /// member reads it, as a class's is (<see cref="TypeDeclarationExtensions.HoldsParameter"/>): one only an initializer
+    /// reads is the constructor's. An explicit constructor with a body stores only a parameter that names a real,
     /// assignable auto-property, and leaves the rest to the body the author wrote. Shared by a component's twin and
     /// an <c>HtmlElement</c>'s, whose own rule stored every parameter under its name, a member nothing read
     /// (<c>this.label</c> beside a body writing <c>_label</c>, #1837).
     /// </summary>
-    private IEnumerable<JsStatement> ParameterStores(ComponentDefinition component, IEnumerable<ParameterDefinition> passed, bool hasCtorBody)
+    private IEnumerable<JsStatement> ParameterStores(ComponentDefinition component, MethodDefinition? constructor,
+        IEnumerable<ParameterDefinition> passed, bool hasCtorBody)
     {
         var statements = new List<JsStatement>();
+        var primary = constructor?.IsPrimaryConstructor == true;
         foreach (var param in passed)
         {
             var camelName = param.Name.ToCamelCase();
-            var local = param.Name.ToJsIdentifier();
+            var local = ParameterName(param, primary);
+            if (primary && !IsHeld(component, param)) continue;
+            // One a function of the constructor's shares with the members, over a base: the instance reads that same
+            // parameter (TwinConstructor.Shared).
+            if (primary && component.ClassSyntax is { } type && param.Node is { } declared
+                && ComponentInitializers.OverABaseOfItsOwn(type, ModelFor(type))
+                && type.SharesParameter(declared, ModelFor(declared)))
+            {
+                statements.Add(TwinConstructor.Shared(camelName, local));
+                continue;
+            }
             var target = component.Properties
                 .FirstOrDefault(pr => !pr.IsStatic && pr.Node?.ExplicitInterfaceSpecifier is null
                     && pr.Name.ToCamelCase() == camelName);
@@ -303,6 +323,12 @@ public class TypeScriptEmitter
         }
         return statements;
     }
+
+    /// <summary>Whether a component's instance holds a primary constructor's parameter, which it does where a member
+    /// reads it.</summary>
+    private bool IsHeld(ComponentDefinition component, ParameterDefinition parameter) =>
+        component.ClassSyntax is not { } type || parameter.Node is not { } declared
+        || type.HoldsParameter(declared, ModelFor(declared));
 
     /// <summary>
     /// A constructor's C# body as statements: its block, or the arrow a one-line constructor is written with, whose
@@ -534,6 +560,17 @@ public class TypeScriptEmitter
                         type => ValueTypeDefault(type.ValueText(), type) ?? "null", StaticValue)
                     : [];
                 var slots = initializedStatics.Select(member => member.Name).ToHashSet(StringComparer.Ordinal);
+                // What the constructor starts itself, in C#'s order (ComponentInitializers, #2772): the class only
+                // declares it. A primitive's fields are not written at all (#1541).
+                var overABase = component.ClassSyntax is { } based && ComponentInitializers.OverABaseOfItsOwn(based, ModelFor(based));
+                var twin = new TwinConstructor(_converter, Lowering, ModelFor, TypeAnnotations, _converter.Layout, DeclaredType);
+                var started = component.IsPrimitive || component.ClassSyntax is not { } instance ? []
+                    : ComponentInitializers.InOrder(component, ModelFor(instance))
+                        .Select(member => twin.StartOf(member.Slot, member.Declaration,
+                            Recorded(DeclarationType(component, member.Type.ValueText()), member.Type), overABase) with { RunsCode = member.RunsCode })
+                        .ToList();
+                if (started.Any(start => JsExprWriter.Write(start.Value).Contains("$eq."))) component.UsedHelpers.Add(Eq.Import);
+                var startedSlots = started.Select(start => start.Slot).ToHashSet(StringComparer.Ordinal);
                 if (component.ComponentFields.Count > 0)
                 {
                     _converter.SetCurrentClass(component.Name);
@@ -543,6 +580,11 @@ public class TypeScriptEmitter
                         // A static that initializes in order is its slot's, and holds no field.
                         if (field.IsStatic && slots.Contains(field.Slot)) continue;
                         var tsType = Recorded(DeclarationType(component, field.Type), field.TypeNode);
+                        if (!field.IsStatic && startedSlots.Contains(field.Slot))
+                        {
+                            c.State(field.Slot, tsType, field.DefaultValueNode);
+                            continue;
+                        }
                         var tsDefault = field.DefaultValueNode is not { Parent: EqualsValueClauseSyntax given } ? null
                             : field.IsStatic && field.TypeNode is { } declared ? StaticValue(given, declared)
                             : Initializer(given.Value, field.Type);
@@ -625,7 +667,7 @@ public class TypeScriptEmitter
                     // body binds that name, which beside the parameter would not parse.
                     var props = ConfigParameter([], (SyntaxNode?)ctor?.BodyNode ?? ctor?.ExpressionBodyNode);
                     var jsParams = hasExplicitParams
-                        ? string.Join(", ", parameters.Select(ConstructorParameter))
+                        ? string.Join(", ", parameters.Select(parameter => ConstructorParameter(parameter, ctor!.IsPrimaryConstructor)))
                         : OptionalParam(props, "any");
 
                     var ctorStatements = new List<JsStatement>
@@ -635,7 +677,7 @@ public class TypeScriptEmitter
 
                     // Each parameter is stored as a component's is (ParameterStores): a primary constructor's
                     // always, an explicit one's only where it names a property its body leaves to it.
-                    ctorStatements.AddRange(ParameterStores(component, parameters, hasCtorBody));
+                    ctorStatements.AddRange(ParameterStores(component, ctor, parameters, hasCtorBody));
 
                     // Apply defaults for properties not provided in props (only if still undefined)
                     // A STATIC property's is on the class (StaticInitial): written here, it became
@@ -646,7 +688,7 @@ public class TypeScriptEmitter
                         // still non-null at a second read a line later.
                         if (prop.DefaultValueNode is not { } declaredDefault) continue;
                         var camelName = prop.Name.ToCamelCase();
-                        var tsDefault = Initializer(declaredDefault, prop.Type);
+                        var tsDefault = _converter.InConstructor(ConstructorPhase.OnTheInstance, () => Initializer(declaredDefault, prop.Type));
                         // The default rides into the CONSTRUCTOR as text, past the converter's
                         // helper tracking — `$eq.num.long(0)` in a module that never imported $eq
                         // was "ReferenceError: $eq is not defined" at `new`, containing the
@@ -716,7 +758,7 @@ public class TypeScriptEmitter
                 // lost: they come from the branch above and survived even before this.
                 else if (!component.IsAbstract || component.BuildMethodNode != null
                     || component.Methods.Count > 0 || component.Properties.Count > 0
-                    || component.Constructors.Count > 0)
+                    || component.Constructors.Count > 0 || started.Count > 0)
                 {
                     // Constructor: assign positional params, apply auto-property defaults (only when a prop
                     // wasn't supplied — the base ctor's Object.assign runs first), then run the C# ctor body.
@@ -726,7 +768,7 @@ public class TypeScriptEmitter
                     // C# initializer, or the implicit default of a value type, which the server-side C#
                     // has and `undefined` does not — see ImplicitDefault.
                     var autoDefaults = component.Properties
-                        .Where(p => !p.IsStatic && IsAutoProperty(p)
+                        .Where(p => !p.IsStatic && IsAutoProperty(p) && !startedSlots.Contains(p.Name.ToCamelCase())
                                     && (p.DefaultValueNode != null || ImplicitDefault(p) != null))
                         .ToList();
                     // The stores the properties that guard their own with `field` keep, each started as C#
@@ -735,7 +777,9 @@ public class TypeScriptEmitter
                     var guardedStores = component.Properties
                         .Where(p => !p.IsStatic && p.Node is { } declared
                                     && Strategies.Expressions.FieldExpressionStrategy.UsesBackingField(declared))
-                        .Select(p => (Slot: Strategies.Expressions.FieldExpressionStrategy.BackingSlot(p.Node!), Value: GuardedStoreStart(p)))
+                        .Select(p => (Slot: Strategies.Expressions.FieldExpressionStrategy.BackingSlot(p.Node!), Property: p))
+                        .Where(store => !startedSlots.Contains(store.Slot))
+                        .Select(store => (store.Slot, Value: GuardedStoreStart(store.Property)))
                         .Where(store => store.Value is not null)
                         .ToList();
                     // EITHER form of body counts: a block, or the arrow a one-line constructor is
@@ -746,7 +790,8 @@ public class TypeScriptEmitter
                     // a constructor to start it in (TypeInitializer.StartedIn) whether or not C# wrote one:
                     // without, `new Dial()` ran the static constructor never.
                     var startsOnConstruction = orderedStatics && TypeInitializer.HasStaticConstructor(component.ClassSyntax!);
-                    if (ctorParams.Count > 0 || autoDefaults.Count > 0 || guardedStores.Count > 0 || hasCtorBody || startsOnConstruction)
+                    if (ctorParams.Count > 0 || autoDefaults.Count > 0 || guardedStores.Count > 0 || started.Count > 0
+                        || hasCtorBody || startsOnConstruction)
                     {
                         // C# optional parameters keep their defaults as JS default parameters
                         // (`variant: any = 'primary'`) — without them `new Button("x")` would run the
@@ -765,12 +810,13 @@ public class TypeScriptEmitter
                         // Through the signature writers, which leave the annotation out in plain JavaScript:
                         // spelled here by hand, `tag?: any` and `size: any = 2` reached the `.js` and bun
                         // refused the module (#1574).
-                        var paramList = string.Join(", ", passed.Select(ConstructorParameter));
+                        var primary = ctorDef?.IsPrimaryConstructor == true;
+                        var paramList = string.Join(", ", passed.Select(parameter => ConstructorParameter(parameter, primary)));
                         // The trailing config object is `props`, unless the C# constructor already binds
                         // that name: then `constructor(props, props)`, or a body's `let props` beside the
                         // parameter, did not parse. A `$` in front is a name no C# binding and no renamed
                         // local function can take.
-                        var config = ConfigParameter(ctorParams.Select(p => p.Name.ToJsIdentifier()),
+                        var config = ConfigParameter(ctorParams.Select(p => ParameterName(p, primary)),
                             (SyntaxNode?)ctorDef?.BodyNode ?? ctorDef?.ExpressionBodyNode);
                         var signature = paramList.Length > 0
                             ? $"{paramList}, {OptionalParam(config, "any")}"
@@ -799,9 +845,9 @@ public class TypeScriptEmitter
                                 // PRIMARY constructor's parameter is an implicit field and members reference it
                                 // as `this.clock`, so the local is held there once the base has run: left in the
                                 // local, the field was undefined and the dependency unreachable from Build.
-                                var local = service.Name.ToJsIdentifier();
+                                var local = ParameterName(service, primary);
                                 var target = $"const {local}";
-                                if (ctorDef!.IsPrimaryConstructor)
+                                if (primary && IsHeld(component, service))
                                     held.Add(JsStatement.Raw($"this.{service.Name.ToCamelCase()} = {local};"));
                                 // The key is written by the one writer of it: an app's own service carries
                                 // the implementation its registration names, so the browser builds the class
@@ -831,9 +877,12 @@ public class TypeScriptEmitter
                             // `: Sized(clock.Now)`): resolved after the call, it was a read before its `const`, or of a
                             // name nothing declared (#2246). A primary constructor's is held in `this` once the base has run.
                             statements.AddRange(resolutions);
+                            // C# runs the initializers before the base's constructor and the arguments it is handed.
+                            if (overABase) statements.AddRange(twin.EvaluatedBeforeTheBase(started));
                             statements.AddRange(ComponentSuper(ctorDef, component));
                             statements.AddRange(held);
-                            statements.AddRange(ParameterStores(component, passed, hasCtorBody));
+                            statements.AddRange(ParameterStores(component, ctorDef, passed, hasCtorBody));
+                            statements.AddRange(twin.Started(started, overABase));
                             _converter.SetCurrentClass(component.Name);
                             foreach (var p in autoDefaults)
                             {
@@ -2436,7 +2485,7 @@ public class TypeScriptEmitter
         var super = JsExpr.Identifier("super");
         if (call is not { List.Arguments.Count: > 0 } found) return [JsStatement.Expression(JsExpr.Call(super))];
         JsExpr Convert(ExpressionSyntax argument) =>
-            JsExpr.Opaque(_converter.WithConstructorParametersInScope(() => _converter.ConvertExpression(argument)));
+            JsExpr.Opaque(_converter.InConstructor(ConstructorPhase.BeforeTheBase, () => _converter.ConvertExpression(argument)));
         var called = ModelFor(found.At)?.GetOperation(found.At);
         var bound = BoundArguments.Of(called, Convert);
         if (bound is null)
@@ -2484,8 +2533,9 @@ public class TypeScriptEmitter
         var twin = new TwinConstructor(_converter, Lowering, ModelFor, TypeAnnotations, _converter.Layout, DeclaredType);
         var clause = cls.BaseList?.Types.OfType<PrimaryConstructorBaseTypeSyntax>().FirstOrDefault();
         var state = InstanceState(cls);
-        c.Member(twin.Build(cls, state.Select(member => twin.StartOf(member.Slot, member.Declaration, member.TsType)).ToList(),
-            HasEmittedBase(cls), clause, first: null), cls);
+        var hasBase = HasEmittedBase(cls);
+        c.Member(twin.Build(cls, state.Select(member => twin.StartOf(member.Slot, member.Declaration, member.TsType, hasBase)).ToList(),
+            hasBase, clause, first: null), cls);
         // The same members, each a class field JavaScript defines on the instance before the constructor
         // writes it, so the write never reaches an accessor of its name (ClassBuilder.State). A store
         // a base's twin already defines is declared for TypeScript only: defined again, it would be
