@@ -13,6 +13,8 @@ public class InheritedStaticConformanceTests
         using System;
         using System.Collections.Generic;
         using System.Linq;
+        using eQuantic.UI.Components;
+        using eQuantic.UI.Primitives;
         using Little = App.Room;
         public class Bag
         {
@@ -33,6 +35,12 @@ public class InheritedStaticConformanceTests
         public class Ints : Keep<int> { }
         public record Mark { public static int Made; }
         public record Star : Mark;
+        public class Card : StatelessComponent
+        {
+            public static int Drawn;
+            public override VisualNode Build(ComponentContext context) => new Text("a", TypeRole.BodyM);
+        }
+        public class Wide : Card { }
         namespace App { public class Room : Bag { } }
         """;
 
@@ -53,8 +61,9 @@ public class InheritedStaticConformanceTests
     // Named in the derived class's own code, through a nested class, a namespace and an alias.
     [InlineData("return new Kid().Own();")]
     [InlineData("Outer.Inner.Shared = \"n\"; var a = Bag.Shared; App.Room.Shared += \"s\"; global::App.Room.Shared += \"g\"; Little.Shared += \"l\"; return a + \"|\" + Bag.Shared;")]
-    // A base that is generic, a record's, and a constant.
+    // A base that is generic, a component's, a record's, and a constant.
     [InlineData("Ints.Last = 7; Keep<int>.Last++; return Ints.Last + \"|\" + Keep<int>.Last;")]
+    [InlineData("Wide.Drawn += 2; Card.Drawn++; return Wide.Drawn + \"|\" + Card.Drawn;")]
     [InlineData("Star.Made++; Mark.Made++; return Star.Made + \"|\" + Mark.Made + \"|\" + Kid.Most;")]
     public void AStaticIsOne_WhicheverClassItIsNamedThrough(string statements) =>
         ModuleGraph.AssertSameAsDotNet(Source, false, ("case", statements));
