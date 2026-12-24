@@ -11,7 +11,7 @@ namespace eQuantic.UI.Conformance.Tests;
 public class ArrayClearAndResizeConformanceTests
 {
     private const string Types = """
-        using System; using System.Collections.Generic;
+        using System; using System.Collections.Generic; using static System.Array;
         public struct Dot { public int X; }
         public struct Pen { public int Width; public int[] Items; }
         public enum Tone { Low, High }
@@ -28,6 +28,7 @@ public class ArrayClearAndResizeConformanceTests
             public Pen[] Pens = new Pen[2]; public (int[] A, int B)[] Pairs = { (new[] { 1 }, 1), (new[] { 2 }, 2) };
             public Bag Get() { Asked++; return this; }
             public int Next() => ++Asked;
+            public string BareResize() { var b = Pens[1]; Resize(ref Pens[Next()].Items, 3); return (b.Items == null) + "|" + Pens[1].Items.Length + "|" + Asked; }
             public int[] All() { Asked++; return Items; }
             public int At(int v) { Asked = Asked * 10 + v; return v; }
             public int Replace(int v) { Items = new[] { 9 }; return v; }
@@ -87,6 +88,7 @@ public class ArrayClearAndResizeConformanceTests
     [SkippableTheory, InlineData(true), InlineData(false)]
     public void Resize_OfAValuesField_LeavesEveryOtherCopyOfTheValue(bool annotate) => Same(annotate,
         ("at an index its own code names", "var h = new Bag(); var b = h.Pens[1]; Array.Resize(ref h.Pens[h.Next()].Items, 3); return (b.Items == null) + \"|\" + h.Pens[1].Items.Length;"),
+        ("at an index its own code names, without the type's name", "return new Bag().BareResize();"),
         ("at an index the size moves", "var h = new Bag(); var b = h.Pens[1]; Array.Resize(newSize: h.Next(), array: ref h.Pens[h.Asked].Items); return (b.Items == null) + \"|\" + (h.Pens[0].Items == null) + \"|\" + h.Pens[1].Items.Length;"),
         ("at an index nothing moves", "var h = new Bag(); var b = h.Pens[1]; Array.Resize(ref h.Pens[1].Items, 3); return (b.Items == null) + \"|\" + h.Pens[1].Items.Length;"),
         ("in a variable", "var a = new Pen(); var b = a; Array.Resize(ref a.Items, 3); return (b.Items == null) + \"|\" + a.Items.Length;"),

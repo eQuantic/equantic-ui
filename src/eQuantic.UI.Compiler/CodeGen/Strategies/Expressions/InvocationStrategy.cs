@@ -49,7 +49,7 @@ public class InvocationStrategy : IExpressionIrStrategy
             return Deconstructed(invocation, symbol, context);
         var handsBack = OutParameters.HandsBack(symbol);
         var taken = handsBack ? TakenArguments.Of(invocation, context) : TakenArguments.None;
-        var call = ConvertCall(invocation, context, taken);
+        var call = ValueCopies.OnACopy(invocation, ConvertCall(invocation, context, taken), context);
 
         // A generic method builds its record where the type arguments are only known at run time, and the value
         // comes back unmarked to the code that knows them: the call's own type closes it (#687).
@@ -160,7 +160,7 @@ public class InvocationStrategy : IExpressionIrStrategy
                     ? symbol.Parameters[index].Name.ToJsIdentifier()
                     : $"$out{index}";
             if (target.Length > 0 && context.SemanticHelper.GetOperation(argument) is IArgumentOperation { Parameter.Type: { } type } handed)
-                target = copies.Before(type, taken.HoldersOf(handed, context)) + target;
+                target = copies.Before(type, taken.HoldersOf(argument, handed, context)) + target;
             result.Add((target, field));
         }
         return result;

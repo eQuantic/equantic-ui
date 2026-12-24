@@ -47,10 +47,12 @@ internal sealed class TakenArguments
     /// <summary>What <paramref name="argument"/> was taken as, or null where it is read from its own C#.</summary>
     public JsExpr? Of(ArgumentSyntax argument) => _held.GetValueOrDefault(argument);
 
-    /// <summary>The mutable values the place <paramref name="argument"/> names is a member of, outermost first: by the
-    /// place as it was taken, or by its own C# where it is read from that.</summary>
-    public IReadOnlyList<ValueCopies.Holder> HoldersOf(IArgumentOperation argument, ConversionContext context) =>
-        argument.Syntax is ArgumentSyntax written && _holders.TryGetValue(written, out var held) ? held : ValueCopies.HoldersOf(argument, context);
+    /// <summary>The mutable values the place <paramref name="written"/> names is a member of, outermost first: by the
+    /// place as it was taken, or by its own C# where it is read from that. Asked by the argument the call was converted
+    /// with: behind <c>?.</c> and in a query a call is built again, and <paramref name="argument"/> knows the one the C#
+    /// has.</summary>
+    public IReadOnlyList<ValueCopies.Holder> HoldersOf(ArgumentSyntax written, IArgumentOperation argument, ConversionContext context) =>
+        _holders.TryGetValue(written, out var held) ? held : ValueCopies.HoldersOf(argument, context);
 
     /// <summary><paramref name="call"/> once all of it was taken: <c>($n0 = …, $n1 = …, call)</c>.</summary>
     public JsExpr Before(JsExpr call) => _assignments.Count == 0 ? call

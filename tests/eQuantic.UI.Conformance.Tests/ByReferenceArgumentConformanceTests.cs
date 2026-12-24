@@ -12,12 +12,41 @@ namespace eQuantic.UI.Conformance.Tests;
 public class ByReferenceArgumentConformanceTests
 {
     private const string Types = """
-        using System; using System.Collections.Generic;
+        using System; using System.Collections.Generic; using System.Linq;
         public struct Dot { public int X; public int Y; }
         public struct Pen { public Dot At; public int Width; }
         public record Put(Dot At, int X);
         public record Pair(int X, int Y);
         public record struct Turn(int X, int Y) { public int X = X; public int Y = Y; }
+        public struct Mover
+        {
+            public int X;
+            public void In(in int by) { X += by; }
+            public void Out(out int was, int by) { was = X; X += by; }
+            public int Ref(ref int cell) { X += cell; cell = 0; return X; }
+            public T Made<T>(in int by, T value) { X += by; return value; }
+        }
+        public class Yard
+        {
+            public int N; public int[] Line = { 1, 2, 3 }; public readonly Mover Kept; public Mover Own; public Mover[] All = new Mover[2];
+            public Yard() { Kept.X = 1; }
+            public Mover Current { get; set; } public Mover? Maybe { get; set; } = new Mover { X = 1 };
+            public Mover Give() => Own;
+            public string OfAProperty() { Current.In(in Line[N]); return Current.X.ToString(); }
+            public string OfAPropertyStill() { Current.In(in Line[1]); return Current.X.ToString(); }
+            public string OfAPropertyOut() { Current.Out(out var was, 4); return Current.X + "|" + was; }
+            public string OfAPropertyOutHeld() { Current.Out(out Line[N], 4); return Current.X + "|" + Line[0]; }
+            public string OfAPropertyRef() { var moved = Current.Ref(ref Line[N]); return Current.X + "|" + moved + "|" + Line[0]; }
+            public string OfAPropertyGeneric() { var made = Current.Made(in Line[N], new Pair(1, 2)); return Current.X + "|" + made; }
+            public string OfAReadonly() { Kept.In(in Line[N]); return Kept.X.ToString(); }
+            public string OfACall() { Give().In(in Line[N]); return Own.X.ToString(); }
+            public string OfEach() { foreach (var m in All) m.In(in Line[N]); return All[0].X + "|" + All[1].X; }
+            public string OfAValue() { Maybe!.Value.In(in Line[N]); return Maybe!.Value.X.ToString(); }
+            public string OfAnItem() { var list = new List<Mover> { new Mover() }; list[0].In(in Line[N]); return list[0].X.ToString(); }
+            private void Reads(in Mover m) => m.In(in Line[N]);
+            public string OfAnIn() { Reads(in Own); return Own.X.ToString(); }
+            public string OfItsOwn() { var kept = Own; Own.In(in Line[N]); return Own.X + "|" + kept.X; }
+        }
         public delegate void Act(int by, ref int cell);
         public class Cell { public int V; public int[] Items = { 1, 2, 3 }; }
         public class Desk
@@ -77,6 +106,7 @@ public class ByReferenceArgumentConformanceTests
             public string SharedByCode() { var b = Dots[1]; Add(4, ref Dots[Next()].X); return b.X + "|" + Dots[1].X; }
             public string SharedAsItRuns() { Dot kept = default; void Keep(ref int x) { kept = Dots[N]; x += 5; } Keep(ref Dots[N].X); return kept.X + "|" + Dots[0].X; }
             public string SharedByAReceiver() { var b = Dots[1]; Moved().Deconstruct(out Dots[N].X, out Dots[N].Y); return b.X + "|" + b.Y + "|" + Dots[0].X + "|" + Dots[1].X + Dots[1].Y; }
+            public int Puts(int by, out int cell) { N += 2; cell = by; return by; }
             public string InALambda() { Func<int> f = () => { Add(Next(), ref Line[N]); return 1; }; f(); return Show(); }
         }
         public static class Take
@@ -179,6 +209,27 @@ public class ByReferenceArgumentConformanceTests
         ("written with an operator", "var i = 0; var a = new (int A, int B)[2, 2]; a[i++, 0].A = 3; a[i++, 0].B += 4; return a[0, 0].A + \"|\" + a[1, 0].B + \"|\" + i;"),
         ("written with an operator, in one dimension", "var i = 0; var a = new (int A, int B)[2]; a[i++].B += 4; a[i++].B++; return a[0].B + \"|\" + a[1].B + \"|\" + i;"));
 
+    /// <summary>
+    /// A method that writes its own value runs on a copy where C# gives it one: what a property, a call or an indexer
+    /// answers, and what no write goes through. A call that hands a place by reference is written as more than a call, and
+    /// ran on the property's own value.
+    /// </summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void ACallOnATemporary_LeavesWhatItWasReadFrom(bool annotate) => Same(annotate,
+        ("a property's, by in", "return new Yard().OfAProperty();"),
+        ("a property's, by in at an index nothing moves", "return new Yard().OfAPropertyStill();"),
+        ("a property's, by out", "return new Yard().OfAPropertyOut();"),
+        ("a property's, by out into a place", "return new Yard().OfAPropertyOutHeld();"),
+        ("a property's, by ref", "return new Yard().OfAPropertyRef();"),
+        ("a property's, closed by its type arguments", "return new Yard().OfAPropertyGeneric();"),
+        ("a readonly field's", "return new Yard().OfAReadonly();"),
+        ("a call's", "return new Yard().OfACall();"),
+        ("a foreach variable's", "return new Yard().OfEach();"),
+        ("a nullable's", "return new Yard().OfAValue();"),
+        ("a list's item", "return new Yard().OfAnItem();"),
+        ("an in parameter's", "return new Yard().OfAnIn();"),
+        ("a field's own", "return new Yard().OfItsOwn();"));
+
     /// <summary>What nothing moves is as it was.</summary>
     [SkippableTheory, InlineData(true), InlineData(false)]
     public void APlaceNothingMoves_IsNamedAgain(bool annotate) => Same(annotate,
@@ -198,6 +249,11 @@ public class ByReferenceArgumentConformanceTests
         ("one the method itself takes", "return new Desk().SharedAsItRuns();"),
         ("one the receiver of a Deconstruct moves", "return new Desk().SharedByAReceiver();"),
         ("one a call that may not run names", "var a = new Dot[2]; var b = a[1]; Desk? d = new Desk(); d?.Put(4, out a[1].X); Desk? none = null; none?.Add(3, ref a[0].X); return b.X + \"|\" + a[1].X + \"|\" + a[0].X;"),
+        ("one a call that may not run moves", "Desk? d = new Desk(); var b = d.Dots[0]; d?.Step(ref d.Dots[d.N].X); return b.X + \"|\" + d!.Dots[0].X + \"|\" + d.Dots[1].X;"),
+        ("the last one a call that may not run moves", "Desk? d = new Desk { N = 2 }; var b = d.Dots[2]; d?.Step(ref d.Dots[d.N].X); return b.X + \"|\" + d!.Dots[2].X;"),
+        ("a tuple's item a call that may not run moves", "Desk? d = new Desk(); var b = d.Pairs[0]; d?.Step(ref d.Pairs[d.N].B); return b.B + \"|\" + d!.Pairs[0].B + \"|\" + d.Pairs[1].B;"),
+        ("a rectangular array's, a call that may not run moves", "Desk? d = new Desk(); var b = d.Board[0, 0]; d?.Step(ref d.Board[d.N, 0].A); return b.A + \"|\" + d!.Board[0, 0].A + \"|\" + d.Board[1, 0].A;"),
+        ("one a query's clause moves", "var d = new Desk(); var b = d.Dots[0]; var r = (from i in Enumerable.Range(1, 1) where d.Puts(i, out d.Dots[d.N].X) > 0 orderby i select i).ToList(); return r[0] + \"|\" + b.X + \"|\" + d.Dots[0].X;"),
         ("one a Deconstruct that may not run names", "var a = new Dot[2]; var b = a[1]; Pair? p = new Pair(3, 4); p?.Deconstruct(out a[1].X, out a[1].Y); return b.X + \"|\" + b.Y + \"|\" + a[1].X + a[1].Y;"),
         ("a rectangular array's, by ref", "var g = new Dot[2, 2]; g[0, 1].X = 3; var b = g[0, 1]; Take.Up(ref g[0, 1].X); return b.X + \"|\" + g[0, 1].X + \"|\" + g[0, 0].X;"),
         ("a rectangular array's, by a parse", "var g = new Dot[2, 2]; g[0, 1].X = 3; var b = g[0, 1]; int.TryParse(\"7\", out g[0, 1].X); return b.X + \"|\" + g[0, 1].X;"),

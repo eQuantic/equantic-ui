@@ -77,25 +77,32 @@ internal static class ValueCopies
             foreach (var argument in handing.Arguments)
                 holders.AddRange(HoldersOf(argument, context));
 
-        if (Written(operation, context) is { } owner && IsMutableValue(owner.Type))
+        if (Written(operation, context) is { } owner && IsMutableValue(owner.Type) && RunsOnACopy(operation, node, context) is null)
         {
-            // A mutating call on a temporary (a property's or a call's result), or on storage C# never writes
-            // through (a foreach or using variable, an `in` parameter, a readonly field outside its
-            // constructor), runs on a copy, as C# runs it on the temporary or on a defensive copy.
-            if (operation is IInvocationOperation
-                && (owner is IPropertyReferenceOperation or IInvocationOperation || ReadOnlyStorage(owner, node, context))
-                && translated is JsCall { Target: JsMember callee } call)
-            {
-                translated = call with { Target = callee with { Target = Copy(owner.Type!, callee.Target) } };
-            }
-            else
-            {
-                var path = new List<Holder>();
-                if (HoldersBefore(owner, node, path, context)) holders.AddRange(path);
-            }
+            var path = new List<Holder>();
+            if (HoldersBefore(owner, node, path, context)) holders.AddRange(path);
         }
         return Sequence(holders, translated);
     }
+
+    /// <summary>
+    /// The call of a method that writes its own value, <paramref name="call"/>, on a copy of what it is called on where C#
+    /// runs it on one: a temporary (a property's or a call's result), and storage C# never writes through (a foreach or
+    /// using variable, an <c>in</c> parameter, a readonly field outside its constructor). Taken where the call is made, before
+    /// what a reference writes back is written around it: settled after, a call that hands anything by reference was no call
+    /// any more, and ran on the property's own value (#2672).
+    /// </summary>
+    internal static JsExpr OnACopy(ExpressionSyntax node, JsExpr call, ConversionContext context) =>
+        call is JsCall { Target: JsMember callee } made && context.SemanticHelper.GetOperation(node) is { } operation
+        && RunsOnACopy(operation, node, context) is { } value
+            ? made with { Target = callee with { Target = Copy(value, callee.Target) } }
+            : call;
+
+    /// <summary>The type of the value a call runs on a copy of, or null where it runs on the value itself.</summary>
+    private static ITypeSymbol? RunsOnACopy(IOperation operation, SyntaxNode node, ConversionContext context) =>
+        operation is IInvocationOperation && Written(operation, context) is { } owner && IsMutableValue(owner.Type)
+        && (owner is IPropertyReferenceOperation or IInvocationOperation || ReadOnlyStorage(owner, node, context))
+            ? owner.Type : null;
 
     /// <summary>What holds a value one of whose members is written: the value's type, the place that is given a copy
     /// of it, and what writes that place where JavaScript assigns no such one.</summary>

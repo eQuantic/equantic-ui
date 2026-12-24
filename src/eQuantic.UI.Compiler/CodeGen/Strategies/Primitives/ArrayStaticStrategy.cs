@@ -214,7 +214,7 @@ public class ArrayStaticStrategy : IConversionStrategy
                     taken.Of(size) ?? context.Converter.ConvertIr(size.Expression), place, Ir.JsExpr.Opaque(ZeroOf(resized.Expression, context)));
                 // A field of a value is written into a copy of the value, as a call's reference is, once the size was read.
                 var copies = context.SemanticHelper.GetOperation(resized) is IArgumentOperation { Parameter.Type: { } type } handed
-                    ? new ValueCopies.AtTheWrites().Before(type, taken.HoldersOf(handed, context)) : "";
+                    ? new ValueCopies.AtTheWrites().Before(type, taken.HoldersOf(resized, handed, context)) : "";
                 if (copies.Length == 0) return taken.Before(Ir.JsExpr.Binary(place, "=", answer));
                 var resizedTo = taken.Hold(answer, context);
                 return taken.Before(Ir.JsExpr.Callish($"({copies}{Ir.JsExprWriter.Write(place)} = {Ir.JsExprWriter.Write(resizedTo)})"));
