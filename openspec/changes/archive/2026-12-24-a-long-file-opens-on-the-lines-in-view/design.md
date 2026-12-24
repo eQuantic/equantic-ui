@@ -27,8 +27,10 @@ later.
 
 **The bound is a constant, never measured.** The server and the browser build the same first frame, which hydration needs.
 
-**The window starts at the top.** A reveal asked before the view is known asks nothing (`CodeEditorController.RevealInCenter`),
-so on its first frame every view stands at its start.
+**The window starts where the view does.** A reveal asked before the view is known asks nothing
+(`CodeEditorController.RevealInCenter`), so an editor just opened stands at its start. One that grew with its code and scrolls it
+again keeps the last request it made, and both targets honour that request in a view just mounted, before the view says where it
+stands. So the first window is taken from the request.
 
 **`CodeBlock.WindowOf` still answers "all of them" for no viewport.** A snippet has none. The two components that scroll say
 which viewport they have or take (`CodeBlock.ViewportOf`), and the block is handed the same number, so the marks and the lines

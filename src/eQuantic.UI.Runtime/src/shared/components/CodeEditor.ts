@@ -126,7 +126,7 @@ export class CodeEditor extends StatefulComponent {
         if (!windowed) {
             this._offset = 0;
             this._viewport = 0;
-        }
+        } else { let asked: any; if (this._viewport <= 0 && (asked = editor.verticalScroll) != null) this._offset = asked.offset; }
         let shown = editor.grid.rows;
         let rowCount = shown?.rowCount ?? editor.document.lineCount;
         let viewportHeight = windowed ? CodeBlock.viewportOf(this._viewport, this.height, this.maxHeight) : 0;

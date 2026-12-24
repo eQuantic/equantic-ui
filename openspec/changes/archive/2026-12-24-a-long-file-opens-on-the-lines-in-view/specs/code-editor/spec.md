@@ -17,6 +17,11 @@ blank in a window up to that height. An editor as tall as its code SHALL build a
 - **WHEN** the window is 4,000 dp tall
 - **THEN** the first frame has a line everywhere the measured one has
 
+#### Scenario: A view mounted again
+
+- **WHEN** an editor that was asked to show line 5,000 grows with its code and then scrolls it again
+- **THEN** the first frame of its new view, which stands at that line, holds the lines there
+
 #### Scenario: The page a server writes
 
 - **WHEN** a server renders a page with that editor

@@ -755,6 +755,9 @@ public sealed class CodeEditor : StatefulComponent
             _offset = 0;
             _viewport = 0;
         }
+        // A viewport mounted now goes to the last place the editor was asked to show before it says where it
+        // stands, so its first window is there: at the top, the frame a person sees had no line in it (#2808).
+        else if (_viewport <= 0 && editor.VerticalScroll is { } asked) _offset = asked.Offset;
         // The lines this build draws, and the only ones anything is measured on: the selection's
         // bands and the matches are asked for between these two, not over the whole file.
         // Counted in ROWS: a folded region's lines have none (#1119), as a diff's hidden runs have one.

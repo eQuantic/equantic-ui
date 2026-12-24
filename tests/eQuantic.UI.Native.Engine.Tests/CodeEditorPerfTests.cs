@@ -178,6 +178,50 @@ public class CodeEditorPerfTests
         first.Should().BeGreaterThanOrEqualTo(Built(host.LastFrame!.Root), "the first frame holds what the measured one does");
     }
 
+    /// <summary>
+    /// An editor that grew with its code and scrolls it again has a new view, which goes where the editor was last asked to
+    /// before it says where it stands. Its first frame holds the lines there, and not the top of the file alone.
+    /// </summary>
+    [Fact]
+    public void AViewMountedAgain_OpensOnTheLinesTheEditorWasAskedFor()
+    {
+        var page = new Resized(File(10_000));
+        var host = Rendered(page, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        page.Editor!.Editor.RevealInCenter(new CodePosition(5_000, 0));
+        for (var i = 0; i < 3; i++) host.RenderFrame(new DisplayListBuilder());
+        Holds(host.LastFrame!.Root, 5_000).Should().BeTrue("the editor went there");
+
+        page.Show(SizeValue.Hug);
+        host.RenderFrame(new DisplayListBuilder());
+        Built(host.LastFrame!.Root).Should().Be(10_000, "it grew with its code");
+        page.Show(SizeValue.Fill);
+        host.RenderFrame(new DisplayListBuilder());
+
+        Holds(host.LastFrame!.Root, 5_000).Should().BeTrue("the view stands there in its first frame");
+        Built(host.LastFrame!.Root).Should().BeLessThan(300);
+    }
+
+    private static bool Holds(LayoutNode node, int line) =>
+        (node.Source is Text text && text.PlainContent.Contains($"x{line}", StringComparison.Ordinal)) || node.Children.Any(child => Holds(child, line));
+
+    /// <summary>A page that changes how tall its editor is. The first editor it builds stays, and takes what the next ones say.</summary>
+    private sealed class Resized(string code) : StatefulComponent
+    {
+        private SizeValue _height = SizeValue.Fill;
+
+        public CodeEditor? Editor { get; private set; }
+
+        public void Show(SizeValue height) => SetState(() => _height = height);
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var built = new CodeEditor(code, "csharp") { Height = _height };
+            Editor ??= built;
+            return built;
+        }
+    }
+
     /// <summary>With no viewport all of the code is on screen, on the first frame and after it.</summary>
     [Fact]
     public void AnUncappedEditor_BuildsAllOfItsCode()
