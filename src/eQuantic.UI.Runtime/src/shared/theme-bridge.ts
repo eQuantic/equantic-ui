@@ -8,19 +8,19 @@
 
 import { ColorToken, SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
 import type { AppTheme, ShadowSpec } from './value-types';
-import type { ColorValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
-import { fontFamily, slotBuilders, typeStyle, type FontFamilyData, type SlotData, type TypeTuple } from './theme-slots';
+import {
+  fontFamily,
+  slotBuilders,
+  typeStyle,
+  wireToken as token,
+  type FontFamilyData,
+  type SlotData,
+  type TokenTuple,
+  type TypeTuple,
+} from './theme-slots';
 import { SPACE_STEPS } from './space-steps';
-
-type RgbaTuple = readonly [number, number, number, number];
-/** A token's light and dark legs, its More pair after them where it differs from Standard at More or at Medium (#1937),
- * and its Medium pair last where that is not its More pair (C# `ThemeBridge.Token`). */
-type TokenTuple =
-  | readonly [RgbaTuple, RgbaTuple]
-  | readonly [RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple]
-  | readonly [RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple];
 
 /** The exact JSON `ThemeBridge.SerializeJson` emits into `window.__EQ_THEME__`. */
 export interface ThemeData {
@@ -76,14 +76,6 @@ export interface ThemeData {
    * result is written, under its type's full name, revived by the record's twin on its first read. */
   values?: Record<string, unknown>;
 }
-
-const color = (t: RgbaTuple): ColorValue => ({ r: t[0], g: t[1], b: t[2], a: t[3] });
-const token = (t: TokenTuple): ColorToken =>
-  t.length === 6
-    ? new ColorToken(color(t[0]), color(t[1]), color(t[2]), color(t[3]), color(t[4]), color(t[5]))
-    : t.length === 4
-      ? new ColorToken(color(t[0]), color(t[1]), color(t[2]), color(t[3]))
-      : new ColorToken(color(t[0]), color(t[1]));
 
 /**
  * Rebuild an `AppTheme` from the serialized blob — the mirror of the generated `photonTheme` object:

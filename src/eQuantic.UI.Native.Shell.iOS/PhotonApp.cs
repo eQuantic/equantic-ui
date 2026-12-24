@@ -1,3 +1,4 @@
+using eQuantic.UI.Native.Hosting;
 using eQuantic.UI.Native.Shell.Apple;
 using eQuantic.UI.Primitives;
 using Foundation;
@@ -26,6 +27,7 @@ public static class PhotonApp
     private static int _maxFrames;
     private static bool _smoothScroll = true;
     private static ComponentBoundary? _boundary;
+    private static PhotonThemeController? _themeController;
     private static PhotonViewController? _screen;
 
     /// <param name="args">The process arguments, as the platform handed them over.</param>
@@ -39,8 +41,11 @@ public static class PhotonApp
     /// <param name="smoothScroll">Whether a scroll glides to where it was sent (see the host).</param>
     /// <param name="boundary">The screen's error boundary, which the app arms with its report; a silent
     /// one when null.</param>
+    /// <param name="themeController">The app's hand on the light and dark switch, which the screen attaches once its
+    /// host exists; null for an app that registered a controller of its own, or none (#2614).</param>
     public static void Run(string[] args, Func<VisualNode> root, IAppTheme theme,
-        ThemeMode? forcedMode = null, int maxFrames = 0, bool smoothScroll = true, ComponentBoundary? boundary = null)
+        ThemeMode? forcedMode = null, int maxFrames = 0, bool smoothScroll = true, ComponentBoundary? boundary = null,
+        PhotonThemeController? themeController = null)
     {
         _root = root;
         _theme = theme;
@@ -48,6 +53,7 @@ public static class PhotonApp
         _maxFrames = maxFrames;
         _smoothScroll = smoothScroll;
         _boundary = boundary;
+        _themeController = themeController;
         UIApplication.Main(args, null, typeof(PhotonAppDelegate));
     }
 
@@ -63,6 +69,7 @@ public static class PhotonApp
         MaxFrames = _maxFrames,
         SmoothScroll = _smoothScroll,
         Boundary = _boundary ?? new ComponentBoundary(),
+        ThemeController = _themeController,
     };
 
     /// <summary>What is the process's and nothing else: which delegate each scene gets.</summary>
