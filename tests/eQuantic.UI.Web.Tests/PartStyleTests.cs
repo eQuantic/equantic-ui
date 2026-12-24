@@ -148,6 +148,21 @@ public class PartStyleTests
     }
 
     [Fact]
+    public void ANearerStepOfTheScale_WinsOverTheCornersStatedBeneathIt()
+    {
+        // Corners win over a step within ONE look. Across two, the nearer look wins whole: a page that asks for full corners
+        // over a theme that states 4 drew the theme's 4 (#2568's review).
+        var cornered = new PartStyle { CornerRadius = new CornerRadii(4), Shape = ShapeScale.Small };
+
+        PartStyle.Merge(cornered, new PartStyle { Shape = ShapeScale.Full })!.ApplyTo(Anatomy, Theme).CornerRadius
+            .Should().Be(new CornerRadii(Theme.Shape(ShapeScale.Full)));
+        PartStyle.Merge(cornered, new PartStyle { BorderWidth = 1 })!.CornerRadius
+            .Should().Be(new CornerRadii(4), "a look that names no step keeps the corners beneath it");
+        PartStyle.Merge(cornered, new PartStyle { Shape = ShapeScale.Full, CornerRadius = new CornerRadii(7) })!
+            .ApplyTo(Anatomy, Theme).CornerRadius.Should().Be(new CornerRadii(7), "corners stated beside the step win over it");
+    }
+
+    [Fact]
     public void EveryMemberOfTheLook_IsMergedByTheLookOverIt()
     {
         // Each member, named alone by the look laid over, wins; every other one is the look under's.
@@ -162,6 +177,8 @@ public class PartStyleTests
             {
                 // A type is dropped with the role that came with another one, and by no other member.
                 if (other.Name == nameof(PartStyle.Type) && member.Name == nameof(PartStyle.Role)) continue;
+                // And corners with the step that came over them.
+                if (other.Name == nameof(PartStyle.CornerRadius) && member.Name == nameof(PartStyle.Shape)) continue;
                 other.GetValue(merged).Should().Be(other.GetValue(under), $"{other.Name} dropped when {member.Name} is laid over");
             }
         }

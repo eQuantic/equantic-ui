@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { photonTheme } from './design-system.generated';
-import { Color, ColorToken, EdgeInsets } from './value-types';
+import { Color, ColorToken, CornerRadii, EdgeInsets } from './value-types';
 import {
   AppThemeExtensions,
   ButtonTheme,
@@ -145,6 +145,19 @@ describe('ThemeColor: a literal, a role or none, at an opacity and laid over ano
     expect(role.equals(ThemeColor.fromColorRole('onBase'))).toBe(false);
     expect(ThemeColor.of('base', 'info').equals(role)).toBe(false);
   });
+
+  it('is built by position, as C# constructs one, and refuses what C# does', () => {
+    const brand = photonTheme.surface;
+    const role = ThemeColor.fromColorRole('base');
+    expect(new ThemeColor(brand, null, null, null).equals(ThemeColor.fromColorToken(brand))).toBe(true);
+    expect(new ThemeColor(null, 'base', 'info', null).equals(ThemeColor.of('base', 'info'))).toBe(true);
+    expect(new ThemeColor(null, 'onBase', null, null, 0.5, role).equals(ThemeColor.fromColorRole('onBase').withOpacity(0.5).over(role))).toBe(true);
+    expect(new ThemeColor(null, null, null, ThemeColor.none).isNone).toBe(true);
+    expect(() => new ThemeColor(brand, 'base')).toThrow('not several of them');
+    expect(() => new ThemeColor(null, null, null, null, 0.5)).toThrow('no token, role or layer');
+    expect(() => new ThemeColor(null, null, 'info')).toThrow('no token, role or layer');
+    expect(() => new ThemeColor(null, null, null, null, 1, role)).toThrow('no token, role or layer');
+  });
 });
 
 describe('ThemeColor: a colour that crossed the wire is revived on its twin, however deep it nests', () => {
@@ -233,6 +246,17 @@ describe('PartStyle: a look laid over a box, and over another look', () => {
     expect(merged.hover?.background?.equals(ThemeBrush.fromColorRole('hover'))).toBe(true);
     expect(merged.type).toBe(recipe.type);
     expect(PartStyle.merge(recipe, new PartStyle({ role: 'caption' }))!.type).toBeNull();
+  });
+
+  it('lets a nearer step of the scale win over corners stated beneath it', () => {
+    const cornered = new PartStyle({ cornerRadius: new CornerRadii(4), shape: 'small' });
+    const stepped = PartStyle.merge(cornered, new PartStyle({ shape: 'full' }))!;
+    expect(stepped.cornerRadius).toBeNull();
+    expect(stepped.applyTo({} as never, photonTheme).cornerRadius).toEqual(new CornerRadii(photonTheme.shape('full')));
+    const kept = PartStyle.merge(cornered, new PartStyle({ borderWidth: 1 }))!;
+    expect(kept.cornerRadius).toBe(cornered.cornerRadius);
+    const both = PartStyle.merge(cornered, new PartStyle({ shape: 'full', cornerRadius: new CornerRadii(7) }))!;
+    expect(both.cornerRadius).toEqual(new CornerRadii(7));
   });
 
   it('dims a disabled look that states none by the theme\'s opacity, and has no state either way', () => {

@@ -209,7 +209,8 @@ A `sealed record`, every member optional, with `Merge(under, over)`:
 The content look is flat, where `BoxStyle` nests a `ContentStyle`, because two of that record's members are not a
 look: the census reads a line limit and an alignment as anatomy, "what the component is", so a slot member that
 set them would move nothing by its own definition. `Shape` beside `CornerRadius` is the idiom `Role` beside
-`Type` already is: the theme's scale by name, or a value of the part's own.
+`Type` already is: the theme's scale by name, or a value of the part's own. Within one look the corners win; over
+another look, a step named alone drops the corners beneath it, so the nearest layer wins here too.
 
 **One projection.** `PartStyle.ApplyTo(BoxStyle box, IAppTheme theme, Variant variant = Variant.Primary,
 bool disabled = false)` answers the box with every member the look states laid over it, colours resolved (D1),

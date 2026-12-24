@@ -81,7 +81,8 @@ public sealed record PartStyle
     /// <paramref name="over"/>'s members laid over <paramref name="under"/>'s: what <paramref name="over"/> names wins, what
     /// it leaves null is <paramref name="under"/>'s, and each of the four diffs merges member by member in turn, so a look
     /// that restates one thing keeps the rest. A type rides the role it was written for, as
-    /// <see cref="ContentStyle.Merge"/> has it. Null when both are.
+    /// <see cref="ContentStyle.Merge"/> has it, and corners ride the step they win over: a look that names a
+    /// <see cref="Shape"/> and no <see cref="CornerRadius"/> drops the corners beneath it. Null when both are.
     /// </summary>
     public static PartStyle? Merge(PartStyle? under, PartStyle? over) =>
         under is null ? over : over is null ? under : new PartStyle
@@ -91,7 +92,9 @@ public sealed record PartStyle
             Foreground = over.Foreground ?? under.Foreground,
             BorderColor = over.BorderColor ?? under.BorderColor,
             BorderWidth = over.BorderWidth ?? under.BorderWidth,
-            CornerRadius = over.CornerRadius ?? under.CornerRadius,
+            // Corners of its own win over a step of the scale WITHIN a look, so a nearer look that names a step must not
+            // inherit the corners a look beneath it states: the farther layer would draw the shape.
+            CornerRadius = over.CornerRadius ?? (over.Shape is null ? under.CornerRadius : null),
             Shape = over.Shape ?? under.Shape,
             Elevation = over.Elevation ?? under.Elevation,
             Opacity = over.Opacity ?? under.Opacity,
