@@ -23,15 +23,39 @@ namespace eQuantic.UI;
 internal static class CapabilityRule
 {
     /// <summary>
-    /// An interface from anywhere but System. The runtime's own interfaces are not dependencies:
-    /// <c>IReadOnlyList&lt;AccordionItem&gt;</c> is how a component receives its items, and an
-    /// Accordion resolving its rows from a container is nonsense — which is exactly what the first
-    /// version of this rule did.
+    /// An interface from anywhere but System: what a container is keyed by, and what no payload carries, since a value
+    /// of one is behaviour. The runtime's own interfaces are neither: <c>IReadOnlyList&lt;AccordionItem&gt;</c> is how a
+    /// component receives its items, and an Accordion resolving its rows from a container is nonsense, which is exactly
+    /// what the first version of this rule did.
     /// </summary>
-    public static bool IsDependency(ITypeSymbol type) =>
+    public static bool IsCapability(ITypeSymbol type) =>
         type.TypeKind == TypeKind.Interface
         && type.ContainingNamespace?.ToDisplayString() is { } space
-        && !space.StartsWith("System", System.StringComparison.Ordinal);
+        && space != "System" && !space.StartsWith("System.", System.StringComparison.Ordinal);
+
+    /// <summary>
+    /// Whether a component's constructor parameter is a service the container fills, rather than a value its caller
+    /// passes: a capability whose interface does not say otherwise (<see cref="IsAValue"/>). Asked of the interface alone,
+    /// never of what declares the parameter: a page is built by the container and may be drawn by another component too,
+    /// so the container hands a page its values as any caller does.
+    /// <para>
+    /// The interface says it, because nothing else can: <c>IClock</c> and <c>ITextInputFormatter</c> live in one
+    /// assembly and one namespace, and only the second is a rule an author hands a field. Read as a service, the
+    /// argument the author passed was dropped in the browser and nothing said so (#2070).
+    /// </para>
+    /// </summary>
+    public static bool IsDependency(IParameterSymbol parameter) =>
+        IsCapability(parameter.Type) && !IsAValue(parameter.Type);
+
+    /// <summary>Whether an interface says it is a value, never a service of a host's (<c>[NotAService]</c>).</summary>
+    public static bool IsAValue(ITypeSymbol type)
+    {
+        foreach (var mark in type.GetAttributes())
+            if (mark.AttributeClass?.Name == "NotAServiceAttribute"
+                && mark.AttributeClass.ContainingNamespace?.ToDisplayString() == "eQuantic.UI.Primitives")
+                return true;
+        return false;
+    }
 
     /// <summary>
     /// Whether the component says it cannot work without this one. `IClock clock` under an enabled

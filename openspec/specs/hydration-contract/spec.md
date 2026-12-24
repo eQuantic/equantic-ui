@@ -83,8 +83,8 @@ other value, a struct or a pair included, SHALL be read member by member.
 
 ### Requirement: A dependency the browser resolves itself never crosses
 
-A constructor parameter whose type is an interface from outside `System` SHALL NOT cross, since the
-browser resolves its own implementation of it.
+A constructor parameter whose type is an interface from outside `System` SHALL NOT cross: the browser resolves
+its own implementation of a service, and of an interface marked `[NotAService]` where the container builds the page.
 
 #### Scenario: A clock
 

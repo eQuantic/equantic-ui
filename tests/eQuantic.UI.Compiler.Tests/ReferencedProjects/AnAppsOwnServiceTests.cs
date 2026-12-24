@@ -290,7 +290,161 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
 
         built.Failed.Should().BeTrue();
         built.Errors.Should().Contain("error EQ2116").And.Contain("Home needs ILedger in the browser, and the app registers none")
-            .And.Contain("builder.Services.AddSingleton<ILedger, TImplementation>()");
+            .And.Contain("builder.Services.AddSingleton<ILedger, TImplementation>()")
+            .And.Contain("mark ILedger with [NotAService]");
+    }
+
+    /// <summary>
+    /// An app whose pages and components take values by an interface. <c>MapPage&lt;T&gt;</c> is the server's, declared here
+    /// as an app's build sees it, since this suite references no server (the conformance suite binds the real one).
+    /// </summary>
+    private static Solution Marked(string types, string registrations, string map = "") =>
+        new Solution().App("App", globalUsings: SharedLibrary.Factories, files:
+        [
+            ("Program.cs",
+                $$"""
+                using eQuantic.UI.Primitives;
+                using eQuantic.UI.Server;
+                using Microsoft.Extensions.DependencyInjection;
+                using App;
+
+                var services = new ServiceCollection();
+                var app = new object();
+                {{registrations}}
+                {{map}}
+                """),
+            ("Server.cs",
+                """
+                namespace eQuantic.UI.Server;
+
+                public static class UIExtensions
+                {
+                    public static object MapPage<TPage>(this object endpoints, string route) => endpoints;
+                }
+                """),
+            ("Types.cs",
+                $$"""
+                using eQuantic.UI.Primitives;
+
+                namespace App;
+
+                [NotAService]
+                public interface IMark { string Of(string text); }
+
+                public sealed class Stars : IMark { public string Of(string text) => "*" + text; }
+
+                [Page("/")]
+                public sealed class Home : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) => new Text("home", TypeRole.BodyM);
+                }
+
+                {{types}}
+                """),
+        ]);
+
+    private static string Takes(string name, string parameters, string shows) =>
+        $$"""
+        public sealed class {{name}}({{parameters}}) : StatelessComponent
+        {
+            public override VisualNode Build(ComponentContext context) => new Text({{shows}}, TypeRole.BodyM);
+        }
+        """;
+
+    [Theory]
+    [InlineData("[Page(\"/marked\")]", "")]
+    [InlineData("[Route(\"/marked\")]", "")]
+    [InlineData("", "app.MapPage<Marked>(\"/marked\");")]
+    public void APageThatTakesAValueByItsInterface_IsBuiltWithTheOneTheAppRegisters(string attribute, string map)
+    {
+        // A page MapPage<T> routes carries no attribute: read by the attribute alone, it was a component whose caller
+        // passes the value, and the router, its only caller, passes nothing.
+        using var solution = Marked(
+            "public sealed class RouteAttribute(string route) : PageAttribute(route);\n" + attribute + "\n"
+            + Takes("Marked", "string text = \"a\", IMark? mark = null", "mark is null ? text : mark.Of(text)"),
+            "services.AddSingleton<IMark, Stars>();", map);
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Marked").Should()
+            .Contain("const mark = $eq.services.resolve($eq.services.provide('IMark', () => new Stars(), 'singleton'));")
+            .And.Contain("return new this(undefined, mark);").And.Contain("static $fromServices()");
+        built.SiblingImportsOf("Marked").Should().Contain("Stars");
+    }
+
+    [Fact]
+    public void AComponentThatIsNoPage_IsBuiltByWhoeverDrawsIt()
+    {
+        // The same component, which nothing routes: the app registers the interface, and the container is not its caller.
+        using var solution = Marked(Takes("Marked", "IMark mark", "mark.Of(\"a\")"), "services.AddSingleton<IMark, Stars>();");
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Marked").Should().NotContain("$fromServices").And.NotContain("$eq.services");
+    }
+
+    [Fact]
+    public void AnInterfaceOfTheSdkThatIsAValue_IsTheAppsToRegister()
+    {
+        // Only the interfaces an app declares were read from its registrations: the SDK's browser registers its own
+        // services. It registers no value, so one of those was never carried, and nothing said so.
+        using var solution = Marked(
+            """
+            public sealed class Kept : ITextInputFormatter
+            {
+                public TextEditingValue Format(TextEditingValue current, TextEdit edit) => current;
+                public TextEditingValue? Command(TextEditingValue current, TextCommand command) => null;
+                public bool Prose => false;
+                public bool Overwriting => true;
+                public bool IsLiteral(string text, int index) => false;
+            }
+
+            [Page("/ruled")]
+            """ + "\n" + Takes("Ruled", "ITextInputFormatter rule", "rule.Overwriting ? \"over\" : \"insert\""),
+            "services.AddSingleton<ITextInputFormatter, Kept>();");
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Ruled").Should().Contain("$eq.services.provide('ITextInputFormatter', () => new Kept(), 'singleton')");
+    }
+
+    [Theory]
+    [InlineData("", "the app registers none")]
+    [InlineData("services.AddSingleton<IMark>(provider => new Stars());", "only the server can run")]
+    public void APageWhoseValueTheBrowserCannotBuild_IsAnErrorAtTheBuild(string registrations, string says)
+    {
+        using var solution = Marked(Takes("Marked", "IMark mark", "mark.Of(\"a\")"), registrations,
+            "app.MapPage<Marked>(\"/marked\");");
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        // The mark is no answer here: the interface carries it, and the container is the page's only caller.
+        built.Errors.Should().Contain("error EQ2116").And.Contain(says).And.NotContain("[NotAService]");
+    }
+
+    [Theory]
+    [InlineData("public sealed class {0}(IClockwork clock) : StatelessComponent", "", true)]
+    [InlineData("[Page(\"/x\")] public sealed class {0}(IClockwork clock) : StatelessComponent", "", false)]
+    [InlineData("public sealed class {0}(IClockwork clock) : StatelessComponent", "app.MapPage<Wound>(\"/x\");", false)]
+    public void TheMarkIsAdvised_OnlyWhereSomeoneCouldPassTheValue(string declaration, string map, bool advised)
+    {
+        using var solution = Marked("public interface IClockwork { string Ticks(); }\n" + declaration.Replace("{0}", "Wound")
+            + "\n{\n    public override VisualNode Build(ComponentContext context) => new Text(clock.Ticks(), TypeRole.BodyM);\n}\n",
+            "", map);
+        var built = solution.Build();
+
+        built.Errors.Should().Contain("error EQ2116").And.Contain("the app registers none");
+        built.Errors.Contains("mark IClockwork with [NotAService]").Should().Be(advised);
+    }
+
+    [Fact]
+    public void AServicesImplementation_IsNotToldToMarkWhatItTakes()
+    {
+        // Ledger is built by the container, so what it needs can only be registered.
+        using var solution = Solution(program: Program.Replace("services.AddTransient<IRates, Rates>();", ""));
+        var built = solution.Build();
+
+        built.Errors.Should().Contain("error EQ2116").And.Contain("IRates").And.NotContain("[NotAService]");
     }
 
     [Fact]
