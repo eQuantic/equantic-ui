@@ -30,7 +30,7 @@ public class VerticalWheelTests
     private static Box Sized(float width, float height, VisualNode? child = null) =>
         new(new BoxStyle { Width = width, Height = height }, child);
 
-    /// <summary>A page 300 by 200 of a strip 100 tall at its top, over <paramref name="below"/> more, and where each stands.</summary>
+    /// <summary>A page 300 by 200 of a strip 100 tall at its top, over what a test puts below it, and where each stands.</summary>
     private sealed class Page
     {
         public float Down, Across;
