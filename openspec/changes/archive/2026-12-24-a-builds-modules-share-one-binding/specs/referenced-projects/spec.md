@@ -50,6 +50,11 @@ imported from its own module.
 - **WHEN** the app declares its own `Badge`, and a page places it
 - **THEN** the page's module imports `Badge` from the app's own, and not from the runtime
 
+#### Scenario: A type of .NET's named like a component of the library
+
+- **WHEN** a class of the app names `List<T>`, and the library has a component `List`
+- **THEN** the class's module imports nothing of the library for it
+
 ## RENAMED Requirements
 
 - FROM: `### Requirement: The SDK's shared libraries bind the same in any app`
