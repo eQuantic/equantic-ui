@@ -63,19 +63,31 @@ class MoveHost extends StatefulComponent {
         null,
         (node: TreeNode) => pressed.push(node.key),
         null,
-        {
-          label: 'Files',
-          expandedKeys: this.expanded,
-          loadChildren: async (node: TreeNode) => {
-            loads.push(node.key);
-            return (listing[node.key] ?? []).map((name) => leaf(`${node.key}/${name}`, name));
-          },
-          onMoved: async (move: TreeMove) => {
-            moved.push(say(move));
-            await work;
-          },
-          canMove: (move: TreeMove) => move.parent?.key !== 'locked',
+        // loadChildren, onToggled, expandedKeys, revealPath, label
+        async (node: TreeNode) => {
+          loads.push(node.key);
+          return (listing[node.key] ?? []).map((name) => leaf(`${node.key}/${name}`, name));
         },
+        null,
+        this.expanded,
+        null,
+        'Files',
+        // height, rowBuilder, onRenamed, onCreated, edit, reload, busyKeys, menuBuilder, onMenuSelect
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        // onMoved, canMove
+        async (move: TreeMove) => {
+          moved.push(say(move));
+          await work;
+        },
+        (move: TreeMove) => move.parent?.key !== 'locked',
       ) as never,
     );
     return column as never;

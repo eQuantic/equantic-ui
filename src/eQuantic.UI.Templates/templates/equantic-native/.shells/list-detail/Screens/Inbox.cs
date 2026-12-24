@@ -27,11 +27,8 @@ public static class Inbox
     /// which one it is — on a wide window the highlight is the only thing saying so.</summary>
     public static VisualNode List(int? selected, Action<int> onChoose) =>
         ScrollView(Column(gap: 0, children: [
-            .. Items.Select((message, index) => (VisualNode)new ListItem(message.Title, message.From)
-            {
-                Selected = index == selected,
-                OnPressed = () => onChoose(index),
-            }),
+            .. Items.Select((message, index) => (VisualNode)ListItem(message.Title, message.From,
+                selected: index == selected, onPressed: () => onChoose(index))),
         ]));
 
     /// <summary>The detail pane — the same CODE for both shapes, because a phone and a tablet

@@ -12,7 +12,6 @@ import type {
   AnchorPlacementValue,
   ITextInputFormatter,
   NavigableMoveValue,
-  NavigableNode,
   PositionedNode,
   PressableNode,
   StyleDiffValue,
@@ -233,7 +232,7 @@ export interface VisualNodeConfig {
  * What an object initializer may set on every node with one child: the C# `SingleChildNode.Child`, besides what every
  * node takes. The child is a constructor parameter too, and an initializer that sets it reaches the config (#1823).
  */
-interface SingleChildNodeConfig extends VisualNodeConfig {
+export interface SingleChildNodeConfig extends VisualNodeConfig {
   child?: VisualChild;
 }
 
@@ -2678,15 +2677,25 @@ export class Navigable extends VisualNode {
    * crosses as a plain array, so that is the type; the realizer reads exactly two entries. */
   activeCell: readonly number[] | null = null;
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2145).
   constructor(
     onMove: (move: NavigableMoveValue) => void,
     rows: VisualNode[],
-    // `rows` and `onMove` are also constructor parameters: an initializer that sets one reaches the config (#1823).
-    config?: VisualNodeConfig & ConfigOf<NavigableNode, 'rows'> & { rows?: VisualNode[] },
+    label = '',
+    role: 'grid' | 'tree' = 'grid',
+    hasHeaderRow = false,
+    activeCell: readonly number[] | null = null,
+    onTextSearch: ((text: string) => void) | null = null,
+    config?: VisualNodeConfig,
   ) {
     super();
     this.onMove = onMove;
     this.rows = rows;
+    this.label = label;
+    this.role = role;
+    this.hasHeaderRow = hasHeaderRow;
+    this.activeCell = activeCell;
+    this.onTextSearch = onTextSearch;
     if (config) Object.assign(this, config);
   }
 }

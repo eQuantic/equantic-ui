@@ -664,6 +664,6 @@ public class NativeRoleTests
     {
         var row = new Row(gap: 0);
         row.Add(cell);
-        return new Navigable(_ => { }, [row]) { Label = "Weeks" };
+        return new Navigable(_ => { }, [row], label: "Weeks");
     }
 }

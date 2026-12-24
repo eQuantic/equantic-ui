@@ -30,6 +30,10 @@ internal sealed record LookProbeSlot
     /// <summary>The size of an icon: a component hands it to an <see cref="Icon"/>, which refuses every size but four.</summary>
     public float? IconSize { get; init; }
 
+    /// <summary>The padding of a row of one line: read by <see cref="ReadsAtAnIntegersDefault"/>, only while an integer it may go
+    /// without is at its default.</summary>
+    public float? OneLinePadding { get; init; }
+
     /// <summary>A distance a component clamps to a floor, so some of the values the census moves it to change nothing.</summary>
     public float? Clamped { get; init; }
 }

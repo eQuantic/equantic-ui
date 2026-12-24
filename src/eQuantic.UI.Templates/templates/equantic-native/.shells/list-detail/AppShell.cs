@@ -31,14 +31,12 @@ public sealed class AppShell : StatefulComponent
             Height = SizeValue.Fill,
             Background = context.Theme.Background,
         },
-        SafeArea(new ListDetail(
+        SafeArea(ListDetail(
             list: () => Inbox.List(_selected, index => SetState(() => _selected = index)),
             detail: _selected is { } chosen ? () => Inbox.Detail(context.Theme, chosen) : null,
             listTitle: () => "Inbox",
             title: _selected is { } open ? () => Inbox.Items[open].Title : null,
-            onBack: () => SetState(() => _selected = null))
-        {
-            Placeholder = EmptyState(Icon(Icons.Mail), "Pick a message",
-                "Choose one on the left and it opens here."),
-        }, SafeEdges.Top));
+            onBack: () => SetState(() => _selected = null),
+            placeholder: EmptyState(Icon(Icons.Mail), "Pick a message",
+                "Choose one on the left and it opens here.")), SafeEdges.Top));
 }
