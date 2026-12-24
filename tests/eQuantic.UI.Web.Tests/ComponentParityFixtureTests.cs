@@ -97,9 +97,13 @@ public class ComponentParityFixtureTests
         ("control-states-disabled-simulated",
             new Simulated(SimulatedState.Pressed | SimulatedState.Focused, DisabledControlStates()), NoPresses),
         // A picture of a control holding another (#616): both producers picture the OUTER one, and the
-        // inner control's boxes keep their real focus and press rules, as a real press stops there.
+        // inner control's boxes keep their real focus and press rules, as a real press stops there. The outer
+        // one holds nothing else and lent itself to the inner, so the ring is the inner's (#2493).
         ("nested-control-simulated",
             new Simulated(SimulatedState.Pressed | SimulatedState.Focused, NestedControlStates()), NoPresses),
+        // A pressable that lent itself to the one button it holds, pictured focused (#2493): the button is marked.
+        ("lent-pressable-focused-simulated", new Simulated(SimulatedState.Focused,
+            new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { })), NoPresses),
         // A draggable resting OPEN over a box with its own transform, a colour fade and a hover that
         // lifts it (#511): the offset rides `translate` on both producers, beside the box's
         // `transform`, and its glide joins the box's transition list instead of replacing it.
@@ -337,6 +341,10 @@ public class ComponentParityFixtureTests
             new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }, role: PressableRole.Checkbox),
             () => { },
             label: "Open"), NoPresses),
+        // One that may not take the keyboard is its button all the same, whose place in the Tab order stands (#2646).
+        ("pressable-that-takes-no-keyboard-around-a-button", new Pressable(
+            new IconButton(new Icon(Icons.Info), "Help"), () => { },
+            label: "Open", canRequestFocus: false), NoPresses),
         ("pressable-around-a-disabled-yielded-pressable", new Pressable(
             new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }, disabled: true),
             () => { },
@@ -499,6 +507,27 @@ public class ComponentParityFixtureTests
         ("merge-a-heading-over-an-image", new MergeSemantics(new Image("/logo.png", 96, 24, label: "Acme"), 1), NoPresses),
         ("merge-a-heading-keeps-a-control", new MergeSemantics(Line(false,
             new Text("Inbox", TypeRole.Title, Theme.TextPrimary), new Pressable(new Text("Close", TypeRole.BodyM, Theme.TextPrimary), () => { })), 2), NoPresses),
+        // And one that says nothing is no heading (#2060): a title of spaces, and one made only of controls.
+        // Spaces, not "": a text of no characters has no node in the server's tree and one in the client's (text-input).
+        ("merge-a-heading-with-nothing-to-say", new MergeSemantics(new Text("  ", TypeRole.Title, Theme.TextPrimary), 1), NoPresses),
+        ("merge-a-heading-of-controls-alone", new MergeSemantics(Line(false,
+            new Pressable(new Text("Choose an account", TypeRole.BodyM, Theme.TextPrimary), () => { })), 1), NoPresses),
+        ("merge-a-heading-that-is-a-link", new MergeSemantics(new Text("", TypeRole.Title, Theme.TextPrimary,
+            spans: [new TextRun("Acme") { Destination = "/home" }]), 1), NoPresses),
+        // Named by its author, over a control or not, and what an inner merge already made one control of.
+        ("merge-a-heading-of-a-group-over-a-picture", new MergeSemantics(new Group(new Image("/logo.png", 96, 24)) { Label = "Acme" }, 1), NoPresses),
+        ("merge-a-heading-around-a-merged-group", new MergeSemantics(new MergeSemantics(new Group(
+            new Pressable(new Text("Choose", TypeRole.BodyM, Theme.TextPrimary), () => { })) { Label = "Acme" }), 1), NoPresses),
+        ("merge-a-heading-around-a-merged-named-link", new MergeSemantics(new MergeSemantics(new Semantics(
+            new Link("/", new Image("/logo.png", 96, 24))) { Label = "Acme" }), 1), NoPresses),
+        ("merge-a-heading-over-a-picture-named-with-spaces", new MergeSemantics(new Image("/logo.png", 96, 24, label: "  "), 1), NoPresses),
+        ("merge-a-heading-named-over-a-link", new MergeSemantics(new Semantics(
+            new Link("/", new Image("/logo.png", 96, 24))) { Label = "Acme" }, 1), NoPresses),
+        ("merge-a-heading-of-a-named-group", new MergeSemantics(new Group(Line(false,
+            new Text("beta", TypeRole.Caption, Theme.TextPrimary),
+            new Pressable(new Text("Choose", TypeRole.BodyM, Theme.TextPrimary), () => { }))) { Label = "Acme" }, 1), NoPresses),
+        ("merge-a-heading-around-a-merged-link", new MergeSemantics(new MergeSemantics(new Text("", TypeRole.Title, Theme.TextPrimary,
+            spans: [new TextRun("Welcome to "), new TextRun("Acme") { Destination = "/home" }])), 1), NoPresses),
         // The navigation's content half (#1611): a title that is not a string, and destinations that are nodes.
         ("app-bar-row-title", new AppBar(Line(false, new Text("Acme"), new Text("beta", TypeRole.Caption)),
             actions: [new IconButton(new Icon(Icons.Search), "Search"), new Text("Help")]), NoPresses),

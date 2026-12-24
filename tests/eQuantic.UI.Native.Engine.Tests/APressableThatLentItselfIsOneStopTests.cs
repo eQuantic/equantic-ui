@@ -221,6 +221,134 @@ public class APressableThatLentItselfIsOneStopTests
             .HaveCount(controlTakesIt ? 1 : 0, "the web's one stop is the button");
     }
 
+    /// <summary>A pressable that may not take the keyboard, around a button that may (#2646): the button is the control, so
+    /// Tab reaches the pair and Enter runs both presses, on the node a reader is told about, and a press on the button
+    /// leaves the keyboard there. On what the wrapper shows around the button, a press leaves the keyboard where it was:
+    /// that place is the wrapper's, which asked for no more. Photon had no stop at all here, and the web two buttons, one
+    /// inside the other.</summary>
+    [Fact]
+    public void AWrapperThatMayNotTakeTheKeyboard_LeavesItToTheButtonItHolds()
+    {
+        var pressed = new List<string>();
+        VisualNode Tree()
+        {
+            var button = new Pressable(new Box(new BoxStyle { Width = 60, Height = 60 }), () => pressed.Add("button"), label: "Help");
+            var row = new Row(gap: 20);
+            row.Add(new Button("Before", onPressed: () => { }));
+            row.Add(new Pressable(new Box(new BoxStyle { Padding = EdgeInsets.All(70) }, button), () => pressed.Add("card"),
+                canRequestFocus: false));
+            row.Add(new Button("After", onPressed: () => { }));
+            return row;
+        }
+
+        var host = new PhotonHost(Tree(), Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+
+        host.FocusNext().Should().BeTrue();
+        var before = host.FocusedId;
+        host.FocusNext().Should().BeTrue();
+        host.FocusedId.Should().Be(Trigger(host).Id, "Tab goes from the first button to the pair, which a reader hears as one button");
+        host.KeyDown("Enter").Should().BeTrue();
+        pressed.Should().Equal(["button", "card"], "a key runs them as a click bubbles");
+        host.FocusNext().Should().BeTrue();
+        host.FocusedId.Should().Be(host.Semantics().Single(node => node.Label == "After").Id, "and then to the last one");
+
+        var card = host.LastFrame!.HitRegions.Single(region => !region.Node.CanRequestFocus).Drawn;
+        host.FocusPrevious();
+        host.FocusPrevious();
+        host.FocusedId.Should().Be(before);
+        pressed.Clear();
+        host.PressDown(card.X + 6, card.Y + 6);
+        host.PressUp(card.X + 6, card.Y + 6);
+        pressed.Should().Equal(["card"]);
+        host.FocusedId.Should().Be(before, "the padding is the wrapper's, and the wrapper may not take the keyboard");
+
+        pressed.Clear();
+        host.PressDown(card.X + card.Width / 2, card.Y + card.Height / 2);
+        host.PressUp(card.X + card.Width / 2, card.Y + card.Height / 2);
+        pressed.Should().Equal(["button", "card"]);
+        host.FocusedId.Should().Be(Trigger(host).Id, "the button may take it");
+
+        using var tester = new ComponentTester(Theme);
+        tester.Pump(Tree());
+        tester.Html.Should().NotContain("role=\"button\"", "the wrapper is a span that says nothing, and the button is the one control").And
+            .NotContain("tabindex", "and the button stands where the browser puts it in the Tab order");
+    }
+
+    /// <summary>The same around a button with no press of its own, a menu's trigger: the press that lands on it is the
+    /// wrapper's to run, and the button's to take the keyboard with, as the browser gives it to the button (#2646).</summary>
+    [Fact]
+    public void AWrapperThatMayNotTakeTheKeyboard_LeavesItToAButtonWithNoPressOfItsOwn()
+    {
+        var pressed = new List<string>();
+        var button = new Pressable(new Box(new BoxStyle { Width = 60, Height = 60 }), null, label: "Help");
+        var card = new Pressable(new Box(new BoxStyle { Padding = EdgeInsets.All(70) }, button), () => pressed.Add("card"),
+            canRequestFocus: false);
+        var host = new PhotonHost(card, Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        var drawn = host.LastFrame!.HitRegions.Single(region => region.Node == card).Drawn;
+
+        host.PressDown(drawn.X + 6, drawn.Y + 6);
+        host.PressUp(drawn.X + 6, drawn.Y + 6);
+        host.FocusedId.Should().BeNull("the padding is the wrapper's");
+        host.PressDown(drawn.X + drawn.Width / 2, drawn.Y + drawn.Height / 2);
+        host.PressUp(drawn.X + drawn.Width / 2, drawn.Y + drawn.Height / 2);
+
+        pressed.Should().Equal(["card", "card"]);
+        host.FocusedId.Should().Be(Trigger(host).Id);
+        host.LastFrame.FocusStops.Should().ContainSingle(stop => stop.Id == host.FocusedId, "and Tab goes on from it");
+    }
+
+    /// <summary>What a pressable in between shows around the button is inside the outer one too, which asked for the keyboard
+    /// to stay where it is, so a press there leaves it, whether the one in between has a press of its own or not (#2646).
+    /// The button still takes it.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ThePaddingOfAWrapperInBetween_AsksTheOneAroundItToo(bool betweenPresses)
+    {
+        var pressed = new List<string>();
+        var button = new Pressable(new Box(new BoxStyle { Width = 60, Height = 60 }), () => pressed.Add("button"), label: "Help");
+        var between = new Pressable(new Box(new BoxStyle { Padding = EdgeInsets.All(70) }, button),
+            betweenPresses ? () => pressed.Add("between") : null);
+        var row = new Row(gap: 20);
+        row.Add(new Button("Before", onPressed: () => { }));
+        row.Add(new Pressable(between, () => pressed.Add("outer"), canRequestFocus: false));
+        var host = new PhotonHost(row, Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        host.FocusNext().Should().BeTrue();
+        var before = host.FocusedId;
+        var drawn = host.LastFrame!.HitRegions.Single(region => region.Node == between).Drawn;
+
+        host.PressDown(drawn.X + 6, drawn.Y + 6);
+        host.PressUp(drawn.X + 6, drawn.Y + 6);
+        string[] around = betweenPresses ? ["between", "outer"] : ["outer"];
+        pressed.Should().Equal(around);
+        host.FocusedId.Should().Be(before, "the outer one keeps the keyboard where it is, whatever stands inside it");
+
+        host.PressDown(drawn.X + drawn.Width / 2, drawn.Y + drawn.Height / 2);
+        host.PressUp(drawn.X + drawn.Width / 2, drawn.Y + drawn.Height / 2);
+        host.FocusedId.Should().Be(Trigger(host).Id, "the button may take it");
+    }
+
+    /// <summary>One between the button and an outer pressable, that may not take the keyboard itself, still has a press of
+    /// its own, and a key runs all three from the button out (#2646). It ran the two around the button and not the
+    /// button's.</summary>
+    [Fact]
+    public void AKeyOnAPairWithAWrapperBetween_RunsTheButtonsPressToo()
+    {
+        var pressed = new List<string>();
+        var button = new Pressable(new Box(new BoxStyle { Width = 40, Height = 40 }), () => pressed.Add("button"));
+        var between = new Pressable(button, () => pressed.Add("between"), canRequestFocus: false);
+        var host = new PhotonHost(new Pressable(between, () => pressed.Add("outer"), label: "Help"), Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+
+        host.FocusNext().Should().BeTrue();
+        host.KeyDown("Enter").Should().BeTrue();
+        pressed.Should().Equal(["button", "between", "outer"]);
+        host.Semantics().Should().ContainSingle(node => node.Role == SemanticRole.Button);
+    }
+
     /// <summary>And a pointer on what the wrapper shows around such a control takes the keyboard from nobody.</summary>
     [Fact]
     public void APointerOnTheWrapperOfAControlThatMayNotTakeTheKeyboard_LeavesTheFocusWhereItIs()

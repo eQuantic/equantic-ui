@@ -111,8 +111,8 @@ public class AnchoredRealizerTests
         panel.Style.PointerEvents.Should().Be("none");
         panel.Style.Transform.Should().Be("translateY(-8px)", "bottom placements lift TOWARD the anchor");
         panel.Style.Transition.Should()
-            .Be("opacity 300ms cubic-bezier(0.2, 0, 0, 1), transform 300ms cubic-bezier(0.2, 0, 0, 1), "
-                + "visibility 300ms cubic-bezier(0.2, 0, 0, 1)");
+            .Be("opacity calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), transform calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), "
+                + "visibility calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)");
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class AnchoredRealizerTests
         scrim.Style!.Opacity.Should().Be("0");
         scrim.Style.Visibility.Should().Be("hidden");
         scrim.Style.Transition.Should()
-            .Be("opacity 300ms cubic-bezier(0.2, 0, 0, 1), visibility 300ms cubic-bezier(0.2, 0, 0, 1)");
+            .Be("opacity calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), visibility calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)");
     }
 
     /// <summary>

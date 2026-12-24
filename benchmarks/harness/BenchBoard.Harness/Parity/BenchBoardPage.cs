@@ -5,11 +5,13 @@ namespace BenchBoard.Harness.Parity;
 
 /// <summary>
 /// BenchBoard as a person drives it, by the ids every implementation gives its elements: real clicks and
-/// real typing, and a read of the DOM that waits until a gesture has stopped changing it.
+/// real typing, and a read of the DOM that waits until a gesture has been answered and has stopped changing it.
 /// </summary>
-public sealed class BenchBoardPage(IPage page, PageScripts scripts)
+/// <param name="answerLimit">How long a call of the page may go without an answer before the read gives up on it.</param>
+public sealed class BenchBoardPage(IPage page, PageScripts scripts, PageCalls calls, TimeSpan answerLimit)
 {
     private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(250);
+    private static readonly TimeSpan Patience = TimeSpan.FromMinutes(1);
 
     private ILocator Element(string id) => page.Locator($"[id='{id}']");
 
@@ -34,28 +36,36 @@ public sealed class BenchBoardPage(IPage page, PageScripts scripts)
     private Task NextFrameAsync() =>
         page.EvaluateAsync("() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
 
-    /// <summary>The DOM by id, as lines, once a gesture has stopped changing it.</summary>
+    /// <summary>
+    /// The DOM by id, as lines, once the page has waited for no answer and changed nothing for a moment. Stillness alone
+    /// is not the end of a gesture: nothing changes while a call to the server is in flight (#2732).
+    /// </summary>
+    /// <exception cref="UnansweredCallException">A call went unanswered for longer than it may.</exception>
     public async Task<IReadOnlyList<string>> ReadSettledAsync()
     {
-        var deadline = DateTime.UtcNow.AddSeconds(20);
+        var deadline = DateTimeOffset.UtcNow + Patience;
         var last = await ReadAsync();
-        var stableSince = DateTime.UtcNow;
-        while (DateTime.UtcNow < deadline)
+        var stableSince = DateTimeOffset.UtcNow;
+        while (DateTimeOffset.UtcNow < deadline)
         {
             await Task.Delay(50);
+            var waiting = calls.Waiting().MinBy(call => call.Since);
+            if (waiting is not null && DateTimeOffset.UtcNow - waiting.Since is var waited && waited > answerLimit)
+                throw new UnansweredCallException(waiting, waited);
+
             var now = await ReadAsync();
-            if (now.SequenceEqual(last))
-            {
-                if (DateTime.UtcNow - stableSince >= Settle) return now;
-            }
-            else
+            if (waiting is not null || !now.SequenceEqual(last))
             {
                 last = now;
-                stableSince = DateTime.UtcNow;
+                stableSince = DateTimeOffset.UtcNow;
+            }
+            else if (DateTimeOffset.UtcNow - stableSince >= Settle)
+            {
+                return now;
             }
         }
 
-        throw new TimeoutException("The page kept changing for 20 seconds.");
+        throw new TimeoutException($"The page kept changing, or calling its server, for {Patience.TotalSeconds:0} seconds.");
     }
 
     private async Task<IReadOnlyList<string>> ReadAsync() =>

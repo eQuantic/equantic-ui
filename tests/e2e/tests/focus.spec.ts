@@ -484,3 +484,97 @@ test.describe('The manager\'s Tab order is the browser\'s', () => {
     }
   });
 });
+
+/** A pressable that may not take the keyboard, around a button that may: the pair is the button, on the web as on Photon. */
+test('a wrapper that takes no keyboard leaves it to the button it holds, by Tab and by a press (#2646)', async ({ page }) => {
+  await open(page, '/');
+  await page.evaluate(async () => {
+    const { StatelessComponent, Box, BoxStyle, EdgeInsets, Pressable, Row, Text } =
+      (await import('@equantic/runtime')) as Record<string, any>;
+    const heard: string[] = ((window as any).heard = []);
+    const button = (name: string) => new Pressable(new Text(name), () => heard.push(name));
+    class Probe extends StatelessComponent {
+      build() {
+        const row = new Row(20);
+        row.add(button('Before'));
+        row.add(new Pressable(new Box(new BoxStyle({ padding: EdgeInsets.all(30) }), button('Help')), () => heard.push('card'),
+          null, null, false, null, 'button', false));
+        row.add(button('After'));
+        return row;
+      }
+    }
+    const host = document.createElement('div');
+    host.id = 'pair-probe';
+    host.style.cssText = 'position: fixed; left: 20px; top: 80px; z-index: 9; background: white;';
+    document.body.appendChild(host);
+    new Probe().mount(host);
+  });
+  const named = (name: string) => page.locator('#pair-probe').getByRole('button', { name, exact: true });
+  const heard = () => page.evaluate(() => (window as any).heard.splice(0));
+  await expect(page.locator('#pair-probe').getByRole('button'), 'the wrapper is no button of its own').toHaveCount(3);
+
+  await named('Before').focus();
+  await page.keyboard.press('Tab');
+  await expect(named('Help')).toBeFocused();
+  await page.keyboard.press('Enter');
+  expect(await heard()).toEqual(['Help', 'card']);
+  await page.keyboard.press('Tab');
+  await expect(named('After')).toBeFocused();
+
+  const help = (await named('Help').boundingBox())!;
+  await page.mouse.click(help.x - 15, help.y + help.height / 2);
+  expect(await heard()).toEqual(['card']);
+  await expect(named('After'), 'a press on the padding is the wrapper\'s, which takes no keyboard').toBeFocused();
+  await page.mouse.click(help.x + help.width / 2, help.y + help.height / 2);
+  expect(await heard()).toEqual(['Help', 'card']);
+  await expect(named('Help'), 'a press on the button is the button\'s').toBeFocused();
+});
+
+/** What is no such pair keeps every press inside it from moving the keyboard: a menu's row closes with the button in it. */
+test('a press inside a row, or on the padding of a wrapper in between, leaves the keyboard where it was (#2646)', async ({ page }) => {
+  await open(page, '/');
+  await page.evaluate(async () => {
+    const { StatelessComponent, Box, BoxStyle, EdgeInsets, Pressable, Row, Text } =
+      (await import('@equantic/runtime')) as Record<string, any>;
+    const heard: string[] = ((window as any).heard = []);
+    const button = (name: string) => new Pressable(new Text(name), () => heard.push(name));
+    class Probe extends StatelessComponent {
+      build() {
+        const item = new Row(10);
+        item.add(new Text('Report'));
+        item.add(button('Pin'));
+        const row = new Row(20);
+        row.add(button('Before'));
+        row.add(new Pressable(item, () => heard.push('item'), null, null, false, null, 'menuItem', false));
+        row.add(
+          new Pressable(
+            new Pressable(new Box(new BoxStyle({ padding: EdgeInsets.all(30) }), button('Help')), () => heard.push('between')),
+            () => heard.push('outer'),
+            null, null, false, null, 'button', false,
+          ),
+        );
+        return row;
+      }
+    }
+    const host = document.createElement('div');
+    host.id = 'row-probe';
+    host.style.cssText = 'position: fixed; left: 20px; top: 80px; z-index: 9; background: white;';
+    document.body.appendChild(host);
+    new Probe().mount(host);
+  });
+  const named = (name: string) => page.locator('#row-probe').getByRole('button', { name, exact: true });
+  const heard = () => page.evaluate(() => (window as any).heard.splice(0));
+
+  await named('Before').focus();
+  await named('Pin').click();
+  expect(await heard()).toEqual(['Pin', 'item']);
+  await expect(named('Before'), 'the row keeps the keyboard where it is, the button in it included').toBeFocused();
+
+  const help = (await named('Help').boundingBox())!;
+  await page.mouse.click(help.x - 15, help.y + help.height / 2);
+  expect(await heard()).toEqual(['between', 'outer']);
+  await expect(named('Before'), 'and so does the outer one of two around a button').toBeFocused();
+  await named('Help').click();
+  expect(await heard()).toEqual(['Help', 'between', 'outer']);
+  await expect(named('Help')).toBeFocused();
+});

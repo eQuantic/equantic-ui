@@ -249,9 +249,10 @@ The steps are the Workflow's "Pull requests"; this is their order here.
    into the branch, in its worktree, and prove the merged tree before pushing it; a pull request
    that merely lags `main` is never brought up to date (the Workflow's "Pull requests", step 4).
 2. When the diff touches the native track, the SDKs, packaging, `Directory.Build.props` or a
-   sample: ask for the macOS jobs on the branch now, since packing and the samples run only there.
-   Those runners are the scarcest thing the queue has, so the pilot counts what this run buys:
-   record in the state what it caught, and whether the queue's own run would have caught it.
+   sample: ask for a run on the branch now, since a pull request's own skips the packing, the samples
+   and the tests that need a Mac. The macOS runners are the scarcest thing the queue has, so the pilot
+   counts what this run buys: record in the state what it caught, and whether the queue's own run would
+   have caught it.
 3. Copilot's loop, after confirming its round started (`requested_reviewers` lists it, or a review
    arrives within a few minutes). When it did not, say so to the person and record it: the
    Workflow skips Copilot only when the account's credits are exhausted, so skipping for any other

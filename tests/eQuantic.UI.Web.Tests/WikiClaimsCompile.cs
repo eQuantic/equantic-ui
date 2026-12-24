@@ -1143,7 +1143,7 @@ public class WikiClaimsCompile
     private static VisualNode OwnStylesAndOptionBuilder(bool accepted, Action onChanged, IReadOnlyList<string> plans,
         IReadOnlyList<string> prices, int selected, Action<int> onPicked, bool on, float value, Action<float> onSlid) =>
         Column(children: [
-            Button("Delete", Variant.Outline, style: new ButtonTheme { OutlineWidth = 2, MinWidth = 120 }),
+            Button("Delete", Variant.Outline, style: new ButtonTheme { Container = new() { Outline = new() { BorderWidth = 2 } }, MinWidth = 120 }),
             Checkbox(accepted, onChanged, "I agree",
                 style: new SelectionControlsTheme { Box = new DensityPair { Comfortable = 24 } }),
             RadioGroup(plans, selected, onPicked,
