@@ -4,11 +4,8 @@
 
 A build SHALL write each module from the tree its compilation holds for the file, the app's compilation or the one of the
 referenced project the file belongs to, and SHALL make no compilation for a file whose text and path are the ones it
-read. The files of the libraries whose sources the SDK hands beside the app's SHALL be bound together in one more
-compilation, the app's with those files beside its own. When those files declare every public type of a library's assembly,
-each name of the library's SHALL be the one its source declares and never the assembly's, and the SDK SHALL hand the sources
-of every public type of a library it hands. A text the build does not hold, an editor's buffer among them, SHALL be bound
-against the project in the place of the file it is a text of. A save SHALL compile every file whose module was written from an answer another file's compile
+read. A text the build does not hold, an editor's buffer among them, SHALL be bound against the project in the place of
+the file it is a text of. A save SHALL compile every file whose module was written from an answer another file's compile
 found, when what that answer read has changed.
 
 #### Scenario: A cold build and a save
@@ -22,18 +19,6 @@ found, when what that answer read has changed.
 - **WHEN** the build is handed the app's folder with a `./` in it and reads the folder itself
 - **THEN** each file is compiled with the tree the compilation holds, and no compilation is made
 
-#### Scenario: A library's sources handed beside the app
-
-- **WHEN** the build is handed the app's folder and a library's, and a component of the library calls a class another of
-  the library's files keeps internal
-- **THEN** the component's module calls that class, and no compilation is made for either file
-
-#### Scenario: A library handed by its sources and by its assembly
-
-- **WHEN** a component of the library calls an extension method another of the library's files declares, and the app
-  references the library's assembly
-- **THEN** the call is the one the source declares, a static call to the class that declares it
-
 #### Scenario: An editor's buffer
 
 - **WHEN** the design engine compiles a page with a method the saved file does not have
@@ -45,3 +30,46 @@ found, when what that answer read has changed.
 - **WHEN** two pages call a struct's method that writes its value through a method of another file, and that method's body
   stops writing it
 - **THEN** both pages are compiled again, and each is written as a cold build writes it
+
+### Requirement: An app's build compiles nothing the runtime provides
+
+A build of an app SHALL compile the app's own files, the types its pages reach of the projects it references, and those
+of a package that carries its sources, and SHALL compile no file of a library whose types the runtime provides: the
+components, the charts and the spreadsheets. It SHALL read their types from their assemblies, and their packages SHALL
+ship no source of theirs. A component of the app's own that has the simple name of one of theirs SHALL be the app's,
+imported from its own module.
+
+#### Scenario: An app of five files
+
+- **WHEN** `samples/SharedLibrary`, whose pages compose components of the library, is built
+- **THEN** eqc compiles the app's five files and the types its pages reach of the projects it references, and none of the
+  129 files of the three libraries
+
+#### Scenario: A component of the app's named like one of the library's
+
+- **WHEN** the app declares its own `Badge`, and a page places it
+- **THEN** the page's module imports `Badge` from the app's own, and not from the runtime
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: The SDK's shared libraries bind the same in any app`
+- TO: `### Requirement: The icon packs bind the same in any app`
+
+## MODIFIED Requirements
+
+### Requirement: The icon packs bind the same in any app
+
+Every source the SDK puts in an app's compilation beside the app's own, which is each icon pack's catalog, SHALL bind
+with the usings its own file states, never with the app's. An app SHALL build whether its implicit usings are on or off,
+and no build SHALL report an error in a pack's code that the pack's own build does not. Each pack's project SHALL turn
+implicit usings off, so its own build fails on a file that names a type of the implicit set without its using.
+
+#### Scenario: An app with implicit usings off
+
+- **WHEN** a web app with `ImplicitUsings` off references an icon pack and is built through the SDK
+- **THEN** it builds, and eqc reports nothing in the pack's catalog
+
+#### Scenario: A library file that forgets a using
+
+- **WHEN** a file of an icon pack names `List<>` or `Math` without its using
+- **THEN** that pack's own build fails, and so does the test that compiles every such source with no global using

@@ -1,2 +1,12 @@
 #nullable enable
 eQuantic.UI.Compiler.Services.AppBuild.CompilationsMade.get -> int
+eQuantic.UI.Compiler.Services.AppBuildOptions.LibraryStringsDirectory.get -> string?
+eQuantic.UI.Compiler.Services.AppBuildOptions.LibraryStringsDirectory.init -> void
+eQuantic.UI.Compiler.Services.AppBuildOptions.SourceDirectory.get -> string!
+eQuantic.UI.Compiler.Services.AppBuildOptions.SourceDirectory.init -> void
+static eQuantic.UI.Compiler.Services.ProjectCompilationHelper.GetCompilationUnits(string! projectDirectory, string? generatedDirectory, System.Collections.Generic.IReadOnlyList<string!>? projectFiles = null) -> System.Collections.Generic.IEnumerable<(string! File, bool IsGenerated)>!
+*REMOVED*eQuantic.UI.Compiler.ComponentCompiler.DiscoveredResources.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+*REMOVED*eQuantic.UI.Compiler.Parser.ComponentParser.DiscoveredResources.get -> System.Collections.Generic.Dictionary<string!, string!>!
+*REMOVED*eQuantic.UI.Compiler.Services.AppBuildOptions.SourceDirectories.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*eQuantic.UI.Compiler.Services.AppBuildOptions.SourceDirectories.init -> void
+*REMOVED*static eQuantic.UI.Compiler.Services.ProjectCompilationHelper.GetCompilationUnits(System.Collections.Generic.IReadOnlyList<string!>! sourceDirectories, string? generatedDirectory, System.Collections.Generic.IReadOnlyList<string!>? projectFiles = null) -> System.Collections.Generic.IEnumerable<(string! Directory, string! File, bool IsGenerated)>!

@@ -1,9 +1,11 @@
-- **2026-12-22 · The modules of a build are bound in one compilation, the build's own**: eqc read each file again to
-  write its module, and the new tree took the place of the one the build's compilation held, which makes another
-  compilation. Every answer kept by compilation or by symbol was then found again for each module, and a cold build of an
-  app that reaches 310 types of a package took ten seconds of which six asked whether a function reaches itself. A module
-  is written from the build's own tree now, the component libraries' sources the SDK hands beside the app share one
-  compilation more, and a text the build does not hold, an editor's buffer, is bound as it was. `samples/SharedLibrary`,
-  an app of eight files, made 2,618 compilations and makes none, and its bundle is the same byte for byte. A build counts
-  the compilations it made for one file alone, and the tests hold it to none
-  ([#2729](https://github.com/eQuantic/equantic-ui/issues/2729)).
+- **2026-12-24 · An app's build compiles the app, once, in one compilation**: eqc read each file again to write its module,
+  and the new tree took the place of the one the build's compilation held, which makes another compilation. Every answer
+  kept by compilation or by symbol was then found again for each module, and a cold build of an app that reaches 310 types
+  of a package took ten seconds of which six asked whether a function reaches itself. A module is written from the build's
+  own tree now ([#2729](https://github.com/eQuantic/equantic-ui/issues/2729)). The SDK also handed eqc the sources of the
+  components, the charts and the spreadsheets, 129 files the runtime already carries, and all a build kept of them was the
+  SDK's own strings. Those are handed as the `.resx` files they are, the three packages ship no source, and
+  `samples/SharedLibrary` compiles its own files where it compiled 134. A component of an app's that has the name of one of
+  the library's is imported now ([#2758](https://github.com/eQuantic/equantic-ui/issues/2758)). What a build writes for the
+  samples is the same byte for byte, and a build counts the compilations it made for one file alone, which the tests hold to
+  none.

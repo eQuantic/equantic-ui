@@ -1,28 +1,32 @@
 # Proposal
 
-Closes #2729, a Bug under the hunt's eighth part.
+Closes #2729 and #2758, two Bugs under the hunt.
 
 ## Why
 
-A cold build of an app that reaches 310 types of a package took ten seconds, six of them spent asking whether a function
-reaches itself. The question is kept by compilation, and every module had a compilation of its own: the parser read each
-file again, and its new tree took the place of the one the build's compilation held, which makes another compilation. So
-every answer a build keeps by compilation or by symbol was found again for every module: the calls of each function,
-whether a method writes its value, the fields of each struct, what an explicit implementation hands off.
+**Each module was bound again.** A cold build of an app that reaches 310 types of a package took ten seconds, six of
+them spent asking whether a function reaches itself. The question is kept by compilation, and every module had a
+compilation of its own: the parser read each file again, and its new tree took the place of the one the build's
+compilation held, which makes another compilation. So every answer a build keeps by compilation or by symbol was found
+again for every module: the calls of each function, whether a method writes its value, the fields of each struct, what
+an explicit implementation hands off.
 
-Nothing it wrote was wrong, so no test saw it. The time grows with the modules times what each of them reaches.
+**And an app's build compiled three libraries for nothing.** The SDK handed eqc the sources of the components, the
+charts and the spreadsheets beside the app's. Their types are the runtime's, so no page imports a module made of them,
+and the bundle has none. What the build took from the pass was the SDK's own strings, found because one class of the
+library names them. `samples/SharedLibrary`, an app of five files, compiled 134.
+
+Nothing either wrote was wrong, so no test saw them. The time grows with the modules times what each of them reaches.
 
 ## What Changes
 
 - **A module is written from the tree the build's compilation holds**, where the text and the path are the ones the
   build read. No compilation is made for it, and what one module settled the next one takes.
-- **The libraries' sources the SDK hands beside the app are bound together.** The app's compilation reads those
-  libraries as assemblies and holds none of their files, and each was bound alone, in a compilation made at each
-  question: 2,618 for `samples/SharedLibrary`, an app of eight files, of which 2,587 for the libraries'. They share one
-  now, the app's with all of them beside its own files, so a library's file finds what another of its files keeps
-  internal, as its own build does. The assembly built from those sources is referenced too, so that compilation keeps
-  every one whose public types the sources declare out of a name's sight: an extension method, called with no type named,
-  was found in both and bound to neither.
+- **An app's build compiles the app's folder and no library of the SDK's.** eqc takes one source folder. The sources of
+  the three libraries leave their packages, and what found them in an app's compilation leaves the compiler.
+- **The SDK's own strings are handed as files.** `eQuantic.UI.Components` ships its `SdkResources*.resx` at
+  `tools/strings/`, `Sdk.targets` hands that folder (`--library-strings`), and the catalogues carry each of them whole, as
+  before. A folder with no `.resx` in it fails the build: every page would show the library's words by their keys.
 - **A text the build does not hold is bound as it was.** An editor's buffer in the design engine and a file outside the
   build keep a tree of their own, which takes the place of the project's file.
 - **A file has one name in a build.** What the build lists and what it compiles are both named by the full path, so a
@@ -30,10 +34,12 @@ Nothing it wrote was wrong, so no test saw it. The time grows with the modules t
 - **A build says how many compilations it made for one file alone** (`AppBuild.CompilationsMade`): none, and the tests that
   hold a package's cost read it, since a count is the same on every machine and a time is not.
 
+A component of the app's own may now carry the name of one of the library's. The library's files were scanned with the
+app's, by simple name, so an app's own `Badge` was taken for the runtime's and never imported.
+
 ## Left out, and why
 
-- **Not compiling the libraries' files in an app's build at all.** Their components become modules nothing bundles, and
-  what the build takes from them is the strings their code reads. Leaving them out is a change of what eqc is handed,
-  with its own proof.
+- **The icon packs' sources.** A glyph a page names is inlined from the pack's source, so a pack still joins the app's
+  compilation. It is scanned for its glyphs and none of its files becomes a module.
 - **Compiling modules side by side.** One compilation is safe to read from several threads, and the writers that turn a
   module into text are not. It is a change of its own, worth measuring once this one is in.

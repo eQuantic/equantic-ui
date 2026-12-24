@@ -519,7 +519,7 @@
          into its own compilation (that is how the implicit factory `using static` reaches it), and
          on a FIRST build the file does not exist until the target writes it. -->
     <!--
-        THE COMPILE is three targets, chained: what eqc reads (its source roots, and the lists of the
+        THE COMPILE is three targets, chained: what eqc reads (the library's strings, and the lists of the
         references, the icon packs and the referenced projects), then what eqc is HANDED (the response
         file), then eqc itself. They were one target, and the middle one is where a value of the
         project reached a shell (#836): it is a target of its own so a test runs it as it ships.

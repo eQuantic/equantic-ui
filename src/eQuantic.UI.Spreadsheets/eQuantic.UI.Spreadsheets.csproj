@@ -2,9 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <!-- Off, and on purpose (#2520): the SDK hands these sources to eqc beside an app's own, and eqc binds them in the
-         app's compilation, whose global usings are the app's. Each file states the usings it reads, so it binds the same
-         in an app with implicit usings off, and this build fails on a file that forgets one. -->
+    <!-- Off: each file of the library states the usings it reads (#2520). -->
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PackageId>eQuantic.UI.Spreadsheets</PackageId>
