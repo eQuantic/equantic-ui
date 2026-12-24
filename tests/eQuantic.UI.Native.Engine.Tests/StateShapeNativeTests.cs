@@ -1,6 +1,9 @@
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Native.Engine.Tests.Golden;
+using eQuantic.UI.Native.Testing;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Testing;
 using FluentAssertions;
 
 namespace eQuantic.UI.Native.Engine.Tests;
@@ -137,6 +140,23 @@ public class StateShapeNativeTests
     }
 
     [Fact]
+    public void TheGoldensOfAPressedHandle_OnBothTargets()
+    {
+        var pressed = new Simulated(SimulatedState.Pressed, Control(Track()));
+
+        using var photon = new PhotonTester(Theme, width: 52, height: 32);
+        photon.Pump(pressed);
+        GoldenImage.Match(52, 32, photon.ReadPixelsSrgb(), "state-shapes-pressed-handle");
+
+        using var web = new ComponentTester(Theme, width: 52);
+        web.Pump(pressed);
+        GoldenImage.MatchText(web.Html.Replace("><", ">\n<", StringComparison.Ordinal) + "\n"
+            + web.Css.Replace("}", "}\n", StringComparison.Ordinal), "state-shapes-pressed-handle-web");
+        // Material's pressed handle, 28.
+        web.Css.Should().Contain("{width:28px}").And.Contain("{height:28px}");
+    }
+
+    [Fact]
     public void AHandleHalfWay_Is22_AndGlidesBackFromWhereItIs()
     {
         var host = Host(Control(Track(Linear(StyleChannels.Size))));
@@ -147,7 +167,8 @@ public class StateShapeNativeTests
         Drawn(Frame(host, 1050), Handle).Should().Be(new Rect(5, 5, 22, 22));
         host.PressUp(26, 16);
         Drawn(Frame(host, 1050), Handle).Should().Be(new Rect(5, 5, 22, 22), "the glide back starts from what is drawn");
-        Drawn(Frame(host, 1100), Handle).Should().Be(new Rect(6.5f, 6.5f, 19, 19));
+        // 19 about (16, 16) is 6.5 to 25.5, and a fill's edges are drawn on whole device pixels, half going up (#1344).
+        Drawn(Frame(host, 1100), Handle).Should().Be(new Rect(7, 7, 19, 19));
     }
 
     [Theory]

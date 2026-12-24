@@ -105,10 +105,15 @@ public class PartStyleMirrorTests
     }
 
     [Fact]
-    public void EveryMemberOfThePartLook_MirrorsOneOfTheStyleVocabulary_ButTheTwoItAdds()
+    public void EveryMemberOfThePartLook_MirrorsOneOfTheStyleVocabulary_ButTheOnesItAdds()
     {
-        // The two members that are no mirror: a step of the theme's shape scale, and the disabled condition.
-        var added = new[] { nameof(PartStyle.Shape), nameof(PartStyle.Disabled) };
+        // The members that are no mirror: a step of the theme's shape scale, on a look and on a state of it (#2569), and
+        // the disabled condition.
+        var added = new[]
+        {
+            (typeof(PartStyle), nameof(PartStyle.Shape)), (typeof(PartStyle), nameof(PartStyle.Disabled)),
+            (typeof(PartDiff), nameof(PartDiff.Shape)),
+        };
         var wrong = new List<string>();
         foreach (var (mirror, sources) in new[]
                  {
@@ -117,7 +122,7 @@ public class PartStyleMirrorTests
                  })
             foreach (var member in mirror.GetProperties().Where(property => property.CanWrite && property.Name != "EqualityContract"))
             {
-                if (mirror == typeof(PartStyle) && added.Contains(member.Name)) continue;
+                if (added.Contains((mirror, member.Name))) continue;
                 if (!sources.Any(source => source.GetProperty(member.Name) is not null))
                     wrong.Add($"{mirror.Name}.{member.Name} mirrors nothing of {string.Join(", ", sources.Select(source => source.Name))}");
             }
@@ -146,11 +151,12 @@ public class PartStyleMirrorTests
         }
         unset.Should().BeEmpty("ApplyTo lays every member the look carries over the box");
 
-        // A state's diff: each member of a PartDiff arrives on the StyleDiff it resolves to.
+        // A state's diff: each member of a PartDiff arrives on the StyleDiff it resolves to, a step of the shape scale as the
+        // corners it names.
         var diff = (PartDiff)Distinct(typeof(PartDiff));
         var resolved = diff.Resolve(theme);
         typeof(PartDiff).GetProperties().Where(p => p.CanWrite && p.Name != "EqualityContract")
-            .Where(p => typeof(StyleDiff).GetProperty(p.Name)!.GetValue(resolved) is null)
+            .Where(p => p.Name != nameof(PartDiff.Shape) && typeof(StyleDiff).GetProperty(p.Name)!.GetValue(resolved) is null)
             .Select(p => p.Name).Should().BeEmpty("a diff resolves every member it carries");
         box.Hover.Should().NotBeNull();
         box.Focus.Should().NotBeNull();
@@ -171,6 +177,7 @@ public class PartStyleMirrorTests
                 _ when underlying == typeof(int) => 3,
                 _ when underlying == typeof(EdgeInsets) => EdgeInsets.All(7),
                 _ when underlying == typeof(CornerRadii) => new CornerRadii(5),
+                _ when underlying == typeof(SizeValue) => SizeValue.Fixed(40),
                 _ when underlying == typeof(TypeStyle) => TypeStyle.OfSize(15, FontWeight.Bold),
                 _ when underlying == typeof(TransitionSpec) => TransitionSpec.Colors(),
                 { IsEnum: true } => Enum.GetValues(underlying).GetValue(1)!,

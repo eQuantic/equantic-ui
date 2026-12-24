@@ -225,6 +225,10 @@ of a diff.
 rung state its shapes. The switch's handle is drawn from its tokens by a sample composed of the vocabulary and by
 the goldens here, and the catalog's `Switch` takes it in #2572, with its other parts.
 
+What that ladder gives a container today: `MaterialTheme` states no button height, so it is `Sizing`'s, 32, 40,
+48 and 56 (26, 32, 40 and 48 compact), and its radius is 999 at every rung, so the resting corners a pressed one
+glides from are half its height, 20 at the default size.
+
 The expected numbers of the tests: a box 40 high and full at rest is drawn with corners of 20, and of 8 pressed;
 half way through a linear glide, 14. A handle of 16 is 28 pressed about the same centre, and 22 half way; its
 8 by 8 child keeps its centre. The track and the handle's siblings keep every coordinate.
@@ -292,6 +296,11 @@ Photon's Reference backend). Not read: `m3.material.io` (its states page answere
 what Material's specification says of the morph's motion is unverified and Compose's source is what stands.
 Compose's `Button` morphs only through the overload that takes `shapes`; that the token files state a pressed
 shape for every size is what this package follows.
+
+Measured by the build (2026-12-24), on Photon's Reference backend: Material's buttons, whose resting corners were
+999 and are now written held at 20, draw the goldens of rest, hover and focus taken before this change with no
+pixel past the tolerance. Not measured: Safari (the three Chrome measurements were not repeated in a second
+engine), and nothing on a device.
 
 ## Settled
 

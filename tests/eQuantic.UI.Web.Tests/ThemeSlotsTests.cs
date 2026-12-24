@@ -203,6 +203,7 @@ public class ThemeSlotsTests
                 // A colour of a part look: a role, a different one for each seed, so a merge that keeps the wrong one shows.
                 _ when type == typeof(ThemeColor) => (ThemeColor)Enum.GetValues<ColorRole>()[seed - 1],
                 _ when type == typeof(CornerRadii) => new CornerRadii(seed, seed + 1, seed + 2, seed + 3),
+                _ when type == typeof(SizeValue) => SizeValue.Fixed(10f * seed),
                 _ when type == typeof(TransitionSpec) => TransitionSpec.Colors(100f * seed),
                 _ when IsRecord(type) => Populated(type, seed),
                 _ => throw new NotSupportedException($"{record.Name}.{property.Name} is a {type.Name}, which this test cannot set"),
@@ -442,6 +443,12 @@ public class ThemeSlotsTests
                     {
                         if (!Equals(other.GetValue(merged), PartStyle.Merge((PartStyle?)other.GetValue(under), (PartStyle?)named)))
                             wrong.Add($"{record.Name}.{other.Name}: not laid under the All that is nearer");
+                        continue;
+                    }
+                    // A state's step of the shape scale names its corners, so the corners under a nearer step go (#2569).
+                    if (record == typeof(PartDiff) && member.Name == nameof(PartDiff.Shape) && other.Name == nameof(PartDiff.CornerRadius))
+                    {
+                        if (other.GetValue(merged) is not null) wrong.Add($"{record.Name}.{other.Name}: kept over the step that is nearer");
                         continue;
                     }
                     if (!Equals(other.GetValue(merged), other.GetValue(under)))

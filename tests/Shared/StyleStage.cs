@@ -45,8 +45,9 @@ internal sealed class StyleStage
         [typeof(LinearGradient)] = new LinearGradient(Wash, Tide, GradientDirection.ToBottom) { Via = Rule.WithOpacity(0.5f), ViaPosition = 0.4f },
         [typeof(RadialGradient)] = new RadialGradient(Wash, Tide, 0.3f, 0.4f, 60, 40),
         [typeof(StyleDiff)] = new StyleDiff(),
-        // A state's corners, unlike the box's own (#2569).
-        [typeof(CornerRadii)] = new CornerRadii(2, 4, 6, 3),
+        // A state's corners, unlike the box's own, and round enough at the top that a header half collapsed, which has
+        // scrolled the box's top 32 off, still shows them (#2569).
+        [typeof(CornerRadii)] = new CornerRadii(40, 44, 6, 3),
         [typeof(ContentStyle)] = new ContentStyle(),
         [typeof(TypeStyle)] = new TypeStyle(15, 20, FontWeight.Medium, 0.25f, 1.2f),
         // Five percent of a window a few hundred dp wide falls between its floor and its ceiling, so each of the three moves it.
