@@ -555,7 +555,7 @@ describe('a scroll view that fills its viewport', () => {
     ) as HtmlNode;
     expect(effectiveStyle(sideways)).toContain('flex-direction: row');
     const child = effectiveStyle(sideways.children[0]);
-    expect(child).toContain('flex-grow: 1');
+    expect(child).toContain('flex: 1 0 max-content');
     // The rigid box's own `flex-shrink: 0` and the scroller's are one declaration, as on the C# side.
     expect(child.match(/flex-shrink/g)).toHaveLength(1);
   });
@@ -568,6 +568,37 @@ describe('a scroll view that fills its viewport', () => {
     const child = effectiveStyle(lowered.children[0]);
     expect(child).toContain('flex-shrink: 0');
     expect(child).not.toContain('flex-grow');
+  });
+
+  it('gives what a horizontal view holds the width it takes, whether it fills the viewport or not (#2938)', () => {
+    const line = Object.assign(new Text('a line of a log'), { maxLines: 1 });
+    const lowered = lowerVisualNode(scrollNode({ child: line as never, axis: 'horizontal' }), context())!;
+
+    // As a block it stopped at the view's end, and there was nothing to scroll to. It keeps its own height, and
+    // a text's class bounds it by what holds it, which this one is not. CROSS-PIN with ScrollViewRealizerTests.
+    const view = effectiveStyle(lowered);
+    expect(view).toContain('display: flex');
+    expect(view).toContain('flex-direction: row');
+    expect(view).toContain('align-items: flex-start');
+    const child = effectiveStyle(lowered.children[0]);
+    expect(child).toContain('flex: 1 0 max-content');
+    expect(child).toContain('flex-shrink: 0');
+    expect(child).toContain('max-width: none');
+  });
+
+  it('leaves the width a horizontal view\'s child states, and the most it may be', () => {
+    const of = (style: Record<string, unknown>) =>
+      effectiveStyle(lowerVisualNode(scrollNode({ child: box(style), axis: 'horizontal' }), context())!.children[0]);
+
+    const stated = of({ width: { kind: 'fixed', value: 500 } });
+    expect(stated).toContain('width: 500px');
+    expect(stated).toContain('flex-shrink: 0');
+    expect(stated).not.toContain('max-content');
+    expect(stated).not.toContain('max-width');
+
+    const bounded = of({ maxWidth: { kind: 'fixed', value: 500 } });
+    expect(bounded).toContain('max-width: 500px');
+    expect(bounded).toContain('flex: 1 0 max-content');
   });
 
   it("keeps the window's own size, a bare 100vh", () => {

@@ -1,9 +1,14 @@
 - **2026-12-24 · A word wider than its box breaks inside it on every target.** On the web a long German compound or an
   address ran out of its text, over what stood beside it and past the page, since CSS breaks no word unless told to. One
-  rule of the theme's stylesheet, `overflow-wrap: break-word` and `max-width: 100%`, now finds every type role's class, which
-  both sides already write, so a node and the served runtime grow by nothing. `anywhere` breaks at the same places and was measured too: it squeezed a short
-  word beside a long sentence to a letter a line. Photon broke the word in a plain text and clipped it in one with runs, a
-  link in a sentence included, and its stand-in measurer kept it on one line, so a test counted fewer lines than a device
-  drew. Both break it now, between two letters as a reader sees them. On the web a container that takes its width from the
-  word is still as wide as it ([#2912](https://github.com/eQuantic/equantic-ui/issues/2912),
+  rule of the theme's stylesheet, `overflow-wrap: break-word` and `max-width: 100%`, now finds every type role's class,
+  which both sides already write, so a node grows by nothing. `anywhere` breaks at the same places and was measured too: it
+  squeezed a short word beside a long sentence to a letter a line. Photon broke the word in a plain text and clipped it in
+  one with runs, a link in a sentence included, and its stand-in measurer kept it on one line, so a test counted fewer lines
+  than a device drew. Both break it now, between two letters as a reader sees them, and what that costs follows the word's
+  length: halving what was left for every line came to 24 ms a frame for a token of 2,000 letters, and starting from the
+  count that likely fits, to 2.5. A text kept inside what holds it showed that on the web what a horizontal `ScrollView`
+  holds was a block as wide as the view, so a line of a log was cut with nothing to scroll to: it is the item of a flex line
+  now, as wide as it takes, as Photon and Flutter lay it out ([#2938](https://github.com/eQuantic/equantic-ui/issues/2938)).
+  On the web a container that takes its width from the word is still as wide as it
+  ([#2912](https://github.com/eQuantic/equantic-ui/issues/2912),
   [#2930](https://github.com/eQuantic/equantic-ui/issues/2930)).

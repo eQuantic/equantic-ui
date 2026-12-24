@@ -88,6 +88,7 @@ export function lowerOverlay(node: OverlayNode, context: LoweringContext, path: 
  * content, and it grows to the viewport on the scroll axis unless it states a length there, a fixed size or
  * the window's (`px`, `100vh` or `calc`), which stands, as it does on Photon and across under the line's stretch.
  * Through a wrapper that draws no box, the items are the first descendants that draw one (#1158).
+ * Sideways it starts as wide as what it holds takes on one line, the unbounded room Photon lays it out in.
  * The shrink is REPLACED, not added: a rigid child already says `flex-shrink: 0`, and two classes for one
  * property would leave the winner to the stylesheet's order and write a class set the C# side does not.
  */
@@ -99,7 +100,13 @@ function fillsViewport(lowered: HtmlNode | null, horizontal: boolean): HtmlNode 
     return lowered;
   }
   const own = atomicDeclaration(lowered, horizontal ? 'width' : 'height')?.trim();
-  if (!own || !/(px|vh|vw)$|^calc\(/.test(own)) mergeAtomicDeclaration(lowered, 'flex-grow', '1');
+  if (!own || !/(px|vh|vw)$|^calc\(/.test(own)) {
+    if (horizontal) {
+      replaceAtomicDeclaration(lowered, 'flex', '1 0 max-content');
+      // A text is no wider than what holds it, by its role's own class, and this one is held by no end.
+      if (!atomicDeclaration(lowered, 'max-width')) mergeAtomicDeclaration(lowered, 'max-width', 'none');
+    } else mergeAtomicDeclaration(lowered, 'flex-grow', '1');
+  }
   replaceAtomicDeclaration(lowered, 'flex-shrink', '0');
   return lowered;
 }
@@ -114,8 +121,10 @@ export function lowerScrollView(
   const horizontal = node.axis === 'horizontal';
   const children: HtmlNode[] = [];
   // Content that fills the viewport is the item of the scroller's flex line, and so is each ARM of an
-  // adaptive child, whose gates are `display: contents` (C# twin: Place).
-  const child = node.fillViewport
+  // adaptive child, whose gates are `display: contents` (C# twin: Place). What a sideways scroller holds is
+  // one too: a block is as wide as the view, so a text in it was cut at an end nothing scrolled past (#2938).
+  const isLine = node.fillViewport || horizontal;
+  const child = isLine
     ? placeChild(node.child, path + '/0', context, (arm, armPath) =>
         fillsViewport(lowerNode(arm, context, null, armPath), horizontal),
       )
@@ -155,9 +164,11 @@ export function lowerScrollView(
       'overflow-anchor': 'none',
       // Content that FILLS the viewport is a flex line on the axis (C# twin): it grows to the content
       // box, which a scrollbar that takes space is outside of, so it never makes a scroller around it
-      // scroll, and needs no percentage to resolve. Across, the line's stretch gives it the breadth.
-      display: node.fillViewport ? 'flex' : undefined,
-      'flex-direction': node.fillViewport ? (horizontal ? 'row' : 'column') : undefined,
+      // scroll, and needs no percentage to resolve. Across, the line's stretch gives it the breadth
+      // of what fills it, and no more than its own of what does not.
+      display: isLine ? 'flex' : undefined,
+      'flex-direction': isLine ? (horizontal ? 'row' : 'column') : undefined,
+      'align-items': isLine && !node.fillViewport ? 'flex-start' : undefined,
     },
     children,
   );

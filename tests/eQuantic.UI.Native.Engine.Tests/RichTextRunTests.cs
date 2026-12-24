@@ -275,14 +275,21 @@ public class RichTextRunTests
     /// <summary>
     /// A word wider than its line is broken inside it, as a plain text's is and as the web breaks one (#2912): on a line of its
     /// own, as much of it on each line as fits, and what comes after it goes on where it ends. It ran out of its line, and what
-    /// was past the room was clipped. A <c>|</c> splits the sentence into runs. The room is 40, five letters of this measurer.
+    /// was past the room was clipped. The spaces a text opens with are a line too, where the word fits no room after them, but
+    /// on the last line the word is cut after them. A <c>|</c> splits the sentence into runs. The room is 40, five letters of this measurer.
     /// </summary>
     [Theory]
     [InlineData("alphabetical", 0, "alpha/betic/al")]
     [InlineData("see alphabetical", 0, "see /alpha/betic/al")]
     [InlineData("see |alphabetical| of", 0, "see /alpha/betic/al of")]
     [InlineData("alphabetical now", 0, "alpha/betic/al /now")]
-    [InlineData("  alphabetical", 0, "  alp/habet/ical")]
+    [InlineData("  alphabetical", 0, "  /alpha/betic/al")]
+    [InlineData("  alpha", 0, "  /alpha")]
+    [InlineData("  alp", 0, "  alp")]
+    [InlineData("  alphabetical", 1, "  al…")]
+    [InlineData("  alpha", 1, "  al…")]
+    [InlineData("  alphabetical", 2, "  /alph…")]
+    [InlineData("          alphabetical", 0, "          /alpha/betic/al")]
     [InlineData("alphabetical", 3, "alpha/betic/al")]
     [InlineData("alphabetical", 2, "alpha/beti…")]
     [InlineData("alphabetical now", 1, "alph…")]
@@ -301,6 +308,43 @@ public class RichTextRunTests
         node.Text!.Lines[^1].Ellipsized.Should().Be(lines.EndsWith('…'), "a line says it was cut");
         node.Bounds.Height.Should().Be(node.Text!.Lines.Count * PhotonTheme.Instance.Type(TypeRole.BodyM).LineHeight,
             "the text is as tall as the lines it drew");
+    }
+
+    /// <summary>
+    /// A long word is laid out in every frame, so what breaking it costs follows its length: a line is found by a few words as
+    /// long as the line, asked near the count that fits. Halving what was left for each line asked for the whole of it again
+    /// each time, which came to 24 ms a frame for a token of 2,000 letters. The letters are of three widths, so the
+    /// count that fits is another one on each line, and every line holds as many as fit.
+    /// </summary>
+    [Theory]
+    [InlineData(200)]
+    [InlineData(2_000)]
+    public void WhatBreakingAWordCosts_FollowsItsLength(int letters)
+    {
+        var word = string.Concat(Enumerable.Range(0, letters).Select(i => "ilmaWe.jiiiiiWWWWW"[i % 18]));
+        var asked = new CountsLetters();
+
+        var node = LayoutEngine.Layout(new Text("", TypeRole.BodyM, spans: [new TextRun(word)]), 120, 100_000,
+            new LayoutContext(PhotonTheme.Instance, asked));
+
+        string.Concat(node.TextRuns!.Select(piece => piece.Content)).Should().Be(word);
+        asked.Letters.Should().BeLessThan(12 * letters);
+        var style = node.TextRuns![0].Style;
+        foreach (var (piece, next) in node.TextRuns!.Zip(node.TextRuns!.Skip(1)))
+            ApproximateTextMeasurer.Instance.Measure(piece.Content + next.Content[0], style, 1, float.PositiveInfinity, 1).Width
+                .Should().BeGreaterThan(120, "the line \"{0}\" has no room for one more", piece.Content);
+    }
+
+    /// <summary>The stand-in, and how many letters it was asked to measure.</summary>
+    private sealed class CountsLetters : ITextMeasurer
+    {
+        public int Letters { get; private set; }
+
+        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        {
+            Letters += content.Length;
+            return ApproximateTextMeasurer.Instance.Measure(content, style, typeScale, maxWidth, maxLines);
+        }
     }
 
     /// <summary>The cut falls between two letters as a reader sees them. A family is eight code units and one letter: wider than

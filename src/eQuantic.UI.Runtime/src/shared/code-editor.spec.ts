@@ -2050,7 +2050,7 @@ describe('a press under the code', () => {
     expect(effectiveStyle(sideways)).toContain('flex-direction: row');
     const surface = sideways.children[0];
     expect(surface.attributes['class']).toContain('eq-code-surface');
-    expect(effectiveStyle(surface), 'the code fills the sideways viewport').toContain('flex-grow: 1');
+    expect(effectiveStyle(surface), 'the code fills the sideways viewport, and is as wide as its widest line').toContain('flex: 1 0 max-content');
     expect(effectiveStyle(surface)).toContain('flex-shrink: 0');
   });
 

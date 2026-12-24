@@ -1,3 +1,4 @@
+using System.Globalization;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Native.Framework;
@@ -158,9 +159,11 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
                 return true;
             }
             lineWidth -= word;
-            for (var i = from; i < to; i++)
+            for (int i = from, next; i < to; i = next)
             {
-                var advance = Advance(paragraph[i], size) + tracking;
+                // A letter as a reader sees it, an emoji of several code points or a letter and its accent.
+                next = Math.Min(to, i + StringInfo.GetNextTextElementLength(paragraph.AsSpan(i)));
+                var advance = WordWidth(paragraph.AsSpan(i, next - i), size, tracking);
                 if (i > from && lineWidth + advance > cap + Rounding)
                 {
                     if (maxLines > 0 && lines.Count + 1 >= maxLines)
@@ -185,7 +188,9 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
             {
                 var wordWidth = WordWidth(paragraph.AsSpan(start, i - start), size, tracking);
                 var candidate = lineWidth + spaces + wordWidth;
-                if (candidate <= maxWidth || !lineHasContent)
+                // The spaces a line opens with are something to break after too, but for the last line allowed.
+                var opensWithSpaces = !lineHasContent && spaces > 0 && cap > 0 && !(maxLines > 0 && lines.Count + 1 >= maxLines);
+                if (candidate <= maxWidth || (!lineHasContent && !opensWithSpaces))
                 {
                     lineWidth = candidate;
                     lineHasContent = true;

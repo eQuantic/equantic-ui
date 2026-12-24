@@ -112,14 +112,27 @@ public class TruncationContractTests
             "every platform measurer rasterizes, so the pixel assertions below ask each of them");
     }
 
+    /// <summary>A long word for each measurer: by itself, after the spaces a text opens with, and with an accent written after
+    /// its letter. The reference measurer's has an emoji of several code points too: a platform's breaks a plain text before
+    /// one, as it does after a hyphen, and a text with runs breaks at its spaces alone (#2939).</summary>
+    public static TheoryData<string, string> LongWords()
+    {
+        var data = new TheoryData<string, string>();
+        foreach (var name in Hosted.Select(m => m.Name))
+            foreach (var word in new[] { "Datenschutzerklärungsformularübersicht", "  Datenschutzerklärungsformularübersicht",
+                         "Verkehrswegeplanungsbeschleu\u0308nigungsgesetz" })
+                data.Add(name, word);
+        data.Add("reference", "ab👨‍👩‍👧cde\u0301fgh👨‍👩‍👧ij👨‍👩‍👧kl");
+        return data;
+    }
+
     /// <summary>A word wider than its box is broken inside it by every measurer, and by the layout of a rich text over each of
     /// them, so a screen takes as many lines whichever way its sentence is written (#2912). The web's half is
     /// `long-word.spec.ts`. The reference measurer kept the word on one line, and so did a rich text on every platform.</summary>
     [Theory]
-    [MemberData(nameof(Available))]
-    public void AWordWiderThanItsBox_IsBrokenInAPlainTextAndInARichOne(string name)
+    [MemberData(nameof(LongWords))]
+    public void AWordWiderThanItsBox_IsBrokenInAPlainTextAndInARichOne(string name, string word)
     {
-        const string word = "Datenschutzerklärungsformularübersicht";
         var measurer = Named(name);
         foreach (var room in new[] { 160f, 100f, 60f })
         {

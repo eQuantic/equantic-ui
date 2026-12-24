@@ -1,6 +1,6 @@
 # Proposal
 
-Closes #2912, a Bug.
+Closes #2912 and #2938, two Bugs.
 
 ## Why
 
@@ -8,6 +8,10 @@ A word wider than the box its text stands in, a long German compound, an address
 it ran out of the box, over what stood beside it and past the edge of the page, since CSS breaks no word unless it is told
 to. Photon broke it inside a plain `Text`, and in a text with runs it did not: the word kept its line and what was past the
 room was clipped. So one screen wrapped three ways, and a heading in German was cut on a phone.
+
+A text kept inside what holds it met a second defect on the way. On the web what a horizontal `ScrollView` holds was as wide
+as the view, since its child is a block, so a line of a log was cut at the view's end with nothing to scroll to (#2938). What
+ran past the view, a text in a column that starts its children, could be scrolled to only because nothing bounded it.
 
 ## Prior art
 
@@ -20,16 +24,22 @@ room was clipped. So one screen wrapped three ways, and a heading in German was 
 
 We follow Flutter: the text breaks the word by itself on every target, and there is no knob.
 
+In a horizontal scroller, Flutter's `SingleChildScrollView` lays its child out with no bound on the scroll axis, and MAUI's
+`ScrollView` measures its content with an infinite width. Photon does the same already, and the web follows here.
+
 ## What Changes
 
 - **On the web a word wider than its text breaks inside it.** One rule of the theme's stylesheet, `overflow-wrap: break-word`
   and `max-width: 100%`, finds every type role's class. The server and the browser write that class already, so nothing is
-  added to a node or to the served runtime, and a page grows by 66 bytes.
-- **On Photon a text with runs breaks it too**, on the line the word starts, a link in it included, which stays one stop and
-  is heard whole. The cut falls between two letters as a reader sees them.
+  added to a node, and the theme's stylesheet, one file every page shares, grows by 66 bytes.
+- **On Photon a text with runs breaks it too**, on a line of its own, a link in it included, which stays one stop and is heard
+  whole. The cut falls between two letters as a reader sees them. A line is found from the count of letters that likely fits,
+  so a token of 2,000 letters costs 2.5 ms a frame, and not the 24 ms that halving what is left for each line did.
 - **Photon's stand-in measurer breaks it as every shell's does**, so a test lays a screen out in as many lines as a device.
 - A text that keeps one line, in a column that does not stretch it, ends at its box with its ellipsis on the web. It ran out
   of the box with none.
+- **On the web what a horizontal scroll view holds is as wide as it takes.** The view lays it out as the item of a flex line,
+  as it already did for content that fills the viewport, and the item starts from its `max-content` width.
 
 ### Why `break-word` and not `anywhere`
 
@@ -44,8 +54,16 @@ children, a padded box, a `Pressable`, a `Stack`), is as wide as the word on the
 text. On Photon that container stops at the room and the word breaks. That is the container's width and not the text's
 break: #2930.
 
+A text a row leaves no room at all breaks its word to a letter a line on the web, where Photon breaks none in a room of
+nothing. CSS has no way to tell the two apart that leaves the text's intrinsic size alone. No page of the dashboard sample
+does it at 320, 390 or 1280.
+
+A plain text also breaks where the platform's line breaker finds a place, after a hyphen or a slash or between two Chinese
+characters, and a text with runs does not on Photon: #2939.
+
 ## Impact
 
 - `src/eQuantic.UI.Web/ThemeStylesheet.cs`, one rule for every type role
+- the lowering of a horizontal `ScrollView`, in the server's realizer and in the browser's
 - `src/eQuantic.UI.Native.Framework`: the layout of a text with runs, and the stand-in measurer
-- `openspec/specs/typography`, `openspec/specs/text-measurement`
+- `openspec/specs/typography`, `openspec/specs/text-measurement`, `openspec/specs/scrolling`

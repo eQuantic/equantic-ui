@@ -46,8 +46,37 @@ public class ScrollViewRealizerTests
         {
             FillViewport = true,
         });
-        sideways.Attributes["style"].Should().Contain("display: flex").And.Contain("flex-direction: row");
-        sideways.Children[0].Attributes["style"].Should().Contain("flex-grow: 1").And.Contain("flex-shrink: 0");
+        sideways.Attributes["style"].Should().Contain("display: flex").And.Contain("flex-direction: row")
+            .And.NotContain("align-items", "the line's stretch gives it the breadth");
+        sideways.Children[0].Attributes["style"].Should().Contain("flex: 1 0 max-content").And.Contain("flex-shrink: 0");
+    }
+
+    /// <summary>
+    /// What a horizontal scroll view holds is as wide as it takes and at least as wide as the view, whether it fills the viewport
+    /// or not (#2938): as a block it stopped at the view's end, and there was nothing to scroll to. It keeps its own height, and a
+    /// text's class bounds it by what holds it, which this one is not. CROSS-PIN with the TS twin (scroll-viewport.spec.ts).
+    /// </summary>
+    [Fact]
+    public void AHorizontalScrollView_GivesWhatItHoldsTheWidthItTakes()
+    {
+        var node = Render(new ScrollView(new Primitives.Text("a line of a log", maxLines: 1), ScrollAxis.Horizontal));
+
+        node.Attributes["style"].Should().Contain("display: flex").And.Contain("flex-direction: row")
+            .And.Contain("align-items: flex-start");
+        node.Children[0].Attributes["style"].Should().Contain("flex: 1 0 max-content").And.Contain("flex-shrink: 0")
+            .And.Contain("max-width: none");
+    }
+
+    /// <summary>A width it states stands, and so does the most it says it may be.</summary>
+    [Fact]
+    public void AHorizontalScrollView_LeavesAWidthItsChildStates()
+    {
+        Render(new ScrollView(new Primitives.Box(new BoxStyle { Width = 500 }), ScrollAxis.Horizontal))
+            .Children[0].Attributes["style"].Should().Contain("width: 500px").And.Contain("flex-shrink: 0")
+            .And.NotContain("max-content").And.NotContain("max-width");
+
+        Render(new ScrollView(new Primitives.Box(new BoxStyle { MaxWidth = 500 }), ScrollAxis.Horizontal))
+            .Children[0].Attributes["style"].Should().Contain("max-width: 500px").And.Contain("flex: 1 0 max-content");
     }
 
     /// <summary>A length the child states on the scroll axis stands, as on Photon: it never shrinks, and it

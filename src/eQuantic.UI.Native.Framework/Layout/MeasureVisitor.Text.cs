@@ -60,8 +60,8 @@ internal sealed partial class MeasureVisitor
         constraints.Truncating ? Math.Max(1, maxLines) : maxLines;
 
     /// <summary>
-    /// A RICH paragraph: the runs are laid out as one flowing line of text, breaking between WORDS
-    /// and never between runs. That distinction is the whole reason runs exist — a Row of Texts
+    /// A RICH paragraph: the runs are laid out as one flowing line of text, breaking between WORDS,
+    /// inside a word only where it is wider than the line, and never between runs. That distinction is the whole reason runs exist — a Row of Texts
     /// breaks at the run boundaries, so a sentence with three code spans wraps at the spans.
     /// <para>
     /// Each word is measured in its OWN run's style, because that is what decides its advance: bold
@@ -117,7 +117,7 @@ internal sealed partial class MeasureVisitor
 
         // A room of nothing breaks no word: the flex pass hands one down when a row has nothing left to
         // give, and a line per letter there would make the row as tall as the word is long.
-        bool IsWiderThanItsLine(float width) => limit > 0 && width > limit + Rounding;
+        bool Passes(float end) => limit > 0 && end > limit + Rounding;
         bool IsLastLine() => maxLines > 0 && line + 1 >= maxLines;
 
         foreach (var run in spans)
@@ -127,7 +127,7 @@ internal sealed partial class MeasureVisitor
 
             foreach (var word in Words(run.Content))
             {
-                var width = ctx.Measurer.Measure(word, runStyle, ctx.TypeScale, float.PositiveInfinity, 1).Width;
+                var width = WidthOf(word, runStyle, ctx);
                 var fragment = new TextFragment(word, runStyle, x + spacesWidth, line * lineHeight, width, line,
                     run.Color, run.Destination is { Length: > 0 } ? run.Destination : null);
                 if (word == " ")
@@ -137,7 +137,10 @@ internal sealed partial class MeasureVisitor
                     spacesWidth += width;
                     continue;
                 }
-                if (lineHasWord && x + spacesWidth + width > limit)
+                // The spaces a line opens with are something to break after too, as each shell's measurer and
+                // CSS's `pre-wrap` break after them, but for the last line, which has nowhere to send the word.
+                var opensWithSpaces = !lineHasWord && spaces > 0 && !IsLastLine() && Passes(x + spacesWidth + width);
+                if (opensWithSpaces || (lineHasWord && x + spacesWidth + width > limit))
                 {
                     // A space that lands at a break is never carried to the next line, which is
                     // what keeps a wrapped paragraph's left edge straight.
@@ -159,27 +162,35 @@ internal sealed partial class MeasureVisitor
                     fragment = fragment with { X = 0, Y = line * lineHeight, Line = line };
                 }
 
-                // A word wider than a whole line is broken inside it, on the line it starts, as each shell
+                // A word wider than a whole line is broken inside it, on a line of its own, as each shell
                 // breaks a plain text's and as the web does (overflow-wrap: break-word, #2912). It ran out of
                 // its line, and the realizer clipped what was past the room.
-                while (IsWiderThanItsLine(fragment.Width) && !IsLastLine())
+                if (Passes(width) && !IsLastLine())
                 {
-                    var (piece, pieceWidth) = PieceWithin(fragment.Content, runStyle, limit - fragment.X, ctx);
-                    if (piece.Length == fragment.Content.Length) break;
-                    fragments.Add(fragment with { Content = piece, Width = pieceWidth });
-                    CommitLine(fragment.X + pieceWidth, ellipsized: false);
-                    line++;
-                    x = 0;
-                    spaces = 0;
-                    spacesWidth = 0;
-                    var rest = fragment.Content[piece.Length..];
-                    width = ctx.Measurer.Measure(rest, runStyle, ctx.TypeScale, float.PositiveInfinity, 1).Width;
-                    fragment = fragment with { Content = rest, X = 0, Y = line * lineHeight, Width = width, Line = line };
+                    var letters = StringInfo.ParseCombiningCharacters(word);
+                    var likely = Likely(letters, width, limit);
+                    var from = 0;
+                    while (!IsLastLine())
+                    {
+                        // One letter at least, so a room narrower than it still moves on.
+                        var (taken, pieceWidth) = LettersWithin(word, letters, from, likely, runStyle, limit, ctx);
+                        if (taken == 0) (taken, pieceWidth) = (1, WidthOf(Letters(word, letters, from, 1), runStyle, ctx));
+                        if (from + taken == letters.Length) break;
+                        fragments.Add(fragment with { Content = Letters(word, letters, from, taken), Width = pieceWidth });
+                        CommitLine(pieceWidth, ellipsized: false);
+                        line++;
+                        from += taken;
+                        fragment = fragment with { Y = line * lineHeight, Line = line };
+                    }
+                    var rest = word[letters[from]..];
+                    width = WidthOf(rest, runStyle, ctx);
+                    fragment = fragment with { Content = rest, Width = width };
                 }
 
                 fragments.Add(fragment);
                 x += spacesWidth + width;
-                if (IsWiderThanItsLine(width) && IsLastLine())
+                // What is still past the end of the last line allowed is cut there, with the mark.
+                if (IsLastLine() && Passes(x))
                 {
                     x = Ellipsize(fragments, runStyle, x, limit, line, lineHeight, ctx);
                     spacesWidth = 0;
@@ -248,8 +259,7 @@ internal sealed partial class MeasureVisitor
         var tail = Tail();
         var markWidth = MarkWidth();
 
-        while (x + markWidth > limit && fragments.Count > 1
-               && fragments[^1].Line == line && fragments[^2].Line == line)
+        while (x + markWidth > limit && HoldsAnEarlierWord())
         {
             x = fragments[^1].X;
             fragments.RemoveAt(fragments.Count - 1);
@@ -268,11 +278,12 @@ internal sealed partial class MeasureVisitor
             && fragments.Count > 0 && fragments[^1].Line == line)
         {
             var last = fragments[^1];
-            var (kept, keptWidth) = LongestPrefixWithin(
-                last.Content, last.Style, limit - markWidth - last.X, ctx);
+            var room = limit - markWidth - last.X;
+            var letters = StringInfo.ParseCombiningCharacters(last.Content);
+            var (kept, keptWidth) = LettersWithin(last.Content, letters, 0, Likely(letters, last.Width, room), last.Style, room, ctx);
 
-            if (kept.Length == 0) fragments.RemoveAt(fragments.Count - 1);
-            else fragments[^1] = last with { Content = kept, Width = keptWidth };
+            if (kept == 0) fragments.RemoveAt(fragments.Count - 1);
+            else fragments[^1] = last with { Content = Letters(last.Content, letters, 0, kept), Width = keptWidth };
 
             x = MathF.Max(0, MathF.Min(last.X + keptWidth, limit - markWidth));
         }
@@ -281,38 +292,50 @@ internal sealed partial class MeasureVisitor
             markWidth, line, tail?.Color, tail?.Destination));
         return x + markWidth;
 
-        float MarkWidth() => ctx.Measurer
-            .Measure(mark, tail?.Style ?? fallback, ctx.TypeScale, float.PositiveInfinity, 1).Width;
+        float MarkWidth() => WidthOf(mark, tail?.Style ?? fallback, ctx);
+
+        // Whether a word stands on the line before its last fragment. The spaces a line opens with are none.
+        bool HoldsAnEarlierWord()
+        {
+            for (var i = fragments.Count - 2; i >= 0 && fragments[i].Line == line; i--)
+                if (!string.IsNullOrWhiteSpace(fragments[i].Content)) return true;
+            return false;
+        }
     }
 
     /// <summary>How far two sums of the same widths differ by rounding alone: a word measured again in the room its own
     /// width made is not wider than it.</summary>
     private const float Rounding = 0.01f;
 
-    /// <summary>What a broken word leaves on a line <paramref name="room"/> wide: as much of it as fits, and at least its first
-    /// letter, so a room narrower than one still moves on.</summary>
-    private (string Text, float Width) PieceWithin(string word, TypeStyle style, float room, LayoutContext ctx)
-    {
-        var piece = LongestPrefixWithin(word, style, room, ctx);
-        if (piece.Text.Length > 0) return piece;
-        var letter = word[..StringInfo.GetNextTextElementLength(word)];
-        return (letter, ctx.Measurer.Measure(letter, style, ctx.TypeScale, float.PositiveInfinity, 1).Width);
-    }
+    /// <summary>The advance of <paramref name="content"/> on one line of its own.</summary>
+    private static float WidthOf(string content, TypeStyle style, LayoutContext ctx) =>
+        ctx.Measurer.Measure(content, style, ctx.TypeScale, float.PositiveInfinity, 1).Width;
+
+    /// <summary><paramref name="count"/> letters of <paramref name="word"/>, from the one at <paramref name="from"/> on.
+    /// <paramref name="letters"/> is where each starts.</summary>
+    private static string Letters(string word, int[] letters, int from, int count) =>
+        word[letters[from]..(from + count < letters.Length ? letters[from + count] : word.Length)];
+
+    /// <summary>How many letters fill <paramref name="room"/>, were they all as wide as the word's average one: where the search
+    /// for how many do starts.</summary>
+    private static int Likely(int[] letters, float width, float room) =>
+        width > 0 ? (int)Math.Clamp(room / width * letters.Length, 1, letters.Length) : letters.Length;
 
     /// <summary>
-    /// The longest prefix of <paramref name="word"/> that measures within <paramref name="room"/>,
-    /// and what it measures. Empty when not one character fits.
+    /// How many letters of <paramref name="word"/>, from the one at <paramref name="from"/> on, measure within
+    /// <paramref name="room"/>, and what they measure. None when not one fits.
     ///
     /// <para>
     /// Asked of the MEASURER rather than estimated, because an advance is the measurer's business
     /// and the whole point of that seam is that a real shaper answers differently from the stand-in.
-    /// Binary search rather than a walk: a long unbreakable word — a URL in a narrow column is the
-    /// case — cost one measurement per character, and against a real shaper those are not
-    /// arithmetic.
+    /// The estimate only says where to start asking: outward from <paramref name="likely"/> by steps that
+    /// double, then by halves between a count that fits and one that does not. A URL in a narrow column is
+    /// broken over dozens of lines, in every frame, and halving what was left of it for each line measured
+    /// the whole of it again each time: 24 ms a frame for 2,000 letters (#2912).
     /// </para>
     ///
     /// <para>
-    /// CORRECTNESS DOES NOT ASSUME MONOTONICITY; only optimality does. Every candidate returned is
+    /// CORRECTNESS DOES NOT ASSUME MONOTONICITY; only optimality does. Every count returned is
     /// one this method measured and saw fit, so a measurer whose widths did not grow with the prefix
     /// could make it settle for a shorter cut, never for one that overflows. The stand-in is
     /// monotonic — each character adds a positive advance and the design system has no negative
@@ -324,33 +347,25 @@ internal sealed partial class MeasureVisitor
     /// letter and the accent written after it, stays whole.
     /// </para>
     /// </summary>
-    private (string Text, float Width) LongestPrefixWithin(string word, TypeStyle style, float room,
-        LayoutContext ctx)
+    private static (int Count, float Width) LettersWithin(string word, int[] letters, int from, int likely, TypeStyle style,
+        float room, LayoutContext ctx)
     {
-        if (room <= 0) return (string.Empty, 0);
+        var left = letters.Length - from;
+        if (room <= 0) return (0, 0);
 
-        var letters = StringInfo.ParseCombiningCharacters(word);
-        var best = (Text: string.Empty, Width: 0f);
-        int low = 1, high = letters.Length - 1;
-
-        while (low <= high)
+        var (fits, width) = (0, 0f);
+        var past = left + 1;
+        var take = Math.Clamp(likely, 1, left);
+        for (var step = 1; past - fits > 1; step *= 2)
         {
-            var take = (low + high) / 2;
-            var candidate = word[..letters[take]];
-            var width = ctx.Measurer
-                .Measure(candidate, style, ctx.TypeScale, float.PositiveInfinity, 1).Width;
-
-            if (width <= room)
-            {
-                best = (candidate, width);
-                low = take + 1;
-            }
-            else
-            {
-                high = take - 1;
-            }
+            var measured = WidthOf(Letters(word, letters, from, take), style, ctx);
+            if (measured <= room) (fits, width) = (take, measured);
+            else past = take;
+            take = past > left ? Math.Min(left, fits + step)
+                : fits == 0 ? Math.Max(1, past - step)
+                : (fits + past) / 2;
         }
-        return best;
+        return (fits, width);
     }
 
     /// <summary>

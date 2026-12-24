@@ -793,21 +793,26 @@ internal sealed partial class WebLoweringVisitor
         };
         var horizontal = scroll.Axis == ScrollAxis.Horizontal;
         // Content that FILLS the viewport is the item of the scroller's flex line, and so is each ARM of
-        // an adaptive child, whose gates are display:contents (TS twin: lowerScrollView).
-        var child = scroll.FillViewport
+        // an adaptive child, whose gates are display:contents (TS twin: lowerScrollView). What a sideways
+        // scroller holds is one too, whatever it says: a block is as wide as the view, so a text in it
+        // wrapped, or was cut, at an end nothing scrolled past (#2938).
+        var isLine = scroll.FillViewport || horizontal;
+        var child = isLine
             ? At(LoweringPath.Child, () => Place(scroll.Child, arm => FillsViewport(Lower(arm, horizontalAxis: null), horizontal)))
             : Lower(scroll.Child, horizontalAxis: null, LoweringPath.Child);
         if (child != null) element.Children.Add(child);
         // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, so a person without a pointer
         // can scroll it with the keys a focused scroller takes, as a browser's own scrollers now are (#2433, TS twin).
         if (child is HtmlElement content && !Focusables.Holds(content)) (element.RawAttributes ??= new())["tabindex"] = "0";
-        if (scroll.FillViewport)
+        if (isLine)
         {
             // A flex line on the axis: the content grows to the content box, which a scrollbar that
             // takes space is outside of, so it never makes a scroller around it scroll, and needs no
-            // percentage to resolve. Across, the line's stretch gives it the breadth.
+            // percentage to resolve. Across, the line's stretch gives it the breadth it fills, and no more
+            // than its own where it fills none.
             element.Style!.Display = Display.Flex;
             element.Style.FlexDirection = horizontal ? FlexDirection.Row : FlexDirection.Column;
+            if (!scroll.FillViewport) element.Style.AlignItems = AlignItem.FlexStart;
         }
         return element;
     }
@@ -817,7 +822,8 @@ internal sealed partial class WebLoweringVisitor
     /// under its content, and it grows to the viewport on the scroll axis unless it states a length there, a
     /// fixed size or the window's (<c>px</c>, <c>100vh</c> or <c>calc</c>), which stands, as it does on Photon and across
     /// under the line's stretch. Its own flex-shrink is replaced, never joined. Through a wrapper that draws no
-    /// box, the items are the first descendants that draw one (#1158).
+    /// box, the items are the first descendants that draw one (#1158). Sideways it starts as wide as what it holds
+    /// takes on one line, whatever width it says it fills, which is the unbounded room Photon and Flutter lay it out in.
     /// </summary>
     private static HtmlElement? FillsViewport(HtmlElement? lowered, bool horizontal)
     {
@@ -832,7 +838,15 @@ internal sealed partial class WebLoweringVisitor
         var own = (horizontal ? lowered.Style.Width : lowered.Style.Height)?.Trim();
         if (own is null || !(own.EndsWith("px", StringComparison.Ordinal) || own.EndsWith("vh", StringComparison.Ordinal)
                 || own.EndsWith("vw", StringComparison.Ordinal) || own.StartsWith("calc(", StringComparison.Ordinal)))
-            lowered.Style.FlexGrow = "1";
+        {
+            if (horizontal)
+            {
+                lowered.Style.Flex = "1 0 max-content";
+                // A text is no wider than what holds it, by its role's own class, and this one is held by no end.
+                lowered.Style.MaxWidth ??= "none";
+            }
+            else lowered.Style.FlexGrow = "1";
+        }
         lowered.Style.FlexShrink = "0";
         return lowered;
     }

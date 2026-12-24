@@ -1,0 +1,32 @@
+## ADDED Requirements
+
+### Requirement: What a horizontal scroll view holds is as wide as it takes
+
+A `ScrollView` on the horizontal axis SHALL lay its content out in a room with no end across, on the web as on Photon: the
+content SHALL be as wide as it takes on one line, whatever part of the view it says it fills, and the view SHALL scroll to its
+end, from the start as the reading direction has it. A width the content states, a fixed one or the window's, and the most it
+says it may be SHALL stand. Content narrower than the view fills it on both targets where the view fills its viewport, and on
+the web without it too. Content of a view that does not fill its viewport SHALL keep its own height. What stands around the
+view SHALL be no wider for what the view holds.
+
+#### Scenario: A line longer than the view
+
+- **WHEN** a horizontal scroll view 342 wide holds a text of one line that takes 600, alone, in a box, in a column that
+  starts its children, or beside another in a row, in a page that reads from left to right and in one that reads from right to
+  left
+- **THEN** the text is on one line with no ellipsis, and the view scrolls until its end is inside
+
+#### Scenario: Cards of a fixed width
+
+- **WHEN** the same view holds a row of three cards 160 wide, 8 apart, each with a word wider than it
+- **THEN** the view scrolls by 154, and each word breaks inside its card
+
+#### Scenario: Content narrower than the view
+
+- **WHEN** the same view, filling its viewport, holds a box around a short text
+- **THEN** the box is 342 wide and the view has nothing to scroll
+
+#### Scenario: A view inside a row
+
+- **WHEN** a row 342 wide holds a box that holds such a view, over chips that take 520
+- **THEN** the row is no wider than 342 and the view scrolls

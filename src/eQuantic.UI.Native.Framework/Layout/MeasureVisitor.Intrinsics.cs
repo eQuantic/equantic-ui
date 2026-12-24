@@ -25,7 +25,8 @@ internal sealed partial class MeasureVisitor
     /// <summary>
     /// MIN-CONTENT width — the floor CSS puts under every flex item (<c>min-width: auto</c>), and
     /// the reason a browser shrinks the stretchy item rather than squashing the word next to it.
-    /// For text it is the longest WORD (a word never breaks); for a row it is the sum of its
+    /// For text it is the longest WORD (one breaks inside only where the room is narrower still, and asks for
+    /// no less, as CSS's `break-word` does); for a row it is the sum of its
     /// children's floors plus the gaps; for a column, the widest of them. Computed only when a
     /// line actually overflows, so the common path never pays for it.
     /// </summary>
@@ -107,7 +108,7 @@ internal sealed partial class MeasureVisitor
         return widest + column.Padding.Horizontal;
     }
 
-    /// <summary>The widest single word — text wraps between words and never inside one.</summary>
+    /// <summary>The widest single word: what a text asks for to break inside none.</summary>
     private float LongestWordWidth(Text text, LayoutContext ctx)
     {
         var style = text.Resolve(ctx.Theme, _faces, _content).AtWindow(ctx.WindowWidth);

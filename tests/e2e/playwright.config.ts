@@ -32,10 +32,10 @@ export default defineConfig({
     // numbers it reads are Firefox's as well (#1558).
     // The grid sliver's flexible tracks in a scroller of a fractional width are each engine's own rounding, so whether
     // the last tile stays inside the edge is asked of Firefox too (#2066). What Tab stops at is asked of both (#2124), and so
-    // is where a long word breaks (#2912).
+    // is where a long word breaks (#2912), and where a sideways view ends (#2938).
     {
       name: 'firefox',
-      testMatch: /(azulejo|field-guide-collapse|long-word|sliver-grid|tab-stops)\.spec\.ts/,
+      testMatch: /(azulejo|field-guide-collapse|long-word|sideways-scroll|sliver-grid|tab-stops)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

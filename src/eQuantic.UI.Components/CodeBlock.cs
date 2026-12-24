@@ -369,9 +369,9 @@ public sealed class CodeBlock : StatelessComponent
         }
 
         // A NUMBER, not a Fill: the two targets disagree about what filling means inside a sideways
-        // scroll view. A page resolves 100% against the scroller; Photon measures the content
-        // unbounded on the scroll axis, which is the point of a scroll view — so a Fill there has
-        // nothing to fill and collapses to the code. Taking the width the viewport REPORTED settles
+        // scroll view. On a page what fills is at least as wide as the scroller; Photon measures the
+        // content unbounded on the scroll axis, which is the point of a scroll view — so a Fill there
+        // has nothing to fill and collapses to the code. Taking the width the viewport REPORTED settles
         // it in one arithmetic both realizers already agree on.
         VisualNode body = new Box(new BoxStyle { Width = SizeValue.Fixed(width) }, content);
 
