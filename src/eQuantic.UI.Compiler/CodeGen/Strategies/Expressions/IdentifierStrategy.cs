@@ -49,6 +49,11 @@ public class IdentifierStrategy : IExpressionIrStrategy
             && ClosedStatics.RefusedThrough(context.SemanticHelper.GetSymbol(through.Name), identifier, context))
             return JsExpr.Identifier("undefined");
 
+        // A static of a base class, read through a derived one's name, is the base's (#2885).
+        if (symbol is INamedTypeSymbol derived && TypeReceiver.DeclaringOf(derived, identifier, context) is not null
+            && TypeReceiver.Of(derived, identifier, context) is { } inherited)
+            return inherited;
+
         // A nested type of the app's is its twin, named by its owner (#584): `Ops` inside Calc is
         // `Calc$Ops`, which a top-level `Ops` can never be.
         if (symbol is INamedTypeSymbol nested && nested.RenamedTwin() is not null)
