@@ -29,6 +29,9 @@ public sealed class ScrollClock
     private const float FlingReach = 90;
 
     private readonly List<ScrollState> _gliding = new();
+
+    /// <summary>The frame the glides last moved on, or NaN while nothing glides: a window at rest draws no frame, and
+    /// the time it rested is no part of the glide that starts next (#2861).</summary>
     private double _lastTimeMs = double.NaN;
 
     /// <summary>
@@ -137,11 +140,13 @@ public sealed class ScrollClock
     /// anything is still moving, which is what keeps the frames coming — and stops them the moment
     /// it arrives, so a still page costs nothing. A view whose position left the tree stops where it
     /// was, and so does one a finger took since (<see cref="ScrollTo"/> drops its target).
+    /// <para>
+    /// The first frame of a glide from rest is its beginning, drawn where the view stands, as Flutter's ticker counts from
+    /// its first tick and as a table's scroll does (<c>TableScroll.Advance</c>).
+    /// </para>
     /// </summary>
     public bool Advance(double timeMs)
     {
-        var elapsed = double.IsNaN(_lastTimeMs) ? 0 : MathF.Max(0, (float)(timeMs - _lastTimeMs));
-        _lastTimeMs = timeMs;
         for (var i = _gliding.Count - 1; i >= 0; i--)
         {
             var view = _gliding[i];
@@ -150,7 +155,11 @@ public sealed class ScrollClock
             _gliding.RemoveAt(i);
         }
 
-        if (_gliding.Count == 0) return false;
+        if (_gliding.Count == 0)
+        {
+            _lastTimeMs = double.NaN;
+            return false;
+        }
 
         // Smoothing switched off with a glide in flight — because the app said so, or because
         // Reduce Motion arrived. What was asked for still has to HAPPEN; it just happens now.
@@ -161,7 +170,9 @@ public sealed class ScrollClock
             return true;
         }
 
-        if (elapsed <= 0) return false;
+        var elapsed = double.IsNaN(_lastTimeMs) ? 0 : MathF.Max(0, (float)(timeMs - _lastTimeMs));
+        _lastTimeMs = timeMs;
+        if (elapsed <= 0) return true;
 
         // 1 - (1-k)^dt: the same fraction per millisecond however long the frame took, so the glide
         // looks the same at 120 Hz and at 30.
