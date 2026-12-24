@@ -63,6 +63,7 @@ import {
   TreePlace,
 } from './value-types';
 import { Curve, Motion } from './design-system.generated';
+import { bindStyleClasses } from './theme-slots';
 import type { ContentStyle } from './content-style';
 import type { MotionSpec } from './primitive-values';
 import { hashesByValue } from '../utils/hash';
@@ -2785,3 +2786,6 @@ hashesByValue(
   VectorShape,
   VectorDrawing,
 );
+
+/** A part look builds boxes and diffs, and cannot import this module (it is imported by the design system it is part of). */
+bindStyleClasses({ BoxStyle, StyleDiff });
