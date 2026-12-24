@@ -23,8 +23,7 @@ internal static class FactorySurface
     /// Whether the surface writes a factory for <paramref name="symbol"/>: a concrete, non-generic
     /// component in a namespace that the generated file reaches and the browser receives. A PAGE is
     /// reached by its route, never composed by hand, so a factory for one would be an offer to do the
-    /// wrong thing. A component with a <c>required</c> member its constructor leaves to the caller is
-    /// composed with <c>new</c> and its initializer, which a factory has no place for.
+    /// wrong thing. A component whose constructor a factory cannot call is composed with <c>new</c>.
     /// </summary>
     public static bool HasFactory(INamedTypeSymbol symbol) =>
         !symbol.IsAbstract
@@ -33,7 +32,7 @@ internal static class FactorySurface
         && !symbol.ContainingNamespace.IsGlobalNamespace
         && IsComponent(symbol)
         && !IsPage(symbol)
-        && !LeavesARequiredMember(symbol);
+        && AFactoryCanCall(symbol);
 
     /// <summary>
     /// Whether the component and every type it is declared in are public, and the build writes it a
@@ -104,19 +103,25 @@ internal static class FactorySurface
         symbol.GetAttributes().Any(a => a.AttributeClass?.Name == PageAttribute);
 
     /// <summary>
-    /// Whether the caller has to set a member of the component, its own or a base's, in an initializer. A factory takes
-    /// the constructor's parameters and nothing else, so one for such a component is <c>new Tile()</c> with its
-    /// <c>required</c> title missing, CS9035 in a file the developer never wrote (#2744). A constructor that says it
-    /// sets them, with <c>[SetsRequiredMembers]</c>, leaves nothing to the caller.
+    /// Whether a factory can call the constructor it would mirror. It takes the constructor's parameters by value and
+    /// nothing else, so there are two it cannot call, each of which stopped the app in a file the developer never wrote
+    /// (#2744). One takes a variable of its caller's, by <c>ref</c> or <c>out</c>, or a pointer (CS1620, CS0214). The other
+    /// leaves the caller a <c>required</c> member to set, the component's own or a base's, and a factory's <c>new Tile()</c>
+    /// has its title missing (CS9035). A constructor that says it sets them, with <c>[SetsRequiredMembers]</c>, leaves
+    /// nothing to the caller.
     /// </summary>
-    private static bool LeavesARequiredMember(INamedTypeSymbol symbol)
+    private static bool AFactoryCanCall(INamedTypeSymbol symbol)
     {
+        // Two elected constructors are the surface's error to report (EQ3101), so the component stays in it.
+        if (Elect(symbol, out var elected) is not { } chosen || elected > 1) return true;
+        if (chosen.Parameters.Any(p => p.RefKind is RefKind.Ref or RefKind.Out
+                || p.Type.TypeKind is TypeKind.Pointer or TypeKind.FunctionPointer))
+            return false;
+        if (chosen.GetAttributes().Any(a => a.AttributeClass?.Name == "SetsRequiredMembersAttribute")) return true;
         for (var at = symbol; at is not null; at = at.BaseType)
             if (at.GetMembers().Any(member => member is IPropertySymbol { IsRequired: true } or IFieldSymbol { IsRequired: true }))
-                // Two elected constructors are the surface's error to report (EQ3101), so the component stays in it.
-                return Elect(symbol, out var elected) is { } chosen && elected <= 1
-                    && !chosen.GetAttributes().Any(a => a.AttributeClass?.Name == "SetsRequiredMembersAttribute");
-        return false;
+                return false;
+        return true;
     }
 
     /// <summary>

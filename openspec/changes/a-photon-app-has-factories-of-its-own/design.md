@@ -57,12 +57,26 @@ A factory could take the member as a parameter of its own and set it in the init
 constructor, which is the one rule a reader of a call goes by, and which the hydration manifest reads a call by. The author has
 the choice already: a constructor parameter, or `[SetsRequiredMembers]` on the constructor the factory mirrors.
 
+### A component no factory can call is composed with `new`
+
+A constructor that takes its caller's variable, by `ref` or `out`, or a pointer, has no factory either. The factory could take
+the same modifier, and a node built from a variable it writes back to is no part of a tree: nobody has written one, and the
+surface only has to leave it alone.
+
+### What C# says of the generated file
+
+The file names every component and every parameter's type whether the app uses them or not, so what C# says of one, that it is
+obsolete or experimental, stopped an app that treats warnings as errors in a file nobody wrote. The marks of the component and of
+its constructor are written on the factory: C# then says nothing inside it, and says it to the screen that calls it, which is
+where `new` said it. Every other warning is off in the file, since nobody can act on it.
+
 ### A `params` collection is one the caller may leave out
 
 A factory cannot keep the word `params`: the node's `key` follows it. Written as a plain array it had to be passed, and after a
 parameter with a default it did not compile. Dropping the defaults before it would compile and take from the caller what the
 constructor gives. It is optional and null instead, and the factory hands the constructor an empty one, so a call that leaves it
-out means what it means with `new`. A collection on the stack (`params ReadOnlySpan<T>`) has no null, and its default is empty.
+out means what it means with `new`. A collection on the stack (`params ReadOnlySpan<T>`) has no null, and its default is empty,
+in the browser too, where a span is the array or the text it is over.
 
 ## Risks
 

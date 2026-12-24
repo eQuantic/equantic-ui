@@ -31,6 +31,9 @@ For someone who writes either kind:
 - **A factory's defaults are the constructor's.** One with a line break or a quote in it, an infinity, an enum's value under a
   nullable type, or a `params` array after another default did not compile either, and a combination of flags with no member of
   its own built with none of them, and said nothing.
+- **An app that treats warnings as errors builds with its surface.** An obsolete or an experimental component, or a default of
+  null in a file with no nullable context, stopped it in the generated file. The factory carries the component's mark, so the
+  screen that calls it is told. A component whose constructor takes a `ref` or an `out` has no factory: no app with one built.
 - **The visual editor draws a native frame of a project whose build generates interceptors or unsafe code.** The native SDK
   turns .NET's configuration binding generator on for every app, and what it writes answers only for the exact text of the
   file it was generated from. Neither does an API marked `[Experimental]` stop a frame: every Photon app's `Program.cs` uses

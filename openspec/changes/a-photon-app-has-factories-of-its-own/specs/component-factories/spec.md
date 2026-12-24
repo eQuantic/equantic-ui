@@ -51,11 +51,13 @@ SHALL get no factory, and SHALL be composed with `new` and its initializer.
 
 ### Requirement: A factory takes what the constructor takes
 
-A factory SHALL compile whatever its constructor's parameters are, and a call that leaves a parameter out SHALL build what the
-constructor builds without it. A parameter whose name is a word of C#'s own SHALL keep its sign. A default SHALL be written as
+The surface SHALL compile in every app that compiles without it, one that treats warnings as errors included, and a call that
+leaves a parameter out SHALL build, in .NET and in the browser, what the constructor builds without it. A component whose
+constructor takes a parameter by `ref` or `out`, or a pointer, SHALL get no factory. A parameter whose name is a word of C#'s own SHALL keep its sign. A default SHALL be written as
 the value it is: a text or a character escaped, a number no literal writes by its name, an enum's value cast to its type where
 no member has it, and the same under a nullable type. A `params` collection SHALL be a parameter the caller may leave out,
-which hands the constructor an empty one.
+which hands the constructor an empty one. A component or a constructor marked `[Obsolete]` or `[Experimental]` SHALL have a
+factory marked the same, so a call of it is told what `new` would tell.
 
 #### Scenario: A parameter named by a keyword
 
@@ -72,6 +74,17 @@ which hands the constructor an empty one.
 
 - **WHEN** a component's constructor is `Tally(string tag, int size = 2, params int[] items)`
 - **THEN** the app compiles, and `Tally("a")` builds one of size 2 with no items
+
+#### Scenario: A collection on the stack
+
+- **WHEN** a component's constructor is `Marks(string tag, params ReadOnlySpan<int> items)` and reads `items.Length`, and a page
+  composes `Marks("a")`
+- **THEN** the page draws one with no items, as `new Marks("a")` does
+
+#### Scenario: An obsolete component in an app whose warnings are errors
+
+- **WHEN** an app with `TreatWarningsAsErrors` declares `Old`, marked `[Obsolete("Use Tile.")]`, and composes it nowhere
+- **THEN** the app builds, and a screen that composes `Old()` gets the warning `new Old()` would
 
 ## MODIFIED Requirements
 
