@@ -106,13 +106,26 @@ public class LambdaExpressionStrategy : IExpressionIrStrategy
             : context.SemanticHelper.GetDeclaredSymbol(parameter) is IParameterSymbol symbol
                 ? symbol.Type
                 : null;
-        return Typed(name, declared, context);
+        return VariableReference.Is(parameter) ? Reference(name, declared, context) : Typed(name, declared, context);
+    }
+
+    /// <summary>The same, of a parameter known by its symbol: a method group's, whose arrow is the delegate's
+    /// parameters.</summary>
+    internal static string Typed(string name, IParameterSymbol parameter, ConversionContext context) =>
+        VariableReference.Is(parameter) ? Reference(name, parameter.Type, context) : Typed(name, parameter.Type, context);
+
+    /// <summary>A parameter that is a reference to a variable of <paramref name="declared"/> type, and to one of any where
+    /// nothing can be said of it.</summary>
+    private static string Reference(string name, ITypeSymbol? declared, ConversionContext context)
+    {
+        if (!context.TypeAnnotations) return name;
+        var typed = Typed(name, declared, context);
+        return $"{name}: {VariableReference.TypeOf(typed == name ? "any" : typed[(name.Length + 2)..])}";
     }
 
     /// <summary>A parameter of <paramref name="declared"/> type with its TS type, and the bare name where
-    /// nothing can be said: a lambda's, and a method group's, whose arrow is the delegate's parameters
-    /// (<see cref="MethodGroupStrategy"/>).</summary>
-    internal static string Typed(string name, ITypeSymbol? declared, ConversionContext context)
+    /// nothing can be said.</summary>
+    private static string Typed(string name, ITypeSymbol? declared, ConversionContext context)
     {
         if (declared is null || !context.TypeAnnotations) return name;
         // From the SPECIAL type, not the name: a `float` parameter's symbol is named "Single", and

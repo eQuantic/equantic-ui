@@ -37,7 +37,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // A constructor only .NET's serialization calls is no branch of a twin, so a `new` of it would run
         // another (TwinConstructor.IsSerializationConstructor).
         TwinConstructor.RefuseSerializationNew(node, context);
-        var built = Build(node, context);
+        var built = VariableReference.Returned(context, () => Build(node, context));
         // A generic type built as the closed type C# names carries its type arguments: one twin class
         // serves every one of them, and `Box<int>` equalled `Box<double>` holding the same 1 (#651). A
         // record's or a struct's `equals` compares the mark (Eq.SameClosure), and so does a comparison of
@@ -419,7 +419,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         const string Target = "$target";
         var names = invoke.Parameters.Select(parameter => parameter.Name.ToJsIdentifier()).ToList();
         var parameters = string.Join(", ", invoke.Parameters.Select((parameter, i) =>
-            LambdaExpressionStrategy.Typed(names[i], parameter.Type, context)));
+            LambdaExpressionStrategy.Typed(names[i], parameter, context)));
         var call = JsExpr.Call(JsExpr.Identifier(Target), names.Select(JsExpr.Identifier).ToArray());
         context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.DelegateOver), JsExpr.Call(JsExpr.Identifier(Eq.DelegateTarget), source),

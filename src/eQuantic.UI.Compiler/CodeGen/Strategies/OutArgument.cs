@@ -73,13 +73,15 @@ internal static class OutArgument
     }
 
     /// <summary>The same place for a target that is no argument, one of a deconstruction's, where a member a struct
-    /// declares as a property is a piece of the variable as its fields are.</summary>
+    /// declares as a property is a piece of the variable as its fields are. <paramref name="self"/> writes <c>this</c>,
+    /// itself where nothing is given: a function or an accessor the place is read in may have a <c>this</c> of its
+    /// own.</summary>
     internal static string Place(ExpressionSyntax target, ConversionContext context, Func<JsExpr, string> hole,
-        List<ValueCopies.Holder>? holders)
+        List<ValueCopies.Holder>? holders, Func<string>? self = null)
     {
         while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
         // Never the copy `this` leaves as where it is handed by ref: it is what the write goes to.
-        if (target is ThisExpressionSyntax) return "this";
+        if (target is ThisExpressionSyntax) return self?.Invoke() ?? "this";
         if (target is DeclarationExpressionSyntax { Designation: SingleVariableDesignationSyntax declared })
             return declared.Identifier.ValueText.ToJsIdentifier();
 
@@ -98,7 +100,7 @@ internal static class OutArgument
             var element = type.TupleElementIndex(field.Name.Identifier.ValueText);
             if (element >= 0 || place is JsMember)
             {
-                var holder = Place(variable, context, hole, holders);
+                var holder = Place(variable, context, hole, holders, self);
                 if (ValueCopies.IsMutableValue(type) && !ValueCopies.IsThis(variable))
                     holders?.Add(new ValueCopies.Holder(type, JsExpr.Opaque(holder)));
                 return element >= 0 ? $"{holder}[{element}]" : $"{holder}.{((JsMember)place).Name}";

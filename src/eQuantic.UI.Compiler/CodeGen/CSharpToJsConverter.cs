@@ -632,6 +632,8 @@ public class CSharpToJsConverter
                 result = strategy is IExpressionIrStrategy ir
                     ? StampIr(expression, ir.ConvertIr(expression, _context))
                     : JsExpr.Opaque(Stamp(expression, strategy.Convert(expression, _context)));
+                // A function whose parameter is no reference, made a delegate whose own is one, or the other way round.
+                result = VariableReference.Adapted(expression, result, _context);
                 // `this` of a struct leaves the member that writes it in place as a copy (#560).
                 result = ValueCopies.Kept(expression, result, _context);
                 // The bound tree has the last word: the implicit conversion C# applied around this

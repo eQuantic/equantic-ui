@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
@@ -50,7 +51,10 @@ internal static class VariableReference
     /// <summary>The TypeScript of <paramref name="parameter"/>, whose C# type is written <paramref name="type"/>: a reference
     /// to a variable of it where the parameter is one.</summary>
     public static string Type(ParameterSyntax? parameter, string type) =>
-        parameter is null || type == "any" || !Is(parameter) ? type : $"{{ {Value}: {type} }}";
+        parameter is null || !Is(parameter) ? type : TypeOf(type);
+
+    /// <summary>The TypeScript of a reference to a variable of <paramref name="type"/>.</summary>
+    public static string TypeOf(string type) => $"{{ {Value}: {type} }}";
 
     /// <summary>Whether a call of <paramref name="method"/> hands its variables as references: one whose body the transpiler
     /// writes, this build's or the SDK's own, whose twins are written with the runtime. A delegate is a body of the app's
@@ -106,6 +110,36 @@ internal static class VariableReference
     public static JsExpr Fresh(JsExpr? zero, string type, ConversionContext context) =>
         JsExpr.Opaque($"{{ {Value}: {(zero is not null ? JsExprWriter.Write(zero) : context.TypeAnnotations ? $"undefined! as {type}" : "undefined")} }}");
 
+    /// <summary>
+    /// The method group or the lambda <paramref name="function"/> is, made a delegate whose parameters are references where
+    /// its own are values, or the other way round, which C# lets a <c>ref readonly</c> parameter be: an arrow that takes
+    /// what the delegate is handed and hands the function what it takes.
+    /// </summary>
+    public static JsExpr Adapted(ExpressionSyntax function, JsExpr translated, ConversionContext context)
+    {
+        var operation = context.SemanticHelper.GetOperation(function);
+        if (operation?.Parent is not IDelegateCreationOperation { Type: INamedTypeSymbol { DelegateInvokeMethod: { } invoke } }
+            || operation switch
+            {
+                IMethodReferenceOperation group => group.Method,
+                IAnonymousFunctionOperation lambda => lambda.Symbol,
+                _ => null,
+            } is not { } method
+            || !invoke.Parameters.Zip(method.Parameters).Any(pair => Is(pair.First) != Is(pair.Second)))
+            return translated;
+        var names = invoke.Parameters.Select((_, at) => $"$a{at}").ToList();
+        var handed = invoke.Parameters.Zip(method.Parameters, (given, taken) => (Given: Is(given), Taken: Is(taken)))
+            .Select((pair, at) => (pair.Given, pair.Taken) switch
+            {
+                (true, false) => Variable(names[at]),
+                (false, true) => JsExpr.Opaque($"{{ {Value}: {names[at]} }}"),
+                _ => JsExpr.Identifier(names[at]),
+            });
+        var any = context.TypeAnnotations ? ": any" : "";
+        return JsExpr.Call(JsExpr.Arrow($"$f{any}", JsExpr.Arrow(string.Join(", ", names.Select(name => name + any)),
+            JsExpr.Call(JsExpr.Identifier("$f"), [.. handed]))), translated);
+    }
+
     private static JsExpr Of(ExpressionSyntax variable, IParameterSymbol parameter, JsExpr? zero, ConversionContext context)
     {
         var target = variable;
@@ -129,7 +163,8 @@ internal static class VariableReference
             return names[^1];
         }
         var holders = new List<ValueCopies.Holder>();
-        var place = OutArgument.Place(target, context, Taken, holders);
+        // The accessors have a `this` of their own.
+        var place = OutArgument.Place(target, context, Taken, holders, self: () => Taken(JsExpr.This));
         var copies = ValueCopies.WritesACopy(target, context)
             ? string.Concat(holders.Select(holder => $"{JsExprWriter.Write(holder.Copied)}; "))
             : "";
