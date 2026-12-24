@@ -150,6 +150,7 @@ import { installCulture } from '../utils/culture';
 import { calendarFormat } from './__fixtures__/calendar-format';
 import calendarNames from './calendar-names.fixture.json';
 import { ListTheme, SortableTheme, TableTheme } from './theme-slots';
+import { TestKeyboard } from './test-keyboard';
 
 setPhotonTheme(photonTheme);
 
@@ -181,11 +182,10 @@ const lower = (node: unknown): HtmlNode =>
 function namedNothing(): SheetController {
   const sheet = new SheetController(30, 6);
   const box = sheet.nameBox as unknown as {
-    focusChanged(focused: boolean): void;
     handleText(text: string): boolean;
     handleKey(key: string, modifiers: number, convention: string, clipboard: unknown): boolean;
   };
-  box.focusChanged(true);
+  TestKeyboard.on(sheet.nameBox.focusNode);
   box.handleText('B0');
   box.handleKey('Enter', 0, 'standard', null);
   return sheet;

@@ -386,7 +386,7 @@ public class PhoneKeyboardTests
         public readonly CodeEditorController Controller = new("x");
 
         public override VisualNode Build(ComponentContext context) =>
-            new CodeSurface(new Text("code", TypeRole.BodyM), Controller) { Autofocus = true };
+            new Focus(new CodeSurface(new Text("code", TypeRole.BodyM), Controller), autofocus: true);
     }
 
     /// <summary>A code surface keeps its text to itself: the keyboard types keys into it.</summary>
@@ -461,7 +461,7 @@ public class PhoneKeyboardTests
         {
             var list = new Column(gap: Space.S4) { Width = SizeValue.Fill };
             for (var i = 0; i < 11; i++) list.Add(new TextEntry("", _ => { }, placeholder: $"F{i}"));
-            list.Add(new CodeSurface(new Text("code", TypeRole.BodyM), Controller) { Autofocus = true });
+            list.Add(new Focus(new CodeSurface(new Text("code", TypeRole.BodyM), Controller), autofocus: true));
             return new ScrollView(list) { Width = SizeValue.Fill, Height = SizeValue.Fill };
         }
     }

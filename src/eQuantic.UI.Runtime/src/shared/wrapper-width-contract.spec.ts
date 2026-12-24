@@ -4,6 +4,7 @@ import { lowerVisualNode } from './lowering';
 import './sheet-surface-node';
 import { effectiveStyle } from './style-atomizer';
 import type { ColorTokenValue, VisualNodeValue } from './nodes';
+import { FocusNode } from './components/FocusNode';
 
 /**
  * A wrapper carries its child's WHOLE width contract (C# cross-pin:
@@ -35,7 +36,7 @@ const sheetController = () =>
   ({
     carets: [],
     inputBounds: { x: 0, y: 0, width: 10, height: 10 },
-    focusVersion: 0,
+    focusNode: new FocusNode(),
   }) as unknown as never;
 
 describe('a wrapper carries the whole width contract', () => {

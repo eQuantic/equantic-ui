@@ -67,6 +67,8 @@ internal sealed class FrameRegions
         _lives?.Clear();
         _contexts?.Clear();
         _drops?.Clear();
+        _apart?.Clear();
+        DisabledControls = 0;
         _pointer?.Clear();
         _pointerStarted = false;
         _sorts?.Clear();
@@ -144,6 +146,28 @@ internal sealed class FrameRegions
         (IReadOnlyList<DropRegion>?)_drops ?? Array.Empty<DropRegion>();
 
     private List<DropRegion>? _drops;
+
+    /// <summary>
+    /// What takes text inside a composite, which is one Tab stop for all it holds (#1900): no stop of the frame, and a
+    /// place the keyboard goes to by a press, by a request or as it appears. LAZY like the context regions: a frame with
+    /// none allocates nothing for it.
+    /// </summary>
+    public List<ApartStop> Apart => _apart ??= [];
+
+    /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
+    public IReadOnlyList<ApartStop> ApartOrEmpty =>
+        (IReadOnlyList<ApartStop>?)_apart ?? Array.Empty<ApartStop>();
+
+    private List<ApartStop>? _apart;
+
+    /// <summary>How many controls nobody can use now the frame has drawn so far: a <see cref="Focus"/> whose child drew one
+    /// holds a control, and is no stop in its place (#1900).</summary>
+    public int DisabledControls { get; set; }
+
+    /// <summary>What hears that the keyboard came to a code surface or a sheet of the frame, or left it, handed the
+    /// surface's <c>OnChanged</c>: the host, which asks for the frame that shows it. Null where no host is. Kept once a
+    /// frame, for all of its layers.</summary>
+    public Action<Action?>? SurfaceChanged { get; set; }
 
     /// <summary>
     /// The nodes the listeners' hit test reads (#1562), from the first listener the walk meets. LAZY like the

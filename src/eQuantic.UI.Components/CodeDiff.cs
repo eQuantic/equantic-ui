@@ -542,7 +542,7 @@ public sealed class CodeDiff : StatefulComponent
         if (_layout is not { } layout) return;
         var fold = modifiedSide ? layout.FoldOfModified(line) : layout.FoldOfOriginal(line);
         if (fold is { } found) _expanded.Add(found.OriginalLine);
-        (modifiedSide ? _modified : _original)?.RequestFocus();
+        (modifiedSide ? _modified : _original)?.FocusNode.RequestFocus();
     }
 
     /// <summary>

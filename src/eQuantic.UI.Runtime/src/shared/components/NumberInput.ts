@@ -20,7 +20,7 @@ export class NumberInput extends StatefulComponent {
     declare style: any;
     declare disabled: boolean;
 
-    constructor(value?: any, onChanged?: any, title?: any, unit: any = '', min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = 'large', style: any = null, semanticLabel: any = null, disabled: any = false, props?: any) {
+    constructor(value?: any, onChanged?: any, title?: any, unit: any = '', min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = 'large', style: any = null, semanticLabel: any = null, disabled: any = false, focusNode: any = null, autofocus: any = false, props?: any) {
         super();
         if (value !== undefined) this.value = value;
         if (onChanged !== undefined) this.onChanged = onChanged;
@@ -37,7 +37,6 @@ export class NumberInput extends StatefulComponent {
         if (disabled !== undefined) this.disabled = disabled;
         if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
-        if (size === 'small') throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A text field has no Small size: text and padding cannot fit 32dp (spec B9).', { paramName: 'size' });
         this.value = value;
         this.onChanged = onChanged;
         this.title = title;
@@ -49,22 +48,23 @@ export class NumberInput extends StatefulComponent {
         this.placeholder = placeholder;
         this.helper = helper;
         this.error = error;
-        this.size = size;
+        this.size = TextInput.sizeOf(size);
         this.style = style;
-        this._entry = new NumberEntry(NumberInput.read, NumberInput.write, NumberInput.expected, $eq.delegates.bound(this, this.withUnit));
+        this._entry = new NumberEntry(NumberInput.read, NumberInput.write, NumberInput.expected, $eq.delegates.bound(this, this.withUnit), focusNode, autofocus);
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(_context: BuildContext) {
         let shown = this._entry.shown((($v) => $v == null ? null : $eq.num.long($v))(this.value));
         let error = this.error ?? VisualNode.fromString(this._entry.complaint((($v) => $v == null ? null : $eq.num.long($v))(this.min), (($v) => $v == null ? null : $eq.num.long($v))(this.max)));
-        return new TextInput(shown, this.onChanged == null ? null : $eq.delegates.bound(this, this.type), this.title, this.placeholder, this.helper, error, null, this.size, null, (($0) => ($0 != null && $0 >= 0))(this.min) ? 'number' : 'signedNumber', null, this.unit.length > 0 ? this.unit : null, this.style, this.semanticLabel, this.disabled, false, false, $eq.delegates.bound(this, this.focus));
+        let input = new TextInput(shown, this.onChanged == null ? null : $eq.delegates.bound(this, this.type), this.title, this.placeholder, this.helper, error, null, this.size, null, (($0) => ($0 != null && $0 >= 0))(this.min) ? 'number' : 'signedNumber', null, this.unit.length > 0 ? this.unit : null, this.style, this.semanticLabel, this.disabled, this._entry.autofocus, false, this._entry.focusNode);
+        return this._entry.settling(input, (($v) => $v == null ? null : $eq.num.long($v))(this.min), (($v) => $v == null ? null : $eq.num.long($v))(this.max), () => this.setState(() => this._entry.typing = null));
     }
 
     adoptConfig(next: UiComponent) {
         let fresh: any; 
         if (!((next instanceof NumberInput && (fresh = next, true)))) return;
-        this._entry.adopt((($v) => $v == null ? null : $eq.num.long($v))(this.value), (($v) => $v == null ? null : $eq.num.long($v))(fresh.value));
+        this._entry.adopt((($v) => $v == null ? null : $eq.num.long($v))(this.value), (($v) => $v == null ? null : $eq.num.long($v))(fresh.value), fresh._entry);
         this.value = fresh.value;
         this.onChanged = fresh.onChanged;
         this.title = fresh.title;
@@ -83,10 +83,6 @@ export class NumberInput extends StatefulComponent {
     type(text: string) {
         if ($eq.text.trim(text).length === 0) this.onChanged?.(null); else { let number: any; if ((number = this._entry.takes(text, (($v) => $v == null ? null : $eq.num.long($v))(this.min), (($v) => $v == null ? null : $eq.num.long($v))(this.max))) != null) this.onChanged?.(Number(BigInt.asIntN(32, number))); }
         this.setState(() => this._entry.typing = text);
-    }
-
-    focus(focused: boolean) {
-        if (!focused && this._entry.settles((($v) => $v == null ? null : $eq.num.long($v))(this.min), (($v) => $v == null ? null : $eq.num.long($v))(this.max))) this.setState(() => this._entry.typing = null);
     }
 
     static write(number: bigint) {

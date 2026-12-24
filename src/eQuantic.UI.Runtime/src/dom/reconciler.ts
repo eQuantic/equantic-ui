@@ -12,15 +12,6 @@ import { plainBag } from '../utils/dictionary';
 const hasOwn = (bag: object, key: string): boolean => Object.prototype.hasOwnProperty.call(bag, key);
 import { claimedByShortcut } from './shortcuts';
 
-/**
- * The MOUNT hook: a reserved `events` key that is not a DOM event — the reconciler calls it once,
- * with the element, right after that element is in the document. It exists because some contracts
- * (TextEntry.Autofocus) need the real node the moment it appears, and a lowering has no other way
- * to reach it. Deferred by a microtask so the element is attached (creation and insertion are
- * separate steps of the same synchronous render).
- */
-export const MOUNTED_HOOK = 'eq:mounted';
-
 /** The mark a click handler of the runtime's own carries when it needs the event (#1081): see
  * {@link clickWithEvent}. */
 const WANTS_THE_EVENT = Symbol('eq:wantsTheEvent');
@@ -43,27 +34,6 @@ export function clickWithEvent<T extends (event: MouseEvent) => void>(handler: T
  * rather than adopting it.
  */
 export const UNMEASURED_MARK = 'data-eq-unmeasured';
-
-function runMountHook(element: Element, handler: EventHandler): void {
-  const run = () => (handler as unknown as (el: Element) => void)(element);
-  // After the next FRAME, not just the next microtask: an element that appears inside a layer which
-  // is itself transitioning from `visibility:hidden` is not focusable until the style lands, and
-  // `focus()` on a hidden element silently does nothing. A timer backstop covers hidden tabs, where
-  // no frame is ever coming.
-  if (typeof requestAnimationFrame === 'function') {
-    let done = false;
-    const once = () => {
-      if (done) return;
-      done = true;
-      run();
-    };
-    requestAnimationFrame(once);
-    setTimeout(once, 50);
-    return;
-  }
-  if (typeof queueMicrotask === 'function') queueMicrotask(run);
-  else Promise.resolve().then(run);
-}
 
 /**
  * Hydration result for debugging
@@ -444,10 +414,6 @@ export class Reconciler {
     const elementListeners = new Map<string, EventHandler>();
     for (const [eventName, handler] of Object.entries(events)) {
       if (!handler) continue;
-      if (eventName === MOUNTED_HOOK) {
-        runMountHook(element, handler);
-        continue;
-      }
 
       const wrappedHandler = this.createEventHandler(eventName, handler);
       element.addEventListener(eventName, wrappedHandler as unknown as EventListener);
@@ -484,12 +450,6 @@ export class Reconciler {
     // Add new/updated event listeners
     for (const [eventName, handler] of Object.entries(newEvents)) {
       const oldHandler = hasOwn(oldEvents, eventName) ? oldEvents[eventName] : undefined;
-      // The mount hook is not a DOM event: it fires once, when the element first carries it (a
-      // re-render that keeps the hook must NOT re-run it — autofocus would steal focus back).
-      if (eventName === MOUNTED_HOOK) {
-        if (!oldHandler && handler) runMountHook(element, handler);
-        continue;
-      }
 
       // If handler changed, remove old and add new
       if (handler !== oldHandler) {

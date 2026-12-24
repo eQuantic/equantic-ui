@@ -1,3 +1,4 @@
+using eQuantic.UI.Components;
 using eQuantic.UI.Web;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Sheet;
@@ -188,6 +189,36 @@ public class WrapperLayoutTransparencyTests
 
         style.Should().Contain("height: 100%", "the strip the component builds fills the row's height");
         style.Should().NotContain("width: 100%", "and states its own width, which the area does not stretch");
+    }
+
+    /// <summary>
+    /// What an app gives a focus to is a component more often than not, a field or a picker (#1900), and the fields that
+    /// settle what was typed when they are left are drawn inside a Focus of their own: each stands in a row as wide as
+    /// it stood before.
+    /// </summary>
+    [Fact]
+    public void AFocusCarriesTheFillOfWhatAComponentBuilt()
+    {
+        static string InARow(VisualNode node)
+        {
+            var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            row.Add(node);
+            return Render(row).Children.Should().ContainSingle().Which.Attributes.GetValueOrDefault("style") ?? "";
+        }
+
+        VisualNode[] fields =
+        [
+            new Focus(new TextInput("", _ => { }, "Name")),
+            new FocusScope(new TextInput("", _ => { }, "Name")),
+            new NumberInput(1, _ => { }, "Quantity"),
+            new MoneyInput(100, _ => { }, "Price", Currency.Euro),
+        ];
+        foreach (var field in fields)
+            InARow(field).Should().Contain("width: 100%").And.Contain("min-width: 0", $"{field.GetType().Name} is a field, as wide as its row");
+
+        InARow(new Focus(new TallStrip())).Should().Contain("height: 100%").And.NotContain("width: 100%",
+            "the strip states its own width");
+        InARow(new Focus(new Text("x"))).Should().NotContain("width: 100%").And.NotContain("height: 100%");
     }
 
     private sealed class TallStrip : StatelessComponent

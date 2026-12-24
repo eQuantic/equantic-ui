@@ -323,30 +323,3 @@ describe('a listbox anchored around a code surface (#989, C# cross-pin)', () => 
     expect(door.attributes['aria-multiline']).toBe('true');
   });
 });
-
-describe('an autofocused field', () => {
-  /**
-   * Its caret goes to the end of what it holds, where Flutter's autofocused TextField and Photon's put it:
-   * the code editor's go-to field opens holding ":", and what is typed went BEFORE it on the web, the
-   * browser's focus leaving the caret at the start (#1083).
-   */
-  it('puts the caret at the end of its text', () => {
-    const field = { nodeKind: 'textEntry', value: ':', label: 'Go to', role: 'bodyL', lines: 1, autofocus: true };
-    type Lowered = { tag: string; events: Record<string, (element: HTMLElement) => void>; children: Lowered[] };
-    const all = (node: Lowered): Lowered[] => [node, ...node.children.flatMap(all)];
-    const lowered = lowerVisualNode(field as unknown as VisualNodeValue, ctx) as unknown as Lowered;
-    const input = all(lowered).find((node) => node.tag === 'input')!;
-
-    const element = document.createElement('input');
-    element.value = ':';
-    document.body.append(element);
-    // Where a browser's focus left it: at the start.
-    element.setSelectionRange(0, 0);
-    input.events['eq:mounted'](element);
-
-    expect(document.activeElement).toBe(element);
-    expect(element.selectionStart).toBe(1);
-    expect(element.selectionEnd).toBe(1);
-    element.remove();
-  });
-});

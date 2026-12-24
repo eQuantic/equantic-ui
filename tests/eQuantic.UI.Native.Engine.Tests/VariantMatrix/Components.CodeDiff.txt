@@ -72,7 +72,7 @@
 </div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:18px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Original">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -112,7 +112,7 @@
 </div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:18px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Modified">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -350,7 +350,7 @@ CodeDiff 0 0 480x82
 </div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:17px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:17px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:17px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Original">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -390,7 +390,7 @@ CodeDiff 0 0 480x82
 </div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:17px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:17px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:17px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Modified">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -629,7 +629,7 @@ CodeDiff 0 0 480x75
 </div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:22px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Original">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -669,7 +669,7 @@ CodeDiff 0 0 480x75
 </div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:22px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Modified">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -909,7 +909,7 @@ CodeDiff 0 0 480x86
 </div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:18px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Original">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -949,7 +949,7 @@ CodeDiff 0 0 480x86
 </div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:18px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:18px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Modified">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -1190,7 +1190,7 @@ CodeDiff 0 0 480x76
 </div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:23px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:23px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:23px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Original">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -1230,7 +1230,7 @@ CodeDiff 0 0 480x76
 </div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:23px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:23px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:23px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Modified">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -1470,7 +1470,7 @@ CodeDiff 0 0 480x87
 </div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:21px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:21px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:21px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Original">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -1510,7 +1510,7 @@ CodeDiff 0 0 480x87
 </div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:21px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:21px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:21px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Modified">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -1751,7 +1751,7 @@ CodeDiff 0 0 480x79
 </div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:24px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:24px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:24px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Original">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -1791,7 +1791,7 @@ CodeDiff 0 0 480x79
 </div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:24px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:24px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:24px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Modified">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -2031,7 +2031,7 @@ CodeDiff 0 0 480x88
 </div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:22px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Original">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Original">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>
@@ -2071,7 +2071,7 @@ CodeDiff 0 0 480x88
 </div>
 <div class="eq-code-caret" style="position:absolute;left:12px;top:12px;width:2px;height:22px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;">
 </div>
-<textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Modified">
+<textarea class="eq-code-input" style="left:12px;top:12px;height:22px;" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Modified">
 </textarea>
 <span class="eq-desc" hidden="">
 </span>

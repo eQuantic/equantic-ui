@@ -1,0 +1,23 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.ICodeSurfaceModel.FocusChanged(bool focused) -> void
+*REMOVED*eQuantic.UI.Primitives.ICodeSurfaceModel.FocusVersion.get -> int
+*REMOVED*eQuantic.UI.Primitives.ISheetSurfaceModel.FocusChanged(bool focused) -> void
+*REMOVED*eQuantic.UI.Primitives.ISheetSurfaceModel.FocusVersion.get -> int
+*REMOVED*eQuantic.UI.Primitives.TextEntry.Autofocus.get -> bool
+*REMOVED*eQuantic.UI.Primitives.TextEntry.OnFocusChanged.get -> System.Action<bool>?
+*REMOVED*eQuantic.UI.Primitives.TextEntry.TextEntry(string! value, System.Action<string!>? onChanged = null, string? label = null, string? placeholder = null, bool disabled = false, bool obscure = false, string? description = null, bool invalid = false, System.Action? onSubmit = null, System.Action<bool>? onFocusChanged = null, eQuantic.UI.Primitives.TextEntryKind kind = eQuantic.UI.Primitives.TextEntryKind.Text, eQuantic.UI.Primitives.ITextInputFormatter? formatter = null, eQuantic.UI.Primitives.TypeRole role = eQuantic.UI.Primitives.TypeRole.BodyL, bool autofocus = false, bool selectOnFocus = false, int lines = 1) -> void
+*REMOVED*eQuantic.UI.Primitives.TraversalStop.Deconstruct(out object! Position, out System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.FocusAttachment>! Chain) -> void
+*REMOVED*eQuantic.UI.Primitives.TraversalStop.TraversalStop(object! Position, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.FocusAttachment>! Chain) -> void
+*REMOVED*eQuantic.UI.Primitives.CodeSurface.Autofocus.get -> bool
+*REMOVED*eQuantic.UI.Primitives.CodeSurface.Autofocus.init -> void
+eQuantic.UI.Primitives.FocusManager.Suspend() -> void
+eQuantic.UI.Primitives.FocusManager.Resume() -> void
+eQuantic.UI.Primitives.TraversalStop.TakesText.get -> bool
+eQuantic.UI.Primitives.TraversalStop.TakesText.init -> void
+eQuantic.UI.Primitives.TraversalStop.Deconstruct(out object! Position, out System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.FocusAttachment>! Chain, out bool TakesText, out bool SkipTraversal) -> void
+eQuantic.UI.Primitives.TraversalStop.TraversalStop(object! Position, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.FocusAttachment>! Chain, bool TakesText = false, bool SkipTraversal = false) -> void
+eQuantic.UI.Primitives.TraversalStop.SkipTraversal.get -> bool
+eQuantic.UI.Primitives.TraversalStop.SkipTraversal.init -> void
+eQuantic.UI.Primitives.ICodeSurfaceModel.FocusNode.get -> eQuantic.UI.Primitives.FocusNode!
+eQuantic.UI.Primitives.ISheetSurfaceModel.FocusNode.get -> eQuantic.UI.Primitives.FocusNode!
+eQuantic.UI.Primitives.TextEntry.TextEntry(string! value, System.Action<string!>? onChanged = null, string? label = null, string? placeholder = null, bool disabled = false, bool obscure = false, string? description = null, bool invalid = false, System.Action? onSubmit = null, eQuantic.UI.Primitives.TextEntryKind kind = eQuantic.UI.Primitives.TextEntryKind.Text, eQuantic.UI.Primitives.ITextInputFormatter? formatter = null, eQuantic.UI.Primitives.TypeRole role = eQuantic.UI.Primitives.TypeRole.BodyL, bool selectOnFocus = false, int lines = 1) -> void

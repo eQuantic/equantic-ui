@@ -17,15 +17,18 @@ import { CodeLocation } from "./CodeLocation";
 import { CodeOffers } from "./CodeOffers";
 import { CodeRange } from "./CodeRange";
 import { CodeWordCompletionProvider } from "./CodeWordCompletionProvider";
+import { FocusNode } from "./FocusNode";
 import { IconButton } from "./IconButton";
 import { SdkStrings } from "./SdkStrings";
 import { CodeSurface } from "../code-surface-node";
+import { Focus } from "../focus-nodes";
 
 export class CodeEditor extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CodeEditor';
     _editor: any = null;
     _findOpen: boolean = false;
     _findText: string = '';
+    _findFocus: FocusNode = new FocusNode();
     _offset: number = 0;
     _viewport: number = 0;
     _viewportWidth: number = 0;
@@ -146,7 +149,7 @@ export class CodeEditor extends StatefulComponent {
         let viewBottom = windowed && this._viewport > 0 ? Math.min(Math.fround(this._offset + this._viewport), surfaceHeight) : surfaceHeight;
         this.reportView(editor, windowed);
         let offers = this._offers.build(context, editor, metrics, viewTop, viewBottom, this._scrollX, this._viewportWidth, true, false, null, null, (index: number) => this.pick(editor, index));
-        let surface: VisualNode = new CodeSurface(block, editor, { autofocus: this.autofocus, label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3] });
+        let surface: VisualNode = new CodeSurface(block, editor, { label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3] });
         let viewport: VisualNode = new ScrollView(surface, 'horizontal', { width: SizeValue.fill, fillViewport: true, onViewportChanged: (viewport) => {
             if (Math.abs(Math.fround(viewport.width - this._viewportWidth)) < 1) return;
             this.setState(() => this._viewportWidth = viewport.width);
@@ -207,8 +210,9 @@ export class CodeEditor extends StatefulComponent {
         keyed = this.goToKey(keyed, 'F4', placesShown, () => goTo.nextPlace());
         keyed = new Shortcut(keyed, new KeyChord('F4', 1), () => this.setState(() => goTo.previousPlace()), true, placesShown);
         let closable = new Shortcut(keyed, KeyChord.escape, () => this.closeFind(editor), true, this._findOpen);
-        let findable = new Shortcut(closable, new KeyChord('f', 4), () => this.setState(() => this._findOpen = true), true);
-        return new Directionality('leftToRight', new Box(new BoxStyle({ width: SizeValue.fill, height: this.height, maxHeight: capped ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), findable));
+        let findable = new Shortcut(closable, new KeyChord('f', 4), () => this.setState($eq.delegates.bound(this, this.openFind)), true);
+        let directed = new Directionality('leftToRight', new Box(new BoxStyle({ width: SizeValue.fill, height: this.height, maxHeight: capped ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), findable));
+        return new Focus(directed, null, this.autofocus);
     }
 
     create() {
@@ -535,11 +539,16 @@ export class CodeEditor extends StatefulComponent {
         return editor.view = new Rect(this._scrollX, windowed ? this._offset : 0, this._viewportWidth, windowed ? this._viewport : 0);
     }
 
+    openFind() {
+        this._findOpen = true;
+        this._findFocus.requestFocus();
+    }
+
     closeFind(editor: CodeEditorController) {
         return this.setState(() => {
             this._findOpen = false;
             this._findText = '';
-            editor.requestFocus();
+            editor.focusNode.requestFocus();
         });
     }
 
@@ -564,7 +573,7 @@ export class CodeEditor extends StatefulComponent {
         }
         if (low < $eq.collections.count(matches) && $eq.equals($eq.collections.item(matches, low).start, current)) index = low + 1 | 0;
         let row = new Row(8, 'start', 'center', false, null, null, { cross: 'center' });
-        row.add(new Box(new BoxStyle({ width: 168 }), new TextEntry(this._findText, (value: string) => this.setState(() => this._findText = value), SdkStrings.find, SdkStrings.find, false, false, null, false, () => step(true), null, 'text', null, 'bodyL', true)));
+        row.add(new Box(new BoxStyle({ width: 168 }), new Focus(new TextEntry(this._findText, (value: string) => this.setState(() => this._findText = value), SdkStrings.find, SdkStrings.find, false, false, null, false, () => step(true)), this._findFocus)));
         row.add(new Text($eq.collections.count(matches) === 0 ? this._findText.length === 0 ? '' : '0' : `${$eq.text.format(index, null, undefined, undefined, 'int32')}/${$eq.text.format($eq.collections.count(matches), null, undefined, undefined, 'int32')}`, 'labelSmall', theme.textMuted, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
         row.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousMatch, 'standard', 'medium', null, null, null, { size: 'small', onPressed: () => step(false) }));
         row.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextMatch, 'standard', 'medium', null, null, null, { size: 'small', onPressed: () => step(true) }));

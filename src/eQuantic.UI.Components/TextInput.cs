@@ -8,7 +8,7 @@ namespace eQuantic.UI.Components;
 /// (Label role, 6dp gap), Radius.Md box with 1dp BorderStrong on Surface (2dp Primary when focused,
 /// padding compensates -1dp; Destructive when errored, focus keeps it), leading icon slot, and the
 /// helper/error line ALWAYS reserved below (5dp gap) so error swaps never shift layout. The FIRST
-/// stateful library component: focus is INTERNAL state fed by the entry's focus callbacks — the
+/// stateful library component: focus is INTERNAL state fed by the <see cref="Focus"/> around the entry — the
 /// positional reconciler retains the instance across the form's controlled re-renders while
 /// <see cref="AdoptConfig"/> carries each fresh value in. v1 fences: keyboard hints and the trailing
 /// slot (clear/eye/counter) land with IME at M4; disabled shows the SurfaceSubtle fill (the 38%
@@ -23,11 +23,8 @@ public sealed class TextInput : StatefulComponent
         VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
-        bool obscure = false, Action<bool>? onFocusChanged = null)
+        bool obscure = false, FocusNode? focusNode = null)
     {
-        if (size == SizeVariant.Small)
-            throw new ArgumentOutOfRangeException(nameof(size),
-                "TextInput has no Small size — text + padding can't fit 32dp (spec B9).");
         Value = value;
         OnChanged = onChanged;
         Title = title;
@@ -37,7 +34,7 @@ public sealed class TextInput : StatefulComponent
         Error = error;
         Leading = leading;
         Trailing = trailing;
-        Size = size;
+        Size = SizeOf(size);
         Kind = kind;
         Prefix = prefix;
         Suffix = suffix;
@@ -45,8 +42,15 @@ public sealed class TextInput : StatefulComponent
         Disabled = disabled;
         Autofocus = autofocus;
         Obscure = obscure;
-        OnFocusChanged = onFocusChanged;
+        FocusNode = focusNode;
     }
+
+    /// <summary>The size a field of text is drawn at, which has no small one: refused where a field is made, a
+    /// <see cref="NumberInput"/> and a <see cref="MoneyInput"/> included, since the field they draw is made at the first
+    /// build, inside the page's error boundary.</summary>
+    internal static SizeVariant SizeOf(SizeVariant size) => size != SizeVariant.Small ? size
+        : throw new ArgumentOutOfRangeException(nameof(size),
+            "A text field has no Small size: text and padding cannot fit 32dp (spec B9).");
 
     public string Value { get; private set; }
     public Action<string>? OnChanged { get; private set; }
@@ -142,17 +146,19 @@ public sealed class TextInput : StatefulComponent
     /// parent's rebuilds, and <see cref="AdoptConfig"/> carries each from the fresh one.</summary>
     public bool Disabled { get; private set; }
 
-    /// <summary>Claims the caret when it first appears — a search overlay's field wants typing
-    /// to start immediately. Honoured once, exactly as the underlying <see cref="TextEntry"/> does.</summary>
+    /// <summary>Whether the field takes the keyboard when it first appears, a search overlay's, unless somebody is
+    /// typing in another field of the same scope: Flutter's <c>autofocus</c>, asked once.</summary>
     public bool Autofocus { get; private set; }
     public bool Obscure { get; private set; }
 
     /// <summary>
-    /// Focus arrived or left. The input already tracks focus for its own border, and swallowed the
-    /// fact — but LEAVING a field is the moment a form is allowed to say what is wrong with it, so
-    /// the news has to reach whoever is holding the rules.
+    /// The node that holds the field's focus, kept by the component that builds the field, or null for one kept at the
+    /// field's place: Flutter's <c>TextField.focusNode</c> (#1900). It puts the keyboard in the field
+    /// (<c>email.RequestFocus()</c>) and says whether it is there. Its <c>CanRequestFocus</c> is the field's: false while
+    /// it is disabled. A <see cref="Focus"/> around the field hears it change too, which is where a form learns that the
+    /// field was left and may say what is wrong with it.
     /// </summary>
-    public Action<bool>? OnFocusChanged { get; private set; }
+    public FocusNode? FocusNode { get; private set; }
 
     public override void AdoptConfig(UiComponent next)
     {
@@ -176,7 +182,7 @@ public sealed class TextInput : StatefulComponent
         Disabled = fresh.Disabled;
         Autofocus = fresh.Autofocus;
         Obscure = fresh.Obscure;
-        OnFocusChanged = fresh.OnFocusChanged;
+        FocusNode = fresh.FocusNode;
     }
 
     public override VisualNode Build(ComponentContext context)
@@ -236,7 +242,7 @@ public sealed class TextInput : StatefulComponent
         // Without it, a form that kept the value without SetState saw the field go back to the
         // value it held before the typing the moment the focus left. With no handler there is no page
         // to tell, and the field stays one nobody edits: it gets no handler of this component's either.
-        row.Add(new Flexible(new TextEntry(Value, OnChanged is null ? null : value =>
+        var entry = new TextEntry(Value, OnChanged is null ? null : value =>
         {
             Value = value;
             OnChanged?.Invoke(value);
@@ -246,14 +252,13 @@ public sealed class TextInput : StatefulComponent
             disabled: Disabled,
             obscure: Obscure,
             invalid: hasError,
-            onFocusChanged: focused =>
-            {
-                SetState(() => _focused = focused);
-                OnFocusChanged?.Invoke(focused);
-            },
             kind: Kind,
-            formatter: Formatter,
-            autofocus: Autofocus), 1));
+            formatter: Formatter);
+        // The entry's focus is the node's (#1900). What the node may do is written at every build, as Flutter's TextField
+        // writes it: a disabled entry is no control, and a Focus around no control is a stop of its own.
+        row.Add(new Flexible(new Focus(entry, FocusNode, Autofocus,
+            onFocusChange: focused => SetState(() => _focused = focused),
+            canRequestFocus: !Disabled), 1));
         if (Suffix is { Length: > 0 } suffix) row.Add(Affix(suffix, theme));
         if (Trailing is { } trailing)
         {

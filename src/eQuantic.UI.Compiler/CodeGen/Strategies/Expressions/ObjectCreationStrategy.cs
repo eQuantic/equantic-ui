@@ -714,7 +714,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // A collection handed whole to a params parameter is spread into the twin's rest parameter:
         // `new FontFamily("Brand", [regular, italic])` held one file, an array, where C# holds two.
         var converted = args.Select(a => BoundArguments.Convert(a, context)).ToList();
-        var symbol = context.SemanticHelper.GetSymbol(creation) as IMethodSymbol;
+        var symbol = context.SemanticHelper.GetConstructor(creation);
 
         // A COMPONENT's constructor loses its dependencies on the way out — the emitted one resolves
         // them from the container instead — so every argument standing in a dependency's place has

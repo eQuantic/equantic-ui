@@ -3,16 +3,17 @@
  * `LowerFocusScope`).
  */
 
-import type { EventHandler, HtmlNode } from '../../core/types';
-import { FocusNodeState, installFocusManager, type FocusHostAnswer } from '../../dom/focus-manager';
+import type { HtmlNode } from '../../core/types';
+import { FocusNodeState } from '../../dom/focus-manager';
 import { FocusAttachment } from '../components/FocusAttachment';
 import type { FocusScopeValueNode, FocusValueNode, VisualNodeValue } from '../nodes';
 import { nodeStateFor, positionOf } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { element, sizeValue } from './styles';
 import { lowerNode } from './walk';
-import { capsAt, fills } from './containers';
-import { holdsFocusable } from './focusables';
+import { capsAt, fills, takeAllItAsksFor } from './containers';
+import { answerFocus } from './focus-answer';
+import { autofocusText, holdsDisabled, holdsFocusable } from './focusables';
 
 /**
  * The focus of a subtree (#1897, the C# LowerFocus twin): a layout-transparent host marked `data-eq-focus` for the
@@ -20,7 +21,9 @@ import { holdsFocusable } from './focusables';
  * `onFocusChange` and its autofocus, as the gesture arena asks a detector for its recognizers. Given no node, the one
  * kept at its position stands (Flutter's `Focus` makes one in its `State`); a knob given a value is written onto the
  * node at every build. Around a child that lowered to nothing Tab reaches, the host is a stop of its own, unless the
- * node may not take the focus: then it is no stop, and a press does not focus it either.
+ * child holds a control nobody can use now, which Tab goes past and so past what is around it, or the node may not take
+ * the focus: then it is no stop, and a press does not focus it either. One that asks for the focus as it appears writes
+ * `autofocus` on a text field that is its first stop (#1900), which the browser focuses as it parses the server's page.
  */
 export function lowerFocus(node: FocusValueNode, context: LoweringContext, path: string): HtmlNode {
   const host = focusHost(node.child, 'node');
@@ -34,8 +37,9 @@ export function lowerFocus(node: FocusValueNode, context: LoweringContext, path:
     mayTakeFocus = focusNode.canRequestFocus;
   }
   const child = lowerNode(node.child, context, null, path + '/0');
-  if (child) host.children.push(child);
-  if ((!child || !holdsFocusable(child)) && mayTakeFocus) host.attributes['tabindex'] = '0';
+  if (child) hold(host, child);
+  if (node.autofocus === true && mayTakeFocus && child) autofocusText(child);
+  if (mayTakeFocus && !(child && (holdsFocusable(child) || holdsDisabled(child)))) host.attributes['tabindex'] = '0';
   return host;
 }
 
@@ -51,11 +55,14 @@ export function lowerFocusScope(node: FocusScopeValueNode, context: LoweringCont
     answerFocus(host, new FocusAttachment(scope, node.onFocusChange ?? null, node.autofocus === true));
   }
   const child = lowerNode(node.child, context, null, path + '/0');
-  if (child) host.children.push(child);
+  if (child) hold(host, child);
   return host;
 }
 
-/** The layout-transparent div a focus node lowers to, carrying its child's width contract (C# twin: FocusHost). */
+/**
+ * The layout-transparent div a focus node lowers to, carrying its child's width contract as the child is written
+ * (C# twin: FocusHost), which `hold` completes with what the child was drawn as.
+ */
 function focusHost(child: VisualNodeValue, mark: 'node' | 'scope'): HtmlNode {
   const fill = fills(child);
   const cap = capsAt(child);
@@ -68,12 +75,11 @@ function focusHost(child: VisualNodeValue, mark: 'node' | 'scope'): HtmlNode {
   return host;
 }
 
-/** The host answers the driver with what its latest build wrote; installing the driver on the way. */
-function answerFocus(host: HtmlNode, attachment: FocusAttachment): void {
-  host.events['eq-focus'] = ((ev: Event) => {
-    (ev as CustomEvent<FocusHostAnswer>).detail.attachment = attachment;
-  }) as unknown as EventHandler;
-  installFocusManager();
+/** Puts what the child lowered to in its host, which takes the axes it fills: what a component fills is known only once
+ * it has built, and most of what an app gives a focus to is one (a field, a picker, #1900). */
+function hold(host: HtmlNode, child: HtmlNode): void {
+  takeAllItAsksFor(host, child);
+  host.children.push(child);
 }
 
 /**

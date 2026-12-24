@@ -138,6 +138,10 @@ public sealed class CodeGoTo
     /// which the editor that draws it sets.</summary>
     public int PageSize { get; set; } = 10;
 
+    /// <summary>The focus of the field that shows the session, which the view that draws it hangs on the field (#1900):
+    /// opening it asks for the keyboard.</summary>
+    public FocusNode FocusNode { get; } = new();
+
     /// <summary>Raised whenever what the field shows changes: it opened or closed, the text was read again,
     /// an answer came, another entry was selected.</summary>
     public event Action? Changed;
@@ -157,9 +161,11 @@ public sealed class CodeGoTo
         Read(mode switch { CodeGoToMode.Line => ":", CodeGoToMode.Symbol => "@", _ => "" }, opening: true);
     }
 
-    /// <summary>Shows the field, unless it shows already, keeping the view it opens over to give back.</summary>
+    /// <summary>Shows the field, unless it shows already, keeping the view it opens over to give back, and asks for the
+    /// keyboard for it: from the code, where somebody is typing, so no <c>autofocus</c> would take it.</summary>
     private void Begin()
     {
+        FocusNode.RequestFocus();
         if (_open) return;
         _open = true;
         _view = _editor.View;
@@ -219,7 +225,7 @@ public sealed class CodeGoTo
             End();
             _placeAt = index;
             GoToPlace(_places[index], view);
-            _editor.RequestFocus();
+            _editor.FocusNode.RequestFocus();
             Changed?.Invoke();
             return true;
         }
@@ -230,7 +236,7 @@ public sealed class CodeGoTo
         End();
         _editor.JumpList.Jump(() => _editor.Selection = new CodeRange(to));
         _editor.RevealInCenter(to);
-        _editor.RequestFocus();
+        _editor.FocusNode.RequestFocus();
         Changed?.Invoke();
         return true;
     }
@@ -242,7 +248,7 @@ public sealed class CodeGoTo
         if (!_open) return false;
         End();
         _editor.ScrollTo(_view);
-        _editor.RequestFocus();
+        _editor.FocusNode.RequestFocus();
         Changed?.Invoke();
         return true;
     }

@@ -1,9 +1,10 @@
-import { $KeyboardConventionValue, $PointerPhaseValue, Point, Rect, TextReading } from "../runtime-exports";
+import { $eq, $KeyboardConventionValue, $PointerPhaseValue, Point, Rect, TextReading } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeGrid } from "./CodeGrid";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
+import { FocusNode } from "./FocusNode";
 import { SheetController } from "./SheetController";
 import { SheetEntryLanguage } from "./SheetEntryLanguage";
 
@@ -11,18 +12,17 @@ export class SheetNameBox {
     constructor(sheet: SheetController) {
         this._sheet = null!;
         this._box = (() => { let $n0: CodeEditorController; return ($n0 = new CodeEditorController('', new SheetEntryLanguage()), $n0.singleLine = true, $n0); })();
-        this._focusVersion = 0;
         this._placed = 0;
         this._focusingPress = false;
         this._justFocused = false;
         this.typing = false;
         this.invalid = false;
         this._sheet = sheet;
+        this.focusNode.changed = $eq.delegates.combine(this.focusNode.changed, $eq.delegates.bound(this, this.keyboardMoved));
     }
 
     _sheet!: SheetController;
     _box!: CodeEditorController;
-    _focusVersion!: number;
     _placed!: number;
     _focusingPress!: boolean;
     _justFocused!: boolean;
@@ -53,8 +53,8 @@ export class SheetNameBox {
         return this._box.revealVersion;
     }
 
-    get focusVersion(): number {
-        return this._focusVersion;
+    get focusNode(): FocusNode {
+        return this._box.focusNode;
     }
 
     get reading(): TextReading {
@@ -67,10 +67,6 @@ export class SheetNameBox {
 
     removed() {
         return this._placed = Math.max(0, this._placed - 1 | 0);
-    }
-
-    requestFocus() {
-        return (($old) => (this._focusVersion = $old + 1 | 0, $old))(this._focusVersion);
     }
 
     handleKey(key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any) {
@@ -86,7 +82,7 @@ export class SheetNameBox {
             case 'Escape':
                 this.invalid = false;
                 this.typing = false;
-                this._sheet.requestFocus();
+                this._sheet.focusNode.requestFocus();
                 return true;
             case 'Tab':
                 return false;
@@ -137,8 +133,8 @@ export class SheetNameBox {
         return this._box.handlePointer(phase, position, modifiers, clicks);
     }
 
-    focusChanged(focused: boolean) {
-        this._box.focusChanged(focused);
+    keyboardMoved() {
+        let focused = this.focusNode.hasFocus;
         if (focused === this.typing) return;
         this.typing = focused;
         this.invalid = false;

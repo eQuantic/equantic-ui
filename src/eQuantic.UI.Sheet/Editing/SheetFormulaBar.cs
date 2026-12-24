@@ -19,9 +19,12 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
 {
     private readonly SheetController _sheet;
     private bool _pressed;
-    private int _focusVersion;
 
-    internal SheetFormulaBar(SheetController sheet) => _sheet = sheet;
+    internal SheetFormulaBar(SheetController sheet)
+    {
+        _sheet = sheet;
+        FocusNode.Changed += KeyboardMoved;
+    }
 
     /// <summary>Where the bar draws the entry, in its own surface's coordinates, measured in its own type.</summary>
     public CodeGrid Grid { get; set; } = CodeGrid.Default;
@@ -44,7 +47,9 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
     public int RevealVersion => _sheet.Entry.RevealVersion;
 
     /// <inheritdoc />
-    public int FocusVersion => _focusVersion;
+    /// <remarks>The bar's own, and not the entry's: when the caret goes from the bar to the cell the keyboard stays with
+    /// the entry both views show.</remarks>
+    public FocusNode FocusNode { get; } = new();
 
     /// <inheritdoc />
     /// <remarks>What the bar shows: the entry while a cell is edited, from the bar or in the cell, and the
@@ -52,9 +57,6 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
     public TextReading Reading => _sheet.Editing
         ? _sheet.Entry.Reading
         : new TextReading(_sheet.Document.Entered(_sheet.ActiveCell), 0, 0);
-
-    /// <summary>Asks for the keyboard: the bar's surface takes it on its next frame.</summary>
-    public void RequestFocus() => _focusVersion++;
 
     /// <summary>Makes the bar the view that holds the entry's caret, beginning an entry in Edit mode from the
     /// active cell's value when none is open, as a press in Excel's formula bar does. A key keeps a reference being
@@ -76,7 +78,7 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
         Take(keepPoint: true);
         var claimed = SheetKeymap.Handle(_sheet, key, modifiers, convention, clipboard);
         // The edit ended here (Enter, Tab, Escape, a fill of the selection): the grid takes the keyboard.
-        if (!_sheet.Editing) _sheet.RequestFocus();
+        if (!_sheet.Editing) _sheet.FocusNode.RequestFocus();
         return claimed;
     }
 
@@ -134,14 +136,14 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
         }
     }
 
-    /// <inheritdoc />
-    public void FocusChanged(bool focused)
+    /// <summary>The bar's node said the keyboard arrived or left.</summary>
+    private void KeyboardMoved()
     {
-        if (focused || !HoldsTheCaret) return;
+        if (FocusNode.HasFocus || !HoldsTheCaret) return;
         // Leaving the bar cancels a composition and keeps the entry open, as leaving the grid does, and the entry's blur
         // closes the hint of the call being written, for whatever the keyboard went to. A press on the grid that points a
         // reference into the call asks it again (SheetController.PressBegins).
-        _sheet.Entry.FocusChanged(false);
+        _sheet.Entry.KeyboardLeft();
     }
 
     /// <inheritdoc />

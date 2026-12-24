@@ -11,6 +11,7 @@ namespace eQuantic.UI.Primitives;
 /// <item><see cref="Focused"/>: the target moved the focus (a press, the browser, a field closing): the manager
 /// adopts the position and every node whose focus changed hears it. A WRITE the target makes for its own reasons is
 /// adopted, never a second order.</item>
+/// <item><see cref="Suspend"/> and <see cref="Resume"/>: the window lost the keys, and got them back (#1900).</item>
 /// <item><see cref="Traverse"/>: where Tab and Shift+Tab land. Every DECISION about where the focus goes is made here.</item>
 /// <item><see cref="TakeRequest"/> and <see cref="RequestAsked"/>: what a node asked for between frames and what a
 /// modal layer that opened or closed asks for, applied by the realizer after the write that follows it.</item>
@@ -85,6 +86,15 @@ public sealed class FocusManager
     /// <summary>The node that owns the focused position.</summary>
     private FocusNode? _primaryNode;
 
+    /// <summary>Whether the keys go elsewhere (<see cref="Suspend"/>): the manager keeps deciding from the position that
+    /// has the focus, and no node answers that it has it.</summary>
+    private bool _suspended;
+
+    /// <summary>The nodes last told that they have the focus, and the one told that it owns it: the focused position's,
+    /// and none while the manager is suspended.</summary>
+    private IReadOnlyList<FocusAttachment> _told;
+    private FocusNode? _toldOwner;
+
     /// <summary>What a node asked for since the last <see cref="TakeRequest"/>: the last ask wins.</summary>
     private FocusRequest? _request;
 
@@ -114,6 +124,7 @@ public sealed class FocusManager
         _leavesViewAtRoot = leavesViewAtRoot;
         _boundsOf = boundsOf;
         _chain = _none;
+        _told = _none;
         _steps = _noSteps;
     }
 
@@ -122,17 +133,41 @@ public sealed class FocusManager
     public event Action? RequestAsked;
 
     /// <summary>The node that owns the stop holding the focus: Flutter's <c>primaryFocus</c>. A <c>Focus</c>
-    /// around several stops is one node for all of them. Null when no stop holds the focus, or none has an owner.</summary>
-    public FocusNode? PrimaryFocus => _primaryNode;
+    /// around several stops is one node for all of them. Null when no stop holds the focus, when none has an owner, and
+    /// while the manager is suspended.</summary>
+    public FocusNode? PrimaryFocus => _toldOwner;
 
-    /// <summary>The position that holds the focus, any stop's, or null.</summary>
+    /// <summary>The position that holds the focus, any stop's, or null. A suspended manager keeps it: it is the stop the
+    /// keys come back to.</summary>
     public object? PrimaryPosition => _primary;
+
+    /// <summary>
+    /// The keys go elsewhere: to another window, another app or the browser's own bars (#1900). Every node that has the
+    /// focus answers that it has not, and hears it, as Flutter's do when its app leaves the foreground on the desktop and
+    /// the web. The position keeps the focus for every decision made meanwhile: a layer that opens records it, a request
+    /// moves it and an <see cref="FocusNode.Unfocus"/> gives it up.
+    /// </summary>
+    public void Suspend()
+    {
+        if (_suspended) return;
+        _suspended = true;
+        Tell(_none, null);
+    }
+
+    /// <summary>The keys are back: the nodes of the stop that has the focus now, the same one unless something moved it
+    /// meanwhile, answer that they have it, and hear it.</summary>
+    public void Resume()
+    {
+        if (!_suspended) return;
+        _suspended = false;
+        Tell(_chain, _primaryNode);
+    }
 
     /// <summary>
     /// The frame's stops, in the order of the realizer's tree. The nodes' tree is made from their chains; a node a
     /// frame no longer shows leaves it, and a stop that held the focus and is gone leaves nothing focused, which
-    /// notifies. A node shown for the first time with <c>autofocus</c> asks for the focus once, unless the focus is
-    /// already inside its nearest scope and unless an ask is waiting, and of several shown together the first in the
+    /// notifies. A node shown for the first time with <c>autofocus</c> asks for the focus once, unless a stop that takes
+    /// text has it inside its nearest scope and unless an ask is waiting, and of several shown together the first in the
     /// frame's order asks; a node asked for before it was shown has its ask kept now, the later of them standing. A
     /// position is compared by identity.
     /// </summary>
@@ -221,11 +256,12 @@ public sealed class FocusManager
 
         // Autofocus asks only while nothing else has, and the first of the positions shown now takes it, in the frame's
         // order, of those whose ask would land: Flutter's "the first one added to the tree will get focus", and the
-        // browser's own autofocus. One that may not take the focus, or stands behind the modal scope, is passed over.
+        // browser's own autofocus. One that may not take the focus, or stands behind the modal scope, is passed over, and
+        // so is one that would take it from somebody typing.
         if (_request != null || wanting == null) return;
         foreach (var node in wanting)
         {
-            if (FocusIsInside(node.EnclosingScope) || Landing(node) < 0) continue;
+            if (TextIsTakenIn(node.EnclosingScope) || Landing(node) < 0) continue;
             _request = new FocusRequest(FocusRequestKind.Focus, node, 0);
             return;
         }
@@ -550,11 +586,11 @@ public sealed class FocusManager
     private FocusMove? MoveOf(FocusRequest request)
     {
         if (request.Kind == FocusRequestKind.Unfocus)
-            return request.Node.HasFocus ? new FocusMove(null, false, false) : null;
+            return Holds(request.Node) ? new FocusMove(null, false, false) : null;
         if (request.Kind == FocusRequestKind.Focus)
         {
-            // An autofocus asks only while its scope has no focus, and a field may have taken it since the frame that asked.
-            if (request.Ticket == 0 && FocusIsInside(request.Node.EnclosingScope)) return null;
+            // A press may have put somebody in a field of its scope since the frame that asked.
+            if (request.Ticket == 0 && TextIsTakenIn(request.Node.EnclosingScope)) return null;
             var at = Landing(request.Node);
             if (at < 0) return null;
             var position = _stops[at].Position;
@@ -578,6 +614,10 @@ public sealed class FocusManager
     /// <c>_markedForFocus</c>, which an <see cref="FocusNode.Unfocus"/> before the write cancels.</summary>
     internal bool Requests(FocusNode node) =>
         _request != null && _request.Kind == FocusRequestKind.Focus && ReferenceEquals(_request.Node, node);
+
+    /// <summary>Whether a stop under <paramref name="node"/> has the focus, told or not: a node of a suspended manager
+    /// answers <see cref="FocusNode.HasFocus"/> false and can still give it up.</summary>
+    internal bool Holds(FocusNode node) => Contains(_chain, node);
 
     /// <summary>A node asked, and the later ask stands.</summary>
     internal void Ask(FocusRequest request)
@@ -940,25 +980,46 @@ public sealed class FocusManager
     private bool FocusIsInside(FocusScopeNode? scope) => _primary != null && (scope == null || Contains(_chain, scope));
 
     /// <summary>
-    /// The position now holds the focus under <paramref name="next"/>: every node that lost or gained it, or the
-    /// ownership of it, is settled first and only then told, so a handler sees the state the report left, outermost
-    /// first, the nodes that lost it before the ones that gained it at each depth. A report that changes no node
-    /// tells nobody.
+    /// Whether the focus is on a stop that takes text inside <paramref name="scope"/>, or, for no scope, anywhere: what an
+    /// <c>autofocus</c> yields to (#1900). Flutter's yields to any focused child of the scope, where a pressed button takes
+    /// no focus. Here it does, as in a browser, and the field its press shows is to have the keyboard.
+    /// </summary>
+    private bool TextIsTakenIn(FocusScopeNode? scope)
+    {
+        var at = IndexOfStop(_primary);
+        return at >= 0 && _stops[at].TakesText && FocusIsInside(scope);
+    }
+
+    /// <summary>
+    /// The position now holds the focus under <paramref name="next"/>: the scopes above it keep which child has it, and
+    /// the nodes are told, unless the manager is suspended, when none is.
     /// </summary>
     private void Settle(IReadOnlyList<FocusAttachment> next)
     {
-        var previous = _chain;
         var owner = OwnerOf(next);
         if (owner == null && next.Count > 0 && _modalPosition != null && ReferenceEquals(_primary, _modalPosition)) owner = _modal;
-        if (SameNodes(previous, next) && ReferenceEquals(owner, _primaryNode))
-        {
-            _chain = next;
-            return;
-        }
+        var moved = !SameNodes(_chain, next) || !ReferenceEquals(owner, _primaryNode);
         _chain = next;
         _primaryNode = owner;
-        for (var i = 0; i + 1 < next.Count; i++)
-            if (next[i].Node is FocusScopeNode scope) scope.FocusedChild = next[i + 1].Node;
+        if (moved)
+            for (var i = 0; i + 1 < next.Count; i++)
+                if (next[i].Node is FocusScopeNode scope) scope.FocusedChild = next[i + 1].Node;
+        if (!_suspended) Tell(next, owner);
+    }
+
+    /// <summary>
+    /// The nodes of <paramref name="next"/> have the focus and <paramref name="owner"/> owns it: every node that lost or
+    /// gained it, or the ownership of it, is settled first and only then told, so a handler sees the state the report
+    /// left, outermost first, the nodes that lost it before the ones that gained it at each depth. A report that changes
+    /// no node tells nobody.
+    /// </summary>
+    private void Tell(IReadOnlyList<FocusAttachment> next, FocusNode? owner)
+    {
+        var previous = _told;
+        var changed = !SameNodes(previous, next) || !ReferenceEquals(owner, _toldOwner);
+        _told = next;
+        _toldOwner = owner;
+        if (!changed) return;
         var events = new List<FocusEvent>();
         var seen = new List<FocusNode>();
         var depth = Math.Max(previous.Count, next.Count);
@@ -1079,9 +1140,11 @@ public sealed class FocusManager
     /// <summary>Whether the stop stands under the modal scope, which every stop does when there is none.</summary>
     private bool InModal(int stop) => _modal == null || Contains(_stops[stop].Chain, _modal);
 
-    /// <summary>Whether Tab reaches the stop: its owner may take the focus and does not skip traversal.</summary>
+    /// <summary>Whether Tab reaches the stop: neither it nor its owner skips traversal, and the owner may take the
+    /// focus.</summary>
     private bool Traversable(int stop)
     {
+        if (_stops[stop].SkipTraversal) return false;
         var owner = OwnerOf(_stops[stop].Chain);
         return owner == null || (owner.CanRequestFocus && !owner.SkipTraversal);
     }

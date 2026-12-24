@@ -5,9 +5,9 @@ namespace eQuantic.UI.Native.Components;
 /// <summary>
 /// The focus walk on Photon (#1897): one <see cref="FocusManager"/> decides where Tab, Shift+Tab, a request and a
 /// node's <c>NextFocus</c> go, as it does in the browser, and the host lands on what it answers. Every DECISION about
-/// where the focus goes is the manager's, a modal layer's on the way in and out included (#1899); a WRITE the host makes
-/// for its own reasons (a press, a field that took the keyboard when it appeared, Photon's sort following a moved item)
-/// is reported to it, never a second order. The precedent is the arena beside it (<see cref="GestureRouter"/>,
+/// where the focus goes is the manager's, a modal layer's on the way in and out included (#1899), and a field's, a code
+/// surface's and a sheet's (#1900); a WRITE the host makes for its own reasons (a press, an Escape that ends an edit,
+/// Photon's sort following a moved item) is reported to it, never a second order. The precedent is the arena beside it (<see cref="GestureRouter"/>,
 /// <c>PhotonHost.Gestures.cs</c>): a mechanism of the vocabulary that the host drives.
 /// <para>
 /// The manager keeps its stops by an object it can compare by identity, and a stop's identity is its id (a linked run
@@ -32,6 +32,10 @@ public sealed partial class PhotonHost
         /// <summary>Whether the focus showed its ring when it was last here: a layer that gives the focus back shows it as it
         /// showed when the layer opened.</summary>
         public bool Visible { get; set; }
+
+        /// <summary>Whether what is typed went here when the focus was last here: an editor the person was in is given back
+        /// entered, and one Tab had only arrived at is arrived at.</summary>
+        public bool Entered { get; set; }
     }
 
     private readonly Dictionary<int, FocusPlace> _places = [];
@@ -56,8 +60,9 @@ public sealed partial class PhotonHost
     /// <summary>
     /// After a frame is realized: its stops, in paint order, each with the chain of focus nodes the walk kept, and the
     /// modal layers, bottom to top. The manager makes the tree of nodes from them, and a stop that had the focus and left
-    /// tells its nodes so. The report that follows is before a field of the frame takes the keyboard for itself, so what a
-    /// layer that opened records is what had the focus before it (#1899).
+    /// tells its nodes so. The report that follows is before a node of the frame is given what it asked for, so what a
+    /// layer that opened records is what had the focus before it (#1899). A field or a surface inside a composite is handed
+    /// over beside the stop it follows, as one a walk goes past (#1900).
     /// </summary>
     private void AttachFocus()
     {
@@ -65,13 +70,11 @@ public sealed partial class PhotonHost
         _attachedFrames++;
         _traversal.Clear();
         var stops = frame.FocusStops;
+        AttachApart(frame, 0);
         for (var i = 0; i < stops.Count; i++)
         {
-            var stop = stops[i];
-            if (!_places.TryGetValue(stop.Id, out var place)) _places.Add(stop.Id, place = new FocusPlace(stop.Id));
-            place.Seen = _attachedFrames;
-            place.Bounds = stop.Bounds;
-            _traversal.Add(new TraversalStop(place, frame.ChainOf(stop) ?? NoFocusNodes));
+            AttachStop(frame, stops[i], apart: false);
+            AttachApart(frame, stops[i].Id);
         }
         foreach (var (id, place) in _places)
             if (place.Seen != _attachedFrames) _leftPlaces.Add(id);
@@ -82,12 +85,68 @@ public sealed partial class PhotonHost
         ReportFocus();
     }
 
+    /// <summary>One place the focus can stand in the frame, handed to the manager with what it says of itself.</summary>
+    private void AttachStop(RealizeResult frame, FocusStop stop, bool apart)
+    {
+        if (!_places.TryGetValue(stop.Id, out var place)) _places.Add(stop.Id, place = new FocusPlace(stop.Id));
+        place.Seen = _attachedFrames;
+        place.Bounds = stop.Bounds;
+        _traversal.Add(new TraversalStop(place, frame.ChainOf(stop) ?? NoFocusNodes,
+            TakesText: stop.Entry is not null || stop.Code is not null || stop.Sheet is not null, SkipTraversal: apart));
+    }
+
+    /// <summary>What a composite keeps out of the Tab order right after the stop <paramref name="after"/>.</summary>
+    private void AttachApart(RealizeResult frame, int after)
+    {
+        var apart = frame.ApartStops;
+        for (var i = 0; i < apart.Count; i++)
+            if (apart[i].After == after) AttachStop(frame, apart[i].Stop, apart: true);
+    }
+
+    /// <summary>
+    /// Whether the window has the keyboard, which a desktop shell says (<see cref="FollowKeyboard"/>) and a phone never does,
+    /// since its keyboard goes with the field. While another window has it no node has the focus and no caret is drawn. The
+    /// stop that had it keeps it for every decision made meanwhile, and its nodes have the focus again when the keyboard
+    /// comes back (#1900).
+    /// </summary>
+    public bool HasKeyboard
+    {
+        get => _hasKeyboard;
+        set
+        {
+            if (_hasKeyboard == value) return;
+            _hasKeyboard = value;
+            if (value) _focus.Resume();
+            else _focus.Suspend();
+            RestartBlink();
+            NeedsRender = true;
+        }
+    }
+
+    private bool _hasKeyboard = true;
+
+    /// <summary>The window has the keyboard while its app is resumed, and another has it otherwise, for as long as the answer
+    /// is not disposed: what a desktop shell arms the host with. Before the app first says where it is, the window is taken
+    /// to have it.</summary>
+    public IDisposable FollowKeyboard(IAppLifecycle lifecycle)
+    {
+        ArgumentNullException.ThrowIfNull(lifecycle);
+        var following = lifecycle.Subscribe(state => HasKeyboard = state == AppLifecycleState.Resumed);
+        if (lifecycle.Current is not (AppLifecycleState.Resumed or AppLifecycleState.Detached)) HasKeyboard = false;
+        return following;
+    }
+
     /// <summary>Tells the manager where the focus is now, whatever put it there. Nothing changes for a report that
-    /// repeats the last, so the host may say it whenever it is about to ask the manager something.</summary>
+    /// repeats the last, so the host may say it whenever it is about to ask the manager something. A write that moves the
+    /// focus says it as it is made, so a field hears it was left before the button pressed next runs its handler.</summary>
     private void ReportFocus()
     {
         var at = FocusedId is { } id && _places.TryGetValue(id, out var place) ? place : null;
-        if (at is not null) at.Visible = _focusVisible;
+        if (at is not null)
+        {
+            at.Visible = _focusVisible;
+            at.Entered = _textAt is not null;
+        }
         _focus.Focused(at);
     }
 
@@ -110,24 +169,23 @@ public sealed partial class PhotonHost
     /// what a modal layer with nothing to stop on holds the keyboard by and what an unfocus asks for. The stop is brought
     /// into view when the answer is a walk's (<see cref="FocusMove.Reveals"/>), and a request leaves the scroll where it
     /// is: a tree given the keyboard back after a rename stays where the person was. A layer's own move shows the ring as
-    /// it was, on the way in, and as it was on the opener, on the way back (#1899): the person moved nothing.</summary>
+    /// it was, on the way in, and as it was on the opener, on the way back (#1899): the person moved nothing. An editor is
+    /// entered by a request and by a layer that starts in it, and only arrived at by a walk; one given back is as it was
+    /// left (#1900).</summary>
     private bool LandOn(FocusMove move)
     {
         if (move.To is FocusPlace place)
         {
-            var stops = _lastFrame!.FocusStops;
-            for (var i = 0; i < stops.Count; i++)
-            {
-                if (stops[i].Id != place.Id) continue;
-                var visible = move.Opener is FocusPlace opener ? opener.Visible : _focusVisible;
-                var landed = Land(stops[i], move.Reveals);
-                if (move.Enters || move.Opener is not null) _focusVisible = visible;
-                return landed;
-            }
-            return false;
+            if (_lastFrame!.HolderOf(place.Id) is not { } stop) return false;
+            var opener = move.Opener as FocusPlace;
+            var visible = opener?.Visible ?? _focusVisible;
+            var landed = Land(stop, move.Reveals, opener?.Entered ?? (move.Enters || !move.Reveals));
+            if (move.Enters || opener is not null) _focusVisible = visible;
+            return landed;
         }
-        EndEditing();
+        LeaveText();
         ClearFocus();
+        ReportFocus();
         return true;
     }
 }

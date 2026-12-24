@@ -36,14 +36,12 @@ public interface ICodeSurfaceModel
     int RevealVersion { get; }
 
     /// <summary>
-    /// Changes whenever the surface should TAKE the keyboard: the app asked (a file opened, a panel
-    /// over the code closed), or the editor's own find bar gave it back. A realizer that sees a new
-    /// value gives the surface the keyboard, as a click on it would. It remembers the value per
-    /// MODEL, counting one it has never seen from 0: a request made before the surface was first
-    /// drawn is honoured when it is, and a surface drawn again somewhere else is not focused again
-    /// for a request already honoured.
+    /// The surface's focus (#1900). The realizer hangs it where it draws the surface, so an ask of the node gives the
+    /// surface the keyboard, as a click on it would, on the next frame or on the first one that draws it (a file
+    /// opened, a panel over the code closed). The model hears it change: losing the keyboard ends a typing run and
+    /// cancels a composition, gaining it traps Tab again.
     /// </summary>
-    int FocusVersion { get; }
+    FocusNode FocusNode { get; }
 
     /// <summary>
     /// What a screen reader hears the surface hold, and where its caret stands in it (#1333): the field's
@@ -102,10 +100,6 @@ public interface ICodeSurfaceModel
     /// </para>
     /// </summary>
     bool HandlePointer(PointerPhase phase, Point position, KeyModifiers modifiers, int clicks);
-
-    /// <summary>The surface gained or lost the keyboard. Losing it ends a typing run and cancels a
-    /// composition; gaining it traps Tab again.</summary>
-    void FocusChanged(bool focused);
 
     /// <summary>
     /// What the pointer looks like resting at <paramref name="position"/>, in the surface's own

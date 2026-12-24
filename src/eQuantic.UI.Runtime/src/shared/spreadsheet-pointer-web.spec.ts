@@ -141,7 +141,8 @@ describe('the spreadsheet pointer on the web', () => {
   });
 
   /** The press moves the keyboard from the bar's textarea to the grid's before the controller hears it, and the bar's
-   * blur used to close the entry's hint: the press that points into the call being written keeps it (#989). */
+   * blur used to close the entry's hint: the press that points into the call being written keeps it (#989). The entry
+   * is the bar's, so the controller asks for the keyboard back and the bar's node is given it (#1900). */
   it("keeps the hint of a call when a press from the formula bar points a reference into it", async () => {
     const { sheet, view } = build(new TestFormulaCalculator());
     const bar = document.createElement('div');
@@ -155,13 +156,16 @@ describe('the spreadsheet pointer on the web', () => {
     for (let tick = 0; tick < 5; tick++) await Promise.resolve();
     expect(sheet.entry.signatureHelp.isOpen, 'the call is explained').toBe(true);
     const on = cellElement(view);
+    let left = false;
+    field.addEventListener('blur', () => (left = true));
 
     mousePress(on, middle(2, 1));
     pointer(on, 'pointerup', middle(2, 1));
     for (let tick = 0; tick < 5; tick++) await Promise.resolve();
 
     expect(sheet.entry.document.text).toBe('=SUM(B3');
-    expect(document.activeElement, 'the keyboard did leave the bar for the grid').not.toBe(field);
+    expect(left, 'the keyboard did leave the bar for the grid').toBe(true);
+    expect(document.activeElement, 'and the entry keeps it where it is written').toBe(field);
     expect(sheet.entry.signatureHelp.isOpen, 'and the hint stays').toBe(true);
   });
 

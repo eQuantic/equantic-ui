@@ -307,6 +307,8 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
 
         _clock.Start();
         _lifecycle = Lifecycle is { } relay ? new WindowLifecycle(relay) : null;
+        // Another window has the keyboard, and no field here answers that it has the focus until it is back (#1900).
+        using var keyboard = Lifecycle is { } followed ? _host.FollowKeyboard(followed) : null;
         ShowWindow(_hwnd, SW_SHOW);
 
         try

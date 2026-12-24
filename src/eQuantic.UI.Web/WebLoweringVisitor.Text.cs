@@ -60,9 +60,6 @@ internal sealed partial class WebLoweringVisitor
         // dispatches is, so the parity fixture, generated from THIS tree, lists it and fails the day the
         // twin stops wiring it (#1985), the hole the grid's keydown had before #12.
         if (!entry.Disabled && entry.OnChanged is not null) element.CustomEvents["input"] = ClientDispatches;
-        // The attribute alone only acts on the initial parse; the client lowering also focuses on
-        // mount, which is what a dialog opened later needs.
-        if (entry.Autofocus) element.RawAttributes["autofocus"] = "";
         if (entry.Invalid) element.RawAttributes["aria-invalid"] = "true";
 
         // The description twin: HIDDEN, and the field's description through aria-describedby, which
@@ -200,6 +197,7 @@ internal sealed partial class WebLoweringVisitor
             ["autocapitalize"] = "off",
             ["spellcheck"] = "false",
             ["aria-multiline"] = "true",
+            ["data-eq-focus"] = FocusMark,
         };
         if (sheet.Label is { Length: > 0 } named) door["aria-label"] = named;
         // Its value is what the grid says now (#1333, TS twin: lowerSheetSurface), as Photon gives the field.
@@ -210,8 +208,9 @@ internal sealed partial class WebLoweringVisitor
             InnerHtml = sheet.Announcement,
         };
         // The door's text and composition, declared as the pointer is. Its keydown, its clipboard trio and
-        // its focus are the client-only handlers of every entry the parity net leaves to the browser.
-        foreach (var text in (ReadOnlySpan<string>)["beforeinput", "compositionupdate", "compositionend"])
+        // its blur are the client-only handlers of every entry the parity net leaves to the browser. The door is
+        // where the keyboard is, so it stands for the node the model holds (#1900), as a Focus's host does for its own.
+        foreach (var text in (ReadOnlySpan<string>)["beforeinput", "compositionupdate", "compositionend", "eq-focus"])
             input.CustomEvents[text] = ClientDispatches;
         element.Children.Add(input);
 
@@ -265,7 +264,8 @@ internal sealed partial class WebLoweringVisitor
     /// The pointer and the input's text and composition are DECLARED here, as the sheet's are, though the
     /// server dispatches none of them: the lowered tree is what the parity net compares, and a surface that
     /// said "no handler" could not notice the client losing one. The input's keydown, its clipboard trio and
-    /// its focus are the client-only handlers of every entry the net leaves to the browser.
+    /// its blur are the client-only handlers of every entry the net leaves to the browser. The input stands for the
+    /// node the model holds (#1900), as a <see cref="Focus"/>'s host stands for its own.
     /// </para>
     /// </summary>
     private HtmlElement LowerCodeSurface(CodeSurface surface)
@@ -331,9 +331,9 @@ internal sealed partial class WebLoweringVisitor
             ["autocapitalize"] = "off",
             ["spellcheck"] = "false",
             ["aria-multiline"] = "true",
+            ["data-eq-focus"] = FocusMark,
         };
         if (surface.Label is { Length: > 0 } label) input["aria-label"] = label;
-        if (surface.Autofocus) input["autofocus"] = "";
 
         // The door holds what a reader hears the surface hold (#1333): the field and its text are one thing.
         // The runtime keeps the value and the selection in step with the model after each render.
@@ -343,7 +343,7 @@ internal sealed partial class WebLoweringVisitor
             RawAttributes = input,
             InnerHtml = surface.Model.Reading.Text,
         };
-        foreach (var text in (ReadOnlySpan<string>)["beforeinput", "compositionupdate", "compositionend"])
+        foreach (var text in (ReadOnlySpan<string>)["beforeinput", "compositionupdate", "compositionend", "eq-focus"])
             door.CustomEvents[text] = ClientDispatches;
         element.Children.Add(door);
         // Invalid, and why (#1078, TS twin: lowerCodeSurface): a state, and the description a text entry's

@@ -440,9 +440,10 @@ public class CodeSignatureHelpTests : IDisposable
     public void TheKeyboardLeaving_ClosesThePanel()
     {
         var editor = Editor("var c = ", ColumnOnly());
+        var keyboard = TestKeyboard.On(editor.FocusNode);
         Type(editor, "Column(");
 
-        editor.FocusChanged(false);
+        keyboard.Leaves();
 
         editor.SignatureHelp.IsOpen.Should().BeFalse();
     }

@@ -42,6 +42,10 @@
  * - REQUESTS wait for the write that follows them (#1829): `TakeRequest` is applied in the `afterWrite` pass, and a
  *   request made when no write is coming schedules that pass itself. Whether one is coming
  *   is read once the code that asked has run, since a request inside a `setState`'s mutation precedes its render.
+ * - THE WINDOW (#1900). While another window, another app or the browser's own bars have the keyboard the manager is
+ *   suspended: no node has the focus, and the stop that had it keeps it for every decision made meanwhile.
+ * - A FIELD'S CARET (#1900). A script's `focus()` leaves it before the text, so a landing puts it where the browser's Tab
+ *   or a platform's autofocus would (`placeTheCaret`).
  *
  * The browser decides what it can focus: a stop that refuses `focus()` (a control a stylesheet hides, a closed layer
  * fading out) is left out of the walk for that key, and the walk asks again.
@@ -128,6 +132,10 @@ let waiting = false;
 let holdsNodes = false;
 /** Whether the driver is moving the focus itself: it reports once it is done, not from inside the move. */
 let moving = false;
+/** Whether the focus may have moved with nothing listening: before the install, or on a page with no node to tell. */
+let unheard = true;
+/** The elements the focus has been on: where the caret stands in a field among them is the person's. */
+let visited = new WeakSet<Element>();
 /** Which install the driver is in: a request scheduled before a reset belongs to the install that is gone. */
 let generation = 0;
 
@@ -159,6 +167,8 @@ export function installFocusManager(): void {
   window.addEventListener('keydown', onKeyDown);
   document.addEventListener('focusin', onFocusIn);
   document.addEventListener('focusout', onFocusOut);
+  window.addEventListener('blur', onWindowBlur);
+  window.addEventListener('focus', onWindowFocus);
   setFocusCommit(commitFocusNodes);
   theManager();
 }
@@ -175,6 +185,8 @@ export function resetFocusManager(): void {
   window.removeEventListener('keydown', onKeyDown);
   document.removeEventListener('focusin', onFocusIn);
   document.removeEventListener('focusout', onFocusOut);
+  window.removeEventListener('blur', onWindowBlur);
+  window.removeEventListener('focus', onWindowFocus);
   setFocusCommit(null);
   cancelAfterWrite(commitFocus);
   manager = null;
@@ -186,6 +198,8 @@ export function resetFocusManager(): void {
   waiting = false;
   holdsNodes = false;
   moving = false;
+  unheard = true;
+  visited = new WeakSet();
 }
 
 /**
@@ -206,10 +220,29 @@ export function commitFocusNodes(): void {
     // A focus held on the layer until this module arrived is there by nobody's choice, and the layer starts where it would.
     if (snapshot.layer !== null && focusedElement() === snapshot.layer) letGo(snapshot.layer as HTMLElement);
   }
+  arriveWhereThePageStarted();
   report(snapshot);
   const move = theManager().takeRequest();
   leaving = [];
   apply(move);
+}
+
+/**
+ * The field the browser focused as it parsed the server's page (`autofocus`) has had the focus since before anything
+ * listened, with its caret before the text. Nobody has been in it yet, so it is arrived at again, as a request arrives
+ * at a field: its own handlers hear it, and its caret goes to the end (#1900).
+ */
+function arriveWhereThePageStarted(): void {
+  const active = focusedElement();
+  if (active === null || visited.has(active) || !active.hasAttribute('autofocus') || !isUntouched(active)) return;
+  moving = true;
+  try {
+    active.blur();
+    active.focus({ preventScroll: true });
+  } finally {
+    moving = false;
+  }
+  placeTheCaret(active, false);
 }
 
 /** Takes the focus off `element` as the driver's own move: nothing is reported from inside it. */
@@ -280,8 +313,12 @@ function attach(refused?: ReadonlySet<Element>, scrollers = false, opener?: Elem
   for (const one of shown) if (one.onScreen) layer = one.position as Element;
 
   const chains = new Map<Element, FocusAttachment[]>();
-  const stops = elements.map((element) => new TraversalStop(element, chainOf(element, chains, seen)));
+  const stops = elements.map((element) => new TraversalStop(element, chainOf(element, chains, seen), takesText(element)));
   holdsNodes = stops.some((stop) => stop.chain.length > 0);
+  // The manager decides an autofocus as it takes the stops, so it must know who is typing now: what it was told last may
+  // be a field the page has left since. An opener is told by the caller, once the stops are there.
+  if (unheard && opener === undefined) theManager().focused(active);
+  unheard = false;
   theManager().attach(stops, shown);
   return { elements, layer };
 }
@@ -290,6 +327,7 @@ function attach(refused?: ReadonlySet<Element>, scrollers = false, opener?: Elem
  * that has closed holds it only until the layer is gone, so nothing does. */
 function report(snapshot: Snapshot): void {
   const active = focusedElement();
+  if (active !== null) visited.add(active);
   const holds =
     active !== null &&
     (active === snapshot.layer || snapshot.elements.includes(active)) &&
@@ -384,7 +422,7 @@ function onKeyDown(event: KeyboardEvent): void {
     }
     // The browser's own Tab enters the frame's document, which the outer page cannot walk.
     if (to instanceof HTMLIFrameElement && leaveTheWayTo(to, snapshot, forward)) return;
-    if (focusOn(to)) {
+    if (focusOn(to, true, true)) {
       event.preventDefault();
       return;
     }
@@ -403,9 +441,10 @@ function onKeyDown(event: KeyboardEvent): void {
  * Focuses `element` as the driver's own move, reported once it is made; false when the browser refused it. A walk's
  * move brings the element into view, as the browser's own Tab does; a request's leaves the scroll where it is
  * (`FocusMove.reveals`, as Flutter's `requestFocus` scrolls nothing), unless the element shows a caret: a field, or the
- * textarea a code surface or a sheet takes the keyboard through (C# twin: PhotonHost's `Land`).
+ * textarea a code surface or a sheet takes the keyboard through (C# twin: PhotonHost's `Land`). `walked` says a walk
+ * landed on it, which is what decides where its caret goes.
  */
-function focusOn(element: HTMLElement, reveal = true): boolean {
+function focusOn(element: HTMLElement, reveal = true, walked = false): boolean {
   moving = true;
   try {
     element.focus(reveal || showsItsCaret(element) ? undefined : { preventScroll: true });
@@ -413,8 +452,35 @@ function focusOn(element: HTMLElement, reveal = true): boolean {
     moving = false;
   }
   if (document.activeElement !== element) return false;
+  placeTheCaret(element, walked);
   refresh();
   return true;
+}
+
+/**
+ * Where the caret stands in the field the driver landed on (#1900). The browser's own Tab selects all of a single-line
+ * field's text, on every visit, and leaves a textarea at its caret, measured in Chromium and Firefox; a script's
+ * `focus()`, which is how the driver lands, leaves the caret before the text on the first visit and where it was on the
+ * later ones. So a walk selects as Tab does, and a request puts the caret at the end of a field nobody has been in,
+ * where Flutter's and Photon's go. A field that selects on focus has selected already, and a surface's textarea holds
+ * its model's caret.
+ */
+function placeTheCaret(element: Element, walked: boolean): void {
+  if (element.matches(TEXT_DOOR)) return;
+  if (walked) {
+    if (element instanceof HTMLInputElement && showsItsCaret(element)) element.select();
+    return;
+  }
+  if (visited.has(element) || !isUntouched(element)) return;
+  const field = element as HTMLInputElement | HTMLTextAreaElement;
+  field.setSelectionRange(field.value.length, field.value.length);
+}
+
+/** Whether `element` is a field that holds text with its caret before it, where a field nobody has been in has it. An
+ * input whose type has no selection (a number, an email) answers null for its own. */
+function isUntouched(element: Element): element is HTMLInputElement | HTMLTextAreaElement {
+  if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) return false;
+  return element.value.length > 0 && element.selectionStart === 0 && element.selectionEnd === 0;
 }
 
 /**
@@ -488,10 +554,16 @@ function holdOut(elements: Element[]): void {
 const NO_CARET = new Set(['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit']);
 
 /** Whether `element` is a text field, whose caret is brought into view whatever gave it the keyboard. */
-function showsItsCaret(element: HTMLElement): boolean {
+function showsItsCaret(element: Element): boolean {
   if (element instanceof HTMLTextAreaElement) return true;
   if (element instanceof HTMLInputElement) return !NO_CARET.has(element.type);
-  return element.isContentEditable === true;
+  return (element as HTMLElement).isContentEditable === true;
+}
+
+/** Whether what is typed goes to `element` while it has the focus, so an autofocus leaves it there: a text field, or a
+ * frame, whose document the page cannot read. */
+function takesText(element: Element): boolean {
+  return element instanceof HTMLIFrameElement || showsItsCaret(element);
 }
 
 /**
@@ -524,7 +596,8 @@ function apply(move: FocusMove | null): void {
   }
   const to = move.to as HTMLElement | null;
   if (to !== null) {
-    focusOn(to, move.reveals);
+    const walked = move.reveals && move.opener === null;
+    if (!focusOn(to, move.reveals, walked)) focusOnceItShows(to, move.reveals, walked);
     return;
   }
   const active = focusedElement() as HTMLElement | null;
@@ -537,13 +610,35 @@ function apply(move: FocusMove | null): void {
   refresh();
 }
 
+/**
+ * A control the write has just shown may still be `visibility: hidden` for the first instant of the transition that shows
+ * it, and the browser focuses nothing hidden: it is asked once more in the next frame, unless the focus moved meanwhile.
+ * A timer covers a hidden tab, where no frame is coming.
+ */
+function focusOnceItShows(to: HTMLElement, reveal: boolean, walked: boolean): void {
+  const at = generation;
+  const before = document.activeElement;
+  let done = false;
+  const again = () => {
+    if (done) return;
+    done = true;
+    if (installed && at === generation && to.isConnected && document.activeElement === before) focusOn(to, reveal, walked);
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(again);
+  setTimeout(again, 50);
+}
+
 /** Reads the stops again and reports where the focus is. */
 function refresh(): void {
   report(attach());
 }
 
 function onFocusIn(): void {
-  if (moving || !watching()) return;
+  if (moving) return;
+  if (!watching()) {
+    unheard = true;
+    return;
+  }
   const snapshot = attach();
   report(snapshot);
   if (snapshot.layer !== null && committed.includes(snapshot.layer) && theManager().enterLayer() !== null) enterTheLayer();
@@ -554,6 +649,29 @@ function onFocusOut(event: FocusEvent): void {
   if (moving || event.relatedTarget !== null) return;
   // Going nowhere (a blur) or out of the window, which keeps its focused element: read once the move is made.
   queueMicrotask(() => {
-    if (installed && focusedElement() === null && watching()) refresh();
+    if (!installed || focusedElement() !== null) return;
+    if (watching()) refresh();
+    else unheard = true;
   });
+}
+
+/**
+ * The window lost the keyboard, and the page keeps its focused element (#1900). Gone to one of the page's own frames, the
+ * document still has the focus, and the frame is what holds it. Gone to another window, another app or the browser's own
+ * bars, no node has it until the window is back, as Flutter's and Photon's do on the desktop. Read once the browser has
+ * settled where it went: during the event itself the frame is not the active element yet.
+ */
+function onWindowBlur(): void {
+  const at = generation;
+  setTimeout(() => {
+    if (!installed || at !== generation) return;
+    if (!document.hasFocus()) theManager().suspend();
+    else if (watching()) refresh();
+  }, 0);
+}
+
+/** The window has the keyboard again: so do the nodes of whatever has the focus in it now. */
+function onWindowFocus(): void {
+  theManager().resume();
+  if (watching()) refresh();
 }

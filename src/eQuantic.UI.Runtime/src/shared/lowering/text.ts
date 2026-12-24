@@ -44,7 +44,7 @@ const ENTRY_KINDS: Readonly<Record<TextEntryKindValue, readonly [string | null, 
 
 /** C# twin (`WriteKind`): what a single-line entry's kind says to the browser, in the server's order.
  * `inputmode` and not `type`, but for the telephone: `type="email"` and `type="number"` refuse the
- * selection API `caretAtEnd` and `selectAll` call, and a number input writes only the invariant point.
+ * selection API `selectAll` and the focus manager's driver call, and a number input writes only the invariant point.
  * A value is no prose: no spelling, no capitals and no autocorrection, which Safari applies until it reads
  * `autocorrect="off"`. */
 function writeKind(input: HtmlNode, kind: TextEntryKindValue, obscure: boolean): void {
@@ -58,7 +58,7 @@ function writeKind(input: HtmlNode, kind: TextEntryKindValue, obscure: boolean):
 }
 
 /** Spec B9/B10 mirror: the REAL chrome-less <input> — identical DOM to the C# SSR realizer, plus
- * the client-only handlers (input → onChanged, Enter → onSubmit, focus/blur → onFocusChanged). */
+ * the client-only handlers (input → onChanged, Enter → onSubmit). Its focus is the `Focus` around it (#1900). */
 export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): HtmlNode {
   // C# twin: >1 line IS a textarea — its value is CONTENT, not an attribute.
   const lines = node.lines ?? 1;
@@ -87,20 +87,6 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
   if (node.placeholder != null) input.attributes['placeholder'] = node.placeholder;
   // The accessible NAME — a placeholder vanishes under text, so it never substitutes for one.
   if (node.label) input.attributes['aria-label'] = node.label;
-  // C# twin: the attribute marks intent; the client also FOCUSES on mount — a dialog opened later
-  // never gets the browser's parse-time autofocus.
-  const selectOnFocus = node.selectOnFocus === true;
-  if (node.autofocus === true) {
-    input.attributes['autofocus'] = '';
-    // …with the caret at the end of what it holds, where Flutter's autofocused TextField and Photon's put
-    // it: the code editor's go-to field opens holding ":" and what is typed goes after it (#1083). An entry
-    // that selects on focus selects it all instead: a rename field opens with the name ready to replace.
-    input.events['eq:mounted'] = ((element: HTMLInputElement) => {
-      element.focus();
-      if (selectOnFocus) selectAll(element);
-      else caretAtEnd(element);
-    }) as unknown as EventHandler;
-  }
   if (node.disabled === true) {
     input.attributes['disabled'] = '';
   } else {
@@ -116,23 +102,18 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
         if (e.key === 'Enter') onSubmit();
       }) as unknown as EventHandler;
     }
-    const onFocusChanged = node.onFocusChanged;
-    if (onFocusChanged || selectOnFocus) {
+    if (node.selectOnFocus === true) {
       // A press inside the entry puts the caret where it pressed, as every platform's field does: only the
       // keyboard arriving (Tab, a script's focus) selects it all. A press made while the entry already holds
       // the focus is followed by no `focus`, so the focus LEAVING ends it, or Tab's return would keep the caret
-      // (#2219): the blur is heard whenever the entry selects on focus, and tells the page only if it asked.
+      // (#2219).
       let pressed = false;
-      if (selectOnFocus) input.events['pointerdown'] = (() => (pressed = true)) as EventHandler;
+      input.events['pointerdown'] = (() => (pressed = true)) as EventHandler;
       input.events['focus'] = ((event: FocusEvent) => {
-        if (selectOnFocus && !pressed) selectAll(event.target as HTMLInputElement);
+        if (!pressed) selectAll(event.target as HTMLInputElement);
         pressed = false;
-        onFocusChanged?.(true);
       }) as unknown as EventHandler;
-      input.events['blur'] = (() => {
-        pressed = false;
-        onFocusChanged?.(false);
-      }) as EventHandler;
+      input.events['blur'] = (() => (pressed = false)) as EventHandler;
     }
   }
   if (node.invalid === true) input.attributes['aria-invalid'] = 'true';
@@ -372,16 +353,6 @@ function selectAll(element: HTMLInputElement | HTMLTextAreaElement): void {
     element.setSelectionRange(0, element.value.length);
   } catch {
     // An input whose type has no selection (a number, an email) throws, and has nothing to select.
-  }
-}
-
-/** Puts the caret of a text control at the end of its text; a control with no selection keeps none. */
-function caretAtEnd(element: HTMLInputElement | HTMLTextAreaElement): void {
-  const end = element.value.length;
-  try {
-    element.setSelectionRange(end, end);
-  } catch {
-    // An input whose type has no selection (a number, an email) throws, and has no caret to place.
   }
 }
 

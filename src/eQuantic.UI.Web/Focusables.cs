@@ -48,6 +48,29 @@ internal static class Focusables
         }
     }
 
+    /// <summary>
+    /// Writes <c>autofocus</c> on the first Tab stop inside <paramref name="element"/>, or on the element itself, when it is
+    /// a field a person types into (#1900). Any other first stop is left alone, and so is what follows it: the focus is the
+    /// first stop's, and the client gives it there.
+    /// </summary>
+    public static void AutofocusText(HtmlElement element)
+    {
+        if (FirstStop(element) is RealizedElement { RawAttributes: { } written } field && IsText(field.Tag, written.GetValueOrDefault("type")))
+            written["autofocus"] = "";
+    }
+
+    /// <summary>The first Tab stop inside <paramref name="element"/>, or the element itself, in document order.</summary>
+    private static HtmlElement? FirstStop(HtmlElement element)
+    {
+        if (TakesFocus(element)) return element;
+        foreach (var child in element.Children)
+            if (child is HtmlElement inner && FirstStop(inner) is { } stop) return stop;
+        return null;
+    }
+
+    /// <summary>Whether what the lowering wrote as <paramref name="tag"/> of <paramref name="type"/> is a text field.</summary>
+    private static bool IsText(string tag, string? type) => tag == "textarea" || (tag == "input" && type is "text" or "tel" or "password");
+
     /// <summary>Whether <paramref name="element"/> itself is a Tab stop.</summary>
     private static bool TakesFocus(HtmlElement element, bool disabledAround = false)
     {
@@ -83,6 +106,14 @@ internal static class Focusables
             if (Holds(child, disabledAround || (disables && child != legend))) return true;
         return false;
     }
+
+    /// <summary>
+    /// Whether anything inside <paramref name="node"/>, or the node itself, is a control nobody can use now (#1900): one the
+    /// browser disables, or one that says it is, where its element cannot be disabled (a tree's row).
+    /// </summary>
+    public static bool HoldsDisabled(HtmlNode node) =>
+        node.Attributes.ContainsKey("disabled") || node.Attributes.GetValueOrDefault("aria-disabled") == "true"
+        || node.Children.Any(HoldsDisabled);
 
     /// <summary>
     /// Whether Tab stops at an element of <paramref name="tag"/> whose attributes <paramref name="read"/> answers from

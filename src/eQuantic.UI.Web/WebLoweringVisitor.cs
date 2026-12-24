@@ -659,6 +659,9 @@ internal sealed partial class WebLoweringVisitor(
         // A value that moves draws no box of its own and takes the size of what it built, as Photon lays it out:
         // it asks for the fill of the child it appears with.
         AnimatedBuilder animated => Fills(animated.Builder(animated.ArrivalValue)),
+        // A field's shell is as tall as its container and centres the field in it (.eq-field), so what wraps the field
+        // hands it that height: the Focus around every field of the library is one (#1900).
+        TextEntry => (false, true),
         // Every wrapper the vocabulary calls layout-transparent, by its one rule rather than a list.
         // A wrapper missing from a list does not fail — it answers (false, false), which reads as
         // "the child does not fill" and is indistinguishable from the truth until a child actually

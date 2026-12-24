@@ -78,15 +78,11 @@ public interface ISheetSurfaceModel
     Rect InputBounds { get; }
 
     /// <summary>
-    /// Changes whenever the surface should TAKE the keyboard back: the formula bar or the name box is done
-    /// with it. A realizer that sees a new value gives the surface the keyboard, as a click on it would, and
-    /// remembers the value per MODEL, counting one it has never seen from 0, as it does a code surface's.
+    /// The surface's focus, as <see cref="ICodeSurfaceModel.FocusNode"/> is a code surface's (#1900): an ask of the node
+    /// gives the surface the keyboard back when the formula bar or the name box is done with it. The model hears it
+    /// change: losing the keyboard cancels a composition and keeps the entry open, as Excel keeps it.
     /// </summary>
-    int FocusVersion { get; }
-
-    /// <summary>The surface gained or lost the keyboard. Losing it cancels a composition and keeps the
-    /// entry open, as Excel keeps it.</summary>
-    void FocusChanged(bool focused);
+    FocusNode FocusNode { get; }
 
     /// <summary>
     /// A press is about to take the keyboard for the surface: a host says so before it moves the keyboard to the surface and

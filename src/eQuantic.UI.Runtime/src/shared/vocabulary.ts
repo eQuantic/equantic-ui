@@ -1176,7 +1176,6 @@ export class TextEntry extends VisualNode {
   /** The value fails validation — surfaced as aria-invalid, never worded into the name. */
   invalid = false;
   onSubmit: (() => void) | null = null;
-  onFocusChanged: ((focused: boolean) => void) | null = null;
   disabled = false;
   obscure = false;
   /** What the field takes: its keyboard, its autofill, and that a value is no prose. */
@@ -1184,7 +1183,6 @@ export class TextEntry extends VisualNode {
   /** The rule every edit passes through before it lands (#1966); null takes edits as made. */
   formatter: ITextInputFormatter | null = null;
   role = 'bodyL';
-  autofocus = false;
   selectOnFocus = false;
   lines = 1;
 
@@ -1199,11 +1197,9 @@ export class TextEntry extends VisualNode {
     description: string | null = null,
     invalid = false,
     onSubmit: (() => void) | null = null,
-    onFocusChanged: ((focused: boolean) => void) | null = null,
     kind: TextEntryKindValue = 'text',
     formatter: ITextInputFormatter | null = null,
     role = 'bodyL',
-    autofocus = false,
     selectOnFocus = false,
     lines = 1,
     config?: VisualNodeConfig,
@@ -1218,11 +1214,9 @@ export class TextEntry extends VisualNode {
     this.description = description;
     this.invalid = invalid;
     this.onSubmit = onSubmit;
-    this.onFocusChanged = onFocusChanged;
     this.kind = kind;
     this.formatter = formatter;
     this.role = role;
-    this.autofocus = autofocus;
     this.selectOnFocus = selectOnFocus;
     this.lines = lines;
     if (config) Object.assign(this, config);

@@ -148,7 +148,7 @@ public class SpreadsheetTextDoorTests
         host.EndEditing();
         host.SheetTarget.Should().BeNull();
 
-        sheet.RequestFocus();
+        sheet.FocusNode.RequestFocus();
         host.Invalidate();
         host.RenderFrame(new DisplayListBuilder(), 48);
 

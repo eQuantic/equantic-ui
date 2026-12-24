@@ -2470,7 +2470,7 @@
 </div>
 </div>
 </div>
-<textarea class="eq-code-input" style="left:44px;top:26px;height:28px;" tabindex="0" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Spreadsheet">A1, blank</textarea>
+<textarea class="eq-code-input" style="left:44px;top:26px;height:28px;" tabindex="0" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Spreadsheet">A1, blank</textarea>
 <div class="eq-announcement" role="status" aria-live="polite" aria-atomic="true">A1, blank</div>
 </div>
 </div>
@@ -6733,7 +6733,7 @@ Spreadsheet 0 0 480x800
 </div>
 </div>
 </div>
-<textarea class="eq-code-input" style="left:44px;top:26px;height:28px;" tabindex="0" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Spreadsheet">A1, blank</textarea>
+<textarea class="eq-code-input" style="left:44px;top:26px;height:28px;" tabindex="0" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" data-eq-focus="node" aria-label="Spreadsheet">A1, blank</textarea>
 <div class="eq-announcement" role="status" aria-live="polite" aria-atomic="true">A1, blank</div>
 </div>
 </div>

@@ -6,6 +6,7 @@ import { CodeGrid } from "./CodeGrid";
 import { CodeKeymap } from "./CodeKeymap";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
+import { FocusNode } from "./FocusNode";
 import { SheetCopy } from "./SheetCopy";
 import { SheetDocument } from "./SheetDocument";
 import { SheetEdit } from "./SheetEdit";
@@ -86,8 +87,7 @@ export class SheetController {
         this._widestOf = null;
         this._widestBy = null;
         this._widest = 0;
-        this._focusVersion = 0;
-        this.hasKeyboard = false;
+        this.focusNode = new FocusNode();
         this.tabReleased = false;
         this._entryKeysFor = null;
         this.document = new SheetDocument(rows, cols);
@@ -100,6 +100,7 @@ export class SheetController {
         this.entry.signatureHelp.changed = $eq.delegates.combine(this.entry.signatureHelp.changed, $eq.delegates.bound(this, this.refresh));
         this.formulaBar = new SheetFormulaBar(this);
         this.nameBox = new SheetNameBox(this);
+        this.focusNode.changed = $eq.delegates.combine(this.focusNode.changed, $eq.delegates.bound(this, this.keyboardMoved));
     }
 
     _selection!: SheetRange;
@@ -157,8 +158,7 @@ export class SheetController {
     _widestOf!: CodeDocument | null;
     _widestBy!: ((value: string) => number) | null;
     _widest!: number;
-    _focusVersion!: number;
-    hasKeyboard!: boolean;
+    focusNode!: FocusNode;
     tabReleased!: boolean;
     _entryKeysFor!: $KeyboardConventionValue | null;
     static fillHandleGrab: number = 8;
@@ -359,10 +359,6 @@ export class SheetController {
     get inputBounds(): Rect {
         let carets: any; 
         return (($0) => (($0 != null && $eq.collections.count($0) > 0) && (carets = $0, true)))(this.carets) ? $eq.collections.item(carets, 0) : this.boundsOf(new SheetRange(this._active));
-    }
-
-    get focusVersion(): number {
-        return this._focusVersion;
     }
 
     refresh() {
@@ -710,7 +706,7 @@ export class SheetController {
         this._selection = range;
         this._active = range.topLeft;
         this.reveal();
-        this.requestFocus();
+        this.focusNode.requestFocus();
         return true;
     }
 
@@ -854,7 +850,7 @@ export class SheetController {
             this.writePointed();
         }
         this._pointing = true;
-        if (this.entryView === 'formulaBar') this.formulaBar.requestFocus();
+        if (this.entryView === 'formulaBar') this.formulaBar.focusNode.requestFocus();
         if (resume) this.entry.signatureHelp.invoke();
     }
 
@@ -1400,13 +1396,8 @@ export class SheetController {
         return (scroll = this.grid.scroll) != null && scroll.viewport.width > 0 && scroll.viewport.height > 0 ? Rect.fromLTRB(this.grid.headerWidth, this.grid.headerHeight, scroll.viewport.width, scroll.viewport.height) : this.editorBounds;
     }
 
-    requestFocus() {
-        return (($old) => (this._focusVersion = $old + 1 | 0, $old))(this._focusVersion);
-    }
-
-    focusChanged(focused: boolean) {
-        this.hasKeyboard = focused;
-        if (focused) this.tabReleased = false; else if (this.editing && this.entryView === 'cell') this.entry.focusChanged(false);
+    keyboardMoved() {
+        if (this.focusNode.hasFocus) this.tabReleased = false; else if (this.editing && this.entryView === 'cell') this.entry.keyboardLeft();
     }
 
     static notACellsCommand(command: $CodeCommandValue) {

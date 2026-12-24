@@ -321,7 +321,7 @@ export class CodeDiff extends StatefulComponent {
         let fold = modifiedSide ? layout.foldOfModified(line) : layout.foldOfOriginal(line);
         let found: any; 
         if ((found = fold) != null) $eq.collections.setAdd(this._expanded, found.originalLine);
-        (modifiedSide ? this._modified : this._original)?.requestFocus();
+        (modifiedSide ? this._modified : this._original)?.focusNode.requestFocus();
     }
 
     static marksOf(source: CodeDiffSource, modifiedSide: boolean, first: number, last: number, line: ColorToken, word: ColorToken, wordInk: ColorToken, composition: any) {

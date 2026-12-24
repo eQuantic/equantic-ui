@@ -249,6 +249,9 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
             IconRasterizer = new CoreGraphicsIconRasterizer(),
         };
 
+        // Another app in front has the keyboard, and no field here answers that it has the focus until it is back (#1900).
+        using var keyboard = Lifecycle is { } followed ? host.FollowKeyboard(followed) : null;
+
         // What lays each later read of the system over the host (#1382): the members the system changed, and the mode
         // only while the app chose none.
         var follower = new SystemSettingsFollower(host, system, chosen: mode);

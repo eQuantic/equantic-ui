@@ -166,6 +166,20 @@ public class ComponentParityFixtureTests
         // control the host is a stop of its own; around a control it is none.
         ("focus", new Focus(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 })), NoPresses),
         ("focus-around-a-control", new Focus(new Pressable(new Box(new BoxStyle { Width = 40, Height = 40 }), () => { })), NoPresses),
+        // A field that asks for the keyboard says so to the browser as the page is parsed, unless it may not have it (#1900).
+        ("focus-autofocus-on-a-field", new Focus(new TextEntry("", null, "Name"), autofocus: true), NoPresses),
+        ("focus-autofocus-on-a-field-that-may-not-take-it",
+            new Focus(new TextEntry("", null, "Name"), autofocus: true, canRequestFocus: false), NoPresses),
+        // Around a control nobody can use now it is none either (#1900): Tab goes past the field, and past what hears it.
+        ("focus-around-a-disabled-field", new Focus(new TextEntry("", null, "Name", disabled: true)), NoPresses),
+        ("focus-around-a-disabled-button", new Focus(
+            new Pressable(new Box(new BoxStyle { Width = 40, Height = 40 }), () => { }) { Disabled = true }), NoPresses),
+        ("focus-around-a-disabled-tree-item", new Focus(new Pressable(new Box(new BoxStyle { Width = 40, Height = 40 }), () => { })
+        {
+            Disabled = true,
+            Role = PressableRole.TreeItem,
+            TreePlace = new TreePlace(1, 1, 1),
+        }), NoPresses),
         ("focus-scope", new FocusScope(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 })), NoPresses),
         // A node that may not take the focus around no control is no stop: a press would focus a host with a tabindex.
         ("focus-that-may-not-take-the-focus",
@@ -930,7 +944,7 @@ public class ComponentParityFixtureTests
     {
         var sheet = new eQuantic.UI.Sheet.SheetController(rows: 30, cols: 6);
         var box = (eQuantic.UI.Primitives.ICodeSurfaceModel)sheet.NameBox;
-        box.FocusChanged(true);
+        TestKeyboard.On(sheet.NameBox.FocusNode);
         box.HandleText("B0");
         box.HandleKey("Enter", KeyModifiers.None, eQuantic.UI.Primitives.KeyboardConvention.Standard, null);
         return sheet;
