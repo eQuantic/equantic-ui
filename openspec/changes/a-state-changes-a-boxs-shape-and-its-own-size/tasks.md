@@ -96,13 +96,13 @@ landed first, the diff's other members have the types those gave them, and nothi
 
 ## 7. The documentation
 
-- [ ] 7.1 The wiki, in its five languages, on the branch named like this one: Fields and Styles ("A style of
+- [x] 7.1 The wiki, in its five languages, on the branch named like this one: Fields and Styles ("A style of
       your own"), a marked subsection for a state's shape and size; Interaction and Accessibility where a
       state's diff is listed. Upgrading: what glides now under `StyleChannels.Size`.
-- [ ] 7.2 `docs/ELEMENT-TREE-PLAN.md` 3.10 and `docs/design-systems/2452-…` as this change left them, corrected
+- [x] 7.2 `docs/ELEMENT-TREE-PLAN.md` 3.10 and `docs/design-systems/2452-…` as this change left them, corrected
       for what the build measured. One entry under `docs/ledger/` citing #2569.
 - [x] 7.3 The served runtime's delta under `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/`.
-- [ ] 7.4 The company site (`../equantic-web`, `origin/main`) searched for `StyleDiff`, `Pressed =` and
+- [x] 7.4 The company site (`../equantic-web`, `origin/main`) searched for `StyleDiff`, `Pressed =` and
       `StyleChannels`; the pull request's body says what was found.
 - [ ] 7.5 Proof: `WikiVersionMarkTests`, `DocsIndexTests` and `./scripts/check-openspec.sh` pass; archive the
       change with `openspec archive a-state-changes-a-boxs-shape-and-its-own-size --yes` before the merge.

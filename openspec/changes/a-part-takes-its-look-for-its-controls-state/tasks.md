@@ -78,14 +78,14 @@ into one type both of Photon's walks ask, and this slice teaches that type one n
 
 ## 7. The documentation
 
-- [ ] 7.1 The wiki, in its five languages, on the branch named like this one: Interaction and Accessibility, a
+- [x] 7.1 The wiki, in its five languages, on the branch named like this one: Interaction and Accessibility, a
       marked subsection for a control of several nodes and for what a disabled control draws; Fields and Styles,
       the button's icon. Upgrading: the disabled hover.
-- [ ] 7.2 `docs/ELEMENT-TREE-PLAN.md`, `docs/design-systems/2451-…` and `2452-…` as this change left them,
+- [x] 7.2 `docs/ELEMENT-TREE-PLAN.md`, `docs/design-systems/2451-…` and `2452-…` as this change left them,
       corrected for what the build measured. `docs/FLUTTER-PARITY.md`: the row for `WidgetStateProperty` and
       `WidgetStatesController`. One entry under `docs/ledger/` citing #2602.
 - [x] 7.3 The served runtime's delta under `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/`.
-- [ ] 7.4 The company site (`../equantic-web`, `origin/main`) searched for `Pressable`, `Hover =` and
+- [x] 7.4 The company site (`../equantic-web`, `origin/main`) searched for `Pressable`, `Hover =` and
       `ButtonTheme`; the pull request's body says what was found.
 - [ ] 7.5 Proof: `WikiVersionMarkTests`, `DocsIndexTests` and `./scripts/check-openspec.sh` pass; archive the
       change with `openspec archive a-part-takes-its-look-for-its-controls-state --yes` before the merge.
