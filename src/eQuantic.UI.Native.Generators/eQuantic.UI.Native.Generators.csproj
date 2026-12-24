@@ -53,6 +53,7 @@
     <ItemGroup>
         <Compile Include="../Shared/BundleFactRule.cs" Link="Shared/BundleFactRule.cs" />
         <Compile Include="../Shared/OpenedSchemeRule.cs" Link="Shared/OpenedSchemeRule.cs" />
+        <Compile Include="../Shared/PhoneFactRule.cs" Link="Shared/PhoneFactRule.cs" />
         <!-- What an app's own types get on every target (#2744): the factory of each of its components, and the form
              a model marked [FormModel] describes. Both name the vocabulary alone, so a tree and a form written once
              compile in a web app and in a Photon one. One file each, linked here and there. -->
