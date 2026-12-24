@@ -15,6 +15,9 @@ from its C# type with nothing said at the build.
 - **A member nothing had set was `undefined` too**, where C# gives the type's default: `GridSpan` of every node, the
   width and the height of a box, a row, a grid and a stack, a box's `BorderColor` and `Cursor`, the `CornerRadius` of an
   image, a camera's preview and a frame, and `SafeArea.Extra`.
+- **What an initializer set on a value was dropped, or landed in the wrong member.** `new CornerRadii(20) { TopLeft = 0 }`
+  passed the initializer as one more argument, so `TopLeft` stayed 20 and `TopRight` was an object. Thirty-six types are
+  built from their arguments, `Size`, `EdgeInsets`, `Point` and `ColorToken` among them.
 - **A twin refused an argument with JavaScript's `RangeError` or `TypeError`.** A page's `catch (ArgumentException)` took
   the refusal on the server and on Photon, and not in the browser, where it went on to the next handler or to the
   component's boundary. Some twins refused nothing: a `Spinner` of 18, a `Vector` of 0, a `LayoutId` with no id. A copy
@@ -31,6 +34,7 @@ from its C# type with nothing said at the build.
   never holds null. Nothing imports the module, so it
   ships nothing. It takes the place of a test that read the twins' text with patterns, and saw static members alone.
 - **A member holds C#'s default** until something sets it.
+- **An initializer is laid over the built value**, as `with` is, and a twin built from its arguments takes no config.
 - **A refusal is .NET's exception**: its type, its parameter's name, its actual value and its words. A twin states what
   its members refuse once (`$settle`), and the constructor, an object initializer and `with` each run it.
 - **What a device hands a page is the C# value.** A photograph picked and a frame captured are an `ImageData`, whose

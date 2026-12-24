@@ -8,6 +8,7 @@
 - [x] 1.4 One `ShadowSpec` in the runtime, and one container for `FlexNode`, `Grid` and `Stack`
 - [x] 1.5 C#'s default on each member C# never holds null
 - [x] 1.6 A photograph picked and a frame captured are an `ImageData`
+- [x] 1.7 An initializer on a value built from its arguments laid over it, and no config on such a twin
 
 ## 2. The guard
 
@@ -16,6 +17,8 @@
 - [x] 2.3 It fails on the twins as they were
 - [x] 2.4 It fails on a member that may be nothing where C# never holds null, and names the class where a table of
   constants shares its name
+
+- [x] 2.5 It reads the twins of the devices, the router and the components' bases, and fails on a type it finds no twin of
 
 ## 3. The refusals
 

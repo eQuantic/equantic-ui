@@ -52,6 +52,27 @@ undefined where C# never holds null, naming it. The members SHALL be derived fro
 - **WHEN** a component calls `ArtworkPattern.SizeIn`
 - **THEN** the build fails with EQ2010, naming it
 
+#### Scenario: A type no module the check reads declares
+
+- **WHEN** a public type is added to the vocabulary with no twin, or its twin is written where the check does not look
+- **THEN** a test fails, naming the type, unless it is listed with the reason the browser owes none
+
+### Requirement: What an initializer sets on a value is laid over the value its constructor built
+
+An object initializer on a record or a struct of the vocabulary whose twin is built from its constructor's arguments
+SHALL set each member after the constructor ran on the arguments the call wrote, as C# does, whatever the members and
+however many arguments the call left out.
+
+#### Scenario: Three round corners and a square one
+
+- **WHEN** a component's browser-side code evaluates `new CornerRadii(20) { TopLeft = 0 }`
+- **THEN** `TopLeft` is 0 and the other three are 20, where `TopLeft` was 20 and `TopRight` was an object
+
+#### Scenario: A member the constructor also takes
+
+- **WHEN** it evaluates `new Size(20, 20) { Width = 100 }`
+- **THEN** the width is 100 and the height 20, where the width was 20
+
 ### Requirement: A vocabulary type refuses an argument with .NET's exception
 
 A twin SHALL refuse every argument its C# type refuses, and no other, with the exception .NET throws: the same type, the
