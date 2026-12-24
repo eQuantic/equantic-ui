@@ -1,0 +1,34 @@
+<button aria-label="Control" class="eq-pressable eq-press">
+<div class="eq-box eq-1dkbzcc eq-1qo9ro7 eq-1su9m49 eq-bo3n4y eq-e3wn64">
+<div class="eq-slot eq-19vml7g eq-1or4gpz eq-bo3n4y">
+<div class="eq-box eq-1aszw59 eq-1fo26cq eq-1t9vup8 eq-bo3n4y">
+<div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-130wtt4 eq-1j8jaid eq-1urhv8l eq-bo3n4y">
+</div>
+</div>
+</div>
+</div>
+</div>
+</button>
+.eq-130wtt4{height:8px}
+.eq-18mx06j{justify-content:safe center}
+.eq-19vml7g{width:16px}
+.eq-1aszw59{width:28px}
+.eq-1dkbzcc{padding:8px 8px 8px 8px}
+.eq-1fo26cq{height:28px}
+.eq-1gudvpj{min-height:0}
+.eq-1j8jaid{width:8px}
+.eq-1jjc6f6{height:100%}
+.eq-1or4gpz{height:16px}
+.eq-1qo9ro7{background-color:#104060}
+.eq-1su9m49{height:32px}
+.eq-1t9vup8{background-color:#204060}
+.eq-1uhnwvg{flex-direction:row}
+.eq-1urhv8l{background-color:#304060}
+.eq-5ew4ww{min-width:0}
+.eq-akjizx{width:100%}
+.eq-bo3n4y{flex-shrink:0}
+.eq-e3wn64{width:52px}
+.eq-ewlixa{align-items:center}
+.eq-kngwsg{pointer-events:none}
+.eq-m92pvu{display:flex}
