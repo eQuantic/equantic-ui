@@ -3,7 +3,7 @@
  * where it is, and the browser's own specs prove the same numbers where they are laid out.
  */
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commitSurfaceRooms, declareSurfaceRoom, surfaceRoomOf } from './surface-rooms';
 import { Rect, type SurfaceRoom } from './value-types';
 
@@ -53,6 +53,7 @@ function windowOf(width: number, height: number): void {
 }
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   document.body.innerHTML = '';
   Reflect.deleteProperty(document.documentElement, 'clientWidth');
   Reflect.deleteProperty(document.documentElement, 'clientHeight');
@@ -109,7 +110,7 @@ describe('telling a surface its room', () => {
   function declaredSurface(told: SurfaceRoom[]): HTMLElement {
     const surface = box(document.body, { at: [100, 60, 200, 28] });
     surface.setAttribute('data-eq-code', 'told');
-    declareSurfaceRoom('[data-eq-code="told"]', (room) => told.push(room));
+    declareSurfaceRoom('[data-eq-code="told"]', (room) => told.push(room), false);
     return surface;
   }
 
@@ -131,7 +132,7 @@ describe('telling a surface its room', () => {
     const next: SurfaceRoom[] = [];
     const surface = declaredSurface(first);
     commitSurfaceRooms();
-    declareSurfaceRoom('[data-eq-code="told"]', (room) => next.push(room));
+    declareSurfaceRoom('[data-eq-code="told"]', (room) => next.push(room), false);
     commitSurfaceRooms();
     expect(next).toEqual([]);
     surface.getBoundingClientRect = () => new DOMRect(100, 30, 200, 28);
@@ -143,13 +144,37 @@ describe('telling a surface its room', () => {
     windowOf(600, 400);
     const told: SurfaceRoom[] = [];
     const surface = declaredSurface(told);
-    declareSurfaceRoom('[data-eq-code="told"]', null);
+    declareSurfaceRoom('[data-eq-code="told"]', null, false);
     commitSurfaceRooms();
-    declareSurfaceRoom('[data-eq-code="told"]', (room) => told.push(room));
+    declareSurfaceRoom('[data-eq-code="told"]', (room) => told.push(room), false);
     surface.remove();
     commitSurfaceRooms();
     document.body.appendChild(surface);
     commitSurfaceRooms();
     expect(told).toEqual([]);
+  });
+
+  it('is measured in every frame while something shows, and in none after', () => {
+    windowOf(600, 400);
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (next: FrameRequestCallback) => frames.push(next));
+    const draw = () => frames.splice(0).forEach((next) => next(0));
+    const told: SurfaceRoom[] = [];
+    const surface = declaredSurface(told);
+    commitSurfaceRooms();
+    expect(frames).toHaveLength(0);
+
+    const tell = (room: SurfaceRoom) => told.push(room);
+    declareSurfaceRoom('[data-eq-code="told"]', tell, true);
+    commitSurfaceRooms();
+    commitSurfaceRooms();
+    expect(frames).toHaveLength(1);
+    surface.getBoundingClientRect = () => new DOMRect(100, 20, 200, 28);
+    draw();
+    expect(told.map((room) => room.window.y)).toEqual([-52, -12]);
+
+    declareSurfaceRoom('[data-eq-code="told"]', tell, false);
+    draw();
+    expect(frames).toHaveLength(0);
   });
 });

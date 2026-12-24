@@ -4,7 +4,9 @@
  * commit tells it once the pass is written, as a scroll view is told its viewport
  * (`scroll-viewports.ts`). Photon tells it in every frame that draws the surface (`EmitVisitor.Offers.cs`).
  *
- * Told only when it changed: a list placed in a room that stayed as it was asks for no build.
+ * Told only when it changed: a list placed in a room that stayed as it was asks for no build. While a surface shows
+ * something it is measured in every frame as well: a scroller around it, a window made smaller or an animation moves it
+ * with no pass.
  */
 
 import { ANCHOR_VIEWPORT_INSET } from '../dom/anchor-inset';
@@ -14,16 +16,27 @@ type Told = (room: SurfaceRoom) => void;
 
 /**
  * The surfaces that asked, by the selector that finds the element each is drawn as, which its position's id names: who the
- * latest pass said is told, and what it was told last. One leaves as it stops asking or its element leaves the document.
+ * latest pass said is told, whether it shows something, and what it was told last. One leaves as it stops asking or its
+ * element leaves the document.
  */
-const asked = new Map<string, { told: Told; room: SurfaceRoom | null }>();
+const asked = new Map<string, { told: Told; showing: boolean; room: SurfaceRoom | null }>();
 
-/** Declares who is told the room of the surface drawn as the element `selector` finds, or nobody. */
-export function declareSurfaceRoom(selector: string, told: Told | null | undefined): void {
+/** The frame that measures next, while a surface shows something. */
+let frame: number | null = null;
+
+/**
+ * Declares who is told the room of the surface drawn as the element `selector` finds, or nobody, and whether the surface
+ * shows a list or a note now.
+ */
+export function declareSurfaceRoom(
+  selector: string,
+  told: Told | null | undefined,
+  showing: boolean,
+): void {
   const known = asked.get(selector);
   if (!told) asked.delete(selector);
-  else if (known) known.told = told;
-  else asked.set(selector, { told, room: null });
+  else if (known) Object.assign(known, { told, showing });
+  else asked.set(selector, { told, showing, room: null });
 }
 
 /** Lets go of every surface that left the document: a root unmounts with no pass, so no commit follows to notice. */
@@ -132,4 +145,15 @@ export function commitSurfaceRooms(): void {
     surface.room = room;
     surface.told(room);
   }
+  followNext();
+}
+
+/** Asks for the next frame's measure, while a surface shows something. */
+function followNext(): void {
+  if (frame !== null || typeof requestAnimationFrame !== 'function') return;
+  if (![...asked.values()].some((surface) => surface.showing)) return;
+  frame = requestAnimationFrame(() => {
+    frame = null;
+    commitSurfaceRooms();
+  });
 }
