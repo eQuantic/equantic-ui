@@ -18,13 +18,25 @@ internal static class TwinBase
     {
         if (type is InterfaceDeclarationSyntax || type.BaseList is not { Types: [{ Type: var written }, ..] }) return;
         if (model?.SyntaxTree != type.SyntaxTree || model.GetSymbolInfo(written).Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class } of
-            || ExceptionTypes.Is(of) || of.Locations.Any(location => location.IsInSource))
+            || !HasNone(of))
             return;
         if (of.IsPackages())
             converter.Report(written, ConversionSeverity.Error, "EQ2004",
                 $"'{of.ToDisplayString()}' has no JavaScript translation: {of.PackageReason()}, so `{type.Identifier.ValueText}` would "
-                + $"extend a class nothing defines. {TwinlessTypeExtensions.PackageRemedy}");
-        else if (of.IsHostOnly())
+                + $"extend a class nothing defines. {of.PackageRemedy()} Where only the server uses `{type.Identifier.ValueText}`, mark "
+                + "it [ServerOnly].");
+        else
             converter.Report(written, ConversionSeverity.Error, "EQ2010", HostOnlySymbolExtensions.Message(of.ToDisplayString()));
     }
+
+    /// <summary>
+    /// Whether a component, which crosses whatever it is marked, stays on the server all the same: it says
+    /// <c>[ServerOnly]</c>, and the class it derives from has nothing in the browser, so no module of it could load.
+    /// </summary>
+    internal static bool KeepsOnTheServer(INamedTypeSymbol component) =>
+        component.BaseType is { } of && HasNone(of) && Services.PlainClassModule.IsServerOnly(component);
+
+    /// <summary>Whether the browser has nothing of <paramref name="of"/>, a class read from an assembly.</summary>
+    private static bool HasNone(INamedTypeSymbol of) =>
+        !ExceptionTypes.Is(of) && !of.Locations.Any(location => location.IsInSource) && (of.IsPackages() || of.IsHostOnly());
 }

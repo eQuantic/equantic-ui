@@ -116,7 +116,7 @@ internal static class PlatformMemberRead
         context.Report(read, ConversionSeverity.Error, "EQ2004", symbol!.ContainingType.IsPackages()
             ? $"'{symbol.ContainingType.ToDisplayString()}.{symbol.Name}' has no JavaScript translation: "
                 + $"{symbol.ContainingType.PackageReason()}, so the read would name a class nothing defines. "
-                + TwinlessTypeExtensions.PackageRemedy
+                + symbol.ContainingType.PackageRemedy()
             : $"'{symbol.ContainingType.ToDisplayString()}.{symbol.Name}' has no JavaScript translation: no value the "
             + "browser holds carries it, so the read would name a member nothing defines. Read it in a "
             + "[ServerAction] and hand the browser its answer, or — if the class this read sits in only "
@@ -150,7 +150,7 @@ internal static class PlatformMemberRead
             RecordRefused(call, context);
             context.Report(call, ConversionSeverity.Error, "EQ2004",
                 $"'{owner.ToDisplayString()}.{method.Name}' has no JavaScript translation: {owner.PackageReason()}. "
-                + TwinlessTypeExtensions.PackageRemedy);
+                + owner.PackageRemedy());
             return true;
         }
         if (node is not (MemberAccessExpressionSyntax or IdentifierNameSyntax)) return false;

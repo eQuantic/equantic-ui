@@ -45,7 +45,44 @@ public class AShapeIsNeverWrittenAsAValueTests
         }
     }
 
+    /// <summary>
+    /// Nothing says a value is one: a node is the object its members make, so a test that narrows to one held true for any
+    /// value, and is refused where it is written. A value of a type the browser has nothing of is refused the same way.
+    /// </summary>
+    [Theory]
+    [InlineData("value is HtmlNode", "eQuantic.UI.Web.HtmlNode")]
+    [InlineData("value is RenderContext", "eQuantic.UI.Web.RenderContext")]
+    [InlineData("value is MouseEventArgs", "eQuantic.UI.Web.MouseEventArgs")]
+    [InlineData("value is eQuantic.UI.Server.StoredUpload", "eQuantic.UI.Server.StoredUpload")]
+    public void ATestThatNarrowsToOne_IsRefused(string test, string named)
+    {
+        var errors = Errors($$"""
+            using eQuantic.UI.Components;
+            using eQuantic.UI.Primitives;
+            using eQuantic.UI.Web;
+
+            namespace App;
+
+            public class Page : StatelessComponent
+            {
+                public static bool Ask(object value) => {{test}};
+                public override VisualNode Build(ComponentContext context) => new Text(Ask("p") ? "a" : "b", TypeRole.BodyM);
+            }
+            """);
+
+        errors.Should().ContainSingle().Which.Should().StartWith("EQ2004").And.Contain($"A type test of '{named}'");
+    }
+
+    private static List<string> Errors(string source) =>
+        Results(source).SelectMany(result => result.Errors).Select(error => $"{error.Code}: {error.Message}").ToList();
+
     private static IReadOnlyDictionary<string, string> Compile(string source)
+    {
+        Errors(source).Should().BeEmpty();
+        return Results(source).GroupBy(result => result.ComponentName).ToDictionary(group => group.Key, group => group.First().TypeScript ?? "");
+    }
+
+    private static List<CompilationResult> Results(string source)
     {
         var tree = CSharpSyntaxTree.ParseText(source, path: "Page.cs");
         var compilation = ContractAssemblies.Referenced([tree,
@@ -54,8 +91,6 @@ public class AShapeIsNeverWrittenAsAValueTests
             .Select(diagnostic => diagnostic.ToString()).Should().BeEmpty("the page is C# that compiles");
         var compiler = new ComponentCompiler();
         compiler.SetProjectCompilation(compilation);
-        var results = compiler.CompileSource(source, "Page.cs").ToList();
-        results.SelectMany(result => result.Errors).Select(error => $"{error.Code}: {error.Message}").Should().BeEmpty();
-        return results.GroupBy(result => result.ComponentName).ToDictionary(group => group.Key, group => group.First().TypeScript ?? "");
+        return compiler.CompileSource(source, "Page.cs").ToList();
     }
 }

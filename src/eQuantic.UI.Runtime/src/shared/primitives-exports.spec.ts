@@ -51,9 +51,12 @@ const NO_TWIN_OWED = new Set([
   // What only a host or a build uses is `[ServerOnly]`, and is not named here (#2552): the compiler refuses a
   // page that names it (EQ2010), and the C# side drops it from the pinned list by that rule. The reader of a
   // `.svg`, the path geometry behind it, the policy a shell opens a link by, the relay behind `IDeepLinks`, the
-  // settings a host draws at, the sensor a desktop has not and the scope a host arms its services in were excused here,
-  // where a page that named one built.
+  // settings a host draws at and the sensor a desktop has not were excused here, where a page that named one built.
   //
+  // The seam a HOST arms so `context.GetService<T>()` can answer. A page names the capability, not
+  // the scope; the client's twin of it is the ComponentContext.getService method, which
+  // `CapabilityScope.Resolve<T>()` in a page's code is written as.
+  'CapabilityScope',
   // The frame clock's tick: its twin is its data, `{ timeMs, deltaMs }`, which the clock hands a subscriber
   // (devices/frame-ticker.ts). It has no static and no method, so nothing the build writes names it.
   'FrameTick',

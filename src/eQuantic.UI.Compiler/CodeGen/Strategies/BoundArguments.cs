@@ -159,10 +159,24 @@ internal sealed class BoundArguments
     /// and the list, not being an array, arrived as one (Copilot's second review of #1062).
     /// </summary>
     private static bool IsHandedWhole(ArgumentSyntax argument, ConversionContext context) =>
-        context.SemanticHelper.GetOperation(argument) is IArgumentOperation
+        (context.SemanticHelper.GetOperation(argument) as IArgumentOperation ?? OfItsCall(argument, context)) is
         {
             ArgumentKind: ArgumentKind.Explicit, Parameter: { IsParams: true } parameter,
         } && !TakesAnArray(parameter);
+
+    /// <summary>The argument as its call binds it, for one the model answers nothing of by itself: <c>files!</c>, whose
+    /// operation is the array's.</summary>
+    private static IArgumentOperation? OfItsCall(ArgumentSyntax argument, ConversionContext context)
+    {
+        if (argument.Parent?.Parent is not ExpressionSyntax call) return null;
+        var bound = context.SemanticHelper.GetOperation(call) switch
+        {
+            IInvocationOperation invocation => invocation.Arguments,
+            IObjectCreationOperation creation => creation.Arguments,
+            _ => [],
+        };
+        return bound.FirstOrDefault(each => argument.Span.Contains(each.Syntax.Span));
+    }
 
     /// <summary>
     /// Whether a params parameter is the array it is in C#, on a twin a build writes, this one's or a referenced

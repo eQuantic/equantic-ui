@@ -24,12 +24,13 @@ namespace eQuantic.UI.Primitives;
 /// shared instances.
 /// </para>
 /// <para>
-/// The host's, and a test's: a page names none of it (<c>[ServerOnly]</c>), and asks its context or itself,
+/// What arms it is the host's, and a test's: <see cref="Current"/>, <see cref="With{T}"/> and
+/// <see cref="Require{T}"/> are <c>[ServerOnly]</c>, and a page that names one does not build. <see cref="Resolve{T}"/>
+/// crosses, to the browser's own registry, though a component asks its context or itself,
 /// <c>GetService&lt;T&gt;()</c>, which every target answers. The factories the SDK generates for an app's components
 /// call it, and their twin resolves a dependency in the component's own constructor.
 /// </para>
 /// </summary>
-[ServerOnly]
 public static class CapabilityScope
 {
     private static readonly AsyncLocal<Func<Type, object?>?> Scoped = new();
@@ -41,8 +42,8 @@ public static class CapabilityScope
     /// </summary>
     public static Func<Type, object?>? Current
     {
-        get => Scoped.Value;
-        set => Scoped.Value = value;
+        [ServerOnly] get => Scoped.Value;
+        [ServerOnly] set => Scoped.Value = value;
     }
 
     /// <summary>The capability, or null when this target does not have it — or when nothing armed a
@@ -64,6 +65,7 @@ public static class CapabilityScope
     /// using var _ = CapabilityScope.With&lt;IClock&gt;(fake);
     /// </code></example>
     /// </summary>
+    [ServerOnly]
     public static IDisposable With<T>(T capability) where T : class
     {
         var outer = Current;
@@ -96,6 +98,7 @@ public static class CapabilityScope
     /// screen works elsewhere.
     /// </para>
     /// </summary>
+    [ServerOnly]
     public static T Require<T>(string component) where T : class =>
         Resolve<T>() ?? throw new InvalidOperationException(
             $"{component} needs {typeof(T).Name}, and this target has none. Register it in Program.cs "

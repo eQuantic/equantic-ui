@@ -245,7 +245,10 @@ public class ComponentParser
             // the static-helper emission path instead.
             if (c.Modifiers.Any(SyntaxKind.StaticKeyword)) continue;
 
-            bool direct = ComponentRule.Is(c, model?.GetDeclaredSymbol(c) as INamedTypeSymbol);
+            var symbol = model?.GetDeclaredSymbol(c) as INamedTypeSymbol;
+            // One marked [ServerOnly] over a class the browser has nothing of: no module of it could load.
+            if (symbol is not null && CodeGen.TwinBase.KeepsOnTheServer(symbol)) continue;
+            bool direct = ComponentRule.Is(c, symbol);
             // A component is known by its twin's name, a nested one by its owner's too, so a top-level
             // component and a nested plain class of the same simple name are never taken for each
             // other (#584); and a nested one crosses where its owner does, as a nested class does.

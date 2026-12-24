@@ -35,12 +35,14 @@ public class AServerContractStaysOnTheServerTests
     [InlineData("public class Page : StatelessComponent, IRequireAssets { public void ConfigureAssets(AssetBuilder assets) { assets.AddStylesheet(\"kept\"); assets.AddScript(\"kept\"); }", "IRequireAssets'")]
     [InlineData("public class Page : StatefulComponent, IServerPrefetch { public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken) { System.IO.File.ReadAllText(\"kept\"); return System.Threading.Tasks.Task.CompletedTask; }", "IServerPrefetch's")]
     [InlineData("public abstract class Described : StatelessComponent, IHandleMetadata { public abstract void ConfigureMetadata(SeoBuilder seo); } public class Page : Described { public override void ConfigureMetadata(SeoBuilder seo) => seo.Title(\"kept\");", "an override of a base page's")]
+    [InlineData("public abstract class Described : StatelessComponent { public void ConfigureMetadata(SeoBuilder seo) => seo.Title(\"kept\"); } public class Page : Described, IHandleMetadata {", "a base's that does not name the contract")]
+    [InlineData("public interface IDescribed : IHandleMetadata { string Title { get; } void IHandleMetadata.ConfigureMetadata(SeoBuilder seo) => seo.Title(Title + \"kept\"); } public class Page : StatelessComponent, IDescribed { public string Title => \"x\";", "an interface's default")]
     public void WhatFulfilsIt_IsLeftOutOfTheTwin(string page, string what)
     {
         var (errors, modules) = Compile(Head + page + Built);
 
         errors.Should().BeEmpty(what);
-        modules["Page"].Should().NotContain("kept", what).And.NotContainAny("configureMetadata", "configureAssets", "prefetchAsync");
+        string.Concat(modules.Values).Should().NotContain("kept", what).And.NotContainAny("configureMetadata", "configureAssets", "prefetchAsync");
     }
 
     /// <summary>A method of the app's own that takes a builder is told what keeps it on the server, and kept there it
@@ -55,6 +57,20 @@ public class AServerContractStaysOnTheServerTests
         var kept = Compile(Head + Page.Replace("@", "[ServerOnly] ") + Built);
         kept.Errors.Should().BeEmpty();
         kept.Modules["Page"].Should().NotContain("kept");
+    }
+
+    /// <summary>A method that says <c>[ServerAction]</c> is one, whatever the contract it fulfils says: the page calls it,
+    /// and the server answers.</summary>
+    [Fact]
+    public void AServerActionThatFulfilsOne_IsAnAction()
+    {
+        var (errors, modules) = Compile(Head + "public interface ILoads { [ServerOnly] System.Threading.Tasks.Task<int> Load(); } "
+            + "public class Page : StatefulComponent, ILoads { private int _at; [ServerAction] public async System.Threading.Tasks.Task<int> Load() { "
+            + "await System.Threading.Tasks.Task.Yield(); return \"kept\".Length; } "
+            + "private async System.Threading.Tasks.Task Take() { _at = await Load(); } protected override void OnMount() => _ = Take();" + Built);
+
+        errors.Should().BeEmpty();
+        modules["Page"].Should().Contain("invoke(").And.NotContain("kept");
     }
 
     /// <summary>The element contract is the runtime's: an element of the app's that renders its children reads each

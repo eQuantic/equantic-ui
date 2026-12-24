@@ -477,8 +477,16 @@ public static class TypeSymbolExtensions
     /// revive a node a Server Action answered or to build one by its target's type, did not load (#2552).
     /// </summary>
     internal static bool IsAShape(this ITypeSymbol type) =>
-        type.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "RuntimeProvidedAttribute"
-            && attribute.NamedArguments.Any(argument => argument is { Key: "IsShape", Value.Value: true }));
+        type.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "RuntimeProvidedAttribute" && SaysItIsAShape(attribute));
+
+    /// <summary>Whether <paramref name="type"/> is a class that says the runtime exports it under its name
+    /// (<c>[RuntimeProvided]</c>): the web's escape hatch, whose twins are written by hand beside the vocabulary's.</summary>
+    internal static bool IsAnExportedClass(this INamedTypeSymbol type) =>
+        type is { TypeKind: TypeKind.Class, IsStatic: false }
+        && type.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "RuntimeProvidedAttribute" && !SaysItIsAShape(attribute));
+
+    private static bool SaysItIsAShape(AttributeData attribute) =>
+        attribute.NamedArguments.Any(argument => argument is { Key: "IsShape", Value.Value: true });
 
     /// <summary>
     /// Whether <paramref name="type"/> is of the SHARED VOCABULARY: the visual vocabulary and the three

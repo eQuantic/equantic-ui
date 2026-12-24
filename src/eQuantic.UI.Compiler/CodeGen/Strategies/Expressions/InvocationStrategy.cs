@@ -625,7 +625,7 @@ public class InvocationStrategy : IExpressionIrStrategy
                 context.Report(at, ConversionSeverity.Error, "EQ2004", symbol.ContainingType.IsPackages()
                     // A package's home: the refusal names where it comes from, as a call of its static does (#2552).
                     ? $"'{symbol.ContainingType.ToDisplayString()}.{symbol.Name}' has no JavaScript translation: "
-                        + $"{symbol.ContainingType.PackageReason()}. {TwinlessTypeExtensions.PackageRemedy}"
+                        + $"{symbol.ContainingType.PackageReason()}. {symbol.ContainingType.PackageRemedy()}"
                     : $"'{symbol.ContainingType.ToDisplayString()}.{symbol.Name}' is an extension "
                     + "method with no JavaScript translation — the class that declares it is not "
                     + "part of this compilation, so nothing emits it. "
@@ -750,7 +750,7 @@ public class InvocationStrategy : IExpressionIrStrategy
         context.Report(node, ConversionSeverity.Error, "EQ2004", declaring.IsPackages()
             // A package's type: the build has no source for it and the runtime no twin of it (#822).
             ? $"'{declaring.ToDisplayString()}.{symbol.Name}' has no JavaScript translation: {declaring.PackageReason()}. "
-                + TwinlessTypeExtensions.PackageRemedy
+                + declaring.PackageRemedy()
             : $"'{declaring.ToDisplayString()}.{symbol.Name}' has no JavaScript translation. "
             + "The transpiler only knows the constructs it maps explicitly; add a strategy for it, "
             + "move the call behind a [ServerAction], or — if the class this call sits in only ever "

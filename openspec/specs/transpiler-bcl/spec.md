@@ -1240,8 +1240,10 @@ an interface's included, and whatever its name, `Count` included, read qualified
 like any other type, read or called through `using static`, called qualified, or taken as a method group, and a construction of
 such a type, SHALL fail the build with EQ2004 naming the member or the type and the assembly it comes
 from, and what is read or called from one SHALL be refused with it, told once at its root. A value of
-such a type SHALL keep reading its members by name, as the data the server sends, and a constant and an
-enum's member SHALL be their values. The SDK's own packages SHALL be asked as any other is: a type of one
+such a type SHALL keep reading its members by name, as the data the server sends, a type test of a value held as the type
+already SHALL ask whether it is null, and a constant and an
+enum's member SHALL be their values. A type test that narrows to such a type SHALL be refused with EQ2004, except to an enum
+of the SDK's own, which the browser holds in a box that names it. The SDK's own packages SHALL be asked as any other is: a type of one
 is the runtime's when its assembly is one the runtime carries or when the type says the runtime provides
 it, never because of the assembly's name.
 
@@ -1298,6 +1300,18 @@ it, never because of the assembly's name.
 - **WHEN** a page is declared `class Mine : Player`, where `Player` is of the package `eQuantic.UI.Something`
 - **THEN** the build fails with EQ2004 at the base list, naming `Player` and the package, where the module extended a class
   nothing defines
+- **AND** marked `[ServerOnly]` it builds and has no module, and a page that constructs it fails with EQ2010
+
+#### Scenario: A type test the browser can answer
+
+- **WHEN** a page tests `o is Display d` over an `object` that may hold `Display.Grid`, a text or null, `upload is StoredUpload u` over
+  a `StoredUpload?`, or `o is HtmlStyle`, `o is DynamicElement`, `o is HtmlElement` or `o is ClassBuilder` over an `object`
+- **THEN** each answers what .NET answers
+
+#### Scenario: A type test the browser cannot answer
+
+- **WHEN** a page tests `o is HtmlNode`, `o is RenderContext` or `o is StoredUpload` over an `object`
+- **THEN** the build fails with EQ2004 naming the type, where the first two were true for any value
 
 #### Scenario: An element that draws its children
 
@@ -2040,10 +2054,16 @@ derived from them. A write to it SHALL fail the build with EQ2004.
 
 `ClassBuilderExtensions.JoinClasses` and `ClassBuilderExtensions.WhenClass` SHALL be written as the runtime's
 functions of the same name, each argument in its parameter's place and an array handed whole to the classes
-spread.
+spread, with a `!` as without one. A null array handed to `ClassBuilder.When` SHALL add nothing where the condition does not
+hold, as in .NET.
 
 #### Scenario: Classes joined in a page
 
 - **WHEN** a page writes `ClassBuilderExtensions.JoinClasses("a", "b")` or hands it one array
 - **THEN** the module calls `$eq.css.joinClasses` with each class, where it called a member of
   `$eq.css.classBuilderExtensions`, which the runtime does not have
+
+#### Scenario: Classes that may be none
+
+- **WHEN** a page writes `ClassBuilder.Create("a").When(extra is not null, extra).Build()` and `extra` is null
+- **THEN** it answers `a`

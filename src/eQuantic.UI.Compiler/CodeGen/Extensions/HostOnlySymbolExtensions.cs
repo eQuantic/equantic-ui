@@ -85,8 +85,18 @@ internal static class HostOnlySymbolExtensions
         for (var current = symbol; current is not null; current = Overridden(current))
             if (current.GetAttributes().Any(a => a.AttributeClass?.Name == "ServerOnlyAttribute"))
                 return true;
-        // An interface's mark holds for whoever implements it, as an override inherits its base's.
-        return symbol is IMethodSymbol method && PlainClassModule.ImplementsAServerOnlyContract(method);
+        // An interface's mark holds for whoever implements it, as an override inherits its base's. A library says it of
+        // a property on the property's accessors, the only place C# takes the mark; one of source is refused where it is
+        // declared (EQ2019).
+        return symbol switch
+        {
+            IMethodSymbol method => ServerContract.IsFulfilledBy(method),
+            IPropertySymbol property => !property.Locations.Any(location => location.IsInSource)
+                && (IsMarked(property.GetMethod) || IsMarked(property.SetMethod)),
+            _ => false,
+        };
+
+        static bool IsMarked(IMethodSymbol? accessor) => accessor is not null && ServerContract.IsMarked(accessor);
 
         // ORIGINAL DEFINITION first. At a call site a generic method is the CONSTRUCTED symbol
         // (`Accept<int, int>`), and a constructed method overrides nothing — `OverriddenMethod` is
@@ -380,19 +390,20 @@ internal static class HostOnlySymbolExtensions
     /// Whether the build writes no module for <paramref name="type"/>, a type of source: it, or a class
     /// it derives from, is marked <c>[ServerOnly]</c> or is an attribute, or it is declared inside a type
     /// that is (<see cref="Services.PlainClassModule.NeverCrosses"/>). A component declared at the top of
-    /// its file crosses whatever it is marked. The rule a fence asks where client code names the type,
+    /// its file crosses whatever it is marked, except one no module could be written for
+    /// (<see cref="TwinBase.KeepsOnTheServer"/>). The rule a fence asks where client code names the type,
     /// and the one that says which types' <c>[ServerOnly]</c> methods a call can reach
     /// (<see cref="ServerOnlyContracts"/>).
     /// </summary>
     internal static bool IsKeptOut(this INamedTypeSymbol type) =>
-        !(type.ContainingType is null && type.IsUiComponent()) && Services.PlainClassModule.NeverCrosses(type);
+        !(type.ContainingType is null && type.IsUiComponent() && !TwinBase.KeepsOnTheServer(type)) && Services.PlainClassModule.NeverCrosses(type);
 
     /// <summary>What EQ2010 says of a type of source the build writes no twin for (#584, #823): where
     /// a fence names it, and where a module's import net does.</summary>
     internal static string KeptOutMessage(string named) =>
         $"'{named}' never reaches the browser: it, or a type it is declared in, is [ServerOnly] "
         + "or an attribute, which the build writes no module for. "
-        + "Use it from server code — a [ServerAction] or a [ServerOnly] class — never from a component's Build.";
+        + "Use it from server code — a [ServerAction], a [ServerOnly] method or class — never from a component's Build.";
 
     private static bool Report(
         INamedTypeSymbol declaring, string? member, SyntaxNode node, ConversionContext context)
@@ -418,6 +429,6 @@ internal static class HostOnlySymbolExtensions
     internal static string Message(string named) =>
         $"'{named}' is HOST ONLY ([ServerOnly]) and the "
         + "runtime ships no twin for it, so a client component naming it would fail at hydration "
-        + "rather than here. Call it from server code — a [ServerAction], a [ServerOnly] class, "
+        + "rather than here. Call it from server code — a [ServerAction], a [ServerOnly] method or class, "
         + "or the realizer — never from a component's Build.";
 }

@@ -25,10 +25,13 @@ the policy a shell opens a link by, was on a list of excuses in a test of the ru
   too (`[RuntimeProvided(IsShape = true)]`), so no module writes one as a value.
 - **A method only the server calls stays there by its contract.** `IHandleMetadata.ConfigureMetadata`,
   `IRequireAssets.ConfigureAssets` and `IServerPrefetch.PrefetchAsync` are marked `[ServerOnly]`, and what implements one is
-  left out of the twin with nothing written on it. Refusing the server's builders where a page names them would have
+  left out of the twin with nothing written on it, the class that writes it naming the contract or a page derived from it. Refusing the server's builders where a page names them would have
   refused every page that states its metadata.
-- **A class of the app's over a package's type is refused** where it says so. **BREAKING** as above.
-- **`CapabilityScope` is the host's** (EQ2010), and a page asks `GetService<T>()`.
+- **A class of the app's over a package's type is refused** where it says so. **BREAKING** as above. Marked `[ServerOnly]`,
+  it stays on the server.
+- **What arms `CapabilityScope` is the host's** (EQ2010): `Require`, `With` and `Current`. `Resolve` crosses, and a page asks
+  `GetService<T>()`. A component composed by its factory is given no argument for its services, so the factory's own call
+  of the scope is asked for no translation.
 - **`ClassBuilderExtensions.JoinClasses` and `WhenClass` work in a page.** They were written as calls of an object the
   runtime does not have, and threw.
 - **The vocabulary's host-only types are refused in a page's code** (EQ2010): `AbsentMotionSensor`, `DeepLinkRelay`,
@@ -36,7 +39,8 @@ the policy a shell opens a link by, was on a list of excuses in a test of the ru
   the clock hands a page already.
 - **A type test names its type.** `node is FlexNode` was written `node instanceof FlexNode`, a class the runtime does not
   export, though `FlexNode` was marked host-only already: the refusal read a construction and a member, and no test. It
-  reads both now, and a type declared inside a host-only one.
+  reads both now, and a type declared inside a host-only one. A test of a value held as the type already asks for null
+  alone, and a class the runtime exports is asked of its class, `HtmlStyle` among them, which any value was.
 - **A test reads every public class of every contract assembly** and fails on one that a page can name, the runtime does
   not have and the build does not refuse, so a new package or a new host-only type cannot bring the defect back.
 

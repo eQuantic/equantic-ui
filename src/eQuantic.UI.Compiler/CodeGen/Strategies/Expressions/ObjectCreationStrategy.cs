@@ -447,7 +447,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         PlatformMemberRead.RecordRefused(at, context);
         context.Report(at, ConversionSeverity.Error, "EQ2004", type.IsPackages()
             ? $"'{type.ToDisplayString()}' has no JavaScript translation: {type.PackageReason()}, so `new {type.Name}(…)` "
-                + $"would construct a class nothing defines. {TwinlessTypeExtensions.PackageRemedy}"
+                + $"would construct a class nothing defines. {type.PackageRemedy()}"
             : $"'{type.ToDisplayString()}' has no JavaScript translation: the runtime has no twin of it, so "
                 + $"`new {type.Name}(…)` would construct a class nothing defines. Construct it in a [ServerAction] and "
                 + "hand the browser what it needs of it.");
@@ -706,9 +706,6 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     private static IReadOnlyList<JsExpr> OrderedArguments(BaseObjectCreationExpressionSyntax creation, ConversionContext context)
     {
         var args = creation.ArgumentList!.Arguments;
-        // A collection handed whole to a params parameter is spread into the twin's rest parameter:
-        // `new FontFamily("Brand", [regular, italic])` held one file, an array, where C# holds two.
-        var converted = args.Select(a => BoundArguments.Convert(a, context)).ToList();
         var symbol = context.SemanticHelper.GetSymbol(creation) as IMethodSymbol;
 
         // A COMPONENT's constructor loses its dependencies on the way out — the emitted one resolves
@@ -720,6 +717,17 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // It runs through the SLOT path rather than beside it, so the drop is by PARAMETER and the
         // form a developer chose — positional, named, mixed, or omitted — cannot change the answer.
         var dropping = symbol is not null && DeclaresDependency(symbol);
+        // One the twin does not take is not converted either: the factory the SDK writes hands
+        // `CapabilityScope.Require<IClock>("Card")` to it, a call only a host makes, and the page that composed the
+        // card was refused for an argument nothing wrote (the second review of #2890).
+        var leftOut = dropping
+            ? BoundArguments.InPlaces(args, symbol!).Where((_, i) => LeavesOut(symbol!.Parameters[i], dropping))
+                .SelectMany(place => place ?? []).ToHashSet()
+            : [];
+        // A collection handed whole to a params parameter is spread into the twin's rest parameter:
+        // `new FontFamily("Brand", [regular, italic])` held one file, an array, where C# holds two.
+        var converted = args.Select((a, i) => leftOut.Contains(i) ? JsExpr.Identifier("undefined") : BoundArguments.Convert(a, context))
+            .ToList();
         // The elements a call lists for a params parameter that is an array go to it packed (#1192).
         if (!dropping && !args.Any(a => a.NameColon != null)) return BoundArguments.Packed(creation, converted, symbol, context);
 

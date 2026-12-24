@@ -59,10 +59,28 @@ public class RuntimeUtilityStrategy : IExpressionIrStrategy
     private static List<JsExpr> Arguments(InvocationExpressionSyntax invocation, IMethodSymbol method, ConversionContext context)
     {
         var arguments = invocation.ArgumentList.Arguments;
-        var written = arguments.Select(argument => BoundArguments.Convert(argument, context)).ToList();
+        var written = arguments.Select(argument => OrNone(BoundArguments.Convert(argument, context), argument, method, context)).ToList();
         var places = BoundArguments.InPlaces(arguments, method);
         var last = Array.FindLastIndex(places, place => place is not null);
         return BoundArguments.PassedInPlaces(arguments, written, places, Enumerable.Range(0, last + 1),
             _ => JsExpr.Identifier("undefined"), packed: -1, context);
     }
+
+    /// <summary>
+    /// What <c>When(condition, classes)</c> spreads where <c>classes</c> may be null: nothing. C# hands the array over and
+    /// <c>When</c> reads it only where the condition holds, <c>When(extra is not null, extra)</c>, while a spread reads it
+    /// before the call. A value C# takes for one that is not null is asked too where a <c>!</c> says so.
+    /// </summary>
+    private static JsExpr OrNone(JsExpr written, ArgumentSyntax argument, IMethodSymbol method, ConversionContext context) =>
+        written is JsSpread { Operand: { } classes } && method.Name == "When" && MayBeNull(argument.Expression, context)
+            ? JsExpr.Spread(JsExpr.Binary(classes, "??", JsExpr.Array([])))
+            : written;
+
+    private static bool MayBeNull(ExpressionSyntax value, ConversionContext context) => value switch
+    {
+        ParenthesizedExpressionSyntax inner => MayBeNull(inner.Expression, context),
+        ArrayCreationExpressionSyntax or ImplicitArrayCreationExpressionSyntax or CollectionExpressionSyntax => false,
+        PostfixUnaryExpressionSyntax => true,
+        _ => context.SemanticHelper.GetType(value)?.NullableAnnotation != NullableAnnotation.NotAnnotated,
+    };
 }

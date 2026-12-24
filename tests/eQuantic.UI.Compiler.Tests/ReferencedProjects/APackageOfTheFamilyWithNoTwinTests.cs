@@ -104,6 +104,21 @@ public class APackageOfTheFamilyWithNoTwinTests
             && error.Contains("`Mine` would extend a class nothing defines"));
     }
 
+    /// <summary>One only the server uses says so and gets no module: the browser asks nothing of its base. Named by a page, it
+    /// is refused there.</summary>
+    [Theory]
+    [InlineData("\"p\"", null)]
+    [InlineData("Said(new Mine())", "'App.Screens.Mine' never reaches the browser")]
+    public void AServerOnlyClassOverOneOfThem_StaysOnTheServer(string text, string? refused)
+    {
+        using var solution = With($"Text({text}, TypeRole.BodyM)", "[ServerOnly] public sealed class Mine : Player { }");
+        var built = solution.Build();
+
+        built.Failed.Should().Be(refused is not null, built.Errors);
+        built.Module("Mine").Should().BeNull();
+        if (refused is not null) built.ErrorsIn("App").Should().ContainSingle().Which.Should().Contain("error EQ2010").And.Contain(refused);
+    }
+
     [Fact]
     public void AClassOfTheAppsOverTheRuntimesElement_Builds()
     {

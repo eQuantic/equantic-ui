@@ -30,10 +30,14 @@ internal static class TwinlessTypeExtensions
         $"'{type.ToDisplayString()}' comes from '{type.ContainingAssembly?.Name}', an assembly the build has no "
         + "source for, and the runtime has no twin of it";
 
-    /// <summary>What a refusal of a package's type offers instead.</summary>
-    internal const string PackageRemedy =
-        "Use it in a [ServerAction] and hand the browser what it answers, or reference the project it is written "
-        + "in, or a package of it that carries its sources, whose types the build compiles.";
+    /// <summary>What a refusal of a package's type offers instead. The web realizer's assembly is one every app has
+    /// already, so nothing the app references would change the answer there.</summary>
+    internal static string PackageRemedy(this ITypeSymbol type) =>
+        type.ContainingAssembly?.Name == WebRealizer
+            ? "Read a value of it where the browser is handed one, and build or test one in server code, a [ServerAction] or a "
+              + "[ServerOnly] method."
+            : "Use it in a [ServerAction] and hand the browser what it answers, or reference the project it is written "
+              + "in, or a package of it that carries its sources, whose types the build compiles.";
 
     /// <summary>
     /// Whether the runtime has a twin of <paramref name="type"/>: a type of an assembly the runtime carries, or one
@@ -63,4 +67,7 @@ internal static class TwinlessTypeExtensions
 
     /// <summary>The name the SDK's assemblies share, as the packages that carry them are named.</summary>
     private const string SdkAssembly = "eQuantic.UI";
+
+    /// <summary>The assembly of the web's own types: the document's elements, their styles and their events.</summary>
+    private const string WebRealizer = SdkAssembly + ".Web";
 }
