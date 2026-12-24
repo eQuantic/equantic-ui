@@ -21,9 +21,10 @@ namespace eQuantic.UI;
 /// value for it wins, and the document's says what was loaded, so it does not say whose the data is.
 /// </para>
 /// <para>
-/// A delegate is left out, since a parent makes a new one on every build, and so is a dependency a
-/// constructor takes, which the browser resolves itself (<see cref="CapabilityRule"/>). Where the source
-/// cannot be read, a member counts as handed, which keeps the parent's value.
+/// A delegate is left out, since a parent makes a new one on every build, and so is a value of an interface
+/// a constructor takes, which no payload carries (<see cref="CapabilityRule.IsCapability"/>): a service, which
+/// the browser resolves itself, and one the author passes (<c>[NotAService]</c>), which a parent makes anew as
+/// it does a delegate. Where the source cannot be read, a member counts as handed, which keeps the parent's value.
 /// </para>
 /// </summary>
 internal static class HandedMembers
@@ -73,7 +74,7 @@ internal static class HandedMembers
 
         bool IsHanded(ISymbol member, ITypeSymbol type, bool settable) =>
             !(construction.StartsAnew(member) && server.Writes(member))
-            && (settable || (!CapabilityRule.IsDependency(type) && construction.IsFed(member)));
+            && (settable || (!CapabilityRule.IsCapability(type) && construction.IsFed(member)));
     }
 
     /// <summary>Whether code outside the component can set <paramref name="property"/>, in an initializer included.</summary>
