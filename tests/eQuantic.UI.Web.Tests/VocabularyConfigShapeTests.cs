@@ -287,7 +287,7 @@ public class VocabularyConfigShapeTests
         var text = MirrorText();
         var shapes = WireShapes();
         var interfaces = Interfaces(text, shapes);
-        interfaces.Should().HaveCountGreaterThan(10, "the mirror's config interfaces have to be read at all");
+        interfaces.Should().HaveCountGreaterThanOrEqualTo(10, "the mirror's config interfaces have to be read at all");
         var csharp = VocabularyTypesByTwinName.Get();
         var baseline = Baseline();
         baseline.Values.Should().NotContain(string.Empty, "every entry of the baseline says why the member is absent");
@@ -336,8 +336,9 @@ public class VocabularyConfigShapeTests
             }
         }
 
-        // 37 when this was written: a class the reading stops finding lowers it, where a floor far below would let it go.
-        read.Should().BeGreaterThanOrEqualTo(37, "every class that takes a config has to be read, and one skipped is drift unseen");
+        // 34 once the values built from their arguments took none: a class the reading stops finding lowers it, where a
+        // floor far below would let it go.
+        read.Should().BeGreaterThanOrEqualTo(34, "every class that takes a config has to be read, and one skipped is drift unseen");
         offenders.AddRange(interfaces.Keys
             .Where(name => !taken.Contains(name) && !interfaces.Values.Any(other => other.Extends.Contains(name)))
             .Select(name => $"{name} is taken by no class of the mirror, so nothing pins it to C#"));
@@ -346,4 +347,34 @@ public class VocabularyConfigShapeTests
         string.Join("\n", offenders).Should().BeEmpty("a transpiled initializer is typed against the config its twin takes, "
             + "so a member it lacks fails the runtime's tsc only once some component first sets it");
     }
+
+    /// <summary>
+    /// A record or a struct whose twin is built from its constructor's arguments takes no config: eqc lays what an
+    /// initializer sets over the built value, as C# assigns it after the constructor, and an argument of a type that
+    /// takes several shapes of them (<c>new CornerRadii(20)</c>, one radius for four corners) decides nothing by its place.
+    /// A twin that takes one again is a second way to build it, which no emitted code calls.
+    /// </summary>
+    [Fact]
+    public void ATwinBuiltFromItsArguments_TakesNoConfig()
+    {
+        var text = MirrorText();
+        var csharp = VocabularyTypesByTwinName.Get();
+        var built = Regex.Matches(text, @"(?:export )?(?:abstract )?\bclass (\w+)[^{]*\{")
+            .Where(declaration => csharp.TryGetValue(declaration.Groups[1].Value, out var type) && IsBuiltFromItsArguments(type))
+            .Select(declaration => (Name: declaration.Groups[1].Value, Body: Body(text, declaration.Index + declaration.Length)))
+            .Where(twin => twin.Body.Contains("constructor(", StringComparison.Ordinal))
+            .ToList();
+        built.Select(twin => twin.Name).Should().Contain(["CornerRadii", "EdgeInsets", "Size", "Point", "Rect", "ShadowSpec"]);
+
+        built.Where(twin => Regex.IsMatch(
+                Body(twin.Body, twin.Body.IndexOf("constructor(", StringComparison.Ordinal) + "constructor(".Length, '(', ')'), @"\bconfig\b"))
+            .Select(twin => twin.Name)
+            .Should().BeEmpty("what an initializer sets on such a twin is laid over the built value (TwinIsBuiltFromItsArguments)");
+    }
+
+    /// <summary>The compiler's <c>TwinIsBuiltFromItsArguments</c>, asked of the type: a positional record or struct, or
+    /// a record with no public constructor that takes nothing.</summary>
+    private static bool IsBuiltFromItsArguments(Type type) =>
+        (type.IsValueType || type.GetMethod("<Clone>$") is not null)
+        && (type.GetMethod("Deconstruct") is not null || (!type.IsValueType && type.GetConstructor(Type.EmptyTypes) is null));
 }

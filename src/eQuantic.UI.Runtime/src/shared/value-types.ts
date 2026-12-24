@@ -67,7 +67,8 @@ export const Color = {
   },
   /** Alpha scaled by `opacity` (0..1) — byte-rounded exactly like C# `Color.WithOpacity`. */
   withOpacity(color: ColorValue, opacity: number): ColorValue {
-    return { ...color, a: Math.max(0, Math.min(255, dotnetRound(color.a * opacity))) };
+    // A NaN is 0, as .NET's conversion to an int makes it.
+    return { ...color, a: Math.max(0, Math.min(255, dotnetRound(Math.fround(color.a * opacity)))) || 0 };
   },
   /** Per-channel midpoint, alpha included — byte-exact with C# `Color.MidpointWith`
    * (`(a + b + 1) >> 1`, the §10 hover derivation's primitive). */
@@ -213,9 +214,9 @@ export class ColorToken {
     return new ColorToken(this.light, this.dark, this.statedMoreLight, this.statedMoreDark, light, dark);
   }
 
-  /** Both modes with alpha scaled — the C# token-level disabled 38% group, byte-rounded like `Color.WithOpacity`. */
+  /** Both modes with alpha scaled — the C# token-level disabled 38% group, each leg by `Color.WithOpacity`. */
   withOpacity(opacity: number): ColorToken {
-    const scale = (c: ColorValue): ColorValue => ({ ...c, a: dotnetRound(c.a * opacity) });
+    const scale = (c: ColorValue): ColorValue => Color.withOpacity(c, opacity);
     return ColorToken.fromLegs(
       scale(this.light),
       scale(this.dark),
@@ -1214,14 +1215,6 @@ export class VariantColors {
   get hover(): ColorToken {
     return this.base.midpointWith(this.pressed);
   }
-}
-
-/** What an initializer or a `with` sets on a `ShadowSpec`. */
-export interface ShadowSpecConfig {
-  offsetY?: number;
-  blur?: number;
-  spread?: number;
-  color?: ColorToken;
 }
 
 /** One analytic rrect shadow (spec §05): the C# `ShadowSpec` record struct. */

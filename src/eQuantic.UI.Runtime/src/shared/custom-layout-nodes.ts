@@ -8,6 +8,7 @@ import { invalidArgument, throwIfNull } from '../utils/guards';
 import { equals } from '../utils/equals';
 import { SingleChildLayout, type MultiChildLayoutDelegate, type SingleChildLayoutDelegate } from './layout-delegates';
 import { type EqConfig, LayoutId, type VisualChild, VisualNode } from './vocabulary';
+import { listAdd } from '../utils/list-version';
 import './lowering/custom-layout';
 
 /**
@@ -41,7 +42,7 @@ export class CustomMultiChildLayout extends VisualNode {
           `Two children of a CustomMultiChildLayout carry the id '${String(child.id)}': a delegate knows each child by one id.`,
           'child',
         );
-    this.children.push(child);
+    listAdd(this.children, child);
   }
 }
 

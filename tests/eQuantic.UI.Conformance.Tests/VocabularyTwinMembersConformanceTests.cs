@@ -18,6 +18,19 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("return new EdgeInsets(0.1f, 0.2f, 0.7f, 0.4f).Horizontal;")]
     [InlineData("return new EdgeInsets(0.1f, 0.2f, 0.7f, 0.4f).Vertical;")]
     [InlineData("return EdgeInsets.Zero.Horizontal + EdgeInsets.Zero.Start;")]
+    // ---- what an initializer sets on a value built from its arguments, laid over it after the constructor ----
+    [InlineData("var c = new CornerRadii(20) { TopLeft = 0 }; return c.TopLeft + \"|\" + c.TopRight + \"|\" + c.BottomRight + \"|\" + c.BottomLeft;")]
+    [InlineData("var s = new Size(20, 20) { Width = 100 }; return s.Width + \"|\" + s.Height;")]
+    [InlineData("var e = new EdgeInsets(20, 20, 20, 20) { Top = 0 }; return e.Start + \"|\" + e.Top + \"|\" + e.End + \"|\" + e.Bottom;")]
+    [InlineData("var p = new Point(1, 2) { X = 3 }; return p.X + \"|\" + p.Y + \"|\" + (p == new Point(3, 2));")]
+    [InlineData("var r = new Rect(1, 2, 3, 4) { Width = 9 }; return r.X + \"|\" + r.Y + \"|\" + r.Width + \"|\" + r.Height;")]
+    [InlineData("var c = new CornerRadii(20) { TopLeft = 0 } with { TopRight = 5 }; return c.TopLeft + \"|\" + c.TopRight + \"|\" + c.BottomRight;")]
+    // ---- the alpha of a colour's two modes, held in a byte ----
+    [InlineData("return new ColorToken(new Color(1, 2, 3, 200), new Color(4, 5, 6, 100)).WithOpacity(2).Light.A;")]
+    [InlineData("return new ColorToken(new Color(1, 2, 3, 200), new Color(4, 5, 6, 100)).WithOpacity(-1).Dark.A;")]
+    [InlineData("return new ColorToken(new Color(1, 2, 3, 200), new Color(4, 5, 6, 100)).WithOpacity(float.NaN).Light.A;")]
+    [InlineData("return new ColorToken(new Color(1, 2, 3, 200), new Color(4, 5, 6, 100)).WithOpacity(0.38f).Light.A;")]
+    [InlineData("return new Color(1, 2, 3, 200).WithOpacity(float.NaN).A;")]
     // ---- the corners ----
     [InlineData("return CornerRadii.Zero.IsZero + \"|\" + new CornerRadii(0, 0, 0, 1).IsZero;")]
     [InlineData("var c = new CornerRadii(8, 0.3f, 2, 1).Deflate(0.1f); return c.TopLeft + \"|\" + c.TopRight + \"|\" + c.BottomRight + \"|\" + c.BottomLeft;")]

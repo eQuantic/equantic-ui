@@ -486,7 +486,7 @@ public static class TypeSymbolExtensions
     /// public constructor that takes nothing. What an initializer or a <c>with</c> sets is laid over a built value there
     /// (<see cref="Eq.With"/>).
     /// </summary>
-    public static bool TwinIsBuiltFromItsArguments(this ITypeSymbol type) =>
+    internal static bool TwinIsBuiltFromItsArguments(this ITypeSymbol type) =>
         type.GetMembers("Deconstruct").Any()
         || type is not INamedTypeSymbol named
         || !named.InstanceConstructors.Any(constructor =>

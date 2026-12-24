@@ -34,8 +34,9 @@ public static class TwinMembersTsGenerator
     /// process, reads.</summary>
     private static readonly HashSet<string> SetByADesignHost = [nameof(VisualNode.Origin), nameof(VisualNode.OriginLabel)];
 
-    /// <param name="modules">The runtime's hand-written and generated modules of <c>src/shared</c>, each file's name
-    /// without its extension and its text: which module declares a twin, and as what, is read from them.</param>
+    /// <param name="modules">The runtime's modules a twin may be declared in, each file's path from <c>src/shared</c>
+    /// without its extension (<c>devices/app-lifecycle</c>, <c>../router/navigator</c>) and its text: which module
+    /// declares a twin, and as what, is read from them.</param>
     public static string Generate(IReadOnlyDictionary<string, string> modules)
     {
         var twins = Twins(modules).ToList();
@@ -51,7 +52,7 @@ public static class TwinMembersTsGenerator
         ts.AppendLine(" * no use for it, and eqc refuses the read (EQ2010).");
         ts.AppendLine(" */");
         foreach (var module in twins.GroupBy(twin => twin.Module).OrderBy(group => group.Key, StringComparer.Ordinal))
-            ts.AppendLine($"import type {{ {string.Join(", ", module.Select(twin => twin.Name))} }} from './{module.Key}';");
+            ts.AppendLine($"import type {{ {string.Join(", ", module.Select(twin => twin.Name))} }} from '{(module.Key.StartsWith("../", StringComparison.Ordinal) ? "" : "./")}{module.Key}';");
         ts.AppendLine();
         ts.AppendLine("type Callable = (...args: never[]) => unknown;");
         ts.AppendLine();
@@ -84,6 +85,21 @@ public static class TwinMembersTsGenerator
         return ts.ToString();
     }
 
+    /// <summary>The public types of the vocabulary no module of <paramref name="modules"/> declares, by name: what
+    /// <see cref="Generate"/> holds nothing of.</summary>
+    public static IReadOnlyList<string> WithoutATwin(IReadOnlyDictionary<string, string> modules) =>
+        [.. Vocabulary().Where(type => Declared(NameOf(type), modules) is null).Select(NameOf)];
+
+    private static IEnumerable<Type> Vocabulary() =>
+        typeof(VisualNode).Assembly.GetExportedTypes()
+            .Where(type => !type.IsEnum && !type.IsInterface && !typeof(Delegate).IsAssignableFrom(type)
+                && !typeof(Attribute).IsAssignableFrom(type) && !StaysOnTheServer(type))
+            .OrderBy(NameOf, StringComparer.Ordinal);
+
+    /// <summary>Whether a page may not name the type (EQ2010): it is marked, or the type that holds it is.</summary>
+    private static bool StaysOnTheServer(Type? type) =>
+        type is not null && (type.IsDefined(typeof(ServerOnlyAttribute), inherit: false) || StaysOnTheServer(type.DeclaringType));
+
     /// <summary>Every public type of the vocabulary with a twin written in <paramref name="modules"/>, by its name. A type
     /// may be a class in one module and a table of constants in another, as <see cref="Space"/>'s steps are in the
     /// generated design system: its twin is the class, the one whose instances a page holds.</summary>
@@ -91,18 +107,10 @@ public static class TwinMembersTsGenerator
     /// to be it.</exception>
     private static IEnumerable<Twin> Twins(IReadOnlyDictionary<string, string> modules)
     {
-        foreach (var type in typeof(VisualNode).Assembly.GetExportedTypes().OrderBy(NameOf, StringComparer.Ordinal))
+        foreach (var type in Vocabulary())
         {
-            if (type.IsEnum || type.IsInterface || typeof(Delegate).IsAssignableFrom(type)) continue;
             var name = NameOf(type);
-            var declared = modules.OrderBy(pair => pair.Key, StringComparer.Ordinal)
-                .Select(pair => (Module: pair.Key, Match: Regex.Match(pair.Value,
-                    $@"^export (?:abstract )?(class|const) {name}\b(<[^>{{]*>)?", RegexOptions.Multiline)))
-                .Where(candidate => candidate.Match.Success)
-                .GroupBy(candidate => candidate.Match.Groups[1].Value)
-                .OrderBy(kind => kind.Key == "class" ? 0 : 1)
-                .FirstOrDefault()?.ToList();
-            if (declared is null) continue;
+            if (Declared(name, modules) is not { } declared) continue;
             if (declared.Count > 1)
                 throw new InvalidOperationException($"{name} has a twin in each of {string.Join(" and ", declared.Select(d => d.Module))}: "
                     + "which one a page holds cannot be told, so one of them takes another name.");
@@ -113,6 +121,16 @@ public static class TwinMembersTsGenerator
             if (Uses(type, name, instance) is { Count: > 0 } uses) yield return new Twin(name, module, uses);
         }
     }
+
+    /// <summary>The declarations of the twin called <paramref name="name"/>, a class's before a constant's, or null.</summary>
+    private static List<(string Module, Match Match)>? Declared(string name, IReadOnlyDictionary<string, string> modules) =>
+        modules.OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .Select(pair => (Module: pair.Key, Match: Regex.Match(pair.Value,
+                $@"^export (?:abstract )?(class|const) {name}\b(<[^>{{]*>)?", RegexOptions.Multiline)))
+            .Where(candidate => candidate.Match.Success)
+            .GroupBy(candidate => candidate.Match.Groups[1].Value)
+            .OrderBy(kind => kind.Key == "class" ? 0 : 1)
+            .FirstOrDefault()?.ToList();
 
     /// <summary>
     /// The members of <paramref name="type"/> a page may read, in the groups the module names them in.

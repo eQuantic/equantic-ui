@@ -17,11 +17,18 @@ public class TwinMembersTsGeneratorTests
     private static string SharedModules([CallerFilePath] string sourcePath = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourcePath)!, "..", "..", "src", "eQuantic.UI.Runtime", "src", "shared"));
 
-    private static string Generate() => TwinMembersTsGenerator.Generate(Directory.GetFiles(SharedModules(), "*.ts")
+    /// <summary>Where the runtime declares its hand-written twins, from <c>src/shared</c>: the vocabulary beside it, the
+    /// devices' own, the navigator and the components' bases.</summary>
+    private static readonly string[] Folders = [".", "devices", "../router", "../core"];
+
+    private static Dictionary<string, string> Modules() => Folders
+        .SelectMany(folder => Directory.GetFiles(Path.Combine(SharedModules(), folder), "*.ts"))
         .Where(path => !path.EndsWith(".spec.ts", StringComparison.Ordinal))
-        .Select(path => (Name: Path.GetFileNameWithoutExtension(path), Path: path))
+        .Select(path => (Name: Path.ChangeExtension(Path.GetRelativePath(SharedModules(), Path.GetFullPath(path)), null).Replace('\\', '/'), Path: path))
         .Where(module => module.Name != Generated)
-        .ToDictionary(module => module.Name, module => File.ReadAllText(module.Path)));
+        .ToDictionary(module => module.Name, module => File.ReadAllText(module.Path));
+
+    private static string Generate() => TwinMembersTsGenerator.Generate(Modules());
 
     [Fact]
     public void GeneratedModule_MatchesCommittedFile()
@@ -82,6 +89,33 @@ public class TwinMembersTsGeneratorTests
         });
 
         generate.Should().Throw<InvalidOperationException>().WithMessage("Space has a twin in each of one and two*");
+    }
+
+    /// <summary>The nested types of a node, which a page names through no module and only a design host sets.</summary>
+    private static readonly HashSet<string> SetByADesignHost = [nameof(Primitives.VisualNode.DesignOrigin)];
+
+    /// <summary>
+    /// A type whose twin the generator does not find is a type it holds nothing of, in silence: <c>AppLifecycleRelay</c>
+    /// and the components' bases sat outside the folder it read. So each one it finds no twin of is a module eqc writes,
+    /// which its C# decides, or a type the runtime owes no twin, named with its reason where the exports are checked
+    /// (<c>NO_TWIN_OWED</c> of <c>primitives-exports.spec.ts</c>).
+    /// </summary>
+    [Fact]
+    public void AType_WithNoHandWrittenTwin_IsOneEqcWrites_OrIsOwedNone()
+    {
+        var written = Directory.GetFiles(Path.Combine(SharedModules(), "components"), "*.ts")
+            .Select(path => Path.GetFileNameWithoutExtension(path).Split('$')[0]).ToHashSet(StringComparer.Ordinal);
+        var exports = File.ReadAllText(Path.Combine(SharedModules(), "primitives-exports.spec.ts"));
+        var list = Regex.Match(exports, @"const NO_TWIN_OWED = new Set\(\[(.*?)^\]\);", RegexOptions.Singleline | RegexOptions.Multiline);
+        list.Success.Should().BeTrue("the types owed no twin are listed there");
+        var owedNone = Regex.Matches(list.Groups[1].Value, @"^\s*'(\w+)',", RegexOptions.Multiline)
+            .Select(name => name.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
+        owedNone.Should().NotBeEmpty();
+
+        TwinMembersTsGenerator.WithoutATwin(Modules())
+            .Where(name => !written.Contains(name) && !owedNone.Contains(name) && !SetByADesignHost.Contains(name))
+            .Should().BeEmpty("a page that names one finds nothing in the runtime: write its twin in a folder the generator reads, "
+                + "mark it [ServerOnly], or list it in NO_TWIN_OWED with the reason");
     }
 
     /// <summary>A member marked <c>[ServerOnly]</c> is refused where a page reads it (EQ2010), so no twin owes it.</summary>

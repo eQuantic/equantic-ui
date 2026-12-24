@@ -1276,15 +1276,6 @@ export class TextEntry extends VisualNode {
   }
 }
 
-interface LinearGradientConfig {
-  /** Also constructor parameters: an initializer that sets one reaches the config (#1823). */
-  from?: ColorTokenValue;
-  to?: ColorTokenValue;
-  direction?: string;
-  via?: ColorTokenValue | null;
-  viaPosition?: number;
-}
-
 /** Mirror of the C# `KeyChord` record struct: a DOM key name + [Flags] KeyModifiers (numeric). */
 export class KeyChord {
   key: string;
@@ -1376,14 +1367,6 @@ export class LinearGradient {
     this.to = to;
     this.direction = direction;
   }
-}
-
-interface TransitionSpecConfig {
-  /** Also constructor parameters: an initializer that sets one reaches the config (#1823). */
-  channels?: number;
-  durationMs?: number;
-  delayMs?: number;
-  easing?: CurveValue;
 }
 
 /**

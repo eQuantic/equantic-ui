@@ -8,6 +8,8 @@
  * An error here names the member: write it on the twin, or mark it `[ServerOnly]` in C# where a page has
  * no use for it, and eqc refuses the read (EQ2010).
  */
+import type { StatefulComponent, StatelessComponent, UiComponent } from '../core/component';
+import type { Navigator } from '../router/navigator';
 import type { AnimatedBuilder } from './animated-builder-node';
 import type { CalendarNames } from './calendar-names';
 import type { CameraPreview } from './camera-preview-node';
@@ -20,6 +22,8 @@ import type { CustomMultiChildLayout, CustomSingleChildLayout } from './custom-l
 import type { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import type { Curve, Motion, PhotonTheme, Sizing } from './design-system.generated';
 import type { DevelopmentNotices } from './development-notices';
+import type { AppLifecycleRelay } from './devices/app-lifecycle';
+import type { UiDispatcher } from './devices/ui-dispatcher';
 import type { Focus, FocusScope } from './focus-nodes';
 import type { LayoutBuilder } from './layout-builder-node';
 import type { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';
@@ -87,6 +91,12 @@ export type AnimatedBuilderMembers = [
     MayHold<AnimatedBuilder, 'onEnd'>,
     Holds<AnimatedBuilder, 'builder'>,
     Calls<AnimatedBuilder, 'start' | 'update'>,
+];
+
+export type AppLifecycleRelayMembers = [
+    Reads<AppLifecycleRelay, 'current'>,
+    Calls<AppLifecycleRelay, 'report' | 'subscribe'>,
+    Calls<typeof AppLifecycleRelay, 'stepsBetween'>,
 ];
 
 export type AppThemeExtensionsMembers = [
@@ -572,6 +582,10 @@ export type NavigationThemeMembers = [
     Calls<typeof NavigationTheme, 'merge'>,
 ];
 
+export type NavigatorMembers = [
+    Calls<typeof Navigator, 'of'>,
+];
+
 export type NetworkStateMembers = [
     Reads<NetworkState, 'kind' | 'online'>,
     Reads<typeof NetworkState, 'offline'>,
@@ -862,6 +876,18 @@ export type StackMembers = [
     Calls<Stack, 'add'>,
 ];
 
+export type StatefulComponentMembers = [
+    Reads<StatefulComponent, 'gridSpan' | 'nodeKind'>,
+    MayRead<StatefulComponent, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
+    Calls<StatefulComponent, 'adoptConfig' | 'build'>,
+];
+
+export type StatelessComponentMembers = [
+    Reads<StatelessComponent, 'gridSpan' | 'nodeKind'>,
+    MayRead<StatelessComponent, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
+    Calls<StatelessComponent, 'adoptConfig' | 'build'>,
+];
+
 export type StatusScaleMembers = [
     Reads<StatusScale, 'critical' | 'good' | 'serious' | 'warning'>,
 ];
@@ -973,6 +999,16 @@ export type TypeStyleMembers = [
     MayRead<TypeStyle, 'family' | 'fluid'>,
     Calls<TypeStyle, 'atWindow' | 'scaledLineHeight' | 'scaledSize' | 'withFluidSize' | 'withSize'>,
     Calls<typeof TypeStyle, 'ofSize'>,
+];
+
+export type UiComponentMembers = [
+    Reads<UiComponent, 'gridSpan' | 'nodeKind'>,
+    MayRead<UiComponent, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
+    Calls<UiComponent, 'adoptConfig' | 'build'>,
+];
+
+export type UiDispatcherMembers = [
+    MayRead<typeof UiDispatcher, 'current'>,
 ];
 
 export type UploadMembers = [

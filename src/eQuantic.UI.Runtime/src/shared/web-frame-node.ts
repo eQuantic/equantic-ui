@@ -45,5 +45,7 @@ export class WebFrame extends VisualNode {
     this.content = WebContent.from(content);
     this.title = title;
     assignSized(this, config);
+    // The factory hands over what it was given, and C#'s default of a struct is a value.
+    this.cornerRadius ??= new CornerRadii();
   }
 }

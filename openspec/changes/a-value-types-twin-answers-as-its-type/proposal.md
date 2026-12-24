@@ -11,7 +11,7 @@ from its C# type with nothing said at the build.
   the types of what eqc writes without checking them. A spreadsheet took `CellPadding.Horizontal` from a cell's width,
   compared against `NaN`, and drew a number that did not fit (#2193). Thirty-one members of seventeen types were missing:
   `EdgeInsets.Horizontal`, `CornerRadii.IsZero`, `Transform2D.IsIdentity`, `VectorPaint.Alpha`, `ImageData.ToDataUri()`,
-  `Motion.ExitFor()` and `Positioned.AnchorsStart` among them, and the enumerator of a `Row`, a `Grid` and a `Stack`.
+  `Motion.ExitFor()` and `Positioned.AnchorsStart` among them, and the enumerator of a `Row` and a `Grid`.
 - **A member nothing had set was `undefined` too**, where C# gives the type's default: `GridSpan` of every node, the
   width and the height of a box, a row, a grid and a stack, a box's `BorderColor` and `Cursor`, the `CornerRadius` of an
   image, a camera's preview and a frame, and `SafeArea.Extra`.

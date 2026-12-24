@@ -77,6 +77,8 @@ public class VocabularyRefusalConformanceTests
     [InlineData("new FontFile(\"App\", \"a.woff2\", 400, 400)")]
     [InlineData("new FontFile(\"App\", \"a.ttf\", 0, 400)")]
     [InlineData("new FontFile(\"App\", \"a.ttf\", 700, 400)")]
+    // ---- a stream with nobody to tell ----
+    [InlineData("new AppLifecycleRelay().Subscribe(null)")]
     // ---- the palette of a chart ----
     [InlineData("DataPalette.Default.SeriesColor(8)")]
     [InlineData("DataPalette.Default.SeriesColor(-1)")]
