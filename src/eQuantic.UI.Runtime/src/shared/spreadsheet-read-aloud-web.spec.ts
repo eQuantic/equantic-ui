@@ -1,16 +1,18 @@
 /**
  * The spreadsheet read aloud on the web (#1081): a real Spreadsheet mounted through the runtime, its table
  * a grid named after the sheet, its headers heading their columns and rows, the ranges' cells selected and
- * the active cell current, and the hidden status inside the surface saying each move and each growing range.
+ * the active cell current, and the hidden status inside the surface saying each move and each growing range, and then
+ * holding nothing (#1444).
  * The C# twins are SurfaceSsrTests and SpreadsheetComponentTests; the parity fixture pins the two lowerings.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SheetController } from './components/SheetController';
 import { CellRef } from './components/CellRef';
 import { SheetRange } from './components/SheetRange';
 import { Spreadsheet } from './components/Spreadsheet';
 import { SizeValue } from './value-types';
+import { SPOKEN_MS } from '../dom/spoken';
 
 /** The frames the runtime asks for, run when the spec says. */
 const frames: FrameRequestCallback[] = [];
@@ -142,6 +144,41 @@ describe('a spreadsheet read aloud on the web (#1081)', () => {
     expect(said()).toBe('C3:D5, 3 rows by 2 columns');
     await press(textarea, 'ArrowLeft');
     expect(said()).toBe('B3, 14,02');
+  });
+
+  it('says a move once, and leaves nothing for a reader to find on the page', async () => {
+    // #1444: the status kept its words, so a reader who walked the page met the last move as a line of its own.
+    const { textarea, said, host } = await mount();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await press(textarea, 'ArrowDown');
+      expect(said()).toBe('B3, 14,02');
+      vi.advanceTimersByTime(SPOKEN_MS - 100);
+      await press(textarea, 'ArrowRight');
+      expect(said()).toBe('C3, blank');
+      vi.advanceTimersByTime(SPOKEN_MS - 100);
+      expect(said(), 'the second move has its own time').toBe('C3, blank');
+      vi.advanceTimersByTime(100);
+      expect(said()).toBe('');
+      expect(textarea.value, 'the field still says where the sheet is').toBe('C3, blank');
+      expect(host.querySelectorAll('.eq-announcement')).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('says nothing when it appears, nor when it is drawn again with nothing moved', async () => {
+    const { sheet, said, textarea } = await mount();
+    expect(said()).toBe('');
+    expect(textarea.value).toBe('B2, blank');
+    sheet.refresh();
+    await settle();
+    expect(said()).toBe('');
+  });
+
+  it('puts the field that says where the sheet is before the grid, as Photon announces them', async () => {
+    const { grid, textarea } = await mount();
+    expect(textarea.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('says nothing of its own while an entry is open, and the cell it closed on after', async () => {

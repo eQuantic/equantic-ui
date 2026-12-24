@@ -180,16 +180,12 @@ internal sealed partial class WebLoweringVisitor
         // The inherited axis travels THROUGH, as it does in the client twin: a Spacer inside a
         // sheet inside a Row needs to know which way the row runs, and `null` makes it lower to
         // nothing on the server while the browser renders it. Found in review.
-        if (Lower(sheet.Child, horizontalAxis, LoweringPath.Child) is { } child) element.Children.Add(child);
-
-        // The entry's carets, in the cell text's ink, hidden by the generated sheet until the surface
-        // holds the keyboard; a server never draws a cell being edited, so there are none in practice.
-        var ink = TokenCss.Value(sheet.CaretColor ?? _context.Theme.TextPrimary);
-        foreach (var caret in sheet.Model.Carets)
-            element.Children.Add(CaretMark(caret, ink));
+        var child = Lower(sheet.Child, horizontalAxis, LoweringPath.Child);
 
         // THE DOOR (TS twin: lowerSheetSurface and openTextDoor): the textarea the keyboard types
-        // through, at the model's input bounds, holding the sheet's stop of the Tab order and its name.
+        // through, at the model's input bounds, holding the sheet's stop of the Tab order and its name. It comes
+        // before the grid, as Photon announces the two: a reader meets the field that says where the sheet is, and
+        // takes its keys, before thousands of cells (#1444).
         var at = sheet.Model.InputBounds;
         var door = new Dictionary<string, string>
         {
@@ -214,9 +210,17 @@ internal sealed partial class WebLoweringVisitor
         foreach (var text in (ReadOnlySpan<string>)["beforeinput", "compositionupdate", "compositionend"])
             input.CustomEvents[text] = ClientDispatches;
         element.Children.Add(input);
+        if (child is not null) element.Children.Add(child);
 
-        // What the grid says now (TS twin: lowerSheetSurface, #1081): a visually hidden polite status, which
-        // a reader speaks each time its words change, wherever its focus is.
+        // The entry's carets, in the cell text's ink, hidden by the generated sheet until the surface
+        // holds the keyboard; a server never draws a cell being edited, so there are none in practice.
+        var ink = TokenCss.Value(sheet.CaretColor ?? _context.Theme.TextPrimary);
+        foreach (var caret in sheet.Model.Carets)
+            element.Children.Add(CaretMark(caret, ink));
+
+        // What the grid says each time it changes (TS twin: lowerSheetSurface, #1081): a visually hidden polite status,
+        // which a reader speaks wherever its focus is. It is drawn empty: the client writes the words when they change
+        // and takes them out once they are said, so a reader who walks the page never finds it (#1444).
         element.Children.Add(new RealizedElement("div")
         {
             ClassName = "eq-announcement",
@@ -226,7 +230,6 @@ internal sealed partial class WebLoweringVisitor
                 ["aria-live"] = "polite",
                 ["aria-atomic"] = "true",
             },
-            InnerHtml = sheet.Announcement.Length > 0 ? sheet.Announcement : null,
         });
         // What the surface OFFERS and EXPLAINS while a formula is typed (TS twin: lowerSheetSurface, #989), lowered as
         // the code surface lowers its own; a server never draws a cell being edited, so there are none in practice.

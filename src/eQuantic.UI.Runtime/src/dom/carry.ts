@@ -19,6 +19,7 @@ import { SortPlacement$tiltMax } from '../shared/components/SortPlacement$tiltMa
 import { SortPlacement$tiltRestMs } from '../shared/components/SortPlacement$tiltRestMs';
 import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
 import { afterWrite } from '../shared/after-write';
+import { speak } from './spoken';
 import { num, tokenValue } from '../shared/css-values';
 import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from '../shared/face-stacks';
 import { SPACE_STEPS, spaceVariable } from '../shared/space-steps';
@@ -164,8 +165,9 @@ export function scrollerOf(list: HTMLElement): HTMLElement | null {
 
 let announcer: HTMLElement | null = null;
 
-/** Said once through the one live region, visually hidden (`eq-announcement`, as a spreadsheet's). Words left
- * empty say nothing. A zone's carry (#2117) speaks through the same region. */
+/** Said once through the one live region, visually hidden (`eq-announcement`, as a spreadsheet's), which holds the words
+ * only while they are said (`speak`). Words left empty say nothing. A zone's carry (#2117) speaks through the same
+ * region. */
 export function announce(text: string): void {
   if (text === '') return;
   if (!announcer || !announcer.isConnected) {
@@ -177,7 +179,7 @@ export function announce(text: string): void {
     announcer.setAttribute('data-eq-sort-announcer', '');
     document.body.appendChild(announcer);
   }
-  announcer.textContent = text;
+  speak(announcer, text);
 }
 
 /** Puts the live region away: the next carry makes its own. */

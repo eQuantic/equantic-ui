@@ -93,8 +93,9 @@ internal sealed class LiveRegionAnnouncer
             //
             // THE FIRST FRAME IS THE EXCEPTION, and only it. A page that reads its own status line
             // aloud on load is the single loudest way to get a reader switched off, and on that
-            // frame every region is new by definition — so the first frame SEEDS.
-            if (!region.Known && !_seenAFrame)
+            // frame every region is new by definition — so the first frame SEEDS. So does the arrival of a
+            // surface that says only its moves, on any frame: nothing moved (#1444).
+            if (!region.Known && (!_seenAFrame || mark.ArrivesSilent))
             {
                 region.Known = true;
                 region.Said = text;

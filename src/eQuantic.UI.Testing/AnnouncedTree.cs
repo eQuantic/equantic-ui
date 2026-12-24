@@ -185,7 +185,7 @@ internal sealed class AnnouncedTree
             return;
         }
 
-        if (Hidden(node)) return;
+        if (Hidden(node) || IsSilentVoice(node)) return;
 
         if (RoleOf(node, out var headingLevel) is { } role)
         {
@@ -205,6 +205,15 @@ internal sealed class AnnouncedTree
 
         foreach (var child in ReadingChildren(node)) Walk(child);
     }
+
+    /// <summary>
+    /// Whether this is the region a page speaks through (<c>eq-announcement</c>) with nothing to say: out of sight and
+    /// empty, there is nothing in it for a reader to land on. The browser writes what a surface says there and takes it
+    /// out a moment later, so it is no part of what a reader finds (#1444).
+    /// </summary>
+    private static bool IsSilentVoice(HtmlNode node) =>
+        Attribute(node, "class") is { } names && names.Split(' ').Contains("eq-announcement")
+        && Collapse(TextOf(node)).Length == 0;
 
     /// <summary>The stops a heading holds besides its own: ARIA gives a heading no presentational children, so
     /// its text and pictures are its name while a control inside it (a button, a link, a field) is still in the
