@@ -5,6 +5,7 @@ namespace eQuantic.UI.Primitives;
 /// <see cref="Brush.Accept{TState, TResult}"/>, with whatever the drawing needs as
 /// <typeparamref name="TState"/>.
 /// </summary>
+[NotAService]
 public interface IBrushVisitor<in TState, out TResult>
 {
     /// <summary>One colour.</summary>

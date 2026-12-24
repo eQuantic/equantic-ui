@@ -162,7 +162,7 @@ the pill's 40 down.
           {
               var scrollRegions = _lastFrame.ScrollRegions;
               … var pan = (region.Element, region.Axis, region.MaxOffset, along,
-                      ScrollClock.OffsetOf(region.Element) ?? region.Fallback, along, _lastTimeMs, 0f, false, space);
+                      ScrollOffsetOf(region.Element), along, _lastTimeMs, 0f, false, space);
   ```
 
 ### A8 Text · semantics · **REFUTED**
@@ -634,7 +634,7 @@ the pill's 40 down.
 
   ```
   Drawer.cs  var overlay = new Overlay(layer);
-  src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  if (node.label) layer.attributes['aria-label'] = node.label;
+  src/eQuantic.UI.Runtime/src/shared/lowering/overlay.ts  if (node.label) layer.attributes['aria-label'] = node.label;
   ```
 
 ### C5 Drawer · missing-feature · **unverified**
@@ -2108,7 +2108,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/BottomSheet.cs`
 - **Handoff**: Dialog role; focus trapped; first focus = title
-- **Code**: Nothing in the sheet is marked InitialFocus, so focus lands on the Overlay container (tabindex=-1, WebLoweringVisitor.Containers.cs LowerOverlay). The doc comment names and justifies it: "with nothing focusable in the sheet, focus lands on the sheet container itself, which is what §10 asks for" (BottomSheet.cs:10-12). The sheet passes its `label` to Overlay.Label (#2020): a date picker's sheet is heard as "Choose date", and a sheet built with no label is still heard as "dialog" with no name, since its title is inside Content, which the component never sees.
+- **Code**: Nothing in the sheet asks for the focus, so it lands on the sheet's first control, or on the Overlay container when it has none (tabindex=-1, WebLoweringVisitor.Containers.cs LowerOverlay). The doc comment names and justifies it: "with nothing focusable in the sheet, focus lands on the sheet container itself, which is what §10 asks for" (BottomSheet.cs:10-12). The sheet passes its `label` to Overlay.Label (#2020): a date picker's sheet is heard as "Choose date", and a sheet built with no label is still heard as "dialog" with no name, since its title is inside Content, which the component never sees.
 - **Evidence**:
 
   ```
@@ -2175,7 +2175,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Dialog.cs            actions.Add(new Button(action.Child, action.Variant, SizeVariant.Medium, action.OnPressed)
+  Dialog.cs            var button = new Button(action.Child, action.Variant, SizeVariant.Medium, action.OnPressed);
   Button.cs            // No Label: the button is named by the words of its child, as both targets name a control
   ```
 

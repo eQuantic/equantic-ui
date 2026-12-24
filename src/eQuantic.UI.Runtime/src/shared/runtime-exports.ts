@@ -57,7 +57,6 @@ export {
   OpacityMask,
   LinearGradient,
   TextEntry,
-  Overlay,
   Presence,
   DragDismiss,
   Link,
