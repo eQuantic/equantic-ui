@@ -199,6 +199,15 @@ export class CodeDocument {
         return (/^[\p{L}\p{Nd}]$/u.test(c)) || c === '_';
     }
 
+    cutsWord(range: CodeRange) {
+        return this.insideWord(range.start) || this.insideWord(range.end);
+    }
+
+    insideWord(position: CodePosition) {
+        let line = this._lines[position.line];
+        return position.column > 0 && position.column < line.length && CodeDocument.isWordChar(line[position.column - 1 | 0]) && CodeDocument.isWordChar(line[position.column]);
+    }
+
     toString(): string {
         return 'eQuantic.UI.Code.CodeDocument';
     }

@@ -8,6 +8,7 @@ import { ClipboardRefused, CodeSurfaceClipboard, browserPastesOn } from '../code
 import { modifiersOf } from '../css-values';
 import type { TextReadingLike } from '../nodes';
 import type { KeyboardConventionValue } from '../enums.generated';
+import { keyboardConvention } from '../../dom/keyboard-convention';
 import { TAKES_KEY_FIRST } from '../../dom/shortcuts';
 import { px } from './styles';
 
@@ -299,20 +300,6 @@ function remember(state: CompositionState, text: string): void {
   setTimeout(() => {
     if (state.committed === text) state.committed = null;
   }, 0);
-}
-
-/**
- * Which keyboard tradition this browser's user lives in (the C# `KeyboardConvention`): Apple's on a
- * Mac, an iPad or an iPhone, the standard one everywhere else. Asked of the platform the browser
- * reports — the one fact only the host has, and the one thing a model must never guess.
- */
-export function keyboardConvention(): 'apple' | 'standard' {
-  if (typeof navigator === 'undefined') return 'standard';
-  const platform =
-    (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
-    navigator.platform ??
-    '';
-  return /mac|iphone|ipad|ipod/i.test(platform) ? 'apple' : 'standard';
 }
 
 /** The modifier that makes a deletion take a word: ⌥ on Apple, Ctrl (Command there) elsewhere. */

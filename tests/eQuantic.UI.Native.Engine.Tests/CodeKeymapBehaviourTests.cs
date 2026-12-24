@@ -35,6 +35,7 @@ public class CodeKeymapBehaviourTests : IDisposable
         "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown",
         "Enter", "Backspace", "Delete", "Tab", "Escape", " ", "a", "z", "y", "c", "x", "v", "/", "Slash",
         "k", "i", "j", "F8", "q", "Shift", "g", "o", "-", "_", "Minus",
+        "f", "h", "w", "r", "F3", "1", "!",
     ];
 
     private sealed class Clipboard(string? text) : ITextClipboard
@@ -62,7 +63,20 @@ public class CodeKeymapBehaviourTests : IDisposable
         editor.Diagnostics.Delay = TimeSpan.Zero;
         editor.Hover.Delay = TimeSpan.Zero;
         editor.SignatureHelp.Delay = TimeSpan.Zero;
+        // The ready-made editor draws the find bar, and these are its keys.
+        editor.Find.HasBar = true;
         editor.Selection = new CodeRange(caret);
+        return editor;
+    }
+
+    /// <summary>An editor whose find looks for "ta", which three words end in, its replacement "TO", on the second of them.</summary>
+    private static CodeEditorController Finding(bool replacing)
+    {
+        var editor = Editor(new CodePosition(1, 0));
+        editor.Find.Open(replacing);
+        editor.Find.Search = new CodeSearch("ta");
+        editor.Find.Replacement = "TO";
+        editor.Find.Next();
         return editor;
     }
 
@@ -149,6 +163,9 @@ public class CodeKeymapBehaviourTests : IDisposable
             editor.JumpList.Back();
             return (editor, new Clipboard("PASTED"));
         });
+        // The find bar open on something with three matches, the keyboard in the code: alone, and with its replacement.
+        yield return new State("finding", () => (Finding(replacing: false), new Clipboard("PASTED")));
+        yield return new State("replacing", () => (Finding(replacing: true), new Clipboard("PASTED")));
         yield return new State("chord", () =>
         {
             var editor = Editor(new CodePosition(1, 6));
@@ -172,7 +189,12 @@ public class CodeKeymapBehaviourTests : IDisposable
         ("trap", editor.TabMovesFocus ? "released" : "armed"),
         ("clipboard", clipboard?.Text ?? "-"),
         ("goto", editor.GoTo.IsOpen ? editor.GoTo.Query : "-"),
+        ("carets", $"{editor.Selections.Count}"),
+        ("find", !editor.Find.IsOpen ? "-" : (editor.Find.IsReplacing ? "replacing" : "open") + Choices(editor.Find.Search)),
     ];
+
+    private static string Choices(CodeSearch search) =>
+        (search.MatchCase ? "+case" : "") + (search.WholeWord ? "+word" : "") + (search.IsRegex ? "+regex" : "");
 
     /// <summary>The fields that differ, as "name=value" pairs, or "unchanged".</summary>
     private static string Changes(List<(string Name, string Value)> before, List<(string Name, string Value)> after)

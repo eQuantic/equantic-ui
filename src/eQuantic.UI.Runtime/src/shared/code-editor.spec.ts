@@ -1621,7 +1621,7 @@ describe('the find bar', () => {
       monoAdvance: () => 7,
     };
     const editors = [new CodeEditor('var first = 1;', 'csharp'), new CodeEditor('var second = 2;', 'csharp')];
-    const open = () => editors.map((editor) => (editor as unknown as { _findOpen: boolean })._findOpen);
+    const open = () => editors.map((editor) => editor.editor.find.isOpen);
     let dialogClosed = 0;
     // One tree in ONE pass, as a page renders: each editor's scope is named by its own path, and a
     // component inside an editor joins the pass instead of committing the bindings declared before it.

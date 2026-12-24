@@ -75,9 +75,9 @@ CodeEditor  Box.Width  168  #2576
 CodeEditor  Box.Width  32  #2576
 CodeEditor  CodeSurface.CaretColor  #C9D4DE  #2576
 CodeEditor  CodeSurface.CaretColor  TextPrimary  #2576
+CodeEditor  Column.Gap  4  #2576
 CodeEditor  Column.Width  32  #2576
 CodeEditor  Row.Gap  4  #2576
-CodeEditor  Row.Gap  8  #2576
 CodeEditor  Row.Width  20  #2576
 CodeEditor  Row.Width  32  #2576
 CodeEditor  Spacer.FixedLength  12  #2576

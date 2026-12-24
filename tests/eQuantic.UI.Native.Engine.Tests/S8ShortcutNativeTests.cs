@@ -47,6 +47,29 @@ public class S8ShortcutNativeTests
         fired.Should().Be(1);
     }
 
+    [Theory]
+    [InlineData(KeyboardConvention.Apple, "apple")]
+    [InlineData(KeyboardConvention.Standard, "standard")]
+    public void AChordOfOneKeyboardTradition_AnswersOnAHostOfThatTraditionAlone(KeyboardConvention convention,
+        string answers)
+    {
+        var fired = new List<string>();
+        VisualNode root = new Box(new BoxStyle { Width = 60, Height = 30 });
+        root = new Shortcut(root, new KeyChord("f", KeyModifiers.Command | KeyModifiers.Alt), () => fired.Add("apple"),
+            convention: KeyboardConvention.Apple);
+        root = new Shortcut(root, new KeyChord("h", KeyModifiers.Command), () => fired.Add("standard"),
+            convention: KeyboardConvention.Standard);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 400, 300)
+        {
+            KeyboardConvention = convention,
+        };
+        host.RenderFrame(new DisplayListBuilder());
+
+        host.KeyDown("f", KeyModifiers.Command | KeyModifiers.Alt).Should().Be(answers == "apple");
+        host.KeyDown("h", KeyModifiers.Command).Should().Be(answers == "standard");
+        fired.Should().Equal(answers);
+    }
+
     /// <summary>A dialog whose Esc binding exists only while it is OPEN — the shape every real
     /// overlay has (state decides the subtree).</summary>
     private sealed class Dialog : StatefulComponent
