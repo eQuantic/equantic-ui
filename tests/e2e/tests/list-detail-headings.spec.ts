@@ -64,7 +64,7 @@ test('a title that goes one level under keeps the link in it, and the focus on i
         const root = new Stack();
         root.add(new ListDetail(list, () => new Text('The message'), () => {},
           () => (this.folder === null ? null : new Text(this.folder)), link));
-        if (this.finding) root.add(new Dialog(new Text('Find'), new Text('Nothing yet'), [new DialogAction('Close', () => {})]));
+        if (this.finding) root.add(new Dialog(new Text('Find'), new Text('Nothing yet'), [new DialogAction(new Text('Close'), () => {})]));
         return root;
       }
     }
