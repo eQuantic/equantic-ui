@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { atomicClass, declarationFor } from '../shared/style-atomizer';
+import { atomizeEntries } from '../shared/style-atomizer';
 import { scheduleCutBoxReturn } from './cut-boxes';
 
 /** The classes the lowering writes on a layout box that cuts what it holds (`BoxStyle.Clip`). */
-const HIDES = atomicClass(declarationFor('overflow', 'hidden'));
+const HIDES = atomizeEntries({ overflow: 'hidden' }).class;
 const CUT = `eq-box ${HIDES}`;
 
 /** A box around two buttons, and a button after it. */
