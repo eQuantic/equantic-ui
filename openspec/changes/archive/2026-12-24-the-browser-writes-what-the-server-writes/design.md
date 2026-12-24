@@ -35,7 +35,8 @@ nothing.
 
 - **One listener on the window, in the bubble phase,** and not a handler for each control. A browser presses a `button` after every
   listener has heard the key, and only if none took it. So a list that runs its highlighted row at Enter, or an item the keyboard is
-  carrying, keeps the key, and no composite has to know of the control inside it.
+  carrying, keeps the key, and no composite has to know of the control inside it. A script of the page's that stops the key's
+  propagation keeps it too, which a `button` would still answer: the browser asks it after every listener, whoever stopped it.
 - **It answers a key whose target is the control itself.** A space typed in the field inside it, or Enter on the link inside it, has
   another target.
 - **It presses by a click,** as a browser does, so a pressable that lent itself to the control hears it.

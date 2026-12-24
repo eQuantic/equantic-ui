@@ -75,6 +75,13 @@ describe('Enter and Space on a pressable that yielded its element', () => {
     key(yielded(), 'keydown', ' ');
     key(other, 'keyup', ' ');
     key(yielded(), 'keyup', ' ');
+    expect(pressed).toEqual([]);
+    host.remove();
+
+    mount(new Column(8).with(row(pressed)).with(row(pressed)));
+    const [first, second] = Array.from(host.querySelectorAll('span.eq-pressable[role]')) as HTMLElement[];
+    key(first, 'keydown', ' ');
+    key(second, 'keyup', ' ');
 
     expect(pressed).toEqual([]);
   });

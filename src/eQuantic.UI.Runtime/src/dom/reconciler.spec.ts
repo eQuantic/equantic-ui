@@ -688,6 +688,31 @@ describe('Hydration takes the client attributes and text', () => {
     container.remove();
   });
 
+  it('draws, keeps and changes the words an element built in C# says itself, before its children', () => {
+    const container = served('<main><h1>About us</h1><p>We write <b>software</b></p></main>');
+    const page = (title: string): HtmlNode =>
+      node('main', {}, [
+        { ...node('h1', {}), textContent: title },
+        { ...node('p', {}, [node('b', {}, [text('software')])]), textContent: 'We write ' },
+      ]);
+    const renderer = new RenderManager();
+    const [heading, bold] = [container.querySelector('h1')!, container.querySelector('b')!];
+
+    expect(renderer.hydrate(page('About us'), container).differences).toEqual([]);
+    expect(container.innerHTML).toBe('<main><h1>About us</h1><p>We write <b>software</b></p></main>');
+    renderer.update(page('Our team'));
+    expect(container.innerHTML).toBe('<main><h1>Our team</h1><p>We write <b>software</b></p></main>');
+    expect(container.querySelector('h1')).toBe(heading);
+    expect(container.querySelector('b')).toBe(bold);
+    renderer.update(page(''));
+    expect(heading.childNodes).toHaveLength(0);
+    container.remove();
+
+    const mounted = document.createElement('div');
+    new Reconciler().reconcile(mounted, null, page('About us'));
+    expect(mounted.innerHTML).toBe('<main><h1>About us</h1><p>We write <b>software</b></p></main>');
+  });
+
   it('records nothing where the two agree, nor a framework marker, a field a person used or the classes in another order', () => {
     const container = served(
       '<div class="page" data-eq-island="a1"><input class="typed" value=""><span class="b a">x</span></div>',
