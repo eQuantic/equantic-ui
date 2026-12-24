@@ -120,15 +120,11 @@ export function lowerSheetSurface(
   if (child) view.children.push(child);
   readAfterRender('data-eq-sheet', id, model, { text: said, anchor: said.length, focus: said.length });
 
-  // The entry's carets, over everything the child drew, in the cell text's ink.
-  const caretInk = tokenValue(node.caretColor ?? getPhotonTheme().textPrimary);
-  for (const caret of model.carets) {
-    view.children.push(mark(caret.x, caret.y, caret.width, caret.height, 'eq-code-caret', caretInk, 0));
-  }
-
   // What the grid says each time it changes (C# twin: LowerSheetSurface, #1081): a visually hidden polite status, which
   // a reader speaks wherever its focus is. It is drawn empty and holds the words only while they are said (`speak`), so a
-  // reader who walks the page never finds it (#1444).
+  // reader who walks the page never finds it (#1444). It stands before the carets, which come and go with an entry:
+  // children are matched by position, and after them its element was the caret's for the length of an entry, so what
+  // the sheet said as the entry closed went to a region only just made live.
   const announcement = element('div', {}, []);
   prependClass(announcement, 'eq-announcement');
   announcement.attributes['role'] = 'status';
@@ -136,6 +132,12 @@ export function lowerSheetSurface(
   announcement.attributes['aria-atomic'] = 'true';
   view.children.push(announcement);
   sayAfterWrite(position, id, said);
+
+  // The entry's carets, over everything the child drew, in the cell text's ink.
+  const caretInk = tokenValue(node.caretColor ?? getPhotonTheme().textPrimary);
+  for (const caret of model.carets) {
+    view.children.push(mark(caret.x, caret.y, caret.width, caret.height, 'eq-code-caret', caretInk, 0));
+  }
 
   // What the surface OFFERS and EXPLAINS while a formula is typed (C# twin: LowerSheetSurface, #989): the completion
   // list as the door's listbox and the hint of the call, over the grid, lowered as the code surface lowers its own.

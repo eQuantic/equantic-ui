@@ -36,6 +36,9 @@ the region of a keyboard's carry, made as it speaks, loses its first words (#284
 - **The status stays inside the sheet's surface.** Flutter's hosts stand at the page's root and are carried into a modal
   dialog while they speak, since a reader ignores what is outside one. A region inside the surface is inside the dialog
   already. It is drawn by both producers, empty, so it is in the page before its first words.
+- **The status stands right after the grid, before the entry's caret.** The browser matches children by position, so a
+  status after the caret traded elements with it each time an entry opened or closed, and the words said as one closed went
+  to a region that had only just become live.
 - **Half a second**, the time measured, rather than Flutter's 300 milliseconds, which was not.
 - **A move is said when what the grid says differs from what the sheet at that position said last**, remembered by position
   as Photon's announcer does. The first drawing says nothing.

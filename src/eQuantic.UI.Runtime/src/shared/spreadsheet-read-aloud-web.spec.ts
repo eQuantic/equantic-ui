@@ -167,6 +167,24 @@ describe('a spreadsheet read aloud on the web (#1081)', () => {
     }
   });
 
+  it('speaks through one region, the same before, during and after an entry', async () => {
+    // The entry's caret comes and goes among the surface's children, which are matched by position. A region that was
+    // the caret a moment ago is live only as it gets its words, and a reader says none of them (#2841's measurement).
+    const { textarea, said, host, sheet } = await mount();
+    const region = host.querySelector('.eq-announcement');
+    await press(textarea, 'ArrowDown');
+    textarea.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: '5', bubbles: true, cancelable: true }));
+    await settle();
+    expect(sheet.editing).toBe(true);
+    const carets = [...host.querySelectorAll('.eq-code-caret')];
+    expect(carets).toHaveLength(1);
+    expect(carets[0].textContent, 'the last move is not drawn at the caret').toBe('');
+    expect(host.querySelector('.eq-announcement')).toBe(region);
+    await press(textarea, 'Enter');
+    expect(host.querySelector('.eq-announcement')).toBe(region);
+    expect(said()).toBe('B4, blank');
+  });
+
   it('says nothing when it appears, nor when it is drawn again with nothing moved', async () => {
     const { sheet, said, textarea } = await mount();
     expect(said()).toBe('');

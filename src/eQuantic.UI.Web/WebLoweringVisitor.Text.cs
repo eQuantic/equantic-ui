@@ -212,15 +212,10 @@ internal sealed partial class WebLoweringVisitor
         element.Children.Add(input);
         if (child is not null) element.Children.Add(child);
 
-        // The entry's carets, in the cell text's ink, hidden by the generated sheet until the surface
-        // holds the keyboard; a server never draws a cell being edited, so there are none in practice.
-        var ink = TokenCss.Value(sheet.CaretColor ?? _context.Theme.TextPrimary);
-        foreach (var caret in sheet.Model.Carets)
-            element.Children.Add(CaretMark(caret, ink));
-
         // What the grid says each time it changes (TS twin: lowerSheetSurface, #1081): a visually hidden polite status,
         // which a reader speaks wherever its focus is. It is drawn empty: the client writes the words when they change
         // and takes them out once they are said, so a reader who walks the page never finds it (#1444).
+        // It stands before the carets, so its element is the same one while an entry opens and closes.
         element.Children.Add(new RealizedElement("div")
         {
             ClassName = "eq-announcement",
@@ -231,6 +226,13 @@ internal sealed partial class WebLoweringVisitor
                 ["aria-atomic"] = "true",
             },
         });
+
+        // The entry's carets, in the cell text's ink, hidden by the generated sheet until the surface
+        // holds the keyboard; a server never draws a cell being edited, so there are none in practice.
+        var ink = TokenCss.Value(sheet.CaretColor ?? _context.Theme.TextPrimary);
+        foreach (var caret in sheet.Model.Carets)
+            element.Children.Add(CaretMark(caret, ink));
+
         // What the surface OFFERS and EXPLAINS while a formula is typed (TS twin: lowerSheetSurface, #989), lowered as
         // the code surface lowers its own; a server never draws a cell being edited, so there are none in practice.
         LowerOffers(element, door, sheet.Options, sheet.OptionsOrigin, sheet.HighlightedOption, sheet.Notes);

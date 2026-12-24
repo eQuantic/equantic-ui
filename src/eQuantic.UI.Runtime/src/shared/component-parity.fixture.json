@@ -27733,8 +27733,10 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-code-caret",
-                "style": "position:absolute;left:146px;top:58px;width:2px;height:20px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;"
+                "aria-atomic": "true",
+                "aria-live": "polite",
+                "class": "eq-announcement",
+                "role": "status"
               },
               "events": [],
               "children": []
@@ -27742,10 +27744,8 @@
             {
               "tag": "div",
               "attrs": {
-                "aria-atomic": "true",
-                "aria-live": "polite",
-                "class": "eq-announcement",
-                "role": "status"
+                "class": "eq-code-caret",
+                "style": "position:absolute;left:146px;top:58px;width:2px;height:20px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;"
               },
               "events": [],
               "children": []
