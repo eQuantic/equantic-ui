@@ -58,7 +58,7 @@ public class RendererTextureReleaseTests
             Bound++;
         }
 
-        public void Draw(in DrawUniforms uniforms) { }
+        public void Draw(in DrawUniforms uniforms, in RhiScissor scissor) { }
         public void Submit(bool waitUntilCompleted) { }
         public void Dispose() { }
     }
