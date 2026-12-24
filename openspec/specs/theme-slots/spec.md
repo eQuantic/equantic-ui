@@ -209,7 +209,7 @@ drops the type. `PartStyle.ApplyTo`
 SHALL answer the box it is given with every member the look states laid over it and every member it leaves null
 kept, on the web and on Photon alike, since it runs before either realizer. Every member of `PartStyle` and of
 `PartDiff` that names a member of `BoxStyle`, `ContentStyle` or `StyleDiff` SHALL have that member's type, a
-colour as a `ThemeColor` and a diff as a `PartDiff`, and every member of those three that a part look does not
+colour as a `ThemeColor`, a fill (`Brush`) as a `ThemeBrush` and a diff as a `PartDiff`, and every member of those three that a part look does not
 carry SHALL be listed with its reason.
 
 #### Scenario: A look laid over a box
@@ -376,3 +376,37 @@ holds another SHALL cross a typed boundary and come back equal, its opacity as t
 - **WHEN** a page of buttons of every variant is rendered on the server under `MaterialTheme` and built again in
   the browser
 - **THEN** the browser's first build writes the classes the server wrote
+
+### Requirement: A part look's fill is a brush whose colours name roles
+
+`PartStyle.Background` and `PartDiff.Background` SHALL be a `ThemeBrush`: a brush whose colours are `ThemeColor`s.
+A `ThemeColor`, a `ColorRole`, a `ColorToken` and a `Brush` SHALL each convert to one. `ThemeBrush.Of(shape,
+colors)` SHALL be the shape with the colours it states, in the order `Brush.Colors` lists them, taken from the
+given `ThemeColor`s, and SHALL refuse a count that is not the shape's. `Resolve(theme, variant)` SHALL answer the
+`Brush` a box takes, each colour resolved against the theme in hand, and no brush when the look states none.
+`PartStyle.ApplyTo` SHALL lay it over the box's `Background`, and SHALL dim it with `WithOpacity` where it dims a
+colour. No node SHALL hold a `ThemeBrush`, and a `Brush` SHALL hold tokens alone.
+
+#### Scenario: The lines written before
+
+- **WHEN** a recipe states `Background = ColorRole.Base`, or `ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base)`,
+  or a `ColorToken`, or `ThemeColor.None`
+- **THEN** each compiles as it did when `Background` was a `ThemeColor`, resolves to the same colour, and is written
+  into the theme's JSON as the same bytes
+
+#### Scenario: A gradient of two roles follows the theme
+
+- **WHEN** a recipe states `ThemeBrush.Of(Brush.Linear(GradientDirection.ToRight, a, b), ColorRole.Base,
+  ColorRole.Pressed)` and is applied under a theme that wraps another and recolours `Colors(Primary)`
+- **THEN** the box's fill is a linear gradient from the wrapping theme's `Base` to its `Pressed`
+
+#### Scenario: A theme's own gradient
+
+- **WHEN** a theme's slot states `Background = Brush.Linear(GradientDirection.ToRight, brandA, brandB)`
+- **THEN** every part drawn with that look is filled with that gradient, on the web and on Photon
+
+#### Scenario: The mirror
+
+- **WHEN** `PartStyleMirrorTests` reads `BoxStyle.Background` and `StyleDiff.Background`
+- **THEN** it holds `PartStyle.Background` and `PartDiff.Background` to `ThemeBrush`, and its baseline holds no line
+  for a gradient, a glow or patterns
