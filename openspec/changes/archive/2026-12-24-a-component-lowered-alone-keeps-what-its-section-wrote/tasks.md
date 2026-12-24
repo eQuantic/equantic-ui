@@ -21,4 +21,5 @@
 - [x] 3.3 In chromium and in firefox: text in a right-to-left section stays right to left, and an item that stops being a
   button is picked up by the pointer and by the keyboard, and a dialog closes in its section's direction
 - [x] 3.4 Two ledger entries under `docs/ledger/`
-- [ ] 3.5 The suites, by CI, and the review rounds
+- [x] 3.5 The runtime's whole suite here and the author's review of the whole diff, closed. The other suites are the pull
+  request's CI
