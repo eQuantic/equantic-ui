@@ -32,10 +32,11 @@ export default defineConfig({
     // numbers it reads are Firefox's as well (#1558).
     // The grid sliver's flexible tracks in a scroller of a fractional width are each engine's own rounding, so whether
     // the last tile stays inside the edge is asked of Firefox too (#2066). What Tab stops at is asked of both (#2124), and
-    // so is a link inside a gesture, whose clicks the two do not send alike (#2756).
+    // so is a link inside a gesture, whose clicks the two do not send alike (#2756), and what the keys of a pressable
+    // around a field do (#2844).
     {
       name: 'firefox',
-      testMatch: /(azulejo|field-guide-collapse|gestures|sliver-grid|tab-stops)\.spec\.ts/,
+      testMatch: /(azulejo|field-guide-collapse|gestures|press-around-a-field|sliver-grid|tab-stops)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

@@ -671,6 +671,23 @@ describe('Hydration takes the client attributes and text', () => {
     container.remove();
   });
 
+  it('takes the server\'s words out of a text the client draws with none, so the next ones stand alone (#2100)', () => {
+    const container = served('<div class="page"><p>Last saved 10:42</p></div>');
+    const renderer = new RenderManager();
+    const page = (words: string) => node('div', { class: 'page' }, [node('p', {}, words ? [text(words)] : [])]);
+
+    const result = renderer.hydrate(page(''), container);
+
+    expect(result.differences).toEqual([{ kind: 'text', where: 'div > div > p', server: 'Last saved 10:42', client: '' }]);
+    const line = container.querySelector('p')!;
+    expect(line.textContent).toBe('');
+    renderer.update(page('Saved'));
+    expect(line.textContent).toBe('Saved');
+    renderer.update(page(''));
+    expect(line.textContent).toBe('');
+    container.remove();
+  });
+
   it('records nothing where the two agree, nor a framework marker, a field a person used or the classes in another order', () => {
     const container = served(
       '<div class="page" data-eq-island="a1"><input class="typed" value=""><span class="b a">x</span></div>',

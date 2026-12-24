@@ -93,7 +93,7 @@ export class RenderManager {
       return true;
     }
     // Each step is CHECKED against the node the tree says stands there: hydration adopts markup in
-    // which an empty text the tree holds was never written, and from there on a child index points at
+    // which an empty text an escape hatch's tree holds was never written, and from there on a child index points at
     // the next sibling. A whole render tolerates that; a patch would rewrite the wrong element.
     let parent = tree;
     let parentDom: Node | null = this.container.childNodes[0] ?? null;

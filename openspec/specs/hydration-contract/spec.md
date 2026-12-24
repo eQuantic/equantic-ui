@@ -295,7 +295,8 @@ element the server wrote and SHALL make it carry the client's attributes: an att
 tree names SHALL have the client's value, and one the client's tree does not name SHALL be removed,
 except a framework marker (`data-eq-*`), which SHALL stay, and except a field's `value` or
 `checked` the person already changed before the runtime loaded, which SHALL stay as the person left
-it. A text node SHALL carry the client's text. The first render after hydration SHALL then find nothing the DOM does not already say.
+it. A text node SHALL carry the client's text, and one the server wrote in an element the client draws with no words SHALL leave the
+document. The first render after hydration SHALL then find nothing the DOM does not already say.
 
 #### Scenario: A button the server drew disabled for a capability it does not have
 
@@ -313,6 +314,11 @@ it. A text node SHALL carry the client's text. The first render after hydration 
 
 - **WHEN** a text node the server wrote holds other text than the client's tree
 - **THEN** after hydration it holds the client's
+
+#### Scenario: A line the client draws with no words yet
+
+- **WHEN** the server wrote "Last saved 10:42" in a line the client draws empty, and the client then writes "Saved" in it
+- **THEN** the line reads "Saved", and is empty when the client empties it
 
 #### Scenario: A framework marker the client does not repeat
 

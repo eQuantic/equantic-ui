@@ -259,7 +259,7 @@ internal sealed partial class WebLoweringVisitor
 
     /// <summary>
     /// An input shape (#674): a button the browser tests by its path, a Tab stop that Enter and Space
-    /// press, named by its label and stating its toggle state as pressed-ness, as a
+    /// press (the runtime's <c>press-keys.ts</c>, which turns them into its click), named by its label and stating its toggle state as pressed-ness, as a
     /// <see cref="Pressable"/> does. The pointer is taken inside the path whatever it is painted with
     /// (<c>visibleFill</c>), which is Photon's <c>Path.contains</c>; <c>eq-shape</c> is the class the
     /// theme's focus ring strokes the outline by; the hover is the shape's own diff under
@@ -274,10 +274,6 @@ internal sealed partial class WebLoweringVisitor
         path.AriaLabel = Name(shape.Label);
         if (shape.Selected is { } selected) path.AriaPressed = selected ? "true" : "false";
         path.OnClick = shape.OnPressed;
-        path.OnKeyDown = key =>
-        {
-            if (key.Key is "Enter" or " ") shape.OnPressed?.Invoke();
-        };
         if (shape.Hover is { } hover)
             foreach (var (property, value) in ShapeHoverDeclarations(hover))
                 path.PseudoDeclarations.Add((":hover", property, value));
@@ -367,18 +363,15 @@ internal sealed partial class WebLoweringVisitor
             BorderRadius = camera.CornerRadius.IsZero ? null : TokenCss.Radius(camera.CornerRadius),
         };
         if (camera.Session is null) return new RealizedElement("div") { Style = style };
-        return new RealizedElement("video")
+        var attributes = new Dictionary<string, string>
         {
-            Style = style,
-            RawAttributes = new Dictionary<string, string>
-            {
-                ["data-eq-camera"] = camera.Session.Id,
-                ["autoplay"] = "",
-                ["muted"] = "",
-                ["playsinline"] = "",
-                ["aria-label"] = camera.Label,
-            },
+            ["data-eq-camera"] = camera.Session.Id,
+            ["autoplay"] = "",
+            ["muted"] = "",
+            ["playsinline"] = "",
         };
+        if (Name(camera.Label) is { } name) attributes["aria-label"] = name;
+        return new RealizedElement("video") { Style = style, RawAttributes = attributes };
     }
 
     /// <summary>
