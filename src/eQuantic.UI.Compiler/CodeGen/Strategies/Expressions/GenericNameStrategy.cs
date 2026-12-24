@@ -32,10 +32,10 @@ public class GenericNameStrategy : IConversionStrategy
         var isReceiver = name.Parent is MemberAccessExpressionSyntax access && access.Expression == name;
         if (symbol is null && !isReceiver && LocalFunctionName.InScope(name, name.Identifier.ValueText) is { } local)
             return LocalFunctionName.Of(local, context);
-        // A static generic class's member is its closed type's (#1855): `Cache<int>.Keep(1)` is
-        // `$eq.statics(Cache, 'int').keep(1)`. Named through its namespace, it is NamespaceRemovalStrategy's.
-        if (isReceiver && symbol is INamedTypeSymbol type && ClosedStatics.Home(type, name, context) is { } closed)
-            return JsExprWriter.Write(closed);
+        // A generic TYPE is imported by the symbol it binds: `Cache<string>.Hold(5)` wrote `Cache.hold(5)` in a
+        // module that imported no `Cache` (#2650).
+        if (symbol is INamedTypeSymbol type && TypeReceiver.Of(type, name, context) is { } written)
+            return JsExprWriter.Write(written);
         return name.Identifier.ValueText;
     }
 
