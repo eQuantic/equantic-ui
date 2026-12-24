@@ -64,9 +64,13 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         type is INamedTypeSymbol { IsGenericType: true, IsTupleType: false } named
         && named.TypeKind is TypeKind.Class or TypeKind.Struct
         && (named.Locations.Any(location => location.IsInSource) || named.IsRuntimeProvided())
-        && !named.TypeArguments.Any(ContainsTypeParameter)
-            ? string.Join(", ", named.TypeArguments.Select(RuntimeName))
+            ? ArgumentsOf(named)
             : null;
+
+    /// <summary>The type arguments <paramref name="type"/> is closed over, as the runtime names them, or null where one
+    /// is a type parameter, known only at run time.</summary>
+    internal static string? ArgumentsOf(INamedTypeSymbol type) =>
+        type.TypeArguments.Any(ContainsTypeParameter) ? null : string.Join(", ", type.TypeArguments.Select(RuntimeName));
 
     /// <summary>
     /// A type as the runtime tells types apart, which is what .NET's closed type compares: a tuple's

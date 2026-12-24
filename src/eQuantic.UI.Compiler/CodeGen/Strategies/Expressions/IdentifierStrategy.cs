@@ -44,28 +44,24 @@ public class IdentifierStrategy : IExpressionIrStrategy
         if (symbol is INamedTypeSymbol keptOut && keptOut.ReportIfKeptOut(identifier, context))
             return JsExpr.Identifier("undefined");
 
+        // `T.Zero`: a type parameter stands where an expression goes only to reach a static of its argument's (#2655).
+        if (symbol is ITypeParameterSymbol && identifier.Parent is MemberAccessExpressionSyntax through && through.Expression == identifier
+            && ClosedStatics.RefusedThrough(context.SemanticHelper.GetSymbol(through.Name), identifier, context))
+            return JsExpr.Identifier("undefined");
+
         // A nested type of the app's is its twin, named by its owner (#584): `Ops` inside Calc is
         // `Calc$Ops`, which a top-level `Ops` can never be.
         if (symbol is INamedTypeSymbol nested && nested.RenamedTwin() is not null)
             return JsExpr.Identifier(nested.IntroduceTwin(context));
 
-        // An alias of a static generic class's closed type (`using IntCache = Cache<int>;`, or one named `Cache`, which
-        // the generic class's own name leaves free) reaches that closed type's statics, as its own spelling does
-        // (#1855). A bare name binds a generic class through an alias alone.
-        if (symbol is INamedTypeSymbol aliasedClosed
-            && identifier.Parent is MemberAccessExpressionSyntax aliasAccess && aliasAccess.Expression == identifier
-            && ClosedStatics.Home(aliasedClosed, identifier, context) is { } aliasStatics)
-            return aliasStatics;
-
         // A type named through a using alias is written by its own name and imported by it, as through its
         // namespace (#625): `using F = Falei.Web.Portal.Fold;` then `F.Text(1)` wrote `F.text(1)`, a name
-        // nothing defines. A name that differs from the type's own is only ever an alias.
-        if (symbol is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } aliased && aliased.Name != name
-            && !aliased.IsHostOnly() && aliased.HasTwin())
-        {
-            aliased.RegisterIntroduced(context);
-            return JsExpr.Identifier(aliased.TwinReference());
-        }
+        // nothing defines. A name that differs from the type's own is only ever an alias, and so is a bare name
+        // that binds a generic type (`using Cache = Shelf.Cache<int>;`), whose own spelling writes its arguments. An
+        // interface is always asked, since the static it is named for may be a base interface's (#2655).
+        if (symbol is INamedTypeSymbol aliased && (aliased.Name != name || aliased.IsGenericType || aliased.TypeKind == TypeKind.Interface)
+            && TypeReceiver.Of(aliased, identifier, context) is { } written)
+            return written;
 
         // If it's a type symbol, return as is (to allow EnumStrategy to work), a write of the type (#830).
         if (symbol is ITypeSymbol type)
@@ -110,7 +106,10 @@ public class IdentifierStrategy : IExpressionIrStrategy
             if (symbol is IMethodSymbol { MethodKind: MethodKind.LocalFunction } localFunction)
                 return JsExpr.Identifier(LocalFunctionName.Of(localFunction));
 
-            if (symbol.Kind == SymbolKind.Field || symbol.Kind == SymbolKind.Property || symbol.Kind == SymbolKind.Method)
+            // A static event is one of them: `Rang?.Invoke(n)` and `Rang += h` read the class, where an instance member and
+            // a default of an interface read `this.rang`, which no subscription by the type's name reaches (#2701).
+            if (symbol.Kind == SymbolKind.Field || symbol.Kind == SymbolKind.Property || symbol.Kind == SymbolKind.Method
+                || symbol is IEventSymbol { IsStatic: true })
             {
                 // A STATIC member is reached through the class, not the instance: a bare `Items` reference
                 // to `static Items` on `Widget` must emit `Widget.items`, never `this.items` (which the
@@ -143,7 +142,7 @@ public class IdentifierStrategy : IExpressionIrStrategy
                     if (isMemberName) return JsExpr.Identifier(staticName);
                     // A static generic class's statics are its closed type's (#1855): `this` in its own code, a
                     // method group bound to it, since its body reads `this` too.
-                    if (ClosedStatics.Home(symbol.ContainingType, identifier, context) is { } closed)
+                    if (ClosedStatics.Home(symbol.ContainingType, symbol, identifier, context) is { } closed)
                     {
                         if (symbol is not IMethodSymbol) return JsExpr.Member(closed, staticName);
                         context.UsedHelpers.Add(Eq.Import);

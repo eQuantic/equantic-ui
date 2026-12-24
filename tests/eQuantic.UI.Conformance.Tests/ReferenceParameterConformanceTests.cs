@@ -254,6 +254,7 @@ public class ReferenceParameterConformanceTests
     [InlineData("var q = new Queue<int>(); q.Enqueue(7); Taking take = q.TryDequeue; return (take(out var n) ? n : 0) * 100 + (take(out var m) ? 10 : m) + q.Count;")] // 700: a collection's
     [InlineData("Parts take = new Pair(1, 2).Deconstruct; take(out var a, out var b); return a * 10 + b;")] // 12: the one a record is given
     [InlineData("Ordered it = new Swapped(); it.Read(out var a, out var b); return a * 10 + b;")] // 12: an override that names one as the base names the other
+    [InlineData("var cell = new Cell { Value = 1 }; var old = cell; IBumps.Bump(ref cell, out var n); return n * 100 + old.Value * 10 + cell.Value;")] // 116: a static of an interface
     public void AMethodsRef_IsTheCallersVariable(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
@@ -272,6 +273,7 @@ public class ReferenceParameterConformanceTests
             public static class Shared { public static Cell At; public static int Seen; public static void Bump(ref Cell c) { c.Value += 5; Seen = At.Value; } }
             public class Moves { public void Move(ref Cell x, out int y) { y = x.Value; x.Value += 5; } }
             public class Inherits : Moves, IMover { }
+            public interface IBumps { static void Bump(ref Cell c, out int before) { before = c.Value; c.Value += 5; } }
             public abstract class Base { public abstract void Move(ref Cell c, out int n); }
             public class Over : Base { public override void Move(ref Cell cell, out int seen) { seen = cell.Value; cell.Value += 5; } }
             public interface IMover { void Move(ref Cell c, out int n); }

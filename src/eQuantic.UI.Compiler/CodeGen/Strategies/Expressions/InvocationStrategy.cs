@@ -221,6 +221,11 @@ public class InvocationStrategy : IExpressionIrStrategy
             // refuses as a reserved word, beside the `package$` it had declared.
             if (delegateTarget.IsInScopeBinding())
                 return JsExpr.Callish($"{delegateIdentifier.Identifier.ValueText.ToJsIdentifier()}({args})");
+            // A STATIC one is on the class that declares it, as its bare read is written: `Twice(n)` in an instance
+            // method called `this.twice(n)`, which the instance never had (#2701).
+            if (delegateTarget is IFieldSymbol { IsStatic: true } or IPropertySymbol { IsStatic: true } or IEventSymbol { IsStatic: true })
+                return JsExpr.Callish($"{JsExprWriter.WriteIn(context.Converter.ConvertIr(delegateIdentifier), JsPrecedence.Call)}"
+                    + $"{ProvenNotNull(delegateTarget, delegateIdentifier, context)}({args})");
             // A delegate FIELD is called in its slot, which moves a case apart from a method (#396):
             // `check(n)` inside `Check(int n)` called the method itself, and never returned.
             return JsExpr.Callish($"this.{delegateIdentifier.MemberSlot(context)}{ProvenNotNull(delegateTarget, delegateIdentifier, context)}({args})");
@@ -275,7 +280,7 @@ public class InvocationStrategy : IExpressionIrStrategy
                 context.UsedAppTypes.Add(declaring.TwinReference());
             // By the name the bound method holds on its twin (#563), on its closed type's statics where the
             // class keeps them per closure (#1855).
-            var home = ClosedStatics.Home(declaring, invocation, context) ?? StaticHome(declaring, context);
+            var home = ClosedStatics.Home(declaring, symbol, invocation, context) ?? StaticHome(declaring, context);
             return JsExpr.Call(JsExpr.Member(home, TwinMethodName.Of(symbol, methodName)), argIrs);
         }
 
