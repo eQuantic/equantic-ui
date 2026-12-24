@@ -57,12 +57,24 @@ internal sealed class NamedByParts
     internal string? LabelOf(LayoutNode nameable) =>
         _named.TryGetValue(nameable, out var names) ? Joined(names.Labels) : null;
 
+    /// <summary>What the parts that reach <paramref name="nameable"/> and stand inside <paramref name="around"/>, or
+    /// outside it, say, or null.</summary>
+    internal string? LabelOf(LayoutNode nameable, LayoutNode around, bool inside) =>
+        _named.TryGetValue(nameable, out var names) ? Joined(names.Labels.Where(said => Holds(around, said.Part) == inside)) : null;
+
     /// <summary>What the parts that describe <paramref name="nameable"/> say, joined in reading order, or null.</summary>
     internal string? DescriptionOf(LayoutNode nameable) =>
         _named.TryGetValue(nameable, out var names) ? Joined(names.Descriptions) : null;
 
-    private static string? Joined(List<string> words) =>
-        words.Count == 0 ? null : string.Join(" ", words) is { Length: > 0 } joined ? joined : null;
+    private static string? Joined(IEnumerable<Said> parts) =>
+        string.Join(" ", parts.Select(said => said.Words)) is { Length: > 0 } joined ? joined : null;
+
+    private static bool Holds(LayoutNode around, LayoutNode part)
+    {
+        foreach (var child in around)
+            if (ReferenceEquals(child, part) || Holds(child, part)) return true;
+        return false;
+    }
 
     private void Walk(LayoutNode node)
     {
@@ -93,10 +105,10 @@ internal sealed class NamedByParts
         switch (node.Source)
         {
             case LabelPart part:
-                Part(mark, describes: false, SemanticsVisitor.TextWithin(node), part.NamesContainer);
+                Part(mark, describes: false, node, part.NamesContainer);
                 break;
             case DescriptionPart:
-                Part(mark, describes: true, SemanticsVisitor.TextWithin(node), containerOnly: false);
+                Part(mark, describes: true, node, containerOnly: false);
                 break;
             case Group or LiveRegion:
                 Container(mark, node);
@@ -130,14 +142,14 @@ internal sealed class NamedByParts
 
     private Mark Begin() => new(_pending.Count, _controls.Count);
 
-    /// <summary>A part read as <paramref name="words"/>: a part inside it is already among them, so it waits no more
+    /// <summary>A part, read as the words it holds: a part inside it is already among them, so it waits no more
     /// (web twin: <c>NamingParts.Part</c>). A part that <paramref name="containerOnly"/>
     /// (<see cref="LabelPart.NamesContainer"/>) is born naming only a container.</summary>
-    private void Part(Mark at, bool describes, string words, bool containerOnly)
+    private void Part(Mark at, bool describes, LayoutNode part, bool containerOnly)
     {
         _pending.RemoveRange(at.Parts, _pending.Count - at.Parts);
         _controls.RemoveRange(at.Controls, _controls.Count - at.Controls);
-        _pending.Add(new Pending(describes, words) { ContainerOnly = containerOnly });
+        _pending.Add(new Pending(describes, new Said(part, SemanticsVisitor.TextWithin(part))) { ContainerOnly = containerOnly });
     }
 
     private void Container(Mark at, LayoutNode target)
@@ -225,14 +237,17 @@ internal sealed class NamedByParts
                 kept.Add(part);
                 continue;
             }
-            if (part.Words.Length == 0) continue;
-            (part.Describes ? names.Descriptions : names.Labels).Add(part.Words);
+            if (part.Said.Words.Length == 0) continue;
+            (part.Describes ? names.Descriptions : names.Labels).Add(part.Said);
         }
         _pending.RemoveRange(at.Parts, _pending.Count - at.Parts);
         _pending.AddRange(kept);
     }
 
-    private sealed record Pending(bool Describes, string Words)
+    /// <summary>A part and the words it says.</summary>
+    private readonly record struct Said(LayoutNode Part, string Words);
+
+    private sealed record Pending(bool Describes, Said Said)
     {
         public bool ContainerOnly { get; set; }
     }
@@ -248,8 +263,8 @@ internal sealed class NamedByParts
 
     private sealed class Names
     {
-        public List<string> Labels { get; } = [];
+        public List<Said> Labels { get; } = [];
 
-        public List<string> Descriptions { get; } = [];
+        public List<Said> Descriptions { get; } = [];
     }
 }

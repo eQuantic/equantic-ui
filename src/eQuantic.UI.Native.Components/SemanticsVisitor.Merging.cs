@@ -40,6 +40,9 @@ internal sealed partial class SemanticsVisitor
     /// control after it stays a stop of its own, after the merged one, and its name is its own. With no
     /// control the stop is a group named the same way, at the merge's own identity. Either way the stop has
     /// the merge's bounds: the box a reader outlines is the whole row it hears.
+    /// <para>A stop a <see cref="LabelPart"/> names is heard under that name. When the part is inside the merge its words
+    /// are read where they stand, once, and a part outside it that names the merged control is read last, as the web lists
+    /// it (#2856).</para>
     /// <para>The web writes the same reading (<c>LowerMergeSemantics</c>): the parts are hidden and named
     /// into the control's <c>aria-labelledby</c>, or into the group's.</para>
     /// <para>With a <see cref="MergeSemantics.HeadingLevel"/> the stop is ONE HEADING instead: a
@@ -51,7 +54,7 @@ internal sealed partial class SemanticsVisitor
     {
         var heard = new List<SemanticNode>();
         // Read where the merge stands, so a control inside a sortable item is described as it is outside a merge.
-        var collector = Within(heard);
+        var collector = Within(heard, named: _named);
         foreach (var child in laidOut) SemanticsTree.Walk(child, collector);
         if (heard.Count == 0) return Consumed;
 
@@ -62,8 +65,9 @@ internal sealed partial class SemanticsVisitor
         {
             if (i != control && IsControl(heard[i].Role)) continue;
             // A name of spaces says nothing, as the web leaves it out (MergedReading.SaysSomething).
-            if (heard[i].Label is { } name && !string.IsNullOrWhiteSpace(name)) names.Add(name);
+            if (collector.SaysInItsPlace(heard[i]) is { } name && !string.IsNullOrWhiteSpace(name)) names.Add(name);
         }
+        if (control >= 0 && collector.NamedFromOutside(laidOut, heard[control]) is { } beside) names.Add(beside);
         var label = string.Join(" ", names);
 
         if (control >= 0)

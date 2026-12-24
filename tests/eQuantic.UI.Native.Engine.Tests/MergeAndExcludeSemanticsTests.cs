@@ -59,6 +59,97 @@ public class MergeAndExcludeSemanticsTests
         (heard.Role, heard.Name, heard.Checked).Should().Be((SemanticRole.Checkbox, "Agree to the terms", SemanticCheck.On));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(2)]
+    public void ADialogTitledByAMerge_IsNamedByWhatTheMergeSays(int? level)
+    {
+        VisualNode Build() => new Overlay(new LabelPart(new MergeSemantics(
+            Line(new Text("Rename", TypeRole.Title), new Text("file", TypeRole.Title)), level)));
+
+        var photon = Photon(Build()).Semantics()[0];
+        (photon.Role, photon.Label).Should().Be((SemanticRole.Dialog, "Rename file"));
+
+        using var web = Web(Build());
+        (web.Semantics[0].Role, web.Semantics[0].Name).Should().Be((SemanticRole.Dialog, "Rename file"));
+    }
+
+    public static TheoryData<string, string, int?> ContainersAndWhatNamesThem
+    {
+        get
+        {
+            var cases = new TheoryData<string, string, int?>();
+            foreach (var kind in new[] { "radiogroup", "group", "live region" })
+            foreach (var named in new[] { "no one", "its author", "a part", "both" })
+            foreach (var level in new int?[] { null, 2 })
+                cases.Add(kind, named, level);
+            return cases;
+        }
+    }
+
+    /// <summary>A container that holds no control is no stop of its own inside a merge, named by a part, by its author or by
+    /// no one (#2856).</summary>
+    [Theory]
+    [MemberData(nameof(ContainersAndWhatNamesThem))]
+    public void AMergeAroundAContainer_IsOneStop_NamedByTheContainersNameAndByItsWords(string kind, string named, int? level)
+    {
+        VisualNode Build()
+        {
+            VisualNode content = named is "a part" or "both"
+                ? Line(new LabelPart(new Text("Plan")), new Text("Monthly"))
+                : new Text("Monthly");
+            var label = named switch { "its author" => "Plan", "both" => "Settings", _ => "" };
+            return new MergeSemantics(Line(kind switch
+            {
+                "radiogroup" => new Adjustable(content, _ => { }, role: AdjustableRole.Radiogroup, label: label),
+                "group" => new Group(content) { Label = label },
+                _ => new LiveRegion(content) { Label = label },
+            }, new Text("Billing")), level);
+        }
+
+        var expected = (level is null ? SemanticRole.Group : SemanticRole.StaticText,
+            named == "no one" ? "Monthly Billing" : "Plan Monthly Billing");
+
+        var photon = Photon(Build()).Semantics().Should().ContainSingle().Subject;
+        (photon.Role, photon.Label).Should().Be(expected);
+
+        using var web = Web(Build());
+        var heard = web.Semantics.Should().ContainSingle().Subject;
+        (heard.Role, heard.Name).Should().Be(expected);
+    }
+
+    /// <summary>A control a part names keeps that name inside a merge: a later one is a stop of its own under it, and the
+    /// one the merge's stop is says the part's words once, where they stand, or last when the part is outside.</summary>
+    [Fact]
+    public void AControlAPartNames_KeepsItsNameInsideAMerge()
+    {
+        static Pressable Check() => new(new Row(), () => { }) { Role = PressableRole.Checkbox, Selected = true };
+
+        static (SemanticRole, string?)[] Photons(VisualNode root) => [.. Photon(root).Semantics().Select(stop => (stop.Role, stop.Label))];
+
+        static (SemanticRole, string?)[] Webs(VisualNode root)
+        {
+            using var web = Web(root);
+            return [.. web.Semantics.Select(stop => (stop.Role, (string?)stop.Name))];
+        }
+
+        static VisualNode Later() => new MergeSemantics(Line(
+            new Pressable(new Text("Send"), () => { }), Line(Check(), new LabelPart(new Text("Weekly")))));
+        static VisualNode Inside() => new MergeSemantics(Line(Line(Check(), new LabelPart(new Text("I accept"))), new Text("the terms")));
+        static VisualNode Outside() => Line(new MergeSemantics(Line(Check(), new Text("the terms"))), new LabelPart(new Text("I accept")));
+
+        (SemanticRole, string?)[] later = [(SemanticRole.Button, "Send Weekly"), (SemanticRole.Checkbox, "Weekly")];
+        Photons(Later()).Should().Equal(later);
+        Webs(Later()).Should().Equal(later);
+
+        (SemanticRole, string?)[] inside = [(SemanticRole.Checkbox, "I accept the terms")];
+        Photons(Inside()).Should().Equal(inside);
+        Webs(Inside()).Should().Equal(inside);
+
+        Photons(Outside())[0].Should().Be((SemanticRole.Checkbox, "the terms I accept"));
+        Webs(Outside())[0].Should().Be((SemanticRole.Checkbox, "the terms I accept"));
+    }
+
     [Fact]
     public void AMergeWithNoControl_IsOneGroupNamedByWhatItSays()
     {

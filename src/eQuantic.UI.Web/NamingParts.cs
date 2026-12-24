@@ -160,13 +160,11 @@ internal sealed class NamingParts
 
     /// <summary>
     /// A merge read <paramref name="host"/> and hid the words in it. When it is a part that reached a nameable, the
-    /// nameable is listed by those words from now on. The merge's own <paramref name="stop"/> keeps its list: the merge
-    /// names it by the same words, in their place (TS twin: <c>partMerged</c>).
+    /// nameable is listed by those words from now on (TS twin: <c>partMerged</c>).
     /// </summary>
-    internal static void Merged(RealizedElement host, RealizedElement? stop)
+    internal static void Merged(RealizedElement host)
     {
-        if (host.Reached is not { } reached
-            || (ReferenceEquals(reached.Target, stop) && reached.Attribute == "aria-labelledby")) return;
+        if (host.Reached is not { } reached) return;
         var ids = WordsOf(host, reached.Id);
         if (ids == reached.Ids) return;
         List(reached.Target, reached.Attribute, listed => $" {listed} ".Replace($" {reached.Ids} ", $" {ids} ").Trim());
@@ -190,9 +188,10 @@ internal sealed class NamingParts
         {
             foreach (var inner in node.Children.OfType<RealizedElement>())
             {
-                if (inner.HiddenByMerge)
+                if (inner.ReadByMerge is { } read)
                 {
-                    if (MergedReading.Attribute(inner, "id") is { Length: > 0 } word) ids.Add(word);
+                    if (read is not MergeRead.Into && MergedReading.Attribute(inner, "id") is { Length: > 0 } word) ids.Add(word);
+                    if (read is not MergeRead.Whole) Collect(inner);
                 }
                 else if (MergedReading.Hidden(inner)) continue;
                 else if (HoldsMerged(inner)) Collect(inner);
@@ -204,7 +203,7 @@ internal sealed class NamingParts
     /// <summary>Whether a merge read something inside an element.</summary>
     private static bool HoldsMerged(RealizedElement element) =>
         element.Children.OfType<RealizedElement>()
-            .Any(inner => inner.HiddenByMerge || (!MergedReading.Hidden(inner) && HoldsMerged(inner)));
+            .Any(inner => inner.ReadByMerge is not null || (!MergedReading.Hidden(inner) && HoldsMerged(inner)));
 
     /// <summary>
     /// What <paramref name="attribute"/> of <paramref name="target"/> lists, written over: in its raw attributes when a

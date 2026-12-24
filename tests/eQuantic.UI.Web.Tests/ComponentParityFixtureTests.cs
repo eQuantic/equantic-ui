@@ -575,6 +575,26 @@ public class ComponentParityFixtureTests
         ("merge-a-named-part", new MergeSemantics(Line(false,
             new Semantics(Line(false, new Icon(Icons.Warning), new Box(new BoxStyle { Width = 8, Height = 8 }))) { Label = "Warning" },
             new Text("Disk almost full", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        // A merge around a container, and a part that is a merge (#2856): the container a part or its author names is
+        // hidden with its words, and one that holds a control keeps its role, with a heading level and without. A layer
+        // lists its title's words.
+        ("merge-a-set-of-radios-a-part-names", new MergeSemantics(NamedByItsPart(content =>
+            new Adjustable(content, _ => { }, role: AdjustableRole.Radiogroup))), NoPresses),
+        ("merge-a-heading-around-a-set-of-radios-a-part-names", new MergeSemantics(NamedByItsPart(content =>
+            new Adjustable(content, _ => { }, role: AdjustableRole.Radiogroup)), 2), NoPresses),
+        ("merge-a-group-a-part-names", new MergeSemantics(NamedByItsPart(content => new Group(content))), NoPresses),
+        ("merge-a-heading-around-a-group-a-part-names", new MergeSemantics(NamedByItsPart(content => new Group(content)), 2), NoPresses),
+        ("merge-a-live-region-a-part-names", new MergeSemantics(NamedByItsPart(content => new LiveRegion(content))), NoPresses),
+        ("merge-a-heading-around-a-live-region-a-part-names", new MergeSemantics(NamedByItsPart(content => new LiveRegion(content)), 2), NoPresses),
+        ("merge-a-group-its-author-named", new MergeSemantics(Line(false,
+            new Group(new Text("Monthly", TypeRole.BodyM, Theme.TextPrimary)) { Label = "Plan" },
+            new Text("Billing", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        ("merge-a-group-named-twice", new MergeSemantics(NamedByItsPart(content => new Group(content) { Label = "Settings" })), NoPresses),
+        ("merge-a-group-that-holds-a-control", new MergeSemantics(NamedByItsPart(content => new Group(Line(false, content,
+            new Pressable(new Text("Change", TypeRole.BodyM, Theme.TextPrimary), () => { }))))), NoPresses),
+        ("layer-titled-by-a-merge", new Overlay(new LabelPart(Line(false,
+            new MergeSemantics(new Text("Rename", TypeRole.Title, Theme.TextPrimary), 2),
+            new Text("file", TypeRole.Title, Theme.TextPrimary)))), NoPresses),
         // A LIST A POINTER SORTS (#1535): no element of its own, its column marked, and the reports the
         // browser's controller dispatches declared by the server. Its words (#1564) are attributes both sides
         // write, escaped alike.
@@ -1043,6 +1063,12 @@ public class ComponentParityFixtureTests
         foreach (var child in children) column.Add(child);
         return column;
     }
+
+    /// <summary>A container a part inside it names, beside words of its own.</summary>
+    private static VisualNode NamedByItsPart(Func<VisualNode, VisualNode> container) => Line(false,
+        container(Stack(8, new LabelPart(new Text("Plan", TypeRole.Label, Theme.TextPrimary)),
+            new Text("Monthly", TypeRole.BodyM, Theme.TextPrimary))),
+        new Text("Billing", TypeRole.BodyM, Theme.TextPrimary));
 
     private static VisualNode Line(bool wrap, params VisualNode[] children)
     {

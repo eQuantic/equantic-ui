@@ -56,9 +56,13 @@ interface Reached {
 /** The parts that reached a nameable, by their host. */
 const reachedBy = new WeakMap<HtmlNode, Reached>();
 
-/** What a merge read and hid (C# twin: `RealizedElement.HiddenByMerge`): still words of the part around it, unlike what
- *  an author left out of the reading. */
-const readByMerge = new WeakSet<HtmlNode>();
+/** How a merge read an element it hid (C# twin: `MergeRead`): one part whose id says it whole, a container whose id says
+ *  its label and whose words follow, or a container that says nothing but its words. */
+export type MergeRead = 'whole' | 'named' | 'into';
+
+/** What a merge read and hid (C# twin: `RealizedElement.ReadByMerge`): still words of the part around it, unlike what an
+ *  author left out of the reading. */
+const readByMerge = new WeakMap<HtmlNode, MergeRead>();
 
 let pending: Pending[] = [];
 let controls: Candidate[] = [];
@@ -199,18 +203,21 @@ export function passedOver(node: HtmlNode): boolean {
 }
 
 /** A merge read this element and hides it, since its words are the merged stop's now. */
-export function hideMerged(node: HtmlNode): void {
+export function hideMerged(node: HtmlNode, read: MergeRead = 'whole'): void {
   node.attributes['aria-hidden'] = 'true';
-  readByMerge.add(node);
+  readByMerge.set(node, read);
 }
+
+/** Whether a merge read this element and hid it. */
+export const hiddenByMerge = (node: HtmlNode): boolean => readByMerge.has(node);
 
 /**
  * A merge read `host` and hid the words in it. When it is a part that reached a nameable, the nameable is listed by those
- * words from now on. The merge's own `stop` keeps its list: the merge names it by the same words, in their place.
+ * words from now on.
  */
-export function partMerged(host: HtmlNode, stop: HtmlNode | null): void {
+export function partMerged(host: HtmlNode): void {
   const reached = reachedBy.get(host);
-  if (!reached || (reached.target === stop && reached.attribute === 'aria-labelledby')) return;
+  if (!reached) return;
   const ids = wordsOf(host, reached.id);
   if (ids === reached.ids) return;
   const listed = ` ${reached.target.attributes[reached.attribute]} `;
@@ -230,8 +237,10 @@ function wordsOf(host: HtmlNode, id: string): string {
   const collect = (node: HtmlNode): void => {
     for (const inner of node.children) {
       if (inner.tag === '#text') continue;
-      if (readByMerge.has(inner)) {
-        if (inner.attributes['id']) ids.push(inner.attributes['id']);
+      const read = readByMerge.get(inner);
+      if (read) {
+        if (read !== 'into' && inner.attributes['id']) ids.push(inner.attributes['id']);
+        if (read !== 'whole') collect(inner);
       } else if (passedOver(inner)) continue;
       else if (holdsMerged(inner)) collect(inner);
       else {

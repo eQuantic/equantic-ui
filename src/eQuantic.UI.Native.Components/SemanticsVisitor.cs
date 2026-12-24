@@ -49,7 +49,30 @@ internal sealed partial class SemanticsVisitor(List<SemanticNode> nodes,
     /// <summary>The name of <paramref name="nameable"/>: what its label parts say, over <paramref name="own"/>, and
     /// <paramref name="own"/> when they say nothing, the browser's order for <c>aria-labelledby</c> and
     /// <c>aria-label</c>.</summary>
-    private string? NameOf(LayoutNode nameable, string? own) => _named?.LabelOf(nameable) ?? own;
+    private string? NameOf(LayoutNode nameable, string? own)
+    {
+        if (_named?.LabelOf(nameable) is not { } said) return own;
+        _namedByAPart[IdOf(nameable)] = nameable;
+        return said;
+    }
+
+    /// <summary>The stops this walk announced under the name a part gave them, by the id each is announced with: a merge
+    /// around them reads the part's words where they stand (<see cref="Visit(MergeSemantics, LayoutNode)"/>).</summary>
+    private readonly Dictionary<int, LayoutNode> _namedByAPart = [];
+
+    /// <summary>What <paramref name="stop"/>, which this walk announced inside a merge, adds to the merged name in its
+    /// place: its name, unless a part gave it. Then the words are read where the part stands, so a control says only
+    /// those of a part it holds, which are read nowhere else.</summary>
+    private string? SaysInItsPlace(SemanticNode stop) =>
+        !_namedByAPart.TryGetValue(stop.Id, out var nameable) ? stop.Label
+        : IsControl(stop.Role) ? _named!.LabelOf(nameable, nameable, inside: true)
+        : null;
+
+    /// <summary>What the parts that stand outside <paramref name="merge"/> name <paramref name="stop"/> by, which nothing
+    /// inside the merge says.</summary>
+    private string? NamedFromOutside(LayoutNode merge, SemanticNode stop) =>
+        _namedByAPart.TryGetValue(stop.Id, out var nameable) ? _named!.LabelOf(nameable, merge, inside: false) : null;
+
 
     /// <summary>What the description parts that reach <paramref name="nameable"/> say, after <paramref name="own"/>,
     /// the nameable's own description, as the web lists the parts after the ids the element already lists. Null when

@@ -4,7 +4,7 @@
  */
 
 import type { HtmlNode } from '../../core/types';
-import { containerLowered, hideMerged, partLowered, partMerged, passedOver, type PartsMark } from '../naming-parts';
+import { containerLowered, hiddenByMerge, hideMerged, partLowered, partMerged, passedOver, type PartsMark } from '../naming-parts';
 import type { DescriptionPartNode, ExcludeSemanticsNode, LabelPartNode, MergeSemanticsNode, SemanticsNode, VisualNodeValue } from '../nodes';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
@@ -168,7 +168,8 @@ const mergedHosts = new WeakSet<HtmlNode>();
  * parts of a row are named apart; each part with something to say is named by an id and hidden, and the first
  * control names itself by them in reading order. With no control the host is the stop, and this answers the ids
  * that name it, or null when the host is no stop: a control is, or nothing says anything. Every element walked is
- * REACHED INTO, so a component inside is never lowered again without the merge around it. A merge that is a
+ * REACHED INTO, so a component inside is never lowered again without the merge around it. A container is walked into
+ * after its label, and hidden when it holds no control, so it is heard once (#2905). A merge that is a
  * `heading` is the one difference: the host is the stop, whatever is inside, named by the parts it hides, and a
  * control inside is left as it is and is no part of the name.
  */
@@ -213,17 +214,23 @@ function mergeReading(child: HtmlNode, prefix: string, heading = false): string 
       if (saysSomething(node)) ids.push(idOf(node, `${prefix}-${next++}`));
       return;
     }
-    if (heading && namedByAuthor(node) && (!readsAsOne(node) || mergeHolds(node, control, true))) {
-      // A group its author named says its name and is then read into, and a part named over a control says its name
-      // alone. What holds a control is not hidden, for the same reason, and a group that holds none is, or a reader
-      // would land on it and hear its name again.
-      ids.push(idOf(node, `${prefix}-${next++}`));
-      if (readsAsOne(node)) return;
+    if (!readsAsOne(node)) {
+      // A container its author named says its name and is then read into, unless a part inside it names it: then its name
+      // is among the words it holds.
+      const named = namedByAuthor(node) && !namedByItsParts(node);
+      if (named) ids.push(idOf(node, `${prefix}-${next++}`));
       for (const inner of node.children) collect(inner);
-      if (!mergeHolds(node, control, true)) hideMerged(node);
+      // One that holds no control is hidden with its words, or a reader would land on it and hear its name again. One that
+      // holds a control keeps its role: hiding it would hide the control with it.
+      if (groups(node) && !firstMergeControl(node)) hideMerged(node, named ? 'named' : 'into');
       return;
     }
-    if (mergeHolds(node, control, namedByAuthor(node)) || !readsAsOne(node)) {
+    if (heading && namedByAuthor(node) && mergeHolds(node, control, true)) {
+      // A part named over a control says its name alone, and is not hidden, for the same reason.
+      ids.push(idOf(node, `${prefix}-${next++}`));
+      return;
+    }
+    if (mergeHolds(node, control, namedByAuthor(node))) {
       for (const inner of node.children) collect(inner);
       return;
     }
@@ -234,7 +241,7 @@ function mergeReading(child: HtmlNode, prefix: string, heading = false): string 
   };
   collect(child);
   // What a part inside named is named by the words this hid from it.
-  for (const node of walked) partMerged(node, control);
+  for (const node of walked) partMerged(node);
   if (control) {
     // Only its own name: nothing to join, so the control is read as it was.
     if (ids.length > 1) control.attributes['aria-labelledby'] = ids.join(' ');
@@ -310,6 +317,22 @@ const MERGE_CONTAINER_ROLES = new Set([
   'group', 'status', 'log', 'alert', 'list', 'listbox', 'table', 'grid', 'row', 'rowgroup', 'tablist',
   'radiogroup', 'dialog', 'alertdialog', 'tree', 'region', 'none', 'presentation',
 ]);
+
+/** Whether what an element holds names it, a part a nameable's `aria-labelledby` lists, and says something: that name is
+ *  over the one its author gave it (C# twin: NamedByItsParts). */
+function namedByItsParts(node: HtmlNode): boolean {
+  const listed = (node.attributes['aria-labelledby'] ?? '').split(' ').filter((id) => id);
+  const speaks = (inner: HtmlNode): boolean =>
+    (listed.includes(inner.attributes['id'] ?? '') && (hiddenByMerge(inner) || saysSomething(inner))) ||
+    inner.children.some(speaks);
+  return listed.length > 0 && node.children.some(speaks);
+}
+
+/** Whether a reader stops on an element that is read into: it has a role that groups (C# twin: Groups). */
+function groups(node: HtmlNode): boolean {
+  const role = (node.attributes['role'] ?? '').split(' ').filter((token) => token)[0];
+  return role !== undefined && role !== 'none' && role !== 'presentation';
+}
 
 /** Whether an element is one part: it holds only text, it is named by a label, it is an image, or it has a
  *  role of its own that does not group what it holds (C# twin: ReadsAsOne). */

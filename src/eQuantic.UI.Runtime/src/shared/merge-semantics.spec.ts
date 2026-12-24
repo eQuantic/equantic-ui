@@ -123,9 +123,16 @@ const withRole = (tree: HtmlNode, role: string): HtmlNode => {
   return found!.node;
 };
 
+/** The elements of a lowered tree with a role a reader meets: none is hidden, nor inside what is. */
+const met = (tree: HtmlNode): HtmlNode[] =>
+  [...walk(tree)]
+    .filter(({ node, above }) => [...above, node].every((its) => its.attributes['aria-hidden'] !== 'true'))
+    .map(({ node }) => node)
+    .filter((node) => node.attributes['role']);
+
 /**
  * A part names a nameable by its words, and a merge hides the words it reads (#2856): whichever is around the other, the
- * nameable keeps its role and its name.
+ * nameable keeps its name, and a container the merge read whole is heard once, in the merge.
  */
 describe('a merge and a part that names', () => {
   const plan = () => new LabelPart(text('Plan'));
@@ -134,21 +141,54 @@ describe('a merge and a part that names', () => {
     for (const child of children) node.add(child as never);
     return node;
   };
-  const containers: [string, string, () => unknown][] = [
-    ['a set of radios', 'radiogroup', () => new Adjustable(column(plan(), text('Monthly')), () => {}, null, 'radiogroup')],
-    ['a group', 'group', () => new Group(column(plan(), text('Monthly')))],
-    ['a live region', 'status', () => new LiveRegion(column(plan(), text('Monthly')))],
+  const containers: [string, string, (content: unknown, label?: string) => unknown][] = [
+    ['a set of radios', 'radiogroup', (content, label) => new Adjustable(content as never, () => {}, null, 'radiogroup', null, 'vertical', label)],
+    ['a group', 'group', (content, label) => Object.assign(new Group(content as never), { label })],
+    ['a live region', 'status', (content, label) => Object.assign(new LiveRegion(content as never), { label })],
   ];
   for (const [what, role, container] of containers)
-    for (const level of [undefined, 2])
-      it(`leaves ${what} its role and its name inside a merge${level ? ' that is a heading' : ''}`, () => {
-        const tree = lower(new MergeSemantics(line(container(), text('Billing')), level ?? null));
+    for (const level of [undefined, 2]) {
+      const merged = (inside: unknown) => {
+        const tree = lower(new MergeSemantics(line(inside, text('Billing')), level ?? null));
+        return { tree, stop: level ? withRole(tree, 'heading') : tree };
+      };
+      const where = level ? 'a merge that is a heading' : 'a merge';
 
-        const named = withRole(tree, role);
-        expect(heard(named, tree)).toBe('Plan');
-        const stop = level ? withRole(tree, 'heading') : tree;
+      it(`hears ${what} a part names once, in ${where}`, () => {
+        const { tree, stop } = merged(container(column(plan(), text('Monthly'))));
+
+        expect(heard(stop, tree)).toBe('Plan Monthly Billing');
+        expect(met(tree)).toEqual([stop]);
+      });
+
+      it(`hears ${what} its author named once, in ${where}`, () => {
+        const { tree, stop } = merged(container(text('Monthly'), 'Plan'));
+
+        expect(heard(stop, tree)).toBe('Plan Monthly Billing');
+        expect(met(tree)).toEqual([stop]);
+      });
+
+      it(`hears ${what} named twice by its part alone, in ${where}`, () => {
+        const { tree, stop } = merged(container(column(plan(), text('Monthly')), 'Settings'));
+
         expect(heard(stop, tree)).toBe('Plan Monthly Billing');
       });
+
+      it(`hears ${what} by its label when its part says nothing, in ${where}`, () => {
+        const silent = new LabelPart(new ExcludeSemantics(text('JD')));
+        const { tree, stop } = merged(container(column(silent, text('Monthly')), 'Settings'));
+
+        expect(heard(stop, tree)).toBe('Settings Monthly Billing');
+      });
+
+      it(`leaves ${what} that holds a control its role and its name inside ${where}`, () => {
+        const { tree } = merged(container(column(plan(), new Pressable(text('Monthly'), () => {}))));
+
+        const named = met(tree).find((node) => node.attributes['role'] === role)!;
+        expect(named, 'the container is still met, since hiding it would hide the control').toBeDefined();
+        expect(heard(named, tree)).toBe('Plan');
+      });
+    }
 
   it('leaves a control that is no stop of the merge the name its part gave it', () => {
     const check = new Pressable(text('Send news'), () => {});
@@ -156,6 +196,13 @@ describe('a merge and a part that names', () => {
     const tree = lower(new MergeSemantics(column(check, column(other, new LabelPart(text('Weekly'))))));
 
     expect(heard(withRole(tree, 'checkbox'), tree)).toBe('Weekly');
+  });
+
+  it('names the control that is its stop by the words of its part once, in their place', () => {
+    const check = Object.assign(new Pressable(new Row(8), () => {}), { role: 'checkbox', selected: true });
+    const tree = lower(new MergeSemantics(column(line(check, new LabelPart(text('I accept'))), text('the terms'))));
+
+    expect(heard(withRole(tree, 'checkbox'), tree)).toBe('I accept the terms');
   });
 
   it('names a dialog by a title that is a merge', () => {
@@ -170,6 +217,13 @@ describe('a merge and a part that names', () => {
     const tree = lower(new Overlay(column(new LabelPart(title))));
 
     expect(heard(withRole(tree, 'dialog'), tree)).toBe('Rename file');
+  });
+
+  it('names a dialog by a title that is a merge around a group, by its label and by its words', () => {
+    const group = Object.assign(new Group(line(text('beta'))), { label: 'Acme' });
+    const tree = lower(new Overlay(column(new LabelPart(new MergeSemantics(line(group, new Group(text('cloud')))))) ));
+
+    expect(heard(withRole(tree, 'dialog'), tree)).toBe('Acme beta cloud');
   });
 
   it('names a group by a part inside a merge that holds the part alone', () => {

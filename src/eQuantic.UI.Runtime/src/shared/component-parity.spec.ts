@@ -23,6 +23,7 @@ import type { HtmlNode } from '../core/types';
 import { TAKES_KEY_FIRST } from '../dom/shortcuts';
 import { VisualNodeComponent } from './visual-node-component';
 import {
+  Adjustable,
   AdaptiveNode,
   Anchored,
   Box,
@@ -57,6 +58,7 @@ import {
   VisualNode,
   Overlay,
   LabelPart,
+  LiveRegion,
   DescriptionPart,
   Group,
   Pinned,
@@ -273,6 +275,20 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     return node;
   };
   const still = (node: unknown) => ({ node, presses: [] });
+  // The C# NamedByItsPart: a container a part inside it names, beside words of its own.
+  const namedByItsPart = (container: (content: never) => unknown) =>
+    line(
+      false,
+      container(
+        column(
+          8,
+          new LabelPart(new Text('Plan', 'label', photonTheme.textPrimary)),
+          new Text('Monthly', 'bodyM', photonTheme.textPrimary),
+        ) as never,
+      ),
+      new Text('Billing', 'bodyM', photonTheme.textPrimary),
+    ) as never;
+  const radios = (content: never) => new Adjustable(content, () => {}, null, 'radiogroup');
   // The C# CollapsedBoxes: a collapsing header over a box that names every member a collapsed look can, over a resting
   // look of its own and a transition that must leave the named members out, and a fill with a hover.
   const collapsedBoxes = (simulated: boolean) => {
@@ -1157,6 +1173,45 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             { label: 'Warning' },
           ),
           new Text('Disk almost full', 'bodyM', photonTheme.textPrimary),
+        ),
+      ),
+    ),
+    'merge-a-set-of-radios-a-part-names': still(new MergeSemantics(namedByItsPart(radios))),
+    'merge-a-heading-around-a-set-of-radios-a-part-names': still(new MergeSemantics(namedByItsPart(radios), 2)),
+    'merge-a-group-a-part-names': still(new MergeSemantics(namedByItsPart((content) => new Group(content)))),
+    'merge-a-heading-around-a-group-a-part-names': still(new MergeSemantics(namedByItsPart((content) => new Group(content)), 2)),
+    'merge-a-live-region-a-part-names': still(new MergeSemantics(namedByItsPart((content) => new LiveRegion(content)))),
+    'merge-a-heading-around-a-live-region-a-part-names': still(
+      new MergeSemantics(namedByItsPart((content) => new LiveRegion(content)), 2),
+    ),
+    'merge-a-group-its-author-named': still(
+      new MergeSemantics(
+        line(
+          false,
+          Object.assign(new Group(new Text('Monthly', 'bodyM', photonTheme.textPrimary)), { label: 'Plan' }),
+          new Text('Billing', 'bodyM', photonTheme.textPrimary),
+        ),
+      ),
+    ),
+    'merge-a-group-named-twice': still(
+      new MergeSemantics(namedByItsPart((content) => Object.assign(new Group(content), { label: 'Settings' }))),
+    ),
+    'merge-a-group-that-holds-a-control': still(
+      new MergeSemantics(
+        namedByItsPart(
+          (content) =>
+            new Group(line(false, content, new Pressable(new Text('Change', 'bodyM', photonTheme.textPrimary), () => {}))),
+        ),
+      ),
+    ),
+    'layer-titled-by-a-merge': still(
+      new Overlay(
+        new LabelPart(
+          line(
+            false,
+            new MergeSemantics(new Text('Rename', 'title', photonTheme.textPrimary), 2),
+            new Text('file', 'title', photonTheme.textPrimary),
+          ),
         ),
       ),
     ),

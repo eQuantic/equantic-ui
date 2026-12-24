@@ -17,6 +17,12 @@ namespace eQuantic.UI.Web;
 /// </para>
 ///
 /// <para>
+/// A CONTAINER (an element with a role that groups) is walked into, and the label its author gave it is a part said before
+/// its contents, unless a part inside names it. When it holds no control it is hidden too, or a reader would land on it
+/// after the merged stop and hear it again (#2905). When it holds one it stays, since hiding it would hide the control.
+/// </para>
+///
+/// <para>
 /// A merge that is a HEADING reads differently in one way: the host is the stop, whatever is inside, named
 /// by the parts it hides, and a control inside is left as it is and is no part of the name, since a heading
 /// is not pressed. The host's tag and role are written by the lowering, which knows what the child lowered to,
@@ -66,7 +72,7 @@ internal static class MergedReading
         var next = 0;
         Collect(child, control, ids, walked, idPrefix, heading, ref next);
         // What a part inside named is named by the words this hid from it.
-        foreach (var element in walked) NamingParts.Merged(element, control);
+        foreach (var element in walked) NamingParts.Merged(element);
         if (control is not null)
         {
             // Only its own name: nothing to join, so the control is read as it was.
@@ -114,18 +120,26 @@ internal static class MergedReading
             if (SaysSomething(element)) ids.Add(IdOf(element, $"{prefix}-{next++}"));
             return;
         }
-        if (heading && NamedByAuthor(element) && (!ReadsAsOne(element) || Holds(element, control, namedByAuthor: true)))
+        if (!ReadsAsOne(element))
         {
-            // A group its author named says its name and is then read into, and a part named over a control (a logo that
-            // is a link) says its name alone, as Photon announces each. What holds a control is not hidden, for the same
-            // reason, and a group that holds none is, or a reader would land on it and hear its name again.
-            ids.Add(IdOf(element, $"{prefix}-{next++}"));
-            if (ReadsAsOne(element)) return;
+            // A container its author named says its name and is then read into, unless a part inside it names it: then its
+            // name is among the words it holds, as Photon announces each.
+            var named = NamedByAuthor(element) && !NamedByItsParts(element);
+            if (named) ids.Add(IdOf(element, $"{prefix}-{next++}"));
             foreach (var child in element.Children) Collect(child, control, ids, walked, prefix, heading, ref next);
-            if (!Holds(element, control, namedByAuthor: true)) Hide(element);
+            // One that holds no control is hidden with its words, or a reader would land on it and hear its name again. One
+            // that holds a control keeps its role: hiding it would hide the control with it.
+            if (Groups(element) && FirstControl(element) is null) Hide(element, named ? MergeRead.Named : MergeRead.Into);
             return;
         }
-        if (Holds(element, control, NamedByAuthor(element)) || !ReadsAsOne(element))
+        if (heading && NamedByAuthor(element) && Holds(element, control, namedByAuthor: true))
+        {
+            // A part named over a control (a logo that is a link) says its name alone, as Photon announces it, and is not
+            // hidden, for the same reason.
+            ids.Add(IdOf(element, $"{prefix}-{next++}"));
+            return;
+        }
+        if (Holds(element, control, NamedByAuthor(element)))
         {
             foreach (var child in element.Children) Collect(child, control, ids, walked, prefix, heading, ref next);
             return;
@@ -137,10 +151,10 @@ internal static class MergedReading
     }
 
     /// <summary>A merge read this element and hides it, since its words are the merged stop's now.</summary>
-    private static void Hide(RealizedElement element)
+    private static void Hide(RealizedElement element, MergeRead read = MergeRead.Whole)
     {
         Set(element, "aria-hidden", "true");
-        element.HiddenByMerge = true;
+        element.ReadByMerge = read;
     }
 
     /// <summary>Whether an element is a <see cref="Primitives.Text"/> with a run that links: runs and nothing else, one of them an
@@ -171,6 +185,23 @@ internal static class MergedReading
     /// what it holds. A name of spaces names nothing, for a browser and on Photon.</summary>
     private static bool NamedByAuthor(RealizedElement element) =>
         !string.IsNullOrWhiteSpace(Attribute(element, "aria-label")) || !string.IsNullOrWhiteSpace(Attribute(element, "alt"));
+
+    /// <summary>Whether what an element holds names it, a part its <c>aria-labelledby</c> lists, and says something: that
+    /// name is over the one its author gave it.</summary>
+    private static bool NamedByItsParts(RealizedElement element)
+    {
+        var listed = Ids(element.AriaLabelledBy ?? "");
+        return listed.Length > 0 && element.Children.Any(Speaks);
+
+        bool Speaks(IComponent node) => node is RealizedElement inner
+            && ((listed.Contains(Attribute(inner, "id")) && (inner.ReadByMerge is not null || SaysSomething(inner)))
+                || inner.Children.Any(Speaks));
+    }
+
+    /// <summary>Whether a reader stops on an element that is read into: it has a role that groups.</summary>
+    private static bool Groups(RealizedElement element) =>
+        Attribute(element, "role") is { } role
+        && role.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [not ("none" or "presentation"), ..];
 
     private static string[] Ids(string list) => list.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
