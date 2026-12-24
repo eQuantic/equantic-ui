@@ -1318,6 +1318,7 @@ export function buttonTheme(data: SlotData): ButtonTheme {
     controls: data.controls ? controlsTheme(data.controls as SlotData) : null,
     minWidth: slotValue<number>(data.minWidth),
     container: slotVariantStyles(data.container),
+    icon: slotVariantStyles(data.icon),
   });
 }
 
