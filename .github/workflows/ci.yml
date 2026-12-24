@@ -149,6 +149,9 @@ jobs:
   # the report.
   commit-messages:
     runs-on: ubuntu-latest
+    # It reads the tree and nothing else.
+    permissions:
+      contents: read
     steps:
       # Full history: the guard refuses to walk a range it cannot resolve rather than report a
       # clean sweep of nothing.
@@ -356,6 +359,9 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    # It reads the tree and nothing else.
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
@@ -382,6 +388,9 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.extension != 'false' }}
     runs-on: ubuntu-latest
+    # It reads the tree, and its artifacts stay in the run, which asks for nothing more.
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
@@ -420,6 +429,9 @@ jobs:
     # copies a zip that is committed, and a job on a Mac is one more the pool can leave without a runner,
     # which fails a merge group. Its `os` stays because the required check is named by it.
     runs-on: ${{ needs.changes.outputs.code != 'false' && matrix.os == 'windows-latest' && 'windows-latest' || 'ubuntu-latest' }}
+    # It reads the tree, and its artifacts stay in the run, which asks for nothing more.
+    permissions:
+      contents: read
     env:
       EQ_RUN: ${{ needs.changes.outputs.code != 'false' }}
     strategy:
@@ -694,6 +706,11 @@ jobs:
     # alone runs none of them.
     if: ${{ !cancelled() && needs.changes.outputs.scope != 'proved' && (needs.test-runtime.result == 'success' || needs.test-runtime.result == 'skipped') }}
     runs-on: ${{ (needs.changes.outputs.dotnet_tests == 'false' || (needs.changes.outputs.code == 'false' && matrix.group == 'conformance')) && 'ubuntu-latest' || matrix.os }}
+    # It reads the tree, and in the merge queue's run the pull requests of the group, whose wiki branches
+    # scripts/checkout-wiki.sh merges.
+    permissions:
+      contents: read
+      pull-requests: read
     env:
       EQ_RUN: ${{ needs.changes.outputs.dotnet_tests != 'false' && !(needs.changes.outputs.code == 'false' && matrix.group == 'conformance') }}
     strategy:
@@ -1432,6 +1449,9 @@ jobs:
     needs: [changes]
     if: ${{ !cancelled() && (github.event_name == 'merge_group' || needs.changes.outputs.aot != 'false') }}
     runs-on: windows-latest
+    # It reads the tree, and its artifacts stay in the run, which asks for nothing more.
+    permissions:
+      contents: read
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -1496,6 +1516,9 @@ jobs:
     needs: [changes]
     if: ${{ !cancelled() && needs.changes.outputs.benchmarks != 'false' }}
     runs-on: ubuntu-latest
+    # It reads the tree and nothing else.
+    permissions:
+      contents: read
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -1634,6 +1657,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    # It checks nothing out: the packages it installs from are artifacts of this run.
+    permissions: {}
     steps:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
