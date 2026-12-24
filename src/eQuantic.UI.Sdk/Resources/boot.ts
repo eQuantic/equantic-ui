@@ -624,7 +624,8 @@ async function loadAndMountPage(
  * Client-side (SPA) navigation: loads the target page bundle and reconciles it into the root against the
  * outgoing page's tree — no hydration (there is no fresh SSR content on a client navigation), no full
  * reload. Reconciling (rather than wiping + remounting) is what makes a shared layout shell persist: the
- * reconciler keeps the shell's DOM and only patches the changed content. The outgoing page is disposed
+ * reconciler keeps the shell's DOM and only patches the changed content. What a page's own components and
+ * scroll views keep goes with the page; a layout's stays (`UseLayout`). The outgoing page is disposed
  * *after* the swap, without tearing down the (now-reconciled) DOM.
  *
  * The outgoing page stays on screen until the new bundle has loaded and rendered — no "Loading…" flash —
