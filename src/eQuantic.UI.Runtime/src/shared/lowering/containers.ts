@@ -1036,17 +1036,15 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
     describedBy = words.length > 0 ? `eq-tip-${hashDeclaration(words)}` : `eq-tip-at-${pathScope(path)}`;
   }
 
-  // The menu/listbox contract: the id is the POSITION's, not a hash of the text — an adaptive shell
+  // The menu/listbox contract: the id is the panel's place in the tree, not a hash of its text — an adaptive shell
   // mounts the same menu twice (desktop and compact layouts), and two open clones hashing their
-  // text would collide, sending aria-activedescendant to whichever came first in the document. A
-  // position's id is given to no other node in the document. It NEED not match the C# producer's
-  // spelling: an open panel never comes from SSR (it opens by interaction), so hydration never
-  // compares these ids — the one place both spellings could meet.
+  // text would collide, sending aria-activedescendant to whichever came first in the document. The C# producer writes
+  // the same one: a panel with a motion is in the server's page while it is closed, so hydration compares it (#2913).
   const panelRole =
     node.panelRole === 'menu' || node.panelRole === 'listbox' || node.panelRole === 'dialog'
       ? node.panelRole
       : null;
-  const panelId = panelRole ? `eq-panel-${positionOf(context.frame, node).id}` : null;
+  const panelId = panelRole ? `eq-panel-${pathScope(path)}` : null;
 
   // The name a listbox takes from the textarea it completes (C# twin): a combobox names the list it controls, and a
   // textbox does not, so the list is named after the field, as a web autocomplete labels its listbox by its input.

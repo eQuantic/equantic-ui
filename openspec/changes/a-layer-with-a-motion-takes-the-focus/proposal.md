@@ -15,6 +15,8 @@ nothing asked again. An `Anchored` panel with a `motion` wrote the same transiti
 - A closed anchored panel with a `motion`, and its scrim, are inert, as a closed overlay is, so an `autofocus` in the panel
   asks each time the panel opens.
 - A modal layer takes the focus in a tab that draws no frame too, by the wait its fields already had.
+- A panel with a role has one id in the server's page and in the browser's. The server named it by its words and the browser
+  by its place, on the ground that an open panel never comes from the server. A closed one with a motion does.
 
 ## Impact
 

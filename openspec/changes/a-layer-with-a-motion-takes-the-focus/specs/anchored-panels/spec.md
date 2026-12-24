@@ -8,11 +8,21 @@ in it SHALL take the focus, every time it opens, on the web as on Photon.
 
 #### Scenario: A panel opened twice
 
-- **WHEN** an anchored panel with a motion, whose field stands in a `Focus(autofocus: true)`, is opened, closed and opened
-  again by the keyboard
+- **WHEN** an anchored panel with a motion, whose field has `autofocus` while the panel is open, is opened, closed and
+  opened again by the keyboard
 - **THEN** the field has the focus both times, and what is typed goes into it
 
 #### Scenario: A panel that has not opened yet
 
 - **WHEN** a page is drawn with such a panel closed
 - **THEN** the panel's field does not have the focus
+
+### Requirement: A panel's id is its place in the tree
+
+The id an anchored panel with a role is named by SHALL be its place in the tree, the same in the server's page and in the
+browser's, so a panel the page holds closed is taken over with no difference, and two panels of the same words have two ids.
+
+#### Scenario: A closed panel in the server's page
+
+- **WHEN** the server draws a page that keeps a closed panel with a role and a motion, and the browser takes it over
+- **THEN** the panel has the id the server wrote

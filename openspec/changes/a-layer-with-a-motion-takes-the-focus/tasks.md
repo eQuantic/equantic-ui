@@ -5,4 +5,5 @@
 - [x] 3. One wait for a frame, used by the mount hook and by the focus driver
 - [x] 4. The dashboard's `/focus/layers` screen
 - [x] 5. The browser spec in Chromium and Firefox, and the same screen through the Photon host
-- [x] 6. The ledger entry
+- [x] 6. One id for a panel on both sides, compared by the parity net
+- [x] 7. The ledger entry

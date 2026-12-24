@@ -47,8 +47,8 @@ public sealed class LayerFocusScreen : StatefulComponent
                 Button("Filter", Variant.Secondary, onPressed: () => SetState(() => _filtering = true)),
                 Anchored(
                     Button("Label", Variant.Secondary, onPressed: () => SetState(() => _labelling = true)),
-                    Panel(theme, Focus(TextInput(_label, value => SetState(() => _label = value), "Label's text"),
-                        autofocus: true)),
+                    Panel(theme, TextInput(_label, value => SetState(() => _label = value), "Label's text",
+                        autofocus: _labelling)),
                     open: _labelling, onDismiss: () => SetState(() => _labelling = false),
                     panelRole: AnchorPanelRole.Dialog, motion: Fade),
             ]),

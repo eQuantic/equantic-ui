@@ -308,13 +308,11 @@ internal sealed partial class WebLoweringVisitor
                 : $"eq-tip-at-{LoweringPath.Scope(_path)}";
         }
 
-        // The menu/listbox panel id: FNV of the panel's text. The TS producer hashes its PATH
-        // instead (unique when an adaptive shell mounts the same menu twice) — the spellings may
-        // differ because an OPEN panel never comes from SSR, so hydration never compares them.
-        // An app that does SSR an open listbox gets a benign id patch on hydration, nothing more.
-        var panelId = anchored.PanelRole != AnchorPanelRole.None
-            ? $"eq-panel-{StyleAtomizer.Hash(TextContentOf(anchored.Panel))}"
-            : null;
+        // The menu/listbox panel's id is its place in the tree, as a label's and a cell's are, and the client writes the
+        // same one: a panel with a motion is in the server's page while it is closed, so hydration compares it (#2913). Not
+        // a hash of its words: an adaptive shell draws the same menu twice, and two panels of one id would send
+        // aria-activedescendant to whichever stands first.
+        var panelId = anchored.PanelRole != AnchorPanelRole.None ? $"eq-panel-{LoweringPath.Scope(_path)}" : null;
 
         // The name a listbox takes from the textarea it completes (TS twin): a combobox names the list it controls,
         // and a textbox does not, so the list is named after the field, as a web autocomplete labels its listbox by

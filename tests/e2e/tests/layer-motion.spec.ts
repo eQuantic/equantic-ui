@@ -41,7 +41,7 @@ test('a shortcut opens the search with the focus in its field, and Escape leaves
 
   await page.keyboard.press('Escape');
   await expect(words(page)).toBeHidden();
-  await expect(words(page)).not.toBeFocused();
+  await expect(page.locator('body'), 'nothing had the focus before it opened').toBeFocused();
 });
 
 test('a button opens it, and closing by a control or by Escape gives the focus back to the button', async ({ page }) => {
@@ -77,7 +77,7 @@ test('a layer that asks for nothing starts on its first control, each time it op
 test('an anchored panel gives its field the focus each time it opens', async ({ page }) => {
   await open(page, ROUTE);
   await watchTheFade(page);
-  await expect(labelText(page), 'closed, it asks the page for nothing').not.toBeFocused();
+  await expect(page.locator('body'), 'closed, it asks the page for nothing').toBeFocused();
   for (const typed of ['one', 'two']) {
     await button(page, 'Label').focus();
     await page.keyboard.press('Enter');

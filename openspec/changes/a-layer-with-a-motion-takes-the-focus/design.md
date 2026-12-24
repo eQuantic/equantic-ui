@@ -24,5 +24,12 @@ something else meanwhile, and one that the layer closed. None of those questions
 **A closed panel is inert.** The focus driver reads which controls are stops from attributes, never from a style, since
 reading one costs a layout. A closed overlay already said it was out with `inert`, and a closed panel said nothing.
 
+**An autofocus yields to the control that opened the panel, for now.** A panel is no focus scope, so a `Focus(autofocus:
+true)` in it finds the opener focused in its scope and asks for nothing, which is #1897's rule. A field's own `autofocus`
+does not ask that way yet and takes the focus. #1900 changes the rule for both: an autofocus yields only to somebody typing.
+
+**A panel's id is its place.** The labels, the descriptions and the cells already name themselves by `LoweringPath.Scope`,
+the same on both sides. The parity net compares the ids now, where it reduced them to a shape before.
+
 **One wait.** The mount hook and the driver each waited a frame, and only the hook had a timer for a tab that draws none.
 Both use `inTheNextFrame` now, so the hook's focus still comes before the layer's own.
