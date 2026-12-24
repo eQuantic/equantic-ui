@@ -160,9 +160,12 @@ public static class ShadowedRuntimeMembers
     {
         var errors = new List<CompilationError>();
 
+        // One only an initializer reads is the constructor's, and lands on no name of the instance (HoldsParameter).
         foreach (var parameter in component.Constructors
                      .Where(ctor => ctor.IsPrimaryConstructor)
-                     .SelectMany(ctor => ctor.Parameters))
+                     .SelectMany(ctor => ctor.Parameters)
+                     .Where(parameter => component.IsPrimitive || component.ClassSyntax is not { } type || parameter.Node is not { } declared
+                         || type.HoldsParameter(declared, model)))
         {
             Collides(parameter.Name, "primary-constructor parameter");
         }

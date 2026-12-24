@@ -7,4 +7,7 @@
   app's own, whose constructor ran first. Everywhere else the class starts them, as before. A parameter is held on the
   instance only where a member reads it, as a plain class's is, so EQ1007 lets go of a component's parameter that only
   an initializer reads beside a member of its name, and `long Count = count` and `Href = href?.Trim()` answer as .NET's.
+  A property a derived type can override keeps a store at each level of the chain, `$title` and `$title$Home`, in a
+  component as in a class and a record, so what a base's constructor writes to it stands and `base.Title` answers the
+  base's.
   Proposed and archived through OpenSpec (`openspec/specs/transpiler-classes`, `openspec/specs/transpiler-names`).

@@ -143,10 +143,12 @@ public static class TypeDeclarationExtensions
 
     /// <summary>
     /// Whether a function an initializer or the base clause makes shares <paramref name="parameter"/> with the
-    /// members, one of them writing it: <c>Func&lt;int&gt; _read = () =&gt; count;</c> beside a method that steps
-    /// <c>count</c>. C# keeps one <c>count</c> for both. Over a base the twin evaluates the initializer before
-    /// there is a <c>this</c>, so the function reads the constructor's own parameter, and the instance reads and
-    /// writes that same one (<see cref="TwinConstructor.Shared"/>) instead of a copy of it (#2772).
+    /// members: <c>Func&lt;int&gt; _read = () =&gt; count;</c> beside a method that steps <c>count</c>. C# keeps one
+    /// <c>count</c> for both. Over a base the twin evaluates the initializer before there is a <c>this</c>, so the
+    /// function reads the constructor's own parameter, and the instance reads and writes that same one
+    /// (<see cref="TwinConstructor.Shared"/>) instead of a copy of it (#2772). Whether anything writes it is not
+    /// asked: a deconstruction, a member of a struct, a method that writes its own value and a page's hydration all
+    /// do, and one of them missed is two values where C# has one.
     /// </summary>
     internal static bool SharesParameter(this TypeDeclarationSyntax type, ParameterSyntax parameter, SemanticModel? model)
     {
@@ -156,7 +158,7 @@ public static class TypeDeclarationExtensions
             .Where(identifier => identifier.Identifier.ValueText == name
                 && (symbol is null || SymbolEqualityComparer.Default.Equals(model!.GetSymbolInfo(identifier).Symbol, symbol)))
             .ToList();
-        return named.Any(identifier => identifier.IsWritten()) && named.Any(KeptByAFunctionOfTheConstructors);
+        return named.Any(KeptByAFunctionOfTheConstructors) && type.HoldsParameter(parameter, model);
 
         bool KeptByAFunctionOfTheConstructors(IdentifierNameSyntax identifier)
         {

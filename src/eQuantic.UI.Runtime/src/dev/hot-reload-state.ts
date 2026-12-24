@@ -341,8 +341,9 @@ function ownSpec(
     : undefined;
 }
 
-/** The property a member serves: a store `$name` keeps the value of the property `name`. */
-const property = (member: string): string => (member.startsWith('$') ? member.slice(1) : member);
+/** The property a member serves: a store `$name`, an override's `$name$Type`, keeps the value of the property `name`. */
+const property = (member: string): string =>
+  member.startsWith('$') ? member.split('$')[1] : member;
 
 /** What the reloaded page declares for one member, by the class or the spec that owns it. */
 function memberDeclared(owner: unknown, member: string): Declared {

@@ -90,9 +90,10 @@ constructor that chains with `: this(…)` SHALL run them once, through the cons
 A component's fields and auto-properties SHALL start as a plain class's do: a primary constructor's parameters SHALL
 have the values they were given before any initializer runs, the initializers SHALL run in the order they are written,
 a field's and a property's alike, and a component that derives from one of the app's or a library's own SHALL run them
-before its base's constructor and before the arguments it hands it. An auto-property that overrides one its base starts
-SHALL hold its own start. A parameter SHALL be held on the instance only where a member reads it, and what an
-initializer steps SHALL be what the members read; a lambda an initializer makes SHALL read what a method wrote. The
+before its base's constructor and before the arguments it hands it. What a member
+that constructor calls writes SHALL stand. A parameter SHALL be held on the instance only where a member reads it, and
+what an initializer steps SHALL be what the members read; a function an initializer makes SHALL read what a member or a
+page's hydration wrote, and a delegate parameter it calls SHALL be the one the constructor was given. The
 class SHALL start a member itself wherever none of this can be told, so a component of constants alone pays no
 constructor for it.
 
@@ -116,6 +117,11 @@ constructor for it.
 
 - **WHEN** a component declares a property, a field and a property, each logging as it starts
 - **THEN** the three log in that order, as in .NET, where the fields all logged first
+
+#### Scenario: A delegate parameter an initializer calls
+
+- **WHEN** `class Save(Action<string> onSave) : StatefulComponent` declares `private readonly Action _commit = () => onSave("saved");`
+- **THEN** running `_commit` calls what `onSave` was given, where it threw
 
 #### Scenario: Over a base of the app's own
 
@@ -209,12 +215,16 @@ the constructor writes them in SHALL stay the order `a-class-is-built-as-csharp-
 
 ### Requirement: A property that can be overridden keeps its value in a store of its own
 
-A class's auto-property declared `virtual` or `override`, and its property with a backing field and an
-accessor of its own (one that uses `field`, or that writes one accessor and leaves the other to the
-compiler), SHALL keep its value in a store of its own that accessors on the twin's prototype read and
+A class's, a record's or a component's auto-property declared `virtual` or `override`, and its property with a
+backing field and an accessor of its own (one that uses `field`, or that writes one accessor and leaves the other to
+the compiler), SHALL keep its value in a store of its own that accessors on the twin's prototype read and
 write, and the twin's constructor SHALL start the store, never the property: every read of the
 property SHALL reach the most derived accessor, and no initializer SHALL reach an accessor that another
-type declares. An override that declares one accessor of a property whose base has both SHALL forward
+type declares. Each type of a chain that declares the property SHALL have a store beside its base's, as in C#: the
+override's is named after its type too (`$kind` and `$kind$KDerived`), on the wire as in the twin. What a base's
+constructor writes to the property SHALL stand, since C# starts every store before that constructor runs, and a
+constructor's write of a property with no setter SHALL reach the store of the type that declares it, past every
+override. An override that declares one accessor of a property whose base has both SHALL forward
 the other to its base. A twin that keeps a store SHALL write it in JSON under its property's name,
 read through the property.
 
@@ -223,6 +233,23 @@ read through the property.
 - **WHEN** `class KDerived : KBase { public override string Kind { get; } = "derived"; }` over
   `class KBase { public virtual string Kind => "base"; public string Read() => Kind; }`
 - **THEN** `new KDerived().Kind` and `new KDerived().Read()` answer `derived`, as in .NET
+
+#### Scenario: What a base's constructor writes to an override
+
+- **WHEN** `class Untitled(string title) : Shell(title)` declares `public override string Title { get; set; } = "Untitled";`
+  and `Shell`'s constructor writes `Title = title`
+- **THEN** `new Untitled("Ana").Title` answers `Ana`, and `base.Title` in it answers what `Shell` starts its own with, as in .NET
+
+#### Scenario: A property with no setter, written by the base's constructor
+
+- **WHEN** the property is `public virtual string Fixed { get; } = "fixed"`, overridden by one of the same form starting as `own`,
+  and the base's constructor writes `Fixed = title`
+- **THEN** `Fixed` answers `own` and `base.Fixed` answers the title, as in .NET
+
+#### Scenario: A component's
+
+- **WHEN** a component overrides `public virtual string Title => "App"` with `public override string Title { get; } = "Home"`
+- **THEN** it is built and `Title` answers `Home`, as in .NET, where writing it threw
 
 #### Scenario: A computed override over an auto-property
 

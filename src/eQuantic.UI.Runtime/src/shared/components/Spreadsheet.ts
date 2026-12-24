@@ -20,7 +20,7 @@ import { TableViewCell } from "../table-nodes";
 export class Spreadsheet extends SheetView {
     static $typeId = 'eQuantic.UI.Spreadsheets.Spreadsheet';
     static firstGuess: number = 768;
-    _scroll!: TableScroll;
+    declare _scroll: TableScroll;
     _rows: any = null;
     _columns: any = null;
     _document: any = null;
@@ -35,9 +35,9 @@ export class Spreadsheet extends SheetView {
     static grip: number = 6;
     static fillHandle: number = 7;
     _resizeBase: number = -1;
-    _offers!: CodeOffers;
-    _runs!: any;
-    _before!: any;
+    declare _offers: CodeOffers;
+    declare _runs: any;
+    declare _before: any;
     _reader: any = null;
     _measure: ((value: string) => number) | null = null;
     static runReach: number = 256;
@@ -60,10 +60,10 @@ export class Spreadsheet extends SheetView {
         const $$_runs: any = $eq.collections.dictionary<bigint, number>();
         const $$_before: any = $eq.collections.dictionary<bigint, number>();
         super(controller);
-        this._scroll = $$_scroll;
-        this._offers = $$_offers;
-        this._runs = $$_runs;
-        this._before = $$_before;
+        if (this._scroll === undefined) this._scroll = $$_scroll;
+        if (this._offers === undefined) this._offers = $$_offers;
+        if (this._runs === undefined) this._runs = $$_runs;
+        if (this._before === undefined) this._before = $$_before;
         if (this.overscan === undefined) this.overscan = 3;
         this._config = this;
         if (props && typeof props === 'object') Object.assign(this, props);

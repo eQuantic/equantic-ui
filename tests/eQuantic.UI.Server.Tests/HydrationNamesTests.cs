@@ -95,6 +95,27 @@ public class HydrationNamesTests
         public override VisualNode Build(ComponentContext context) => new Text($"half {Half}", TypeRole.BodyM);
     }
 
+    public abstract class Scaled : StatelessComponent
+    {
+        public virtual int Half { get; set => field = value / 2; }
+    }
+
+    /// <summary>An override that keeps a store beside the one of the property it overrides.</summary>
+    [Page("/hydration-overrides")]
+    public sealed class ScaledPage : Scaled, IServerPrefetch
+    {
+        public override int Half { get; set => field = value / 4; }
+
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            base.Half = 20;
+            Half = 84;
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => new Text($"{base.Half} {Half}", TypeRole.BodyM);
+    }
+
     /// <summary>A primary-constructor parameter a member reads, so the C# compiler gives it a field.</summary>
     public sealed class CapturedProbe(string symbol)
     {
@@ -161,6 +182,18 @@ public class HydrationNamesTests
 
         Names(page).Should().Equal(["$half"]);
         page.GetProperty("$half").GetInt32().Should().Be(42);
+    }
+
+    [Fact]
+    public async Task AnOverridesStore_CrossesBesideTheOneItOverrides_EachIntoItsOwnSlot()
+    {
+        // C# keeps two stores, and `base.Half` still answers the first: on one name, one was lost.
+        var state = await PayloadOf("/hydration-overrides");
+        var page = state.GetProperty(eQuantic.UI.Web.ComponentIdentity.Key(typeof(ScaledPage), 0));
+
+        Names(page).Should().Equal(["$half", "$half$HydrationNamesTests$ScaledPage"]);
+        page.GetProperty("$half").GetInt32().Should().Be(10);
+        page.GetProperty("$half$HydrationNamesTests$ScaledPage").GetInt32().Should().Be(21);
     }
 
     [Fact]

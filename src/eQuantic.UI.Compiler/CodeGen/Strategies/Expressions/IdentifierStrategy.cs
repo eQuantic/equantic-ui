@@ -151,7 +151,8 @@ public class IdentifierStrategy : IExpressionIrStrategy
                 // its slot, which moves a case apart from another member (FieldSlotExtensions, #396).
                 if (!symbol.IsStatic && symbol.ContainingType != null)
                 {
-                    var slot = symbol is IFieldSymbol field ? field.TwinSlot() : Named(symbol, name);
+                    var slot = symbol is IFieldSymbol field ? field.TwinSlot()
+                        : PropertyStore.WrittenWithNoSetter(symbol, identifier) ?? Named(symbol, name);
                     if (isMemberName) return JsExpr.Identifier(slot);
 
                     // A bare member is `this.` its name, and the fence answers it as it answers

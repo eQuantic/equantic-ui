@@ -66,7 +66,7 @@ internal sealed class HydrationContract
         foreach (var entry in manifest[key])
         {
             if (Reader(component, entry) is var (read, declared) && read is not null)
-                values.Add(new HydratedValue(NameOf(entry), read, entry.Projection, declared!));
+                values.Add(new HydratedValue(NameOf(component, entry), read, entry.Projection, declared!));
             else
                 unresolved.Add($"{entry.DeclaringType}.{entry.Member} ({entry.Kind})");
         }
@@ -76,11 +76,17 @@ internal sealed class HydrationContract
 
     /// <summary>
     /// The name a value crosses under: the twin's name for the member, or for a property that keeps its
-    /// store through <c>field</c>, the slot the twin keeps that store in.
+    /// store through <c>field</c>, the slot the twin keeps that store in, which an override has of its own.
     /// </summary>
-    private static string NameOf(HydratedMemberAttribute entry) => entry.Kind == HydratedMemberKind.BackingField
-        ? TwinName.BackingSlot(entry.Member)
-        : TwinName.Of(entry.Member);
+    private static string NameOf(Type component, HydratedMemberAttribute entry)
+    {
+        if (entry.Kind != HydratedMemberKind.BackingField) return TwinName.Of(entry.Member);
+        var declaring = Declaring(component, entry.DeclaringType);
+        var property = declaring?.GetProperty(entry.Member, Declared);
+        var accessor = property?.GetMethod ?? property?.SetMethod;
+        return TwinName.BackingSlot(entry.Member,
+            accessor is not null && accessor.GetBaseDefinition() != accessor ? TwinName.OfType(declaring!) : null);
+    }
 
     /// <summary>How to read an entry off the live component, and the type the member is declared as.</summary>
     private static (Func<object, object?>? Read, Type? Declared) Reader(Type component, HydratedMemberAttribute entry)

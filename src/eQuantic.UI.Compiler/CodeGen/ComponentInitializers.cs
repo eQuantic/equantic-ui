@@ -20,8 +20,7 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// so. Where something does, the class only declares the member and the constructor starts it: an initializer that reads a
 /// parameter, which the constructor had not stored yet; two kinds of member whose initializers run code, where a
 /// property's ran after a field's written below it; and a base of the app's or a library's own, whose constructor ran
-/// first. A property that overrides one its base starts is started here too: the two share a slot, and the base's value
-/// stood where the derived type's is read.
+/// first. What that constructor wrote to one of them, through a member the derived type supplies, stands.
 /// </para>
 /// </summary>
 internal static class ComponentInitializers
@@ -49,12 +48,12 @@ internal static class ComponentInitializers
         var running = members.Where(entry => entry.Member.RunsCode).ToList();
         var ordered = running.Count > 0
             && (OverABaseOfItsOwn(type, model)
-                || running.Any(entry => entry.Replaces || ReadsAParameter(entry.Member.Declaration, type, model))
+                || running.Any(entry => ReadsAParameter(entry.Member.Declaration, type, model))
                 || running.Select(entry => entry.Kind).Distinct().Count() > 1);
-        return members.Where(entry => entry.Replaces || ordered && entry.Member.RunsCode).Select(entry => entry.Member).ToList();
+        return ordered ? running.Select(entry => entry.Member).ToList() : [];
     }
 
-    private static IEnumerable<(Member Member, Kind Kind, bool Replaces)> Members(ComponentDefinition component,
+    private static IEnumerable<(Member Member, Kind Kind)> Members(ComponentDefinition component,
         TypeDeclarationSyntax type, SemanticModel? model)
     {
         var properties = component.Properties.Where(property => !property.IsStatic).Select(property => property.Node).ToHashSet();
@@ -66,25 +65,16 @@ internal static class ComponentInitializers
                 case FieldDeclarationSyntax field:
                     foreach (var variable in field.Declaration.Variables)
                         yield return (new(variable.SlotOf(model), field.Declaration.Type, variable, RunsCode(variable.Initializer, model)),
-                            Kind.Field, false);
+                            Kind.Field);
                     break;
-                case PropertyDeclarationSyntax { ExplicitInterfaceSpecifier: null } property when properties.Contains(property):
-                    if (FieldExpressionStrategy.UsesBackingField(property))
-                        yield return (new(FieldExpressionStrategy.BackingSlot(property), property.Type, property, RunsCode(property.Initializer, model)),
-                            Kind.GuardedStore, false);
-                    else if (PropertyStore.IsAuto(property))
-                        yield return (new(property.Identifier.ValueText.ToCamelCase(), property.Type, property, RunsCode(property.Initializer, model)),
-                            Kind.Property, ReplacesItsBases(property, model));
+                case PropertyDeclarationSyntax { ExplicitInterfaceSpecifier: null } property
+                    when properties.Contains(property) && PropertyStore.SlotOf(property) is { } slot:
+                    yield return (new(slot, property.Type, property, RunsCode(property.Initializer, model)),
+                        PropertyStore.IsAuto(property) ? Kind.Property : Kind.GuardedStore);
                     break;
             }
         }
     }
-
-    /// <summary>Whether <paramref name="property"/> overrides one that starts a value of its own, which an abstract
-    /// one does not.</summary>
-    private static bool ReplacesItsBases(PropertyDeclarationSyntax property, SemanticModel? model) =>
-        property.Modifiers.Any(SyntaxKind.OverrideKeyword) && !property.Modifiers.Any(SyntaxKind.AbstractKeyword)
-        && model?.GetDeclaredSymbol(property) is IPropertySymbol { OverriddenProperty: { IsAbstract: false } };
 
     private static bool RunsCode(EqualsValueClauseSyntax? initializer, SemanticModel? model) =>
         initializer is not null && !TypeInitializer.IsConstant(initializer, model);

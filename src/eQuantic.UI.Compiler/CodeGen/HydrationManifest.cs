@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 
 namespace eQuantic.UI.Compiler.CodeGen;
 
@@ -39,9 +40,13 @@ internal static class HydrationManifest
                 .Where(argument => argument.Key == "Projection")
                 .Select(argument => argument.Value.Value as string)
                 .FirstOrDefault();
-            // HydratedMemberKind.BackingField crosses into the slot the twin keeps the property's store in.
-            var key = kind == 3 ? eQuantic.UI.TwinName.BackingSlot(member) : member.ToCamelCase();
-            carried.Add((key, TypeOf(OnChain(component, compilation.GetTypeByMetadataName(declaringName)), member, kind), projection));
+            var declaring = OnChain(component, compilation.GetTypeByMetadataName(declaringName));
+            // HydratedMemberKind.BackingField crosses into the slot the twin keeps the property's store in, which an
+            // override has of its own.
+            var key = kind == 3
+                ? eQuantic.UI.TwinName.BackingSlot(member, PropertyOf(declaring, member) is { IsOverride: true } ? declaring!.TwinTypeName() : null)
+                : member.ToCamelCase();
+            carried.Add((key, TypeOf(declaring, member, kind), projection));
         }
 
         return carried;
@@ -61,13 +66,16 @@ internal static class HydrationManifest
         return definition;
     }
 
+    private static IPropertySymbol? PropertyOf(INamedTypeSymbol? declaring, string member) =>
+        declaring?.GetMembers(member).OfType<IPropertySymbol>().FirstOrDefault();
+
     /// <summary>The C# type of the member an entry names, by the kind it was declared with.</summary>
     private static ITypeSymbol? TypeOf(INamedTypeSymbol? declaring, string member, int kind) => kind switch
     {
         // HydratedMemberKind.Field
         0 => declaring?.GetMembers(member).OfType<IFieldSymbol>().FirstOrDefault()?.Type,
         // HydratedMemberKind.Property, and HydratedMemberKind.BackingField, whose store is of the property's type
-        1 or 3 => declaring?.GetMembers(member).OfType<IPropertySymbol>().FirstOrDefault()?.Type,
+        1 or 3 => PropertyOf(declaring, member)?.Type,
         // HydratedMemberKind.CapturedParameter: a parameter of the primary constructor.
         2 => declaring?.InstanceConstructors
             .SelectMany(constructor => constructor.Parameters)

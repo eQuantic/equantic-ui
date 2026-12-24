@@ -78,6 +78,16 @@ public class ComponentInitializerConformanceTests
             public override VisualNode Build(ComponentContext context) => new Text(Shown);
         }
 
+        public sealed class Save(Action<string> onSave, Func<int, int> next) : StatefulComponent
+        {
+            private readonly Action _commit = () => onSave("saved");
+            private readonly Action _maybe = () => { if (onSave != null) onSave("maybe"); };
+            private readonly int _value = next(3);
+            private readonly List<int> _all = new[] { 1, 2 }.Select(item => next(item)).ToList();
+            public string Run() { _commit(); _maybe(); return _value + "|" + string.Join(",", _all); }
+            public override VisualNode Build(ComponentContext context) => new Text("");
+        }
+
         public sealed class Named(string caption, string item) : StatelessComponent
         {
             private readonly string _both = caption + item;
@@ -95,6 +105,7 @@ public class ComponentInitializerConformanceTests
         ("a property of the parameter's own name", "return new Titled(\"Ana\").Shown + new Titled(\"Ana\") { Title = \"Bia\" }.Shown;"),
         ("a parameter each initializer steps", "return new Counted(4).Shown;"),
         ("a property of the parameter's name, through a conversion", "return new Trimmed(\" /p \", 3).Shown + new Trimmed(null, 0) { Href = \"/q\" }.Shown;"),
+        ("a delegate an initializer calls", "var log = \"\"; var s = new Save(said => log += said, n => n * 2); var r = s.Run(); return r + log;"),
         ("a parameter a method and an indexer have the name of", "var n = new Named(\"a\", \"b\"); return n.Caption() + n[4];"),
         ("a guarded store", "var d = new Doubled(3); var before = d.Value; d.Value = 5; return before + \"|\" + d.Value;"),
     ];
@@ -160,17 +171,27 @@ public class ComponentInitializerConformanceTests
             public override VisualNode Build(ComponentContext context) => new Text("" + _own);
         }
 
-        public abstract class Kinded : StatelessComponent
+        public sealed class Measured(Func<int, int> twice) : Framed(twice(2))
         {
-            public virtual string Kind { get; } = "base";
-            public virtual int Rank { get; } = 1;
+            private readonly int _own = twice(5);
+            public string Shown => _own + "|" + twice(1);
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
         }
 
-        public sealed class Special : Kinded
+        public abstract class Hooked : StatelessComponent
         {
-            public override string Kind { get; } = "special";
-            public override int Rank { get; }
-            public override VisualNode Build(ComponentContext context) => new Text(Kind);
+            protected Hooked() { Ready(); }
+            protected abstract void Ready();
+        }
+
+        public sealed class Hook : Hooked
+        {
+            private int _counted = Steps.At("n");
+            private string? _said = Steps.At("s") > 0 ? "start" : null;
+            public string Title { get; set; } = "t" + Steps.At("t");
+            protected override void Ready() { _counted = 40; _said = null; Title = "ready"; }
+            public string Shown => _counted + "|" + (_said ?? "null") + "|" + Title;
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
         }
         """;
 
@@ -180,7 +201,137 @@ public class ComponentInitializerConformanceTests
         ("before the base's constructor, and an object initializer", "Steps.Log = \"\"; var c = new Card(7) { Order = 40 }; return c.Shown + Steps.Log;"),
         ("a parameter written with a capital", "Steps.Log = \"\"; return new Cased(3).Shown + Steps.Log;"),
         ("a constructor that calls its base's", "Steps.Log = \"\"; new Explicit(); return Steps.Log;"),
-        ("a property that overrides its base's", "var s = new Special(); return s.Kind + s.Rank;"),
+        ("a delegate called before the base's constructor", "Steps.Log = \"\"; return new Measured(n => n * 2).Shown + Steps.Log;"),
+        ("what a member the base's constructor calls writes", "Steps.Log = \"\"; return new Hook().Shown + Steps.Log;"),
+    ];
+
+    private const string Overrides = Header + """
+        public abstract class Kinded : StatelessComponent
+        {
+            public virtual string Kind { get; } = "base";
+            public virtual int Rank { get; } = 1;
+            public string Read() => Kind + Rank;
+            public override VisualNode Build(ComponentContext context) => new Text(Kind);
+        }
+
+        public sealed class Special : Kinded
+        {
+            public override string Kind { get; } = "special";
+            public override int Rank { get; }
+            public string Below => base.Kind + base.Rank;
+        }
+
+        public class Kept : Kinded { }
+
+        public abstract class Page : StatelessComponent
+        {
+            public virtual string Title => "App";
+            public virtual string Blocked { get { return "App"; } }
+            public string Read() => Title + Blocked;
+            public override VisualNode Build(ComponentContext context) => new Text(Title);
+        }
+
+        public class Home : Page
+        {
+            public override string Title { get; } = "Home";
+            public override string Blocked { get; } = "Home";
+        }
+
+        public sealed class Deeper : Home { public override string Title { get; } = "Deeper"; public string Below => base.Title; }
+
+        public abstract class Doubling : StatelessComponent
+        {
+            private int _value;
+            public virtual int Value { get => _value; set => _value = value * 2; }
+            public override VisualNode Build(ComponentContext context) => new Text("" + Value);
+        }
+
+        public sealed class Five : Doubling { public override int Value { get; set; } = 5; }
+
+        public abstract class Shell : StatelessComponent
+        {
+            protected Shell(string title) { Title = title; Fixed = title; (Other, Fixed) = (title + "!", title + "?"); }
+            public virtual string Title { get; set; } = "none";
+            public virtual string? Other { get; set; }
+            public virtual string Fixed { get; } = "fixed";
+            public string Read() => Title + "|" + (Other ?? "null") + "|" + Fixed;
+            public override VisualNode Build(ComponentContext context) => new Text(Title);
+        }
+
+        public sealed class Person1(string title) : Shell(title)
+        {
+            public override string Title { get; set; } = "Untitled";
+            public override string? Other { get; set; }
+            public override string Fixed { get; } = "own";
+            public string Below => base.Title + base.Fixed;
+        }
+
+        public sealed class Computed(string title) : Shell(title)
+        {
+            public override string Title => "computed";
+            public override string? Other { get; set; } = title + Steps.At("o");
+        }
+
+        public sealed class AsTheBase(string title) : Shell(title) { }
+
+        public abstract class Asked : StatelessComponent
+        {
+            protected Asked(string? said) { if (said != null) Title = said; }
+            public abstract string Title { get; set; }
+            public override VisualNode Build(ComponentContext context) => new Text(Title);
+        }
+
+        public sealed class Answered(string? title) : Asked(title) { public override string Title { get; set; } = "a" + Steps.At("a"); }
+
+        public class Named(string name) : StatelessComponent
+        {
+            public virtual string Name { get; init; } = name;
+            public override VisualNode Build(ComponentContext context) => new Text(Name);
+        }
+
+        public class PlainShell
+        {
+            public PlainShell(string title) { Title = title; this.Fixed = title; }
+            public virtual string Title { get; set; } = "none";
+            public virtual string Fixed { get; } = "fixed";
+        }
+
+        public class PlainUntitled(string title) : PlainShell(title)
+        {
+            public override string Title { get; set; } = "Untitled";
+            public override string Fixed { get; } = "own";
+            public string Below => base.Title + "|" + base.Fixed;
+        }
+
+        public record RecordShell
+        {
+            public RecordShell(string title) { Title = title; Fixed = title; }
+            public virtual string Title { get; set; } = "none";
+            public virtual string Fixed { get; } = "fixed";
+        }
+
+        public record RecordUntitled(string Said) : RecordShell(Said)
+        {
+            public override string Title { get; set; } = "Untitled";
+            public override string Fixed { get; } = "own";
+            public string Below => base.Title + "|" + base.Fixed;
+        }
+        """;
+
+    private static readonly (string Name, string Statements)[] OverrideCases =
+    [
+        ("an auto-property over an auto-property", "var s = new Special(); return s.Kind + s.Rank + s.Read() + s.Below + new Kept().Read();"),
+        ("an auto-property over a computed one", "var h = new Home(); var d = new Deeper(); return h.Title + h.Blocked + h.Read() + d.Title + d.Read() + d.Below;"),
+        ("an auto-property over one whose setter has a body", "var f = new Five(); var before = f.Value; f.Value = 7; return before + \"|\" + f.Value;"),
+        ("a configuration over an override", "return new Five { Value = 9 }.Value;"),
+        ("what the base's constructor writes to an override", "var p = new Person1(\"Ana\"); return p.Read() + p.Below;"),
+        ("what the base's constructor writes to a computed override", "Steps.Log = \"\"; var c = new Computed(\"Ana\"); return c.Read() + Steps.Log;"),
+        ("what the base's constructor writes with no override", "return new AsTheBase(\"Ana\").Read();"),
+        ("an abstract property the base's constructor writes", "Steps.Log = \"\"; return new Answered(\"Ana\").Title + new Answered(null).Title + Steps.Log;"),
+        ("a virtual property of the parameter's name", "return new Named(\"Ana\").Name + new Named(\"Ana\") { Name = \"Bia\" }.Name;"),
+        ("a plain class's", "var p = new PlainUntitled(\"Ana\"); return p.Title + p.Fixed + p.Below;"),
+        ("a record's, its copy and its equality",
+            "var r = new RecordUntitled(\"Ana\"); var c = r with { Title = \"Bia\" }; return r.Title + r.Fixed + r.Below + c.Title + c.Below + (r == c) + (r == new RecordUntitled(\"Ana\"));"),
     ];
 
     private const string Lambdas = Header + """
@@ -204,6 +355,17 @@ public class ComponentInitializerConformanceTests
             public override VisualNode Build(ComponentContext context) => new Text("" + count);
         }
 
+        public struct Dot { public int X; public void Move() { X += 5; } }
+
+        public sealed class Written(int a, int b, Dot at, Dot to) : Based(1)
+        {
+            private readonly Func<int> _a = () => a;
+            private readonly Func<int> _at = () => at.X;
+            private readonly Func<int> _to = () => to.X;
+            public string Swap() { (a, b) = (b, a); at.X += 5; to.Move(); return _a() + "|" + _at() + "|" + _to() + "|" + a + b + at.X + to.X; }
+            public override VisualNode Build(ComponentContext context) => new Text("");
+        }
+
         public class PlainBase { }
 
         public sealed class PlainReads(int count) : PlainBase
@@ -223,6 +385,7 @@ public class ComponentInitializerConformanceTests
     [
         ("a lambda reads what a method wrote", "return new Reads(4).Bumped();"),
         ("a lambda over a base of its own", "return new ReadsOverABase(4).Bumped();"),
+        ("a lambda reads what every kind of write left", "return new Written(1, 2, new Dot { X = 1 }, new Dot { X = 1 }).Swap();"),
         ("a plain class's lambda", "return new PlainReads(4).Bumped();"),
         ("a plain class's stepped parameter", "return new PlainCounted(4).Shown;"),
     ];
@@ -244,6 +407,12 @@ public class ComponentInitializerConformanceTests
     [InlineData(false)]
     public void Initializers_RunBeforeABasesConstructor(bool typeAnnotations) =>
         ModuleGraph.AssertSameAsDotNet(Bases, typeAnnotations, BaseCases);
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnOverriddenProperty_KeepsAStoreAtEachLevel(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Overrides, typeAnnotations, OverrideCases);
 
     [SkippableTheory]
     [InlineData(true)]

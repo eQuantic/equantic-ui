@@ -19,6 +19,10 @@ plain class's in C#'s order.
 - A parameter is held on the instance only where a member reads it, as a plain class's is. EQ1007 no longer refuses a
   component's parameter that only an initializer reads beside a member of its name: `long Count = count` and
   `PolicyHref = policyHref?.Trim()` answer as .NET does, where the constructor had written the parameter over them.
+- A component's property that a derived type can override keeps its value in a store under accessors, as a class's
+  does (#591, #615), and every type of a chain has a store of its own, a class's and a record's too. On one slot, what
+  a base's constructor wrote to the property and what the base started its own as could not be told apart, so
+  `new Untitled("Ana").Title` answered `Untitled`.
 - **BREAKING** for eqc's own surface, which is a tool's: `WithConstructorParametersInScope` and
   `ConstructorParametersInScope` go. A flag could not say which of the two places an initializer reads.
 
@@ -37,7 +41,10 @@ on the server.
 ## Impact
 
 `eQuantic.UI.Compiler`: `ComponentInitializers`, `ConstructorPhase`, `TwinConstructor`, `TypeScriptEmitter`,
-`IdentifierStrategy`, `MembersOnOneName`, `OverloadedMethods`.
+`IdentifierStrategy`, `MemberAccessStrategy`, `InvocationStrategy`, `PropertyStore`, `HydrationManifest`,
+`MembersOnOneName`, `OverloadedMethods`, `ShadowedRuntimeMembers`. `eQuantic.UI.Server` names an override's store in
+the document (`HydrationContract`), and the runtime reads it back (`twin-json.ts`) and adopts a value through an
+accessor of the instance's own (`adopt-member.ts`).
 
 An `HtmlElement` subclass keeps the order it had: that half is
 [#1541](https://github.com/eQuantic/equantic-ui/issues/1541), and is not taken here.

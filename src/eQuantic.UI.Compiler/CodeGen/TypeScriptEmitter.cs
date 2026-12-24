@@ -325,9 +325,10 @@ public class TypeScriptEmitter
     }
 
     /// <summary>Whether a component's instance holds a primary constructor's parameter, which it does where a member
-    /// reads it.</summary>
+    /// reads it. An <c>HtmlElement</c>'s holds every one: its twin writes no field and starts only the public properties
+    /// (#1541), so a private one that an initializer gives the parameter is read as what the instance holds.</summary>
     private bool IsHeld(ComponentDefinition component, ParameterDefinition parameter) =>
-        component.ClassSyntax is not { } type || parameter.Node is not { } declared
+        component.IsPrimitive || component.ClassSyntax is not { } type || parameter.Node is not { } declared
         || type.HoldsParameter(declared, ModelFor(declared));
 
     /// <summary>
@@ -567,7 +568,8 @@ public class TypeScriptEmitter
                 var started = component.IsPrimitive || component.ClassSyntax is not { } instance ? []
                     : ComponentInitializers.InOrder(component, ModelFor(instance))
                         .Select(member => twin.StartOf(member.Slot, member.Declaration,
-                            Recorded(DeclarationType(component, member.Type.ValueText()), member.Type), overABase) with { RunsCode = member.RunsCode })
+                            Recorded(DeclarationType(component, member.Type.ValueText()), member.Type), overABase)
+                            with { RunsCode = member.RunsCode, WrittenByTheBase = overABase })
                         .ToList();
                 if (started.Any(start => JsExprWriter.Write(start.Value).Contains("$eq."))) component.UsedHelpers.Add(Eq.Import);
                 var startedSlots = started.Select(start => start.Slot).ToHashSet(StringComparer.Ordinal);
@@ -582,7 +584,10 @@ public class TypeScriptEmitter
                         var tsType = Recorded(DeclarationType(component, field.Type), field.TypeNode);
                         if (!field.IsStatic && startedSlots.Contains(field.Slot))
                         {
-                            c.State(field.Slot, tsType, field.DefaultValueNode);
+                            // Over a base of its own, for TypeScript alone: a class field is defined once the base
+                            // returns, over what a member the base's constructor called had written there.
+                            if (overABase) c.Field(field.Slot, tsType, null, field.DefaultValueNode, isDeclare: true);
+                            else c.State(field.Slot, tsType, field.DefaultValueNode);
                             continue;
                         }
                         var tsDefault = field.DefaultValueNode is not { Parent: EqualsValueClauseSyntax given } ? null
@@ -768,18 +773,19 @@ public class TypeScriptEmitter
                     // C# initializer, or the implicit default of a value type, which the server-side C#
                     // has and `undefined` does not — see ImplicitDefault.
                     var autoDefaults = component.Properties
-                        .Where(p => !p.IsStatic && IsAutoProperty(p) && !startedSlots.Contains(p.Name.ToCamelCase())
+                        .Where(p => !p.IsStatic && IsAutoProperty(p) && !(p.Node is { } kept && PropertyStore.KeepsAStore(kept))
+                                    && !startedSlots.Contains(p.Name.ToCamelCase())
                                     && (p.DefaultValueNode != null || ImplicitDefault(p) != null))
                         .ToList();
-                    // The stores the properties that guard their own with `field` keep, each started as C#
-                    // starts it (GuardedStoreStart): declared alone, a store read undefined until a
-                    // configuration or a hydration wrote it, and `"" + Level` rendered the word (#1183).
+                    // The stores the properties keep (PropertyStore), one that guards its own with `field` and one a
+                    // derived type can override, each started as C# starts it (GuardedStoreStart): declared alone, a
+                    // store read undefined until a configuration or a hydration wrote it, and `"" + Level` rendered the
+                    // word (#1183).
                     var guardedStores = component.Properties
-                        .Where(p => !p.IsStatic && p.Node is { } declared
-                                    && Strategies.Expressions.FieldExpressionStrategy.UsesBackingField(declared))
+                        .Where(p => !p.IsStatic && p.Node is { } declared && PropertyStore.KeepsAStore(declared))
                         .Select(p => (Slot: Strategies.Expressions.FieldExpressionStrategy.BackingSlot(p.Node!), Property: p))
                         .Where(store => !startedSlots.Contains(store.Slot))
-                        .Select(store => (store.Slot, Value: GuardedStoreStart(store.Property)))
+                        .Select(store => (store.Slot, store.Property, Value: GuardedStoreStart(store.Property)))
                         .Where(store => store.Value is not null)
                         .ToList();
                     // EITHER form of body counts: a block, or the arrow a one-line constructor is
@@ -893,9 +899,13 @@ public class TypeScriptEmitter
                                 statements.Add(DefaultIfUndefined(cn, def));
                             }
                             // Written to the store itself, never through the setter: C# initializes the
-                            // backing field, so `{ set => field = value + 1; } = 5` holds 5.
-                            foreach (var (slot, value) in guardedStores)
-                                statements.Add(Assign(JsExpr.ThisMember(slot), JsExpr.Opaque(value!)));
+                            // backing field, so `{ set => field = value + 1; } = 5` holds 5. An auto-property's may
+                            // hold its parameter already (ParameterStores), and an override's what the base's
+                            // constructor wrote to the property, which C# writes after this.
+                            foreach (var (slot, property, value) in guardedStores)
+                                statements.Add(PropertyStore.IsAuto(property.Node!) || PropertyStore.KeepsAnOverridesStore(property.Node!)
+                                    ? DefaultIfUndefined(slot, value!)
+                                    : Assign(JsExpr.ThisMember(slot), JsExpr.Opaque(value!)));
                             var bodyLine = statements.Count + 1;
                             statements.AddRange(ConstructorBody(ctorDef));
                             // …and the initializer last, which is where C# runs it.
@@ -1775,6 +1785,21 @@ public class TypeScriptEmitter
     private JsStatement BodyOf(BlockSyntax? block, string? text) =>
         block is not null && text is null ? _converter.ConvertBlockIr(block) : JsStatement.Raw(text ?? "");
 
+    /// <summary>Whether a component's property keeps its value in a store under accessors (<see cref="PropertyStore"/>).
+    /// An <c>HtmlElement</c>'s auto-property is held under its name whatever overrides it: the twin takes its values from
+    /// the props its base assigns (#1541).</summary>
+    private static bool KeepsAStore(ComponentDefinition component, PropertyDeclarationSyntax property) =>
+        !component.IsPrimitive && PropertyStore.KeepsAStore(property);
+
+    /// <summary>The accessor an override leaves to its base, forwarded to it (<see cref="PropertyStore.Inherited"/>): a
+    /// getter alone on the derived prototype hides the base's setter, and the base's constructor threw where it wrote the
+    /// property.</summary>
+    private void EmitInheritedAccessors(ComponentDefinition component, PropertyDeclarationSyntax property, TypeScriptCodeBuilder.ClassBuilder c)
+    {
+        if (!component.IsPrimitive && PropertyStore.Inherited(property, ModelFor(property)) is not (false, false))
+            EmitCompilerAccessors(property, c);
+    }
+
     /// <summary>
     /// Emit a component's non-auto properties as real TS members: an expression-bodied or block-bodied
     /// get-only property becomes a getter; get/set with bodies become accessors; a static auto-property
@@ -1800,6 +1825,7 @@ public class TypeScriptEmitter
             {
                 _converter.SetCurrentClass(component.Name);
                 c.Member(JsClassMember.Getter(stat, name, "", Lowering.ExpressionBody(node.ExpressionBody.Expression, returns: true)), node);
+                EmitInheritedAccessors(component, node, c);
                 continue;
             }
 
@@ -1820,7 +1846,7 @@ public class TypeScriptEmitter
                     // as undefined after super() under useDefineForClassFields) and, when the getter
                     // is the compiler's, a getter that reads it. Without that getter the property is
                     // WRITE-ONLY in JavaScript: every read of it answers undefined.
-                    if (Strategies.Expressions.FieldExpressionStrategy.UsesBackingField(node))
+                    if (Strategies.Expressions.FieldExpressionStrategy.UsesBackingField(node) || KeepsAStore(component, node))
                     {
                         var slot = Strategies.Expressions.FieldExpressionStrategy.BackingSlot(node);
                         // A static one's store is the class's, where its accessors' `this` is, and
@@ -1852,6 +1878,7 @@ public class TypeScriptEmitter
                             : Lowering.AccessorBody(setter.Body!);
                         c.Member(JsClassMember.Setter(stat, name, "value", body), setter);
                     }
+                    EmitInheritedAccessors(component, node, c);
                     continue;
                 }
 
@@ -1867,6 +1894,20 @@ public class TypeScriptEmitter
                 else if (prop.IsStatic)
                 {
                     c.Field(name, Recorded(DeclarationType(component, prop.Type), (node as BasePropertyDeclarationSyntax)?.Type), StaticInitial(component, prop), node, isStatic: true);
+                }
+                // One a derived type can override keeps its value in a store of its own, as a class's does: held
+                // under its name, a start of one level met the accessor another declares (#2772).
+                else if (KeepsAStore(component, node))
+                {
+                    c.Field(PropertyStore.SlotOf(node)!, Recorded(DeclarationType(component, prop.Type), node.Type), null, node, isDeclare: true);
+                    EmitCompilerAccessors(node, c);
+                }
+                // An abstract one is the derived type's to supply, and TypeScript refuses an accessor over a property.
+                else if (!component.IsPrimitive && component.IsAbstract
+                         && node.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.AbstractKeyword))
+                {
+                    if (CanDeclareTypeOnly)
+                        c.Member(JsClassMember.Field("abstract ", name, $": {Recorded(DeclarationType(component, prop.Type), node.Type)}"), node);
                 }
                 else
                 {
@@ -2537,21 +2578,20 @@ public class TypeScriptEmitter
         c.Member(twin.Build(cls, state.Select(member => twin.StartOf(member.Slot, member.Declaration, member.TsType, hasBase)).ToList(),
             hasBase, clause, first: null), cls);
         // The same members, each a class field JavaScript defines on the instance before the constructor
-        // writes it, so the write never reaches an accessor of its name (ClassBuilder.State). A store
-        // a base's twin already defines is declared for TypeScript only: defined again, it would be
-        // undefined once `super()` returned, until the constructor wrote it (TypeScript refuses that,
-        // TS2612).
+        // writes it, so the write never reaches an accessor of its name (ClassBuilder.State). An override's
+        // store is declared for TypeScript only: defined, it would be undefined once `super()` returned,
+        // whatever the base's constructor had written to the property.
         foreach (var member in state)
         {
-            if (member.DefinedByBase) c.Field(member.Slot, member.TsType, null, member.Declaration, isDeclare: true);
+            if (member.OfAnOverride) c.Field(member.Slot, member.TsType, null, member.Declaration, isDeclare: true);
             else c.State(member.Slot, member.TsType, member.Declaration);
         }
     }
 
     /// <summary>One member of a plain class's instance state: the slot it lives in on each instance, what
-    /// TypeScript reads it as, the C# that declares it, and whether a base's twin defines the slot, as it
-    /// does the store an override shares with the property it overrides.</summary>
-    private readonly record struct InstanceMember(string Slot, string TsType, SyntaxNode Declaration, bool DefinedByBase = false);
+    /// TypeScript reads it as, the C# that declares it, and whether it is the store of an override, which the
+    /// base's constructor may write before the type's own starts it.</summary>
+    private readonly record struct InstanceMember(string Slot, string TsType, SyntaxNode Declaration, bool OfAnOverride = false);
 
     /// <summary>
     /// What a plain class's constructor starts, in the order C# starts it (#571, #582): the primary
@@ -2583,8 +2623,7 @@ public class TypeScriptEmitter
                         state.Add(new(variable.Identifier.ValueText.ToCamelCase(), DeclaredType(handler.Declaration.Type), variable));
                     break;
                 case PropertyDeclarationSyntax property when PropertyStore.SlotOf(property) is { } slot:
-                    state.Add(new(slot, DeclaredType(property.Type), property,
-                        PropertyStore.KeepsAStore(property) && PropertyStore.BaseKeepsTheStore(property, model)));
+                    state.Add(new(slot, DeclaredType(property.Type), property, PropertyStore.KeepsAnOverridesStore(property)));
                     break;
             }
         }

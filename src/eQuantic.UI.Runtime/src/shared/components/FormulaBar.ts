@@ -14,7 +14,7 @@ export class FormulaBar extends SheetView {
     static barType: $TypeRoleValue = 'bodyM';
     _config: FormulaBar;
     _decorator: EntryDecorator;
-    _offers!: CodeOffers;
+    declare _offers: CodeOffers;
 
     static get padding() {
         return EdgeInsets.symmetric(8, 5);
@@ -30,8 +30,8 @@ export class FormulaBar extends SheetView {
         const $$_offers: CodeOffers = new CodeOffers();
         const $$width: SizeValue = SizeValue.fill;
         super(controller);
-        this._offers = $$_offers;
-        this.width = $$width;
+        if (this._offers === undefined) this._offers = $$_offers;
+        if (this.width === undefined) this.width = $$width;
         this._config = this;
         this._decorator = new EntryDecorator(this.rebuild, () => this.offering);
         if (props && typeof props === 'object') Object.assign(this, props);

@@ -60,9 +60,13 @@ internal sealed class TwinConstructor
     /// <summary>One member the constructor starts: the slot it is held in on the instance, what it starts
     /// as, whether evaluating that can do anything but read a value, which is what a derived type
     /// evaluates before its base's constructor runs, the C# that declares it, which the statements
-    /// that start it map to, so a frame thrown in an initializer leads to its own line (#293), and what
-    /// TypeScript reads the member as, which the local a derived type evaluates it into is declared as.</summary>
-    public readonly record struct Start(string Slot, JsExpr Value, bool RunsCode, SyntaxNode? Origin, string TsType);
+    /// that start it map to, so a frame thrown in an initializer leads to its own line (#293), what
+    /// TypeScript reads the member as, which the local a derived type evaluates it into is declared as, and whether
+    /// its base's constructor may have written it already, through a setter it overrides or a member the derived type
+    /// supplies. C# starts it before that constructor, so what was written there stands, and the twin, which can only
+    /// start it after, leaves it as it is (#2772).</summary>
+    public readonly record struct Start(string Slot, JsExpr Value, bool RunsCode, SyntaxNode? Origin, string TsType,
+        bool WrittenByTheBase = false);
 
     /// <summary>
     /// What a member starts as, as C# starts it: a primary constructor's parameter the parameter
@@ -96,7 +100,8 @@ internal sealed class TwinConstructor
             _ => ("null", false),
         };
         if (value is "null" or "undefined" && _annotations && !Nullable(tsType)) value += "!";
-        return new Start(slot, JsExpr.Opaque(value), runsCode, declaration, tsType);
+        return new Start(slot, JsExpr.Opaque(value), runsCode, declaration, tsType,
+            hasBase && declaration is PropertyDeclarationSyntax overriding && PropertyStore.KeepsAnOverridesStore(overriding));
     }
 
     /// <summary>
@@ -213,13 +218,21 @@ internal sealed class TwinConstructor
             JsStatement.Const(Evaluated(start.Slot), start.Value, _annotations ? Annotated(start) : "") with { Origin = start.Origin });
 
     /// <summary>The members, each written onto the instance: what <see cref="EvaluatedBeforeTheBase"/> evaluated
-    /// where there is a base, and its start where there is none.</summary>
+    /// where there is a base, and its start where there is none, unless the base's constructor wrote it.</summary>
     internal IEnumerable<JsStatement> Started(IReadOnlyList<Start> state, bool hasBase) =>
         state.Select(start => (hasBase && start.Origin is ParameterSyntax { Parent.Parent: TypeDeclarationSyntax type } parameter
                 && type is not RecordDeclarationSyntax && type.SharesParameter(parameter, _modelFor(parameter))
             ? Shared(start.Slot, ParameterName(parameter, primary: true))
-            : Assign(JsExpr.ThisMember(start.Slot), hasBase && start.RunsCode ? JsExpr.Identifier(Evaluated(start.Slot)) : start.Value))
-                with { Origin = start.Origin });
+            : Written(start, hasBase)) with { Origin = start.Origin });
+
+    private static JsStatement Written(Start start, bool hasBase)
+    {
+        var slot = JsExpr.ThisMember(start.Slot);
+        var write = Assign(slot, hasBase && start.RunsCode ? JsExpr.Identifier(Evaluated(start.Slot)) : start.Value);
+        return start.WrittenByTheBase
+            ? JsStatement.If(JsExpr.Binary(slot, "===", JsExpr.Identifier("undefined")), write, null)
+            : write;
+    }
 
     /// <summary>
     /// A held parameter's slot, reading and writing the constructor's own parameter

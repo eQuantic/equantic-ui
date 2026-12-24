@@ -60,4 +60,30 @@ public sealed class AComponentsInitializersTests
         evaluated.Should().BePositive(twin).And.BeLessThan(twin.IndexOf("super(", StringComparison.Ordinal), twin);
         twin.IndexOf("this._shown = $$_shown", StringComparison.Ordinal).Should().BeGreaterThan(twin.IndexOf("super(", StringComparison.Ordinal), twin);
     }
+
+    /// <summary>An <c>HtmlElement</c>'s twin starts only its public properties (#1541), so what a private one is given is read
+    /// off the instance: a parameter let go of there left it with nothing.</summary>
+    [Fact]
+    public void AnHtmlElement_HoldsEveryParameter()
+    {
+        var twin = Twin("Chip", "public sealed class Chip(string label) : eQuantic.UI.Web.HtmlElement { private string Label { get; } = label; public override eQuantic.UI.Web.HtmlNode Render() => new eQuantic.UI.Web.HtmlNode { Tag = Label }; }");
+
+        twin.Should().Contain("this.label = label").And.Contain("tag: this.label");
+    }
+
+    [Fact]
+    public void ADelegateParameterAnInitializerCalls_IsTheConstructorsOwn()
+    {
+        var twin = Twin("Save", $"public sealed class Save(System.Action<string> onSave) : StatefulComponent {{ private readonly System.Action _commit = () => onSave(\"saved\"); public void Run() => _commit(); {Build} }}");
+
+        twin.Should().Contain("onSave('saved')").And.NotContain("this.onSave");
+    }
+
+    [Fact]
+    public void APropertyADerivedTypeCanOverride_KeepsAStoreUnderAccessors()
+    {
+        var twin = Twin("Home", $"public abstract class Page : StatelessComponent {{ public virtual string Title => \"App\"; }} public sealed class Home : Page {{ public override string Title {{ get; }} = \"Home\"; {Build} }}");
+
+        twin.Should().Contain("get title(): string").And.Contain("declare $title$Home: string;").And.NotContain("this.title =");
+    }
 }
