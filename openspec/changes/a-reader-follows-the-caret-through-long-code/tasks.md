@@ -9,7 +9,8 @@
 
 ## 2. The shells
 
-- [ ] 2.1 Android's node, edits and moves read from it, and a node with a value and no caret says its value again
+- [ ] 2.1 Android's node, edits and moves read from it, told of the field typed into, and a node with a value and no caret says its
+  value again
 - [ ] 2.2 Windows' document, spans, value and events read from it, and characters found from the line's start
 - [ ] 2.3 Proof: a caret moving down a 40-line document on an emulator, before and after, by `uiautomator events` and by
   TalkBack's own speech, and a UI Automation client holding a span across the same moves on Windows

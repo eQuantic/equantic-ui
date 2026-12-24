@@ -56,14 +56,16 @@ On Windows, a text field, an editable combobox and a code field SHALL offer UI A
 
 ### Requirement: TalkBack hears a field's caret and its edits
 
-The Android bridge SHALL set a field's text selection from the node's selection, and SHALL mark a field a person types into, and that is not disabled, as editable. After a frame that changed the semantics tree, it SHALL report, for each field found again by its id:
+The Android bridge SHALL set a field's text selection from the node's selection, and SHALL mark a field a person types into, and that is not disabled, as editable. After a frame that changed the semantics tree, it SHALL report, for each such field with a selection found again by its id:
 
 - a text-changed event when the field's whole text changed, with the text before, where the change starts, and how many code units went and came, never splitting a surrogate pair;
 - a selection-changed event when the field's selection moved in that text, with its two ends and the text's length.
 
 A field's whole text SHALL be the node's `Whole` when it carries one, and its value otherwise. The node and the events SHALL hold it all when it is no longer than the 100,000 code units Android's own field hands a reader. A longer text SHALL be handed as a page of at most that many, which starts at a line where one starts near by, holds the caret away from its ends, and is the same page while the caret moves inside it. When the caret moves to another page, the bridge SHALL first report where the caret stood, counted in the new page, over a text that holds nothing at that place, and then the move.
 
-A node that has a value SHALL say it as its text, with its name as the hint, and SHALL carry no content description, whether or not it has a caret.
+An edit of a field that does not hold the keyboard SHALL be reported only when the field's caret moved with it and stands where it ends, as a formula bar's does while a cell is typed into. A field with no selection, as a sheet's surface is, SHALL have neither event.
+
+A field a person types into SHALL say its value as its text, with its name as the hint, and SHALL carry no content description, whether or not it has a caret. Any other node that has a value SHALL say its name as the content description and its value as its state, and on an Android older than 11, which has no state, the content description SHALL say both.
 
 #### Scenario: Typing into a field and moving its caret
 
@@ -88,7 +90,12 @@ A node that has a value SHALL say it as its text, with its name as the hint, and
 #### Scenario: A slider's value
 
 - **WHEN** the accessibility tree of a Photon window holding a slider at 40% is dumped on Android
-- **THEN** the slider's text is "40%", its hint is its name, and its content description is empty
+- **THEN** the slider's content description is its name, and its state description is "40%"
+
+#### Scenario: Moving through a sheet
+
+- **WHEN** the active cell of a sheet moves from one that holds 5 to one that holds 7, and its formula bar shows the 7
+- **THEN** no text-changed event is reported, for the sheet's surface or for the formula bar
 
 #### Scenario: An emoji replaced by another
 

@@ -35,6 +35,9 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
     private readonly Func<int, bool> _activate;
     private readonly Func<int, int, bool> _adjust;
 
+    /// <summary>The id of the node that holds the keyboard, which is the one a person types into.</summary>
+    private readonly Func<int?> _keyboard;
+
     /// <summary>What a live region holds now, by its node's id, which its node reads to TalkBack.</summary>
     private readonly Func<int, string?> _liveText;
 
@@ -47,6 +50,7 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         Func<IReadOnlyList<SemanticNode>> semantics,
         Func<int, bool> activate,
         Func<int, int, bool> adjust,
+        Func<int?> keyboard,
         Func<int, string?> liveText)
     {
         _view = view;
@@ -55,6 +59,7 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         _semantics = semantics;
         _activate = activate;
         _adjust = adjust;
+        _keyboard = keyboard;
         _liveText = liveText;
     }
 
@@ -82,22 +87,16 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
     /// which is what TalkBack speaks from: the characters typed or deleted (<see cref="EventTypes.ViewTextChanged"/>,
     /// with where the change starts and how much went and came), and where the caret or the selection moved
     /// (<see cref="EventTypes.ViewTextSelectionChanged"/>, with its two ends and the text's length), from which it reads
-    /// the character, word or line the caret moved over. A field is followed by its node's id; a screen that holds
-    /// other fields than the last one did tells nothing.
+    /// the character, word or line the caret moved over. Which fields and what of them is <see cref="FieldReading.Told"/>'s
+    /// to say, over the whole of a code field's text and not over the lines around its caret, which are other lines after
+    /// every move (#2262).
     /// </summary>
     private void TellFields(IReadOnlyList<SemanticNode> before, IReadOnlyList<SemanticNode> now)
     {
-        if (before.Count == 0) return;
-        var was = new Dictionary<int, SemanticNode>(before.Count);
-        foreach (var node in before) was[node.Id] = node;
-        for (var index = 0; index < now.Count; index++)
+        foreach (var (index, change) in FieldReading.Told(before, now, _keyboard(), FieldReading.AndroidLimit))
         {
             var node = now[index];
-            if (!TypedInto(node) || node.Value is null || !was.TryGetValue(node.Id, out var old)) continue;
-            // A code field is told over the whole of its text and not over the lines around its caret, which are other
-            // lines after every move (#2262).
-            if (FieldReading.Between(old, node, FieldReading.AndroidLimit) is not { } change) continue;
-            if (old.Value is not null && change.Edit is { } edit)
+            if (change.Edit is { } edit)
                 SendVirtual(index, EventTypes.ViewTextChanged, told =>
                 {
                     told.BeforeText = edit.Before;
@@ -129,10 +128,6 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
             told.Text?.Add(new Java.Lang.String(text));
             told.Password = obscured;
         });
-
-    /// <summary>A field a person types into: a text field, an editable combobox and a code field.</summary>
-    private static bool TypedInto(SemanticNode node) =>
-        node.Role is SemanticRole.TextField or SemanticRole.EditableComboBox or SemanticRole.CodeField;
 
     /// <summary>
     /// What a live region just said, the way Android keeps after deprecating announcement events (#1081),
@@ -188,23 +183,39 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         info.VisibleToUser = true;
 
         // A field's TEXT is what it holds and its HINT is what it is for; everything else says what
-        // it is through the description. Setting both on one node would silence the text — the
-        // description wins, and a screen reader would read the label instead of the answer.
+        // it is through the description. A field with both would lose its text, since the description
+        // wins, and a screen reader would read the label instead of the answer.
         //
         // What DESCRIBES it (#1920), a field's helper or error or how to sort the item it stands in (#1596), is read
         // after the name: a text field's rides its hint, after the label it already carries, since Android gives a hint
         // to a node text is typed into, and any other node's rides its tooltip, which TalkBack reads after the node and
         // which Android has from API 28. Below 28 only a text field carries what describes it.
         var described = string.IsNullOrEmpty(node.Description) ? null : node.Description;
-        var typedInto = TypedInto(node);
+        var typedInto = FieldReading.TypedInto(node);
         // A field that holds nothing yet (a sheet's surface before it has anything to say) still says what describes it.
         var named = !typedInto || described is null ? node.Label
             : node.Label.Length == 0 ? described : $"{node.Label}, {described}";
         var (part, stands) = FieldReading.PartOf(node, FieldReading.AndroidLimit);
-        if (node.Value is not null)
+        if (typedInto && node.Value is not null)
         {
             info.Text = part.Text;
             info.HintText = named;
+        }
+        else if (node.Value is { Length: > 0 } value)
+        {
+            // A slider or a select nobody types into (#2892): its name is the description, which a reader speaks in place of
+            // the text, and its value is its state, which it speaks beside it. Android has the state from API 30, and below
+            // it the description says both.
+            info.Text = value;
+            if (OperatingSystem.IsAndroidVersionAtLeast(30))
+            {
+                info.ContentDescription = named;
+                info.StateDescription = value;
+            }
+            else
+            {
+                info.ContentDescription = named.Length == 0 ? value : $"{named}, {value}";
+            }
         }
         else
         {

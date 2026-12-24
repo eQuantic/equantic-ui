@@ -29,7 +29,8 @@ systems' own editors are.
   and a span held keeps its text. The lines around the caret are what the field says it shows.
 - macOS, iOS, the testers and the web keep the lines around the caret, which is what VoiceOver reads aloud on landing.
 - On Android a node with a value and no caret (a slider, a combobox, a field nobody is editing) says its value again. Since
-  0.3.0-preview.1 it also carried its name as a content description, which a reader speaks in place of the value.
+  0.3.0-preview.1 it also carried its name as a content description, which a reader speaks in place of the value. A field
+  says its value as its text and its name as its hint, and any other control its name and then its value as its state.
 
 The parts it reaches: the vocabulary's contracts, the code and sheet engines' models, the Photon host's semantics, and the
 Android and Windows shells. eqc, the runtime and the web realizer do not move.

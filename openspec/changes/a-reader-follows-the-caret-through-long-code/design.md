@@ -28,8 +28,9 @@ turns one, with the reader told where the caret is counted now, so a caret reads
   iOS, and what the tests of an app read. Thousands of lines read aloud at once help nobody.
 - **`ReadWhole()` is a method, marked `[ServerOnly]`.** It joins the document, which a property would hide, and a page's field
   holds the lines alone, so the served runtime carries none of it.
-- **The controller keeps the text it joined last, and not the document.** A document is immutable and the history holds many:
-  a text kept in each would hold every version of a file twice. The controller keeps one, and a move answers it again.
+- **One joined text is kept for each controller, and none for a document.** A document is immutable and the history holds
+  many: a text kept in each would hold every version of a file twice. A move answers the one kept again. It is kept in a
+  `[ServerOnly]` class beside the controller, whose own fields would cross to the browser for nothing.
 - **Android's page is a pure function of the text and the caret.** Pages start half a limit apart, at a line, and the caret is
   an eighth of the limit or more from both ends of its page. So the page needs no memory that could disagree with the
   reader's, and the place the caret came from is on the page it moved to.
@@ -37,6 +38,15 @@ turns one, with the reader told where the caret is counted now, so a caret reads
   between the last place and this one out of the event's own text. It is silent when the text does not reach, and remembers
   the place all the same. One event of that kind moves its count to the new page, and the real move is read as any other.
 - **An edit is found over the whole text** (`FieldEdits.Between`), so the guess about where one ends goes, with its flag.
+- **Android is told of the field typed into, and of one that shows what is typed.** Android's own field sends these events
+  only while it is focused. A sheet shows why: moving to another cell gives its surface another announcement and its formula
+  bar another text, and neither is an edit. A field that does not hold the keyboard is told of only when its caret moved with
+  the edit and stands where it ends, which is the formula bar while a cell is typed into.
+- **A control nobody types into says its name, and its value as its state.** Flutter draws the same line: a text field has
+  its value as the text and its label as the hint, and any other node has the value, the label and the hint joined in its
+  content description. Android 11 added a state for what a control holds, and a reader says it apart from the name, so it goes
+  there, and only an older Android has the two joined. A slider with a field's text and hint would have left its name where a
+  reader may look only in a field.
 - **Windows' value is the whole text too.** The value and the document of one element said two things otherwise, and each move
   raised a value change. Microsoft's guidance keeps the value pattern for single-line fields. The formula bar and the name box
   are code fields of one line, so the pattern stays on the role.

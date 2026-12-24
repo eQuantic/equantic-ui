@@ -97,6 +97,47 @@ public static class FieldReading
         return carried is null && selection is null ? null : new FieldChange(part.Text, Edit: null, carried, selection);
     }
 
+    /// <summary>
+    /// What a reader is told of the fields a person types into, from one frame's semantics to the next's: a field is followed
+    /// by its node's id, and one with no caret (<see cref="SemanticNode.Selection"/>) is edited by nobody and told nothing of,
+    /// a sheet's surface among them, whose value is what it announces.
+    /// <para>
+    /// The field that holds the keyboard is told of whole, as Android's own field is told of only while it is focused. A code
+    /// field without it can show what is typed elsewhere, as a formula bar does while a cell is typed into, and the text of
+    /// another place once the person moves there. So its edit is told only when it moved its caret and ends there, which is
+    /// how typing looks and another cell's text does not.
+    /// </para>
+    /// </summary>
+    /// <param name="before">The nodes of the frame before.</param>
+    /// <param name="now">The nodes of this one.</param>
+    /// <param name="focused">The id of the node that holds the keyboard, or null when none does.</param>
+    /// <param name="limit">The most code units the platform takes.</param>
+    public static IReadOnlyList<FieldTold> Told(IReadOnlyList<SemanticNode> before, IReadOnlyList<SemanticNode> now,
+        int? focused, int limit)
+    {
+        if (before.Count == 0) return [];
+        var was = new Dictionary<int, SemanticNode>(before.Count);
+        foreach (var node in before) was[node.Id] = node;
+        var told = new List<FieldTold>();
+        for (var index = 0; index < now.Count; index++)
+        {
+            var node = now[index];
+            if (!TypedInto(node) || node.Value is null || node.Selection is null) continue;
+            if (!was.TryGetValue(node.Id, out var old) || Between(old, node, limit) is not { } change) continue;
+            if (change.Edit is { } edit)
+            {
+                if (old.Value is null) change = change with { Edit = null };
+                else if (node.Id != focused && change.Selection?.Focus != edit.From + edit.Added) continue;
+            }
+            told.Add(new FieldTold(index, change));
+        }
+        return told;
+    }
+
+    /// <summary>A field a person types into: a text field, an editable combobox and a code field.</summary>
+    public static bool TypedInto(SemanticNode node) =>
+        node.Role is SemanticRole.TextField or SemanticRole.EditableComboBox or SemanticRole.CodeField;
+
     /// <summary>A selection of the whole text counted in a part of it.</summary>
     private static TextSelection In(FieldPart part, TextSelection selection) => new(
         Math.Clamp(selection.Anchor - part.Start, 0, part.Text.Length),

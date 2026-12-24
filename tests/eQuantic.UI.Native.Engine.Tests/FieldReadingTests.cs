@@ -133,6 +133,69 @@ public class FieldReadingTests
         FieldReading.Between(Code(Numbered(40), 100), Code(Numbered(40), 100), 40).Should().BeNull("a page is the same page");
     }
 
+    // ---- Which fields are told of -----------------------------------------------------------------
+
+    private static SemanticNode Holding(SemanticRole role, int id, string text, int? caret) =>
+        new(role, id, new Rect(0, 0, 10, 10), "Field", text, false,
+            Selection: caret is { } at ? new TextSelection(at, at) : null);
+
+    private static IReadOnlyList<FieldTold> Told(SemanticNode before, SemanticNode now, int? focused) =>
+        FieldReading.Told([before], [now], focused, FieldReading.AndroidLimit);
+
+    [Fact]
+    public void TheFieldThatHoldsTheKeyboard_IsToldOfWhole_WhereverItsEditIs()
+    {
+        var before = Holding(SemanticRole.CodeField, 7, "a b a", caret: 5);
+
+        Told(before, before with { Value = "x b a" }, focused: 7).Should().ContainSingle()
+            .Which.Change.Edit.Should().Be(new FieldEdit("a b a", 0, 1, 1), "a replacement everywhere edits far from the caret");
+        Told(before, before with { Selection = new TextSelection(2, 2) }, focused: 7).Should().ContainSingle()
+            .Which.Change.Selection.Should().Be(new TextSelection(2, 2));
+        Told(before, before, focused: 7).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AFieldThatShowsAnotherText_IsNotTypedInto()
+    {
+        // A formula bar at rest, as the person moves from a cell to the next, and an editor whose file the app replaced.
+        var bar = Holding(SemanticRole.CodeField, 7, "5", caret: 0);
+        Told(bar, bar with { Value = "7" }, focused: 3).Should().BeEmpty();
+        Told(bar, bar with { Value = "7" }, focused: null).Should().BeEmpty();
+
+        // The grid itself, whose value is what it announces, holds the keyboard and has no caret.
+        var grid = Holding(SemanticRole.CodeField, 3, "A1, 5", caret: null);
+        Told(grid, grid with { Value = "B1, 7" }, focused: 3).Should().BeEmpty();
+
+        // And a control that is no field.
+        var slider = Holding(SemanticRole.Slider, 4, "40", caret: null);
+        Told(slider, slider with { Value = "41" }, focused: 4).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AFieldThatShowsWhatIsTypedElsewhere_IsTold()
+    {
+        // The formula bar while a cell is typed into: the keyboard is the grid's, and the caret moves with the text.
+        var bar = Holding(SemanticRole.CodeField, 7, "=1", caret: 2);
+
+        Told(bar, bar with { Value = "=1+", Selection = new TextSelection(3, 3) }, focused: 3).Should().ContainSingle()
+            .Which.Change.Edit.Should().Be(new FieldEdit("=1", 2, 0, 1));
+        Told(bar, bar with { Value = "=", Selection = new TextSelection(1, 1) }, focused: 3).Should().ContainSingle()
+            .Which.Change.Edit.Should().Be(new FieldEdit("=1", 1, 1, 0));
+    }
+
+    [Fact]
+    public void AFieldIsFollowedByItsId_WhereverItStandsInTheTree()
+    {
+        var other = Holding(SemanticRole.TextField, 9, "Ada", caret: null);
+        var before = Holding(SemanticRole.TextField, 7, "Ada", caret: 3);
+        var now = before with { Value = "Adam", Selection = new TextSelection(4, 4) };
+
+        FieldReading.Told([before, other], [other, now], focused: 7, FieldReading.AndroidLimit)
+            .Should().ContainSingle().Which.Index.Should().Be(1);
+        FieldReading.Told([other], [other, now], focused: 7, FieldReading.AndroidLimit).Should().BeEmpty("it just arrived");
+        FieldReading.Told([], [now], focused: 7, FieldReading.AndroidLimit).Should().BeEmpty();
+    }
+
     // ---- The part a platform takes ---------------------------------------------------------------
 
     [Fact]

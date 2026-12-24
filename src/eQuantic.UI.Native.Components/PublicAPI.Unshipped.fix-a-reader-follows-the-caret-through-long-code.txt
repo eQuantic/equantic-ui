@@ -57,3 +57,19 @@
 [EQX0001]static eQuantic.UI.Native.Components.FieldReading.PartOf(string! text, int caret, int limit) -> eQuantic.UI.Native.Components.FieldPart
 [EQX0001]static eQuantic.UI.Native.Components.FieldReading.PartOf(eQuantic.UI.Primitives.SemanticNode node, int limit) -> (eQuantic.UI.Native.Components.FieldPart Part, eQuantic.UI.Primitives.TextSelection? Selection)
 [EQX0001]static eQuantic.UI.Native.Components.FieldReading.Between(eQuantic.UI.Primitives.SemanticNode before, eQuantic.UI.Primitives.SemanticNode now, int limit) -> eQuantic.UI.Native.Components.FieldChange?
+[EQX0001]static eQuantic.UI.Native.Components.FieldReading.Told(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.SemanticNode>! before, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.SemanticNode>! now, int? focused, int limit) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Components.FieldTold>!
+[EQX0001]static eQuantic.UI.Native.Components.FieldReading.TypedInto(eQuantic.UI.Primitives.SemanticNode node) -> bool
+[EQX0001]eQuantic.UI.Native.Components.FieldTold
+[EQX0001]eQuantic.UI.Native.Components.FieldTold.Deconstruct(out int Index, out eQuantic.UI.Native.Components.FieldChange Change) -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldTold.Equals(eQuantic.UI.Native.Components.FieldTold other) -> bool
+[EQX0001]eQuantic.UI.Native.Components.FieldTold.FieldTold() -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldTold.FieldTold(int Index, eQuantic.UI.Native.Components.FieldChange Change) -> void
+[EQX0001]override eQuantic.UI.Native.Components.FieldTold.GetHashCode() -> int
+[EQX0001]static eQuantic.UI.Native.Components.FieldTold.operator !=(eQuantic.UI.Native.Components.FieldTold left, eQuantic.UI.Native.Components.FieldTold right) -> bool
+[EQX0001]static eQuantic.UI.Native.Components.FieldTold.operator ==(eQuantic.UI.Native.Components.FieldTold left, eQuantic.UI.Native.Components.FieldTold right) -> bool
+~[EQX0001]override eQuantic.UI.Native.Components.FieldTold.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Components.FieldTold.ToString() -> string
+[EQX0001]eQuantic.UI.Native.Components.FieldTold.Index.get -> int
+[EQX0001]eQuantic.UI.Native.Components.FieldTold.Index.init -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldTold.Change.get -> eQuantic.UI.Native.Components.FieldChange
+[EQX0001]eQuantic.UI.Native.Components.FieldTold.Change.init -> void
