@@ -83,7 +83,7 @@ internal sealed class TwinConstructor
         var (value, runsCode) = declaration switch
         {
             ParameterSyntax parameter => (ParameterName(parameter, primary: true), false),
-            PropertyDeclarationSyntax { Initializer: { } initializer } property => (Initialized(initializer.Value, property.Type), true),
+            PropertyDeclarationSyntax property when property.StartValue() is { } initializer => (Initialized(initializer.Value, property.Type), true),
             PropertyDeclarationSyntax property => (DefaultOf(property.Type), false),
             VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax declared } variable => variable.Initializer is { } given
                 ? (Initialized(given.Value, declared.Type), true)

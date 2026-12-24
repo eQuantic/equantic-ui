@@ -102,12 +102,14 @@ internal static class FieldSlotExtensions
 
     /// <summary>A field of a type the source declares, whose twin eqc writes by this same rule (a
     /// framework type's twin is the runtime's, and names its members as they are): an instance field of
-    /// a plain class, and a static of a class, a record or a struct, a constant's included (#1175). A
+    /// a plain class, and a static of a class, a record, a struct or an interface whose statics are written
+    /// (<see cref="InterfaceStatics"/>, #2655), a constant's included (#1175). A
     /// static of a type the runtime provides stays where it is: the runtime's twin is written by a build
     /// that never reads an app's types derived from it, which an app's build would move it for.</summary>
     private static bool Movable(IFieldSymbol field) =>
         !field.IsImplicitlyDeclared
-        && field.ContainingType is { TypeKind: TypeKind.Class or TypeKind.Struct } type
+        && field.ContainingType is { } type
+        && (type.TypeKind is TypeKind.Class or TypeKind.Struct || field.IsStatic && InterfaceStatics.AreWritten(type))
         && type.Locations.Any(location => location.IsInSource)
         && (field.IsStatic
             ? !type.IsRuntimeProvided()

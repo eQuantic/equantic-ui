@@ -7,7 +7,7 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// The one dispatch over the DEFAULT INTERFACE MEMBERS a type takes (#414, #1511): JavaScript has no
 /// interface to hold them, so each is written into the twin of every type that relies on it, as that
 /// type's own member. This class owns the loop over <see cref="DefaultInterfaceMembers.Of"/>, the
-/// refusals (EQ1008: a default that reaches an interface's static, one nothing can supply), the file each
+/// refusals (EQ1008: a default that reaches a static no module holds for it, one nothing can supply), the file each
 /// body converts under, and the choice of the member's kind; each emitter supplies the writers it has
 /// for its own members. The class's and the record's emitters each switched over the defaults, and the
 /// two switches had drifted (different property guards, the delegated default written two ways), so a
