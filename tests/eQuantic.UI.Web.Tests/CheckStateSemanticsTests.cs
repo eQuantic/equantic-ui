@@ -175,10 +175,10 @@ public class CheckStateSemanticsTests
         plain.Attributes["role"].Should().Be("dialog");
     }
 
-    /// <summary>§10 initial focus: the SAFE action carries the marker the trap prefers — Enter
-    /// pressed on reflex cancels instead of destroying. Exactly one button gets it.</summary>
+    /// <summary>§10 initial focus: the SAFE action is the one that asks for the focus, so Enter pressed on
+    /// reflex cancels instead of destroying. Exactly one button does.</summary>
     [Fact]
-    public void TheSafeActionCarriesTheInitialFocusMarker()
+    public void TheSafeActionStandsInTheFocusNodeThatAsksForIt()
     {
         var html = Render(new Dialog("Delete draft?", "This cannot be undone.",
         [
@@ -186,9 +186,23 @@ public class CheckStateSemanticsTests
             new DialogAction("Delete", Variant: Variant.Destructive),
         ]));
 
-        var marked = Walk(html).Where(node => node.Attributes.ContainsKey("data-eq-initial-focus")).ToList();
-        marked.Should().ContainSingle();
-        Walk(marked[0]).Select(node => node.TextContent).Should().Contain("Cancel");
+        var asking = Walk(html).Where(node => node.Attributes.ContainsKey("data-eq-focus")).ToList();
+        asking.Should().ContainSingle();
+        Walk(asking[0]).Select(node => node.TextContent).Should().Contain("Cancel");
+    }
+
+    /// <summary>In the flow there is no layer to start: a page that shows a dialog keeps its own focus.</summary>
+    [Fact]
+    public void ADialogInTheFlow_AsksForNoFocus()
+    {
+        var html = Render(new InFlow(new Dialog("Delete draft?", "This cannot be undone.",
+        [
+            new DialogAction("Cancel", Variant: Variant.Ghost),
+            new DialogAction("Delete", Variant: Variant.Destructive),
+        ])));
+
+        Walk(html).Where(node => node.Attributes.ContainsKey("data-eq-focus")).Should().BeEmpty();
+        Walk(html).Select(node => node.TextContent).Should().Contain("Cancel");
     }
 
     /// <summary>

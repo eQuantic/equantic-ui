@@ -52,9 +52,12 @@ public static class CodeKeymap
     /// Runs the command <paramref name="key"/> means, and answers whether the editor CLAIMED it.
     /// False means the key belongs to whatever is around the editor — Tab moving to the next
     /// control once Escape has released it, Escape closing the dialog the editor sits in.
+    /// <paramref name="unmodified"/> is the key a modifier changed the character of, or null: the bindings are asked
+    /// for the character typed and then for it, so ⌥⌘C is a chord of C, and a German Mac's ⌥⌘5 one of the bracket it
+    /// types (#2629).
     /// </summary>
     public static bool Handle(CodeEditorController editor, string key, KeyModifiers modifiers,
-        KeyboardConvention convention, ITextClipboard? clipboard = null)
+        KeyboardConvention convention, ITextClipboard? clipboard = null, string? unmodified = null)
     {
         // ---- the Tab trap --------------------------------------------------------------------
         // An editor TAKES Tab, which is the point — and a keyboard user must still be able to leave
@@ -74,28 +77,45 @@ public static class CodeKeymap
         var first = editor.PendingChord;
         editor.PendingChord = null;
 
-        var chord = new KeyChord(key, modifiers);
         var bindings = Bindings(editor, convention);
-        // The second half of a chord of two keys. It is the chord's even when none of its commands did
-        // anything, as VS Code has it: the key that completes a chord is never handed on as itself. A key
-        // that is not the second half is handled as itself.
+        var typed = new KeyChord(key, modifiers);
+        KeyChord? plain = unmodified is null ? null : new KeyChord(unmodified, modifiers);
         if (first is { } waited)
         {
-            var completes = false;
-            foreach (var binding in bindings)
-            {
-                if (binding.First is not { } starts || !Matches(starts, waited) || !Matches(binding.Chord, chord))
-                    continue;
-                completes = true;
-                if (editor.Execute(binding.Command, clipboard)) return true;
-            }
-            if (completes) return true;
+            if (Completes(editor, bindings, waited, typed, clipboard)) return true;
+            if (plain is { } second && Completes(editor, bindings, waited, second, clipboard)) return true;
         }
+        return Runs(editor, bindings, typed, clipboard) || (plain is { } alone && Runs(editor, bindings, alone, clipboard));
+    }
 
-        // ---- the chord on its own, and the first half of a chord of two keys --------------------------
-        // In the table's order, so an app's binding of either kind comes before every default: an app's
-        // ⌘A ⌘D starts on ⌘A though the defaults select all there. A first half waits only while its
-        // second half's command could run: with no card to show, a browser's Ctrl+K stays the browser's.
+    /// <summary>
+    /// The second half of a chord of two keys. It is the chord's even when none of its commands did
+    /// anything, as VS Code has it: the key that completes a chord is never handed on as itself. A key
+    /// that is not the second half is handled as itself.
+    /// </summary>
+    private static bool Completes(CodeEditorController editor, IReadOnlyList<CodeKeyBinding> bindings, KeyChord waited,
+        KeyChord chord, ITextClipboard? clipboard)
+    {
+        var completes = false;
+        foreach (var binding in bindings)
+        {
+            if (binding.First is not { } starts || !Matches(starts, waited) || !Matches(binding.Chord, chord))
+                continue;
+            completes = true;
+            if (editor.Execute(binding.Command, clipboard)) return true;
+        }
+        return completes;
+    }
+
+    /// <summary>
+    /// The chord on its own, and the first half of a chord of two keys, in the table's order, so an app's binding of
+    /// either kind comes before every default: an app's ⌘A ⌘D starts on ⌘A though the defaults select all there. A
+    /// first half waits only while its second half's command could run: with no card to show, a browser's Ctrl+K stays
+    /// the browser's.
+    /// </summary>
+    private static bool Runs(CodeEditorController editor, IReadOnlyList<CodeKeyBinding> bindings, KeyChord chord,
+        ITextClipboard? clipboard)
+    {
         foreach (var binding in bindings)
         {
             if (binding.First is { } starts)
@@ -378,12 +398,9 @@ public static class CodeKeymap
             // stays the browser's.
             bindings.Add(Bind("j", control, CodeCommand.JoinLines));
             bindings.Add(Bind("j", command, CodeCommand.JoinLines));
-            // ⌥⌘[ and ⌥⌘] fold and unfold the region at the caret. ⌥ makes the bracket key type a quotation mark on
-            // a Mac, which a host may report as the key, so the key is named both ways.
+            // ⌥⌘[ and ⌥⌘] fold and unfold the region at the caret.
             bindings.Add(Bind("[", alt | command, CodeCommand.Fold));
-            bindings.Add(Bind("\u201C", alt | command, CodeCommand.Fold));
             bindings.Add(Bind("]", alt | command, CodeCommand.Unfold));
-            bindings.Add(Bind("\u2018", alt | command, CodeCommand.Unfold));
         }
         else
         {

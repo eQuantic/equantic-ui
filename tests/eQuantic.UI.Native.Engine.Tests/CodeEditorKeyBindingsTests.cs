@@ -74,6 +74,27 @@ public class CodeEditorKeyBindingsTests : IDisposable
         editor.Editor.Selection.Should().Be(Everything(editor));
     }
 
+    /// <summary>⌥ makes a key type another character, and the editor hears both, as an app's <c>Shortcut</c> does: the
+    /// character first, then the key it stands on (#2629).</summary>
+    [Fact]
+    public void AKeyOptionChangedTheCharacterOf_RunsItsCommand()
+    {
+        const KeyModifiers chord = KeyModifiers.Alt | KeyModifiers.Command;
+        var editor = new CodeEditor(Code, "csharp")
+        {
+            Height = SizeValue.Fill,
+            KeyBindings = [new CodeKeyBinding(new KeyChord("[", chord), CodeCommand.SelectAll)],
+        };
+        var host = Host(editor);
+        ClickInto(host, editor);
+
+        host.KeyDown("“", chord);
+        editor.Editor.Selection.IsEmpty.Should().BeTrue("the character alone is bound to nothing");
+        host.KeyDown("“", chord, "[").Should().BeTrue();
+
+        editor.Editor.Selection.Should().Be(Everything(editor));
+    }
+
     /// <summary>The bindings of a parent's next build reach the editor its position keeps, and the ones it
     /// handed before go: a property missing from <c>AdoptConfig</c> never reached it.</summary>
     [Fact]

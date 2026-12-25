@@ -1,4 +1,5 @@
 using eQuantic.UI.Code;
+using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Sheet;
 
@@ -10,6 +11,7 @@ namespace eQuantic.UI.Sheet;
 /// the culture's form, and answers for any text, a formula not yet whole included; for a text the calculator does not
 /// claim it answers nothing.
 /// </summary>
+[NotAService]
 public interface ISheetEntryAssist
 {
     /// <summary>The names the calculator knows, as the entry's completion.</summary>
