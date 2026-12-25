@@ -87,9 +87,9 @@ public class FrameTickerTests
 
     private sealed class TickCounter : StatefulComponent
     {
-        private float _timeMs;
-        public float LastBuiltWith;
-        public void Advance(float t) => SetState(() => _timeMs = t);
+        private double _timeMs;
+        public double LastBuiltWith;
+        public void Advance(double t) => SetState(() => _timeMs = t);
         public override VisualNode Build(ComponentContext context)
         {
             LastBuiltWith = _timeMs;
