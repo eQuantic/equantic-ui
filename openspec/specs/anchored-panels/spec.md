@@ -230,9 +230,14 @@ SHALL leave with its anchor: while a scroller around it, a `TableView` with its 
 part of the anchor, by a scroll or by getting shorter, the panel SHALL be cut where the anchor is, still open, and SHALL come
 back with it. A scroller outside the dialog the panel is in is not one around it.
 
-What opens last SHALL be on top on the web: a dialog or a toast opened while a panel is open is over that panel, a panel opened
-in a dialog is over the dialog, and one opened in another panel stays over it when both leave the page's sight and come back. A
-panel in a layer that fades out SHALL fade with it.
+What opens last SHALL be on top on the web: a dialog or a toast opened while a panel is open is over that panel, a panel
+opened in a dialog is over the dialog, and one opened in another panel stays over it when both leave the page's sight and come
+back. A layer that stays mounted, for its motion, opens anew each time. Among open dialogs the later one in the tree SHALL be
+on top, as on Photon, since it has the focus: one opened before it in the tree waits under it, and SHALL be raised once it
+closed. A panel in a layer that fades out, one that leaves the page or one that stays mounted, SHALL fade with it.
+
+What closed SHALL leave nothing of itself: content that takes the place of a dialog, a toast or a panel that was raised SHALL be
+drawn where the page has it.
 
 A panel that stands still while the page renders SHALL be left as it is, so the wheel that moves a cut list goes on. An open
 panel that holds nothing SHALL ask the page for no frame, and SHALL be placed as it gets something to show.
@@ -348,6 +353,26 @@ scrolls, so nothing the page holds moves as one opens.
 - **WHEN** a menu in a dialog is open and its item closes the dialog
 - **THEN** the menu fades with the dialog, in the same time
 
+#### Scenario: A drawer that stays mounted is opened from a popover
+
+- **WHEN** a button in an open popover opens an `Overlay` with a `Motion`, and it is closed and opened again
+- **THEN** it is over the popover each time, and a menu open in it fades out as it does
+
+#### Scenario: A dialog closes over a hint
+
+- **WHEN** a button whose hint shows opens a dialog, and the dialog closes with a box after it in the tree
+- **THEN** the box stands where it stood before, and nothing of it is raised
+
+#### Scenario: Two dialogs
+
+- **WHEN** a popover in a dialog opens another dialog, which stands before the first in the tree
+- **THEN** the first is on top and has the focus, and the other is on top once the first closes
+
+#### Scenario: A carried item that holds an open panel
+
+- **WHEN** an item with a panel that is always open is carried in a `Sortable`
+- **THEN** the copy under the pointer shows the panel where the item has it, and so it does once the page renders
+
 #### Scenario: A list in a popover whose anchor leaves and returns
 
 - **WHEN** a `Select` is open in an open popover, and a scroller takes the popover's anchor out of sight and back
@@ -388,7 +413,7 @@ scrolls and when the window changes size.
 #### Scenario: A hint over a control at the top of the window
 
 - **WHEN** a hint 120 tall is revealed `TopCenter` over an anchor that spans 60 to 100 in the same window
-- **THEN** it stands under the anchor, and on the web the space between them still holds the pointer
+- **THEN** it stands under the anchor, at the gap it had over it
 
 #### Scenario: What holds the anchor scrolls
 

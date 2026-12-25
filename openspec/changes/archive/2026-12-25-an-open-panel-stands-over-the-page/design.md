@@ -77,8 +77,18 @@ opened after it is raised again over it as it comes back. A dialog or a toast st
 did, and one the app opens while a panel is open is raised over it. Without that a dialog opened from a popover stood under
 it, which on `main` happened to a popover directly in the page alone.
 
-An element of the top layer takes no opacity from the boxes around it, so a panel in a dialog that fades out is given the same
-exit animation, on the same clock.
+Among dialogs the order is the tree's, whichever opened last. It is what the page has with no panel open, what Photon draws, and
+what the keyboard follows: the last dialog of the tree holds the focus and hears Escape first. A dialog raised over it would be on
+top with the keyboard in the one under it. So one that opens before an open dialog waits in the page, and is raised when that one
+has closed.
+
+An element says little of what it is: a keyless one is written again in place, so a box after a dialog takes the dialog's element
+when it closes, and a dialog takes the one of a toast that stood there. Each raised element is therefore known by what it was
+raised as, and let go of before anything else is raised or placed.
+
+An element of the top layer takes no opacity from the boxes around it, so a panel is drawn in each frame as strongly as the layer
+around it is. The strength is read and not the clock, so it holds for a dialog on its way out and for an `Overlay` that fades by
+its own `Motion`. It is written as a `filter`, since a panel that glides and a hint move `opacity` themselves.
 
 The scrim that takes the press outside is raised under its panel, since a box that clips would cut it as well. One that is
 painted stays in the page: it dims the page and not its own anchor, and raised it would cover it. A carried copy and the dev
@@ -125,6 +135,17 @@ list with the wheel is therefore not taken back by the next render.
 raised now, so nothing looks for one, and that rule and its measures are gone. What is still asked of the boxes around the
 anchor is whether they show it.
 
+### A panel is measured out of the page
+
+Raised, a panel is `position: fixed` until it is placed. Hung from its anchor in the page's coordinates it could end past the foot
+of a page no taller than the window, which gave the window a scrollbar for as long as it was measured, and the anchor was read with
+that much less room.
+
+### A carried copy holds the panels as they were made
+
+The copy of a carried item is a clone, so the open panels in it brought the place they had in the window, and read it against the
+copy. What placed them is taken off the clone's, which hang from their own anchors, and no pass places them.
+
 ## Limits
 
 - A phone's on-screen keyboard shrinks the visual viewport and not the window, and the rule reads the window.
@@ -136,6 +157,8 @@ anchor is whether they show it.
 - A cut list whose rows get narrower while it is open keeps the width it opened with, where a scrollbar takes room.
 - An ancestor's scale and opacity do not reach an open panel on the web, as on Photon, where it is a layer of the window: it
   is drawn at its own size, and is as wide as its anchor is drawn where it asks to match it.
+- A page that sets the CSS `zoom` property on its root has its open panels beside their anchors, since the browser reads boxes
+  zoomed and lengths unzoomed. Nothing in the SDK writes it, and the zoom of the browser itself changes nothing.
 - In a browser with no `showPopover` the panel stays in the page, inside the window's start and end edges, and what cuts its
   anchor cuts it. Chrome has it since 114, Safari since 17 and Firefox since 125, where the theme's `light-dark()` already
   asks for 123, 17.5 and 120.
