@@ -8,5 +8,3 @@ eQuantic.UI.Compiler.CodeGen.Strategies.Types.RectangularArrayStrategy.CanConver
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.RectangularArrayStrategy.ConvertIr(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.RectangularArrayStrategy.Priority.get -> int
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.RectangularArrayStrategy.RectangularArrayStrategy() -> void
-*REMOVED*eQuantic.UI.Compiler.CodeGen.Strategies.Types.TupleMemberAccessStrategy.Convert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> string!
-eQuantic.UI.Compiler.CodeGen.Strategies.Types.TupleMemberAccessStrategy.ConvertIr(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
