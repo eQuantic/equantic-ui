@@ -68,8 +68,9 @@ internal static class VocabularySample
             return Items(type.GetGenericArguments()[0], seed, depth);
         if (type.Assembly != typeof(VisualNode).Assembly)
             throw new InvalidOperationException($"{nameof(VocabularySample)} has no sample of a {type}. Add one, so the member is executed on both sides.");
-        // A pattern refuses to be built with no drawing, however deep it is.
+        // A pattern refuses to be built with no drawing, and a box a tile with no size, however deep they are.
         if (depth > Depth && type == typeof(VectorDrawing)) return "new VectorDrawing(0, 0, 8, 8, new VectorShape[0])";
+        if (depth > Depth && type == typeof(TileLength)) return Built[type];
         if (depth > Depth) return type.IsValueType ? $"default({type.Name})" : "null!";
         // A closed hierarchy's base is one of its kinds, the first by name.
         if (type.IsAbstract)
