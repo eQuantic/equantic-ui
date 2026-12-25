@@ -27,7 +27,6 @@ docs/HANDOFF-FIDELITY-AUDIT.md CoreTextService.cs 2
 docs/HANDOFF-FIDELITY-AUDIT.md DataTable.cs 2
 docs/HANDOFF-FIDELITY-AUDIT.md Dialog.cs 6
 docs/HANDOFF-FIDELITY-AUDIT.md EmitVisitor.Chrome.cs 5
-docs/HANDOFF-FIDELITY-AUDIT.md EmitVisitor.Interaction.cs 5
 docs/HANDOFF-FIDELITY-AUDIT.md EmitVisitor.Media.cs 3
 docs/HANDOFF-FIDELITY-AUDIT.md EmitVisitor.Text.cs 1
 docs/HANDOFF-FIDELITY-AUDIT.md EmitVisitor.cs 1

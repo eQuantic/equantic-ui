@@ -15,6 +15,7 @@ import { renderPending } from '../core/render-scheduler';
 import { commitAnchoredPanels } from '../dom/anchor-inset';
 import { scheduleCutBoxReturn } from '../dom/cut-boxes';
 import { commitFocus } from '../dom/focus-commit';
+import { installFocusRing } from '../dom/focus-ring';
 import { installHoverRevealSuppression } from '../dom/hover-reveal';
 import { afterWrite } from './after-write';
 import { scheduleCanvasCommit } from './canvas-surface';
@@ -43,6 +44,9 @@ const commitFocusOfAFrame = (): void => {
 
 /** Asks for what the tree about to be written owes, in the microtask after the write: a render's, or a frame's own. */
 export function settleAfterWrite(writer: 'render' | 'frame'): void {
+  // Before what moves the focus, whose control is measured as the focus reaches it (#2807), and after the write, which can
+  // have taken what was measured of the control that has it.
+  afterWrite(installFocusRing);
   // The focus is settled against the DOM the pass produced once it is written: a modal layer that appeared takes it and
   // one that vanished gives it back (§10, #1899), and a node's request lands after them, so a control the same state
   // change removed is gone before the focus moves, and a node first shown by the pass is attached (#1897).

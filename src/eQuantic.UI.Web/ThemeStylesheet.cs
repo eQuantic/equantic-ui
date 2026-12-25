@@ -279,10 +279,32 @@ public static class ThemeStylesheet
         // takes the ring from a rule of zero specificity that any list of its own outranks. A
         // SIMULATED focus (eq-focused) draws the same ring, as Photon's does.
         css.AppendLine("@property --eq-ring { syntax: \"*\"; inherits: false; }");
-        css.AppendLine(".eq-pressable:focus-visible > :first-child, .eq-focused > :first-child "
+        css.AppendLine(".eq-pressable:not([data-eq-ring]):focus-visible > :first-child, .eq-focused > :first-child "
             + "{ --eq-ring: 0 0 0 2px var(--eq-color-surface), 0 0 0 4px var(--eq-color-focus); }");
         css.AppendLine(":where(.eq-pressable:focus-visible > :first-child, .eq-focused > :first-child) "
             + "{ box-shadow: var(--eq-ring); }");
+        // A control with no room for a ring outside it, one that fills a box that clips, has it inside, over what it
+        // holds (#2807): the runtime measures the room when the focus arrives and marks the control (focus-ring.ts), and
+        // says what the clips leave of it and how round its corners are. The focus colour is the outer line there, on the
+        // edge, and Surface parts it from the content. It is a border, which a high contrast mode of the system keeps
+        // where it drops shadows. The control is a stacking context of its own while it lasts, so no layer in it is drawn
+        // over the ring and the ring is over nothing else. One that holds a panel or an overlay is none, since those open
+        // over the page and could not leave it: its ring's layer is under theirs, which start at 1000, and under a pinned
+        // header's, 100, for a row half scrolled beneath one. A Link, a row of tabs or a table has the browser's own
+        // outline, which the same clip cuts, and which goes. A list that scrolls what it holds would scroll the ring away
+        // with it, so its ring is an outline of its own, inside its edge. One with room outside whose child draws no box to
+        // shadow, a picture that follows the theme's mode, has the theme's two lines around the box in it: a shadow too,
+        // since a box placed out there would make the list or the page around it scroll.
+        css.AppendLine(":where([data-eq-ring]:focus-visible) { position: relative; }");
+        css.AppendLine("[data-eq-ring]:focus-visible { outline: none; }");
+        css.AppendLine("[data-eq-ring]:not([data-eq-ring=edge], :has(.eq-anchor-panel, .eq-overlay)):focus-visible { isolation: isolate; }");
+        css.AppendLine(":is([data-eq-ring=over], [data-eq-ring=around]):focus-visible::after { content: \"\"; position: absolute; z-index: 99; "
+            + "inset: var(--eq-ring-inset, 0); border-radius: var(--eq-ring-radius, 0); pointer-events: none; "
+            + "box-shadow: 0 0 0 2px var(--eq-color-surface), 0 0 0 4px var(--eq-color-focus); }");
+        css.AppendLine("[data-eq-ring=over]:focus-visible::after { border: 2px solid var(--eq-color-focus); "
+            + "box-shadow: inset 0 0 0 2px var(--eq-color-surface); }");
+        css.AppendLine("[data-eq-ring=edge]:focus-visible { outline: 2px solid var(--eq-color-focus); outline-offset: -2px; "
+            + "border-radius: var(--eq-ring-radius, 0); }");
         // An input shape of a drawing (#674) has no box to ring, and a ring around its box would cross
         // its neighbours: the keyboard's focus strokes its own outline, 2px of the focus colour whatever
         // the drawing is scaled to, as Photon strokes it.

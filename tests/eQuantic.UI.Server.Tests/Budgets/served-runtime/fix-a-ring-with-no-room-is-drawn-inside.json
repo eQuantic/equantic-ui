@@ -1,0 +1,4 @@
+{
+  "deltaBytes": 1532,
+  "bought": "#2807: a control that fills a box that clips shows its focus ring, drawn inside it, which the page can know only by measuring what clips the control when the focus arrives, and one whose child draws no box shows its ring"
+}

@@ -46,8 +46,13 @@ internal sealed partial class EmitVisitor
         // in a third channel, after paint and input.
         var outerSurface = s.Press.Surface;
         s.Press.Surface = Intersect(outerSurface, s.Node.Bounds);
+        // An edge the content moves under is no edge of the content: a row half scrolled out keeps the ring it had. One that
+        // scrolls both ways is as wide as its content here, and moves down alone.
+        var moves = s.Node.ScrollRange > 0;
+        var inside = s.UnderClip(s.Node.Bounds, default, across: moves && scrollView.Axis == ScrollAxis.Horizontal,
+            down: moves && scrollView.Axis != ScrollAxis.Horizontal);
         var stops = s.Input.StopCount;
-        EmitChildren(s with { Input = scrolled });
+        EmitChildren(inside with { Input = scrolled });
         // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, as it is on the web, so a person
         // without a pointer can scroll it with the keys a focused scroller takes (#2433; the host's ScrollByKey). It is
         // decided from the tree and not from the range, as the web decides it before anything is measured, so a view whose
@@ -68,7 +73,7 @@ internal sealed partial class EmitVisitor
         // Clipped out is not on screen either — the same three channels as a ScrollView.
         var outer = s.Press.Surface;
         s.Press.Surface = Intersect(outer, s.Node.Bounds);
-        EmitChildren(s with { Input = confined });
+        EmitChildren(s.UnderClip(s.Node.Bounds, clipBox.Style.CornerRadius) with { Input = confined });
         s.Press.Surface = outer;
         s.Builder.PopClip();
     }
