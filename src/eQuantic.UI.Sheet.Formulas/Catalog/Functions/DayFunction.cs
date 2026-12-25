@@ -1,0 +1,19 @@
+using eQuantic.UI.Sheet;
+
+namespace eQuantic.UI.Sheet.Formulas;
+
+/// <summary><c>DAY</c>: the day of the month of a date, from its serial; <c>#NUM!</c> outside the calendar.</summary>
+internal static class DayFunction
+{
+    public static FormulaFunction Create() =>
+        new("DAY", [new FormulaParameter("serial_number")], Evaluate, FormulaCategory.Date)
+        {
+            LocalName = () => FormulaNames.DAY,
+        };
+
+    private static FormulaOperand Evaluate(FormulaArguments args)
+    {
+        if (!FormulaCalendar.TryRead(args.Number(0), out var moment)) return SheetValue.FromError(SheetError.Number);
+        return SheetValue.FromNumber(moment.Day);
+    }
+}

@@ -247,6 +247,8 @@ internal sealed class FormulaTokenizer
         return new FormulaCell(row - 1, col - 1, rowAnchored, colAnchored);
     }
 
+    /// <summary>An error's code. No code begins another, so it ends where one is whole: the <c>/</c> of <c>#N/A/2</c>
+    /// divides.</summary>
     private FormulaToken? ReadError(string gap)
     {
         var start = _at;
@@ -254,11 +256,12 @@ internal sealed class FormulaTokenizer
         while (_at < _text.Length)
         {
             var c = _text[_at];
-            if (char.IsLetterOrDigit(c) || c == '/' || c == '!' || c == '?') _at++;
-            else break;
+            if (!char.IsLetterOrDigit(c) && c != '/' && c != '!' && c != '?') break;
+            _at++;
+            var error = SheetValue.ErrorOf(_text.Substring(start, _at - start));
+            if (error != SheetError.None)
+                return new FormulaToken(FormulaTokenKind.Error, start, _at - start, gap) { Error = error };
         }
-        var error = SheetValue.ErrorOf(_text.Substring(start, _at - start));
-        if (error == SheetError.None) return Fail(SheetEntryProblem.Misplaced, start);
-        return new FormulaToken(FormulaTokenKind.Error, start, _at - start, gap) { Error = error };
+        return Fail(SheetEntryProblem.Misplaced, start);
     }
 }

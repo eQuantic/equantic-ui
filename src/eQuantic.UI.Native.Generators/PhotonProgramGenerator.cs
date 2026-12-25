@@ -322,19 +322,20 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
         foreach (var asked in capabilities)
         {
             if (asked is not { } declaration) continue;
-            if (string.IsNullOrEmpty(declaration.Reason))
+            if (declaration.Missing is { } missing)
             {
                 context.ReportDiagnostic(Diagnostic.Create(
-                    CapabilityDeclarations.ReasonMustBeConstant, declaration.Location, declaration.Capability));
+                    CapabilityDeclarations.MustBeReadAtBuildTime, declaration.Location, missing));
                 continue;
             }
-            if (CapabilityDeclarations.HasNoRealization(declaration.Capability))
+            var capability = declaration.Capability!;
+            if (CapabilityDeclarations.HasNoRealization(capability))
             {
                 context.ReportDiagnostic(Diagnostic.Create(
-                    CapabilityDeclarations.NoApiUsesIt, declaration.Location, declaration.Capability));
+                    CapabilityDeclarations.NoApiUsesIt, declaration.Location, capability));
                 continue;
             }
-            declared[declaration.Capability] = declaration;
+            declared[capability] = declaration;
         }
 
         if (declared.Count > 0)
@@ -346,10 +347,10 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
             caps.AppendLine("// The attribute is how a DECLARATION reaches the build: the SDK reads these off the");
             caps.AppendLine("// compiled assembly and writes the Apple manifest keys. Nobody writes them by hand —");
             caps.AppendLine("// the app said what it needs once, fluently, on the builder.");
-            foreach (var declaration in declared.Values)
+            foreach (var declaration in declared)
             {
                 caps.AppendLine($"[assembly: global::eQuantic.UI.Native.Hosting.PhotonCapability("
-                    + $"{Quote(declaration.Capability)}, {Quote(declaration.Reason)})]");
+                    + $"{Quote(declaration.Key)}, {Quote(declaration.Value.Reason!)})]");
             }
 
             // Android reads its permissions from the manifest, and the manifest is merged from
@@ -358,8 +359,8 @@ public sealed class PhotonProgramGenerator : IIncrementalGenerator
             if (compilation.GetTypeByMetadataName("Android.App.UsesPermissionAttribute") is not null)
             {
                 caps.AppendLine();
-                foreach (var declaration in declared.Values)
-                foreach (var permission in CapabilityDeclarations.AndroidPermissions(declaration.Capability))
+                foreach (var capability in declared.Keys)
+                foreach (var permission in CapabilityDeclarations.AndroidPermissions(capability))
                 {
                     caps.AppendLine($"[assembly: global::Android.App.UsesPermission({Quote(permission)})]");
                 }
