@@ -17,6 +17,7 @@ import { SheetGrid } from './components/SheetGrid';
 import { TableScroll } from './components/TableScroll';
 import { Size, TableOffset, TableScrollRequest } from './runtime-exports';
 import type { HtmlNode } from '../core/types';
+import { withPatch } from '../eq';
 
 type Handler = (event: Event) => void;
 
@@ -201,7 +202,7 @@ describe('SheetSurface on the web', () => {
     // A scrolled window: the grid stands 40 rows down, so the surface's first row draws row 40.
     const scroll = new TableScroll();
     scroll.arrange(new Size(900, 600), sheet.document.columnSpans.total, sheet.document.rowSpans.total, 0, 0, true);
-    scroll.apply(new TableScrollRequest(1, { offset: new TableOffset(0, 40 * 28) }), sheet.document.rowSpans,
+    scroll.apply(withPatch(new TableScrollRequest(1), { offset: new TableOffset(0, 40 * 28) }), sheet.document.rowSpans,
       sheet.document.columnSpans, 0, 0);
     sheet.grid = new SheetGrid(scroll, 0, 0);
     const node = surfaceFor(sheet);
