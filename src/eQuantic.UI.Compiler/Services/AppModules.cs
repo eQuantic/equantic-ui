@@ -53,9 +53,10 @@ internal sealed class AppModules
     /// <summary>
     /// The modules the browser reaches through <paramref name="module"/>, a referenced project's, and through nothing before it: a
     /// library's component that takes a service is built with the class the app registers for it (#1335), so the app's class is
-    /// imported by a module of the library, which no root of the app's says.
+    /// imported by a module of the library, which no root of the app's says. Followed by what the module wrote of the app's, and
+    /// never by the names it imports: the library's <c>Order</c> beside an entity of the app's of that name is the library's.
     /// </summary>
-    public IReadOnlyList<AppModule> ReachedFrom(CompilationResult module) => Reach(ImportedBy(module));
+    public IReadOnlyList<AppModule> ReachedFrom(CompilationResult module) => Reach(module.TypesOfTheApp.SelectMany(Named));
 
     private List<AppModule> Reach(IEnumerable<AppModule> from)
     {
@@ -72,11 +73,11 @@ internal sealed class AppModules
 
     /// <summary>By name, as the module imports it: a page that names a referenced project's <c>Status</c> and the app's own
     /// reaches both, and their one file is the collision the bundle refuses (EQ1005).</summary>
-    private IEnumerable<AppModule> ImportedBy(CompilationResult module)
-    {
-        _byName ??= _modules.ToLookup(candidate => candidate.Result.ComponentName, StringComparer.Ordinal);
-        return SiblingImport.Matches(module.TypeScript).SelectMany(import => _byName[import.Groups["module"].Value]);
-    }
+    private IEnumerable<AppModule> ImportedBy(CompilationResult module) =>
+        SiblingImport.Matches(module.TypeScript).SelectMany(import => Named(import.Groups["module"].Value));
+
+    private IEnumerable<AppModule> Named(string name) =>
+        (_byName ??= _modules.ToLookup(candidate => candidate.Result.ComponentName, StringComparer.Ordinal))[name];
 
     /// <summary>The modules by the name each is imported by, read once every one of them has been added.</summary>
     private ILookup<string, AppModule>? _byName;

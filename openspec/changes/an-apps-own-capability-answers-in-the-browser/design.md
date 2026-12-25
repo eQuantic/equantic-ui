@@ -77,8 +77,10 @@ The container's answer on the server depends on the order the code runs in, and 
 | `TryAdd…` in a method of the app's own | refused, with `Add…` as the line that answers either way |
 | a factory or an instance that hands out a class of the app's | refused, with the line that registers the class |
 | two classes, or two lifetimes | refused |
+| a class of the app's beside one the build cannot name (a package's) | refused: the server may hand out either |
+| a class for a capability no browser has (`ISecretStore`) | that class |
 | a class marked `[ServerOnly]` | the browser's |
-| a factory whose code says no more than the interface | the browser's, as before |
+| a package's class, or a factory whose code says no more than the interface, alone | the browser's, as before |
 
 The last row is a limit, and the wiki states it with the methods that are read: `AddSingleton`, `AddScoped`, `AddTransient` and their
 `TryAdd` forms.
@@ -91,7 +93,8 @@ container has: before the app's line the browser had an answer, and the page wou
 
 A component of a class library draws the consent banner, and the class registered for it is the app's, which the library cannot name.
 The library's module imports it, so the build writes what the modules of the referenced projects reach in the app as it writes what
-the app's own reach.
+the app's own reach. It follows the classes the library's module was written with, by symbol, and never the names it imports: a library's
+`Order` beside an entity of the app's of that name is the library's.
 
 ## Risks
 

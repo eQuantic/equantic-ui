@@ -52,8 +52,9 @@ internal sealed class CapabilityRegistrations
         var deciding = added.Count > 0 ? added : written;
         if (deciding.Count == 0) return CapabilityAnswer.TheBrowsers;
 
-        var @class = deciding[0].HandsOut!;
-        if (deciding.Any(other => !SymbolEqualityComparer.Default.Equals(other.HandsOut, @class) || other.Registration.Lifetime != deciding[0].Registration.Lifetime))
+        // None the build can name: a package's class, or a factory that says no more than the interface.
+        if (deciding.Find(registration => registration.HandsOut is not null)?.HandsOut is not { } @class) return CapabilityAnswer.TheBrowsers;
+        if (deciding.Any(other => !IsTheSame(other.HandsOut, @class) || other.Registration.Lifetime != deciding[0].Registration.Lifetime))
             return Refused($"The app registers {key} more than once: {Described(deciding)}. Which one the container keeps depends on the "
                 + "order the code runs in, which the build cannot tell, so it cannot tell what answers in the browser. Keep one, or mark "
                 + "with [ServerOnly] the class that answers on the server alone.");
@@ -71,7 +72,7 @@ internal sealed class CapabilityRegistrations
 
     /// <summary>The sentence every message about a class registered for a capability ends with: the one way to have two answers.</summary>
     public static string KeepsOnTheServer(string @class) =>
-        $"Mark {@class} with [ServerOnly] if it is the server's answer alone: the browser then answers with its own.";
+        $"Mark {@class} with [ServerOnly] if it is the server's answer alone: the browser then answers as if the app registered none.";
 
     /// <summary>Whether a class is the app's answer to a capability in the browser, so what it cannot do there is said with the
     /// mark that keeps it on the server: the interface it is registered for, or null.</summary>
@@ -81,14 +82,18 @@ internal sealed class CapabilityRegistrations
                 && PageRoutes.IdentityOf(implementation) == PageRoutes.IdentityOf(@class));
 
     /// <summary>
-    /// Whether a registration's class could answer in the browser: known to the build, and meant to cross. A class of a package's
-    /// has no twin, so what the app registers through one is the server's, as a class marked <c>[ServerOnly]</c> is; and a
-    /// <c>TryAdd…</c> after <c>AddUI</c> registers nothing anywhere.
+    /// Whether a registration takes part in the browser's answer: a class marked <c>[ServerOnly]</c> is the server's alone, by the
+    /// app's own word, and a <c>TryAdd…</c> after <c>AddUI</c> registers nothing anywhere. One whose class the build cannot name
+    /// takes part, since the container may hand it out on the server: alone it leaves the browser's own class answering, and
+    /// beside a class of the app's it is a second answer.
     /// </summary>
     private static bool MayAnswer(CapabilityRegistration written) =>
-        written.HandsOut is { } @class
-        && !PlainClassModule.NeverCrosses(@class)
+        !(written.HandsOut is { } @class && PlainClassModule.NeverCrosses(@class))
         && !(written.Registration.OnlyIfAbsent && written.Turn == RegistrationTurn.After);
+
+    /// <summary>One class, though the app and a referenced project may each hold a symbol of their own for it.</summary>
+    private static bool IsTheSame(INamedTypeSymbol? one, INamedTypeSymbol other) =>
+        one is not null && one.ContainingAssembly?.Name == other.ContainingAssembly?.Name && one.ToDisplayString() == other.ToDisplayString();
 
     private static CapabilityAnswer Refused(string message) => new(null, message);
 

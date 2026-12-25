@@ -579,6 +579,8 @@ public class ComponentCompiler
         if (result.Success)
         {
             result.ReferencedTypes = referenced.ImportedBy(result.TypeScript, written);
+            if (_referencedModules is { } projects && projects.ProjectOf(component.SourcePath) is not null)
+                result.TypesOfTheApp = written.DeclaredOutside(file => projects.ProjectOf(file) is not null);
             result.ImportsOnTheWalk = ReferencedNames.OnTheWalk(result.TypeScript, written);
             result.WrittenUnimported = written.Unimported(ReferencedNames.CodeOf(result.TypeScript), result.TypeScript);
         }
@@ -594,7 +596,7 @@ public class ComponentCompiler
     {
         if (_services.Capabilities.IsEmpty || component.SyntaxTree is null || DeclarationOf(component) is not { } declaration
             || _semanticModelProvider.GetSemanticModel(component.SyntaxTree).GetDeclaredSymbol(declaration) is not INamedTypeSymbol self
-            || _services.Capabilities.AnswersFor(self) is not { } capability || !Capabilities.ContainsKey(capability))
+            || _services.Capabilities.AnswersFor(self) is not { } capability)
             return;
         foreach (var error in result.Errors)
             error.Message += $" The app registers {self.Name} for {capability}, so it answers in the browser too. "
@@ -1052,6 +1054,11 @@ public class CompilationResult
     /// it: what the build compiles next, since a referenced project's type is a module only when a
     /// written module imports it (#624).</summary>
     internal IReadOnlyList<Services.ReferencedType> ReferencedTypes { get; set; } = [];
+
+    /// <summary>The names of the app's own types a referenced project's module writes, which its code cannot say: the class the
+    /// app registers for a service or a capability the module asks for (#2967). Empty for a module of the app's.</summary>
+    internal IReadOnlyList<string> TypesOfTheApp { get; set; } = [];
+
     /// <summary>The catalogue strings this module reads, as <c>id/key</c> (#1782): what a page that reaches it
     /// ships, and what a catalogue holds of the app's own resx.</summary>
     internal SortedSet<string> StringKeys { get; } = new(StringComparer.Ordinal);

@@ -71,6 +71,9 @@ internal static class BrowserServices
     {
         var context = asking.Context;
         var name = key;
+        // The class the app registers answers a capability of the SDK's whether or not the browser has a class of its own for it:
+        // the secrets, which no browser keeps, are the app's to answer.
+        if (IsTheSdks(service) && AppsAnswer(key, asking) is { } theApps) return theApps;
         if (context.Capabilities.TryGetValue(key, out var realization))
         {
             // A capability of the SDK's is answered by the class the app registers for it, and by the browser's own where it
@@ -78,11 +81,9 @@ internal static class BrowserServices
             // answers is written here, as an app's own service is, so the page's module imports it and no other page does.
             if (IsTheSdks(service))
             {
-                if (AppsAnswer(key, asking) is { } theApps) return theApps;
-                context.UsedHelpers.Add(Eq.Import);
                 var browsers = BrowsersClass(realization);
                 context.UsedRuntimeTypes.Add(browsers);
-                return $"{Eq.ProvideService}('{key}', () => new {browsers}(), 'singleton')";
+                return Registered(context, name, $"new {browsers}()", "singleton");
             }
             // The app's own interface of that name is another service, and the registry is keyed by the simple name: it is
             // asked for by its full one, so a page that takes each is never handed the other's. The full one starts at the root: a type
@@ -125,8 +126,14 @@ internal static class BrowserServices
         }
         var construction = Construction(implementation, Said(name), asking);
         asking.Building.Remove(name);
-        if (construction is null) return null;
-        asking.Context.UsedHelpers.Add(Eq.Import);
+        return construction is null ? null : Registered(asking.Context, name, construction, lifetime);
+    }
+
+    /// <summary>A registration as the browser runs it, <c>$eq.services.provide('ICamera', () =&gt; new $WebCamera(), 'singleton')</c>:
+    /// the one place it is written.</summary>
+    private static string Registered(ConversionContext context, string name, string construction, string lifetime)
+    {
+        context.UsedHelpers.Add(Eq.Import);
         return $"{Eq.ProvideService}('{name}', () => {construction}, '{lifetime}')";
     }
 

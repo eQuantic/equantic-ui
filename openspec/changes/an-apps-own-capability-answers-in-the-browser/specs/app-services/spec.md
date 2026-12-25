@@ -37,6 +37,21 @@ where the app registers none, and where the class the app registers is marked `[
 - **WHEN** an app registers `ShopConsent` and `OtherConsent` for `IConsent`, both able to cross
 - **THEN** the build fails with EQ2116, naming both and where each is registered
 
+#### Scenario: A package's class beside the app's
+
+- **WHEN** an app registers `Vendor.CloudConsent`, a package's class, and `ShopConsent` for `IConsent`
+- **THEN** the build fails with EQ2116, since the server may hand out either
+
+#### Scenario: A capability no browser has
+
+- **WHEN** an app registers `Vault` for `ISecretStore` and a page takes `ISecretStore`
+- **THEN** the page is handed `Vault` in the browser, and null where `Vault` is marked `[ServerOnly]`
+
+#### Scenario: A library's type with the name of one of the app's
+
+- **WHEN** a page draws a library's component that builds the library's `Order`, and the app has an `Order` only its server uses
+- **THEN** the app builds, and the browser is written the library's alone
+
 #### Scenario: A `TryAdd` that registers nothing
 
 - **WHEN** an app writes `AddUI()` and then `TryAddSingleton<IConsent, ShopConsent>()` in the same body

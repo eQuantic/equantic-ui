@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using eQuantic.UI.Compiler.Services;
 using FluentAssertions;
 
 namespace eQuantic.UI.Compiler.Tests.ReferencedProjects;
@@ -305,8 +304,10 @@ public sealed class AnAppsOwnCapabilityTests : IDisposable
             [Page("/shell")]
             public sealed class Shell : StatelessComponent
             {
-                public override VisualNode Build(ComponentContext context) => new Column(gap: Space.S1, children:
-                    [new Row("a").Banner(), new Section().Banner(), Sections.Banner(), new CookieConsent()]);
+                public override VisualNode Build(ComponentContext context) => new Column(gap: Space.S1)
+                {
+                    new Row("a").Banner(), new Section().Banner(), Sections.Banner(), new CookieConsent(),
+                };
             }
             """);
 
@@ -433,7 +434,7 @@ public sealed class AnAppsOwnCapabilityTests : IDisposable
             """);
 
         built.Errors.Should().NotContain("error EQ");
-        Module(built, "Shift").Should().Contain("$eq.services.provide('App.Shifts.IClock', () => new ShiftClock("
+        Module(built, "Shift").Should().Contain("$eq.services.provide('global::App.Shifts.IClock', () => new ShiftClock("
             + "$eq.services.resolve($eq.services.provide('IClock', () => new Ticks(), 'singleton'))), 'singleton')")
             .And.NotContain("WebClock");
     }
@@ -512,14 +513,169 @@ public sealed class AnAppsOwnCapabilityTests : IDisposable
         TheAppsAnswers(built);
     }
 
+    /// <summary>The library draws its own <c>Order</c>, and the app has an entity of that name no page uses: the import is the
+    /// library's, and the app's stays on the server.</summary>
+    [Fact]
+    public void ALibrarysOwnType_IsNotTheAppsOfTheSameName()
+    {
+        var built = Build(new Solution().Library("Shop", files:
+            [
+                ("Order.cs", "namespace Shop;\n\npublic sealed record Order(string Number);\n"),
+                ("Card.cs", """
+                    using eQuantic.UI.Primitives;
+
+                    namespace Shop;
+
+                    public sealed class Card : StatelessComponent
+                    {
+                        public override VisualNode Build(ComponentContext context) => new Text(new Order("7").Number, TypeRole.BodyM);
+                    }
+                    """),
+            ]).App("App", references: ["Shop"], files:
+            [
+                ("Order.cs", "namespace App.Data;\n\npublic sealed class Order\n{\n    public string Read() => System.IO.File.ReadAllText(\"orders\");\n}\n"),
+                ("Pages.cs", """
+                    using eQuantic.UI.Primitives;
+
+                    namespace App.Screens;
+
+                    [Page("/")]
+                    public sealed class Home : StatelessComponent
+                    {
+                        public override VisualNode Build(ComponentContext context) => new Shop.Card();
+                    }
+                    """),
+            ]));
+
+        built.Errors.Should().NotContain("error EQ");
+        Module(built, "Order").Should().Contain("number");
+    }
+
+    /// <summary>The container hands out the last line on the server, and the browser would build the only class it can name.</summary>
+    [Theory]
+    [InlineData("services.AddSingleton<IConsent, Vendor.CloudConsent>(); services.AddSingleton<IConsent, ShopConsent>();")]
+    [InlineData("services.AddSingleton<IConsent, ShopConsent>(); services.AddSingleton<IConsent>(Vendor.CloudConsent.Made);")]
+    public void AClassTheBuildCannotName_BesideTheApps_IsASecondAnswer(string registrations)
+    {
+        var built = Build(new Solution()
+            .Package("Vendor", ("Cloud.cs", """
+                namespace Vendor;
+
+                public sealed class CloudConsent : eQuantic.UI.Primitives.IConsent
+                {
+                    public eQuantic.UI.Primitives.ConsentState State => default;
+                    public void Grant() { }
+                    public void Deny() { }
+                    public static eQuantic.UI.Primitives.IConsent Made(System.IServiceProvider from) => new CloudConsent();
+                }
+                """))
+            .App("App", references: ["Vendor"], files:
+                [("Program.cs", Program("services.AddUI(); " + registrations)), ("Server.cs", Server), ("Types.cs", Consent), ("Pages.cs", Pages)]));
+
+        IsRefused(built, "The app registers IConsent more than once");
+    }
+
+    /// <summary>The library binds against a package the app never references, so the app holds a symbol of its own for the class.</summary>
+    [Fact]
+    public void OneClassRegisteredByTheLibraryAndByTheApp_IsOneAnswer()
+    {
+        var built = Build(new Solution()
+            .Package("Http", ("Request.cs", "namespace Http;\n\npublic interface IRequest { string? Cookie { get; } }\n"))
+            .Library("Shop", references: ["Http"], files:
+            [
+                ("Consent.cs", Consent.Replace("namespace App;", "namespace Shop;")),
+                ("Uses.cs", "namespace Shop;\n\npublic static class Uses { public static Http.IRequest? Last; }\n"),
+                ("Services.cs", """
+                    using eQuantic.UI.Primitives;
+                    using Microsoft.Extensions.DependencyInjection;
+
+                    namespace Shop;
+
+                    public static class ShopServices
+                    {
+                        public static IServiceCollection AddShop(this IServiceCollection services) => services.AddSingleton<IConsent, ShopConsent>();
+                    }
+                    """),
+            ]).App("App", references: ["Shop"], files:
+            [
+                ("Program.cs", Program("services.AddUI(); Shop.ShopServices.AddShop(services); services.AddSingleton<IConsent, Shop.ShopConsent>();")),
+                ("Server.cs", Server), ("Pages.cs", Pages), ("Types.cs", "namespace App;\n\npublic static class None { }\n"),
+            ]));
+
+        TheAppsAnswers(built);
+    }
+
+    private const string Secrets =
+        """
+        using eQuantic.UI.Primitives;
+
+        namespace App.Screens;
+
+        [Page("/asks")]
+        public sealed class Asks(ISecretStore secrets) : StatelessComponent
+        {
+            public override VisualNode Build(ComponentContext context) => new Text(secrets.Get("token") ?? "none", TypeRole.BodyM);
+        }
+        """;
+
+    private static string Vault(string mark, string body) =>
+        $$"""
+        using eQuantic.UI.Primitives;
+
+        namespace App;
+
+        {{mark}}
+        public sealed class Vault : ISecretStore
+        {
+            public string? Get(string key) => {{body}};
+            public void Set(string key, string value) { }
+            public void Remove(string key) { }
+        }
+        """;
+
+    /// <summary>No browser keeps a secret, so the runtime has no class for it: the app's answers all the same.</summary>
+    [Fact]
+    public void ACapabilityNoBrowserHas_IsTheAppsToAnswer()
+    {
+        var built = Build("services.AddUI(); services.AddSingleton<ISecretStore, Vault>();", Vault("", "null"), Secrets);
+
+        built.Errors.Should().NotContain("error EQ");
+        Module(built, "Asks").Should().Contain("$eq.services.provide('ISecretStore', () => new Vault(), 'singleton')")
+            .And.Contain("import { Vault } from \"./Vault\";");
+    }
+
+    [Fact]
+    public void AVaultOnlyTheServerCanRead_IsToldTheMark_AndWithItStaysThere()
+    {
+        const string Reads = "System.IO.File.ReadAllText(key)";
+        IsRefusedAtTheClass(Build("services.AddUI(); services.AddSingleton<ISecretStore, Vault>();", Vault("", Reads), Secrets));
+
+        var marked = Build("services.AddUI(); services.AddSingleton<ISecretStore, Vault>();", Vault("[ServerOnly]", Reads), Secrets);
+        marked.Errors.Should().NotContain("error EQ");
+        marked.Module("Vault").Should().BeNull();
+
+        static void IsRefusedAtTheClass(Built built)
+        {
+            built.Failed.Should().BeTrue();
+            built.Errors.Should().Contain("The app registers Vault for ISecretStore").And.Contain("[ServerOnly]");
+        }
+    }
+
     /// <summary>A save that registers another class changes no declaration, and every module says who answers.</summary>
     [Fact]
-    public void WhatAnswersIsPartOfWhatAServedBuildCompares()
+    public void AServedBuildWritesTheClassASaveRegisters()
     {
-        static IReadOnlyList<string> Answers(Built built) => [.. ServiceRegistrations.Read([built.Compilation], _ => true).Capabilities.Fingerprint];
+        var solution = new Solution().App("App", files:
+            [("Program.cs", Program("services.AddUI(); services.AddSingleton<IConsent, ShopConsent>();")), ("Server.cs", Server),
+             ("Types.cs", Consent + Other()), ("Pages.cs", Pages)]);
+        var before = Build(solution);
+        TheAppsAnswers(before);
 
-        var shop = Answers(Build("services.AddUI(); services.AddSingleton<IConsent, ShopConsent>();", Consent + Other()));
-        shop.Should().NotEqual(Answers(Build("services.AddUI(); services.AddSingleton<IConsent, OtherConsent>();", Consent + Other())));
-        shop.Should().Equal(Answers(Build("services.AddUI(); services.AddSingleton<IConsent, ShopConsent>();", Consent + Other())));
+        solution.Write("App", "Program.cs", Program("services.AddUI(); services.AddSingleton<IConsent, OtherConsent>();"));
+        var (after, _) = solution.Rebuild(before);
+
+        after.Errors.Should().NotContain("error EQ");
+        Module(after, "Asks").Should().Contain("new OtherConsent()").And.NotContain("ShopConsent");
+        Opening(Module(after, "Draws")).Should().Contain("new OtherConsent()");
     }
 }
