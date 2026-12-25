@@ -22,6 +22,7 @@ import { measurePhotonText, setPhotonTheme } from './photon-context';
 import type { HtmlNode } from '../core/types';
 import { TAKES_KEY_FIRST } from '../dom/shortcuts';
 import { VisualNodeComponent } from './visual-node-component';
+import { Overlay } from './overlay-nodes';
 import {
   AdaptiveNode,
   Anchored,
@@ -55,7 +56,6 @@ import {
   Semantics,
   ExcludeSemantics,
   VisualNode,
-  Overlay,
   LabelPart,
   DescriptionPart,
   Group,

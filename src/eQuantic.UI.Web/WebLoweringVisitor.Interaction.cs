@@ -739,20 +739,12 @@ internal sealed partial class WebLoweringVisitor
         // A press around a control and nothing else hugs it, as a button hugs what it holds (#2763).
         if (wrapping && !treeItem && IsControl(child!)) element.ClassName += " " + PressableAround;
 
-        // §10 initial focus: the marker the trap controller prefers over the first focusable —
-        // static, identical on both producers, so hydration compares equal.
         if (lent is not null)
         {
             // A label with no words names nothing, and the control keeps its own (the TS twin's truthiness).
             if (pressable.Label is { Length: > 0 } label) lent.AriaLabel = label;
             if (pressable.Selected is { } pressed) lent.AriaPressed = pressed ? "true" : "false";
             if (pressable.Expanded is { } expanded) lent.AriaExpanded = expanded;
-        }
-        if (pressable.InitialFocus)
-        {
-            var marked = lent ?? element;
-            marked.RawAttributes ??= new Dictionary<string, string>();
-            marked.RawAttributes["data-eq-initial-focus"] = "";
         }
 
         // A span that acts as a button says so, and takes the keyboard the same way, unless it lent itself to its control.

@@ -403,8 +403,6 @@ export function lowerPressable(
   // Disclosure stated, not merely painted — the C# realizer emits the same attribute.
   if (pressable.expanded !== undefined && pressable.expanded !== null)
     said.attributes['aria-expanded'] = pressable.expanded ? 'true' : 'false';
-  // §10 initial focus — the marker the trap controller prefers (C# twin emits it identically).
-  if (pressable.initialFocus === true) said.attributes['data-eq-initial-focus'] = '';
   // Selection stated, not merely painted — a fill colour says nothing to a screen reader.
   if (pressable.role === 'radio') {
     // One choice of an exclusive set: the wrapping Adjustable is the one Tab stop, so the item

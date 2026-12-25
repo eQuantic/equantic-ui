@@ -50,6 +50,7 @@ namespace eQuantic.UI.Primitives;
 /// build. That is also why this interface can be exhaustive at all.
 /// </para>
 /// </summary>
+[NotAService]
 public interface IVisualNodeVisitor<in TState, out TResult>
 {
     /// <summary>An app's own component — the one node kind this interface cannot enumerate, and the

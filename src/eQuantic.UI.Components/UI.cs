@@ -171,9 +171,8 @@ public static class UI
     /// <paramref name="canRequestFocus"/> false is a control pressed while the keyboard stays
     /// where it is: a formatting toolbar's buttons beside the text they format, a list of
     /// suggestions under a field.
-    /// Modal machinery — <see cref="Primitives.Pressable.Mixed"/>,
-    /// <see cref="Primitives.Pressable.InitialFocus"/> — stays initializer-only: it belongs to the
-    /// components that own the pattern.</summary>
+    /// <see cref="Primitives.Pressable.Mixed"/> stays initializer-only: it belongs to the components
+    /// that own the pattern.</summary>
     public static Pressable Pressable(VisualNode child, Action? onPressed = null,
         string? label = null, bool? selected = null, bool disabled = false, bool? expanded = null,
         PressableRole role = PressableRole.Button, bool canRequestFocus = true, string? key = null) =>
@@ -795,10 +794,9 @@ public static class UI
         bool obscure = false, Action<bool>? onFocusChanged = null, ITextInputFormatter? formatter = null,
         bool titleHidden = false, string? key = null) =>
         new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
-            style, semanticLabel, disabled, autofocus, obscure, onFocusChanged)
+            style, semanticLabel, disabled, autofocus, obscure, onFocusChanged, formatter)
         {
-            TitleHidden = titleHidden,
-            Formatter = formatter, Key = key,
+            TitleHidden = titleHidden, Key = key,
         };
 
     /// <summary>The search entry. Null placeholder = the SDK's localized default.</summary>
