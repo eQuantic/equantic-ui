@@ -53,11 +53,13 @@ public sealed class PhotonCapabilitiesBuilder
     /// <summary>
     /// The general form. The named ones exist because they are discoverable — a developer finds
     /// `UseCamera` by typing `Use`. The build refuses a capability no API of the SDK uses yet (EQ3008):
-    /// App Review and Google Play both reject an app that asks for a permission it does not use.
+    /// App Review and Google Play both reject an app that asks for a permission it does not use. The reason
+    /// is required for every capability but <see cref="DeviceCapability.NetworkStatus"/>, which no
+    /// platform asks the user about.
     /// </summary>
     public PhotonCapabilitiesBuilder Use(DeviceCapability capability, string reason)
     {
-        if (string.IsNullOrWhiteSpace(reason))
+        if (string.IsNullOrWhiteSpace(reason) && capability is not DeviceCapability.NetworkStatus)
             throw new ArgumentException(
                 $"A reason is required for {capability}. It is shown to the user at the moment they "
                 + "decide, and a platform that receives an empty one rejects the app.", nameof(reason));

@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class LowerFunction
 {
     public static FormulaFunction Create() =>
-        new("LOWER", [new FormulaParameter("text")], Evaluate, FormulaCategory.Text);
+        new("LOWER", [new FormulaParameter("text")], Evaluate, FormulaCategory.Text)
+        {
+            LocalName = () => FormulaNames.LOWER,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         return SheetValue.FromText(args.Text(0).ToLower());
     }

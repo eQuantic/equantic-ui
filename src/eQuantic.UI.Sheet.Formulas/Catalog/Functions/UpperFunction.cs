@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class UpperFunction
 {
     public static FormulaFunction Create() =>
-        new("UPPER", [new FormulaParameter("text")], Evaluate, FormulaCategory.Text);
+        new("UPPER", [new FormulaParameter("text")], Evaluate, FormulaCategory.Text)
+        {
+            LocalName = () => FormulaNames.UPPER,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         return SheetValue.FromText(args.Text(0).ToUpper());
     }
