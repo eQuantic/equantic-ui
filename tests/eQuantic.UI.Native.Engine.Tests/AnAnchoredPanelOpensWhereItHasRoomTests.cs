@@ -161,6 +161,39 @@ public class AnAnchoredPanelOpensWhereItHasRoomTests
             "one that fits scrolls nothing");
     }
 
+    /// <summary>Tab goes through what a cut panel holds, and each control it reaches is whole in the panel's room, both
+    /// ways and after the wheel took the panel somewhere else.</summary>
+    [Fact]
+    public void TabInACutPanel_BringsEachControlIntoItsRoom()
+    {
+        const int count = 14;
+        const float reach = 4; // a button of 40 answers a finger 4 past each side it draws
+        var buttons = new Column(gap: 8);
+        for (var index = 0; index < count; index++) buttons.Add(new Button($"Button {index}", onPressed: () => { }));
+        var host = Show(Hung(20, Solid(count * 48, buttons)));
+        var at = 100f;
+        var seen = new HashSet<int>();
+
+        void Reach(Action move)
+        {
+            move();
+            Frames(host, at += 500);
+            var stop = host.LastFrame!.FocusStops.Single(stop => stop.Id == host.FocusedId);
+            if (stop.Bounds.Width == Width) return; // what takes the press outside the panel, over the whole window
+            seen.Add(stop.Id);
+            stop.Bounds.Y.Should().BeGreaterThanOrEqualTo(Shown(host).Y - reach);
+            stop.Bounds.Bottom.Should().BeLessThanOrEqualTo(Shown(host).Bottom + reach);
+        }
+
+        Shown(host).Height.Should().BeLessThan(count * 40, "the window has no room for all of them");
+        for (var press = 0; press <= count; press++) Reach(() => host.FocusNext());
+        for (var press = 0; press <= count; press++) Reach(() => host.FocusPrevious());
+        host.ScrollBy(60, 200, 0, -5000).Should().BeTrue("the last control has the focus, at the panel's end");
+        Frames(host, at += 500);
+        Reach(() => host.FocusPrevious());
+        seen.Should().HaveCount(count);
+    }
+
     /// <summary>What the panel holds keeps its state when the window leaves it less room: it is the same panel.</summary>
     [Fact]
     public void APanelTheWindowCuts_KeepsWhatItHolds()
