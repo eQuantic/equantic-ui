@@ -588,7 +588,7 @@ public class RecordTypeEmitter
         // User-declared methods — a STATIC one keeps its modifier: a record's factory
         // (`LegalBlock.P(…)`, `Money.Zero()`) is called on the CLASS, and emitting it as an
         // instance method turns every call site into "X.p is not a function" at hydration.
-        foreach (var method in type.Members.OfType<MethodDeclarationSyntax>())
+        foreach (var method in type.TwinMembers().OfType<MethodDeclarationSyntax>())
         {
             // A [ServerOnly] method is no member of the twin, as a component's and a class's are not:
             // the server code in it was refused as the record's (#816).

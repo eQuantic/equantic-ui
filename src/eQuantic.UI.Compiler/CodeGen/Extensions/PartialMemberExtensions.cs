@@ -6,11 +6,12 @@ namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 
 /// <summary>
 /// The two halves of a partial member are ONE member, and the twin is written from the half that
-/// implements it (#1172). C# 13 and 14 let a property, an indexer and an event be <c>partial</c>: a
-/// defining half with no body and an implementing half with one, in one type. A partial method already
-/// lowered that way, its defining half having no body to write; the defining half of every other partial
-/// member reads like a member of its own, an auto-property's <c>{ get; set; }</c>, a field-like event,
-/// so each emitter wrote it beside the implementation: a class held <c>level</c> on each instance over
+/// implements it (#1172). C# 13 and 14 let a property, an indexer, an event and a constructor be <c>partial</c>, as a
+/// method already was: a defining half with no body and an implementing half with one, in one type. A method's defining
+/// half has nothing to write, and it still holds the name: a component's parser took the half with the body for an
+/// overload of it and left it out, so the page called a method its twin did not have (#2969). The defining half of a
+/// property, an indexer or an event reads like a member of its own, an auto-property's <c>{ get; set; }</c>, a field-like
+/// event, so each emitter wrote it beside the implementation: a class held <c>level</c> on each instance over
 /// the accessors its implementing half wrote, whose setter then never ran (<c>g.Level = 3</c> read back
 /// 3 where C# reads 6), a record's constructor ran that setter and its equality counted the state twice,
 /// and two indexers of one signature were refused (EQ1007).
@@ -18,16 +19,16 @@ namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 /// So every pass that writes or judges a twin's members reads <see cref="TwinMembers"/>, which leaves out
 /// a defining half whose implementing half the same declaration holds. The syntax decides, with no model:
 /// C# refuses a defining half with a body and an implementing half without one, so a <c>partial</c>
-/// property or indexer whose accessors have no body is the defining one, and a <c>partial</c> field-like
-/// event is too, an implementing half being an event with accessors. A defining half whose implementing
+/// property or indexer whose accessors have no body is the defining one, a <c>partial</c> method with none is, and a
+/// <c>partial</c> field-like event is too, an implementing half being an event with accessors. A defining half whose implementing
 /// half is in another declaration of the type, a generated file's, stays: eqc writes one module per
 /// declaration (EQ1006), and left out, the member was in no twin at all.
 /// </para>
 /// </summary>
 internal static class PartialMemberExtensions
 {
-    /// <summary>Whether <paramref name="member"/> is the defining half of a partial property, indexer or
-    /// event whose implementing half its own declaration holds: one member with it, written from that half.</summary>
+    /// <summary>Whether <paramref name="member"/> is the defining half of a partial method, property,
+    /// indexer or event whose implementing half its own declaration holds: one member with it, written from that half.</summary>
     internal static bool DefinesAPartialBesideItsImplementation(this MemberDeclarationSyntax member) =>
         Defines(member) && OtherHalf(member) is not null;
 
@@ -44,7 +45,7 @@ internal static class PartialMemberExtensions
             : null;
 
     /// <summary>The members <paramref name="type"/>'s twin is written from: every member it declares but
-    /// the defining half of a partial property, indexer or event whose implementing half it declares too, and of an
+    /// the defining half of a partial method, property, indexer or event whose implementing half it declares too, and of an
     /// interface whose statics are written, those statics alone (<see cref="InterfaceStatics"/>). They come in the order C#
     /// starts them, which puts a partial property where its initializer stands.</summary>
     internal static IEnumerable<MemberDeclarationSyntax> TwinMembers(this TypeDeclarationSyntax type) =>
@@ -60,20 +61,34 @@ internal static class PartialMemberExtensions
             BasePropertyDeclarationSyntax { AccessorList: { } accessors } =>
                 accessors.Accessors.All(accessor => accessor.Body is null && accessor.ExpressionBody is null),
             EventFieldDeclarationSyntax => true,
+            BaseMethodDeclarationSyntax method => method is { Body: null, ExpressionBody: null },
             _ => false,
         };
 
-    /// <summary>What the two halves of one partial member share: a property's or an event's name, and an
-    /// indexer's parameter types, read without the whitespace C# ignores, so <c>Dictionary&lt;int, string&gt;</c>
+    /// <summary>What the two halves of one partial member share: a property's or an event's name, a method's with its
+    /// parameter types, a constructor's and an indexer's parameter types, read without the whitespace C# ignores, so <c>Dictionary&lt;int, string&gt;</c>
     /// and <c>Dictionary&lt;int,string&gt;</c> are one signature, as C# reads them.</summary>
     private static string? Key(MemberDeclarationSyntax member) => member switch
     {
         PropertyDeclarationSyntax property => "property " + property.Identifier.ValueText,
-        IndexerDeclarationSyntax indexer =>
-            "indexer " + string.Join(",", indexer.ParameterList.Parameters.Select(parameter =>
-                string.Concat(parameter.Type?.DescendantTokens().Select(token => token.Text) ?? []))),
+        IndexerDeclarationSyntax indexer => "indexer " + Signature(indexer.ParameterList, null),
+        MethodDeclarationSyntax method =>
+            $"method {method.Identifier.ValueText}`{method.Arity} {Signature(method.ParameterList, method.TypeParameterList)}",
+        ConstructorDeclarationSyntax constructor => "constructor " + Signature(constructor.ParameterList, null),
         EventDeclarationSyntax handler => "event " + handler.Identifier.ValueText,
         EventFieldDeclarationSyntax { Declaration.Variables: [var variable] } => "event " + variable.Identifier.ValueText,
         _ => null,
     };
+
+    /// <summary>The parameters' types, each with how it is passed, since a method that takes a <c>ref int</c> overloads one
+    /// that takes an <c>int</c>. A type parameter is its place in the list, which is what C# matches it by.</summary>
+    private static string Signature(BaseParameterListSyntax parameters, TypeParameterListSyntax? generic)
+    {
+        var places = generic?.Parameters.Select(parameter => parameter.Identifier.ValueText).ToList() ?? [];
+        return string.Join(",", parameters.Parameters.Select(parameter =>
+            string.Concat(parameter.Modifiers.Where(modifier => modifier.Kind()
+                    is SyntaxKind.RefKeyword or SyntaxKind.OutKeyword or SyntaxKind.InKeyword or SyntaxKind.ReadOnlyKeyword)
+                .Concat(parameter.Type?.DescendantTokens() ?? [])
+                .Select(token => places.IndexOf(token.ValueText) is >= 0 and var place ? $"!{place}" : token.Text + " "))));
+    }
 }

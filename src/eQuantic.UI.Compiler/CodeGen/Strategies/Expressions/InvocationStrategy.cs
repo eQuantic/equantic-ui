@@ -32,6 +32,8 @@ public class InvocationStrategy : IExpressionIrStrategy
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
         var invocation = (InvocationExpressionSyntax)node;
+        // The body of a lambda or of an arrow's member is what is left of a dropped call: nothing (#2969).
+        if (invocation.IsOmitted(context)) return JsExpr.Literal("undefined");
         var symbol = context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol;
         // A record's own Deconstruct has no method on its twin (#2561). In `?.` binding shape it is a transit, which its
         // conditional access rebuilds.

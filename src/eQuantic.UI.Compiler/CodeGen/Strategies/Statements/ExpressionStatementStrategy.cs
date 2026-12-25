@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 using eQuantic.UI.Compiler.Services;
 
@@ -20,6 +21,8 @@ public class ExpressionStatementStrategy : IStatementStrategy
     {
         var exprStmt = (ExpressionStatementSyntax)node;
         var declarations = ExpressionVariableScanner.InFrontOf(exprStmt, exprStmt.Expression, context);
+        // What a dropped call declares is still in scope after it (#2969).
+        if (exprStmt.Expression.IsOmitted(context)) return JsStatement.Hoisted(declarations, JsStatement.Empty);
         var expression = context.Converter.ConvertIr(exprStmt.Expression);
         return JsStatement.Hoisted(declarations, JsStatement.Expression(expression));
     }

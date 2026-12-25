@@ -238,7 +238,7 @@ internal sealed class TwinConstructor
         // through in C#, and no `new` reaches it: taken for a branch, it met any other constructor of
         // one argument and refused the type (EQ1009), which compiled before. Nor does a `new` reach
         // the constructor only .NET's serialization calls (IsSerializationConstructor).
-        var declared = type.Members.OfType<ConstructorDeclarationSyntax>()
+        var declared = type.TwinMembers().OfType<ConstructorDeclarationSyntax>()
             .Where(constructor => !constructor.Modifiers.Any(SyntaxKind.StaticKeyword) && !IsCopyConstructor(type, constructor)
                 && !IsSerializationConstructor(constructor))
             .ToList();

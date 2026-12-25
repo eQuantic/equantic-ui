@@ -76,8 +76,11 @@ public class SumStrategy : IExpressionIrStrategy
         JsExpr Settle(JsExpr total) => mean == "single" ? JsExpr.Template("Math.fround({0})", [total]) : total;
 
         // Sum(x => x.Amount): the lambda's body is the callback's, its parameter the element. A lambda
-        // with a block goes down the selector's path, where it stays a lambda written in place.
-        if (args.Count > 0 && args[0].Expression is SimpleLambdaExpressionSyntax { ExpressionBody: { } expression } lambda)
+        // with a block goes down the selector's path, where it stays a lambda written in place, and so does one whose
+        // body declares a variable (`text => int.TryParse(text, out var n) ? n : 0`): the lambda's own strategy gives it
+        // the block that declares it, where the callback assigned a name nobody declared and threw (#2959).
+        if (args.Count > 0 && args[0].Expression is SimpleLambdaExpressionSyntax { ExpressionBody: { } expression } lambda
+            && ExpressionVariableScanner.Names(expression).Count == 0)
         {
             var param = lambda.Parameter.Identifier.ValueText.ToJsIdentifier();
             var body = context.Converter.ConvertIr(expression);
