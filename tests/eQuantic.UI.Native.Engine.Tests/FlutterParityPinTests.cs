@@ -374,6 +374,9 @@ public class FlutterParityPinTests
             && HasMember("SliverGridDelegateWithMaxCrossAxisExtent", "ChildAspectRatio")
             && HasMember("SliverGridDelegateWithMaxCrossAxisExtent", "MainAxisExtent"),
         ["SvgPicture"] = () => HasMember("Drawing", "Aspect") && HasMember("Drawing", "HeightAt"),
+        ["Gradient"] = () => HasMember("BoxStyle", "Background") && HasMember("Brush", "Linear") && HasMember("Brush", "Radial")
+            && HasMember("Brush", "Layered") && HasMember("LinearGradient", "Line") && HasMember("RadialGradient", "Extent")
+            && HasMember("GradientStop", "Offset") && Nothing("SweepGradient", "TileMode", "GradientTransform"),
         ["DecorationImage"] = () => HasMember("BoxStyle", "Background") && Has("Brush") && Has("DrawingPattern") && Has("ImagePattern")
             && HasMember("ArtworkPattern", "Anchor") && HasMember("ArtworkPattern", "HorizontalRepeat")
             && HasMember("Pattern", "Attachment") && HasMember("DrawingPattern", "Opacity"),
@@ -424,7 +427,7 @@ public class FlutterParityPinTests
             && HasMember("RawGestureDetector", "Gestures"),
         ["MenuAnchor"] = () => HasMember("ContextTarget", "OnRequested") && HasMember("ContextRequest", "At")
             && HasMember("Anchored", "At") && Has("ContextMenu"),
-        ["FocusNode"] = () => HasMember("Pressable", "InitialFocus") && Has("FocusNode") && Has("FocusScopeNode")
+        ["FocusNode"] = () => HasMember("FocusManager", "EnterLayer") && Has("FocusNode") && Has("FocusScopeNode")
             && Has("FocusManager") && Has("Focus") && Has("FocusScope") && HasMember("FocusNode", "RequestFocus")
             && HasMember("FocusNode", "NextFocus") && HasMember("FocusScopeNode", "TraversalEdgeBehavior"),
         // The vocabulary's own word, and a realizer that honours it.

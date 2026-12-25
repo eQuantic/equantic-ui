@@ -13,12 +13,21 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class ListItem : StatelessComponent
 {
-    public ListItem(VisualNode title, VisualNode? subtitle = null, Action? onPressed = null, ListTheme? style = null)
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2145).</summary>
+    public ListItem(VisualNode title, VisualNode? subtitle = null, Action? onPressed = null, ListTheme? style = null,
+        VisualNode? leading = null, VisualNode? trailing = null, float leadingWidth = 24, int subtitleLines = 1,
+        bool selected = false, bool disabled = false)
     {
         Title = title;
         Subtitle = subtitle;
         OnPressed = onPressed;
         Style = style;
+        Leading = leading;
+        Trailing = trailing;
+        LeadingWidth = leadingWidth;
+        SubtitleLines = subtitleLines;
+        Selected = selected;
+        Disabled = disabled;
     }
 
     /// <summary>
@@ -26,18 +35,18 @@ public sealed class ListItem : StatelessComponent
     /// <c>ListTile.title</c>. A <c>string</c> converts to a node, and a <see cref="Text"/> that names nothing is drawn in
     /// the row's title style, on one line, in the title colour.
     /// </summary>
-    public VisualNode Title { get; init; }
+    public VisualNode Title { get; }
 
     /// <summary>
     /// What the row shows under its title (#1615), Flutter's <c>ListTile.subtitle</c>: a <see cref="Text"/> that names
     /// nothing is drawn as a caption on the lines <see cref="SubtitleLines"/> allows, in the subtitle colour.
     /// </summary>
-    public VisualNode? Subtitle { get; init; }
-    public Action? OnPressed { get; init; }
-    public bool Disabled { get; init; }
+    public VisualNode? Subtitle { get; }
+    public Action? OnPressed { get; }
+    public bool Disabled { get; }
 
     /// <summary>Leading slot — Icon Md 24 or Avatar 40 by convention.</summary>
-    public VisualNode? Leading { get; init; }
+    public VisualNode? Leading { get; }
 
     /// <summary>
     /// How wide the <see cref="Leading"/> slot is (dp), which is what puts the divider below this row
@@ -50,10 +59,10 @@ public sealed class ListItem : StatelessComponent
     /// can be and asked for only where it cannot.
     /// </para>
     /// </summary>
-    public float LeadingWidth { get; init; } = 24;
+    public float LeadingWidth { get; }
 
     /// <summary>Trailing slot — Caption meta, chevron Icon, Switch or Checkbox.</summary>
-    public VisualNode? Trailing { get; init; }
+    public VisualNode? Trailing { get; }
 
     /// <summary>
     /// This row is the DESTINATION the user is on — a drawer's nav list, a list-detail's chosen
@@ -72,21 +81,21 @@ public sealed class ListItem : StatelessComponent
     /// a knob that breaks the keyboard is worse than a missing one.
     /// </para>
     /// </summary>
-    public bool Selected { get; init; }
+    public bool Selected { get; }
 
     /// <summary>
     /// Lines the SUBTITLE may take — 1 (a 68dp row) or 2 (the handoff's 88dp three-line row, for
     /// settings copy that needs a second sentence of context). The title is always one line: it
     /// truncates before the trailing meta moves, which is the A2 contract.
     /// </summary>
-    public int SubtitleLines { get; init; } = 1;
+    public int SubtitleLines { get; }
 
     /// <summary>
     /// This row's own style, member by member ahead of the theme's <see cref="IAppTheme.List"/> slot (which a
     /// <see cref="List"/> with a style of its own lays its style over): a member left null is the slot's, and one
     /// the slot leaves null is the default.
     /// </summary>
-    public ListTheme? Style { get; init; }
+    public ListTheme? Style { get; }
 
     /// <summary>The row's own minimum height — 52 / 68 / 88 for one, two and three lines, or the
     /// theme's List slot's.</summary>

@@ -40,9 +40,9 @@ library is composition above it, in shared code.
 
 ## Why this fits what already exists
 
-1. **"One assembly, two compilers" already ships.** `eQuantic.UI.Components` today embeds
-   `tools/source/*.cs` for the eqc transpiler alongside the compiled assembly. The shared library uses
-   the same packaging: assembly → native (AOT) + SSR; sources → transpiler. No new build technology.
+1. **"One assembly, two compilers" already ships.** One library, authored once: its assembly
+   serves native (AOT) and SSR, and this repository's own build transpiles its sources into the runtime's
+   set. No source of it ships: an app's build reads its types from the assembly (#2758).
 2. **The web realizer lowers to `HtmlElement`** — so shared components compose naturally with the
    legacy web component set (contain / be contained), making migration genuinely incremental.
    `HtmlElement` keeps its 1:1 DOM-mirror rule; it stops being the authoring surface and becomes the
@@ -110,7 +110,7 @@ rejected.)
 |---|---|---|
 | `eQuantic.UI.Primitives` | Color & layout value types, design tokens, typed styles, abstract nodes | — (zero) |
 | `eQuantic.UI.Core` | Component model (`StatefulComponent`, `SetState`, `RenderContext`) | Primitives |
-| `eQuantic.UI.Components` | The shared component library (assembly + `tools/source` for eqc) | Core, Primitives |
+| `eQuantic.UI.Components` | The shared component library (assembly, and its own strings at `tools/strings` for an app's catalogues) | Core, Primitives |
 | `eQuantic.UI.Web` (realizer) | abstract → `HtmlElement`/DOM + CSS; SSR | Core, Components |
 | `eQuantic.UI.Native.Engine(.…)` | Photon engine + backends (unchanged) | Primitives |
 | `eQuantic.UI.Native.Components` | Native realizer: abstract → Photon (+ component renderers) | Primitives, Engine |

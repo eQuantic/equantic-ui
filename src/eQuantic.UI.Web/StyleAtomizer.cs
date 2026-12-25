@@ -205,6 +205,7 @@ public static class StyleAtomizer
 }
 
 /// <summary>Spec S5 channel: elements carrying pseudo-state declarations for the atomizer pass.</summary>
+[NotAService]
 public interface IPseudoStyled
 {
     List<(string Pseudo, string Prop, string Value)> PseudoDeclarations { get; }
@@ -212,12 +213,14 @@ public interface IPseudoStyled
 
 /// <summary>Scroll-linked channel (Pinned.ScrolledStyle): declarations gated by the header's own
 /// <c>data-eq-scrolled</c>.</summary>
+[NotAService]
 public interface IScrolledStyled
 {
     List<(string Prop, string Value)> ScrolledDeclarations { get; }
 }
 
 /// <summary>Spec S6 channel: an adaptive-variant wrapper carrying its size-class GATE.</summary>
+[NotAService]
 public interface IAdaptiveGated
 {
     string? AdaptiveGate { get; }

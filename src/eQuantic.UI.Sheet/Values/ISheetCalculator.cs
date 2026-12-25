@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Sheet;
 
 /// <summary>
@@ -8,6 +10,7 @@ namespace eQuantic.UI.Sheet;
 /// references and the cycles are the calculator's to answer; the document keeps the inputs and the values. One
 /// calculator serves one document, because what it keeps is one sheet's graph.
 /// </summary>
+[NotAService]
 public interface ISheetCalculator
 {
     /// <summary>The document that holds this calculator, or null while none does. Set by the document, which refuses a

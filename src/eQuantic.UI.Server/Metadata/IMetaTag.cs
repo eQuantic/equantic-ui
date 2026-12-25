@@ -1,5 +1,8 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Server.Metadata;
 
+[NotAService]
 public interface IMetaTag
 {
     string Render();

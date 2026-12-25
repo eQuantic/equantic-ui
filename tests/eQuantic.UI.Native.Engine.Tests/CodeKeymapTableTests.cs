@@ -27,8 +27,8 @@ public class CodeKeymapTableTests : IDisposable
     }
 
     private static bool Press(CodeEditorController editor, string key, KeyModifiers modifiers = KeyModifiers.None,
-        KeyboardConvention convention = KeyboardConvention.Apple) =>
-        editor.HandleKey(key, modifiers, convention, null);
+        KeyboardConvention convention = KeyboardConvention.Apple, string? unmodified = null) =>
+        editor.HandleKey(key, modifiers, convention, null, unmodified);
 
     private static CodeRange Everything(CodeEditorController editor) =>
         new(CodePosition.Start, editor.Document.End);
@@ -97,6 +97,29 @@ public class CodeKeymapTableTests : IDisposable
             defaults.Select(binding => $"{binding.First?.Key}|{binding.First?.Modifiers}|{binding.Chord.Key}|{binding.Chord.Modifiers}|{binding.Command}")
                 .Should().OnlyHaveUniqueItems($"the {convention} table names each chord's command once");
         }
+    }
+
+    // ---- a key a modifier changed the character of (#2629) ---------------------------------------------
+
+    /// <summary>⌥ makes a Mac's key type another character, and both halves of a chord are still the key's. The half
+    /// that waits completes before the character alone is anything's.</summary>
+    [Fact]
+    public void AChordOfTwoKeys_IsTheKeys_WhateverOptionMakesThemType()
+    {
+        const KeyModifiers optionCommand = KeyModifiers.Alt | KeyModifiers.Command;
+        var editor = Editor();
+        editor.KeyBindings.Add(new CodeKeyBinding(new KeyChord("ç", optionCommand), CodeCommand.CursorDocumentEnd));
+        editor.KeyBindings.Add(new CodeKeyBinding(new KeyChord("c", optionCommand), CodeCommand.SelectAll)
+        {
+            First = new KeyChord("r", optionCommand),
+        });
+
+        Press(editor, "®", optionCommand, unmodified: "r").Should().BeTrue("it starts the chord");
+        Press(editor, "ç", optionCommand, unmodified: "c").Should().BeTrue();
+        editor.Selection.Should().Be(Everything(editor), "the second half completes the chord that waits");
+
+        Press(editor, "ç", optionCommand, unmodified: "c").Should().BeTrue();
+        editor.Selection.Should().Be(new CodeRange(editor.Document.End), "on its own the character's own binding answers");
     }
 
     // ---- one chord, several commands ------------------------------------------------------------------

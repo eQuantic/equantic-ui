@@ -28,15 +28,11 @@ public sealed class ProfileScreen : StatefulComponent
                 ])),
             ]),
             Card(Column(gap: 0, children: [
-                new ListItem("Notifications")
-                {
-                    Trailing = Switch(_notifications, () => SetState(() => _notifications = !_notifications)),
-                },
+                ListItem("Notifications",
+                    trailing: Switch(_notifications, () => SetState(() => _notifications = !_notifications))),
                 Divider(DividerInset.Leading),
-                new ListItem("Share analytics")
-                {
-                    Trailing = Switch(_analytics, () => SetState(() => _analytics = !_analytics)),
-                },
+                ListItem("Share analytics",
+                    trailing: Switch(_analytics, () => SetState(() => _analytics = !_analytics))),
             ])),
             Button("Sign out", Variant.Outline),
         ])));

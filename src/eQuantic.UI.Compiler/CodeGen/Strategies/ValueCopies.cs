@@ -28,7 +28,9 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// <para>
 /// A write through a readonly field outside its constructor, a <c>foreach</c> or <c>using</c>
 /// variable, an <c>in</c> or <c>ref</c> parameter, or a path whose evaluation has effects
-/// (<c>items[i++].X = 1</c>) is done in place, as before.
+/// (<c>items[i++].X = 1</c>), one with a property in it among them, is done in place, as before. A path behind <c>?.</c> follows
+/// the same rules over the value it guards (<see cref="BehindAGuard"/>), and what it cannot ask twice is read once first
+/// (<see cref="ReadOnce"/>), so it is copied whatever leads to it.
 /// </para>
 /// </summary>
 internal static class ValueCopies
@@ -46,8 +48,9 @@ internal static class ValueCopies
         // ReferenceEquals tells apart, where the twin handed both the one object (found by Copilot's
         // review of #697). A tuple boxed on its way into TEXT is not kept: ValueFlow has already written
         // its text from it, which reads the tuple and holds nothing of it, and a copy taken around that
-        // text spread the string into its characters, `(,1,,, ,2,)` (#762).
-        if (IsMutableValue(operation.Type) && operation.Parent is IConversionOperation { Type.IsReferenceType: true } boxing
+        // text spread the string into its characters, `(,1,,, ,2,)` (#762). An operator of the type's own to a
+        // class or a text is no boxing: what arrives is what the operator answered, which has nothing to copy (#2665).
+        if (IsMutableValue(operation.Type) && operation.Parent is IConversionOperation { Type.IsReferenceType: true, OperatorMethod: null } boxing
             && ReferenceEquals(boxing.Operand, operation)
             && !(operation.Type is INamedTypeSymbol { IsTupleType: true } && ValueFlow.FlowsIntoText(operation)))
             return Copy(operation.Type!, translated);
@@ -99,6 +102,37 @@ internal static class ValueCopies
             }
         }
         return Sequence(holders, translated);
+    }
+
+    /// <summary>
+    /// A write behind <c>?.</c>, after the copies the values along its path need: <c>b?.Pair.N = 2</c> leaves another name of the
+    /// pair as it was, as the same write with no guard does (#2665). <paramref name="place"/> writes a part of the path over the
+    /// guarded value, over what was read once already.
+    /// </summary>
+    internal static JsExpr BehindAGuard(AssignmentExpressionSyntax assignment, JsExpr write, Func<ExpressionSyntax, JsExpr?> place, ConversionContext context)
+    {
+        if (context.SemanticHelper.GetOperation(assignment) is not { } operation
+            || Written(operation, context) is not { } owner || !IsMutableValue(owner.Type)) return write;
+        var holders = new List<Holder>();
+        return HoldersBefore(owner, assignment, holders, context, place) ? Sequence(holders, write) : write;
+    }
+
+    /// <summary>
+    /// What a write of a value behind <c>?.</c> reads once, before the copies and the write name it again: the object whose field
+    /// holds the value, <c>b?.Next.Pair.N = 5</c>, or the index of the element that is it, <c>a?[i + 1].X = 5</c>, wherever
+    /// reading either twice could answer another or do its work again.
+    /// </summary>
+    internal static ExpressionSyntax? ReadOnce(AssignmentExpressionSyntax assignment, ConversionContext context)
+    {
+        if (context.SemanticHelper.GetOperation(assignment) is not { } operation
+            || Written(operation, context) is not { } storage || !IsMutableValue(storage.Type)) return null;
+        while (storage is IFieldReferenceOperation { Instance: { } value } && IsMutableValue(value.Type)) storage = value;
+        return storage switch
+        {
+            IFieldReferenceOperation { Instance: { } holder } when !PureBehindAGuard(holder) => holder.Syntax as ExpressionSyntax,
+            IArrayElementReferenceOperation { Indices: [var index] } when !Pure(index) => index.Syntax as ExpressionSyntax,
+            _ => null,
+        };
     }
 
     /// <summary>What holds a value one of whose members is written: the value's type, and the place that is given a copy
@@ -236,8 +270,17 @@ internal static class ValueCopies
     /// values that hold it first. False where the write is done in place: storage that cannot be
     /// replaced, and a path whose evaluation has effects.
     /// </summary>
-    private static bool HoldersBefore(IOperation storage, SyntaxNode at, List<Holder> holders, ConversionContext context)
+    /// <param name="storage">What holds the value.</param>
+    /// <param name="at">The write.</param>
+    /// <param name="holders">What is given a copy, which this adds to.</param>
+    /// <param name="context">The conversion in force.</param>
+    /// <param name="guarded">Writes a part of a path behind <c>?.</c>, whose receiver is read once already; null for a path
+    /// with no guard.</param>
+    private static bool HoldersBefore(IOperation storage, SyntaxNode at, List<Holder> holders, ConversionContext context,
+        Func<ExpressionSyntax, JsExpr?>? guarded = null)
     {
+        // Behind a guard what could not be read twice was read once already (ReadOnce).
+        bool Pure(IOperation part) => guarded is not null || ValueCopies.Pure(part);
         switch (storage)
         {
             case IInstanceReferenceOperation:
@@ -250,7 +293,7 @@ internal static class ValueCopies
                 {
                     if (IsMutableValue(instance.Type))
                     {
-                        if (!HoldersBefore(instance, at, holders, context)) return false;
+                        if (!HoldersBefore(instance, at, holders, context, guarded)) return false;
                     }
                     else if (!Pure(instance)) return false;
                 }
@@ -261,7 +304,8 @@ internal static class ValueCopies
                 return false;
         }
         if (storage.Syntax is not ExpressionSyntax syntax) return false;
-        holders.Add(new Holder(storage.Type!, context.Converter.ConvertIr(syntax)));
+        if ((guarded is null ? context.Converter.ConvertIr(syntax) : guarded(syntax)) is not { } held) return false;
+        holders.Add(new Holder(storage.Type!, held));
         return true;
     }
 
@@ -286,6 +330,15 @@ internal static class ValueCopies
         IArrayElementReferenceOperation element => Pure(element.ArrayReference) && element.Indices.All(Pure),
         IConversionOperation { IsImplicit: true } conversion => Pure(conversion.Operand),
         _ => operation.ConstantValue.HasValue,
+    };
+
+    /// <summary>Whether a part of a path behind <c>?.</c> is the guarded value itself, or a field or an element reached from it.</summary>
+    private static bool PureBehindAGuard(IOperation operation) => operation switch
+    {
+        IConditionalAccessInstanceOperation => true,
+        IFieldReferenceOperation { Instance: { } instance } => PureBehindAGuard(instance),
+        IArrayElementReferenceOperation element => PureBehindAGuard(element.ArrayReference) && element.Indices.All(Pure),
+        _ => false,
     };
 
     /// <summary>Whether <c>this</c> leaves the member for somewhere that keeps it: a variable, an

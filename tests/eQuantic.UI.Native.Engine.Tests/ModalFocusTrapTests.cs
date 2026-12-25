@@ -9,8 +9,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
 /// A modal layer holds the Tab walk (#1066). While a modal and open layer is shown, Tab and Shift+Tab walk
-/// the stops of the topmost such layer only and wrap inside it, as the web's focus trap cycles
-/// (<c>dom/focus-trap.ts</c>). The host walked every stop of the frame in paint order, so Tab from a
+/// the stops of the topmost such layer only and wrap inside it, as the web's does
+/// (<c>dom/focus-manager.ts</c>), since one <see cref="FocusManager"/> decides both. The host walked every stop of the frame in paint order, so Tab from a
 /// dialog's last control landed on the page's button behind the scrim. The control that has the focus
 /// still answers Tab first: the <c>modal-focus</c> scenarios run here as they run in the browser.
 /// </summary>
@@ -136,7 +136,7 @@ public class ModalFocusTrapTests
 
     // ---- the modal-focus scenarios, on Photon -------------------------------------------------------
     // The control that has the focus answers Tab first, and the trap cycles only a Tab nothing took
-    // (openspec/specs/modal-focus). The browser proves them in focus-trap's spec; these are the host's.
+    // (openspec/specs/modal-focus). The browser proves them in modal-focus's spec; these are the host's.
 
     /// <summary>A dialog with a button and a code editor, the editor <paramref name="last"/> or first,
     /// with the keyboard in the editor.</summary>

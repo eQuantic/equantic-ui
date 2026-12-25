@@ -2292,7 +2292,8 @@ export class PreviewPanel {
   document.getElementById('panel-min').addEventListener('click', () => panel.classList.toggle('minimised'));
   document.getElementById('panel-close').addEventListener('click', () => panel.classList.remove('visible'));
 
-  const SIMPLE_STRING = /^"(?:[^"\\\\]|\\\\.)*"$/;
+  // A literal JSON reads as C# does: an escape only C# has is edited as the C# it is.
+  const SIMPLE_STRING = /^"(?:[^"\\\\\\u0000-\\u001f]|\\\\(?:["\\\\bfnrt]|u[0-9a-fA-F]{4}))*"$/;
   const NUMBER = /^-?\\d+(\\.\\d+)?[fFdDmM]?$/;
 
   /**

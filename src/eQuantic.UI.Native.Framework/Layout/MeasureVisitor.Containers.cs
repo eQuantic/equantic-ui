@@ -252,27 +252,17 @@ internal sealed partial class MeasureVisitor
         result.Bounds = new Rect(0, 0, width, height);
 
         var maxOffset = MathF.Max(0, horizontal ? child.Bounds.Width - width : child.Bounds.Height - height);
-        // Scroll compositor v1: where the host scrolled the view wins, read off its position; the
-        // node's programmatic Offset is the default until the user scrolls. The paint walk registers
-        // the region with the range this node carries, the range of the measure the tree KEEPS: a
-        // scroller measured again (a wrapping line that resolved, a Flexible's ceiling) once kept the
-        // range of its first measure, so a viewport capped to 300 around 800 of content stopped
-        // scrolling at 400 instead of 500.
-        // A request the app made since honoured once per version, as the table's is
-        // (MeasureVisitor.Table): the offset is the view's from here on, and the glide toward a
-        // wheel's target stops, as a finger stops it. Kept as asked and clamped where it is read: the
-        // first measure of a frame may be a provisional one (a Flexible's ceiling, a line not wrapped
-        // yet), whose range would have spent the request on the wrong end.
-        if (scroll.Request is { } request
-            && NodeStates.For<ScrollState>(at) is { } state
-            && state.Requested != request.Version)
-        {
-            state.Requested = request.Version;
-            state.Offset = MathF.Max(0, request.Offset);
-            state.Target = null;
-        }
-        var offset = Math.Clamp(ScrollClock.OffsetOf(at) ?? scroll.Offset, 0, maxOffset);
+        // Scroll compositor v1: where the view stands is its position's to keep. The node's own Offset is where it STARTS,
+        // as Flutter's scroll position takes its pixels from initialScrollOffset and as the web applies it to the element it
+        // adopts: read again on every build, a view nobody had scrolled yet moved when an app built it with another Offset
+        // (#2641). Read here and written by the paint walk (ScrollClock.Settle), off the node the tree KEEPS: a measure of a
+        // frame may be a provisional one (a Flexible's ceiling, a line not wrapped yet, the two rooms a LayoutBuilder is
+        // measured in), and one that wrote the axis, the offset or the request it stood by left the next one, and the next
+        // frame, a view that had turned, or a request spent on the wrong end.
+        // A tree measured with no elements keeps nothing, so its view stands at its own offset.
+        var offset = Math.Clamp(NodeStates.For<ScrollState>(at)?.Standing(scroll) ?? ScrollState.Asked(scroll.Offset), 0, maxOffset);
         result.ScrollRange = maxOffset;
+        result.ScrollOffset = offset;
         child.Bounds = child.Bounds with
         {
             X = horizontal ? -offset : 0,

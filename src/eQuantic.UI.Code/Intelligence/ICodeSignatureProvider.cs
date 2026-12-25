@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Code;
 
 /// <summary>
@@ -6,6 +8,7 @@ namespace eQuantic.UI.Code;
 /// the authority on the active parameter, as it is in VS Code: a comma counted by the editor is not always
 /// an argument's (<c>Dictionary&lt;int, string&gt;</c>, a lambda's parameters).
 /// </summary>
+[NotAService]
 public interface ICodeSignatureProvider
 {
     /// <summary>The characters that open the panel when typed: an opening parenthesis.</summary>

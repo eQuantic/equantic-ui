@@ -41,23 +41,21 @@ public class TreeMoveTests : IDisposable
 
         public override VisualNode Build(ComponentContext context) => new TreeView(
             [new TreeNode("src", "src"), new TreeNode("docs", "docs"), new TreeNode("locked", "locked"), Leaf("README.md", "README.md")],
-            onPressed: node => Pressed.Add(node.Key))
-        {
-            Label = "Files",
-            ExpandedKeys = ["src"],
-            LoadChildren = node =>
+            onPressed: node => Pressed.Add(node.Key),
+            label: "Files",
+            expandedKeys: ["src"],
+            loadChildren: node =>
             {
                 Loads.Add(node.Key);
                 var names = Listing.TryGetValue(node.Key, out var listed) ? listed : [];
                 return Task.FromResult<IReadOnlyList<TreeNode>>(names.Select(name => Leaf($"{node.Key}/{name}", name)).ToList());
             },
-            OnMoved = move =>
+            onMoved: move =>
             {
                 Moved.Add($"{move.Node.Key}>{move.Parent?.Key}|{move.After?.Key}");
                 return Task.CompletedTask;
             },
-            CanMove = move => move.Parent?.Key != "locked",
-        };
+            canMove: move => move.Parent?.Key != "locked");
     }
 
     private sealed class Harness(PhotonHost host, Page page)

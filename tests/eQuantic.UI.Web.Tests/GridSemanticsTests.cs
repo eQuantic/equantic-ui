@@ -49,12 +49,8 @@ public class GridSemanticsTests
             [
                 Row(new Text("S"), new Text("M"), new Text("T")),
                 Row(Cell("1", false), Cell("2", true), Cell("3", false)),
-            ])
-        {
-            Label = label,
-            HasHeaderRow = true,
-            ActiveCell = (1, 1),
-        };
+            ],
+            label, hasHeaderRow: true, activeCell: (1, 1));
 
     [Fact]
     public void TheHostIsTheOneTabStop_AndCarriesTheGridIdentity()

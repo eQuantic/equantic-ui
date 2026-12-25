@@ -179,6 +179,9 @@ export function hydrate(incoming: unknown, spec: HydrationSpec): unknown {
     if (typeof incoming !== 'object' || Array.isArray(incoming)) return incoming;
     if (of && incoming instanceof (of as unknown as new (...args: never[]) => object))
       return incoming;
+    // A value the twin builds from what is not its members' object: a solid brush crosses as its token (#2528).
+    const revived = of?.$revive?.(incoming);
+    if (revived !== undefined) return revived;
     // A closed hierarchy reached by its base is rebuilt as the kind it is, on that kind's own twin, never on the
     // abstract base: its kind arrives as data, which the base's twin reads (#1938).
     if (kinds !== undefined && of?.$kindOf !== undefined) {

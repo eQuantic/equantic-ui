@@ -356,6 +356,20 @@ public class HydrationMapManifestTests
             "public abstract class Row : StatelessComponent { protected string _symbol = \"\"; protected DateTime _seenAt = DateTime.UtcNow; }",
             "Row"));
 
+    /// <summary>
+    /// A value of an interface is behaviour, which no payload carries and a parent makes anew on every build, so it says
+    /// nothing of whose the server's data is: a service, and one the author passes (<c>[NotAService]</c>, #2070) alike.
+    /// </summary>
+    [Theory]
+    [InlineData("ITextInputFormatter")]
+    [InlineData("IRank")]
+    [InlineData("IClock")]
+    public void AReadOnlyMemberOfAnInterface_IsNotHanded_WhateverTheInterfaceSays(string type) =>
+        Assert.Equal(["_symbol"], Handed(
+            $"private readonly string _symbol; private readonly {type} _rule; public {type} Rule {{ get; }} "
+            + $"public Quote(string symbol, {type} rule) {{ _symbol = symbol; _rule = rule; Rule = rule; }}" + LoadsNothing,
+            "[NotAService] public interface IRank { int Of(string symbol); }"));
+
     [Fact]
     public void ASettablePropertyTheServerLoadsOverTheTimeOfTheBuild_IsTheComponentsOwn() =>
         Assert.Equal(["price", "symbol"], Handed("""

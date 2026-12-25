@@ -8,7 +8,7 @@ either SDK from the same assets folder, so nothing reads a file at runtime on an
 
 ### Requirement: An app's SVG artwork is its vector catalog on every target
 
-The build of an app SHALL write every `.svg` under its assets folder (`EqAssetsDir`, `Assets` by default) into one C# class, `Vectors`, with a member of drawing data per file, whichever SDK the app is built with (`eQuantic.UI.Sdk` or `eQuantic.UI.Sdk.Native`). The catalog SHALL be written by the same eqicon command with the same arguments on both, to the same file (`EqVectorsFile`) under the same namespace (`EqVectorsNamespace`), and SHALL be compiled into the app, so a screen that names `Vectors.<Name>` compiles on both targets without a line of the developer's.
+The build of an app SHALL write every `.svg` under its assets folder (`EqAssetsDir`, `Assets` by default) into one C# class, `Vectors`, with a member of drawing data per file, whichever SDK the app is built with (`eQuantic.UI.Sdk` or `eQuantic.UI.Sdk.Native`). The catalog SHALL be written by the same eqicon command with the same arguments on both, to the file one property names (`EqVectorsFile`, in the compiler's generated folder, and in one of the SDK's own on Android) under the same namespace (`EqVectorsNamespace`), and SHALL be compiled into the app, so a screen that names `Vectors.<Name>` compiles on both targets without a line of the developer's. It SHALL be written again when the app takes another version of the SDK, and removed by `dotnet clean`.
 
 #### Scenario: A web app gets its catalog
 
@@ -24,6 +24,11 @@ The build of an app SHALL write every `.svg` under its assets folder (`EqAssetsD
 
 - **WHEN** an app's build wrote `Vectors.g.cs` from `Assets/Brand/mark.svg`, and the file is then deleted while the `Assets` folder stays
 - **THEN** the next build removes `Vectors.g.cs` and compiles no catalog, on either SDK, so a screen that still names `Vectors.BrandMark` fails to compile
+
+#### Scenario: The app takes another version of the SDK
+
+- **WHEN** `Vectors.g.cs` was written with one version of the SDK, after the day the next one was packed, and the app takes the next one
+- **THEN** its build writes the catalog again, though no artwork changed
 
 #### Scenario: The two SDKs cannot drift
 

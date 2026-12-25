@@ -28,6 +28,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- What starts a program that was just written, internal to each assembly that compiles it (#2805). -->
+    <Compile Include="..\..\src\Shared\BusyProgram.cs" Link="Shared\BusyProgram.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\eQuantic.UI.Web\eQuantic.UI.Web.csproj" />
     <!-- What a screen reader announces, read through the package an app's own tests use: the web
          suite's semantics tests are its first consumer (#1245). -->

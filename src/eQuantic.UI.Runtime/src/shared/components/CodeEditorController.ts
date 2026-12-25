@@ -630,12 +630,12 @@ export class CodeEditorController {
         return column < 0 ? null : new CodePosition(line, column);
     }
 
-    handleKey(key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any) {
+    handleKey(key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any, unmodified: string | null = null) {
         if (!CodeKeymap.isModifierKey(key)) {
             this.definitions.clearLink();
             if (this.goTo.unsay() && key === 'Escape' && modifiers === 0) return true;
         }
-        return this.goTo.isOpen ? this.goTo.key(key, modifiers) : CodeKeymap.handle(this, key, modifiers, convention, clipboard);
+        return this.goTo.isOpen ? this.goTo.key(key, modifiers) : CodeKeymap.handle(this, key, modifiers, convention, clipboard, unmodified);
     }
 
     claimsEscape(convention: $KeyboardConventionValue) {

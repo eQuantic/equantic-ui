@@ -403,6 +403,28 @@ public class GradientShimmerRealizerTests
         Filled(gradient).Should().NotContain("background-origin");
     }
 
+    /// <summary>A border only a state draws has the same two boxes to tell apart: the resting gradient runs under it, or
+    /// it starts again there the moment the state applies.</summary>
+    [Fact]
+    public void ABorderAStateAdds_LeavesTheRestingGradientInTheBorderBox()
+    {
+        string Hovered(Brush fill, float resting = 0)
+        {
+            var sink = new StyleSink();
+            WebRealizer.Lower(new Box(new BoxStyle
+            {
+                Background = fill, BorderWidth = resting, BorderColor = Theme.Border,
+                Hover = new StyleDiff { BorderWidth = 8 },
+            }), Theme, 1f, sink);
+            return sink.Css;
+        }
+
+        var gradient = Brush.Linear(GradientDirection.ToRight, Black, White);
+        Hovered(gradient).Should().Contain(":hover{background-origin:border-box}");
+        Hovered(gradient, resting: 1).Should().NotContain(":hover{background-origin", "the box says it at rest");
+        Hovered(Black).Should().NotContain("background-origin", "a colour fills the border box by itself");
+    }
+
     [Fact]
     public void AFillThatStopsAtThePadding_IsClippedThere()
     {

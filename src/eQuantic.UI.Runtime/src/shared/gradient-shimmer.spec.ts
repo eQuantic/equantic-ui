@@ -398,6 +398,19 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
     expect(style).toContain('background-color: transparent');
   });
 
+  it('a border a state adds leaves the resting gradient in the border box', () => {
+    const bordered = (background: Brush, borderWidth?: number): string =>
+      stateStyle(
+        lower(new Box(new BoxStyle({ background, borderWidth, borderColor: photonTheme.border, hover: new StyleDiff({ borderWidth: 8 }) }))),
+        ':hover',
+      );
+    const gradient = linear('toRight', photonTheme.scrim, transparent);
+
+    expect(bordered(gradient)).toContain('background-origin: border-box');
+    expect(bordered(gradient, 1)).not.toContain('background-origin');
+    expect(bordered(Brush.solid(photonTheme.surface))).not.toContain('background-origin');
+  });
+
   it('a hover colour over a gradient writes no image', () => {
     const style = hovered(linear('toRight', photonTheme.scrim, transparent), Brush.solid(photonTheme.surface));
     expect(style).toContain('background-image: none');

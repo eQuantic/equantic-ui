@@ -50,8 +50,10 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class ListDetail : StatelessComponent
 {
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2145).</summary>
     public ListDetail(Func<VisualNode> list, Func<VisualNode>? detail = null, Action? onBack = null,
-        Func<VisualNode?>? listTitle = null, Func<VisualNode?>? title = null, ListTheme? style = null)
+        Func<VisualNode?>? listTitle = null, Func<VisualNode?>? title = null, ListTheme? style = null,
+        VisualNode? placeholder = null, float listWidth = 360, float twoPaneFrom = WindowSizeClasses.ExpandedMinDp)
     {
         List = list;
         Detail = detail;
@@ -59,24 +61,27 @@ public sealed class ListDetail : StatelessComponent
         ListTitle = listTitle;
         Title = title;
         Style = style;
+        Placeholder = placeholder;
+        ListWidth = listWidth;
+        TwoPaneFrom = twoPaneFrom;
     }
 
     /// <summary>Builds the list pane — usually a <see cref="ScrollView"/> of <see cref="ListItem"/>s,
     /// with the chosen one marked <see cref="ListItem.Selected"/> so it says so to a screen reader and
     /// not only to the eye. Called once per shape that shows the list, and each call must return a
     /// NEW tree.</summary>
-    public Func<VisualNode> List { get; init; }
+    public Func<VisualNode> List { get; }
 
     /// <summary>
     /// Builds the chosen item's pane, or null for "nothing chosen". On a phone that is a PLACE — null
     /// means the list is the screen — and on a wide window it is only an absence, filled by
     /// <see cref="Placeholder"/>. Called once per shape, like <see cref="List"/>.
     /// </summary>
-    public Func<VisualNode>? Detail { get; init; }
+    public Func<VisualNode>? Detail { get; }
 
     /// <summary>Un-chooses, which on a phone is going back. Null draws no back affordance, for a
     /// layout that never leaves the list (a wide-only console, a permanently chosen first row).</summary>
-    public Action? OnBack { get; init; }
+    public Action? OnBack { get; }
 
     /// <summary>
     /// Builds the detail's title, handed to the bar of the detail pane as its title: beside the back
@@ -88,18 +93,18 @@ public sealed class ListDetail : StatelessComponent
     /// it: <c>title: () =&gt; open?.Title</c>. Null, or a builder that returns nothing, draws no bar, for a
     /// detail that carries its own header.
     /// </summary>
-    public Func<VisualNode?>? Title { get; init; }
+    public Func<VisualNode?>? Title { get; }
 
     /// <summary>
     /// Builds the list's own title, handed to the bar above the list in both shapes. Any node, like
     /// <see cref="Title"/>, and called once per shape that shows the list, each call returning a NEW
     /// tree. Null, or a builder that returns nothing, draws no bar.
     /// </summary>
-    public Func<VisualNode?>? ListTitle { get; init; }
+    public Func<VisualNode?>? ListTitle { get; }
 
     /// <summary>The list pane's width on a wide window (dp). 360 is the Material two-pane figure and
     /// fits a two-line row without truncating the subtitle.</summary>
-    public float ListWidth { get; init; } = 360;
+    public float ListWidth { get; }
 
     /// <summary>
     /// What the detail pane shows on a wide window with nothing chosen. An
@@ -107,19 +112,19 @@ public sealed class ListDetail : StatelessComponent
     /// alternative — choosing the first row for the app — would fire its handler for a choice the
     /// user did not make. A node rather than a builder: only the wide shape ever shows it.
     /// </summary>
-    public VisualNode? Placeholder { get; init; }
+    public VisualNode? Placeholder { get; }
 
     /// <summary>Where the two panes take over (dp). Defaults to the spec's Expanded class, which is
     /// where a 360dp list still leaves a readable detail beside it; override when the DESIGN
     /// disagrees, exactly as on <see cref="AdaptiveNode.ExpandedFrom"/>.</summary>
-    public float TwoPaneFrom { get; init; } = WindowSizeClasses.ExpandedMinDp;
+    public float TwoPaneFrom { get; }
 
     /// <summary>
     /// This list-detail's own style, member by member ahead of the theme's <see cref="IAppTheme.List"/> slot, for
     /// the hairline between its panes and every list the panes hold, as a <see cref="Components.List"/> lays its
     /// style over its rows: a list's or a row's own style is laid over it in turn.
     /// </summary>
-    public ListTheme? Style { get; init; }
+    public ListTheme? Style { get; }
 
     public override VisualNode Build(ComponentContext context)
     {

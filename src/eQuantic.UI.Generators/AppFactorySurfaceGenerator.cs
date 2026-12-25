@@ -281,7 +281,7 @@ public sealed class AppFactorySurfaceGenerator : IIncrementalGenerator
                 Type: p.Type.ToDisplayString(FullyQualifiedWithNullability),
                 Name: p.Name,
                 Default: DefaultLiteral(p),
-                IsDependency: CapabilityRule.IsDependency(p.Type),
+                IsDependency: CapabilityRule.IsDependency(p),
                 IsRequired: CapabilityRule.IsRequired(p),
                 Allowed: AllowedValues(p)))
             .ToList();

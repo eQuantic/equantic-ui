@@ -23,7 +23,7 @@ public sealed class TextInput : StatefulComponent
         VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
-        bool obscure = false, Action<bool>? onFocusChanged = null)
+        bool obscure = false, Action<bool>? onFocusChanged = null, ITextInputFormatter? formatter = null)
     {
         if (size == SizeVariant.Small)
             throw new ArgumentOutOfRangeException(nameof(size),
@@ -46,6 +46,7 @@ public sealed class TextInput : StatefulComponent
         Autofocus = autofocus;
         Obscure = obscure;
         OnFocusChanged = onFocusChanged;
+        Formatter = formatter;
     }
 
     public string Value { get; private set; }
@@ -127,12 +128,9 @@ public sealed class TextInput : StatefulComponent
     /// <summary>
     /// The rule every edit of the field passes through before it lands, handed to its entry (#1974): a mask's
     /// <c>MaskFormatter</c>, or an app's own. It keeps its own state (a history, an overwrite mode), so a parent keeps
-    /// one instance across its rebuilds. Set by an initializer rather than a constructor parameter: eqc reads an
-    /// interface a component's constructor takes as a dependency the container hands it, and leaves the argument out.
-    /// Backed by a field, so <see cref="AdoptConfig"/> can carry it.
+    /// one instance across its rebuilds.
     /// </summary>
-    public ITextInputFormatter? Formatter { get => _formatter; init => _formatter = value; }
-    private ITextInputFormatter? _formatter;
+    public ITextInputFormatter? Formatter { get; private set; }
 
     /// <summary>This field's own look, laid over the theme's <see cref="IAppTheme.Input"/> slot with
     /// <see cref="InputTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
@@ -172,7 +170,7 @@ public sealed class TextInput : StatefulComponent
         Prefix = fresh.Prefix;
         Suffix = fresh.Suffix;
         Style = fresh.Style;
-        _formatter = fresh.Formatter;
+        Formatter = fresh.Formatter;
         Disabled = fresh.Disabled;
         Autofocus = fresh.Autofocus;
         Obscure = fresh.Obscure;

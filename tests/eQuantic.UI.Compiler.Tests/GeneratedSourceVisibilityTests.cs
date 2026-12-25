@@ -84,6 +84,24 @@ public class GeneratedSourceVisibilityTests : IDisposable
     }
 
     [Fact]
+    public void WithoutAScope_TheSweepFindsWhatThePhotonSdkWritesForAndroid()
+    {
+        // On Android the SDK writes in a folder of its own, since obj/…/generated is the Java bindings' (#2762), and both
+        // folders are part of what the app compiles.
+        var android = Path.Combine(_project, "obj", "Debug", "net10.0-android");
+        var accessors = Path.Combine(android, "equantic", "generated", "eQuantic.UI.Resources");
+        var bindings = Path.Combine(android, "generated", "src");
+        Directory.CreateDirectory(accessors);
+        Directory.CreateDirectory(bindings);
+        File.WriteAllText(Path.Combine(accessors, "Demo.Resources.Strings.Designer.cs"), "internal class Strings { }");
+        File.WriteAllText(Path.Combine(bindings, "Greeter.cs"), "public class Greeter { }");
+
+        var found = ProjectCompilationHelper.GetCompilerGeneratedFiles(_project, generatedDirectory: null).Select(Path.GetFileName);
+
+        Assert.Equal(["Demo.Resources.Strings.Designer.cs", "Greeter.cs"], found.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void WithoutAScope_TheSweepStillFindsThem()
     {
         // Direct CLI use passes no scope; the sweep is the fallback, not the contract.
@@ -202,7 +220,7 @@ public class GeneratedSourceVisibilityTests : IDisposable
         var release = WriteGeneratedIn("Release", "AppUI.g.cs", "public static class AppUI { }");
 
         var units = ProjectCompilationHelper.GetCompilationUnits(
-            [_project],
+            _project,
             Path.Combine(_project, "obj", "Release", "net10.0") + Path.DirectorySeparatorChar + "/generated")
             .ToList();
 
@@ -231,7 +249,7 @@ public class GeneratedSourceVisibilityTests : IDisposable
             File.WriteAllText(junk, "public class Junk { }");
         }
 
-        var units = ProjectCompilationHelper.GetCompilationUnits([_project], generatedDirectory: null).ToList();
+        var units = ProjectCompilationHelper.GetCompilationUnits(_project, generatedDirectory: null).ToList();
 
         Assert.DoesNotContain(units, u => u.File.EndsWith("Scratch.cs", StringComparison.Ordinal));
         Assert.DoesNotContain(units, u => u.File.EndsWith("Copied.cs", StringComparison.Ordinal));
@@ -246,32 +264,6 @@ public class GeneratedSourceVisibilityTests : IDisposable
         Assert.Single(generated);
         Assert.True(generated[0].IsGenerated, "it is there because the sweep named it, not because "
             + "its path contains the word");
-    }
-
-    /// <summary>
-    /// A second transpiled root (the SDK passes the standard components beside the project) keeps
-    /// its own directory, because the entry-point rule reads it: only the FIRST root's top-level and
-    /// Pages files are entry points.
-    /// </summary>
-    [Fact]
-    public void EachUnitRemembersWhichRootItCameFrom()
-    {
-        var shared = Path.Combine(Path.GetTempPath(), "eqc-shared-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(shared);
-        Directory.CreateDirectory(_project);
-        File.WriteAllText(Path.Combine(_project, "Home.cs"), "public class Home { }");
-        File.WriteAllText(Path.Combine(shared, "Card.cs"), "public class Card { }");
-        try
-        {
-            var units = ProjectCompilationHelper.GetCompilationUnits([_project, shared], null).ToList();
-
-            Assert.Equal(_project, units.Single(u => u.File.EndsWith("Home.cs", StringComparison.Ordinal)).Directory);
-            Assert.Equal(shared, units.Single(u => u.File.EndsWith("Card.cs", StringComparison.Ordinal)).Directory);
-        }
-        finally
-        {
-            Directory.Delete(shared, recursive: true);
-        }
     }
 
 }

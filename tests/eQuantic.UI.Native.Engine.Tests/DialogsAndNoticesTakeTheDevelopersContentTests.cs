@@ -167,17 +167,17 @@ public class DialogsAndNoticesTakeTheDevelopersContentTests
         node.Children.SelectMany(Measured).Prepend(node);
 
     [Fact]
-    public void TheGhostActionStillCarriesTheInitialFocusMarker_OnPhoton()
+    public void TheGhostActionStillAsksForTheFocus_OnPhoton()
     {
-        // The host lands the focus on the Pressable marked to take it first. Exactly one action is marked, the safe one,
-        // and the content it holds is the action's node.
+        // The dialog starts on the action that asks for the focus. Exactly one does, the safe one, and the content it
+        // holds is the action's node.
         using var tester = new PhotonTester(Theme, width: 800, height: 600);
         tester.Pump(new Dialog("Delete card?", "Gone.", [new DialogAction(new Words("Keep"), null, Variant.Ghost),
             new DialogAction("Delete", null, Variant.Destructive)]));
 
-        var marked = tester.Layers.SelectMany(Measured).Where(node => node.Node is Pressable { InitialFocus: true }).ToArray();
-        marked.Should().HaveCount(1);
-        Measured(marked[0]).Select(node => node.Node).OfType<Text>().Select(text => text.PlainContent).Should().Equal("Keep");
+        var asking = tester.Layers.SelectMany(Measured).Where(node => node.Node is Focus { Autofocus: true }).ToArray();
+        asking.Should().HaveCount(1);
+        Measured(asking[0]).Select(node => node.Node).OfType<Text>().Select(text => text.PlainContent).Should().Equal("Keep");
     }
 
     // ---- the notices ----------------------------------------------------------------------------
