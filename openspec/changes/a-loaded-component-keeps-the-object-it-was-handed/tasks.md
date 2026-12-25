@@ -7,7 +7,7 @@
 
 ## 2. Proof
 
-- [x] 2.1 Each of the 40 wrong versions of the fix fails at least one spec
+- [x] 2.1 Each of the 48 wrong versions of the fix fails at least one spec
 - [ ] 2.2 `tests/e2e/tests/server-data.spec.ts` over the dashboard's served page: the bench's list, the crate that comes back, and the pick list. Verify: the first and the last fail with the sources from before the fix, and the second with the comparison by text alone
 
 ## 3. What it says outside the code

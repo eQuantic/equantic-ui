@@ -18,9 +18,9 @@ was loaded until its parent hands it another value. The object SHALL be read by 
 against the page's own text, and against what the browser rebuilds from it by its C# type: a float, a record with a
 member no page carries, and one kept behind its base's type, are the parent's too. An object SHALL be the argument it
 was, whatever the page and the component have done to it since, for an element that stays, for one a navigation reaches
-and for a component that left and comes back, though it says what another component was loaded with. What lands SHALL be
-the instance's own, whatever its type: a list, a dictionary, a set and one inside another. What an instance does to it
-SHALL change neither what the page carries nor what another instance takes.
+and for a component that left and comes back, though it says what another component was loaded with, or what the one
+before it in its place was handed. What lands SHALL be the instance's own: a list, a dictionary, a set, a record and one
+inside another. What an instance does to it SHALL change neither what the page carries nor what another instance takes.
 
 The build SHALL say which members a parent hands a component: a captured parameter, a member other code can set, and one
 construction makes from an argument, but for a delegate and a dependency a constructor takes. Construction is an
@@ -37,9 +37,15 @@ A client navigation that keeps an element SHALL hand it the new payload's entry 
 the page had moved it, or else the one loaded for what it was handed when its data landed, beside which an argument its
 parent changed since SHALL stay. An element the payload has neither for SHALL keep its own. An entry SHALL go to no
 other component while it still answers for the one its name was last loaded for, since it carries neither a key nor an
-argument that never crosses, and a component of the page SHALL take the entry of the place the server drew it at. A
-member the server's code writes carries what was loaded, so it SHALL NOT refuse an entry by itself: among the entries that
-may answer, the one that says the most arguments as they were handed, or as the server last wrote them, SHALL be taken.
+argument that never crosses, and a component of the page SHALL take the entry of the place the server drew it at. The
+name an element's own data came by SHALL be asked first, for an object as it said when the data landed and as it says
+now. A member the server's code writes carries what was loaded, so it SHALL NOT refuse an entry by itself: among the
+entries that may answer, the one that says the most arguments as they were handed, or as the server last wrote them,
+SHALL be taken.
+
+A component that comes to the page with a navigation SHALL take what the server loaded for it then, whatever the page had
+done to its objects before, but for an object the payload says as it said when its data last landed, which SHALL stay the
+page's.
 
 #### Scenario: A keyed list reorders
 
@@ -194,6 +200,30 @@ may answer, the one that says the most arguments as they were handed, or as the 
 - **WHEN** a component loaded `Lisbon` for `Bolts` and another `Porto` for `Bolts` and `Nuts`, and the first adds `Nuts`
   to its page's list
 - **THEN** each shows its own destination, after a build of the page and after a navigation
+
+#### Scenario: The lists of two rows say the same, and the first row leaves
+
+- **WHEN** `Lisbon` was loaded for a list with `Bolts` and `Nuts` and `Porto` for one with `Bolts`, the rows carry no
+  `Key`, and the page adds `Nuts` to the second list and removes the first row, or has the two change places
+- **THEN** the row handed the second list shows `Porto`, where it showed `Lisbon`
+
+#### Scenario: A navigation says one of two lists as it is now
+
+- **WHEN** a layout keeps two rows, each handed an empty list of its own, one list gains `tea`, and a link brings each
+  row's data loaded for its list as it is now
+- **THEN** each row shows its own, where one showed the other's
+
+#### Scenario: A page is opened again over a list that outlives it
+
+- **WHEN** a page hands a component a list a service keeps, the component's prefetch adds `promo` to it, the reader adds
+  `tea`, and leaves the page and comes back
+- **THEN** the component shows what the server loaded this time, `promo` included, and the service's list says `tea`
+
+#### Scenario: A known limit, a member cleared behind its base's type
+
+- **WHEN** a page hands a component a list of a base record that holds a derived one, and the prefetch sets to null a
+  member of the base that is left out of the page when it is null
+- **THEN** the component shows the member as the page's object has it
 
 #### Scenario: A member of the page's object throws in the browser
 

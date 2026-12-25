@@ -159,6 +159,17 @@ class Order {
   ) {}
 }
 
+/** An order a list of orders keeps, with a member its base does not have. */
+class Priority extends Order {
+  constructor(
+    name: string,
+    note: string | null,
+    public level: number,
+  ) {
+    super(name, note);
+  }
+}
+
 const grey = (level: number) => ({ r: level, g: level, b: level, a: 255 });
 
 class Shape {
@@ -215,8 +226,22 @@ describe('what a page hands a component that loads', () => {
     ['a class the page carries by its members alone', 'declared', () => [new Order('acme', 'call')], [{ name: 'acme', note: 'call' }]],
     ['a list of a base record that holds one derived from it', [Shape], () => [new Circle('sun', 4)], [{ name: 'sun' }]],
     ['the same, with the name of its type', [Shape], () => [new Circle('sun', 4)], [{ $type: 'circle', radius: 4, name: 'sun' }]],
+    // A known limit: nothing tells a member of the base that is null now from one the base does not have.
+    ['the same, with a member of the base cleared', [Order], () => [new Priority('acme', 'call', 1)], [{ name: 'acme' }]],
     ['a dictionary', { dict: null }, () => new Dictionary([['acme', 1]]), [['acme', 1]]],
     ['a set', { collection: 'set', of: null }, () => hashSet(false, ['acme']), ['acme']],
+    [
+      'a dictionary of floats',
+      { dict: 'single' },
+      () => new Dictionary([['acme', Math.fround(0.1)]]),
+      [['acme', 0.1]],
+    ],
+    [
+      'a set of floats',
+      { collection: 'set', of: 'single' },
+      () => hashSet(false, [Math.fround(0.1)]),
+      [0.1],
+    ],
     ['an empty list', 'declared', () => [], []],
   ])('is still the page’s own object: %s', async (_, spec, make, carried) => {
     const Watch = over(spec);
@@ -322,6 +347,28 @@ describe('what a page hands a component that loads', () => {
     expect(shows()).toBe('Loaded both: ["acme","beta"];Loaded acme: ["acme","beta"];');
   });
 
+  it.each<[string, (lisbon: string[], porto: string[]) => string[][], string]>([
+    ['the row before it leaves', (_, porto) => [porto], 'Porto;'],
+    ['the two change places', (lisbon, porto) => [porto, lisbon], 'Porto;Lisbon;'],
+  ])(
+    'is the argument it was for an element that held another one, which it says the same as now: %s',
+    async (_, after, expected) => {
+      const Watch = over('declared');
+      const [lisbon, porto] = [['Bolts', 'Nuts'], ['Bolts']];
+      let rows: readonly string[][] = [lisbon, porto];
+      win.__INITIAL_STATE__ = {
+        'r0/App.Watch@0': { value: ['Bolts', 'Nuts'], title: 'Lisbon' },
+        'r0/App.Watch@1': { value: ['Bolts'], title: 'Porto' },
+      };
+      const { shows, draw } = page(() => rows.map((value) => new Watch(value)));
+      porto.push('Nuts');
+      rows = after(lisbon, porto);
+      await draw();
+
+      expect(shows()!.replaceAll(': ["Bolts","Nuts"]', '')).toBe(expected);
+    },
+  );
+
   it('is one argument of several: a list two rows share is told by what else each is handed', async () => {
     class Row extends StatelessComponent {
       static $typeId = 'App.Row';
@@ -414,8 +461,12 @@ describe('what a page hands a component that loads', () => {
     expect(watch!.value).toBeNull();
   });
 
-  /** A layout over the lists `rows` answers, which `draw` builds again and `go` navigates under. */
-  function framed(served: Record<string, Record<string, unknown>>, rows: () => readonly unknown[]) {
+  /** A layout over the lists `rows` answers, which `draw` builds again, and `go` navigates under, to `home` or away from it. */
+  function framed(
+    served: Record<string, Record<string, unknown>>,
+    rows: () => readonly unknown[],
+    home: () => unknown = () => text(''),
+  ) {
     let refresh = () => {};
     class Shell extends StatefulComponent {
       static $typeId = 'App.Shell';
@@ -433,7 +484,14 @@ describe('what a page hands a component that loads', () => {
       static $typeId = 'App.Home';
 
       build(): VisualNodeValue {
-        return text('');
+        return home() as VisualNodeValue;
+      }
+    }
+    class Away extends StatelessComponent {
+      static $typeId = 'App.Away';
+
+      build(): VisualNodeValue {
+        return text('away');
       }
     }
     const container = document.createElement('div');
@@ -447,9 +505,9 @@ describe('what a page hands a component that loads', () => {
         refresh();
         return nextFrame();
       },
-      go: (answer: Record<string, Record<string, unknown>>) => {
+      go: (answer: Record<string, Record<string, unknown>>, to: 'home' | 'away' = 'home') => {
         applyPageState({ state: answer } as never);
-        host.show(new Home());
+        host.show(to === 'home' ? new Home() : new Away());
         return nextFrame();
       },
     };
@@ -510,6 +568,113 @@ describe('what a page hands a component that loads', () => {
       expect(shows()).toBe('second: ["acme","beta"];');
     },
   );
+
+  it.each<[string, number, readonly string[]]>([
+    ['the first', 0, []],
+    ['the second', 1, []],
+    ['the first, which the server writes too', 0, ['value']],
+    ['the second, which the server writes too', 1, ['value']],
+  ])(
+    'is told first by the name its own data came by, where two lists said the same and a navigation says what one says now: %s',
+    async (_, changed, loads) => {
+      class Watch extends over('declared') {
+        static $loads = loads;
+      }
+      const lists: string[][] = [[], []];
+      const answer = (time: number) => ({
+        'r0/App.Watch@0.0.0': { value: [...lists[0]], title: `first ${time}` },
+        'r0/App.Watch@0.0.1': { value: [...lists[1]], title: `second ${time}` },
+      });
+      const { shows, go } = framed(answer(1), () => lists.map((value) => new Watch(value)));
+      lists[changed].push('tea');
+      await go(answer(2));
+
+      expect(shows()).toBe(
+        changed === 0 ? 'first 2: ["tea"];second 2: [];' : 'first 2: [];second 2: ["tea"];',
+      );
+    },
+  );
+
+  it('is the argument it was where a navigation brings a row that says what it says now', async () => {
+    const Watch = over('declared');
+    const symbols = ['acme'];
+    let rows: readonly (readonly [string, string[]])[] = [['kept', symbols]];
+    const { shows, go } = framed({ 'r0/App.Watch@0.0.0': { value: ['acme'], title: 'kept 1' } }, () =>
+      rows.map(([key, value]) => Object.assign(new Watch(value), { key })),
+    );
+    symbols.push('beta');
+    rows = [['above', ['other']], ['kept', symbols], ['below', ['acme', 'beta']]];
+    await go({
+      'r0/App.Watch@0.0.0': { value: ['other'], title: 'above 2' },
+      'r0/App.Watch@0.0.1': { value: ['acme'], title: 'kept 2' },
+      'r0/App.Watch@0.0.2': { value: ['acme', 'beta'], title: 'below 2' },
+    });
+
+    expect(shows()).toBe('above 2: ["other"];kept 2: ["acme","beta"];below 2: ["acme","beta"];');
+  });
+
+  it('is the argument it was where two rows change places as a navigation answers', async () => {
+    const Watch = over('declared');
+    const [lisbon, porto] = [['Bolts', 'Nuts'], ['Bolts']];
+    let rows = [lisbon, porto];
+    const answer = (time: number) => ({
+      'r0/App.Watch@0.0.0': { value: ['Bolts', 'Nuts'], title: `Lisbon ${time}` },
+      'r0/App.Watch@0.0.1': { value: ['Bolts'], title: `Porto ${time}` },
+    });
+    const { shows, go } = framed(answer(1), () => rows.map((value) => new Watch(value)));
+    porto.push('Nuts');
+    rows = [porto, lisbon];
+    await go(answer(2));
+
+    expect(shows()).toBe('Porto 2: ["Bolts","Nuts"];Lisbon 2: ["Bolts","Nuts"];');
+  });
+
+  it.each<[string, string[], string]>([
+    ['adds to it, as it is now', ['tea', 'promo'], 'second: ["tea","promo"];'],
+    ['adds to it, as it first was', ['promo'], 'second: ["promo"];'],
+    ['leaves it, as it is now', ['tea'], 'second: ["tea"];'],
+    ['leaves it, as it first was', [], 'second: ["tea"];'],
+  ])(
+    'is what the server has just made of it, for a page the reader comes back to with a list that outlives it: it %s',
+    async (_, said, expected) => {
+      const Watch = over('declared');
+      const cart: string[] = [];
+      const answer = (value: string[], title: string) => ({
+        'r0/App.Watch@0.1.0.0': { value, title },
+      });
+      const { shows, go } = framed(
+        answer(['promo'], 'first'),
+        () => [],
+        () => new Watch(cart),
+      );
+      expect(shows()).toBe('first: ["promo"];');
+
+      cart.push('tea');
+      await go({}, 'away');
+      await go(answer(said, 'second'));
+
+      expect(shows()).toBe(expected);
+      expect(cart).toEqual(['tea']);
+    },
+  );
+
+  it('is what the server has just made of it for a row that comes back after the navigation too', async () => {
+    class Watch extends over('declared') {
+      static $loads = ['value'];
+    }
+    const list = ['acme'];
+    let rows = [list];
+    const answer = (value: string[], title: string) => ({ 'r0/App.Watch@0.0.0': { value, title } });
+    const { shows, draw, go } = framed(answer(['acme'], 'first'), () => rows.map((value) => new Watch(value)));
+    list.push('beta');
+    rows = [];
+    await draw();
+    await go(answer(['acme', 'beta', 'promo'], 'second'));
+    rows = [list];
+    await draw();
+
+    expect(shows()).toBe('second: ["acme","beta","promo"];');
+  });
 
   it('is what it says now, where the server answers a navigation for that and not for what it was', async () => {
     const Watch = over('declared');
