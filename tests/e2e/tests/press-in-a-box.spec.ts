@@ -8,6 +8,7 @@ import { expect, test } from '@playwright/test';
  * jsdom lays nothing out, so this is the browser's own answer, under the page's own stylesheet. The cell is written as
  * both lowerings write it, an absolute box at its edges, and the press carries the class both write on every one.
  */
+// Firefox too: where a button stands on a line of text, and how wide it is as a block, is each engine's own answer (#2763).
 test('a press stands at the offset its Positioned gives it (#2763)', async ({ page }) => {
   await page.goto('/');
   const off = await page.evaluate(() => {

@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
  * it starts a drag of its own a few pixels from the press, before any slop of the SDK's, and cancels the pointer, so the
  * card stayed where it was. jsdom starts no such drag, so this is the browser's own.
  */
+// Firefox too: each engine starts its own drag of a picture or a link at its own distance from the press (#2757).
 const Picture = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30"><rect width="60" height="30" fill="teal"/></svg>';
 
 /** The first card of the board with `what` at its top, where the pointer takes it by, and the cards as they stand. */
