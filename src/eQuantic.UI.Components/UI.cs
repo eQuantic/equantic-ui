@@ -171,9 +171,8 @@ public static class UI
     /// <paramref name="canRequestFocus"/> false is a control pressed while the keyboard stays
     /// where it is: a formatting toolbar's buttons beside the text they format, a list of
     /// suggestions under a field.
-    /// Modal machinery — <see cref="Primitives.Pressable.Mixed"/>,
-    /// <see cref="Primitives.Pressable.InitialFocus"/> — stays initializer-only: it belongs to the
-    /// components that own the pattern.</summary>
+    /// <see cref="Primitives.Pressable.Mixed"/> stays initializer-only: it belongs to the components
+    /// that own the pattern.</summary>
     public static Pressable Pressable(VisualNode child, Action? onPressed = null,
         string? label = null, bool? selected = null, bool disabled = false, bool? expanded = null,
         PressableRole role = PressableRole.Button, bool canRequestFocus = true, string? key = null) =>

@@ -1,0 +1,5 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Code.CodeEditorController.HandleKey(string! key, eQuantic.UI.Primitives.KeyModifiers modifiers, eQuantic.UI.Primitives.KeyboardConvention convention, eQuantic.UI.Primitives.ITextClipboard? clipboard) -> bool
+eQuantic.UI.Code.CodeEditorController.HandleKey(string! key, eQuantic.UI.Primitives.KeyModifiers modifiers, eQuantic.UI.Primitives.KeyboardConvention convention, eQuantic.UI.Primitives.ITextClipboard? clipboard, string? unmodified = null) -> bool
+*REMOVED*static eQuantic.UI.Code.CodeKeymap.Handle(eQuantic.UI.Code.CodeEditorController! editor, string! key, eQuantic.UI.Primitives.KeyModifiers modifiers, eQuantic.UI.Primitives.KeyboardConvention convention, eQuantic.UI.Primitives.ITextClipboard? clipboard = null) -> bool
+static eQuantic.UI.Code.CodeKeymap.Handle(eQuantic.UI.Code.CodeEditorController! editor, string! key, eQuantic.UI.Primitives.KeyModifiers modifiers, eQuantic.UI.Primitives.KeyboardConvention convention, eQuantic.UI.Primitives.ITextClipboard? clipboard = null, string? unmodified = null) -> bool

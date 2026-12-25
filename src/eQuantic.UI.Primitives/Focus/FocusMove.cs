@@ -13,5 +13,10 @@ namespace eQuantic.UI.Primitives;
 /// <c>Scrollable.ensureVisible</c>, and a request does not, as Flutter's <c>requestFocus</c> scrolls nothing: a
 /// composite given the keyboard back after a field inside it closed stays where the person was. A stop that shows a
 /// caret (a field, a code surface, a sheet) brings it into view either way, as it does on taking the keyboard.</param>
+/// <param name="Enters">The move takes the focus into the modal layer the frame shows on top (#1899): one that just
+/// opened, or one the focus escaped from. A realizer that cannot land in the pass that wrote the layer lands later, on
+/// what <see cref="FocusManager.EnterLayer"/> answers then.</param>
+/// <param name="Opener">The position whose focus a layer that closed gives back (#1899), which <paramref name="To"/> is
+/// unless that control is gone; null for every other move.</param>
 [TwinIsTranspiled]
-public readonly record struct FocusMove(object? To, bool LeavesView, bool Reveals);
+public readonly record struct FocusMove(object? To, bool LeavesView, bool Reveals, bool Enters = false, object? Opener = null);

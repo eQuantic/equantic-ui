@@ -113,8 +113,50 @@ public sealed class VectorCatalogSdkTests : IDisposable
             .Should().Contain(Path.GetFullPath(catalog), "the skipped target's Compile still holds the catalog");
     }
 
+    /// <summary>
+    /// The catalog is written again when the app takes another version of the SDK (#2762). A package's eqicon.dll has the
+    /// time it was packed at, so a catalog the app built after that day, with the SDK it had, was newer than every input,
+    /// and stayed as the older SDK wrote it.
+    /// </summary>
+    [Theory]
+    [InlineData("eQuantic.UI.Sdk")]
+    [InlineData("eQuantic.UI.Sdk.Native")]
+    public void AnotherVersionOfTheSdk_WritesTheCatalogAgain(string sdk)
+    {
+        Svg("Brand/mark.svg", Mark);
+        var catalog = Path.Combine(_dir, "obj", "Debug", "net10.0", "generated", "eQuantic.UI.Vectors", "Vectors.g.cs");
+        VectorStep(sdk, "-p:_EqSdkVersion=1.0.0");
+        File.WriteAllText(catalog, "// what the older SDK wrote");
+        VectorStep(sdk, "-p:_EqSdkVersion=1.0.0");
+        File.ReadAllText(catalog).Should().StartWith("// what", "nothing the catalog is made from changed, so this test is about the version alone");
+
+        VectorStep(sdk, "-p:_EqSdkVersion=1.0.1");
+
+        File.ReadAllText(catalog).Should().Contain("VectorDrawing BrandMark", "the SDK the app has now writes its own catalog");
+    }
+
+    /// <summary>What the build says it wrote is what `dotnet clean` removes, and a catalog left behind is compiled by the
+    /// next build of an app that has it.</summary>
+    [Theory]
+    [InlineData("eQuantic.UI.Sdk")]
+    [InlineData("eQuantic.UI.Sdk.Native")]
+    public void TheCatalog_IsOneOfTheFilesTheBuildWrote(string sdk)
+    {
+        Svg("Brand/mark.svg", Mark);
+
+        foreach (var build in new[] { "that writes it", "that skips it" })
+        {
+            var output = VectorStep(sdk, "-getItem:FileWrites");
+
+            using var json = JsonDocument.Parse(output[output.IndexOf('{')..]);
+            json.RootElement.GetProperty("Items").GetProperty("FileWrites").EnumerateArray()
+                .Select(item => item.GetProperty("Filename").GetString())
+                .Should().Contain("Vectors.g", $"a clean after a build {build} removes the catalog");
+        }
+    }
+
     /// <summary>The SDK's vector target on the consumer in the test's folder, with this build's eqicon and tasks.</summary>
-    private string VectorStep(string sdk)
+    private string VectorStep(string sdk, params string[] more)
     {
         var project = Consumer(sdk, "net10.0");
         var tools = AppContext.BaseDirectory;
@@ -122,6 +164,7 @@ public sealed class VectorCatalogSdkTests : IDisposable
         [
             "msbuild", project, "-nologo", "-t:EqVectors", "-getItem:Compile",
             $"-p:_EqIconToolDir={tools}", $"-p:_EqTasksAssembly={Path.Combine(tools, "eQuantic.UI.Sdk.Tasks.dll")}",
+            .. more,
         ], Deadline, RepoRoot());
         exit.Should().Be(0, output + error);
         return output;
