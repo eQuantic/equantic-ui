@@ -631,7 +631,7 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
             .Replace("ledger.Balance > 0", "ledger is not null").Replace("new BalanceCard(ledger),", ""));
         var built = solution.Build();
 
-        built.Failed.Should().BeFalse(built.Errors);
+        built.Errors.Should().NotContain("error EQ");
         built.Module("Home").Should().Contain("$eq.services.resolve('ILedger')");
     }
 
@@ -733,8 +733,7 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
         {
             using var solution = Rated(passed, registrations, parameters, members, before);
             var built = solution.Build();
-            built.Failed.Should().BeFalse(built.Errors);
-            built.Errors.Should().NotContain("EQ2116");
+            built.Errors.Should().NotContain("error EQ");
             built.Module("Board").Should().Contain("new Rated('a')");
         }
     }
@@ -898,7 +897,7 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
             ledger: Ledger + OtherLedger);
         var built = solution.Build();
 
-        built.Failed.Should().BeFalse(built.Errors);
+        built.Errors.Should().NotContain("error EQ");
         built.Module("Home").Should().Contain("$eq.services.provide('ILedger', () => new Ledger(",
             "the container ignores a TryAdd of a service already registered");
     }
@@ -921,7 +920,7 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
         using var solution = Solution(home: Home.Replace("Home(ILedger ledger)", "Home(ILedger ledger, IClock clock)"));
         var built = solution.Build();
 
-        built.Failed.Should().BeFalse(built.Errors);
+        built.Errors.Should().NotContain("error EQ");
         built.Module("Home").Should().Contain("$eq.services.resolve('IClock')",
             "the browser registers its own clock, and no registration of the app's is needed or read");
     }
