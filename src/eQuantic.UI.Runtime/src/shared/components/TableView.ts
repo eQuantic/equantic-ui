@@ -59,9 +59,6 @@ export class TableView extends StatefulComponent {
 
     constructor(rows?: any, columns?: any, cellBuilder?: any, props?: any) {
         super();
-        if (rows !== undefined) this.rows = rows;
-        if (columns !== undefined) this.columns = columns;
-        if (cellBuilder !== undefined) this.cellBuilder = cellBuilder;
         if (this.pinnedRows === undefined) this.pinnedRows = 0;
         if (this.pinnedColumns === undefined) this.pinnedColumns = 0;
         if (this.overscan === undefined) this.overscan = 3;

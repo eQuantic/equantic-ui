@@ -10,9 +10,6 @@ export class Card extends StatelessComponent {
 
     constructor(child?: any, kind: any = 'elevated', style: any = null, props?: any) {
         super();
-        if (child !== undefined) this.child = child;
-        if (kind !== undefined) this.kind = kind;
-        if (style !== undefined) this.style = style;
         if (this.kind === undefined) this.kind = 'elevated';
         if (this.padding === undefined) this.padding = EdgeInsets.all(16);
         if (this.width === undefined) this.width = SizeValue.$zero();

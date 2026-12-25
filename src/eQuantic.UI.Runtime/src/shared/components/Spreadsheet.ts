@@ -20,7 +20,7 @@ import { TableViewCell } from "../table-nodes";
 export class Spreadsheet extends SheetView {
     static $typeId = 'eQuantic.UI.Spreadsheets.Spreadsheet';
     static firstGuess: number = 768;
-    _scroll: TableScroll = new TableScroll();
+    declare _scroll: TableScroll;
     _rows: any = null;
     _columns: any = null;
     _document: any = null;
@@ -35,9 +35,9 @@ export class Spreadsheet extends SheetView {
     static grip: number = 6;
     static fillHandle: number = 7;
     _resizeBase: number = -1;
-    _offers: CodeOffers = new CodeOffers();
-    _runs: any = $eq.collections.dictionary<bigint, number>();
-    _before: any = $eq.collections.dictionary<bigint, number>();
+    declare _offers: CodeOffers;
+    declare _runs: any;
+    declare _before: any;
     _reader: any = null;
     _measure: ((value: string) => number) | null = null;
     static runReach: number = 256;
@@ -55,7 +55,15 @@ export class Spreadsheet extends SheetView {
     }
 
     constructor(controller?: any, props?: any) {
+        const $$_scroll: TableScroll = new TableScroll();
+        const $$_offers: CodeOffers = new CodeOffers();
+        const $$_runs: any = $eq.collections.dictionary<bigint, number>();
+        const $$_before: any = $eq.collections.dictionary<bigint, number>();
         super(controller);
+        if (this._scroll === undefined) this._scroll = $$_scroll;
+        if (this._offers === undefined) this._offers = $$_offers;
+        if (this._runs === undefined) this._runs = $$_runs;
+        if (this._before === undefined) this._before = $$_before;
         if (this.width === undefined) this.width = SizeValue.$zero();
         if (this.height === undefined) this.height = SizeValue.$zero();
         if (this.overscan === undefined) this.overscan = 3;

@@ -13,12 +13,6 @@ export class ListView extends StatelessComponent {
 
     constructor(count?: any, itemExtent?: any, itemBuilder?: any, width: any = SizeValue.$zero(), height: any = SizeValue.$zero(), overscan: any = 3, props?: any) {
         super();
-        if (count !== undefined) this.count = count;
-        if (itemExtent !== undefined) this.itemExtent = itemExtent;
-        if (itemBuilder !== undefined) this.itemBuilder = itemBuilder;
-        if (width !== undefined) this.width = width;
-        if (height !== undefined) this.height = height;
-        if (overscan !== undefined) this.overscan = overscan;
         if (this.count === undefined) this.count = 0;
         if (this.itemExtent === undefined) this.itemExtent = 0;
         if (this.overscan === undefined) this.overscan = 0;

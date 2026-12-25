@@ -35,10 +35,14 @@ namespace eQuantic.UI.Native.Components;
 /// <param name="SaidFrom">The position whose semantic node says it, when that is not the one that keeps what it
 /// said: an editable combobox's field, whose position keeps its text (#1088). Null says it from
 /// <paramref name="Element"/>'s node.</param>
+/// <param name="ArrivesSilent">Whether a region seen for the first time says nothing: a spreadsheet's surface says its
+/// moves, and a sheet that has just appeared made none (#1444). A region whose appearance IS the news, a banner or a
+/// toast, leaves it false.</param>
 internal readonly record struct LiveRegionMark(
     Element Element,
     string Label,
     LiveRegionUrgency Urgency,
     LayoutNode Node,
     string? Text = null,
-    Element? SaidFrom = null);
+    Element? SaidFrom = null,
+    bool ArrivesSilent = false);

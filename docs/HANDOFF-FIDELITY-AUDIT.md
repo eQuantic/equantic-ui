@@ -153,15 +153,15 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Native.Components/PhotonHost.cs`
 - **Handoff**: Tap during deceleration stops dead, second tap interacts.
-- **Code**: PressDown arms a pan candidate on the topmost scroll region but never stops an in-flight glide — ScrollClock keeps advancing the views it glides, and nothing clears their targets on press (the only clear is inside ScrollTo, which the pointer path reaches only once the pan ARMS at 12dp of travel). Release with no active pan falls straight through to region.Node.OnPressed?.Invoke(). So the first tap on a decelerating list neither stops it nor is swallowed: the content keeps gliding AND the row under the finger activates.
+- **Code**: PressDown arms a pan candidate on the topmost scroll region, and on the nearest one around it on the other axis, but never stops an in-flight glide — ScrollClock keeps advancing the views it glides, and nothing clears their targets on press (the only clear is inside ScrollTo, which the pointer path reaches only once the pan ARMS at 12dp of travel). Release with no active pan falls straight through to region.Node.OnPressed?.Invoke(). So the first tap on a decelerating list neither stops it nor is swallowed: the content keeps gliding AND the row under the finger activates.
 - **Evidence**:
 
   ```
-  PhotonHost.cs  if (_drag is null && _tablePress is not { Active: true })
+  PhotonHost.cs  if (_tablePress is not { Active: true } && (_drag is null || kind != PointerKind.Mouse))
           {
               var scrollRegions = _lastFrame.ScrollRegions;
-              … var pan = (region.Element, region.Axis, region.MaxOffset, along,
-                      ScrollOffsetOf(region.Element), along, _lastTimeMs, 0f, false, space);
+              … var pan = new ScrollPan(region.Element, region.Axis, region.MaxOffset, 0,
+                      ScrollOffsetOf(region.Element), 0, _lastTimeMs, 0, false, space);
   ```
 
 ### A8 Text · semantics · **REFUTED**
@@ -1193,7 +1193,7 @@ the pill's 40 down.
 
   ```
   Tokens.cs  public const float PressCancelSlop = 12;
-  PhotonHost.cs  if (!pan.Active && MathF.Abs(travelled) > Touch.PressCancelSlop)
+  PhotonHost.cs  if (!pan.Active && SlopsAlong(pan, x, y) > 1)
   ```
 
 ### A6 ScrollView · missing-feature · **unverified**

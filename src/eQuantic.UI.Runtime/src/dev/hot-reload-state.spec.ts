@@ -6,6 +6,8 @@ import { Color, ColorToken, EdgeInsets, Point, Rect } from '../shared/value-type
 import { dateTime, DateTime } from '../utils/datetime';
 import { dec, Decimal } from '../utils/decimal';
 import { Dictionary } from '../utils/dictionary';
+import type { HydrationSpec } from '../utils/hydrate';
+import { RectangularArray, rectangular, rectangularOf } from '../utils/rectangular-array';
 import { sortedDictionary } from '../utils/sorted';
 import { capturePageState, restorePageState } from './hot-reload-state';
 
@@ -32,6 +34,26 @@ class EditedCounter extends StatefulComponent {
   _count = 0;
   _items: number[] = [];
   _title = 'new';
+  build(): Component {
+    throw new Error('not built here');
+  }
+}
+
+/** A page whose primary constructor's parameter a function it made reads too: an accessor of its own (#2772). */
+class Sharing extends StatefulComponent {
+  static $typeId = 'App.Sharing';
+  declare count: number;
+  declare _read: () => number;
+  constructor(count = 0) {
+    super();
+    Object.defineProperty(this, 'count', {
+      get: () => count,
+      set: ($v: number) => (count = $v),
+      enumerable: true,
+      configurable: true,
+    });
+    this._read = () => count;
+  }
   build(): Component {
     throw new Error('not built here');
   }
@@ -84,6 +106,17 @@ describe('a hot reload carries a page across in the fields its C# declares', () 
     expect(after._count).toBe(3);
     expect(after._items).toEqual([1, 2]);
     expect(after._label).toBe('kept');
+  });
+
+  it('restores a parameter the page shares with a function of its constructor, for both', () => {
+    const before = new Sharing();
+    before.count = 3;
+
+    const after = new Sharing();
+    restorePageState(after, throughJson(capturePageState(before)));
+
+    expect(after.count).toBe(3);
+    expect(after._read()).toBe(3);
   });
 
   it('leaves behind a field the edit removed, and a field the edit added keeps its initializer', () => {
@@ -753,7 +786,7 @@ describe('a hot reload carries a record by what eqc says it is, and a list only 
     const before = new Slots();
     // `list.Add(default)` of a struct with no twin, one of .NET's own, as eqc writes it.
     before._dense = ['a', undefined];
-    // `Array.Resize(ref a, 3)`, as eqc writes it: the slots it adds are holes.
+    // An array made longer by its length: the slots it gains are holes.
     const resized: (string | null)[] = new Array(1).fill(null);
     resized.length = 3;
     before._sparse = resized;
@@ -772,5 +805,64 @@ describe('a hot reload carries a record by what eqc says it is, and a list only 
     expect(after._sparse).toBe(sparse);
     expect(after._pair).toBe(pair);
     expect(after._count).toBe(2);
+  });
+});
+
+describe('a hot reload carries a rectangular array, its lengths beside its elements', () => {
+  class Boards extends StatefulComponent {
+    static $typeId = 'App.Boards';
+    static $hydration: Record<string, HydrationSpec | 'declared'> = {
+      _late: { rectangular: 'long' },
+    };
+    _cells = rectangular([2, 3], () => 0);
+    _empty = rectangular([0, 3], () => 0);
+    _prices: RectangularArray<Decimal> = rectangular([1, 2], () => dec('0'));
+    _late: RectangularArray<bigint> | null = null;
+    _unsaid: RectangularArray<number> | null = null;
+    _mixed: RectangularArray<unknown> = rectangular([1, 2], () => null);
+    build(): Component {
+      throw new Error('not built here');
+    }
+  }
+
+  const reloaded = (before: Boards, after: Boards): Boards => {
+    restorePageState(after, throughJson(capturePageState(before)));
+    return after;
+  };
+
+  it('gives back each element where it was, of the type it was', () => {
+    const before = new Boards();
+    before._cells.setItem(1, 2, 7);
+    before._empty = rectangular([0, 5], () => 0);
+    before._prices.setItem(0, 1, dec('1.50'));
+    before._late = rectangularOf([1, 1], [9007199254740993n]);
+
+    const after = reloaded(before, new Boards());
+
+    expect(after._cells).toBeInstanceOf(RectangularArray);
+    expect(after._cells.item(1, 2)).toBe(7);
+    expect(after._empty.lengths).toEqual([0, 5]);
+    expect(after._prices.item(0, 1)).toBeInstanceOf(Decimal);
+    expect(after._prices.item(0, 1).toString()).toBe('1.50');
+    expect(after._late?.item(0, 0)).toBe(9007199254740993n);
+  });
+
+  it('leaves its initializer where the page says no type, another one, or another rank', () => {
+    const before = new Boards();
+    before._unsaid = rectangular([1, 1], () => 4);
+    before._mixed = rectangularOf<unknown>([1, 2], [dec('1'), 'a']);
+    before._cells = rectangular([2, 3], () => 1);
+    before._prices = rectangular([1, 2], () => dec('2'));
+
+    const after = new Boards();
+    after._cells = rectangular([1, 1, 1], () => 0);
+    after._prices = rectangular([1, 2], () => 0) as unknown as RectangularArray<Decimal>;
+    const { _cells: cells, _prices: prices, _mixed: mixed } = after;
+    reloaded(before, after);
+
+    expect(after._unsaid).toBeNull();
+    expect(after._mixed).toBe(mixed);
+    expect(after._cells).toBe(cells);
+    expect(after._prices).toBe(prices);
   });
 });

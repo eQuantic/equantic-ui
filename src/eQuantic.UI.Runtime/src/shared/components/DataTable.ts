@@ -43,10 +43,6 @@ export class DataTable extends StatefulComponent {
 
     constructor(columns?: any, rows?: any, headerBuilder: any = null, style: any = null, props?: any) {
         super();
-        if (columns !== undefined) this.columns = columns;
-        if (rows !== undefined) this.rows = rows;
-        if (headerBuilder !== undefined) this.headerBuilder = headerBuilder;
-        if (style !== undefined) this.style = style;
         if (this.sortColumn === undefined) this.sortColumn = -1;
         if (this.sortDirection === undefined) this.sortDirection = 'none';
         if (this.pendingRows === undefined) this.pendingRows = 0;

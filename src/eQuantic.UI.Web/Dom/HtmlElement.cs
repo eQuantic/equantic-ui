@@ -9,6 +9,7 @@ namespace eQuantic.UI.Web;
 /// <summary>
 /// Abstract base class for all HTML elements - provides native HTML characteristics
 /// </summary>
+[Primitives.RuntimeProvided]
 public abstract class HtmlElement : IComponent
 {
     #region HTML Native Attributes

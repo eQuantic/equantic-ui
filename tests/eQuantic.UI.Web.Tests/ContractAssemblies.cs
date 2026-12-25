@@ -38,6 +38,14 @@ internal static class ContractAssemblies
         return contract;
     }
 
+    /// <summary>A compilation of <paramref name="sources"/> over every assembly <see cref="Read"/> answers, each from
+    /// where it was built.</summary>
+    public static CSharpCompilation Referenced(IEnumerable<SyntaxTree> sources)
+    {
+        var (built, _) = BuiltApiAssemblies();
+        return Compilation(built.Select(path => TestReferences.Of(path)), built).AddSyntaxTrees(sources);
+    }
+
     /// <summary>Every type of <paramref name="assembly"/> an app can see.</summary>
     public static IEnumerable<INamedTypeSymbol> TypesAnAppSees(IAssemblySymbol assembly) =>
         TypesOf(assembly.GlobalNamespace).Where(SeenByAnApp);
@@ -46,7 +54,7 @@ internal static class ContractAssemblies
     /// The assembly of every project of <c>src/</c> that declares a public API, as this configuration built it into
     /// the project's <c>bin/</c>, and the ones that are not there. The experimental native track is left out.
     /// </summary>
-    private static (List<string> Built, List<string> Missing) BuiltApiAssemblies()
+    public static (List<string> Built, List<string> Missing) BuiltApiAssemblies()
     {
         var configuration = typeof(ContractAssemblies).Assembly
             .GetCustomAttributes(typeof(System.Reflection.AssemblyConfigurationAttribute), false)
@@ -74,7 +82,7 @@ internal static class ContractAssemblies
         Path.GetFileNameWithoutExtension(Directory.GetFiles(directory, "*.csproj").Single());
 
     /// <summary>The surface class <paramref name="assembly"/> says it has, from its <c>AssemblyMetadata</c>.</summary>
-    private static string? SurfaceOf(IAssemblySymbol assembly) =>
+    public static string? SurfaceOf(IAssemblySymbol assembly) =>
         assembly.GetAttributes()
             .Where(attribute => attribute.AttributeClass?.ToDisplayString() == typeof(System.Reflection.AssemblyMetadataAttribute).FullName)
             .Select(attribute => attribute.ConstructorArguments)

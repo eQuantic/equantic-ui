@@ -11771,6 +11771,34 @@
           ],
           "children": [
             {
+              "tag": "textarea",
+              "attrs": {
+                "aria-label": "Spreadsheet",
+                "aria-multiline": "true",
+                "autocapitalize": "off",
+                "autocomplete": "off",
+                "autocorrect": "off",
+                "class": "eq-code-input",
+                "spellcheck": "false",
+                "style": "left:140px;top:54px;height:28px;",
+                "tabindex": "0"
+              },
+              "events": [
+                "beforeinput",
+                "compositionend",
+                "compositionupdate"
+              ],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "B2, 42",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            },
+            {
               "tag": "div",
               "attrs": {
                 "class": "eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-box"
@@ -19748,34 +19776,6 @@
               ]
             },
             {
-              "tag": "textarea",
-              "attrs": {
-                "aria-label": "Spreadsheet",
-                "aria-multiline": "true",
-                "autocapitalize": "off",
-                "autocomplete": "off",
-                "autocorrect": "off",
-                "class": "eq-code-input",
-                "spellcheck": "false",
-                "style": "left:140px;top:54px;height:28px;",
-                "tabindex": "0"
-              },
-              "events": [
-                "beforeinput",
-                "compositionend",
-                "compositionupdate"
-              ],
-              "children": [
-                {
-                  "tag": "#text",
-                  "text": "B2, 42",
-                  "attrs": {},
-                  "events": [],
-                  "children": []
-                }
-              ]
-            },
-            {
               "tag": "div",
               "attrs": {
                 "aria-atomic": "true",
@@ -19784,15 +19784,7 @@
                 "role": "status"
               },
               "events": [],
-              "children": [
-                {
-                  "tag": "#text",
-                  "text": "B2, 42",
-                  "attrs": {},
-                  "events": [],
-                  "children": []
-                }
-              ]
+              "children": []
             }
           ]
         }
@@ -19822,6 +19814,26 @@
             "pointerup"
           ],
           "children": [
+            {
+              "tag": "textarea",
+              "attrs": {
+                "aria-label": "Spreadsheet",
+                "aria-multiline": "true",
+                "autocapitalize": "off",
+                "autocomplete": "off",
+                "autocorrect": "off",
+                "class": "eq-code-input",
+                "spellcheck": "false",
+                "style": "left:146px;top:58px;height:20px;",
+                "tabindex": "0"
+              },
+              "events": [
+                "beforeinput",
+                "compositionend",
+                "compositionupdate"
+              ],
+              "children": []
+            },
             {
               "tag": "div",
               "attrs": {
@@ -27731,39 +27743,19 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-code-caret",
-                "style": "position:absolute;left:146px;top:58px;width:2px;height:20px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;"
+                "aria-atomic": "true",
+                "aria-live": "polite",
+                "class": "eq-announcement",
+                "role": "status"
               },
               "events": [],
               "children": []
             },
             {
-              "tag": "textarea",
-              "attrs": {
-                "aria-label": "Spreadsheet",
-                "aria-multiline": "true",
-                "autocapitalize": "off",
-                "autocomplete": "off",
-                "autocorrect": "off",
-                "class": "eq-code-input",
-                "spellcheck": "false",
-                "style": "left:146px;top:58px;height:20px;",
-                "tabindex": "0"
-              },
-              "events": [
-                "beforeinput",
-                "compositionend",
-                "compositionupdate"
-              ],
-              "children": []
-            },
-            {
               "tag": "div",
               "attrs": {
-                "aria-atomic": "true",
-                "aria-live": "polite",
-                "class": "eq-announcement",
-                "role": "status"
+                "class": "eq-code-caret",
+                "style": "position:absolute;left:146px;top:58px;width:2px;height:20px;background-color:light-dark(#171b21, #f2f4f7);pointer-events:none;"
               },
               "events": [],
               "children": []
@@ -27803,6 +27795,34 @@
                 "pointerup"
               ],
               "children": [
+                {
+                  "tag": "textarea",
+                  "attrs": {
+                    "aria-label": "Spreadsheet",
+                    "aria-multiline": "true",
+                    "autocapitalize": "off",
+                    "autocomplete": "off",
+                    "autocorrect": "off",
+                    "class": "eq-code-input",
+                    "spellcheck": "false",
+                    "style": "left:140px;top:54px;height:28px;",
+                    "tabindex": "0"
+                  },
+                  "events": [
+                    "beforeinput",
+                    "compositionend",
+                    "compositionupdate"
+                  ],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "B2, 42",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                },
                 {
                   "tag": "div",
                   "attrs": {
@@ -35781,34 +35801,6 @@
                   ]
                 },
                 {
-                  "tag": "textarea",
-                  "attrs": {
-                    "aria-label": "Spreadsheet",
-                    "aria-multiline": "true",
-                    "autocapitalize": "off",
-                    "autocomplete": "off",
-                    "autocorrect": "off",
-                    "class": "eq-code-input",
-                    "spellcheck": "false",
-                    "style": "left:140px;top:54px;height:28px;",
-                    "tabindex": "0"
-                  },
-                  "events": [
-                    "beforeinput",
-                    "compositionend",
-                    "compositionupdate"
-                  ],
-                  "children": [
-                    {
-                      "tag": "#text",
-                      "text": "B2, 42",
-                      "attrs": {},
-                      "events": [],
-                      "children": []
-                    }
-                  ]
-                },
-                {
                   "tag": "div",
                   "attrs": {
                     "aria-atomic": "true",
@@ -35817,15 +35809,7 @@
                     "role": "status"
                   },
                   "events": [],
-                  "children": [
-                    {
-                      "tag": "#text",
-                      "text": "B2, 42",
-                      "attrs": {},
-                      "events": [],
-                      "children": []
-                    }
-                  ]
+                  "children": []
                 }
               ]
             }
@@ -35853,6 +35837,34 @@
                 "pointerup"
               ],
               "children": [
+                {
+                  "tag": "textarea",
+                  "attrs": {
+                    "aria-label": "Spreadsheet",
+                    "aria-multiline": "true",
+                    "autocapitalize": "off",
+                    "autocomplete": "off",
+                    "autocorrect": "off",
+                    "class": "eq-code-input",
+                    "spellcheck": "false",
+                    "style": "left:140px;top:54px;height:28px;",
+                    "tabindex": "0"
+                  },
+                  "events": [
+                    "beforeinput",
+                    "compositionend",
+                    "compositionupdate"
+                  ],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "B2, 42",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                },
                 {
                   "tag": "div",
                   "attrs": {
@@ -43831,34 +43843,6 @@
                   ]
                 },
                 {
-                  "tag": "textarea",
-                  "attrs": {
-                    "aria-label": "Spreadsheet",
-                    "aria-multiline": "true",
-                    "autocapitalize": "off",
-                    "autocomplete": "off",
-                    "autocorrect": "off",
-                    "class": "eq-code-input",
-                    "spellcheck": "false",
-                    "style": "left:140px;top:54px;height:28px;",
-                    "tabindex": "0"
-                  },
-                  "events": [
-                    "beforeinput",
-                    "compositionend",
-                    "compositionupdate"
-                  ],
-                  "children": [
-                    {
-                      "tag": "#text",
-                      "text": "B2, 42",
-                      "attrs": {},
-                      "events": [],
-                      "children": []
-                    }
-                  ]
-                },
-                {
                   "tag": "div",
                   "attrs": {
                     "aria-atomic": "true",
@@ -43867,15 +43851,7 @@
                     "role": "status"
                   },
                   "events": [],
-                  "children": [
-                    {
-                      "tag": "#text",
-                      "text": "B2, 42",
-                      "attrs": {},
-                      "events": [],
-                      "children": []
-                    }
-                  ]
+                  "children": []
                 }
               ]
             }
