@@ -102,10 +102,10 @@ internal static unsafe partial class UiaVtables
     private static int TextGetSelection(IntPtr self, IntPtr* result) =>
         Read(self, result, element => RangesOut(element.TextSelection));
 
-    /// <summary>The whole text: the node is read whole, and knows no scroll inside it.</summary>
+    /// <summary>One span: the node knows no scroll inside it, and says the lines around the caret.</summary>
     [UnmanagedCallersOnly]
     private static int TextGetVisibleRanges(IntPtr self, IntPtr* result) =>
-        Read(self, result, element => RangesOut([element.DocumentRange]));
+        Read(self, result, element => RangesOut([element.VisibleRange]));
 
     /// <summary>A field has no children in the flat tree: whatever is handed is not its child, and is refused with
     /// <c>E_INVALIDARG</c>, as the interface says.</summary>

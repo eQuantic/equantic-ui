@@ -385,6 +385,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
             () => _host?.Semantics() ?? [],
             id => _host?.Activate(id) ?? false,
             (id, direction) => _host?.Adjust(id, direction) ?? false,
+            () => _host?.FocusedId,
             id => _host?.LiveRegionText(id));
 
         // The keyboard follows the host's edit: the session says when it begins, moves and ends,

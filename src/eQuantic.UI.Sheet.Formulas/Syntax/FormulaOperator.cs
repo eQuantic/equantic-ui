@@ -18,4 +18,6 @@ internal enum FormulaOperator
     GreaterOrEqual,
     /// <summary>The white space between two references: the cells both hold.</summary>
     Intersect,
+    /// <summary>The <c>:</c> between two references that are not two written cells: the range that spans both.</summary>
+    Range,
 }

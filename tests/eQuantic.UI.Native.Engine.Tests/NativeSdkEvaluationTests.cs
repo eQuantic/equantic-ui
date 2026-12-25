@@ -282,6 +282,12 @@ public class NativeSdkEvaluationTests
             .Should().Contain("PhotonApp.plist",
                 "without UILaunchScreen iOS runs the app in a compatibility window and every " +
                 "safe-area inset it reports belongs to that fiction");
+        // A partial manifest wins over the app's own Info.plist unless it says it does not, and the lists an app may
+        // state its own way are in the one that says so (#2658).
+        ios.Items.GetProperty("PartialAppManifest").EnumerateArray()
+            .Where(manifest => manifest.TryGetProperty("Overwrite", out var overwrite) && overwrite.GetString() == "false")
+            .Select(manifest => Path.GetFileName(manifest.GetProperty("Identity").GetString()))
+            .Should().Equal("PhotonDefaults.plist");
         ios.Identities("TrimmerRootAssembly")
             .Should().Contain("eQuantic.UI.Native.Shell.iOS",
                 "nothing references the shell in code, so the trimmer removes it unless it is rooted");
