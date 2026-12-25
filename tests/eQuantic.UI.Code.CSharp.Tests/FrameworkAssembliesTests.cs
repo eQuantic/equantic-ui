@@ -42,6 +42,31 @@ public sealed class FrameworkAssembliesTests : IDisposable
             .And.NotContain(name => name.StartsWith("eQuantic", StringComparison.Ordinal), "an app's own assemblies are not .NET's");
     }
 
+    /// <summary>In an app that carries its .NET one folder has both, and the list its build writes says which is which.</summary>
+    [Fact]
+    public void TheAssembliesOfTheNetAnAppCarries_AreThoseItsBuildSaysAreOfIt()
+    {
+        FrameworkAssemblies.Carried(_root).Should().BeEmpty();
+        File.WriteAllText(Path.Combine(_root, "App.deps.json"), """
+            {
+              "targets": {
+                ".NETCoreApp,Version=v10.0/osx-arm64": {
+                  "App/1.0.0": { "runtime": { "App.dll": {} } },
+                  "runtimepack.Microsoft.NETCore.App.Runtime.osx-arm64/10.0.9": {
+                    "runtime": { "System.Linq.dll": { "assemblyVersion": "10.0.0.0" }, "System.Private.CoreLib.dll": {} },
+                    "native": { "libcoreclr.dylib": {} }
+                  },
+                  "runtimepack.Microsoft.AspNetCore.App.Runtime.osx-arm64/10.0.9": { "runtime": { "Microsoft.AspNetCore.dll": {} } },
+                  "System.Composition/10.0.1": {},
+                  "System.Composition.Hosting/10.0.1": { "runtime": { "lib/net10.0/System.Composition.Hosting.dll": {} } }
+                }
+              }
+            }
+            """);
+
+        FrameworkAssemblies.Carried(_root).Should().BeEquivalentTo("System.Linq.dll", "System.Private.CoreLib.dll");
+    }
+
     /// <summary>The runtime's own assemblies are not laid out as a reference pack is (their types are in
     /// System.Private.CoreLib), and a project over them completes all the same.</summary>
     [Fact]

@@ -30,7 +30,8 @@ SHALL be read as it was set.
 ### Requirement: What a word or a character asks
 
 A dot, and each character that can start an answer in C#, SHALL open a list. A place where a name is being declared SHALL offer
-nothing, and a call or an index opened SHALL offer a list only where it expects a value the list can name. Where a new name may be declared, no character typed SHALL accept an entry.
+nothing, and an argument begun, by a parenthesis, a bracket or the space after one or after a comma, SHALL offer a list only
+where it expects a value the list can name. Where a new name may be declared, no character typed SHALL accept an entry.
 
 #### Scenario: A lambda's parameter
 
@@ -41,6 +42,11 @@ nothing, and a call or an index opened SHALL offer a list only where it expects 
 
 - **WHEN** `(` is typed after a method that takes a `DayOfWeek`, and after one that takes an `int`
 - **THEN** the first opens a list on `DayOfWeek`, and the second opens none
+
+#### Scenario: The next argument on its own line
+
+- **WHEN** `M(a, ` is typed for a method whose second parameter is an `int`, and Enter is pressed
+- **THEN** the line ends after the comma
 
 #### Scenario: The second letter of a word
 
@@ -53,7 +59,9 @@ An entry SHALL carry the kind of what it names, and once selected its signature 
 any. An entry whose change is more than its name SHALL write that change, as one step, with the caret where the change puts it.
 A member written whole SHALL be indented as its file is, with tabs or with spaces, and SHALL be written without the `using` its
 types need. Any other entry whose change is outside the line SHALL NOT be offered, and `await` in a method that is not `async`
-SHALL be offered as the keyword alone.
+SHALL be offered as the keyword alone, and not at all after a dot. An entry inside a string, of a regular expression or of a
+date's format, SHALL write what the string must hold, its escapes included, and be found by it. An entry Roslyn suggests and no
+more SHALL be taken by no character.
 
 #### Scenario: An override
 
@@ -75,6 +83,26 @@ SHALL be offered as the keyword alone.
 
 - **WHEN** `await` is accepted after `client.GetAsync("").`, and where the call starts on the line above
 - **THEN** the first writes `await client.GetAsync("")`, and the second offers no `await`
+
+#### Scenario: An `await` in a method written on one line
+
+- **WHEN** `await` is accepted in `void M() { aw }`
+- **THEN** the keyword is written, and the method stays as it was
+
+#### Scenario: A conversion after a chain
+
+- **WHEN** `(byte)` is accepted after `a.Length.`, and where the chain starts on a line above
+- **THEN** the first writes `((byte)a.Length)`, and the second offers no conversion
+
+#### Scenario: An escape of a regular expression
+
+- **WHEN** a list is asked for after the backslashes of `new Regex("\\")`, and `\A` is accepted
+- **THEN** the string holds `\\A`, which C# reads as the escape
+
+#### Scenario: A date's format
+
+- **WHEN** `DateTime.Now.ToString("` opens the list of formats on `G`, and `%d` is typed
+- **THEN** the string holds `%d` alone
 
 #### Scenario: A type that is not imported
 
@@ -114,7 +142,8 @@ on the thread that asks it, and one cancelled SHALL stop. Making a project SHALL
 
 A page's code that names the package SHALL be refused by eqc. A published app SHALL answer as one that runs from its build,
 documentation included, with nothing declared by the app: published trimmed, in a single file, or for a machine with no .NET
-installed. A phone's app SHALL NOT receive the reference assemblies: its SDK would pack them as its own.
+installed. An app that carries its .NET SHALL answer the same from its build, and SHALL NOT offer the assemblies that are its own.
+A phone's app SHALL NOT receive the reference assemblies: its SDK would pack them as its own.
 
 #### Scenario: A phone's app
 
@@ -130,3 +159,8 @@ installed. A phone's app SHALL NOT receive the reference assemblies: its SDK wou
 
 - **WHEN** an app that asks a member of `string` is published with trimming and in a single file, and run where no .NET is found
 - **THEN** it completes the member with the documentation the reference pack has
+
+#### Scenario: An app that carries its .NET, from its build
+
+- **WHEN** an app with `SelfContained` is built, and run from its output where no .NET is found
+- **THEN** it completes the member with that documentation, and no assembly of the app is a reference of the project

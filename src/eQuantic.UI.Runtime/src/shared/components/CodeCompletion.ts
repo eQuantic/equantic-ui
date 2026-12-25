@@ -30,6 +30,7 @@ export class CodeCompletion {
         this._accepted = null;
         this._active = false;
         this._openedBy = 'invoked';
+        this._openedBySpace = false;
         this._start = CodePosition.$zero();
         this._openedEmpty = false;
         this._choosing = false;
@@ -58,6 +59,7 @@ export class CodeCompletion {
     _accepted!: CodeCompletionOffer | null;
     _active!: boolean;
     _openedBy!: $CodeCompletionTriggerValue;
+    _openedBySpace!: boolean;
     _start!: CodePosition;
     _openedEmpty!: boolean;
     _choosing!: boolean;
@@ -94,6 +96,7 @@ export class CodeCompletion {
     get acceptChangesText(): boolean {
         if (!this.isOpen || this._selected < 0) return false;
         let offer = this._shown[this._selected];
+        if (this._openedBySpace && !this.isAskedFor(offer.item)) return false;
         if (this._choosing || !(offer.item.snippet == null) || CodeCompletion.isUnwritten(offer)) return true;
         return this._editor.document.textIn(this.rangeOf(offer)) !== (offer.item.insertText ?? offer.item.label);
     }
@@ -129,6 +132,7 @@ export class CodeCompletion {
         this._choosing = choosing;
         $eq.collections.listClear(this._edits);
         this._openedBy = trigger;
+        this._openedBySpace = trigger === 'character' && (($v) => $v == null ? null : $v.charCodeAt(0))(character) === 32;
         this._start = start;
         this._openedEmpty = choosing || $eq.equals(start, this._editor.caret);
         this._list = $eq.cancellation.source();
@@ -194,15 +198,17 @@ export class CodeCompletion {
         while (at < this._answers.length && this.rankOf(this._answers[at].provider) <= rank) at = at + 1 | 0;
         $eq.collections.listInsert(this._answers, at, answer);
         if ($eq.query.all(this._answers, (held) => held.offers.length === 0 && !held.isIncomplete) && !this.isLoading) {
+            let begun = this._openedBy === 'character' ? this.word() : '';
             this.close(true);
+            if (begun.length > 0) this.typed(begun[begun.length - 1 | 0]);
             return;
         }
-        let selected = this._selected >= 0 ? CodeCompletion.entryOf(this._shown[this._selected].item) : null;
+        let selected = this._selected >= 0 ? CodeCompletion.entryOf(this._shown[this._selected].answered) : null;
         this.gather();
         this.filter();
         let kept = false;
         for (let i = 0; i < this._shown.length && !(selected == null); i = i + 1 | 0) {
-            if (CodeCompletion.entryOf(this._shown[i].item) !== selected) continue;
+            if (CodeCompletion.entryOf(this._shown[i].answered) !== selected) continue;
             this._selected = i;
             kept = true;
             break;
@@ -265,7 +271,7 @@ export class CodeCompletion {
         let groups: any = $eq.collections.dictionary<string, number>();
         for (const answer of $eq.collections.listWalk(this._answers)) {
             for (const offer of $eq.collections.listWalk(answer.offers)) {
-                let item = offer.item;
+                let item = offer.answered;
                 let key = CodeCompletion.entryOf(item);
                 let group: any; 
                 if (!(groups.has(key) ? ((group = groups.get(key)), true) : ((group = 0), false))) {
@@ -408,7 +414,11 @@ export class CodeCompletion {
         if (!this.isOpen || this._selected < 0) return false;
         let item = this._shown[this._selected].item;
         let characters: any; 
-        return (characters = item.commitCharacters) != null && characters.includes(typed) && (this._moved || item.preselect || this.word().length > 0);
+        return (characters = item.commitCharacters) != null && characters.includes(typed) && this.isAskedFor(item);
+    }
+
+    isAskedFor(item: CodeCompletionItem) {
+        return this._moved || item.preselect || this.word().length > 0;
     }
 
     dismiss() {

@@ -1004,6 +1004,97 @@ public class CodeCompletionTests : IDisposable
         editor.Document.Text.Should().Be("a..");
     }
 
+    /// <summary>A space is typed for the layout as much as for the list it opens, so Enter after one breaks the line as it would
+    /// with no list, and Tab, or a word, takes the entry.</summary>
+    [Theory]
+    [InlineData("", "Enter", "x = \n")]
+    [InlineData("", "Tab", "x = Length")]
+    [InlineData("L", "Enter", "x = Length")]
+    public void AListASpaceOpened_LeavesEnterToTheLine_UntilAWordIsTyped(string typed, string key, string text)
+    {
+        var editor = Members(preselected: false, after: ' ');
+        Type(editor, typed);
+        editor.Completion.IsOpen.Should().BeTrue();
+
+        Key(editor, key);
+
+        editor.Document.Text.Should().Be(text);
+        editor.Completion.IsOpen.Should().BeFalse();
+    }
+
+    /// <summary>And what was asked for is taken: what the provider expects there, and what a key moved to. A dot is typed for its
+    /// list, whose first Enter takes.</summary>
+    [Fact]
+    public void EnterAfterASpace_TakesWhatWasAskedFor()
+    {
+        var expected = Members(preselected: true, after: ' ');
+        Key(expected, "Enter");
+        expected.Document.Text.Should().Be("x = Rank");
+
+        var moved = Members(preselected: false, after: ' ');
+        Key(moved, "ArrowDown");
+        Key(moved, "Enter");
+        moved.Document.Text.Should().Be("x = Rank");
+
+        var member = Members(preselected: false);
+        Key(member, "Enter");
+        member.Document.Text.Should().Be("a.Length");
+    }
+
+    /// <summary>The space's question is still out when the next word begins, and its answer has nothing to say: the word is asked
+    /// about then, and not from its next letter on.</summary>
+    [Fact]
+    public void AWordBegunBeforeAnEmptyAnswer_IsAskedAboutOnceItLands()
+    {
+        var late = new LateProvider { TriggerCharacters = [' '] };
+        var editor = Editor("x =", late);
+        Type(editor, " va");
+        late.Count.Should().Be(1, "the case is a word typed before the answer");
+
+        late.Answer(0);
+        late.Count.Should().Be(2);
+        late.Answer(1, "value", "volume");
+
+        Labels(editor).Should().Equal("value");
+        Key(editor, "Enter");
+        editor.Document.Text.Should().Be("x = value");
+    }
+
+    /// <summary>Nothing begun, a number, and a word in a string open no list, as they open none after the answer.</summary>
+    [Theory]
+    [InlineData("x =", " ")]
+    [InlineData("x =", " 1")]
+    [InlineData("x = \"a", " v")]
+    public void AnEmptyAnswer_AsksForNothingElse(string text, string typed)
+    {
+        var late = new LateProvider { TriggerCharacters = [' '] };
+        var editor = Editor(text, late);
+        Type(editor, typed);
+
+        late.Answer(0);
+
+        late.Count.Should().Be(1);
+        editor.Completion.IsOpen.Should().BeFalse();
+    }
+
+    /// <summary>What a resolve says of an entry makes it no other: another provider's copy that lands after it is the same entry,
+    /// listed once, and still the one moved to.</summary>
+    [Fact]
+    public void AnEntryResolved_IsTheEntryItWasAnsweredAs()
+    {
+        var other = new LateProvider();
+        var (editor, provider) = Unwritten(other);
+        Key(editor, "ArrowDown");
+        provider.Resolves[1].SetResult(provider.Items[1] with { InsertText = "Total()" });
+
+        other.AnswerItems(0, new CodeCompletionItem("Total") { SortText = "b" }, new CodeCompletionItem("Toast") { SortText = "0" });
+
+        Labels(editor).Should().Equal("Toast", "ToString()", "Total");
+        SelectedLabel(editor).Should().Be("Total");
+        Key(editor, "Enter");
+        editor.Document.Text.Should().Be("Total()");
+    }
+
     /// <summary>What an entry writes may be its provider's to say once it is selected. Enter before that waits, writes it whole,
     /// in one step, and says so: the key that asked has returned.</summary>
     [Fact]
@@ -1160,13 +1251,14 @@ public class CodeCompletionTests : IDisposable
         }
     }
 
-    private static CodeEditorController Members(bool preselected)
+    /// <summary>The list <paramref name="after"/> opens, of a member and of another its provider may expect.</summary>
+    private static CodeEditorController Members(bool preselected, char after = '.')
     {
-        var provider = new Provider { TriggerCharacters = ['.'] };
+        var provider = new Provider { TriggerCharacters = [after] };
         provider.Items.Add(new CodeCompletionItem("Length") { CommitCharacters = ['.'] });
         provider.Items.Add(new CodeCompletionItem("Rank") { CommitCharacters = ['.'], Preselect = preselected });
-        var editor = Editor("a", provider);
-        Type(editor, ".");
+        var editor = Editor(after == ' ' ? "x =" : "a", provider);
+        Type(editor, after.ToString());
         return editor;
     }
 

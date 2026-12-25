@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace eQuantic.UI.Code.CSharp;
 
 /// <summary>Where the assemblies of the .NET an app is written for are.</summary>
@@ -5,8 +7,10 @@ internal static class FrameworkAssemblies
 {
     private const string Framework = "Microsoft.NETCore.App";
 
+    // Beside the executable too: a single file that extracts itself runs from the folder it extracted to, and what was published
+    // beside it stays where it is.
     private static readonly Lazy<IReadOnlyList<string>> Found = new(() =>
-        Published(AppContext.BaseDirectory) is { } published ? Assemblies(published)
+        (Published(AppContext.BaseDirectory) ?? Published(Path.GetDirectoryName(Environment.ProcessPath))) is { } published ? Assemblies(published)
             : Runtime() is { } runtime ? Pack(runtime) is { } pack ? Assemblies(pack) : Trusted(runtime) : []);
 
     /// <summary>The paths, or none where the runtime is inside the app's one file and nothing was published beside it.</summary>
@@ -30,9 +34,10 @@ internal static class FrameworkAssemblies
     }
 
     /// <summary>The reference pack <paramref name="app"/> was compiled against, which its publish writes beside it (the package's
-    /// <c>buildTransitive</c> targets), or null in an app that runs from its build.</summary>
-    internal static string? Published(string app)
+    /// <c>buildTransitive</c> targets), and its build too when the app carries its .NET, or null in one that runs on the machine's.</summary>
+    internal static string? Published(string? app)
     {
+        if (app is null) return null;
         var folder = Path.Combine(app, "csharp-references");
         return File.Exists(Path.Combine(folder, "System.Runtime.dll")) ? folder : null;
     }
@@ -68,9 +73,34 @@ internal static class FrameworkAssemblies
         Directory.EnumerateFiles(folder, "*.dll").Order(StringComparer.Ordinal).ToList();
 
     /// <summary>The runtime's own managed assemblies: a folder of a runtime holds native libraries of the same extension, and the
-    /// list the host resolved holds none.</summary>
-    internal static List<string> Trusted(string runtime) =>
-        ((AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string) ?? "").Split(Path.PathSeparator)
-            .Where(path => string.Equals(Path.GetDirectoryName(path), runtime, StringComparison.Ordinal))
-            .Order(StringComparer.Ordinal).ToList();
+    /// list the host resolved holds none. An app that carries its .NET has it in one folder with what is the app's.</summary>
+    internal static List<string> Trusted(string runtime)
+    {
+        var assemblies = ((AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string) ?? "").Split(Path.PathSeparator)
+            .Where(path => string.Equals(Path.GetDirectoryName(path), runtime, StringComparison.Ordinal));
+        if (!File.Exists(Path.Combine(runtime, Framework + ".deps.json")))
+        {
+            var carried = Carried(runtime);
+            assemblies = assemblies.Where(path => carried.Contains(Path.GetFileName(path)));
+        }
+        return assemblies.Order(StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>The names of the assemblies <paramref name="app"/> has from the .NET it carries, which the list a build writes of
+    /// what the app is made of says apart from the app's own and its packages'.</summary>
+    internal static HashSet<string> Carried(string app)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var list in Directory.EnumerateFiles(app, "*.deps.json"))
+        {
+            using var read = JsonDocument.Parse(File.ReadAllBytes(list));
+            if (!read.RootElement.TryGetProperty("targets", out var targets)) continue;
+            foreach (var library in targets.EnumerateObject().SelectMany(target => target.Value.EnumerateObject()))
+            {
+                if (!library.Name.StartsWith($"runtimepack.{Framework}.", StringComparison.Ordinal) || !library.Value.TryGetProperty("runtime", out var files)) continue;
+                names.UnionWith(files.EnumerateObject().Select(file => Path.GetFileName(file.Name)));
+            }
+        }
+        return names;
+    }
 }
