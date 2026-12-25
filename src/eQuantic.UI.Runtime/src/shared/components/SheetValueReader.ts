@@ -1,14 +1,17 @@
-import { $eq, $SheetErrorValue, TimeOnly } from "../runtime-exports";
+import { $eq, $SheetErrorValue } from "../runtime-exports";
+import { SheetMomentReader } from "./SheetMomentReader";
 import { SheetValue } from "./SheetValue";
 
 export class SheetValueReader {
     constructor(trueWord: string = 'TRUE', falseWord: string = 'FALSE') {
+        this._moments = new SheetMomentReader();
         this.trueWord = null!;
         this.falseWord = null!;
         this.trueWord = trueWord;
         this.falseWord = falseWord;
     }
 
+    _moments!: SheetMomentReader;
     trueWord!: string;
     falseWord!: string;
     static numberStyle: number = 231;
@@ -58,13 +61,9 @@ export class SheetValueReader {
             }
             if (percent) return SheetValue.fromText(input);
         }
-        if (misgrouped && $eq.text.numberFormat(false).numberGroupSeparator !== $eq.text.dateTimeFormat(false).dateSeparator) return SheetValue.fromText(input);
-        if (!SheetValueReader.writtenAsADate(text)) return SheetValue.fromText(input);
-        let time!: TimeOnly; 
-        if (SheetValueReader.hasClock(text) && ((time = ($eq.time.timeOnly.tryParse(text))!) !== undefined || ((time = $eq.time.timeOnly.minValue()), false))) return SheetValue.fromSerial(time.toTimeSpan().totalDays);
-        let date: any; 
-        if (((date = ($eq.time.dateTime.tryParse(text))!) !== undefined || ((date = $eq.time.dateTime.minValue()), false))) return SheetValue.fromDate(date);
-        return SheetValue.fromText(input);
+        if (misgrouped && !SheetValueReader.isAMomentsMark($eq.text.numberFormat(false).numberGroupSeparator)) return SheetValue.fromText(input);
+        let serial: any; 
+        return SheetValueReader.hasDigit(text) && ($o => (serial = $o.serial, $o.$))(this._moments.tryRead(text)) ? SheetValue.fromSerial(serial) : SheetValue.fromText(input);
     }
 
     write(value: SheetValue) {
@@ -72,8 +71,9 @@ export class SheetValueReader {
             case 'number':
                 return $eq.text.format(value.number, 'G15', undefined, undefined, 'double');
             case 'date':
+                if (!value.isInCalendar) return '####';
                 let date = value.date;
-                if (value.number < 1 && value.number >= 0) return $eq.text.format(date, 't');
+                if (value.number < 1) return $eq.text.format(date, 't');
                 return date.timeOfDay.equals($eq.time.timeSpan.zero) ? $eq.text.format(date, 'd') : $eq.text.format(date, 'g');
             case 'boolean':
                 return value.isTrue ? this.trueWord : this.falseWord;
@@ -84,6 +84,10 @@ export class SheetValueReader {
             default:
                 return '';
         }
+    }
+
+    static isAMomentsMark(mark: string) {
+        return mark === $eq.text.dateTimeFormat(false).dateSeparator || mark === $eq.text.dateTimeFormat(false).timeSeparator;
     }
 
     static hasDigit(text: string) {
@@ -113,7 +117,7 @@ export class SheetValueReader {
         }
         let groups = SheetValueReader.groups(whole);
         if (groups.length < 2) return true;
-        let written = SheetValueReader.groups($eq.text.format(Math.pow(10, SheetValueReader.significantDigits(whole) - 1 | 0), 'N0', undefined, undefined, 'double'));
+        let written = SheetValueReader.groups($eq.text.format($eq.math.pow(10, SheetValueReader.significantDigits(whole) - 1 | 0), 'N0', undefined, undefined, 'double'));
         if (written.length !== groups.length) return false;
         for (let i = 1; i < groups.length; i = i + 1 | 0) if (groups[i] !== written[i]) return false;
         return true;
@@ -140,24 +144,6 @@ export class SheetValueReader {
         }
         if (run > 0) $eq.collections.listAdd(groups, run);
         return groups;
-    }
-
-    static writtenAsADate(text: string) {
-        for (const c of text.split('')) if ((/^\p{L}$/u.test(c))) return true;
-        let format = $eq.text.dateTimeFormat(false);
-        let marked = false;
-        for (const c of text.split('')) {
-            if (c >= '0' && c <= '9' || $eq.text.isWhiteSpace(c)) continue;
-            if (c === '/' || c === '-' || c === ':' || format.dateSeparator.indexOf(c) >= 0 || format.timeSeparator.indexOf(c) >= 0) marked = true; else return false;
-        }
-        return marked;
-    }
-
-    static hasClock(text: string) {
-        if (text.indexOf(':') >= 0 || $eq.text.indexOf(text, $eq.text.dateTimeFormat(false).timeSeparator, 'ordinal') >= 0) return true;
-        let am = $eq.text.format($eq.time.dateTime.of(2023, 1, 1, 1, 0, 0), 'tt');
-        let pm = $eq.text.format($eq.time.dateTime.of(2023, 1, 1, 13, 0, 0), 'tt');
-        return am.length > 0 && $eq.text.endsWith(text, am, 'ordinalIgnoreCase') || pm.length > 0 && $eq.text.endsWith(text, pm, 'ordinalIgnoreCase');
     }
 
     toString(): string {

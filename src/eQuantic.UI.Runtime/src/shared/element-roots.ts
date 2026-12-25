@@ -20,24 +20,12 @@
  */
 
 import type { BuildOwner } from './components/BuildOwner';
+import type { Element as Position } from './components/Element';
 import type { HtmlNode } from '../core/types';
 import type { VisualNodeValue } from './nodes';
 import { commitShortcuts, type ShortcutDeclarer } from '../dom/shortcuts';
-import { commitFocus } from '../dom/focus-commit';
-import { afterWrite } from './after-write';
-import { installHoverRevealSuppression } from '../dom/hover-reveal';
-import { commitAnchoredPanels } from '../dom/anchor-inset';
-import { attachCameraStreams } from './devices/camera';
-import { commitFrameChannels } from './frame-channels';
-import { scheduleScrollViewportCommit } from './scroll-viewports';
-import { scheduleTableViewportCommit } from './table-viewports';
-import { scheduleInViewCommit } from './in-view';
-import { scheduleCanvasCommit } from './canvas-surface';
-import { scheduleLayoutBuilderCommit } from './layout-builders';
-import { scheduleCustomLayoutCommit } from './custom-layouts';
-import { scheduleAnchorOffset } from './sticky-offset';
-import { scheduleScrolledSync } from './scrolled-pinned';
 import { setPassInvalidator } from './pass-invalidator';
+import { settleAfterWrite } from './settle-after-write';
 
 /** What a page asked of its next render: nothing, only what its owners marked, or a build of itself. */
 type Wanted = 'nothing' | 'marked' | 'build';
@@ -50,6 +38,8 @@ export class ElementRoots {
   private reuse = false;
   /** What the page's own build returned last, which a render its owners asked for lowers again. */
   private lastBuilt: { readonly tree: unknown } | null = null;
+  /** The positions the next render lowers again with what stands above them, though nothing there built. */
+  private asked: Position[] = [];
   /** Whether the page's own build read the app's mode, which it does with no position to be registered (#2613). */
   private pageReadsAppMode = false;
 
@@ -83,12 +73,15 @@ export class ElementRoots {
     for (let slot = this.slots.length - 1; slot >= this.slotCount; slot--) this.slots[slot]?.unmountAll();
     this.slots.length = Math.min(this.slots.length, this.slotCount);
     for (const owner of this.slots) owner?.endFrame();
+    // Lowered by this render, alone or with everything else.
+    this.asked = [];
   }
 
   /** Takes every tree down: each component still in one hears, once, that it left. A page leaving. */
   unmountAll(): void {
     for (const owner of this.slots) owner?.unmountAll();
     this.slots.length = 0;
+    this.asked = [];
     this.lastBuilt = null;
     this.wanted = 'nothing';
   }
@@ -97,6 +90,32 @@ export class ElementRoots {
   requestBuild(): void {
     if (this.wanted === 'nothing') this.wanted = 'marked';
     this.onBuildRequested?.();
+  }
+
+  /**
+   * A position that draws between renders cannot draw this time without the nodes above it: the page renders again,
+   * building nothing, and lowers what stands above the position with it. False when no page renders this tree again.
+   */
+  lowerFromAbove(position: Position): boolean {
+    if (!this.onBuildRequested) return false;
+    this.asked.push(position);
+    this.requestBuild();
+    return true;
+  }
+
+  /**
+   * Whether `position`, or one it stands in, asked for a render that has not come. What was lowered for it since is on
+   * no page: the document still shows the drawing before, and the render asked for writes over that one.
+   */
+  awaitsRender(position: Position): boolean {
+    for (let at: Position | null = position; at; at = at.parent)
+      if (this.asked.includes(at)) return true;
+    return false;
+  }
+
+  /** The positions that asked since the last render and are still in the tree. */
+  get askedFromAbove(): readonly Position[] {
+    return this.asked.filter((position) => position.isActive);
   }
 
   /** Something other than an owner asked for the render (the page's own state, a theme, a face). */
@@ -213,43 +232,8 @@ export function exitPass(shortcutsDeclaredBy?: ShortcutDeclarer): void {
   // re-lowered drop out, which is how unmounting unsubscribes. A pass that lowered some components
   // alone replaces only the bindings they declared (#1455).
   commitShortcuts(shortcutsDeclaredBy);
-  // The focus is settled against the DOM the pass produced once it is written: a modal layer that appeared takes it and
-  // one that vanished gives it back (§10, #1899), and a node's request lands after them, so a control the same state
-  // change removed is gone before the focus moves, and a node first shown by the pass is attached (#1897).
-  afterWrite(commitFocus);
-  installHoverRevealSuppression();
-  // An anchored panel past the viewport's start or end edge moves back inside once the pass is written and its box
-  // can be measured (#1933), as Photon's realizer moves it once its layer is laid out.
-  afterWrite(commitAnchoredPanels);
-  // A CameraPreview lowered this pass has a fresh <video>, which exists once the pass is written: the
-  // stream attaches then, at the moment the traps reconcile (#1830).
-  afterWrite(attachCameraStreams);
-  // A WebFrame that talks adopts its iframe once the pass is written, and posts what the app asked it
-  // to post since, to the document in it (#2078).
-  afterWrite(commitFrameChannels);
-  // Scroll views measure their viewport (and adopt an initial offset) once the pass is WRITTEN —
-  // a windowed list is (offset, viewport), and neither is knowable before the pass has mounted.
-  // Measured here, it was the tree before this one (see scroll-viewports.ts).
-  scheduleScrollViewportCommit();
-  // A table viewport is measured, arranged and moved there too, and reports what it found.
-  scheduleTableViewportCommit();
-  // An element cannot be observed before it exists — and at THIS moment it still does not. The
-  // pass produced a tree; the render manager writes it once the pass has returned. So the commit
-  // waits for the microtask after the write (see scheduleInViewCommit).
-  scheduleInViewCommit();
-  scheduleCanvasCommit();
-  // A layout builder's box is measured once the pass is WRITTEN, and a new room builds the component
-  // that holds the builder (layout-builders.ts).
-  scheduleLayoutBuilderCommit();
-  // A custom layout's children are placed once the pass is WRITTEN, by the app's delegate (custom-layouts.ts).
-  scheduleCustomLayoutCommit();
-  // Republished per pass, and DEFERRED for the same reason the in-view commit above is: the chrome
-  // is not in the document until the render manager writes this pass's tree, so measuring here
-  // would find nothing on a client-only render. Costs a write only when the number moved.
-  scheduleAnchorOffset();
-  // A pinned header mounted this pass is set from its surface once the pass is WRITTEN, so one on a
-  // page that is already scrolled is scrolled from its first frame (#506).
-  scheduleScrolledSync();
+  // What the pass's nodes are owed once the page writes it.
+  settleAfterWrite('render');
   activePass = null;
   setPassInvalidator(null);
 }

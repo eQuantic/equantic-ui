@@ -6,14 +6,18 @@ namespace eQuantic.UI.Primitives;
 /// layout (the node is layout-transparent); the panel exists only while <see cref="Open"/> and
 /// paints ABOVE the page. When <see cref="OnDismiss"/> is set, an invisible viewport scrim behind
 /// the panel consumes the outside tap and fires it (tap-outside-closes). Web realizes as a
-/// position:relative host with an absolute panel — pure CSS, no JS positioning, SSR-exact; native
+/// position:relative host with an absolute panel, placed by CSS and SSR-exact, which the runtime
+/// moves only where CSS cannot know the page (the two rules below); native
 /// queues a synthetic overlay layer with the panel <c>Positioned</c> from the anchor's absolute
 /// bounds. A dismissible OPEN panel declares Escape through the shortcut pipeline (close = the
 /// same <see cref="OnDismiss"/> the scrim fires), and a hover-revealed one is Esc-SUPPRESSED by
 /// the runtime controller (WCAG 1.4.13). A panel its placement would put past the viewport's start or end edge
-/// is moved back inside, <see cref="ViewportInset"/> from the edge, on both targets (#1933). v1 fences: a vertical
-/// flip (a panel near the bottom does not open upward), escape from clipping ancestors on web (keep anchors out
-/// of overflow-hidden scrollers).
+/// is moved back inside, <see cref="ViewportInset"/> from the edge, on both targets (#1933), and a box that cuts
+/// what it holds (<see cref="BoxStyle.Clip"/>) cuts no panel opened inside it (#2681). v1 fences: a vertical flip (a
+/// panel near the bottom does not open upward, except on the web one taken out of a box that would cut it), and, on the
+/// web (#2806), a scroller, which cuts the panels opened straight inside it, a box with <see cref="BoxStyle.Clip"/> that
+/// has a transform, a blur or a backdrop blur, or holds the panel inside a box that has one, which cuts it still, and a
+/// raised box (<see cref="BoxStyle.Elevation"/>) that comes after the anchor's, which is drawn over the panel.
 /// </summary>
 public sealed class Anchored : VisualNode
 {

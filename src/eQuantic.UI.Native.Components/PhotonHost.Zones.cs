@@ -216,7 +216,7 @@ public sealed partial class PhotonHost
 
     /// <summary>Before a frame is realized: a finger's hold picks the item up once it is long enough, the copy's lean
     /// eases, and the scroll view under the pointer scrolls near its edge. Answers whether it scrolled.</summary>
-    private bool TickZone(float timeMs)
+    private bool TickZone(double timeMs)
     {
         if (_zone is not { ByKeyboard: false } zone) return false;
         if (!zone.Active)
@@ -259,7 +259,7 @@ public sealed partial class PhotonHost
             || (zone.Lean != 0 && _lastTimeMs - zone.MovedAtMs <= SortPlacement.TiltRestMs));
 
     /// <summary>When a finger's hold is due, for a frame then even if nothing else asks for one.</summary>
-    private float? ZoneDueMs() =>
+    private double? ZoneDueMs() =>
         _zone is { Active: false, ByKeyboard: false, Kind: PointerKind.Touch, PressedAtMs: { } pressedAt }
             ? pressedAt + SortPlacement.HoldMs
             : null;
