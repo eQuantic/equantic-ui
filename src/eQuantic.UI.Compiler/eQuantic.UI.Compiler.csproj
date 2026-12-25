@@ -43,6 +43,26 @@
         <Compile Include="../Shared/HandedMembers.cs" Link="Shared/HandedMembers.cs" />
         <Compile Include="../Shared/MemberWrites.cs" Link="Shared/MemberWrites.cs" />
         <Compile Include="../Shared/ServerWrites.cs" Link="Shared/ServerWrites.cs" />
+        <!-- What a component carries from its server render to the browser, and what its code would lose on the way: the
+             generator says it of what a compilation declares, and eqc of what another project does (#2958). -->
+        <Compile Include="../Shared/BoundaryRule.cs" Link="Shared/BoundaryRule.cs" />
+        <Compile Include="../Shared/BoundaryStop.cs" Link="Shared/BoundaryStop.cs" />
+        <Compile Include="../Shared/CarriedMember.cs" Link="Shared/CarriedMember.cs" />
+        <Compile Include="../Shared/ComponentDescription.cs" Link="Shared/ComponentDescription.cs" />
+        <Compile Include="../Shared/ComponentSource.cs" Link="Shared/ComponentSource.cs" />
+        <Compile Include="../Shared/FactorySurface.cs" Link="Shared/FactorySurface.cs" />
+        <Compile Include="../Shared/HandCall.cs" Link="Shared/HandCall.cs" />
+        <Compile Include="../Shared/HandName.cs" Link="Shared/HandName.cs" />
+        <Compile Include="../Shared/HandTrail.cs" Link="Shared/HandTrail.cs" />
+        <Compile Include="../Shared/HandWrite.cs" Link="Shared/HandWrite.cs" />
+        <Compile Include="../Shared/HostHandRule.cs" Link="Shared/HostHandRule.cs" />
+        <Compile Include="../Shared/HostHandUse.cs" Link="Shared/HostHandUse.cs" />
+        <Compile Include="../Shared/ManifestMark.cs" Link="Shared/ManifestMark.cs" />
+        <Compile Include="../Shared/Projection.cs" Link="Shared/Projection.cs" />
+        <Compile Include="../Shared/ProjectionLeaves.cs" Link="Shared/ProjectionLeaves.cs" />
+        <Compile Include="../Shared/ServerOnlyCode.cs" Link="Shared/ServerOnlyCode.cs" />
+        <Compile Include="../Shared/ServerValueAnalysis.cs" Link="Shared/ServerValueAnalysis.cs" />
+        <Compile Include="../Shared/TypeNames.cs" Link="Shared/TypeNames.cs" />
         <Compile Include="../Shared/ResourceShape.cs" Link="Shared/ResourceShape.cs" />
         <!-- What a theme's record may hold and which calls read one (#2464): the analyzer both SDKs carry asks the
              same, so a record eqc lowers a read of is refused for the reason the build gave. -->

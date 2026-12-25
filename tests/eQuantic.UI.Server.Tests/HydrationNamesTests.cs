@@ -187,6 +187,6 @@ public class HydrationNamesTests
         // The server writes a component's state only as its assembly's manifest describes it. An
         // assembly built without the generator has none, so a type from it carries nothing; the
         // Material theme stands in, from an assembly no generator ran over.
-        eQuantic.UI.Server.Rendering.HydrationContract.For(typeof(eQuantic.UI.Material.MaterialTheme)).Should().BeNull();
+        eQuantic.UI.Server.Rendering.HydrationContract.For(typeof(eQuantic.UI.Material.MaterialTheme), eQuantic.UI.Server.Rendering.BundleHydration.None).Should().BeNull();
     }
 }

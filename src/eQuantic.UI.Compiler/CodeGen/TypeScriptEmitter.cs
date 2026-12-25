@@ -545,6 +545,10 @@ public class TypeScriptEmitter
     /// into the per-culture catalog set.</summary>
     public IReadOnlyList<Services.ResourceUse> GetLastResourceUses() => _converter.ResourceUses;
 
+    /// <summary>What the last component emitted carries to the browser, which its twin adopts; null for a module of any
+    /// other kind.</summary>
+    internal HydrationManifest? LastManifest { get; private set; }
+
     /// <summary>
     /// Where every module this emitter writes starts, a component's and a class's alike: from a
     /// converter that holds nothing of the module written before it (<see cref="ConversionContext.Reset"/>),
@@ -566,6 +570,7 @@ public class TypeScriptEmitter
         _semanticModel = semanticModel;
         _converter.SetSemanticModel(semanticModel);
         _converter.SetCurrentClass(className);
+        LastManifest = null;
         _hydrationReferences.Clear();
         _hydrationRuntimeReferences.Clear();
         _annotationReferences.Clear();
@@ -674,13 +679,12 @@ public class TypeScriptEmitter
                     && ModelFor(declaration) is { } classModel
                     && classModel.GetDeclaredSymbol(declaration) is INamedTypeSymbol componentSymbol)
                 {
-                    var carried = HydrationManifest.Of(componentSymbol, classModel.Compilation);
-                    EmitHydrationMap(c, carried);
-                    if (carried.Count > 0)
+                    LastManifest = HydrationManifest.Of(componentSymbol, classModel.Compilation, AppServices.IsPage(componentSymbol));
+                    EmitHydrationMap(c, LastManifest.Carried);
+                    if (LastManifest.Carried.Count > 0)
                         EmitHandedMembers(c, HandedMembers.Of(componentSymbol,
-                            carried.Select(value => value.Key).Concat(HydrationManifest.HandedTo(componentSymbol, classModel.Compilation))
-                                .ToHashSet(StringComparer.Ordinal), classModel.Compilation,
-                            static symbol => symbol.ReadDeclarations().AsEnumerable()));
+                            LastManifest.Carried.Select(value => value.Key).Concat(LastManifest.Handed)
+                                .ToHashSet(StringComparer.Ordinal), new BuildSource(classModel.Compilation)));
                 }
 
                 // Computed/get-set/static properties, the statics that initialize in order and the

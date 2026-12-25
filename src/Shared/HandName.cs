@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace eQuantic.UI.Generators;
+namespace eQuantic.UI;
 
 /// <summary>A name the code gives a hand of the host, or what holds one: a local, a pattern's, a loop's, a lambda's
 /// parameter.</summary>

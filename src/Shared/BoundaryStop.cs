@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace eQuantic.UI.Generators;
+namespace eQuantic.UI;
 
 /// <summary>
 /// A place where the browser would draw something the server did not, which fails the build: where it is, the component

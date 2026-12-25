@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace eQuantic.UI.Generators;
+namespace eQuantic.UI;
 
 /// <summary>
 /// The values a page receives from the server's container, and what of each the browser reads.
@@ -80,7 +80,7 @@ internal sealed class ServerValueAnalysis
 
 
     private readonly INamedTypeSymbol _page;
-    private readonly Compilation _compilation;
+    private readonly ComponentSource _source;
     private readonly CancellationToken _token;
     private readonly Dictionary<ISymbol, Projection> _projections = new(SymbolEqualityComparer.Default);
     private readonly HashSet<ISymbol> _storage = new(SymbolEqualityComparer.Default);
@@ -91,10 +91,10 @@ internal sealed class ServerValueAnalysis
     private readonly HashSet<IParameterSymbol> _roots = new(SymbolEqualityComparer.Default);
     private readonly Dictionary<SyntaxTree, SemanticModel> _models = new();
 
-    private ServerValueAnalysis(INamedTypeSymbol page, Compilation compilation, CancellationToken token)
+    private ServerValueAnalysis(INamedTypeSymbol page, ComponentSource source, CancellationToken token)
     {
         _page = page;
-        _compilation = compilation;
+        _source = source;
         _token = token;
     }
 
@@ -115,9 +115,9 @@ internal sealed class ServerValueAnalysis
     public static bool IsServerValue(ITypeSymbol type) =>
         type.TypeKind == TypeKind.Class && !ProjectionLeaves.IsLeaf(type);
 
-    public static ServerValueAnalysis Of(INamedTypeSymbol page, Compilation compilation, CancellationToken token)
+    public static ServerValueAnalysis Of(INamedTypeSymbol page, ComponentSource source, CancellationToken token)
     {
-        var analysis = new ServerValueAnalysis(page, compilation, token);
+        var analysis = new ServerValueAnalysis(page, source, token);
         analysis.Run();
         return analysis;
     }
@@ -426,7 +426,7 @@ internal sealed class ServerValueAnalysis
                 FollowLocal(local.Local, assignment, root, path, instance);
                 return;
         }
-        if (MemberOfThis(assignment.Target) is { } member && member.ContainingType.IsDeclaredIn(_compilation))
+        if (MemberOfThis(assignment.Target) is { } member && _source.Holds(member.ContainingType))
         {
             FollowMember(member, root, path,
                 InConstruction(assignment) ? Construction.Followed : Construction.Ignored, instance, assignment);
@@ -469,7 +469,7 @@ internal sealed class ServerValueAnalysis
         }
 
         var definition = target.OriginalDefinition;
-        if (!definition.IsDeclaredIn(_compilation))
+        if (!_source.Holds(definition))
         {
             Stop(at, root, $"it is passed to {Describe(definition)}, whose source the build does not have");
             return;
@@ -489,7 +489,7 @@ internal sealed class ServerValueAnalysis
     private void Unbound(IInvalidOperation invalid, IOperation child, ISymbol root, string path)
     {
         if (invalid.Syntax is InvocationExpressionSyntax { Expression: IdentifierNameSyntax name } call
-            && FactorySurface.Resolve(_compilation, name.Identifier.ValueText) is { } component
+            && _source.BuiltBy(name.Identifier.ValueText) is { } component
             && FactorySurface.Elect(component, out _) is { } constructor)
         {
             var parameter = ParameterOf(call, child.Syntax, FactorySurface.Parameters(constructor),
@@ -605,10 +605,10 @@ internal sealed class ServerValueAnalysis
         if (method.MethodKind == MethodKind.Constructor)
         {
             var type = created ?? method.ContainingType;
-            var primary = method.SourceIn(_compilation).Any(r => r.GetSyntax(_token) is TypeDeclarationSyntax);
+            var primary = _source.DeclarationsOf(method).Any(r => r.GetSyntax(_token) is TypeDeclarationSyntax);
             var bodies = primary
                 ? Chain(type).SelectMany(Bodies).Select(b => (IOperation?)b.Body)
-                : method.SourceIn(_compilation).Select(r => Model(r.SyntaxTree).GetOperation(r.GetSyntax(_token), _token));
+                : _source.DeclarationsOf(method).Select(r => Model(r.SyntaxTree).GetOperation(r.GetSyntax(_token), _token));
             foreach (var body in bodies)
             {
                 if (body is null) continue;
@@ -623,7 +623,7 @@ internal sealed class ServerValueAnalysis
             return;
         }
 
-        foreach (var declaration in method.SourceIn(_compilation))
+        foreach (var declaration in _source.DeclarationsOf(method))
         {
             if (Model(declaration.SyntaxTree).GetOperation(declaration.GetSyntax(_token), _token) is not { } body) continue;
             foreach (var reference in ReferencesIn(body, parameter))
@@ -667,7 +667,7 @@ internal sealed class ServerValueAnalysis
                 Parameter: { } parameter,
                 ArgumentKind: not ArgumentKind.ParamArray,
             }, _)
-        && call.TargetMethod.OriginalDefinition.IsDeclaredIn(_compilation)
+        && _source.Holds(call.TargetMethod.OriginalDefinition)
             ? parameter.OriginalDefinition
             : null;
 
@@ -708,7 +708,7 @@ internal sealed class ServerValueAnalysis
     /// </summary>
     private IEnumerable<(IOperation Body, bool Construction)> Bodies(INamedTypeSymbol type)
     {
-        foreach (var reference in type.SourceIn(_compilation))
+        foreach (var reference in _source.DeclarationsOf(type))
         {
             if (reference.GetSyntax(_token) is not TypeDeclarationSyntax declaration) continue;
             var model = Model(declaration.SyntaxTree);
@@ -761,7 +761,7 @@ internal sealed class ServerValueAnalysis
     /// <summary>The type and its bases this compilation declares: the one object whose members read a value stored in it.</summary>
     private IEnumerable<INamedTypeSymbol> Chain(INamedTypeSymbol type)
     {
-        for (var current = type; current is not null && current.IsDeclaredIn(_compilation); current = current.BaseType)
+        for (var current = type; current is not null && _source.Holds(current); current = current.BaseType)
             yield return current;
     }
 
@@ -983,10 +983,10 @@ internal sealed class ServerValueAnalysis
         return false;
     }
 
-    private static string Key(ISymbol symbol)
+    private string Key(ISymbol symbol)
     {
-        var location = symbol.Locations.FirstOrDefault();
-        return $"{symbol.Kind}:{symbol.ToDisplayString()}@{location?.SourceTree?.FilePath}:{location?.SourceSpan.Start}";
+        var written = _source.DeclarationsOf(symbol).FirstOrDefault();
+        return $"{symbol.Kind}:{symbol.ToDisplayString()}@{written?.SyntaxTree.FilePath}:{written?.Span.Start}";
     }
 
     private static bool Same(ISymbol symbol, ISymbol other) =>
@@ -1001,7 +1001,7 @@ internal sealed class ServerValueAnalysis
     private SemanticModel Model(SyntaxTree tree)
     {
         if (!_models.TryGetValue(tree, out var model))
-            _models[tree] = model = _compilation.GetSemanticModel(tree);
+            _models[tree] = model = _source.ModelOf(tree)!;
         return model;
     }
 }

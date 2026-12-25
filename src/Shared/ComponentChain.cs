@@ -10,17 +10,15 @@ namespace eQuantic.UI;
 /// </summary>
 internal sealed class ComponentChain
 {
-    private readonly Func<ISymbol, IEnumerable<SyntaxReference>> _declarationsOf;
+    private readonly ComponentSource _source;
 
     /// <param name="component">The component. A base with no source to read ends the chain.</param>
-    /// <param name="declarationsOf">How the assembly this is linked into reads the source of a symbol: eqc reads a referenced
-    /// project's as it reads the app's, and notes each file (<c>SymbolSources</c>, #1281), and the generator reads its own
-    /// compilation's alone, since a build hands it the other projects with no source.</param>
-    public ComponentChain(INamedTypeSymbol component, Func<ISymbol, IEnumerable<SyntaxReference>> declarationsOf)
+    /// <param name="source">The source that can be read of it and of its bases.</param>
+    public ComponentChain(INamedTypeSymbol component, ComponentSource source)
     {
-        _declarationsOf = declarationsOf;
+        _source = source;
         var types = new List<INamedTypeSymbol>();
-        for (var type = component; type is not null && declarationsOf(type.OriginalDefinition).Any(); type = type.BaseType)
+        for (var type = component; type is not null && source.Holds(type.OriginalDefinition); type = type.BaseType)
             types.Add(type.OriginalDefinition);
         Types = types;
     }
@@ -29,7 +27,7 @@ internal sealed class ComponentChain
     public IReadOnlyList<INamedTypeSymbol> Types { get; }
 
     /// <summary>The declarations of <paramref name="symbol"/>.</summary>
-    public IEnumerable<SyntaxReference> DeclarationsOf(ISymbol symbol) => _declarationsOf(symbol);
+    public IEnumerable<SyntaxReference> DeclarationsOf(ISymbol symbol) => _source.DeclarationsOf(symbol);
 
     /// <summary>
     /// The slot the twin keeps an auto-property's value in, or null for a property that keeps none: the

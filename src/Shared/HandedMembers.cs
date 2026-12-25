@@ -33,14 +33,12 @@ internal static class HandedMembers
     /// <param name="component">The component the server carries values to.</param>
     /// <param name="carried">The names of what the twin holds, by which a primary constructor's parameter that a member
     /// reads is told from one that only construction reads. A hand of the host is held and never crosses.</param>
-    /// <param name="compilation">The compilation the component is declared in.</param>
-    /// <param name="declarationsOf">How the source of a symbol is read (<see cref="ComponentChain"/>).</param>
-    public static IReadOnlyList<HandedMember> Of(INamedTypeSymbol component, ICollection<string> carried, Compilation compilation,
-        Func<ISymbol, IEnumerable<SyntaxReference>> declarationsOf)
+    /// <param name="source">The source that can be read of it and of its bases.</param>
+    public static IReadOnlyList<HandedMember> Of(INamedTypeSymbol component, ICollection<string> carried, ComponentSource source)
     {
-        var chain = new ComponentChain(component, declarationsOf);
-        var construction = new ConstructionReads(chain, compilation);
-        var server = new ServerWrites(chain, compilation);
+        var chain = new ComponentChain(component, source);
+        var construction = new ConstructionReads(chain, source);
+        var server = new ServerWrites(chain, source);
         var handed = new List<(string Name, ISymbol Member)>();
         foreach (var declared in chain.Types)
         {

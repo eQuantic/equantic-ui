@@ -1,0 +1,334 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using FluentAssertions;
+
+namespace eQuantic.UI.Compiler.Tests.ReferencedProjects;
+
+/// <summary>
+/// What a base class loads reaches the browser wherever the base is declared (#2958): the app, a project it references, a
+/// package that ships its sources. The source generator of the app writes its manifest from the app's own compilation, where a
+/// library is an assembly whose private members it cannot see, so a component standing on one was drawn with what the
+/// server loaded and lost it as the browser started, with nothing said. eqc holds the library's source: it writes the
+/// adoption of those members on the twin and lists them beside the bundle (<c>hydration.json</c>), where the server reads
+/// them.
+/// </summary>
+public class WhatALibrarysBaseLoadsTests
+{
+    /// <summary>A base that loads, keeping what it loads in a private field, a protected one and a property only it sets,
+    /// beside a handler, which the browser makes for itself.</summary>
+    private const string Loading =
+        """
+        using System.Threading;
+        using eQuantic.UI.Primitives;
+
+        namespace Common;
+
+        public abstract class Loading : StatelessComponent, IServerPrefetch
+        {
+            private string _private = "default";
+            protected decimal Kept;
+            public DateTimeOffset At { get; private set; }
+            private Action? _pressed;
+
+            protected string Loaded => _private;
+            protected Action Pressed => _pressed ??= () => Kept = 0;
+
+            [ServerOnly]
+            public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+            {
+                (_private, Kept, At) = ("LOADED", 1.5m, DateTimeOffset.UtcNow);
+                return Task.CompletedTask;
+            }
+        }
+        """;
+
+    /// <summary>What a component standing on <see cref="Loading"/> carries of it.</summary>
+    private static readonly string[] OfLoading =
+        ["Common.Loading.At Property", "Common.Loading.Kept Field", "Common.Loading._private Field"];
+
+    /// <summary>A row of the app over it, with a member of its own.</summary>
+    private const string Row =
+        """
+        using Common;
+        using eQuantic.UI.Primitives;
+
+        namespace App;
+
+        public sealed class Row : Loading
+        {
+            private int _own;
+
+            public Row() => _own = 1;
+
+            public override VisualNode Build(ComponentContext context) => 
+                new Pressable(new Text(Loaded + Kept + At + _own, TypeRole.BodyM), Pressed);
+        }
+        """;
+
+    /// <summary>A screen that places a component by name, so the build writes the module of one a library declares.</summary>
+    private static string Placing(string component) =>
+        $$"""
+        using eQuantic.UI.Primitives;
+
+        namespace App;
+
+        public sealed class Home : StatelessComponent
+        {
+            public override VisualNode Build(ComponentContext context) => new {{component}}();
+        }
+        """;
+
+    [Theory]
+    [InlineData("a plain class library")]
+    [InlineData("a library built with the SDK")]
+    [InlineData("a package that ships its sources")]
+    [InlineData("a library another one references")]
+    public void ItsBaseCrosses_WithTheAppsComponent(string declared)
+    {
+        using var solution = new Solution();
+        if (declared.StartsWith("a package", StringComparison.Ordinal)) solution.SourcePackage("Common", files: ("Loading.cs", Loading));
+        else solution.Library("Common", files: ("Loading.cs", Loading));
+        if (declared.EndsWith("references", StringComparison.Ordinal)) solution.Library("Between", ["Common"], files: ("Between.cs", "namespace Between; public static class Nothing;"));
+        solution.App("App", [declared.EndsWith("references", StringComparison.Ordinal) ? "Between" : "Common"], files: ("Screens/Row.cs", Row)).WithTheSdk("App");
+        if (declared.EndsWith("the SDK", StringComparison.Ordinal)) solution.WithTheSdk("Common");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        Adopted(built, "Row").Should().Equal("_own: 'declared'", "at: 'dateTimeOffset'", "kept: 'decimal'", "_private: 'declared'");
+        Said(built, "App:App.Row").Should().Equal(OfLoading, "the app's own assembly says what the app's own type holds, and this the rest");
+    }
+
+    /// <summary>What a base of the app's own project loads, its assembly says, so the file says nothing and is not written.</summary>
+    [Fact]
+    public void TheAppsOwnBase_IsSaidByItsAssemblyAlone()
+    {
+        using var solution = new Solution()
+            .App("App", files: [("Screens/Loading.cs", Loading), ("Screens/Row.cs", Row)]).WithTheSdk("App");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        Adopted(built, "Row").Should().HaveCount(4);
+        Hydration(built).Should().BeNull();
+    }
+
+    /// <summary>The base of a base, and one that a type argument closes: a decimal the server writes as text is read as one.</summary>
+    [Fact]
+    public void AGenericBase_CrossesAsItsClosingTypesIt()
+    {
+        const string generic =
+            """
+            using System.Threading;
+            using eQuantic.UI.Primitives;
+
+            namespace Common;
+
+            public abstract class Page<T>(T first) : StatelessComponent, IServerPrefetch
+            {
+                private List<T> _items = [];
+
+                protected string Shown => string.Join(",", _items) + first;
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    _items = [first];
+                    return Task.CompletedTask;
+                }
+            }
+
+            public abstract class Prices(decimal first) : Page<decimal>(first)
+            {
+                private int _count = 0;
+
+                protected int Count => _count;
+            }
+            """;
+        const string list =
+            """
+            using eQuantic.UI.Primitives;
+
+            namespace App;
+
+            public sealed class PriceList() : Common.Prices(2.5m)
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(Shown + Count, TypeRole.BodyM);
+            }
+            """;
+        using var solution = new Solution().Library("Common", files: ("Prices.cs", generic))
+            .App("App", ["Common"], files: ("Screens/PriceList.cs", list)).WithTheSdk("App");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        Adopted(built, "PriceList").Should().Equal("_items: ['decimal']", "first: 'decimal'", "_count: 'declared'");
+        Said(built, "App:App.PriceList").Should().Equal("Common.Page`1._items Field", "Common.Page`1.first CapturedParameter", "Common.Prices._count Field");
+    }
+
+    /// <summary>A component a plain class library declares whole has no manifest at all, since nothing of the SDK ran over its
+    /// project: eqc says all of it, under the library's own assembly.</summary>
+    [Fact]
+    public void AComponentAPlainLibraryDeclares_IsSaidWhole()
+    {
+        var clock = Loading.Replace("abstract class Loading", "sealed class Clock").Replace("protected ", "private ")
+            .Replace("[ServerOnly]", "public override VisualNode Build(ComponentContext context) => new Text(Loaded + Kept + At, TypeRole.BodyM);\n\n    [ServerOnly]");
+        using var solution = new Solution().Library("Common", files: ("Clock.cs", clock))
+            .App("App", ["Common"], files: ("Screens/Home.cs", Placing("Common.Clock"))).WithTheSdk("App");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        Adopted(built, "Clock").Should().Equal("at: 'dateTimeOffset'", "kept: 'decimal'", "_private: 'declared'");
+        Said(built, "Common:Common.Clock").Should().Equal(OfLoading.Select(entry => entry.Replace("Loading", "Clock")));
+    }
+
+    /// <summary>One the SDK built has said it all in its own assembly, so what eqc adopts is what the library's build
+    /// wrote, and the file repeats none of it: a value would be written to the page twice.</summary>
+    [Fact]
+    public void AComponentTheSdkBuiltInALibrary_IsSaidByItsAssemblyAlone()
+    {
+        var clock = Loading.Replace("abstract class Loading", "sealed class Clock").Replace("protected ", "private ")
+            .Replace("[ServerOnly]", "public override VisualNode Build(ComponentContext context) => new Text(Loaded + Kept + At, TypeRole.BodyM);\n\n    [ServerOnly]");
+        using var solution = new Solution().Library("Common", files: ("Clock.cs", clock))
+            .App("App", ["Common"], files: ("Screens/Home.cs", Placing("Common.Clock"))).WithTheSdk("App", "Common");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        Adopted(built, "Clock").Should().Equal("at: 'dateTimeOffset'", "kept: 'decimal'", "_private: 'declared'");
+        Hydration(built).Should().BeNull();
+    }
+
+    /// <summary>What a parent hands a component stays the parent's, a member of the library's base included, so what was
+    /// loaded for another one is not put over it.</summary>
+    [Fact]
+    public void WhatAParentHandsTheLibrarysBase_IsHandedInTheTwin()
+    {
+        var titled = Loading.Replace("public abstract class Loading :", "public abstract class Loading(string title) :")
+            .Replace("protected string Loaded => _private;", "protected string Loaded => _private + title;");
+        var row = Row.Replace("sealed class Row : Loading", "sealed class Row(string title) : Loading(title)").Replace("    public Row() => _own = 1;\n", "");
+        using var solution = new Solution().Library("Common", files: ("Loading.cs", titled))
+            .App("App", ["Common"], files: ("Screens/Row.cs", row)).WithTheSdk("App");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        Said(built, "App:App.Row").Should().BeEquivalentTo([.. OfLoading, "Common.Loading.title CapturedParameter"]);
+        built.Module("Row").Should().MatchRegex(@"\$handed\b[^\n]*(\n[^\n]*)?title");
+    }
+
+    /// <summary>A page of a plain library, which holds a service the container hands it.</summary>
+    private static string Report(string shown) =>
+        $$"""
+        using eQuantic.UI.Primitives;
+
+        namespace Common;
+
+        public sealed class Reports
+        {
+            public string Title { get; set; } = "";
+            public string Secret { get; set; } = "";
+        }
+
+        [Page("/report")]
+        public sealed class Report(Reports reports) : StatelessComponent
+        {
+            public override VisualNode Build(ComponentContext context) => new Text({{shown}}, TypeRole.BodyM);
+        }
+        """;
+
+    /// <summary>A service a page of the library holds crosses as what the browser reads of it, never whole, as one a page of
+    /// the app holds does.</summary>
+    [Fact]
+    public void AServerValueAPlainLibrarysPageHolds_CrossesAsWhatIsReadOfIt()
+    {
+        using var solution = new Solution().Library("Common", files: ("Report.cs", Report("reports.Title")))
+            .App("App", ["Common"], files: ("Screens/Home.cs", Placing("Common.Report").Replace("Report()", "Report(null!)"))).WithTheSdk("App");
+
+        var built = solution.Build();
+
+        built.Errors.Should().NotContain("error EQ", "a page is an entry point, which this solution has no bundler for, and nothing else is amiss");
+        Said(built, "Common:Common.Report").Should().Equal("Common.Report.reports CapturedParameter of Title");
+    }
+
+    /// <summary>What the generator would refuse of an app's page, the build refuses of the library's, in the library's file.</summary>
+    [Fact]
+    public void AServerValueAPlainLibrarysPageLetsGo_IsRefusedInItsFile()
+    {
+        using var solution = new Solution().Library("Common", files: ("Report.cs", Report("string.Concat(reports)")))
+            .App("App", ["Common"], files: ("Screens/Home.cs", Placing("Common.Report").Replace("Report()", "Report(null!)"))).WithTheSdk("App");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("Common").Should().ContainSingle().Which.Should().Contain("Report.cs(14,").And.Contain("error EQ2114: 'Report' uses 'reports'");
+    }
+
+    /// <summary>A base of the library that fills in a hand of the host on the server loses it on the way, wherever the base is
+    /// declared, and the app's generator could not read it. It is said once, however many components stand on it.</summary>
+    [Fact]
+    public void AHandOfTheHostTheLibrarysBaseFillsIn_IsRefusedInItsFile()
+    {
+        const string filling =
+            """
+            using System.Threading;
+            using eQuantic.UI.Primitives;
+
+            namespace Common;
+
+            public abstract class Filling : StatelessComponent, IServerPrefetch
+            {
+                protected FormController Form { get; } = new();
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    Form.Validate();
+                    return Task.CompletedTask;
+                }
+            }
+            """;
+        static string Over(string name) =>
+            $$"""
+            using eQuantic.UI.Primitives;
+
+            namespace App;
+
+            public sealed class {{name}} : Common.Filling
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(Form.GetHashCode() > 0 ? "a" : "b", TypeRole.BodyM);
+            }
+            """;
+        using var solution = new Solution().Library("Common", files: ("Filling.cs", filling))
+            .App("App", ["Common"], files: [("Screens/First.cs", Over("First")), ("Screens/Second.cs", Over("Second"))]).WithTheSdk("App");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("Common").Should().ContainSingle().Which.Should().Contain("Filling.cs(13,").And.Contain("error EQ2117");
+    }
+
+    /// <summary>The entries the build wrote for a component beside the bundle: the member, its kind and its projection.</summary>
+    private static IReadOnlyList<string> Said(Built built, string component)
+    {
+        using var file = JsonDocument.Parse(Hydration(built)!);
+        return file.RootElement.GetProperty("components").GetProperty(component).EnumerateObject()
+            .SelectMany(type => type.Value.EnumerateObject().Select(member =>
+                $"{type.Name}.{member.Name} {member.Value.GetProperty("kind").GetString()}"
+                + (member.Value.TryGetProperty("projection", out var projection) ? $" of {projection.GetString()}" : "")))
+            .ToList();
+    }
+
+    /// <summary>What a twin adopts, each member with how it reads it.</summary>
+    private static IReadOnlyList<string> Adopted(Built built, string component) =>
+        Regex.Match(built.Module(component)!, @"static get \$hydration\(\) \{\s*return \{ (.*) \};").Groups[1].Value
+            .Split(", ", StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>What the build wrote for the server beside the bundle, or null where it wrote nothing.</summary>
+    private static string? Hydration(Built built)
+    {
+        var path = Path.Combine(built.OutputDirectory, "hydration.json");
+        return File.Exists(path) ? File.ReadAllText(path) : null;
+    }
+}

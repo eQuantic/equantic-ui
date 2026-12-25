@@ -34,7 +34,7 @@ internal sealed class ConstructionReads
     };
 
     private readonly ComponentChain _chain;
-    private readonly Compilation _compilation;
+    private readonly ComponentSource _source;
     /// <summary>What a construction that is not followed writes through the methods it calls.</summary>
     private readonly MemberWrites _handedOn;
     private readonly HashSet<ISymbol> _fed = new(SymbolEqualityComparer.Default);
@@ -44,12 +44,12 @@ internal sealed class ConstructionReads
     private int _unreadFrom;
 
     /// <param name="chain">The component and its app-declared bases.</param>
-    /// <param name="compilation">The compilation the component is declared in.</param>
-    public ConstructionReads(ComponentChain chain, Compilation compilation)
+    /// <param name="source">The source that can be read of it and of its bases.</param>
+    public ConstructionReads(ComponentChain chain, ComponentSource source)
     {
         _chain = chain;
-        _compilation = compilation;
-        _handedOn = new MemberWrites(chain, compilation);
+        _source = source;
+        _handedOn = new MemberWrites(chain, source);
         _unreadFrom = chain.Types.Count;
         (int, int, int, int) known;
         do
@@ -86,8 +86,7 @@ internal sealed class ConstructionReads
         foreach (var reference in _chain.DeclarationsOf(type))
         {
             if (reference.GetSyntax() is not TypeDeclarationSyntax declaration) continue;
-            if (!_compilation.ContainsSyntaxTree(declaration.SyntaxTree)) return false;
-            var model = _compilation.GetSemanticModel(declaration.SyntaxTree);
+            if (_source.ModelOf(declaration.SyntaxTree) is not { } model) return false;
             foreach (var member in declaration.Members)
                 isFollowed &= Read(member, model);
         }

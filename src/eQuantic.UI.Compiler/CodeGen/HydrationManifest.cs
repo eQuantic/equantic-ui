@@ -1,31 +1,114 @@
+using System.Threading;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
+using eQuantic.UI.Compiler.Services;
 using Microsoft.CodeAnalysis;
 
 namespace eQuantic.UI.Compiler.CodeGen;
 
 /// <summary>
-/// The hydration manifest as eqc reads it: the <c>[assembly: HydratedMember(...)]</c> entries the source
-/// generator wrote for one component, which reach eqc's compilation among the generated sources it already
-/// reads.
+/// What one component carries from its server render to the browser, as eqc writes its twin's adoption of it: the
+/// <c>[assembly: HydratedMember(...)]</c> entries the source generator wrote into the component's assembly, which reach
+/// eqc's compilation among the generated sources it already reads, and what a base of ANOTHER project holds, which
+/// that generator cannot see and eqc describes from the project's source, by the same rule
+/// (<see cref="ComponentDescription"/>, #2958). A component whose own project ran no generator, a plain class library's, is
+/// described whole here.
 /// <para>
-/// The server writes a component's state from the same entries, so the twin adopts exactly what the
+/// The server writes a component's state from the same two, the second read from the file the build writes beside the
+/// bundle (<see cref="HydrationFile"/>), so the twin adopts exactly what the
 /// server sends, each value under the name the twin declares (<see cref="StringExtensions.ToCamelCase"/>,
 /// the rule the two share) and coerced by its C# type. A type is matched by the metadata name the
 /// manifest records, resolved by the compilation itself (<c>GetTypeByMetadataName</c>), so no second
 /// spelling of that name lives here.
 /// </para>
 /// </summary>
-internal static class HydrationManifest
+internal sealed class HydrationManifest
 {
     private const string Hydrated = "eQuantic.UI.Primitives.HydratedMemberAttribute";
-    private const string Handed = "eQuantic.UI.Primitives.HandedMemberAttribute";
+    private const string HandedMember = "eQuantic.UI.Primitives.HandedMemberAttribute";
 
     /// <summary>
-    /// Each value <paramref name="component"/> carries: the twin's name for it, its C# type, and the
+    /// Each value the component carries: the twin's name for it, its C# type, and the
     /// projection it crosses as when it is a server value (null when it crosses whole).
     /// </summary>
-    public static IReadOnlyList<(string Key, ITypeSymbol? Type, string? Projection)> Of(INamedTypeSymbol component, Compilation compilation)
+    public IReadOnlyList<(string Key, ITypeSymbol? Type, string? Projection)> Carried { get; private init; } = [];
+
+    /// <summary>The twin's names for what the component's parent hands it, one that never
+    /// crosses included: a controller, by its instance, still says who a row is.</summary>
+    public IReadOnlyCollection<string> Handed { get; private init; } = [];
+
+    /// <summary>What eqc described of it, or null where its assembly says it all.</summary>
+    public DescribedComponent? Described { get; private init; }
+
+    /// <summary>What the component's code would lose on its way to the browser, where the generator could not say so: an
+    /// EQ2114 or an EQ2117, in the file it is written in.</summary>
+    public IReadOnlyList<CompilationError> Broken { get; private init; } = [];
+
+    /// <summary>The manifest of <paramref name="component"/>, which <paramref name="compilation"/> declares.</summary>
+    /// <param name="component">The component.</param>
+    /// <param name="compilation">The compilation that declares it.</param>
+    /// <param name="isPage">Whether the container builds it (<see cref="ServiceRegistrations.IsPage"/>).</param>
+    public static HydrationManifest Of(INamedTypeSymbol component, Compilation compilation, bool isPage)
     {
-        var carried = new List<(string Key, ITypeSymbol? Type, string? Projection)>();
+        var carried = Written(component, compilation).ToList();
+        var handed = Entries(HandedMember, component, compilation)
+            .Select(attribute => attribute.ConstructorArguments is [_, _, { Value: string member }] ? member.ToCamelCase() : null)
+            .OfType<string>().ToHashSet(StringComparer.Ordinal);
+
+        var isMarked = ManifestMark.Marks(compilation.Assembly);
+        if (isMarked && !StandsOnAnotherProject(component)
+            || ComponentDescription.Of(component, isPage, new BuildSource(compilation), CancellationToken.None) is not { } description)
+            return new HydrationManifest { Carried = carried, Handed = handed };
+
+        // What the generator said, it said of its own compilation, so each member is one side's to describe.
+        bool IsOurs(ISymbol member) => !isMarked
+            || !SymbolEqualityComparer.Default.Equals(member.ContainingAssembly, component.ContainingAssembly);
+        var described = description.Carried(isPage).Where(member => IsOurs(member.Member))
+            .OrderBy(member => member.DeclaringType, StringComparer.Ordinal).ThenBy(member => member.Name, StringComparer.Ordinal)
+            .ToList();
+        handed.UnionWith(description.Handed(isPage).Where(IsOurs).Select(member => member.Name.ToCamelCase()));
+        return new HydrationManifest
+        {
+            Carried = [.. carried, .. described.Select(member => (member.Key, member.Type, member.Projection))],
+            Handed = handed,
+            Described = new DescribedComponent(compilation.Assembly.Name, component.MetadataFullName(),
+                described.Select(member => new DescribedMember(member.DeclaringType, member.Name, member.Kind, member.Projection)).ToList()),
+            Broken =
+            [
+                .. description.Filled(isPage)
+                    .Where(filled => IsOurs(filled.Hand) || filled.Stop.Location.SourceTree is { } tree && !compilation.ContainsSyntaxTree(tree))
+                    .Select(filled => ErrorOf(BoundaryRule.HostHandFilledIn, filled.Stop)),
+                .. isMarked ? [] : description.Escapes(isPage).Select(stop => ErrorOf(BoundaryRule.ServerValueEscapes, stop)),
+            ],
+        };
+    }
+
+    /// <summary>Whether a base of the component is source of another project, which its own assembly's manifest leaves out.</summary>
+    private static bool StandsOnAnotherProject(INamedTypeSymbol component)
+    {
+        for (var type = component.BaseType; type is not null; type = type.BaseType)
+            if (type.OriginalDefinition.DeclaringSyntaxReferences.Length > 0
+                && !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, component.ContainingAssembly))
+                return true;
+        return false;
+    }
+
+    private static CompilationError ErrorOf(BoundaryRule rule, BoundaryStop stop)
+    {
+        var at = stop.Location.GetLineSpan();
+        return new CompilationError
+        {
+            Code = rule.Code,
+            SourcePath = at.Path,
+            Line = at.StartLinePosition.Line + 1,
+            Column = at.StartLinePosition.Character + 1,
+            Message = string.Format(System.Globalization.CultureInfo.InvariantCulture, rule.Message,
+                stop.Page, stop.Value, stop.Expression, stop.Reason),
+        };
+    }
+
+    /// <summary>What the generator wrote of the component.</summary>
+    private static IEnumerable<(string Key, ITypeSymbol? Type, string? Projection)> Written(INamedTypeSymbol component, Compilation compilation)
+    {
         foreach (var attribute in Entries(Hydrated, component, compilation))
         {
             if (attribute.ConstructorArguments is not
@@ -37,19 +120,10 @@ internal static class HydrationManifest
                 .Select(argument => argument.Value.Value as string)
                 .FirstOrDefault();
             // HydratedMemberKind.BackingField crosses into the slot the twin keeps the property's store in.
-            var key = kind == 3 ? eQuantic.UI.TwinName.BackingSlot(member) : member.ToCamelCase();
-            carried.Add((key, TypeOf(OnChain(component, compilation.GetTypeByMetadataName(declaringName)), member, kind), projection));
+            var key = kind == 3 ? TwinName.BackingSlot(member) : member.ToCamelCase();
+            yield return (key, TypeOf(OnChain(component, compilation.GetTypeByMetadataName(declaringName)), member, kind), projection);
         }
-
-        return carried;
     }
-
-    /// <summary>The twin's names for what the manifest says <paramref name="component"/>'s parent hands it, one that never
-    /// crosses included: a controller, by its instance, still says who a row is.</summary>
-    public static IEnumerable<string> HandedTo(INamedTypeSymbol component, Compilation compilation) =>
-        Entries(Handed, component, compilation)
-            .Select(attribute => attribute.ConstructorArguments is [_, _, { Value: string member }] ? member.ToCamelCase() : null)
-            .OfType<string>();
 
     /// <summary>The attributes of one name the generator wrote for <paramref name="component"/>.</summary>
     private static IEnumerable<AttributeData> Entries(string name, INamedTypeSymbol component, Compilation compilation) =>

@@ -828,6 +828,11 @@ public class ComponentCompiler
             // the build; warnings are surfaced but do not. Replaces silent verbatim fallbacks.
             CollectDiagnostics(result, component.SourcePath, _tsEmitter.GetLastDiagnostics());
 
+            // What a base of another project carries, which the server has from here alone, and what its code would lose
+            // on the way, which the source generator could not read (#2958).
+            result.Described = _tsEmitter.LastManifest?.Described;
+            result.Errors.AddRange(_tsEmitter.LastManifest?.Broken ?? []);
+
             CollectResourceUses(_tsEmitter.GetLastResourceUses(), result);
 
             if (result.Errors.Count > 0)
@@ -1021,6 +1026,10 @@ public class CompilationResult
     /// <summary>The catalogue strings this module reads, as <c>id/key</c> (#1782): what a page that reaches it
     /// ships, and what a catalogue holds of the app's own resx.</summary>
     internal SortedSet<string> StringKeys { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>What eqc says the component carries to the browser that its assembly does not (#2958), or null where the
+    /// assembly says it all.</summary>
+    internal CodeGen.DescribedComponent? Described { get; set; }
 
     public List<CompilationError> Errors { get; set; } = new();
     public List<CompilationError> Warnings { get; set; } = new();

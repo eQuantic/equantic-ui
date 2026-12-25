@@ -33,14 +33,17 @@ internal static class GeneratedProject
     }
 
     /// <summary><paramref name="compilation"/> with the hydration manifest the generator writes for it.</summary>
-    public static Compilation Generated(Compilation compilation)
+    public static Compilation Generated(Compilation compilation) => Generated(compilation, out _);
+
+    /// <summary>The same, with what the generator says of the sources.</summary>
+    public static Compilation Generated(Compilation compilation, out System.Collections.Immutable.ImmutableArray<Diagnostic> diagnostics)
     {
         // Generated with the sources' own parse options, as the C# compiler generates: a generated tree
         // in another language version is a compilation Roslyn refuses to build.
         CSharpGeneratorDriver.Create(
                 [new HydrationManifestGenerator().AsSourceGenerator()],
                 parseOptions: (CSharpParseOptions)compilation.SyntaxTrees.First().Options)
-            .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out _);
+            .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out diagnostics);
         return generated;
     }
 }

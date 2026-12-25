@@ -6,7 +6,8 @@ namespace eQuantic.UI.Server.Rendering;
 
 /// <summary>
 /// What one component type carries from its server render to the browser, read from the hydration
-/// manifest the source generator wrote into the component's own assembly.
+/// manifest the source generator wrote into the component's own assembly, and from what eqc wrote beside the bundle
+/// of the members a base of another project declares (<see cref="BundleHydration"/>, #2958).
 /// <para>
 /// It replaces a guess. The server walked a component's fields and named each one after the field the
 /// C# compiler synthesized, while eqc named the twin's members by its own rule, so an auto-property
@@ -25,13 +26,21 @@ internal sealed class HydrationContract
     private const BindingFlags Declared =
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
+    /// <summary>What the generator marks an assembly it read with (<c>eQuantic.UI.ManifestMark</c>).</summary>
+    private const string ManifestMark = "eQuantic.HydrationManifest";
+
+    /// <summary>What every assembly of the SDK's says its surface with, by which its bases are told from an app's.</summary>
+    private const string SurfaceMark = "eQuantic.Surface";
+
     private static readonly ConcurrentDictionary<Assembly, ILookup<string, HydratedMemberAttribute>> Manifests = new();
     private static readonly ConcurrentDictionary<Type, HydrationContract?> Contracts = new();
+    private static readonly ConcurrentDictionary<Type, bool> Whole = new();
 
-    private HydrationContract(IReadOnlyList<HydratedValue> values, IReadOnlyList<string> unresolved)
+    private HydrationContract(IReadOnlyList<HydratedValue> values, IReadOnlyList<string> unresolved, Type? undescribed)
     {
         Values = values;
         Unresolved = unresolved;
+        Undescribed = undescribed;
     }
 
     /// <summary>The values that cross, each under the twin's name for it.</summary>
@@ -47,23 +56,55 @@ internal sealed class HydrationContract
     public IReadOnlyList<string> Unresolved { get; }
 
     /// <summary>
-    /// The contract of <paramref name="component"/>, or <c>null</c> when its assembly describes nothing
-    /// for it, in which case it carries no state.
+    /// The base another project declares, holding state of its own, of which the bundle says nothing for this component; null
+    /// when there is none. Only a bundle that is not in the web root, or is another build's, leaves one.
     /// </summary>
-    public static HydrationContract? For(Type component) => Contracts.GetOrAdd(component, Resolve);
+    public Type? Undescribed { get; }
 
-    private static HydrationContract? Resolve(Type component)
+    /// <summary>
+    /// The contract of <paramref name="component"/>, or <c>null</c> when nothing describes it,
+    /// in which case it carries no state.
+    /// </summary>
+    /// <param name="component">The type of component.</param>
+    /// <param name="bundle">What the app's bundle says, asked only of a component whose assembly does not say all of it.</param>
+    public static HydrationContract? For(Type component, BundleHydration bundle) =>
+        Whole.GetOrAdd(component, IsDescribedByItsAssembly)
+            ? Contracts.GetOrAdd(component, static type => Resolve(type, null))
+            : bundle.Contracts.GetOrAdd(component, static (type, read) => Resolve(type, read), bundle);
+
+    /// <summary>Whether the manifest of the component's assembly says all it carries: the assembly is the framework's, or the
+    /// generator read it and every base the component stands on is the assembly's own or the framework's.</summary>
+    private static bool IsDescribedByItsAssembly(Type component) =>
+        Says(component.Assembly, SurfaceMark)
+        || Says(component.Assembly, ManifestMark) && !BasesOfOtherProjects(component).Any();
+
+    /// <summary>The bases another project of the solution, or a package, declares.</summary>
+    private static IEnumerable<Type> BasesOfOtherProjects(Type component)
+    {
+        for (var type = component.BaseType; type is not null && type != typeof(object); type = type.BaseType)
+            if (type.Assembly != component.Assembly && !Says(type.Assembly, SurfaceMark))
+                yield return type;
+    }
+
+    private static bool Says(Assembly assembly, string key) =>
+        assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Any(entry => entry.Key == key);
+
+    private static HydrationContract? Resolve(Type component, BundleHydration? bundle)
     {
         // The manifest names a type by its definition's metadata name, which describes every closing of
         // a generic one.
         var key = Definition(component).FullName;
         var manifest = Manifests.GetOrAdd(component.Assembly, assembly =>
             assembly.GetCustomAttributes<HydratedMemberAttribute>().ToLookup(entry => entry.Component, StringComparer.Ordinal));
-        if (key is null || !manifest.Contains(key)) return null;
+        var described = bundle?.MembersOf(Definition(component));
+        var undescribed = bundle is not null && described is null
+            ? BasesOfOtherProjects(component).FirstOrDefault(type => type.GetFields(Declared).Length > 0)
+            : null;
+        if (key is null || !manifest.Contains(key) && described is null && undescribed is null) return null;
 
         var values = new List<HydratedValue>();
         var unresolved = new List<string>();
-        foreach (var entry in manifest[key])
+        foreach (var entry in manifest[key].Concat(described ?? []))
         {
             if (Reader(component, entry) is var (read, declared) && read is not null)
                 values.Add(new HydratedValue(NameOf(entry), read, entry.Projection, declared!));
@@ -71,7 +112,7 @@ internal sealed class HydrationContract
                 unresolved.Add($"{entry.DeclaringType}.{entry.Member} ({entry.Kind})");
         }
 
-        return new HydrationContract(values, unresolved);
+        return new HydrationContract(values, unresolved, undescribed);
     }
 
     /// <summary>
