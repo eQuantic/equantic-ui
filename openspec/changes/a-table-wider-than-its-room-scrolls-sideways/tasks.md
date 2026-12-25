@@ -15,7 +15,7 @@
 ## 3. The keyboard, the pointer and the page around
 
 - [x] 3.1 The keyboard's focus on a control in the last column, on a resize handle and back on the first heading brings each into view. Verify: on both targets, failing before the change
-- [ ] 3.2 A finger, a wheel and the focus over a table that scrolls sideways inside a page that scrolls down move what the design's table says. Verify: on Photon, once the three bugs it names are fixed, and in a browser
+- [x] 3.2 A finger, a wheel and the focus over a table that scrolls sideways inside a page that scrolls down move what the design's table says. Verify: on Photon, once the three bugs it names are fixed, and in a browser
 
 ## 4. Cost
 
