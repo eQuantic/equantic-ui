@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The names of the built-in functions (#2213), keyed by the English name with its points as underscores, which is
+  what a formula stores and what a culture with no file of its own shows. -->
+<root>
+  <data name="ABS" xml:space="preserve">
+    <value>ABS</value>
+  </data>
+  <data name="AND" xml:space="preserve">
+    <value>AND</value>
+  </data>
+  <data name="AVERAGE" xml:space="preserve">
+    <value>AVERAGE</value>
+  </data>
+  <data name="CONCAT" xml:space="preserve">
+    <value>CONCAT</value>
+  </data>
+  <data name="CONCATENATE" xml:space="preserve">
+    <value>CONCATENATE</value>
+  </data>
+  <data name="COUNT" xml:space="preserve">
+    <value>COUNT</value>
+  </data>
+  <data name="COUNTA" xml:space="preserve">
+    <value>COUNTA</value>
+  </data>
+  <data name="COUNTBLANK" xml:space="preserve">
+    <value>COUNTBLANK</value>
+  </data>
+  <data name="FALSE" xml:space="preserve">
+    <value>FALSE</value>
+  </data>
+  <data name="IF" xml:space="preserve">
+    <value>IF</value>
+  </data>
+  <data name="IFERROR" xml:space="preserve">
+    <value>IFERROR</value>
+  </data>
+  <data name="IFNA" xml:space="preserve">
+    <value>IFNA</value>
+  </data>
+  <data name="INT" xml:space="preserve">
+    <value>INT</value>
+  </data>
+  <data name="ISBLANK" xml:space="preserve">
+    <value>ISBLANK</value>
+  </data>
+  <data name="ISERROR" xml:space="preserve">
+    <value>ISERROR</value>
+  </data>
+  <data name="ISNA" xml:space="preserve">
+    <value>ISNA</value>
+  </data>
+  <data name="ISNUMBER" xml:space="preserve">
+    <value>ISNUMBER</value>
+  </data>
+  <data name="ISTEXT" xml:space="preserve">
+    <value>ISTEXT</value>
+  </data>
+  <data name="LEFT" xml:space="preserve">
+    <value>LEFT</value>
+  </data>
+  <data name="LEN" xml:space="preserve">
+    <value>LEN</value>
+  </data>
+  <data name="LOWER" xml:space="preserve">
+    <value>LOWER</value>
+  </data>
+  <data name="MAX" xml:space="preserve">
+    <value>MAX</value>
+  </data>
+  <data name="MID" xml:space="preserve">
+    <value>MID</value>
+  </data>
+  <data name="MIN" xml:space="preserve">
+    <value>MIN</value>
+  </data>
+  <data name="MOD" xml:space="preserve">
+    <value>MOD</value>
+  </data>
+  <data name="NA" xml:space="preserve">
+    <value>NA</value>
+  </data>
+  <data name="NOT" xml:space="preserve">
+    <value>NOT</value>
+  </data>
+  <data name="OR" xml:space="preserve">
+    <value>OR</value>
+  </data>
+  <data name="PI" xml:space="preserve">
+    <value>PI</value>
+  </data>
+  <data name="POWER" xml:space="preserve">
+    <value>POWER</value>
+  </data>
+  <data name="PRODUCT" xml:space="preserve">
+    <value>PRODUCT</value>
+  </data>
+  <data name="RIGHT" xml:space="preserve">
+    <value>RIGHT</value>
+  </data>
+  <data name="ROUND" xml:space="preserve">
+    <value>ROUND</value>
+  </data>
+  <data name="ROUNDDOWN" xml:space="preserve">
+    <value>ROUNDDOWN</value>
+  </data>
+  <data name="ROUNDUP" xml:space="preserve">
+    <value>ROUNDUP</value>
+  </data>
+  <data name="SIGN" xml:space="preserve">
+    <value>SIGN</value>
+  </data>
+  <data name="SQRT" xml:space="preserve">
+    <value>SQRT</value>
+  </data>
+  <data name="SUM" xml:space="preserve">
+    <value>SUM</value>
+  </data>
+  <data name="TRIM" xml:space="preserve">
+    <value>TRIM</value>
+  </data>
+  <data name="TRUE" xml:space="preserve">
+    <value>TRUE</value>
+  </data>
+  <data name="TRUNC" xml:space="preserve">
+    <value>TRUNC</value>
+  </data>
+  <data name="UPPER" xml:space="preserve">
+    <value>UPPER</value>
+  </data>
+  <data name="SUMIF" xml:space="preserve">
+    <value>SUMIF</value>
+  </data>
+  <data name="SUMIFS" xml:space="preserve">
+    <value>SUMIFS</value>
+  </data>
+  <data name="COUNTIF" xml:space="preserve">
+    <value>COUNTIF</value>
+  </data>
+  <data name="COUNTIFS" xml:space="preserve">
+    <value>COUNTIFS</value>
+  </data>
+  <data name="AVERAGEIF" xml:space="preserve">
+    <value>AVERAGEIF</value>
+  </data>
+  <data name="AVERAGEIFS" xml:space="preserve">
+    <value>AVERAGEIFS</value>
+  </data>
+  <data name="MAXIFS" xml:space="preserve">
+    <value>MAXIFS</value>
+  </data>
+  <data name="MINIFS" xml:space="preserve">
+    <value>MINIFS</value>
+  </data>
+  <data name="MEDIAN" xml:space="preserve">
+    <value>MEDIAN</value>
+  </data>
+  <data name="MODE_SNGL" xml:space="preserve">
+    <value>MODE.SNGL</value>
+  </data>
+  <data name="STDEV_S" xml:space="preserve">
+    <value>STDEV.S</value>
+  </data>
+  <data name="STDEV_P" xml:space="preserve">
+    <value>STDEV.P</value>
+  </data>
+  <data name="VAR_S" xml:space="preserve">
+    <value>VAR.S</value>
+  </data>
+  <data name="VAR_P" xml:space="preserve">
+    <value>VAR.P</value>
+  </data>
+  <data name="LARGE" xml:space="preserve">
+    <value>LARGE</value>
+  </data>
+  <data name="SMALL" xml:space="preserve">
+    <value>SMALL</value>
+  </data>
+  <data name="RANK_EQ" xml:space="preserve">
+    <value>RANK.EQ</value>
+  </data>
+  <data name="SUMPRODUCT" xml:space="preserve">
+    <value>SUMPRODUCT</value>
+  </data>
+  <data name="IFS" xml:space="preserve">
+    <value>IFS</value>
+  </data>
+  <data name="SWITCH" xml:space="preserve">
+    <value>SWITCH</value>
+  </data>
+  <data name="XOR" xml:space="preserve">
+    <value>XOR</value>
+  </data>
+  <data name="FIND" xml:space="preserve">
+    <value>FIND</value>
+  </data>
+  <data name="SEARCH" xml:space="preserve">
+    <value>SEARCH</value>
+  </data>
+  <data name="SUBSTITUTE" xml:space="preserve">
+    <value>SUBSTITUTE</value>
+  </data>
+  <data name="REPLACE" xml:space="preserve">
+    <value>REPLACE</value>
+  </data>
+  <data name="REPT" xml:space="preserve">
+    <value>REPT</value>
+  </data>
+  <data name="EXACT" xml:space="preserve">
+    <value>EXACT</value>
+  </data>
+  <data name="VALUE" xml:space="preserve">
+    <value>VALUE</value>
+  </data>
+  <data name="TEXTJOIN" xml:space="preserve">
+    <value>TEXTJOIN</value>
+  </data>
+  <data name="PROPER" xml:space="preserve">
+    <value>PROPER</value>
+  </data>
+  <data name="CEILING_MATH" xml:space="preserve">
+    <value>CEILING.MATH</value>
+  </data>
+  <data name="FLOOR_MATH" xml:space="preserve">
+    <value>FLOOR.MATH</value>
+  </data>
+  <data name="EXP" xml:space="preserve">
+    <value>EXP</value>
+  </data>
+  <data name="LN" xml:space="preserve">
+    <value>LN</value>
+  </data>
+  <data name="LOG" xml:space="preserve">
+    <value>LOG</value>
+  </data>
+  <data name="LOG10" xml:space="preserve">
+    <value>LOG10</value>
+  </data>
+  <data name="RAND" xml:space="preserve">
+    <value>RAND</value>
+  </data>
+  <data name="RANDBETWEEN" xml:space="preserve">
+    <value>RANDBETWEEN</value>
+  </data>
+  <data name="DATE" xml:space="preserve">
+    <value>DATE</value>
+  </data>
+  <data name="TIME" xml:space="preserve">
+    <value>TIME</value>
+  </data>
+  <data name="YEAR" xml:space="preserve">
+    <value>YEAR</value>
+  </data>
+  <data name="MONTH" xml:space="preserve">
+    <value>MONTH</value>
+  </data>
+  <data name="DAY" xml:space="preserve">
+    <value>DAY</value>
+  </data>
+  <data name="HOUR" xml:space="preserve">
+    <value>HOUR</value>
+  </data>
+  <data name="MINUTE" xml:space="preserve">
+    <value>MINUTE</value>
+  </data>
+  <data name="SECOND" xml:space="preserve">
+    <value>SECOND</value>
+  </data>
+  <data name="TODAY" xml:space="preserve">
+    <value>TODAY</value>
+  </data>
+  <data name="NOW" xml:space="preserve">
+    <value>NOW</value>
+  </data>
+  <data name="WEEKDAY" xml:space="preserve">
+    <value>WEEKDAY</value>
+  </data>
+  <data name="WEEKNUM" xml:space="preserve">
+    <value>WEEKNUM</value>
+  </data>
+  <data name="EDATE" xml:space="preserve">
+    <value>EDATE</value>
+  </data>
+  <data name="EOMONTH" xml:space="preserve">
+    <value>EOMONTH</value>
+  </data>
+  <data name="DATEDIF" xml:space="preserve">
+    <value>DATEDIF</value>
+  </data>
+  <data name="DAYS" xml:space="preserve">
+    <value>DAYS</value>
+  </data>
+  <data name="NETWORKDAYS" xml:space="preserve">
+    <value>NETWORKDAYS</value>
+  </data>
+  <data name="WORKDAY" xml:space="preserve">
+    <value>WORKDAY</value>
+  </data>
+  <data name="DATEVALUE" xml:space="preserve">
+    <value>DATEVALUE</value>
+  </data>
+  <data name="TIMEVALUE" xml:space="preserve">
+    <value>TIMEVALUE</value>
+  </data>
+  <data name="VLOOKUP" xml:space="preserve">
+    <value>VLOOKUP</value>
+  </data>
+  <data name="HLOOKUP" xml:space="preserve">
+    <value>HLOOKUP</value>
+  </data>
+  <data name="XLOOKUP" xml:space="preserve">
+    <value>XLOOKUP</value>
+  </data>
+  <data name="MATCH" xml:space="preserve">
+    <value>MATCH</value>
+  </data>
+  <data name="XMATCH" xml:space="preserve">
+    <value>XMATCH</value>
+  </data>
+  <data name="INDEX" xml:space="preserve">
+    <value>INDEX</value>
+  </data>
+  <data name="CHOOSE" xml:space="preserve">
+    <value>CHOOSE</value>
+  </data>
+  <data name="ROW" xml:space="preserve">
+    <value>ROW</value>
+  </data>
+  <data name="COLUMN" xml:space="preserve">
+    <value>COLUMN</value>
+  </data>
+  <data name="ROWS" xml:space="preserve">
+    <value>ROWS</value>
+  </data>
+  <data name="COLUMNS" xml:space="preserve">
+    <value>COLUMNS</value>
+  </data>
+  <data name="OFFSET" xml:space="preserve">
+    <value>OFFSET</value>
+  </data>
+  <data name="INDIRECT" xml:space="preserve">
+    <value>INDIRECT</value>
+  </data>
+</root>

@@ -60,6 +60,11 @@ public class ACapabilityWithNoApiTests
                 "an app whose own platform code uses it has to learn where the permission is stated");
     }
 
+    [Fact]
+    public void AConstantOfTheApps_NamesTheCapabilityToo() =>
+        Run("const DeviceCapability asked = DeviceCapability.Contacts; builder.Capabilities.Use(asked, \"Why it is needed.\");")
+            .Should().ContainSingle().Which.Id.Should().Be("EQ3008");
+
     [Theory]
     [InlineData("builder.Capabilities.UseCamera(\"Reads the code on your card.\");")]
     [InlineData("builder.Capabilities.Use(DeviceCapability.Location, \"Finds the nearest branch.\");")]
