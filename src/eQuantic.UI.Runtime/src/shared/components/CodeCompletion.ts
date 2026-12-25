@@ -27,6 +27,7 @@ export class CodeCompletion {
         this._shown = [];
         this._selected = -1;
         this._moved = false;
+        this._accepted = null;
         this._active = false;
         this._openedBy = 'invoked';
         this._start = CodePosition.$zero();
@@ -40,6 +41,7 @@ export class CodeCompletion {
         this.pageSize = 12;
         this.changed = null;
         this.failed = null;
+        this.acceptedLate = null;
         this._editor = editor;
         editor.changed = $eq.delegates.combine(editor.changed, $eq.delegates.bound(this, this.carry));
         editor.selectionChanged = $eq.delegates.combine(editor.selectionChanged, (_) => this.follow());
@@ -53,6 +55,7 @@ export class CodeCompletion {
     _shown!: CodeCompletionOffer[];
     _selected!: number;
     _moved!: boolean;
+    _accepted!: CodeCompletionOffer | null;
     _active!: boolean;
     _openedBy!: $CodeCompletionTriggerValue;
     _start!: CodePosition;
@@ -66,6 +69,7 @@ export class CodeCompletion {
     pageSize!: number;
     changed!: (() => void) | null;
     failed!: ((exception: Error) => void) | null;
+    acceptedLate!: (() => void) | null;
 
     get isOpen(): boolean {
         return this._active && this._items.length > 0;
@@ -90,7 +94,7 @@ export class CodeCompletion {
     get acceptChangesText(): boolean {
         if (!this.isOpen || this._selected < 0) return false;
         let offer = this._shown[this._selected];
-        if (this._choosing || !(offer.item.snippet == null)) return true;
+        if (this._choosing || !(offer.item.snippet == null) || CodeCompletion.isUnwritten(offer)) return true;
         return this._editor.document.textIn(this.rangeOf(offer)) !== (offer.item.insertText ?? offer.item.label);
     }
 
@@ -122,7 +126,6 @@ export class CodeCompletion {
     open(start: CodePosition, trigger: $CodeCompletionTriggerValue, character: string | null, providers: any[], choosing: boolean = false) {
         this.close(false);
         this._active = true;
-        this._moved = false;
         this._choosing = choosing;
         $eq.collections.listClear(this._edits);
         this._openedBy = trigger;
@@ -205,6 +208,7 @@ export class CodeCompletion {
             break;
         }
         this._moved = this._moved && kept;
+        if (!(this._accepted == null)) this._accepted = kept ? this._shown[this._selected] : null;
         this.askAgainWhereTheWordLeftTheAnswer();
         this.resolveSelected();
         this.changed?.();
@@ -230,6 +234,7 @@ export class CodeCompletion {
         }
         if (this._answers.length === 0) return;
         this._moved = false;
+        this._accepted = null;
         this.filter();
         this.askAgainWhereTheWordLeftTheAnswer();
         this.resolveSelected();
@@ -284,18 +289,18 @@ export class CodeCompletion {
         let listed = new Array(this._groups).fill(false);
         for (const offer of $eq.collections.listWalk(this._candidates)) {
             if (listed[offer.group]) continue;
-            let item = offer.item;
+            let [item, answered] = [offer.item, offer.answered];
             let typed = word;
             let asked: any; 
-            if ((asked = item.replacing) != null) {
+            if ((asked = answered.replacing) != null) {
                 let replacing = offer.answer.carried(asked, this._edits);
                 if (replacing.start.line === caret.line && replacing.start.column !== this._start.column && replacing.start.column <= caret.column) typed = $eq.text.substring(line, replacing.start.column, caret.column - replacing.start.column | 0);
             }
-            let filter = item.filterText ?? item.label;
+            let filter = answered.filterText ?? answered.label;
             let match: any; 
             if (!((match = CodeFuzzyMatch.of(typed, filter)) != null)) continue;
             listed[offer.group] = true;
-            let highlights = item.filterText == null || item.filterText === item.label ? match.positions : CodeFuzzyMatch.of(typed, item.label, true)?.positions ?? [];
+            let highlights = filter === item.label ? match.positions : CodeFuzzyMatch.of(typed, item.label, true)?.positions ?? [];
             $eq.collections.listAdd(matches, new CodeCompletionMatch(item, match.score, highlights));
             $eq.collections.listAdd(offers, offer);
         }
@@ -330,8 +335,7 @@ export class CodeCompletion {
     move(delta: number) {
         if (!this.isOpen || this._items.length < 2) return false;
         let count = this._items.length;
-        this._selected = $eq.num.intRem($eq.num.intRem(this._selected + delta | 0, count) + count | 0, count);
-        this._moved = true;
+        this.selectMoved($eq.num.intRem($eq.num.intRem(this._selected + delta | 0, count) + count | 0, count));
         this.resolveSelected();
         this.changed?.();
         return true;
@@ -339,8 +343,7 @@ export class CodeCompletion {
 
     movePage(pages: number) {
         if (!this.isOpen || this._items.length < 2) return false;
-        this._selected = Math.max(0, Math.min(this._items.length - 1 | 0, this._selected + Math.imul(pages, this.pageSize) | 0));
-        this._moved = true;
+        this.selectMoved(Math.max(0, Math.min(this._items.length - 1 | 0, this._selected + Math.imul(pages, this.pageSize) | 0)));
         this.resolveSelected();
         this.changed?.();
         return true;
@@ -348,19 +351,30 @@ export class CodeCompletion {
 
     select(index: number) {
         if (!this.isOpen || index < 0 || index >= this._items.length) return false;
-        this._selected = index;
+        this.selectMoved(index);
         this.resolveSelected();
         this.changed?.();
         return true;
     }
 
-    accept() {
+    selectMoved(index: number) {
+        this._selected = index;
+        this._moved = true;
+        this._accepted = null;
+    }
+
+    accept(): boolean {
         if (!this.isOpen || this._selected < 0) return false;
         let offer = this._shown[this._selected];
         if (this._choosing) {
             let option = offer.item.label;
             this.close(true);
             return this._editor.snippet.choose(option);
+        }
+        if (CodeCompletion.isUnwritten(offer)) {
+            this._accepted = offer;
+            this.resolveSelected();
+            return true;
         }
         let range = this.rangeOf(offer);
         let text = offer.item.insertText ?? offer.item.label;
@@ -380,6 +394,10 @@ export class CodeCompletion {
         this._editor.apply(range, text);
         this.written(text);
         return true;
+    }
+
+    static isUnwritten(offer: CodeCompletionOffer) {
+        return offer.item.writtenOnceResolved && !offer.resolved;
     }
 
     written(text: string) {
@@ -407,6 +425,7 @@ export class CodeCompletion {
         let was = this._active;
         this._active = false;
         this._choosing = false;
+        this._accepted = null;
         $eq.collections.listClear(this._edits);
         $eq.collections.listClear(this._answers);
         this._candidates = [];
@@ -440,17 +459,28 @@ export class CodeCompletion {
             if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => cancellation.isCancellationRequested)) {
                 return;
             } else {
-                UiThread$run(() => this.failed?.(error));
+                UiThread$run(() => {
+                if (CodeCompletion.isUnwritten(offer)) offer.resolving = false;
+                if ((this._accepted === offer)) this._accepted = null;
+                this.failed?.(error);
+            });
                 return;
             }
         }
         UiThread$run(() => {
-            if (!this._active || (resolved === offer.item)) return;
-            offer.item = resolved;
-            let at = $eq.collections.indexOf(this._shown, offer, 'item');
-            if (at < 0) return;
-            $eq.collections.listSet(this._items, at, $eq.withPatch(this._items[at], { item: resolved }));
-            this.changed?.();
+            if (!this._active) return;
+            offer.resolved = true;
+            let accepted = (this._accepted === offer);
+            if (!(resolved === offer.item)) {
+                offer.item = resolved;
+                let at = $eq.collections.indexOf(this._shown, offer, 'item');
+                if (at < 0) return;
+                $eq.collections.listSet(this._items, at, $eq.withPatch(this._items[at], { item: resolved }));
+                if (!accepted) this.changed?.();
+            }
+            if (!accepted) return;
+            this.accept();
+            this.acceptedLate?.();
         });
     }
 
