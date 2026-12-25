@@ -29,7 +29,8 @@ door to the same knob (#2349). A factory parameter added after the prerelease la
   realizers' scrims, the samples, the templates, the benchmark app and the tests pass the knobs by name.
 - **The vocabulary's `Pressable` and `Link` take them positionally, in the C# order.** Their config object keeps only
   the node's own settings. The transpiled twins are written again.
-- **The 15 lines leave `factory-knobs.baseline.txt`**, which the regenerator only shrinks.
+- **The other 13 lines leave `factory-knobs.baseline.txt`**, which the regenerator only shrinks. #1899 took the two of
+  the initial focus, which `Focus(autofocus: true)` says now.
 
 Nothing draws or reads differently: the component parity fixture and the variant matrix stay as they were. A look or a
 size a control does not have yet is not in this change (#2570, #2572).
