@@ -57,6 +57,10 @@ public class UIOptions
         return this;
     }
 
+    /// <summary>An <c>AddUI</c> call is about to say more: services are being registered again, whatever provider was built
+    /// from them so far.</summary>
+    internal void Reopen() => _services = null;
+
     internal List<Assembly> AssembliesToScan { get; } = new();
 
     /// <summary>
@@ -420,13 +424,18 @@ public class UIOptions
     /// <c>AddUI</c> call that follows the lambda it was added in, however many calls an app and its libraries make
     /// (they all configure one <see cref="UIOptions"/>). It reads the options, and what it registers
     /// should read them when the service is first resolved, so that a later call's setting is honoured.
+    /// Once the app is built there is no collection left to add to, and the call is refused.
     /// </summary>
     public UIOptions RegisterServices(Action<IServiceCollection> registration)
     {
         ArgumentNullException.ThrowIfNull(registration);
         // Once: a package's Use… method called by an app and by a library writes into one UIOptions twice, and a method
         // group is the same delegate both times, so its registration runs once (#2366).
-        if (!ServiceRegistrations.Contains(registration)) ServiceRegistrations.Add(registration);
+        if (ServiceRegistrations.Contains(registration)) return this;
+        if (_services is not null)
+            throw new InvalidOperationException("The app is already built, so nothing can be added to its services, and what this says "
+                + "of them would be dropped: call it in AddUI(options => …).");
+        ServiceRegistrations.Add(registration);
         return this;
     }
 

@@ -206,6 +206,65 @@ public class TheOptionsFollowOneRuleTests
         options.HtmlShell.HeadTags.Should().ContainSingle(tag => tag.Attributes["src"] == "/late.js");
     }
 
+    /// <summary>A container named after the app was built had its settings registered nowhere, and loaded with the defaults.</summary>
+    [Fact]
+    public void WhatNeedsTheAppsServices_IsRefusedOnceTheyAreBuilt()
+    {
+        var options = ConfiguredOptions.Of();
+
+        var late = () => options.UseGtm("GTM-ABC1234", gtm => gtm.DataLayerName = "eqData");
+
+        late.Should().Throw<InvalidOperationException>().WithMessage("*AddUI*");
+    }
+
+    /// <summary>A provider built on the way, to read one option, does not end what the next <c>AddUI</c> call may say.</summary>
+    [Fact]
+    public void AnAddUICall_AfterAProviderWasBuiltFromTheServices_IsStillHeard()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        services.AddUI();
+        services.BuildServiceProvider().GetRequiredService<UIOptions>();
+
+        services.AddUI(options => options.UseGtm("GTM-ABC1234", gtm => gtm.DataLayerName = "eqData"));
+
+        services.BuildServiceProvider().GetRequiredService<UIOptions>().HtmlShell.HeadTags
+            .Should().Contain(tag => tag.Content!.Contains("eqData"));
+    }
+
+    // ---- The shell is every page's, so an address in it is the same from each.
+
+    [Theory]
+    [InlineData("css/app.css")]
+    [InlineData("./app.css")]
+    [InlineData("~/css/app.css")]
+    [InlineData("localhost:5000/app.css")]
+    public void AnAddressReadFromThePageItStandsIn_IsRefused(string address)
+    {
+        var shell = new HtmlShellOptions();
+
+        shell.Invoking(it => it.AddStylesheet(address)).Should().Throw<ArgumentException>().WithMessage($"*{address}*");
+        shell.Invoking(it => it.AddScript(address)).Should().Throw<ArgumentException>().WithMessage($"*{address}*");
+    }
+
+    [Theory]
+    [InlineData("/css/app.css")]
+    [InlineData("//cdn.example/app.css")]
+    [InlineData("https://cdn.example/app.css")]
+    public void AnAddressThatIsTheSameFromEveryPage_IsWrittenAsItIs(string address)
+    {
+        var shell = new HtmlShellOptions().AddStylesheet(address).AddScript(address);
+
+        shell.HeadTags.Select(tag => tag.Attributes.GetValueOrDefault("href") ?? tag.Attributes["src"]).Should().Equal(address, address);
+    }
+
+    [Theory]
+    [InlineData("fonts.gstatic.com")]
+    [InlineData("/fonts")]
+    public void AnOriginThatNamesNoSite_IsRefused(string origin) =>
+        new HtmlShellOptions().Invoking(it => it.AddPreconnect(origin)).Should().Throw<ArgumentException>().WithMessage($"*{origin}*");
+
     [Fact]
     public void TheShellReadBeforeTheAppsServices_IsRefused_RatherThanAnsweredWithoutWhatTheAppSays()
     {

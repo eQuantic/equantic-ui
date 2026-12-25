@@ -56,16 +56,12 @@ public static class ImageExtensions
         if (section.GetSection(nameof(images.Qualities)).Exists()) images.Qualities = [];
     }
 
-    /// <summary>The folder the copies are kept in: the app's, under its content root when relative, or one named after the
-    /// app under the system's temporary folder.</summary>
-    private static string CacheDirectoryOf(ImageOptimizationOptions images, IHostEnvironment environment)
-    {
-        if (!string.IsNullOrWhiteSpace(images.CacheDirectory))
-            return Path.GetFullPath(images.CacheDirectory, environment.ContentRootPath);
-        var invalid = Path.GetInvalidFileNameChars();
-        var app = new string(environment.ApplicationName.Select(c => invalid.Contains(c) ? '-' : c).ToArray());
-        return Path.Combine(ImageCache.SystemDirectory, app.Length > 0 ? app : "app");
-    }
+    /// <summary>The folder the copies are kept in: the app's, under its content root when relative, or
+    /// <see cref="OwnFolder"/>.</summary>
+    private static string? CacheDirectoryOf(ImageOptimizationOptions images, IHostEnvironment environment) =>
+        string.IsNullOrWhiteSpace(images.CacheDirectory)
+            ? OwnFolder.Of(environment.ApplicationName)
+            : Path.GetFullPath(images.CacheDirectory, environment.ContentRootPath);
 
     /// <summary>
     /// Maps the image optimization endpoint, and that is the whole of it — there is no global

@@ -173,3 +173,81 @@ eQuantic.UI.Server.UIOptions.AllowServerActionTypesFrom(params System.Reflection
 *REMOVED*override eQuantic.UI.Server.Metadata.PropertyMetaTag.Render() -> string!
 *REMOVED*static readonly eQuantic.UI.Server.Json.EqJson.Options -> System.Text.Json.JsonSerializerOptions!
 static eQuantic.UI.Server.Json.EqJson.Options.get -> System.Text.Json.JsonSerializerOptions!
+*REMOVED*eQuantic.UI.Server.Assets.InlineScriptAsset
+*REMOVED*eQuantic.UI.Server.Assets.InlineScriptAsset.Content.get -> string!
+*REMOVED*eQuantic.UI.Server.Assets.InlineScriptAsset.Content.init -> void
+*REMOVED*eQuantic.UI.Server.Assets.InlineScriptAsset.Deconstruct(out string! Content, out string? Id) -> void
+*REMOVED*override eQuantic.UI.Server.Assets.InlineScriptAsset.Equals(object? obj) -> bool
+*REMOVED*override eQuantic.UI.Server.Assets.InlineScriptAsset.GetHashCode() -> int
+*REMOVED*override eQuantic.UI.Server.Assets.InlineScriptAsset.ToString() -> string!
+*REMOVED*override eQuantic.UI.Server.Assets.InlineStyleAsset.Equals(object? obj) -> bool
+*REMOVED*eQuantic.UI.Server.Assets.InlineScriptAsset.Id.get -> string?
+*REMOVED*override eQuantic.UI.Server.Assets.InlineStyleAsset.GetHashCode() -> int
+*REMOVED*override eQuantic.UI.Server.Assets.InlineStyleAsset.ToString() -> string!
+*REMOVED*override eQuantic.UI.Server.Assets.ScriptAsset.Equals(object? obj) -> bool
+*REMOVED*override eQuantic.UI.Server.Assets.ScriptAsset.GetHashCode() -> int
+*REMOVED*override eQuantic.UI.Server.Assets.ScriptAsset.ToString() -> string!
+*REMOVED*override eQuantic.UI.Server.Assets.StylesheetAsset.Equals(object? obj) -> bool
+*REMOVED*override eQuantic.UI.Server.Assets.StylesheetAsset.GetHashCode() -> int
+*REMOVED*override eQuantic.UI.Server.Assets.StylesheetAsset.ToString() -> string!
+*REMOVED*eQuantic.UI.Server.Assets.InlineScriptAsset.Id.init -> void
+*REMOVED*eQuantic.UI.Server.Assets.InlineScriptAsset.InlineScriptAsset(eQuantic.UI.Server.Assets.InlineScriptAsset! original) -> void
+*REMOVED*eQuantic.UI.Server.Assets.InlineScriptAsset.InlineScriptAsset(string! Content, string? Id = null) -> void
+*REMOVED*static eQuantic.UI.Server.Assets.InlineScriptAsset.operator !=(eQuantic.UI.Server.Assets.InlineScriptAsset? left, eQuantic.UI.Server.Assets.InlineScriptAsset? right) -> bool
+*REMOVED*static eQuantic.UI.Server.Assets.InlineScriptAsset.operator ==(eQuantic.UI.Server.Assets.InlineScriptAsset? left, eQuantic.UI.Server.Assets.InlineScriptAsset? right) -> bool
+*REMOVED*eQuantic.UI.Server.Assets.InlineScriptAsset.Key.get -> string!
+*REMOVED*static eQuantic.UI.Server.Assets.InlineStyleAsset.operator !=(eQuantic.UI.Server.Assets.InlineStyleAsset? left, eQuantic.UI.Server.Assets.InlineStyleAsset? right) -> bool
+*REMOVED*static eQuantic.UI.Server.Assets.InlineStyleAsset.operator ==(eQuantic.UI.Server.Assets.InlineStyleAsset? left, eQuantic.UI.Server.Assets.InlineStyleAsset? right) -> bool
+*REMOVED*static eQuantic.UI.Server.Assets.ScriptAsset.operator !=(eQuantic.UI.Server.Assets.ScriptAsset? left, eQuantic.UI.Server.Assets.ScriptAsset? right) -> bool
+*REMOVED*static eQuantic.UI.Server.Assets.ScriptAsset.operator ==(eQuantic.UI.Server.Assets.ScriptAsset? left, eQuantic.UI.Server.Assets.ScriptAsset? right) -> bool
+*REMOVED*static eQuantic.UI.Server.Assets.StylesheetAsset.operator !=(eQuantic.UI.Server.Assets.StylesheetAsset? left, eQuantic.UI.Server.Assets.StylesheetAsset? right) -> bool
+*REMOVED*static eQuantic.UI.Server.Assets.StylesheetAsset.operator ==(eQuantic.UI.Server.Assets.StylesheetAsset? left, eQuantic.UI.Server.Assets.StylesheetAsset? right) -> bool
+*REMOVED*eQuantic.UI.Server.Assets.InlineScriptAsset.Render(string? nonce) -> string!
+*REMOVED*eQuantic.UI.Server.Assets.InlineStyleAsset
+*REMOVED*eQuantic.UI.Server.Assets.InlineStyleAsset.Content.get -> string!
+*REMOVED*eQuantic.UI.Server.Assets.InlineStyleAsset.Content.init -> void
+*REMOVED*virtual eQuantic.UI.Server.Assets.InlineScriptAsset.<Clone>$() -> eQuantic.UI.Server.Assets.InlineScriptAsset!
+*REMOVED*virtual eQuantic.UI.Server.Assets.InlineScriptAsset.EqualityContract.get -> System.Type!
+*REMOVED*virtual eQuantic.UI.Server.Assets.InlineScriptAsset.Equals(eQuantic.UI.Server.Assets.InlineScriptAsset? other) -> bool
+*REMOVED*virtual eQuantic.UI.Server.Assets.InlineScriptAsset.PrintMembers(System.Text.StringBuilder! builder) -> bool
+*REMOVED*virtual eQuantic.UI.Server.Assets.InlineStyleAsset.<Clone>$() -> eQuantic.UI.Server.Assets.InlineStyleAsset!
+*REMOVED*virtual eQuantic.UI.Server.Assets.InlineStyleAsset.EqualityContract.get -> System.Type!
+*REMOVED*eQuantic.UI.Server.Assets.InlineStyleAsset.Deconstruct(out string! Content, out string? Id) -> void
+*REMOVED*virtual eQuantic.UI.Server.Assets.InlineStyleAsset.Equals(eQuantic.UI.Server.Assets.InlineStyleAsset? other) -> bool
+*REMOVED*virtual eQuantic.UI.Server.Assets.InlineStyleAsset.PrintMembers(System.Text.StringBuilder! builder) -> bool
+*REMOVED*virtual eQuantic.UI.Server.Assets.ScriptAsset.<Clone>$() -> eQuantic.UI.Server.Assets.ScriptAsset!
+*REMOVED*virtual eQuantic.UI.Server.Assets.ScriptAsset.EqualityContract.get -> System.Type!
+*REMOVED*virtual eQuantic.UI.Server.Assets.ScriptAsset.Equals(eQuantic.UI.Server.Assets.ScriptAsset? other) -> bool
+*REMOVED*virtual eQuantic.UI.Server.Assets.ScriptAsset.PrintMembers(System.Text.StringBuilder! builder) -> bool
+*REMOVED*virtual eQuantic.UI.Server.Assets.StylesheetAsset.<Clone>$() -> eQuantic.UI.Server.Assets.StylesheetAsset!
+*REMOVED*virtual eQuantic.UI.Server.Assets.StylesheetAsset.EqualityContract.get -> System.Type!
+*REMOVED*virtual eQuantic.UI.Server.Assets.StylesheetAsset.Equals(eQuantic.UI.Server.Assets.StylesheetAsset? other) -> bool
+*REMOVED*virtual eQuantic.UI.Server.Assets.StylesheetAsset.PrintMembers(System.Text.StringBuilder! builder) -> bool
+*REMOVED*eQuantic.UI.Server.Assets.InlineStyleAsset.Id.get -> string?
+*REMOVED*eQuantic.UI.Server.Assets.InlineStyleAsset.Id.init -> void
+*REMOVED*eQuantic.UI.Server.Assets.InlineStyleAsset.InlineStyleAsset(eQuantic.UI.Server.Assets.InlineStyleAsset! original) -> void
+*REMOVED*eQuantic.UI.Server.Assets.InlineStyleAsset.InlineStyleAsset(string! Content, string? Id = null) -> void
+*REMOVED*eQuantic.UI.Server.Assets.InlineStyleAsset.Key.get -> string!
+*REMOVED*eQuantic.UI.Server.Assets.InlineStyleAsset.Render(string? nonce) -> string!
+*REMOVED*eQuantic.UI.Server.Assets.ScriptAsset
+*REMOVED*eQuantic.UI.Server.Assets.ScriptAsset.Deconstruct(out string! Src, out bool Defer, out string? Id) -> void
+*REMOVED*eQuantic.UI.Server.Assets.ScriptAsset.Defer.get -> bool
+*REMOVED*eQuantic.UI.Server.Assets.ScriptAsset.Defer.init -> void
+*REMOVED*eQuantic.UI.Server.Assets.ScriptAsset.Id.get -> string?
+*REMOVED*eQuantic.UI.Server.Assets.ScriptAsset.Id.init -> void
+*REMOVED*eQuantic.UI.Server.Assets.ScriptAsset.Key.get -> string!
+*REMOVED*eQuantic.UI.Server.Assets.ScriptAsset.Render(string? nonce) -> string!
+*REMOVED*eQuantic.UI.Server.Assets.ScriptAsset.ScriptAsset(eQuantic.UI.Server.Assets.ScriptAsset! original) -> void
+*REMOVED*eQuantic.UI.Server.Assets.ScriptAsset.ScriptAsset(string! Src, bool Defer = true, string? Id = null) -> void
+*REMOVED*eQuantic.UI.Server.Assets.ScriptAsset.Src.get -> string!
+*REMOVED*eQuantic.UI.Server.Assets.ScriptAsset.Src.init -> void
+*REMOVED*eQuantic.UI.Server.Assets.StylesheetAsset
+*REMOVED*eQuantic.UI.Server.Assets.StylesheetAsset.Deconstruct(out string! Href, out string? Id) -> void
+*REMOVED*eQuantic.UI.Server.Assets.StylesheetAsset.Href.get -> string!
+*REMOVED*eQuantic.UI.Server.Assets.StylesheetAsset.Href.init -> void
+*REMOVED*eQuantic.UI.Server.Assets.StylesheetAsset.Id.get -> string?
+*REMOVED*eQuantic.UI.Server.Assets.StylesheetAsset.Id.init -> void
+*REMOVED*eQuantic.UI.Server.Assets.StylesheetAsset.Key.get -> string!
+*REMOVED*eQuantic.UI.Server.Assets.StylesheetAsset.Render(string? nonce) -> string!
+*REMOVED*eQuantic.UI.Server.Assets.StylesheetAsset.StylesheetAsset(eQuantic.UI.Server.Assets.StylesheetAsset! original) -> void
+*REMOVED*eQuantic.UI.Server.Assets.StylesheetAsset.StylesheetAsset(string! Href, string? Id = null) -> void

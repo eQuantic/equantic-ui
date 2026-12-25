@@ -101,12 +101,21 @@ Tag Manager environment, and one environment said of two containers.
 
 The lambdas an app and its packages hand to `ConfigureHtmlShell` SHALL run once, when `UIOptions` is first resolved from the
 app's services, in the order they were added, and one that takes the app's services SHALL be able to read any option of the
-app. A lambda added after that, by a package's `Use…` on the built application, SHALL run at once on the same shell.
+app. A lambda added after that, by a package's `Use…` on the built application, SHALL run at once on the same shell. A
+registration of services asked for after the app is built SHALL be refused, since there is no collection left to add it to.
+
+The shell is every page's, so an address `AddStylesheet` or `AddScript` is given SHALL be refused when a browser would read
+it from the page it stands in, and `AddPreconnect` SHALL refuse one that names no site.
 
 #### Scenario: A package writes what configuration said
 
 - **WHEN** a package's lambda reads an option of its own from the services
 - **THEN** the head it writes holds the value configuration gave, and what the app wrote before it is still there
+
+#### Scenario: A stylesheet named without its slash
+
+- **WHEN** an app writes `shell.AddStylesheet("css/app.css")`, which `/blog/post` would look for under `/blog`
+- **THEN** it is refused, with an error that says to write `/css/app.css`
 
 ### Requirement: A type of the Server is public because an app meets it
 

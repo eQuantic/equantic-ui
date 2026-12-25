@@ -51,6 +51,13 @@ and run when `UIOptions` is read, in the order they were added. The chart packag
 `WebApplication`, whose lambda runs at once on the shell that is already there. Reading the shell before the services exist
 throws: an answer then would be a shell without what the app says.
 
+## The image cache's folder
+
+The system's temporary folder is shared by every user of a Linux machine, and what the cache holds is served as the app's
+own pictures. So the default folder is named after the user the app runs as, made for that user alone (mode 0700), and one
+of that name that is a link, open to others or somebody else's is passed over for a new one. A folder that cannot be
+written costs the copies and never the picture.
+
 ## What stays public of the Server
 
 A type is public because an app meets it. The test starts from the types an app names, each with what for, adds the settings

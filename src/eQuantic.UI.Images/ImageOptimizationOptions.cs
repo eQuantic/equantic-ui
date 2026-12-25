@@ -51,8 +51,8 @@ public class ImageOptimizationOptions
 
     /// <summary>
     /// The folder the optimized images are cached in, a relative one under the app's content root. By default a folder of
-    /// the app's own under the system's temporary folder, which a published app may write to where its own folder may not;
-    /// the server logs the one it uses.
+    /// the app's own under the system's temporary folder, which a published app may write to where its own folder may not,
+    /// and which no other user of the machine can open; the server logs the one it uses.
     /// </summary>
     public string? CacheDirectory { get; set; }
 

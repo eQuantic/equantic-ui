@@ -18,8 +18,9 @@ writes stops at startup. The endpoint SHALL label a response with the content ty
 Every setting of the optimizer SHALL be read from `Eq:Images`, under what `UseImageOptimization(images => …)` says, and
 checked as the app starts, with an error that names the key. A list the section names SHALL take the place of the default
 one whole. The optimized copies SHALL be cached, unless a setting names the folder, in a folder of the app's own under
-the system's temporary folder, a relative folder SHALL be under the app's content root, and the server SHALL log the
-folder it uses.
+the system's temporary folder, which no other user of the machine can open, a relative folder SHALL be under the app's
+content root, and the server SHALL log the folder it uses. A copy that cannot be kept SHALL cost the copy alone: the image
+is answered, and the log says it once.
 
 #### Scenario: A deployment that serves PNG alone
 
@@ -30,3 +31,13 @@ folder it uses.
 
 - **WHEN** a published app calls `UseImageOptimization()` and names no folder
 - **THEN** its copies are cached under the system's temporary folder, and nothing is written beside the app
+
+#### Scenario: Two apps, two users of one machine
+
+- **WHEN** two apps that name no folder run as two users of one Linux machine
+- **THEN** each caches in a folder of its own user's, and neither can open the other's
+
+#### Scenario: A folder the app may not write to
+
+- **WHEN** the folder a setting names cannot be written
+- **THEN** each image is optimized and answered, and the log says that no copy is kept

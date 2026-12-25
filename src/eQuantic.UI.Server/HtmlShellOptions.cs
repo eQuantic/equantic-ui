@@ -72,6 +72,8 @@ public class HtmlShellOptions
     public HtmlShellOptions AddPreconnect(string origin, bool crossOrigin = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(origin);
+        if (!IsOfASite(origin))
+            throw new ArgumentException($"'{origin}' names no site: write the origin whole, https://fonts.gstatic.com.", nameof(origin));
         var tag = HtmlTag.Link("preconnect", origin);
         if (crossOrigin) tag.Attr("crossorigin");
         return AddHeadTag(tag);
@@ -82,7 +84,7 @@ public class HtmlShellOptions
     public HtmlShellOptions AddStylesheet(string href)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(href);
-        return AddHeadTag(HtmlTag.Link("stylesheet", href));
+        return AddHeadTag(HtmlTag.Link("stylesheet", FromAnyPage(href, nameof(href))));
     }
 
     /// <summary>A script the page loads, by its address (deferred by default — head scripts must not
@@ -90,8 +92,23 @@ public class HtmlShellOptions
     public HtmlShellOptions AddScript(string src, bool defer = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(src);
-        return AddHeadTag(HtmlTag.Script(src, defer));
+        return AddHeadTag(HtmlTag.Script(src: FromAnyPage(src, nameof(src)), defer: defer));
     }
+
+    /// <summary>
+    /// <paramref name="address"/>, refused when a browser would read it from the page it stands in: the shell is every
+    /// page's, so <c>css/app.css</c> is found from <c>/</c> and is <c>/blog/css/app.css</c> on <c>/blog/post</c>.
+    /// </summary>
+    private static string FromAnyPage(string address, string parameter) =>
+        address.StartsWith('/') || address.StartsWith("data:", StringComparison.OrdinalIgnoreCase) || IsOfASite(address)
+            ? address
+            : throw new ArgumentException($"'{address}' is read from the page it stands in, and the shell is every page's: write a "
+                + $"file of the app's from its root, /{address.TrimStart('~', '.', '/')}, and another site's whole, https://….", parameter);
+
+    /// <summary>Whether <paramref name="address"/> names its site, in the page's own scheme or in one it says.</summary>
+    private static bool IsOfASite(string address) =>
+        address.StartsWith("//", StringComparison.Ordinal)
+        || (Uri.TryCreate(address, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp));
 
     /// <summary>
     /// ESCAPE HATCH: CSS of the app's own, for what the theme cannot say yet. The document's surface,

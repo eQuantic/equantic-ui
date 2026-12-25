@@ -67,7 +67,7 @@ public class ImageExtensionsTests
     /// <summary>The default was a folder of the project's own <c>obj</c>, which a published app does not have.</summary>
     [Fact]
     public void ByDefault_TheCopiesAreCachedUnderTheSystemsTemporaryFolder_InOneOfTheAppsOwn() =>
-        Read(null).CacheDirectory.Should().Be(Path.Combine(Path.GetTempPath(), "equantic-images", "Shop-Web"));
+        Read(null).CacheDirectory.Should().Be(OwnFolder.Of("Shop/Web")).And.EndWith("Shop-Web").And.StartWith(Path.GetTempPath());
 
     [Fact]
     public void ARelativeFolder_IsUnderTheAppsContentRoot() =>

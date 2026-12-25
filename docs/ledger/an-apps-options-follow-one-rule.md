@@ -5,5 +5,6 @@
   The switches, the theme's cookie, a Tag Manager container and the image optimizer are read from `Eq:UI`,
   `Eq:ThemeCookie`, `Eq:Gtm` and `Eq:Images`, under what the code says, and checked as the app starts. The shell's lambdas
   run once the app's services exist, so a package writes what configuration said of it. The image cache left the project's
-  `obj`, which a published app does not have, for a folder of the app's own under the system's temporary folder
+  `obj`, which a published app does not have, for a folder of the app's own under the system's temporary folder, which no
+  other user of the machine can open
   (`openspec/specs/server-setup`).

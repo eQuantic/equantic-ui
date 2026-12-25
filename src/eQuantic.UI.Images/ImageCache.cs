@@ -14,12 +14,14 @@ namespace eQuantic.UI.Images;
 /// </summary>
 public class ImageCache : IDisposable
 {
-    /// <summary>The folder an app that names none caches under: the system's temporary one, which a published app may write
-    /// to where its own folder may not.</summary>
-    internal static string SystemDirectory => Path.Combine(Path.GetTempPath(), "equantic-images");
-
     private readonly ImageOptimizationOptions _options;
-    private readonly string _directory;
+
+    /// <summary>The folder the copies are kept in, or null when the machine let the app make none: each image is then
+    /// optimized for the request that asks for it.</summary>
+    private readonly string? _directory;
+
+    /// <summary>1 once the log said a copy could not be kept: the folder answers the next one the same.</summary>
+    private int _saidNotKept;
     private readonly ILogger<ImageCache>? _logger;
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
     private readonly SemaphoreSlim _concurrencyLimiter = new(10, 10);
@@ -32,9 +34,13 @@ public class ImageCache : IDisposable
     public ImageCache(ImageOptimizationOptions options, ILogger<ImageCache>? logger = null)
     {
         _options = options;
-        _directory = options.CacheDirectory is { Length: > 0 } named ? named : SystemDirectory;
+        _directory = options.CacheDirectory is { Length: > 0 } named ? named : OwnFolder.Of("app");
         _logger = logger;
-        _logger?.LogInformation("Optimized images are cached in {Directory}", _directory);
+        if (_directory is null)
+            _logger?.LogWarning("Optimized images are not cached: the app can make no folder under {Temporary}. Name one it may "
+                + "write to in {Setting}", Path.GetTempPath(), $"{ImageOptimizationOptions.SectionName}:{nameof(options.CacheDirectory)}");
+        else
+            _logger?.LogInformation("Optimized images are cached in {Directory}", _directory);
 
         // Run eviction every CacheTtlSeconds (minimum 60s to avoid excessive I/O)
         var evictionInterval = TimeSpan.FromSeconds(Math.Max(options.CacheTtlSeconds, 60));
@@ -47,7 +53,8 @@ public class ImageCache : IDisposable
     /// </summary>
     public async Task<byte[]?> GetAsync(string source, int width, int quality, string format)
     {
-        var path = GetCachePath(source, width, quality, format);
+        if (_directory is null) return null;
+        var path = GetCachePath(_directory, source, width, quality, format);
 
         if (!File.Exists(path))
             return null;
@@ -74,10 +81,10 @@ public class ImageCache : IDisposable
     /// </summary>
     public async Task SetAsync(string source, int width, int quality, string format, byte[] data)
     {
-        var path = GetCachePath(source, width, quality, format);
-        var dir = Path.GetDirectoryName(path)!;
+        if (_directory is null) return;
+        var path = GetCachePath(_directory, source, width, quality, format);
 
-        Directory.CreateDirectory(dir);
+        Directory.CreateDirectory(_directory);
         await File.WriteAllBytesAsync(path, data);
         if (Interlocked.Add(ref _size, data.Length) > _options.MaxCacheSize) Trim();
     }
@@ -87,7 +94,7 @@ public class ImageCache : IDisposable
     {
         try
         {
-            if (!Directory.Exists(_directory)) return 0;
+            if (_directory is null || !Directory.Exists(_directory)) return 0;
             long total = 0;
             foreach (var file in new DirectoryInfo(_directory).EnumerateFiles())
             {
@@ -102,7 +109,7 @@ public class ImageCache : IDisposable
             }
             return total;
         }
-        catch (IOException)
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
         {
             return 0;
         }
@@ -121,7 +128,7 @@ public class ImageCache : IDisposable
             var files = new List<(FileInfo File, long Length, DateTime Written)>();
             try
             {
-                if (!Directory.Exists(_directory)) return;
+                if (_directory is null || !Directory.Exists(_directory)) return;
                 foreach (var file in new DirectoryInfo(_directory).EnumerateFiles())
                 {
                     try
@@ -133,7 +140,7 @@ public class ImageCache : IDisposable
                     }
                 }
             }
-            catch (IOException)
+            catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
             {
                 return;
             }
@@ -199,7 +206,18 @@ public class ImageCache : IDisposable
                     return cached;
 
                 var data = await factory();
-                await SetAsync(source, width, quality, format, data);
+                try
+                {
+                    await SetAsync(source, width, quality, format, data);
+                }
+                catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+                {
+                    // The visitor's picture is ready: a folder the app may not write to, or a full disk, costs the copy alone.
+                    if (Interlocked.Exchange(ref _saidNotKept, 1) == 0)
+                        _logger?.LogWarning(refused, "An optimized image could not be cached in {Directory}, so it is optimized again "
+                            + "for each request", _directory);
+                }
+
                 return data;
             }
             finally
@@ -223,7 +241,7 @@ public class ImageCache : IDisposable
     {
         try
         {
-            if (!Directory.Exists(_directory))
+            if (_directory is null || !Directory.Exists(_directory))
                 return;
 
             var now = DateTime.UtcNow;
@@ -258,7 +276,7 @@ public class ImageCache : IDisposable
         }
     }
 
-    private string GetCachePath(string source, int width, int quality, string format)
+    private static string GetCachePath(string directory, string source, int width, int quality, string format)
     {
         var key = ComputeKey(source, width, quality, format);
         var ext = format switch
@@ -268,7 +286,7 @@ public class ImageCache : IDisposable
             _ => "jpg"
         };
 
-        return Path.Combine(_directory, $"{key}.{ext}");
+        return Path.Combine(directory, $"{key}.{ext}");
     }
 
     private static string ComputeKey(string source, int width, int quality, string format)

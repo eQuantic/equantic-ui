@@ -111,10 +111,11 @@ public static class UIExtensions
             services.AddSingleton(provider => options.Read(provider));
         }
 
-        configure?.Invoke(options!);
+        options!.Reopen();
+        configure?.Invoke(options);
 
         // Execute package service registrations: the ones this call's lambda added, and none an earlier call ran.
-        options!.RunServiceRegistrations(services);
+        options.RunServiceRegistrations(services);
 
         // What is registered once, by the call that made the options: the registrations that cannot be TryAdd, a chain
         // of options, and the services that read the options only when they are resolved.
