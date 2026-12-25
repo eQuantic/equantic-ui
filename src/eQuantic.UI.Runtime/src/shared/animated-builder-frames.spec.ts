@@ -419,6 +419,26 @@ describe('what stands around an AnimatedBuilder, on a frame', () => {
     await heldToARender(page, container);
   });
 
+  it('keeps it for a builder inside another whose own run is over', async () => {
+    const width = (value: number) => (value > 0.6 ? { kind: 'windowMinus', value: 0 } : 20);
+    const inner = () =>
+      moving(
+        (value) => new Box(new BoxStyle({ width: width(value) } as never), text('x') as never),
+      );
+    const { page, container } = await mounted(
+      () =>
+        new ScrollView(moving(inner, null, 100) as never, 'vertical', {
+          fillViewport: true,
+        }) as never,
+    );
+    // The render finds the outer run at rest, owing only its end: the frame after it is the inner builder's alone.
+    clock = 100;
+    page.again();
+    await settled();
+    await frame(150);
+    await heldToARender(page, container);
+  });
+
   it('keeps the name a label beside it gives a field', async () => {
     const { page, container } = await mounted(() =>
       column(

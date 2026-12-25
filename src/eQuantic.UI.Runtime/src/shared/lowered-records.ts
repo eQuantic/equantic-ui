@@ -85,8 +85,9 @@ export function componentLowerings(): number {
 }
 
 const byRoot = new WeakMap<object, LoweredRecord>();
-/** The rules kept for a node nothing has a record of, by whoever draws it again (`rulesOn`). */
-const followed = new WeakMap<object, RootRule[]>();
+/** The rules kept for a node nothing has a record of, one list for each who draws it again (`rulesOn`): an animated
+ * builder inside another holds the same nodes as the one around it, and each draws frames of its own. */
+const followed = new WeakMap<object, RootRule[][]>();
 let open: LoweredRecord | null = null;
 
 /** The positions the owner built while `collectBuilds` runs, in the order they built. */
@@ -212,14 +213,16 @@ export function writeByRule(node: HtmlNode, write: (root: HtmlNode) => void): vo
 /** The rules ancestors write on `node` by from here on, for a drawing that is no component's to do them again (#2751). */
 export function rulesOn(node: HtmlNode): readonly RootRule[] {
   const rules: RootRule[] = [];
-  followed.set(node, rules);
+  const lists = followed.get(node);
+  if (lists) lists.push(rules);
+  else followed.set(node, [rules]);
   return rules;
 }
 
 /** Keeps `rule` with every component whose root `node` is, from the innermost out, as `reachedInto` walks them, and with
  * whoever follows the node. */
 function keepRule(node: HtmlNode, rule: RootRule): void {
-  followed.get(node)?.push(rule);
+  for (const rules of followed.get(node) ?? []) rules.push(rule);
   for (let record = byRoot.get(node) ?? null; record && record.root === node; record = record.parent)
     record.rules = [...record.rules, rule];
 }
