@@ -27,6 +27,11 @@ is answered, and the log says it once.
 - **WHEN** configuration holds `"Formats": [ "image/png" ]` under `Eq:Images`
 - **THEN** the endpoint answers PNG, where the default WebP, kept in front of it, answered first
 
+#### Scenario: A library and the app register the optimizer
+
+- **WHEN** a library calls `AddImageOptimization(images => images.CacheTtlSeconds = 60)`, configuration names another time, and the app calls `AddImageOptimization()`
+- **THEN** the copies are kept for 60 seconds, since the second call reads no configuration over the first one's code
+
 #### Scenario: A published app
 
 - **WHEN** a published app calls `UseImageOptimization()` and names no folder

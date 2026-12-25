@@ -66,7 +66,7 @@ in the window, so no app writes CSS for it.
 
 #### Scenario: A client-only page
 
-- **WHEN** a visitor asks for a page marked `DisableSsr`
+- **WHEN** a visitor asks for a page marked `ServerRendering = false`
 - **THEN** the page holds `<div class="eq-loading">`, and the head holds the theme's `.eq-loading` rule
 
 ### Requirement: Nothing a style element holds can end the element
