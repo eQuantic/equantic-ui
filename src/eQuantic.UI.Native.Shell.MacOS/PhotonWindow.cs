@@ -33,16 +33,6 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
     private const ulong StyleFullSizeContentView = 1UL << 15;
     private const ulong BackingBuffered = 2;
 
-    /// <summary>How tall the strip the window controls sit in is. Reported as a top safe-area inset
-    /// under <see cref="WindowChrome.Unified"/>, so an app insets its own toolbar the same way it
-    /// insets under a phone's notch.</summary>
-    private const float TitleBarHeight = 28;
-
-    /// <summary>How far the traffic lights reach into the strip from the start: three 12pt buttons,
-    /// two 8pt gaps, the 12pt margin before and a matching one after — the corner a title-bar
-    /// toolbar keeps clear of, reported through <see cref="PhotonHost.WindowControlsInsets"/>.</summary>
-    private const float TrafficLightsWidth = 74;
-
     /// <summary>A Control-click asked for a menu and was answered: its release is the menu's, and presses nothing.</summary>
     private bool _contextClickHeld;
     private const ulong EventTypeLeftMouseDown = 1;
@@ -221,6 +211,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
         // Beside the shell's other [photon] lines: the settings the first frame draws at, which the check of
         // #499 reads from a real launch (a constant written in their place would print the same line every time).
         Console.WriteLine($"[photon] settings at start: {settings}");
+        var insets = WindowInsets.Of(_chrome);
         var host = _host = new PhotonHost(root, theme, settings, _width, _height, textService, boundary: boundary)
         {
             // Production owns its frames: nothing retains a RealizeResult past the next render,
@@ -232,17 +223,8 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
             Density = Density.Compact,
             SmoothScroll = _smoothScroll,
             Clipboard = new MacClipboard(),
-            // Whatever the system kept for itself is a safe area, exactly as a phone's notch is.
-            SafeAreaInsets = _chrome == WindowChrome.Unified
-                ? new EdgeInsets(0, TitleBarHeight, 0, 0)
-                : default,
-            // And WHERE in that strip the controls sit — the traffic lights' corner at the START,
-            // as wide as the three of them and the margin the handoff leaves after them. A toolbar
-            // that is the title bar asks for SafeEdges.WindowControls and keeps clear of it; on
-            // Windows the same node keeps clear of the caption buttons at the END.
-            WindowControlsInsets = _chrome == WindowChrome.Unified
-                ? new EdgeInsets(TrafficLightsWidth, TitleBarHeight, 0, 0)
-                : default,
+            SafeAreaInsets = insets.SafeArea,
+            WindowControlsInsets = insets.Controls,
             // W4b: the Metal textured pipeline is live — REAL glyphs on screen.
             TextRasterizer = textService,
             ImageLoader = new CoreGraphicsImageLoader(),
@@ -288,7 +270,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
             if (drawable == IntPtr.Zero) return;
             frameBuilder.Reset();
             var builder = frameBuilder;
-            host.RenderFrame(builder, (float)clock.Elapsed.TotalMilliseconds);
+            host.RenderFrame(builder, clock.Elapsed.TotalMilliseconds);
             if (_pointerAt is { } resting) ShowCursor(host, resting.X, resting.Y);
             // What a live region just said, if anything. DRAINED every frame rather than polled by
             // the accessibility tree: an announcement is an event, and the tree is asked at
@@ -314,12 +296,12 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
         }
 
         PhotonContentView.OnResized = OnLiveResize;
-        PhotonContentView.OnKey = (key, modifiers, typed) =>
+        PhotonContentView.OnKey = (key, modifiers, typed, unmodified) =>
         {
             // The named key first — Tab, Enter, Backspace, a chord the app declared. Only what
             // nothing claimed becomes text, so Space runs the focused button instead of typing one
             // into whatever field was last touched.
-            var handled = host.KeyDown(key, modifiers);
+            var handled = host.KeyDown(key, modifiers, unmodified);
             // Escape ends a held drag (#1664).
             if (_hold.Holding) SyncHold(host, _hold.At.X, _hold.At.Y);
             if (!handled && typed.Length > 0) handled = host.TextInput(typed);
@@ -381,7 +363,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
                 host.Resize(_currentWidth, _currentHeight);
             }
             // A due frame is the caret's next blink transition — two a second, not every vsync.
-            if (host.WantsFrame((float)clock.Elapsed.TotalMilliseconds)) Present();
+            if (host.WantsFrame(clock.Elapsed.TotalMilliseconds)) Present();
         }
 
         // A TIMER in the common modes, because that is what still fires while AppKit is tracking a
@@ -422,7 +404,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
             // Self-test presents EVERY cycle (a static tree renders on demand only and would
             // otherwise idle forever short of maxFrames).
             var forced = maxFrames > 0;
-            var idle = !host.WantsFrame((float)clock.Elapsed.TotalMilliseconds) && !forced;
+            var idle = !host.WantsFrame(clock.Elapsed.TotalMilliseconds) && !forced;
             var until = idle ? Send(nsDate, Sel("dateWithTimeIntervalSinceNow:"), 0.05) : distantPast;
             while (true)
             {
@@ -453,7 +435,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
                 host.Resize(newW, newH);
             }
 
-            if (forced || host.WantsFrame((float)clock.Elapsed.TotalMilliseconds)) Present();
+            if (forced || host.WantsFrame(clock.Elapsed.TotalMilliseconds)) Present();
 
             if (maxFrames > 0 && FramesPresented >= maxFrames)
             {
@@ -466,7 +448,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
                     ? $" — first: {FromNSString(Send(axFirst, Sel("accessibilityRole")))} \"{FromNSString(Send(axFirst, Sel("accessibilityLabel")))}\""
                     : "";
                 Console.WriteLine($"[photon] accessibility elements: {axCount}{axSample}");
-                ProbeIme(contentView, host, (float)clock.Elapsed.TotalMilliseconds);
+                ProbeIme(contentView, host, clock.Elapsed.TotalMilliseconds);
                 SendVoid(window, Sel("close"));
                 break;
             }
@@ -480,7 +462,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
     /// proves the protocol methods are registered with the right encodings and route to the host —
     /// only human fingers can prove the system INVOKES them.
     /// </summary>
-    private static void ProbeIme(IntPtr contentView, PhotonHost host, float timeMs)
+    private static void ProbeIme(IntPtr contentView, PhotonHost host, double timeMs)
     {
         var frame = host.LastFrame;
         if (frame is null || frame.TextRegions.Count == 0)

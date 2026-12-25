@@ -72,7 +72,8 @@ public sealed class SheetNameBox : ICodeSurfaceModel
     public TextReading Reading => Typing ? _box.Reading : new TextReading(_sheet.ActiveCell.ToA1(), 0, 0);
 
     /// <inheritdoc />
-    public bool HandleKey(string key, KeyModifiers modifiers, KeyboardConvention convention, ITextClipboard? clipboard)
+    public bool HandleKey(string key, KeyModifiers modifiers, KeyboardConvention convention, ITextClipboard? clipboard,
+        string? unmodified = null)
     {
         if (!Typing) return false;
         _justFocused = false;
@@ -95,7 +96,7 @@ public sealed class SheetNameBox : ICodeSurfaceModel
             case "Tab":
                 return false;
         }
-        var claimed = _box.HandleKey(key, modifiers, convention, clipboard);
+        var claimed = _box.HandleKey(key, modifiers, convention, clipboard, unmodified);
         if (claimed) Invalid = false;
         return claimed;
     }

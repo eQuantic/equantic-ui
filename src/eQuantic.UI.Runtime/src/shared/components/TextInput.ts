@@ -7,7 +7,6 @@ export class TextInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TextInput';
     _focused: boolean = false;
     _titleHidden: boolean = false;
-    _formatter: any = null;
     declare value: string;
     declare onChanged: ((string: string) => void) | null;
     declare title: any;
@@ -30,22 +29,14 @@ export class TextInput extends StatefulComponent {
     declare kind: $TextEntryKindValue;
     declare prefix: any;
     declare suffix: any;
-
-    get formatter() {
-        return this._formatter;
-    }
-
-    set formatter(value) {
-        this._formatter = value;
-    }
-
+    declare formatter: any;
     declare style: any;
     declare disabled: boolean;
     declare autofocus: boolean;
     declare obscure: boolean;
     declare focusNode: any;
 
-    constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = 'large', trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, autofocus: any = false, obscure: any = false, focusNode: any = null, props?: any) {
+    constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = 'large', trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, autofocus: any = false, obscure: any = false, focusNode: any = null, formatter: any = null, props?: any) {
         super();
         if (value !== undefined) this.value = value;
         if (onChanged !== undefined) this.onChanged = onChanged;
@@ -65,6 +56,7 @@ export class TextInput extends StatefulComponent {
         if (autofocus !== undefined) this.autofocus = autofocus;
         if (obscure !== undefined) this.obscure = obscure;
         if (focusNode !== undefined) this.focusNode = focusNode;
+        if (formatter !== undefined) this.formatter = formatter;
         if (this.size === undefined) this.size = 'small';
         if (this.kind === undefined) this.kind = 'text';
         if (this.disabled === undefined) this.disabled = false;
@@ -88,6 +80,7 @@ export class TextInput extends StatefulComponent {
         this.autofocus = autofocus;
         this.obscure = obscure;
         this.focusNode = focusNode;
+        this.formatter = formatter;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -159,7 +152,7 @@ export class TextInput extends StatefulComponent {
         this.prefix = fresh.prefix;
         this.suffix = fresh.suffix;
         this.style = fresh.style;
-        this._formatter = fresh.formatter;
+        this.formatter = fresh.formatter;
         this.disabled = fresh.disabled;
         this.autofocus = fresh.autofocus;
         this.obscure = fresh.obscure;

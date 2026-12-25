@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { lowerVisualNode } from './lowering';
 import { commitShortcuts, activeShortcuts, chordOf, resetShortcuts, TAKES_KEY_FIRST } from '../dom/shortcuts';
 import { Reconciler } from '../dom/reconciler';
@@ -444,5 +444,101 @@ describe('S8 shortcuts the focus takes first', () => {
     } finally {
       parent.remove();
     }
+  });
+});
+
+/**
+ * A chord names the KEY, whatever Option makes it type (#2629). The presses are what a Mac reports: the characters are
+ * the layouts' own, read with UCKeyTranslate, and `keyCode` is what Chromium, WebKit and Gecko answer for them.
+ */
+describe('a chord with Option on an Apple keyboard (#2629)', () => {
+  const COMMAND_OPTION = 4 | 2;
+  const on = (platform: string) => vi.stubGlobal('navigator', { platform });
+
+  beforeEach(() => {
+    resetShortcuts();
+    document.body.innerHTML = '';
+    on('MacIntel');
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Declares each chord and answers the keys of the ones a press reached, and whether the browser kept the press. */
+  function press(chords: { key: string; modifiers: number }[], init: KeyboardEventInit, target: EventTarget = window) {
+    const heard: string[] = [];
+    for (const chord of chords) lowerVisualNode(shortcut(chord, () => heard.push(chord.key)), ctx);
+    commitShortcuts();
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, altKey: true, ...init });
+    target.dispatchEvent(event);
+    return { heard, kept: !event.defaultPrevented };
+  }
+  const chord = (key: string, modifiers = COMMAND_OPTION) => ({ key, modifiers });
+
+  it.each([
+    ['c', 'ç', 'KeyC', 67],
+    ['w', '∑', 'KeyW', 87],
+    ['r', '®', 'KeyR', 82],
+    ['f', 'ƒ', 'KeyF', 70],
+    ['[', '“', 'BracketLeft', 219],
+    [']', '‘', 'BracketRight', 221],
+  ])('⌥⌘%s answers its chord where Option types %s', (key, typed, code, keyCode) => {
+    expect(press([chord(key)], { key: typed, code, keyCode, metaKey: true })).toEqual({ heard: [key], kept: false });
+  });
+
+  it('the A of an AZERTY keyboard is A, though its code is KeyQ', () => {
+    const typed = { key: 'æ', code: 'KeyQ', keyCode: 65, metaKey: true };
+    expect(press([chord('a'), chord('q')], typed).heard).toEqual(['a']);
+  });
+
+  // Read with UCKeyTranslate on each layout; `keyCode` is what Chromium answers for the press.
+  it.each([
+    ['the comma', '<', { key: '≤', code: 'IntlBackslash', keyCode: 188 }, ','],
+    ['the bracket', 'the Ü of a German keyboard', { key: '•', code: 'BracketLeft', keyCode: 219 }, '['],
+    ['the hyphen', 'the ß of a German keyboard', { key: '¿', code: 'Minus', keyCode: 189 }, '-'],
+    ['the equals sign', 'the + of a German keyboard', { key: '±', code: 'BracketRight', keyCode: 187 }, '='],
+    ['the hyphen', 'the ) of an AZERTY keyboard', { key: '}', code: 'Minus', keyCode: 189 }, '-'],
+  ])('%s does not answer to %s, which the browser gives its number', (_, __, typed, key) => {
+    expect(press([chord(key)], { ...typed, metaKey: true })).toEqual({ heard: [], kept: true });
+  });
+
+  it.each([
+    ['Semicolon', '…', 59, ';'],
+    ['Equal', '≠', 61, '='],
+    ['Minus', '–', 173, '-'],
+    ['Backquote', 'Dead', 192, '`'],
+  ])('%s is named whatever number the engine gives it: Firefox answers its own', (code, typed, keyCode, key) => {
+    expect(press([chord(key)], { key: typed, code, keyCode, metaKey: true })).toEqual({ heard: [key], kept: false });
+  });
+
+  it('a digit of an AZERTY keyboard is the digit, and Space is Space', () => {
+    expect(press([chord('2')], { key: 'ë', code: 'Digit2', keyCode: 50, metaKey: true }).heard).toEqual(['2']);
+    resetShortcuts();
+    expect(press([chord(' ')], { key: '\u00a0', code: 'Space', keyCode: 32, metaKey: true }).heard).toEqual([' ']);
+  });
+
+  it('a key the layout types WITH Option keeps its chord, and the character typed is asked first', () => {
+    const germanBracket = { key: '[', code: 'Digit5', keyCode: 53, metaKey: true };
+    expect(press([chord('[')], germanBracket).heard).toEqual(['[']);
+    resetShortcuts();
+    // The digit's chord is declared last, which wins between two chords of ONE key.
+    expect(press([chord('['), chord('5')], germanBracket).heard).toEqual(['[']);
+    resetShortcuts();
+    expect(press([chord('5')], germanBracket).heard).toEqual(['5']);
+  });
+
+  it('AltGr on Windows is Ctrl and Alt together, and fires no chord by the key it stands on', () => {
+    on('Win32');
+    const altGrC = { key: 'ć', code: 'KeyC', keyCode: 67, ctrlKey: true };
+    expect(press([chord('c')], altGrC)).toEqual({ heard: [], kept: true });
+  });
+
+  it('Option alone types into a field, and answers its chord everywhere else', () => {
+    const polishA = { key: 'ą', code: 'KeyA', keyCode: 65 };
+    for (const tag of ['input', 'textarea']) {
+      resetShortcuts();
+      const field = document.body.appendChild(document.createElement(tag));
+      expect(press([chord('a', 2)], polishA, field), tag).toEqual({ heard: [], kept: true });
+    }
+    resetShortcuts();
+    expect(press([chord('a', 2)], polishA)).toEqual({ heard: ['a'], kept: false });
   });
 });

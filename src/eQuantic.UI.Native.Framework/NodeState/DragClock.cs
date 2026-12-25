@@ -40,7 +40,7 @@ public sealed class DragClock
     /// caller's answer, not zero — a row that stays open after a swipe rests at -96, and gliding it
     /// back to zero would undo the gesture the moment it succeeded.
     /// </summary>
-    public void Release(Element at, float timeMs, float restOffset = 0f)
+    public void Release(Element at, double timeMs, float restOffset = 0f)
     {
         if (NodeStates.Find<DragState>(at) is not { Dragging: true } drag) return;
         drag.Dragging = false;
@@ -64,13 +64,13 @@ public sealed class DragClock
     /// when nothing is happening — the caller's state, which is why it is asked for every frame
     /// rather than remembered here.
     /// </summary>
-    public float Resolve(Element? at, float timeMs, float restOffset = 0f)
+    public float Resolve(Element? at, double timeMs, float restOffset = 0f)
     {
         if (NodeStates.Find<DragState>(at) is not { } drag) return restOffset;
         if (drag.Dragging) return drag.Offset;
         if (!drag.Gliding) return restOffset;
 
-        var t = Math.Clamp((timeMs - drag.StartMs) / Motion.BaseMs, 0f, 1f);
+        var t = Math.Clamp((float)(timeMs - drag.StartMs) / Motion.BaseMs, 0f, 1f);
         if (t >= 1f)
         {
             drag.Gliding = false;

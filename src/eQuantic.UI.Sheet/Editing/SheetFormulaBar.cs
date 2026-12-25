@@ -70,7 +70,9 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
     }
 
     /// <inheritdoc />
-    public bool HandleKey(string key, KeyModifiers modifiers, KeyboardConvention convention, ITextClipboard? clipboard)
+    /// <remarks>The sheet's keymap has no chord of Option and a character, so it reads the key by its character alone.</remarks>
+    public bool HandleKey(string key, KeyModifiers modifiers, KeyboardConvention convention, ITextClipboard? clipboard,
+        string? unmodified = null)
     {
         // At rest the bar's Tab and Escape are the host's: nothing is being edited from here.
         if (!_sheet.Editing && key is "Tab" or "Escape") return false;

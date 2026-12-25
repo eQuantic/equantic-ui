@@ -183,7 +183,7 @@ public sealed partial class PhotonHost
     /// <summary>When the next frame is due even though nothing is dirty — the caret's next blink
     /// transition, or the end of a live region's quiet window, in the same clock <see cref="RenderFrame"/>
     /// is fed. Null = nothing scheduled.</summary>
-    private float? _nextFrameDueMs;
+    private double? _nextFrameDueMs;
 
     /// <summary>
     /// Whether a SCHEDULED frame has come due — the blink's half-period elapsed. The shells' idle
@@ -191,7 +191,7 @@ public sealed partial class PhotonHost
     /// <see cref="NeedsRender"/>: a caret still blinks, at two presents a second instead of the
     /// display's whole refresh rate.
     /// </summary>
-    public bool IsFrameDue(float nowMs) => _nextFrameDueMs is { } due && nowMs >= due;
+    public bool IsFrameDue(double nowMs) => _nextFrameDueMs is { } due && nowMs >= due;
 
     /// <summary>
     /// Something OUTSIDE the tree changed and the next frame will differ — a font finished loading,
@@ -211,7 +211,7 @@ public sealed partial class PhotonHost
     /// for a frame to run at the top of (<see cref="PhotonDispatcher.HasWork"/>). The last is the process's,
     /// and changes neither of the first two (#1239): what it marks asks for its own frame.
     /// </summary>
-    public bool WantsFrame(float nowMs) => NeedsRender || IsFrameDue(nowMs) || PhotonDispatcher.Shared.HasWork;
+    public bool WantsFrame(double nowMs) => NeedsRender || IsFrameDue(nowMs) || PhotonDispatcher.Shared.HasWork;
 
     /// <summary>
     /// W5 resize: adopts a new viewport WITHOUT recreating the host — component instances,
@@ -352,7 +352,7 @@ public sealed partial class PhotonHost
     /// (injected by the platform shell — frames stay a pure function of it). Returns the realized
     /// frame (layout tree + hit regions).
     /// </summary>
-    public RealizeResult RenderFrame(DisplayListBuilder builder, float timeMs = 0)
+    public RealizeResult RenderFrame(DisplayListBuilder builder, double timeMs = 0)
     {
         // FIRST, before anything is read: this thread is the one that draws, and whatever a worker
         // thread posted runs here, where mutating a component's fields races nothing. Both halves
@@ -498,27 +498,27 @@ public sealed partial class PhotonHost
         // due at the next blink transition, and the shells' idle ticks ask IsFrameDue alongside
         // NeedsRender. While a drag draws a selection the caret does not blink at all (it is forced
         // solid), and the pointer is what drives frames — nothing to schedule.
-        float? caretDue = _textAt is not null && _hasKeyboard && !NeedsRender && !_dragSelecting && !_codeDragging
-            ? _caretPhaseMs + (MathF.Floor((_lastTimeMs - _caretPhaseMs) / CaretBlinkMs) + 1) * CaretBlinkMs
+        double? caretDue = _textAt is not null && _hasKeyboard && !NeedsRender && !_dragSelecting && !_codeDragging
+            ? _caretPhaseMs + (Math.Floor((_lastTimeMs - _caretPhaseMs) / CaretBlinkMs) + 1) * CaretBlinkMs
             : null;
         // A live region that owes its words is due when its quiet window ends (#1081): one frame then, as
         // the caret's blink is, rather than every tick of the display until it.
         var announcementDue = NeedsRender ? null : _announcer.DueAtMs;
         _nextFrameDueMs = caretDue is { } caret && announcementDue is { } owed
-            ? MathF.Min(caret, owed)
+            ? Math.Min(caret, owed)
             : caretDue ?? announcementDue;
         // A finger holding a sortable item is due a frame when its hold is long enough (#1537).
         if (SortDueMs() is { } holdDue)
-            _nextFrameDueMs = _nextFrameDueMs is { } due ? MathF.Min(due, holdDue) : holdDue;
+            _nextFrameDueMs = _nextFrameDueMs is { } due ? Math.Min(due, holdDue) : holdDue;
         // And one holding an item of a zone (#2117).
         if (ZoneDueMs() is { } zoneDue)
-            _nextFrameDueMs = _nextFrameDueMs is { } due2 ? MathF.Min(due2, zoneDue) : zoneDue;
+            _nextFrameDueMs = _nextFrameDueMs is { } due2 ? Math.Min(due2, zoneDue) : zoneDue;
         // A finger holding a target is due a frame when its hold is long enough (#1531).
         if (ContextDueMs() is { } contextDue)
-            _nextFrameDueMs = _nextFrameDueMs is { } soonest ? MathF.Min(soonest, contextDue) : contextDue;
+            _nextFrameDueMs = _nextFrameDueMs is { } soonest ? Math.Min(soonest, contextDue) : contextDue;
         // A recognizer waiting for a time is due a frame when it passes (#1563), as a context hold is.
         if (GestureDueMs() is { } gestureDue)
-            _nextFrameDueMs = _nextFrameDueMs is { } first ? MathF.Min(first, gestureDue) : gestureDue;
+            _nextFrameDueMs = _nextFrameDueMs is { } first ? Math.Min(first, gestureDue) : gestureDue;
         // Said once per edit, on the frame that draws it, as the web's server says each rebuild: the
         // person sees how long an edit took to reach the window, and the edit-to-view measurement
         // (#900) reads the same line. The shell presents this frame next, within a vsync.
@@ -579,13 +579,13 @@ public sealed partial class PhotonHost
     /// next view drawn at its place.
     /// </summary>
     private (Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
-        float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space)? _pan;
+        float LastAt, double LastTimeMs, float Velocity, bool Active, Matrix2D? Space)? _pan;
 
     /// <summary>Under a finger's candidate pan of a table, the nearest scroller around it on the other axis
     /// than <see cref="_pan"/>'s: what the table cannot follow passes on along each axis to the scroller
     /// around it on that axis, as the web passes it (#1007).</summary>
     private (Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
-        float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space)? _panBeside;
+        float LastAt, double LastTimeMs, float Velocity, bool Active, Matrix2D? Space)? _panBeside;
 
     /// <summary>
     /// A press a table viewport's scroll took. On a scrollbar it is the scroll's from the start
@@ -632,7 +632,7 @@ public sealed partial class PhotonHost
     private (Element Element, VisualNode Node, float StartX, float StartY, float Extent, bool Active, Matrix2D? Space)? _drag;
 
     /// <summary>The clock of the last rendered frame — glide-backs anchor to it on release.</summary>
-    private float _lastTimeMs;
+    private double _lastTimeMs;
     private Pressable? _focused;
 
     /// <summary>The id the keyboard focus is held by, zero for none: a control's position's, or a
@@ -764,9 +764,9 @@ public sealed partial class PhotonHost
 
     /// <summary>A surface Tab arrived at takes the keys its model claims, and is entered by them. Not Tab, which goes on, nor
     /// Escape and Enter, which let it go and enter it writing nothing.</summary>
-    private bool ReachedTakes(string key, KeyModifiers modifiers) =>
+    private bool ReachedTakes(string key, KeyModifiers modifiers, string? unmodified = null) =>
         key is not ("Tab" or "Escape" or "Enter") && ReachedSurface() is { } reached
-            && (reached.Code?.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard)
+            && (reached.Code?.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard, unmodified)
                 ?? reached.Sheet!.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard))
             && EnterTyped(reached);
 
@@ -967,7 +967,7 @@ public sealed partial class PhotonHost
             depth = region.Element.Depth;
             var (own, viewport) = InScrollSpace(regions, i, rect, toScreen);
             var horizontal = region.Axis == ScrollAxis.Horizontal;
-            var current = Math.Clamp(ScrollClock.OffsetOf(region.Element) ?? region.Fallback, 0, region.MaxOffset);
+            var current = Math.Clamp(ScrollOffsetOf(region.Element), 0, region.MaxOffset);
             var since = region.Drawn - current;
             var (start, end, viewStart, viewEnd) = horizontal
                 ? (own.X + since, own.X + own.Width + since, viewport.X, viewport.X + viewport.Width)
@@ -1058,15 +1058,17 @@ public sealed partial class PhotonHost
     /// <summary>
     /// Whether <paramref name="at"/> lies below <paramref name="above"/> in the tree, inside its box:
     /// walked up the parents, and never across a LAYER, an overlay's child or an anchored panel, which
-    /// the realizer lays out on its own over the page and so inside none of the boxes above it. A
-    /// path's prefix answered the same question before #976, a layer's path starting a tree of its own.
+    /// the realizer lays out on its own over the page and so inside none of the boxes above it. What a
+    /// <see cref="LayoutBuilder"/> or an <see cref="AnimatedBuilder"/> answers is built as late as a layer
+    /// is, and stands in its place in the page. A path's prefix answered the same question before #976, a
+    /// layer's path starting a tree of its own.
     /// </summary>
     private static bool IsUnder(Element at, Element above)
     {
         var child = at;
         for (var parent = at.Parent; parent is not null; child = parent, parent = parent.Parent)
         {
-            if (parent is NodeElement node && node.HoldsDeferred(child)) return false;
+            if (parent is NodeElement { Configuration: Overlay or Anchored } node && node.HoldsDeferred(child)) return false;
             if (ReferenceEquals(parent, above)) return true;
         }
         return false;
@@ -1144,7 +1146,7 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>When the current blink cycle started — the last time the caret moved.</summary>
-    private float _caretPhaseMs;
+    private double _caretPhaseMs;
 
     /// <summary>
     /// Where a selection STARTED, or null when there is none. The caret is the moving end, this is
@@ -2410,7 +2412,7 @@ public sealed partial class PhotonHost
             {
                 // Velocity from the LAST step only: a flick is what the hand was doing when it let
                 // go, not the average of a long, wandering drag.
-                var elapsed = _lastTimeMs - pan.LastTimeMs;
+                var elapsed = (float)(_lastTimeMs - pan.LastTimeMs);
                 if (elapsed > 0) pan.Velocity = (along - pan.LastAt) / elapsed;
                 pan.LastAt = along;
                 pan.LastTimeMs = _lastTimeMs;
@@ -2491,9 +2493,9 @@ public sealed partial class PhotonHost
     /// the content's end, over the point (<paramref name="x"/>, <paramref name="y"/>); a
     /// <paramref name="stepped"/> movement is a wheel's notch, which glides. The topmost table viewport
     /// under the point takes what its scroll can, and what it leaves goes to the scroll views around,
-    /// each axis to the topmost one that moves along it: a horizontal view takes the horizontal
-    /// movement, or the vertical one when there is none, as a mouse with one wheel expects. Returns true
-    /// (and marks the frame dirty) when something moved or began to glide.
+    /// each axis to the topmost one that moves along it. A horizontal view takes a movement that is only
+    /// vertical, as a mouse with one wheel expects, where <see cref="AlsoGoesDown"/> does not answer for it.
+    /// Returns true (and marks the frame dirty) when something moved or began to glide.
     /// <paramref name="timeMs"/> is when the shell saw the scroll, in milliseconds on its monotonic clock (#1563);
     /// without it, the host's own clock.
     /// </summary>
@@ -2520,17 +2522,19 @@ public sealed partial class PhotonHost
             break;
         }
 
+        // Shift asks for sideways, and a table hands what it leaves of that on where it came from (Wheel).
+        var turned = (modifiers & KeyModifiers.Shift) != 0;
         var regions = _lastFrame.ScrollRegions;
         for (var i = regions.Count - 1; i >= 0 && (leftAcross != 0 || leftDown != 0); i--)
         {
             var region = regions[i];
             if (!Covers(regions, i, region.Bounds, point)) continue;
-            var horizontal = region.Axis == ScrollAxis.Horizontal;
-            var takesAcross = horizontal && leftAcross != 0;
-            var delta = horizontal ? (takesAcross ? leftAcross : leftDown) : leftDown;
+            var takesAcross = region.Axis == ScrollAxis.Horizontal
+                && (across != 0 || (!turned && AlsoGoesDown(region, point)));
+            var delta = takesAcross ? leftAcross : leftDown;
             if (delta == 0) continue;
             // A view that cannot move passes the movement on to the one around it.
-            if (!_scrolls.ScrollBy(region.Element, delta, region.MaxOffset, region.Fallback)) continue;
+            if (!_scrolls.ScrollBy(region.Element, delta, region.MaxOffset)) continue;
             moved = true;
             if (takesAcross) leftAcross = 0;
             else leftDown = 0;
@@ -2538,6 +2542,30 @@ public sealed partial class PhotonHost
 
         if (moved) NeedsRender = true;
         return moved;
+    }
+
+    /// <summary>
+    /// Whether something under <paramref name="point"/> that scrolls vertically, a view or a table, stands around
+    /// <paramref name="strip"/>, a horizontal view, or inside it: a vertical wheel is that one's, at its end included,
+    /// as a browser and Flutter give it. Code wider than its view scrolled sideways to its end before it moved down
+    /// (#2761). One whose content fits has nowhere to go, and leaves the wheel to the strip.
+    /// </summary>
+    private bool AlsoGoesDown(ScrollRegion strip, Point point)
+    {
+        bool Beside(Element other) => IsUnder(strip.Element, other) || IsUnder(other, strip.Element);
+
+        var views = _lastFrame!.ScrollRegions;
+        for (var i = 0; i < views.Count; i++)
+            if (views[i] is { Axis: not ScrollAxis.Horizontal, MaxOffset: > 0 } && Beside(views[i].Element)
+                && Covers(views, i, views[i].Bounds, point))
+                return true;
+
+        var tables = _lastFrame.TableRegions;
+        for (var i = 0; i < tables.Count; i++)
+            if (tables[i].Viewport.Scroll.TrackOf(ScrollAxis.Vertical) is not null && Beside(tables[i].Element)
+                && Covers(tables, i, tables[i].Visible ?? tables[i].Bounds, point))
+                return true;
+        return false;
     }
 
     /// <summary>The distance an arrow key scrolls a focused scroll view, a browser's line (#2433).</summary>
@@ -2566,12 +2594,12 @@ public sealed partial class PhotonHost
             (_, false) when space => modifiers == KeyModifiers.Shift ? -page : page,
             _ => null,
         };
-        return delta is { } by && _scrolls.ScrollBy(region.Element, by, region.MaxOffset, region.Fallback);
+        return delta is { } by && _scrolls.ScrollBy(region.Element, by, region.MaxOffset);
     }
 
     /// <summary>Moves on every table viewport's glide or fling the last frame drew. Answers whether one
     /// is still moving, which keeps the frames coming.</summary>
-    private bool AdvanceTables(float timeMs)
+    private bool AdvanceTables(double timeMs)
     {
         if (_lastFrame is null) return false;
         var moving = false;
@@ -2609,7 +2637,7 @@ public sealed partial class PhotonHost
     /// <summary>What the table did not follow on one scroller's axis, given to that scroller.</summary>
     private void PassAlong(
         ref (Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
-            float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space)? pan,
+            float LastAt, double LastTimeMs, float Velocity, bool Active, Matrix2D? Space)? pan,
         (TableViewport Viewport, Rect Bounds, Element Element, float StartX, float StartY, Point Local,
             Point PerX, Point PerY, TableOffset From, bool Active) table, float x, float y)
     {
@@ -2629,7 +2657,7 @@ public sealed partial class PhotonHost
             around.LastTimeMs = _lastTimeMs;
         }
         // Velocity from the last step, as a pan's: a flick of what passed on is what the hand was doing.
-        var elapsed = _lastTimeMs - around.LastTimeMs;
+        var elapsed = (float)(_lastTimeMs - around.LastTimeMs);
         if (elapsed > 0) around.Velocity = (left - around.LastAt) / elapsed;
         around.LastAt = left;
         around.LastTimeMs = _lastTimeMs;
@@ -2927,7 +2955,7 @@ public sealed partial class PhotonHost
                 var from = InGestureSpace(space, x, y);
                 var along = region.Axis == ScrollAxis.Horizontal ? from.X : from.Y;
                 var pan = (region.Element, region.Axis, region.MaxOffset, along,
-                    ScrollClock.OffsetOf(region.Element) ?? region.Fallback, along, _lastTimeMs, 0f, false, space);
+                    ScrollOffsetOf(region.Element), along, _lastTimeMs, 0f, false, space);
                 if (_pan is null) _pan = pan;
                 else _panBeside = pan;
                 if (_tablePress is null || _panBeside is not null) break;
@@ -3991,8 +4019,13 @@ public sealed partial class PhotonHost
     /// command key (⌘ on macOS, Ctrl elsewhere) — the shell resolves that, exactly like the browser
     /// twin, so one authored chord is right everywhere.
     /// </para>
+    /// <para>
+    /// <paramref name="unmodified"/> is the key with no modifier held, given where one changed the character
+    /// <paramref name="key"/> names, as Option does on a Mac: a chord answers to the character typed and then
+    /// to the key, so ⌥⌘C is C's though it types "ç", and a German Mac's ⌥⌘5 is the bracket's it types (#2629).
+    /// </para>
     /// </summary>
-    public bool KeyDown(string key, KeyModifiers modifiers = KeyModifiers.None)
+    public bool KeyDown(string key, KeyModifiers modifiers = KeyModifiers.None, string? unmodified = null)
     {
         _keyModifiers = modifiers;
         // Escape ends a held drag as a cancel, before anything else hears the key (#1664).
@@ -4006,12 +4039,13 @@ public sealed partial class PhotonHost
 
         // An app's own chord wins: ⌘K is the app's, and a control holding focus has no claim on it. Escape
         // waits for the surface the keyboard is in, while the surface has something of its own to close.
-        if (BindingFor(key, modifiers) is { } binding && !SurfaceTakesFirst(key, modifiers)) return Fire(binding);
+        var bound = BindingFor(key, modifiers) ?? (unmodified is null ? null : BindingFor(unmodified, modifiers));
+        if (bound is { } binding && !SurfaceTakesFirst(key, modifiers)) return Fire(binding);
 
         // The menu key or Shift+F10 asks the target around the focus for its menu (#1531).
         if (RequestByKeyboard(key, modifiers)) return true;
 
-        if (ReachedTakes(key, modifiers)) return true;
+        if (ReachedTakes(key, modifiers, unmodified)) return true;
 
         // A SPREADSHEET under the selection speaks Excel: arrows move (⌘ jumps to the data edge,
         // ⇧ extends), Tab/Enter walk, Delete clears, ⌘C/⌘V are TSV through the platform clipboard.
@@ -4028,7 +4062,7 @@ public sealed partial class PhotonHost
         // function the web half calls, so the two never drift on what ⌥← or ⇧Tab mean.
         if (CodeTarget is { } surface)
         {
-            if (surface.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard))
+            if (surface.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard, unmodified))
             {
                 RestartBlink();
                 SurfaceChanged(surface.OnChanged);
