@@ -21,5 +21,5 @@ internal sealed class DragState
 
     public float To;
 
-    public float StartMs;
+    public double StartMs;
 }

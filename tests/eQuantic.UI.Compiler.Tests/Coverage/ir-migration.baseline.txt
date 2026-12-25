@@ -50,7 +50,6 @@ TaskMethodStrategy
 TimeSpanStrategy
 ToStringStrategy
 TupleExpressionStrategy
-TupleMemberAccessStrategy
 TypeofExpressionStrategy
 UnsupportedConstructStrategy
 WebPrimitiveStrategy

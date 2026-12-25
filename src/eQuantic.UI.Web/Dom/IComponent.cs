@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Web;
 
@@ -9,6 +10,7 @@ namespace eQuantic.UI.Web;
 /// for this only for markup the vocabulary does not express, with a stated reason.
 /// </summary>
 [Primitives.RuntimeProvided]
+[NotAService]
 public interface IComponent
 {
     /// <summary>

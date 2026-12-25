@@ -13,8 +13,8 @@ namespace eQuantic.UI.Web.Tests;
 /// a drawing and starts doing something.
 /// <para>
 /// The rule is asked of the MODEL, not guessed from a name: a constructor parameter whose type is
-/// an INTERFACE is a dependency; everything else is data the caller passes. A component takes what
-/// it draws (a label, a variant, a callback) and none of those is ever an interface.
+/// an INTERFACE is a dependency, unless the interface says it is a value (<c>[NotAService]</c>, #2070);
+/// everything else is data the caller passes, a label, a variant, a callback.
 /// </para>
 /// </summary>
 public class ConstructorInjectionTests
@@ -544,6 +544,89 @@ public class ConstructorInjectionTests
         component.Should().NotContain("$eq.services.resolve");
         component.Should().Contain("rows?: any").And.Contain("counts?: any");
     }
+
+    /// <summary>The runtime's own namespace is <c>System</c> and what is under it, never every name that begins with those
+    /// letters: an app's <c>SystemsBio</c> declares services like any other.</summary>
+    [Fact]
+    public void AnInterfaceOfANamespaceThatOnlyBeginsLikeSystem_IsAService() =>
+        TranspileAll("""
+            using eQuantic.UI.Primitives;
+
+            namespace SystemsBio
+            {
+                public interface IPipette { string Draw(); }
+            }
+
+            namespace eQuantic.UI.Web.Tests.Fixtures
+            {
+                public sealed class Bench(SystemsBio.IPipette pipette, string label) : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) => new Text(label + pipette.Draw(), TypeRole.BodyM);
+                }
+            }
+            """).Should().Contain("constructor(label?: any, props?: any)").And.Contain("$eq.services.resolve('IPipette')");
+
+    /// <summary>A field that takes a rule of the vocabulary's, a renderer of the app's own and a clock.</summary>
+    private const string Ruled = """
+        using eQuantic.UI.Components;
+        using eQuantic.UI.Primitives;
+
+        namespace eQuantic.UI.Web.Tests.Fixtures;
+
+        [NotAService]
+        public interface IMark { string Of(string text); }
+
+        public interface IStars : IMark { }
+
+        public sealed class Bold : IMark { public string Of(string text) => "*" + text; }
+
+        public sealed class Ruled(string label, IClock? clock, ITextInputFormatter? rule, IMark mark, int size = 1) : StatelessComponent
+        {
+            public override VisualNode Build(ComponentContext context) =>
+                new Text(mark.Of(label) + size + (rule is null) + (clock is null), TypeRole.BodyM);
+        }
+
+        public sealed class Rated(IStars stars) : StatelessComponent
+        {
+            public override VisualNode Build(ComponentContext context) => new Text(stars.Of("a"), TypeRole.BodyM);
+        }
+
+        [Page("/marked")]
+        public sealed class MarkedPage(IMark mark) : StatelessComponent
+        {
+            public override VisualNode Build(ComponentContext context) =>
+                new Ruled(mark.Of("a"), null, null, new Bold(), size: 2);
+        }
+        """;
+
+    /// <summary>
+    /// An interface that says it is a value is the caller's to pass (#2070): it stays in the twin's constructor, and the
+    /// site that builds the component hands it over. Read as a service, a field's formatter was dropped in the browser,
+    /// and nothing said so.
+    /// </summary>
+    [Fact]
+    public void AnInterfaceTheAuthorPasses_IsData()
+    {
+        var modules = TranspileAll(Ruled);
+
+        modules.Should().Contain("constructor(label?: any, rule?: any, mark?: any, size: any = 1, props?: any)")
+            .And.Contain("$eq.services.resolve('IClock')", "a service beside it is still the container's")
+            .And.NotContain("$eq.services.resolve('ITextInputFormatter')")
+            .And.Contain("null, new Bold(), 2)");
+    }
+
+    /// <summary>The mark is the interface's own: one that extends a marked interface is a service until it says otherwise.</summary>
+    [Fact]
+    public void AnInterfaceThatExtendsOne_IsAService() =>
+        TranspileAll(Ruled).Should().Contain("$eq.services.resolve('IStars')");
+
+    /// <summary>A page takes the value its interface says it is, as a component does, and beside its constructor eqc writes
+    /// how the container builds it.</summary>
+    [Fact]
+    public void APage_TakesTheValue_AndSaysHowTheContainerBuildsIt() =>
+        TranspileAll(Ruled).Should().Contain("constructor(mark?: any, props?: any)")
+            .And.MatchRegex(@"static \$fromServices\(\) \{\s*const mark = \$eq\.services\.resolve\('IMark'\);\s*"
+                + @"if \(mark === undefined \|\| mark === null\) throw new Error\([^\n]*\);\s*return new this\(mark\);\s*\}");
 
     /// <summary>
     /// A component that DECLARES a capability loses it from the emitted constructor — so every

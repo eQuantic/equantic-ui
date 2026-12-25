@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Server.Assets;
 
 /// <summary>
@@ -17,6 +19,7 @@ namespace eQuantic.UI.Server.Assets;
 /// }
 /// </code>
 /// </example>
+[NotAService]
 public interface IRequireAssets
 {
     /// <summary>

@@ -870,18 +870,15 @@ public class ComponentParser
                 Node = param,
             };
 
-            if (param.Type is not null
-                && TryGetSemanticModel(param.SyntaxTree) is { } model
-                && model.GetTypeInfo(param.Type).Type is { } service
-                && CapabilityRule.IsDependency(service))
+            if (TryGetSemanticModel(param.SyntaxTree)?.GetDeclaredSymbol(param) is IParameterSymbol parameter
+                && CapabilityRule.IsCapability(parameter.Type))
             {
-                described.IsService = true;
-                described.ServiceKey = service.Name;
-                described.ServiceType = service;
+                described.IsService = CapabilityRule.IsDependency(parameter);
+                described.ServiceKey = parameter.Type.Name;
+                described.ServiceType = parameter.Type;
                 // Whether the component can work without it, which decides what an ABSENT capability
                 // does: hand over null as the author allowed, or say which one is missing.
-                if (model.GetDeclaredSymbol(param) is { } parameter)
-                    described.IsRequiredService = CapabilityRule.IsRequired(parameter);
+                described.IsRequiredService = CapabilityRule.IsRequired(parameter);
             }
 
             return described;
