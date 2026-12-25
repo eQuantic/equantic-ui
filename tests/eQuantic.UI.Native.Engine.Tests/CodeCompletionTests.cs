@@ -1044,6 +1044,21 @@ public class CodeCompletionTests : IDisposable
         late.Should().Be(0);
     }
 
+    /// <summary>Its name typed whole is not all it writes, as <c>await</c> after a call, so Enter waits and ends no line.</summary>
+    [Fact]
+    public void AnEntryTypedWhole_IsStillWritten()
+    {
+        var (editor, provider) = Unwritten();
+        Type(editor, "tal");
+        SelectedLabel(editor).Should().Be("Total");
+
+        Key(editor, "Enter");
+        editor.Document.Text.Should().Be("Total");
+        provider.Resolves[1].SetResult(provider.Items[1] with { InsertText = "Total()" });
+
+        editor.Document.Text.Should().Be("Total()");
+    }
+
     /// <summary>Whatever the person does next is what they want now: an answer that lands after it writes nothing.</summary>
     [Theory]
     [InlineData("type", "Tos")]
@@ -1129,7 +1144,7 @@ public class CodeCompletionTests : IDisposable
         public IReadOnlyList<CodeCompletionItem> Items { get; } =
         [
             new("ToString()") { FilterText = "ToString", SortText = "a", WrittenOnceResolved = true },
-            new("Total") { SortText = "b" },
+            new("Total") { SortText = "b", WrittenOnceResolved = true },
         ];
 
         public List<TaskCompletionSource<CodeCompletionItem>> Resolves { get; } = [];
@@ -1139,7 +1154,6 @@ public class CodeCompletionTests : IDisposable
 
         public Task<CodeCompletionItem> ResolveAsync(CodeCompletionItem item, CancellationToken cancellation)
         {
-            if (!item.WrittenOnceResolved) return Task.FromResult(item);
             var resolve = new TaskCompletionSource<CodeCompletionItem>();
             Resolves.Add(resolve);
             return resolve.Task;
