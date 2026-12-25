@@ -18,9 +18,9 @@ namespace eQuantic.UI.Web.Tests;
 public class ButtonLabelTypeTests
 {
     [Theory]
-    [InlineData(SizeVariant.Small, 13, 16)]
-    [InlineData(SizeVariant.XLarge, 17, 21)]
-    public void ARecipeThatNamesARoleAndNoType_TakesTheLaddersSize(SizeVariant size, int fontSize, int lineHeight)
+    [InlineData(SizeVariant.Small, 13, "0.8125", "1.23077")]
+    [InlineData(SizeVariant.XLarge, 17, "1.0625", "1.235295")]
+    public void ARecipeThatNamesARoleAndNoType_TakesTheLaddersSize(SizeVariant size, int fontSize, string rem, string lineHeight)
     {
         var role = new ButtonTheme { Container = new VariantStyles { All = new PartStyle { Role = TypeRole.BodyM } } };
         using var tester = new ComponentTester(PhotonTheme.Instance);
@@ -28,7 +28,7 @@ public class ButtonLabelTypeTests
         tester.Pump(new Button("Go", size: size, style: role));
 
         PhotonTheme.Instance.Type(TypeRole.BodyM).Size.Should().NotBe(fontSize, "the role's own size is not the rung's, or the case proves nothing");
-        tester.Css.Should().Contain($"font-size:{fontSize}px").And.Contain($"line-height:{lineHeight}px");
+        tester.Css.Should().Contain($"{rem} * var(--eq-rem)", "the label grows as its role does").And.Contain($"line-height:{lineHeight}}}");
         tester.Css.Should().Contain($"font-weight:{(int)PhotonTheme.Instance.Type(TypeRole.BodyM).Weight}", "the role's weight is kept: only the size is the ladder's");
     }
 
