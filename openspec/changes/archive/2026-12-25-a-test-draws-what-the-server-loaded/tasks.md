@@ -12,7 +12,7 @@
 
 ## 2. Proof
 
-- [ ] 2.1 The suites of `eQuantic.UI.Testing`, `eQuantic.UI.Web`, `eQuantic.UI.Server` and `eQuantic.UI.Compiler`, which share the rounds and the rule, on Linux and on Windows. Verify: they pass in CI
+- [x] 2.1 The suites of `eQuantic.UI.Testing`, `eQuantic.UI.Web`, `eQuantic.UI.Server` and `eQuantic.UI.Compiler`, which share the rounds and the rule. Verify: they pass whole on a Linux runner, and on Linux and Windows in CI
 - [x] 2.2 The ledger entry under `docs/ledger/`, citing #2726
 - [x] 2.3 The wiki's Testing page, in its five languages, and the entry of 0.3.0-preview.3 in Upgrading, on the branch of the same name
 - [x] 2.4 The company site: `src/` on its `origin/main` names no tester
