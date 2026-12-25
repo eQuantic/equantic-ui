@@ -78,8 +78,7 @@ internal sealed class CapabilityRegistrations
     /// mark that keeps it on the server: the interface it is registered for, or null.</summary>
     public string? AnswersFor(INamedTypeSymbol @class) =>
         _byKey.Select(same => same.Key).Order(StringComparer.Ordinal)
-            .FirstOrDefault(key => Answer(key).Registration is { Implementation: { } implementation }
-                && PageRoutes.IdentityOf(implementation) == PageRoutes.IdentityOf(@class));
+            .FirstOrDefault(key => IsTheSame(Answer(key).Registration?.Implementation, @class));
 
     /// <summary>
     /// Whether a registration takes part in the browser's answer: a class marked <c>[ServerOnly]</c> is the server's alone, by the
@@ -93,7 +92,7 @@ internal sealed class CapabilityRegistrations
 
     /// <summary>One class, though the app and a referenced project may each hold a symbol of their own for it.</summary>
     private static bool IsTheSame(INamedTypeSymbol? one, INamedTypeSymbol other) =>
-        one is not null && one.ContainingAssembly?.Name == other.ContainingAssembly?.Name && one.ToDisplayString() == other.ToDisplayString();
+        one is not null && PageRoutes.IdentityOf(one) == PageRoutes.IdentityOf(other);
 
     private static CapabilityAnswer Refused(string message) => new(null, message);
 
