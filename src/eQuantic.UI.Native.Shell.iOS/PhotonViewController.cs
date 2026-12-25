@@ -365,7 +365,7 @@ public sealed class PhotonViewController : UIViewController
 
         var forced = MaxFrames > 0;
         if (_startedAt == 0) _startedAt = _clock!.Timestamp;
-        var nowMs = (float)((_clock!.Timestamp - _startedAt) * 1000);
+        var nowMs = (_clock!.Timestamp - _startedAt) * 1000;
         // Dirty, forced, DUE (the caret's next blink transition), or posted work waiting
         // (PhotonHost.WantsFrame). The vsync tick itself keeps firing either way; what it skips is
         // the render and the present.
