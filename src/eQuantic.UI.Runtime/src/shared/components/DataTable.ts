@@ -110,7 +110,7 @@ export class DataTable extends StatefulComponent {
         let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
         if (this.selectable) {
             let anySelected = $eq.collections.count(this._config.selection!) > 0;
-            grid.add(DataTable.cell(new Box(new BoxStyle(), new Checkbox(anySelected, this._config.onToggleAll, null, null, { indeterminate: anySelected && $eq.collections.count(this._config.selection) < $eq.collections.count(this._config.rows), label: SdkStrings.selectAllRows })), 'center', slot));
+            grid.add(DataTable.cell(new Box(new BoxStyle(), new Checkbox(anySelected, this._config.onToggleAll, null, null, { indeterminate: anySelected && $eq.collections.count(this._config.selection) < $eq.collections.count(this._config.rows), label: SdkStrings.selectAllRows })), 'center', slot, false));
         }
         let others = this._carried >= 0 ? DataTable.without(order, this._carried) : order;
         for (let i = 0; i < order.length; i = i + 1 | 0) {
@@ -235,7 +235,7 @@ export class DataTable extends StatefulComponent {
         let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
         if (this.selectable) {
             let toggle = this._config.onToggleRow;
-            grid.add(DataTable.cell(new Box(new BoxStyle(), new Checkbox(selected, () => toggle?.(row), null, null, { disabled: toggle == null, label: SdkStrings.selectRow(rowIndex + 1 | 0) })), 'center', slot));
+            grid.add(DataTable.cell(new Box(new BoxStyle(), new Checkbox(selected, () => toggle?.(row), null, null, { disabled: toggle == null, label: SdkStrings.selectRow(rowIndex + 1 | 0) })), 'center', slot, false));
         }
         for (const index of $eq.collections.listWalk(order)) {
             grid.add(DataTable.cell(index < $eq.collections.count(row.cells) ? $eq.collections.item(row.cells, index) : new Box(new BoxStyle()), $eq.collections.item(this._config.columns, index).align, slot));
@@ -248,17 +248,17 @@ export class DataTable extends StatefulComponent {
     pending(theme: any, tracks: GridTrack[], order: number[], index: number) {
         let slot = this.slot(theme);
         let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
-        if (this.selectable) grid.add(DataTable.cell(new Box(new BoxStyle(), new Skeleton('block', 16, 16)), 'center', slot));
+        if (this.selectable) grid.add(DataTable.cell(new Box(new BoxStyle(), new Skeleton('block', 16, 16)), 'center', slot, false));
         for (let i = 0; i < order.length; i = i + 1 | 0) {
             grid.add(DataTable.cell(new Box(new BoxStyle(), new Skeleton('line', i % 2 === 0 ? 96 : 64)), $eq.collections.item(this._config.columns, order[i]).align, slot));
         }
         return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.dataRowHeight ?? 52, borderWidth: slot?.borderWidth ?? 1, borderColor: slot?.borderColor ?? theme.border }), grid, { key: `pending-${$eq.text.format(index, null, undefined, undefined, 'int32')}` });
     }
 
-    static cell(child: VisualNode, align: $TextAlignmentValue, slot: any) {
-        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, cross: 'center', main: (() => { const $s = align; if ($s === 'center') return 'center'; if ($s === 'end') return 'end'; return 'start'; })() });
+    static cell(child: VisualNode, align: $TextAlignmentValue, slot: any, cut: boolean = true) {
+        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, padding: EdgeInsets.symmetric(slot?.cellPaddingX ?? 12, slot?.cellPaddingY ?? 8), cross: 'center', main: (() => { const $s = align; if ($s === 'center') return 'center'; if ($s === 'end') return 'end'; return 'start'; })() });
         row.add(child);
-        return new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.symmetric(slot?.cellPaddingX ?? 12, slot?.cellPaddingY ?? 8) }), row);
+        return new Box(new BoxStyle({ width: SizeValue.fill, clip: cut }), row);
     }
 }
 
