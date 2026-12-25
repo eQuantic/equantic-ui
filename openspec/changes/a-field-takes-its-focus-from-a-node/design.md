@@ -103,6 +103,12 @@ arriving gives the node the focus, a name box that has it would show its text se
 surface that has the focus and was not entered takes any key its model claims, but Tab and Escape, and any text, and is
 entered by it. A request enters it at once, as the controller's `RequestFocus()` did.
 
+The text comes to the host by two roads, and both lead in. A shell hands a character over once no key claimed it, so Space,
+which activates a control, is left to be text there, and a character written with Option or AltGr is not a chord's. And a
+shell gives the platform's input method the keyboard while what is typed is text, which `HasTextFocus` answered from the
+entered field alone: `PhotonHost.TakesText` answers for a reached surface too, or a dead key pressed first there would be
+lost.
+
 ### A field inside a composite
 
 A composite is one stop, and what it holds registers none. A text field inside it still takes the keyboard by a press,
@@ -117,7 +123,9 @@ answers that it does not: only what it builds says so. In a row the field would 
 the wrapper by its child and keeps the width.
 
 `SafeArea` had the same question and reads the answer off what its child lowered to. The two focus hosts now read it there too,
-through one function a side (`TakeAllItAsksFor`, `takeAllItAsksFor`). An internal callback on `TextInput` was the alternative: it
+through one function a side (`TakeAllItAsksFor`, `takeAllItAsksFor`). A bare field is read there as well: its shell is as tall as
+its container by its class, to centre the field in a row, so the host hands it that height. It is not a fill, which would
+stretch a field positioned in a corner of a stack down to the bottom of it. An internal callback on `TextInput` was the alternative: it
 would have kept the three fields' markup, and left an app that writes `Focus(NumberInput(…))` with a field that shrinks. The
 other wrappers around a component are #2637's.
 

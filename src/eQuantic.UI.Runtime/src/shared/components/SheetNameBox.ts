@@ -69,7 +69,7 @@ export class SheetNameBox {
         return this._placed = Math.max(0, this._placed - 1 | 0);
     }
 
-    handleKey(key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any) {
+    handleKey(key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any, unmodified: string | null = null) {
         if (!this.typing) return false;
         this._justFocused = false;
         switch (key) {
@@ -87,7 +87,7 @@ export class SheetNameBox {
             case 'Tab':
                 return false;
         }
-        let claimed = this._box.handleKey(key, modifiers, convention, clipboard);
+        let claimed = this._box.handleKey(key, modifiers, convention, clipboard, unmodified);
         if (claimed) this.invalid = false;
         return claimed;
     }

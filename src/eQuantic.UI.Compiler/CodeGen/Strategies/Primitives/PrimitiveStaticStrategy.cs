@@ -191,7 +191,7 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
         "IsSubnormal" => "({0} !== 0 && Math.abs({0}) < 1.1754943508222875e-38)",
         "ExpM1" => "Math.fround(Math.fround(Math.exp({0})) - 1)",
         "Exp2M1" => "Math.fround(Math.fround(Math.pow(2, {0})) - 1)",
-        "Exp10M1" => "Math.fround(Math.fround(Math.pow(10, {0})) - 1)",
+        "Exp10M1" => $"Math.fround(Math.fround({Eq.Pow}(10, {{0}})) - 1)",
         "LogP1" => "Math.fround(Math.log(Math.fround({0} + 1)))",
         "Log2P1" => "Math.fround(Math.log2(Math.fround({0} + 1)))",
         "Log10P1" => "Math.fround(Math.log10(Math.fround({0} + 1)))",
@@ -283,7 +283,7 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
                 // .NET's own composition, not the more precise JS primitive: ExpM1 is Exp(x) - 1.
                 "ExpM1" => "(Math.exp({0}) - 1)",
                 "Exp2" => "Math.pow(2, {0})",
-                "Exp10" => "Math.pow(10, {0})",
+                "Exp10" => $"{Eq.Pow}(10, {{0}})",
                 "Floor" => "Math.floor({0})",
                 "Hypot" => "Math.hypot({0}, {1})",
                 "Log" when argCount == 1 => "Math.log({0})",
@@ -292,7 +292,7 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
                 "Log10" => "Math.log10({0})",
                 "Log2" => "Math.log2({0})",
                 "LogP1" => "Math.log({0} + 1)",
-                "Pow" => "Math.pow({0}, {1})",
+                "Pow" => $"{Eq.Pow}({{0}}, {{1}})",
                 // Round is settled by its OVERLOAD, which only the bound method says (RoundTemplate).
                 "Sin" => "Math.sin({0})",
                 "Sinh" => "Math.sinh({0})",
@@ -323,7 +323,7 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
                 "SinCos" => "[Math.sin({0}), Math.cos({0})]",
                 "SinCosPi" => "[$eq.math.sinPi({0}), $eq.math.cosPi({0})]",
                 // Composed exponentials and logs.
-                "Exp10M1" => "(Math.pow(10, {0}) - 1)",
+                "Exp10M1" => $"({Eq.Pow}(10, {{0}}) - 1)",
                 "Exp2M1" => "(Math.pow(2, {0}) - 1)",
                 "Log10P1" => "Math.log10(1 + {0})",
                 "Log2P1" => "Math.log2(1 + {0})",
@@ -356,7 +356,7 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
                 // .NET's formula: MultiplyAddEstimate(v1, 1 - t, v2 * t) — fused wherever the host
                 // has FMA, which is every host this SDK runs on.
                 "Lerp" => "$eq.math.fma({0}, 1 - {2}, {1} * {2})",
-                "ScaleB" => "({0} * Math.pow(2, {1}))",
+                "ScaleB" => $"{Eq.ScaleB}({{0}}, {{1}})",
                 "RootN" => "$eq.math.rootN({0}, {1})",
                 // Native = the platform's plain comparison; no NaN promises to keep.
                 "MaxNative" => "Math.max({0}, {1})",

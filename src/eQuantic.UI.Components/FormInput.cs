@@ -25,7 +25,7 @@ public sealed class FormInput : StatelessComponent
         string? placeholder = null, VisualNode? helper = null, VisualNode? leading = null,
         SizeVariant size = SizeVariant.Large, TextEntryKind kind = TextEntryKind.Text,
         string? prefix = null, string? suffix = null, InputTheme? style = null, string? semanticLabel = null,
-        FocusNode? focusNode = null, bool autofocus = false, int lines = 1)
+        FocusNode? focusNode = null, bool autofocus = false, ITextInputFormatter? formatter = null, int lines = 1)
     {
         Form = form;
         Name = name;
@@ -41,6 +41,7 @@ public sealed class FormInput : StatelessComponent
         Style = style;
         FocusNode = focusNode;
         Autofocus = autofocus;
+        Formatter = formatter;
         Lines = lines;
     }
 
@@ -80,7 +81,7 @@ public sealed class FormInput : StatelessComponent
     public InputTheme? Style { get; init; }
 
     /// <summary>The rule every edit passes through, handed to the <see cref="TextInput"/> it draws: <see cref="TextInput.Formatter"/>.</summary>
-    public ITextInputFormatter? Formatter { get; init; }
+    public ITextInputFormatter? Formatter { get; }
 
     public bool Obscure { get; init; }
 
@@ -111,10 +112,8 @@ public sealed class FormInput : StatelessComponent
             autofocus: Autofocus,
             obscure: Obscure,
             focusNode: FocusNode,
-            lines: Lines)
-        {
-            Formatter = Formatter,
-        };
+            formatter: Formatter,
+            lines: Lines);
         // Leaving the field is what reveals its error. Arriving is not: a form that turned red
         // as your caret entered the box would be shouting before you had a chance to type.
         return new Focus(input,

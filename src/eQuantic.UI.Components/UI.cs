@@ -798,13 +798,12 @@ public static class UI
         VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
-        bool obscure = false, FocusNode? focusNode = null, int lines = 1, ITextInputFormatter? formatter = null,
+        bool obscure = false, FocusNode? focusNode = null, ITextInputFormatter? formatter = null, int lines = 1,
         bool titleHidden = false, string? key = null) =>
         new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
-            style, semanticLabel, disabled, autofocus, obscure, focusNode, lines)
+            style, semanticLabel, disabled, autofocus, obscure, focusNode, formatter, lines)
         {
-            TitleHidden = titleHidden,
-            Formatter = formatter, Key = key,
+            TitleHidden = titleHidden, Key = key,
         };
 
     /// <summary>The search entry. Null placeholder = the SDK's localized default.</summary>

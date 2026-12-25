@@ -171,7 +171,9 @@ export function installFocusManager(): void {
   window.addEventListener('blur', onWindowBlur);
   window.addEventListener('focus', onWindowFocus);
   setFocusCommit(commitFocusNodes);
-  theManager();
+  // A page opened behind another window or in another tab loses nothing, so no `blur` says it has no keyboard: its nodes
+  // have the focus once the window does (C# twin: PhotonHost's FollowKeyboard, which reads where the app is).
+  if (!document.hasFocus()) theManager().suspend();
 }
 
 // The light module the pass's end calls holds the installer, so a layer that opens once this module has loaded (a page's

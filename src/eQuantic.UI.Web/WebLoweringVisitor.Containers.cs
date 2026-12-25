@@ -281,9 +281,10 @@ internal sealed partial class WebLoweringVisitor
     /// <summary>
     /// Wave 3 anchored overlay: a position:relative host wrapping the anchor; while Open, an
     /// invisible fixed scrim (a real Pressable — tap-outside dismisses through the ordinary event
-    /// pipeline) and the absolute panel, positioned ENTIRELY by the generated placement classes
-    /// (no JS). The gap rides the margin on the placement axis as an atomic declaration. Keep
-    /// anchors out of overflow-hidden scrollers and transformed subtrees (the documented fences).
+    /// pipeline) and the absolute panel, positioned by the generated placement classes. The gap rides
+    /// the margin on the placement axis as an atomic declaration. The runtime moves a panel only where
+    /// the classes cannot know the page: past the viewport's edge (#1933) or inside a box that cuts it
+    /// (#2681), in <c>dom/anchor-inset.ts</c>.
     /// </summary>
     private HtmlElement LowerAnchored(Anchored anchored)
     {
@@ -757,8 +758,8 @@ internal sealed partial class WebLoweringVisitor
 
     /// <summary>Spec A6 lowering: native browser scrolling — <c>overflow-y/x: auto</c> on the axis
     /// (the browser owns physics, momentum and the scrollbar); the cross axis stays hidden so content
-    /// never leaks. The programmatic Offset is a native-side concept (browser scroll state lives in
-    /// the DOM).</summary>
+    /// never leaks. The offset the view starts at is not written here: a page is sent at the top, and the
+    /// runtime scrolls the element once it is there (scroll-viewports.ts).</summary>
     private HtmlElement LowerScrollView(ScrollView scroll, bool? horizontalAxis)
     {
         var element = new RealizedElement("div")

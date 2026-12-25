@@ -44,7 +44,7 @@ export class SheetFormulaBar {
         this._sheet.holdEntryIn('formulaBar');
     }
 
-    handleKey(key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any) {
+    handleKey(key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any, _unmodified: string | null = null) {
         if (!this._sheet.editing && (key === 'Tab' || key === 'Escape')) return false;
         if (SheetKeymap$isModifierKey(key)) return false;
         this.take(true);

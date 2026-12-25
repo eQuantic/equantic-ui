@@ -714,6 +714,7 @@ public class ComponentParityFixtureTests
             new AdaptiveNode(Spacer.Fixed(24), null, Spacer.Fixed(64)) { ExpandedFrom = 980 },
             new Text("below", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
         ("adaptive-positioned-in-stack", AdaptiveCorner(), NoPresses),
+        ("fields-in-the-corners-of-a-stack", FieldsInCorners(), NoPresses),
         // A drawing whose shapes are inputs (#674): two concelhos, one picked and with a hover in every
         // member a path has, beside a line that stays a picture. Hydration adopts each path by its
         // role, its state and its classes, the hover's among them.
@@ -896,6 +897,16 @@ public class ComponentParityFixtureTests
         {
             ExpandedFrom = 980,
         });
+        return stack;
+    }
+
+    /// <summary>A bare field and one with a Focus around it, each in a corner of a stack taller than both (#1900).</summary>
+    private static Primitives.Stack FieldsInCorners()
+    {
+        var stack = new Primitives.Stack();
+        stack.Add(new Box(new BoxStyle { Width = 300, Height = 400 }));
+        stack.Add(new Positioned(new TextEntry("", null, "Bare"), top: 8, start: 8));
+        stack.Add(new Positioned(new Focus(new TextEntry("", null, "Focused")), top: 80, start: 8));
         return stack;
     }
 

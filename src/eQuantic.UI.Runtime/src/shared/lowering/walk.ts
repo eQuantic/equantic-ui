@@ -21,7 +21,7 @@ import { ambientLoweringContext, getPhotonTheme, photonComponentContext } from '
 import { beginParts, inPartsWalk, otherLowered } from '../naming-parts';
 import { adaptiveGateOpen, atomizeEntries, hashDeclaration } from '../style-atomizer';
 import type { VisualNodeValue } from '../nodes';
-import { collectBuilds, declarerAmong, lowerRecorded, patchableAt, replay, type LoweredRecord } from '../lowered-records';
+import { collectBuilds, declarerAmong, lowerRecorded, patchableAt, replay, writeByRule, type LoweredRecord } from '../lowered-records';
 import { strategyOf, type LoweringContext } from './registry';
 import { holdsServerData, takeServerData } from './server-data';
 
@@ -285,7 +285,7 @@ function isBelow(record: LoweredRecord, above: LoweredRecord): boolean {
 function relowerRecord(record: LoweredRecord, frame: ElementFrame): HtmlNode | null | undefined {
   const inputs = record.inputs as LoweringInputs;
   const node = record.position.configuration as unknown as VisualNodeValue;
-  const drawn = { root: record.root, snapshot: record.snapshot };
+  const drawn = { root: record.root, snapshot: record.snapshot, rules: record.rules };
   const outer = walkAmbients();
   setWalkAmbients(inputs.ambients);
   try {
@@ -473,9 +473,13 @@ export function decorate(node: VisualNodeValue, lowered: HtmlNode | null): HtmlN
     // and the reconciler would patch it on every hydrate. The hash is the same on both sides
     // (that cross-pin is what the atomiser exists for), so the class list stays byte-identical.
     const room = atomizeEntries({ 'scroll-margin-top': 'var(--eq-anchor-offset, 0px)' });
+    // Behind whatever classes the element has, so a rule for a component whose root it is: the difference alone does
+    // not say whether the class was appended or sorted among them.
     if (room.class) {
-      const existing = lowered.attributes['class'];
-      lowered.attributes['class'] = existing ? `${existing} ${room.class}` : room.class;
+      writeByRule(lowered, (root) => {
+        const existing = root.attributes['class'];
+        root.attributes['class'] = existing ? `${existing} ${room.class}` : room.class;
+      });
     }
   }
 

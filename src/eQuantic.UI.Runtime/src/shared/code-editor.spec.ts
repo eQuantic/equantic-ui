@@ -180,6 +180,25 @@ describe('code surface (web)', () => {
     expect(lowered.attributes['tabindex']).toBeUndefined();
   });
 
+  it('hears the key Option changed the character of, after the character it typed (#2629)', () => {
+    vi.stubGlobal('navigator', { platform: 'MacIntel' });
+    try {
+      const { editor, lowered } = surfaceFor('var x = 1;');
+      const heard: (string | null | undefined)[][] = [];
+      vi.spyOn(editor, 'handleKey').mockImplementation((key, _modifiers, _convention, _clipboard, unmodified) => {
+        heard.push([key, unmodified]);
+        return true;
+      });
+
+      const bracket = { key: '“', code: 'BracketLeft', keyCode: 219, altKey: true, metaKey: true };
+      expect(fire(lowered, 'keydown', bracket)).toBe(true);
+
+      expect(heard).toEqual([['“', '[']]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('keeps its input at the caret, so a candidate window opens where the text goes', () => {
     const { editor, lowered } = surfaceFor('one\ntwo');
     editor.selection = new CodeRange(new CodePosition(1, 2));

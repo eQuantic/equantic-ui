@@ -756,7 +756,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     /// vocabulary's. One rule answers for the parser and the construction site now, so the two never disagree (#1839).
     /// </summary>
     private static bool DeclaresDependency(IMethodSymbol ctor) =>
-        ctor.ContainingType.IsUiComponent() && ctor.Parameters.Any(p => CapabilityRule.IsDependency(p.Type));
+        ctor.ContainingType.IsUiComponent() && ctor.Parameters.Any(CapabilityRule.IsDependency);
 
     /// <summary>
     /// Whether the twin's constructor leaves this parameter out of its signature: a dependency, when its constructor
@@ -765,7 +765,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     /// before its config are counted by.
     /// </summary>
     private static bool LeavesOut(IParameterSymbol parameter, bool declaresDependency) =>
-        declaresDependency && CapabilityRule.IsDependency(parameter.Type);
+        declaresDependency && CapabilityRule.IsDependency(parameter);
 
     /// <summary>The TS literal for a parameter's C# default value: the constant it is in the parameter's
     /// type (<see cref="ConstantLiteral"/>), an enum's in the enum's representation. Shared with

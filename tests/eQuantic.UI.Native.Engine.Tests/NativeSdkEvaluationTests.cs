@@ -100,6 +100,8 @@ public class NativeSdkEvaluationTests
                 "-getItem:ProjectReference", "-getItem:PackageReference",
                 "-getItem:PartialAppManifest", "-getItem:TrimmerRootAssembly",
                 "-getProperty:StartupHookSupport",
+                "-getProperty:IntermediateOutputPath", "-getProperty:CompilerGeneratedFilesOutputPath",
+                "-getProperty:_EqGeneratedDir", "-getProperty:EqVectorsFile", "-getProperty:EqFontsFile",
             };
             args.AddRange((globalProperties ?? []).Select(property => $"-p:{property}"));
 
@@ -125,6 +127,78 @@ public class NativeSdkEvaluationTests
             try { Directory.Delete(dir, recursive: true); } catch (IOException) { /* a temp dir */ }
         }
     }
+
+    /// <summary>
+    /// On Android obj/…/generated is where the C# of an app's Java bindings goes, and .NET for Android takes every .cs
+    /// under it for a binding: it deletes them before the compile when there is nothing to bind, and compiles them a
+    /// second time when there is. So an app with a .resx never built there (#2762). What this SDK writes has a folder of
+    /// its own, and so has what the compiler writes when the app asks for it.
+    /// </summary>
+    [Fact]
+    public void OnAndroid_NothingThisSdkWritesIsInTheFolderOfTheJavaBindings()
+    {
+        var app = Evaluate("net10.0-android", globalProperties: ["EmitCompilerGeneratedFiles=true"]);
+
+        var bindings = Folder(app.Property("IntermediateOutputPath") + "generated/");
+        foreach (var written in new[] { "_EqGeneratedDir", "EqVectorsFile", "EqFontsFile", "CompilerGeneratedFilesOutputPath" })
+        {
+            var path = Folder(app.Property(written) + "/");
+            path.Should().StartWith(Folder(app.Property("IntermediateOutputPath")), $"{written} is the build's, under the platform's own folder")
+                .And.NotStartWith(bindings, $"{written} would be deleted as a Java binding, or compiled twice as one");
+        }
+        // Where no folder is named, what a build generated is found by this name, wherever it is under obj.
+        Folder(app.Property("_EqGeneratedDir")).Should().EndWith("/generated/");
+        Folder(app.Property("CompilerGeneratedFilesOutputPath") + "/").Should().Be(Folder(app.Property("_EqGeneratedDir")),
+            "the accessors, the catalogs and what the generators write are in one tree, as on every other platform");
+    }
+
+    /// <summary>
+    /// The bindings' folder named by the app itself is still the bindings' folder, however it is written, and so is every
+    /// folder in it: the accessors and what the compiler writes there would be deleted before the compile.
+    /// </summary>
+    [Theory]
+    [InlineData("obj/Debug/net10.0-android/generated")]
+    [InlineData("obj/Debug/net10.0-android/generated/")]
+    [InlineData("obj/Debug//net10.0-android/./generated")]
+    [InlineData("$(MSBuildProjectDirectory)/obj/Debug/net10.0-android/generated")]
+    [InlineData("obj/Debug/net10.0-android/generated/compiler")]
+    public void TheBindingsFolderNamedForTheCompiler_IsLeftToTheBindings(string spelled)
+    {
+        var app = Evaluate("net10.0-android", $"<CompilerGeneratedFilesOutputPath>{spelled}</CompilerGeneratedFilesOutputPath>",
+            ["EmitCompilerGeneratedFiles=true"]);
+
+        Folder(app.Property("CompilerGeneratedFilesOutputPath") + "/").Should().Be(Folder(app.Property("_EqGeneratedDir")));
+    }
+
+    /// <summary>
+    /// Everywhere else the SDK writes beside what the compiler generates, and a folder the app names for that is the
+    /// app's own choice, on Android too.
+    /// </summary>
+    [Theory]
+    [InlineData("net10.0")]
+    [InlineData("net10.0-ios")]
+    public void AwayFromAndroid_TheSdkWritesInTheCompilersOwnFolder(string targetFramework)
+    {
+        var app = Evaluate(targetFramework, globalProperties: ["EmitCompilerGeneratedFiles=true"]);
+
+        Folder(app.Property("_EqGeneratedDir")).Should().Be(Folder(app.Property("IntermediateOutputPath") + "generated/"));
+        Folder(app.Property("CompilerGeneratedFilesOutputPath") + "/").Should().Be(Folder(app.Property("_EqGeneratedDir")));
+    }
+
+    [Theory]
+    [InlineData("Written")]
+    [InlineData("obj/Debug/net10.0-android/generated-by-the-compiler")]
+    public void AFolderTheAppNamesForWhatTheCompilerGenerates_IsKeptOnAndroid(string named)
+    {
+        var app = Evaluate("net10.0-android", $"<CompilerGeneratedFilesOutputPath>{named}</CompilerGeneratedFilesOutputPath>",
+            ["EmitCompilerGeneratedFiles=true"]);
+
+        app.Property("CompilerGeneratedFilesOutputPath").Should().Be(named);
+    }
+
+    /// <summary>A path as MSBuild means it: either separator, and two in a row, name the same folder.</summary>
+    private static string Folder(string path) =>
+        System.Text.RegularExpressions.Regex.Replace(path.Replace('\\', '/'), "/{2,}", "/");
 
     /// <summary>
     /// `dotnet watch` applies an edit in the running app through a startup hook, and an app that

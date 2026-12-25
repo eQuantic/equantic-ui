@@ -897,6 +897,21 @@ describe('a field’s focus (#1900)', () => {
     expect(page.told).toEqual(['First has it', 'First lost it', 'First has it']);
   });
 
+  it('gives no node the focus on a page opened where the keyboard is not, until its window has it', async () => {
+    const windowHasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    const page = new Fields();
+    mount(page);
+    page.first.requestFocus();
+    await until(() => focusedName() === 'First');
+    expect(page.first.hasFocus, 'what is typed goes to another window').toBe(false);
+    expect(page.told).toEqual([]);
+
+    windowHasFocus.mockReturnValue(true);
+    window.dispatchEvent(new FocusEvent('focus'));
+    expect(page.first.hasPrimaryFocus).toBe(true);
+    expect(page.told).toEqual(['First has it']);
+  });
+
   it('keeps the nodes as they are when the window’s blur is a frame of the page taking the keyboard', async () => {
     const page = new Fields();
     mount(page);

@@ -161,7 +161,7 @@ the pill's 40 down.
           {
               var scrollRegions = _lastFrame.ScrollRegions;
               … var pan = (region.Element, region.Axis, region.MaxOffset, along,
-                      ScrollClock.OffsetOf(region.Element) ?? region.Fallback, along, _lastTimeMs, 0f, false, space);
+                      ScrollOffsetOf(region.Element), along, _lastTimeMs, 0f, false, space);
   ```
 
 ### A8 Text · semantics · **REFUTED**
@@ -3349,7 +3349,7 @@ the pill's 40 down.
 
   ```
   ThemeStylesheet.cs  css.AppendLine($".eq-spinner {{ opacity: 0; animation: eq-appear 1ms linear {Spinner.AppearDelayMs}ms forwards; }}");
-  EmitVisitor.Media.cs  motion.Active = true;\nvar phase = motion.TimeMs % Spinner.RevolutionMs / Spinner.RevolutionMs;   // EmitSpinner — no AppearDelayMs anywhere
+  EmitVisitor.Media.cs  motion.Active = true;\nvar phase = (float)(motion.TimeMs % Spinner.RevolutionMs) / Spinner.RevolutionMs;   // EmitSpinner — no AppearDelayMs anywhere
   ```
 
 ### B16 Skeleton · semantics · **CONFIRMED**

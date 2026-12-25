@@ -11,9 +11,10 @@ import { nodeStateFor, positionOf } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { element, sizeValue } from './styles';
 import { lowerNode } from './walk';
-import { capsAt, fills, takeAllItAsksFor } from './containers';
+import { capsAt, drawsNoBox, fills, takeAllItAsksFor } from './containers';
 import { answerFocus } from './focus-answer';
 import { autofocusText, holdsDisabled, holdsFocusable } from './focusables';
+import { mergeAtomicDeclaration } from '../style-atomizer';
 
 /**
  * The focus of a subtree (#1897, the C# LowerFocus twin): a layout-transparent host marked `data-eq-focus` for the
@@ -79,7 +80,19 @@ function focusHost(child: VisualNodeValue, mark: 'node' | 'scope'): HtmlNode {
  * it has built, and most of what an app gives a focus to is one (a field, a picker, #1900). */
 function hold(host: HtmlNode, child: HtmlNode): void {
   takeAllItAsksFor(host, child);
+  // A field's shell is as tall as its container by its class, so its host hands it that height and keeps the field's own
+  // as its least (C# twin).
+  if (isAFieldsShell(child)) mergeAtomicDeclaration(host, 'height', '100%');
   host.children.push(child);
+}
+
+/** C# `IsAFieldsShell`: whether what a child lowered to is a field's shell, read through the elements that draw no box. */
+function isAFieldsShell(node: HtmlNode): boolean {
+  if (drawsNoBox(node)) {
+    const inner = node.children.filter((child) => child.textContent === undefined);
+    return inner.length === 1 && isAFieldsShell(inner[0]);
+  }
+  return (node.attributes['class'] ?? '').split(' ').includes('eq-field');
 }
 
 /**

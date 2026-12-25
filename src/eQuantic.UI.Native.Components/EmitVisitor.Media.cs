@@ -321,7 +321,7 @@ internal sealed partial class EmitVisitor
         DisplayListBuilder builder, MotionScope motion)
     {
         motion.Active = true;
-        var phase = motion.TimeMs % Spinner.RevolutionMs / Spinner.RevolutionMs;
+        var phase = (float)(motion.TimeMs % Spinner.RevolutionMs) / Spinner.RevolutionMs;
         var tint = ink.Resolve(mode, contrast);
 
         var scale = node.Bounds.Width / 16f;
