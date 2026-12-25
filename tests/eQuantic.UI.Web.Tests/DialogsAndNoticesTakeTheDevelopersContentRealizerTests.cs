@@ -88,14 +88,14 @@ public class DialogsAndNoticesTakeTheDevelopersContentRealizerTests
     }
 
     [Fact]
-    public void TheGhostActionStillCarriesTheInitialFocusMarker_AndADestructiveOneMakesTheLayerAnAlert()
+    public void TheGhostActionStillAsksForTheFocus_AndADestructiveOneMakesTheLayerAnAlert()
     {
         var tree = Lowered(new Dialog("Delete card?", "Gone.", [new DialogAction(new Words("Keep"), null, Variant.Ghost),
             new DialogAction("Delete", null, Variant.Destructive)]));
 
-        var marked = All(tree).Where(node => node.Attributes.ContainsKey("data-eq-initial-focus")).ToArray();
-        marked.Should().ContainSingle();
-        TextOf(marked[0]).Should().Be("Keep", "the safe action takes the focus, and a component's words name it");
+        var asking = All(tree).Where(node => node.Attributes.ContainsKey("data-eq-focus")).ToArray();
+        asking.Should().ContainSingle();
+        TextOf(asking[0]).Should().Be("Keep", "the safe action takes the focus, and a component's words name it");
         All(tree).Single(node => node.Attributes.ContainsKey("aria-modal")).Attributes["role"].Should().Be("alertdialog");
     }
 
