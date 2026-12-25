@@ -23,5 +23,5 @@
 
 ## 5. The sample, the documentation and the records
 
-- [ ] 5.1 The dashboard's customer column states its least width, and the README's picture of that screen is held against the page. Verify: the page in a browser at the five windows, and the page in the picture's window, 1440 by 900, drawn the same before and after
+- [x] 5.1 The dashboard's customer column states its least width, and the README's picture of that screen is held against the page. Verify: the page in a browser at the five windows, and the page in the picture's window, 1440 by 900, drawn the same before and after
 - [x] 5.2 The wiki's Lists and Data and the page on grids in five languages, `Upgrading` in its two, `docs/FLUTTER-PARITY.md`, the ledger entry, and the company site searched for what this changes

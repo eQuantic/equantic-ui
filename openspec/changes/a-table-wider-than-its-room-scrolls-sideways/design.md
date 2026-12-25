@@ -118,13 +118,13 @@ Flutter answers the same question the same way: its horizontal `SingleChildScrol
 
 ## What the table needs from Photon
 
-A table that scrolls sideways stands inside a page that scrolls down, on a phone above all. In `PhotonHost`, a view that scrolled sideways took three things from the page around it, for a code block or a diagram as for the table, and the web does none of them. The wheel is the page's again since #2761.
+A table that scrolls sideways stands inside a page that scrolls down, on a phone above all. In `PhotonHost`, a view that scrolled sideways took three things from the page around it, for a code block or a diagram as for the table, and the web does none of them. The wheel is the page's again since #2761, and the focus moves both since #2782.
 
 | What a person does over the view | On Photon | In a browser and in Flutter |
 |---|---|---|
 | swipes up with a finger | nothing moves: `PressDown` arms the innermost view alone (#2809) | the page scrolls |
 | turns the wheel down | the view went sideways to its end first, until #2761 | the page scrolls |
-| walks with Tab to a control further down | the view is moved sideways and the page is not: `ScrollIntoView` moves the innermost view alone (#2810) | both are moved, `Scrollable.ensureVisible` walking every view outward |
+| walks with Tab to a control further down | the view was moved sideways and the page was not (#2810), until #2782: `ScrollIntoView` moved the innermost view alone | both are moved, `Scrollable.ensureVisible` walking every view outward |
 
 Shipped before the finger and the focus are fixed, this change would make a page hard to scroll on a phone wherever a table fills it. They hold for every such view, so each is fixed as itself and not in the table, and this change enters after them.
 
