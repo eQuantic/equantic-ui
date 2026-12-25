@@ -113,7 +113,8 @@ under it), so the order only matters within a kind.
 
 `PhotonTheme` keeps its five values, each as a list of one: "Exactly one shadow per node" is that language's rule
 (`Tokens.cs`), no longer the vocabulary's. `MaterialTheme` states Material Web's pairs, the ambient layer first
-because Material Web paints it last, both in Material's `shadow` role at 0.15 and 0.3 in each mode. That changes
+because Material Web paints it last, both black (Material's `shadow` role in either scheme; the vocabulary holds
+no such role of its own) at 0.15 and 0.3 in each mode. That changes
 what an app on `MaterialTheme` sees, towards Google's own: today it draws one shadow a level at alphas of its own
 (`MaterialTheme.cs`, `Shadow(0.15f, 0.36f)` to `Shadow(0.22f, 0.52f)`).
 
@@ -150,9 +151,11 @@ and a list whose kinds differ at one position does not interpolate at all. Measu
 gains an outer layer ahead of an inner one jumps to its end value at once, and the same lists with a blank outer
 layer written into the shorter one glide.
 
-So a box whose states (hover, focus, pressed, scrolled, collapsed) change how many outer layers it has writes every
-one of its lists with as many outer layers as the longest, the missing ones as `0 0 0 0 transparent`. The inner
-layers need no padding: they end the list, where CSS pads by itself. The rule is the same in C# and in the twin,
+So a box that casts an inner layer in any of its lists (at rest, hover, focus, pressed, scrolled or collapsed) writes
+every one of them with as many outer layers as the longest, the missing ones as `0 0 0 0 transparent`, and reserves
+two layers in the ring's slot, since the focus ring is two shadows. A box with no inner layer writes its lists as they
+are: an outer-only list glides without padding, and its CSS does not move. The inner layers need no padding: they end
+the list, where CSS pads by itself. The rule is the same in C# and in the twin,
 which must write the same string (the class a declaration hashes to is how hydration recognises the server's
 markup). The elevation classes of `ThemeStylesheet` write each level's list.
 
@@ -173,7 +176,9 @@ The engine's shadow becomes the blurred shape itself, in `Sdf.cs` first and tran
 - the rows are summed across the part of the shape within three standard deviations of the pixel. Eight rows hold
   the error at or below 0.018 over the grid measured; four leave 0.061 where a large radius meets a small blur;
 - a rectangle is the product of two closed forms, exact, with no sum;
-- the error function is one stated approximation, the same in C# and in the shader.
+- the error function is one stated approximation, the same in C# and in the shader;
+- a blur too small for eight rows is drawn with σ no less than 1/√12 of a device pixel, the standard deviation of a
+  pixel's own box, so a 0.5 blur does not alias. A blur of zero keeps the hard coverage.
 
 The requirement is the bound, not the recipe: within 0.02 of the Gaussian, on a grid a test draws. The engineer may
 sum fewer rows where a pixel sees no corner, and the test still holds it.
@@ -184,17 +189,19 @@ only where D6 leaves a shadow to draw.
 
 ### D6. An outer shadow is cut out under its box, and an inner one is the same function read inside out
 
-One mechanism for both kinds. A shadow command carries, beside the shadow's own rounded rectangle (offset and
-spread applied by the builder, corners by D1's rule), the box's: its bounds for an outer shadow, its padding box
-for an inner one.
+One mechanism for both kinds. A shadow command's shape is the box it is cut against: its bounds for an outer shadow,
+its padding box for an inner one. The offset, the spread and whether it is inner ride `GradientStart` and
+`GradientEnd`, the slots a solid paint leaves unused, and the shadow's own rounded rectangle is derived from them
+(`Sdf.ShadowShape`, corners by D1's rule): a second rounded rectangle is eight floats, and a solid paint's spare
+slots hold four. The GPU's uniforms carry both rectangles, the box in `ColorB` and `Gradient`.
 
 - outer: `coverage = shadow(shape) × (1 − inside(box))`
 - inner: `coverage = (1 − shadow(shape)) × inside(padding box)`
 
 where `shadow` is D5 and `inside` the antialiased coverage every fill uses. An inner shadow of no blur is then
 crisp at half pixels (Polaris's `0px 0.5px 0px 1.5px`), and a pixel wholly inside an opaque box leaves an outer
-shadow's fragment before D5 runs, which is most of a card's area. The second rectangle rides the slots a solid
-paint leaves unused, the idiom `TiledTexture` set, and `Unsafe.SizeOf<DrawCommand>()` is asserted not to grow.
+shadow's fragment before D5 runs, which is most of a card's area. `Unsafe.SizeOf<DrawCommand>()` is asserted not to
+grow.
 
 `EmitStyledChrome` paints the outer layers under the fill from the last to the first, and the inner layers over
 every fill layer and under the border, from the last to the first, so the first of each kind is on top.
@@ -203,14 +210,16 @@ every fill layer and under the border, from the last to the first, so the first 
 ### D7. One glide for the list
 
 Photon has two glides today, the elevation's four tracks and the custom list's by position. They become one, over
-D2's list, by D4's rule: by kind, then position. `GlideChannel` gains the horizontal offset. The collapsed look,
+D2's list, by D4's rule: by kind, then position. `GlideChannel` gains the horizontal offset and loses the four of
+the elevation's own glide, and `TransitionClock` remembers how many positions of each kind it drew. The collapsed look,
 which blends "elevations and shadows as their shadow lists", pairs its layers the same way on both targets.
 
 ### D8. A command is drawn where it can paint
 
 Measured, and the largest finding of this design: on Metal and on Vulkan every draw is "the fullscreen triangle (3
 vertices)" (`Rhi.cs`, `IRhiCommandList.Draw`) with nothing bounding it, so a command costs a pass over the whole
-surface whatever it paints. A thousand fills of a 4 by 4 square take 3.75 ms on a 640 by 400 surface and 62.81 ms
+surface whatever it paints. (Fixed since: #2608 landed on `main` before this change, and each GPU draw takes a
+scissor from `DisplayList.ScissorOf`, which follows a shadow's offset, spread and blur.) A thousand fills of a 4 by 4 square take 3.75 ms on a 640 by 400 surface and 62.81 ms
 on a 2560 by 1600 one. So a shadow layer costs a control what a card costs: 480 controls take 16.7 ms a frame with
 no shadow and 79.0 ms with three layers each.
 
@@ -307,9 +316,12 @@ Read in the tree: the web writes the elevation, the single shadow, the list and 
 (`ShadowList`, `WebLoweringVisitor.Containers.cs`), which CSS paints first on top, and Photon draws them in that
 order (`EmitStyledChrome`), the first underneath. `DisplayListBuilder.ShadowRRect` adds the spread to every radius.
 
-Not measured: Safari and Firefox; a device; the cost of D5 on a GPU, which the last Photon task measures once D8's
-bound is in; the lines of Material Web's file past the key shadow (the ambient layer's 0.15 is the plan's reading
-of 2026-12-19); how SwiftUI's radius maps to a Gaussian.
+Not measured: Safari and Firefox; a device; how SwiftUI's radius maps to a Gaussian.
+
+Read on 2026-12-24, with the change being written: Material Web's file to its end (the key shadow is its `::before`
+at 0.3, the ambient its `::after` at 0.15, so the ambient one is painted on top), and Fluent's light theme
+(`lightColor.ts`): `colorNeutralShadowAmbient` is `rgba(0,0,0,0.12)` and `colorNeutralShadowKey`
+`rgba(0,0,0,0.14)`.
 
 ## Open
 
@@ -323,10 +335,15 @@ Settled on 2026-12-21 by the epic's session, unless the owner objects:
 
 ## Sources, each read on 2026-12-21
 
+Material Web's file to its end, and Fluent's light theme's shadow colours
+(<https://raw.githubusercontent.com/microsoft/fluentui/master/packages/tokens/src/alias/lightColor.ts>), were read on
+2026-12-24.
+
 - CSS Backgrounds and Borders Module Level 3, sections 6.1 to 6.1.3, and the property's table (its animation
   type): <https://www.w3.org/TR/css-backgrounds-3/#box-shadow>
-- Material Web, elevation (its first 120 lines):
+- Material Web, elevation:
   <https://raw.githubusercontent.com/material-components/material-web/main/elevation/internal/_elevation.scss>
+  (read to its end on 2026-12-24)
 - Fluent UI, shadow tokens:
   <https://raw.githubusercontent.com/microsoft/fluentui/master/packages/tokens/src/utils/shadows.ts>
 - Polaris, shadow tokens:

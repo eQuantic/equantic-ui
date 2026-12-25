@@ -31,7 +31,8 @@ numbers.
       design D1, in the vocabulary's words. `IsNone` reads both offsets.
 - [ ] 2.2 `IAppTheme.Elevation` and `OverriddenTheme.Elevation` answer `IReadOnlyList<ShadowSpec>`.
 - [ ] 2.3 `BoxStyle.Shadow` and `BoxStyle.InsetHighlight` go. `BoxStyle.Shadows` and `StyleDiff.Shadows` refuse a
-      shadow of negative blur and a null list entry where they are written, as `Patterns` refuses its own.
+      shadow of negative blur, or a blur that is not a number, where they are written (a list of structs holds no null
+      entry to refuse).
 - [ ] 2.4 Every call site: `rg "Shadow = |InsetHighlight = |new ShadowSpec\(|\.Elevation\("` under `src`, `samples`
       and `tests`, by the migration lines of the proposal. `CodeEditor.cs` and `CodeGoToView.cs` set
       `Shadow = theme.Elevation(2)`: each sets `Elevation = 2` where the box states no elevation of its own, and
