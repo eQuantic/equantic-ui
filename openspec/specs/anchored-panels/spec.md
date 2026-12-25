@@ -234,7 +234,8 @@ What opens last SHALL be on top on the web: a dialog or a toast opened while a p
 opened in a dialog is over the dialog, and one opened in another panel stays over it when both leave the page's sight and come
 back. A layer that stays mounted, for its motion, opens anew each time. Among open dialogs the later one in the tree SHALL be
 on top, as on Photon, since it has the focus: one opened before it in the tree waits under it, and SHALL be raised once it
-closed. A panel in a layer that fades out, one that leaves the page or one that stays mounted, SHALL fade with it.
+closed. A panel in a layer that fades out, one that leaves the page or one that stays mounted, or in another panel that
+fades, SHALL fade with it, and one that is open already SHALL be drawn as what it is in opens.
 
 What closed SHALL leave nothing of itself: content that takes the place of a dialog, a toast or a panel that was raised SHALL be
 drawn where the page has it.
@@ -357,6 +358,12 @@ scrolls, so nothing the page holds moves as one opens.
 
 - **WHEN** a button in an open popover opens an `Overlay` with a `Motion`, and it is closed and opened again
 - **THEN** it is over the popover each time, and a menu open in it fades out as it does
+
+#### Scenario: A message that is always open in what glides
+
+- **WHEN** a field with a panel that is always open, as a message under it is, stands in a layer that stays mounted or in
+  another panel, and that opens with a motion and closes with it, twice
+- **THEN** the message is under its field each time, with no other render, and it fades out as what holds it does
 
 #### Scenario: A dialog closes over a hint
 

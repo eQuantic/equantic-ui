@@ -3,7 +3,7 @@ import { hydration, nextFrames, open } from '../support/pages';
 
 /**
  * An open panel among what opens, closes, scrolls and renders while it is open (#2806): a dialog or a toast opened after it is
- * over it, it fades with the dialog it is in, one that comes back into sight goes under what was opened from it, the wheel
+ * over it, it comes in and fades with the layer or the panel it is in, one that comes back into sight goes under what was opened from it, the wheel
  * keeps moving a cut list, what takes the element of a dialog or of a panel is drawn as if neither had been there, and a panel
  * with nothing to show costs the page nothing.
  *
@@ -13,14 +13,14 @@ import { hydration, nextFrames, open } from '../support/pages';
 // The scrollbar of a cut list takes room here, as it does on a machine with a mouse: headless Chromium hides it by default.
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
-type Scene = 'page' | 'raised' | 'closes' | 'nested' | 'long' | 'message' | 'followed' | 'mounted' | 'fades' | 'short' | 'wide' | 'glides' | 'carried' | 'under' | 'two';
+type Scene = 'page' | 'raised' | 'closes' | 'nested' | 'long' | 'message' | 'followed' | 'mounted' | 'fades' | 'short' | 'wide' | 'glides' | 'carried' | 'under' | 'two' | 'noted' | 'held';
 
 async function mount(page: Page, scene: Scene): Promise<void> {
   await open(page, '/');
   await hydration(page);
   await page.evaluate(async (scene) => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
-    const { StatefulComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Anchored, TransitionSpec, getPhotonTheme } =
+    const { StatefulComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Anchored, EdgeInsets, TransitionSpec, getPhotonTheme } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const [{ Menu }, { MenuItem }, { Select }, { Button }, { Popover }, { Dialog }, { DialogAction }, { Toast }, { Tooltip }, { Overlay }, { Sortable, SortableItem }] = await Promise.all(
       ['Menu', 'MenuItem', 'Select', 'Button', 'Popover', 'Dialog', 'DialogAction', 'Toast', 'Tooltip', 'overlay-nodes', 'sortable-nodes'].map(load));
@@ -87,6 +87,17 @@ async function mount(page: Page, scene: Scene): Promise<void> {
             const at = this.from(column(this.button('Done', () => (this.dialog = false))));
             const inside = card(300, 200, column(at, gap(100), new Text('Leave?')));
             return column(this.button('Ask', () => (this.dialog = true)), new Overlay(inside, true, 'Palette', false, this.dialog, new TransitionSpec(3, 400)));
+          }
+          // A field's message, always open, in what opens and closes with a glide.
+          case 'noted':
+          case 'held': {
+            const note = new Anchored(wide(new Text('A field')), wide(new Text('Not a number')), 'bottomStart', null, 4, true, null);
+            const inside = card(300, 260, new Box(new BoxStyle({ padding: EdgeInsets.all(40) }),
+              column(note, gap(60), new Text('Leave?'), this.button('Done', () => (this.dialog = false)))));
+            const [asks, glide] = [this.button('Ask', () => (this.dialog = true)), new TransitionSpec(3, 400)];
+            return scene === 'noted'
+              ? column(asks, new Overlay(inside, true, 'Palette', false, this.dialog, glide))
+              : column(new Anchored(asks, inside, 'bottomStart', null, 4, this.dialog, null, false, false, 'none', -1, false, null, glide));
           }
           case 'short': {
             const row = new Row(0, 'center', 'start', false, null, null, { width: SizeValue.fill });
@@ -173,7 +184,7 @@ const covered = (page: Page, selector: string) => page.evaluate((selector) => {
 }, selector);
 
 for (const [scene, what] of [['page', 'on the page'], ['raised', 'in a raised box']] as const)
-  test(`a dialog opened from a popover ${what} is over it, and a toast is over both (#2806)`, async ({ page }) => {
+  test(`a dialog opened from a popover ${what} is over it, and so is a toast (#2806)`, async ({ page }) => {
     await mount(page, scene);
     await press(page, 'Open');
     await press(page, 'Tell');
@@ -185,20 +196,22 @@ for (const [scene, what] of [['page', 'on the page'], ['raised', 'in a raised bo
     await expect(page.getByRole('dialog', { name: 'Delete it?' })).toHaveCount(0);
   });
 
-for (const [scene, what, opens, closes] of [
-  ['closes', 'the dialog', 'More', 'Discard'],
-  ['fades', 'a layer that stays mounted, which', 'Open', 'Done'],
+for (const [scene, what, holder, opens, closes] of [
+  ['closes', 'a menu fades with the dialog its item closes', '.eq-overlay', 'More', 'Discard'],
+  ['fades', 'a menu fades with a layer that stays mounted, which its item closes', '.eq-overlay', 'Open', 'Done'],
+  ['noted', 'a message that is always open fades with a layer that stays mounted', '.eq-overlay', null, 'Done'],
+  ['held', 'a message that is always open fades with the panel it is in', '.eq-anchor-panel', null, 'Done'],
 ] as const)
-  test(`a menu fades with ${what} its item closes (#2806)`, async ({ page }) => {
+  test(`${what} (#2806)`, async ({ page }) => {
     await mount(page, scene);
     await press(page, 'Ask');
     // The layer is in whole before the panel opens in it.
-    await expect.poll(() => page.locator('.eq-overlay').last().evaluate((layer) => getComputedStyle(layer).opacity)).toBe('1');
-    await press(page, opens);
-    const seen = page.evaluate(() => new Promise<[number, number][]>((done) => {
+    await expect.poll(() => page.locator(holder).first().evaluate((layer) => getComputedStyle(layer).opacity)).toBe('1');
+    if (opens) await press(page, opens);
+    const seen = page.evaluate((holder) => new Promise<[number, number][]>((done) => {
       const frames: [number, number][] = [];
-      const panel = document.querySelector('.eq-overlay .eq-anchor-panel')!;
-      const title = [...document.querySelectorAll('.eq-overlay *')].find((element) => element.textContent === 'Leave?' && !element.firstElementChild)!;
+      const panel = document.querySelector(`${holder} .eq-anchor-panel`)!;
+      const title = [...document.querySelectorAll(`${holder} *`)].find((element) => element.textContent === 'Leave?' && !element.firstElementChild)!;
       // What is drawn over the page is drawn by its own strength alone, and the title by that of everything it is in.
       const own = (element: Element) => {
         const look = getComputedStyle(element);
@@ -212,11 +225,26 @@ for (const [scene, what, opens, closes] of [
         else done(frames);
       };
       look();
-    }));
+    }), holder);
     await page.getByText(closes).click();
     const frames = await seen;
     expect(frames.length, 'the layer fades out').toBeGreaterThan(2);
     for (const [layer, menu] of frames) expect(Math.abs(layer - menu), `the frames: ${JSON.stringify(frames)}`).toBeLessThan(0.05);
+  });
+
+for (const [scene, what] of [['noted', 'a layer that stays mounted'], ['held', 'a panel']] as const)
+  test(`a message that is always open is under its field as ${what} glides in around it, each time (#2806)`, async ({ page }) => {
+    await mount(page, scene);
+    const note = page.locator('#scene .eq-anchor-panel', { hasText: 'Not a number' }).last();
+    for (const _ of ['once', 'again']) {
+      await expect(note).toBeHidden();
+      await press(page, 'Ask');
+      await expect.poll(() => note.evaluate((panel) => {
+        const [box, field] = [panel.getBoundingClientRect(), panel.parentElement!.getBoundingClientRect()];
+        return { raised: panel.matches(':popover-open'), start: Math.round(box.left - field.left), under: Math.round(box.top - field.bottom), wide: box.width };
+      })).toEqual({ raised: true, start: 0, under: 4, wide: 200 });
+      await press(page, 'Done');
+    }
   });
 
 for (const [opens, field] of [['Ask', 'dialog'], ['Tell', 'toast']] as const)

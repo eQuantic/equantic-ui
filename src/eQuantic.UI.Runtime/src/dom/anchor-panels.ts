@@ -303,10 +303,20 @@ function stand(panel: HTMLElement, host: HTMLElement): void {
 const isEmpty = (panel: HTMLElement): boolean =>
   panel.offsetWidth === 0 || panel.offsetHeight === 0;
 
-/** Whether a panel shows nothing and is staying so: one that glides is hidden still in the pass that opens it. */
+/** Whether an animation of an element is the one that shows it, and none that runs whether it is shown or not. */
+const showsIt = (animation: Animation): boolean =>
+  (animation as CSSTransition).transitionProperty === 'visibility';
+
+/** Whether a panel shows nothing and is staying so. In the pass that opens it, one that glides is hidden still, and so is one
+ * that is always open, as a field's message is, in a layer or a panel that glides: it takes the `hidden` of what holds it. */
 function isClosed(panel: HTMLElement): boolean {
   if (isEmpty(panel)) return true;
-  return getComputedStyle(panel).visibility === 'hidden' && !panel.getAnimations?.().length;
+  if (getComputedStyle(panel).visibility !== 'hidden') return false;
+  for (let at: Element | null = panel; at; at = at.parentElement) {
+    if (at !== panel && getComputedStyle(at).visibility !== 'hidden') return true;
+    if (at.getAnimations?.().some(showsIt)) return false;
+  }
+  return true;
 }
 
 /** The empty panels, which are looked at in no frame: each is placed as it gets something, with a pass or with none, as an
@@ -327,8 +337,9 @@ function isFilled(panel: HTMLElement): void {
   if (empties.delete(panel)) fills?.unobserve(panel);
 }
 
-/** What fades a panel with it in the page: the layer it is in, and what comes in and goes out in one (`Presence`). */
-const FADES = `${LAYER}, [data-eq-exit]`;
+/** What fades a panel with it in the page: the layer it is in, another panel, and what comes in and goes out in one
+ * (`Presence`). */
+const FADES = `${LAYER}, ${PANEL}, [data-eq-exit]`;
 
 /** How strongly what holds a panel is drawn now, 0 to 1. */
 function strengthOf(host: HTMLElement): number {

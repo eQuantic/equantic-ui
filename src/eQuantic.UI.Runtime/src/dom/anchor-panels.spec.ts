@@ -969,7 +969,7 @@ describe('a panel leaves with its anchor (#2806)', () => {
     const { panel } = hang();
     const own = panel.style.cssText;
     commitAnchoredPanels();
-    const glides: unknown[] = [{}];
+    const glides: unknown[] = [{ transitionProperty: 'visibility' }];
     panel.getAnimations = () => glides as Animation[];
     panel.style.visibility = 'hidden';
     await frames();
@@ -977,6 +977,25 @@ describe('a panel leaves with its anchor (#2806)', () => {
     glides.pop();
     await frames();
     expect([panel.style.cssText, isRaised(panel)]).toEqual([`${own} visibility: hidden; scale: 0;`, false]);
+  });
+
+  it('and over it in the pass that opens what holds it with a glide, which hides it still, and not for a loop in there', () => {
+    const { panel, host } = hang();
+    const layer = document.createElement('div');
+    document.body.appendChild(layer);
+    layer.append(host);
+    layer.style.visibility = 'hidden';
+    panel.style.visibility = 'hidden';
+    host.style.visibility = 'hidden';
+    host.getAnimations = () => [{ animationName: 'eq-loop' } as unknown as Animation];
+    commitAnchoredPanels();
+    expect([isRaised(panel), panel.style.scale], 'while what holds it is closed').toEqual([false, '0']);
+    layer.getAnimations = () => [{ transitionProperty: 'visibility' } as unknown as Animation];
+    commitAnchoredPanels();
+    expect([isRaised(panel), panel.style.scale], 'as that opens').toEqual([true, '']);
+    layer.style.visibility = host.style.visibility = 'visible';
+    commitAnchoredPanels();
+    expect([isRaised(panel), panel.style.scale], 'where the panel itself is closed').toEqual([false, '0']);
   });
 
   it('and takes no room while it is closed and mounted, where a scroller would scroll to it', () => {

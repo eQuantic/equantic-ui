@@ -87,8 +87,12 @@ when it closes, and a dialog takes the one of a toast that stood there. Each rai
 raised as, and let go of before anything else is raised or placed.
 
 An element of the top layer takes no opacity from the boxes around it, so a panel is drawn in each frame as strongly as the layer
-around it is. The strength is read and not the clock, so it holds for a dialog on its way out and for an `Overlay` that fades by
-its own `Motion`. It is written as a `filter`, since a panel that glides and a hint move `opacity` themselves.
+or the panel around it is. The strength is read and not the clock, so it holds for a dialog on its way out and for an `Overlay`
+that fades by its own `Motion`. It is written as a `filter`, since a panel that glides and a hint move `opacity` themselves.
+
+In the pass that opens what glides, everything in it is hidden still, a message that is always open included. A panel is closed
+only when nothing that hides it is on its way to be shown, which the transition of `visibility` says. Any other animation says
+nothing: a loop runs in a closed layer too.
 
 The scrim that takes the press outside is raised under its panel, since a box that clips would cut it as well. One that is
 painted stays in the page: it dims the page and not its own anchor, and raised it would cover it. A carried copy and the dev
