@@ -90,6 +90,12 @@ namespace eQuantic.UI.Primitives;
 /// skipping every interface would delete state rather than protect anything.
 /// </para>
 /// <para>
+/// Neither does an OBJECT EACH SIDE MAKES for itself: a node, the navigator, a form's or an editor's controller, or
+/// another object of the SDK that works with what it keeps to itself. The browser starts with the one its own code makes,
+/// so filling one in here fails the build (EQ2117): keep what was loaded in a field of its own, and hand it over in
+/// <c>Build</c>, which the server runs before the prefetch too (#2771).
+/// </para>
+/// <para>
 /// Everything else that CAN be written travels, including a <c>string</c> nobody meant to publish.
 /// A null, a delegate, and a value that fails to serialize are left out — but read that as what it
 /// is, a robustness rule so one field cannot empty the payload. It is NOT a protection: never rely

@@ -21,9 +21,12 @@ namespace eQuantic.UI.Generators;
 /// <para>
 /// A type is described when its state can cross: when it prefetches, whatever it derives from (a
 /// write-once component or an escape-hatch page alike). Every member it and its app-declared bases hold
-/// crosses, except a delegate (the browser builds its own handlers) and a dependency the browser
+/// crosses, except a delegate (the browser builds its own handlers), a dependency the browser
 /// resolves for itself (<see cref="CapabilityRule"/>, the rule the factory surface and eqc already
-/// share). A type is named by its metadata name, so a private nested component is described too.
+/// share) and a hand of the host, which each side makes for itself (<see cref="HostHandRule"/>), as the
+/// navigator is. What the server's code writes into one of those would be lost, so it fails the build
+/// with EQ2117 (<see cref="HostHandUse"/>). A type is named by its metadata name, so a private nested
+/// component is described too.
 /// </para>
 /// <para>
 /// A PAGE is described as well when the server's container hands it a value the browser cannot build
@@ -54,6 +57,13 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
         + "it, and the build sends only what it can see the browser read of it. Decide on the server, in "
         + "PrefetchAsync or a [ServerOnly] member, and keep the result in a field; or call a [ServerAction] "
         + "when the browser's state is an input.",
+        "eQuantic.UI", DiagnosticSeverity.Error, isEnabledByDefault: true);
+
+    internal static readonly DiagnosticDescriptor HostHandFilledIn = new(
+        "EQ2117", "The server fills in an object that stays with it",
+        "'{0}' fills in '{1}' on the server, at '{2}'. A {3} does not cross to the browser, which starts with one of "
+        + "its own, so what is written there would be drawn by the server and then be gone. Keep what was loaded in a "
+        + "field of its own, which crosses, and use it in Build.",
         "eQuantic.UI", DiagnosticSeverity.Error, isEnabledByDefault: true);
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -103,11 +113,11 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
     {
         public Described(string component, bool isPage, bool prefetches, IReadOnlyList<Entry> entries,
             IReadOnlyList<Entry> projected, IReadOnlyCollection<(string Declaring, string Member)> server,
-            IReadOnlyList<BoundaryStop> stops, IReadOnlyList<(string Declaring, string Member)> handed,
-            IReadOnlyList<(string Declaring, string Member)> handedAsPage)
+            IReadOnlyList<BoundaryStop> stops, IReadOnlyList<(string Declaring, string Member, BoundaryStop Stop)> filled,
+            IReadOnlyList<(string Declaring, string Member)> handed, IReadOnlyList<(string Declaring, string Member)> handedAsPage)
         {
             Component = component; IsPage = isPage; Prefetches = prefetches; Entries = entries;
-            Projected = projected; Server = server; Stops = stops; Handed = handed; HandedAsPage = handedAsPage;
+            Projected = projected; Server = server; Stops = stops; Filled = filled; Handed = handed; HandedAsPage = handedAsPage;
         }
 
         public string Component { get; }
@@ -121,6 +131,9 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
         public IReadOnlyCollection<(string Declaring, string Member)> Server { get; }
         /// <summary>As a page: the uses the projection cannot follow.</summary>
         public IReadOnlyList<BoundaryStop> Stops { get; }
+        /// <summary>When it prefetches: where its server-only code fills in a hand of the host, and the member that holds
+        /// it.</summary>
+        public IReadOnlyList<(string Declaring, string Member, BoundaryStop Stop)> Filled { get; }
         /// <summary>What its parent hands it.</summary>
         public IReadOnlyList<(string Declaring, string Member)> Handed { get; }
         /// <summary>As a page: the same, but a parameter holding a server value the browser never reads, which its twin
@@ -142,7 +155,14 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
         var described = new List<Entry>();
         foreach (var component in all.Where(c => c is not null).Select(c => c!))
         {
-            if (!component.IsPage && !pages.Contains(component.Component))
+            // A partial class is met once per declaration, and each met the same stops; and so are the components that
+            // derive from one base. A service the container hands a page is the server's to use, and what the browser
+            // reads of it crosses as its projection.
+            var isPage = component.IsPage || pages.Contains(component.Component);
+            foreach (var (declaring, member, stop) in component.Filled)
+                if (!isPage || !component.Server.Contains((declaring, member))) Report(HostHandFilledIn, stop);
+
+            if (!isPage)
             {
                 described.AddRange(component.Entries);
                 continue;
@@ -150,11 +170,14 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
 
             described.AddRange(component.Entries.Where(e => !component.Server.Contains((e.DeclaringType, e.Member))));
             described.AddRange(component.Projected);
-            // A partial class is met once per declaration, and each met the same stops.
-            foreach (var stop in component.Stops)
-                if (reported.Add($"{stop.Location.SourceTree?.FilePath}:{stop.Location.SourceSpan}:{stop.Reason}"))
-                    spc.ReportDiagnostic(Diagnostic.Create(ServerValueEscapes, stop.Location,
-                        stop.Page, stop.Value, stop.Expression, stop.Reason));
+            foreach (var stop in component.Stops) Report(ServerValueEscapes, stop);
+        }
+
+        void Report(DiagnosticDescriptor descriptor, BoundaryStop stop)
+        {
+            if (reported.Add($"{stop.Location.SourceTree?.FilePath}:{stop.Location.SourceSpan}:{stop.Reason}"))
+                spc.ReportDiagnostic(Diagnostic.Create(descriptor, stop.Location,
+                    stop.Page, stop.Value, stop.Expression, stop.Reason));
         }
 
         // A partial class is met once per declaration, so the same entries arrive more than once.
@@ -210,22 +233,24 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
         if (!prefetches && servers is null) return null;
 
         var component = MetadataName(symbol);
-        var entries = prefetches ? Crossing(symbol, component, ctx.SemanticModel.Compilation, token) : new List<Entry>();
+        var hands = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        var entries = prefetches ? Crossing(symbol, component, hands, ctx.SemanticModel.Compilation, token) : new List<Entry>();
         var projected = new List<Entry>();
         var server = new HashSet<(string Declaring, string Member)>();
         if (servers is not null)
         {
             foreach (var member in servers.Storage)
-                server.Add((MetadataName(member is IParameterSymbol parameter ? parameter.ContainingType : member.ContainingType), member.Name));
+                server.Add((DeclaringName(member), member.Name));
             foreach (var pair in servers.Projections)
-                projected.Add(new Entry(component,
-                    MetadataName(pair.Key is IParameterSymbol parameter ? parameter.ContainingType : pair.Key.ContainingType),
-                    pair.Key.Name, KindOf(pair.Key), pair.Value.ToString()));
+                projected.Add(new Entry(component, DeclaringName(pair.Key), pair.Key.Name, KindOf(pair.Key), pair.Value.ToString()));
         }
 
         var handed = Handed(symbol, [], ctx.SemanticModel.Compilation, token);
         return new Described(component, FactorySurface.IsPage(symbol), prefetches, entries, projected, server,
-            servers?.Stops ?? (IReadOnlyList<BoundaryStop>)new List<BoundaryStop>(), handed,
+            servers?.Stops ?? (IReadOnlyList<BoundaryStop>)new List<BoundaryStop>(),
+            HostHandUse.StopsOf(symbol, hands, ctx.SemanticModel.Compilation, token)
+                .Select(filled => (DeclaringName(filled.Hand), filled.Hand.Name, filled.Stop)).ToList(),
+            handed,
             servers is null ? handed : Handed(symbol,
                 servers.Storage.Where(value => !servers.Projections.ContainsKey(value)).ToList(), ctx.SemanticModel.Compilation, token));
     }
@@ -242,9 +267,12 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
 
         return HandedMembers.Of(symbol, captured, compilation, declared => declared.SourceIn(compilation))
             .SelectMany(handed => handed.Members)
-            .Select(member => (MetadataName(member.ContainingType), member.Name))
+            .Select(member => (DeclaringName(member), member.Name))
             .ToList();
     }
+
+    /// <summary>The type that keeps a member, by the name the runtime gives it.</summary>
+    private static string DeclaringName(ISymbol member) => MetadataName(member.ContainingType);
 
     /// <summary>What <c>MapPage&lt;T&gt;</c> accepts, and what carries <c>[Page]</c>: a component of either kind.</summary>
     private static bool CanBePage(INamedTypeSymbol symbol) =>
@@ -261,9 +289,10 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
         _ => "Field",
     };
 
-    /// <summary>Every member a prefetching component holds, which crosses whole.</summary>
-    private static List<Entry> Crossing(
-        INamedTypeSymbol symbol, string component, Compilation compilation, System.Threading.CancellationToken token)
+    /// <summary>Every member a prefetching component holds, which crosses whole, but the ones that stay:
+    /// <paramref name="hands"/> gains each member that holds a hand of the host.</summary>
+    private static List<Entry> Crossing(INamedTypeSymbol symbol, string component, ISet<ISymbol> hands,
+        Compilation compilation, System.Threading.CancellationToken token)
     {
         var entries = new List<Entry>();
         // The app's own types are described; a framework base's fields belong to the framework, and a
@@ -276,6 +305,11 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
                 token.ThrowIfCancellationRequested();
                 if (member is not IFieldSymbol { IsStatic: false, IsConst: false } field) continue;
                 if (Excluded(field.Type)) continue;
+                if (HostHandRule.IsHand(field.Type))
+                {
+                    hands.Add((field.AssociatedSymbol ?? field).OriginalDefinition);
+                    continue;
+                }
 
                 // An auto-property's storage is a field the compiler declares for it: the property is
                 // what crosses, read through its getter. One whose accessors guard that store through
@@ -291,8 +325,11 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
             }
 
             foreach (var parameter in CapturedParameters(type, compilation, token))
-                if (!Excluded(parameter.Type))
-                    entries.Add(new Entry(component, declaring, parameter.Name, "CapturedParameter"));
+            {
+                if (Excluded(parameter.Type)) continue;
+                if (HostHandRule.IsHand(parameter.Type)) hands.Add(parameter.OriginalDefinition);
+                else entries.Add(new Entry(component, declaring, parameter.Name, "CapturedParameter"));
+            }
         }
 
         return entries;

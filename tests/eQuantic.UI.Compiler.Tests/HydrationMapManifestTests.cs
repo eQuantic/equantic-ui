@@ -615,6 +615,42 @@ public class HydrationMapManifestTests
         Assert.Equal(handed, string.Join(",", NamesOf(twin, "$handed")));
     }
 
+    [Theory]
+    [InlineData("CodeEditorController", "editor.Document.LineCount")]
+    [InlineData("VisualNode", "(editor is Text ? 1 : 0)")]
+    [InlineData("List<CodeEditorController>", "editor.Count")]
+    public void ACapturedHandOfTheHost_IsHanded_ThoughItNeverCrosses(string type, string reads)
+    {
+        // A row is told by the controller its page gave it, as by any argument (#2771).
+        var twin = GeneratedTwin($$"""
+            using System;
+            using System.Collections.Generic;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Code;
+            using eQuantic.UI.Primitives;
+
+            namespace Shop;
+
+            public sealed class Row({{type}} editor) : StatelessComponent, IServerPrefetch
+            {
+                private int _lines;
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    _lines = 2;
+                    return Task.CompletedTask;
+                }
+
+                public override VisualNode Build(ComponentContext context) => new Text($"{_lines} {{{reads}}}", TypeRole.BodyM);
+            }
+            """, "Row");
+
+        Assert.Equal(["editor"], NamesOf(twin, "$handed"));
+        Assert.Contains("return { _lines: 'declared' };", twin);
+    }
+
     [Fact]
     public void ACapturedParameter_IsHanded_AndAComponentHandedNothing_SaysNothing()
     {

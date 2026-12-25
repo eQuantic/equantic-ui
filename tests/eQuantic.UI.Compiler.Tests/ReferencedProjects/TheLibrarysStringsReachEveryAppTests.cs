@@ -113,11 +113,14 @@ public class TheLibrarysStringsReachEveryAppTests
         }
     }
 
-    /// <summary>The SDK hands one library's text. Another that gained a resx of its own would show its keys in every app.</summary>
+    /// <summary>The SDK hands one library's text. Another that gained a resx of its own would show its keys in every app. A
+    /// library that ships its sources is no such one: its text is packed beside them, and eqc compiles both with the app that
+    /// references it, so what a page reads of it is in the app's own catalogues (the formulas' names are, #2213).</summary>
     [Fact]
     public void NoOtherLibraryOfTheSdk_HasTextOfItsOwn() =>
         Directory.EnumerateDirectories(Path.GetDirectoryName(Library())!)
             .Where(project => Path.GetFileName(project) != "eQuantic.UI.Templates")
+            .Where(project => !File.Exists(Path.Combine(project, "EqSourceLibrary.marker")))
             .Where(project => Directory.EnumerateFiles(project, "*.resx", SearchOption.AllDirectories).Any())
             .Select(Path.GetFileName)
             .Should().Equal(["eQuantic.UI.Components"], "a library with text of its own must be handed with the components' (Sdk.targets, _EqcLibraryStringsDir)");

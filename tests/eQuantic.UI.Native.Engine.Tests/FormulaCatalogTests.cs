@@ -6,7 +6,7 @@ using Xunit;
 namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
-/// The function catalogue is a registry an app adds to in C# (#989, 7b): the standard one holds the first tier exactly
+/// The function catalogue is a registry an app adds to in C# (#989, 7b): the standard one holds the tiers' lists, each
 /// as the spec lists it, an app's own function is one expression, a name already taken is refused with an exception
 /// that names it, and no catalogue changes what another holds.
 /// </summary>
@@ -22,19 +22,41 @@ public class FormulaCatalogTests
         "ISBLANK", "ISNUMBER", "ISTEXT", "ISERROR", "ISNA", "NA",
     ];
 
+    /// <summary>The logic, the text and the numbers of tier 2.</summary>
+    private static readonly string[] TierTwoText =
+    [
+        "IFS", "SWITCH", "XOR", "FIND", "SEARCH", "SUBSTITUTE", "REPLACE", "REPT", "EXACT", "VALUE", "TEXTJOIN", "PROPER",
+        "CEILING.MATH", "FLOOR.MATH", "EXP", "LN", "LOG", "LOG10", "RAND", "RANDBETWEEN",
+    ];
+
+    private static readonly string[] TierThree =
+    [
+        "DATE", "TIME", "YEAR", "MONTH", "DAY", "HOUR", "MINUTE", "SECOND", "TODAY", "NOW", "WEEKDAY", "WEEKNUM",
+        "EDATE", "EOMONTH", "DATEDIF", "DAYS", "NETWORKDAYS", "WORKDAY", "DATEVALUE", "TIMEVALUE",
+    ];
+
     private static FormulaFunction Commission() => new("COMMISSION", [new FormulaParameter("amount")],
         args => SheetValue.FromNumber(args.Number(0) * 0.05));
 
     [Fact]
-    public void TheStandardCatalogue_HoldsTierOne_AndNothingElse()
+    public void TheStandardCatalogue_HoldsTheTiers_AndNothingElse()
     {
         var names = FormulaCatalog.Standard.Functions.Select(function => function.Name).ToList();
 
-        names.Should().BeEquivalentTo(TierOne);
+        FormulaTierOne.Functions().Select(function => function.Name).Should().BeEquivalentTo(TierOne).And.HaveCount(42);
+        FormulaTierTwoText.Functions().Select(function => function.Name).Should().BeEquivalentTo(TierTwoText);
+        FormulaTierThree.Functions().Select(function => function.Name).Should().BeEquivalentTo(TierThree).And.HaveCount(20);
+        names.Should().BeEquivalentTo(FormulaTierOne.Functions().Concat(FormulaTierTwo.Functions()).Concat(FormulaTierTwoText.Functions())
+            .Concat(FormulaTierThree.Functions()).Concat(FormulaTierFour.Functions()).Select(function => function.Name));
         names.Should().OnlyHaveUniqueItems();
-        names.Should().HaveCount(42);
         names.Should().OnlyContain(name => name == name.ToUpperInvariant());
     }
+
+    [Fact]
+    public void TheVolatileFunctions_AreTheOnesThatReadTheClockOrTheDice() =>
+        FormulaTierOne.Functions().Concat(FormulaTierTwoText.Functions()).Concat(FormulaTierThree.Functions())
+            .Where(function => function.Volatile).Select(function => function.Name)
+            .Should().BeEquivalentTo(["RAND", "RANDBETWEEN", "TODAY", "NOW"]);
 
     [Fact]
     public void EveryFunction_IsFound_InAnyCase_AndKnowsItsFamily()
@@ -86,9 +108,9 @@ public class FormulaCatalogTests
         var sheet = new FormulaTestSupport();
         var evaluator = new FormulaEvaluator(sheet.Document, FormulaCatalog.Standard.With(Commission()));
 
-        evaluator.Evaluate(FormulaTestSupport.Parse("=COMMISSION(200)"), new CellRef(0, 0)).Should().Be(SheetValue.FromNumber(10));
-        evaluator.Evaluate(FormulaTestSupport.Parse("=COMMISSION(\"x\")"), new CellRef(0, 0)).Should().Be(SheetValue.FromError(SheetError.Value));
-        evaluator.Evaluate(FormulaTestSupport.Parse("=commission(SUM(100,100))+1"), new CellRef(0, 0)).Should().Be(SheetValue.FromNumber(11));
+        evaluator.Evaluate(FormulaTestSupport.Parse("=COMMISSION(200)"), new CellRef(0, 0), FormulaTestSupport.Step()).Should().Be(SheetValue.FromNumber(10));
+        evaluator.Evaluate(FormulaTestSupport.Parse("=COMMISSION(\"x\")"), new CellRef(0, 0), FormulaTestSupport.Step()).Should().Be(SheetValue.FromError(SheetError.Value));
+        evaluator.Evaluate(FormulaTestSupport.Parse("=commission(SUM(100,100))+1"), new CellRef(0, 0), FormulaTestSupport.Step()).Should().Be(SheetValue.FromNumber(11));
     }
 
     [Fact]
@@ -123,24 +145,24 @@ public class FormulaCatalogTests
 
         standard.Find("COMMISSION").Should().BeNull("an app's catalogue is its own");
         more.Find("COMMISSION").Should().NotBeNull();
-        more.Functions.Should().HaveCount(43);
+        more.Functions.Should().HaveCount(standard.Functions.Count + 1);
         standard.Find("SUM").Should().NotBeNull();
         fewer.Find("SUM").Should().BeNull();
-        fewer.Functions.Should().HaveCount(41);
-        FormulaCatalog.Standard.Functions.Should().HaveCount(42);
+        fewer.Functions.Should().HaveCount(standard.Functions.Count - 1);
+        FormulaCatalog.Standard.Functions.Should().HaveCount(standard.Functions.Count);
         FormulaCatalog.Empty.Functions.Should().BeEmpty();
     }
 
     [Fact]
     public void WithoutAName_ThatIsNotThere_IsNothing_AndLetsTheOneThatMeansToReplace()
     {
-        FormulaCatalog.Standard.Without("NOPE").Functions.Should().HaveCount(42);
+        FormulaCatalog.Standard.Without("NOPE").Functions.Should().HaveCount(FormulaCatalog.Standard.Functions.Count);
 
         var sum = new FormulaFunction("SUM", [new FormulaParameter("x")], _ => SheetValue.FromNumber(1));
         var replaced = FormulaCatalog.Standard.Without("SUM").With(sum);
         var sheet = new FormulaTestSupport();
 
-        new FormulaEvaluator(sheet.Document, replaced).Evaluate(FormulaTestSupport.Parse("=SUM(5)"), new CellRef(0, 0))
+        new FormulaEvaluator(sheet.Document, replaced).Evaluate(FormulaTestSupport.Parse("=SUM(5)"), new CellRef(0, 0), FormulaTestSupport.Step())
             .Should().Be(SheetValue.FromNumber(1));
     }
 
@@ -181,5 +203,18 @@ public class FormulaCatalogTests
         var catalog = FormulaCatalog.Empty.With(new FormulaFunction(name, [], _ => SheetValue.FromNumber(1)));
 
         catalog.Find(name).Should().NotBeNull();
+    }
+
+    [Fact]
+    public void TheConditionsAndTheLookups_AreTierTwoAndTierFour_OffsetAndIndirectAloneVolatile()
+    {
+        FormulaTierTwo.Functions().Select(function => function.Name).Should().BeEquivalentTo(
+            "SUMIF", "SUMIFS", "COUNTIF", "COUNTIFS", "AVERAGEIF", "AVERAGEIFS", "MAXIFS", "MINIFS", "MEDIAN", "MODE.SNGL",
+            "STDEV.S", "STDEV.P", "VAR.S", "VAR.P", "LARGE", "SMALL", "RANK.EQ", "SUMPRODUCT");
+        FormulaTierFour.Functions().Select(function => function.Name).Should().BeEquivalentTo(
+            "VLOOKUP", "HLOOKUP", "XLOOKUP", "MATCH", "XMATCH", "INDEX", "CHOOSE", "ROW", "COLUMN", "ROWS", "COLUMNS",
+            "OFFSET", "INDIRECT");
+        FormulaTierTwo.Functions().Concat(FormulaTierFour.Functions()).Where(function => function.Volatile)
+            .Select(function => function.Name).Should().BeEquivalentTo("OFFSET", "INDIRECT");
     }
 }

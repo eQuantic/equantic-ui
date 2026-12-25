@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class SignFunction
 {
     public static FormulaFunction Create() =>
-        new("SIGN", [new FormulaParameter("number")], Evaluate, FormulaCategory.Math);
+        new("SIGN", [new FormulaParameter("number")], Evaluate, FormulaCategory.Math)
+        {
+            LocalName = () => FormulaNames.SIGN,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         return SheetValue.FromNumber(Math.Sign(args.Number(0)));
     }

@@ -678,7 +678,8 @@ public class TypeScriptEmitter
                     EmitHydrationMap(c, carried);
                     if (carried.Count > 0)
                         EmitHandedMembers(c, HandedMembers.Of(componentSymbol,
-                            carried.Select(value => value.Key).ToHashSet(StringComparer.Ordinal), classModel.Compilation,
+                            carried.Select(value => value.Key).Concat(HydrationManifest.HandedTo(componentSymbol, classModel.Compilation))
+                                .ToHashSet(StringComparer.Ordinal), classModel.Compilation,
                             static symbol => symbol.ReadDeclarations().AsEnumerable()));
                 }
 

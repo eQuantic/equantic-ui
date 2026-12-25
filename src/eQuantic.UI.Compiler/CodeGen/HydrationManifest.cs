@@ -16,7 +16,8 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// </summary>
 internal static class HydrationManifest
 {
-    private const string AttributeName = "eQuantic.UI.Primitives.HydratedMemberAttribute";
+    private const string Hydrated = "eQuantic.UI.Primitives.HydratedMemberAttribute";
+    private const string Handed = "eQuantic.UI.Primitives.HandedMemberAttribute";
 
     /// <summary>
     /// Each value <paramref name="component"/> carries: the twin's name for it, its C# type, and the
@@ -25,14 +26,10 @@ internal static class HydrationManifest
     public static IReadOnlyList<(string Key, ITypeSymbol? Type, string? Projection)> Of(INamedTypeSymbol component, Compilation compilation)
     {
         var carried = new List<(string Key, ITypeSymbol? Type, string? Projection)>();
-        foreach (var attribute in compilation.Assembly.GetAttributes())
+        foreach (var attribute in Entries(Hydrated, component, compilation))
         {
-            if (attribute.AttributeClass?.ToDisplayString() != AttributeName) continue;
             if (attribute.ConstructorArguments is not
-                [{ Value: string componentName }, { Value: string declaringName }, { Value: string member }, { Value: int kind }])
-                continue;
-            if (!SymbolEqualityComparer.Default.Equals(
-                    compilation.GetTypeByMetadataName(componentName), component.OriginalDefinition))
+                [_, { Value: string declaringName }, { Value: string member }, { Value: int kind }])
                 continue;
 
             var projection = attribute.NamedArguments
@@ -46,6 +43,20 @@ internal static class HydrationManifest
 
         return carried;
     }
+
+    /// <summary>The twin's names for what the manifest says <paramref name="component"/>'s parent hands it, one that never
+    /// crosses included: a controller, by its instance, still says who a row is.</summary>
+    public static IEnumerable<string> HandedTo(INamedTypeSymbol component, Compilation compilation) =>
+        Entries(Handed, component, compilation)
+            .Select(attribute => attribute.ConstructorArguments is [_, _, { Value: string member }] ? member.ToCamelCase() : null)
+            .OfType<string>();
+
+    /// <summary>The attributes of one name the generator wrote for <paramref name="component"/>.</summary>
+    private static IEnumerable<AttributeData> Entries(string name, INamedTypeSymbol component, Compilation compilation) =>
+        compilation.Assembly.GetAttributes().Where(attribute =>
+            attribute.AttributeClass?.ToDisplayString() == name
+            && attribute.ConstructorArguments is [{ Value: string componentName }, ..]
+            && SymbolEqualityComparer.Default.Equals(compilation.GetTypeByMetadataName(componentName), component.OriginalDefinition));
 
     /// <summary>
     /// The type the manifest names, as the component's chain constructs it: an inherited member of
