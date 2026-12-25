@@ -1,0 +1,52 @@
+## ADDED Requirements
+
+### Requirement: A value crosses without what its twin computes
+
+Where the browser rebuilds a value on the twin eqc wrote for its type, the server SHALL leave out of what it writes the
+members that twin answers from a getter of its own and has no setter for, in a page's state, in a Server Action's
+result and in a topic's payload alike. A member the value was given SHALL cross, whatever its accessors: one with a
+setter, one handed to a constructor, one that shapes a `field` of its own, and one a record's positional parameter
+names.
+
+#### Scenario: A total each row computes
+
+- **WHEN** a page holds a `List<GridRow>` in a field, where `GridRow` stores `Qty` and `Price` and declares
+  `public int Total => Qty * Price`
+- **THEN** the served page's state holds no `total`, and the browser's rows answer `Total` as the server's do
+
+#### Scenario: A member handed to the constructor
+
+- **WHEN** a record's get-only member answers a field its constructor was handed by the member's name
+- **THEN** the member crosses, and the browser's value answers it
+
+#### Scenario: An action's result
+
+- **WHEN** a Server Action answers a `GridRow`
+- **THEN** its response holds no `total`, and the page reads the total from the row it received
+
+#### Scenario: A server with no list
+
+- **WHEN** the web root holds no `_equantic/derived-members.json`
+- **THEN** every public member crosses
+
+### Requirement: A value the browser reads as JSON crosses whole
+
+Where the browser does not rebuild a value on its twin, the server SHALL write every public member of it and of what it
+holds: under a declared `object` or an interface, inside a class or a package's type, in a shape the browser holds as no
+class of its own, and where the value's own type is not the one declared.
+
+#### Scenario: The same record in a plain class
+
+- **WHEN** a page holds a `List<GridRow>` in one field and a class whose member is a `GridRow` in another
+- **THEN** the list's rows cross without `total`, the class's row crosses with it, and the page reads the same total from
+  both
+
+#### Scenario: Held as object
+
+- **WHEN** a page's field declared `object` holds a `GridRow`
+- **THEN** the row crosses with its `total`
+
+#### Scenario: A derived record in a field of its base
+
+- **WHEN** a page's field declared `Shape` holds a `Circle`, a record derived from it that computes `Area`
+- **THEN** `area` crosses
