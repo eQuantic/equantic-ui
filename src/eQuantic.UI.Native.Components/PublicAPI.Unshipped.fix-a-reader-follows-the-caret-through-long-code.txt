@@ -3,10 +3,8 @@
 [EQX0001]eQuantic.UI.Native.Components.FieldChange.Selection.get -> eQuantic.UI.Primitives.TextSelection?
 [EQX0001]eQuantic.UI.Native.Components.FieldChange.Selection.init -> void
 [EQX0001]eQuantic.UI.Native.Components.FieldChange
-[EQX0001]eQuantic.UI.Native.Components.FieldChange.Deconstruct(out string! Text, out eQuantic.UI.Native.Components.FieldEdit? Edit, out eQuantic.UI.Primitives.TextSelection? Carried, out eQuantic.UI.Primitives.TextSelection? Selection) -> void
 [EQX0001]eQuantic.UI.Native.Components.FieldChange.Equals(eQuantic.UI.Native.Components.FieldChange other) -> bool
 [EQX0001]eQuantic.UI.Native.Components.FieldChange.FieldChange() -> void
-[EQX0001]eQuantic.UI.Native.Components.FieldChange.FieldChange(string! Text, eQuantic.UI.Native.Components.FieldEdit? Edit, eQuantic.UI.Primitives.TextSelection? Carried, eQuantic.UI.Primitives.TextSelection? Selection) -> void
 [EQX0001]override eQuantic.UI.Native.Components.FieldChange.GetHashCode() -> int
 [EQX0001]static eQuantic.UI.Native.Components.FieldChange.operator !=(eQuantic.UI.Native.Components.FieldChange left, eQuantic.UI.Native.Components.FieldChange right) -> bool
 [EQX0001]static eQuantic.UI.Native.Components.FieldChange.operator ==(eQuantic.UI.Native.Components.FieldChange left, eQuantic.UI.Native.Components.FieldChange right) -> bool
@@ -73,3 +71,7 @@
 [EQX0001]eQuantic.UI.Native.Components.FieldTold.Index.init -> void
 [EQX0001]eQuantic.UI.Native.Components.FieldTold.Change.get -> eQuantic.UI.Native.Components.FieldChange
 [EQX0001]eQuantic.UI.Native.Components.FieldTold.Change.init -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.Deconstruct(out string! Text, out eQuantic.UI.Native.Components.FieldEdit? Edit, out eQuantic.UI.Primitives.TextSelection? Carried, out eQuantic.UI.Primitives.TextSelection? Selection, out string? Heard) -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.FieldChange(string! Text, eQuantic.UI.Native.Components.FieldEdit? Edit, eQuantic.UI.Primitives.TextSelection? Carried, eQuantic.UI.Primitives.TextSelection? Selection, string? Heard = null) -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.Heard.get -> string?
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.Heard.init -> void

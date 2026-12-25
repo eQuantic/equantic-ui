@@ -1,2 +1,2 @@
 #nullable enable
-eQuantic.UI.Code.CodeEditorController.ReadWhole() -> eQuantic.UI.Primitives.TextReading
+eQuantic.UI.Code.CodeEditorController.ReadWhole() -> eQuantic.UI.Primitives.WholeReading

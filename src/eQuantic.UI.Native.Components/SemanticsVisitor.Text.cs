@@ -105,7 +105,7 @@ internal sealed partial class SemanticsVisitor
             Description: node.Description is { Length: > 0 } words ? words : null,
             Selection: new TextSelection(Math.Clamp(reading.Anchor, 0, reading.Text.Length),
                 Math.Clamp(reading.Focus, 0, reading.Text.Length)),
-            Whole: whole.Text.Length == reading.Text.Length ? null : whole));
+            Whole: whole.Text.Length == reading.Text.Length && whole.Hidden is null ? null : whole));
         // What the surface OFFERS at its caret is no part of the code's text: after the field it
         // belongs to, its rows announce as options, the one the keyboard is on selected.
         for (var i = 1; i < laidOut.Children.Count; i++) SemanticsTree.Walk(laidOut.Children[i], this);

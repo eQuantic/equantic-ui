@@ -858,8 +858,11 @@ public sealed class CodeEditorController : ICodeSurfaceModel
 
     /// <inheritdoc />
     [ServerOnly]
-    public TextReading ReadWhole() => new(CodeEditorWholeText.Of(this),
-        _document.OffsetOf(_selection.Anchor), _document.OffsetOf(_selection.Focus));
+    public WholeReading ReadWhole()
+    {
+        var (text, hidden) = CodeEditorWholeText.Of(this);
+        return new(text, _document.OffsetOf(_selection.Anchor), _document.OffsetOf(_selection.Focus), hidden);
+    }
 
     /// <summary>
     /// Asks for the keyboard: whichever host draws this editor gives it to the surface, as a click

@@ -476,7 +476,7 @@ frame is drawn.
 
 ### Requirement: A field's node says where its selection stands
 
-`SemanticNode.Selection` SHALL hold where the selection stands in the node's `Value`, in UTF-16 code units, its two ends equal for a caret. A code surface's node SHALL carry its model's `Reading` anchor and focus, and, when that reading is only a part of the model's text, the whole text and the selection counted in it as `SemanticNode.Whole`, the model's `ReadWhole`. The node of the text field being edited SHALL carry the host's anchor and caret. Every other node, a text field nobody is editing included, SHALL carry none. A password field's value SHALL be one dot for each UTF-16 code unit of its text, the dots it draws, and never the text.
+`SemanticNode.Selection` SHALL hold where the selection stands in the node's `Value`, in UTF-16 code units, its two ends equal for a caret. A code surface's node SHALL carry its model's `Reading` anchor and focus, and, when that reading is only a part of the model's text or a line of the text is drawn on no row, `SemanticNode.Whole`, the model's `ReadWhole`: the whole text, the selection counted in it, and the spans of it no row draws, as the lines under a folded header. The node of the text field being edited SHALL carry the host's anchor and caret. Every other node, a text field nobody is editing included, SHALL carry none. A password field's value SHALL be one dot for each UTF-16 code unit of its text, the dots it draws, and never the text.
 
 #### Scenario: A field the keyboard landed in
 
@@ -497,6 +497,11 @@ frame is drawn.
 
 - **WHEN** a code surface holds one line
 - **THEN** its node carries no `Whole`, since its value is all there is
+
+#### Scenario: A code surface with a fold
+
+- **WHEN** a code surface of nine lines has the five under its second line folded
+- **THEN** its node's `Whole` is the nine lines, with the span the five take, and folding changed nothing else in it
 
 #### Scenario: A password field
 
@@ -566,6 +571,8 @@ The Android bridge SHALL set a field's text selection from the node's selection,
 
 A field's whole text SHALL be the node's `Whole` when it carries one, and its value otherwise. The node and the events SHALL hold it all when it is no longer than 32,000 code units, a length at which the events of two keystrokes fit together in what Android carries at once whatever the script. A longer text SHALL be handed as a page of at most that many, which starts at a line where one starts near by, holds the caret away from its ends, and is the same page while the caret moves inside it. When the caret moves to another page, the bridge SHALL first report where the caret stood, counted in the new page, over a text that holds nothing at that place, and then the move.
 
+A move over lines no row draws, as a caret's over a fold, SHALL be heard as what is drawn between its two places. The bridge SHALL first report the caret as far from where it stands now as that text is long, over a text that holds nothing at that place, and then the move, over a text that holds the drawn text between the two.
+
 An edit of a field that does not hold the keyboard SHALL be reported only when the field's caret moved with it and stands where it ends, as a formula bar's does while a cell is typed into. After any other edit of such a field that moved its caret, the bridge SHALL report where the caret stands now over a text that holds nothing at that place, and neither the edit nor the move, so a reader that speaks what lies between two reports counts the next one from there. A field with no selection, as a sheet's surface is, SHALL have neither event.
 
 A field a person types into SHALL say its value as its text, with its name as the hint, and SHALL carry no content description, whether or not it has a caret. Any other node that has a value SHALL say its name as the content description and its value as its state, and on an Android older than 11, which has no state, the content description SHALL say both.
@@ -589,6 +596,11 @@ A field a person types into SHALL say its value as its text, with its name as th
 
 - **WHEN** the caret of a code field of several hundred thousand characters moves onto the next page of its text
 - **THEN** the caret's last place is reported counted in that page, over a text that does not reach it, and then the move, so a reader that speaks what lies between two reports speaks what the caret moved over
+
+#### Scenario: Over a fold
+
+- **WHEN** the caret of a code field stands on the header of a folded region of 500 lines, and moves down to the line under the fold
+- **THEN** what lies between the two reports is the rest of the header and the start of that line, and none of the 500 lines, and moving back up says the same
 
 #### Scenario: Another file opened while the keyboard is elsewhere
 

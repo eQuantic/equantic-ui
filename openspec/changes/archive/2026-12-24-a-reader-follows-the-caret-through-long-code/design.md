@@ -43,6 +43,13 @@ turns one, with the reader told where the caret is counted now, so a caret reads
 - **When the page turns, the caret's old place is told first, over a text with nothing at it.** TalkBack speaks what lies
   between the last place and this one out of the event's own text. It is silent when the text does not reach, and remembers
   the place all the same. One event of that kind moves its count to the new page, and the real move is read as any other.
+- **What a fold hides stays in the text, and a move over it leaves it out.** A fold is no edit: a text without its lines
+  would change each time one opened or closed, and a reader would be told that a method was deleted. So the text holds every
+  line, and the model says which spans of it no row draws. A caret steps over them, and TalkBack would speak them all, since
+  they lie between its two places. The move goes as the page's turn does: the reader is told the caret stood as far from
+  where it is now as what is drawn between the two is long, and reads the move out of a text that holds just that there. VS
+  Code hands its reader a page of the lines its view draws, so what a fold hides is not in it, and the page is other text
+  after each fold.
 - **An edit is found over the whole text** (`FieldEdits.Between`), so the guess about where one ends goes, with its flag.
 - **Android is told of the field typed into, and of one that shows what is typed.** Android's own field sends these events
   only while it is focused. A sheet shows why: moving to another cell gives its surface another announcement and its formula

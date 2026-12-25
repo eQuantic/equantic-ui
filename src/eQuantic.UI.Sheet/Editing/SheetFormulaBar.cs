@@ -55,7 +55,7 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
 
     /// <inheritdoc />
     [ServerOnly]
-    public TextReading ReadWhole() => _sheet.Editing ? _sheet.Entry.ReadWhole() : Reading;
+    public WholeReading ReadWhole() => _sheet.Editing ? _sheet.Entry.ReadWhole() : WholeReading.Of(Reading);
 
     /// <summary>Asks for the keyboard: the bar's surface takes it on its next frame.</summary>
     public void RequestFocus() => _focusVersion++;

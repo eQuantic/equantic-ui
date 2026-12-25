@@ -24,6 +24,11 @@ public class FieldReadingTests
     {
         var controller = new CodeEditorController(text, CodeLanguages.PlainText);
         controller.Selection = new CodeRange(controller.Document.PositionOf(anchor), controller.Document.PositionOf(focus));
+        return Code(controller);
+    }
+
+    private static SemanticNode Code(CodeEditorController controller)
+    {
         var reading = controller.Reading;
         return new SemanticNode(SemanticRole.CodeField, 1, new Rect(0, 0, 10, 10), "Code", reading.Text, false,
             Selection: new TextSelection(reading.Anchor, reading.Focus), Whole: controller.ReadWhole());
@@ -80,14 +85,14 @@ public class FieldReadingTests
         ISheetSurfaceModel grid = sheet;
         ICodeSurfaceModel bar = sheet.FormulaBar;
         ICodeSurfaceModel box = sheet.NameBox;
-        bar.ReadWhole().Should().Be(bar.Reading);
-        box.ReadWhole().Should().Be(box.Reading);
+        bar.ReadWhole().Should().Be(WholeReading.Of(bar.Reading));
+        box.ReadWhole().Should().Be(WholeReading.Of(box.Reading));
         box.ReadWhole().Text.Should().Be("A1");
 
         grid.HandleText("=1+2");
 
-        bar.ReadWhole().Should().Be(new TextReading("=1+2", 4, 4));
-        bar.ReadWhole().Should().Be(bar.Reading);
+        bar.ReadWhole().Should().Be(new WholeReading("=1+2", 4, 4));
+        bar.ReadWhole().Should().Be(WholeReading.Of(bar.Reading));
     }
 
     // ---- What changed ----------------------------------------------------------------------------
@@ -131,6 +136,153 @@ public class FieldReadingTests
     {
         FieldReading.Between(Code(Numbered(40), 100), Code(Numbered(40), 100), FieldReading.AndroidLimit).Should().BeNull();
         FieldReading.Between(Code(Numbered(40), 100), Code(Numbered(40), 100), 40).Should().BeNull("a page is the same page");
+    }
+
+    // ---- What no row draws -----------------------------------------------------------------------
+
+    /// <summary>An editor whose second line heads <paramref name="under"/> lines, folded, with the caret at
+    /// <paramref name="caret"/>.</summary>
+    private static CodeEditorController Folded(int under, CodePosition caret)
+    {
+        var hidden = string.Concat(Enumerable.Range(1, under).Select(line => $"    hidden {line}\n"));
+        var editor = new CodeEditorController("before\nheader\n" + hidden + "after\nlast", CodeLanguages.PlainText);
+        editor.Folding.Fold(1).Should().BeTrue();
+        editor.Selection = new CodeRange(caret);
+        return editor;
+    }
+
+    [Theory]
+    [InlineData(5, 1_000_000)]      // a text no longer than the lines around the caret
+    [InlineData(500, 1_000_000)]    // a text handed whole
+    [InlineData(500, 400)]          // one the header and the line under the fold stand on two pages of
+    public void ACaretThatStepsOverAFold_IsHeardOverWhatIsDrawn(int under, int limit)
+    {
+        var editor = Folded(under, new CodePosition(1, 2));
+        var listener = new Listener(Code(editor), limit);
+        string? Heard(CodeCommand command)
+        {
+            var before = Code(editor);
+            editor.Execute(command);
+            var now = Code(editor);
+            var change = FieldReading.Between(before, now, limit)!.Value;
+            change.Text.Length.Should().BeLessThanOrEqualTo(limit);
+            change.Selection.Should().Be(FieldReading.PartOf(now, limit).Selection, "the reader remembers where the caret stands");
+            (change.Heard ?? change.Text).Should().HaveLength(change.Text.Length);
+            return listener.Hears(change);
+        }
+
+        Heard(CodeCommand.CursorDown).Should().Be("ader\naf", "the caret is on the line drawn under the header");
+        editor.Selection.Focus.Line.Should().Be(under + 2);
+        Heard(CodeCommand.CursorDown).Should().Be("ter\nla", "nothing is hidden there");
+        Heard(CodeCommand.CursorUp).Should().Be("ter\nla");
+        Heard(CodeCommand.CursorUp).Should().Be("ader\naf");
+        Heard(CodeCommand.CursorUp).Should().Be("fore\nhe");
+
+        // Unfolded, the lines are drawn and heard again.
+        Heard(CodeCommand.CursorDown).Should().Be("fore\nhe");
+        editor.Folding.Unfold(1).Should().BeTrue();
+        Heard(CodeCommand.CursorDown).Should().Be("ader\n  ");
+    }
+
+    [Fact]
+    public void ASelectionExtendedOverAFold_KeepsItsStart()
+    {
+        var editor = Folded(500, new CodePosition(1, 2));
+        var before = Code(editor);
+        editor.Execute(CodeCommand.CursorDownSelect);
+        var now = Code(editor);
+
+        var change = FieldReading.Between(before, now, FieldReading.AndroidLimit)!.Value;
+
+        var (stood, stands) = (before.Whole!.Value.Focus, now.Whole!.Value.Focus);
+        change.Selection.Should().Be(new TextSelection(stood, stands));
+        change.Carried.Should().Be(new TextSelection(stood, stands - "ader\naf".Length), "the end that stays is where it was");
+        change.Heard![change.Carried!.Value.Focus..stands].Should().Be("ader\naf");
+    }
+
+    [Fact]
+    public void AFoldInAShortText_IsSaidBesideTheValue()
+    {
+        var editor = Folded(5, new CodePosition(1, 0));
+        var host = new PhotonHost(new CodeSurface(new Text("lines", TypeRole.BodyM), editor) { Label = "Code" },
+            PhotonTheme.Instance, TestSettings.Light, 400, 300);
+        WholeReading? Whole()
+        {
+            host.RenderFrame(new DisplayListBuilder());
+            return host.Semantics().Single(node => node.Label == "Code").Whole;
+        }
+
+        var whole = Whole()!.Value;
+        whole.Text.Should().Be(editor.Document.Text, "a fold leaves the text what it is");
+        whole.Hidden.Should().ContainSingle();
+        whole.Text[whole.Hidden![0]].Should().StartWith("    hidden 1\n").And.EndWith("    hidden 5\n");
+        Whole()!.Value.Should().Be(whole, "a frame that changed nothing reads the same node");
+
+        editor.Folding.Unfold(1);
+        Whole().Should().BeNull("every line is drawn, and the value holds them all");
+    }
+
+    [Fact]
+    public void WhatIsHidden_IsWhatTheGridDrawsOnNoRow()
+    {
+        // Down to the last line, which no break ends, so the one before it goes with it.
+        var editor = new CodeEditorController("a\nb\n  c\n  d", CodeLanguages.PlainText);
+        editor.Folding.Fold(1).Should().BeTrue();
+        var whole = editor.ReadWhole();
+        whole.Hidden.Should().Equal([3..11]);
+        whole.Text.Remove(3, 8).Should().Be("a\nb");
+
+        // A diff's side brings its own rows, whose run of unchanged lines is behind one row that says so.
+        editor = new CodeEditorController("a\nb\nc\nd\ne", CodeLanguages.PlainText);
+        editor.Grid = editor.Grid with { Rows = new CodeRows(5, [], [new CodeCollapse(1, 2, Placeholder: true)]) };
+        editor.ReadWhole().Hidden.Should().Equal([2..6]);
+        editor.Grid = editor.Grid with { Rows = new CodeRows(5, [new CodeFiller(2, 3)], []) };
+        editor.ReadWhole().Hidden.Should().BeNull("a filler is no line of the text, and every line is drawn");
+    }
+
+    [Theory]
+    [InlineData(1_000_000)]
+    [InlineData(800)]
+    public void ACaretThatGoesAboutCodeThatFolds_IsHeardOverTheLinesDrawn_AndNoOther(int limit)
+    {
+        // Thirty blocks of a header, a block in it and a line after, so that folds stand inside folds.
+        var text = string.Concat(Enumerable.Range(1, 30).Select(block =>
+            $"block {block}\n  one {block}\n    deep {block}\n    deeper {block}\n  two {block}\nend {block}\n")) + "last";
+        var editor = new CodeEditorController(text, CodeLanguages.PlainText);
+        var listener = new Listener(Code(editor), limit);
+        var random = new Random(2262);
+        CodeCommand[] moves = [CodeCommand.CursorDown, CodeCommand.CursorDown, CodeCommand.CursorUp, CodeCommand.CursorRight,
+            CodeCommand.CursorLeft, CodeCommand.CursorWordRight, CodeCommand.CursorLineEnd, CodeCommand.CursorPageDown,
+            CodeCommand.CursorPageUp, CodeCommand.ToggleFold, CodeCommand.FoldRecursively];
+        // The ends of the document are further apart than a page has room for.
+        CodeCommand[] rare = [CodeCommand.FoldAll, CodeCommand.UnfoldAll, CodeCommand.CursorDocumentStart, CodeCommand.CursorDocumentEnd];
+        var over = 0;
+        for (var step = 0; step < 4000; step++)
+        {
+            var before = Code(editor);
+            if (random.Next(100) == 0) editor.Execute(rare[random.Next(rare.Length)]);
+            else editor.Execute(moves[random.Next(moves.Length)]);
+            var (stood, stands) = (before.Whole!.Value.Focus, Code(editor).Whole!.Value.Focus);
+
+            var change = FieldReading.Between(before, Code(editor), limit);
+
+            if (stood == stands)
+            {
+                change.Should().BeNull("folding edits nothing");
+                continue;
+            }
+            // What is drawn between the two places, one character at a time.
+            var drawn = string.Concat(Enumerable.Range(Math.Min(stood, stands), Math.Abs(stands - stood))
+                .Where(at => !editor.Folding.IsHidden(editor.Document.PositionOf(at).Line)).Select(at => text[at]));
+            if (drawn.Length < Math.Abs(stands - stood)) over++;
+            var heard = listener.Hears(change!.Value);
+            if (limit > text.Length) heard.Should().Be(drawn, "step {0} went from {1} to {2}", step, stood, stands);
+            // A page has room for what is next to the caret, and a move by pages can go over more than that.
+            else if (stands > stood) drawn.Should().EndWith(heard, "step {0} went from {1} to {2}", step, stood, stands);
+            else drawn.Should().StartWith(heard, "step {0} went from {1} to {2}", step, stood, stands);
+            heard!.Length.Should().BeGreaterThanOrEqualTo(Math.Min(drawn.Length, limit / 8), "step {0}", step);
+        }
+        over.Should().BeGreaterThan(200, "the caret went over many folds");
     }
 
     // ---- Which fields are told of -----------------------------------------------------------------
@@ -307,7 +459,7 @@ public class FieldReadingTests
             if (change.Selection is not { } selection) return null;
             var (from, to) = (Math.Min(_last, selection.Focus), Math.Max(_last, selection.Focus));
             _last = selection.Focus;
-            return change.Edit is null ? change.Text[from..to] : null;
+            return change.Edit is null ? (change.Heard ?? change.Text)[from..to] : null;
         }
     }
 

@@ -19,12 +19,12 @@ replacement everywhere makes one, was never told.
 For a developer nothing in their code changes: a `CodeEditor` in a Photon app is read on Android and on Windows as those
 systems' own editors are.
 
-- `ICodeSurfaceModel` gains `ReadWhole()`, the whole text and where the selection stands in it, beside `Reading`. It never
-  crosses to the browser.
-- `SemanticNode` gains `Whole`, that reading, when its value is only a part of it.
+- `ICodeSurfaceModel` gains `ReadWhole()`, beside `Reading`: a `WholeReading`, the whole text, where the selection stands in
+  it, and which spans of it no row draws, as the lines a fold hides. It never crosses to the browser.
+- `SemanticNode` gains `Whole`, that reading, when its value is only a part of it or a line of it is not drawn.
 - **Android** tells an edit and a move over the whole text, up to 32,000 code units, which is what lets the events of two
   keystrokes cross together. Past that it hands a page of the text, which stands still while the caret moves inside it, and
-  it tells where the caret stood again when the page turns.
+  it tells where the caret stood again when the page turns. A move over a fold is heard as what is drawn between its two places.
 - **Windows** reads the document, its spans and the value from the whole text, so a move raises the selection's event alone,
   and a span held keeps its text. The lines around the caret are what the field says it shows.
 - macOS, iOS, the testers and the web keep the lines around the caret, which is what VoiceOver reads aloud on landing.
@@ -37,7 +37,7 @@ Android and Windows shells. eqc, the runtime and the web realizer do not move.
 
 **The public surface moves.** `ICodeSurfaceModel` has one more member, `SemanticNode`'s constructor and `Deconstruct` take one
 more, and `FieldEdits.Edited` goes, replaced by `FieldReading.Between`. An app that implements `ICodeSurfaceModel` itself meets
-CS0535 and answers `ReadWhole` with its whole text, or with its `Reading` when that is all there is. The developer surface does
+CS0535 and answers `ReadWhole` with its whole text, or with `WholeReading.Of(Reading)` when that is all there is. The developer surface does
 not move.
 
 It follows `docs/PRINCIPLES.md`'s rule that the structural fix beats the patch: nothing slides, so nothing has to say it slid.

@@ -68,7 +68,7 @@ public sealed class SheetNameBox : ICodeSurfaceModel
 
     /// <inheritdoc />
     [ServerOnly]
-    public TextReading ReadWhole() => Typing ? _box.ReadWhole() : Reading;
+    public WholeReading ReadWhole() => Typing ? _box.ReadWhole() : WholeReading.Of(Reading);
 
     /// <summary>Asks for the keyboard: F5 and the Go To chord, through the sheet's keymap.</summary>
     public void RequestFocus() => _focusVersion++;

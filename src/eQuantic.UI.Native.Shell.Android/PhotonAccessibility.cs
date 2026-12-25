@@ -111,7 +111,7 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
             if (change.Carried is { } carried)
                 SendSelection(index, carried, NothingToRead, change.Text.Length, node.Obscured);
             if (change.Selection is { } selection)
-                SendSelection(index, selection, change.Text, change.Text.Length, node.Obscured);
+                SendSelection(index, selection, change.Heard ?? change.Text, change.Text.Length, node.Obscured);
         }
     }
 

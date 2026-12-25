@@ -16,4 +16,10 @@ namespace eQuantic.UI.Native.Components;
 /// </param>
 /// <param name="Selection">Where the selection stands now, counted in <paramref name="Text"/>, or null when it did not
 /// move.</param>
-public readonly record struct FieldChange(string Text, FieldEdit? Edit, TextSelection? Carried, TextSelection? Selection);
+/// <param name="Heard">
+/// The text the move is read out of when that is not <paramref name="Text"/>: the caret went over lines no row draws, as a
+/// fold's, and what lies between <paramref name="Carried"/> and <paramref name="Selection"/> in this one is what is drawn
+/// between the two places. It is as long as <paramref name="Text"/>, and the same from the caret on.
+/// </param>
+public readonly record struct FieldChange(string Text, FieldEdit? Edit, TextSelection? Carried, TextSelection? Selection,
+    string? Heard = null);

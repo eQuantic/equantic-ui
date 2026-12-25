@@ -1,3 +1,4 @@
+using System.Text;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Native.Components;
@@ -101,8 +102,50 @@ public static class FieldReading
             if (stood is { } was) place = new TextSelection(Moved(was.Anchor), Moved(was.Focus));
         }
         TextSelection? carried = place is { } counted && (turned || place != stood) ? In(part, counted) : null;
-        TextSelection? selection = stands is { } at && at != place ? In(part, at) : null;
-        return carried is null && selection is null ? null : new FieldChange(part.Text, Edit: null, carried, selection);
+        if (stands is not { } at || at == place)
+            return carried is null ? null : new FieldChange(part.Text, Edit: null, carried, Selection: null);
+        return (place is { } left && now.Whole is { } whole ? OverHidden(part, whole, left, at) : null)
+            ?? new FieldChange(part.Text, Edit: null, carried, In(part, at));
+    }
+
+    /// <summary>
+    /// A move over lines no row draws, as a caret's over a fold: null when it went over none. The reader speaks what lies
+    /// between two places, so it is told the caret stood as far from where it stands as what is drawn between the two is
+    /// long, and reads the move out of a text that holds just that there.
+    /// </summary>
+    private static FieldChange? OverHidden(FieldPart part, WholeReading whole, TextSelection left, TextSelection at)
+    {
+        if (whole.Hidden is not { } hidden) return null;
+        var (from, to) = (Math.Min(left.Focus, at.Focus), Math.Max(left.Focus, at.Focus));
+        var drawn = Drawn(whole.Text, hidden, from, to);
+        if (drawn.Length == to - from) return null;
+        var stands = In(part, at);
+        // As much of it as the part has room for, from the caret on: a place is told inside the text.
+        var down = at.Focus > left.Focus;
+        var start = down ? Math.Max(0, stands.Focus - drawn.Length) : stands.Focus;
+        var end = down ? stands.Focus : Math.Min(part.Text.Length, stands.Focus + drawn.Length);
+        drawn = down ? drawn[^(end - start)..] : drawn[..(end - start)];
+        var stood = down ? start : end;
+        // A caret that went stood there whole, and the end of a selection that stays is where it was.
+        var stays = left.Anchor != left.Focus || at.Anchor != at.Focus;
+        return new FieldChange(part.Text, Edit: null, new TextSelection(stays ? In(part, left).Anchor : stood, stood), stands,
+            string.Concat(part.Text.AsSpan(0, start), drawn, part.Text.AsSpan(end)));
+    }
+
+    /// <summary>What of <paramref name="text"/> between two offsets is outside every span of
+    /// <paramref name="hidden"/>.</summary>
+    private static string Drawn(string text, IReadOnlyList<Range> hidden, int from, int to)
+    {
+        var drawn = new StringBuilder();
+        foreach (var span in hidden)
+        {
+            var (start, end) = (span.Start.GetOffset(text.Length), span.End.GetOffset(text.Length));
+            if (end <= from) continue;
+            if (start >= to) break;
+            if (start > from) drawn.Append(text, from, start - from);
+            from = Math.Min(end, to);
+        }
+        return drawn.Append(text, from, to - from).ToString();
     }
 
     /// <summary>
