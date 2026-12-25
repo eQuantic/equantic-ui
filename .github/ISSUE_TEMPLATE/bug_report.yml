@@ -1,5 +1,6 @@
 name: Bug report
 description: Something the framework does that it should not, or does not do that it should.
+type: Bug
 labels: ["bug"]
 body:
   - type: markdown

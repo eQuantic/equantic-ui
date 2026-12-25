@@ -2,7 +2,7 @@ namespace eQuantic.UI.Primitives;
 
 /// <summary>Where an <see cref="Anchored"/> panel attaches relative to its anchor: the four corner placements and the
 /// two centred ones. A panel a placement would put past the viewport's start or end edge is moved back inside
-/// (<see cref="Anchored.ViewportInset"/>, #1933); a vertical flip is the positioning fence.</summary>
+/// (<see cref="Anchored.ViewportInset"/>, #1933); a vertical flip is the positioning fence, and <see cref="Anchored"/> says where it holds.</summary>
 public enum AnchorPlacement : byte
 {
     BottomStart = 0,
