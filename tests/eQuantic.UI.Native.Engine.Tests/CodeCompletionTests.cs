@@ -936,6 +936,11 @@ public class CodeCompletionTests : IDisposable
         Type(moved, ".");
         moved.Document.Text.Should().Be("a.Rank.");
 
+        var paged = Members(preselected: false);
+        Key(paged, "PageDown");
+        Type(paged, ".");
+        paged.Document.Text.Should().Be("a.Rank.");
+
         // The word typed and taken back leaves the list's first selected again, and nobody asked for it.
         var left = Members(preselected: false);
         left.Completion.Move(1);
@@ -944,6 +949,15 @@ public class CodeCompletionTests : IDisposable
         left.Completion.IsOpen.Should().BeTrue();
         Type(left, ".");
         left.Document.Text.Should().Be("a..");
+
+        // And so does the list left and opened again.
+        var again = Members(preselected: false);
+        again.Completion.Move(1);
+        Key(again, "Escape");
+        Key(again, " ", KeyModifiers.Control);
+        SelectedLabel(again).Should().Be("Length");
+        Type(again, ".");
+        again.Document.Text.Should().Be("a..");
     }
 
     /// <summary>An answer of another provider that lands keeps the entry moved to, and that somebody moved to it.</summary>
@@ -963,6 +977,26 @@ public class CodeCompletionTests : IDisposable
         Type(editor, ".");
 
         editor.Document.Text.Should().Be("a.Rank.");
+    }
+
+    /// <summary>A provider asked again whose answer no longer has the entry moved to leaves the list's first, which nobody asked for.</summary>
+    [Fact]
+    public void ACommitCharacter_AfterAnAnswerWithoutTheEntryMovedTo_IsTypedAlone()
+    {
+        var late = new LateProvider { TriggerCharacters = ['.'] };
+        var editor = Editor("a", late);
+        Type(editor, ".");
+        late.AnswerIncomplete(0, "Length", "Rank");
+        Type(editor, "R");
+        Key(editor, "Backspace");
+        editor.Completion.Move(1);
+        SelectedLabel(editor).Should().Be("Rank");
+
+        late.AnswerItems(late.Count - 1, new CodeCompletionItem("Clone") { CommitCharacters = ['.'] });
+        Labels(editor).Should().Equal("Clone");
+        Type(editor, ".");
+
+        editor.Document.Text.Should().Be("a..");
     }
 
     private static CodeEditorController Members(bool preselected)

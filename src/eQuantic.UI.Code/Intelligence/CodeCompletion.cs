@@ -159,7 +159,6 @@ public sealed class CodeCompletion
     {
         Close(raise: false);
         _active = true;
-        _moved = false;
         _choosing = choosing;
         _edits.Clear();
         _openedBy = trigger;

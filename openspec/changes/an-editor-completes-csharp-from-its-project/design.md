@@ -29,6 +29,10 @@ A project of 109 files and 1 MB, the open file being `CodeEditor.cs`, Release, o
 | Complete after a dot | 165 ms | 22 ms | 32 ms |
 | Resolve an entry | | 3 to 29 ms | 6 to 36 ms |
 
+That was Roslyn alone, before the package. Over the package, 108 files of the same project typed key by key with other builds
+running (a load of 75 to 90 on 14 cores): a word 57 ms (p95 121), after a dot 50 ms (p95 74 to 182), an entry resolved 10 ms. The first list, asked at
+once and with the services and the project still to be made, took 1.9 to 3.6 s, which is why naming a file starts that work.
+
 And what its answers look like (`Microsoft.CodeAnalysis.CSharp.Features` 5.9.0, .NET 10):
 
 - With the character typed as the trigger, it answers for the FIRST letter of a word and not for the second. `Su` typed after a
