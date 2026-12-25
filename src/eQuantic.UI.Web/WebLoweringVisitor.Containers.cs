@@ -281,9 +281,10 @@ internal sealed partial class WebLoweringVisitor
     /// <summary>
     /// Wave 3 anchored overlay: a position:relative host wrapping the anchor; while Open, an
     /// invisible fixed scrim (a real Pressable — tap-outside dismisses through the ordinary event
-    /// pipeline) and the absolute panel, positioned ENTIRELY by the generated placement classes
-    /// (no JS). The gap rides the margin on the placement axis as an atomic declaration. Keep
-    /// anchors out of overflow-hidden scrollers and transformed subtrees (the documented fences).
+    /// pipeline) and the absolute panel, positioned by the generated placement classes. The gap rides
+    /// the margin on the placement axis as an atomic declaration. The runtime moves a panel only where
+    /// the classes cannot know the page: past the viewport's edge (#1933) or inside a box that cuts it
+    /// (#2681), in <c>dom/anchor-inset.ts</c>.
     /// </summary>
     private HtmlElement LowerAnchored(Anchored anchored)
     {
@@ -882,7 +883,7 @@ internal sealed partial class WebLoweringVisitor
         };
         // §10 dialog semantics + the trap marker (TS twin: lowerOverlay). A modal, OPEN layer is a
         // dialog: aria-modal is what tells assistive tech the page behind is inert, tabindex=-1
-        // makes the container the initial-focus fallback, and data-eq-trap is the marker the
+        // makes the container able to hold the focus when it has no control, and data-eq-trap is the marker the
         // client's controller discovers after each pass — SSR emits no listeners, exactly as
         // Pressable's click and Shortcut's chord don't. A toast layer is none of this, and a
         // closed one is not a dialog right now.
@@ -900,13 +901,15 @@ internal sealed partial class WebLoweringVisitor
         if (overlay.Motion is { } motion)
         {
             // Keep-mounted open/close (the Anchored.Motion twin): the layer fades both ways, and a
-            // closed one is hidden — gone from hit-testing and the focus order.
+            // closed one is hidden — gone from hit-testing and the focus order. It is inert too, which is how the focus
+            // manager's driver knows its controls are no stops: visibility is a style, and reading one costs a layout.
             element.Style = new HtmlStyle { Transition = MotionTransition(motion, withTransform: false) };
             if (!overlay.Open)
             {
                 element.Style.Opacity = "0";
                 element.Style.Visibility = "hidden";
                 element.Style.PointerEvents = "none";
+                element.RawAttributes = new Dictionary<string, string> { ["inert"] = "" };
             }
         }
         var layer = _frame?.Show(overlay, overlay.Child) ?? overlay.Child;

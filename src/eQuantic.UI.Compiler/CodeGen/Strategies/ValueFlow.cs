@@ -68,7 +68,9 @@ public static class ValueFlow
             conversion = outer;
             settled = Convert(conversion, node, settled, context);
         }
-        return settled;
+        return conversion is { OperatorMethod: { ReturnType.SpecialType: SpecialType.System_String } toText } && FlowsIntoText(conversion)
+            ? StringConversion.OfConverted(toText, conversion.Operand.Type, settled)
+            : settled;
     }
 
     /// <summary>Whether this conversion is one side of a comparison whose BOTH sides are chars.</summary>
@@ -98,16 +100,17 @@ public static class ValueFlow
     internal static bool FlowsIntoText(IOperation operation)
     {
         var parent = operation.Parent;
-        if (parent is IConversionOperation { IsImplicit: true } boxing && ReferenceEquals(boxing.Operand, operation))
+        // An operator of the type's own to a text is what C# adds, so it is applied and never read through.
+        if (parent is IConversionOperation { IsImplicit: true, OperatorMethod: null } boxing && ReferenceEquals(boxing.Operand, operation))
         {
             operation = boxing;
             parent = boxing.Parent;
         }
         return parent switch
         {
-            IBinaryOperation { OperatorKind: BinaryOperatorKind.Add, Type.SpecialType: SpecialType.System_String } => true,
-            ICompoundAssignmentOperation { OperatorKind: BinaryOperatorKind.Add, Type.SpecialType: SpecialType.System_String } compound
-                => ReferenceEquals(compound.Value, operation),
+            // An operator of the type's own that answers a text takes its operands as they are.
+            IBinaryOperation { OperatorKind: BinaryOperatorKind.Add, OperatorMethod: null, Type.SpecialType: SpecialType.System_String } => true,
+            ICompoundAssignmentOperation compound => StringConversion.AddsText(compound) && ReferenceEquals(compound.Value, operation),
             IInterpolationOperation { FormatString: null, Alignment: null } hole => ReferenceEquals(hole.Expression, operation),
             IArgumentOperation { Parent: IInvocationOperation { Parent: IInterpolatedStringAppendOperation } call } argument
                 => ReferenceEquals(argument.Value, operation)
@@ -205,12 +208,12 @@ public static class ValueFlow
         if (kind.IsUserDefined)
         {
             if (kind.MethodSymbol is not { Parameters: [var parameter] } method) return translated;
-            var lifted = from.IsNullableValue() && to.IsNullableValue() && !parameter.Type.IsNullableValue();
-            if (lifted) return UserDefinedOperators.Conversion(method, translated, true, context, at) ?? translated;
-            // A tuple's element has no bound tree of its own to show the standard conversions beside the
-            // operator, as an operator's operand has (Settle), so they are asked of the pair of types.
-            var operand = Beside(from, parameter.Type, translated, isChecked, context);
-            return Beside(method.ReturnType, to, UserDefinedOperators.Conversion(method, operand, false, context, at) ?? operand, isChecked, context);
+            // A text, or any reference type, is lifted to as a nullable value is: a null `Email?` is a null string.
+            var lifted = from.IsNullableValue() && (to.IsNullableValue() || to is { IsReferenceType: true }) && !parameter.Type.IsNullableValue();
+            if (!lifted) return Converted(method, from, to, translated, isChecked, context, at);
+            var value = JsExpr.Identifier("$a");
+            var made = Converted(method, from.UnwrapNullable(), to.UnwrapNullable(), value, isChecked, context, at);
+            return ReferenceEquals(made, value) ? translated : NullableLift.Unary(translated, _ => made, context);
         }
 
         // A NULLABLE conversion converts the underlying value and lets null pass: `(int?)aDouble?`
@@ -257,6 +260,19 @@ public static class ValueFlow
         // Identity, reference, boxing, null/default literals, method groups, lambdas,
         // interpolated strings, tuples: the value is already what JavaScript needs.
         return translated;
+    }
+
+    /// <summary>
+    /// A value through a type's own conversion, and the standard ones C# applies on each side of it: to what the operator
+    /// takes, and from what it answers to what is asked for. A tuple's element, a <c>foreach</c>'s and the left of a
+    /// <c>??</c> have no bound tree of their own to show them, as an operator's operand has (Settle), so they are asked of
+    /// the types.
+    /// </summary>
+    internal static JsExpr Converted(IMethodSymbol method, ITypeSymbol? from, ITypeSymbol? to, JsExpr value, bool isChecked,
+        ConversionContext context, IOperation? at = null)
+    {
+        var operand = Beside(from, method.Parameters[0].Type, value, isChecked, context);
+        return Beside(method.ReturnType, to, UserDefinedOperators.Conversion(method, operand, false, context, at) ?? operand, isChecked, context);
     }
 
     /// <summary>The standard conversion beside a user-defined one, between the two types it joins; the

@@ -6,13 +6,13 @@ import type { HtmlNode } from '../core/types';
 import { beginParts, containerLowered, controlLowered, inPartsWalk, otherLowered, partLowered } from './naming-parts';
 import { lowerRecorded, patchableAt, recordOf } from './lowered-records';
 import type { Element as Position } from './components/Element';
+import { Overlay } from './overlay-nodes';
 import {
   Anchored,
   Column,
   DescriptionPart,
   Group,
   LabelPart,
-  Overlay,
   Pressable,
   Row,
   Text,
