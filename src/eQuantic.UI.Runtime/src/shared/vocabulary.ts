@@ -674,8 +674,8 @@ export class GridTrack {
   }
   static flex(weight = 1, min = 0): GridTrack {
     // The C# refusal, word for word.
-    if (!(min >= 0) || !Number.isFinite(min)) throw new RangeError('A flexible track needs a finite minimum of at least 0dp.');
-    return new GridTrack('fill', weight, { min });
+    if (!(min >= 0) || !Number.isFinite(min)) throw refused('min', 'A flexible track needs a finite minimum of at least 0dp.');
+    return Object.assign(new GridTrack('fill', weight), { min });
   }
   static get auto(): GridTrack {
     return new GridTrack('hug', 0);

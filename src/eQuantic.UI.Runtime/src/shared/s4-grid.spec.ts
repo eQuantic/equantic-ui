@@ -5,6 +5,8 @@ import { photonTheme } from './design-system.generated';
 import { Grid, GridTrack } from './vocabulary';
 import type { LoweringContext } from './lowering';
 import type { VisualNodeValue } from './nodes';
+import { equals } from '../utils/equals';
+import { thrownType } from '../utils/test-thrown-type';
 
 const ctx: LoweringContext = { textPrimary: photonTheme.textPrimary };
 
@@ -47,7 +49,17 @@ describe('S4 grid lowering (C# cross-pin)', () => {
   });
 
   it('refuses a flexible minimum that is no width, as C# does (#2722)', () => {
-    for (const min of [-1, Infinity, NaN]) expect(() => GridTrack.flex(1, min)).toThrow(/finite minimum of at least 0dp/);
+    for (const min of [-1, Infinity, NaN]) {
+      expect(() => GridTrack.flex(1, min)).toThrow(/finite minimum of at least 0dp/);
+      expect(thrownType(() => GridTrack.flex(1, min))).toBe('System.ArgumentOutOfRangeException');
+    }
+  });
+
+  it('two flexible tracks are equal when their weights and their minimums are, as in C# (#2722)', () => {
+    expect(equals(GridTrack.flex(1, 64), GridTrack.flex(1, 64))).toBe(true);
+    expect(equals(GridTrack.flex(1, 64), GridTrack.flex(1, 200))).toBe(false);
+    expect(equals(GridTrack.flex(), GridTrack.flex(1, 64))).toBe(false);
+    expect(equals(GridTrack.flex(1, 0), GridTrack.flex())).toBe(true);
   });
 
   it('an auto-fill track lowers to a repeat of a minmax', () => {
