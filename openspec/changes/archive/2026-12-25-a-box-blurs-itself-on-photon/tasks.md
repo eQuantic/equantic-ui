@@ -15,5 +15,5 @@
 ## 3. Held
 
 - [x] 3.1 Against the browser's pixels, on the Reference backend and on Metal
-- [ ] 3.2 A test for each rule, and a wrong version of each fails one
+- [x] 3.2 A test for each rule, and a wrong version of each fails one
 - [x] 3.3 The line leaves the coverage ladder, and the member's documentation says what is drawn
