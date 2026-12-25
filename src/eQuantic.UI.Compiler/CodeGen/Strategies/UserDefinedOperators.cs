@@ -159,10 +159,14 @@ public static class UserDefinedOperators
     }
 
     /// <summary>The call of the static <paramref name="name"/> on the operator's twin, introduced where it
-    /// is called, its operands placed by the one writer of a call's arguments.</summary>
+    /// is called, its operands placed by the one writer of a call's arguments. An operator of a generic interface is
+    /// called on its closed type's statics, as its methods are (<see cref="ClosedStatics"/>, #2655): its body reads the
+    /// others through <c>this</c>.</summary>
     private static Func<IReadOnlyList<JsExpr>, JsExpr> Caller(IMethodSymbol method, string name, ConversionContext context)
     {
-        var member = JsExpr.Member(JsExpr.Identifier(method.ContainingType.IntroduceTwin(context)), name);
+        if (context.Converting is { } applied && ClosedStatics.RefusedThrough(method, applied, context)) return _ => Nothing;
+        var home = context.Converting is { } at ? ClosedStatics.Home(method.ContainingType, method, at, context) : null;
+        var member = JsExpr.Member(home ?? JsExpr.Identifier(method.ContainingType.IntroduceTwin(context)), name);
         return operands => JsExpr.Call(member, operands);
     }
 

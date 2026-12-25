@@ -352,10 +352,10 @@ public class ThemeBridgeTests
                 ["foregroundToken"] = Legs(ink.Foreground!.Value.Token!.Value),
                 ["foregroundUnder"] = "base",
                 ["hoverRole"] = "onBase",
-                ["hoverOpacity"] = (double)ink.Hover!.Background!.Value.Opacity,
+                ["hoverOpacity"] = (double)ink.Hover!.Background!.Value.Colors[0].Opacity,
                 ["hoverUnder"] = "base",
-                ["pressedOpacity"] = (double)ink.Pressed!.Background!.Value.Opacity,
-                ["hoverResolved"] = Resolved(ink.Hover.Background.Value.Resolve(PhotonTheme.Instance)),
+                ["pressedOpacity"] = (double)ink.Pressed!.Background!.Value.Colors[0].Opacity,
+                ["hoverResolved"] = Resolved(((SolidBrush)ink.Hover.Background.Value.Resolve(PhotonTheme.Instance)!).Color),
                 ["foregroundResolved"] = Resolved(ink.Foreground.Value.Resolve(PhotonTheme.Instance)),
             },
         };

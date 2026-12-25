@@ -52,6 +52,84 @@ public class VectorGradientTests
         declared.Should().HaveCount(2, "the artwork has two runs, and it was drawn twice");
     }
 
+    // Two runs whose text hashes to the same id (#1947), measured below before the tests rely on it.
+    private static VectorGradient SharedHashOne => new(0, 46, 3494, 916, 0, true,
+        [new VectorStop(0, Color.Black), new VectorStop(1, Color.White)]);
+
+    private static VectorGradient SharedHashTwo => new(0, 8, 3929, 199, 0, true,
+        [new VectorStop(0, Color.Black), new VectorStop(1, Color.White)]);
+
+    private static VectorDrawing DrawnWith(params VectorGradient[] runs) => new(0, 0, 10, 10,
+        runs.Select((run, i) => new VectorShape($"M{i} 0H{i + 1}V10H{i}Z",
+            VectorPaint.Gradients(VectorPaintKind.LinearGradient, run))).ToList());
+
+    [Fact]
+    public void TheRunsOfTheOwnershipTests_ShareTheIdTheyAreWrittenToShare()
+    {
+        WebRealizer.GradientId(StyleAtomizer.HashState(WebRealizer.GradientText(SharedHashOne)), 0)
+            .Should().Be(WebRealizer.GradientId(StyleAtomizer.HashState(WebRealizer.GradientText(SharedHashTwo)), 0));
+    }
+
+    /// <summary>
+    /// Two runs that share a hash are two definitions, in either order, and each shape names the one it was painted with:
+    /// an id names one run, on the page's one container and on a drawing realized with no sink alike.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void TwoRunsThatShareAnId_AreDeclaredTwiceAndEachShapeNamesItsOwn(bool reversed, bool withASink)
+    {
+        var (first, second) = reversed ? (SharedHashTwo, SharedHashOne) : (SharedHashOne, SharedHashTwo);
+        var channels = withASink ? new RenderChannels(Theme) : null;
+        var page = new Drawing(DrawnWith(first, second), 100, 100);
+        var rendered = channels is null
+            ? WebRealizer.Lower(page, Theme).Render()
+            : MarkupHost.DrawOnce(page, Theme, 1f, channels).Render();
+
+        var declaring = withASink ? channels!.Gradients.Container().Render() : rendered;
+        var definitions = Walk(declaring).Where(node => node.Tag == "linearGradient").ToList();
+        var ids = definitions.Select(node => node.Attributes["id"]).ToList();
+        ids.Should().OnlyHaveUniqueItems().And.HaveCount(2, "two runs, two definitions");
+
+        var paths = Walk(rendered).Where(node => node.Tag == "path").ToList();
+        paths.Should().HaveCount(2);
+        string Target(HtmlNode path) => path.Attributes["fill"]![5..^1];
+        Target(paths[0]).Should().Be(ids[0], "the first run is declared first and named by its first shape");
+        Target(paths[1]).Should().Be(ids[1]);
+        // Each definition is its own run's: the one shape's x2 and the other's, read back from the markup.
+        definitions[0].Attributes["x2"].Should().Be(TokenCss.Number(first.X2));
+        definitions[1].Attributes["x2"].Should().Be(TokenCss.Number(second.X2));
+    }
+
+    /// <summary>The same run from two drawings is one entry, whatever else the sink holds.</summary>
+    [Fact]
+    public void ARunThatMeetsAnotherRunsId_KeepsItsOwnWhenItIsPaintedAgain()
+    {
+        var sink = new GradientSink();
+        var one = VectorPaint.Gradients(VectorPaintKind.LinearGradient, SharedHashOne);
+        var two = VectorPaint.Gradients(VectorPaintKind.LinearGradient, SharedHashTwo);
+
+        var first = sink.Add(one);
+        var second = sink.Add(two);
+
+        second.Should().NotBe(first);
+        sink.Add(one).Should().Be(first);
+        sink.Add(two).Should().Be(second);
+    }
+
+    /// <summary>The kind is part of what a definition is: a linear and a radial run with one text are two elements.</summary>
+    [Fact]
+    public void ALinearAndARadialRunOfOneText_AreTwoDefinitions()
+    {
+        var sink = new GradientSink();
+        var linear = sink.Add(VectorPaint.Gradients(VectorPaintKind.LinearGradient, SharedHashOne));
+        var radial = sink.Add(VectorPaint.Gradients(VectorPaintKind.RadialGradient, SharedHashOne));
+
+        radial.Should().NotBe(linear);
+    }
+
     /// <summary>
     /// The container has to be RENDERED to be usable. `display:none` is what broke this in the
     /// first place — a paint server inside one is not rendered, and referencing it paints nothing —
@@ -62,7 +140,7 @@ public class VectorGradientTests
     public void TheContainer_IsOutOfFlowRatherThanHidden()
     {
         var sink = new GradientSink();
-        sink.Add("eq-g-test", new VectorPaint(VectorPaintKind.LinearGradient, Primitives.Color.Black)
+        sink.Add(new VectorPaint(VectorPaintKind.LinearGradient, Primitives.Color.Black)
         {
             Gradient = new VectorGradient(0, 0, 0, 1, 0, false,
                 [new VectorStop(0, Primitives.Color.Black), new VectorStop(1, Primitives.Color.White)]),
@@ -263,7 +341,7 @@ public class VectorGradientTests
                  new VectorStop(1, Color.White)])),
         };
 
-        var lines = runs.Select(entry => $"{Serialize(entry.Run)}|{WebRealizer.GradientId(entry.Run)}");
+        var lines = runs.Select(entry => $"{Serialize(entry.Run)}|{WebRealizer.GradientId(StyleAtomizer.HashState(WebRealizer.GradientText(entry.Run)), 0)}");
         var text = string.Join("\n", lines) + "\n";
         var path = FixturePath();
 
@@ -277,6 +355,76 @@ public class VectorGradientTests
         File.ReadAllText(path).Should().Be(text,
             "the ids the two producers compute are the same or hydration repaints every gradient "
             + "(EQ_UPDATE_GRADIENT_FIXTURE=1 to refresh)");
+    }
+
+    private static string ServedFixturePath([CallerFilePath] string sourcePath = "")
+    {
+        var repoRoot = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourcePath)!, "..", ".."));
+        return Path.Combine(repoRoot, "src", "eQuantic.UI.Runtime", "src", "shared", "__fixtures__", "vector-gradient-served.json");
+    }
+
+    /// <summary>
+    /// What the server declares for a page's runs, two of which share an id, written for the twin to adopt: the
+    /// container as the server wrote it and the id it gave each run. The browser takes a served id for a run when the
+    /// definition the run would be written as is the served one, so this is the proof that the comparison holds against the
+    /// bytes this producer writes (<c>EQ_UPDATE_GRADIENT_FIXTURE=1</c> to refresh).
+    /// </summary>
+    [Fact]
+    public void TheServedDefinitions_AreWrittenForTheTwinToAdopt()
+    {
+        var translucent = new VectorGradient(0, 0, 0, 1, 0, false,
+            [new VectorStop(0, Color.FromRgb(0x4f, 0xac, 0xfe)), new VectorStop(1, Color.FromRgba(0x00, 0xf2, 0xfe, 204))]);
+        var sun = new VectorGradient(0.3f, 0.3f, 0, 0, 0.4f, false,
+            [new VectorStop(0, Color.White), new VectorStop(1, Color.FromRgb(255, 204, 0))]);
+        (VectorPaintKind Kind, VectorGradient Run)[] runs =
+        [
+            (VectorPaintKind.LinearGradient, SharedHashOne), (VectorPaintKind.LinearGradient, SharedHashTwo),
+            (VectorPaintKind.RadialGradient, sun), (VectorPaintKind.LinearGradient, translucent),
+        ];
+
+        var sink = new GradientSink();
+        var served = runs.Select(entry =>
+        {
+            var id = sink.Add(VectorPaint.Gradients(entry.Kind, entry.Run));
+            return new Dictionary<string, object>
+            {
+                ["kind"] = entry.Kind == VectorPaintKind.RadialGradient ? "radialGradient" : "linearGradient",
+                ["id"] = id,
+                ["gradient"] = new Dictionary<string, object>
+                {
+                    ["userSpace"] = entry.Run.UserSpace, ["x1"] = entry.Run.X1, ["y1"] = entry.Run.Y1,
+                    ["x2"] = entry.Run.X2, ["y2"] = entry.Run.Y2, ["radius"] = entry.Run.Radius,
+                    ["stops"] = entry.Run.Stops.Select(stop => new Dictionary<string, object>
+                    {
+                        ["offset"] = stop.Offset,
+                        ["color"] = new Dictionary<string, object>
+                            { ["r"] = (int)stop.Color.R, ["g"] = (int)stop.Color.G, ["b"] = (int)stop.Color.B, ["a"] = (int)stop.Color.A },
+                    }).ToList(),
+                },
+            };
+        }).ToList();
+
+        static object Node(HtmlNode node) => new Dictionary<string, object>
+        {
+            ["tag"] = node.Tag,
+            ["attributes"] = node.Attributes.Where(attribute => attribute.Value is not null)
+                .ToDictionary(attribute => attribute.Key, attribute => attribute.Value!),
+            ["children"] = node.Children.Select(Node).ToList(),
+        };
+
+        var json = FixtureJson.Write(
+            new Dictionary<string, object> { ["runs"] = served, ["container"] = Node(sink.Container().Render()) });
+        var path = ServedFixturePath();
+
+        if (Environment.GetEnvironmentVariable("EQ_UPDATE_GRADIENT_FIXTURE") == "1")
+        {
+            File.WriteAllText(path, json);
+            return;
+        }
+
+        File.Exists(path).Should().BeTrue($"the twin reads the served definitions from {path}");
+        File.ReadAllText(path).Should().Be(json,
+            "the container the server writes is what the twin adopts (EQ_UPDATE_GRADIENT_FIXTURE=1 to refresh)");
     }
 
     /// <summary>

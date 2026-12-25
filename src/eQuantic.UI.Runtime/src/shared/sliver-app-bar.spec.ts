@@ -331,9 +331,11 @@ describe('the tree of a bar, transpiled', () => {
 });
 
 describe('the background of a bar, transpiled', () => {
-  const background = (mode: 'parallax' | 'pin' | 'none') =>
+  /** The box that cuts the background at the bar's edges. */
+  const cut = (mode: 'parallax' | 'pin' | 'none') =>
     theStack(built(bar({ flexibleSpace: new FlexibleSpaceBar(cover(), mode as never) })))
       .children[0] as unknown as Box;
+  const background = (mode: 'parallax' | 'pin' | 'none') => cut(mode).child as unknown as Box;
 
   it('fills the bar behind the toolbar and fades as the bar collapses', () => {
     const layer = background('pin');
@@ -345,6 +347,17 @@ describe('the background of a bar, transpiled', () => {
     expect(theStack(built(bar({ flexibleSpace: new FlexibleSpaceBar() }))).children).toHaveLength(
       1,
     );
+  });
+
+  it("is cut at the bar's edges by a box of the bar's size, and the bar itself is not cut", () => {
+    const box = cut('parallax');
+
+    expect(box.style.clip).toBe(true);
+    expect(box.style.width).toEqual(SizeValue.fill);
+    expect(box.style.height).toEqual(SizeValue.fill);
+    expect(box.style.collapsed ?? null).toBeNull();
+    const pinned = built(bar({ flexibleSpace: new FlexibleSpaceBar(cover()) }));
+    expect(theBar(pinned).style.clip ?? false).toBe(false);
   });
 
   // The bar's top is at -144 once it has collapsed by 144: the background's top is that and its translate.

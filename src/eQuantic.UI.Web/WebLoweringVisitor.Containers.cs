@@ -921,11 +921,37 @@ internal sealed partial class WebLoweringVisitor
     private bool PaintsNothing(Box box) =>
         box.Child is null
         && box.Style.Background is null
-        && box.Style.Gradient is null
-        && box.Style.Glow is null
-        && box.Style.Patterns is null or []
         && box.Style.BorderWidth == 0
         && box.Style.Elevation == 0;
+
+    /// <summary>
+    /// The box's <c>transition</c>. What its collapsed look names is left out, since it follows the scroll exactly (#1558).
+    /// A change to or from a fill that is not one colour applies at once (#2528), and CSS takes the transition from the
+    /// style arrived at, so a box that can show such a fill, at rest or in a state, leaves <c>background-color</c> out too:
+    /// entering the state and leaving it, the colour under the images changes with them. Where that leaves nothing and a
+    /// state sets the fill, it says so all the same, because the first child of a pressable glides <c>background-color</c>
+    /// by the theme's sheet. The twin is <c>boxTransition</c> in lowering/containers.ts.
+    /// </summary>
+    private static string? BoxTransition(in BoxStyle style, CollapsedLook? collapsed)
+    {
+        var states = StateFills(style);
+        var layered = !IsOneColor(style.Background) || states.Any(fill => !IsOneColor(fill));
+        if (!layered && collapsed is null)
+            return style.Transition is { } whole ? TokenCss.Transition(whole) : null;
+
+        var left = new HashSet<string>(collapsed?.Properties ?? (IEnumerable<string>)[], StringComparer.Ordinal);
+        if (layered) left.Add("background-color");
+        var kept = style.Transition is { } transition ? TokenCss.TransitionExcept(transition, left) : null;
+        var swaps = layered && (style.Transition is not null || states.Any(fill => fill is not null));
+        return kept ?? (swaps ? "background-color 0s" : null);
+    }
+
+    /// <summary>The fill each state of a box states, or null where it states none.</summary>
+    private static Brush?[] StateFills(in BoxStyle style) =>
+        [style.Hover?.Background, style.Focus?.Background, style.Pressed?.Background, style.Scrolled?.Background];
+
+    /// <summary>Whether a fill is nothing or one colour, which a <c>background-color</c> alone draws.</summary>
+    private static bool IsOneColor(Brush? fill) => fill is null or SolidBrush;
 
     /// <summary>
     /// A custom layout (#1556): the room is a box that fills, as a builder's is, positioned so its children's
@@ -1026,7 +1052,6 @@ internal sealed partial class WebLoweringVisitor
                 Padding = TokenCss.Padding(style.Padding),
                 PaddingBlock = TokenCss.PaddingBlock(style.Padding),
                 PaddingInline = TokenCss.PaddingInline(style.Padding),
-                BackgroundColor = style.Background is { } bg ? TokenCss.Value(bg) : null,
                 // The foreground the text and icons inside inherit when they name none (#614): CSS's
                 // own inheritance is DefaultTextStyle's, so it is one declaration here.
                 Color = style.Foreground is { } fg ? TokenCss.Value(fg) : null,
@@ -1071,10 +1096,7 @@ internal sealed partial class WebLoweringVisitor
                 AspectRatio = style.AspectRatio > 0 ? TokenCss.Number(style.AspectRatio) : null,
                 // Spec S6 — changes to the covered channels GLIDE (hover diffs, the scrolled
                 // variant, re-rendered values). Native fence: the style interpolator (snap).
-                // What the box's collapsed look names is left out: it follows the scroll exactly (#1558).
-                Transition = style.Transition is { } transition
-                    ? collapsed is null ? TokenCss.Transition(transition) : TokenCss.TransitionExcept(transition, collapsed.Properties)
-                    : null,
+                Transition = BoxTransition(style, collapsed),
                 // The CSS cursor mirror (Photon twin: a cursor region the host answers from).
                 Cursor = style.Cursor != PointerCursor.Default ? TokenCss.Cursor(style.Cursor) : null,
                 // "Draw nothing" means intercept nothing — see PaintsNothing. And the other
@@ -1085,10 +1107,9 @@ internal sealed partial class WebLoweringVisitor
                 PointerEvents = PaintsNothing(box) ? "none" : null,
             },
         };
-        // Layers compose like CSS: the FIRST entry paints on top, so a gradient sits over the glow and
-        // the patterns, and all of them over background-color (#1937).
-        if (style.Gradient is not null || style.Glow is not null || style.Patterns is { Count: > 0 })
-            new BackgroundLayers(style, _context.Theme).WriteInto(element.Style!);
+        // The fill: its bottom colour as background-color and the layers over it as background images, the
+        // first on top as CSS composes them (#1937, #2528).
+        new BackgroundLayers(style.Background, _context.Theme, DrawsBorder(style)).WriteInto(element.Style!);
 
         // ELEVATION DECIDES WHAT IS ON TOP, not just how deep the shadow is.
         //
@@ -1296,6 +1317,9 @@ internal sealed partial class WebLoweringVisitor
         return parts.Count == 0 ? null : $"{TokenCss.RingSlot}, {string.Join(", ", parts)}";
     }
 
+    /// <summary>Whether the box draws a border, under which CSS starts a gradient laid in the padding box again.</summary>
+    private static bool DrawsBorder(in BoxStyle style) => style.BorderWidth > 0 && style.BorderSides != BorderSides.None;
+
     /// <summary>
     /// The box-shadow list while a state is active, or null when the state changes no shadow and the
     /// base's list stands (#504). CSS replaces <c>box-shadow</c> whole, so a state that changes one
@@ -1322,10 +1346,9 @@ internal sealed partial class WebLoweringVisitor
     /// A list the base composes (the shadows, the background layers) is composed again from the
     /// state's members and the base's, since CSS replaces the property whole (#504).
     /// </summary>
-    private List<(string Property, string Value)> DiffDeclarations(StyleDiff diff, in BoxStyle style)
+    private List<(string Property, string Value)> DiffDeclarations(StyleDiff diff, in BoxStyle style, string variants = "s")
     {
         var declarations = new List<(string, string)>();
-        if (diff.Background is { } bg) declarations.Add(("background-color", TokenCss.Value(bg)));
         if (diff.Foreground is { } fg) declarations.Add(("color", TokenCss.Value(fg)));
         // The border along the edges the BASE draws, in the base's own shape: the shorthand for every
         // edge, per-side widths for some. The shorthand put a hover's border on all four edges of a
@@ -1351,10 +1374,15 @@ internal sealed partial class WebLoweringVisitor
         else if (diff.BorderColor is { } onlyColor) declarations.Add(("border-color", TokenCss.Value(onlyColor)));
         if (StateShadowList(style, diff) is { } shadows) declarations.Add(("box-shadow", shadows));
         if (diff.Opacity is { } alpha) declarations.Add(("opacity", TokenCss.Number(alpha)));
-        // Every list, padded for the gradient's layer: CSS repeats a short list from its start, so the
-        // base's lists would otherwise shift by one layer under the state.
-        if (diff.Gradient is { } gradient)
-            declarations.AddRange(new BackgroundLayers(style with { Gradient = gradient }, _context.Theme).Declarations());
+        // A state's fill replaces the base's whole: CSS replaces each background property on its own, so every
+        // list it writes, the base's included, is written again for the state's layers (#2528).
+        if (diff.Background is { } fill)
+        {
+            var bordered = DrawsBorder(style) || diff.BorderWidth > 0;
+            Brush?[] fills = [style.Background, .. StateFills(style)];
+            var others = fills.Select(other => new BackgroundLayers(other, _context.Theme, bordered)).ToList();
+            declarations.AddRange(new BackgroundLayers(fill, _context.Theme, bordered, variants).Replacing(others));
+        }
         if (diff.BackdropBlur is { } blur)
         {
             var filter = blur > 0 ? $"blur({TokenCss.Px(blur)})" : "none";
@@ -1401,6 +1429,11 @@ internal sealed partial class WebLoweringVisitor
                 case "background-clip": style.BackgroundClip = value; break;
                 case "-webkit-background-clip": break;
                 case "background-attachment": style.BackgroundAttachment = value; break;
+                // A varying image's custom property, which the state's image reads.
+                case var custom when custom.StartsWith("--", StringComparison.Ordinal):
+                    style.CustomProperties ??= new Dictionary<string, string>(StringComparer.Ordinal);
+                    style.CustomProperties[custom] = value;
+                    break;
                 // HtmlStyle writes both spellings from the one property.
                 case "backdrop-filter": style.BackdropFilter = value; break;
                 case "-webkit-backdrop-filter": break;
@@ -1426,7 +1459,6 @@ internal sealed partial class WebLoweringVisitor
         BorderWidth = over.BorderWidth ?? under.BorderWidth,
         Elevation = over.Elevation ?? under.Elevation,
         Opacity = over.Opacity ?? under.Opacity,
-        Gradient = over.Gradient ?? under.Gradient,
         BackdropBlur = over.BackdropBlur ?? under.BackdropBlur,
         Transform = over.Transform ?? under.Transform,
         Shadows = over.Shadows ?? under.Shadows,
@@ -1438,9 +1470,21 @@ internal sealed partial class WebLoweringVisitor
     /// <summary>Spec S5: a StyleDiff's set members as pseudo-state declarations (base values keep).</summary>
     private void AppendDiff(RealizedElement element, string pseudo, StyleDiff diff, in BoxStyle style)
     {
-        foreach (var (property, value) in DiffDeclarations(diff, style))
+        foreach (var (property, value) in DiffDeclarations(diff, style, VariantsOf(pseudo)))
             element.PseudoDeclarations.Add((pseudo, property, value));
     }
+
+    /// <summary>
+    /// The letter of the custom properties a state's varying image reads: one per state, since two states can
+    /// apply at once, and a shared name would let one state's image read the other's artwork.
+    /// </summary>
+    private static string VariantsOf(string pseudo) => pseudo switch
+    {
+        StyleSink.ControlFocus => "f",
+        StyleSink.ControlPressed => "a",
+        StyleSink.HeaderScrolled => "c",
+        _ => "h",
+    };
     private HtmlElement LowerFlex(FlexNode flex)
     {
         var horizontal = flex is Row;
@@ -1485,7 +1529,6 @@ internal sealed partial class WebLoweringVisitor
                 Padding = TokenCss.Padding(flex.Padding),
                 PaddingBlock = TokenCss.PaddingBlock(flex.Padding),
                 PaddingInline = TokenCss.PaddingInline(flex.Padding),
-                BackgroundColor = flex.Background is { } bg ? TokenCss.Value(bg) : null,
                 // A layout node that PAINTS NOTHING is not a hit target — the framework's
                 // inspiration decides it this way, and the two runtimes disagree by default:
                 // Flutter's RenderBox.hitTestSelf answers false, so a Row is invisible to a tap
@@ -1498,6 +1541,7 @@ internal sealed partial class WebLoweringVisitor
                 BorderRadius = flex.CornerRadius.IsZero ? null : TokenCss.Radius(flex.CornerRadius),
             },
         };
+        new BackgroundLayers(flex.Background, _context.Theme, bordered: false).WriteInto(element.Style!);
 
         Func<VisualNode, HtmlElement?> item = child => LowerFlexItem(child, horizontal);
         for (var index = 0; index < flex.Children.Count; index++)

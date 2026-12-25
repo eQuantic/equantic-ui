@@ -242,6 +242,43 @@ public class ACollapsedLookOnPhotonTests
         Fills(Frame(Page(Header(box), 36)), Color.FromRgb(50, 100, 150)).Should().BeTrue("a quarter of the way");
     }
 
+    /// <summary>The blend replaces the resting colour and keeps what that colour said: clipped to the padding box it stays
+    /// there, under the layers above it too, as the web writes the blend where the resting colour is (#2528).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AColourClippedToThePadding_KeepsItsClipWhileItBlends(bool layered)
+    {
+        var colour = new SolidBrush(new ColorToken(Color.FromRgb(0, 100, 200))) { ClipTo = BoxArea.Padding };
+        var box = new Box(new BoxStyle
+        {
+            Width = 80, Height = 32, BorderWidth = 4, BorderColor = Black,
+            Background = layered ? Brush.Layered(colour, new GridPattern(8, White)) : colour,
+            Collapsed = new StyleDiff { Background = new ColorToken(Color.FromRgb(200, 100, 0)) },
+        });
+
+        Filled(Frame(Page(Header(box), 36)), Color.FromRgb(50, 100, 150)).Width.Should().Be(72, "the padding box");
+    }
+
+    /// <summary>A resting fill with no colour of its own takes the blend under it, clipped as its bottom layer is: CSS
+    /// clips <c>background-color</c> as it clips the bottom image.</summary>
+    [Fact]
+    public void ABlendUnderAGradientClippedToThePadding_IsClippedToItToo()
+    {
+        var box = new Box(new BoxStyle
+        {
+            Width = 80, Height = 32, BorderWidth = 4, BorderColor = Black,
+            Background = Brush.Linear(GradientDirection.ToRight, Black, White) with { ClipTo = BoxArea.Padding },
+            Collapsed = new StyleDiff { Background = White },
+        });
+
+        Filled(Frame(Page(Header(box), 72)), Color.FromRgba(255, 255, 255, 128)).Width.Should().Be(72, "the padding box");
+    }
+
+    /// <summary>Where the frame fills with <paramref name="color"/>.</summary>
+    private static Rect Filled(DrawCommand[] frame, Color color) =>
+        frame.First(c => c.Kind == DrawCommandKind.FillRRect && c.Paint.Color == color).Shape.Rect;
+
     [Fact]
     public void ABorder_BlendsFromItsRestingColour()
     {

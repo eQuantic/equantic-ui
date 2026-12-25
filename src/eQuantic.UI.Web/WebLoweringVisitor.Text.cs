@@ -544,8 +544,8 @@ internal sealed partial class WebLoweringVisitor
         // an invisible headline), and the fill-color override is what makes the clip visible.
         if (text.Gradient is { } gradient)
         {
-            element.Style!.BackgroundImage = TokenCss.Gradient(gradient);
-            element.Style.BackgroundClip = "text";
+            new BackgroundLayers(gradient, _context.Theme, bordered: false).WriteInto(element.Style!);
+            element.Style!.BackgroundClip = "text";
             element.Style.WebkitTextFillColor = "transparent";
         }
 

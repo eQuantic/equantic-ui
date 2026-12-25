@@ -332,7 +332,7 @@ public class WikiClaimsCompile
         };
 
         Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { BorderWidth = 1 } });
-        Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { Gradient = default(LinearGradient) } });
+        Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { Background = Brush.Linear(GradientDirection.ToRight, default(ColorToken), default(ColorToken)) } });
         Assert.Throws<ArgumentOutOfRangeException>(() => new Pinned(cover) { CollapseExtent = -1 });
     }
 

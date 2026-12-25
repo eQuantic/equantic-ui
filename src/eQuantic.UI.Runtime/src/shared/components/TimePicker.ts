@@ -1,4 +1,4 @@
-import { $eq, Anchored, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DevelopmentNotices, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, ScrollView, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, TimeOnly, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Anchored, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, CornerRadii, DevelopmentNotices, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, ScrollView, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, TimeOnly, UiComponent, VisualNode } from "../runtime-exports";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { SdkStrings } from "./SdkStrings";
 import { TextInput } from "./TextInput";
@@ -81,7 +81,7 @@ export class TimePicker extends StatefulComponent {
             let highlighted = i === highlight;
             let row = new Row(gap, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: SizeValue.fill });
             row.add(new Text(TimePicker.format(slot), 'bodyM', picked ? theme.colors('primary').onSubtle : theme.textPrimary, 1));
-            list.add(new Pressable(new Box(new BoxStyle({ height: rowHeight, padding: EdgeInsets.symmetric(paddingX, 0), width: SizeValue.fill, background: picked ? theme.colors('primary').subtle : highlighted ? theme.surfaceSubtle : null, hover: picked ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), () => this.pick(slot), { role: 'option', selected: picked }));
+            list.add(new Pressable(new Box(new BoxStyle({ height: rowHeight, padding: EdgeInsets.symmetric(paddingX, 0), width: SizeValue.fill, background: picked ? Brush.fromColorToken(theme.colors('primary').subtle) : highlighted ? Brush.fromColorToken(theme.surfaceSubtle) : null, hover: picked ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), () => this.pick(slot), { role: 'option', selected: picked }));
         }
         let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: input?.panelBorderColor ?? theme.border, elevation: input?.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), height: SizeValue.fixed(TimePicker.panelHeight), clip: true }), new ScrollView(list));
         let picker: VisualNode = new Anchored(new Pressable(box, this.disabled ? null : $eq.delegates.bound(this, this.toggle), { disabled: this.disabled, label: named ? this.semanticLabel : title == null ? SdkStrings.chooseTime : null, expanded: this._open && !this.disabled }), panel, 'bottomStart', null, 4, open, $eq.delegates.bound(this, this.close), true, false, 'listbox', open ? highlight : -1);

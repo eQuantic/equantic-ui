@@ -52,10 +52,16 @@ internal sealed class ServerActionsEndpoint
     /// How an action's arguments are read: as the wire writes them, an <see cref="Primitives.UploadedFile"/>
     /// refused anywhere but as an action's own parameter (<see cref="UploadedFileArgumentConverter"/>).
     /// </summary>
-    private static readonly JsonSerializerOptions ArgumentOptions = new(Json.EqJson.Options)
+    internal static readonly JsonSerializerOptions ArgumentOptions = ReadingArguments();
+
+    /// <summary>The wire's options, with what only an argument needs: its files, and the readers of what a browser sends
+    /// that System.Text.Json cannot rebuild by itself (<see cref="Json.EqJson.ArgumentReaders"/>).</summary>
+    private static JsonSerializerOptions ReadingArguments()
     {
-        Converters = { new UploadedFileArgumentConverter() },
-    };
+        var options = new JsonSerializerOptions(Json.EqJson.Options) { Converters = { new UploadedFileArgumentConverter() } };
+        foreach (var reader in Json.EqJson.ArgumentReaders()) options.Converters.Add(reader);
+        return options;
+    }
 
     public ServerActionsEndpoint(
         IServerActionRegistry registry,

@@ -98,6 +98,105 @@ public class StyleAtomizerTests
             "the C# atomizer and the TS twin must hash identically — regenerate with EQ_UPDATE_ATOMIC_FIXTURE=1 and re-run vitest");
     }
 
+    private static string OwnershipFixturePath([CallerFilePath] string sourcePath = "")
+    {
+        var repoRoot = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourcePath)!, "..", ".."));
+        return Path.Combine(repoRoot, "src", "eQuantic.UI.Runtime", "src", "shared", "style-atomizer-ownership.fixture.json");
+    }
+
+    /// <summary>The family a key is written under: none is the resting rule, <c>scrolled</c> the pinned header's own.</summary>
+    private static readonly string?[] Families =
+        [null, ":hover", StyleSink.ControlHover, StyleSink.ControlFocus, StyleSink.ControlPressed,
+         StyleSink.HeaderScrolled, StyleSink.HeaderCollapsed, "scrolled"];
+
+    private static string Mint(StyleSink sink, string? family, string prop, string value) =>
+        family == "scrolled" ? sink.ClassForScrolled(prop, value) : sink.ClassFor(prop, value, family);
+
+    private static string Entry(string? family, string prop, string value, string className, string? rule = null)
+    {
+        static string J(string? text) => text is null ? "null" : System.Text.Json.JsonSerializer.Serialize(text);
+        return $"{{\"family\":{J(family)},\"prop\":{J(prop)},\"value\":{J(value)},\"class\":{J(className)}"
+            + (rule is null ? "}" : $",\"rule\":{J(rule)}}}");
+    }
+
+    /// <summary>
+    /// Both producers write the same rule, for every family, and name the same keys alike when two of them share a hash,
+    /// in every order the fixture holds: C# writes the file (<c>EQ_UPDATE_ATOMIC_FIXTURE=1</c>) and the twin replays it
+    /// (#1947). The rule's text is what the browser compares a served sheet's rules with, so a drift in either writer is
+    /// a failed test before it is a repainted page.
+    /// </summary>
+    [Fact]
+    public void EveryFamilysRule_AndEveryProbe_MatchTheSharedFixture()
+    {
+        (string Prop, string Value)[] declarations =
+        [
+            ("padding", "8px"),
+            ("backdrop-filter", "blur(8px)"),
+            ("background-image", "url(\"https://cdn.example.com/a</style>b.png\")"),
+            ("background-image", DataUrl.Css("https://cdn.example.com/c{d}.png")),
+        ];
+        var rules = new List<string>();
+        foreach (var family in Families)
+            foreach (var (prop, value) in declarations)
+            {
+                var sink = new StyleSink();
+                var className = Mint(sink, family, prop, value);
+                rules.Add("    " + Entry(family, prop, value, className, sink.Css));
+            }
+
+        (string? Family, string Prop, string Value) hidden = (null, "display", "none");
+        (string? Family, string Prop, string Value) one = (null, "background-image", SourceOne);
+        (string? Family, string Prop, string Value) two = (null, "background-image", SourceTwo);
+        (string? Family, string Prop, string Value) source = (null, "background-image", SourceOfAHiddenDeclarationsName);
+        (string? Family, string Prop, string Value) state = (":hover", "background-image", SourceOfAStatesName);
+        (string? Family, string Prop, string Value) scroll = ("scrolled", "background-image", SourceOfAScrollsName);
+        (string? Family, string Prop, string Value) probed = (null, "background-image", SourceOfAProbedName);
+        (string? Family, string Prop, string Value)[][] sequences =
+        [
+            [one, two], [two, one],
+            [hidden, source], [source, hidden],
+            [hidden, state], [state, hidden],
+            [hidden, scroll], [scroll, hidden],
+            [hidden, source, probed], [probed, source, hidden],
+            [hidden, source, state, scroll], [scroll, state, source, hidden],
+        ];
+        var orders = new List<string>();
+        foreach (var sequence in sequences)
+        {
+            var sink = new StyleSink();
+            var entries = sequence.Select(k => "      " + Entry(k.Family, k.Prop, k.Value, Mint(sink, k.Family, k.Prop, k.Value)));
+            orders.Add("    [\n" + string.Join(",\n", entries) + "\n    ]");
+        }
+
+        // A sheet with adaptive gates, whose first rule reads as a declaration's own, and a source that spells a gate's name:
+        // without the declarations a gate's rules look like, and with them.
+        (string? Family, string Prop, string Value) spelled = (null, "background-image", "url(\"https://cdn.example.com/a.eq-vx1200/b.png\")");
+        (string? Family, string Prop, string Value)[][] beside =
+            [[spelled], [spelled, hidden, (null, "display", "contents"), (":hover", "display", "none")]];
+        var gated = new List<string>();
+        foreach (var keys in beside)
+        {
+            var sink = new StyleSink();
+            foreach (var gate in (string[])["eq-vc600", "eq-vm600-840", "eq-vx840"]) sink.AddAdaptiveGate(gate);
+            var entries = keys.Select(k => "      " + Entry(k.Family, k.Prop, k.Value, Mint(sink, k.Family, k.Prop, k.Value))).ToList();
+            gated.Add($"    {{\"css\":{System.Text.Json.JsonSerializer.Serialize(sink.Css)},\"entries\":[\n{string.Join(",\n", entries)}\n    ]}}");
+        }
+
+        var json = "{\n  \"rules\": [\n" + string.Join(",\n", rules) + "\n  ],\n  \"sequences\": [\n"
+            + string.Join(",\n", orders) + "\n  ],\n  \"gated\": [\n" + string.Join(",\n", gated) + "\n  ]\n}\n";
+
+        var path = OwnershipFixturePath();
+        if (Environment.GetEnvironmentVariable("EQ_UPDATE_ATOMIC_FIXTURE") == "1")
+        {
+            File.WriteAllText(path, json);
+            return;
+        }
+
+        File.Exists(path).Should().BeTrue($"run once with EQ_UPDATE_ATOMIC_FIXTURE=1 to create {path}");
+        File.ReadAllText(path).Should().Be(json,
+            "the C# sink and the TS registry must write the same rules and the same probed names — regenerate with EQ_UPDATE_ATOMIC_FIXTURE=1 and re-run vitest");
+    }
+
     /// <summary>
     /// The pair is ONE class, and its rule says both names — with the standard one LAST, so an
     /// engine that understands both lands on it.
@@ -177,6 +276,257 @@ public class StyleAtomizerTests
 
         className.Should().Be("eq-_vc191n", "an underscore is outside base 36, so no other class is named so");
         sink.Css.Should().Contain(".eq-_vc191n{height:38px}");
+    }
+
+    // Declarations whose hash is the same 32-bit name as another declaration's (#1947). Each source is what an app takes
+    // from its data; the values are measured against the hash, and the test below says so before it relies on them.
+    private const string SourceOne = "url(\"https://cdn.example.com/avatars/112789.png\")";
+    private const string SourceTwo = "url(\"https://cdn.example.com/avatars/349192.png\")";
+    private const string SourceOfAHiddenDeclarationsName = "url(\"https://cdn.example.com/u/77774366.png\")";
+    private const string SourceOfAStatesName = "url(\"https://cdn.example.com/f/973282135.png\")";
+    private const string SourceOfAScrollsName = "url(\"https://cdn.example.com/s/3981741686.png\")";
+    // A resting declaration whose own name is the NEXT name the source of a hidden declaration's name is offered.
+    private const string SourceOfAProbedName = "url(\"https://cdn.example.com/w/2058820986.png\")";
+
+    /// <summary>The first probe is the key's hash alone, as it has always been: what the cases below rely on.</summary>
+    [Fact]
+    public void TheCasesOfTheOwnershipTests_ShareTheNamesTheyAreWrittenToShare()
+    {
+        StyleAtomizer.Hash($"background-image:{SourceOne}").Should().Be(StyleAtomizer.Hash($"background-image:{SourceTwo}"));
+        StyleAtomizer.Hash($"background-image:{SourceOfAHiddenDeclarationsName}").Should().Be(StyleAtomizer.Hash("display:none"));
+        StyleAtomizer.Hash($":hover|background-image:{SourceOfAStatesName}").Should().Be(StyleAtomizer.Hash("display:none"));
+        StyleAtomizer.Hash($"scrolled|background-image:{SourceOfAScrollsName}").Should().Be(StyleAtomizer.Hash("display:none"));
+        StyleAtomizer.Hash($"background-image:{SourceOfAProbedName}").Should().Be(
+            StyleAtomizer.Hash($"background-image:{SourceOfAHiddenDeclarationsName}\u00041"));
+    }
+
+    /// <summary>
+    /// Many declarations that share one hash share every name they are offered, so the last walks past all the others':
+    /// each is read once whatever it walks, since a walk that read its declaration again at every name cost a server the
+    /// square of their number times their length for one page. The bound is far over what the walk takes and far under
+    /// what reading again takes, four billion characters here.
+    /// </summary>
+    [Fact]
+    public void ManyDeclarationsThatShareAHash_AreEachReadOnce_AndNamedApart()
+    {
+        const int count = 400;
+        const uint inverseOfThePrime = 899433627;
+        var start = $"background-image:url(\"{new string('a', 50_000)}";
+        var state = StyleAtomizer.HashState(start);
+        var preimage = StyleAtomizer.HashState("z", state) * inverseOfThePrime;
+        var declarations = new List<string>();
+        for (var i = 0; declarations.Count < count; i++)
+        {
+            // The last character of the address is solved for: the one that brings it to the state they all share.
+            var middle = i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var last = StyleAtomizer.HashState(middle, state) ^ preimage;
+            if (last is > 127 and < 0xD800) declarations.Add($"{start}{middle}{(char)last}\")"["background-image:".Length..]);
+        }
+        declarations.Select(value => StyleAtomizer.Hash($"background-image:{value}")).Distinct().Should().ContainSingle();
+
+        var sink = new StyleSink();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var names = declarations.ConvertAll(value => sink.ClassFor("background-image", value));
+        clock.Stop();
+
+        names.Should().OnlyHaveUniqueItems();
+        clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(3));
+        declarations.ConvertAll(value => sink.ClassFor("background-image", value)).Should().Equal(names, "a declaration keeps its name");
+    }
+
+    public static TheoryData<string> HandWritten()
+    {
+        var names = new TheoryData<string>();
+        foreach (var name in HandWrittenClasses.Names) names.Add(name);
+        return names;
+    }
+
+    /// <summary>
+    /// A class the theme's stylesheet and the lowerings write by hand is never a declaration's, whatever the declaration
+    /// hashes to: the source here is written to hash to it, and takes its next name.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(HandWritten))]
+    public void AClassWrittenByHand_IsNeverADeclarations(string written)
+    {
+        const uint inverseOfThePrime = 899433627;
+        const string start = "background-image:url(\"https://cdn.example.com/";
+        var state = written["eq-".Length..].Aggregate(0u, (value, digit) =>
+            value * 36 + (uint)(char.IsAsciiDigit(digit) ? digit - '0' : digit - 'a' + 10));
+        foreach (var ch in ")\"") state = (state * inverseOfThePrime) ^ ch;
+        var declaration = Enumerable.Range(0, int.MaxValue)
+            .Select(i => (Text: $"{start}{i}", Last: StyleAtomizer.HashState($"{start}{i}") ^ (state * inverseOfThePrime)))
+            .Where(found => found.Last is > 127 and < 0xD800)
+            .Select(found => $"{found.Text}{(char)found.Last}\")").First();
+        StyleAtomizer.AtomicClass(StyleAtomizer.HashState(declaration), 0).Should().Be(written, "the name the hash offers");
+        var sink = new StyleSink();
+
+        var className = sink.ClassFor("background-image", declaration["background-image:".Length..]);
+
+        className.Should().Be(StyleAtomizer.AtomicClass(StyleAtomizer.HashState(declaration), 1));
+        sink.Css.Should().Be($".{className}{{{declaration}}}");
+    }
+
+    /// <summary>
+    /// The walk of a hash goes on from where the last key of that hash stopped, and answers the names a walk from the start
+    /// would: each name is offered once, whatever number of keys share the hash, and one another key holds is passed.
+    /// </summary>
+    [Fact]
+    public void TheWalkOfAHash_OffersEachNameOnce_AndPassesTheNamesAlreadyHeld()
+    {
+        const int count = 10_000;
+        var state = StyleAtomizer.HashState("display:none");
+        var held = new[] { 0, 1, 40 }.Select(probe => StyleAtomizer.AtomicClass(state, probe)).ToHashSet();
+        var taken = new HashSet<string>(held);
+        var probes = new NameProbes();
+        var offered = 0;
+
+        var given = Enumerable.Range(0, count).Select(_ => probes.Take(state, (of, probe) =>
+        {
+            offered++;
+            return StyleAtomizer.AtomicClass(of, probe);
+        }, taken.Add)).ToList();
+
+        offered.Should().Be(count + held.Count, "each name is offered to one key");
+        given.Should().Equal(Enumerable.Range(0, count + held.Count).Select(probe => StyleAtomizer.AtomicClass(state, probe))
+            .Where(name => !held.Contains(name)));
+    }
+
+    /// <summary>The sink takes that walk: twenty thousand declarations of one hash are named in the time their number asks
+    /// for, where each walk from the start offered two hundred million names.</summary>
+    [Fact]
+    public void TheSink_NamesManyDeclarationsOfOneHash_WithoutWalkingPastEachOther()
+    {
+        const int count = 20_000;
+        const uint inverseOfThePrime = 899433627;
+        const string start = "background-image:url(\"";
+        var state = StyleAtomizer.HashState(start);
+        var preimage = StyleAtomizer.HashState("z", state) * inverseOfThePrime;
+        var declarations = new List<string>();
+        for (var i = 0; declarations.Count < count; i++)
+        {
+            var middle = i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var last = StyleAtomizer.HashState(middle, state) ^ preimage;
+            if (last is > 127 and < 0xD800) declarations.Add($"{start}{middle}{(char)last}\")"["background-image:".Length..]);
+        }
+
+        var sink = new StyleSink();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var names = declarations.ConvertAll(value => sink.ClassFor("background-image", value));
+        clock.Stop();
+
+        names.Should().OnlyHaveUniqueItems();
+        clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(3));
+    }
+
+    /// <summary>
+    /// A key walks as many names as it takes: the name it is offered second is another key's own, and it takes the
+    /// third, in either order. The probe sequence is a pure function of the key.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AKeyWhoseSecondNameIsTakenWalksOn(bool reversed)
+    {
+        var sink = new StyleSink();
+        string hidden, source, probed;
+        if (reversed)
+        {
+            probed = sink.ClassFor("background-image", SourceOfAProbedName);
+            source = sink.ClassFor("background-image", SourceOfAHiddenDeclarationsName);
+            hidden = sink.ClassFor("display", "none");
+        }
+        else
+        {
+            hidden = sink.ClassFor("display", "none");
+            source = sink.ClassFor("background-image", SourceOfAHiddenDeclarationsName);
+            probed = sink.ClassFor("background-image", SourceOfAProbedName);
+        }
+
+        new[] { hidden, source, probed }.Distinct().Should().HaveCount(3);
+        sink.Css.Should().Contain($".{hidden}{{display:none}}")
+            .And.Contain($".{source}{{background-image:{SourceOfAHiddenDeclarationsName}}}")
+            .And.Contain($".{probed}{{background-image:{SourceOfAProbedName}}}");
+        sink.Css.Count(ch => ch == '{').Should().Be(3, "one rule for each key");
+    }
+
+    /// <summary>Two sources that share a name, in both orders: each element is drawn by a rule whose declaration is its own.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TwoSourcesThatShareAName_AreEachDrawnByTheirOwnRule(bool reversed)
+    {
+        var sink = new StyleSink();
+        var (first, second) = reversed ? (SourceTwo, SourceOne) : (SourceOne, SourceTwo);
+
+        var firstClass = sink.ClassFor("background-image", first);
+        var secondClass = sink.ClassFor("background-image", second);
+
+        secondClass.Should().NotBe(firstClass, "a name belongs to one declaration");
+        sink.Css.Should().Contain($".{firstClass}{{background-image:{first}}}")
+            .And.Contain($".{secondClass}{{background-image:{second}}}");
+        sink.Css.Count(ch => ch == '{').Should().Be(2, "one rule for each source");
+        sink.ClassFor("background-image", first).Should().Be(firstClass, "a declaration keeps the name it was given");
+        sink.ClassFor("background-image", second).Should().Be(secondClass);
+    }
+
+    /// <summary>A source that takes a hidden declaration's name, in both orders: the hidden element stays the only one hidden.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASourceThatTakesAHiddenDeclarationsName_NeitherHidesNorShowsTheOther(bool sourceFirst)
+    {
+        var sink = new StyleSink();
+        string hidden, source;
+        if (sourceFirst)
+        {
+            source = sink.ClassFor("background-image", SourceOfAHiddenDeclarationsName);
+            hidden = sink.ClassFor("display", "none");
+        }
+        else
+        {
+            hidden = sink.ClassFor("display", "none");
+            source = sink.ClassFor("background-image", SourceOfAHiddenDeclarationsName);
+        }
+
+        source.Should().NotBe(hidden);
+        sink.HidesAt(hidden, 400f).Should().BeTrue();
+        sink.HidesAt(source, 400f).Should().BeFalse("the element with the source is not the hidden one");
+        sink.Css.Should().Contain($".{hidden}{{display:none}}")
+            .And.Contain($".{source}{{background-image:{SourceOfAHiddenDeclarationsName}}}");
+    }
+
+    /// <summary>
+    /// A state's key and a scroll's key meet a resting declaration's name through the same walk, in both orders, and the
+    /// rule each class is drawn by keeps its own family's selector.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AStateThatMeetsARestingDeclarationsName_KeepsItsOwnFamilyAndItsOwnRule(bool restingFirst)
+    {
+        var sink = new StyleSink();
+        string resting, state, scroll;
+        if (restingFirst)
+        {
+            resting = sink.ClassFor("display", "none");
+            state = sink.ClassFor("background-image", SourceOfAStatesName, ":hover");
+            scroll = sink.ClassForScrolled("background-image", SourceOfAScrollsName);
+        }
+        else
+        {
+            scroll = sink.ClassForScrolled("background-image", SourceOfAScrollsName);
+            state = sink.ClassFor("background-image", SourceOfAStatesName, ":hover");
+            resting = sink.ClassFor("display", "none");
+        }
+
+        new[] { resting, state, scroll }.Distinct().Should().HaveCount(3, "three declarations, three names");
+        sink.HidesAt(resting, 400f).Should().BeTrue();
+        sink.HidesAt(state, 400f).Should().BeFalse("a state never hides the element at rest");
+        sink.HidesAt(scroll, 400f).Should().BeFalse();
+        sink.Css.Should().Contain($".{resting}{{display:none}}")
+            .And.Contain($"@media (hover: hover){{{StyleSink.StateSelector(":hover", state)}{{background-image:{SourceOfAStatesName}}}}}")
+            .And.Contain($".{scroll}[{StyleSink.ScrolledMarker}]{{background-image:{SourceOfAScrollsName}}}");
     }
 
     [Fact]

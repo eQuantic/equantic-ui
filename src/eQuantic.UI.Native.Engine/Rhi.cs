@@ -98,7 +98,7 @@ public struct DrawUniforms
     public Float4 ColorA;    // sRGB 0..1 straight alpha (solid / gradient start)
     public Float4 ColorB;    // sRGB 0..1 straight alpha (gradient end)
     public Float4 Gradient;  // start.x, start.y, end.x, end.y (LOCAL space) | texture w/h for textured draws
-    public Float4 Flags;     // x: 0 fill | 1 stroke | 2 shadow · y: 1 = linear gradient · z: 1 = clipped · w: 1 = premultiplied stops
+    public Float4 Flags;     // x: 0 fill | 1 stroke | 2 shadow · y: GradientKind · z: 1 = clipped · w: 1 = premultiplied stops
     public Float4 ClipRect;  // DEVICE-space clip: center.x, center.y, halfSize.w, halfSize.h
     public Float4 ClipRadii; // tl, tr, br, bl
 
@@ -126,6 +126,13 @@ public struct DrawUniforms
         uniforms.ColorA = ToFloat4(paint.Color);
         uniforms.ColorB = ToFloat4(paint.EndColor);
         uniforms.Gradient = new Float4(paint.GradientStart.X, paint.GradientStart.Y, paint.GradientEnd.X, paint.GradientEnd.Y);
+        // A gradient with its stops in a texture (ColorStops) says the texture's layout where its first colour would
+        // be, and its kind past the two the uniforms hold: 3 linear, 4 radial (tableColor in Sdf.slang).
+        if (paint.Stops is { } stops)
+        {
+            var rows = stops.Texture.Height / ColorStops.Blocks;
+            uniforms.ColorA = new Float4(stops.Texture.Width, rows, stops.Texture.Width * rows, 0);
+        }
         uniforms.Flags = new Float4(
             command.Kind switch
             {
@@ -136,7 +143,7 @@ public struct DrawUniforms
             },
             // 0 solid · 1 linear · 2 radial — the paint kinds share the `Gradient` slot, so a radial
             // needed no new uniform: center rides .xy and the radii .zw.
-            paint.Kind switch { PaintKind.LinearGradient => 1, PaintKind.RadialGradient => 2, _ => 0 },
+            GradientKind(in paint),
             command.Clip is null ? 0 : 1,
             // How the stops mix (#1956): CSS's gradients premultiply, SVG's paint servers do not.
             paint.Interpolation == GradientInterpolation.Premultiplied ? 1 : 0);
@@ -195,6 +202,15 @@ public struct DrawUniforms
         return true;
     }
 
+    /// <summary>What <c>flags.y</c> says of a paint: 0 solid, 1 linear, 2 radial, and 3 and 4 for the two whose stops
+    /// are read from a texture.</summary>
+    internal static float GradientKind(in Paint paint) => paint.Kind switch
+    {
+        PaintKind.LinearGradient => paint.Stops is null ? 1 : 3,
+        PaintKind.RadialGradient => paint.Stops is null ? 2 : 4,
+        _ => 0,
+    };
+
     private static Float4 ToFloat4(Color color) =>
         new(color.R / 255f, color.G / 255f, color.B / 255f, color.A / 255f);
 }
@@ -250,8 +266,13 @@ public interface IRhiCommandList : IDisposable
     /// </summary>
     void BindTexture(int slot, IRhiTexture texture, RhiFilter filter = RhiFilter.Nearest);
 
-    /// <summary>Pushes the 160-byte uniform block and draws the fullscreen triangle (3 vertices).</summary>
-    void Draw(in DrawUniforms uniforms);
+    /// <summary>
+    /// Pushes the 160-byte uniform block and draws the fullscreen triangle (3 vertices) inside
+    /// <paramref name="scissor"/>, so the draw shades only the pixels its command can reach (#2608). The rectangle
+    /// lies inside the pass's target and holds at least one pixel: the renderer draws nothing for a command that
+    /// reaches none, and hands the whole target to one that reaches all of it.
+    /// </summary>
+    void Draw(in DrawUniforms uniforms, in RhiScissor scissor);
 
     /// <summary>
     /// Ends the pass and submits. Offscreen callers wait (they read pixels right after); window
@@ -472,7 +493,7 @@ public sealed class RhiRenderer : IDisposable
                 CompositeLayer(commands, content, 1f, ref active);
                 CompositeBackdrop(commands, blurred, in cmds[splits![s - 1]], ref active);
             }
-            EncodeRange(displayList, commands, layers, start, end);
+            EncodeRange(displayList, commands, layers, start, end, frame.Width, frame.Height);
             if (segment is null) frame.Submit(commands);
             else commands.Submit(waitUntilCompleted: true);
             if (content is not null) _pool.Return(content);
@@ -491,6 +512,8 @@ public sealed class RhiRenderer : IDisposable
         in DrawCommand command, ref RhiPipelineKind activeKind)
     {
         if (command.Clip is not { } region) return;
+        var reach = DisplayList.ScissorOfRegion(region, blurred.Width, blurred.Height);
+        if (reach.IsEmpty) return;
         if (activeKind != RhiPipelineKind.LayerComposite)
         {
             commands.SetPipeline(RhiPipelineKind.LayerComposite);
@@ -508,7 +531,7 @@ public sealed class RhiRenderer : IDisposable
             ClipRect = new Float4(region.Rect.Center.X, region.Rect.Center.Y, region.Rect.Width / 2, region.Rect.Height / 2),
             ClipRadii = new Float4(region.Radii.TopLeft, region.Radii.TopRight, region.Radii.BottomRight, region.Radii.BottomLeft),
         };
-        commands.Draw(in uniforms);
+        commands.Draw(in uniforms, in reach);
     }
 
     /// <summary>
@@ -565,7 +588,7 @@ public sealed class RhiRenderer : IDisposable
             var target = _pool.Rent(width, height);
             using (var commands = _device.Begin(target, Color.Transparent))
             {
-                EncodeRange(displayList, commands, layers, i + 1, close);
+                EncodeRange(displayList, commands, layers, i + 1, close, width, height);
                 commands.Submit(waitUntilCompleted: true);
             }
             layers.Add(i, target);
@@ -600,8 +623,13 @@ public sealed class RhiRenderer : IDisposable
         }
     }
 
+    /// <summary>
+    /// Encodes the commands from <paramref name="start"/> up to <paramref name="end"/> into a pass over a target
+    /// <paramref name="width"/> by <paramref name="height"/>. Every draw is bounded by the pixels its command can
+    /// reach (<see cref="DisplayList"/>, #2608), and a command that reaches none of them is not drawn.
+    /// </summary>
     private void EncodeRange(DisplayList displayList, IRhiCommandList commands, LayerTargets? layers,
-        int start, int end)
+        int start, int end, int width, int height)
     {
         commands.SetPipeline(RhiPipelineKind.Sdf);
         // The generated entry points share the texture bindings — keep every slot valid for every
@@ -624,18 +652,15 @@ public sealed class RhiRenderer : IDisposable
                 if (command.TextureId < 0 || command.TextureId >= displayList.Textures.Count) continue;
                 var data = displayList.Textures[command.TextureId];
                 if (!DrawUniforms.TryBuild(in command, out var textured)) continue;
+                var texturedReach = DisplayList.ScissorOf(in command, width, height);
+                if (texturedReach.IsEmpty) continue;
                 // The textured path reuses free slots rather than growing the block: the texture
                 // size rides `Gradient`, and a GRADIENT TINT (gradient text) rides `Radii` (axis)
                 // + `ColorB` (second stop) — neither is read by the textured entry points.
                 // WHICH run, not merely whether: 1 linear, 2 radial. A radial used to arrive as a
                 // zero here and paint flat in its first stop — invisible on text, which only ever
                 // asked for linear, and immediately visible the day artwork brought a radial in.
-                var gradientTint = command.Paint.Kind switch
-                {
-                    PaintKind.LinearGradient => 1f,
-                    PaintKind.RadialGradient => 2f,
-                    _ => 0f,
-                };
+                var gradientTint = DrawUniforms.GradientKind(command.Paint);
                 if (gradientTint > 0)
                 {
                     // Linear: the axis ends. Radial: the centre and the two radii — the same four
@@ -656,7 +681,10 @@ public sealed class RhiRenderer : IDisposable
                     activeKind = kind;
                 }
                 commands.BindTexture(kind == RhiPipelineKind.TexturedRgba ? ColorSlot : CoverageSlot, TextureFor(data));
-                commands.Draw(in textured);
+                // A tint's stop texture goes in the colour slot, which coverage leaves free.
+                if (kind == RhiPipelineKind.TexturedA8 && command.Paint.Stops is { } tintStops)
+                    commands.BindTexture(ColorSlot, TextureFor(tintStops.Texture));
+                commands.Draw(in textured, in texturedReach);
                 continue;
             }
             if (command.Kind == DrawCommandKind.TiledTexture)
@@ -664,13 +692,15 @@ public sealed class RhiRenderer : IDisposable
                 if (command.TextureId < 0 || command.TextureId >= displayList.Textures.Count) continue;
                 var tile = displayList.Textures[command.TextureId];
                 if (!DrawUniforms.TryBuildTiled(in command, tile, out var tiled)) continue;
+                var tiledReach = DisplayList.ScissorOf(in command, width, height);
+                if (tiledReach.IsEmpty) continue;
                 if (activeKind != RhiPipelineKind.TiledRgba)
                 {
                     commands.SetPipeline(RhiPipelineKind.TiledRgba);
                     activeKind = RhiPipelineKind.TiledRgba;
                 }
                 commands.BindTexture(ColorSlot, TextureFor(tile));
-                commands.Draw(in tiled);
+                commands.Draw(in tiled, in tiledReach);
                 continue;
             }
             if (activeKind != RhiPipelineKind.Sdf)
@@ -702,7 +732,7 @@ public sealed class RhiRenderer : IDisposable
                     if (command.TextureId >= 0 && command.TextureId < displayList.Textures.Count
                         && DrawUniforms.TryBuildOpacityMask(in command, displayList.Textures[command.TextureId], out var masked))
                         CompositeMaskedLayer(commands, layerTarget, TextureFor(displayList.Textures[command.TextureId]), masked,
-                            ref activeKind);
+                            DisplayList.ScissorOf(in command, width, height), ref activeKind);
                     i = MatchingEnd(cmds, i, end);
                     continue;
                 }
@@ -713,7 +743,10 @@ public sealed class RhiRenderer : IDisposable
             // An EndLayer is reached only past its BeginLayer, which skips it; one alone closes nothing.
             if (command.Kind == DrawCommandKind.EndLayer) continue;
             if (!DrawUniforms.TryBuild(in command, out var uniforms)) continue;
-            commands.Draw(in uniforms);
+            var reach = DisplayList.ScissorOf(in command, width, height);
+            if (reach.IsEmpty) continue;
+            if (command.Paint.Stops is { } stops) commands.BindTexture(ColorSlot, TextureFor(stops.Texture));
+            commands.Draw(in uniforms, in reach);
         }
     }
 
@@ -771,7 +804,7 @@ public sealed class RhiRenderer : IDisposable
             // Half a DESTINATION texel, in UV — precomputed so the shader never divides.
             Gradient = new Float4(0.5f / destination.Width, 0.5f / destination.Height, 0, 0),
         };
-        commands.Draw(in uniforms);
+        commands.Draw(in uniforms, RhiScissor.Surface(destination.Width, destination.Height));
         commands.Submit(waitUntilCompleted: true);
     }
 
@@ -812,7 +845,7 @@ public sealed class RhiRenderer : IDisposable
             Gradient = new Float4(layer.Width, layer.Height, 0, 0),
             Flags = new Float4(0, 0, 0, 0),
         };
-        commands.Draw(in uniforms);
+        commands.Draw(in uniforms, RhiScissor.Surface(layer.Width, layer.Height));
     }
 
     /// <summary>
@@ -820,8 +853,10 @@ public sealed class RhiRenderer : IDisposable
     /// read by device pixel, and the mask's stops, a data texture, bind to the coverage slot, beside it.
     /// </summary>
     private static void CompositeMaskedLayer(IRhiCommandList commands, IRhiRenderTarget layer, IRhiTexture stops,
-        in DrawUniforms uniforms, ref RhiPipelineKind activeKind)
+        in DrawUniforms uniforms, RhiScissor reach, ref RhiPipelineKind activeKind)
     {
+        // The node's rect cuts what the mask lets through, so the composite reaches no further than the rect does.
+        if (reach.IsEmpty) return;
         if (activeKind != RhiPipelineKind.OpacityMaskComposite)
         {
             commands.SetPipeline(RhiPipelineKind.OpacityMaskComposite);
@@ -829,7 +864,7 @@ public sealed class RhiRenderer : IDisposable
         }
         commands.BindTexture(CoverageSlot, stops);
         commands.BindTexture(ColorSlot, layer);
-        commands.Draw(in uniforms);
+        commands.Draw(in uniforms, in reach);
     }
 
     /// <summary>Uploads (and caches by IDENTITY) a display-list raster. An entry lives while frames

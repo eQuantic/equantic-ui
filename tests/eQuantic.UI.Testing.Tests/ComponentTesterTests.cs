@@ -335,6 +335,36 @@ public class ComponentTesterTests
         });
     }
 
+    /// <summary>A button that toggles, a filter chip, and one that toggles nothing.</summary>
+    private sealed class Filters : StatefulComponent
+    {
+        private bool _income = true;
+
+        public override VisualNode Build(ComponentContext context) => Row(children:
+        [
+            Pressable(Text("Income"), () => SetState(() => _income = !_income), selected: _income),
+            Button("Apply", onPressed: () => { }),
+        ]);
+    }
+
+    [Fact]
+    public void AButtonThatToggles_SaysWhetherItIsSelected_AndOneThatTogglesNothingSaysNeither()
+    {
+        using var tester = new ComponentTester();
+        tester.Pump(new Filters());
+
+        tester.Find(SemanticRole.Button, "Income").Selected.Should().BeTrue();
+        tester.Find("Income").ToString().Should().Contain("selected").And.NotContain("not selected");
+
+        tester.Tap("Income");
+        tester.Pump();
+
+        tester.Find(SemanticRole.Button, "Income").Selected.Should().BeFalse();
+        tester.Find("Income").ToString().Should().Contain("not selected");
+        tester.Find("Apply").Selected.Should().BeNull("a button that toggles nothing has no state to say");
+        tester.Find("Apply").ToString().Should().NotContain("selected");
+    }
+
     [Theory]
     [InlineData(1280f, "Desk", "Phone")]
     [InlineData(400f, "Phone", "Desk")]

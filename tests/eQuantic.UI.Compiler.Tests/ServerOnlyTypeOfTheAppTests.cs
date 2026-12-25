@@ -35,6 +35,18 @@ public sealed class ServerOnlyTypeOfTheAppTests
         }
 
         [ServerOnly]
+        public static class Safe<T>
+        {
+            public static string Key() => "k";
+        }
+
+        [ServerOnly]
+        public class Book<T>
+        {
+            public static string Title() => "t";
+        }
+
+        [ServerOnly]
         public sealed class Ledger
         {
             public int Total => 1;
@@ -123,6 +135,10 @@ public sealed class ServerOnlyTypeOfTheAppTests
             data.Add("a call, block-bodied", "StatelessComponent", "",
                 "    private static string Read()\n    {\n        var key = Vault.Key();\n        return key;\n    }", "Read()", inALibrary);
             data.Add("a call qualified by its namespace", "StatelessComponent", "", "", "NS.Vault.Key()", inALibrary);
+            data.Add("a call through its type arguments", "StatelessComponent", "", "", "Book<int>.Title()", inALibrary);
+            data.Add("a call through its type arguments, qualified by its namespace", "StatelessComponent", "", "", "NS.Book<int>.Title()", inALibrary);
+            data.Add("a call through a static class's type arguments", "StatefulComponent", "", "", "Safe<int>.Key()", inALibrary);
+            data.Add("a call through an alias of its closed type", "StatelessComponent", "using Shut = NS.Book<int>;", "", "Shut.Title()", inALibrary);
             data.Add("a static read", "StatelessComponent", "", "", "Vault.Name", inALibrary);
             data.Add("a construction", "StatelessComponent", "", "", "new Ledger().Total.ToString()", inALibrary);
             data.Add("a static factory", "StatefulComponent", "", "", "Ledger.Open().Total.ToString()", inALibrary);
@@ -159,7 +175,7 @@ public sealed class ServerOnlyTypeOfTheAppTests
         built.ErrorsIn("App").Should().ContainSingle($"{what} is one site:\n{built.Errors}")
             .Which.Should().StartWith(solution.FileOf("App", "Screens/Home.cs") + "(")
             .And.Contain("error EQ2010").And.Contain("never reaches the browser");
-        built.Modules.Should().NotContain(["Vault", "Ledger", "Amount", "Seal", "Secret", "Account", "Savings", "MarkAttribute"],
+        built.Modules.Should().NotContain(["Vault", "Safe", "Book", "Ledger", "Amount", "Seal", "Secret", "Account", "Savings", "MarkAttribute"],
             "a type that never crosses has no module, whoever names it");
     }
 

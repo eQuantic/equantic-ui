@@ -8,7 +8,7 @@
 
 import type { HtmlNode } from '../core/types';
 import { hex, num } from './css-values';
-import { hashDeclaration } from './style-atomizer';
+import { NameProbes, hashName, hashState } from './style-atomizer';
 import type { ColorValue, VectorDrawingValue, VectorGradientValue, VectorPaintValue } from './nodes';
 
 /** Whether a paint is a run of colours rather than one — the twin of `VectorPaint.IsGradient`. */
@@ -17,35 +17,98 @@ export function isGradient(value: VectorPaintValue): boolean {
 }
 
 /**
- * A gradient's id, byte for byte with the C# realizer: the FNV hash of everything that makes the
- * run what it is. Content-addressed rather than counted — SSR and this twin do not agree about how
- * many drawings came before, and a mismatched id repaints every path that names it.
+ * What makes a gradient run what it is, as text — byte for byte with the C# realizer's `WebRealizer.GradientText`: the
+ * key a registry owns an id by, and what the id's first proposal hashes.
  */
-export function gradientId(run: VectorGradientValue): string {
+export function gradientText(run: VectorGradientValue): string {
   let text = `${run.userSpace ? 'u' : 'o'}|${num(run.x1)},${num(run.y1)},${num(run.x2)},${num(run.y2)},${num(run.radius)}`;
   for (const stop of run.stops) text += `|${num(stop.offset)}:${hex(stop.color)}`;
-  return `eq-g-${hashDeclaration(text)}`;
+  return text;
 }
 
-/** The C# `WebRealizer.PaintCss`: a paint as an SVG paint. */
-function paintCss(value: VectorPaintValue): string {
+/**
+ * The id a run PROPOSES on `probe`, from the hash's `state` over its text, byte for byte with the C#
+ * `WebRealizer.GradientId`: the FNV hash of everything that makes the run what it is. Content-addressed rather than
+ * counted — SSR and this twin do not agree about how many drawings came before, and a mismatched id repaints every path
+ * that names it. Probe 0 is the hash of the text, probe n
+ * the hash of the text, `\u0004` and n. A hash only proposes: the registry that holds the definitions owns the ids
+ * ({@link GradientRegistry}, #1947).
+ */
+export function gradientId(state: number, probe: number): string {
+  return `eq-g-${hashName(state, probe)}`;
+}
+
+/**
+ * The paint servers one document declares, which OWN their ids — the twin of the C# `GradientSink` and the same rule the
+ * atomic registry follows: a run's id is the first of its probe sequence that is free or already its own, so two runs
+ * that share a hash are two definitions and each shape names its own.
+ *
+ * `served` holds the definitions the server declared, by id: a served id is the run's when the definition the run would
+ * be written as is the served one, attribute by attribute, and another run's for good when it is not. They are asked for
+ * by content, once a run. The browser then takes the id the server gave the run, whatever order either side met the runs
+ * in, and the page carries no byte for it. `onMint` is told each definition this registry mints, the ones the document
+ * does not hold yet.
+ */
+export class GradientRegistry {
+  private readonly ids = new Map<string, string>();
+  private readonly taken: Set<string>;
+  private readonly adopted = new Map<string, string>();
+  private readonly probes = new NameProbes();
+
+  constructor(
+    served: ReadonlyMap<string, Element>,
+    private readonly onMint: (id: string, paint: VectorPaintValue) => void,
+  ) {
+    this.taken = new Set(served.keys());
+    for (const [id, held] of served) this.adopted.set(heldText(held), id);
+  }
+
+  /** Declares the paint's run for the document, once, and answers the id its shapes name. */
+  add(paint: VectorPaintValue): string {
+    const text = gradientText(paint.gradient!);
+    // The kind is part of what a definition is: a linear and a radial run of one text are two elements.
+    const identity = `${paint.kind}|${text}`;
+    let id = this.ids.get(identity);
+    if (id !== undefined) return id;
+    id = this.adopted.get(writtenText(gradientElement('', paint)));
+    if (id === undefined) {
+      id = this.probes.take(hashState(text), gradientId, this.taken);
+      this.onMint(id, paint);
+    }
+    this.ids.set(identity, id);
+    return id;
+  }
+}
+
+/** What a definition says, whatever id it is declared under: its tag, its attributes in one order and its children. */
+function definitionText(tag: string, attributes: [string, string | undefined][], children: string[]): string {
+  const said = attributes.filter(([name, value]) => name !== 'id' && value !== undefined).sort(([a], [b]) => (a < b ? -1 : 1));
+  return JSON.stringify([tag.toLowerCase(), said, children]);
+}
+
+/** A definition the document holds. */
+function heldText(held: Element): string {
+  return definitionText(
+    held.localName,
+    Array.from(held.attributes, (attribute) => [attribute.name, attribute.value]),
+    Array.from(held.children, heldText),
+  );
+}
+
+/** The definition a run is written as. */
+function writtenText(node: HtmlNode): string {
+  return definitionText(node.tag, Object.entries(node.attributes), node.children.map((child) => writtenText(child as HtmlNode)));
+}
+
+/** The C# `WebRealizer.PaintCss`: a paint as an SVG paint. A gradient names the id `gradients` owns for its run. */
+function paintCss(value: VectorPaintValue, gradients: GradientRegistry): string {
   return value.kind === 'inherit'
     ? 'currentColor'
     : value.kind === 'solid'
       ? hex(value.color)
       : isGradient(value)
-        ? `url(#${gradientId(value.gradient!)})`
+        ? `url(#${gradients.add(value)})`
         : 'none';
-}
-
-/** The C# `WebRealizer.Gradients`: every run the artwork paints with, by id, in first-use order. */
-export function drawingRuns(artwork: VectorDrawingValue): Map<string, VectorPaintValue> {
-  const runs = new Map<string, VectorPaintValue>();
-  for (const shape of artwork.shapes ?? [])
-    for (const value of [shape.fill, shape.stroke])
-      if (isGradient(value) && !runs.has(gradientId(value.gradient!)))
-        runs.set(gradientId(value.gradient!), value);
-  return runs;
 }
 
 /** One paint server, in SVG's own words — the twin of the C# GradientElement. */
@@ -83,16 +146,17 @@ export function gradientElement(id: string, paint: VectorPaintValue): HtmlNode {
 /**
  * The C# `DrawingElements.Shapes`: one `<path>` per shape, with the paint the artwork chose — the
  * picture alone, shared by the inline drawing and the tile. `currentColor` stays the WORD, so the
- * colour of whatever holds the shapes answers it.
+ * colour of whatever holds the shapes answers it. A gradient names the id `gradients` owns for its run, and the run is
+ * declared there as the shape is painted.
  */
-export function drawingShapes(artwork: VectorDrawingValue): HtmlNode[] {
+export function drawingShapes(artwork: VectorDrawingValue, gradients: GradientRegistry): HtmlNode[] {
   // `currentColor` has no alpha of its own — the C# realizer says why, and the two must agree.
   const alpha = (value: VectorPaintValue): number => (value.kind === 'none' ? 0 : value.color.a / 255);
   return (artwork.shapes ?? []).map((shape) => {
-    const attributes: Record<string, string | undefined> = { d: shape.path, fill: paintCss(shape.fill) };
+    const attributes: Record<string, string | undefined> = { d: shape.path, fill: paintCss(shape.fill, gradients) };
     if (shape.fill.kind === 'inherit' && alpha(shape.fill) < 1) attributes['fill-opacity'] = num(alpha(shape.fill));
     if (shape.stroke.kind !== 'none') {
-      attributes['stroke'] = paintCss(shape.stroke);
+      attributes['stroke'] = paintCss(shape.stroke, gradients);
       if (shape.stroke.kind === 'inherit' && alpha(shape.stroke) < 1)
         attributes['stroke-opacity'] = num(alpha(shape.stroke));
       attributes['stroke-width'] = num(shape.strokeWidth);
@@ -125,7 +189,9 @@ export function tileArtwork(artwork: VectorDrawingValue, opacity: number, tint: 
   };
   if (drawingInherits(artwork)) attributes['color'] = hex(tint);
   const children: HtmlNode[] = [];
-  const runs = drawingRuns(artwork);
+  // The tile is a document of its own, so its gradients are declared in a registry of its own.
+  const runs = new Map<string, VectorPaintValue>();
+  const shapes = drawingShapes(artwork, new GradientRegistry(new Map(), (id, value) => runs.set(id, value)));
   if (runs.size > 0)
     children.push({
       tag: 'defs',
@@ -133,7 +199,6 @@ export function tileArtwork(artwork: VectorDrawingValue, opacity: number, tint: 
       events: {},
       children: [...runs].map(([id, value]) => gradientElement(id, value)),
     });
-  const shapes = drawingShapes(artwork);
   if (opacity < 1) children.push({ tag: 'g', attributes: { opacity: num(opacity) }, events: {}, children: shapes });
   else children.push(...shapes);
   return { tag: 'svg', attributes, events: {}, children };

@@ -2,7 +2,7 @@ namespace eQuantic.UI.Primitives;
 
 /// <summary>
 /// What every realizer implements to draw an <see cref="OpacityGradient"/>: one method per kind of the closed
-/// set, the shape <see cref="IPatternVisitor{TState, TResult}"/> has for patterns. A kind added to
+/// set, the shape <see cref="IBrushVisitor{TState, TResult}"/> has for brushes. A kind added to
 /// the set adds its method here, so every realizer that does not draw it stops building (#1938).
 /// </summary>
 /// <typeparam name="TState">What travels into the visit: the box the mask fades, say.</typeparam>

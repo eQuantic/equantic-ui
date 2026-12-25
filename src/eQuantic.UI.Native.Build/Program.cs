@@ -55,7 +55,7 @@ if (args.Length > 0 && args[0] == "capabilities")
     var plist = Arg("--plist");
     if (appAssembly is null || plist is null)
     {
-        Console.Error.WriteLine("Usage: eqicon capabilities --assembly <app.dll> --plist <out.plist> [--id <app identifier>]");
+        Console.Error.WriteLine("Usage: eqicon capabilities --assembly <app.dll> --plist <out.plist> [--facts <out.plist>] [--id <app identifier>]");
         return 1;
     }
 
@@ -64,6 +64,9 @@ if (args.Length > 0 && args[0] == "capabilities")
     Console.WriteLine(wrote
         ? $"eqicon: wrote {plist}"
         : "eqicon: no device capabilities or URL schemes declared");
+    // And what the app stated about itself by name, in a file the build merges after every other.
+    if (Arg("--facts") is { } facts && PhoneFactManifest.Write(appAssembly, facts))
+        Console.WriteLine($"eqicon: wrote {facts}");
     return 0;
 }
 

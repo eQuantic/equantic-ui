@@ -28,7 +28,7 @@ import * as sortableNodes from './sortable-nodes';
 import * as tableNodes from './table-nodes';
 import * as webFrameNode from './web-frame-node';
 import * as zoneNodes from './zone-nodes';
-import { Point } from './value-types';
+import { ColorToken, Point } from './value-types';
 
 /** Enough arguments to reach the config slot: the declared arity, then the probe. */
 function construct(Klass: new (...args: unknown[]) => unknown, arity: number, probe: object) {
@@ -68,17 +68,22 @@ function declaredArity(Klass: { toString(): string }): number {
 }
 
 /** Abstract bases are never constructed by transpiled code — only their concrete subclasses are. */
-const abstractBases = new Set(['VisualNode', 'FlexNode', 'TableSpans', 'Pattern', 'ArtworkPattern', 'OpacityGradient']);
+const abstractBases = new Set(['VisualNode', 'FlexNode', 'TableSpans', 'Brush', 'Gradient', 'Pattern', 'ArtworkPattern', 'OpacityGradient']);
 
 /**
  * The positional arguments of a twin whose constructor refuses what the C# one refuses before any
  * initializer runs, so `undefined` cannot reach its config: a drawing tile needs its artwork, an image
- * tile its source, a grid its cell and its rule (#1937). The probe still rides the last slot.
+ * tile its source, a grid its cell and its rule (#1937), a gradient its stops and a layered brush its layers
+ * (#2528). The probe still rides the last slot.
  */
+const ink = new ColorToken({ r: 0, g: 0, b: 0, a: 255 });
 const requiredArguments: Record<string, unknown[]> = {
   GridPattern: [24, undefined, 1],
   DrawingPattern: [new vocabulary.VectorDrawing(0, 0, 1, 1, []), 1, undefined, null],
   ImagePattern: ['img/tile.png', 1, undefined],
+  LinearGradient: [new vocabulary.GradientLine(), [new vocabulary.GradientStop(ink)]],
+  RadialGradient: [new Point(0.5, 0.5), new vocabulary.RadialExtent(), [new vocabulary.GradientStop(ink)]],
+  LayeredBrush: [[new vocabulary.SolidBrush(ink)]],
   // A mask refuses no stops and a node no mask, before any initializer runs (#1938).
   LinearOpacityGradient: [90, [new vocabulary.OpacityStop(0, 1)]],
   RadialOpacityGradient: [new Point(0.5, 0.5), new vocabulary.RadialExtent(), [new vocabulary.OpacityStop(0, 1)]],

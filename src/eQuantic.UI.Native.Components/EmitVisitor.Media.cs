@@ -159,7 +159,8 @@ internal sealed partial class EmitVisitor
     /// stroke from its border, and its opacity, which is all <see cref="VectorShape.Hover"/> takes.</summary>
     private static VectorShape Hovered(VectorShape shape, StyleDiff hover, EmitState s) => shape with
     {
-        Fill = hover.Background is { } fill ? VectorPaint.Solid(fill.Resolve(s.Mode, s.Contrast)) : shape.Fill,
+        // A shape's fill is one colour: a hover with another kind of fill is refused where the vector is built.
+        Fill = hover.Background is SolidBrush fill ? VectorPaint.Solid(fill.Color.Resolve(s.Mode, s.Contrast)) : shape.Fill,
         Stroke = hover.BorderColor is { } stroke ? VectorPaint.Solid(stroke.Resolve(s.Mode, s.Contrast)) : shape.Stroke,
         StrokeWidth = hover.BorderWidth ?? shape.StrokeWidth,
         Opacity = hover.Opacity ?? shape.Opacity,
@@ -212,7 +213,7 @@ internal sealed partial class EmitVisitor
     {
         // The artwork of the window's mode, as a token's colour resolves (#1945): DarkSource in dark mode, where
         // one image cannot serve both, and Source otherwise, as the web shows one of the pair by the palette's
-        // mode and PatternPainter picks an ImagePattern's. Read every frame, so a mode switched with the window
+        // mode and BrushPainter picks an ImagePattern's. Read every frame, so a mode switched with the window
         // open draws the other; the decode cache keys each artwork by its own source.
         var source = mode == ThemeMode.Dark && image.DarkSource is { Length: > 0 } dark ? dark : image.Source;
         var data = motion.Decoded(source);

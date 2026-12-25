@@ -1,0 +1,18 @@
+# Files that call the hash outside the registries that own a shared name, with the number of calls and
+# why each is right. AClassIsNamedOnlyThroughItsRegistryTests reads the sources of the web realizer and of
+# the runtime and fails on a call to the hash that names a shared thing (a class an atomic rule is drawn by,
+# a paint server's id) anywhere but its registry (#1947).
+#
+# This list may ONLY SHRINK. An entry is written BY HAND, with its count and the reason. Regenerate with
+# EQ_UPDATE_SHARED_NAMES_BASELINE=1 after a REMOVAL: it keeps every reason already written and lowers a
+# count, and never adds an entry, so a call that is new fails until someone asks the registry for the name
+# or writes down why not.
+#
+# An entry is `<file>  <calls>  <reason>`.
+src/eQuantic.UI.Web/LoweringPath.cs  1  names the scope of a table's cell ids, an element of the page and not a shared definition; held by #2607
+src/eQuantic.UI.Web/WebLoweringVisitor.Containers.cs  2  names a tooltip's and a panel's id, elements of the page and not shared definitions; held by #2607
+src/eQuantic.UI.Web/WebLoweringVisitor.Text.cs  3  names a description's and a listbox's id, elements of the page and not shared definitions; held by #2607
+src/eQuantic.UI.Runtime/src/shared/lowering/code-surface.ts  1  names a description's id, the twin of the web realizer's; held by #2607
+src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  1  names a tooltip's id, the twin of the web realizer's; held by #2607
+src/eQuantic.UI.Runtime/src/shared/lowering/text.ts  1  names a description's id, the twin of the web realizer's; held by #2607
+src/eQuantic.UI.Runtime/src/shared/lowering/walk.ts  1  names the scope of a table's cell ids, the twin of the web realizer's; held by #2607

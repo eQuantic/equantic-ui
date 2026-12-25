@@ -151,7 +151,8 @@ public enum TextureFormat : byte
 
     /// <summary>
     /// One IEEE 754 single per texel, four little-endian bytes (#1938): DATA, never decoded (no sRGB view, no
-    /// normalization) and read only by <c>Load</c>, never through a sampler. An opacity mask's stops.
+    /// normalization) and read only by <c>Load</c>, never through a sampler. An opacity mask's stops, and a
+    /// gradient's (<see cref="ColorStops"/>).
     /// </summary>
     R32Float = 2,
 }
@@ -297,6 +298,36 @@ public sealed class DisplayList
         if (command.Clip is { } clip)
             reach = reach.Cut(new Bounds(clip.Rect.Left - 1, clip.Rect.Top - 1, clip.Rect.Right + 1, clip.Rect.Bottom + 1));
         return reach;
+    }
+
+    /// <summary>
+    /// The pixels of a surface <paramref name="width"/> by <paramref name="height"/> that <paramref name="command"/>
+    /// can paint (#2608): <see cref="Reach"/> rounded outward to whole pixels and cut to the surface, so a GPU draw of
+    /// the command shades nothing else. A command that reaches no pixel of the surface answers an empty rectangle,
+    /// which no renderer draws, and one whose reach is not a number answers the whole surface, as
+    /// <see cref="LayerMeetsSurface"/> reads it.
+    /// </summary>
+    internal static RhiScissor ScissorOf(in DrawCommand command, int width, int height) =>
+        Scissor(Reach(in command), width, height);
+
+    /// <summary>The pixels of a surface <paramref name="width"/> by <paramref name="height"/> that a region
+    /// painted through <paramref name="region"/>, a device-space rounded rectangle, can reach: its rect widened by the
+    /// pixel its edge's anti-aliasing and the rounding of the rect add, as <see cref="Reach"/> widens a clip.</summary>
+    internal static RhiScissor ScissorOfRegion(RRect region, int width, int height) =>
+        Scissor(new Bounds(region.Rect.Left - 1, region.Rect.Top - 1, region.Rect.Right + 1, region.Rect.Bottom + 1),
+            width, height);
+
+    private static RhiScissor Scissor(Bounds reach, int width, int height)
+    {
+        if (float.IsNaN(reach.Left) || float.IsNaN(reach.Top) || float.IsNaN(reach.Right) || float.IsNaN(reach.Bottom))
+            return RhiScissor.Surface(width, height);
+
+        // Cut to the surface in floats first, so an infinite edge never meets the cast to an int.
+        var left = (int)MathF.Floor(Math.Clamp(reach.Left, 0, width));
+        var top = (int)MathF.Floor(Math.Clamp(reach.Top, 0, height));
+        var right = (int)MathF.Ceiling(Math.Clamp(reach.Right, 0, width));
+        var bottom = (int)MathF.Ceiling(Math.Clamp(reach.Bottom, 0, height));
+        return right <= left || bottom <= top ? default : new RhiScissor(left, top, right - left, bottom - top);
     }
 
     /// <summary>
@@ -731,7 +762,7 @@ public sealed class DisplayListBuilder
     /// gradient and <paramref name="stops"/> give at that pixel's LOCAL point, and nothing outside
     /// <paramref name="local"/>. <paramref name="geometry"/> is a linear or a radial <see cref="Paint"/> whose
     /// points are the mask's axis or its centre and radii, in the current local space, exactly as
-    /// <see cref="Paint.Linear"/> and <see cref="Paint.Radial"/> carry them; its colors are never read.
+    /// <see cref="Paint.GradientStart"/> and <see cref="Paint.GradientEnd"/> carry them; its colors are never read.
     /// <paramref name="stops"/> is the <see cref="TextureFormat.R32Float"/> texture <see cref="MaskStops.Texture"/>
     /// lays out, whatever the number of stops: rows of at most <see cref="MaskStops.TextureWidth"/> offsets, then as
     /// many rows of opacities. The node's rect lands on whole device pixels where the transform keeps it

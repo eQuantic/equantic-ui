@@ -1,4 +1,4 @@
-import { Box, BoxStyle, EdgeInsets, Flexible, Pressable, Row, SizeValue, Spacer, StyleDiff, Text } from "../runtime-exports";
+import { Box, BoxStyle, Brush, EdgeInsets, Flexible, Pressable, Row, SizeValue, Spacer, StyleDiff, Text } from "../runtime-exports";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeCompletionMatch } from "./CodeCompletionMatch";
 import { CodeCompletionView$cellsOf } from "./CodeCompletionView$cellsOf";
@@ -21,6 +21,6 @@ export function CodeCompletionView$option(theme: any, metrics: CodeBlock$CodeMet
         row.add(new Text(detail, 'labelSmall', theme.textMuted, 1, null, false, false, null, 0, false, false, null, null, null, { mono: true, styleOverride: metrics.style }));
     }
     let whole: any; 
-    return new Pressable(new Box(new BoxStyle({ width: SizeValue.fill, height: metrics.lineHeight, padding: EdgeInsets.symmetric(8, 0), background: selected ? theme.colors('primary').subtle : null, hover: selected ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), pressed, { role: 'option', selected: selected, canRequestFocus: false, label: (($0) => (($0 != null && $0.length > 0) && (whole = $0, true)))(item.detail) ? item.label + ', ' + whole : item.label });
+    return new Pressable(new Box(new BoxStyle({ width: SizeValue.fill, height: metrics.lineHeight, padding: EdgeInsets.symmetric(8, 0), background: selected ? Brush.fromColorToken(theme.colors('primary').subtle) : null, hover: selected ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), pressed, { role: 'option', selected: selected, canRequestFocus: false, label: (($0) => (($0 != null && $0.length > 0) && (whole = $0, true)))(item.detail) ? item.label + ', ' + whole : item.label });
 }
 

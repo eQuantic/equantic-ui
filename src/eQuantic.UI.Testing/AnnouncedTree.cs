@@ -252,7 +252,11 @@ internal sealed class AnnouncedTree
         Value = ValueOf(node, role),
         Disabled = Attribute(node, "disabled") is not null || Attribute(node, "aria-disabled") == "true",
         Checked = CheckOf(node),
-        Selected = Flag(Attribute(node, "aria-selected")),
+        // One state in the vocabulary, Pressable.Selected, and two attributes on the web: what a set picks from is
+        // aria-selected, and a button that toggles is aria-pressed (#2624). It is a button's alone: a pressable around a
+        // checkbox writes its own on the checkbox, whose state is Checked, and Photon says nothing of it there.
+        Selected = Flag(Attribute(node, "aria-selected"))
+            ?? (role == SemanticRole.Button ? Flag(Attribute(node, "aria-pressed")) : null),
         Expanded = Flag(Attribute(node, "aria-expanded")),
         Current = Attribute(node, "aria-current") is { } current && current != "false",
         // ARIA's grammar and spelling are invalid too: only an absent or empty value, or "false", is not.

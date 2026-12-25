@@ -118,7 +118,8 @@ new one is created first, so that a link is heard once, by the tree that is aliv
 The partial manifest of what an app declares SHALL be written after the compiler and handed over
 where the iOS SDK writes the final manifest, so that its keys are in the built `Info.plist`. Handing
 it over SHALL NOT bring the compiler forward in the build. The file SHALL be rewritten only when what
-it says changed, and with nothing declared a file from an earlier build SHALL be removed.
+it says changed, and with nothing declared a file from an earlier build SHALL be emptied, never
+removed: the iOS SDK writes the final manifest again only when a file it merges is newer.
 
 #### Scenario: The shape of the targets
 
@@ -147,7 +148,7 @@ it says changed, and with nothing declared a file from an earlier build SHALL be
 
 - **WHEN** the manifest is written for an assembly that declares nothing, over a file an earlier
   build left
-- **THEN** the file is removed
+- **THEN** the file is left empty, and is not written again while nothing is declared
 
 ### Requirement: Windows tells the app what it was started with
 

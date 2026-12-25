@@ -1,0 +1,2 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Testing.PhotonTester.Semantics.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.SemanticNode>!

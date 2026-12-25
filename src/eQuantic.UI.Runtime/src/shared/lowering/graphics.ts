@@ -4,12 +4,12 @@
 
 import type { EventHandler, HtmlNode } from '../../core/types';
 import { num, tokenValue } from '../css-values';
-import { drawingRuns, drawingShapes, gradientElement } from '../tile-artwork';
+import { GradientRegistry, drawingShapes, gradientElement } from '../tile-artwork';
 import { artworkAspect } from '../value-types';
 import { atomizePseudo } from '../style-atomizer';
 import type { ColorTokenValue, DrawingNode, IconGlyphValue, IconNode, ImageNode, SpinnerNode, StyleDiffValue, VectorPaintValue, VectorShapeValue } from '../nodes';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { atomicAttrs, px, radiusValue, sizeValue } from './styles';
+import { atomicAttrs, px, radiusValue, sizeValue, solidColor } from './styles';
 
 /** Spec A11 mirror: explicitly sized <img> with object-fit and the rrect clip. */
 export function lowerImage(node: ImageNode): HtmlNode {
@@ -223,23 +223,28 @@ export function lowerGlyph(
  */
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-const knownGradients = new Set<string>();
-
 let gradientDefs: Element | null = null;
 
-function gradientRegistry(): Element | null {
+/** The document's own definitions, which own their ids: rebuilt with the container they were adopted from. */
+let documentGradients: GradientRegistry | null = null;
+
+/**
+ * The document's registry of paint servers, adopting the container the server left (or making the one container there
+ * is) the first time it is asked, and again when the one it adopted is gone.
+ */
+function gradientRegistry(): GradientRegistry | null {
   if (typeof document === 'undefined') return null;
-  // Cached, but only while it is still IN the document: a detached container answers appendChild
+  // Cached, but only while the container is still IN the document: a detached container answers appendChild
   // happily and paints nothing, which is the silent half of this whole class of bug.
-  if (gradientDefs?.isConnected) return gradientDefs;
+  if (gradientDefs?.isConnected && documentGradients) return documentGradients;
   gradientDefs = null;
-  // What is known is what the container adopted NOW holds, never what an older one did (#2218): the
-  // set is rebuilt from it, whichever of the three ways it comes by one.
-  knownGradients.clear();
+  // What is known is what the container adopted NOW holds, never what an older one did (#2218): the registry is
+  // rebuilt from it, whichever of the three ways it comes by one.
+  const served = new Map<string, Element>();
 
   let container = document.getElementById('eq-vectors');
   if (container) {
-    for (const declared of container.querySelectorAll('[id]')) knownGradients.add(declared.id);
+    for (const declared of container.querySelectorAll('[id]')) served.set(declared.id, declared);
   } else {
     // Nothing in this document declares anything yet.
     container = document.createElementNS(SVG_NS, 'svg') as unknown as HTMLElement;
@@ -255,24 +260,13 @@ function gradientRegistry(): Element | null {
     document.body.appendChild(container);
   }
 
-  gradientDefs = container.querySelector('defs');
-  if (!gradientDefs) {
-    gradientDefs = document.createElementNS(SVG_NS, 'defs');
-    container.appendChild(gradientDefs);
-  }
-  return gradientDefs;
-}
-
-/** Declares one run for the document, once. Content-addressed id, so a repeat is a no-op. */
-function ensureGradient(id: string, paint: VectorPaintValue): void {
-  // The registry is asked FIRST: what is "already known" is only true of the document that holds
-  // the container, and this set outlives it. Checking the set first meant a container that had gone
-  // away was never rebuilt — every gradient after that was believed declared and was not.
-  const defs = gradientRegistry();
-  if (!defs) return;
-  if (knownGradients.has(id)) return;
-  knownGradients.add(id);
-  defs.appendChild(domFromNode(gradientElement(id, paint)));
+  const defs = container.querySelector('defs') ?? container.appendChild(document.createElementNS(SVG_NS, 'defs'));
+  gradientDefs = defs;
+  // A run the server did not declare is declared here, once, under the id the registry gave it.
+  documentGradients = new GradientRegistry(served, (id, paint) =>
+    defs.appendChild(domFromNode(gradientElement(id, paint))),
+  );
+  return documentGradients;
 }
 
 /** The HtmlNode the twin already builds, as real SVG DOM — namespaced, or the browser treats a
@@ -312,25 +306,25 @@ export function lowerDrawing(node: DrawingNode): HtmlNode {
   if (node.label) attributes['aria-label'] = node.label;
   else if (!hasInputs) attributes['aria-hidden'] = 'true';
 
-  // Every run the artwork paints with, declared once, in first-use order — the C# realizer keys the
-  // same map by the same id, so the two markups match and hydration patches nothing.
-  const runs = drawingRuns(artwork);
-
+  // Every run the artwork paints with, declared once, in first-use order — the C# realizer owns its ids the same way,
+  // so the two markups match and hydration patches nothing.
+  //
   // With a document, the runs go to its ONE container; without one — a unit test, a lowering asked
   // for its shape rather than for a page — they stay inline, exactly as the C# realizer does when
   // no sink is armed.
-  const inDocument = typeof document !== 'undefined';
-  if (inDocument) for (const [id, value] of runs) ensureGradient(id, value);
+  const inline = new Map<string, VectorPaintValue>();
+  const gradients = gradientRegistry() ?? new GradientRegistry(new Map(), (id, paint) => inline.set(id, paint));
+  const paths = drawingShapes(artwork, gradients);
 
   const defs: HtmlNode[] =
-    runs.size === 0 || inDocument
+    inline.size === 0
       ? []
       : [
           {
             tag: 'defs',
             attributes: {},
             events: {},
-            children: [...runs].map(([id, value]) => gradientElement(id, value)),
+            children: [...inline].map(([id, value]) => gradientElement(id, value)),
           },
         ];
 
@@ -340,7 +334,7 @@ export function lowerDrawing(node: DrawingNode): HtmlNode {
     events: {},
     children: [
       ...defs,
-      ...drawingShapes(artwork).map((path, index) => {
+      ...paths.map((path, index) => {
         const shape = (artwork.shapes ?? [])[index];
         if (shape.onPressed != null) makeShapeInput(path, shape);
         return path;
@@ -379,7 +373,8 @@ function makeShapeInput(path: HtmlNode, shape: VectorShapeValue): void {
 /** The C# `ShapeHoverDeclarations`, in its order: fill, stroke colour and width, opacity. */
 function shapeHoverEntries(hover: StyleDiffValue): Record<string, string | undefined> {
   const entries: Record<string, string | undefined> = {};
-  if (hover.background) entries['fill'] = tokenValue(hover.background);
+  const fill = hover.background ? solidColor(hover.background) : undefined;
+  if (fill) entries['fill'] = tokenValue(fill);
   if (hover.borderColor) entries['stroke'] = tokenValue(hover.borderColor);
   if (hover.borderWidth != null) entries['stroke-width'] = num(hover.borderWidth);
   if (hover.opacity != null) entries['opacity'] = num(hover.opacity);

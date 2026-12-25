@@ -1,0 +1,26 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Engine.ColorStop
+[EQX0001]eQuantic.UI.Native.Engine.ColorStop.ColorStop() -> void
+[EQX0001]eQuantic.UI.Native.Engine.ColorStop.ColorStop(eQuantic.UI.Primitives.Color Color, float Offset) -> void
+[EQX0001]eQuantic.UI.Native.Engine.ColorStop.Deconstruct(out eQuantic.UI.Primitives.Color Color, out float Offset) -> void
+[EQX0001]eQuantic.UI.Native.Engine.ColorStop.Equals(eQuantic.UI.Native.Engine.ColorStop other) -> bool
+[EQX0001]override eQuantic.UI.Native.Engine.ColorStop.GetHashCode() -> int
+[EQX0001]static eQuantic.UI.Native.Engine.ColorStop.operator !=(eQuantic.UI.Native.Engine.ColorStop left, eQuantic.UI.Native.Engine.ColorStop right) -> bool
+[EQX0001]static eQuantic.UI.Native.Engine.ColorStop.operator ==(eQuantic.UI.Native.Engine.ColorStop left, eQuantic.UI.Native.Engine.ColorStop right) -> bool
+~[EQX0001]override eQuantic.UI.Native.Engine.ColorStop.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Engine.ColorStop.ToString() -> string
+[EQX0001]eQuantic.UI.Native.Engine.ColorStop.Color.get -> eQuantic.UI.Primitives.Color
+[EQX0001]eQuantic.UI.Native.Engine.ColorStop.Color.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.ColorStop.Offset.get -> float
+[EQX0001]eQuantic.UI.Native.Engine.ColorStop.Offset.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.ColorStops
+[EQX0001]const eQuantic.UI.Native.Engine.ColorStops.TextureWidth = 4096 -> int
+[EQX0001]const eQuantic.UI.Native.Engine.ColorStops.MaxCount = 3354624 -> int
+[EQX0001]eQuantic.UI.Native.Engine.ColorStops.ColorStops(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Engine.ColorStop>! stops) -> void
+[EQX0001]eQuantic.UI.Native.Engine.ColorStops.Count.get -> int
+[EQX0001]eQuantic.UI.Native.Engine.ColorStops.this[int index].get -> eQuantic.UI.Native.Engine.ColorStop
+[EQX0001]eQuantic.UI.Native.Engine.ColorStops.Texture.get -> eQuantic.UI.Native.Engine.TextureData!
+[EQX0001]eQuantic.UI.Native.Engine.Paint.Stops.get -> eQuantic.UI.Native.Engine.ColorStops?
+[EQX0001]eQuantic.UI.Native.Engine.Paint.Stops.init -> void
+[EQX0001]static eQuantic.UI.Native.Engine.Paint.Linear(eQuantic.UI.Primitives.Point start, eQuantic.UI.Primitives.Point end, eQuantic.UI.Native.Engine.ColorStops! stops, eQuantic.UI.Native.Engine.GradientInterpolation interpolation) -> eQuantic.UI.Native.Engine.Paint
+[EQX0001]static eQuantic.UI.Native.Engine.Paint.Radial(eQuantic.UI.Primitives.Point center, float radiusX, float radiusY, eQuantic.UI.Native.Engine.ColorStops! stops, eQuantic.UI.Native.Engine.GradientInterpolation interpolation) -> eQuantic.UI.Native.Engine.Paint

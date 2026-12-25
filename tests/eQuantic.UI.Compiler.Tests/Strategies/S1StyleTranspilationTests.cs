@@ -128,7 +128,7 @@ public class S1StyleTranspilationTests
                     {
                         Easing = Curve.Decelerate,
                     },
-                    Gradient = new LinearGradient(default, default) { ViaPosition = 0.25f },
+                    Background = new GridPattern(24, default) { ClipTo = BoxArea.Padding },
                 });
             }
         }
@@ -160,7 +160,7 @@ public class S1StyleTranspilationTests
         result.Success.Should().BeTrue(string.Join("; ", result.Errors.Select(e => e.Message)));
         result.TypeScript.Should().Contain("new TransitionSpec(2 | 4, 300, 0, { easing: Curve.decelerate })",
             "delayMs takes its default so the config never lands in a positional slot");
-        result.TypeScript.Should().Contain("'toRight', { viaPosition: 0.25 }",
-            "the gradient's direction defaults before the config object");
+        result.TypeScript.Should().Contain("1, { clipTo: 'padding' }",
+            "the grid's line width defaults before the config object");
     }
 }

@@ -38,7 +38,7 @@ public class PressableRoleSemanticsTests
     };
 
     /// <summary>One pressable standing alone, named so it can be found, in the state asked for.</summary>
-    private static SemanticNode NodeOf(PressableRole role, bool selected)
+    private static SemanticNode NodeOf(PressableRole role, bool? selected)
     {
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Pressable(new Text("x", TypeRole.Label), () => { })
@@ -90,6 +90,20 @@ public class PressableRoleSemanticsTests
 
         NodeOf(role, selected: false).Selected.Should().BeFalse(
             "not picked is an answer too, the way aria-selected=\"false\" is");
+    }
+
+    /// <summary>A button that toggles says whether it is on, the web's <c>aria-pressed</c>, and one that toggles nothing
+    /// says neither (#2624): a filter chip was a plain button to VoiceOver and TalkBack, its state a fill.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [InlineData(null)]
+    public void AButtonSaysWhetherItIsSelected_WhenItToggles(bool? selected)
+    {
+        var button = NodeOf(PressableRole.Button, selected);
+        button.Selected.Should().Be(selected);
+        button.Checked.Should().BeNull();
+        button.Current.Should().BeFalse();
     }
 
     /// <summary>A menu item is run, never picked: it carries no state at all, whatever the author set.</summary>

@@ -104,12 +104,17 @@ public sealed class SliverAppBar : Sliver
         var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
         if (flexibleSpace is not null && flexibleSpace.Background is { } background)
         {
-            stack.Add(new Box(new BoxStyle
-            {
-                Width = SizeValue.Fill,
-                Height = SizeValue.Fill,
-                Collapsed = BackgroundLook(flexibleSpace.CollapseMode, collapse),
-            }, background));
+            // The background moves down inside the bar as it collapses, past the bar's end, so it is cut at the bar's edges,
+            // as Flutter's ClipRect cuts it: drawn over the rows below, it would also take their presses, once transparent
+            // as well (#2774). The cut is a box around the background and not the bar's own: the bar draws its shadow
+            // outside its edges, and its toolbar pins against the view, which a bar that clips would stand in for.
+            stack.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill, Clip = true },
+                new Box(new BoxStyle
+                {
+                    Width = SizeValue.Fill,
+                    Height = SizeValue.Fill,
+                    Collapsed = BackgroundLook(flexibleSpace.CollapseMode, collapse),
+                }, background)));
         }
 
         var column = new Column { Width = SizeValue.Fill, Height = SizeValue.Fixed(height) };
