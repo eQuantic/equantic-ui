@@ -19,7 +19,13 @@ public sealed class FormulaCatalog
     /// information functions whose answer Excel decides alone, and the later tiers as they are written. An app adds its
     /// own with <see cref="With"/>; this catalogue is immutable, so no app changes what another sees.
     /// </summary>
-    public static FormulaCatalog Standard { get; } = Of(FormulaTierOne.Functions());
+    public static FormulaCatalog Standard { get; } = Of([
+        .. FormulaTierOne.Functions(),
+        .. FormulaTierTwo.Functions(),
+        .. FormulaTierTwoText.Functions(),
+        .. FormulaTierThree.Functions(),
+        .. FormulaTierFour.Functions(),
+    ]);
 
     /// <summary>The functions, in the order they were added.</summary>
     public IReadOnlyCollection<FormulaFunction> Functions => _functions.Values;
