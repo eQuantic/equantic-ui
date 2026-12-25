@@ -1,3 +1,4 @@
+using eQuantic.UI.Native.Shell.Apple;
 using eQuantic.UI.Primitives;
 using UIKit;
 
@@ -33,12 +34,24 @@ internal static class IosKeys
         _ => null,
     };
 
+    /// <summary>What a chord's key is named by: the character it types with ⌥, which is how a layout reaches some keys
+    /// (a German keyboard's ⌥5 is the bracket), and <see cref="Character"/> otherwise.</summary>
+    public static string Typed(UIKey key, KeyModifiers modifiers) =>
+        (modifiers & KeyModifiers.Alt) != 0 && key.Characters is { Length: > 0 } typed && !char.IsControl(typed[0])
+            ? typed
+            : Character(key);
+
     /// <summary>What the key types with no modifier held, lower-cased: the name a chord like ⌘K is
     /// written against.</summary>
     public static string Character(UIKey key) =>
         key.CharactersIgnoringModifiers is { Length: > 0 } characters && !char.IsControl(characters[0])
             ? characters.ToLowerInvariant()
             : "";
+
+    /// <summary>The key a chord with ⌥ stands on (<see cref="AppleKeys.KeyOf"/>), or null with no ⌥, where the character
+    /// already names it.</summary>
+    public static string? Unmodified(UIKey key, KeyModifiers modifiers) =>
+        (modifiers & KeyModifiers.Alt) == 0 ? null : AppleKeys.KeyOf((long)key.KeyCode, Character(key));
 
     /// <summary>The modifiers held, as on the Mac: ⌘ is Command, ⌃ is Control, ⌥ is Alt.</summary>
     public static KeyModifiers Modifiers(UIKeyModifierFlags flags)

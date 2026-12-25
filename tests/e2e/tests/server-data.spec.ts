@@ -58,6 +58,28 @@ test('a list that is reversed, extended and marked keeps what was loaded for eac
   expect((await lists(page)).plain.slice(0, 3)).toEqual(['Bolts: 120 in stock', 'Nuts: 80 in stock', 'Washers: 45 in stock']);
 });
 
+test('a bar the layout builds during a navigation waits for its own data (#2770)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page, '/stock/bolts');
+  const bar = page.getByText(/, shelf /);
+  await expect(bar).toHaveText('bolts, shelf 4');
+
+  // The next page's data stays on its way until the layout has built at the new address.
+  let arrive = () => {};
+  const held = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route('**/stock/nuts', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.getByRole('link', { name: 'Nuts', exact: true }).click();
+  await expect(page).toHaveURL(/\/stock\/nuts$/);
+  await press(page, 'Navigation');
+  await expect(bar, 'the bar of the page before gave it neither its item nor its shelf').toHaveText('nuts, shelf not read yet');
+
+  arrive();
+  await expect(bar).toHaveText('nuts, shelf 7');
+});
+
 test('the rows arrive the same by a link from another screen (#2677)', async ({ page }) => {
   await open(page, '/');
   await page.evaluate(() => {

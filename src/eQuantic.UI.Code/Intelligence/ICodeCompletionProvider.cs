@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Code;
 
 /// <summary>
@@ -7,6 +9,7 @@ namespace eQuantic.UI.Code;
 /// asks once when a word starts and filters what it was given as the word grows
 /// (<see cref="CodeCompletion"/>).
 /// </summary>
+[NotAService]
 public interface ICodeCompletionProvider
 {
     /// <summary>

@@ -10,7 +10,8 @@ import { StatefulComponent } from '../core/component';
 import { photonTheme } from './design-system.generated';
 import { lowerVisualNode, tokenValue } from './lowering';
 import { setPhotonTheme } from './photon-context';
-import { Box, BoxStyle, Column, Overlay, Text, VisualNode } from './vocabulary';
+import { Overlay } from './overlay-nodes';
+import { Box, BoxStyle, Column, Text, VisualNode } from './vocabulary';
 import { Dialog } from './components/Dialog';
 import { DialogAction } from './components/DialogAction';
 

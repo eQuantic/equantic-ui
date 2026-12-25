@@ -200,7 +200,7 @@ YAML
     ;;
     # By hand there is no gate, and on a tag a gate that was skipped is one that did not hold.
     publish-github) cat <<'YAML'
-    needs: [build-packages, gate-templates, test, test-macos, samples]
+    needs: [build-packages, gate-templates, test, test-macos, samples, known-defects]
     if: |
       !cancelled()
       && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
@@ -208,12 +208,13 @@ YAML
       && needs.test.result == 'success'
       && needs.test-macos.result == 'success'
       && needs.samples.result == 'success'
+      && needs.known-defects.result == 'success'
       && (needs.gate-templates.result == 'success' || !startsWith(github.ref, 'refs/tags/v'))
 YAML
     ;;
     publish-nuget) cat <<'YAML'
-    needs: gate-templates
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.gate-templates.result == 'success' }}
+    needs: [gate-templates, known-defects]
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.known-defects.result == 'success' && needs.gate-templates.result == 'success' }}
 YAML
     ;;
     release-github) cat <<'YAML'
@@ -405,6 +406,10 @@ self_test() {
   control "publishes by the default rule" "publish-nuget does not wait for what it has to" "/^  publish-nuget:/,/^    runs-on:/s/!cancelled() && //"
   control "publishes past a gate that failed" "publish-nuget does not wait for what it has to" "/^  publish-nuget:/,/^    runs-on:/s/ && needs.gate-templates.result == 'success'//"
   control "publishes past a gate a tag skipped" "publish-github does not wait for what it has to" "/^  publish-github:/,/^    runs-on:/s/|| !startsWith(github.ref, 'refs\/tags\/v'))/|| needs.gate-templates.result == 'skipped')/"
+  control "publishes to nuget.org past a known defect" "publish-nuget does not wait for what it has to" "/^  publish-nuget:/,/^    runs-on:/s/ && needs.known-defects.result == 'success'//"
+  control "publishes to GitHub Packages past a known defect" "publish-github does not wait for what it has to" "/^  publish-github:/,/^    runs-on:/{
+    /needs.known-defects.result/d
+  }"
   control "publishes for one more reason" "publish-nuget does not wait for what it has to" "/^  publish-nuget:/,/^    runs-on:/s/ && needs.gate-templates.result == 'success' }}/ \&\& needs.gate-templates.result == 'success' \&\& (github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch') }}/"
   control "publishes when the gate did not hold" "publish-nuget does not wait for what it has to" "/^  publish-nuget:/,/^    runs-on:/s/&& needs.gate-templates.result == 'success' }}/\&\& !(needs.gate-templates.result == 'success' \&\& true) }}/"
   control "publishes past the tests of the other systems" "publish-github does not wait for what it has to" "/^  publish-github:/,/^    runs-on:/{
@@ -416,7 +421,8 @@ self_test() {
     s/^    needs: .*/    needs: 'gate-templates'/
     s/^    if: .*/    if: startsWith(github.ref, 'refs\/tags\/v')/
   }"
-  control "needs the gate on a line of its own" "publish-nuget does not wait for what it has to" "/^  publish-nuget:/,/^    runs-on:/s/^    needs: gate-templates/    needs:\\
+  control "needs the gate on a line of its own" "publish-nuget does not wait for what it has to" "/^  publish-nuget:/,/^    runs-on:/s/^    needs: \[gate-templates, known-defects\]/    needs:\\
+      - known-defects\\
       - gate-templates/"
   control "calls main whole with a red test" "main-ran-whole does not wait for what it has to" "/^  main-ran-whole:/,/^    runs-on:/{
     /needs.samples.result/d

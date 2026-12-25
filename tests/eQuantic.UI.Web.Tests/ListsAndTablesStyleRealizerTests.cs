@@ -33,7 +33,7 @@ public class ListsAndTablesStyleRealizerTests
             [new DataRow("a", [new Text("Ana", TypeRole.BodyM)])], style: style);
 
     private static ListDetail TwoPanes(ListTheme? style) =>
-        new(() => new Text("list", TypeRole.BodyM), style: style) { TwoPaneFrom = 100, ListWidth = 120 };
+        new(() => new Text("list", TypeRole.BodyM), style: style, listWidth: 120, twoPaneFrom: 100);
 
     public static TheoryData<Case> Cases => new()
     {

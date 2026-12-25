@@ -167,13 +167,38 @@ public sealed class TreeView : StatefulComponent
     private int _scrollVersion;
     private ScrollRequest? _scrollRequest;
 
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2145).</summary>
     public TreeView(IReadOnlyList<TreeNode> roots, string? selectedKey = null, Action<TreeNode>? onPressed = null,
-        ListTheme? style = null)
+        ListTheme? style = null, Func<TreeNode, Task<IReadOnlyList<TreeNode>>>? loadChildren = null,
+        Action<TreeNode, bool>? onToggled = null, IReadOnlyList<string>? expandedKeys = null,
+        IReadOnlyList<string>? revealPath = null, string label = "", SizeValue? height = null,
+        Func<TreeRowState, VisualNode>? rowBuilder = null, Func<TreeNode, string, Task>? onRenamed = null,
+        Func<TreeNode, string, Task>? onCreated = null, TreeEditRequest? edit = null,
+        TreeReloadRequest? reload = null, IReadOnlyList<string>? busyKeys = null,
+        Func<TreeNode, IReadOnlyList<MenuItem>>? menuBuilder = null, Action<TreeNode, int>? onMenuSelect = null,
+        Func<TreeMove, Task>? onMoved = null, Func<TreeMove, bool>? canMove = null, SizeValue? width = null)
     {
         Roots = roots;
         SelectedKey = selectedKey;
         OnPressed = onPressed;
-        _style = style;
+        Style = style;
+        LoadChildren = loadChildren;
+        OnToggled = onToggled;
+        ExpandedKeys = expandedKeys;
+        RevealPath = revealPath;
+        Label = label;
+        Height = height;
+        RowBuilder = rowBuilder;
+        OnRenamed = onRenamed;
+        OnCreated = onCreated;
+        Edit = edit;
+        Reload = reload;
+        BusyKeys = busyKeys;
+        MenuBuilder = menuBuilder;
+        OnMenuSelect = onMenuSelect;
+        OnMoved = onMoved;
+        CanMove = canMove;
+        Width = width ?? SizeValue.Fill;
     }
 
     /// <summary>The nodes at the top of the tree, in the order they show.</summary>
@@ -188,35 +213,31 @@ public sealed class TreeView : StatefulComponent
     /// <summary>
     /// Loads the children of a node whose <see cref="TreeNode.Children"/> is null, the first time it
     /// opens. Without it, such a node has nothing to open.
-    /// <para>
-    /// Backed by a field, as every init slot here is, so <see cref="AdoptConfig"/> can carry it: this
-    /// instance is kept across the parent's rebuilds, and an <c>init</c> accessor cannot be written from
-    /// there.
-    /// </para>
     /// </summary>
-    public Func<TreeNode, Task<IReadOnlyList<TreeNode>>>? LoadChildren { get => _loadChildren; init => _loadChildren = value; }
+    public Func<TreeNode, Task<IReadOnlyList<TreeNode>>>? LoadChildren { get; private set; }
 
     /// <summary>A node was opened (<c>true</c>) or closed, by a press or by the keyboard.</summary>
-    public Action<TreeNode, bool>? OnToggled { get => _onToggled; init => _onToggled = value; }
+    public Action<TreeNode, bool>? OnToggled { get; private set; }
 
     /// <summary>The keys open when the tree first builds; after that, which nodes are open is the tree's.</summary>
-    public IReadOnlyList<string>? ExpandedKeys { get => _expandedKeys; init => _expandedKeys = value; }
+    public IReadOnlyList<string>? ExpandedKeys { get; private set; }
 
     /// <summary>
     /// Keys from a root down to a node: every key but the last opens, loading what it needs, and the last
     /// becomes the keyboard's item, scrolled into view. A new path is revealed again; the same path given
     /// again moves nothing the person has since moved.
     /// </summary>
-    public IReadOnlyList<string>? RevealPath { get => _revealPath; init => _revealPath = value; }
+    public IReadOnlyList<string>? RevealPath { get; private set; }
 
     /// <summary>The tree's name, as a reader announces it.</summary>
-    public string Label { get => _label; init => _label = value; }
+    public string Label { get; private set; }
 
-    public SizeValue Width { get => _width; init => _width = value; }
+    /// <summary>How wide the tree is, the whole width it is given unless told otherwise.</summary>
+    public SizeValue Width { get; private set; }
 
     /// <summary>Null, the default, lets the rows flow in the page; a height makes the tree scroll and
     /// keep the keyboard's item in view.</summary>
-    public SizeValue? Height { get => _height; init => _height = value; }
+    public SizeValue? Height { get; private set; }
 
     /// <summary>
     /// Builds what a node's row shows after its chevron, in place of its icon and its label (Flutter's
@@ -224,41 +245,41 @@ public sealed class TreeView : StatefulComponent
     /// everything a reader hears, which is still the node's <see cref="TreeNode.Label"/>. A row being renamed
     /// shows the tree's own field.
     /// </summary>
-    public Func<TreeRowState, VisualNode>? RowBuilder { get => _rowBuilder; init => _rowBuilder = value; }
+    public Func<TreeRowState, VisualNode>? RowBuilder { get; private set; }
 
     /// <summary>The tree's own measures and colours, laid over the theme's <see cref="IAppTheme.List"/>: the
     /// members whose names start with <c>Tree</c>, and the family's quiet fill, chevron and title colour.</summary>
-    public ListTheme? Style => _style;
+    public ListTheme? Style { get; private set; }
 
     /// <summary>
     /// Renames a node to the name typed, without the spaces around it. Without it, F2 and a rename request do
     /// nothing. While the task runs the node is busy; when it ends, the tree reads the parent's children again
     /// if it loaded them. A task that fails leaves the tree as it was: saying why is the app's.
     /// </summary>
-    public Func<TreeNode, string, Task>? OnRenamed { get => _onRenamed; init => _onRenamed = value; }
+    public Func<TreeNode, string, Task>? OnRenamed { get; private set; }
 
     /// <summary>
     /// Creates an item named as typed under a node, after an <see cref="Edit"/> request that
     /// <see cref="TreeEditRequest.Creates"/>. While the task runs the node is busy; when it ends, the tree reads
     /// its children again if it loaded them.
     /// </summary>
-    public Func<TreeNode, string, Task>? OnCreated { get => _onCreated; init => _onCreated = value; }
+    public Func<TreeNode, string, Task>? OnCreated { get; private set; }
 
     /// <summary>A rename or a creation the app asks for, each version once (a menu's "Rename", "New file").</summary>
-    public TreeEditRequest? Edit { get => _edit; init => _edit = value; }
+    public TreeEditRequest? Edit { get; private set; }
 
     /// <summary>The nodes whose loaded children the tree reads again, each version once.</summary>
-    public TreeReloadRequest? Reload { get => _reload; init => _reload = value; }
+    public TreeReloadRequest? Reload { get; private set; }
 
     /// <summary>The nodes the app is working on: dimmed, with no press, no menu and no edit, still walked by the
     /// keyboard.</summary>
-    public IReadOnlyList<string>? BusyKeys { get => _busyKeys; init => _busyKeys = value; }
+    public IReadOnlyList<string>? BusyKeys { get; private set; }
 
     /// <summary>A node's menu items, built when its menu opens; no menu opens without it, or with no item.</summary>
-    public Func<TreeNode, IReadOnlyList<MenuItem>>? MenuBuilder { get => _menuBuilder; init => _menuBuilder = value; }
+    public Func<TreeNode, IReadOnlyList<MenuItem>>? MenuBuilder { get; private set; }
 
     /// <summary>The node whose menu it was and the index of the item chosen; the menu closes first.</summary>
-    public Action<TreeNode, int>? OnMenuSelect { get => _onMenuSelect; init => _onMenuSelect = value; }
+    public Action<TreeNode, int>? OnMenuSelect { get; private set; }
 
     /// <summary>
     /// Moves a node where a pointer or the keyboard dropped it: its new parent (null at the top level) and the
@@ -266,31 +287,12 @@ public sealed class TreeView : StatefulComponent
     /// no node is carried. While the task runs the node is busy; when it ends, the tree reads the children it
     /// loaded for the old and the new parent again, and the new parent is open.
     /// </summary>
-    public Func<TreeMove, Task>? OnMoved { get => _onMoved; init => _onMoved = value; }
+    public Func<TreeMove, Task>? OnMoved { get; private set; }
 
     /// <summary>The app's guard, asked for every place a carried node could land, after the tree's own (a node
     /// never lands inside a leaf, nor inside itself or one of its descendants): a place it refuses is neither shown
     /// nor dropped on. Null takes every place.</summary>
-    public Func<TreeMove, bool>? CanMove { get => _canMove; init => _canMove = value; }
-
-    private Func<TreeRowState, VisualNode>? _rowBuilder;
-    private ListTheme? _style;
-    private Func<TreeNode, string, Task>? _onRenamed;
-    private Func<TreeNode, string, Task>? _onCreated;
-    private TreeEditRequest? _edit;
-    private TreeReloadRequest? _reload;
-    private IReadOnlyList<string>? _busyKeys;
-    private Func<TreeNode, IReadOnlyList<MenuItem>>? _menuBuilder;
-    private Action<TreeNode, int>? _onMenuSelect;
-    private Func<TreeMove, Task>? _onMoved;
-    private Func<TreeMove, bool>? _canMove;
-    private Func<TreeNode, Task<IReadOnlyList<TreeNode>>>? _loadChildren;
-    private Action<TreeNode, bool>? _onToggled;
-    private IReadOnlyList<string>? _expandedKeys;
-    private IReadOnlyList<string>? _revealPath;
-    private string _label = "";
-    private SizeValue _width = SizeValue.Fill;
-    private SizeValue? _height;
+    public Func<TreeMove, bool>? CanMove { get; private set; }
 
     public override void AdoptConfig(UiComponent next)
     {
@@ -298,23 +300,23 @@ public sealed class TreeView : StatefulComponent
         Roots = fresh.Roots;
         SelectedKey = fresh.SelectedKey;
         OnPressed = fresh.OnPressed;
-        _loadChildren = fresh.LoadChildren;
-        _onToggled = fresh.OnToggled;
-        _revealPath = fresh.RevealPath;
-        _label = fresh.Label;
-        _width = fresh.Width;
-        _height = fresh.Height;
-        _rowBuilder = fresh.RowBuilder;
-        _style = fresh.Style;
-        _onRenamed = fresh.OnRenamed;
-        _onCreated = fresh.OnCreated;
-        _edit = fresh.Edit;
-        _reload = fresh.Reload;
-        _busyKeys = fresh.BusyKeys;
-        _menuBuilder = fresh.MenuBuilder;
-        _onMenuSelect = fresh.OnMenuSelect;
-        _onMoved = fresh.OnMoved;
-        _canMove = fresh.CanMove;
+        LoadChildren = fresh.LoadChildren;
+        OnToggled = fresh.OnToggled;
+        RevealPath = fresh.RevealPath;
+        Label = fresh.Label;
+        Width = fresh.Width;
+        Height = fresh.Height;
+        RowBuilder = fresh.RowBuilder;
+        Style = fresh.Style;
+        OnRenamed = fresh.OnRenamed;
+        OnCreated = fresh.OnCreated;
+        Edit = fresh.Edit;
+        Reload = fresh.Reload;
+        BusyKeys = fresh.BusyKeys;
+        MenuBuilder = fresh.MenuBuilder;
+        OnMenuSelect = fresh.OnMenuSelect;
+        OnMoved = fresh.OnMoved;
+        CanMove = fresh.CanMove;
     }
 
     protected override void OnMount()
@@ -377,13 +379,8 @@ public sealed class TreeView : StatefulComponent
         for (var i = 0; i < _rows.Count; i++)
             items.Add(BuildRow(context, slot, _rows[i], ringed: i == active && _keyboard));
 
-        VisualNode tree = new Navigable(Move, items)
-        {
-            Role = NavigableRole.Tree,
-            Label = Label,
-            ActiveCell = active >= 0 ? (active, 0) : null,
-            OnTextSearch = Search,
-        };
+        VisualNode tree = new Navigable(Move, items, Label, NavigableRole.Tree,
+            activeCell: active >= 0 ? (active, 0) : null, onTextSearch: Search);
         var editing = _editKey is not null;
         // A tree that moves its nodes is a nesting sortable, whose items are the node rows (#1533): the pointer's
         // drag, the keyboard's, the lift and the edge scroll are the sortable's, on every target.

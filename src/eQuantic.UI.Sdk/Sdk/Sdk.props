@@ -49,18 +49,18 @@
     </PropertyGroup>
 
     <!-- Core eQuantic.UI packages (automatically included by SDK).
-         GeneratePathProperty="true" is REQUIRED on the packages whose content (tools/source,
+         GeneratePathProperty="true" is REQUIRED on the packages whose content (tools/strings,
          tools/runtime, tools/bun) the SDK targets resolve via $(Pkg<Id>) — NuGet does NOT create
-         those properties otherwise. Without it the consumer (NuGet) build can't locate the standard
-         components, runtime.js or the embedded bun, and the targets fail. -->
+         those properties otherwise. Without it the consumer (NuGet) build can't locate the component
+         library's strings, the runtime's set or the embedded bun, and the targets fail. -->
     <ItemGroup Condition="'$(_EqSourceTree)' != 'true'">
         <PackageReference Include="eQuantic.UI.Primitives" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
         <PackageReference Include="eQuantic.UI.Code" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
         <PackageReference Include="eQuantic.UI.Sheet" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
         <PackageReference Include="eQuantic.UI.Masking" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
         <PackageReference Include="eQuantic.UI.Components" Version="$(_EqVersion)" IsImplicitlyDefined="true" GeneratePathProperty="true" />
-        <PackageReference Include="eQuantic.UI.Charts" Version="$(_EqVersion)" IsImplicitlyDefined="true" GeneratePathProperty="true" />
-        <PackageReference Include="eQuantic.UI.Spreadsheets" Version="$(_EqVersion)" IsImplicitlyDefined="true" GeneratePathProperty="true" />
+        <PackageReference Include="eQuantic.UI.Charts" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
+        <PackageReference Include="eQuantic.UI.Spreadsheets" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
         <PackageReference Include="eQuantic.UI.Web" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
         <!-- The Server carries the runtime it serves as a file too (tools/runtime/runtime.js). -->
         <PackageReference Include="eQuantic.UI.Server" Version="$(_EqVersion)" IsImplicitlyDefined="true" GeneratePathProperty="true" />

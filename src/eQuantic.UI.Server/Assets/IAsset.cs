@@ -1,10 +1,12 @@
 using System.Web;
+using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Server.Assets;
 
 /// <summary>
 /// Represents an asset dependency (script, stylesheet, etc.) required by a component.
 /// </summary>
+[NotAService]
 public interface IAsset
 {
     /// <summary>

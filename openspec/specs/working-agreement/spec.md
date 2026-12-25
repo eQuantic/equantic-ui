@@ -1124,16 +1124,21 @@ run everything. The required checks SHALL report under their names whatever runs
 
 ### Requirement: A merge group the queue discarded does not keep its run
 
-The CI SHALL cancel the run of every merge group the queue discarded, which it tells by the group's ref being deleted while its commit is not on main. Every merge group's run, every push to main and a run by hand SHALL sweep the workflow's unfinished merge-group runs, the sweeping run's own included and cancelled last. A run whose ref still exists, or whose commit is on main, SHALL NOT be cancelled. A lookup that fails any other way than a 404 SHALL cancel nothing and SHALL fail the sweep's step, which SHALL NOT fail its run. The sweep SHALL NOT be a required check.
+The CI SHALL cancel the run of every merge group the queue discarded, which it tells by the group's ref being deleted, or by its pull request being closed though the ref stayed, while the group's commit is not on main. Every merge group's run, every push to main and a run by hand SHALL sweep the workflow's unfinished merge-group runs, the sweeping run's own included and cancelled last. A run whose ref exists and whose pull request is open, or whose commit is on main, SHALL NOT be cancelled. A lookup that fails any other way than a 404 of the ref SHALL cancel nothing and SHALL fail the sweep's step, which SHALL NOT fail its run. The sweep SHALL NOT be a required check.
 
 #### Scenario: An entry ahead fails
 
 - **WHEN** a group is discarded and the queue builds a new group behind the failed entry
 - **THEN** the new group's run cancels the discarded group's run, and every live group's run goes on
 
+#### Scenario: A pull request is merged past the queue
+
+- **WHEN** a pull request in the queue is merged by hand, and the queue leaves the ref of the group it had made for it
+- **THEN** the next sweep cancels that group's run
+
 #### Scenario: A lookup fails
 
-- **WHEN** the lookup of a group's ref answers 500
+- **WHEN** the lookup of a group's ref, or of its pull request, answers 500
 - **THEN** that run is left as it is, and the sweep fails, naming it
 
 ### Requirement: A branch named outside the convention is refused when it is created
@@ -1780,6 +1785,52 @@ run on every push to main. The reader SHALL be exercised on every pull request a
 
 - **WHEN** a pull request that changes `.github/workflows/ci.yml` merges through the queue
 - **THEN** main's run is whole once, and the pushes after it repeat nothing again
+
+### Requirement: A stable major release goes out with no known defect on what it promises
+
+A release that opens a stable major line (1.0.0, then each major after it) SHALL NOT be published while an open issue of
+type Bug holds it. Every open Bug SHALL hold it, whatever its milestone, unless it carries one of three labels: `native`,
+for a bug only the native track meets, `tooling`, for one no app meets, and `known limitation`, for one the owner accepted
+in words of their own on the issue. No session SHALL put the label `known limitation` on its own judgment, and the
+release's notes SHALL name every limitation it stands for. `scripts/check-known-defects.sh <version>` SHALL name each bug
+that holds the release and fail while there is one, and SHALL fail too when the bugs cannot be read or when none is found,
+open or closed. An issue labelled `bug` with no type SHALL count as a Bug. The jobs of `ci.yml` that publish, to GitHub
+Packages and to nuget.org, SHALL wait for it, and `publish-release.yml` SHALL run it before it logs in to nuget.org. A
+preview, a minor and a patch SHALL pass without a question to GitHub. The Workflow section of `CLAUDE.md` and `AGENTS.md`
+SHALL say the rule in both copies alike, and `CLAUDE.md`'s Version Management section SHALL say how it is checked before
+the tag.
+
+#### Scenario: A bug nobody placed is open on the day of the tag
+
+- **WHEN** the version is 1.0.0 and an issue of type Bug is open with no milestone and none of the three labels
+- **THEN** the script names it and fails, and no package is pushed, to nuget.org or to GitHub Packages
+
+#### Scenario: The owner accepts a limitation
+
+- **WHEN** the owner writes on a bug's issue that the release goes out with it, and the issue is labelled
+  `known limitation`
+- **THEN** the script lists it as accepted, it does not hold the release, and the release's notes name it
+
+#### Scenario: A bug of the native track is open
+
+- **WHEN** the version is 1.0.0 and the only open bugs are labelled `native` or `tooling`
+- **THEN** the script passes and says how many there are of each
+
+#### Scenario: A preview is published
+
+- **WHEN** the version is 0.3.0-preview.3, 1.1.0 or 1.0.1
+- **THEN** the script passes at once and reads no issue
+
+#### Scenario: GitHub does not answer
+
+- **WHEN** the open bugs of a stable major cannot be read
+- **THEN** the script fails, and nothing is published
+
+#### Scenario: A release that stopped halfway is finished
+
+- **WHEN** `publish-release.yml` publishes what is left of 1.0.0, the check had passed in the tag's own run, and a bug was
+  filed since
+- **THEN** the answer of the tag's own run stands, and the remaining packages are published
 
 ### Requirement: A Mac no runner gave is asked for again
 

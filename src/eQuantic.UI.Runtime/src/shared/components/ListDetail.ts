@@ -17,7 +17,7 @@ export class ListDetail extends StatelessComponent {
     declare twoPaneFrom: number;
     declare style: any;
 
-    constructor(list?: any, detail: any = null, onBack: any = null, listTitle: any = null, title: any = null, style: any = null, props?: any) {
+    constructor(list?: any, detail: any = null, onBack: any = null, listTitle: any = null, title: any = null, style: any = null, placeholder: any = null, listWidth: any = 360, twoPaneFrom: any = 840, props?: any) {
         super();
         if (list !== undefined) this.list = list;
         if (detail !== undefined) this.detail = detail;
@@ -25,14 +25,20 @@ export class ListDetail extends StatelessComponent {
         if (listTitle !== undefined) this.listTitle = listTitle;
         if (title !== undefined) this.title = title;
         if (style !== undefined) this.style = style;
-        if (this.listWidth === undefined) this.listWidth = 360;
-        if (this.twoPaneFrom === undefined) this.twoPaneFrom = 840;
+        if (placeholder !== undefined) this.placeholder = placeholder;
+        if (listWidth !== undefined) this.listWidth = listWidth;
+        if (twoPaneFrom !== undefined) this.twoPaneFrom = twoPaneFrom;
+        if (this.listWidth === undefined) this.listWidth = 0;
+        if (this.twoPaneFrom === undefined) this.twoPaneFrom = 0;
         this.list = list;
         this.detail = detail;
         this.onBack = onBack;
         this.listTitle = listTitle;
         this.title = title;
         this.style = style;
+        this.placeholder = placeholder;
+        this.listWidth = listWidth;
+        this.twoPaneFrom = twoPaneFrom;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 

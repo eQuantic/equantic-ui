@@ -845,11 +845,7 @@ public class WikiClaimsCompile
                     Expanded = false,
                     TreePlace = new TreePlace(Level: 1, PositionInSet: 1, SizeOfSet: 1),
                 },
-            ])
-            {
-                Role = NavigableRole.Tree,
-                OnTextSearch = _ => { },
-            };
+            ], role: NavigableRole.Tree, onTextSearch: _ => { });
     }
 
     /// <summary>

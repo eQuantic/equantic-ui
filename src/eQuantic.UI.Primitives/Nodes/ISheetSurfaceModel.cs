@@ -23,6 +23,7 @@ namespace eQuantic.UI.Primitives;
 /// nothing about any host; this assembly knows nothing about the engine.
 /// </para>
 /// </summary>
+[NotAService]
 public interface ISheetSurfaceModel
 {
     /// <summary>

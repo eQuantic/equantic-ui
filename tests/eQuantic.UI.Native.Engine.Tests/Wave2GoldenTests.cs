@@ -40,12 +40,10 @@ public class Wave2GoldenTests
 
         column.Add(new List(
         [
-            new ListItem("Wi-Fi", "Photon-5G", onPressed: () => { })
-            {
-                Leading = new Icon(Icons.Notifications, IconSize.Md),
-                Trailing = new Icon(Icons.ChevronRight, IconSize.Dense),
-            },
-            new ListItem("Notifications") { Trailing = new Switch(true) },
+            new ListItem("Wi-Fi", "Photon-5G", onPressed: () => { },
+                leading: new Icon(Icons.Notifications, IconSize.Md),
+                trailing: new Icon(Icons.ChevronRight, IconSize.Dense)),
+            new ListItem("Notifications", trailing: new Switch(true)),
         ]));
 
         return column;

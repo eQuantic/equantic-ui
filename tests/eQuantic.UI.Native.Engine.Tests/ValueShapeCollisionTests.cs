@@ -69,8 +69,8 @@ public class ValueShapeCollisionTests
             + "the other and never mixes them. "
             + "Nothing here composes with anything else here."),
         ["Single,Single"] = (
-            ["FrameTick", "OpacityStop", "Point", "Size"],
-            "a position, an extent, a clock reading (seconds and delta), and a mask's stop (#1938). Point "
+            ["OpacityStop", "Point", "Size"],
+            "a position, an extent, and a mask's stop (#1938). Point "
             + "and Size are deliberately NOT one type: adding two sizes is meaningless and adding two points "
             + "is not, which is the distinction dart:ui draws with Offset and Size and we draw here. "
             + "OpacityStop JOINED this group asked its own reason rather than let in on theirs: it is an "

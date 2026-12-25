@@ -9,7 +9,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent, StatelessComponent, resetComponentKeys } from '../core/component';
-import { AdaptiveNode, Column, Overlay, Pressable, Text } from './vocabulary';
+import { Overlay } from './overlay-nodes';
+import { AdaptiveNode, Column, Pressable, Text } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
 
 const nextFrame = () =>

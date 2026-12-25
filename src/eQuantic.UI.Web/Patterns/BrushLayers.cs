@@ -36,7 +36,7 @@ internal sealed class BrushLayers(IAppTheme theme, Dictionary<string, string> va
     public IEnumerable<BackgroundLayer> Visit(LinearGradient gradient, int index)
     {
         var line = gradient.Line;
-        if (line.Kind == GradientLineKind.Between && line.Start.X != line.End.X && line.Start.Y != line.End.Y)
+        if (line.Kind == GradientLineKind.Between && !AxisLine.Is(line))
             return [Gradient(gradient, Varying(index, (mode, contrast) => Picture(gradient, mode, contrast))) with { Size = "100% 100%" }];
 
         var written = line.Kind == GradientLineKind.Between ? AlongAxis(gradient) : Stops(gradient);
@@ -128,13 +128,8 @@ internal sealed class BrushLayers(IAppTheme theme, Dictionary<string, string> va
     /// resolved offset is moved onto the fraction of the box it stands at.</summary>
     private static string AlongAxis(LinearGradient gradient)
     {
-        var line = gradient.Line;
-        var horizontal = line.Start.Y == line.End.Y;
-        var (start, end) = horizontal ? (line.Start.X, line.End.X) : (line.Start.Y, line.End.Y);
-        // Toward the left or the top, CSS measures from the far edge.
-        if (end < start) (start, end) = (1 - start, 1 - end);
         var stops = gradient.Resolved.Select(stop =>
-            $"{TokenCss.Value(stop.Color)} {OpacityGradientCss.Percent(start + stop.Offset!.Value * (end - start))}").ToList();
+            $"{TokenCss.Value(stop.Color)} {OpacityGradientCss.Percent(AxisLine.At(gradient.Line, stop.Offset!.Value))}").ToList();
         if (stops.Count == 1) stops.Add(stops[0]);
         return string.Join(", ", stops);
     }

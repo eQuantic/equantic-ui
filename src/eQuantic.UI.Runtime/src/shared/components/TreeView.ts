@@ -67,168 +67,27 @@ export class TreeView extends StatefulComponent {
     _rowHeight: number = 0;
     _scrollVersion: number = 0;
     _scrollRequest: any = null;
-    _rowBuilder: ((value: TreeRowState) => VisualNode) | null = null;
-    _style: any = null;
-    _onRenamed: ((arg1: TreeNode, arg2: string) => void) | null = null;
-    _onCreated: ((arg1: TreeNode, arg2: string) => void) | null = null;
-    _edit: any = null;
-    _reload: any = null;
-    _busyKeys: any = null;
-    _menuBuilder: ((value: TreeNode) => MenuItem[]) | null = null;
-    _onMenuSelect: ((arg1: TreeNode, arg2: number) => void) | null = null;
-    _onMoved: ((value: TreeMove) => void) | null = null;
-    _canMove: ((value: TreeMove) => boolean) | null = null;
-    _loadChildren: ((value: TreeNode) => TreeNode[]) | null = null;
-    _onToggled: ((arg1: TreeNode, arg2: boolean) => void) | null = null;
-    _expandedKeys: any = null;
-    _revealPath: any = null;
-    _label: string = '';
-    _width: SizeValue = SizeValue.fill;
-    _height: any = null;
     declare roots: TreeNode[];
     declare selectedKey: any;
     declare onPressed: ((treeNode: TreeNode) => void) | null;
-
-    get loadChildren() {
-        return this._loadChildren;
-    }
-
-    set loadChildren(value) {
-        this._loadChildren = value;
-    }
-
-    get onToggled() {
-        return this._onToggled;
-    }
-
-    set onToggled(value) {
-        this._onToggled = value;
-    }
-
-    get expandedKeys() {
-        return this._expandedKeys;
-    }
-
-    set expandedKeys(value) {
-        this._expandedKeys = value;
-    }
-
-    get revealPath() {
-        return this._revealPath;
-    }
-
-    set revealPath(value) {
-        this._revealPath = value;
-    }
-
-    get label() {
-        return this._label;
-    }
-
-    set label(value) {
-        this._label = value;
-    }
-
-    get width() {
-        return this._width;
-    }
-
-    set width(value) {
-        this._width = value;
-    }
-
-    get height() {
-        return this._height;
-    }
-
-    set height(value) {
-        this._height = value;
-    }
-
-    get rowBuilder() {
-        return this._rowBuilder;
-    }
-
-    set rowBuilder(value) {
-        this._rowBuilder = value;
-    }
-
-    get style() {
-        return this._style;
-    }
-
-    get onRenamed() {
-        return this._onRenamed;
-    }
-
-    set onRenamed(value) {
-        this._onRenamed = value;
-    }
-
-    get onCreated() {
-        return this._onCreated;
-    }
-
-    set onCreated(value) {
-        this._onCreated = value;
-    }
-
-    get edit() {
-        return this._edit;
-    }
-
-    set edit(value) {
-        this._edit = value;
-    }
-
-    get reload() {
-        return this._reload;
-    }
-
-    set reload(value) {
-        this._reload = value;
-    }
-
-    get busyKeys() {
-        return this._busyKeys;
-    }
-
-    set busyKeys(value) {
-        this._busyKeys = value;
-    }
-
-    get menuBuilder() {
-        return this._menuBuilder;
-    }
-
-    set menuBuilder(value) {
-        this._menuBuilder = value;
-    }
-
-    get onMenuSelect() {
-        return this._onMenuSelect;
-    }
-
-    set onMenuSelect(value) {
-        this._onMenuSelect = value;
-    }
-
-    get onMoved() {
-        return this._onMoved;
-    }
-
-    set onMoved(value) {
-        this._onMoved = value;
-    }
-
-    get canMove() {
-        return this._canMove;
-    }
-
-    set canMove(value) {
-        this._canMove = value;
-    }
-
+    declare loadChildren: ((value: TreeNode) => TreeNode[]) | null;
+    declare onToggled: ((arg1: TreeNode, arg2: boolean) => void) | null;
+    declare expandedKeys: any;
+    declare revealPath: any;
+    declare label: string;
+    declare width: SizeValue;
+    declare height: any;
+    declare rowBuilder: ((value: TreeRowState) => VisualNode) | null;
+    declare style: any;
+    declare onRenamed: ((arg1: TreeNode, arg2: string) => void) | null;
+    declare onCreated: ((arg1: TreeNode, arg2: string) => void) | null;
+    declare edit: any;
+    declare reload: any;
+    declare busyKeys: any;
+    declare menuBuilder: ((value: TreeNode) => MenuItem[]) | null;
+    declare onMenuSelect: ((arg1: TreeNode, arg2: number) => void) | null;
+    declare onMoved: ((value: TreeMove) => void) | null;
+    declare canMove: ((value: TreeMove) => boolean) | null;
     static $slots: any = null;
     static $failure: any = null;
 
@@ -255,15 +114,50 @@ export class TreeView extends StatefulComponent {
         TreeView.$init().noChildren = value;
     }
 
-    constructor(roots?: any, selectedKey: any = null, onPressed: any = null, style: any = null, props?: any) {
+    constructor(roots?: any, selectedKey: any = null, onPressed: any = null, style: any = null, loadChildren: any = null, onToggled: any = null, expandedKeys: any = null, revealPath: any = null, label: any = '', height: any = null, rowBuilder: any = null, onRenamed: any = null, onCreated: any = null, edit: any = null, reload: any = null, busyKeys: any = null, menuBuilder: any = null, onMenuSelect: any = null, onMoved: any = null, canMove: any = null, width: any = null, props?: any) {
         super();
         if (roots !== undefined) this.roots = roots;
         if (selectedKey !== undefined) this.selectedKey = selectedKey;
         if (onPressed !== undefined) this.onPressed = onPressed;
+        if (style !== undefined) this.style = style;
+        if (loadChildren !== undefined) this.loadChildren = loadChildren;
+        if (onToggled !== undefined) this.onToggled = onToggled;
+        if (expandedKeys !== undefined) this.expandedKeys = expandedKeys;
+        if (revealPath !== undefined) this.revealPath = revealPath;
+        if (label !== undefined) this.label = label;
+        if (height !== undefined) this.height = height;
+        if (rowBuilder !== undefined) this.rowBuilder = rowBuilder;
+        if (onRenamed !== undefined) this.onRenamed = onRenamed;
+        if (onCreated !== undefined) this.onCreated = onCreated;
+        if (edit !== undefined) this.edit = edit;
+        if (reload !== undefined) this.reload = reload;
+        if (busyKeys !== undefined) this.busyKeys = busyKeys;
+        if (menuBuilder !== undefined) this.menuBuilder = menuBuilder;
+        if (onMenuSelect !== undefined) this.onMenuSelect = onMenuSelect;
+        if (onMoved !== undefined) this.onMoved = onMoved;
+        if (canMove !== undefined) this.canMove = canMove;
+        if (width !== undefined) this.width = width;
         this.roots = roots;
         this.selectedKey = selectedKey;
         this.onPressed = onPressed;
-        this._style = style;
+        this.style = style;
+        this.loadChildren = loadChildren;
+        this.onToggled = onToggled;
+        this.expandedKeys = expandedKeys;
+        this.revealPath = revealPath;
+        this.label = label;
+        this.height = height;
+        this.rowBuilder = rowBuilder;
+        this.onRenamed = onRenamed;
+        this.onCreated = onCreated;
+        this.edit = edit;
+        this.reload = reload;
+        this.busyKeys = busyKeys;
+        this.menuBuilder = menuBuilder;
+        this.onMenuSelect = onMenuSelect;
+        this.onMoved = onMoved;
+        this.canMove = canMove;
+        this.width = width ?? SizeValue.fill;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -302,7 +196,7 @@ export class TreeView extends StatefulComponent {
         }
         let items: VisualNode[] = [];
         for (let i = 0; i < this._rows.length; i = i + 1 | 0) $eq.collections.listAdd(items, this.buildRow(context, slot, this._rows[i], i === active && this._keyboard));
-        let tree: VisualNode = new Navigable($eq.delegates.bound(this, this.move), items, { role: 'tree', label: this.label, activeCell: active >= 0 ? [active, 0] : null, onTextSearch: $eq.delegates.bound(this, this.search).bind(this) });
+        let tree: VisualNode = new Navigable($eq.delegates.bound(this, this.move), items, this.label, 'tree', false, active >= 0 ? [active, 0] : null, $eq.delegates.bound(this, this.search));
         let editing = !(this._editKey == null);
         if (!(this.onMoved == null)) {
             tree = new Sortable(tree, 'tree', $eq.delegates.bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'vertical', nests: true, indent: this._indent, label: this.label, accepts: $eq.delegates.bound(this, this.accepts).bind(this), onHovered: $eq.delegates.bound(this, this.hovered).bind(this), enabled: !editing });
@@ -336,23 +230,23 @@ export class TreeView extends StatefulComponent {
         this.roots = fresh.roots;
         this.selectedKey = fresh.selectedKey;
         this.onPressed = fresh.onPressed;
-        this._loadChildren = fresh.loadChildren;
-        this._onToggled = fresh.onToggled;
-        this._revealPath = fresh.revealPath;
-        this._label = fresh.label;
-        this._width = fresh.width;
-        this._height = fresh.height;
-        this._rowBuilder = fresh.rowBuilder;
-        this._style = fresh.style;
-        this._onRenamed = fresh.onRenamed;
-        this._onCreated = fresh.onCreated;
-        this._edit = fresh.edit;
-        this._reload = fresh.reload;
-        this._busyKeys = fresh.busyKeys;
-        this._menuBuilder = fresh.menuBuilder;
-        this._onMenuSelect = fresh.onMenuSelect;
-        this._onMoved = fresh.onMoved;
-        this._canMove = fresh.canMove;
+        this.loadChildren = fresh.loadChildren;
+        this.onToggled = fresh.onToggled;
+        this.revealPath = fresh.revealPath;
+        this.label = fresh.label;
+        this.width = fresh.width;
+        this.height = fresh.height;
+        this.rowBuilder = fresh.rowBuilder;
+        this.style = fresh.style;
+        this.onRenamed = fresh.onRenamed;
+        this.onCreated = fresh.onCreated;
+        this.edit = fresh.edit;
+        this.reload = fresh.reload;
+        this.busyKeys = fresh.busyKeys;
+        this.menuBuilder = fresh.menuBuilder;
+        this.onMenuSelect = fresh.onMenuSelect;
+        this.onMoved = fresh.onMoved;
+        this.canMove = fresh.canMove;
     }
 
     onMount() {

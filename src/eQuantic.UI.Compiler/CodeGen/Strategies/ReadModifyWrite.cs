@@ -37,6 +37,8 @@ public static class ReadModifyWrite
     public static JsExpr Assign(JsExpr target, IReadOnlyList<JsExpr> operands,
         Func<JsExpr, IReadOnlyList<JsExpr>, JsExpr> next, bool answerOld, ConversionContext context)
     {
+        // `(a[i++]) += "x"` writes the element, whatever stands around it.
+        while (target is JsGroup group) target = group.Inner;
         var parts = new List<JsExpr>();
         string place;
         switch (target)

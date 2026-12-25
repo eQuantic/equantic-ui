@@ -37,7 +37,7 @@ internal static class Positions
         var child = at;
         for (var parent = at.Parent; parent is not null; child = parent, parent = parent.Parent)
         {
-            if (parent is NodeElement node && node.HoldsDeferred(child)) return false;
+            if (IsALayer(parent, child)) return false;
             if (ReferenceEquals(parent, above)) return true;
         }
         return false;
@@ -49,9 +49,14 @@ internal static class Positions
     {
         var child = at;
         for (var parent = at.Parent; parent is not null; child = parent, parent = parent.Parent)
-            if (parent is NodeElement node && node.HoldsDeferred(child)) return true;
+            if (IsALayer(parent, child)) return true;
         return false;
     }
+
+    /// <summary>Whether <paramref name="parent"/> shows <paramref name="child"/> over the page. What a
+    /// builder answers is built as late, and stands where the builder does (#2761).</summary>
+    private static bool IsALayer(Element parent, Element child) =>
+        parent is NodeElement { Configuration: Overlay or Anchored } node && node.HoldsDeferred(child);
 
     /// <summary>Whether <paramref name="at"/>, or a position above it, says a key: a row of a keyed
     /// list, whose position its key keeps wherever the row moves.</summary>

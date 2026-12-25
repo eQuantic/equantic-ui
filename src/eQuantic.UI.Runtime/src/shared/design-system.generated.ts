@@ -395,5 +395,10 @@ export const photonTheme: AppTheme = {
   },
 };
 
-/** The transpiled shape of `PhotonTheme.Instance` references. */
-export const PhotonTheme = { instance: photonTheme };
+/** The default theme by its name in C#: `PhotonTheme.Instance`, and `new PhotonTheme()` for another of it. */
+export class PhotonTheme {
+  static readonly instance: AppTheme = Object.setPrototypeOf(photonTheme, PhotonTheme.prototype);
+  constructor() {
+    Object.assign(this, photonTheme);
+  }
+}

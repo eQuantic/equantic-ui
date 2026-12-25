@@ -10,6 +10,7 @@ import { plainBag } from '../utils/dictionary';
 
 /** Whether a bag holds `key` itself, never through its prototype. */
 const hasOwn = (bag: object, key: string): boolean => Object.prototype.hasOwnProperty.call(bag, key);
+import { keepSectionValues } from './section-values';
 import { claimedByShortcut } from './shortcuts';
 
 /**
@@ -941,6 +942,9 @@ export class Reconciler {
     if (node instanceof HTMLElement && node.classList.contains('eq-overlay')) {
       const exits = node.querySelectorAll('[data-eq-exit]');
       if (exits.length > 0) {
+        // Asked in its place, before it leaves it: the direction, the faces, the ink and the spacing of the section
+        // the layer was opened in stand on elements above it, and under the body it would read the page's.
+        keepSectionValues(node, node);
         parentElement.removeChild(node);
         node.setAttribute('data-eq-exiting', '');
         node.style.pointerEvents = 'none';

@@ -182,6 +182,11 @@ The keyboard focus moved from code, and one walk for Tab (#1897):
 4. **The same over content the manager does not own**: raw markup with an input and a link, a frame with
    controls of its own, a native `select`, an editable region and a `summary`, written into the page around
    the app. The frame's controls are walked by the browser, and the walk takes the focus back past them.
+5. **A dialog starts on its safe action and gives the focus back to what opened it** (#1899): opened from the
+   `/focus` screen's files by a click, by Enter and by a shortcut, and the key that opened it presses nothing in it.
+   A file the dialog deleted gives the focus to the button now in its place, two dialogs that close together give it
+   to what opened the first, and a focus the page behind asks for comes back into the dialog. Photon drives the same
+   dialogs with the same keys (`FocusNodeHostTests`).
 
 ### `frame-messages.spec.ts`
 

@@ -22,7 +22,8 @@ public sealed record DesignParams
     /// <summary>The MSBuild-resolved reference list, <c>obj/&lt;cfg&gt;/&lt;tfm&gt;/equantic.refs.txt</c>.</summary>
     [JsonPropertyName("refsFile")] public string? RefsFile { get; init; }
 
-    /// <summary>Where the source generators wrote, for the configuration being previewed.</summary>
+    /// <summary>Where the source generators wrote, for the configuration being previewed: <c>obj/&lt;cfg&gt;/&lt;tfm&gt;/generated</c>.
+    /// What the Photon SDK writes beside it on Android is read too (#2762).</summary>
     [JsonPropertyName("generatedDir")] public string? GeneratedDir { get; init; }
 
     /// <summary>The runtime's manifest, <c>runtime.modules.json</c> beside the runtime the preview mounts with (initialize):

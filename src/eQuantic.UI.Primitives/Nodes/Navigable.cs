@@ -24,10 +24,18 @@ public sealed class Navigable : VisualNode
 {
     public override string NodeKind => "navigable";
 
-    public Navigable(Action<NavigableMove> onMove, IReadOnlyList<VisualNode> rows)
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2145).</summary>
+    public Navigable(Action<NavigableMove> onMove, IReadOnlyList<VisualNode> rows, string label = "",
+        NavigableRole role = NavigableRole.Grid, bool hasHeaderRow = false, (int Row, int Item)? activeCell = null,
+        Action<string>? onTextSearch = null)
     {
         OnMove = onMove;
         Rows = rows;
+        Label = label;
+        Role = role;
+        HasHeaderRow = hasHeaderRow;
+        ActiveCell = activeCell;
+        OnTextSearch = onTextSearch;
     }
 
     /// <summary>The rows, in reading order. Each becomes one row of the accessibility tree; how it
@@ -40,14 +48,14 @@ public sealed class Navigable : VisualNode
     /// grid whose cells are not inside rows is an invalid accessibility tree, so what this list
     /// holds is a structural claim and not just "what is inside".
     /// </para></summary>
-    public IReadOnlyList<VisualNode> Rows { get; init; }
+    public IReadOnlyList<VisualNode> Rows { get; }
 
     /// <summary>Where the keyboard asked to go. The horizontal arrows are the previous and next
     /// ITEM along the reading, by the direction where the grid sits on the web
     /// (<see cref="NavigableKeys.Move"/>). The COMPOSITE owns what a move means — which cell
     /// is focused, whether the ends wrap, whether a page is a month or a screenful — exactly as
     /// <see cref="Adjustable.OnAdjust"/> leaves the step's worth to its control.</summary>
-    public Action<NavigableMove> OnMove { get; init; }
+    public Action<NavigableMove> OnMove { get; }
 
     /// <summary>
     /// A printable character typed while the composite holds the focus, with no modifier but Shift:
@@ -56,22 +64,22 @@ public sealed class Navigable : VisualNode
     /// search lasts and which item it lands on, as it owns what a move means. Space never arrives
     /// here: it is a key of its own. Null, the default, leaves every character to the page.
     /// </summary>
-    public Action<string>? OnTextSearch { get; init; }
+    public Action<string>? OnTextSearch { get; }
 
     /// <summary>Announced by assistive tech as the composite's name ("July 2026").</summary>
-    public string Label { get; init; } = "";
+    public string Label { get; }
 
-    public NavigableRole Role { get; init; } = NavigableRole.Grid;
+    public NavigableRole Role { get; }
 
     /// <summary>Whether <see cref="Rows"/>[0] holds the COLUMN HEADERS rather than cells — the
     /// day-name row a calendar puts above the days.</summary>
-    public bool HasHeaderRow { get; init; }
+    public bool HasHeaderRow { get; }
 
     /// <summary>The cell that currently holds the composite's focus, as its path within the grid
     /// (row, item). Null while nothing is focused. The web twin points
     /// <c>aria-activedescendant</c> at it, so a screen reader announces the cell the arrows moved
     /// to WITHOUT the focus ever leaving the composite's one stop.</summary>
-    public (int Row, int Item)? ActiveCell { get; init; }
+    public (int Row, int Item)? ActiveCell { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

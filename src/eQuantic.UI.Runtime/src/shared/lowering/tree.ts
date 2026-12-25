@@ -9,7 +9,7 @@ import type { InheritedNode, VisualNodeValue } from '../nodes';
 import type { AppTheme, SpaceScale } from '../value-types';
 import { declareFamily } from '../face-declarations';
 import { faceVariable, FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from '../face-stacks';
-import { reachedInto } from '../lowered-records';
+import { reachedInto, writeByRule } from '../lowered-records';
 import { SPACE_STEPS, spaceVariable } from '../space-steps';
 import { mergeAtomicDeclaration } from '../style-atomizer';
 import type { LoweringContext, LoweringStrategy } from './registry';
@@ -34,8 +34,10 @@ export function lowerInherited(
   if (theme) return lowerTheme(node, theme, context, horizontalAxis, path);
   const child = lowerNode(node.child, context, horizontalAxis, path + '/0');
   const direction = directionSetBy(node);
-  if (direction !== null && child && child.tag !== '#text' && child.attributes['dir'] === undefined) {
-    child.attributes['dir'] = direction === 'rightToLeft' ? 'rtl' : 'ltr';
+  if (direction !== null && child) {
+    writeByRule(child, (root) => {
+      if (root.tag !== '#text') root.attributes['dir'] ??= direction === 'rightToLeft' ? 'rtl' : 'ltr';
+    });
   }
   return child;
 }

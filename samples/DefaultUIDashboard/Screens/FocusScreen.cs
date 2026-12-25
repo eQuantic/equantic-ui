@@ -20,6 +20,12 @@ namespace eQuantic.Console;
 /// it does past the results: a scope's default would wrap it inside.
 /// </para>
 /// <para>
+/// Under it a list of files, each with a button that deletes it after a dialog asks (#1899): the dialog starts on its safe
+/// action, and gives the focus back to the button that opened it, or, when the file is gone, to the button now in its
+/// place. Backspace on a file asks the same. "Delete them all" asks twice, and the two dialogs that close together give
+/// the focus back to it.
+/// </para>
+/// <para>
 /// One manager decides every move, written once in C#: the browser runs it transpiled and Photon runs this class
 /// (<c>tests/e2e/tests/focus.spec.ts</c> on the web, <c>FocusNodeHostTests</c> on Photon, the same keys on both).
 /// </para>
@@ -50,6 +56,15 @@ public sealed class FocusScreen : StatefulComponent
 
     private string _chosen = "No city chosen yet.";
 
+    /// <summary>The files left in the list.</summary>
+    private string[] _files = ["Contract", "Invoice", "Receipt"];
+
+    /// <summary>The file a dialog asks about, or null when none is open.</summary>
+    private string? _deleting;
+
+    /// <summary>How many of the two dialogs that delete every file are open.</summary>
+    private int _emptying;
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
@@ -71,7 +86,7 @@ public sealed class FocusScreen : StatefulComponent
         keypad = Shortcut(keypad, KeyChord.ArrowDown, () => Move(TraversalDirection.Down), focusScoped: true);
         keypad = Shortcut(keypad, KeyChord.ArrowLeft, () => Move(TraversalDirection.Left), focusScoped: true);
 
-        return Box(new BoxStyle
+        VisualNode page = Box(new BoxStyle
         {
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
@@ -95,8 +110,47 @@ public sealed class FocusScreen : StatefulComponent
             Group(FocusScope(keypad, traversalEdgeBehavior: TraversalEdgeBehavior.ParentScope), "Keypad"),
             Group(Text(_typed.Length == 0 ? "Nothing typed yet." : $"Typed: {_typed}", TypeRole.BodyL, theme.TextPrimary),
                 "Typed"),
+            Text("A dialog takes the keyboard as it opens, and gives it back as it closes.", TypeRole.BodyM,
+                theme.TextSecondary),
+            Group(Column(gap: Space.S2, children: [.. _files.Select(FileRow)]), "Files"),
+            Button("Delete them all", Variant.Secondary, onPressed: () => SetState(() => _emptying = 1)),
         ]));
+
+        var layers = new List<VisualNode> { page };
+        if (_deleting is { } file)
+        {
+            layers.Add(Dialog($"Delete {file}?", "The file goes for good.", [
+                new DialogAction("Delete", Delete, Variant.Destructive),
+                new DialogAction("Keep", () => SetState(() => _deleting = null), Variant.Ghost),
+            ]));
+        }
+        if (_emptying >= 1)
+        {
+            layers.Add(Dialog("Delete them all?", "Every file of the list goes.", [
+                new DialogAction("Go on", () => SetState(() => _emptying = 2), Variant.Destructive),
+                new DialogAction("Keep them", () => SetState(() => _emptying = 0), Variant.Ghost),
+            ]));
+        }
+        if (_emptying >= 2)
+        {
+            layers.Add(Dialog("Are you sure?", "There is no way back.", [
+                new DialogAction("Delete them", () => SetState(() => { _files = []; _emptying = 0; }), Variant.Destructive),
+                new DialogAction("Leave", () => SetState(() => _emptying = 0), Variant.Ghost),
+            ]));
+        }
+        return Stack(width: SizeValue.Fill, height: SizeValue.Fill, children: [.. layers]);
     }
+
+    /// <summary>A file and the button that asks to delete it, which Backspace on the row presses too.</summary>
+    private VisualNode FileRow(string file) =>
+        Shortcut(Button($"Delete {file}", Variant.Secondary, onPressed: () => SetState(() => _deleting = file)),
+            new KeyChord("Backspace"), () => SetState(() => _deleting = file), focusScoped: true, key: file);
+
+    private void Delete() => SetState(() =>
+    {
+        _files = [.. _files.Where(file => file != _deleting)];
+        _deleting = null;
+    });
 
     /// <summary>A key of the keypad, wrapped in a <c>Focus</c> with the key's node: three to a row, filling it, and the
     /// 0 as wide as the rows.</summary>
@@ -149,6 +203,7 @@ public sealed class FocusScreen : StatefulComponent
         _query = "";
         _chosen = "No city chosen yet.";
         _typed = "";
+        _files = ["Contract", "Invoice", "Receipt"];
         _field.RequestFocus();
     });
 

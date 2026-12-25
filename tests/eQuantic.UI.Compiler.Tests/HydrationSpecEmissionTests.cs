@@ -216,6 +216,7 @@ public class HydrationSpecEmissionTests
                 private OpacityGradient? _mask;
                 private Pattern? _pattern;
                 private GridPattern? _grid;
+                private SolidBrush? _ink;
 
                 [ServerOnly]
                 public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
@@ -242,6 +243,8 @@ public class HydrationSpecEmissionTests
         foreach (var kind in new[] { "DrawingPattern", "GridPattern", "ImagePattern" })
             Assert.Contains($"{{ of: {kind}, members: {{", page.TypeScript);
         Assert.Contains("_grid: { of: GridPattern, members: {", page.TypeScript);
+        // A solid crosses as the token it holds, which its twin reads before its members (Brush.$revive, #2528).
+        Assert.Contains("_ink: { of: SolidBrush, members: {", page.TypeScript);
     }
 
     /// <summary>What a stop list of a mask hydrates as: each stop on its twin, its two floats rounded to singles.</summary>
