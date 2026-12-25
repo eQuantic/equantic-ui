@@ -19,6 +19,6 @@
 
 ## 3. What it says outside the code
 
-- [ ] 3.1 `docs/DIAGNOSTICS.md`, the ledger
-- [ ] 3.2 The wiki in its five languages: Storage's "Bringing your own" and the Capabilities page, and Upgrading
-- [ ] 3.3 equantic.tech and the documentation site searched for registrations of the SDK's interfaces
+- [x] 3.1 `docs/DIAGNOSTICS.md`, the ledger
+- [x] 3.2 The wiki in its five languages: Storage's "Bringing your own" and the Capabilities page, and Upgrading
+- [x] 3.3 equantic.tech and the documentation site searched for registrations of the SDK's interfaces
