@@ -18,6 +18,11 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// that boots first would have left the others depending on which page the browser opened.
 /// </para>
 /// <para>
+/// A capability of the SDK's that a browser has is written the same way, with the class of the runtime that
+/// answers it (<see cref="ConversionContext.Capabilities"/>, #2340): <c>provide('ICamera', () =&gt; new WebCamera(),
+/// 'singleton')</c>. The page's module imports that class, and a page that asks for no camera downloads none.
+/// </para>
+/// <para>
 /// The implementation is built as the container builds it: its widest public constructor, with each
 /// dependency resolved the same way. Naming it in the output imports it, so it crosses as any type a
 /// page reaches does, and the client boundary judges it where it is compiled: a class that reads a
@@ -47,6 +52,21 @@ internal static class BrowserServices
         ConversionContext context, HashSet<string> building, bool mayBePassed = false)
     {
         var quoted = $"'{key}'";
+        if (context.Capabilities.TryGetValue(key, out var realization))
+        {
+            // A capability of the SDK's is the browser's to answer, and no registration of the app's is read for it, which is
+            // what answers on the server (a storage kept in the person's session): the class that answers is written here, as
+            // an app's own would be, so the page's module imports it and no other page does.
+            if (IsTheSdks(service))
+            {
+                context.UsedHelpers.Add(Eq.Import);
+                context.UsedRuntimeTypes.Add(realization);
+                return $"{Eq.ProvideService}({quoted}, () => new {realization}(), 'singleton')";
+            }
+            // The app's own interface of that name is another service, and the registry is keyed by the simple name: it is
+            // asked for by its full one, so a page that takes each is never handed the other's.
+            quoted = $"'{service!.ToDisplayString()}'";
+        }
         var registrations = context.AppServices;
         if (!registrations.WasRead) return quoted;
 
@@ -75,6 +95,11 @@ internal static class BrowserServices
             context.Report(at, ConversionSeverity.Error, "EQ2116", Missing(key, requiredBy, registrations.All(key), mayBePassed));
         return quoted;
     }
+
+    /// <summary>Whether the interface is the SDK's, as far as the site's model knows: an app's own of the same simple name
+    /// (an <c>IClock</c> of its domain) is not what the browser answers. A name the model cannot bind is taken at its word.</summary>
+    private static bool IsTheSdks(ITypeSymbol? service) =>
+        service is not INamedTypeSymbol { TypeKind: not TypeKind.Error } named || named.ContainingAssembly?.IsSdk() == true;
 
     /// <summary>
     /// <c>new Implementation(…)</c> as the container builds it, or null when the browser cannot,

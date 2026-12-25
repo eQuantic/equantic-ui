@@ -128,6 +128,12 @@ public sealed class RuntimeSetBuild
                 foreach (var file in graph.Files.Order(StringComparer.Ordinal))
                     importsJson.Strings(file, graph.ImportsOf(file));
             });
+            // What a browser answers of the SDK's capabilities, so eqc writes the class a page asks for (#2340).
+            json.Object("capabilities", capabilitiesJson =>
+            {
+                foreach (var (capability, realization) in plan.Capabilities.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+                    capabilitiesJson.String(capability, realization);
+            });
         }));
         var modules = Directory.GetFiles(output, "*.js", SearchOption.AllDirectories).Length;
         var (written, removed) = Mirror(output, served);
@@ -301,6 +307,7 @@ public sealed class RuntimeSetBuild
         public required IReadOnlySet<string> TypeOnly { get; init; }
         public required IReadOnlyList<Owner> Owners { get; init; }
         public required IReadOnlyList<Owner> Standalone { get; init; }
+        public required IReadOnlyDictionary<string, string> Capabilities { get; init; }
 
         public static Plan Read(string path)
         {
@@ -314,6 +321,8 @@ public sealed class RuntimeSetBuild
                     .ToHashSet(StringComparer.Ordinal),
                 Owners = Modules(root.GetProperty("owners")),
                 Standalone = Modules(root.GetProperty("standalone")),
+                Capabilities = root.GetProperty("capabilities").EnumerateObject()
+                    .ToDictionary(capability => capability.Name, capability => capability.Value.GetString()!, StringComparer.Ordinal),
             };
         }
 

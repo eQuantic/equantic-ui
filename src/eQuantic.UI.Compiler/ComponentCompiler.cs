@@ -66,6 +66,21 @@ public class ComponentCompiler
     /// </summary>
     public RuntimeModules? RuntimeModules { get; set; }
 
+    /// <summary>
+    /// What a browser can do, by the interface a component asks for it by (#2340): the class eqc writes into each place that
+    /// resolves one. The manifest's, unless a host says otherwise: the SDK's own library is written with no manifest, since
+    /// it is what the manifest is built from, and hands the list the manifest is written with.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Capabilities
+    {
+        get => _capabilities ?? RuntimeModules?.Capabilities ?? NoCapabilities;
+        set => _capabilities = value;
+    }
+
+    private IReadOnlyDictionary<string, string>? _capabilities;
+
+    private static readonly IReadOnlyDictionary<string, string> NoCapabilities = new Dictionary<string, string>();
+
     private string MapSourceRoot() =>
         SourceRoot is { Length: > 0 } root && SourceMapDirectory is { Length: > 0 } maps
             ? Path.GetRelativePath(maps, root).Replace('\\', '/').TrimEnd('/') + "/"
@@ -658,6 +673,7 @@ public class ComponentCompiler
             var authoritative = SymbolsAreAuthoritative ?? _semanticModelProvider.HasProjectCompilation;
             _tsEmitter.SymbolsAreAuthoritative = authoritative;
             _tsEmitter.RuntimeModules = RuntimeModules;
+            _tsEmitter.Capabilities = Capabilities;
             // Whether the module rule read each class's chain off its symbol, which is what makes an
             // exception class a module: asked of the provider itself, never of the regime above, which a
             // host may demote while it holds the compilation. The compilation itself is the view a
@@ -717,6 +733,7 @@ public class ComponentCompiler
                     ProjectCompilation = _semanticModelProvider.ProjectCompilation,
                     ResourceIds = _resourceIds,
                     AppServices = _services,
+                    Capabilities = Capabilities,
                 };
                 SemanticModel? recordModel = null;
                 if (component.SyntaxTree != null)

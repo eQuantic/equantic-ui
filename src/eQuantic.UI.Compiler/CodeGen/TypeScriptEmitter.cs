@@ -519,6 +519,13 @@ public class TypeScriptEmitter
         set => _converter.ResourceIds = value;
     }
 
+    /// <summary>Forwarded to the converter: see <see cref="ConversionContext.Capabilities"/>.</summary>
+    internal IReadOnlyDictionary<string, string> Capabilities
+    {
+        get => _converter.Capabilities;
+        set => _converter.Capabilities = value;
+    }
+
     /// <summary>Forwarded to the converter — see <see cref="CSharpToJsConverter.AppServices"/>.</summary>
     internal Services.ServiceRegistrations AppServices
     {

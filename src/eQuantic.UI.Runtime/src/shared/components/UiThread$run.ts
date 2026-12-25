@@ -1,4 +1,4 @@
-import { UiDispatcher } from "../runtime-exports";
+import { UiDispatcher } from "../devices/ui-dispatcher";
 
 export function UiThread$run(work: () => void) {
     let dispatcher: any; 

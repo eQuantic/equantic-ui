@@ -514,7 +514,8 @@ less, compressed, without that area. Measured on 2026-12-14 at 1779a59f6:
 - The lowering is 63,146 bytes, the vocabulary, values and nodes 36,305, and the theme and design system 30,864.
 - The device realizations and server events are 31,627 bytes, registered at boot (#2340). The table's viewport and the
   other surfaces are 16,536 bytes, reached through the renderer (#2341). Since #2341 they are in no page that draws none:
-  each registers what it does after a write when its node's module loads.
+  each registers what it does after a write when its node's module loads. Since #2340 the core holds no device either: eqc
+  writes the browser's class where a page asks for a capability, and the page's module imports it.
 
 ## The deltas 0.3.0-preview.2 folded
 

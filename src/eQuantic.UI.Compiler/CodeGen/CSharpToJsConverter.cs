@@ -74,6 +74,13 @@ public class CSharpToJsConverter
         set => _context.ResourceIds = value;
     }
 
+    /// <summary>See <see cref="ConversionContext.Capabilities"/>.</summary>
+    internal IReadOnlyDictionary<string, string> Capabilities
+    {
+        get => _context.Capabilities;
+        set => _context.Capabilities = value;
+    }
+
     /// <summary>See <see cref="ConversionContext.AppServices"/>.</summary>
     internal Services.ServiceRegistrations AppServices
     {

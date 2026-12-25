@@ -30,6 +30,7 @@ internal sealed class TwinModules
         IReadOnlyDictionary<string, string> entryOf,
         IReadOnlyList<OwnerModule> owners,
         IReadOnlyList<OwnerModule> standalone,
+        IReadOnlyList<BrowserCapability> capabilities,
         IReadOnlySet<string> typeOnly,
         IReadOnlyDictionary<string, string> bases,
         IReadOnlyList<string> aggregated)
@@ -39,6 +40,7 @@ internal sealed class TwinModules
         Aggregated = aggregated;
         Owners = owners;
         Standalone = standalone;
+        Capabilities = capabilities;
         TypeOnly = typeOnly;
     }
 
@@ -50,6 +52,16 @@ internal sealed class TwinModules
 
     /// <summary>The hand-written modules that are an entry of their own, which <c>standalone-modules.ts</c> names (#1131).</summary>
     public IReadOnlyList<OwnerModule> Standalone { get; }
+
+    /// <summary>What a browser can do (#2340), each with the class that answers it, whose module is one of <see cref="Standalone"/>.</summary>
+    public IReadOnlyList<BrowserCapability> Capabilities { get; }
+
+    /// <summary>The import path of the hand-written module that exports <paramref name="name"/>, from the folder of the twins, or
+    /// null for a name neither an owner of a lowering nor an entry of its own exports.</summary>
+    public string? HandWrittenModuleOf(string name) =>
+        Owners.Concat(Standalone).FirstOrDefault(module => module.Exports.Contains(name)) is { } found
+            ? Path.GetRelativePath(Path.Combine("shared", "components"), found.Module).Replace('\\', '/')
+            : null;
 
     private readonly IReadOnlyDictionary<string, string> _bases;
 
@@ -78,10 +90,6 @@ internal sealed class TwinModules
     /// <param name="Exports">The classes it exports.</param>
     internal sealed record OwnerModule(string Module, string Entry, IReadOnlyList<string> Exports);
 
-    /// <summary>The entry of the module of the runtime's own source that owns a lowering.</summary>
-    public string OwnerImport(string name) =>
-        Owners.FirstOrDefault(owner => owner.Exports.Contains(name))?.Module ?? string.Empty;
-
     /// <summary>
     /// Reads the answer. <paramref name="twins"/> is every embedded twin with the C# file it came from and the text
     /// eqc wrote (before the import is pointed at the runtime's own aggregator).
@@ -93,7 +101,8 @@ internal sealed class TwinModules
     {
         var runtimeSource = Path.Combine(repoRoot, "src", "eQuantic.UI.Runtime", "src");
         var owners = ReadOwners(runtimeSource);
-        var standalone = ReadStandalone(runtimeSource);
+        var capabilities = RuntimeTwins.BrowserCapabilities(Path.Combine(repoRoot, "src"));
+        var standalone = ReadStandalone(runtimeSource, capabilities);
 
         var engines = RuntimeProvidedTypeScanner.VocabularyNamespaces.Where(space => space != "eQuantic.UI.Primitives").ToArray();
         var trees = compilation.SyntaxTrees.ToDictionary(tree => Path.GetFullPath(tree.FilePath), StringComparer.Ordinal);
@@ -133,11 +142,11 @@ internal sealed class TwinModules
             .Select(twin => (Name: twin.Result.ComponentName, Match: Extends.Match(twin.Result.TypeScript)))
             .Where(twin => twin.Match.Success && library.Contains(twin.Match.Groups[1].Value))
             .ToDictionary(twin => twin.Name, twin => twin.Match.Groups[1].Value, StringComparer.Ordinal);
-        var shell = new TwinModules(entryOf, owners, standalone, typeOnly, bases, []);
+        var shell = new TwinModules(entryOf, owners, standalone, capabilities, typeOnly, bases, []);
         var aggregated = twins
             .SelectMany(twin => ImportsOf(twin.Result.TypeScript).Where(name => library.Contains(name) && shell.ExtendsSelf(name, twin.Result.ComponentName)))
             .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
-        return new TwinModules(entryOf, owners, standalone, typeOnly, bases, aggregated);
+        return new TwinModules(entryOf, owners, standalone, capabilities, typeOnly, bases, aggregated);
     }
 
     /// <summary>The names a twin takes from the runtime.</summary>
@@ -171,17 +180,20 @@ internal sealed class TwinModules
 
     /// <summary>
     /// The hand-written modules that are an entry of their own, and the classes each exports: the list
-    /// <c>standalone-modules.ts</c> declares, each module's entry named after its file.
+    /// <c>standalone-modules.ts</c> declares, each module's entry named after its file, and the module of each capability,
+    /// its entry named after the class that answers it.
     /// </summary>
-    private static IReadOnlyList<OwnerModule> ReadStandalone(string runtimeSource)
+    private static IReadOnlyList<OwnerModule> ReadStandalone(string runtimeSource, IReadOnlyList<BrowserCapability> capabilities)
     {
         var list = File.ReadAllText(Path.Combine(runtimeSource, "standalone-modules.ts"));
         var declaration = list[list.IndexOf("STANDALONE_MODULES", StringComparison.Ordinal)..];
         return QuotedModule.Matches(declaration[..(declaration.IndexOf(']') + 1)]).Select(match => match.Groups[1].Value)
+            .Select(module => (Module: module, Entry: Path.GetFileName(module)))
+            .Concat(capabilities.Select(capability => (capability.Module, Entry: capability.Realization)))
             .Select(module => new OwnerModule(
-                module,
-                Path.GetFileName(module),
-                ExportsOf(File.ReadAllText(Path.Combine(runtimeSource, module + ".ts")))))
+                module.Module,
+                module.Entry,
+                ExportsOf(File.ReadAllText(Path.Combine(runtimeSource, module.Module + ".ts")))))
             .OrderBy(module => module.Module, StringComparer.Ordinal)
             .ToArray();
     }
@@ -216,6 +228,8 @@ internal sealed class TwinModules
             aggregated = Aggregated,
             owners = Owners.Select(owner => new { module = owner.Module, entry = owner.Entry, exports = owner.Exports }).ToArray(),
             standalone = Standalone.Select(module => new { module = module.Module, entry = module.Entry, exports = module.Exports }).ToArray(),
+            capabilities = Capabilities.OrderBy(capability => capability.Interface, StringComparer.Ordinal)
+                .ToDictionary(capability => capability.Interface, capability => capability.Realization, StringComparer.Ordinal),
         };
         return JsonSerializer.Serialize(model, FixtureJson.Options) + "\n";
     }

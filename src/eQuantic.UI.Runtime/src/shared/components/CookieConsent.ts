@@ -1,6 +1,7 @@
 import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Link, NoticeTheme, Row, SizeValue, Spacer, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { SdkStrings } from "./SdkStrings";
+import { WebConsent } from "../devices/consent";
 
 export class CookieConsent extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CookieConsent';
@@ -34,7 +35,7 @@ export class CookieConsent extends StatefulComponent {
     }
 
     build(context: BuildContext) {
-        let consent = context.getService('IConsent');
+        let consent = context.getService($eq.services.provide('IConsent', () => new WebConsent(), 'singleton'));
         if (consent == null || consent.state !== 'unknown') return Spacer.fixed(0);
         let theme = context.theme;
         let config = this._config;

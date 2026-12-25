@@ -59,11 +59,35 @@ public class ServedRuntimeCoreTests
         using var library = JsonDocument.Parse(File.ReadAllText(Library));
         var standalone = library.RootElement.GetProperty("standalone").EnumerateArray()
             .Select(module => module.GetProperty("module").GetString()!).ToList();
-        standalone.Should().Contain("utils/regex", "the regex translator is kept out of the core");
+        standalone.Should().Contain("utils/regex", "the regex translator is kept out of the core")
+            .And.Contain("shared/devices/camera", "so is each thing a browser can do, which a page asks for (#2340)");
 
         var inputs = Served().CoreInputs();
         standalone.Where(module => inputs.Any(input => input.EndsWith("/" + module + ".ts", StringComparison.Ordinal)))
-            .Should().BeEmpty("a page that never matches a pattern downloads no regex translator");
+            .Should().BeEmpty("a page that never matches a pattern downloads no regex translator, and one that asks for no camera no camera");
+    }
+
+    /// <summary>
+    /// The core holds nothing of what a browser can do (#2340): the boot registered all of it, so every page downloaded the
+    /// camera, the passkeys and the server's stream of events. Asked of the folder, never of the list alone: a helper two
+    /// capabilities share is no entry of its own, and one the core reached would bring what it serves back with it.
+    /// </summary>
+    [Fact]
+    public void TheCoreHoldsNoCapability() =>
+        Served().CoreInputs().Where(input => input.Contains("/shared/devices/", StringComparison.Ordinal))
+            .Should().BeEmpty("a page downloads the capabilities it asks for");
+
+    /// <summary>What the manifest says a browser answers is a module of the set a page can import, under the class's name.</summary>
+    [Fact]
+    public void EveryCapabilityIsAnEntryOfTheSet()
+    {
+        using var manifest = new ServedRuntime().Manifest();
+        var entries = manifest.RootElement.GetProperty("entries");
+        var capabilities = manifest.RootElement.GetProperty("capabilities").EnumerateObject().ToList();
+
+        capabilities.Should().Contain(capability => capability.Name == "ICamera");
+        foreach (var capability in capabilities)
+            entries.GetProperty(capability.Value.GetString()!).GetString().Should().Be(capability.Value.GetString());
     }
 
     /// <summary>
