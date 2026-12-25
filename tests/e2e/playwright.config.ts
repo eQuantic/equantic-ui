@@ -37,7 +37,14 @@ export default defineConfig({
     {
       name: 'firefox',
       testMatch: /(azulejo|brushes|control-states|field-guide-collapse|sliver-grid|tab-stops)\.spec\.ts/,
-      use: { ...devices['Desktop Firefox'] },
+      // A headless Firefox on a runner with no mouse reports no pointer that hovers, so no rule under
+      // `@media (hover: hover)` applies in it. A desktop has one: fine and hovering (Gecko's bits 2 and 4).
+      use: {
+        ...devices['Desktop Firefox'],
+        launchOptions: {
+          firefoxUserPrefs: { 'ui.primaryPointerCapabilities': 6, 'ui.allPointerCapabilities': 6 },
+        },
+      },
     },
   ],
   webServer: {
