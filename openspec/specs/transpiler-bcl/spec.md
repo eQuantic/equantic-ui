@@ -1867,6 +1867,28 @@ byte that starts no well-formed UTF-8 character left as written, and a null text
 - **WHEN** browser-side code computes `Uri.EscapeUriString("http://x/a b?q=[1]")`
 - **THEN** it is `http://x/a%20b?q=[1]`, as in .NET
 
+### Requirement: The shared random source crosses
+
+`Random.Shared.NextDouble()` and `Random.Shared.Next()`, `Next(max)` and `Next(min, max)` SHALL answer a number of the
+range .NET documents, from the browser's own source. A `Random` built by its constructor SHALL stay refused (EQ2004):
+its sequence is .NET's. So SHALL a draw written inside the key of an ordering, of a `MinBy` or of a `MaxBy`, which the
+browser reads at every comparison.
+
+#### Scenario: A number from zero up to one
+
+- **WHEN** a component reads `Random.Shared.NextDouble()` a thousand times on both targets
+- **THEN** every answer is at least 0 and below 1, and not all are equal
+
+#### Scenario: A draw inside an ordering's key
+
+- **WHEN** a component writes `items.OrderBy(_ => Random.Shared.Next())`, or the same under `using static System.Random`
+- **THEN** the build fails with EQ2004
+
+#### Scenario: A draw inside the key of the least
+
+- **WHEN** a component writes `items.MinBy(_ => Random.Shared.Next())`
+- **THEN** the build fails with EQ2004
+
 ### Requirement: A signed integer's magnitude refuses its MinValue
 
 `Abs` and `CopySign` of a signed integer, `sbyte`, `short`, `int`, `long` or `nint`, through `Math` or through the
@@ -1996,3 +2018,55 @@ derived from them. A write to it SHALL fail the build with EQ2004.
 
 - **WHEN** a component assigns `CultureInfo.CurrentCulture.TextInfo.ListSeparator`
 - **THEN** the build fails with EQ2004
+
+### Requirement: A whole power and a scale by a power of two are rounded once
+
+`Math.Pow` by a whole exponent from 3 to 1000 SHALL be worked out to within 2^-96 of itself and rounded once on every
+engine, which is the double nearest the power, and so SHALL its `double`, `float` and `MathF` spellings and `Exp10`, a
+single rounding that double to a single. A power by -0.5 SHALL be the double nearest one over the root, on every engine. A
+power by another exponent SHALL be the engine's, whose library answers as .NET's does. A base of 1 under any exponent, and
+of -1 under an infinite one, SHALL answer 1. `Math.ScaleB`, and
+its `double`, `float` and `MathF` spellings, SHALL answer x times 2 to the n as .NET does, also where 2 to the n alone is
+past what a double holds, rounding once where the answer is below the smallest normal double, as a whole power SHALL be.
+`Math.FusedMultiplyAdd`, its `double` spelling and `double.Lerp`, written over it, SHALL round their sum once, whatever
+double the operands are.
+
+#### Scenario: A whole power on an iPhone
+
+- **WHEN** `Math.Pow(Math.PI, 12)` runs in Safari's engine
+- **THEN** it answers `924269.1815233737`, as in .NET; it was `924269.1815233739`
+
+#### Scenario: One over a root
+
+- **WHEN** `Math.Pow(2, -0.5)` runs in the engine of Safari or of Firefox
+- **THEN** it answers `0.7071067811865476`, as in .NET; it was `0.7071067811865475`
+
+#### Scenario: A power of ten
+
+- **WHEN** `Math.Pow(10, n)` runs for every n from 0 to 308
+- **THEN** each one is the double its digits write
+
+#### Scenario: One, to a power that is no number
+
+- **WHEN** `Math.Pow(1, double.NaN)` runs
+- **THEN** it answers 1, as in .NET; it was `NaN`
+
+#### Scenario: A scale past what its power of two holds
+
+- **WHEN** `Math.ScaleB(5E-324, 1074)` and `Math.ScaleB(0, 2000)` run
+- **THEN** they answer 1 and 0, as in .NET; they were `Infinity` and `NaN`
+
+#### Scenario: A power below the smallest normal double
+
+- **WHEN** `Math.Pow(0.119, 336)` runs, whose answer holds 43 digits of the 53
+- **THEN** it is the double nearest the power, `2.4197975233333E-311`; rounded to 53 digits and then to those it holds, it was the next one
+
+#### Scenario: A multiply-add near the largest double
+
+- **WHEN** `Math.FusedMultiplyAdd(1E301, 1, 0)`, `double.Lerp(1E301, 2E301, 0.5)` and `Math.FusedMultiplyAdd(1.5E308, 1.5, -1E308)` run
+- **THEN** they answer `1E+301`, `1.5E+301` and `1.25E+308`, as in .NET; the first two were `NaN` and the third `Infinity`
+
+#### Scenario: A multiply-add beside a middle
+
+- **WHEN** `Math.FusedMultiplyAdd(a, b, 9007199254740994)` runs over 1 plus and 1 less 2 to the -30, whose product is just under 1
+- **THEN** it answers `9007199254740994`; it was `9007199254740996`

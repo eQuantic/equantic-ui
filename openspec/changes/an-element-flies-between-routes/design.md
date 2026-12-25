@@ -440,7 +440,14 @@ over a header's picture stays over the placeholder too.
 - **On the web** it is an element right after the Hero's own. The reconciler finds the children of an element by their
   index among its nodes, so an element it did not write may not stand among them while it writes: the placeholder steps
   out of the document right before each write (`before-write.ts`) and is back in the microtask after it
-  (`after-write.ts`), before the browser paints.
+  (`after-write.ts`), before the browser paints. A value that moves inside the placeholder writes the placeholder alone,
+  and no such step is taken.
+- **On the web** again, what a page's nodes are owed after a write an answer's are owed too, a shuttle's as much as a
+  placeholder's: a canvas is painted, a `LayoutBuilder` told its room and a layout of the app's own placed, by the same
+  door a render and an animated builder's frame go through (`settle-after-write.ts`, #2751). What a builder answers for
+  the room it was told is drawn in the same frame, once: an answer that asks again waits for the next one, so it can
+  hold no frame for ever. The pictures are fitted to their rooms after both. A dialog in an answer traps no focus, since
+  it stands in an `inert` part of the page.
 - **On Photon** its commands stand where the Hero's own stood in the frame (decision 8).
 
 ### 8. Each target's half

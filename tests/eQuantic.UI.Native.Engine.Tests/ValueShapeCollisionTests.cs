@@ -69,8 +69,8 @@ public class ValueShapeCollisionTests
             + "the other and never mixes them. "
             + "Nothing here composes with anything else here."),
         ["Single,Single"] = (
-            ["FrameTick", "OpacityStop", "Point", "Size"],
-            "a position, an extent, a clock reading (seconds and delta), and a mask's stop (#1938). Point "
+            ["OpacityStop", "Point", "Size"],
+            "a position, an extent, and a mask's stop (#1938). Point "
             + "and Size are deliberately NOT one type: adding two sizes is meaningless and adding two points "
             + "is not, which is the distinction dart:ui draws with Offset and Size and we draw here. "
             + "OpacityStop JOINED this group asked its own reason rather than let in on theirs: it is an "
@@ -83,9 +83,13 @@ public class ValueShapeCollisionTests
             + "side and how many it hides) and a tree item's level and place among its siblings (#1529). "
             + "Neither is ever read as the other."),
         ["Int32,Int32,Int32,Int32"] = (
-            ["CodeCell", "TableRange"],
+            ["CodeCell", "RhiScissor", "TableRange"],
             "a code view's cell and a table's rectangle of cells: one is a place in a run of text, the "
-            + "other a span of rows and columns in a grid. Nothing here converts one into the other."),
+            + "other a span of rows and columns in a grid. Nothing here converts one into the other. "
+            + "RhiScissor JOINED this group asked its own reason rather than let in on theirs (#2608): it is a "
+            + "rectangle of device pixels inside a GPU pass's target, a first column and row and how many of "
+            + "each, handed to a command list before a draw. It counts pixels, where the other two index "
+            + "text and cells, and nothing outside the engine ever holds one."),
         ["Int32,Int32"] = (
             ["CellRef", "CodePosition", "TextSelection"],
             "a spreadsheet cell is (row, column) and a caret is (line, character). They look alike "

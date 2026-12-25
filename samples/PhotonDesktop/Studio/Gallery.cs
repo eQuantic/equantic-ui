@@ -1,8 +1,8 @@
 using System.Globalization;
+using eQuantic.Samples;
 using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Sheet;
-using eQuantic.UI.Sheet.Formulas;
 using eQuantic.UI.Charts;
 
 namespace eQuantic.Studio;
@@ -509,21 +509,15 @@ public static partial class Gallery
         var stat = new eQuantic.UI.Components.Card(cardBody) { Width = SizeValue.Fill };
 
         var rows = new List([
-            new ListItem("Wi-Fi", onPressed: () => { })
-            {
-                Leading = new Icon(Icons.Info, IconSize.Md, theme.TextSecondary),
-                Trailing = new Icon(Icons.ChevronRight, IconSize.Sm, theme.TextMuted),
-            },
-            new ListItem("Marcos Ribeiro", "Invoice #0311 — paid", onPressed: () => { })
-            {
-                Leading = new Avatar("MR", SizeVariant.Medium, "Marcos Ribeiro"),
-                Trailing = new Text("09:12", TypeRole.Caption, theme.TextMuted, maxLines: 1),
-            },
-            new ListItem("Notifications", "Push, email and in-app alerts")
-            {
-                Leading = new Icon(Icons.Notifications, IconSize.Md, theme.TextSecondary),
-                Trailing = new Switch(true, () => { }),
-            },
+            new ListItem("Wi-Fi", onPressed: () => { },
+                leading: new Icon(Icons.Info, IconSize.Md, theme.TextSecondary),
+                trailing: new Icon(Icons.ChevronRight, IconSize.Sm, theme.TextMuted)),
+            new ListItem("Marcos Ribeiro", "Invoice #0311 — paid", onPressed: () => { },
+                leading: new Avatar("MR", SizeVariant.Medium, "Marcos Ribeiro"),
+                trailing: new Text("09:12", TypeRole.Caption, theme.TextMuted, maxLines: 1)),
+            new ListItem("Notifications", "Push, email and in-app alerts",
+                leading: new Icon(Icons.Notifications, IconSize.Md, theme.TextSecondary),
+                trailing: new Switch(true, () => { })),
         ]);
         var listCard = new eQuantic.UI.Components.Card(rows, CardKind.Outlined)
         {
@@ -754,19 +748,13 @@ public static partial class Gallery
         if (state.SheetOpen)
         {
             var options = new List([
-                new ListItem("Instant (PIX)", onPressed: () => mutate(() => state.SheetOpen = false))
-                {
-                    Leading = new Icon(Icons.Play, IconSize.Md, theme.TextSecondary),
-                },
-                new ListItem("Schedule", onPressed: () => mutate(() => state.SheetOpen = false))
-                {
-                    Leading = new Icon(Icons.Refresh, IconSize.Md, theme.TextSecondary),
-                },
-                new ListItem("Remove recipient", onPressed: () => mutate(() => state.SheetOpen = false))
-                {
-                    Leading = new Icon(Icons.Close, IconSize.Md,
-                        theme.Colors(Variant.Destructive).Base),
-                },
+                new ListItem("Instant (PIX)", onPressed: () => mutate(() => state.SheetOpen = false),
+                    leading: new Icon(Icons.Play, IconSize.Md, theme.TextSecondary)),
+                new ListItem("Schedule", onPressed: () => mutate(() => state.SheetOpen = false),
+                    leading: new Icon(Icons.Refresh, IconSize.Md, theme.TextSecondary)),
+                new ListItem("Remove recipient", onPressed: () => mutate(() => state.SheetOpen = false),
+                    leading: new Icon(Icons.Close, IconSize.Md,
+                        theme.Colors(Variant.Destructive).Base)),
             ]);
             var body = Column(Space.S2);
             body.Add(new Text("Transfer options", TypeRole.Label, theme.TextPrimary, maxLines: 1));
@@ -780,7 +768,9 @@ public static partial class Gallery
     {
         // The SAME write-once Spreadsheet the web serves at /sheet — here it renders on Photon.
         // The controller lives in SectionState so edits and undo history survive every rebuild.
-        var sheet = state.Sheet ??= SeedSheet();
+        // A hundred thousand rows by a hundred columns: the sheet builds only the cells in view on both axes and
+        // scrolls the rest under its pinned headers, so its size costs what a screenful costs.
+        var sheet = state.Sheet ??= LedgerSheet.Seed(rows: 100_000, cols: 100);
         var column = Column(Space.S2);
         column.Add(Caption(theme,
             "A hundred thousand rows by a hundred columns, scrolled on both axes under pinned headers. "
@@ -937,41 +927,6 @@ public static partial class Gallery
         column.Add(new Text(eyebrow, TypeRole.Overline, theme.TextMuted, maxLines: 1));
         column.Add(content);
         return column;
-    }
-
-    private static SheetController SeedSheet()
-    {
-        // A hundred thousand rows by a hundred columns: the sheet builds only the cells in view on both
-        // axes and scrolls the rest under its pinned headers, so its size costs what a screenful costs.
-        // It calculates: the sheet is given the opt-in formula package's calculator, and loads its formulas in Excel's own
-        // form, the form a cell keeps, which the sheet shows in the app's culture's.
-        var sheet = new SheetController(rows: 100_000, cols: 100, calculator: new FormulaCalculator());
-        sheet.Document.SetCell(new CellRef(0, 0), "Ledger");
-        sheet.Document.SetCell(new CellRef(0, 1), "Amount");
-        sheet.Document.SetCell(new CellRef(0, 2), "Status");
-        sheet.Document.SetCell(new CellRef(0, 3), "Due");
-        sheet.Document.SetCell(new CellRef(0, 4), "Paid");
-        sheet.Document.SetCell(new CellRef(0, 5), "Notes");
-        sheet.Document.SetCell(new CellRef(0, 6), "Follow up");
-        sheet.Document.SetCell(new CellRef(0, 7), "Running total");
-        for (var r = 1; r <= 40; r++)
-        {
-            // Written as a person in the app's culture types them, and read as the values they mean, as the web's
-            // sheet at /sheet holds them.
-            sheet.Document.SetCell(new CellRef(r, 0), $"Entry {r}");
-            sheet.Document.SetCell(new CellRef(r, 1), (r * 7 + r % 100 / 100.0).ToString("F2", CultureInfo.CurrentCulture));
-            sheet.Document.SetCell(new CellRef(r, 2), r % 3 == 0 ? "pending" : "settled");
-            sheet.Document.SetCell(new CellRef(r, 3), new DateTime(2026, 1, 1).AddDays(r * 3).ToString("d", CultureInfo.CurrentCulture));
-            sheet.Document.SetCell(new CellRef(r, 4), r % 3 == 0 ? SdkStrings.SheetFalse : SdkStrings.SheetTrue);
-            sheet.Document.SetCell(new CellRef(r, 6), $"=IF(C{r + 1}=\"pending\",\"Chase\",\"Ok\")");
-            sheet.Document.SetCell(new CellRef(r, 7), $"=SUM($B$2:B{r + 1})");
-        }
-        sheet.Document.SetCell(new CellRef(41, 0), "Total");
-        sheet.Document.SetCell(new CellRef(41, 1), "=SUM(B2:B41)");
-        sheet.Document.SetCell(new CellRef(42, 0), "Average");
-        sheet.Document.SetCell(new CellRef(42, 1), "=AVERAGE(B2:B41)");
-        sheet.Document.SetCell(new CellRef(3, 5), "Reconciled against the bank statement of December, two entries pending");
-        return sheet;
     }
 
     // ---- Shared pieces ---------------------------------------------------------------------

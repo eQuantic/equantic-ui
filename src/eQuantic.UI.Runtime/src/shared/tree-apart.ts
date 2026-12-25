@@ -10,6 +10,7 @@ import { getReconciler } from '../dom/reconciler';
 import type { LoweringContext } from './lowering/registry';
 import { apartLowering, type ApartLowering } from './lowering/walk';
 import type { VisualNodeValue } from './nodes';
+import { settleAfterWrite } from './settle-after-write';
 
 export class TreeApart {
   private readonly lowering: ApartLowering;
@@ -33,9 +34,12 @@ export class TreeApart {
     return this.asked;
   }
 
+  /** Writes what `node` lowers to. A canvas in it is painted and a room measured in the microtasks that follow, as in a
+   * page's own write, and `isStale` then says whether one of them asked for another drawing. */
   draw(node: VisualNodeValue): void {
     this.asked = false;
     const next = this.lowering.lower(node);
+    settleAfterWrite('frame');
     getReconciler().reconcile(this.host, this.drawn, next, 0);
     this.drawn = next;
   }

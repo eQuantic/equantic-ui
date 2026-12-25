@@ -195,7 +195,7 @@ public sealed class LayoutContext
     public DragClock? Drags { get; init; }
 
     /// <summary>The frame clock the transitions resolve against (same clock as loop motion).</summary>
-    public float TimeMs { get; init; }
+    public double TimeMs { get; init; }
 
     /// <summary>Reduce Motion: transitions snap statically (spec §06 parity with loop motion), and a
     /// component reads it as <see cref="ComponentContext.ReducedMotion"/>.</summary>
@@ -348,6 +348,11 @@ public sealed class LayoutNode
     /// again (a wrapping line that resolved, a Flexible's ceiling) is a second node.</summary>
     public float ScrollRange { get; internal set; }
 
+    /// <summary>Where a <see cref="ScrollView"/> stands in this node, within <see cref="ScrollRange"/> and counted from the
+    /// reading start: what its content was placed by, and what the paint walk writes back on the view's position, which a
+    /// measure never does, since the frame may keep another one.</summary>
+    public float ScrollOffset { get; internal set; }
+
     /// <summary>
     /// How far the <see cref="Pinned"/> header this node is has collapsed, <c>clamp((Offset - top) / CollapseExtent, 0, 1)</c>
     /// with <c>top</c> where the pin drew it, or null for a node that is no header, a header that collapses nothing and a
@@ -380,6 +385,7 @@ public sealed class LayoutNode
         Presence = 1f;
         DragOffset = 0f;
         ScrollRange = 0f;
+        ScrollOffset = 0f;
         CollapseFraction = null;
         Element = null;
     }
