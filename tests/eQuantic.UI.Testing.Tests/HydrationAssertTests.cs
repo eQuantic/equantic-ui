@@ -46,8 +46,9 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
     {
         var failure = await Fails(() => HydrationAssert.PageAsync(site, "/icon"));
 
-        failure.Report.Errors.Should().Contain(error => error.Contains("Icon size 22", StringComparison.Ordinal));
-        failure.Message.Should().Contain("the page reported an error").And.Contain("Icon size 22");
+        const string refusal = "An icon's size is a finite number of dp above zero; got 0.";
+        failure.Report.Errors.Should().Contain(error => error.Contains(refusal, StringComparison.Ordinal));
+        failure.Message.Should().Contain("the page reported an error").And.Contain(refusal);
     }
 
     [Fact]

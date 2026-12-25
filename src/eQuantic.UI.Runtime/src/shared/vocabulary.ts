@@ -64,6 +64,7 @@ import {
 import { Curve, Motion } from './design-system.generated';
 import { bindStyleClasses } from './theme-slots';
 import type { ContentStyle } from './content-style';
+import { requireIconSize } from './icon-size';
 import type { MotionSpec } from './primitive-values';
 import { hashesByValue } from '../utils/hash';
 
@@ -2300,9 +2301,7 @@ export class Icon extends VisualNode {
     config?: EqConfig,
   ) {
     super();
-    if (size !== null && size !== 16 && size !== 20 && size !== 24 && size !== 32) {
-      throw new RangeError(`Icon size ${size} is not on the §07 whitelist (16/20/24/32).`);
-    }
+    if (size !== null) requireIconSize(size);
     // A curated glyph arrives through its conversion (`IconGlyph.fromIcons`), a pack glyph as the
     // glyph it is: either way, an IconGlyph.
     this.glyph = glyph;
@@ -2689,6 +2688,7 @@ export class Spinner extends VisualNode {
 
   constructor(size = 20, color: ColorTokenValue | null = null, config?: EqConfig) {
     super();
+    requireIconSize(size);
     this.size = size;
     this.color = color;
     if (config) Object.assign(this, config);

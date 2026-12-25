@@ -132,8 +132,9 @@ describe('an icon that names no size takes its box’s', () => {
     expect(effectiveStyle(svgOf(lower(boxOf(new ContentStyle({ iconSize: 16 }), new Icon(glyph(), 32)))))).toContain('width: 32px');
   });
 
-  it('refuses a size off the whitelist, as the C# record does', () => {
-    expect(() => new ContentStyle({ iconSize: 18 })).toThrow(RangeError);
+  it('hands down any size above zero, as the C# record does', () => {
+    const svg = svgOf(lower(boxOf(new ContentStyle({ iconSize: 18 }), new Icon(glyph()))));
+    expect(effectiveStyle(svg)).toContain('width: 18px');
   });
 });
 

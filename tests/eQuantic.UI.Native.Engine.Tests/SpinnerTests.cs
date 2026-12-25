@@ -71,7 +71,7 @@ public class SpinnerTests
     }
 
     [Fact]
-    public void Spinner_ScalesGeometryFromTheEmBox_AndRejectsOffWhitelistSizes()
+    public void Spinner_ScalesGeometryFromTheEmBox_AtAnySize()
     {
         var (_, commands) = Render(new Spinner(32));
         var bar = commands.First(c => c.Kind == DrawCommandKind.FillRRect);
@@ -79,8 +79,10 @@ public class SpinnerTests
         bar.Shape.Rect.Height.Should().Be(10, "5×scale");
         bar.Shape.Radii.TopLeft.Should().Be(2, "1×scale — full-round bar ends");
 
-        var act = () => new Spinner(18);
-        act.Should().Throw<ArgumentOutOfRangeException>("sizes come from the §07 whitelist");
+        // Any size above zero (#2571): at 18 the em-box scales by 1.125.
+        var (_, eighteen) = Render(new Spinner(18));
+        var thin = eighteen.First(c => c.Kind == DrawCommandKind.FillRRect);
+        thin.Shape.Radii.TopLeft.Should().Be(1.125f, "1×scale at size 18");
     }
 
     [Theory]
