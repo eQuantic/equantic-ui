@@ -70,18 +70,20 @@ public class AppBuildArgumentsTests
     public void EveryOption_IsReadAsEqcReadsIt()
     {
         var options = AppBuildOptions.FromArguments([
-            "/app; /components ;/charts", "/app/wwwroot/_equantic/",
+            " /app ", "/app/wwwroot/_equantic/",
             "--refs", "/app/obj/refs.txt",
             "--projects", "/app/obj/projects.txt",
             "--assembly-name", "Shop.Site",
             "--ref-sources", "/app/obj/ref-sources.txt",
             "--generated", "/app/generated",
+            "--library-strings", " /components/tools/strings ",
             "--bun", "/tools/bun",
             "--source-maps", "external",
             "--serve",
         ]);
 
-        options.SourceDirectories.Should().Equal(["/app", "/components", "/charts"]);
+        options.SourceDirectory.Should().Be("/app");
+        options.LibraryStringsDirectory.Should().Be("/components/tools/strings");
         options.OutputDirectory.Should().Be("/app/wwwroot/_equantic/");
         options.ReferencesFile.Should().Be("/app/obj/refs.txt");
         options.ProjectsFile.Should().Be("/app/obj/projects.txt");
@@ -124,9 +126,8 @@ public class AppBuildArgumentsTests
         options.AssemblyName.Should().Be("Cash$Flow");
         options.ReferencesFile.Should().Be($"/{Odd}/refs.txt");
         options.OutputDirectory.Should().Be($"/{Odd}/app/wwwroot/_equantic/");
-        // The roots are separated by a semicolon, the one character a root cannot hold: MSBuild
-        // itself reads it as a separator of items.
-        options.SourceDirectories.Should().Equal([$"/{Odd.Split(';')[0]}", $"{Odd.Split(';')[1].Trim()}/app"]);
+        // A folder is one argument, and a semicolon in its name separates nothing.
+        options.SourceDirectory.Should().Be($"/{Odd}/app");
     }
 
     [Fact]
@@ -141,8 +142,8 @@ public class AppBuildArgumentsTests
     }
 
     [Theory]
-    [InlineData(new[] { "only-one" }, "the source roots and the output folder first")]
-    [InlineData(new[] { "--refs", "refs.txt" }, "the source roots and the output folder first")]
+    [InlineData(new[] { "only-one" }, "the app's folder and the output folder first")]
+    [InlineData(new[] { "--refs", "refs.txt" }, "the app's folder and the output folder first")]
     [InlineData(new[] { "src", "out", "--refs" }, "--refs is handed no value")]
     [InlineData(new[] { "src", "out", "--source-maps", "some" }, "--source-maps takes full, external or none")]
     public void ACommandLineThatDoesNotHold_IsAnArgumentError(string[] arguments, string because)
