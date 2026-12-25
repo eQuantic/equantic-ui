@@ -14,11 +14,11 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
         {
           "set": "0123456789abcdef",
           "core": ["$eq", "Text", "StatelessComponent", "VisualNode", "BuildContext"],
-          "entries": { "WebCamera": "WebCamera", "WebClock": "WebClock", "WebTextClipboard": "WebTextClipboard", "WebAppStorage": "WebAppStorage" },
+          "entries": { "WebCamera": "WebCamera", "WebClock": "WebClock", "WebTextClipboard": "WebTextClipboard", "WebAppStorage": "WebAppStorage", "WebMaps": "WebMaps" },
           "closure": ["runtime.js"],
           "devClosure": ["runtime.dev.js"],
           "imports": {},
-          "capabilities": { "IAppStorage": "WebAppStorage", "ICamera": "WebCamera", "IClock": "WebClock", "ITextClipboard": "WebTextClipboard" }
+          "capabilities": { "IAppStorage": "WebAppStorage", "ICamera": "WebCamera", "IClock": "WebClock", "IMaps": "WebMaps", "ITextClipboard": "WebTextClipboard" }
         }
         """;
 
@@ -192,6 +192,58 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
         }
         """;
 
+    /// <summary>A page called as the browser's class is, a page beside a class of the app's called so, and a record called so.</summary>
+    private const string Namesakes =
+        """
+        using eQuantic.UI.Primitives;
+
+        namespace App.Screens;
+
+        [Page("/webcam")]
+        public sealed class WebCamera(ICamera camera) : StatelessComponent
+        {
+            public override VisualNode Build(ComponentContext context) => new Text(camera.IsAvailable ? "ready" : "none", TypeRole.BodyM);
+        }
+
+        public sealed class WebClock
+        {
+            public string Face => "round";
+        }
+
+        [Page("/wall")]
+        public sealed class Wall(IClock clock) : StatelessComponent
+        {
+            public override VisualNode Build(ComponentContext context) => new Text(clock is null ? "none" : new WebClock().Face, TypeRole.BodyM);
+        }
+
+        public sealed record WebTextClipboard(string Text)
+        {
+            public bool Copies(ComponentContext context) => context.GetService<ITextClipboard>() is not null;
+        }
+        """;
+
+    /// <summary>An interface with the name of a capability, declared in no namespace at all.</summary>
+    private const string Atlas =
+        """
+        using eQuantic.UI.Primitives;
+
+        public interface IMaps
+        {
+            int Sheets { get; }
+        }
+
+        public sealed class PaperMaps : IMaps
+        {
+            public int Sheets => 12;
+        }
+
+        [Page("/atlas")]
+        public sealed class Atlas(IMaps maps) : StatelessComponent
+        {
+            public override VisualNode Build(ComponentContext context) => new Text(maps.Sheets > 1 ? "book" : "sheet", TypeRole.BodyM);
+        }
+        """;
+
     private const string Program =
         """
         using Microsoft.Extensions.DependencyInjection;
@@ -199,6 +251,7 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
         var services = new ServiceCollection();
         services.AddSingleton<App.IReminders, App.Reminders>();
         services.AddSingleton<App.Shifts.IClock, App.Shifts.ShiftClock>();
+        services.AddSingleton<IMaps, PaperMaps>();
         services.AddScoped<eQuantic.UI.Primitives.IAppStorage, App.FileStorage>();
         """;
 
@@ -223,6 +276,8 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
             ("Screens/Shift.cs", Shift),
             ("Storage.cs", Storage),
             ("Screens/Notes.cs", Notes),
+            ("Screens/Namesakes.cs", Namesakes),
+            ("Atlas.cs", Atlas),
             ("Screens/Vault.cs", Vault),
         ]);
 
@@ -249,8 +304,8 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
     {
         var module = Module("Scanner");
 
-        module.Should().Contain("$eq.services.resolve($eq.services.provide('ICamera', () => new WebCamera(), 'singleton'))");
-        module.Should().Contain("import { WebCamera } from \"@equantic/runtime/WebCamera.js\";");
+        module.Should().Contain("$eq.services.resolve($eq.services.provide('ICamera', () => new $WebCamera(), 'singleton'))");
+        module.Should().Contain("import { WebCamera as $WebCamera } from \"@equantic/runtime/WebCamera.js\";");
     }
 
     [Fact]
@@ -258,8 +313,8 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
     {
         var module = Module("Scanner");
 
-        module.Should().Contain("getService($eq.services.provide('ITextClipboard', () => new WebTextClipboard(), 'singleton'))");
-        module.Should().Contain("import { WebTextClipboard } from \"@equantic/runtime/WebTextClipboard.js\";");
+        module.Should().Contain("getService($eq.services.provide('ITextClipboard', () => new $WebTextClipboard(), 'singleton'))");
+        module.Should().Contain("import { WebTextClipboard as $WebTextClipboard } from \"@equantic/runtime/WebTextClipboard.js\";");
     }
 
     [Theory]
@@ -270,8 +325,8 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
     {
         var module = Module(name);
 
-        module.Should().Contain($"$eq.services.provide('{capability}', () => new {realization}(), 'singleton')");
-        module.Should().Contain($"import {{ {realization} }} from \"@equantic/runtime/{realization}.js\";");
+        module.Should().Contain($"$eq.services.provide('{capability}', () => new ${realization}(), 'singleton')");
+        module.Should().Contain($"import {{ {realization} as ${realization} }} from \"@equantic/runtime/{realization}.js\";");
         Module("Tools").Should().NotContain(realization, "the module that asks is the one that imports it");
     }
 
@@ -284,8 +339,8 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
     {
         var module = Module("Agenda");
 
-        module.Should().Contain("new Reminders($eq.services.resolve($eq.services.provide('IClock', () => new WebClock(), 'singleton')))");
-        module.Should().Contain("import { WebClock } from \"@equantic/runtime/WebClock.js\";");
+        module.Should().Contain("new Reminders($eq.services.resolve($eq.services.provide('IClock', () => new $WebClock(), 'singleton')))");
+        module.Should().Contain("import { WebClock as $WebClock } from \"@equantic/runtime/WebClock.js\";");
     }
 
     /// <summary>The boot had registered the browser's clock under the name, and what is registered already wins, so the page was
@@ -296,15 +351,44 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
     {
         var module = Module("Shift");
 
-        module.Should().Contain("$eq.services.provide('App.Shifts.IClock', () => new ShiftClock(), 'singleton')");
+        module.Should().Contain("$eq.services.provide('global::App.Shifts.IClock', () => new ShiftClock(), 'singleton')");
         module.Should().NotContain("WebClock");
     }
+
+    /// <summary>A type in no namespace is displayed by its simple name, which is the key the SDK's is registered under.</summary>
+    [Fact]
+    public void AnInterfaceOfTheAppsInNoNamespace_IsTheAppsToo()
+    {
+        var module = Module("Atlas");
+
+        module.Should().Contain("$eq.services.provide('global::IMaps', () => new PaperMaps(), 'singleton')");
+        module.Should().NotContain("WebMaps");
+    }
+
+    /// <summary>The app never wrote the name of the browser's class, so it may have one of its own called so: the page
+    /// <c>WebCamera</c> built itself where it asked for a camera, and never ended.</summary>
+    [Theory]
+    [InlineData("WebCamera", "ICamera", "WebCamera")]
+    [InlineData("WebTextClipboard", "ITextClipboard", "WebTextClipboard")]
+    [InlineData("Wall", "IClock", "WebClock")]
+    public void AClassOfTheAppsNamedAsTheBrowsers_IsAnother(string name, string capability, string realization)
+    {
+        var module = Module(name);
+
+        module.Should().Contain($"$eq.services.provide('{capability}', () => new ${realization}(), 'singleton')");
+        module.Should().Contain($"import {{ {realization} as ${realization} }} from \"@equantic/runtime/{realization}.js\";");
+        module.Should().NotContain($"import {{ {realization} }} from \"@equantic/runtime");
+    }
+
+    [Fact]
+    public void AndThePageThatNamesTheAppsOwn_ImportsBoth() =>
+        Module("Wall").Should().Contain("new WebClock().face").And.Contain("import { WebClock } from \"./WebClock\";");
 
     /// <summary>What an app registers for a capability is the server's answer, which only the server may be able to run.</summary>
     [Fact]
     public void AnAnswerTheAppRegistersForTheServer_StaysThere()
     {
-        Module("Notes").Should().Contain("$eq.services.provide('IAppStorage', () => new WebAppStorage(), 'singleton')");
+        Module("Notes").Should().Contain("$eq.services.provide('IAppStorage', () => new $WebAppStorage(), 'singleton')");
         _built.Module("FileStorage").Should().BeNull("the class writes a file, which no browser does");
         _built.Errors.Should().NotContain("error EQ", "nothing of the server's is read on the way to the browser, and the build stops only at the bundler it was not handed");
     }

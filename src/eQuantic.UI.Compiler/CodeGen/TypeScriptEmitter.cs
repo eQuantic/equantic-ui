@@ -502,7 +502,7 @@ public class TypeScriptEmitter
     /// failed to load.
     /// </summary>
     internal IReadOnlyList<JsImport> RuntimeImportsOf(IEnumerable<string> names, SyntaxNode? at) =>
-        (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => ProjectCompilation)).Of(names,
+        (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => ProjectCompilation, () => Capabilities)).Of(names,
             name => { if (at is not null) _converter.Report(at, ConversionSeverity.Error, "EQ0003", RecordTypeEmitter.RuntimeSetRefusal(name)); });
 
     /// <summary>Forwarded to the converter — see <see cref="CSharpToJsConverter.ProjectCompilation"/>.</summary>

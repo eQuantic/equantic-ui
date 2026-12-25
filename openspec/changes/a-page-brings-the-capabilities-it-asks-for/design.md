@@ -21,7 +21,7 @@ Blazor's; and nothing declared, imported or registered by hand, because the comp
 
 An app's own service already crosses this way (#1335): every place that resolves `ILedger` is written
 `resolve(provide('ILedger', () => new Ledger(), 'singleton'))`, and naming the class imports it. A capability is the same
-sentence with the runtime's class: `resolve(provide('ICamera', () => new WebCamera(), 'singleton'))`. One rule, one writer
+sentence with the runtime's class: `resolve(provide('ICamera', () => new $WebCamera(), 'singleton'))`. One rule, one writer
 (`BrowserServices.Key`), and what makes the order of the modules irrelevant for the app's services makes it irrelevant here:
 the first to ask registers, and the others find the same instance.
 
@@ -44,7 +44,11 @@ absence and nothing would have failed.
 
 A capability is written only where the interface is the SDK's by its assembly. An app's `App.Shifts.IClock` is the app's, and its
 registration answers it. The browser's registry is keyed by the simple name, so such an interface is asked for by its full one:
-under one key, the first of two pages a person opens would decide which clock both got.
+under one key, the first of two pages a person opens would decide which clock both got. The full name starts at the root
+(`global::App.Shifts.IClock`), so an interface in no namespace is told apart as well.
+
+The class is told apart by its name too. The app never wrote `WebCamera`, so nothing keeps it from having a page called that, and
+one that takes `ICamera` would build itself. The module imports the runtime's as `WebCamera as $WebCamera`, a name no C# type has.
 
 ### 4. What an app registers for a capability stays on the server
 

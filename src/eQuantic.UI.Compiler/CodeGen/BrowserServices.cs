@@ -19,8 +19,9 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// </para>
 /// <para>
 /// A capability of the SDK's that a browser has is written the same way, with the class of the runtime that
-/// answers it (<see cref="ConversionContext.Capabilities"/>, #2340): <c>provide('ICamera', () =&gt; new WebCamera(),
-/// 'singleton')</c>. The page's module imports that class, and a page that asks for no camera downloads none.
+/// answers it (<see cref="ConversionContext.Capabilities"/>, #2340): <c>provide('ICamera', () =&gt; new $WebCamera(),
+/// 'singleton')</c>. The page's module imports that class (<see cref="BrowsersClass"/>), and a page that asks for no camera
+/// downloads none.
 /// </para>
 /// <para>
 /// The implementation is built as the container builds it: its widest public constructor, with each
@@ -60,12 +61,14 @@ internal static class BrowserServices
             if (IsTheSdks(service))
             {
                 context.UsedHelpers.Add(Eq.Import);
-                context.UsedRuntimeTypes.Add(realization);
-                return $"{Eq.ProvideService}({quoted}, () => new {realization}(), 'singleton')";
+                var browsers = BrowsersClass(realization);
+                context.UsedRuntimeTypes.Add(browsers);
+                return $"{Eq.ProvideService}({quoted}, () => new {browsers}(), 'singleton')";
             }
             // The app's own interface of that name is another service, and the registry is keyed by the simple name: it is
-            // asked for by its full one, so a page that takes each is never handed the other's.
-            quoted = $"'{service!.ToDisplayString()}'";
+            // asked for by its full one, so a page that takes each is never handed the other's. The full one starts at the root: a type
+            // in no namespace is displayed by its simple name, which is the SDK's key again.
+            quoted = $"'{service!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}'";
         }
         var registrations = context.AppServices;
         if (!registrations.WasRead) return quoted;
@@ -95,6 +98,14 @@ internal static class BrowserServices
             context.Report(at, ConversionSeverity.Error, "EQ2116", Missing(key, requiredBy, registrations.All(key), mayBePassed));
         return quoted;
     }
+
+    /// <summary>
+    /// The name a module knows the browser's class <paramref name="realization"/> by, <c>$WebCamera</c>: it is imported as
+    /// <c>WebCamera as $WebCamera</c> (<see cref="RuntimeImports"/>). The app never wrote that class's name, so nothing keeps
+    /// it from having one of its own called so, a page <c>WebCamera</c> that takes <c>ICamera</c> among them, and no C# name
+    /// holds a <c>$</c>.
+    /// </summary>
+    internal static string BrowsersClass(string realization) => "$" + realization;
 
     /// <summary>Whether the interface is the SDK's, as far as the site's model knows: an app's own of the same simple name
     /// (an <c>IClock</c> of its domain) is not what the browser answers. A name the model cannot bind is taken at its word.</summary>

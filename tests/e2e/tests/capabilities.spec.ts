@@ -47,6 +47,13 @@ for (const [route, asked] of [
   });
 }
 
+test('the page that asks for the events of the server receives them', async ({ page }) => {
+  await open(page, '/live');
+
+  await expect(page.getByText(/ \(#\d+\)$/), 'a quote arrived as the record the server wrote').toBeVisible();
+  await expect(page.getByText(/^[1-9]\d* received, connected/)).toBeVisible();
+});
+
 test('a page with no table fetches no table, and the one that draws it does', async ({ page }) => {
   expect(await modulesOf(page, '/table')).toContain('TableView');
   expect(await modulesOf(page, '/header')).not.toContain('TableView');
