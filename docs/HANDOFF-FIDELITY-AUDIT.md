@@ -240,7 +240,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Button.cs  var inert = Disabled || Loading;  → Button.cs  disabled: inert,  → WebLoweringVisitor.Interaction.cs  Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,  /  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
+  Button.cs  var inert = Disabled || Loading;  → Button.cs  disabled: inert);  → WebLoweringVisitor.Interaction.cs  Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,  /  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
   ```
 
 ### A13 IconButton · semantics · **CONFIRMED**

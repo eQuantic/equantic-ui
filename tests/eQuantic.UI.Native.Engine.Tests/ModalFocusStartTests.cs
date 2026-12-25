@@ -15,10 +15,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class ModalFocusStartTests
 {
     private static Pressable Button(string label, Action? pressed = null) =>
-        new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(24) }), pressed ?? (() => { }))
-        {
-            Label = label,
-        };
+        new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(24) }), pressed ?? (() => { }),
+            label: label);
 
     /// <summary>A control of an app's own: a component around the press.</summary>
     private sealed class OwnControl(string label) : StatelessComponent
