@@ -254,6 +254,64 @@ public class ATableWiderThanItsRoomScrollsTests
         }
     }
 
+    /// <summary>What the keyboard reaches further down the page comes into view with it: the page goes down to a control of the last
+    /// column as the table goes sideways, and both go back to the first heading (#2810).</summary>
+    [Fact]
+    public void TheFocus_BringsAControlFurtherDownThePageIntoView_AcrossAndDown()
+    {
+        const int row = 15;
+        var table = PaymentsTable(rows: 20, last: at => new Button($"Pay {at}", Variant.Primary, SizeVariant.Small, () => { }));
+        var host = Open(new ScrollView(table) { Width = SizeValue.Fill, Height = 600 }, 314);
+        static LayoutNode ItsText(LayoutNode root) => Walk(root).First(node => node.Source is Text { Content: "Pay 15" });
+        var start = ItsText(Draw(host)).Bounds;
+        start.Top.Should().BeGreaterThan(600, "the button starts below the window");
+        start.Left.Should().BeGreaterThan(314, "and past its edge");
+
+        // The checkbox of every row, the four headings that sort, and a checkbox and a button in each row down to this one.
+        for (var stop = 0; stop < 5 + 2 * (row + 1); stop++) host.FocusNext().Should().BeTrue();
+        ShouldBeInTheWindow(ItsText(Draw(host, 32)).Bounds);
+
+        for (var stop = 0; stop < 2 * (row + 1) + 3; stop++) host.FocusPrevious().Should().BeTrue();
+        ShouldBeInTheWindow(Rows(Draw(host, 48))[0][1].Bounds);
+
+        static void ShouldBeInTheWindow(Rect bounds)
+        {
+            bounds.Left.Should().BeGreaterThanOrEqualTo(0);
+            bounds.Right.Should().BeLessThanOrEqualTo(314);
+            bounds.Top.Should().BeGreaterThanOrEqualTo(0);
+            bounds.Bottom.Should().BeLessThanOrEqualTo(600);
+        }
+    }
+
+    /// <summary>A finger that goes up over the table scrolls the page, and one that goes along it the table (#2809).</summary>
+    [Fact]
+    public void AFingerOverTheTable_ScrollsThePage_AndOneAlongItTheTable()
+    {
+        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        page.Add(PaymentsTable());
+        page.Add(new Box(new BoxStyle { Width = 100, Height = 900 }));
+        var down = 0f;
+        var host = Open(new ScrollView(page) { Width = SizeValue.Fill, Height = 600, OnScrolled = offset => down = offset }, 314);
+
+        var root = Draw(host);
+        Swipe(0, -30);
+        root = Draw(host, 32);
+        (down, Across(root)).Should().Be((60, 0));
+
+        Swipe(-20, 0);
+        root = Draw(host, 48);
+        (down, Across(root)).Should().Be((60, 40));
+
+        void Swipe(float x, float y)
+        {
+            var at = Rows(root)[^1][1].Bounds.Center;
+            host.PressDown(at.X, at.Y, kind: PointerKind.Touch);
+            host.PointerMove(at.X + x, at.Y + y, PointerKind.Touch);
+            host.PointerMove(at.X + 2 * x, at.Y + 2 * y, PointerKind.Touch);
+            host.PressUp(at.X + 2 * x, at.Y + 2 * y, PointerKind.Touch);
+        }
+    }
+
     /// <summary>A wheel turned down over the table is the page's, and one turned sideways the table's (#2761).</summary>
     [Fact]
     public void AWheelOverTheTable_ScrollsThePage_AndASidewaysOneTheTable()
