@@ -83,9 +83,8 @@ const NO_TWIN_OWED = new Set([
   // IS a CSS timing function, so nothing in a page bundle asks it, and it is `[ServerOnly]` now: the
   // compiler REFUSES `curve.Ease(t)` in a component (EQ2010), where the call built and threw in the
   // browser (#518), and the C# side drops it from the pinned list by that rule.
-  // The frame clock's tick payload. `IFrameTicker` is realized per target (requestAnimationFrame
-  // here), and the web realization defines its own tick shape in devices/frame-ticker.ts rather
-  // than importing a C# record's twin.
+  // The frame clock's tick, which `IFrameTicker`'s realization here hands over as the record's data
+  // (`[TwinIsData]`, devices/frame-ticker.ts). It declares no method and no static, so nothing asks a companion of it.
   'FrameTick',
   // The buffering and fan-out behind `IDeepLinks`, which is Photon-only BY DESIGN: on the web a
   // deep link is the address bar and the router already owns it. Nothing in a page bundle can

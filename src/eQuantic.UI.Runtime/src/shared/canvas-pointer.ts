@@ -5,7 +5,7 @@
  * import `vocabulary` (a cycle that has bitten this runtime twice). The class both of them need
  * therefore lives in a LEAF neither of them owns.
  */
-import { hashesByValue } from '../utils/hash';
+import { valueTwins } from './value-twins';
 
 export class CanvasPointer {
   readonly x: number;
@@ -39,10 +39,13 @@ export class CanvasPointer {
     const dy = Math.fround(this.y - centerY);
     return Math.fround(Math.sqrt(Math.fround(Math.fround(dx * dx) + Math.fround(dy * dy))));
   }
+
+  /** C# `default(CanvasPointer)`. */
+  static $zero(): CanvasPointer {
+    return new CanvasPointer(0, 0, false);
+  }
 }
 
 /** The twins of the vocabulary's records and structs: each hashes by its members, as `equals`
  * compares it (`ValueTwinHashTests` holds this list to the C#). */
-hashesByValue(
-  CanvasPointer,
-);
+valueTwins({ CanvasPointer });

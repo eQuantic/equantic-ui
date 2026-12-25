@@ -646,9 +646,9 @@ public class TypeScriptEmitter
                         tsDefault ??= ValueTypeDefault(field.Type, field.TypeNode);
                         if (tsDefault is not null && tsDefault.Contains("$eq."))
                             component.UsedHelpers.Add(Eq.Import);
-                        // A struct whose twin cannot build its zero answers `undefined`, which is the
+                        // A struct with no twin, one of .NET's own, answers `undefined`, which is the
                         // slot left alone, as a property of one is (ImplicitDefault). Written out,
-                        // `_width: SizeValue = undefined` is a value tsc refuses for the type it names
+                        // `_at: Guid = undefined` is a value tsc refuses for the type it names
                         // (#1142): an instance field is declared definitely assigned instead, and a
                         // static one, which TypeScript does not ask that of, with no initializer.
                         if (tsDefault == "undefined")
@@ -1458,8 +1458,8 @@ public class TypeScriptEmitter
             return null;
         }
 
-        // A struct whose twin cannot build its zero answers `undefined`, which IS the slot left
-        // alone: writing it would only emit `if (this.width === undefined) this.width = undefined`.
+        // A struct with no twin, one of .NET's own, answers `undefined`, which IS the slot left
+        // alone: writing it would only emit `if (this.at === undefined) this.at = undefined`.
         var value = _converter.DefaultAt(type, node.Type);
         return value is "null" or "undefined" ? null : value;
     }
@@ -1467,8 +1467,8 @@ public class TypeScriptEmitter
     /// <summary>
     /// What a store a property guards with <c>field</c> starts as, on a component's instance: the
     /// property's initializer, or its type's zero, a reference's null included, which reads as C#'s does
-    /// where an undefined one wrote "undefined" into a text. Null for a struct whose twin cannot build its
-    /// zero, whose store is left as the undefined it reads as its own default (<see cref="DefaultValue"/>).
+    /// where an undefined one wrote "undefined" into a text. Null for a struct with no twin, one of
+    /// .NET's own, whose store is left undefined (<see cref="DefaultValue"/>).
     /// </summary>
     private string? GuardedStoreStart(PropertyDefinition property)
     {

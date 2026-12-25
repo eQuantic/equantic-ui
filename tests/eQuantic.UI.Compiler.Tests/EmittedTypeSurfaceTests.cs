@@ -185,13 +185,11 @@ public class EmittedTypeSurfaceTests
         ts.Should().Contain("this._lookup = null!;").And.Contain("this._maybe = null;");
     }
 
-    /// <summary>A member of a vocabulary struct whose twin builds no zero of its own (one not marked
-    /// <c>[ZeroConstructs]</c>) starts as <c>undefined</c>, which the twin reads as its own default, and TypeScript is
-    /// told to take it as it is told to take a reference's null (#1169): the bare <c>undefined</c> was refused by the
-    /// runtime's strict build at the code editor's note builder, whose <c>TypeStyle</c> properties start so. One that
-    /// may be null keeps its bare null.</summary>
+    /// <summary>A member of a vocabulary struct starts as that struct's zero, which its twin builds (#2837): the code
+    /// editor's note builder, whose <c>TypeStyle</c> properties start so, held <c>undefined</c> (#1169). One that may be
+    /// null keeps its bare null.</summary>
     [Fact]
-    public void AStructWithNoZeroOfItsOwn_StartsAsTheUndefinedAMemberTakes()
+    public void AVocabularyStructsMember_StartsAsItsZero()
     {
         var ts = TestHelper.ConvertClass("""
             public eQuantic.UI.Primitives.TypeStyle Code { get; }
@@ -199,7 +197,7 @@ public class EmittedTypeSurfaceTests
             public Sample(eQuantic.UI.Primitives.TypeStyle code) { Code = code; }
             """);
 
-        ts.Should().Contain("this.code = undefined!;").And.Contain("this.maybe = null;");
+        ts.Should().Contain("this.code = TypeStyle.$zero();").And.Contain("this.maybe = null;");
     }
 
     [Fact]

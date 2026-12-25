@@ -11,5 +11,4 @@ namespace eQuantic.UI.Primitives;
 /// </summary>
 /// <param name="Offset">The position along the ray: a finite number, 0 at its start and 1 at its end.</param>
 /// <param name="Opacity">What the subtree keeps there, from 0 to 1.</param>
-[ZeroConstructs("vocabulary.ts: `constructor(offset = 0, opacity = 0)`.")]
 public readonly record struct OpacityStop(float Offset, float Opacity);

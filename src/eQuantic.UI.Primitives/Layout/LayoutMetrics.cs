@@ -6,7 +6,6 @@ namespace eQuantic.UI.Primitives;
 /// parameter, and a call that passes none answers as it always did. Shaped for the distance that follows the window
 /// (#1039), which Utopia's fluid spacing calls a clamp between two widths.
 /// </summary>
-[ZeroConstructs("value-types.ts: `constructor(config?)` reads every member as unknown, so a bare `new LayoutMetrics()` is a target that knows no window.")]
 public readonly record struct LayoutMetrics
 {
     /// <summary>The window's width in dp, or null where the target knows none (an email, a component's build on the

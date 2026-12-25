@@ -132,14 +132,10 @@ public static class DefaultValue
         if (type is INamedTypeSymbol data && data.TwinIsData())
             return TwinData.Literal(data, _ => null, member => Of(member, named, typeParameter));
 
-        // A STRUCT's default is its zero instance, and C# never has a null one: the `$zero()` every
-        // struct twin the compiler EMITS carries (one of the app's, or one from a namespace it
-        // transpiles whole, a generic one included), built without the constructor, or the bare
-        // constructor of a vocabulary struct whose hand-written twin says it zeroes it
-        // ([ZeroConstructs]). `new CodeGrid()` held a null Point on the web before this; and a bare
-        // `new S()` for every struct whose constructor did nothing but zero it ran an all-optional
-        // constructor for a zero, started the type's initialization, and from another assembly ran
-        // its constructor's defaults, where nothing said which constructors a struct of metadata had.
+        // A STRUCT's default is its zero instance, and C# never has a null one: the `$zero()` every struct twin carries,
+        // one the compiler emits and one of the vocabulary's written by hand alike, built without the C# constructor.
+        // A bare `new S()` runs the constructor's own defaults, a scale of 1 where the zero's is 0, and `undefined`, which
+        // stood here for a vocabulary struct that said nothing of its zero, threw at the first member read (#2837).
         if (type is INamedTypeSymbol { TypeKind: TypeKind.Struct } structType && ZeroOf(structType, named, typeParameter) is { } structZero)
         {
             named?.Invoke(structType);
@@ -153,13 +149,8 @@ public static class DefaultValue
         if (type is INamedTypeSymbol { IsTupleType: true } tuple)
             return "[" + string.Join(", ", tuple.TupleElements.Select(element => Of(element.Type, named, typeParameter))) + "]";
 
-        // A nullable value type defaults to the null one; every reference type does too. A struct
-        // whose twin cannot build its zero (a hand-written vocabulary twin not marked
-        // [ZeroConstructs]) gets its twin's own default instead, which is what `undefined` asks
-        // for: the twin's constructor defaults (`style: BoxStyle = new BoxStyle()`) and its
-        // `!== undefined` checks apply for undefined and never for null, and C# has no null struct.
-        // ObjectCreationStrategy.DefaultLiteralFor fills an omitted `= default` struct argument by the
-        // same rule.
+        // A nullable value type defaults to the null one; every reference type does too. What is left is a struct with
+        // no twin, one of .NET's own or one the host keeps, which nothing in the browser can build or read.
         return type is { IsValueType: true } && !type.IsNullableValue() ? "undefined" : "null";
     }
 
@@ -179,10 +170,9 @@ public static class DefaultValue
     /// <summary>
     /// How the twin of <paramref name="type"/> gives its zero instance (see
     /// <see cref="Of(ITypeSymbol?, ConversionContext)"/>), or null where it has none to give: the
-    /// <c>$zero()</c> of a twin the compiler writes, or the bare constructor of a hand-written one
-    /// marked <c>[ZeroConstructs]</c>. A generic struct's <c>$zero</c> takes the zero of each of its
-    /// type arguments, which only the closed type here knows: <c>Pair.$zero(0)</c> for a
-    /// <c>Pair&lt;int&gt;</c>.
+    /// <c>$zero()</c> of its twin, which a test over the vocabulary holds every hand-written one to. A generic struct's
+    /// <c>$zero</c> takes the zero of each of its type arguments, which only the closed type here knows:
+    /// <c>Pair.$zero(0)</c> for a <c>Pair&lt;int&gt;</c>.
     /// </summary>
     private static string? ZeroOf(INamedTypeSymbol type, Action<INamedTypeSymbol>? named,
         Func<ITypeParameterSymbol, string?>? typeParameter)
@@ -190,12 +180,11 @@ public static class DefaultValue
         if (type.SpecialType != SpecialType.None) return null;
         // Nullable<T> is a struct too, and its default is null — handled above, never here.
         if (type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T) return null;
-        if (type.GetAttributes().Any(a => a.AttributeClass?.Name == "ZeroConstructsAttribute")) return $"new {type.Name}()";
         // In source, only when a twin is emitted at all: a struct declared only by an empty partial
         // declaration has no class, and its zero would name one nothing wrote.
         var written = type.Locations.Any(location => location.IsInSource)
             ? RecordTypeEmitter.EmitsTwin(type)
-            : type.IsTranspiledRuntime() || type.TwinIsTranspiled();
+            : type.HasTwin();
         if (!written) return null;
         var zeros = type.TypeArguments.Select(argument => Of(argument, named, typeParameter));
         return $"{type.TwinReference()}.$zero({string.Join(", ", zeros)})";

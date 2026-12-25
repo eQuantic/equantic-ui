@@ -1,0 +1,146 @@
+using System.Reflection;
+using System.Text;
+using eQuantic.UI.Conformance.Tests.Infrastructure;
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+using Xunit;
+
+namespace eQuantic.UI.Conformance.Tests;
+
+/// <summary>
+/// A vocabulary struct's zero (#2837) and a vocabulary record's text (#2838) are .NET's in the browser. A hand-written
+/// twin said neither: <c>default(TypeStyle).Size</c> threw, <c>new Transform2D().ScaleX</c> was 1, and
+/// <c>new Point(1, 2.5f)</c> in a string was <c>[object Object]</c>.
+/// <para>
+/// Both are held over the vocabulary itself, by reflection: a struct added without a <c>$zero()</c>, and a record whose
+/// twin writes another text, fail here by name. A type with neither is listed with its reason.
+/// </para>
+/// </summary>
+public class VocabularyZeroAndTextConformanceTests
+{
+    /// <summary>The value types and records a page never holds, each with why.</summary>
+    private static readonly Dictionary<string, string> NeverInAPage = new()
+    {
+        [nameof(VectorSegment)] = "a step of a path the build reads out of a drawing's file",
+        [nameof(SystemSettings)] = "what a native host reads from its platform and draws at",
+    };
+
+    [SkippableTheory]
+    // ---- the zero, however a page asks for it (#2837) ----
+    [InlineData("return default(Transform2D).ScaleX;")]
+    [InlineData("var a = new Transform2D[2]; return a[0].ScaleX;")]
+    [InlineData("return new Transform2D().ScaleX;")]
+    [InlineData("return new Transform2D().IsIdentity;")]
+    [InlineData("return default(SizeValue).Value;")]
+    [InlineData("return default(TypeStyle).Size;")]
+    [InlineData("return default(ShadowSpec).Blur;")]
+    [InlineData("return default(CornerRadii).TopLeft;")]
+    [InlineData("return default(FluidSize).Min;")]
+    [InlineData("return default(GridTrack).Value;")]
+    [InlineData("return default(ColorToken).Light.A;")]
+    [InlineData("return default(StatusScale).Good.Light.A;")]
+    [InlineData("return default(MotionSpec).DurationMs;")]
+    [InlineData("return default(MotionVector).X;")]
+    [InlineData("return default(VectorPaint).Kind;")]
+    [InlineData("return default(BoxStyle).Opacity is null;")]
+    [InlineData("return default(BoxStyle).BorderSides + \"|\" + new BoxStyle().BorderSides;")]
+    [InlineData("return new Transform2D { TranslateX = 3 };")]
+    [InlineData("return new Transform2D(3);")]
+    [InlineData("return default(Transform2D) == new Transform2D();")]
+    [InlineData("return default(EdgeInsets) == EdgeInsets.Zero;")]
+    [InlineData("var a = new Point[2]; return (a[0] == a[1]) + \"|\" + a.Length;")]
+    [InlineData("TypeStyle style = default; var bigger = style with { Size = 12 }; return bigger.Size + \"|\" + style.Size;")]
+    [InlineData("T Zero<T>() where T : struct => default; return Zero<CornerRadii>().IsZero;")]
+    // ---- the text (#2838) ----
+    [InlineData("return new Point(1, 2.5f).ToString();")]
+    [InlineData("return $\"{new Point(1, 2.5f)}\";")]
+    [InlineData("object p = new Point(1, 2.5f); return \"\" + p;")]
+    [InlineData("return EdgeInsets.All(3).ToString();")]
+    [InlineData("return new KeyChord(\"a\").ToString();")]
+    [InlineData("return new KeyChord(\"a\", KeyModifiers.Command | KeyModifiers.Shift).ToString();")]
+    [InlineData("return new CanvasPointer(1, 2, true, KeyModifiers.Shift).ToString();")]
+    [InlineData("return new Rect(1, 2, 3, 4).ToString();")]
+    [InlineData("return Motion.Press.ToString();")]
+    [InlineData("return new ColorToken(Color.White).ToString();")]
+    [InlineData("return string.Join(\", \", new[] { new Size(1, 2), new Size(3, 0.1f) });")]
+    [InlineData("Point? none = null; Point? some = new Point(1, 2); return $\"[{none}|{some}]\";")]
+    [InlineData("Func<string> text = new Size(1, 2).ToString; return text();")]
+    [InlineData("return $\"{new Point(1, 2),30}\";")]
+    [InlineData("return string.Format(\"{0} at {1}\", \"a\", new Point(1, 2));")]
+    [InlineData("return new SortDrop(\"a\", \"b\", \"c\", 2).ToString();")]
+    [InlineData("return default(IconGlyph).ToString();")]
+    public void AVocabularyValue_AnswersAsInDotNet(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
+    }
+
+    /// <summary>A vocabulary record inside one of the app's own writes its text there too.</summary>
+    [SkippableTheory]
+    [InlineData("return new Pin(\"a\", new Point(1, 2.5f)).ToString();")]
+    [InlineData("return new Pin(\"a\", default).ToString();")]
+    [InlineData("return new Pin(\"a\", default).At.X;")]
+    public void AVocabularyValueInsideARecord_AnswersAsInDotNet(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements,
+            prelude: ConformanceRunner.VocabularyPrelude + " public record Pin(string Name, Point At);");
+    }
+
+    /// <summary>A record's text in another culture writes its numbers as that culture does.</summary>
+    [SkippableFact]
+    public void AVocabularyRecordsText_WritesItsNumbersInTheCulture()
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet("return new Point(1, 2.5f).ToString();", "pt-BR");
+    }
+
+    [SkippableTheory]
+    [MemberData(nameof(Structs))]
+    public void AStructsZero_IsDotNets(string type)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(
+            $"return default({type}).ToString() + \"\\n\" + new {type}().ToString() + \"\\n\" + new {type}[2][1].ToString();");
+    }
+
+    [SkippableTheory]
+    [MemberData(nameof(Records))]
+    public void ARecordsText_IsDotNets(string type)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        var sample = VocabularySample.Of(Vocabulary().Single(held => held.Name == type));
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(
+            $"var value = {sample}; object held = value; return value.ToString() + \"\\n\" + $\"{{value}}\" + \"\\n\" + held;");
+    }
+
+    /// <summary>A name listed for a type that is gone, or that a page may hold now, leaves the list.</summary>
+    [Fact]
+    public void EveryTypeNoPageHolds_IsInTheVocabulary_WithNoTwin()
+    {
+        NeverInAPage.Keys.Should().BeSubsetOf(Vocabulary().Select(type => type.Name));
+        if (JsExecutor.IsAvailable) NeverInAPage.Keys.Should().NotIntersectWith(ConformanceRunner.RuntimeExports.Value);
+    }
+
+    public static TheoryData<string> Structs() =>
+        [.. Vocabulary().Where(type => type.IsValueType && !NeverInAPage.ContainsKey(type.Name)).Select(type => type.Name)];
+
+    /// <summary>The records whose text a hand-written twin writes: not one eqc writes the twin of, with its text, nor a value
+    /// held as plain data, whose text eqc writes where its type says it (<c>VocabularyValueConformanceTests</c>).</summary>
+    public static TheoryData<string> Records() =>
+        [.. Vocabulary().Where(type => IsRecord(type) && !NeverInAPage.ContainsKey(type.Name)
+            && !type.IsDefined(typeof(TwinIsTranspiledAttribute)) && !type.IsDefined(typeof(TwinIsDataAttribute))).Select(type => type.Name)];
+
+    /// <summary>Every value type and every record of the vocabulary a page may name.</summary>
+    private static IEnumerable<Type> Vocabulary() =>
+        typeof(VisualNode).Assembly.GetExportedTypes()
+            .Where(type => (type is { IsValueType: true, IsEnum: false } || IsRecord(type))
+                && !type.IsAbstract && !type.IsGenericType && !StaysOnTheServer(type))
+            .OrderBy(type => type.Name, StringComparer.Ordinal);
+
+    private static bool IsRecord(Type type) =>
+        type.GetMethod("PrintMembers", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(StringBuilder)]) is not null;
+
+    private static bool StaysOnTheServer(Type? type) =>
+        type is not null && (type.IsDefined(typeof(ServerOnlyAttribute), inherit: false) || StaysOnTheServer(type.DeclaringType));
+}

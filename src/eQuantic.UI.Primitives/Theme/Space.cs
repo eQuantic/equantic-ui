@@ -22,7 +22,6 @@ namespace eQuantic.UI.Primitives;
 /// needs the number resolves it against the theme it draws in, <c>context.Theme.Spacing.Resolve(space)</c>.
 /// </para>
 /// </summary>
-[ZeroConstructs("value-types.ts: `constructor(step = 'none', value = 0)`.")]
 public readonly record struct Space(SpaceStep Step, float Value)
 {
     public const float S1 = 4;    // icon↔text micro-gap, badge padding

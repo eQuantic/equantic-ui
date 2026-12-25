@@ -60,10 +60,10 @@ public class StructDefaultTests
     {
         var ts = Emit("Grid");
 
-        // A vocabulary struct whose twin says it zero-constructs ([ZeroConstructs]) …
-        ts.Should().Contain("origin: any = new Point()");
-        ts.Should().Contain("pitch: any = new Size()");
-        // … and a struct the compiler emits itself, whose own members default the same way.
+        // A vocabulary struct's hand-written twin carries its zero …
+        ts.Should().Contain("origin: any = Point.$zero()");
+        ts.Should().Contain("pitch: any = Size.$zero()");
+        // … as one the compiler emits does, whose own members default the same way.
         ts.Should().Contain("home: any = Cell.$zero()");
     }
 
@@ -86,23 +86,20 @@ public class StructDefaultTests
         """;
 
     /// <summary>
-    /// A <c>default</c> literal is its type's zero wherever the twin can build one (#380), and where
-    /// it cannot, a hand-written vocabulary twin not marked [ZeroConstructs], it is the twin's own
-    /// default, <c>undefined</c>: the twin's constructor defaults (<c>style: BoxStyle = new
-    /// BoxStyle()</c>) and its <c>!== undefined</c> checks apply for undefined and never for null.
-    /// Only a nullable is null.
+    /// A <c>default</c> literal is its type's zero (#380), the vocabulary's too: a hand-written twin that said nothing
+    /// of its zero was <c>undefined</c>, and its first member read threw (#2837). Only a nullable is null.
     /// </summary>
     [Theory]
     [InlineData("home", "Cell.$zero()")]
-    [InlineData("origin", "new Point()")]
-    [InlineData("scrolled", "new TableOffset()")]
-    [InlineData("selected", "new TableRange()")]
-    [InlineData("style", "undefined")]
-    [InlineData("width", "undefined")]
+    [InlineData("origin", "Point.$zero()")]
+    [InlineData("scrolled", "TableOffset.$zero()")]
+    [InlineData("selected", "TableRange.$zero()")]
+    [InlineData("style", "BoxStyle.$zero()")]
+    [InlineData("width", "SizeValue.$zero()")]
     [InlineData("maybeWidth", "null")]
     // A passkey result nobody filled in is the twin's zero, which reads as unavailable (#1017).
-    [InlineData("passkey", "new PasskeyResult()")]
-    public void ADefaultLiteral_IsTheZeroTheTwinCanBuild(string method, string expected)
+    [InlineData("passkey", "PasskeyResult.$zero()")]
+    public void ADefaultLiteral_IsItsTypesZero(string method, string expected)
     {
         var ts = TypeScriptOf(DefaultsSource, "Defaults.cs", "Defaults");
 
@@ -145,15 +142,14 @@ public class StructDefaultTests
             "`new Counter()` runs the initializer, and the zero does not");
     }
 
-    /// <summary>A vocabulary struct whose twin cannot build its zero fills an array with its twin's
-    /// own default, undefined, as a default literal of it does: its constructor's defaults apply for
-    /// undefined and never for null (found in review, #405).</summary>
+    /// <summary>An array of a vocabulary struct holds that struct's zero at every element, each its own, as one of a
+    /// struct the compiler emits does: it held <c>undefined</c>, and the first read of an element's member threw (#2837).</summary>
     [Fact]
-    public void AnArrayOfAStructWithNoZeroTwin_HoldsTheTwinsOwnDefault()
+    public void AnArrayOfAVocabularyStruct_HoldsItsZeros()
     {
         var ts = TypeScriptOf(ZerosSource, "Board.cs", "Board");
 
-        ts.Should().Contain("new Array(n).fill(undefined)");
+        ts.Should().Contain("Array.from({ length: n }, () => BoxStyle.$zero())");
     }
 
     /// <summary>The struct a zero names is IMPORTED, even compiled on its own (no per-app scan, the
@@ -215,19 +211,27 @@ public class StructDefaultTests
         """;
 
     /// <summary>
-    /// A component's field of a vocabulary struct whose twin cannot build its zero, with no
-    /// initializer, is the slot left alone, as a property of one is: it holds the twin's own default,
-    /// undefined. It was written `_width: SizeValue = undefined`, which tsc refuses for the type it
-    /// names, the day a component backed an <c>init</c> setting with such a field (#1142).
+    /// A component's field of a vocabulary struct, with no initializer, starts as that struct's zero (#2837). It was left
+    /// undefined, the twin's own default, since a twin that said nothing of its zero had none to give (#1142).
     /// </summary>
     [Fact]
-    public void AComponentFieldOfAStructWithNoZeroTwin_IsLeftAlone_AsAPropertyOfOneIs()
+    public void AComponentFieldOfAVocabularyStruct_StartsAsItsZero()
     {
         var ts = TypeScriptOf(FieldSource, "Sized.cs", "Sized");
 
-        ts.Should().NotContain("= undefined", "an initializer of undefined is a value tsc refuses for SizeValue");
-        ts.Should().MatchRegex(@"\b_width!: SizeValue;", "the instance field is defined, undefined, and typed as the struct");
-        ts.Should().MatchRegex(@"static _shared: SizeValue;", "a static field is not asked to be definitely assigned");
+        ts.Should().NotContain("undefined;");
+        ts.Should().MatchRegex(@"\b_width: SizeValue = SizeValue\.\$zero\(\);");
+        ts.Should().MatchRegex(@"static _shared: SizeValue = SizeValue\.\$zero\(\);");
+    }
+
+    /// <summary>A field of a struct with no twin, one of .NET's own, is still the slot left alone: an initializer of
+    /// undefined is a value tsc refuses for the type it names (#1142).</summary>
+    [Fact]
+    public void AComponentFieldOfAStructWithNoTwin_IsLeftAlone()
+    {
+        var ts = TypeScriptOf(FieldSource.Replace("SizeValue _shared", "System.Threading.CancellationToken _shared"), "Sized.cs", "Sized");
+
+        ts.Should().NotContain("= undefined");
     }
 
     [Fact]

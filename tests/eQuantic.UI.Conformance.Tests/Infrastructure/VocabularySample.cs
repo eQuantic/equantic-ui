@@ -1,0 +1,90 @@
+using System.Reflection;
+using eQuantic.UI.Primitives;
+
+namespace eQuantic.UI.Conformance.Tests.Infrastructure;
+
+/// <summary>
+/// The C# of a value of a vocabulary type, with every member a page can set set to something its default is not, so a
+/// theory over the vocabulary reads what each type holds: built by its widest constructor, the members that constructor
+/// takes no parameter for set by an initializer. A value's own members are filled too, down to <see cref="Depth"/>.
+/// </summary>
+internal static class VocabularySample
+{
+    /// <summary>How far a value within a value is filled: its own members, and theirs. Past it a member is left null, or
+    /// its type's default, since a style holds the styles of its states.</summary>
+    private const int Depth = 2;
+
+    /// <summary>The types whose constructor refuses a value of the right type, or that no public one builds.</summary>
+    private static readonly Dictionary<Type, string> Built = new()
+    {
+        [typeof(BoxConstraints)] = "new BoxConstraints(1.5f, 20.25f, 3, 4.5f)",
+        [typeof(TileLength)] = "TileLength.Fraction(0.3f)",
+        [typeof(RadialExtent)] = "RadialExtent.Dp(12.5f, 7.1f)",
+        [typeof(WebContent)] = "WebContent.Document(\"<p>a</p>\")",
+        [typeof(ThemeColor)] = "new ThemeColor(null, ColorRole.OnBase, Variant.Info, null, 0.08f)",
+        [typeof(FontFile)] = "new FontFile(\"App\", \"fonts/a.ttf\", 100, 900, true)",
+        [typeof(LinearOpacityGradient)] = "new LinearOpacityGradient(45.5f, new OpacityStop[] { new OpacityStop(0, 1), new OpacityStop(1, 0.2f) })",
+        [typeof(RadialOpacityGradient)] = "new RadialOpacityGradient(new Point(0.5f, 0.25f), RadialExtent.ClosestSide, new OpacityStop[] { new OpacityStop(0, 1), new OpacityStop(1, 0.2f) })",
+    };
+
+    /// <summary>The members whose accessor refuses a value of the right type.</summary>
+    private static readonly Dictionary<(Type Type, string Member), string> Set = new()
+    {
+        [(typeof(ContentStyle), nameof(ContentStyle.IconSize))] = "20",
+        [(typeof(VectorShape), nameof(VectorShape.Hover))] = "new StyleDiff { Opacity = 0.5f }",
+    };
+
+    public static string Of(Type type, int seed = 0, int depth = 0)
+    {
+        var real = Nullable.GetUnderlyingType(type);
+        if (real is not null) return depth > Depth ? "null" : Of(real, seed, depth);
+        if (type == typeof(float)) return Fraction(seed) + "f";
+        if (type == typeof(double)) return Fraction(seed);
+        if (type == typeof(byte)) return $"(byte){seed * 53 % 256}";
+        if (type == typeof(int)) return $"{seed + 1}";
+        if (type == typeof(bool)) return seed % 2 == 0 ? "true" : "false";
+        if (type == typeof(string)) return $"\"s{seed}\"";
+        if (type.IsEnum) return Member(type, seed);
+        if (type == typeof(Action)) return "() => { }";
+        if (type.IsArray) return Items(type.GetElementType()!, seed, depth);
+        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IReadOnlyList<>))
+            return Items(type.GetGenericArguments()[0], seed, depth);
+        if (type.Assembly != typeof(VisualNode).Assembly)
+            throw new InvalidOperationException($"{nameof(VocabularySample)} has no sample of a {type}. Add one, so the member is executed on both sides.");
+        if (depth > Depth) return type.IsValueType ? $"default({type.Name})" : "null!";
+        return Built.TryGetValue(type, out var built) ? built : Construction(type, seed, depth);
+    }
+
+    private static string Construction(Type type, int seed, int depth)
+    {
+        var parameters = type.GetConstructors().OrderByDescending(constructor => constructor.GetParameters().Length)
+            .FirstOrDefault()?.GetParameters() ?? [];
+        var arguments = parameters.Select((parameter, at) => Of(parameter.ParameterType, seed + at, depth + 1));
+        var taken = parameters.Select(parameter => parameter.Name!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var set = type.GetProperties(BindingFlags.Instance | BindingFlags.Public)
+            .Where(property => property.SetMethod is { IsPublic: true } && property.GetIndexParameters().Length == 0 && !taken.Contains(property.Name))
+            .Select((property, at) => $"{property.Name} = "
+                + (Set.TryGetValue((type, property.Name), out var value) ? value : Of(property.PropertyType, seed + parameters.Length + at, depth + 1)))
+            .ToList();
+        return $"new {type.Name}({string.Join(", ", arguments)})" + (set.Count == 0 ? "" : $" {{ {string.Join(", ", set)} }}");
+    }
+
+    private static string Items(Type element, int seed, int depth) =>
+        $"new {Keyword(element)}[] {{ {Of(element, seed, depth + 1)}, {Of(element, seed + 1, depth + 1)} }}";
+
+    /// <summary>A member of an enum, never its first where it has another; of a <c>[Flags]</c> one, two of its flags.</summary>
+    private static string Member(Type type, int seed)
+    {
+        var names = Enum.GetNames(type);
+        if (!type.IsDefined(typeof(FlagsAttribute), inherit: false))
+            return $"{type.Name}.{names[names.Length == 1 ? 0 : 1 + seed % (names.Length - 1)]}";
+        var flags = names.Where(name => Convert.ToInt64(Enum.Parse(type, name)) is > 0 and var value && (value & (value - 1)) == 0).ToList();
+        return $"{type.Name}.{flags[seed % flags.Count]} | {type.Name}.{flags[(seed + 1) % flags.Count]}";
+    }
+
+    /// <summary>A fraction a single holds only nearly, so a float's digits are told from a double's.</summary>
+    private static string Fraction(int seed) =>
+        (seed % 9 / 10.0 + 0.05).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string Keyword(Type type) => type == typeof(string) ? "string" : type == typeof(byte) ? "byte" : type.Name;
+}

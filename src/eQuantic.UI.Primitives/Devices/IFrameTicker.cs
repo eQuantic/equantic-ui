@@ -5,6 +5,7 @@ namespace eQuantic.UI.Primitives;
 /// from it is the difference between two ticks. On Photon the transitions and the loops of the frame read this very value,
 /// and in a browser they run on the document's own timeline.</param>
 /// <param name="DeltaMs">Elapsed since the previous frame this subscriber saw; 0 on its first.</param>
+[TwinIsData("The browser's frame ticker hands a tick over as { timeMs, deltaMs }, and nothing constructs one.")]
 public readonly record struct FrameTick(double TimeMs, float DeltaMs);
 
 /// <summary>
