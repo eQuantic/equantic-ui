@@ -1,4 +1,4 @@
 {
-  "deltaBytes": -7,
+  "deltaBytes": -3,
   "bought": "Tab stops at the boxes that scroll where the browser\u0027s own Tab does, in Chromium and in Firefox, and enters a frame past what the walk skips: one place holds controls out of the browser\u0027s walk where two did (#2823)"
 }
