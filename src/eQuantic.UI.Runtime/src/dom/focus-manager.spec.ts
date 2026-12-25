@@ -970,8 +970,7 @@ describe('content the manager does not own', () => {
     const written = () => ['Skipped', 'Passed'].map((name) => named(name).getAttribute('tabindex'));
     const before = written();
 
-    // What stands past the frame is held out too: a stylesheet may hide the frame, which the driver cannot read, and the
-    // browser's Tab then goes on past it.
+    // What stands past the frame is held out too: a browser that cannot say whether it draws the frame may pass it.
     for (const [from, back] of [['A', false], ['B', true]] as const) {
       named(from).focus();
       const event = tab(back);
@@ -983,6 +982,37 @@ describe('content the manager does not own', () => {
       expect(written(), 'and back in the page after it').toEqual(before);
     }
     expect(focused).not.toHaveBeenCalled();
+  });
+
+  it('keeps Tab in a closed loop whose next stop is a frame a stylesheet hides (#2823)', async () => {
+    // The browser's own Tab passes a hidden frame, and would go on past the scope, or out of the dialog.
+    const skipped = new FocusNode();
+    class Loop extends StatefulComponent {
+      build(): never {
+        const column = new Column(4);
+        const inner = new Column(4);
+        for (const child of [control('First'), control('A'), new Focus(control('Skipped'), skipped, false, null, null, true)])
+          inner.add(child as never);
+        column.add(new FocusScope(inner, null, false, null, 'closedLoop') as never);
+        column.add(control('D') as never);
+        return column as never;
+      }
+    }
+    mount(new Loop());
+    await nextFrame();
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-label', 'Frame');
+    document.querySelector('[data-eq-focus="scope"]')!.append(frame);
+    frame.checkVisibility = () => false;
+    // As the browser does with a frame it does not draw.
+    const refused = vi.spyOn(frame, 'focus').mockImplementation(() => {});
+
+    named('A').focus();
+    expect(tab().defaultPrevented, 'the walk keeps the key').toBe(true);
+    expect(refused).toHaveBeenCalled();
+    expect(focusedName(), 'and wraps').toBe('First');
+    tab(true);
+    expect(focusedName(), 'going back too').toBe('A');
   });
 
   it('focuses a frame reached by a closed loop as an element', () => {
