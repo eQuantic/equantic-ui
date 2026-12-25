@@ -375,13 +375,19 @@ press, at every offset and under every mode, on the web and on Photon.
 
 ### Requirement: The app bar's title is one heading
 
-A `SliverAppBar`'s title SHALL be the screen's one level-1 heading at every stage of the collapse, on both targets,
-and the reading order SHALL be the bar, then each section's header before its rows.
+A `SliverAppBar`'s title SHALL be one heading at every stage of the collapse, on both targets, of the level its
+`headingLevel` says: 1 by default, the screen's own, and 2 to 6 for a bar over a part of the screen, any other number
+refused by the constructor. The reading order SHALL be the bar, then each section's header before its rows.
 
 #### Scenario: Collapsed and expanded
 
 - **WHEN** the field guide's bar is read at rest and collapsed, on the web and on Photon
 - **THEN** each reading finds one level-1 heading, the title, and the first section's header before its first row
+
+#### Scenario: A bar over a part of the screen
+
+- **WHEN** a pinned `SliverAppBar("Field guide", …, headingLevel: 2)` is read at rest and collapsed
+- **THEN** each reading finds one heading of the bar, "Field guide", at level 2
 
 ### Requirement: A floating header is fixed to the window
 
@@ -554,6 +560,61 @@ view SHALL go on from the frame before.
 
 - **WHEN** a glide has landed, five seconds pass with no frame, and a second notch reaches the scroll view
 - **THEN** the first frame draws the view where the first glide left it, and the second one moves it by one frame's part of the glide
+
+### Requirement: A finger moves the scroll view that goes its way
+
+On Photon a press SHALL offer the finger to the nearest scroll view under it and to the nearest one around that on the other
+axis. Once the finger has gone past the slop it SHALL take the one it has gone further along, and keep it until it lifts,
+whichever way it goes from there. A surface that is dragged SHALL keep its own axis, and leave the other to a scroll view around
+it or inside it, by the same rule, for a finger and a pen. A surface dragged in a table's cell is the exception: the table
+lets go of that press, and nothing around the table SHALL take it. A mouse that pressed a surface that is dragged SHALL drag it
+alone. The page behind a dialog SHALL take no part in a press on a strip of the dialog that scrolls, or on a dragged surface of it.
+
+#### Scenario: A strip in a page
+
+- **WHEN** a finger goes 100 up over a horizontal scroll view inside a vertical one
+- **THEN** the vertical one moves by 100 and the horizontal one stays, and the control the press began on is not pressed
+
+#### Scenario: Sideways on the same strip
+
+- **WHEN** the finger goes 100 to the left from the same place
+- **THEN** the horizontal one moves by 100 and the vertical one stays
+
+#### Scenario: A drag that turns
+
+- **WHEN** the finger goes 60 up, and then 90 to the left without lifting
+- **THEN** the vertical one stays at 60 and the horizontal one has not moved
+
+#### Scenario: A row that swipes in a list
+
+- **WHEN** a finger goes 100 up over a horizontal `Draggable` that is a row of a vertical scroll view
+- **THEN** the list moves by 100, and the row reports nothing
+
+#### Scenario: A mouse on a surface that is dragged
+
+- **WHEN** a mouse presses that row, goes 40 up and 3 to the left, and then 57 more to the left
+- **THEN** the row opens by 60, and the list stays
+
+#### Scenario: A strip in a dialog
+
+- **WHEN** a finger goes 100 up over a horizontal scroll view in a dialog, over a page that scrolls
+- **THEN** neither moves
+
+### Requirement: The keyboard brings a control out of every scroll view that hides it
+
+On Photon, when the focus reaches a control by Tab or Shift+Tab, every scroll view around it that hides it SHALL move, each on
+its own axis, until the control is in the window.
+
+#### Scenario: A control in a strip in a page
+
+- **WHEN** Tab reaches a button 820 to the right in a horizontal scroll view and 432 down the vertical one around it, in a
+  window of 300 by 200
+- **THEN** the button is in the window, across and down, and Shift+Tab back to the first brings that one in
+
+#### Scenario: Two vertical views
+
+- **WHEN** Tab reaches a button that a vertical scroll view hides, inside another whose window ends above it
+- **THEN** both have moved, and the button is in the window
 
 ### Requirement: A scroll view's offset is where it starts
 

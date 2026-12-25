@@ -291,7 +291,7 @@ export function lowerDrawing(node: DrawingNode): HtmlNode {
       display: 'block',
       width: fixed ? px(width.value) : sizeValue(width),
       height: fixed
-        ? px(node.height > 0 ? node.height : width.value / aspect)
+        ? px(node.height > 0 ? node.height : Math.fround(width.value / aspect))
         : node.height > 0 ? px(node.height) : undefined,
       'aspect-ratio': !fixed && !(node.height > 0) ? num(aspect) : undefined,
       color: node.tint ? tokenValue(node.tint) : undefined,

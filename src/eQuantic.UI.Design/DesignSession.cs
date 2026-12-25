@@ -1391,12 +1391,24 @@ public sealed class DesignSession
             .ToArray();
     }
 
-    /// <summary>The smallest call of a factory that compiles, or null when one cannot be written.</summary>
+    /// <summary>
+    /// The smallest call of a factory that compiles, or null when one cannot be written. A list of components is
+    /// written empty even where the call could leave it out: a container is added to be filled, and an edit goes
+    /// into a list the file writes (<see cref="ListArgument"/>), never into one it does not.
+    /// </summary>
     private static string? Snippet(IMethodSymbol factory, string? call = null)
     {
         var arguments = new List<string>();
         foreach (var parameter in factory.Parameters)
         {
+            if (ElementOf(parameter.Type).IsVisualNode() && TakesACollectionExpression(parameter.Type))
+            {
+                // A symbol's name has no `@`, which a parameter called by a keyword is written with.
+                var name = SyntaxFacts.GetKeywordKind(parameter.Name) == SyntaxKind.None ? parameter.Name : "@" + parameter.Name;
+                arguments.Add($"{name}: []");
+                continue;
+            }
+
             if (parameter.HasExplicitDefaultValue || parameter.IsParams) continue;
 
             // A constructor's own Name is ".ctor", so a value takes its type's name. A factory is
@@ -1413,6 +1425,36 @@ public sealed class DesignSession
 
         return $"{call ?? factory.Name}({string.Join(", ", arguments)})";
     }
+
+    /// <summary>What a list's elements are: an array's, or those of a type with one type argument.</summary>
+    private static ITypeSymbol? ElementOf(ITypeSymbol? type) => type switch
+    {
+        IArrayTypeSymbol array => array.ElementType,
+        INamedTypeSymbol { TypeArguments: [var single] } => single,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Whether <c>[]</c> can be written for a type of one element type. A callback that answers a component has one
+    /// too (<c>Func&lt;VisualNode&gt;</c>), so the type itself is asked: an array, an interface a list is read
+    /// through, or a collection C# can create and add to.
+    /// </summary>
+    private static bool TakesACollectionExpression(ITypeSymbol type) => type switch
+    {
+        IArrayTypeSymbol array => array.Rank == 1,
+        INamedTypeSymbol { TypeKind: TypeKind.Interface } face => face.OriginalDefinition.SpecialType is
+            SpecialType.System_Collections_Generic_IEnumerable_T
+            or SpecialType.System_Collections_Generic_IReadOnlyCollection_T
+            or SpecialType.System_Collections_Generic_IReadOnlyList_T
+            or SpecialType.System_Collections_Generic_ICollection_T
+            or SpecialType.System_Collections_Generic_IList_T,
+        INamedTypeSymbol { IsAbstract: false } collection =>
+            collection.InstanceConstructors.Any(constructor =>
+                constructor is { DeclaredAccessibility: Accessibility.Public, Parameters.IsEmpty: true })
+            && collection.AllInterfaces.Any(face =>
+                face.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_ICollection_T),
+        _ => false,
+    };
 
     /// <summary>
     /// A literal for a required parameter. Deliberately narrow: a type this cannot write is a
@@ -1509,13 +1551,7 @@ public sealed class DesignSession
         if (Locate(path, text, origin) is not var (_, _, construction, model) || construction is null) return null;
         if (model.GetSymbolInfo(construction).Symbol is not IMethodSymbol symbol) return null;
 
-        var parameter = symbol.Parameters.FirstOrDefault(p => p.Name == list);
-        return parameter?.Type switch
-        {
-            IArrayTypeSymbol array => array.ElementType,
-            INamedTypeSymbol { TypeArguments: [var single] } => single,
-            _ => null,
-        };
+        return ElementOf(symbol.Parameters.FirstOrDefault(p => p.Name == list)?.Type);
     }
 
     /// <summary>
@@ -1680,13 +1716,7 @@ public sealed class DesignSession
         {
             if (ListArgument(symbol, arguments, parameter.Name) is not { } list) continue;
 
-            var element = parameter.Type switch
-            {
-                IArrayTypeSymbol array => array.ElementType,
-                INamedTypeSymbol { TypeArguments: [var single] } => single,
-                _ => null,
-            };
-            if (element is null) continue;
+            if (ElementOf(parameter.Type) is not { } element) continue;
 
             var visual = element.IsVisualNode();
             found.Add(new NodeList(

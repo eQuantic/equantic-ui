@@ -55,6 +55,17 @@ public class UiaTextTests
     }
 
     [Fact]
+    public void ACharacterPastALineBreak_IsAGraphemeToo_AndTheBreakIsOneOfItsOwn()
+    {
+        const string text = "one\r\n👍🏽b\n\u0301c";   // the last line starts with a combining accent
+
+        UiaTextUnits.Expand(text, 4, 4, UiaTextUnit.Character).Should().Be((3, 5), "a CRLF is one character, met at its second half");
+        UiaTextUnits.Expand(text, 7, 7, UiaTextUnit.Character).Should().Be((5, 9));
+        UiaTextUnits.Previous(text, 10, UiaTextUnit.Character).Should().Be(9);
+        UiaTextUnits.Expand(text, 11, 11, UiaTextUnit.Character).Should().Be((11, 12), "no accent reaches over a break");
+    }
+
+    [Fact]
     public void ACaretMovesAsACaret_AndARangeMovesAsTheUnitItHolds()
     {
         const string text = "Hello, world  again";
@@ -198,6 +209,53 @@ public class UiaTextTests
         tree.FrameDrawn();
         tree.TakeChanges();
         tree.TakeTextEvents().Should().BeEmpty("nothing moved");
+    }
+
+    private static string Numbered(int lines) =>
+        string.Join("\n", Enumerable.Range(1, lines).Select(line => $"line {line}"));
+
+    [Fact]
+    public void ACaretMovingDownALongDocument_ChangesNoText_AndASpanAReaderHoldsKeepsItsOwn()
+    {
+        var controller = new eQuantic.UI.Code.CodeEditorController(Numbered(40), eQuantic.UI.Code.CodeLanguages.PlainText);
+        var host = Open(new CodeSurface(new Text("lines", TypeRole.BodyM), controller) { Label = "Code", Autofocus = true });
+        var tree = new UiaTree(host, () => new UiaScreen(0, 0, 1));
+        tree.Read();
+        var code = tree.Find(Field(host, "Code").Id)!;
+        code.Connected = true;   // a reader holds it
+        Frame(host);
+        tree.FrameDrawn();
+        tree.TakeChanges();
+        tree.TakeTextEvents();
+
+        var third = code.DocumentRange.FindText("line 3", backward: false, ignoreCase: false)!;
+        var thirtieth = code.DocumentRange.FindText("line 30", backward: false, ignoreCase: false);
+        thirtieth.Should().NotBeNull("the document is the whole text, and not the lines around its caret");
+
+        for (var line = 2; line <= 26; line++)
+        {
+            host.KeyDown("ArrowDown");
+            Frame(host);
+            tree.FrameDrawn();
+            tree.TakeChanges().Should().BeEmpty("the caret moved to line {0}, and the text is what it was", line);
+            tree.TakeTextEvents().Should().Equal([(code, UiaCore.TextSelectionChangedEvent)], "line {0}", line);
+            third.GetText(-1).Should().Be("line 3");
+            thirtieth!.GetText(-1).Should().Be("line 30");
+        }
+
+        code.DocumentRange.GetText(-1).Should().Be(Numbered(40));
+        var caret = code.TextSelection.Should().ContainSingle().Subject;
+        caret.ExpandToEnclosingUnit((int)UiaTextUnit.Line);
+        caret.GetText(-1).Should().Be("line 26\n");
+        var shown = code.VisibleRange.GetText(-1).Split('\n');
+        (shown[0], shown[^1]).Should().Be(("line 16", "line 36"), "what shows is the lines around the caret");
+
+        host.TextInput("x");
+        Frame(host);
+        tree.FrameDrawn();
+        tree.TakeChanges().Should().ContainSingle().Which.Property.Should().Be(UiaProperty.ValueValue);
+        tree.TakeTextEvents().Should().Equal(
+            [(code, UiaCore.TextChangedEvent), (code, UiaCore.TextSelectionChangedEvent)]);
     }
 
     // ---- What a reader does ----------------------------------------------------------------------

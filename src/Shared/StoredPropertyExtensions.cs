@@ -1,14 +1,25 @@
 using System.Linq;
 using Microsoft.CodeAnalysis;
 
-namespace eQuantic.UI.Compiler.CodeGen.Extensions;
+namespace eQuantic.UI;
 
 /// <summary>
-/// Which get-only properties are DATA: what a value holds because it was built with it, which EqJson writes and the
-/// browser has to rebuild, as against a property computed from other members, which the twin derives (#1938).
+/// Which properties are DATA: what a value holds because it was given it, which EqJson writes and the browser has to
+/// rebuild, as against a property computed from other members, which the twin derives (#1938).
+///
+/// <para>
+/// eqc asks it for what a twin adopts from the wire, and the hydration manifest for whether a value of the app's holds a
+/// hand of the host (<c>HostHandRule</c>). A <c>Badge</c> computed from a product's name is a node the browser draws for
+/// itself, and says nothing against the product (#2771).
+/// </para>
 /// </summary>
 internal static class StoredPropertyExtensions
 {
+    /// <summary>Whether a property holds what a value of <paramref name="builtAs"/> was given: it has a setter, or it is
+    /// get-only and <see cref="HoldsWhatItWasBuiltWith"/>.</summary>
+    internal static bool IsStored(this IPropertySymbol property, INamedTypeSymbol builtAs) =>
+        property.SetMethod is not null || property.HoldsWhatItWasBuiltWith(builtAs);
+
     /// <summary>
     /// Whether a get-only property holds what a value of <paramref name="builtAs"/> was built with. Either the compiler
     /// stores it (an auto-property: in source its backing field is a member of the type, and from metadata, where a
