@@ -35,6 +35,9 @@ public sealed class CodeCompletion
     private List<CodeCompletionMatch> _items = [];
     private List<CodeCompletionOffer> _shown = [];
     private int _selected = -1;
+
+    /// <summary>The entry selected is the one an arrow or a page key moved to, and not the list's own first.</summary>
+    private bool _moved;
     private bool _active;
     // How the list opened (⌃Space, a word typed, a trigger character): a provider asked again because the caret
     // went back past the word it answered is asked as the list opened, as VS Code keeps the list's `auto` (#1016).
@@ -156,6 +159,7 @@ public sealed class CodeCompletion
     {
         Close(raise: false);
         _active = true;
+        _moved = false;
         _choosing = choosing;
         _edits.Clear();
         _openedBy = trigger;
@@ -281,15 +285,15 @@ public sealed class CodeCompletion
         var selected = _selected >= 0 ? EntryOf(_shown[_selected].Item) : null;
         Gather();
         Filter();
-        if (selected is not null)
+        var kept = false;
+        for (var i = 0; i < _shown.Count && selected is not null; i++)
         {
-            for (var i = 0; i < _shown.Count; i++)
-            {
-                if (EntryOf(_shown[i].Item) != selected) continue;
-                _selected = i;
-                break;
-            }
+            if (EntryOf(_shown[i].Item) != selected) continue;
+            _selected = i;
+            kept = true;
+            break;
         }
+        _moved = _moved && kept;
         AskAgainWhereTheWordLeftTheAnswer();
         ResolveSelected();
         Changed?.Invoke();
@@ -335,6 +339,7 @@ public sealed class CodeCompletion
         }
         if (_answers.Count == 0) return;
 
+        _moved = false;
         Filter();
         AskAgainWhereTheWordLeftTheAnswer();
         ResolveSelected();
@@ -506,6 +511,7 @@ public sealed class CodeCompletion
         if (!IsOpen || _items.Count < 2) return false;
         var count = _items.Count;
         _selected = ((_selected + delta) % count + count) % count;
+        _moved = true;
         ResolveSelected();
         Changed?.Invoke();
         return true;
@@ -517,6 +523,7 @@ public sealed class CodeCompletion
     {
         if (!IsOpen || _items.Count < 2) return false;
         _selected = Math.Max(0, Math.Min(_items.Count - 1, _selected + pages * PageSize));
+        _moved = true;
         ResolveSelected();
         Changed?.Invoke();
         return true;
@@ -604,11 +611,19 @@ public sealed class CodeCompletion
         }
     }
 
-    /// <summary>Whether typing <paramref name="typed"/> accepts the selected entry first (its
-    /// <see cref="CodeCompletionItem.CommitCharacters"/>).</summary>
-    internal bool AcceptsOn(char typed) =>
-        IsOpen && _selected >= 0 && _shown[_selected].Item.CommitCharacters is { } characters
-        && characters.Contains(typed);
+    /// <summary>
+    /// Whether typing <paramref name="typed"/> accepts the selected entry first (its
+    /// <see cref="CodeCompletionItem.CommitCharacters"/>). With no word typed, only an entry somebody asked for is
+    /// accepted: one its provider preselected, or one an arrow moved to. The list's first is selected because it is
+    /// first, and the second dot of <c>a..b</c> is a range, not that entry's.
+    /// </summary>
+    internal bool AcceptsOn(char typed)
+    {
+        if (!IsOpen || _selected < 0) return false;
+        var item = _shown[_selected].Item;
+        return item.CommitCharacters is { } characters && characters.Contains(typed)
+            && (_moved || item.Preselect || Word().Length > 0);
+    }
 
     /// <summary>Closes the list, and drops whatever is still on its way: Escape. False when nothing
     /// was being completed.</summary>

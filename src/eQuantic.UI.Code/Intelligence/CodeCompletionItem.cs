@@ -51,7 +51,8 @@ public sealed record CodeCompletionItem(string Label, CodeCompletionKind Kind = 
 
     /// <summary>
     /// Characters that ACCEPT this item when typed while it is selected, and are then typed after
-    /// it: <c>Console.</c> accepts <c>Console</c> and goes on to its members. Null accepts on none.
+    /// it: <c>Console.</c> accepts <c>Console</c> and goes on to its members. Null accepts on none, and
+    /// before a word is typed none accepts, unless the item is preselected or an arrow moved to it.
     /// </summary>
     public IReadOnlyList<char>? CommitCharacters { get; init; }
 }

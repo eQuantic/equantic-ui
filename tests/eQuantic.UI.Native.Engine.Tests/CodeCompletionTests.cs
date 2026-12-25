@@ -909,6 +909,72 @@ public class CodeCompletionTests : IDisposable
         provider.Asked[^1].Context.Trigger.Should().Be(CodeCompletionTrigger.Character, "the dot then opened the members");
     }
 
+    /// <summary>A list a dot opened, with <paramref name="typed"/> after it: the first entry is selected because it is first.</summary>
+    [Theory]
+    [InlineData("", "a..")] // a range
+    [InlineData("L", "a.Length.")]
+    public void ACommitCharacter_WithNoWordTyped_IsTypedAlone(string typed, string text)
+    {
+        var editor = Members(preselected: false);
+        Type(editor, typed);
+
+        Type(editor, ".");
+
+        editor.Document.Text.Should().Be(text);
+    }
+
+    /// <summary>What a provider expects next is accepted with no word typed, and so is what an arrow moved to.</summary>
+    [Fact]
+    public void ACommitCharacter_WithNoWordTyped_AcceptsWhatWasAskedFor()
+    {
+        var expected = Members(preselected: true);
+        Type(expected, ".");
+        expected.Document.Text.Should().Be("a.Rank.");
+
+        var moved = Members(preselected: false);
+        moved.Completion.Move(1);
+        Type(moved, ".");
+        moved.Document.Text.Should().Be("a.Rank.");
+
+        // The word typed and taken back leaves the list's first selected again, and nobody asked for it.
+        var left = Members(preselected: false);
+        left.Completion.Move(1);
+        Type(left, "R");
+        Key(left, "Backspace");
+        left.Completion.IsOpen.Should().BeTrue();
+        Type(left, ".");
+        left.Document.Text.Should().Be("a..");
+    }
+
+    /// <summary>An answer of another provider that lands keeps the entry moved to, and that somebody moved to it.</summary>
+    [Fact]
+    public void ACommitCharacter_AfterALateAnswer_AcceptsTheEntryMovedTo()
+    {
+        var members = new Provider { TriggerCharacters = ['.'] };
+        members.Items.Add(new CodeCompletionItem("Length") { CommitCharacters = ['.'] });
+        members.Items.Add(new CodeCompletionItem("Rank") { CommitCharacters = ['.'] });
+        var late = new LateProvider { TriggerCharacters = ['.'] };
+        var editor = Editor("a", members, late);
+        Type(editor, ".");
+        editor.Completion.Move(1);
+
+        late.AnswerItems(0, new CodeCompletionItem("Clone") { CommitCharacters = ['.'] });
+        Labels(editor).Should().Equal("Clone", "Length", "Rank");
+        Type(editor, ".");
+
+        editor.Document.Text.Should().Be("a.Rank.");
+    }
+
+    private static CodeEditorController Members(bool preselected)
+    {
+        var provider = new Provider { TriggerCharacters = ['.'] };
+        provider.Items.Add(new CodeCompletionItem("Length") { CommitCharacters = ['.'] });
+        provider.Items.Add(new CodeCompletionItem("Rank") { CommitCharacters = ['.'], Preselect = preselected });
+        var editor = Editor("a", provider);
+        Type(editor, ".");
+        return editor;
+    }
+
     [Fact]
     public void ACommitCharacter_AnInputMethodCommits_AcceptsOverTheWordAsItWasBeforeTheComposition()
     {

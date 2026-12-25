@@ -26,6 +26,7 @@ export class CodeCompletion {
         this._items = [];
         this._shown = [];
         this._selected = -1;
+        this._moved = false;
         this._active = false;
         this._openedBy = 'invoked';
         this._start = CodePosition.$zero();
@@ -51,6 +52,7 @@ export class CodeCompletion {
     _items!: CodeCompletionMatch[];
     _shown!: CodeCompletionOffer[];
     _selected!: number;
+    _moved!: boolean;
     _active!: boolean;
     _openedBy!: $CodeCompletionTriggerValue;
     _start!: CodePosition;
@@ -120,6 +122,7 @@ export class CodeCompletion {
     open(start: CodePosition, trigger: $CodeCompletionTriggerValue, character: string | null, providers: any[], choosing: boolean = false) {
         this.close(false);
         this._active = true;
+        this._moved = false;
         this._choosing = choosing;
         $eq.collections.listClear(this._edits);
         this._openedBy = trigger;
@@ -194,13 +197,14 @@ export class CodeCompletion {
         let selected = this._selected >= 0 ? CodeCompletion.entryOf(this._shown[this._selected].item) : null;
         this.gather();
         this.filter();
-        if (!(selected == null)) {
-            for (let i = 0; i < this._shown.length; i = i + 1 | 0) {
-                if (CodeCompletion.entryOf(this._shown[i].item) !== selected) continue;
-                this._selected = i;
-                break;
-            }
+        let kept = false;
+        for (let i = 0; i < this._shown.length && !(selected == null); i = i + 1 | 0) {
+            if (CodeCompletion.entryOf(this._shown[i].item) !== selected) continue;
+            this._selected = i;
+            kept = true;
+            break;
         }
+        this._moved = this._moved && kept;
         this.askAgainWhereTheWordLeftTheAnswer();
         this.resolveSelected();
         this.changed?.();
@@ -225,6 +229,7 @@ export class CodeCompletion {
             return;
         }
         if (this._answers.length === 0) return;
+        this._moved = false;
         this.filter();
         this.askAgainWhereTheWordLeftTheAnswer();
         this.resolveSelected();
@@ -326,6 +331,7 @@ export class CodeCompletion {
         if (!this.isOpen || this._items.length < 2) return false;
         let count = this._items.length;
         this._selected = $eq.num.intRem($eq.num.intRem(this._selected + delta | 0, count) + count | 0, count);
+        this._moved = true;
         this.resolveSelected();
         this.changed?.();
         return true;
@@ -334,6 +340,7 @@ export class CodeCompletion {
     movePage(pages: number) {
         if (!this.isOpen || this._items.length < 2) return false;
         this._selected = Math.max(0, Math.min(this._items.length - 1 | 0, this._selected + Math.imul(pages, this.pageSize) | 0));
+        this._moved = true;
         this.resolveSelected();
         this.changed?.();
         return true;
@@ -380,8 +387,10 @@ export class CodeCompletion {
     }
 
     acceptsOn(typed: string) {
+        if (!this.isOpen || this._selected < 0) return false;
+        let item = this._shown[this._selected].item;
         let characters: any; 
-        return this.isOpen && this._selected >= 0 && (characters = this._shown[this._selected].item.commitCharacters) != null && characters.includes(typed);
+        return (characters = item.commitCharacters) != null && characters.includes(typed) && (this._moved || item.preselect || this.word().length > 0);
     }
 
     dismiss() {

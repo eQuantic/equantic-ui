@@ -1,0 +1,39 @@
+#nullable enable
+eQuantic.UI.Code.CSharp.CSharpFile
+eQuantic.UI.Code.CSharp.CSharpFile.Path.get -> string!
+eQuantic.UI.Code.CSharp.CSharpFile.Document.get -> eQuantic.UI.Code.CodeDocument!
+eQuantic.UI.Code.CSharp.CSharpFile.Document.set -> void
+eQuantic.UI.Code.CSharp.CSharpFile.TriggerCharacters.get -> System.Collections.Generic.IReadOnlyList<char>!
+eQuantic.UI.Code.CSharp.CSharpFile.CompleteAsync(eQuantic.UI.Code.CodeDocument! document, eQuantic.UI.Code.CodePosition position, eQuantic.UI.Code.CodeCompletionContext! context, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<eQuantic.UI.Code.CodeCompletionList!>!
+eQuantic.UI.Code.CSharp.CSharpFile.ResolveAsync(eQuantic.UI.Code.CodeCompletionItem! item, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<eQuantic.UI.Code.CodeCompletionItem!>!
+eQuantic.UI.Code.CSharp.CSharpProject
+eQuantic.UI.Code.CSharp.CSharpProject.CSharpProject(eQuantic.UI.Code.CSharp.CSharpProjectSettings? settings = null) -> void
+eQuantic.UI.Code.CSharp.CSharpProject.File(string! path) -> eQuantic.UI.Code.CSharp.CSharpFile!
+eQuantic.UI.Code.CSharp.CSharpProject.Add(string! path, string! text) -> eQuantic.UI.Code.CSharp.CSharpFile!
+eQuantic.UI.Code.CSharp.CSharpProject.Remove(string! path) -> bool
+eQuantic.UI.Code.CSharp.CSharpProjectSettings
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.<Clone>$() -> eQuantic.UI.Code.CSharp.CSharpProjectSettings!
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.CSharpProjectSettings() -> void
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.Equals(eQuantic.UI.Code.CSharp.CSharpProjectSettings? other) -> bool
+override eQuantic.UI.Code.CSharp.CSharpProjectSettings.Equals(object? obj) -> bool
+override eQuantic.UI.Code.CSharp.CSharpProjectSettings.GetHashCode() -> int
+override eQuantic.UI.Code.CSharp.CSharpProjectSettings.ToString() -> string!
+static eQuantic.UI.Code.CSharp.CSharpProjectSettings.operator !=(eQuantic.UI.Code.CSharp.CSharpProjectSettings? left, eQuantic.UI.Code.CSharp.CSharpProjectSettings? right) -> bool
+static eQuantic.UI.Code.CSharp.CSharpProjectSettings.operator ==(eQuantic.UI.Code.CSharp.CSharpProjectSettings? left, eQuantic.UI.Code.CSharp.CSharpProjectSettings? right) -> bool
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.AssemblyName.get -> string!
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.AssemblyName.init -> void
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.References.get -> System.Collections.Generic.IReadOnlyList<string!>?
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.References.init -> void
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.ImplicitUsings.get -> bool
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.ImplicitUsings.init -> void
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.Usings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.Usings.init -> void
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.LangVersion.get -> string!
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.LangVersion.init -> void
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.Nullable.get -> bool
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.Nullable.init -> void
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.AllowUnsafeBlocks.get -> bool
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.AllowUnsafeBlocks.init -> void
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.DefineConstants.get -> System.Collections.Generic.IReadOnlyList<string!>!
+eQuantic.UI.Code.CSharp.CSharpProjectSettings.DefineConstants.init -> void
+static eQuantic.UI.Code.CSharp.CSharpProjectSettings.FrameworkReferences.get -> System.Collections.Generic.IReadOnlyList<string!>!
