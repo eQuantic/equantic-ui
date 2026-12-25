@@ -35,12 +35,25 @@ A list a component that loads on the server holds belonged to nobody in particul
   members the document names, against the document's own text, once for each argument of what an element took. Comparing
   it with the value rebuilt from that text replaced the page's object wherever a class holds more than it writes: a
   member computed from a private field is another one after the rebuild, or throws.
-- **An object both changed since is still the same argument.** A component that packed into its page's list, left and came
-  back is handed the list it was handed, whatever the list says now, so it finds what was loaded for it.
+- **Where the text says it another way, the rebuilt value decides.** A float crosses with fewer digits than the browser
+  holds, and rounding what the page holds to find out took a double the prefetch had rounded for one it had left alone.
+  The rebuilt value has the member's C# type. A member the text leaves out is one the server says is null, unless the
+  object is kept behind its base's type and the base has no such member.
+- **An object is the argument it was, whatever was done to it since.** A component that packs into its page's list is
+  handed that list on the next build, says what another component was loaded with, and is told by the list itself: for
+  an element that stays, for one a navigation reaches and for one that left and comes back. Told by its text first, it
+  took the other one's data.
 - **What lands is the instance's own.** Each one that takes an entry gets a new list, dictionary or set, the ones inside
   it included, and the document's stays as the server wrote it.
 - **An argument that is a value lands as it did**, a number, a text or none: it is the same one on both sides, or the
   server's code wrote it.
+
+## Limits
+
+- A member the server and the browser compute to different answers, from the time or the machine, makes the document say
+  something else than the page's object. What was loaded lands, as it did before this change.
+- So does a float in a member whose C# type the page does not carry: an `object`, or a class with no twin of its own to
+  say its members' types.
 
 ## Capabilities
 
