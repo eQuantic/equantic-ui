@@ -441,8 +441,9 @@ function onKeyDown(event: KeyboardEvent): void {
       event.preventDefault();
       return;
     }
-    // The browser's own Tab enters the frame's document, which the outer page cannot walk.
-    if (to instanceof HTMLIFrameElement && leaveTheWayTo(to, snapshot, forward)) return;
+    // The browser's own Tab enters the frame's document, which the outer page cannot walk. One a stylesheet hides it would
+    // pass, out of a closed loop too, so that one is asked for the focus below, refuses it, and the walk goes on.
+    if (to instanceof HTMLIFrameElement && isDrawn(to) && leaveTheWayTo(to, snapshot, forward)) return;
     if (focusOn(to, true, true)) {
       event.preventDefault();
       return;
@@ -515,8 +516,8 @@ function isUntouched(element: Element): element is HTMLInputElement | HTMLTextAr
 /**
  * Leaves the way from the focus to `frame` to the browser's own Tab: what it could land on between the two, which the
  * walk passes over, is held out of this one key, and so is what the walk skips past the frame, where that Tab goes on
- * when a stylesheet hides the frame. Answers false, holding nothing, when that Tab would not reach the frame: it stands
- * the other way (a closed loop wrapping onto it), or nothing holds the focus.
+ * when the browser would not enter the frame and could not say so (`isDrawn`). Answers false, holding nothing, when that
+ * Tab would not reach the frame: it stands the other way (a closed loop wrapping onto it), or nothing holds the focus.
  */
 function leaveTheWayTo(frame: Element, snapshot: Snapshot, forward: boolean): boolean {
   const from = focusedElement();
@@ -529,6 +530,11 @@ function leaveTheWayTo(frame: Element, snapshot: Snapshot, forward: boolean): bo
   // The browser's own stops, and the snapshot's for the scrollers among them.
   holdOut([...browserFocusablesUnder(document), ...snapshot.elements].filter(passed));
   return true;
+}
+
+/** Whether the browser draws `frame`, as far as it says: one too old to be asked is taken to draw it. */
+function isDrawn(frame: Element): boolean {
+  return typeof frame.checkVisibility !== 'function' || frame.checkVisibility({ checkVisibilityCSS: true });
 }
 
 /** Whether `element` stands past `from` in the direction of the key, in document order. */
