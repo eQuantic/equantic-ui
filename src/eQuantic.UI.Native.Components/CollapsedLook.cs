@@ -175,8 +175,8 @@ internal readonly struct CollapsedLook
     private BoxStyle Shadows(in BoxStyle style)
     {
         var elevation = _collapsed.Elevation ?? _resting.Elevation;
-        var resting = ShadowLayer.Of(_theme, _resting.Elevation, _resting.Shadows, _mode, _contrast);
-        var collapsed = ShadowLayer.Of(_theme, elevation, _collapsed.Shadows ?? _resting.Shadows, _mode, _contrast);
+        var resting = BoxShadows.Of(_theme, _resting.Elevation, _resting.Shadows, _mode, _contrast).Layers();
+        var collapsed = BoxShadows.Of(_theme, elevation, _collapsed.Shadows ?? _resting.Shadows, _mode, _contrast).Layers();
         if (resting.Count == 0 && collapsed.Count == 0) return style;
 
         var shadows = new List<ShadowSpec>(Math.Max(resting.Count, collapsed.Count));

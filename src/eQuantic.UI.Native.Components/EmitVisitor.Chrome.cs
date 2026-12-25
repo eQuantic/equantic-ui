@@ -37,11 +37,12 @@ internal sealed partial class EmitVisitor
 
         // The box's shadows (#2482): its own over its elevation's, the outer ones under the fill, each drawn outside the
         // box alone. Under a Transition over the shadow channel the list GLIDES, by kind and then by position (#508).
-        var shadows = TransitionClock.Only(style.Transition, StyleChannels.Shadow) is { } shadowSpec
-            && s.Motion.Transitions is { } shadowClock
-            ? GlideShadows(s, style, shadowSpec, shadowClock)
-            : ShadowLayer.Of(s.Theme, style.Elevation, style.Shadows, s.Mode, s.Contrast);
-        ShadowLayer.Paint(s.Builder, new RRect(s.Node.Bounds, style.CornerRadius), shadows, inner: false);
+        var glide = s.Motion.Transitions is null
+            ? null
+            : TransitionClock.Only(style.Transition, StyleChannels.Shadow);
+        var shadows = BoxShadows.Of(s.Theme, style.Elevation, style.Shadows, s.Mode, s.Contrast);
+        var drawn = glide is null ? null : s.Motion.Transitions!.ShadowsDrawn(s.Node.Element);
+        var outer = PaintShadows(s, shadows, glide, drawn?.Outer, new RRect(s.Node.Bounds, style.CornerRadius), inner: false);
 
         // The pressed fill beats the hover's (§10) inside the effective style itself: its Pressed diff
         // is laid over its hover and its focus, so the fill drawn is the state's (#616). A state's fill
@@ -76,8 +77,11 @@ internal sealed partial class EmitVisitor
                 borderColor = new ColorToken(colorClock.ResolveColor(at, GlideChannel.Border, borderColor.Resolve(s.Mode, s.Contrast), s.Motion.TimeMs, colorSpec, s.Motion.Reduced));
         }
 
-        EmitChrome(s, s.Node.Bounds, fill, style.CornerRadius, borderColor, borderWidth,
-            style.Padding, style.BorderSides, shadows);
+        var inner = EmitChrome(s, s.Node.Bounds, fill, style.CornerRadius, borderColor, borderWidth,
+            style.Padding, style.BorderSides, shadows, glide, drawn?.Inner);
+        // How many positions of each kind the next frame draws: an inner one not painted this frame keeps its count.
+        if (glide is not null)
+            s.Motion.Transitions!.RememberShadowsDrawn(s.Node.Element, outer, inner ?? drawn?.Inner ?? shadows.CountOf(true));
 
         // Focus double ring (spec §01): 2dp Surface gap + 2dp FocusRing OUTSIDE the control,
         // following the control's own radius — the first Box under the focused Pressable
@@ -134,11 +138,14 @@ internal sealed partial class EmitVisitor
         EmitChrome(s, s.Node.Bounds, flex.Background, flex.CornerRadius, default, 0);
     }
 
-    private static void EmitChrome(in EmitState s, Rect bounds, Brush? fill, CornerRadii radius,
+    /// <summary>The fill, the inner shadows and the border of a box. Answers how many inner positions the next frame draws,
+    /// or null when this one painted none.</summary>
+    private static int? EmitChrome(in EmitState s, Rect bounds, Brush? fill, CornerRadii radius,
         ColorToken borderColor, float borderWidth,
-        EdgeInsets padding = default, BorderSides sides = BorderSides.All, IReadOnlyList<ShadowLayer>? shadows = null)
+        EdgeInsets padding = default, BorderSides sides = BorderSides.All, BoxShadows shadows = default,
+        TransitionSpec? glide = null, int? glided = null)
     {
-        if (bounds.IsEmpty) return;
+        if (bounds.IsEmpty) return null;
         var (mode, contrast, builder) = (s.Mode, s.Contrast, s.Builder);
 
         // The fill, each kind of it placed in the box's areas and clipped to them (BrushPainter): a colour and
@@ -148,11 +155,9 @@ internal sealed partial class EmitVisitor
 
         // The inner shadows draw over every background layer and under the border, inside the padding box, where CSS
         // paints an inset shadow (#1036, #2482).
-        if (shadows is { Count: > 0 })
-        {
-            var box = PatternPlacement.Of(bounds, radius, borderWidth, sides, default).Padding;
-            if (!box.Rect.IsEmpty) ShadowLayer.Paint(builder, box, shadows, inner: true);
-        }
+        int? inner = null;
+        var padded = PatternPlacement.Of(bounds, radius, borderWidth, sides, default).Padding;
+        if (!padded.Rect.IsEmpty) inner = PaintShadows(s, shadows, glide, glided, padded, inner: true);
 
         if (borderWidth > 0 && sides != BorderSides.None)
         {
@@ -188,6 +193,8 @@ internal sealed partial class EmitVisitor
                 }
             }
         }
+
+        return inner;
     }
 
     private static void EmitBorderEdge(BorderSides sides, BorderSides edge, Rect bounds, float width,
@@ -208,36 +215,29 @@ internal sealed partial class EmitVisitor
     private static readonly Transform2D IdentityTransform = new(ScaleX: 1, ScaleY: 1);
 
     /// <summary>
-    /// A box's list under a <c>Transition</c> over the shadow channel, glided by D4's rule: by kind, then by position,
-    /// each position's offsets, blur, spread and colour on tracks of their own. A position the list gained on a box drawn
-    /// before is seeded at nothing so it glides in, and one it lost glides out to a transparent shadow of its last colour
-    /// before it stops being drawn: the padding CSS gives the shorter of two lists (#508, #2482).
+    /// The shadows of one kind of a box's list, painted from the last to the first. Under a <c>Transition</c> over the shadow
+    /// channel (<paramref name="glide"/>) they GLIDE, by D4's rule: by kind, then by position, each position's offsets, blur,
+    /// spread and colour on tracks of their own. A position the list gained on a box drawn before is seeded at nothing so it
+    /// glides in, and one it lost glides out to a transparent shadow of its last colour before it stops being drawn: the
+    /// padding CSS gives the shorter of two lists (#508, #2482). <paramref name="drawn"/> is how many positions the last frame
+    /// drew; the answer is how many the next one draws, the ones gone from the list staying until they have glided out.
     /// </summary>
-    private static IReadOnlyList<ShadowLayer> GlideShadows(in EmitState s, in BoxStyle style, TransitionSpec spec,
-        TransitionClock clock)
+    private static int PaintShadows(in EmitState s, in BoxShadows shadows, TransitionSpec? glide, int? drawn, in RRect box,
+        bool inner)
     {
-        var targets = ShadowLayer.Of(s.Theme, style.Elevation, style.Shadows, s.Mode, s.Contrast);
-        var at = s.Node.Element;
-        var known = clock.ShadowsDrawn(at);
-        var drawn = new List<ShadowLayer>();
-        var outer = GlideKind(s, targets, drawn, false, known?.Outer, spec, clock);
-        var inner = GlideKind(s, targets, drawn, true, known?.Inner, spec, clock);
-        clock.RememberShadowsDrawn(at, outer, inner);
-        return drawn;
-    }
+        if (glide is not { } spec || s.Motion.Transitions is not { } clock)
+        {
+            shadows.Paint(s.Builder, box, inner);
+            return 0;
+        }
 
-    /// <summary>One kind of the list glided into <paramref name="drawn"/>, and how many positions of it are drawn next
-    /// frame: the ones gone from the list stay until they have glided out.</summary>
-    private static int GlideKind(in EmitState s, IReadOnlyList<ShadowLayer> targets, List<ShadowLayer> drawn, bool inner,
-        int? known, TransitionSpec spec, TransitionClock clock)
-    {
         var at = s.Node.Element;
         var time = s.Motion.TimeMs;
         var reduced = s.Motion.Reduced;
-        var listed = targets.Where(layer => layer.Inner == inner).ToList();
-        var positions = Math.Max(known ?? listed.Count, listed.Count);
+        var listed = shadows.CountOf(inner);
+        var positions = Math.Max(drawn ?? listed, listed);
         var leaving = false;
-        for (var i = 0; i < positions; i++)
+        for (var i = positions - 1; i >= 0; i--)
         {
             var index = i * 2 + (inner ? 1 : 0);
             var offsetXTrack = new TrackKey(GlideChannel.ShadowOffsetX, index);
@@ -245,13 +245,13 @@ internal sealed partial class EmitVisitor
             var blurTrack = new TrackKey(GlideChannel.ShadowBlur, index);
             var spreadTrack = new TrackKey(GlideChannel.ShadowSpread, index);
             var colorTrack = new TrackKey(GlideChannel.ShadowColor, index);
-            ShadowLayer? target = i < listed.Count ? listed[i] : null;
+            var target = shadows.LayerOf(inner, i);
             Color color;
             if (target is { } shown)
             {
                 color = shown.Color;
                 // New in a list drawn before: start from nothing, then glide to the target.
-                if (known is not null && clock.Target(at, offsetYTrack) is null)
+                if (drawn is not null && clock.Target(at, offsetYTrack) is null)
                 {
                     clock.Resolve(at, offsetXTrack, 0, time, spec, reduced);
                     clock.Resolve(at, offsetYTrack, 0, time, spec, reduced);
@@ -273,9 +273,9 @@ internal sealed partial class EmitVisitor
                 clock.ResolveColor(at, colorTrack, color, time, spec, reduced));
             var visible = (layer.OffsetX != 0 || layer.OffsetY != 0 || layer.Blur > 0 || layer.Spread != 0) && layer.Color.A > 0;
             if (target is null && visible) leaving = true;
-            if (visible) drawn.Add(layer);
+            if (visible) layer.Paint(s.Builder, box);
         }
-        return leaving ? positions : listed.Count;
+        return leaving ? positions : listed;
     }
 
     /// <summary>
