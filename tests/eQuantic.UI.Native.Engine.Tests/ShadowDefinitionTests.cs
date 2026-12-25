@@ -51,7 +51,7 @@ public class ShadowDefinitionTests
         Math.Abs(actual.B - expected.B).Should().BeLessThanOrEqualTo(2, $"blue: {because}, read {actual}");
     }
 
-    private static ShadowSpec Ring(float spread, Color color) => new(0, 0, 0, spread, color);
+    private static ShadowSpec Ring(float spread, Color color) => new(0, 0, 0, spread, new ColorToken(color));
 
     [Fact]
     public void TheFirstOfTheList_IsOnTop()
@@ -71,7 +71,7 @@ public class ShadowDefinitionTests
         var translucent = Render(new BoxStyle
         {
             Background = new ColorToken(Color.FromRgba(255, 255, 255, 128)),
-            Shadows = [new ShadowSpec(0, 8, 16, 0, Black)],
+            Shadows = [new ShadowSpec(0, 8, 16, 0, new ColorToken(Black))],
         }, page: Blue);
         ShouldBeNear(At(translucent, 100, 74), Color.FromRgb(128, 128, 255),
             "white at half over blue, with nothing of the shadow in it");
@@ -103,7 +103,7 @@ public class ShadowDefinitionTests
     [InlineData(TextDirection.RightToLeft)]
     public void AShadowCastSideways_FallsWhereItsOffsetSays_InEitherDirection(TextDirection direction)
     {
-        var pixels = Render(new BoxStyle { Shadows = [new ShadowSpec(-6, 0, 16, 0, Black)] }, direction: direction);
+        var pixels = Render(new BoxStyle { Shadows = [new ShadowSpec(-6, 0, 16, 0, new ColorToken(Black))] }, direction: direction);
 
         At(pixels, 60 - 4, 74).R.Should().BeLessThan(At(pixels, 140 + 3, 74).R, "the offset is to the left of the screen");
     }
@@ -124,7 +124,7 @@ public class ShadowDefinitionTests
             Background = new ColorToken(Blue),
             BorderWidth = 3,
             BorderColor = new ColorToken(Red),
-            Shadows = [new ShadowSpec(0, 0, 0, 4, Black) { Inner = true }],
+            Shadows = [new ShadowSpec(0, 0, 0, 4, new ColorToken(Black)) { Inner = true }],
         });
 
         for (var x = 60; x < 63; x++) ShouldBeNear(At(pixels, x, 74), Red, "the border");
@@ -135,7 +135,7 @@ public class ShadowDefinitionTests
     [Fact]
     public void TheCornerOfABlurredSquare_IsTheGaussians()
     {
-        var pixels = Render(new BoxStyle { Shadows = [new ShadowSpec(0, 0, 16, 0, Black)] });
+        var pixels = Render(new BoxStyle { Shadows = [new ShadowSpec(0, 0, 16, 0, new ColorToken(Black))] });
 
         var alpha = 1 - At(pixels, 60 + 80, 50 + 48).R / 255f;
 
