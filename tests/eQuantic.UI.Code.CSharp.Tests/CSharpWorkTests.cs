@@ -6,7 +6,7 @@ namespace eQuantic.UI.Code.CSharp.Tests;
 
 /// <summary>
 /// What a question costs, counted in work and never in time: what the next one keeps of the one before, and what it allocates.
-/// A clock would answer for the machine; how long each takes is measured apart, in the wiki's table.
+/// A clock would answer for the machine; how long each takes is measured apart, in the design of the change that brought it.
 /// </summary>
 public class CSharpWorkTests
 {

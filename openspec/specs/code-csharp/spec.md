@@ -1,0 +1,132 @@
+# code-csharp Specification
+
+## Purpose
+What `eQuantic.UI.Code.CSharp` answers a code editor with: C# completed from the project a file is in, by Roslyn, in the process
+of the app. It says what a project is, what a question costs, what an entry writes, and where the service runs.
+
+## Requirements
+
+### Requirement: A file of a project completes from that project
+
+`CSharpProject.File` SHALL answer an `ICodeCompletionProvider` for that file, whose entries come from the file, the project's
+other files, its references and its usings. The text SHALL be the one it is asked with, and a file whose `Document` was set since
+SHALL be read as it was set.
+
+#### Scenario: A member of the project's own type
+
+- **WHEN** one file declares `class Circle { public double Radius; }` and `circle.` is typed in another, where `circle` is one
+- **THEN** the list offers `Radius`
+
+#### Scenario: Another file edited since
+
+- **WHEN** a member is added to `Circle` in its own editor, whose document the app sets, and `circle.` is typed in the other
+- **THEN** the list offers the new member
+
+#### Scenario: In a window
+
+- **WHEN** a `CodeEditor` of a Photon window is given a file of a project, `Console.` is typed, then `Wri`, and Enter is pressed
+- **THEN** the document holds the name of the first entry that matches, after the dot
+
+### Requirement: What a word or a character asks
+
+A dot, and each character that can start an answer in C#, SHALL open a list. A place where a name is being declared SHALL offer
+nothing, and a call or an index opened SHALL offer a list only where it expects a value the list can name. Where a new name may be declared, no character typed SHALL accept an entry.
+
+#### Scenario: A lambda's parameter
+
+- **WHEN** `list.Select(x` is typed
+- **THEN** a list shows, and typing a space after it leaves `x` as it was typed
+
+#### Scenario: A call opened
+
+- **WHEN** `(` is typed after a method that takes a `DayOfWeek`, and after one that takes an `int`
+- **THEN** the first opens a list on `DayOfWeek`, and the second opens none
+
+#### Scenario: The second letter of a word
+
+- **WHEN** a list is asked for in the middle of a word typed before
+- **THEN** it offers what the word can be
+
+### Requirement: An entry says what it is, and writes what it means
+
+An entry SHALL carry the kind of what it names, and once selected its signature and its documentation, where the reference has
+any. An entry whose change is more than its name SHALL write that change, as one step, with the caret where the change puts it.
+A member written whole SHALL be indented as its file is, with tabs or with spaces, and SHALL be written without the `using` its
+types need. Any other entry whose change is outside the line SHALL NOT be offered, and `await` in a method that is not `async`
+SHALL be offered as the keyword alone.
+
+#### Scenario: An override
+
+- **WHEN** `override ` is typed in a class, `ToString()` is selected and Enter is pressed
+- **THEN** the line holds `public override string ToString()` over the keyword typed, its body is indented as the class is, and
+  one undo gives back what was typed
+
+#### Scenario: An override accepted at once
+
+- **WHEN** Enter is pressed on `ToString()` before what it writes is known
+- **THEN** the whole method is written when it is
+
+#### Scenario: An override in a file indented with tabs
+
+- **WHEN** `override ToString()` is accepted under one tab
+- **THEN** the method's braces go under one tab and its body under two
+
+#### Scenario: An `await` after a call
+
+- **WHEN** `await` is accepted after `client.GetAsync("").`, and where the call starts on the line above
+- **THEN** the first writes `await client.GetAsync("")`, and the second offers no `await`
+
+#### Scenario: A type that is not imported
+
+- **WHEN** a word is typed in a file with no `using System.Text.Json;`
+- **THEN** no entry offers `JsonSerializer`
+
+### Requirement: The code is read as a build reads it
+
+A project SHALL define the symbols the .NET SDK defines for the framework it references, besides those its settings name.
+
+#### Scenario: Code for a version and later
+
+- **WHEN** a member is asked for inside `#if NET8_0_OR_GREATER` in a project that references .NET 10
+- **THEN** the list offers it
+
+### Requirement: A question does the work of what changed
+
+An edit of one line SHALL leave every other file of the project and every reference as they were bound. A question SHALL NOT run
+on the thread that asks it, and one cancelled SHALL stop. Making a project SHALL start composing the service, once a process.
+
+#### Scenario: One line edited among many files
+
+- **WHEN** a line of one file of a project of forty is edited and the file is asked again
+- **THEN** the trees of the other thirty-nine and the symbols of the references are the same instances
+
+#### Scenario: The next key
+
+- **WHEN** a question is cancelled while it is being answered
+- **THEN** it ends as cancelled, and the project answers the next one
+
+#### Scenario: A key typed while the project is read
+
+- **WHEN** a file's text is set while a question about it is being read
+- **THEN** the next question is answered over the new text
+
+### Requirement: The service runs where .NET does
+
+A page's code that names the package SHALL be refused by eqc. A published app SHALL answer as one that runs from its build,
+documentation included, with nothing declared by the app: published trimmed, in a single file, or for a machine with no .NET
+installed. A phone's app SHALL NOT receive the reference assemblies: its SDK would pack them as its own.
+
+#### Scenario: A phone's app
+
+- **WHEN** a project that references the package is published for Android
+- **THEN** its list of files has none of the reference pack's
+
+#### Scenario: A page
+
+- **WHEN** a component's `Build` makes a `CSharpProject`
+- **THEN** eqc fails with EQ2010, naming the type
+
+#### Scenario: An app published trimmed, in one file
+
+- **WHEN** an app that asks a member of `string` is published with trimming and in a single file, and run where no .NET is found
+- **THEN** it completes the member with the documentation the reference pack has
