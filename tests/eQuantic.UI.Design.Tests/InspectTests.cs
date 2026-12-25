@@ -213,7 +213,7 @@ public sealed class InspectTests : IDisposable
         var properties = Inspect(call).Properties;
 
         properties.Single(p => p.Name == "loading").Summary.Should().StartWith("WORK IN FLIGHT");
-        foreach (var knob in new[] { "disabled", "expand", "initialFocus" })
+        foreach (var knob in new[] { "disabled", "expand" })
             properties.Single(p => p.Name == knob).Summary.Should().NotBeNullOrWhiteSpace($"{knob} is described on its property");
     }
 

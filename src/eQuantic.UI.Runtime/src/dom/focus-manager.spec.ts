@@ -14,11 +14,11 @@ import { FocusScopeNode } from '../shared/components/FocusScopeNode';
 import { photonTheme } from '../shared/design-system.generated';
 import { setPhotonTheme } from '../shared/photon-context';
 import type { TraversalEdgeBehaviorValue } from '../shared/enums.generated';
-import { Box, BoxStyle, Column, Overlay, Pressable, Stack, Text, TextEntry } from '../shared/vocabulary';
+import { Overlay } from '../shared/overlay-nodes';
+import { Box, BoxStyle, Column, Pressable, Stack, Text, TextEntry } from '../shared/vocabulary';
 import { Focus, FocusScope } from '../shared/focus-nodes';
 import { installFocusManager, resetFocusManager } from './focus-manager';
 import { declarationFor, gateExpandedFrom, hashDeclaration } from '../shared/style-atomizer';
-import { resetFocusTraps } from './focus-trap';
 import { resetShortcuts } from './shortcuts';
 
 setPhotonTheme(photonTheme);
@@ -108,12 +108,10 @@ describe('the focus manager on the web', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
     resetFocusManager();
-    resetFocusTraps();
   });
 
   afterEach(() => {
     resetShortcuts();
-    resetFocusTraps();
     resetFocusManager();
   });
 

@@ -171,15 +171,14 @@ public static class UI
     /// <paramref name="canRequestFocus"/> false is a control pressed while the keyboard stays
     /// where it is: a formatting toolbar's buttons beside the text they format, a list of
     /// suggestions under a field.
-    /// <paramref name="initialFocus"/> takes the focus when a modal opens around it (the safe answer of a
-    /// confirm dialog), <paramref name="mixed"/> is a "select all" box over a partly selected set, and
+    /// <paramref name="mixed"/> is a "select all" box over a partly selected set, and
     /// <paramref name="treePlace"/> says where a tree item stands (#2143).</summary>
     public static Pressable Pressable(VisualNode child, Action? onPressed = null,
         string? label = null, bool? selected = null, bool disabled = false, bool? expanded = null,
-        PressableRole role = PressableRole.Button, bool canRequestFocus = true, bool initialFocus = false,
-        bool mixed = false, TreePlace? treePlace = null, string? key = null) =>
-        new Pressable(child, onPressed, label, selected, disabled, expanded, role, canRequestFocus, initialFocus,
-            mixed, treePlace) { Key = key };
+        PressableRole role = PressableRole.Button, bool canRequestFocus = true, bool mixed = false,
+        TreePlace? treePlace = null, string? key = null) =>
+        new Pressable(child, onPressed, label, selected, disabled, expanded, role, canRequestFocus, mixed,
+            treePlace) { Key = key };
 
     /// <summary>Navigation semantics: the child becomes a link to <paramref name="destination"/>.
     /// <paramref name="label"/> names an icon-only link; <paramref name="current"/> marks the link
@@ -621,9 +620,9 @@ public static class UI
     /// <summary>The design-system Button (spec A12) without <c>new</c>.</summary>
     public static Button Button(VisualNode child, Variant variant = Variant.Primary,
         SizeVariant size = SizeVariant.Medium, Action? onPressed = null, ButtonTheme? style = null,
-        VisualNode? leading = null, bool disabled = false, bool expand = false, bool initialFocus = false,
-        bool loading = false, string? key = null) =>
-        new Button(child, variant, size, onPressed, style, leading, disabled, expand, initialFocus, loading)
+        VisualNode? leading = null, bool disabled = false, bool expand = false, bool loading = false,
+        string? key = null) =>
+        new Button(child, variant, size, onPressed, style, leading, disabled, expand, loading)
         {
             Key = key,
         };
@@ -792,10 +791,9 @@ public static class UI
         bool obscure = false, Action<bool>? onFocusChanged = null, ITextInputFormatter? formatter = null,
         bool titleHidden = false, string? key = null) =>
         new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
-            style, semanticLabel, disabled, autofocus, obscure, onFocusChanged)
+            style, semanticLabel, disabled, autofocus, obscure, onFocusChanged, formatter)
         {
-            TitleHidden = titleHidden,
-            Formatter = formatter, Key = key,
+            TitleHidden = titleHidden, Key = key,
         };
 
     /// <summary>The search entry. Null placeholder = the SDK's localized default.</summary>

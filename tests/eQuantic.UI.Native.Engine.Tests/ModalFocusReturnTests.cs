@@ -11,7 +11,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// A modal layer gives the focus back when it closes (#1811). The focus goes to the control that had it
 /// when the layer opened, however the layer closed. When that control is gone, it goes to the control
 /// now at its place among the stops beneath the layer: the same control of the next row, or the last
-/// one when it was the last. The web's twin is <c>focus-trap.spec.ts</c>, which runs the same rows.
+/// one when it was the last. The web's twin is <c>modal-focus.spec.ts</c>, which runs the same rows.
 /// Photon recorded no opener at all: the focus stayed on the dialog's button that closed it and left
 /// with it, so a keyboard user started over from the top of the page.
 /// </summary>
@@ -31,12 +31,11 @@ public class ModalFocusReturnTests
         host.RenderFrame(new DisplayListBuilder());
     }
 
-    private static Pressable Button(string label, Action pressed, bool initialFocus = false) =>
-        new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(24) }), pressed,
-            label: label, initialFocus: initialFocus);
+    private static Pressable Button(string label, Action pressed) =>
+        new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(24) }), pressed, label: label);
 
     /// <summary>Rows with an Edit and a Delete each, and the dialog a Delete opens to confirm, its Cancel
-    /// marked as the safe action that takes the focus first.</summary>
+    /// the safe action that takes the focus first.</summary>
     private sealed class Rows(params string[] rows) : StatefulComponent
     {
         private readonly List<string> _rows = [.. rows];
@@ -75,7 +74,7 @@ public class ModalFocusReturnTests
                     else _rows.Remove(asking);
                     _asking = null;
                 })));
-                actions.Add(Button("Cancel", () => SetState(() => _asking = null), initialFocus: true));
+                actions.Add(new Focus(Button("Cancel", () => SetState(() => _asking = null)), autofocus: true));
                 page.Add(new Overlay(actions, label: "Delete the row?"));
             }
             return page;
@@ -209,7 +208,7 @@ public class ModalFocusReturnTests
             if (_asking is not null)
             {
                 var actions = new Column(gap: 4);
-                actions.Add(Button("Cancel", () => SetState(() => _asking = null), initialFocus: true));
+                actions.Add(new Focus(Button("Cancel", () => SetState(() => _asking = null)), autofocus: true));
                 page.Add(new Overlay(actions, label: "Delete the row?"));
             }
             return page;

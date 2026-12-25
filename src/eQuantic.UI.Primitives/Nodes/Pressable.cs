@@ -12,7 +12,7 @@ public sealed class Pressable : SingleChildNode
     /// <summary>Every knob is a constructor argument, which the factory mirrors (#2143).</summary>
     public Pressable(VisualNode child, Action? onPressed = null, string? label = null, bool? selected = null,
         bool disabled = false, bool? expanded = null, PressableRole role = PressableRole.Button,
-        bool canRequestFocus = true, bool initialFocus = false, bool mixed = false, TreePlace? treePlace = null)
+        bool canRequestFocus = true, bool mixed = false, TreePlace? treePlace = null)
         : base(child)
     {
         OnPressed = onPressed;
@@ -22,7 +22,6 @@ public sealed class Pressable : SingleChildNode
         Expanded = expanded;
         Role = role;
         CanRequestFocus = canRequestFocus;
-        InitialFocus = initialFocus;
         Mixed = mixed;
         TreePlace = treePlace;
     }
@@ -42,14 +41,6 @@ public sealed class Pressable : SingleChildNode
     /// which is NOT the same as <c>false</c> ("selectable, currently not selected").
     /// </summary>
     public bool? Selected { get; }
-
-    /// <summary>
-    /// When a focus trap opens around this pressable, the INITIAL focus lands here rather than on
-    /// the first focusable — §10's rule for a confirm dialog: the SAFE action (Ghost) takes the
-    /// focus, so Enter pressed on reflex cancels instead of destroying. A static marker the trap
-    /// controller prefers; meaningless outside a modal layer.
-    /// </summary>
-    public bool InitialFocus { get; }
 
     /// <summary>
     /// Whether a press may take the keyboard. True, the default, focuses the pressable as a press on

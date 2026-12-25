@@ -241,7 +241,7 @@ public sealed class DataTable : StatefulComponent
             grid.Add(Cell(new Box(new BoxStyle(), new Checkbox(anySelected, _config.OnToggleAll,
                 indeterminate: anySelected && _config.Selection.Count < _config.Rows.Count,
                 // Named for what it does: no words are drawn beside it (#2432).
-                label: SdkStrings.SelectAllRows)), TextAlignment.Center, slot));
+                label: SdkStrings.SelectAllRows)), TextAlignment.Center, slot, cut: false));
         }
 
         var others = _carried >= 0 ? Without(order, _carried) : order;
@@ -479,7 +479,7 @@ public sealed class DataTable : StatefulComponent
                 new Checkbox(selected, () => toggle?.Invoke(row),
                     disabled: toggle is null,
                     // Named by the row it selects, its place among the rows: no words are drawn beside it (#2432).
-                    label: SdkStrings.SelectRow(rowIndex + 1))), TextAlignment.Center, slot));
+                    label: SdkStrings.SelectRow(rowIndex + 1))), TextAlignment.Center, slot, cut: false));
         }
 
         // Each cell under its column, read through the drawn order: a row's cells are in declared order. A
@@ -522,7 +522,7 @@ public sealed class DataTable : StatefulComponent
         var grid = new Grid(tracks, gap: 0) { Width = SizeValue.Fill };
         if (Selectable)
             grid.Add(Cell(new Box(new BoxStyle(), new Skeleton(SkeletonShape.Block, 16, 16)),
-                TextAlignment.Center, slot));
+                TextAlignment.Center, slot, cut: false));
 
         for (var i = 0; i < order.Count; i++)
         {
@@ -542,14 +542,21 @@ public sealed class DataTable : StatefulComponent
         };
     }
 
-    /// <summary>Every cell gets the same inset, the theme's Table slot's, and the same alignment
-    /// discipline.</summary>
-    private static VisualNode Cell(VisualNode child, TextAlignment align, TableTheme? slot)
+    /// <summary>
+    /// Every cell gets the same inset, the theme's Table slot's, and the same alignment discipline, and what does not
+    /// fit its column is cut at the column's edge, never drawn over the next one (#2681). The cut is the box's and the
+    /// inset the row's inside it: a column the others left no room is narrower than its inset, and a box that carried
+    /// both would be as wide as the inset and show that much of the content beside its column. The selection column's
+    /// cells are not cut: the table draws their checkbox itself, at a size the column holds, and its touch target is
+    /// taller than a heading, so a cut would take a part of it.
+    /// </summary>
+    private static VisualNode Cell(VisualNode child, TextAlignment align, TableTheme? slot, bool cut = true)
     {
         var row = new Row(gap: 0)
         {
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
+            Padding = EdgeInsets.Symmetric(slot?.CellPaddingX ?? Space.S3, slot?.CellPaddingY ?? Space.S2),
             Cross = CrossAlign.Center,
             Main = align switch
             {
@@ -560,10 +567,6 @@ public sealed class DataTable : StatefulComponent
         };
         row.Add(child);
 
-        return new Box(new BoxStyle
-        {
-            Width = SizeValue.Fill,
-            Padding = EdgeInsets.Symmetric(slot?.CellPaddingX ?? Space.S3, slot?.CellPaddingY ?? Space.S2),
-        }, row);
+        return new Box(new BoxStyle { Width = SizeValue.Fill, Clip = cut }, row);
     }
 }

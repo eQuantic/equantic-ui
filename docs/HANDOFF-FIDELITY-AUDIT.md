@@ -630,7 +630,7 @@ the pill's 40 down.
 
   ```
   Drawer.cs  var overlay = new Overlay(layer);
-  src/eQuantic.UI.Runtime/src/shared/lowering/containers.ts  if (node.label) layer.attributes['aria-label'] = node.label;
+  src/eQuantic.UI.Runtime/src/shared/lowering/overlay.ts  if (node.label) layer.attributes['aria-label'] = node.label;
   ```
 
 ### C5 Drawer · missing-feature · **unverified**
@@ -1366,11 +1366,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Button.cs`
 - **Handoff**: new Button("Continue", variant: Variant.Primary, size: SizeVariant.Medium, icon: Icons.ArrowRight?, loading: false, onPressed: fn)
-- **Code**: Met since #2143 but for the icon's shape. `loading` is a constructor parameter the factory mirrors, beside `disabled`, `expand` and `initialFocus`, and the icon is the `leading` slot, a parameter too, which takes any node: `Button("Continue", loading: true, leading: new Icon(Icons.ArrowRight))` compiles. An `Icons` value does not convert to one by itself.
+- **Code**: Met since #2143 but for the icon's shape. `loading` is a constructor parameter the factory mirrors, beside `disabled` and `expand`, and the icon is the `leading` slot, a parameter too, which takes any node: `Button("Continue", loading: true, leading: new Icon(Icons.ArrowRight))` compiles. An `Icons` value does not convert to one by itself.
 - **Evidence**:
 
   ```
-  Button.cs  Action? onPressed = null, ButtonTheme? style = null, VisualNode? leading = null, bool disabled = false,\n        bool expand = false, bool initialFocus = false, bool loading = false)
+  Button.cs  Action? onPressed = null, ButtonTheme? style = null, VisualNode? leading = null, bool disabled = false,\n        bool expand = false, bool loading = false)
   ```
 
 ### A13 IconButton · missing-feature · **CONFIRMED**
@@ -2103,7 +2103,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/BottomSheet.cs`
 - **Handoff**: Dialog role; focus trapped; first focus = title
-- **Code**: Nothing in the sheet is marked InitialFocus, so focus lands on the Overlay container (tabindex=-1, WebLoweringVisitor.Containers.cs LowerOverlay). The doc comment names and justifies it: "with nothing focusable in the sheet, focus lands on the sheet container itself, which is what §10 asks for" (BottomSheet.cs:10-12). The sheet passes its `label` to Overlay.Label (#2020): a date picker's sheet is heard as "Choose date", and a sheet built with no label is still heard as "dialog" with no name, since its title is inside Content, which the component never sees.
+- **Code**: Nothing in the sheet asks for the focus, so it lands on the sheet's first control, or on the Overlay container when it has none (tabindex=-1, WebLoweringVisitor.Containers.cs LowerOverlay). The doc comment names and justifies it: "with nothing focusable in the sheet, focus lands on the sheet container itself, which is what §10 asks for" (BottomSheet.cs:10-12). The sheet passes its `label` to Overlay.Label (#2020): a date picker's sheet is heard as "Choose date", and a sheet built with no label is still heard as "dialog" with no name, since its title is inside Content, which the component never sees.
 - **Evidence**:
 
   ```
@@ -2170,7 +2170,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Dialog.cs            actions.Add(new Button(action.Child, action.Variant, SizeVariant.Medium, action.OnPressed,
+  Dialog.cs            var button = new Button(action.Child, action.Variant, SizeVariant.Medium, action.OnPressed);
   Button.cs            // No Label: the button is named by the words of its child, as both targets name a control
   ```
 
@@ -3344,7 +3344,7 @@ the pill's 40 down.
 
   ```
   ThemeStylesheet.cs  css.AppendLine($".eq-spinner {{ opacity: 0; animation: eq-appear 1ms linear {Spinner.AppearDelayMs}ms forwards; }}");
-  EmitVisitor.Media.cs  motion.Active = true;\nvar phase = motion.TimeMs % Spinner.RevolutionMs / Spinner.RevolutionMs;   // EmitSpinner — no AppearDelayMs anywhere
+  EmitVisitor.Media.cs  motion.Active = true;\nvar phase = (float)(motion.TimeMs % Spinner.RevolutionMs) / Spinner.RevolutionMs;   // EmitSpinner — no AppearDelayMs anywhere
   ```
 
 ### B16 Skeleton · semantics · **CONFIRMED**

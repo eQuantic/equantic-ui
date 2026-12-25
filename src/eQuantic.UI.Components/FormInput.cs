@@ -24,7 +24,8 @@ public sealed class FormInput : StatelessComponent
     public FormInput(FormController form, string name, VisualNode? title = null,
         string? placeholder = null, VisualNode? helper = null, VisualNode? leading = null,
         SizeVariant size = SizeVariant.Large, TextEntryKind kind = TextEntryKind.Text,
-        string? prefix = null, string? suffix = null, InputTheme? style = null, string? semanticLabel = null)
+        string? prefix = null, string? suffix = null, InputTheme? style = null, string? semanticLabel = null,
+        ITextInputFormatter? formatter = null)
     {
         Form = form;
         Name = name;
@@ -38,6 +39,7 @@ public sealed class FormInput : StatelessComponent
         Prefix = prefix;
         Suffix = suffix;
         Style = style;
+        Formatter = formatter;
     }
 
     public FormController Form { get; init; }
@@ -76,7 +78,7 @@ public sealed class FormInput : StatelessComponent
     public InputTheme? Style { get; init; }
 
     /// <summary>The rule every edit passes through, handed to the <see cref="TextInput"/> it draws: <see cref="TextInput.Formatter"/>.</summary>
-    public ITextInputFormatter? Formatter { get; init; }
+    public ITextInputFormatter? Formatter { get; }
 
     public bool Obscure { get; init; }
     public bool Autofocus { get; init; }
@@ -101,10 +103,8 @@ public sealed class FormInput : StatelessComponent
             onFocusChanged: focused =>
             {
                 if (!focused) Form.Touch(Name);
-            })
-        {
-            Formatter = Formatter,
-        };
+            },
+            formatter: Formatter);
     }
 }
 

@@ -1,7 +1,9 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, KeyChord, LabelPart, ModalTheme, Overlay, Presence, Pressable, Row, Shortcut, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, KeyChord, LabelPart, ModalTheme, Presence, Pressable, Row, Shortcut, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { DialogAction } from "./DialogAction";
 import { SdkStrings } from "./SdkStrings";
+import { Focus } from "../focus-nodes";
+import { Overlay } from "../overlay-nodes";
 
 export class Dialog extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Dialog';
@@ -40,9 +42,10 @@ export class Dialog extends StatelessComponent {
         texts.add(title);
         texts.add(new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: 'bodyM', maxLines: 6 }) }), this.content));
         let actions = new Row(slot?.dialogActionGap ?? 8, 'start', 'center', false, null, null, { main: 'end' });
-        let safe = (this.actions.find((action) => action.variant === 'ghost') ?? null);
+        let safe = context.inFlow ? null : (this.actions.find((action) => action.variant === 'ghost') ?? null);
         for (const action of this.actions) {
-            actions.add(new Button(action.child, action.variant, 'medium', action.onPressed, null, null, false, false, (action === safe)));
+            let button = new Button(action.child, action.variant, 'medium', action.onPressed);
+            actions.add((action === safe) ? new Focus(button, null, true) : button);
         }
         let body = new Column(slot?.dialogGap ?? 20, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         body.add(texts);

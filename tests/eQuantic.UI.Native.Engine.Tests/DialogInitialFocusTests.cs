@@ -8,9 +8,9 @@ using Xunit;
 namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
-/// A <see cref="Dialog"/> opened from the keyboard puts the focus on its safe action, the <c>Ghost</c> one it marks
-/// <see cref="Pressable.InitialFocus"/>, so Enter pressed on reflex cancels instead of committing (#2099). The web lands
-/// it there; these cases drive the real component through <see cref="PhotonHost"/>, the keyboard's own path.
+/// A <see cref="Dialog"/> opened from the keyboard puts the focus on its safe action, the <c>Ghost</c> one, which it wraps
+/// in a <see cref="Focus"/> with <c>autofocus</c>, so Enter pressed on reflex cancels instead of committing (#2099). The
+/// web lands it there; these cases drive the real component through <see cref="PhotonHost"/>, the keyboard's own path.
 /// </summary>
 public class DialogInitialFocusTests
 {
@@ -29,8 +29,8 @@ public class DialogInitialFocusTests
     }
 
     /// <summary>A page whose one button asks to delete a card, and the dialog it opens: Keep, the safe action, and
-    /// Delete, the safe one first or last. Last, the dialog's first stop is Delete, so only the marker sends the focus
-    /// to Keep.</summary>
+    /// Delete, the safe one first or last. Last, the dialog's first stop is Delete, so only the autofocus sends the
+    /// focus to Keep.</summary>
     private sealed class Page(bool safeFirst) : StatefulComponent
     {
         private bool _asking;
@@ -78,7 +78,9 @@ public class DialogInitialFocusTests
         var (host, _) = Opened(safeFirst);
 
         host.Focused.Should().NotBeNull("the dialog takes the focus as it opens");
-        host.Focused!.InitialFocus.Should().BeTrue("the focus lands on the action the dialog marks, its Ghost one");
+        // A button is a box around the row its child is drawn in.
+        host.Focused!.Child.Should().BeOfType<Box>().Which.Child.Should().BeOfType<Row>().Which.Children.OfType<Text>()
+            .Select(text => text.PlainContent).Should().Equal(["Keep"], "the focus lands on the dialog's safe action, its Ghost one");
     }
 
     [Theory]

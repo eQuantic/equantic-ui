@@ -19,17 +19,11 @@ describe('the buttons and the toggles take every knob through their factory', ()
   // Each boolean true alone, in the place its parameter has.
   const ofTwo: [boolean, boolean][] = [[true, false], [false, true]];
   const ofThree: [boolean, boolean, boolean][] = [[true, false, false], [false, true, false], [false, false, true]];
-  const ofFour: [boolean, boolean, boolean, boolean][] = [
-    [true, false, false, false],
-    [false, true, false, false],
-    [false, false, true, false],
-    [false, false, false, true],
-  ];
 
-  it('a pressable takes its nine knobs in the C# order', () => {
+  it('a pressable takes its eight knobs in the C# order', () => {
     const place = new TreePlace(2, 3, 5);
-    const flags = (node: ReturnType<typeof UI$pressable>) => [node.disabled, node.canRequestFocus, node.initialFocus, node.mixed];
-    const item = UI$pressable(child, () => {}, 'Open', true, false, false, 'treeItem', true, false, false, place, 'row');
+    const flags = (node: ReturnType<typeof UI$pressable>) => [node.disabled, node.canRequestFocus, node.mixed];
+    const item = UI$pressable(child, () => {}, 'Open', true, false, false, 'treeItem', true, false, place, 'row');
 
     expect(item.label).toBe('Open');
     expect([item.selected, item.expanded]).toEqual([true, false]);
@@ -37,11 +31,10 @@ describe('the buttons and the toggles take every knob through their factory', ()
     expect(item.treePlace).toBe(place);
     expect(item.key).toBe('row');
 
-    expect(flags(UI$pressable(child))).toEqual([false, true, false, false]);
-    expect(flags(UI$pressable(child, null, null, null, true))).toEqual([true, true, false, false]);
-    expect(flags(UI$pressable(child, null, null, null, false, null, 'button', false))).toEqual([false, false, false, false]);
-    expect(flags(UI$pressable(child, null, null, null, false, null, 'button', true, true))).toEqual([false, true, true, false]);
-    expect(flags(UI$pressable(child, null, null, null, false, null, 'button', true, false, true))).toEqual([false, true, false, true]);
+    expect(flags(UI$pressable(child))).toEqual([false, true, false]);
+    expect(flags(UI$pressable(child, null, null, null, true))).toEqual([true, true, false]);
+    expect(flags(UI$pressable(child, null, null, null, false, null, 'button', false))).toEqual([false, false, false]);
+    expect(flags(UI$pressable(child, null, null, null, false, null, 'button', true, true))).toEqual([false, true, true]);
 
     const plain = UI$pressable(child);
     expect([plain.onPressed, plain.label, plain.selected, plain.expanded, plain.treePlace]).toEqual([null, null, null, null, null]);
@@ -59,9 +52,9 @@ describe('the buttons and the toggles take every knob through their factory', ()
   });
 
   it('a button and an icon button take their knobs in the C# order', () => {
-    const flags = (node: ReturnType<typeof UI$button>) => [node.disabled, node.expand, node.initialFocus, node.loading];
-    expect(flags(UI$button(child))).toEqual([false, false, false, false]);
-    for (const given of ofFour)
+    const flags = (node: ReturnType<typeof UI$button>) => [node.disabled, node.expand, node.loading];
+    expect(flags(UI$button(child))).toEqual([false, false, false]);
+    for (const given of ofThree)
       expect(flags(UI$button(child, 'primary', 'medium', null, null, null, ...given))).toEqual(given);
 
     const look = (node: ReturnType<typeof UI$iconButton>) => [node.disabled, node.selected];

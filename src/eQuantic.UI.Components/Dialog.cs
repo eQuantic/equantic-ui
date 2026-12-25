@@ -92,13 +92,14 @@ public sealed class Dialog : StatelessComponent
         }, Content));
 
         var actions = new Row(gap: slot?.DialogActionGap ?? 8) { Main = MainAlign.End };
-        // §10 initial focus: the SAFE action (the Ghost) takes it, so Enter pressed on reflex
-        // cancels instead of committing. Exactly one gets the marker.
-        var safe = Actions.FirstOrDefault(action => action.Variant == Variant.Ghost);
+        // §10 initial focus: the dialog starts on its SAFE action (the Ghost), so Enter pressed on reflex
+        // cancels instead of committing. Exactly one asks for it, of the layer's scope (#1899). In the flow there is
+        // no layer, and the ask would take the page's own focus.
+        var safe = context.InFlow ? null : Actions.FirstOrDefault(action => action.Variant == Variant.Ghost);
         foreach (var action in Actions)
         {
-            actions.Add(new Button(action.Child, action.Variant, SizeVariant.Medium, action.OnPressed,
-                initialFocus: ReferenceEquals(action, safe)));
+            var button = new Button(action.Child, action.Variant, SizeVariant.Medium, action.OnPressed);
+            actions.Add(ReferenceEquals(action, safe) ? new Focus(button, autofocus: true) : button);
         }
 
         var body = new Column(gap: slot?.DialogGap ?? 20) { Width = SizeValue.Fill };

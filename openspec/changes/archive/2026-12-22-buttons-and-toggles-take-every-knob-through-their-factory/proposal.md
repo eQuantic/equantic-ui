@@ -16,10 +16,10 @@ door to the same knob (#2349). A factory parameter added after the prerelease la
 ## What Changes
 
 - **Each knob is an optional constructor parameter, after the ones the constructor had, and the factory mirrors it**,
-  the shape Edgar settled for every slice of #2122 on 2026-12-09: `Button`'s `disabled`, `expand`, `initialFocus` and
+  the shape Edgar settled for every slice of #2122 on 2026-12-09: `Button`'s `disabled`, `expand` and
   `loading`, `IconButton`'s `disabled` and `selected`, `Checkbox`'s `disabled`, `label`, `error` and `indeterminate`,
   `Chip`'s `variant`, `SegmentedControl`'s `stretch`, `size` and `disabled`, `Pressable`'s `label`, `selected`,
-  `disabled`, `expanded`, `role`, `canRequestFocus`, `initialFocus`, `mixed` and `treePlace`, and `Link`'s `label`,
+  `disabled`, `expanded`, `role`, `canRequestFocus`, `mixed` and `treePlace`, and `Link`'s `label`,
   `current`, `opensBeside` and `keepsPosition`. Each property loses its `init`, and nothing is kept beside the new
   shape. A positional call of a constructor compiles unchanged.
 - **The factory tails go**: what they set after `new` is the constructor's now, in the order the factory had, and each

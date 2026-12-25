@@ -17,7 +17,7 @@ public class ButtonsAndTogglesTakeEveryKnobTests
     private static readonly VisualNode Child = new Text("x");
 
     [Fact]
-    public void APressable_TakesItsNineKnobs_EachFromItsOwnArgument()
+    public void APressable_TakesItsEightKnobs_EachFromItsOwnArgument()
     {
         var place = new TreePlace(2, 3, 5);
 
@@ -29,12 +29,11 @@ public class ButtonsAndTogglesTakeEveryKnobTests
         pressable.Role.Should().Be(PressableRole.TreeItem);
         pressable.TreePlace.Should().Be(place);
 
-        Flags(Components.UI.Pressable(Child)).Should().Be((false, true, false, false),
+        Flags(Components.UI.Pressable(Child)).Should().Be((false, true, false),
             "a pressable takes the focus unless told not to");
-        Flags(Components.UI.Pressable(Child, disabled: true)).Should().Be((true, true, false, false));
-        Flags(Components.UI.Pressable(Child, canRequestFocus: false)).Should().Be((false, false, false, false));
-        Flags(Components.UI.Pressable(Child, initialFocus: true)).Should().Be((false, true, true, false));
-        Flags(Components.UI.Pressable(Child, mixed: true)).Should().Be((false, true, false, true));
+        Flags(Components.UI.Pressable(Child, disabled: true)).Should().Be((true, true, false));
+        Flags(Components.UI.Pressable(Child, canRequestFocus: false)).Should().Be((false, false, false));
+        Flags(Components.UI.Pressable(Child, mixed: true)).Should().Be((false, true, true));
 
         var plain = Components.UI.Pressable(Child);
         plain.OnPressed.Should().BeNull();
@@ -57,13 +56,12 @@ public class ButtonsAndTogglesTakeEveryKnobTests
     }
 
     [Fact]
-    public void AButton_TakesItsFourKnobs_EachFromItsOwnArgument()
+    public void AButton_TakesItsThreeKnobs_EachFromItsOwnArgument()
     {
-        Flags(Components.UI.Button("Save")).Should().Be((false, false, false, false));
-        Flags(Components.UI.Button("Save", disabled: true)).Should().Be((true, false, false, false));
-        Flags(Components.UI.Button("Save", expand: true)).Should().Be((false, true, false, false));
-        Flags(Components.UI.Button("Save", initialFocus: true)).Should().Be((false, false, true, false));
-        Flags(Components.UI.Button("Save", loading: true)).Should().Be((false, false, false, true));
+        Flags(Components.UI.Button("Save")).Should().Be((false, false, false));
+        Flags(Components.UI.Button("Save", disabled: true)).Should().Be((true, false, false));
+        Flags(Components.UI.Button("Save", expand: true)).Should().Be((false, true, false));
+        Flags(Components.UI.Button("Save", loading: true)).Should().Be((false, false, true));
     }
 
     [Fact]
@@ -103,14 +101,14 @@ public class ButtonsAndTogglesTakeEveryKnobTests
         Look(Components.UI.SegmentedControl(["a", "b"], 0, disabled: true)).Should().Be((true, SizeVariant.Medium, true));
     }
 
-    private static (bool Disabled, bool CanRequestFocus, bool InitialFocus, bool Mixed) Flags(Pressable pressable) =>
-        (pressable.Disabled, pressable.CanRequestFocus, pressable.InitialFocus, pressable.Mixed);
+    private static (bool Disabled, bool CanRequestFocus, bool Mixed) Flags(Pressable pressable) =>
+        (pressable.Disabled, pressable.CanRequestFocus, pressable.Mixed);
 
     private static (bool Current, bool OpensBeside, bool KeepsPosition) Flags(Link link) =>
         (link.Current, link.OpensBeside, link.KeepsPosition);
 
-    private static (bool Disabled, bool Expand, bool InitialFocus, bool Loading) Flags(Button button) =>
-        (button.Disabled, button.Expand, button.InitialFocus, button.Loading);
+    private static (bool Disabled, bool Expand, bool Loading) Flags(Button button) =>
+        (button.Disabled, button.Expand, button.Loading);
 
     private static (bool Disabled, bool Selected) Flags(IconButton button) => (button.Disabled, button.Selected);
 

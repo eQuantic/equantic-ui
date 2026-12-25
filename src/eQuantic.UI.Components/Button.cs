@@ -18,7 +18,7 @@ public sealed class Button : StatelessComponent
     /// <summary>Every knob is a constructor argument, which the factory mirrors (#2143).</summary>
     public Button(VisualNode child, Variant variant = Variant.Primary, SizeVariant size = SizeVariant.Medium,
         Action? onPressed = null, ButtonTheme? style = null, VisualNode? leading = null, bool disabled = false,
-        bool expand = false, bool initialFocus = false, bool loading = false)
+        bool expand = false, bool loading = false)
     {
         Child = child;
         Leading = leading;
@@ -28,7 +28,6 @@ public sealed class Button : StatelessComponent
         Style = style;
         Disabled = disabled;
         Expand = expand;
-        InitialFocus = initialFocus;
         Loading = loading;
     }
 
@@ -54,10 +53,6 @@ public sealed class Button : StatelessComponent
 
     /// <summary>Fills the parent row instead of hugging the label (checkout CTAs, spec A12).</summary>
     public bool Expand { get; }
-
-    /// <summary>When a focus trap opens around this button, the INITIAL focus lands here — §10's
-    /// rule for a confirm dialog: the SAFE action takes it, so Enter on reflex cancels.</summary>
-    public bool InitialFocus { get; }
 
     /// <summary>
     /// What leads the label (spec A12's icon and label form): <c>Icon(Icons.Plus)</c>, or a node of the developer's own
@@ -138,9 +133,8 @@ public sealed class Button : StatelessComponent
         }, theme, Variant, inert), content);
 
         return new Pressable(container, inert ? null : OnPressed,
-            disabled: inert,
             // No Label: the button is named by the words of its child, as both targets name a control
             // that states none, so a child of the developer's own still names it (#1607).
-            initialFocus: InitialFocus);
+            disabled: inert);
     }
 }

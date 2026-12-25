@@ -1,4 +1,5 @@
-import { $VariantValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, LiveRegion, NoticeTheme, Overlay, Presence, Pressable, Row, SizeValue, StatelessComponent, VisualNode } from "../runtime-exports";
+import { $VariantValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, LiveRegion, NoticeTheme, Presence, Pressable, Row, SizeValue, StatelessComponent, VisualNode } from "../runtime-exports";
+import { Overlay } from "../overlay-nodes";
 
 export class Toast extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Toast';

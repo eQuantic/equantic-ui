@@ -8,7 +8,6 @@
 *REMOVED*eQuantic.UI.Primitives.Pressable.CanRequestFocus.init -> void
 *REMOVED*eQuantic.UI.Primitives.Pressable.Disabled.init -> void
 *REMOVED*eQuantic.UI.Primitives.Pressable.Expanded.init -> void
-*REMOVED*eQuantic.UI.Primitives.Pressable.InitialFocus.init -> void
 *REMOVED*eQuantic.UI.Primitives.Pressable.Label.init -> void
 *REMOVED*eQuantic.UI.Primitives.Pressable.Mixed.init -> void
 *REMOVED*eQuantic.UI.Primitives.Pressable.OnPressed.init -> void
@@ -17,4 +16,4 @@
 *REMOVED*eQuantic.UI.Primitives.Pressable.Selected.init -> void
 *REMOVED*eQuantic.UI.Primitives.Pressable.TreePlace.init -> void
 eQuantic.UI.Primitives.Link.Link(string! destination, eQuantic.UI.Primitives.VisualNode! child, string? label = null, bool current = false, bool opensBeside = false, bool keepsPosition = false) -> void
-eQuantic.UI.Primitives.Pressable.Pressable(eQuantic.UI.Primitives.VisualNode! child, System.Action? onPressed = null, string? label = null, bool? selected = null, bool disabled = false, bool? expanded = null, eQuantic.UI.Primitives.PressableRole role = eQuantic.UI.Primitives.PressableRole.Button, bool canRequestFocus = true, bool initialFocus = false, bool mixed = false, eQuantic.UI.Primitives.TreePlace? treePlace = null) -> void
+eQuantic.UI.Primitives.Pressable.Pressable(eQuantic.UI.Primitives.VisualNode! child, System.Action? onPressed = null, string? label = null, bool? selected = null, bool disabled = false, bool? expanded = null, eQuantic.UI.Primitives.PressableRole role = eQuantic.UI.Primitives.PressableRole.Button, bool canRequestFocus = true, bool mixed = false, eQuantic.UI.Primitives.TreePlace? treePlace = null) -> void

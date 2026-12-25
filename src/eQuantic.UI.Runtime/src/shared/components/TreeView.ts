@@ -292,7 +292,7 @@ export class TreeView extends StatefulComponent {
         let surface = mark === TreeView.dropBefore || mark === TreeView.dropAfter ? this.dropLine(context, slot, this._dropLevel > 0 ? this._dropLevel : row.level, plain, mark === TreeView.dropAfter) : plain;
         let key = node == null ? `status/${row.key}` : node.key;
         let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; let $n5: any; 
-        let item: VisualNode = new Pressable(($n0 = surface, $n1 = busy || renaming ? null : () => this.press(row, false), $n2 = label, $n3 = node == null ? null : selected, $n4 = chevron ? open : null, $n5 = new TreePlace(row.level, row.position, row.count), $n0), $n1, $n2, $n3, busy, $n4, 'treeItem', true, false, false, $n5, { key: key });
+        let item: VisualNode = new Pressable(($n0 = surface, $n1 = busy || renaming ? null : () => this.press(row, false), $n2 = label, $n3 = node == null ? null : selected, $n4 = chevron ? open : null, $n5 = new TreePlace(row.level, row.position, row.count), $n0), $n1, $n2, $n3, busy, $n4, 'treeItem', true, false, $n5, { key: key });
         if (node == null) return item;
         if (!(this.onMoved == null)) item = new SortableItem(item, node.key, { key: key, enabled: !busy && this._editKey == null, depth: row.level - 1 | 0 });
         if (!(this.menuBuilder == null)) item = new ContextTarget(item, (request) => this.requestMenu(node, request), { key: key, enabled: !busy && !renaming });
@@ -308,7 +308,7 @@ export class TreeView extends StatefulComponent {
         if ((glyph = this._editIcon) != null) content.add(new Icon(glyph, 20, slot?.treeIconColor ?? context.theme.textSecondary));
         content.add(new Flexible(this.field(context)));
         let surface = this.rowSurface(context, slot, row.level, content, null, false, false, null);
-        return new Pressable(surface, null, SdkStrings.treeItemName, null, false, null, 'treeItem', true, false, false, new TreePlace(row.level, row.position, row.count), { key: `field/${row.key}` });
+        return new Pressable(surface, null, SdkStrings.treeItemName, null, false, null, 'treeItem', true, false, new TreePlace(row.level, row.position, row.count), { key: `field/${row.key}` });
     }
 
     static content(context: BuildContext, slot: any, chevron: boolean, open: boolean) {
