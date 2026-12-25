@@ -267,7 +267,7 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | G15 | A type size that follows the window cannot state an intercept: `FluidSize` is a line through the origin | Utopia's example, 18px at a window of 360 to 20px at 1240, is `17.18px + 0.2273vw`; a line through the origin that starts at 18px reaches 20px at a window of 400 | `FluidSize` gains the form of two ends that a `Space` takes, as an init-only member, additive at any version, written by the one writer | 6 |
 | G16 | Read, not yet driven: a `Theme` over a section changes the faces of a `Text` below it and not the size of its role, on either target | the web's role classes are the page's, written once from the app's theme, and a `Theme` scopes its faces alone (#2300); Photon's measure cuts the role from the frame's theme and takes the faces from the nearest `Theme` (`EffectiveTypeStyle.cs Resolve`) | the type scale is tracked by subtree, as the faces are and as #2448 tracks the spacing. Slice 7's first task is the test that shows it | 7 |
 
-The Photon design system's own rule "exactly one shadow per node" (`Tokens.cs ShadowSpec`) stays Photon's
+The Photon design system's own rule "exactly one shadow per node" (`PhotonTheme.cs Elevations`) stays Photon's
 rule. It is a value of that language, and G11 stops it being the vocabulary's limit.
 
 ## 4. The surface that moves

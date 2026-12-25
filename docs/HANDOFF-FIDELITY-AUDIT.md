@@ -616,13 +616,13 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Drawer.cs`
 - **Handoff**: "Panel: min(320, 85% width) · Surface · E4"
-- **Code**: The panel paints elevation 3, not 4. These are distinct rungs of the §05 ladder — E3 is ShadowSpec(6, 16, -2, 0.16α) and E4 is ShadowSpec(12, 28, -4, 0.20α) — so the drawer sits visibly flatter than specified and lower than the BottomSheet (E4), which is the surface it is meant to match.
+- **Code**: The panel paints elevation 3, not 4. These are distinct rungs of the §05 ladder — E3 is ShadowSpec(0, 6, 16, -2, 0.16α) and E4 is ShadowSpec(0, 12, 28, -4, 0.20α) — so the drawer sits visibly flatter than specified and lower than the BottomSheet (E4), which is the surface it is meant to match.
 - **Evidence**:
 
   ```
   Drawer.cs  Elevation = slot?.DrawerElevation ?? 3,
-  PhotonTheme.cs  3 => new ShadowSpec(6, 16, -2, Shadow(0.16f, 0.52f)),
-          4 => new ShadowSpec(12, 28, -4, Shadow(0.20f, 0.56f)),
+  PhotonTheme.cs  [new ShadowSpec(0, 6, 16, -2, Shadow(0.16f, 0.52f))],
+          [new ShadowSpec(0, 12, 28, -4, Shadow(0.20f, 0.56f))],
   ```
 
 ### C5 Drawer · semantics · **unverified**
