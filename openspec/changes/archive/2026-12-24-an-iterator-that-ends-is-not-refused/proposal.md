@@ -11,13 +11,15 @@ ends by `?? throw` were refused, though both end. One that never ends built, and
 
 - C#'s own flow analysis answers whether the loop is left: its end is reachable, or something in it goes out. It knows a
   label, a nested loop's `break` and a `switch`'s, a constant condition, and code that cannot run.
-- A `throw` ends the loop, written as a statement or as an expression, unless a `catch` inside the loop may take it.
+- A `throw` ends the loop, written as a statement or as an expression, unless a `catch` inside the loop is sure to take it, by
+  a base of its type or by none, with no filter. The arm that closes a `switch` expression, `_ => throw`, is no way out.
+- An exit, or a throw, that a constant keeps from running ends nothing.
 - The three rules that read shapes, for a `break`, for a condition and for a way out, go.
 
 ## Impact
 
 - Affected specs: `transpiler-statements`.
-- Affected code: `IteratorShapeExtensions`, `SemanticHelper`, `FunctionBody`.
+- Affected code: `EndlessLoop`, `IteratorShapeExtensions`, `SemanticHelper`, `FunctionBody`.
 - `IteratorShapeExtensions.FindEndlessYieldLoop` is no longer public. It is the compiler's own surface, which no app compiles
   against.
 - A loop that ends only by what a method it calls throws is still refused, as it was.

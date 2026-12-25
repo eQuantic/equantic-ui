@@ -103,6 +103,8 @@ public class IteratorBodyConformanceTests
         // One whose loop ends by a label's break, from the loop inside it, and one that ends by an expression that throws.
         "IEnumerable<int> Of() { outer: while (true) { for (var i = 0; ; i++) { if (i == 2) break outer; yield return i; } } yield return 9; } return string.Join(\",\", Of());",
         "IEnumerable<int> Of() { var i = 0; var xs = new[] { \"a\", \"bc\", null }; while (true) yield return (xs[i++] ?? throw new InvalidOperationException(\"done\")).Length; } try { return Of().Sum().ToString(); } catch (InvalidOperationException e) { return e.Message; }",
+        // One a catch inside its loop does not take, since it is of another type.
+        "IEnumerable<int> Of() { var i = 0; while (true) { try { if (i == 2) throw new InvalidOperationException(\"done\"); } catch (FormatException) { } yield return i++; } } try { return Of().Sum().ToString(); } catch (InvalidOperationException e) { return e.Message; }",
         // Operators, of a class and of a record.
         "var a = new Span2 { From = 1, To = 3 }; var b = new Span2 { From = -1, To = 1 }; return string.Join(\",\", a + b) + \"|\" + string.Join(\",\", ~b);",
         "return string.Join(\",\", new Pair(1, 2) * 2);",

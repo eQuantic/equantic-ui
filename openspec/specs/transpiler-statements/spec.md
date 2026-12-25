@@ -119,8 +119,11 @@ its own sequence after it. A variable of the app's own SHALL keep its value what
 function, read or not, one it captures, and the variable of a loop, whether or not the loop converts its element. A body
 whose loop never ends SHALL be refused with EQ2005, whatever declares it, and C#'s own flow SHALL say whether one does: a
 `break` leaves the loop it is written in or the one its label names, a condition that is a constant is that constant, and
-what cannot run leaves nothing. A loop that throws SHALL end where nothing inside it catches what it throws, a statement's or an
-expression's. A method the loop calls is not read: one that only ends by what that method throws is refused.
+what a constant keeps from running leaves nothing. A loop that throws, by a statement or by an expression, SHALL end unless a
+`catch` inside it is sure to take what it throws: one with no filter, of its type or of a base of it. A throw the loop runs
+once, in what a `for` starts from, ends nothing, and neither does the arm that closes a `switch` expression,
+`_ => throw …`, which says that no value is left. A method the loop calls is not read: one that only ends by what that
+method throws is refused.
 
 #### Scenario: A local function that yields
 
@@ -172,3 +175,13 @@ expression's. A method the loop calls is not read: one that only ends by what th
 
 - **WHEN** an iterator's body is `while (true) { foreach (var (a, b) in pairs) { if (a == 1) break; } yield return 1; }`
 - **THEN** the build refuses it with EQ2005, where it built and the tab hung
+
+#### Scenario: A throw a catch may not take
+
+- **WHEN** an iterator's body is `while (true) { try { if (i == 2) throw new InvalidOperationException("done"); } catch (FormatException) { } yield return i++; }`
+- **THEN** it builds, and the browser answers .NET's exception
+
+#### Scenario: A switch expression that names every value
+
+- **WHEN** an iterator's body is `while (true) yield return (i++ % 2) switch { 0 => "a", 1 => "b", _ => throw new InvalidOperationException() };`
+- **THEN** the build refuses it with EQ2005, since the arm that never runs ends nothing

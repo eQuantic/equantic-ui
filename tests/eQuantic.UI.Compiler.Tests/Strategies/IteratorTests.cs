@@ -98,6 +98,18 @@ public class IteratorTests
     [InlineData("const bool always = true; while (always) yield return 1;")]
     [InlineData("for (var i = 0; 1 == 1; i++) yield return i;")]
     [InlineData("outer: while (true) { while (true) { yield return 1; continue outer; } }")]
+    // What a `for` starts from runs once, and the arm that closes a `switch` says that no value is left.
+    [InlineData("int? first = 1; for (var n = first ?? throw new Exception(\"none\"); ; n *= 2) yield return n;")]
+    [InlineData("var i = 0; while (true) yield return (i++ % 2) switch { 0 => 1, 1 => 2, _ => throw new Exception(\"none\") };")]
+    // An exit and a throw a constant keeps from running.
+    [InlineData("while (true) { yield return 1; if (false) yield break; }")]
+    [InlineData("const int most = 0; var i = 0; while (true) { if (most > 0 && i == most) yield break; yield return i++; }")]
+    [InlineData("while (true) { try { if (1 > 2) throw new Exception(\"never\"); } finally { } yield return 1; }")]
+    [InlineData("const bool any = true; var i = 0; while (true) yield return any ? i++ : throw new Exception(\"never\");")]
+    [InlineData("var i = 0; while (true) yield return (\"a\" ?? throw new Exception(\"never\")).Length + i++;")]
+    // A catch that is sure to take it, by a base of its type or by no type at all.
+    [InlineData("while (true) { try { throw new InvalidOperationException(\"kept\"); } catch (SystemException) { } yield return 1; }")]
+    [InlineData("while (true) { try { throw new InvalidOperationException(\"kept\"); } catch { } yield return 1; }")]
     public void EveryEndlessShape_IsCaught(string loop)
     {
         // An inner loop's break and a switch's matter most: those breaks belong to the inner loop and to the switch. Neither
@@ -117,8 +129,13 @@ public class IteratorTests
     // A break out of the loop from one inside it, by its label, and an expression that throws.
     [InlineData("outer: while (true) { for (var i = 0; ; i++) { if (i == 2) break outer; yield return i; } }")]
     [InlineData("var i = 0; var xs = new string[] { \"a\", null }; while (true) { yield return (xs[i++] ?? throw new Exception(\"done\")).Length; }")]
-    [InlineData("while (true) { try { if (1 > 2) throw new Exception(\"done\"); } finally { } yield return 1; }")]
+    [InlineData("var n = 0; while (true) { try { if (n > 2) throw new Exception(\"done\"); } finally { } yield return n++; }")]
     [InlineData("var n = 0; while (true) { if (n > 2) goto done; yield return n++; } done: yield return 9;")]
+    // A catch that may not take it, of another type or with a filter, one that throws again, and one that leaves.
+    [InlineData("var n = 0; while (true) { try { if (n > 2) throw new InvalidOperationException(\"done\"); } catch (FormatException) { } yield return n++; }")]
+    [InlineData("var n = 0; while (true) { try { if (n > 2) throw new Exception(\"done\"); } catch (Exception e) when (e.Message == \"kept\") { } yield return n++; }")]
+    [InlineData("var n = 0; while (true) { try { if (n > 2) throw new Exception(\"done\"); } catch (Exception) { throw; } yield return n++; }")]
+    [InlineData("var n = 0; while (true) { try { if (n > 2) throw new Exception(\"done\"); } catch (Exception) { yield break; } yield return n++; }")]
     public void ALoopWithAWayOut_IsFine(string loop)
     {
         Endless($"private IEnumerable<int> Go() {{ {loop} }}").Should().BeFalse();
@@ -129,6 +146,8 @@ public class IteratorTests
     [InlineData("private int First() { IEnumerable<int> Naturals() { var i = 0; while (true) yield return i++; } return Naturals().First(); }")]
     [InlineData("private IEnumerable<int> Naturals { get { var i = 0; while (true) yield return i++; } }")]
     [InlineData("private int First() { Func<int> f = () => { IEnumerable<int> Of() { for (;;) yield return 1; } return Of().First(); }; return f(); }")]
+    // Inside a call a `?.` rewrites, whose code is converted from a copy.
+    [InlineData("private int First(int[]? xs) { return xs?.Select(x => { IEnumerable<int> From() { var i = x; while (true) yield return i++; } return From().First(); }).Sum() ?? 0; }")]
     public void AnIteratorThatNeverEnds_IsAnErrorWhateverDeclaresIt(string members) =>
         Endless(members).Should().BeTrue();
 
