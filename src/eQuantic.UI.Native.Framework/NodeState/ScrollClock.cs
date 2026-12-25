@@ -54,6 +54,14 @@ public sealed class ScrollClock
     }
 
     /// <summary>
+    /// Writes back where what scrolls at <paramref name="at"/> stands once its frame is laid out, for a box that is no
+    /// <see cref="ScrollView"/>: a panel cut to the room it has, <paramref name="range"/> taller than that. One nothing
+    /// has scrolled keeps nothing.
+    /// </summary>
+    public static void Settle(Element? at, float standing, float range) =>
+        NodeStates.Find<ScrollState>(at)?.Settle(standing, range);
+
+    /// <summary>
     /// Puts an offset exactly where the caller says, now. This is what a FINGER does: the content
     /// is under it and follows it, with nothing to smooth — smoothing a direct manipulation is how
     /// a surface stops feeling attached to the hand.

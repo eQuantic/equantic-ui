@@ -54,6 +54,13 @@ internal sealed class ScrollState : IDisposable
         if (asked is not null || Horizontal != Across(scroll)) Target = null;
         if (asked is { } request) Requested = request.Version;
         Horizontal = Across(scroll);
+        Settle(standing, range);
+    }
+
+    /// <summary>Writes where the frame's layout put what scrolls here and is no <see cref="ScrollView"/>, which nothing
+    /// asks to go anywhere: a panel cut to its room.</summary>
+    public void Settle(float standing, float range)
+    {
         Offset = standing;
         if (Target is { } target) Target = Math.Clamp(target, 0, MathF.Max(0, range));
     }
