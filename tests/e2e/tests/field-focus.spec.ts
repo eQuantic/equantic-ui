@@ -40,7 +40,9 @@ test('the first field has the keyboard as the page is parsed, before any script 
   try {
     const page = await context.newPage();
     await page.goto(ROUTE);
-    // No script of the page runs, so what holds the keyboard is read by typing.
+    // No script of the page runs. The engine gives an `autofocus` the keyboard with a frame it draws, which may be after
+    // the page's `load`, so the keys wait for it.
+    await expect(page.locator('input').first()).toBeFocused();
     await page.keyboard.type('x');
     expect(await page.locator('input').first().inputValue()).toContain('x');
   } finally {
