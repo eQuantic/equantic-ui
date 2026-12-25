@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class NaFunction
 {
     public static FormulaFunction Create() =>
-        new("NA", [], Evaluate, FormulaCategory.Information);
+        new("NA", [], Evaluate, FormulaCategory.Information)
+        {
+            LocalName = () => FormulaNames.NA,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         return SheetValue.FromError(SheetError.NotAvailable);
     }
