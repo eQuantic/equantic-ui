@@ -8,6 +8,7 @@ namespace eQuantic.UI.Primitives;
 /// the faces, the selection, the placeholder and the scrollbars), so an app writes no CSS for any of
 /// them.
 /// </summary>
+[NotAService]
 public interface IAppTheme
 {
     // Surfaces & structure

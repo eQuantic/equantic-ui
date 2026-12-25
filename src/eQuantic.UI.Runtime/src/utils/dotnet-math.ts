@@ -465,16 +465,69 @@ export function ilogb(x: number): number {
   return mantissa.toString(2).length - 1 - 1074;
 }
 
-/** a·b + c with ONE rounding (.NET FusedMultiplyAdd) — TwoProduct/TwoSum over Veltkamp splits,
- * so the product's low bits survive into the sum instead of rounding away first. */
+/** x · 2^n rounded once (.NET ScaleB). The power of two goes in by steps, since 2^n alone may be past
+ * what a double holds where the answer is not (#2712), and a step down stops 2^53 short of the smallest
+ * normal double, so only the last one rounds. No double is left standing past the third step. */
+export function scaleB(x: number, n: number): number {
+  let left = Math.max(-2907, Math.min(n, 3069));
+  let scaled = x;
+  for (; left > 1023; left -= 1023) scaled *= 2 ** 1023;
+  for (; left < -1022; left += 969) scaled *= 2 ** -969;
+  return scaled * 2 ** left;
+}
+
+/** `kept` · 2^n rounded once, where `kept` is a value already rounded and `lost` what that left out. Below the smallest
+ * normal double fewer digits are held, and `kept` can stand on the middle of two answers that the value itself does not:
+ * `scaleB` goes to the even one, and the sign of `lost` says whether that was the nearer. */
+function scaleRounded(kept: number, lost: number, n: number): number {
+  const scaled = scaleB(kept, n);
+  if (Math.abs(scaled) > 2 ** -1022) return scaled;
+  const over = kept - scaleB(scaled, -n);
+  return Math.abs(over) === scaleB(1, -1075 - n) && over * lost > 0
+    ? scaled + Math.sign(over) * Number.MIN_VALUE
+    : scaled;
+}
+
+/** a·b + c with ONE rounding (.NET FusedMultiplyAdd). It is worked out over a and b between 1 and 2, where neither the
+ * product nor its split overflows, and what each step loses is kept: the last two losses are added to an odd digit where
+ * they do not fit one double (Boldo and Melquiond), which is what keeps the sum from standing on a middle that a·b + c
+ * does not stand on (#2822). */
 export function fma(a: number, b: number, c: number): number {
-  if (!Number.isFinite(a) || !Number.isFinite(b)) return a * b + c;
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a === 0 || b === 0) return a * b + c;
   // a·b is a finite REAL here, so an infinite (or NaN) c absorbs it — even when the ROUNDED
   // product would have overflowed the other way (fma(1e308, 10, -∞) is -∞, not NaN).
   if (!Number.isFinite(c)) return c;
-  const product = a * b;
-  if (!Number.isFinite(product)) return product;
-  // Veltkamp split (2^27 + 1) — exact halves whose products carry no rounding.
+  if (c === 0) return a * b;
+  const [across, down] = [ilogb(a), ilogb(b)];
+  const scale = across + down;
+  // Two hundred digits apart, the smaller one only says on which side of the larger the sum stands.
+  const apart = ilogb(c) - scale;
+  if (apart > 200) return c;
+  const [x, y] = [scaleB(a, -across), scaleB(b, -down)];
+  const added = apart < -200 ? Math.sign(c) * 2 ** -200 : scaleB(c, -scale);
+  const product = x * y;
+  const productLost = lostBy(x, y, product);
+  const under = added + productLost;
+  const sum = product + under;
+  const [first, second] = [lostAdding(added, productLost, under), lostAdding(product, under, sum)];
+  let rest = first + second;
+  const restLost = lostAdding(first, second, rest);
+  floatView[0] = rest;
+  if (restLost !== 0 && (bitsView[0] & 1n) === 0n)
+    rest = restLost > 0 ? bitIncrement(rest) : bitDecrement(rest);
+  const kept = sum + rest;
+  return scaleRounded(kept, rest - (kept - sum), scale);
+}
+
+/** What rounding a + b to `sum` lost, exactly (TwoSum). */
+function lostAdding(a: number, b: number, sum: number): number {
+  const bVirtual = sum - a;
+  return a - (sum - bVirtual) + (b - bVirtual);
+}
+
+/** What rounding a·b to `product` lost, exactly (TwoProduct): the Veltkamp split by 2^27 + 1 leaves
+ * halves whose products carry no rounding. */
+function lostBy(a: number, b: number, product: number): number {
   const SPLIT = 134217729;
   const at = SPLIT * a;
   const aHi = at - (at - a);
@@ -482,12 +535,59 @@ export function fma(a: number, b: number, c: number): number {
   const bt = SPLIT * b;
   const bHi = bt - (bt - b);
   const bLo = b - bHi;
-  const productError = aHi * bHi - product + aHi * bLo + aLo * bHi + aLo * bLo;
-  // TwoSum of the rounded product and c, then fold both error terms in one final rounding.
-  const sum = product + c;
-  const cVirtual = sum - product;
-  const sumError = product - (sum - cVirtual) + (c - cVirtual);
-  return sum + (sumError + productError);
+  return aHi * bHi - product + aHi * bLo + aLo * bHi + aLo * bLo;
+}
+
+/**
+ * .NET's `Math.Pow`, which asks the platform's C library: the double nearest the power, but for a few
+ * in a thousand. An engine may multiply a whole power out instead and round at every step, as
+ * JavaScriptCore does up to the thousandth, so `Math.pow(Math.PI, 12)` ends in another digit in Safari
+ * (#2671). A whole power is multiplied out here to within 2^-96 of itself, what each product lost kept
+ * beside it, and rounded once. Every other one is the engine's, whose library answers as .NET's does, but
+ * the one by -0.5, which Safari and Firefox round twice. A base of 1, and of -1 under an infinite
+ * exponent, answers 1 as C# has it, where JavaScript answers NaN.
+ */
+export function pow(x: number, y: number): number {
+  if (x === 1 || (x === -1 && Math.abs(y) === Infinity)) return 1;
+  if (y === -0.5 && x > 0 && x < Infinity) return overRoot(x);
+  const engines = Math.pow(x, y);
+  if (!Number.isInteger(y) || y < 3 || y > 1000 || !Number.isFinite(x) || x === 0) return engines;
+  // A whole number a double holds was multiplied out with nothing to round.
+  if (Number.isInteger(x) && Number.isSafeInteger(engines)) return engines;
+
+  // The base between 1 and 2, whose power neither overflows nor loses a product's low half.
+  const exponent = ilogb(x);
+  let base = scaleB(x, -exponent);
+  let baseLost = 0;
+  let power = 1;
+  let powerLost = 0;
+  for (let left = y; ; ) {
+    if (left % 2 === 1) {
+      const product = power * base;
+      const lost = lostBy(power, base, product) + (power * baseLost + powerLost * base);
+      power = product + lost;
+      powerLost = lost - (power - product);
+    }
+    left = Math.trunc(left / 2);
+    if (left === 0) break;
+    const square = base * base;
+    const lost = lostBy(base, base, square) + 2 * base * baseLost;
+    base = square + lost;
+    baseLost = lost - (base - square);
+  }
+  return scaleRounded(power, powerLost, exponent * y);
+}
+
+/** 1 / √x rounded once, for a finite x above zero (#2826). The root and the division each round, and what the two left,
+ * 1 - x·r², is worked out exactly enough to right the last digit: over an x between 1 and 4, where nothing is lost. */
+function overRoot(x: number): number {
+  const half = Math.floor(ilogb(x) / 2);
+  const over = scaleB(x, -2 * half);
+  const near = 1 / Math.sqrt(over);
+  const square = near * near;
+  const whole = square * over;
+  const left = 1 - whole - (lostBy(square, over, whole) + lostBy(near, near, square) * over);
+  return scaleB(near + (near * left) / 2, -half);
 }
 
 /**
@@ -500,8 +600,7 @@ export function fmaSingle(a: number, b: number, c: number): number {
   const product = a * b;
   if (!Number.isFinite(product) || !Number.isFinite(c)) return Math.fround(product + c);
   const hi = product + c;
-  const virtualC = hi - product;
-  const lo = product - (hi - virtualC) + (c - virtualC);
+  const lo = lostAdding(product, c, hi);
   const rounded = Math.fround(hi);
   if (lo === 0 || rounded === hi) return rounded;
   const other = rounded > hi ? bitDecrementSingle(rounded) : bitIncrementSingle(rounded);
