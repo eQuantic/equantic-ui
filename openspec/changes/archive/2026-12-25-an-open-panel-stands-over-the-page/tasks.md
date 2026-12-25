@@ -19,7 +19,8 @@
       a hover-revealed one as it shows
 - [x] 3.4 A closed panel takes no room in its scroller, and a panel's shadow is cut by nothing
 - [x] 3.5 Real browsers: `anchored-panels.spec.ts` in windows where a menu fits, turns and is cut, and
-      `panels-over-the-page.spec.ts` in everything that cut a menu, a list and a hint, in Chromium and in Firefox: over the
+      `panels-over-the-page.spec.ts` in everything that cut a menu, a list and a hint, and `panels-and-what-opens-after.spec.ts`
+      among what opens, closes and scrolls while a panel is open, in Chromium and in Firefox: over the
       runtime as it was, each scene that cuts fails
 
 ## 4. Documentation and archive
@@ -27,4 +28,4 @@
 - [x] 4.1 The members' documentation, `docs/FLUTTER-PARITY.md`, the handoff audit, the ledger and the wiki's
       Layout, Links and Overlays page in its five languages
 - [x] 4.2 `../equantic-web` searched for what the change alters
-- [ ] 4.3 Archive this change in its pull request
+- [x] 4.3 Archive this change in its pull request

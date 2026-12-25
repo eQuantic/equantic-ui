@@ -18,10 +18,10 @@ async function mount(page: Page, scene: Scene, control: Control): Promise<void> 
   await hydration(page);
   await page.evaluate(async ([scene, control]) => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
-    const { StatefulComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Overlay, Pressable, EdgeInsets, Anchored, TransitionSpec, getPhotonTheme } =
+    const { StatefulComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Pressable, EdgeInsets, Anchored, TransitionSpec, getPhotonTheme } =
       (await import('@equantic/runtime')) as Record<string, any>;
-    const [{ Menu }, { MenuItem }, { Select }, { Tooltip }, { Button }] = await Promise.all(
-      ['Menu', 'MenuItem', 'Select', 'Tooltip', 'Button'].map(load));
+    const [{ Menu }, { MenuItem }, { Select }, { Tooltip }, { Button }, { Overlay }] = await Promise.all(
+      ['Menu', 'MenuItem', 'Select', 'Tooltip', 'Button', 'overlay-nodes'].map(load));
     const names = ['Rename', 'Duplicate', 'Move', 'Archive', 'Delete'];
     const log = ((window as any).presses = [] as string[]);
 

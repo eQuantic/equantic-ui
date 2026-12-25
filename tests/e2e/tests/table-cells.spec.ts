@@ -251,10 +251,10 @@ test('a list opened in a table of a dialog, or of a scaled box, is drawn whole a
   await hydration(page);
   await page.evaluate(async () => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
-    const { StatefulComponent, Text, SizeValue, GridTrack, Column, Box, BoxStyle, ScrollView, Overlay } =
+    const { StatefulComponent, Text, SizeValue, GridTrack, Column, Box, BoxStyle, ScrollView } =
       (await import('@equantic/runtime')) as Record<string, any>;
-    const [{ DataTable }, { DataColumn }, { DataRow }, { Select }] = await Promise.all(
-      ['DataTable', 'DataColumn', 'DataRow', 'Select'].map(load));
+    const [{ DataTable }, { DataColumn }, { DataRow }, { Select }, { Overlay }] = await Promise.all(
+      ['DataTable', 'DataColumn', 'DataRow', 'Select', 'overlay-nodes'].map(load));
     // The plan's column holds the longest plan in every machine's fallback font: a list wider than its field for its text alone
     // would end past it, on a Linux machine and not on a Mac.
     const table = (plan: string) => new DataTable([new DataColumn('Customer', GridTrack.flex()), new DataColumn('Plan', GridTrack.fixed(240))],
