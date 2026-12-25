@@ -106,7 +106,7 @@ export class TextInput extends StatefulComponent {
         let caption = error ?? (TextInput.drawn(this.helper) ?? new Text(''));
         let several = this.lines > 1;
         let line = theme.type('bodyL').scaledLineHeight(context.typeScale);
-        let cell = Math.max(Math.fround(height - Math.fround(2 * borderWidth)), line);
+        let cell = Math.max(Math.fround(height - Math.fround(2 * borderWidth)), Math.fround(line + Math.fround(2 * Math.fround(Math.max(restBorder, focusBorder) - borderWidth))));
         let row = several ? new Row(slot?.gap ?? 10, 'start', 'center', false, null, null, { cross: 'start' }) : new Row(slot?.gap ?? 10, 'start', 'center', false, null, null, { height: SizeValue.fill, cross: 'center' });
         let leading: any; 
         if ((leading = this.leading) != null) {
@@ -118,8 +118,8 @@ export class TextInput extends StatefulComponent {
             this.value = value;
             this.onChanged?.(value);
         }, named ? this.accessibleName(this.semanticLabel!) : null, this.placeholder, this.disabled, this.obscure, null, hasError, null, this.kind, this.formatter, 'bodyL', false, this.lines);
-        let focusable = new Focus(entry, this.focusNode, this.autofocus, (focused: boolean) => this.setState(() => this._focused = focused), !this.disabled);
-        row.add(new Flexible(several ? new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.symmetric(0, Math.fround(Math.fround(cell - line) / 2)) }), focusable) : focusable, 1));
+        let focusable = new Focus(several ? new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.symmetric(0, Math.fround(Math.fround(cell - line) / 2)) }), entry) : entry, this.focusNode, this.autofocus, (focused: boolean) => this.setState(() => this._focused = focused), !this.disabled);
+        row.add(new Flexible(focusable, 1));
         let suffix: any; 
         if ((($0) => (($0 != null && $0.length > 0) && (suffix = $0, true)))(this.suffix)) row.add(TextInput.beside(TextInput.affix(suffix, theme), several, cell));
         let trailing: any; 

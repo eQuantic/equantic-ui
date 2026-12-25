@@ -5900,19 +5900,19 @@
                     {
                       "tag": "div",
                       "attrs": {
-                        "class": "eq-18jugxw eq-5ew4ww eq-akjizx eq-box"
+                        "class": "eq-5ew4ww eq-akjizx",
+                        "data-eq-focus": "node"
                       },
-                      "events": [],
+                      "events": [
+                        "eq-focus"
+                      ],
                       "children": [
                         {
                           "tag": "div",
                           "attrs": {
-                            "class": "eq-1jjc6f6",
-                            "data-eq-focus": "node"
+                            "class": "eq-18jugxw eq-5ew4ww eq-akjizx eq-box"
                           },
-                          "events": [
-                            "eq-focus"
-                          ],
+                          "events": [],
                           "children": [
                             {
                               "tag": "div",

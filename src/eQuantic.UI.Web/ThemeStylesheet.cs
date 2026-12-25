@@ -461,8 +461,9 @@ public static class ThemeStylesheet
 
         // Text entry mechanics (spec B9): the input is chrome-less — the container shows focus —
         // and its placeholder is the document's, in the theme's Placeholder (above). Values are
-        // tokens; only mechanics live here.
-        css.AppendLine(".eq-entry { outline: none; }");
+        // tokens; only mechanics live here. Firefox gives a `textarea` a margin of its own above and below, which
+        // made a field of several lines 2px taller than its lines (#2836).
+        css.AppendLine(".eq-entry { outline: none; margin: 0; }");
         // The .eq-field shell FILLS its container and centres what is in it. Without this it was a
         // plain block of content height, so an entry dropped straight into a fixed-height Box —
         // which is what a hand-built field does, and what the framework's own TextInput avoids

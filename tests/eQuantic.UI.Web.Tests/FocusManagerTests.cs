@@ -142,7 +142,7 @@ public class FocusManagerTests
         manager.Focused(null);
 
         node.HasFocus.Should().BeFalse();
-        manager.TakeRequest()?.To.Should().Be(what == "behind a dialog" ? "dialog" : null);
+        (manager.TakeRequest()?.To).Should().Be(what == "behind a dialog" ? "dialog" : null);
     }
 
     [Fact]

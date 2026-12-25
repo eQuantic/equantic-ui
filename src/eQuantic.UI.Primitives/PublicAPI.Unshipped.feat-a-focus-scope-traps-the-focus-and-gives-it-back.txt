@@ -10,8 +10,6 @@ eQuantic.UI.Primitives.FocusManager.KeepsAnOpener.get -> bool
 eQuantic.UI.Primitives.FocusManager.Openers.get -> System.Collections.Generic.IReadOnlyList<object!>!
 eQuantic.UI.Primitives.FocusMove.Opener.get -> object?
 eQuantic.UI.Primitives.FocusMove.Opener.init -> void
-eQuantic.UI.Primitives.FocusMove.Deconstruct(out object? To, out bool LeavesView, out bool Reveals, out bool Enters, out object? Opener) -> void
-eQuantic.UI.Primitives.FocusMove.FocusMove(object? To, bool LeavesView, bool Reveals, bool Enters = false, object? Opener = null) -> void
 eQuantic.UI.Primitives.FocusMove.Enters.get -> bool
 eQuantic.UI.Primitives.FocusMove.Enters.init -> void
 eQuantic.UI.Primitives.ModalLayer

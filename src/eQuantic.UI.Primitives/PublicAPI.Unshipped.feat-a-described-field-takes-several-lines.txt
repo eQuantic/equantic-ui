@@ -1,0 +1,5 @@
+#nullable enable
+eQuantic.UI.Primitives.FocusMove.Deconstruct(out object? To, out bool LeavesView, out bool Reveals, out bool Enters, out object? Opener, out object? Replaces) -> void
+eQuantic.UI.Primitives.FocusMove.FocusMove(object? To, bool LeavesView, bool Reveals, bool Enters = false, object? Opener = null, object? Replaces = null) -> void
+eQuantic.UI.Primitives.FocusMove.Replaces.get -> object?
+eQuantic.UI.Primitives.FocusMove.Replaces.init -> void

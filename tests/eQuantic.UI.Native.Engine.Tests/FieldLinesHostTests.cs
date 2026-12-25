@@ -87,7 +87,7 @@ public class FieldLinesHostTests
         var line = message.Text.Height / 4;
         (message.Text.Y - message.Box.Y + line / 2).Should().BeApproximately(first, 0.01f, "the first line of the text");
 
-        var beside = Walk(message.Node).Where(n => n.Source is Icon or IconButton or Text { Content: "To all:" }).ToList();
+        var beside = Walk(message.Node).Where(n => n.Source is Icon { } or IconButton { } or Text { Content: "To all:" }).ToList();
         beside.Should().HaveCountGreaterThanOrEqualTo(3, "the leading glyph, the prefix and the trailing button");
         foreach (var node in beside)
             Middle(message.Box, node.Bounds).Should().BeApproximately(first, 0.51f, "{0} is centred on the first line", node.Source.GetType().Name);

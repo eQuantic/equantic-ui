@@ -181,8 +181,8 @@ public class TextInputRealizerTests
     public void GeneratedStylesheet_CarriesTheEntryMechanics()
     {
         var css = ThemeStylesheet.Generate(Theme);
-        css.Should().Contain(".eq-entry { outline: none; }",
-            "the container shows focus — the input itself is chrome-less");
+        css.Should().Contain(".eq-entry { outline: none; margin: 0; }",
+            "the container shows focus, the input itself is chrome-less, and Firefox gives a textarea a margin (#2836)");
         css.Should().Contain("::placeholder { color: var(--eq-color-placeholder); opacity: 1; }",
             "an entry's placeholder is the document's, in the theme's Placeholder (#1038)");
         css.Should().Contain(".eq-announcement { position: absolute;",
