@@ -729,8 +729,6 @@ internal sealed partial class WebLoweringVisitor
             if (child is not null) LiftThroughBoxlessWrappers(child);
         }
 
-        // §10 initial focus: the marker the trap controller prefers over the first focusable —
-        // static, identical on both producers, so hydration compares equal.
         if (lent is not null)
         {
             // With no words of the pressable's, the control keeps its own name.
@@ -738,12 +736,6 @@ internal sealed partial class WebLoweringVisitor
             // A button's word and no other role's: a checkbox says what it is in aria-checked (#2803).
             if (pressable.Selected is { } pressed && lent.Role is null or "button") lent.AriaPressed = pressed ? "true" : "false";
             if (pressable.Expanded is { } expanded && lent.Role is not ("radio" or "option")) lent.AriaExpanded = expanded;
-        }
-        if (pressable.InitialFocus)
-        {
-            var marked = lent ?? element;
-            marked.RawAttributes ??= new Dictionary<string, string>();
-            marked.RawAttributes["data-eq-initial-focus"] = "";
         }
 
         // A span that acts as a button says so, and takes the keyboard the same way, unless it lent itself to its control.

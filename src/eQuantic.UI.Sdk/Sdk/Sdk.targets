@@ -4,6 +4,13 @@
 
     <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.Web" />
 
+    <!-- The folder this SDK generates C# in, for the resource accessors, the vector catalog and the font
+         catalog: the compiler's own generated folder, which eqc reads. The native SDK gives it another
+         name on Android, where that folder is the Java bindings' (#2762). -->
+    <PropertyGroup>
+        <_EqGeneratedDir>$(IntermediateOutputPath)generated/</_EqGeneratedDir>
+    </PropertyGroup>
+
     <!--
         What a transpiled module's source map carries (#352): full in Debug (the C# inside, linked
         from the module, for the browser's debugger), none everywhere else. A map with the C# inside
@@ -227,7 +234,7 @@
             DependsOnTargets="_EqMirrorResources" Condition="'@(EmbeddedResource)' != ''">
         <PropertyGroup>
             <_EqAccessorsDir Condition="'$(CompilerGeneratedFilesOutputPath)' != ''">$(CompilerGeneratedFilesOutputPath)/eQuantic.UI.Resources/</_EqAccessorsDir>
-            <_EqAccessorsDir Condition="'$(_EqAccessorsDir)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Resources/</_EqAccessorsDir>
+            <_EqAccessorsDir Condition="'$(_EqAccessorsDir)' == ''">$(_EqGeneratedDir)eQuantic.UI.Resources/</_EqAccessorsDir>
         </PropertyGroup>
         <ItemGroup>
             <EmbeddedResource
@@ -264,7 +271,7 @@
             Condition="'@(EmbeddedResource)' != ''">
         <PropertyGroup>
             <_EqAccessorsDir Condition="'$(CompilerGeneratedFilesOutputPath)' != ''">$(CompilerGeneratedFilesOutputPath)/eQuantic.UI.Resources/</_EqAccessorsDir>
-            <_EqAccessorsDir Condition="'$(_EqAccessorsDir)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Resources/</_EqAccessorsDir>
+            <_EqAccessorsDir Condition="'$(_EqAccessorsDir)' == ''">$(_EqGeneratedDir)eQuantic.UI.Resources/</_EqAccessorsDir>
         </PropertyGroup>
         <ItemGroup>
             <!-- Mirrored by the path the project names them by, which is relative for every .resx the
@@ -946,7 +953,7 @@
         test compares (#1946): a change here is made there too.
     -->
     <PropertyGroup>
-        <EqVectorsFile Condition="'$(EqVectorsFile)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Vectors/Vectors.g.cs</EqVectorsFile>
+        <EqVectorsFile Condition="'$(EqVectorsFile)' == ''">$(_EqGeneratedDir)eQuantic.UI.Vectors/Vectors.g.cs</EqVectorsFile>
         <EqVectorsNamespace Condition="'$(EqVectorsNamespace)' == ''">$(RootNamespace)</EqVectorsNamespace>
         <EqVectorsNamespace Condition="'$(EqVectorsNamespace)' == ''">$(AssemblyName)</EqVectorsNamespace>
     </PropertyGroup>
@@ -972,7 +979,8 @@
         every app with an Assets folder. The record of the SET is what notices a deletion, the
         mechanism CoreCompile's own CoreCompileInputs.cache uses: removing an SVG leaves every
         remaining one older than the catalog, and only a list of the set changes. The namespace is
-        in the record because it changes the catalog too.
+        in the record because it changes the catalog too, and so is the SDK's version: eqicon.dll has the
+        time it was packed at, which is before a catalog written with the SDK the app had until today.
     -->
     <Target Name="_EqVectorInputs" Condition="Exists('$(EqAssetsDir)')">
         <ItemGroup>
@@ -982,7 +990,7 @@
             <_EqVectorInputsFile>$(IntermediateOutputPath)equantic.vectors.inputs</_EqVectorInputsFile>
         </PropertyGroup>
         <WriteLinesToFile File="$(_EqVectorInputsFile)"
-            Lines="@(_EqVectorSource->'%(FullPath)');namespace=$(EqVectorsNamespace)"
+            Lines="@(_EqVectorSource->'%(FullPath)');namespace=$(EqVectorsNamespace);sdk=$(_EqSdkVersion)"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 
@@ -1009,9 +1017,11 @@
              the shape of bug that reads as flaky and is not. It is added when the target is
              SKIPPED too, because MSBuild still runs a skipped target's ItemGroups (output
              inference): that is what keeps the catalog a compile input, and out of the stale-file
-             prune above, on every build whose SVGs did not change. -->
+             prune above, on every build whose SVGs did not change. What the build says it wrote is
+             what `dotnet clean` removes. -->
         <ItemGroup>
             <Compile Include="$(EqVectorsFile)" Condition="Exists('$(EqVectorsFile)')" />
+            <FileWrites Include="$(EqVectorsFile)" Condition="Exists('$(EqVectorsFile)')" />
         </ItemGroup>
     </Target>
 
@@ -1029,7 +1039,7 @@
         stop the compile on the duplicate resource, naming it.
     -->
     <PropertyGroup>
-        <EqFontsFile Condition="'$(EqFontsFile)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Fonts/Fonts.g.cs</EqFontsFile>
+        <EqFontsFile Condition="'$(EqFontsFile)' == ''">$(_EqGeneratedDir)eQuantic.UI.Fonts/Fonts.g.cs</EqFontsFile>
         <EqFontsNamespace Condition="'$(EqFontsNamespace)' == ''">$(RootNamespace)</EqFontsNamespace>
         <EqFontsNamespace Condition="'$(EqFontsNamespace)' == ''">$(AssemblyName)</EqFontsNamespace>
     </PropertyGroup>
@@ -1118,7 +1128,7 @@
             Lines="@(_EqFontSource->'%(FullPath)%0A%(LogicalName)')"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
         <WriteLinesToFile File="$(_EqFontInputsFile)" Condition="'@(_EqFontSource)' != ''"
-            Lines="assembly=$(AssemblyName);namespace=$(EqFontsNamespace)"
+            Lines="assembly=$(AssemblyName);namespace=$(EqFontsNamespace);sdk=$(_EqSdkVersion)"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 
@@ -1142,6 +1152,7 @@
         <!-- Added here, and when the target is skipped too, for the reasons the vectors give. -->
         <ItemGroup>
             <Compile Include="$(EqFontsFile)" Condition="Exists('$(EqFontsFile)')" />
+            <FileWrites Include="$(EqFontsFile)" Condition="Exists('$(EqFontsFile)')" />
         </ItemGroup>
     </Target>
 

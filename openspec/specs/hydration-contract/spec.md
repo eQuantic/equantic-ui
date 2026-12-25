@@ -83,8 +83,8 @@ other value, a struct or a pair included, SHALL be read member by member.
 
 ### Requirement: A dependency the browser resolves itself never crosses
 
-A constructor parameter whose type is an interface from outside `System` SHALL NOT cross, since the
-browser resolves its own implementation of it.
+A constructor parameter whose type is an interface from outside `System` SHALL NOT cross: the browser resolves
+its own implementation of a service, and of an interface marked `[NotAService]` where the container builds the page.
 
 #### Scenario: A clock
 
@@ -598,3 +598,16 @@ may answer, the one that says the most arguments as they were handed, or as the 
 
 - **WHEN** a layout removed `acme`, a link brings `acme=11`, and the layout adds `acme` back after `beta`
 - **THEN** it shows 11
+
+#### Scenario: A layout builds while a navigation is on its way
+
+- **WHEN** a layout draws a component that loads on the server over the item in the address, keyed by the item, and
+  builds again after the address has moved to the next item and before that page's data arrives
+- **THEN** the component shows the next item with its own defaults, never what was loaded for the page before, and shows
+  what was loaded for the next item once the navigation brings it
+
+#### Scenario: A known limit, a layout's stateless component with no key
+
+- **WHEN** the same component is stateless and carries no `Key`
+- **THEN** it shows the next item beside what was loaded for the last one, as an argument the page changed does, until
+  the navigation brings its own
