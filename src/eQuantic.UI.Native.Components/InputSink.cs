@@ -202,11 +202,11 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
         // handler-less pressable that only exists as another control's visual — and neither is one
         // that may not take the keyboard (Pressable.CanRequestFocus). A pressable that lent itself to
         // the control it holds is that control, and does what the control does (#2494): one with no
-        // press of its own, around a button that has one, is the button's stop, and one around a control
-        // that may not take the keyboard is none. Scrolled out of sight is NOT the same thing: see
-        // FocusStop.
+        // press of its own, around a button that has one, is the button's stop, and so is one that may
+        // not take the keyboard itself (#2646); one around a control that may not is none. Scrolled out
+        // of sight is NOT the same thing: see FocusStop.
         var placed = region with { Bounds = Place(region.Bounds), Drawn = Place(region.Drawn) };
-        if (!suppressFocusStops && !region.Node.Disabled && region.TakesKeyboard
+        if (!suppressFocusStops && !region.Node.Disabled && region.IsStop
             && (region.Node.OnPressed is not null || region.Lent is { Runs: true }))
             AddStop(new FocusStop(region.Id, region.Element, region.Node, null, placed.Bounds), region.Bounds);
         if (!Visible(placed.Bounds)) return;
@@ -243,9 +243,11 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     {
         regions.Pointer?.Answers();
         var placed = region with { Bounds = Place(region.Bounds) };
-        if (!Visible(placed.Bounds)) return;
-        Note(regions.Scrolls, regions.Scrolls.Count, region.Bounds, region.Bounds);
-        regions.Scrolls.Add(placed);
+        var visible = Visible(placed.Bounds);
+        if (!visible && region.MaxOffset <= 0) return;
+        var scrolls = visible ? regions.Scrolls : regions.ScrollsOffScreen;
+        Note(scrolls, scrolls.Count, region.Bounds, region.Bounds);
+        scrolls.Add(placed);
     }
 
     /// <summary>

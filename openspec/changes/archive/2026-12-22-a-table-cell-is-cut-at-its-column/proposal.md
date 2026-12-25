@@ -38,6 +38,9 @@ in Flutter. On the web it was a box inside its anchor's, which the cell would ha
   scrolls, so one that would hang below the window stands above its anchor, or comes up into the window where it fits on
   neither side. It holds for every box with `Clip`, not the
   table's alone, and a panel no box cuts is written nothing.
+- **It has a limit.** Where the box with `Clip`, or one between it and the panel, has a transform, a blur or a backdrop
+  blur, the panel is still cut: a browser places and cuts a fixed box inside the nearest box with one of them. #2806
+  covers it.
 - A panel opened straight inside a scroller is cut by the scroller, as it was.
 - **On the web a box that cuts goes back to its start when the focus leaves it.** A browser scrolls such a box to show a
   control the keyboard reaches past its edge, and left it there: the cell showed the end of its content from then on.
@@ -58,4 +61,4 @@ with the cell, where it ran into the rows above and below before.
 ### Modified Capabilities
 
 - `data-table`: what a cell draws stays inside its column.
-- `anchored-panels`: a box that cuts its content cuts no panel opened inside it.
+- `anchored-panels`: a box that cuts its content cuts no panel opened inside it, but for one a transform or a blur holds.

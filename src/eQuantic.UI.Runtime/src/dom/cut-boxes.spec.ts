@@ -1,5 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { atomizeEntries } from '../shared/style-atomizer';
 import { scheduleCutBoxReturn } from './cut-boxes';
+
+/** The classes the lowering writes on a layout box that cuts what it holds (`BoxStyle.Clip`). */
+const HIDES = atomizeEntries({ overflow: 'hidden' }).class;
+const CUT = `eq-box ${HIDES}`;
 
 /** A box around two buttons, and a button after it. */
 function page(
@@ -39,7 +44,7 @@ describe('a box that cuts stands at its start unless the focus is in it (#2681)'
       (buttons: HTMLButtonElement[]) => buttons[2].focus(),
       () => (document.activeElement as HTMLElement).blur(),
     ]) {
-      const { box, buttons } = page('eq-box', 'hidden');
+      const { box, buttons } = page(CUT, 'hidden');
       buttons[1].focus();
       scroll(box);
       expect(standsAt(box)).toEqual([40, 12]);
@@ -51,16 +56,21 @@ describe('a box that cuts stands at its start unless the focus is in it (#2681)'
     }
   });
 
-  it('goes back when the browser had scrolled it before the runtime listened, as in a page the server wrote', () => {
-    const { box, buttons } = page('eq-box', 'hidden');
-    buttons[1].focus();
-    box.scrollLeft = 40;
-    buttons[2].focus();
-    expect(standsAt(box)).toEqual([0, 0]);
+  it('goes back when the browser had scrolled it before the runtime listened, as in a page the server wrote', async () => {
+    const [left, held] = [page(CUT, 'hidden'), page(CUT, 'hidden')];
+    for (const { box } of [left, held]) box.scrollLeft = 40;
+    held.buttons[1].focus();
+    vi.resetModules();
+    (await import('./cut-boxes')).scheduleCutBoxReturn();
+    await written();
+    expect(standsAt(left.box), 'the keyboard had left it').toEqual([0, 0]);
+    expect(standsAt(held.box), 'the keyboard is in it').toEqual([40, 0]);
+    held.buttons[2].focus();
+    expect(standsAt(held.box)).toEqual([0, 0]);
   });
 
   it('goes back at once when it was not the focus that scrolled it, as a selection past its edge does', () => {
-    const { box, buttons } = page('eq-box', 'hidden');
+    const { box, buttons } = page(CUT, 'hidden');
     scroll(box);
     expect(standsAt(box), 'nothing has the focus').toEqual([0, 0]);
     buttons[2].focus();
@@ -69,7 +79,7 @@ describe('a box that cuts stands at its start unless the focus is in it (#2681)'
   });
 
   it('goes back once a render has taken the focused control away, which no event says', async () => {
-    const { box, buttons } = page('eq-box', 'hidden');
+    const { box, buttons } = page(CUT, 'hidden');
     buttons[1].focus();
     scroll(box);
     buttons[1].remove();
@@ -78,9 +88,70 @@ describe('a box that cuts stands at its start unless the focus is in it (#2681)'
     expect(standsAt(box)).toEqual([0, 0]);
   });
 
+  /** Gives an element the place a browser would lay it out at, before any scroll of `within`. */
+  function layAt(element: Element, left: number, width: number, within?: HTMLElement): void {
+    element.getBoundingClientRect = () =>
+      new DOMRect(left - (within?.scrollLeft ?? 0), 10 - (within?.scrollTop ?? 0), width, 20);
+  }
+
+  /** A box 100 wide at 200, and its two buttons, the second one at `left` and `width` wide. */
+  function narrow(left: number, width: number): ReturnType<typeof page> {
+    const made = page(CUT, 'hidden');
+    made.box.getBoundingClientRect = () => new DOMRect(200, 0, 100, 40);
+    layAt(made.buttons[0], 212, 40, made.box);
+    layAt(made.buttons[1], left, width, made.box);
+    return made;
+  }
+
+  it.each([
+    ['one past its end', 260, 60, 24],
+    ['one that shows whole, and its ring in part', 238, 60, 2],
+    ['one wider than the box, from its start', 240, 120, 36],
+    ['one its box has no room for the whole ring of, in the middle of it', 240, 96, 38],
+    ['one that shows whole', 230, 60, 0],
+  ])('shows a control it cut a part of, once the keyboard is on it: %s', (_, left, width, by) => {
+    const { box, buttons } = narrow(left, width);
+    buttons[1].focus();
+    expect(standsAt(box)).toEqual([by, 0]);
+    buttons[0].focus();
+    expect(standsAt(box), 'the one before it is past the start now').toEqual([Math.min(by, 8), 0]);
+    buttons[2].focus();
+    expect(standsAt(box)).toEqual([0, 0]);
+  });
+
+  it('shows the start of a control wider than the box where a line starts at its right', () => {
+    const { box, buttons } = narrow(140, 120);
+    box.style.direction = 'rtl';
+    buttons[1].focus();
+    expect(standsAt(box)).toEqual([-36, 0]);
+  });
+
+  it('counts the border of the box, which shows nothing of what it holds', () => {
+    const { box, buttons } = narrow(230, 60);
+    box.style.borderRightWidth = '10px';
+    buttons[1].focus();
+    expect(standsAt(box)).toEqual([4, 0]);
+  });
+
+  it('stays where it is for a control of a panel opened in it, which leaves it, or of a dialog', () => {
+    for (const leave of [
+      (layer: HTMLElement) => (layer.className = 'eq-anchor-panel'),
+      (layer: HTMLElement) => (layer.style.position = 'fixed'),
+    ]) {
+      const { box, buttons } = narrow(260, 60);
+      const layer = document.createElement('div');
+      leave(layer);
+      box.append(layer);
+      layer.append(buttons[1]);
+      buttons[1].focus();
+      expect(standsAt(box)).toEqual([0, 0]);
+      document.body.innerHTML = '';
+    }
+  });
+
   it.each([
     ['a scroller', 'eq-box', 'auto'],
-    ["an app's own element", 'gallery', 'hidden'],
+    ["an app's own element", `gallery ${HIDES}`, 'hidden'],
   ])('leaves the scroll of %s to it', (_, className, overflow) => {
     const { box, buttons } = page(className, overflow);
     buttons[1].focus();

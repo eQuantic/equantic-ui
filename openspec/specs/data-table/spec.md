@@ -113,7 +113,7 @@ drawn beside it, as a `Switch` does.
 
 ### Requirement: What a cell draws stays inside its column
 
-A `DataTable` SHALL cut what each cell draws at its column's edges, a heading and a pending row's cells included, at every width of the table, on the web and on Photon. The cell's inset SHALL be inside the cut, so a column narrower than its inset shows nothing past itself. The cut SHALL hold however a cell's boxes are arranged: a change that takes one of them out of a cell (#2293) keeps the cut. A cell whose content fits SHALL be drawn as it is with no cut. Content wider than its cell SHALL start where the cell's inset ends, whichever `TextAlignment` the column has, so what is cut is its end. Where a browser scrolls a cell to show a control the keyboard reached past its edge, the cell SHALL go back to its start when the focus leaves it or the control is taken away, and where a browser scrolls a cell that does not hold the focus, to follow a selection, the cell SHALL go back at once, as SHALL every box with `Clip`. The selection column's cells SHALL NOT be cut, and their checkboxes SHALL keep their whole touch target.
+A `DataTable` SHALL cut what each cell draws at its column's edges, a heading and a pending row's cells included, at every width of the table, on the web and on Photon. The cell's inset SHALL be inside the cut, so a column narrower than its inset shows nothing past itself. The cut SHALL hold however a cell's boxes are arranged: a change that takes one of them out of a cell (#2293) keeps the cut. A cell whose content fits SHALL be drawn as it is with no cut. Content wider than its cell SHALL start where the cell's inset ends, whichever `TextAlignment` the column has, so what is cut is its end. In a browser a control the keyboard reaches SHALL show whole in its cell, its focus ring included, one the cell shows a part of as one it hides; one whose cell has no room for the whole ring SHALL stand in the middle of it, and one wider than the cell SHALL show its start; the cell SHALL go back to its start when the focus leaves it or the control is taken away, and where a browser scrolls a cell that does not hold the focus, to follow a selection, the cell SHALL go back at once, as SHALL every box with `Clip`. The selection column's cells SHALL NOT be cut, and their checkboxes SHALL keep their whole touch target. The touch target of a control an app draws in a cell ends where the cell does: a `Checkbox` alone in a row has 40 of its 48, since a cell is shorter than its row until #2824.
 
 #### Scenario: A flexible column the others leave no room
 
@@ -139,6 +139,12 @@ A `DataTable` SHALL cut what each cell draws at its column's edges, a heading an
 
 - **WHEN** the keyboard walks to the last of three buttons in a cell with room for one, in a browser, and then to the next cell
 - **THEN** the last button shows while it has the focus, and the first shows again once the focus has left the cell
+
+#### Scenario: A button its cell cuts a part of
+
+- **WHEN** the keyboard reaches a button its cell shows a part of, in a browser
+- **THEN** the whole button shows while it has the focus, and its focus ring with it, but for the side where what the cell
+  holds ends with that button, past which the cell has nothing to scroll to
 
 #### Scenario: A selection taken past a cell's edge
 
