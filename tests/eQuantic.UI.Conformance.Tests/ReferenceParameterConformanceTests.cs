@@ -353,6 +353,33 @@ public class ReferenceParameterConformanceTests
             """, typeAnnotations: false, ("it", "var put = new Put(new Cell { Value = 1 }, 5); " + statements));
     }
 
+    /// <summary>A text added to a variable a reference names, which starts from the empty text where that holds none (#2665),
+    /// and a write behind a guard over one, whose value is given a copy first.</summary>
+    [SkippableTheory]
+    [InlineData("string? s = null; Lent.Add(ref s); Lent.Add(ref s); return s;")] // aa
+    [InlineData("string? s = \"x\"; Lent.Clear(ref s); s += \"a\"; return s;")] // a
+    [InlineData("string? s = \"x\"; Action clear = () => Lent.Clear(ref s); clear(); s += \"a\"; return s;")] // a: by a lambda that keeps it
+    [InlineData("var held = new Held(); Lent.Add(ref held.Name); held.Name += 1; return held.Name;")] // a1
+    [InlineData("var names = new string?[1]; Lent.Add(ref names[0]); return names[0] + names.Length;")] // a1
+    [InlineData("Held? held = new Held { In = new Cell { Value = 1 } }; var old = held.In; Lent.Set(ref held, 5); return old.Value * 10 + held!.In.Value;")] // 15
+    [InlineData("Held? held = null; Lent.Set(ref held, 5); return held is null ? 1 : 2;")] // 1
+    [InlineData("Cell[]? cells = new[] { new Cell { Value = 1 }, new Cell { Value = 2 } }; var old = cells[0]; var at = 0; Lent.Step(ref cells, ref at); return old.Value * 1000 + cells![0].Value * 100 + cells[1].Value * 10 + at;")] // 1521: an index read once
+    public void ATextAddedToAReference_AndAWriteBehindAGuardOverOne_AreReached(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ModuleGraph.AssertSameAsDotNet("using System;\n" + Types + """
+
+            public class Held { public string? Name; public Cell In; }
+            public static class Lent
+            {
+                public static void Add(ref string? text) { text += "a"; }
+                public static void Clear(ref string? text) { text = null; }
+                public static void Set(ref Held? held, int value) { held?.In.Value = value; }
+                public static void Step(ref Cell[]? cells, ref int at) { cells?[at++].Value = 5; }
+            }
+            """, typeAnnotations: false, ("it", statements));
+    }
+
     /// <summary>Two reads that threw beside these: a property of the base's, whose value this object keeps, and a local a
     /// section of a switch declares and another fills.</summary>
     [SkippableTheory]
