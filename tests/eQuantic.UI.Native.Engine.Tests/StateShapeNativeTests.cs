@@ -139,6 +139,85 @@ public class StateShapeNativeTests
         Drawn(frame, Dot).Should().Be(new Rect(12, 12, 8, 8), "what the box holds is laid out in the new rectangle");
     }
 
+    /// <summary>A fill that is a brush (#2528) is painted over the rectangle and the corners the state draws: a gradient's
+    /// line runs across the resized box, and every layer of a layered brush takes its shape.</summary>
+    [Fact]
+    public void AResizedBox_PaintsItsGradientAndItsLayersOverTheStatesRectangle()
+    {
+        var box = new Box(new BoxStyle
+        {
+            Width = 16, Height = 16, CornerRadius = new CornerRadii(999),
+            Background = Brush.Linear(GradientDirection.ToRight, Handle, Dot),
+            Pressed = new StyleDiff
+            {
+                Width = 28, Height = 28, CornerRadius = new CornerRadii(10),
+                Background = Brush.Layered(Before, Brush.Linear(GradientDirection.ToRight, After, Line)),
+            },
+        });
+        var page = new Box(new BoxStyle { Width = 52, Height = 32, Padding = new EdgeInsets(8, 8, 0, 0) }, box);
+        static DrawCommand Gradient(DrawCommand[] frame) => frame.Single(c => c.Paint.Kind == PaintKind.LinearGradient);
+        static void Spans(DrawCommand fill, Rect rect, float radius)
+        {
+            fill.Shape.Rect.Should().Be(rect);
+            fill.Shape.Radii.TopLeft.Should().Be(radius);
+        }
+
+        var rest = Gradient(Frame(Control(page)));
+        Spans(rest, new Rect(8, 8, 16, 16), 8);
+        (rest.Paint.GradientStart.X, rest.Paint.GradientEnd.X).Should().Be((8f, 24f));
+
+        var frame = Frame(new Simulated(SimulatedState.Pressed, Control(page)));
+        var over = Gradient(frame);
+        Spans(over, new Rect(2, 2, 28, 28), 10);
+        (over.Paint.GradientStart.X, over.Paint.GradientEnd.X).Should().Be((2f, 30f));
+        Spans(Fill(frame, Before), new Rect(2, 2, 28, 28), 10);
+    }
+
+    /// <summary>
+    /// The cross-pin with the browser (#2569): the sample's switch, two in a row as its <c>/control-states</c> screen draws
+    /// them, measured from the first track's corner. <c>control-states.spec.ts</c> reads the same numbers off the page.
+    /// </summary>
+    [Fact]
+    public void TheSwitchsHandleAndItsSiblings_StandWhereTheBrowserDrawsThem()
+    {
+        Pressable Switch(ColorToken track, ColorToken handle)
+        {
+            var row = new Row { Width = SizeValue.Fill, Height = SizeValue.Fill, Cross = CrossAlign.Center };
+            row.Add(new Box(new BoxStyle
+            {
+                Width = 16, Height = 16, CornerRadius = new CornerRadii(999), Background = handle,
+                Pressed = new StyleDiff { Width = 28, Height = 28 },
+            }));
+            return Control(new Box(new BoxStyle
+            {
+                Width = 52, Height = 32, Padding = EdgeInsets.Symmetric(8, 0), Background = track,
+            }, row));
+        }
+        var page = new Row(gap: Space.S4) { Cross = CrossAlign.Center };
+        page.Add(Switch(Surface, Handle));
+        page.Add(Switch(Before, After));
+        var host = Host(page);
+
+        var rest = Frame(host, 0);
+        var origin = Drawn(rest, Surface);
+        Rect From(DrawCommand[] frame, ColorToken token)
+        {
+            var rect = Drawn(frame, token);
+            return new Rect(rect.X - origin.X, rect.Y - origin.Y, rect.Width, rect.Height);
+        }
+        From(rest, Surface).Should().Be(new Rect(0, 0, 52, 32));
+        From(rest, Handle).Should().Be(new Rect(8, 8, 16, 16));
+        From(rest, Before).Should().Be(new Rect(68, 0, 52, 32));
+        From(rest, After).Should().Be(new Rect(76, 8, 16, 16));
+
+        host.PressDown(origin.X + 16, origin.Y + 16);
+        var pressed = Frame(host, 1000);
+        From(pressed, Surface).Should().Be(new Rect(0, 0, 52, 32));
+        From(pressed, Handle).Should().Be(new Rect(2, 2, 28, 28));
+        From(pressed, Before).Should().Be(new Rect(68, 0, 52, 32));
+        From(pressed, After).Should().Be(new Rect(76, 8, 16, 16));
+    }
+
     [Fact]
     public void TheGoldensOfAPressedHandle_OnBothTargets()
     {
@@ -169,6 +248,22 @@ public class StateShapeNativeTests
         // The 48 high touch target about the 32 high track, which the pressed handle leaves alone.
         rest.Should().Equal(new Rect(0, -8, 52, 48));
         Regions(1000).Should().Equal(rest);
+
+        // A surface the state itself sizes: the region stays at the resting size, grown to the touch target, and not at the
+        // 80 the box is drawn with. The handle above never leaves its track, so it could not tell the two apart.
+        var surface = Host(Control(new Box(new BoxStyle
+        {
+            Width = 40, Height = 40, Background = Surface,
+            Pressed = new StyleDiff { Width = 80, Height = 80 },
+        })));
+        List<Rect> Around(float timeMs) =>
+            surface.RenderFrame(new DisplayListBuilder(), timeMs).HitRegions.Select(region => region.Bounds).ToList();
+        Around(0).Should().Equal(new Rect(-4, -4, 48, 48));
+
+        surface.PressDown(20, 20);
+
+        Drawn(Frame(surface, 1000), Surface).Should().Be(new Rect(-20, -20, 80, 80), "the press is on the surface");
+        Around(1000).Should().Equal(new Rect(-4, -4, 48, 48));
     }
 
     [Fact]

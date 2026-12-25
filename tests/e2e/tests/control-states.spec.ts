@@ -73,6 +73,35 @@ test('a pressed handle grows about its own centre, gliding, and moves nothing ar
   expect((await rect(pictured)).width).toBe(28);
 });
 
+// The cross-pin with Photon (#2569): the same numbers StateShapeNativeTests asserts on the same two switches.
+test('the handle and its siblings stand where Photon draws them', async ({ page }) => {
+  await drawn(page);
+  const first = page.getByRole('switch', { name: 'Sync' });
+  const second = page.getByRole('switch', { name: 'Pictured pressed' });
+  const track = first.locator('> .eq-box');
+  const origin = await rect(track);
+  const from = async (element: Locator) => {
+    const at = await rect(element);
+    return { x: at.x - origin.x, y: at.y - origin.y, width: at.width, height: at.height };
+  };
+  const handle = first.locator('.eq-slot > .eq-box');
+  const sibling = second.locator('> .eq-box');
+  const picture = second.locator('.eq-slot > .eq-box');
+
+  expect(await from(track)).toEqual({ x: 0, y: 0, width: 52, height: 32 });
+  expect(await from(handle)).toEqual({ x: 8, y: 8, width: 16, height: 16 });
+  expect(await from(sibling)).toEqual({ x: 68, y: 0, width: 52, height: 32 });
+  expect(await from(picture), 'pictured pressed').toEqual({ x: 70, y: 2, width: 28, height: 28 });
+
+  const at = await rect(handle);
+  await page.mouse.move(at.cx, at.cy);
+  await page.mouse.down();
+  await expect.poll(() => from(handle)).toEqual({ x: 2, y: 2, width: 28, height: 28 });
+  expect(await from(track)).toEqual({ x: 0, y: 0, width: 52, height: 32 });
+  expect(await from(sibling)).toEqual({ x: 68, y: 0, width: 52, height: 32 });
+  await page.mouse.up();
+});
+
 test('a full corner glides to a small one as it is drawn', async ({ page }) => {
   await drawn(page);
   const box = page.getByRole('button', { name: 'Morph', exact: true }).locator('> .eq-box');
