@@ -87,5 +87,5 @@ into one type both of Photon's walks ask, and this slice teaches that type one n
 - [x] 7.3 The served runtime's delta under `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/`.
 - [x] 7.4 The company site (`../equantic-web`, `origin/main`) searched for `Pressable`, `Hover =` and
       `ButtonTheme`; the pull request's body says what was found.
-- [ ] 7.5 Proof: `WikiVersionMarkTests`, `DocsIndexTests` and `./scripts/check-openspec.sh` pass; archive the
+- [x] 7.5 Proof: `WikiVersionMarkTests`, `DocsIndexTests` and `./scripts/check-openspec.sh` pass; archive the
       change with `openspec archive a-part-takes-its-look-for-its-controls-state --yes` before the merge.

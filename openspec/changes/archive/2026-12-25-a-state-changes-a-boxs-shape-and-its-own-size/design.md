@@ -308,6 +308,10 @@ pixel past the tolerance. In a browser, `control-states.spec.ts` reads the handl
 slot and its track unmoved, the corner half way and the ring of a sized surface, in Chrome and in Firefox. Not
 measured: Safari, the composition of `translate` with `transform` in a second engine, and nothing on a device.
 
+Measured on a Linux runner (2026-12-25): the switch's track, handle and siblings stand on the same rectangles at
+rest, pressed and pictured in `control-states.spec.ts`, in Chromium and Firefox, and in `StateShapeNativeTests`. Not
+measured: Safari. Nobody drove `/control-states` in the macOS shell.
+
 ## Settled
 
 1. **The estimate is 8**, where the plan gave 5: the control's states reach Photon's layout, and the web gains the

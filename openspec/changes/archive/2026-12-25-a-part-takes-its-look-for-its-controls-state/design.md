@@ -326,6 +326,11 @@ two tests of the web realizer that asserted the old rule, in `AHoverInsideAContr
 `SimulatedStateTests`. A field's hover and
 focus on that page are three rules, 738 bytes of the sheet, 89 after gzip.
 
+Measured on a Linux runner (2026-12-25): the scenarios of `control-states.spec.ts` pass in Chromium and Firefox.
+Firefox as Playwright ships it there answers `(hover: hover)` false while `:hover` matches the control, so no rule of
+D7's hover family applies in it, nor any box's hover under a `Pressable`; the tests' Firefox is given a desktop's
+pointer. Not measured: Safari. Nobody drove `/control-states` in the macOS shell.
+
 ## Settled
 
 1. **The name is `Control`.** `ControlScope` says more and reads worse where it is written.

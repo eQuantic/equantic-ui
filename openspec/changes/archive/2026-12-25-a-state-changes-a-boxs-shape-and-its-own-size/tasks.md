@@ -83,7 +83,7 @@ landed first, the diff's other members have the types those gave them, and nothi
 
 ## 6. The proof on both targets
 
-- [ ] 6.1 A cross-pin: the handle's and its siblings' rectangles, at rest, pressed and pictured, equal on the web
+- [x] 6.1 A cross-pin: the handle's and its siblings' rectangles, at rest, pressed and pictured, equal on the web
       and on Photon.
 - [ ] 6.2 A sample screen in `samples/DefaultUIDashboard` and its native head: Material's switch composed of the
       vocabulary (a 52 by 32 track, a handle of 16, 24 and 28) and a button that morphs, driven by hand in a
@@ -104,5 +104,5 @@ landed first, the diff's other members have the types those gave them, and nothi
 - [x] 7.3 The served runtime's delta under `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/`.
 - [x] 7.4 The company site (`../equantic-web`, `origin/main`) searched for `StyleDiff`, `Pressed =` and
       `StyleChannels`; the pull request's body says what was found.
-- [ ] 7.5 Proof: `WikiVersionMarkTests`, `DocsIndexTests` and `./scripts/check-openspec.sh` pass; archive the
+- [x] 7.5 Proof: `WikiVersionMarkTests`, `DocsIndexTests` and `./scripts/check-openspec.sh` pass; archive the
       change with `openspec archive a-state-changes-a-boxs-shape-and-its-own-size --yes` before the merge.
