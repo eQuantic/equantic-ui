@@ -174,7 +174,7 @@ interface StyleClasses {
   /** The abstract base a payload's brush is revived through, and the solid a part look resolves a colour into. */
   Brush: HydratableConstructor;
   SolidBrush: new (color: ColorToken) => SolidBrush;
-  ShadowSpec: new (offsetX: number, offsetY: number, blur: number, spread: number, color: ColorToken, config?: object) => object;
+  ShadowSpec: new (offsetX: number, offsetY: number, blur: number, spread: number, color: ColorToken, config?: Record<string, unknown>) => object;
 }
 let styleClasses: StyleClasses | null = null;
 
@@ -513,7 +513,7 @@ export class ThemeShadow {
   /** C# `implicit operator ThemeShadow(ShadowSpec)`: a literal. */
   static fromShadowSpec(shadow: ShadowSpec): ThemeShadow {
     return new ThemeShadow(shadow.offsetX, shadow.offsetY, shadow.blur, shadow.spread,
-      ThemeColor.fromColorToken(shadow.color), { inner: shadow.inner });
+      ThemeColor.fromColorToken(shadow.color as ColorToken), { inner: shadow.inner });
   }
 
   /** C# `Resolve(theme, variant)`: the shadow under the theme, null when its colour resolves to none. */
