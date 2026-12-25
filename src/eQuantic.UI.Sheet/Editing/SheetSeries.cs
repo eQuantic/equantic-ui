@@ -136,7 +136,10 @@ public sealed class SheetSeries
                     serial -= Math.Floor(serial);
                     if (serial >= 1) serial = 0;
                 }
-                return _reader.Write(SheetValue.FromSerial(serial));
+                // Past the calendar's ends there is no day to write, and the series goes on as the number it is. Below the
+                // first day a serial is a time, which only a series of times counts in.
+                var date = SheetValue.FromSerial(serial);
+                return _reader.Write(date.IsInCalendar && (_time || serial >= 1) ? date : SheetValue.FromNumber(serial));
             }
             case NameLine:
             {

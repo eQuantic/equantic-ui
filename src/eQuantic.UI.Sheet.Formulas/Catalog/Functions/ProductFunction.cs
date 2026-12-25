@@ -6,19 +6,22 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class ProductFunction
 {
     public static FormulaFunction Create() =>
-        new("PRODUCT", [new FormulaParameter("number1"), new FormulaParameter("number2", Optional: true, Repeating: true)], Evaluate, FormulaCategory.Math);
+        new("PRODUCT", [new FormulaParameter("number1", Reading: FormulaReading.Values), new FormulaParameter("number2", Optional: true, Repeating: true, Reading: FormulaReading.Values)], Evaluate, FormulaCategory.Math)
+        {
+            LocalName = () => FormulaNames.PRODUCT,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         var product = 1.0;
         var any = false;
         for (var i = 0; i < args.Count; i++)
         {
-            foreach (var number in args.Numbers(i))
+            args.EachNumber(i, (number, times) =>
             {
-                product *= number;
+                product *= times == 1 ? number : Math.Pow(number, times);
                 any = true;
-            }
+            });
         }
         return SheetValue.FromNumber(any ? product : 0);
     }
