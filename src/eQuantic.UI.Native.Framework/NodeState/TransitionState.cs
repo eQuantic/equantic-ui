@@ -13,7 +13,7 @@ internal sealed class TransitionState
     {
         public float From;
         public float To;
-        public float StartMs;
+        public double StartMs;
         // The spec the track was retargeted under — duration and curve are the AUTHOR's, per node,
         // not one constant for every animation on the target.
         public float DurationMs;
@@ -35,7 +35,7 @@ internal sealed class TransitionState
     /// where it is now when the target changed. <paramref name="moving"/> says whether it is still
     /// on its way.
     /// </summary>
-    public float Resolve(TrackKey key, int component, float target, float timeMs, TransitionSpec motion,
+    public float Resolve(TrackKey key, int component, float target, double timeMs, TransitionSpec motion,
         out bool moving)
     {
         if (!_tracks.TryGetValue((key, component), out var track))
@@ -75,13 +75,13 @@ internal sealed class TransitionState
     public float? Target(TrackKey key, int component) =>
         _tracks.TryGetValue((key, component), out var track) ? track.To : null;
 
-    private static float ValueAt(Track track, float timeMs)
+    private static float ValueAt(Track track, double timeMs)
     {
         if (track.From == track.To) return track.To;
         // The delay holds the FROM value; the curve is the author's, evaluated for real — the
         // smoothstep that stood in here made every Photon animation move on one curve while the
         // web moved on the one the token named.
-        var t = Math.Clamp((timeMs - track.StartMs - track.DelayMs) / track.DurationMs, 0f, 1f);
+        var t = Math.Clamp((float)(timeMs - track.StartMs - track.DelayMs) / track.DurationMs, 0f, 1f);
         return track.From + (track.To - track.From) * track.Easing.Ease(t);
     }
 }

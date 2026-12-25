@@ -101,6 +101,8 @@ public class RectangularArrayConformanceTests
     public void AStructsElement_IsItsOwnValue(bool annotate) => Same(annotate,
         ("a member written", "var g = new Dot[2, 2]; g[0, 0].X = 4; return g[0, 0].X + \"|\" + g[0, 1].X;"),
         ("a member stepped", "var g = new Dot[2, 2]; var kept = g[0, 0]; g[0, 0].X += 4; g[0, 0].X++; return g[0, 0].X + \"|\" + kept.X;"),
+        ("a member written behind a guard", "Dot[,]? g = new Dot[2, 2]; var d = g[1, 1]; g?[1, 1].X = 4; g?[1, 1].X += 1; return d.X + \"|\" + g![1, 1].X;"),
+        ("a member behind a guard, by an index that runs code", "Dot[,]? g = new Dot[2, 2]; var n = 0; g?[n++, 0].X = 4; return n + \"|\" + g![0, 0].X + \"|\" + g[1, 0].X;"),
         ("a member of a member", "var g = new Line[1, 2]; g[0, 1].To.X = 4; return g[0, 1].To.X + \"|\" + g[0, 0].To.X;"),
         ("a method that writes", "var g = new Dot[2, 2]; g[1, 0].Move(3); return g[1, 0].X + \"|\" + g[0, 1].X;"),
         ("copied out", "var g = new Dot[2, 2]; var d = g[1, 0]; d.X = 8; return g[1, 0].X + \"|\" + d.X;"),

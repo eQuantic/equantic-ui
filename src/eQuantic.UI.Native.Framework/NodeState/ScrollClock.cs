@@ -29,7 +29,7 @@ public sealed class ScrollClock
     private const float FlingReach = 90;
 
     private readonly List<ScrollState> _gliding = new();
-    private float _lastTimeMs = float.NaN;
+    private double _lastTimeMs = double.NaN;
 
     /// <summary>
     /// Whether a wheel or drag glides to where it was sent instead of jumping. On by default; the
@@ -128,9 +128,9 @@ public sealed class ScrollClock
     /// it arrives, so a still page costs nothing. A view whose position left the tree stops where it
     /// was, and so does one a finger took since (<see cref="ScrollTo"/> drops its target).
     /// </summary>
-    public bool Advance(float timeMs)
+    public bool Advance(double timeMs)
     {
-        var elapsed = float.IsNaN(_lastTimeMs) ? 0 : MathF.Max(0, timeMs - _lastTimeMs);
+        var elapsed = double.IsNaN(_lastTimeMs) ? 0 : MathF.Max(0, (float)(timeMs - _lastTimeMs));
         _lastTimeMs = timeMs;
         for (var i = _gliding.Count - 1; i >= 0; i--)
         {
