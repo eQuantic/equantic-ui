@@ -31,8 +31,12 @@ A list a component that loads on the server holds belonged to nobody in particul
 ## What Changes
 
 - **An argument that is an object stays the parent's** where the server left it as it was handed. The document's copy
-  lands only where it says something else, which is what the prefetch made of it. The two are compared as the text they
-  cross in, with the members of an object in any order, once for each argument of what an element took.
+  lands only where it says something else, which is what the prefetch made of it. The page's object is read by the
+  members the document names, against the document's own text, once for each argument of what an element took. Comparing
+  it with the value rebuilt from that text replaced the page's object wherever a class holds more than it writes: a
+  member computed from a private field is another one after the rebuild, or throws.
+- **An object both changed since is still the same argument.** A component that packed into its page's list, left and came
+  back is handed the list it was handed, whatever the list says now, so it finds what was loaded for it.
 - **What lands is the instance's own.** Each one that takes an entry gets a new list, dictionary or set, the ones inside
   it included, and the document's stays as the server wrote it.
 - **An argument that is a value lands as it did**, a number, a text or none: it is the same one on both sides, or the

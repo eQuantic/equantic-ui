@@ -9,14 +9,13 @@ namespace eQuantic.Console;
 public sealed class PackingBench : StatefulComponent
 {
     private readonly List<string> _packed = ["Bolts"];
-    private bool _isPicking = true;
+    private bool _isOut = true;
 
     public override VisualNode Build(ComponentContext context) =>
         Column(gap: Space.S2, children: [
             Text($"On the bench: {string.Join(", ", _packed)}", TypeRole.BodyM, context.Theme.TextPrimary),
-            Crate(_packed, () => SetState(() => { })),
-            Button(_isPicking ? "Put the pick list away" : "Take the pick list out",
-                onPressed: () => SetState(() => _isPicking = !_isPicking)),
-            .. _isPicking ? new VisualNode[] { PickList() } : [],
+            Button(_isOut ? "Put the crate and the pick list away" : "Take the crate and the pick list out",
+                onPressed: () => SetState(() => _isOut = !_isOut)),
+            .. _isOut ? new VisualNode[] { Crate(_packed, () => SetState(() => { })), PickList() } : [],
         ]);
 }

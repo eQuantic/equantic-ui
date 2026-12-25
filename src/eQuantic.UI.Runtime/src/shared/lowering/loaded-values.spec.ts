@@ -8,10 +8,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { StatefulComponent, StatelessComponent, resetComponentKeys } from '../../core/component';
 import { LayoutHost } from '../../core/layout-host';
 import { applyPageState } from '../../router/page-state';
+import { dateOnly, dateTime, timeSpan } from '../../utils/datetime';
 import { dec } from '../../utils/decimal';
 import { Dictionary } from '../../utils/dictionary';
 import { hashSet } from '../../utils/hash-set';
 import type { HydrationSpec } from '../../utils/hydrate';
+import { long } from '../../utils/long';
 import { Column, Text } from '../vocabulary';
 import type { VisualNodeValue } from '../nodes';
 
@@ -64,7 +66,7 @@ function over(spec: HydrationSpec | 'declared', base: typeof StatelessComponent 
     }
 
     build(): VisualNodeValue {
-      return text(`${this.title}: ${JSON.stringify(this.value)};`);
+      return text(`${this.title}: ${Array.isArray(this.value) ? JSON.stringify(this.value) : ''};`);
     }
   }
   return Watch;
@@ -94,6 +96,31 @@ class Stock extends Item {
   }
 }
 
+/** A class whose members the server writes and one it computes from a field no wire carries. */
+class Part {
+  constructor(
+    public sku: string,
+    private readonly boxes: number[],
+  ) {}
+
+  get count(): number {
+    return this.boxes.length;
+  }
+}
+
+class Shape {
+  constructor(public name: string) {}
+}
+
+class Circle extends Shape {
+  constructor(
+    name: string,
+    public radius: number,
+  ) {
+    super(name);
+  }
+}
+
 beforeEach(() => {
   document.body.innerHTML = '';
   resetComponentKeys();
@@ -118,6 +145,17 @@ describe('what a page hands a component that loads', () => {
       { symbol: 'acme', label: 'acme Acme', name: 'Acme', price: '1.50' },
     ],
     ['a list of floats', ['single'], () => [Math.fround(0.1)], [0.1]],
+    ['a float in an object with no twin', 'declared', () => [{ weight: Math.fround(0.1) }], [{ weight: 0.1 }]],
+    ['numbers JSON has no word for', 'declared', () => [NaN, -Infinity, 0.1], ['NaN', '-Infinity', 0.1]],
+    ['an enum’s value no member names', ['enum'], () => ['data', 7], ['data', '7']],
+    [
+      'the scalars of .NET',
+      { tuple: ['long', 'dateTime', 'dateOnly', 'timeSpan'] },
+      () => [long('9007199254740993'), dateTime.fromJson('2026-12-25T10:00:00.1234567'), dateOnly.parse('2026-12-25'), timeSpan.parse('1.02:03:04')],
+      ['9007199254740993', '2026-12-25T10:00:00.1234567', '2026-12-25', '1.02:03:04'],
+    ],
+    ['a class with a member no wire carries', [Part], () => [new Part('bolt', [1, 2])], [{ sku: 'bolt', count: 2 }]],
+    ['a list of a base that holds another class', [Shape], () => [new Circle('sun', 4)], [{ name: 'sun' }]],
     ['a dictionary', { dict: null }, () => new Dictionary([['acme', 1]]), [['acme', 1]]],
     ['a set', { collection: 'set', of: null }, () => hashSet(false, ['acme']), ['acme']],
     ['an empty list', 'declared', () => [], []],
@@ -131,6 +169,87 @@ describe('what a page hands a component that loads', () => {
 
     expect(made.map((watch) => watch.title)).toEqual(['Loaded', 'Loaded']);
     expect(made.map((watch) => watch.value === value)).toEqual([true, true]);
+  });
+
+  it.each<[string, HydrationSpec | 'declared', () => unknown, unknown]>([
+    ['an item more', 'declared', () => ['acme'], ['acme', 'found']],
+    ['an item less', 'declared', () => ['acme', 'beta'], ['acme']],
+    ['an entry less', { dict: null }, () => new Dictionary([['acme', 1], ['beta', 2]]), [['acme', 1]]],
+    ['another value of a key', { dict: null }, () => new Dictionary([['acme', 1]]), [['acme', 2]]],
+    ['a member of an item', [Part], () => [new Part('bolt', [1, 2])], [{ sku: 'nut', count: 2 }]],
+    ['a member that is null now', 'declared', () => [{ name: 'acme' }], [{ name: null }]],
+    ['a number a float would round to the one it was', 'declared', () => [16777216], [16777217]],
+    ['another enum’s value no member names', ['enum'], () => [7], ['8']],
+  ])('is what the server loaded where its code changed %s, on every instance', async (_, spec, make, carried) => {
+    const Watch = over(spec);
+    const value = make();
+    const made: InstanceType<typeof Watch>[] = [];
+    win.__INITIAL_STATE__ = loaded(carried);
+    const { draw } = page(() => [(made.push(new Watch(value)), made[made.length - 1])]);
+    await draw();
+
+    expect(made.map((watch) => watch.value === value)).toEqual([false, false]);
+    expect(made[1].value).toEqual(made[0].value);
+  });
+
+  it('is what the server loaded where a member of it throws, and the page goes on', () => {
+    class Sealed {
+      constructor(
+        public sku: string,
+        private readonly rows: number[] | undefined,
+      ) {}
+
+      get first(): number {
+        return this.rows![0];
+      }
+    }
+    const Watch = over(Sealed);
+    let watch: InstanceType<typeof Watch> | undefined;
+    win.__INITIAL_STATE__ = loaded({ sku: 'bolt', first: 1 });
+    const sealed = new Sealed('bolt', undefined);
+    const { shows } = page(() => [(watch = new Watch(sealed)), text('rest')]);
+
+    expect(shows()).toBe('Loaded: ;rest');
+    expect(watch!.value).not.toBe(sealed);
+    expect((watch!.value as Sealed).sku).toBe('bolt');
+  });
+
+  it('is the same argument for a component that comes back, when both have changed it since', async () => {
+    const Watch = over('declared');
+    const [symbols, others] = [['acme'], ['other']];
+    let rows: readonly string[][] = [symbols, others];
+    win.__INITIAL_STATE__ = {
+      'r0/App.Watch@0': { value: ['acme'], title: 'Loaded acme' },
+      'r0/App.Watch@1': { value: ['other'], title: 'Loaded other' },
+    };
+    const { shows, draw } = page(() => rows.map((value) => new Watch(value)));
+    symbols.push('beta');
+    others.push('beta');
+    rows = [];
+    await draw();
+    expect(shows()).toBe('');
+    rows = [others, symbols];
+    await draw();
+
+    expect(shows()).toBe('Loaded other: ["other","beta"];Loaded acme: ["acme","beta"];');
+  });
+
+  it('is what it says first, so a list that became what another one was loaded with takes that one’s', async () => {
+    const Watch = over('declared');
+    const [symbols, others] = [['acme'], ['other']];
+    let rows: readonly string[][] = [symbols, others];
+    win.__INITIAL_STATE__ = {
+      'r0/App.Watch@0': { value: ['acme'], title: 'Loaded acme' },
+      'r0/App.Watch@1': { value: ['other'], title: 'Loaded other' },
+    };
+    const { shows, draw } = page(() => rows.map((value) => new Watch(value)));
+    symbols[0] = 'other';
+    rows = [];
+    await draw();
+    rows = [symbols];
+    await draw();
+
+    expect(shows()).toBe('Loaded other: ["other"];');
   });
 
   it('shows on the page what the component adds to it', async () => {

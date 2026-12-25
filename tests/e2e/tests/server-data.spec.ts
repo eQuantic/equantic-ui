@@ -107,6 +107,12 @@ test('what a component adds to the list its page handed it reaches the page (#29
   await press(page, 'Pack nuts');
   await expect.poll(() => line(page, 'A crate to')).toBe('A crate to Lisbon: Bolts, Nuts');
   expect(await line(page, 'On the bench')).toBe('On the bench: Bolts, Nuts');
+
+  // Put away and taken out again, it finds where it goes by the list it was handed, which has changed since.
+  await press(page, 'Put the crate and the pick list away');
+  await expect(page.getByText(/^A crate to/)).toHaveCount(0);
+  await press(page, 'Take the crate and the pick list out');
+  await expect.poll(() => line(page, 'A crate to')).toBe('A crate to Lisbon: Bolts, Nuts');
 });
 
 test('a list the server loaded comes back as it was loaded, whatever was done to it (#2943)', async ({ page }) => {
@@ -116,8 +122,8 @@ test('a list the server loaded comes back as it was loaded, whatever was done to
   await press(page, 'Cross off the first');
   await expect.poll(() => line(page, 'Left to pick')).toBe('Left to pick: Nuts, Washers');
 
-  await press(page, 'Put the pick list away');
+  await press(page, 'Put the crate and the pick list away');
   await expect(page.getByText(/^Left to pick/)).toHaveCount(0);
-  await press(page, 'Take the pick list out');
+  await press(page, 'Take the crate and the pick list out');
   await expect.poll(() => line(page, 'Left to pick')).toBe('Left to pick: Bolts, Nuts, Washers');
 });

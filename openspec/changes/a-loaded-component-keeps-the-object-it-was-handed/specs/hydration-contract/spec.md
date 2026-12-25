@@ -14,7 +14,10 @@ landed SHALL hold the parent's value.
 A member its parent hands an object SHALL stay that very object where what was loaded says what the object said when it
 was handed, so that what the page or the component does to it the other sees, as in .NET. Where what was loaded says
 something else, the server's code changed it, and the member SHALL hold what was loaded until its parent hands it
-another value. What lands SHALL be the instance's own, whatever its type: a list, a dictionary, a set and one inside
+another value. The object SHALL be read by the members the page carries of it, against the page's own text and not
+against what the browser rebuilds from it: a class with a member no page carries, and one kept behind its base's type,
+is the parent's too. An object the page and the component changed since SHALL be the argument it was, for a component
+that left and comes back. What lands SHALL be the instance's own, whatever its type: a list, a dictionary, a set and one inside
 another. What an instance does to it SHALL change neither what the page carries nor what another instance takes.
 
 The build SHALL say which members a parent hands a component: a captured parameter, a member other code can set, and one
@@ -166,6 +169,23 @@ may answer, the one that says the most arguments as they were handed, or as the 
 
 - **WHEN** a component's prefetch writes `symbols.Add("beta")` over the list it was handed
 - **THEN** the component shows `beta` on every build, and the page's own list stays as the page made it
+
+#### Scenario: A known limit, a component with state that takes its page's configuration
+
+- **WHEN** a component with state overrides `AdoptConfig` to take the list of the next instance, its prefetch wrote
+  `symbols.Add("beta")` over the first one, and its page builds again
+- **THEN** it shows the page's own list, which the browser never ran a prefetch over
+
+#### Scenario: A component that packed into its page's list comes back
+
+- **WHEN** a component that loaded `Lisbon` adds to the list its page handed it, and the page removes the component and
+  draws it again with the same list
+- **THEN** it shows `Lisbon` beside the list as it is now
+
+#### Scenario: A member of the page's object throws in the browser
+
+- **WHEN** a page hands a component an object with a member that throws when the browser reads it
+- **THEN** the component shows what was loaded, and the rest of the page is there
 
 #### Scenario: A loaded list is changed and its component comes back
 
