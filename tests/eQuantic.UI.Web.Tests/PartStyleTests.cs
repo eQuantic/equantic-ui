@@ -53,7 +53,7 @@ public class PartStyleTests
             Elevation = 2,
             Opacity = 0.7f,
             Role = TypeRole.Caption,
-            Type = TypeStyle.OfSize(12, FontWeight.Bold),
+            Type = TypeStyle.OfSize(12, FontWeight.Bold, 0f, TypeScaling.Platform),
             IconSize = 16,
             Transition = TransitionSpec.Colors(),
             Hover = new PartDiff { Background = ColorRole.SurfaceSubtle },
@@ -73,7 +73,7 @@ public class PartStyleTests
         box.Opacity.Should().Be(0.7f);
         box.Content.Should().Be(new ContentStyle
         {
-            Role = TypeRole.Caption, Type = TypeStyle.OfSize(12, FontWeight.Bold), MaxLines = 1, IconSize = 16,
+            Role = TypeRole.Caption, Type = TypeStyle.OfSize(12, FontWeight.Bold, 0f, TypeScaling.Platform), MaxLines = 1, IconSize = 16,
         }, "the look's role, type and icon size merge into the component's, which keeps its line limit");
         box.Transition.Should().Be(TransitionSpec.Colors());
         box.Hover.Should().Be(new StyleDiff { Background = Theme.SurfaceSubtle });
@@ -140,7 +140,7 @@ public class PartStyleTests
     [Fact]
     public void ATypeRidesTheRoleItWasWrittenFor_WhenLooksAreMerged()
     {
-        var under = new PartStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(13, FontWeight.SemiBold) };
+        var under = new PartStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(13, FontWeight.SemiBold, 0f, TypeScaling.Platform) };
 
         PartStyle.Merge(under, new PartStyle { IconSize = 16 })!.Type.Should().Be(under.Type, "a look that names no role keeps the type");
         PartStyle.Merge(under, new PartStyle { Role = TypeRole.Caption })!.Type
@@ -195,7 +195,7 @@ public class PartStyleTests
             Elevation = seed,
             Opacity = seed / 10f,
             Role = seed == 1 ? TypeRole.Label : TypeRole.Caption,
-            Type = TypeStyle.OfSize(10 + seed, FontWeight.Bold),
+            Type = TypeStyle.OfSize(10 + seed, FontWeight.Bold, 0f, TypeScaling.Platform),
             IconSize = seed == 1 ? 16 : 20,
             Transition = TransitionSpec.Colors(100 * seed),
             Hover = new PartDiff { Elevation = seed },

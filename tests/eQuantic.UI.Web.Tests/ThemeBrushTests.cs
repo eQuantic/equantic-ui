@@ -96,7 +96,7 @@ public class ThemeBrushTests
         });
         var sink = new StyleSink();
 
-        WebRealizer.Lower(new Button(" "), RecolouredSurfaces.Over(gradients, red, blue), 1f, sink).Render();
+        WebRealizer.Lower(new Button(" "), RecolouredSurfaces.Over(gradients, red, blue), TypeScale.None, sink).Render();
 
         sink.Css.Should().Contain($"linear-gradient(to right, {TokenCss.Value(red)}, {TokenCss.Value(blue)})");
     }

@@ -19,6 +19,9 @@ public class ServerActionHardeningTests
     /// <summary>A value of the app's own that carries fills, declared by a base of the closed set and by one kind.</summary>
     public record Panel(Gradient? Title = null, LinearGradient? Edge = null, ImagePattern? Tile = null);
 
+    /// <summary>A model of the app's that holds a type style, which is how one reaches an action.</summary>
+    public record Look(TypeStyle Style);
+
     public class Summary
     {
         public string Title { get; set; } = "";
@@ -41,6 +44,9 @@ public class ServerActionHardeningTests
 
         [ServerAction]
         public string Paint(Panel panel) => $"{panel.Title?.BrushKind} {panel.Edge?.Stops.Count}";
+
+        [ServerAction]
+        public float Grow(Look look) => look.Style.Size;
 
         [ServerAction]
         public Summary Read() => new Detail { Title = "open", Secret = "never sent" };
@@ -105,6 +111,34 @@ public class ServerActionHardeningTests
         body.Should().Contain("Linear 2");
     }
 
+    /// <summary>An argument its own type refuses is as malformed as text that is not JSON (#343): the scaling's factories, the
+    /// number parser and the style's constructor refuse in exceptions of their own, which answered 500 and logged an error.</summary>
+    [Theory]
+    [InlineData("a negative growth", """{"kind":"linear","growth":-1,"ceiling":2,"table":[]}""")]
+    [InlineData("a kind there is none of", """{"kind":"square"}""")]
+    [InlineData("a growth that is not a number", """{"kind":"linear","growth":"much"}""")]
+    [InlineData("a table that contradicts the size", """{"kind":"stops","table":[{"scale":1,"size":20,"lineHeight":24},{"scale":2,"size":30,"lineHeight":36}]}""")]
+    public async Task ATypeStyleItsOwnTypeRefuses_IsTheCallersFault_400AndAWarning(string what, string scaling)
+    {
+        var (status, body, log) = await Invoke(
+            $$"""{"actionId":"Grow","arguments":[{"style":{"size":17,"lineHeight":22,"weight":"regular","tracking":0,"scaling":{{scaling}} } }]}""");
+
+        status.Should().Be(StatusCodes.Status400BadRequest, what);
+        body.Should().NotContain("\"result\"");
+        log.Should().NotContain(entry => entry.Level >= LogLevel.Error, what);
+        log.Should().Contain(entry => entry.Level == LogLevel.Warning).Which.Message.Should().NotContainAny("\r", "\n");
+    }
+
+    [Fact]
+    public async Task ATypeStyleItsTypeAccepts_ReachesTheAction()
+    {
+        var (status, body, _) = await Invoke(
+            """{"actionId":"Grow","arguments":[{"style":{"size":17,"lineHeight":22,"weight":"regular","tracking":0,"scaling":{"kind":"linear","growth":1,"ceiling":2,"table":[]}}}]}""");
+
+        status.Should().Be(StatusCodes.Status200OK);
+        body.Should().Contain("17");
+    }
+
     [Fact]
     public async Task AnUploadedFileInsideAValue_IsRefused_ForItWouldBeWhatTheCallerWrote()
     {
@@ -146,7 +180,7 @@ public class ServerActionHardeningTests
         string request, string contentType = "application/json", long cap = 1_048_576)
     {
         var registry = new ServerActionRegistry();
-        foreach (var method in new[] { nameof(HardenedActions.Add), nameof(HardenedActions.Keep), nameof(HardenedActions.Paint), nameof(HardenedActions.Read) })
+        foreach (var method in new[] { nameof(HardenedActions.Add), nameof(HardenedActions.Keep), nameof(HardenedActions.Paint), nameof(HardenedActions.Grow), nameof(HardenedActions.Read) })
         {
             var info = typeof(HardenedActions).GetMethod(method)!;
             registry.RegisterAction(method, new ServerActionDescriptor

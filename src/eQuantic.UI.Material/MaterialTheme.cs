@@ -83,17 +83,17 @@ public sealed class MaterialTheme : IAppTheme
     // ---- Type scale — the M3 type scale (seed-independent) ---------------------------------------
     public TypeStyle Type(TypeRole role) => role switch
     {
-        TypeRole.Display => new TypeStyle(45, 52, FontWeight.Regular, 0f, 1.2f),   // display-medium
-        TypeRole.Heading => new TypeStyle(28, 36, FontWeight.Regular, 0f, 1.25f),  // headline-medium
-        TypeRole.Title => new TypeStyle(22, 28, FontWeight.Regular, 0f, 1.3f),     // title-large
-        TypeRole.BodyL => new TypeStyle(16, 24, FontWeight.Regular, 0.5f, 1.4f),   // body-large
-        TypeRole.BodyM => new TypeStyle(14, 20, FontWeight.Regular, 0.25f, 1.4f),  // body-medium
-        TypeRole.Label => new TypeStyle(14, 20, FontWeight.Medium, 0.1f, 1.3f),    // label-large
-        TypeRole.Caption => new TypeStyle(12, 16, FontWeight.Regular, 0.4f, 1.3f), // body-small
-        TypeRole.TitleSmall => new TypeStyle(14, 20, FontWeight.Medium, 0.1f, 1.3f),  // title-small
-        TypeRole.LabelSmall => new TypeStyle(11, 16, FontWeight.Medium, 0.5f, 1.3f),  // label-small
-        TypeRole.Overline => new TypeStyle(10, 14, FontWeight.Medium, 1.5f, 1.2f),    // M2 overline
-        _ => new TypeStyle(14, 20, FontWeight.Regular, 0.25f, 1.4f),
+        TypeRole.Display => new TypeStyle(45, 52, FontWeight.Regular, 0f, TypeScaling.Platform),   // display-medium
+        TypeRole.Heading => new TypeStyle(28, 36, FontWeight.Regular, 0f, TypeScaling.Platform),  // headline-medium
+        TypeRole.Title => new TypeStyle(22, 28, FontWeight.Regular, 0f, TypeScaling.Platform),     // title-large
+        TypeRole.BodyL => new TypeStyle(16, 24, FontWeight.Regular, 0.5f, TypeScaling.Platform),   // body-large
+        TypeRole.BodyM => new TypeStyle(14, 20, FontWeight.Regular, 0.25f, TypeScaling.Platform),  // body-medium
+        TypeRole.Label => new TypeStyle(14, 20, FontWeight.Medium, 0.1f, TypeScaling.Platform),    // label-large
+        TypeRole.Caption => new TypeStyle(12, 16, FontWeight.Regular, 0.4f, TypeScaling.Platform), // body-small
+        TypeRole.TitleSmall => new TypeStyle(14, 20, FontWeight.Medium, 0.1f, TypeScaling.Platform),  // title-small
+        TypeRole.LabelSmall => new TypeStyle(11, 16, FontWeight.Medium, 0.5f, TypeScaling.Platform),  // label-small
+        TypeRole.Overline => new TypeStyle(10, 14, FontWeight.Medium, 1.5f, TypeScaling.Platform),    // M2 overline
+        _ => new TypeStyle(14, 20, FontWeight.Regular, 0.25f, TypeScaling.Platform),
     };
 
     // ---- Shape — the M3 shape scale (seed-independent) -------------------------------------------
@@ -139,7 +139,7 @@ public sealed class MaterialTheme : IAppTheme
         MinWidth = 58,
         Container = new VariantStyles
         {
-            All = new PartStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(14, FontWeight.Medium, 0.1f) },
+            All = new PartStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(14, FontWeight.Medium, 0.1f, TypeScaling.Platform) },
             Primary = MaterialButtons.Filled,
             Secondary = MaterialButtons.FilledTonal,
             Outline = MaterialButtons.Outlined,

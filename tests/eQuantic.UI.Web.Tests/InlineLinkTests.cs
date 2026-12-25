@@ -86,11 +86,26 @@ public class InlineLinkTests
         var html = Render(new Text("", TypeRole.BodyM,
             spans: [
                 new TextRun("Call "),
-                new TextRun("Build()", Mono: true) { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular) },
+                new TextRun("Build()", Mono: true) { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular, 0f, TypeScaling.Platform) },
                 new TextRun(" first."),
             ]));
 
-        html.Should().Contain("font-size: 13.5px");
+        html.Should().Contain("font-size: clamp(6.75px, calc(0.84375 * var(--eq-rem)), 27px)");
+    }
+
+    /// <summary>A run in a paragraph whose size follows the window grows as the paragraph's own scaling grows a size of that
+    /// many dp (the preship review of #343): the web writes the paragraph's style at the run's size, and Photon's sibling is
+    /// <c>ARunInAFluidParagraph_GrowsAsTheParagraphsScalingGrowsIt</c>.</summary>
+    [Fact]
+    public void ARunInAFluidParagraph_IsWrittenAsTheParagraphsScalingGrowsIt()
+    {
+        var heading = TypeStyle.OfSize(40, FontWeight.Bold, 0f, TypeScaling.Platform).WithFluidSize(34, 4.2f, 54);
+        var html = Render(new Text("", TypeRole.BodyM, spans: [new TextRun("big") { StyleOverride = TypeStyle.OfSize(20, FontWeight.Bold, 0f, TypeScaling.Fixed) }])
+        {
+            StyleOverride = heading,
+        });
+
+        html.Should().Contain("font-size: calc(1.25 * var(--eq-rem))", "20dp as the paragraph's platform curve grows it, not as the run's own Fixed");
     }
 
     /// <summary>It keeps the paragraph's LINE BOX — a run that set its own line-height would open a
@@ -99,10 +114,10 @@ public class InlineLinkTests
     public void ASizedRun_DoesNotSetItsOwnLineHeight()
     {
         var html = Render(new Text("", TypeRole.BodyM,
-            spans: [new TextRun("x") { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular) }]));
+            spans: [new TextRun("x") { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular, 0f, TypeScaling.Platform) }]));
 
         // The run's own style is inline (that is where font-size landed); the paragraph's
         // line-height rides an atomic class, so its absence HERE is the run staying silent about it.
-        html.Should().Contain("font-size: 13.5px").And.NotContain("line-height");
+        html.Should().Contain("font-size: clamp(6.75px, calc(0.84375 * var(--eq-rem)), 27px)").And.NotContain("line-height");
     }
 }

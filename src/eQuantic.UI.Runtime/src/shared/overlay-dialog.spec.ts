@@ -1,3 +1,4 @@
+import { TypeScale } from './value-types';
 /**
  * Overlay + Dialog end to end (Phase C slice 1, REAL eqc output): declarative presence — the app
  * SHOWS the dialog by building it and resolves it through action callbacks; the scrim stays a dead
@@ -25,7 +26,7 @@ const nextFrame = () =>
 const lower = (node: unknown) =>
   lowerVisualNode(node as never, {
     textPrimary: photonTheme.textPrimary,
-    componentContext: { theme: photonTheme, typeScale: 1 },
+    componentContext: { theme: photonTheme, typeScale: TypeScale.none },
   });
 
 describe('overlay lowering (C# cross-pin)', () => {

@@ -1,4 +1,4 @@
-import { Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, EdgeInsets, Flexible, Icon, ListTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, TypeStyle, VisualNode } from "../runtime-exports";
+import { Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, EdgeInsets, Flexible, Icon, ListTheme, Pressable, Row, SizeValue, StatelessComponent, StyleDiff, TypeScaling, TypeStyle, VisualNode } from "../runtime-exports";
 import { Avatar } from "./Avatar";
 
 export class ListItem extends StatelessComponent {
@@ -48,7 +48,7 @@ export class ListItem extends StatelessComponent {
         let slot = ListTheme.merge(theme.list, this.style);
         let quietFill = slot?.quietFill ?? theme.surfaceSubtle;
         let content = new Column(slot?.textGap ?? 2);
-        content.add(new Box(new BoxStyle({ foreground: slot?.titleColor ?? theme.textPrimary, content: new ContentStyle({ role: 'bodyM', type: new TypeStyle(slot?.titleSize ?? 15, slot?.titleLineHeight ?? 20, slot?.titleWeight ?? 'medium', 0, Math.fround(1.3)), maxLines: 1 }) }), this.title));
+        content.add(new Box(new BoxStyle({ foreground: slot?.titleColor ?? theme.textPrimary, content: new ContentStyle({ role: 'bodyM', type: new TypeStyle(slot?.titleSize ?? 15, slot?.titleLineHeight ?? 20, slot?.titleWeight ?? 'medium', 0, TypeScaling.linear(1, Math.fround(1.3))), maxLines: 1 }) }), this.title));
         let subtitle: any; 
         if ((subtitle = this.subtitle) != null) {
             content.add(new Box(new BoxStyle({ foreground: slot?.subtitleColor ?? theme.textSecondary, content: new ContentStyle({ role: 'caption', maxLines: this.subtitleLines >= 2 ? 2 : 1 }) }), subtitle));

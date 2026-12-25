@@ -1,4 +1,4 @@
-import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Grid, GridTrack, MarkdownTheme, Row, SizeValue, StatelessComponent, Text, TextRun, TypeStyle } from "../runtime-exports";
+import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Grid, GridTrack, MarkdownTheme, Row, SizeValue, StatelessComponent, Text, TextRun } from "../runtime-exports";
 import { CodeBlock } from "./CodeBlock";
 import { Divider } from "./Divider";
 import { MarkdownBlock } from "./MarkdownBlock";
@@ -62,7 +62,7 @@ export class Markdown extends StatelessComponent {
         let prose = theme.type(body);
         let codeMax = style.inlineCodeMaxSize ?? 13.5;
         let codeSize = prose.size < codeMax ? prose.size : codeMax;
-        let code = new TypeStyle(codeSize, prose.lineHeight, prose.weight, 0, prose.maxScale, true);
+        let code = $eq.withPatch(prose.withSize(codeSize), { mono: true, tracking: 0 });
         let spans: TextRun[] = [];
         for (const run of $eq.collections.listWalk(runs)) {
             $eq.collections.listAdd(spans, $eq.withPatch(new TextRun(run.text), { mono: run.code, styleOverride: run.code ? code : null, color: run.code ? style.inlineCodeColor ?? theme.textPrimary : null, weight: run.bold ? 'bold' : null, italic: run.italic, destination: run.isLink ? run.href : null }));

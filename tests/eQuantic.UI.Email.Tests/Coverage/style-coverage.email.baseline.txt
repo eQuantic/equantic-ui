@@ -28,7 +28,7 @@ BoxStyle.Clip  fence #2556: an email writes nothing for it on the box's cell (Em
 BoxStyle.Content.IconSize  ladder: an email refuses Icon, the node this size is for (EmailRefusalParityTests)
 BoxStyle.Content.MaxLines  ladder: no mail client clamps lines, and an email refuses a line limit (EmailVisitor.Visit(Text))
 BoxStyle.Content.Type.Fluid.*  ladder: a message knows no window; a fluid style's size holds its ceiling, "which is what a target that knows no window (an email) sets" (TypeStyle.Fluid)
-BoxStyle.Content.Type.MaxScale  fence #2556: an email writes text at no text scale, so a style's cap on that scale is never written
+BoxStyle.Content.Type.Scaling  fence #2556: an email writes text at no text scale, so how a style grows with that scale is never written
 BoxStyle.Cursor.*  ladder: a message holds no control a cursor would announce, and an email refuses Pressable (EmailRefusalParityTests)
 BoxStyle.Elevation  fence #2556: an email writes no shadow; whether a mail client draws one is #2556's to decide from the clients' documentation or a measured render
 BoxStyle.Collapsed.*  ladder: a message has no pointer, no focus and no scroll, so no header collapses in it, and an email refuses Simulated, Pressable and Pinned (EmailRefusalParityTests)
@@ -62,12 +62,12 @@ Text.maxLines  ladder: no mail client clamps lines, and an email refuses a line 
 Text.spans[].StyleOverride.Family  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
 Text.spans[].StyleOverride.Fluid.*  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
 Text.spans[].StyleOverride.Italic  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
-Text.spans[].StyleOverride.MaxScale  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.Scaling  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
 Text.spans[].StyleOverride.Mono  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
 Text.spans[].StyleOverride.Tracking  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
 Text.spans[].StyleOverride.Weight.*  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
 Text.styleOverride.Fluid.*  ladder: a message knows no window; a fluid style's size holds its ceiling, "which is what a target that knows no window (an email) sets" (TypeStyle.Fluid)
-Text.styleOverride.MaxScale  fence #2556: an email writes text at no text scale, so a style's cap on that scale is never written
+Text.styleOverride.Scaling  fence #2556: an email writes text at no text scale, so how a style grows with that scale is never written
 Text.transition.*  ladder: a message is drawn once (EmailRefusalParityTests: an AnimatedBuilder reaches it as the child built for the value it appears at)
 Vector.*  ladder: an email refuses the node (EmailRefusalParityTests)
 CameraPreview.*  unprobed: not looked at yet

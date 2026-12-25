@@ -9,6 +9,7 @@ import type {
   Size,
   TextEdit,
   TextEditingValue,
+  TypeScaling,
 } from './value-types';
 import type { PickedFile } from './picked-file';
 import type { Brush, Gradient, OpacityGradient } from './vocabulary';
@@ -122,7 +123,8 @@ export interface TypeStyleValue {
   lineHeight: number;
   weight: string | number;
   tracking: number;
-  maxScale?: number;
+  /** How the style grows with the person's text size (C# `TypeStyle.Scaling`). */
+  scaling?: TypeScaling;
   /** The MONOSPACED face (C# `TypeStyle.Mono`) — code, keys, versions. */
   mono?: boolean;
   /** The SLANTED cut (C# `TypeStyle.Italic`) — an axis, so it composes with weight and mono. */

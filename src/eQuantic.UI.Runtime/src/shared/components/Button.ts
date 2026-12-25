@@ -58,7 +58,11 @@ export class Button extends StatelessComponent {
         let role: any; 
         if (labelType == null && (role = look.role) != null) labelType = theme.type(role);
         let typed: any; 
-        if ((typed = labelType) != null) look = new PartStyle({ ...look, type: $eq.withPatch(typed, { size: labelSize, lineHeight: Math.fround($eq.math.roundSingle(Math.fround(Math.fround(labelSize * 1.25) * 2)) / 2), fluid: null }) });
+        if ((typed = labelType) != null) {
+            let sized = typed.withSize(labelSize);
+            if (typed.scaling.kind !== 'stops') sized = $eq.withPatch(sized, { lineHeight: Math.fround($eq.math.roundSingle(Math.fround(Math.fround(labelSize * 1.25) * 2)) / 2) });
+            look = new PartStyle({ ...look, type: sized });
+        }
         let content = new Row(gap, 'start', 'center', false, null, null, { height: SizeValue.fill, main: 'center', cross: 'center' });
         if (this.loading) content.add(new Spinner(iconSize)); else { let leading: any; if ((leading = this.leading) != null) content.add(leading); }
         content.add(this.child);

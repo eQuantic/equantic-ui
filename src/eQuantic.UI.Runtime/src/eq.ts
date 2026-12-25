@@ -325,7 +325,7 @@ import type { Settled } from './utils/initializer';
 export const withPatch = <T extends object>(value: T, patch: Partial<T>): T => {
   const copy = Object.assign(closingLike(Object.create(Object.getPrototypeOf(value)) as T, value), value, patch);
   // The members the patch sets pass the type's init accessors, as an object initializer's do.
-  (copy as Partial<Settled>).$settle?.();
+  (copy as Partial<Settled>).$settle?.(patch);
   return copy;
 };
 

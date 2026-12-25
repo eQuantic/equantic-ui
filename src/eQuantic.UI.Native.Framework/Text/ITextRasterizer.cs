@@ -26,8 +26,8 @@ public sealed record TextRaster(int Width, int Height, byte[] Alpha, int PadTop 
 public interface ITextRasterizer
 {
     /// <summary>
-    /// Rasterizes <paramref name="content"/> in <paramref name="style"/> (Dynamic-Type scaled by
-    /// <paramref name="typeScale"/>), wrapped at <paramref name="maxWidth"/> dp and truncated to
+    /// Rasterizes <paramref name="content"/> in <paramref name="style"/> (set at the size the person's text size
+    /// gives it, <paramref name="typeScale"/>), wrapped at <paramref name="maxWidth"/> dp and truncated to
     /// <paramref name="maxLines"/> (0 = unlimited), at <paramref name="scale"/> device pixels per
     /// dp. Lines sit on the STYLE's line-height grid (the layout's contract), not the font's.
     /// Null = the platform cannot rasterize this block (the caller falls back to bars).
@@ -40,6 +40,6 @@ public interface ITextRasterizer
     /// centred line needs the space it is centred in.
     /// </para>
     /// </summary>
-    TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines,
+    TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines,
         float scale, TextAlignment align);
 }

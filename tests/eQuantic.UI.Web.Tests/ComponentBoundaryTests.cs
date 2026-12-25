@@ -27,7 +27,7 @@ public class ComponentBoundaryTests
     /// <summary>How a tree reaches the lowering.</summary>
     public enum Door
     {
-        /// <summary><see cref="WebRealizer.Lower(VisualNode, IAppTheme, float, StyleSink?, Density, ComponentBoundary?)"/>:
+        /// <summary><see cref="WebRealizer.Lower(VisualNode, IAppTheme, TypeScale?, StyleSink?, Density, ComponentBoundary?)"/>:
         /// no host, no frame.</summary>
         Hostless,
 

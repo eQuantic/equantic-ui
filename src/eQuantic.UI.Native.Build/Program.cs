@@ -488,7 +488,7 @@ byte[] Rasterize(VisualNode root, int pixels, bool transparent = false)
     // at the type's own size, and with its motion at rest, which is the one picture an icon is.
     var settings = new SystemSettings
     {
-        Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = true, TypeScale = 1,
+        Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = true, TypeScale = TypeScale.None,
     };
     var host = new PhotonHost(root, theme, settings, canvas, canvas, measurer)
     {
