@@ -13,11 +13,11 @@ public class CSharpReadingWorkTests
         project.Add("Circle.cs", "public class Circle { }");
         var file = project.File("Program.cs");
         var document = CodeDocument.FromText("class P\n{\n    void M()\n    {\n    }\n}");
-        var read = await file.ReadAsync(document, default);
 
         (await file.SymbolsAsync(document, default)).Should().ContainSingle();
         (await file.FoldsAsync(document, default)).Should().HaveCount(2);
 
-        read.TryGetSemanticModel(out _).Should().BeFalse();
+        // Read again and not before: a question sets the file's text, and what it read is of that text.
+        (await file.ReadAsync(document, default)).TryGetSemanticModel(out _).Should().BeFalse();
     }
 }
