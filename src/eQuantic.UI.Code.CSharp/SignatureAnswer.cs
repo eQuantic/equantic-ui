@@ -31,14 +31,16 @@ internal sealed class SignatureAnswer
     public static async Task<CodeSignatureHelp?> OfAsync(Document read, int at, CancellationToken cancellation)
     {
         var root = await read.GetSyntaxRootAsync(cancellation).ConfigureAwait(false);
-        if (ListAt(root!, at) is not { } list) return null;
+        var lists = ListsAt(root!, at).ToList();
+        if (lists.Count == 0) return null;
         var model = await read.GetSemanticModelAsync(cancellation).ConfigureAwait(false);
-        return new SignatureAnswer(model!, list, at).Help();
+        // An array's index, a nameof and a name nobody declared can call nothing, and are an argument of the call around them.
+        return lists.Select(list => new SignatureAnswer(model!, list, at).Help()).FirstOrDefault(help => help is not null);
     }
 
-    /// <summary>The list of arguments <paramref name="at"/> is in, the innermost. The statements of a lambda are a place of their own,
-    /// where the call the lambda is given to is no longer what is being written.</summary>
-    private static SyntaxNode? ListAt(SyntaxNode root, int at)
+    /// <summary>The lists of arguments <paramref name="at"/> is in, the innermost first. The statements of a lambda are a place of their
+    /// own, where the call the lambda is given to is no longer what is being written.</summary>
+    private static IEnumerable<SyntaxNode> ListsAt(SyntaxNode root, int at)
     {
         var token = root.FindToken(at);
         if (token.SpanStart >= at) token = token.GetPreviousToken();
@@ -52,9 +54,8 @@ internal sealed class SignatureAnswer
                 TypeArgumentListSyntax list => (list.LessThanToken, list.GreaterThanToken),
                 _ => default,
             };
-            if (!open.IsKind(SyntaxKind.None) && at >= open.Span.End && (close.IsMissing || at <= close.SpanStart)) return node;
+            if (!open.IsKind(SyntaxKind.None) && at >= open.Span.End && (close.IsMissing || at <= close.SpanStart)) yield return node;
         }
-        return null;
     }
 
     private CodeSignatureHelp? Help()
@@ -70,15 +71,15 @@ internal sealed class SignatureAnswer
     private IEnumerable<ISymbol> Candidates() => _list.Parent switch
     {
         InvocationExpressionSyntax call => Methods(call.Expression),
-        ObjectCreationExpressionSyntax made => Constructors(_model.GetTypeInfo(made.Type).Type),
-        BaseObjectCreationExpressionSyntax made => Constructors(_model.GetTypeInfo(made) is var type ? type.Type ?? type.ConvertedType : null),
+        ObjectCreationExpressionSyntax made => Made(_model.GetTypeInfo(made.Type).Type),
+        BaseObjectCreationExpressionSyntax made => Made(_model.GetTypeInfo(made) is var type ? type.Type ?? type.ConvertedType : null),
         ConstructorInitializerSyntax { Parent: ConstructorDeclarationSyntax holder } chained when _model.GetDeclaredSymbol(holder) is { } itself =>
             chained.IsKind(SyntaxKind.BaseConstructorInitializer) ? Constructors(itself.ContainingType.BaseType)
             : Constructors(itself.ContainingType).Where(each => !SymbolEqualityComparer.Default.Equals(each, itself)),
         PrimaryConstructorBaseTypeSyntax based => Constructors(_model.GetTypeInfo(based.Type).Type),
-        AttributeSyntax attribute => Constructors(_model.GetTypeInfo(attribute).Type),
-        ElementAccessExpressionSyntax access => _model.GetIndexerGroup(access.Expression),
-        ElementBindingExpressionSyntax binding when binding.FirstAncestorOrSelf<ConditionalAccessExpressionSyntax>() is { } access => _model.GetIndexerGroup(access.Expression),
+        AttributeSyntax attribute => Made(_model.GetTypeInfo(attribute).Type),
+        ElementAccessExpressionSyntax access => Indexers(access.Expression),
+        ElementBindingExpressionSyntax binding => Indexers(ReceiverOf(binding)),
         GenericNameSyntax generic => Named(generic),
         _ => [],
     };
@@ -87,12 +88,67 @@ internal sealed class SignatureAnswer
     {
         var group = _model.GetMemberGroup(called).OfType<IMethodSymbol>().ToList();
         if (group.Count == 0 && _model.GetTypeInfo(called).Type is INamedTypeSymbol { DelegateInvokeMethod: { } invoke }) return [invoke];
+        group.RemoveAll(each => !_model.IsAccessible(_at, each));
+        if (called is SimpleNameSyntax) return IsStatic(called) ? group.Where(each => each.IsStatic || each.MethodKind == MethodKind.LocalFunction) : group;
         if (called is not MemberAccessExpressionSyntax { Expression: var on }) return group;
         // A type has the static ones, and a value the others. A property named as its type is both.
         var holder = _model.GetSymbolInfo(on).Symbol;
         var ofType = holder is INamespaceOrTypeSymbol;
         if (!ofType && holder is not null && holder.Name == _model.GetTypeInfo(on).Type?.Name) return group;
         return group.Where(each => each.IsStatic == ofType);
+    }
+
+    /// <summary>Whether <paramref name="place"/> has no instance: a static member or function, a field's value, what a constructor hands
+    /// to another, an attribute.</summary>
+    private static bool IsStatic(SyntaxNode place)
+    {
+        foreach (var node in place.Ancestors())
+        {
+            switch (node)
+            {
+                case LocalFunctionStatementSyntax { Modifiers: var modifiers } when modifiers.Any(SyntaxKind.StaticKeyword):
+                case AnonymousFunctionExpressionSyntax { Modifiers: var given } when given.Any(SyntaxKind.StaticKeyword):
+                case ConstructorInitializerSyntax or PrimaryConstructorBaseTypeSyntax or AttributeSyntax:
+                case EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax or VariableDeclaratorSyntax { Parent.Parent: BaseFieldDeclarationSyntax } }:
+                    return true;
+                case MemberDeclarationSyntax member:
+                    return member.Modifiers.Any(SyntaxKind.StaticKeyword);
+            }
+        }
+        return false;
+    }
+
+    private IEnumerable<ISymbol> Indexers(ExpressionSyntax? on) => TypeOf(on) is { } type
+        ? _model.LookupSymbols(_at, type, WellKnownMemberNames.Indexer).Where(each => each is IPropertySymbol { IsIndexer: true }) : [];
+
+    /// <summary>What <paramref name="binding"/> is asked of, in <c>a?.B</c> and <c>a?[0]</c>. In <c>a?[0]?.B</c> the index is itself what
+    /// the second is asked of, and is asked of <c>a</c>.</summary>
+    private static ExpressionSyntax? ReceiverOf(ExpressionSyntax binding) =>
+        binding.Ancestors().OfType<ConditionalAccessExpressionSyntax>().FirstOrDefault(each => each.WhenNotNull.Span.Contains(binding.Span))?.Expression;
+
+    /// <summary>The type of <paramref name="on"/>, and of a nullable value the one it has when it has one.</summary>
+    private ITypeSymbol? TypeOf(ExpressionSyntax? on) => on is null ? null : _model.GetTypeInfo(on).Type switch
+    {
+        INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T, TypeArguments: [var value] } => value,
+        var type => type,
+    };
+
+    /// <summary>The constructors <c>new</c> can call. A protected one is a derived class's to hand arguments to and not to make one
+    /// with, unless the code is the class's own.</summary>
+    private IEnumerable<IMethodSymbol> Made(ITypeSymbol? type) => Constructors(type).Where(each => each.DeclaredAccessibility switch
+    {
+        Accessibility.Protected or Accessibility.ProtectedAndInternal => IsOfItsOwn(each.ContainingType),
+        Accessibility.ProtectedOrInternal => SymbolEqualityComparer.Default.Equals(each.ContainingAssembly, _model.Compilation.Assembly) || IsOfItsOwn(each.ContainingType),
+        _ => true,
+    });
+
+    private bool IsOfItsOwn(INamedTypeSymbol type)
+    {
+        for (var each = _model.GetEnclosingSymbol(_at); each is not null; each = each.ContainingSymbol)
+        {
+            if (SymbolEqualityComparer.Default.Equals(each.OriginalDefinition, type.OriginalDefinition)) return true;
+        }
+        return false;
     }
 
     private IEnumerable<IMethodSymbol> Constructors(ITypeSymbol? type) => type is INamedTypeSymbol { TypeKind: not TypeKind.Delegate } named
@@ -104,9 +160,10 @@ internal sealed class SignatureAnswer
         {
             QualifiedNameSyntax qualified when qualified.Right == generic => qualified.Left,
             MemberAccessExpressionSyntax access when access.Name == generic => access.Expression,
+            MemberBindingExpressionSyntax binding => ReceiverOf(binding),
             _ => (ExpressionSyntax?)null,
         };
-        var holder = left is null ? null : _model.GetSymbolInfo(left).Symbol as INamespaceOrTypeSymbol ?? _model.GetTypeInfo(left).Type;
+        var holder = left is null ? null : _model.GetSymbolInfo(left).Symbol as INamespaceOrTypeSymbol ?? TypeOf(left);
         return _model.LookupSymbols(generic.SpanStart, holder, generic.Identifier.ValueText, includeReducedExtensionMethods: true)
             .Where(each => each is INamedTypeSymbol { Arity: > 0 } or IMethodSymbol { Arity: > 0 });
     }
@@ -144,15 +201,27 @@ internal sealed class SignatureAnswer
         var parameters = ParametersOf(called);
         for (var i = 0; i < _written.Values.Count; i++)
         {
-            var (_, value, byReference) = _written.Values[i];
+            var (_, value, handed) = _written.Values[i];
             if (value.IsMissing) continue;
             if (_written.ParameterOf(i, parameters) is not (>= 0 and var index)) return false;
             var parameter = parameters[index];
-            if (byReference != parameter.RefKind is RefKind.Ref or RefKind.Out) return false;
-            if (!byReference && !Converts(value, parameter.Type) && !(parameter.IsParams && Converts(value, ElementOf(parameter.Type)))) return false;
+            if (!IsTaken(handed, parameter.RefKind)) return false;
+            if (handed is SyntaxKind.OutKeyword) continue;
+            // What is handed as it stands is of the parameter's own type.
+            if (handed is not SyntaxKind.None && !IsOpen(parameter.Type) && !_model.ClassifyConversion(value, parameter.Type).IsIdentity) return false;
+            if (handed is SyntaxKind.None && !Converts(value, parameter.Type) && !(parameter.IsParams && Converts(value, ElementOf(parameter.Type)))) return false;
         }
         return true;
     }
+
+    /// <summary>Whether a parameter of <paramref name="kind"/> takes an argument written with <paramref name="handed"/>.</summary>
+    private static bool IsTaken(SyntaxKind handed, RefKind kind) => kind switch
+    {
+        RefKind.Ref => handed is SyntaxKind.RefKeyword,
+        RefKind.Out => handed is SyntaxKind.OutKeyword,
+        RefKind.In or RefKind.RefReadOnlyParameter => handed is not SyntaxKind.OutKeyword,
+        _ => handed is SyntaxKind.None,
+    };
 
     private bool Converts(ExpressionSyntax value, ITypeSymbol type) => IsOpen(type) || _model.ClassifyConversion(value, type).IsImplicit;
 

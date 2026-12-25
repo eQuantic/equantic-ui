@@ -14,7 +14,8 @@ A caret right after a name SHALL be on it. A comment, a word of the language and
 
 Inside a list of arguments, of an index, of an attribute or of type arguments, a file SHALL answer the signatures that can be
 called there, those the code can reach and no other, with the parameter of the argument at the caret in each. The one that applies
-SHALL be the one the call binds to, and, while it is not whole, the first whose parameters take what is written.
+SHALL be the one the call binds to, and, while it is not whole, the first whose parameters take what is written. Where the
+innermost list can call nothing, the signatures SHALL be those of the list around it.
 
 #### Scenario: The second argument
 
@@ -25,6 +26,16 @@ SHALL be the one the call binds to, and, while it is not whole, the first whose 
 
 - **WHEN** the caret is on `true` in `c.Grow(twice: true, by: "")`
 - **THEN** the parameter marked is `twice`, wherever it stands in the signature
+
+#### Scenario: An index inside a call
+
+- **WHEN** the caret is on the index of an array in `c.Grow(names[0], `
+- **THEN** the panel stays on `Grow`, since an array's index has no signature
+
+#### Scenario: A static method
+
+- **WHEN** a static method calls `N(`, and its class has an instance `N` and a static one
+- **THEN** the panel shows the static one alone
 
 #### Scenario: The statements of a lambda
 

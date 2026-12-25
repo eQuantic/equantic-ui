@@ -24,7 +24,7 @@ internal sealed class DocumentOutline(TextLines lines)
         DelegateDeclarationSyntax type => [Said(type.Identifier, CodeSymbolKind.Class, type, Called(type.ParameterList, type.ReturnType))],
         MethodDeclarationSyntax method => [Said(method.Identifier, CodeSymbolKind.Method, method, Called(method.ParameterList, method.ReturnType))],
         LocalFunctionStatementSyntax local => [Said(local.Identifier, CodeSymbolKind.Function, local, Called(local.ParameterList, local.ReturnType))],
-        GlobalStatementSyntax statement => Declared(statement.ChildNodes()),
+        GlobalStatementSyntax => Inside(node),
         ConstructorDeclarationSyntax constructor => [Said(constructor.Identifier, CodeSymbolKind.Constructor, constructor, Called(constructor.ParameterList, null))],
         DestructorDeclarationSyntax destructor => [Said("~" + destructor.Identifier.Text, CodeSymbolKind.Method, destructor, destructor.Identifier.Span, null)],
         PropertyDeclarationSyntax property => [Said(property.Identifier, CodeSymbolKind.Property, property, Typed(property.Type))],

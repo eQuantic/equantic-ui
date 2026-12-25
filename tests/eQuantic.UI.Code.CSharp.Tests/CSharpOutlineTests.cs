@@ -86,7 +86,8 @@ public class CSharpOutlineTests
 
     [Fact]
     public async Task AProgramsFunctions_AreSymbols() =>
-        (await SymbolsAsync("var a = 1;\nint Twice(int of) => of * 2;\nclass P;")).Should().Be("Function Twice [(int of) : int] @Twice\nClass P @P");
+        (await SymbolsAsync("var a = 1;\nint Twice(int of) => of * 2;\nif (a > 0) { void Deep() { void Deeper() { } } }\nclass P;")).Should().Be(
+            "Function Twice [(int of) : int] @Twice\nFunction Deep [() : void] @Deep\n  Function Deeper [() : void] @Deeper\nClass P @P");
 
     // ---- folds ------------------------------------------------------------------------------------------
 

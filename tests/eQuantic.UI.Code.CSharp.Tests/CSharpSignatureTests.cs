@@ -82,6 +82,12 @@ public class CSharpSignatureTests
     [InlineData("void N(int a) { } void N(params string[] all) { }", "N(\"a\"|, )", "void P.N(«params string[] all»)")]
     [InlineData("void N(int a) { } void N(params List<string> all) { }", "N(\"a\"|, )", "void P.N(«params List<string> all»)")]
     [InlineData("void N(int a, int b) { } void N(ref int a, int b) { }", "N(ref x, |)", "void P.N(ref int a, «int b»)")]
+    [InlineData("void N(int a, int b) { } void N(in int a, string b) { }", "N(in x, |)", "void P.N(in int a, «string b»)")]
+    [InlineData("void N(int a, int b) { } void N(in int a, string b) { }", "N(b: \"\", a: x|, )", "void P.N(«in int a», string b)")]
+    [InlineData("void N(int a, int b) { } void N(ref readonly int a, string b) { }", "N(ref x, |)", "void P.N(ref readonly int a, «string b»)")]
+    [InlineData("void N(ref int a, int b) { } void N(in int a, string b) { }", "N(in x, |)", "void P.N(in int a, «string b»)")]
+    [InlineData("void N(in string a, int b) { } void N(in int a, string b) { }", "N(in x, |)", "void P.N(in int a, «string b»)")]
+    [InlineData("void N(in int a, int b) { } void N(out int a, string b) { a = 0; }", "N(out x, |)", "void P.N(out int a, «string b»)")]
     [InlineData("void N(out int a, int b) { a = 0; } void N(int a, int b) { }", "N(x, |)", "void P.N(int a, «int b»)")]
     [InlineData("void N(int a, bool b, int c) { } void N(string a, int b, int c) { }", "N(1, |)", "void P.N(int a, «bool b», int c)")]
     [InlineData("void N(int a, bool b, int c) { } void N(string a, int b, int c) { }", "N(b: 1, |)", "void P.N(«string a», int b, int c)")]
@@ -108,6 +114,10 @@ public class CSharpSignatureTests
     [InlineData("class P { void M(Circle c) { c.Grow(c[|]); } }", "int Circle.this[«int index»]")]
     [InlineData("class P { void M(Circle c) { c.Grow(c[1]|); } }", "void Circle.Grow(«int by»)")]
     [InlineData("class P { void M(Circle c) { c.Grow(c[1|]); } }", "int Circle.this[«int index»]")]
+    [InlineData("class P { void M(Circle c, string[] n) { c.Grow(n[|0], ); } }", "void Circle.Grow(«string by», bool twice = false)")]
+    [InlineData("class P { void M(Circle c) { c.Grow(nameof(|c), ); } }", "void Circle.Grow(«string by», bool twice = false)")]
+    [InlineData("class P { void M(Circle c) { c.Grow(Missing(|)); } }", "void Circle.Grow(«int by»)")]
+    [InlineData("class P { void M(Circle c) { c.Grow(Missing<|>()); } }", "void Circle.Grow(«int by»)")]
     public async Task ACallInsideAnother_IsTheOneTheCaretIsIn(string code, string shown) => Shown((await InAsync(code))!).Should().Be(shown);
 
     [Theory]
@@ -121,6 +131,56 @@ public class CSharpSignatureTests
     [InlineData("class P { void M(int[] a) { var x = a[|]; } }")]
     [InlineData("class P { void M(int a) { if (a < |) { } } }")]
     public async Task WhereNoCallIsWritten_NothingIsSaid(string code) => (await InAsync(code)).Should().BeNull();
+
+    /// <summary>What a place can call: a static one no instance member, another class nothing private, and <c>new</c> no constructor
+    /// left to a derived class.</summary>
+    [Theory]
+    [InlineData("static void M() { N(|); }", "void P.N(int a)")]
+    [InlineData("int A = N(|);", "void P.N(int a)")]
+    [InlineData("int A { get; } = N(|);", "void P.N(int a)")]
+    [InlineData("P() : this(N(|)) { } P(int a) { }", "void P.N(int a)")]
+    [InlineData("void M() { static void L() { N(|); } }", "void P.N(int a)")]
+    [InlineData("void M() { Action a = static () => N(|); }", "void P.N(int a)")]
+    [InlineData("void M() { N(|); }", "void P.N()", "void P.N(int a)")]
+    [InlineData("void M() { int A = N(|); }", "void P.N()", "void P.N(int a)")]
+    [InlineData("static void M() { void L() { } L(|); }", "void L()")]
+    [InlineData("void M(Hidden h) { h.Secret(|); }")]
+    [InlineData("void M(Hidden h) { h.Half(|); }", "void Hidden.Half(int a)")]
+    [InlineData("void M(Hidden h) { var a = h[|]; }", "int Hidden.this[int index]")]
+    [InlineData("void M() { new Hidden(|); }", "Hidden()")]
+    public async Task APlace_SaysOnlyWhatItCanCall(string member, params string[] signatures)
+    {
+        const string Hidden = "class Hidden { public Hidden() { } protected Hidden(string a) { } void Secret(int a) { } public void Half(int a) { } void Half() { } public int this[int index] => 1; int this[string index] => 1; }";
+        var said = await InAsync($"class P : Hidden {{ void N() {{ }} static void N(int a) {{ }} {member} }} {Hidden}");
+
+        (said?.Signatures.Select(each => each.Label) ?? []).Should().Equal(signatures);
+    }
+
+    [Theory]
+    [InlineData("class P : Circle { P() : base(|) { } }", 3)]
+    [InlineData("class P { protected P(int a) { } void M() { new P(|); } }", 1)]
+    [InlineData("class P { protected P(int a) { } class Q { void M() { new P(|); } } }", 1)]
+    [InlineData("class P { protected internal P(int a) { } } class Q : P { Q() : base(1) { } void M() { new P(|); } }", 1)]
+    [InlineData("class P : System.Exception { void M() { new P(|); } }", 1)]
+    public async Task AProtectedConstructor_IsItsClassesAndItsChildrens(string code, int signatures) =>
+        (await InAsync(code))!.Signatures.Should().HaveCount(signatures);
+
+    /// <summary>What stands after <c>?.</c> is asked of what stands before the first of them it belongs to.</summary>
+    [Theory]
+    [InlineData("var a = c?[|]?.ToString();", "Point Circles.this[«int index»]")]
+    [InlineData("var a = c?[0]?[|];", "int Point.this[«string name»]")]
+    [InlineData("var a = c?.Next?[|]?.X;", "Point Circles.this[«int index»]")]
+    [InlineData("var a = v?[|];", "int Pair.this[«bool first»]")]
+    [InlineData("var a = c?.Get<|>();", "Get<«T»>")]
+    [InlineData("var a = c?.Next?.Get<|>();", "Get<«T»>")]
+    [InlineData("var a = v?.Of<|>();", "Of<«V»>")]
+    public async Task AfterAQuestionMark_ItIsAskedOfWhatIsBeforeIt(string statement, string shown) =>
+        Shown((await InAsync($$"""
+            class P { int Get<Mine>() => 1; void M(Circles c, Pair? v) { {{statement}} } }
+            class Circles { public Point this[int index] => null!; public Circles Next => this; public T Get<T>() => default!; }
+            class Point { public int this[string name] => 1; public int X; }
+            struct Pair { public int this[bool first] => 1; public V Of<V>() => default!; }
+            """))!).Should().Be(shown);
 
     [Theory]
     [InlineData("class P { List<|> A; }", "List<«T»>")]

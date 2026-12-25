@@ -64,6 +64,7 @@ public sealed class Pad : StatefulComponent
         var editor = (place.Document == _shapes.Caption ? _shapes : _script).Editor;
         editor.Selection = place.Range;
         editor.RevealInCenterIfOutsideView(place.Range.Start);
+        editor.RequestFocus();
     });
 
     private CodeEditor EditorOf(string path, string code, bool autofocus)

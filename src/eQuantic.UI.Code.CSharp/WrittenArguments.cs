@@ -7,17 +7,17 @@ namespace eQuantic.UI.Code.CSharp;
 
 /// <summary>The arguments of a call as they are written so far, and which of them a caret is on.</summary>
 /// <param name="Values">Each argument, with the name it is given by, or null for one given by its place. The expression of one not
-/// written yet is missing.</param>
+/// written yet is missing. Handed is the <c>ref</c>, <c>out</c> or <c>in</c> it is written with, or none.</param>
 /// <param name="Current">The argument the caret is on, an index into <paramref name="Values"/>.</param>
-internal sealed record WrittenArguments(IReadOnlyList<(string? Name, ExpressionSyntax Value, bool ByReference)> Values, int Current)
+internal sealed record WrittenArguments(IReadOnlyList<(string? Name, ExpressionSyntax Value, SyntaxKind Handed)> Values, int Current)
 {
     public static WrittenArguments Of(SyntaxNode list, int at) => list switch
     {
         BaseArgumentListSyntax { Arguments: var given } =>
-            new([.. given.Select(each => (each.NameColon?.Name.Identifier.ValueText, each.Expression, !each.RefKindKeyword.IsKind(SyntaxKind.None)))], Before(given, at)),
+            new([.. given.Select(each => (each.NameColon?.Name.Identifier.ValueText, each.Expression, each.RefKindKeyword.Kind()))], Before(given, at)),
         AttributeArgumentListSyntax { Arguments: var given } =>
-            new([.. given.Select(each => (each.NameColon?.Name.Identifier.ValueText ?? each.NameEquals?.Name.Identifier.ValueText, each.Expression, false))], Before(given, at)),
-        TypeArgumentListSyntax { Arguments: var given } => new([.. given.Select(each => ((string?)null, (ExpressionSyntax)each, false))], Before(given, at)),
+            new([.. given.Select(each => (each.NameColon?.Name.Identifier.ValueText ?? each.NameEquals?.Name.Identifier.ValueText, each.Expression, SyntaxKind.None))], Before(given, at)),
+        TypeArgumentListSyntax { Arguments: var given } => new([.. given.Select(each => ((string?)null, (ExpressionSyntax)each, SyntaxKind.None))], Before(given, at)),
         _ => new([], 0),
     };
 

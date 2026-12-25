@@ -48,6 +48,9 @@ opening parenthesis, and a method that returns a tuple has one before its own. I
 many it takes, whose parameters take the arguments written so far. An argument given by name is the parameter's of that name in each
 overload, wherever it stands in it.
 
+**A list that can call nothing leaves the panel to the one around it.** An array's index, a `nameof` and a name nobody declared have
+no signature, and an answer of none closes the panel, which a comma does not open again.
+
 **The statements of a lambda are a place of their own.** The caret is inside the call the lambda is given to, and that call is not
 what is being written. An expression's lambda leaves the panel open.
 
