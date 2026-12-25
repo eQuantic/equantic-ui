@@ -304,9 +304,7 @@ public class RecordTypeEmitter
     {
         if (!_annotations || value != "null") return "";
         var ts = TsTypeOf(type);
-        return ts == "any" || ts.EndsWith(" | null", StringComparison.Ordinal)
-            ? $": {ts}"
-            : $": {TypeScriptEmitter.OrNull(ts)}";
+        return $": {TypeScriptEmitter.OrNullOf(ts)}";
     }
 
     /// <summary>The type a member's declaration declares: a positional parameter's, a property's or a field's.</summary>
@@ -694,6 +692,7 @@ public class RecordTypeEmitter
             foreach (var member in TypeInitializer.Members(type, name, TypeInitializer.Collect(type, ModelFor, TsTypeOf, typeSyntax => DefaultOf(typeSyntax), StaticValue),
                          _converter, _lowering, _annotations, JsLayout.Compact))
                 sb.Append(Written(member));
+        foreach (var member in StaticsAClassHides.HandedOn(type, ModelFor(type), _annotations)) sb.Append(Written(member));
 
         // PROPERTIES with a body — computed, on the instance (`Start => Anchor <= Focus ? … : …`)
         // or static (`static Foo Empty => …`, the factory idiom). A record is a value with
