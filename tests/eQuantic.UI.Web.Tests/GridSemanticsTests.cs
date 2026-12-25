@@ -74,11 +74,7 @@ public class GridSemanticsTests
     public void AGridOpenInACell_KeepsItsOwnIds_AndTheCellsAroundItKeepTheirCount()
     {
         var holding = new Pressable(Month(), () => { }) { Role = PressableRole.GridCell, Label = "Due" };
-        var page = Render(new Navigable(_ => { }, [Row(Cell("first", false), holding, Cell("last", false))])
-        {
-            Label = "Tasks",
-            ActiveCell = (0, 2),
-        });
+        var page = Render(new Navigable(_ => { }, [Row(Cell("first", false), holding, Cell("last", false))], "Tasks", activeCell: (0, 2)));
 
         var grids = Walk(page).Where(node => node.Attributes.GetValueOrDefault("role") == "grid").ToList();
         grids.Select(grid => Walk(grid)

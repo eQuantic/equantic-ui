@@ -126,9 +126,9 @@ public class ContextTargetHostTests
         {
             var row = new Row(gap: 4);
             row.Add(Cell("first", new Box(new BoxStyle { Width = 40, Height = 40 })));
-            row.Add(Cell("holding", table ? Table() : new Navigable(_ => { }, [Days()]) { Label = "July", ActiveCell = (0, 0) }));
+            row.Add(Cell("holding", table ? Table() : new Navigable(_ => { }, [Days()], "July", activeCell: (0, 0))));
             row.Add(Cell("last", new Box(new BoxStyle { Width = 40, Height = 40 })));
-            return new Navigable(_ => { }, [row]) { Label = "Tasks", ActiveCell = (0, 2) };
+            return new Navigable(_ => { }, [row], "Tasks", activeCell: (0, 2));
         }
 
         private Row Days()

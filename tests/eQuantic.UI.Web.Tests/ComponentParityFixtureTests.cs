@@ -535,8 +535,8 @@ public class ComponentParityFixtureTests
         // The element each row of a grid is lowered inside carries the row's key, and none where the row has none: the key
         // the build of a row that is a component gives its own root stays on that root (#2566).
         ("navigable-keyed-rows", new Navigable(_ => { },
-                [GridRow(null, "Name"), GridRow("a", "Ada"), GridRow("b", "Bo"), new Building(GridRow("c", "Cy"))])
-            { Label = "People", HasHeaderRow = true }, NoPresses),
+                [GridRow(null, "Name"), GridRow("a", "Ada"), GridRow("b", "Bo"), new Building(GridRow("c", "Cy"))],
+                "People", hasHeaderRow: true), NoPresses),
         // So does the cell a stack lowers a layer in, and the wrapper a custom layout lowers a LayoutId in (#2566).
         ("stack-keyed-layers", Stacked(
             new Text("Under", TypeRole.BodyM, Theme.TextPrimary) { Key = "a" },
