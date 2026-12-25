@@ -505,6 +505,11 @@ public class TypeScriptEmitter
         (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => ProjectCompilation)).Of(names,
             name => { if (at is not null) _converter.Report(at, ConversionSeverity.Error, "EQ0003", RecordTypeEmitter.RuntimeSetRefusal(name)); });
 
+    /// <summary><paramref name="module"/> with the app's own classes registered for the capabilities its imports of the library
+    /// ask for (<see cref="AppCapabilities"/>).</summary>
+    private JsModule Answering(JsModule module, string self, SyntaxNode? at) =>
+        at is null ? module : _converter.AppCapabilities(RuntimeModules, names => RuntimeImportsOf(names, at)).Answering(module, self, at);
+
     /// <summary>Forwarded to the converter — see <see cref="CSharpToJsConverter.ProjectCompilation"/>.</summary>
     internal Compilation? ProjectCompilation
     {
@@ -1057,7 +1062,7 @@ public class TypeScriptEmitter
         // The builder recorded its mappings against its own text, and the module puts the imports above
         // it: every segment moves down by what stands above it, or a frame read through the map lands
         // that many lines too early (#293).
-        var module = new JsModule(imports, componentCode);
+        var module = Answering(new JsModule(imports, componentCode), component.Name, component.ClassSyntax);
         _builder.ShiftMappings(JsModuleWriter.BodyLine(module));
         return JsModuleWriter.Write(module);
     }
@@ -3228,7 +3233,7 @@ public class TypeScriptEmitter
                 imports.Add(new JsImport([ct], $"./{ct}"));
             else if (!Referenced.IsModule(ct)) ReportIfKeptOut(ct, member);
         }
-        var module = new JsModule(imports, builder.ToString());
+        var module = Answering(new JsModule(imports, builder.ToString()), name, member);
         builder.ShiftMappings(JsModuleWriter.BodyLine(module));
         return JsModuleWriter.Write(module);
     }
@@ -3456,7 +3461,7 @@ public class TypeScriptEmitter
             else if (!Referenced.IsModule(ct)) ReportIfKeptOut(ct, cls);
         }
         var erased = ErasedTypeParameters(cls, emitted);
-        var module = new JsModule(imports, erased.Length == 0 ? builder.ToString() : builder.ToString().TrimEnd('\n') + "\n\n" + erased);
+        var module = Answering(new JsModule(imports, erased.Length == 0 ? builder.ToString() : builder.ToString().TrimEnd('\n') + "\n\n" + erased), name, cls);
         // The class's mappings were recorded against its own text; the imports stand above it.
         builder.ShiftMappings(JsModuleWriter.BodyLine(module));
         return JsModuleWriter.Write(module);

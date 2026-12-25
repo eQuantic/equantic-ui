@@ -14,10 +14,10 @@ import { hydration, open } from '../support/pages';
 
 const manifest = JSON.parse(readFileSync(
   join(__dirname, '../../../samples/DefaultUIDashboard/wwwroot/_equantic/runtime/runtime.modules.json'), 'utf8')) as
-  { capabilities: Record<string, string>; imports: Record<string, string[]> };
+  { capabilities: Record<string, { class: string; file: string }>; imports: Record<string, string[]> };
 
 /** The classes a browser answers the SDK's capabilities with, each a module of the set of its own name. */
-const realizations = new Set(Object.values(manifest.capabilities));
+const realizations = new Set(Object.values(manifest.capabilities).map((capability) => capability.class));
 
 /** The names of the set's modules the page at `route` fetched, once it is on screen and idle. */
 async function modulesOf(page: Page, route: string): Promise<string[]> {

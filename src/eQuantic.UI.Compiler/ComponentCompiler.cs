@@ -572,6 +572,7 @@ public class ComponentCompiler
         // would answer for a use this one's writers left unrecorded (#830).
         _tsEmitter.WrittenTwins.Clear();
         var result = CompileModule(component, referenced);
+        if (!result.Success) SayWhatKeepsItOnTheServer(component, result);
         // Read here and nowhere else: the emitter's records are cleared by the next module's compile.
         var written = result.Written ?? _tsEmitter.WrittenTwins;
         result.Written = null;
@@ -582,6 +583,22 @@ public class ComponentCompiler
             result.WrittenUnimported = written.Unimported(ReferencedNames.CodeOf(result.TypeScript), result.TypeScript);
         }
         return result;
+    }
+
+    /// <summary>
+    /// An error in the class the app registers for a capability of the SDK's says why the class is compiled for the browser and
+    /// what leaves it on the server (#2967): the line that registers it is in <c>Program.cs</c>, and the class may have run on
+    /// the server alone for as long as the app has existed.
+    /// </summary>
+    private void SayWhatKeepsItOnTheServer(ComponentDefinition component, CompilationResult result)
+    {
+        if (_services.Capabilities.IsEmpty || component.SyntaxTree is null || DeclarationOf(component) is not { } declaration
+            || _semanticModelProvider.GetSemanticModel(component.SyntaxTree).GetDeclaredSymbol(declaration) is not INamedTypeSymbol self
+            || _services.Capabilities.AnswersFor(self) is not { } capability || !Capabilities.ContainsKey(capability))
+            return;
+        foreach (var error in result.Errors)
+            error.Message += $" The app registers {self.Name} for {capability}, so it answers in the browser too. "
+                + CapabilityRegistrations.KeepsOnTheServer(self.Name);
     }
 
     /// <summary>

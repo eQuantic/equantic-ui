@@ -1,0 +1,96 @@
+## ADDED Requirements
+
+### Requirement: The class an app registers for a capability answers in the browser
+
+A class of the app's, or of a project it references, registered for a capability of the SDK's SHALL answer that capability in the
+browser as it does on the server and on Photon, with the lifetime the app wrote, for the code that crosses and for the components of
+the SDK's library that ask for the capability themselves, whichever of them a visit reaches first. The browser's own class SHALL answer
+where the app registers none, and where the class the app registers is marked `[ServerOnly]`.
+
+#### Scenario: A page that asks
+
+- **WHEN** an app writes `AddUI()` and `AddSingleton<IConsent, ShopConsent>()`, in either order, and a page takes `IConsent`
+- **THEN** the page is handed `ShopConsent` in the browser, and its module graph holds no class of the runtime's for the consent
+
+#### Scenario: A component of the library that asks
+
+- **WHEN** the same app draws `CookieConsent` on a page that takes no `IConsent`, and a visit opens that page first
+- **THEN** the banner reads and answers `ShopConsent`, and a page of the same visit that takes `IConsent` is handed that instance
+
+#### Scenario: A component of a referenced project
+
+- **WHEN** a class library the app references draws `CookieConsent`, and only the app names `ShopConsent`
+- **THEN** the banner answers `ShopConsent`
+
+#### Scenario: A class for the server alone
+
+- **WHEN** the class registered for `IConsent` is marked `[ServerOnly]`
+- **THEN** the server renders with it, the browser answers with its own class, and the app's is not compiled for the browser
+
+#### Scenario: A lifetime
+
+- **WHEN** an app writes `AddTransient<IConsent, ShopConsent>()`
+- **THEN** each resolution in the browser is handed a new `ShopConsent`
+
+#### Scenario: Two lines for one capability
+
+- **WHEN** an app registers `ShopConsent` and `OtherConsent` for `IConsent`, both able to cross
+- **THEN** the build fails with EQ2116, naming both and where each is registered
+
+#### Scenario: A `TryAdd` that registers nothing
+
+- **WHEN** an app writes `AddUI()` and then `TryAddSingleton<IConsent, ShopConsent>()` in the same body
+- **THEN** the browser answers with its own class, as the server does with its own
+
+### Requirement: A class registered for a capability that the browser cannot build fails the build
+
+The build SHALL fail where the class an app registers for a capability does what no browser does, takes what no browser can give, or
+is handed to the container by code only the server runs, and the message SHALL name the class, the capability and `[ServerOnly]`, the
+mark that leaves the browser's own class answering.
+
+#### Scenario: A class that reads a file
+
+- **WHEN** the class registered for `IAppStorage` calls `File.ReadAllText` and has no mark
+- **THEN** the build fails where it does, saying that the app registers it for `IAppStorage` and that `[ServerOnly]` keeps it on
+  the server
+
+#### Scenario: A class that takes the request
+
+- **WHEN** the class registered for `IConsent` takes an `IHttpContextAccessor`
+- **THEN** the build fails with EQ2116, naming the parameter and the mark
+
+#### Scenario: A class handed by a factory
+
+- **WHEN** an app writes `AddSingleton<IConsent>(_ => new ShopConsent())`
+- **THEN** the build fails with EQ2116, with the line that registers the class itself
+
+## MODIFIED Requirements
+
+### Requirement: A capability of the SDK reaches the browser where a page asks for it
+
+A component, a service or any other code that crosses SHALL get a capability of the SDK a browser has (`ICamera`, `IClock`)
+from the class of the runtime that answers it, written where the capability is resolved and imported by that module alone,
+unless the app registers a class of its own for it. The app SHALL register nothing for the runtime's class to answer, and the
+browser's container SHALL hold no capability until code asks for one. An interface of the app's own that carries the same simple
+name SHALL be answered by the class the app registered.
+
+#### Scenario: A page that takes the camera
+
+- **WHEN** a page takes `ICamera camera` through its constructor
+- **THEN** its module provides `new WebCamera()` under `ICamera`, imports `WebCamera` from the runtime's set, and the page reads
+  `camera.IsAvailable` as the browser answers it
+
+#### Scenario: Two pages that take the same capability
+
+- **WHEN** two pages of one visit each take `IServerEvents`
+- **THEN** both are handed the same instance
+
+#### Scenario: An interface of the app's with a capability's name
+
+- **WHEN** an app registers `AddSingleton<App.Shifts.IClock, ShiftClock>()` and a page takes `App.Shifts.IClock`
+- **THEN** the page is handed `ShiftClock`, whether or not another page of the visit asked for the SDK's `IClock` first
+
+#### Scenario: A capability no browser has
+
+- **WHEN** a page takes `ISecretStore? secrets`
+- **THEN** it is handed null

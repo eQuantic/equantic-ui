@@ -88,6 +88,11 @@ public class CSharpToJsConverter
         set => _context.AppServices = value;
     }
 
+    /// <summary>What says the app's own classes for the SDK's capabilities to the library, in the module being written — see
+    /// <see cref="AppCapabilities"/>.</summary>
+    internal AppCapabilities AppCapabilities(Services.RuntimeModules? modules, Func<IEnumerable<string>, IReadOnlyList<JsImport>> runtimeImports) =>
+        new(modules, _context, runtimeImports);
+
     /// <summary>The key a resolution in the browser names — see <see cref="BrowserServices.Key"/>.</summary>
     internal string ServiceKey(string key, ITypeSymbol? service, string? requiredBy, SyntaxNode at, bool mayBePassed) =>
         BrowserServices.Key(key, service, requiredBy, at, _context, mayBePassed);
