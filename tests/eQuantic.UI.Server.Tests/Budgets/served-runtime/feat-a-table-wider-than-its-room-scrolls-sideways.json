@@ -1,4 +1,4 @@
 {
-  "deltaBytes": 73,
+  "deltaBytes": 120,
   "bought": "a DataTable wider than its room scrolls sideways, and a flexible grid track takes a least width (#2722)"
 }
