@@ -577,8 +577,18 @@ export class PartStyle {
   pressed: PartDiff | null = null;
   disabled: PartDiff | null = null;
 
-  constructor(config?: Partial<PartStyle>) {
-    if (config) Object.assign(this, config);
+  /** A size arrives as a number where C# converted one (`[ConversionPassesThrough]`), and the twin makes it the size
+   * C# made (#2418). */
+  constructor(
+    config?: Partial<Omit<PartStyle, 'width' | 'height'>> & {
+      width?: SizeValue | number | null;
+      height?: SizeValue | number | null;
+    },
+  ) {
+    if (!config) return;
+    Object.assign(this, config);
+    this.width = SizeValue.from(config.width) ?? null;
+    this.height = SizeValue.from(config.height) ?? null;
   }
 
   /** C# `StatesNothing`: whether the look states no member at all. */
@@ -1323,6 +1333,7 @@ hashesByValue(DensityLadder);
 hashesByValue(ControlsTheme);
 hashesByValue(ButtonTheme);
 hashesByValue(ThemeColor);
+hashesByValue(ThemeBrush);
 hashesByValue(PartDiff);
 hashesByValue(PartStyle);
 hashesByValue(VariantStyles);

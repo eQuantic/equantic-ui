@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { Canvas } from './canvas-node';
 import { effectiveStyle } from './style-atomizer';
 import { TableViewport } from './table-nodes';
+import { PartStyle } from './theme-slots';
 import { SizeValue, WebContent } from './value-types';
 import {
   Box,
@@ -127,6 +128,19 @@ describe('a size handed as a number is the size C# made of it (#2418)', () => {
   it('ImagePattern(height)', () => {
     holdsLength(new ImagePattern('img/linen.png', 120, 80).height, 80);
     refusesLikeCSharp((dp) => new ImagePattern('img/linen.png', 120, dp));
+  });
+
+  // A part's look takes a box's own size (#2569), and `with` builds through the same config.
+  it('PartStyle.Width', () => {
+    holdsFixed(new PartStyle({ width: 96 }).width, 96);
+    holdsFixed(new PartStyle({ ...new PartStyle({ height: 8 }), width: 96 }).width, 96);
+    expect(new PartStyle({}).width).toBeNull();
+  });
+
+  it('PartStyle.Height', () => {
+    holdsFixed(new PartStyle({ height: 48 }).height, 48);
+    holdsFixed(new PartStyle({ ...new PartStyle({ width: 8 }), height: 48 }).height, 48);
+    expect(new PartStyle({}).height).toBeNull();
   });
 
   // Row and Column are the flex nodes eqc builds; both declare their sizes on FlexNode.
