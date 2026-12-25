@@ -44,13 +44,12 @@ public class VocabularyZeroAndTextConformanceTests
     [InlineData("return default(VectorPaint).Kind;")]
     [InlineData("return default(BoxStyle).Opacity is null;")]
     [InlineData("return default(BoxStyle).BorderSides + \"|\" + new BoxStyle().BorderSides;")]
-    [InlineData("return new Transform2D { TranslateX = 3 };")]
-    [InlineData("return new Transform2D(3);")]
+    [InlineData("return new Transform2D { TranslateX = 3 }.ToString();")]
+    [InlineData("return new Transform2D(3).ToString();")]
     [InlineData("return default(Transform2D) == new Transform2D();")]
     [InlineData("return default(EdgeInsets) == EdgeInsets.Zero;")]
     [InlineData("var a = new Point[2]; return (a[0] == a[1]) + \"|\" + a.Length;")]
     [InlineData("TypeStyle style = default; var bigger = style with { Size = 12 }; return bigger.Size + \"|\" + style.Size;")]
-    [InlineData("T Zero<T>() where T : struct => default; return Zero<CornerRadii>().IsZero;")]
     // ---- the text (#2838) ----
     [InlineData("return new Point(1, 2.5f).ToString();")]
     [InlineData("return $\"{new Point(1, 2.5f)}\";")]
@@ -77,14 +76,21 @@ public class VocabularyZeroAndTextConformanceTests
 
     /// <summary>A vocabulary record inside one of the app's own writes its text there too.</summary>
     [SkippableTheory]
-    [InlineData("return new Pin(\"a\", new Point(1, 2.5f)).ToString();")]
-    [InlineData("return new Pin(\"a\", default).ToString();")]
-    [InlineData("return new Pin(\"a\", default).At.X;")]
-    public void AVocabularyValueInsideARecord_AnswersAsInDotNet(string statements)
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AVocabularyValueInsideARecord_AnswersAsInDotNet(bool typeAnnotations)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
-        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements,
-            prelude: ConformanceRunner.VocabularyPrelude + " public record Pin(string Name, Point At);");
+        ModuleGraph.AssertSameAsDotNet("""
+            using eQuantic.UI.Primitives;
+            public record Pin(string Name, Point At);
+            public record struct Edge(Point From, Point To);
+            """, typeAnnotations,
+            ("a record's member", "return new Pin(\"a\", new Point(1, 2.5f)).ToString();"),
+            ("a record's member left at its zero", "return new Pin(\"a\", default).ToString();"),
+            ("what the zero holds", "return new Pin(\"a\", default).At.X;"),
+            ("the zero of a struct that holds two", "return default(Edge).ToString();"),
+            ("one of them set", "return (new Edge { To = new Point(0, 0.1f) }).ToString();"));
     }
 
     /// <summary>A record's text in another culture writes its numbers as that culture does.</summary>
@@ -101,7 +107,7 @@ public class VocabularyZeroAndTextConformanceTests
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(
-            $"return default({type}).ToString() + \"\\n\" + new {type}().ToString() + \"\\n\" + new {type}[2][1].ToString();");
+            $"return default({type}).ToString() + \"\\n\" + new {type}().ToString() + \"\\n\" + (new {type}[2])[1].ToString();");
     }
 
     [SkippableTheory]

@@ -277,6 +277,11 @@ export class BoxStyle implements Settled {
   foreground?: ColorTokenValue | null;
   /** What the text and icons inside that name no role, line limit, alignment or size take (C# `BoxStyle.Content`, #1577). */
   content?: ContentStyle | null;
+  gradient: LinearGradient | null = null;
+  /** The repeating artwork behind the content, painted in order, the last on top (C# `BoxStyle.Patterns`, #1937). */
+  patterns: (GridPattern | DrawingPattern | ImagePattern)[] | null = null;
+  /** The elliptical spotlight glow (null = none). */
+  glow: RadialGradient | null = null;
   cornerRadius: CornerRadii = new CornerRadii();
   borderWidth = 0;
   borderColor: ColorTokenValue = NO_COLOR;
@@ -284,17 +289,8 @@ export class BoxStyle implements Settled {
   borderSides = 15;
   elevation = 0;
   clip = false;
-  gradient: LinearGradient | null = null;
-  /** The repeating artwork behind the content, painted in order, the last on top (C# `BoxStyle.Patterns`, #1937). */
-  patterns: (GridPattern | DrawingPattern | ImagePattern)[] | null = null;
-  /** The elliptical spotlight glow (null = none). */
-  glow: RadialGradient | null = null;
   /** Spec S1 group opacity (null = opaque). */
   opacity?: number | null;
-  /** Spec S1 static transform (the Transform2D wire shape). */
-  transform?: unknown;
-  /** Spec S1 aspect-ratio constraint (0 = none). */
-  aspectRatio = 0;
   /** Spec S3 frosted glass (0 = none). */
   backdropBlur = 0;
   /** Custom shadow (glow/halo — full spec; null = none), composed list, and the glossy inner highlight. */
@@ -303,6 +299,10 @@ export class BoxStyle implements Settled {
   insetHighlight?: ColorTokenValue | null;
   /** Element blur (this box's own pixels). */
   blur = 0;
+  /** Spec S1 static transform (the Transform2D wire shape). */
+  transform?: unknown;
+  /** Spec S1 aspect-ratio constraint (0 = none). */
+  aspectRatio = 0;
   /** Spec S6: animates changes to the covered channels (null = snap). */
   transition?: TransitionSpec | null;
   /** Spec S5 state diffs: the box's own hover, and its control's focus and press. */

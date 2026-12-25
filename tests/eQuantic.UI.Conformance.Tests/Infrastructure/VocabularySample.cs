@@ -24,13 +24,19 @@ internal static class VocabularySample
         [typeof(ThemeColor)] = "new ThemeColor(null, ColorRole.OnBase, Variant.Info, null, 0.08f)",
         [typeof(FontFile)] = "new FontFile(\"App\", \"fonts/a.ttf\", 100, 900, true)",
         [typeof(LinearOpacityGradient)] = "new LinearOpacityGradient(45.5f, new OpacityStop[] { new OpacityStop(0, 1), new OpacityStop(1, 0.2f) })",
+        [typeof(DataPalette)] = $"new DataPalette(new ColorToken[] {{ {string.Join(", ", Enumerable.Repeat("new ColorToken(Color.White)", DataPalette.SeriesCeiling))} }}, "
+            + "new ColorToken[] { new ColorToken(Color.White), new ColorToken(Color.White) }, DataPalette.Default.Diverging, new ColorToken(Color.White), DataPalette.Default.Status)",
         [typeof(RadialOpacityGradient)] = "new RadialOpacityGradient(new Point(0.5f, 0.25f), RadialExtent.ClosestSide, new OpacityStop[] { new OpacityStop(0, 1), new OpacityStop(1, 0.2f) })",
     };
 
     /// <summary>The members whose accessor refuses a value of the right type.</summary>
     private static readonly Dictionary<(Type Type, string Member), string> Set = new()
     {
+        [(typeof(BoxStyle), nameof(BoxStyle.Collapsed))] = "new StyleDiff { Opacity = 0.5f }",
         [(typeof(ContentStyle), nameof(ContentStyle.IconSize))] = "20",
+        // A tile is sized by a fit or by its lengths, and its constructor takes the lengths.
+        [(typeof(DrawingPattern), nameof(DrawingPattern.Fit))] = "null",
+        [(typeof(ImagePattern), nameof(ImagePattern.Fit))] = "null",
         [(typeof(VectorShape), nameof(VectorShape.Hover))] = "new StyleDiff { Opacity = 0.5f }",
     };
 
@@ -52,6 +58,9 @@ internal static class VocabularySample
         if (type.Assembly != typeof(VisualNode).Assembly)
             throw new InvalidOperationException($"{nameof(VocabularySample)} has no sample of a {type}. Add one, so the member is executed on both sides.");
         if (depth > Depth) return type.IsValueType ? $"default({type.Name})" : "null!";
+        // A closed hierarchy's base is one of its kinds, the first by name.
+        if (type.IsAbstract)
+            type = type.Assembly.GetExportedTypes().Where(kind => !kind.IsAbstract && kind.IsSubclassOf(type)).OrderBy(kind => kind.Name, StringComparer.Ordinal).First();
         return Built.TryGetValue(type, out var built) ? built : Construction(type, seed, depth);
     }
 

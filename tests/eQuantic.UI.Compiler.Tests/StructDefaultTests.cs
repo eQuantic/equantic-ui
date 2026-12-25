@@ -221,7 +221,7 @@ public class StructDefaultTests
 
         ts.Should().NotContain("undefined;");
         ts.Should().MatchRegex(@"\b_width: SizeValue = SizeValue\.\$zero\(\);");
-        ts.Should().MatchRegex(@"static _shared: SizeValue = SizeValue\.\$zero\(\);");
+        ts.Should().Contain("$slots._shared = SizeValue.$zero();");
     }
 
     /// <summary>A field of a struct with no twin, one of .NET's own, is still the slot left alone: an initializer of

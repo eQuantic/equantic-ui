@@ -36,8 +36,8 @@ function printed(as: PrintedAs | undefined): Printed | undefined {
 
 /**
  * The text .NET writes for the vocabulary record called `name`. Its members are the twin's own, in the order the twin
- * declares them, which is C#'s; a record that prints a member it derives lists every one, since a getter is no key of
- * the twin (`printedMembers`).
+ * declares them, which is C#'s; a record that prints a member it derives, or prints them in another order, lists every
+ * one, since a getter is no key of the twin (`printedMembers`).
  */
 export function twinText(value: object, name: string): string {
   const kinds = printedKinds[name];

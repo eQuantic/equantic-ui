@@ -44,9 +44,9 @@ public static class RecordTextTsGenerator
         }
 
         ts.AppendLine();
-        ts.AppendLine("/** Every member .NET prints, in its order, of each record that prints one it derives. */");
+        ts.AppendLine("/** Every member .NET prints, in its order, of each record that prints one it derives, or not in its constructor's order. */");
         using (ts.BeginBlock("export const printedMembers: Readonly<Record<string, string | undefined>> = {", "};"))
-            foreach (var record in records.Where(record => PrintedMembers(record).Any(IsDerived)))
+            foreach (var record in records.Where(record => PrintedMembers(record).Any(IsDerived) || PrintsOutOfOrder(record)))
                 ts.AppendLine($"{NameOf(record)}: '{string.Join(' ', PrintedMembers(record).Select(member => member.Name))}',");
 
         ts.AppendLine();
@@ -113,6 +113,17 @@ public static class RecordTextTsGenerator
 
     /// <summary>Whether a record prints a member no page sets, so its twin computes it where C# does and has no key for it.</summary>
     private static bool IsDerived(MemberInfo member) => member is PropertyInfo { SetMethod: null };
+
+    /// <summary>Whether a record prints what its constructor takes in another order: one that declares some of its parameters'
+    /// properties itself prints those after the ones the compiler declares (<c>FontFile</c>), and its twin holds them as its
+    /// constructor takes them.</summary>
+    private static bool PrintsOutOfOrder(Type record)
+    {
+        var taken = record.GetConstructors().Select(constructor => constructor.GetParameters().Select(parameter => parameter.Name!).ToList())
+            .MaxBy(names => names.Count) ?? [];
+        var printed = PrintedMembers(record).Select(member => member.Name).Where(name => taken.Contains(name, StringComparer.OrdinalIgnoreCase)).ToList();
+        return !printed.SequenceEqual(taken.Where(name => printed.Contains(name, StringComparer.OrdinalIgnoreCase)), StringComparer.OrdinalIgnoreCase);
+    }
 
     private static bool IsRecord(Type type) =>
         type.GetMethod("PrintMembers", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(StringBuilder)]) is not null;
