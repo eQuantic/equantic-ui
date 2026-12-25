@@ -11,7 +11,7 @@ namespace eQuantic.UI.Compiler.Services;
 /// runtime's map with them. Both read this one place, so the build writes the bytes the pinned modules were made
 /// with: the same sources, parsed and bound the same way, through the same compiler settings.
 /// </summary>
-public static partial class RuntimeTwins
+public static class RuntimeTwins
 {
     /// <summary>
     /// The folders of Primitives the runtime transpiles. An app reaches their types as metadata, and their
@@ -70,15 +70,15 @@ public static partial class RuntimeTwins
         var file = Path.Combine(srcRoot, "eQuantic.UI.Runtime", "src", "standalone-modules.ts");
         var source = File.ReadAllText(file);
         var declared = source.IndexOf("export const CAPABILITIES", StringComparison.Ordinal);
-        var capabilities = declared < 0 ? [] : DeclaredCapability().Matches(source, declared)
+        var capabilities = declared < 0 ? [] : DeclaredCapability.Matches(source, declared)
             .Select(match => new BrowserCapability(match.Groups[1].Value, match.Groups[2].Value, match.Groups[3].Value))
             .ToList();
         return capabilities.Count > 0 ? capabilities
             : throw new InvalidOperationException($"{file} declares no CAPABILITIES, so no page could ask a browser for anything.");
     }
 
-    [GeneratedRegex(@"^  (I\w+): \['([^']+)', '(\w+)'\],$", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
-    private static partial Regex DeclaredCapability();
+    private static readonly Regex DeclaredCapability =
+        new(@"^  (I\w+): \['([^']+)', '(\w+)'\],$", RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
     /// <summary>The trees of <see cref="Sources"/>, each read and parsed with C#'s defaults, as the pins were made.</summary>
     public static IReadOnlyList<SyntaxTree> Trees(string srcRoot) =>

@@ -52,7 +52,7 @@ internal static class BrowserServices
     private static string KeyOf(string key, ITypeSymbol? service, string? requiredBy, SyntaxNode at,
         ConversionContext context, HashSet<string> building, bool mayBePassed = false)
     {
-        var quoted = $"'{key}'";
+        var name = key;
         if (context.Capabilities.TryGetValue(key, out var realization))
         {
             // A capability of the SDK's is the browser's to answer, and no registration of the app's is read for it, which is
@@ -60,18 +60,17 @@ internal static class BrowserServices
             // an app's own would be, so the page's module imports it and no other page does.
             if (IsTheSdks(service))
             {
-                context.UsedHelpers.Add(Eq.Import);
                 var browsers = BrowsersClass(realization);
                 context.UsedRuntimeTypes.Add(browsers);
-                return $"{Eq.ProvideService}({quoted}, () => new {browsers}(), 'singleton')";
+                return Registered(context, name, $"new {browsers}()", "singleton");
             }
             // The app's own interface of that name is another service, and the registry is keyed by the simple name: it is
             // asked for by its full one, so a page that takes each is never handed the other's. The full one starts at the root: a type
             // in no namespace is displayed by its simple name, which is the SDK's key again.
-            quoted = $"'{service!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}'";
+            name = service!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         }
         var registrations = context.AppServices;
-        if (!registrations.WasRead) return quoted;
+        if (!registrations.WasRead) return $"'{name}'";
 
         var registration = registrations.Find(key);
         if (registration is { Implementation: { } implementation })
@@ -82,13 +81,12 @@ internal static class BrowserServices
                 context.Report(at, ConversionSeverity.Error, "EQ2116",
                     $"{key} cannot be built in the browser: its registration depends on itself through "
                     + $"{string.Join(" → ", building.Append(key))}.");
-                return quoted;
+                return $"'{name}'";
             }
             var construction = Construction(implementation, key, at, context, building);
             building.Remove(key);
-            if (construction is null) return quoted;
-            context.UsedHelpers.Add(Eq.Import);
-            return $"{Eq.ProvideService}({quoted}, () => {construction}, '{registration.Lifetime}')";
+            if (construction is null) return $"'{name}'";
+            return Registered(context, name, construction, registration.Lifetime);
         }
 
         // Nothing the browser can build. Where the component declared it cannot work without one,
@@ -96,7 +94,15 @@ internal static class BrowserServices
         // the runtime's to provide, and one from a package is out of the build's sight.
         if (requiredBy is not null && service is not null && registrations.IsTheAppsToRegister(service))
             context.Report(at, ConversionSeverity.Error, "EQ2116", Missing(key, requiredBy, registrations.All(key), mayBePassed));
-        return quoted;
+        return $"'{name}'";
+    }
+
+    /// <summary>A registration as the browser runs it, <c>$eq.services.provide('ICamera', () =&gt; new $WebCamera(), 'singleton')</c>:
+    /// the one place it is written.</summary>
+    private static string Registered(ConversionContext context, string name, string construction, string lifetime)
+    {
+        context.UsedHelpers.Add(Eq.Import);
+        return $"{Eq.ProvideService}('{name}', () => {construction}, '{lifetime}')";
     }
 
     /// <summary>
