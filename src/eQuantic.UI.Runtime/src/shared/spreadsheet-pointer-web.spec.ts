@@ -70,7 +70,7 @@ function build(calculator: ISheetCalculator | null = null): Built {
   const lowered = lowerVisualNode(new SheetSurface(table, sheet) as never, context);
   const surface = toDom(lowered) as HTMLElement;
   surface.focus = () => {};
-  const view = surface.firstElementChild as HTMLElement;
+  const view = surface.querySelector('[data-eq-table]') as HTMLElement;
   Object.defineProperty(view, 'clientWidth', { value: 900, configurable: true });
   Object.defineProperty(view, 'clientHeight', { value: 600, configurable: true });
   document.body.appendChild(surface);

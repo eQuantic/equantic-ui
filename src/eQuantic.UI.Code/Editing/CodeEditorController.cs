@@ -857,6 +857,14 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         }
     }
 
+    /// <inheritdoc />
+    [ServerOnly]
+    public WholeReading ReadWhole()
+    {
+        var (text, hidden) = CodeEditorWholeText.Of(this);
+        return new(text, _document.OffsetOf(_selection.Anchor), _document.OffsetOf(_selection.Focus), hidden);
+    }
+
     /// <summary>Where a caret at <paramref name="position"/> is drawn, in the surface's coordinates.</summary>
     public Rect CaretRect(CodePosition position)
     {

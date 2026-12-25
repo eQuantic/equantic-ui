@@ -58,6 +58,10 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
         ? _sheet.Entry.Reading
         : new TextReading(_sheet.Document.Entered(_sheet.ActiveCell), 0, 0);
 
+    /// <inheritdoc />
+    [ServerOnly]
+    public WholeReading ReadWhole() => _sheet.Editing ? _sheet.Entry.ReadWhole() : WholeReading.Of(Reading);
+
     /// <summary>Makes the bar the view that holds the entry's caret, beginning an entry in Edit mode from the
     /// active cell's value when none is open, as a press in Excel's formula bar does. A key keeps a reference being
     /// pointed (<paramref name="keepPoint"/>), so an arrow moves it as it does from the cell (#989).</summary>

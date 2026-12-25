@@ -268,19 +268,7 @@ public unsafe class UiaClientTests
             var selected = Until(() => RangeText(Ranges(Out(pattern, 5, "GetSelection", held), held)[0]),
                 text => text == "a", "the selection to be reported");
 
-            var sought = Marshal.StringToBSTR("da");
-            void* found = null;
-            try
-            {
-                Check(((delegate* unmanaged<void*, IntPtr, int, int, void**, int>)Com.Method((void*)document, 8))(
-                    (void*)document, sought, 0, 0, &found), "FindText");
-            }
-            finally
-            {
-                Marshal.FreeBSTR(sought);
-            }
-            held.Add((IntPtr)found);
-            var foundText = RangeText((IntPtr)found);
+            var foundText = RangeText(Sought(document, "da", held));
 
             var asked = default(UiaVariant);
             void* byAttribute = null;
@@ -356,6 +344,106 @@ public unsafe class UiaClientTests
             Com.Release(root);
             Com.Release(automation);
         }
+    }
+
+    /// <summary>What a client read of a code field of 40 lines while its caret moved down it (#2262).</summary>
+    private sealed record CodeRead(string Early, string Late, string Caret, string Document, string Visible, string Value);
+
+    /// <summary>
+    /// The spans a client holds of a code field keep their text while the caret moves down it, one real key at a time
+    /// (#2262): the document is the whole text, and no longer the lines around the caret, which are others after each move.
+    /// </summary>
+    [WindowsFact]
+    public void AClient_HoldingSpansOfACodeField_KeepsTheirText_WhileTheCaretMovesDownIt()
+    {
+        var text = string.Join("\n", Enumerable.Range(1, 40).Select(line => $"line {line}"));
+        var page = new Focus(new CodeSurface(new Text("lines", TypeRole.BodyM),
+            new eQuantic.UI.Code.CodeEditorController(text, eQuantic.UI.Code.CodeLanguages.PlainText))
+            { Label = "Code" }, autofocus: true);
+
+        var read = WithWindow(page, ReadCodeThroughUiAutomation);
+
+        read.Early.Should().Be("line 3");
+        read.Late.Should().Be("line 30");
+        read.Caret.Should().Be("line 26\n");
+        read.Document.Should().Be(text);
+        read.Value.Should().Be(text, "one element says one text");
+        read.Visible.Should().StartWith("line 16\n").And.EndWith("\nline 36", "what shows is the lines around the caret");
+    }
+
+    private static CodeRead ReadCodeThroughUiAutomation(string className)
+    {
+        const int WM_KEYDOWN = 0x0100;
+        const int VK_DOWN = 0x28;
+        Com.CoInitializeEx(IntPtr.Zero, CoinitMultithreaded);
+        var hwnd = Until(() => FindWindowW(className, null), hwnd => hwnd != IntPtr.Zero, "the window to open");
+        var automation = Com.Create(CUIAutomation, IUIAutomation);
+        void* root = null;
+        void* walker = null;
+        var held = new List<IntPtr>();
+        try
+        {
+            Check(((delegate* unmanaged<void*, IntPtr, void**, int>)Com.Method(automation, 6))(automation, hwnd, &root),
+                "ElementFromHandle");
+            Check(((delegate* unmanaged<void*, void**, int>)Com.Method(automation, 16))(automation, &walker),
+                "get_RawViewWalker");
+            var (rootOf, walkerOf) = ((IntPtr)root, (IntPtr)walker);
+            var field = Until(() => Children(walkerOf, rootOf, held), elements => elements.Any(Ours),
+                "the bridge's elements").Where(Ours).Single(element => Text(element, 23) == "Code");
+            Until(() => Integer(field, 26), has => has != 0, "the field to hold the keyboard");
+
+            var pattern = PatternAs(field, 10014, IUIAutomationTextPattern);
+            held.Add(pattern);
+            var document = Out(pattern, 7, "get_DocumentRange", held);
+            var early = Sought(document, "line 3", held);
+            var late = Sought(document, "line 30", held);
+
+            // The line the caret stands on, asked of the field each time: the keys below are the window's own messages.
+            string CaretLine()
+            {
+                var caret = Ranges(Out(pattern, 5, "GetSelection", held), held).Single();
+                Check(((delegate* unmanaged<void*, int, int>)Com.Method((void*)caret, 6))((void*)caret, 3),
+                    "ExpandToEnclosingUnit(Line)");
+                return RangeText(caret);
+            }
+            for (var line = 2; line <= 26; line++)
+            {
+                PostMessageW(hwnd, WM_KEYDOWN, VK_DOWN, 1);
+                var expected = $"line {line}\n";
+                Until(CaretLine, at => at == expected, $"the caret to reach {expected.TrimEnd()}");
+            }
+
+            var value = PatternAs(field, 10002, IUIAutomationValuePattern);
+            held.Add(value);
+            return new CodeRead(RangeText(early), RangeText(late), CaretLine(), RangeText(document),
+                RangeText(Ranges(Out(pattern, 6, "GetVisibleRanges", held), held).Single()), Text(value, 4));
+        }
+        finally
+        {
+            foreach (var instance in held) Com.Release((void*)instance);
+            Com.Release(walker);
+            Com.Release(root);
+            Com.Release(automation);
+        }
+    }
+
+    /// <summary>The span of <paramref name="range"/> that holds <paramref name="text"/>, kept in <paramref name="held"/>.</summary>
+    private static IntPtr Sought(IntPtr range, string text, List<IntPtr> held)
+    {
+        var sought = Marshal.StringToBSTR(text);
+        void* found = null;
+        try
+        {
+            Check(((delegate* unmanaged<void*, IntPtr, int, int, void**, int>)Com.Method((void*)range, 8))(
+                (void*)range, sought, 0, 0, &found), "FindText");
+        }
+        finally
+        {
+            Marshal.FreeBSTR(sought);
+        }
+        if (found is null) throw new InvalidOperationException($"no span of the document holds \"{text}\"");
+        held.Add((IntPtr)found);
+        return (IntPtr)found;
     }
 
     /// <summary>An interface pointer a getter at <paramref name="slot"/> answers, kept in <paramref name="held"/>.</summary>

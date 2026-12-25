@@ -659,11 +659,11 @@ public class SheetFormulaEditingTests : IDisposable
 
         sheet.Entry.Completion.IsOpen.Should().BeTrue();
         sheet.Entry.Completion.Items.Select(match => match.Item.Label)
-            .Should().Equal("CONCAT", "CONCATENATE", "COUNT", "COUNTA", "COUNTBLANK");
+            .Should().Equal("COLUMN", "COLUMNS", "CONCAT", "CONCATENATE", "COUNT", "COUNTA", "COUNTBLANK", "COUNTIF", "COUNTIFS");
 
         Key(sheet, "Tab");
 
-        Text(sheet).Should().Be("=CONCAT(");
+        Text(sheet).Should().Be("=COLUMN(");
         sheet.Editing.Should().BeTrue("Tab takes the name and commits nothing");
         sheet.ActiveCell.Should().Be(At("D5"));
     }
@@ -672,7 +672,7 @@ public class SheetFormulaEditingTests : IDisposable
     public void TabWritingTheName_OpensItsHint_AndASeparatorMovesIt()
     {
         var sheet = Sheet("D5");
-        Type(sheet, "=co");
+        Type(sheet, "=conc");
         Key(sheet, "ArrowDown");
 
         Key(sheet, "Tab");
@@ -696,7 +696,7 @@ public class SheetFormulaEditingTests : IDisposable
 
         Key(sheet, "ArrowDown");
 
-        sheet.Entry.Completion.Selected.Should().Be(1, "CONCATENATE is selected");
+        sheet.Entry.Completion.Selected.Should().Be(1, "COLUMNS is selected");
         Text(sheet).Should().Be("=co");
         sheet.EditMode.Should().Be(SheetEditMode.Enter);
         sheet.Editing.Should().BeTrue();
@@ -783,7 +783,7 @@ public class SheetFormulaEditingTests : IDisposable
         Type(sheet, "=co");
         sheet.Entry.Completion.IsOpen.Should().BeTrue("the list asks the calculator the document holds when it is asked");
         Key(sheet, "Tab");
-        Text(sheet).Should().Be("=CONCAT(");
+        Text(sheet).Should().Be("=COLUMN(");
         Key(sheet, "Escape");
         Key(sheet, "Escape");
 
@@ -800,7 +800,7 @@ public class SheetFormulaEditingTests : IDisposable
         Type(sheet, "=co");
         sheet.Entry.Completion.IsOpen.Should().BeFalse("a sheet with no calculator completes no name");
         Key(sheet, "Tab");
-        Text(sheet).Should().NotContain("CONCAT");
+        Text(sheet).Should().NotContain("COLUMN");
         Key(sheet, "Escape");
 
         Type(sheet, "=SUM(");
@@ -878,7 +878,7 @@ public class SheetFormulaEditingTests : IDisposable
     public void TheDateChord_LeavesPointMode()
     {
         var sheet = Sheet("B1");
-        sheet.Now = () => new DateTime(2026, 12, 13);
+        sheet.Document.Now = () => new DateTime(2026, 12, 13);
         Type(sheet, "=");
         Key(sheet, "ArrowDown");
 
@@ -886,7 +886,7 @@ public class SheetFormulaEditingTests : IDisposable
 
         sheet.EditMode.Should().Be(SheetEditMode.Enter);
         sheet.Pointed.Should().BeNull();
-        Text(sheet).Should().StartWith("=B2").And.HaveLength(3 + sheet.Now().ToString("d").Length);
+        Text(sheet).Should().StartWith("=B2").And.HaveLength(3 + sheet.Document.Now().ToString("d").Length);
     }
 
     // ---- a touch tap points -----------------------------------------------------------------------
@@ -1040,14 +1040,14 @@ public class SheetFormulaEditingTests : IDisposable
     public void WithOneItemInTheList_ItsKeysAreStillClaimed(string key)
     {
         var sheet = Sheet("D5");
-        Type(sheet, "=AV");
+        Type(sheet, "=PROD");
         sheet.Entry.Completion.IsOpen.Should().BeTrue();
-        sheet.Entry.Completion.Items.Should().HaveCount(1, "AVERAGE is the one name that starts so");
+        sheet.Entry.Completion.Items.Should().HaveCount(1, "PRODUCT is the one name that starts so");
 
         Key(sheet, key).Should().BeTrue("the list shows, so its keys are its own and the host keeps its caret");
 
         sheet.Editing.Should().BeTrue();
-        Text(sheet).Should().Be("=AV");
+        Text(sheet).Should().Be("=PROD");
         sheet.ActiveCell.Should().Be(At("D5"));
     }
 }
