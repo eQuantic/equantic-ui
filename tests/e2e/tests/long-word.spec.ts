@@ -92,7 +92,7 @@ test('and a padded box as wide as its words stops at the column it stands in, as
   }
 });
 
-type Scene = 'stretched' | 'start' | 'heading' | 'linked' | 'clamped' | 'line' | 'row' | 'beside' | 'fits' | 'words' | 'cell' | Container | 'badges' | 'scrolled' | 'wide' | 'auto';
+type Scene = 'stretched' | 'start' | 'heading' | 'linked' | 'clamped' | 'line' | 'row' | 'beside' | 'fits' | 'words' | 'cell' | Container | 'badges' | 'scrolled' | 'wide' | 'auto' | 'autos';
 
 /** Containers as wide as what they hold, each in a column of 342 that starts its children, or in what that line says. */
 const CONTAINERS = ['column', 'padded', 'pressed', 'stacked', 'centred', 'placed', 'alone', 'wrapped', 'share', 'fixed', 'track'] as const;
@@ -133,10 +133,11 @@ async function mount(page: Page, scene: Scene): Promise<void> {
       alone: () => into(new Row(), padded(text(word))),
       wrapped: () => into(new Row(8, 'start', 'start', true), padded(text(word)), block(40)),
       share: () => into(new Row(), block(40), new Flexible(column('start', padded(text(word))))),
-      fixed: () => into(new Row(), block(40), new Box(new BoxStyle({ width: SizeValue.fixed(280) }), column('start', padded(text(word))))),
+      fixed: () => into(new Row(), block(40), new Box(new BoxStyle({ width: SizeValue.fixed(280) }), new Pressable(padded(text(word))))),
       track: () => into(new Grid([GridTrack.flex(), GridTrack.fixed(40)]), column('start', padded(text(word))), block(40)),
       badges: () => into(new Row(), padded(text('Total')), padded(text('the words of a sentence that is longer than the line it stands in'))),
       auto: () => into(new Grid([GridTrack.auto, GridTrack.auto]), padded(text('Total')), padded(text('the words of a sentence that is longer than the line it stands in'))),
+      autos: () => into(new Grid([GridTrack.auto, GridTrack.auto, GridTrack.auto]), ...[1, 2, 3].map(() => text('Bruttoinlandsprodukt'))),
       scrolled: () => column('start', new ScrollView(padded(text(word)), 'horizontal', { height: 80 }), block(20)),
       wide: () => column('start', padded(block(500)), block(20)),
       cell: () => new DataTable([new DataColumn('Name', GridTrack.flex()), new DataColumn('Total', GridTrack.fixed(72), 'end')],
@@ -240,8 +241,8 @@ test('a container of something wider than the room is as wide as it, and a short
   expect(scrolled.lines, 'a word a view scrolls to is on one line').toBe(1);
   expect(scrolled.width, 'and wider than the view').toBeGreaterThan(342);
 
-  for (const scene of ['badges', 'auto'] as const) {
+  for (const [scene, what] of [['badges', 'a short word beside a long sentence'], ['auto', 'one in a column as wide as it'], ['autos', 'one in such a column, with no room for them all']] as const) {
     await mount(page, scene);
-    expect((await drawn(page, TEXT)).lines, `${scene}: a short word beside a long sentence is whole`).toBe(1);
+    expect((await drawn(page, TEXT)).lines, `${scene}: ${what} is whole`).toBe(1);
   }
 });

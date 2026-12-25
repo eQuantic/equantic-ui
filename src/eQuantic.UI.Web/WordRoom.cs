@@ -15,8 +15,8 @@ namespace eQuantic.UI.Web;
 /// <para>
 /// So <see cref="Variable"/> is what every text wraps by, <c>anywhere</c> where nothing said otherwise. A row, and a grid with
 /// a column as wide as what it holds, hand <c>break-word</c> to the items that stand beside another. An element whose width is
-/// not its words' to decide (a width in pixels, a minimum of zero, a place out of the flow) hands <c>anywhere</c> again to
-/// what is in it, and so does a row that wraps, which gives an item too wide a line of its own.
+/// not its words' to decide (a width in pixels, a minimum of zero) hands <c>anywhere</c> again to what is in it, and so does a
+/// row that wraps, which gives an item too wide a line of its own.
 /// </para>
 /// </summary>
 internal static partial class WordRoom
@@ -39,6 +39,6 @@ internal static partial class WordRoom
     [GeneratedRegex("^(flex-direction:row|grid-template-columns:(auto .*|.* auto( .*)?))$", RegexOptions.CultureInvariant)]
     private static partial Regex SharesALine();
 
-    [GeneratedRegex("^(min-width:0|position:(absolute|fixed)|width:[0-9.]+px)$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^(min-width:0|width:[0-9.]+px)$", RegexOptions.CultureInvariant)]
     private static partial Regex SettlesItsWidth();
 }

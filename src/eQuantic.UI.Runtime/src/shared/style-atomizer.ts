@@ -347,9 +347,10 @@ function own(key: string, family: string | null, declaration: string): string {
 
 /**
  * A hashed rule's text, the ONE writer both the insert and the ownership check use — the exact C# `StyleSink.Css` of
- * one rule: at rest `.name{declaration}` and what the declaration says of the words in it ({@link wordRoomAfter}), under a scroll `.name[data-eq-scrolled]{declaration}`, and under a state its
- * {@link stateSelector}, a hover inside `@media (hover: hover)` (§10). `family` is `null` at rest and `scrolled` for a
- * pinned header's own rule, which is not {@link HEADER_SCROLLED}, a box's rule under such a header.
+ * one rule: at rest `.name{declaration}` and what the declaration says of the words in it ({@link wordRoomAfter}), under
+ * a scroll `.name[data-eq-scrolled]{declaration}`, and under a state its {@link stateSelector}, a hover inside
+ * `@media (hover: hover)` (§10). `family` is `null` at rest and `scrolled` for a pinned header's own rule, which is not
+ * {@link HEADER_SCROLLED}, a box's rule under such a header.
  */
 export function atomicRuleText(className: string, family: string | null, declaration: string): string {
   if (family === null) return `.${className}{${declaration}${wordRoomAfter(declaration)}}`;

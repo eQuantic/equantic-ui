@@ -53,6 +53,8 @@ public class ComponentParityFixtureTests
         ("column-of-text", Stack(Space.S3, new Text("one", TypeRole.BodyM, Theme.TextPrimary),
                                            new Text("two", TypeRole.Label, Theme.TextPrimary)), NoPresses),
         ("button-in-column", Stack(Space.S2, new Button("A"), new Button("B", Variant.Outline)), NoPresses),
+        // Containers as wide as the word in them (#2930): the rule that stops each at its room is in the classes they have.
+        ("words-in-containers", WordsInContainers(), NoPresses),
         // A CAP with no decided height, over a scroller: the box has to lower as a column on both
         // sides, or the scroller grows with its content and nothing scrolls (defect 4 of
         // docs/CODE-EDITOR-PLAN.md). Hydration adopts a node by its class hashes.
@@ -1033,6 +1035,18 @@ public class ComponentParityFixtureTests
     /// <summary>The text and the code of the face cases: a column of a paragraph and a line of code.</summary>
     private static VisualNode FacedLines() => Stack(Space.S2, new Text("Pricing", TypeRole.BodyM, Theme.TextPrimary),
         new Text("let x = 1;", TypeRole.BodyM, Theme.TextPrimary, mono: true));
+
+    private static VisualNode WordsInContainers()
+    {
+        static VisualNode Padded() => new Box(new BoxStyle { Padding = EdgeInsets.All(8) }, new Text("Datenschutz"));
+
+        var column = new Column(cross: CrossAlign.Start);
+        column.Add(Padded());
+        column.Add(new Pressable(Padded(), () => { }));
+        column.Add(Line(false, Padded(), new Flexible(Padded()), new Box(new BoxStyle { Width = 120 }, Padded())));
+        column.Add(Line(true, Padded(), Padded()));
+        return column;
+    }
 
     private static VisualNode Stack(float gap, params VisualNode[] children)
     {

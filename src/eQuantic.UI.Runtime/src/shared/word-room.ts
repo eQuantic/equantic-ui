@@ -3,7 +3,7 @@
  * written in their own atomic rules. The C# twin, `WordRoom`, says why, and the ownership fixture pins both.
  */
 const SHARES_A_LINE = /^(flex-direction:row|grid-template-columns:(auto .*|.* auto( .*)?))$/;
-const SETTLES_ITS_WIDTH = /^(min-width:0|position:(absolute|fixed)|width:[0-9.]+px)$/;
+const SETTLES_ITS_WIDTH = /^(min-width:0|width:[0-9.]+px)$/;
 
 /** What the rule of `declaration` says after it, or nothing. */
 export function wordRoomAfter(declaration: string): string {

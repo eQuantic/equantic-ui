@@ -50,7 +50,7 @@ public class AWordWiderThanItsContainerTests
         ["alone"] = () => Into(new Row(), Padded(Word())),
         ["wrapped"] = () => Into(new Row(gap: 8, wrap: true), Padded(Word()), Block(40)),
         ["share"] = () => Into(new Row(), Block(40), new Flexible(Starting(Padded(Word())))),
-        ["fixed"] = () => Into(new Row(), Block(40), new Box(new BoxStyle { Width = 280 }, Starting(Padded(Word())))),
+        ["fixed"] = () => Into(new Row(), Block(40), new Box(new BoxStyle { Width = 280 }, new Pressable(Padded(Word()), () => { }))),
         ["cell"] = () => Cells(Starting(Padded(Word())), Block(40)),
     };
 
@@ -76,6 +76,18 @@ public class AWordWiderThanItsContainerTests
             new LayoutContext(PhotonTheme.Instance, ApproximateTextMeasurer.Instance));
 
         root.Children[0].Bounds.Width.Should().Be(516);
+    }
+
+    /// <summary>A column as wide as what it holds keeps a word whole, with no room for all of them too.</summary>
+    [Fact]
+    public void AColumnAsWideAsItsWord_KeepsItWhole()
+    {
+        var grid = new Grid([GridTrack.Auto, GridTrack.Auto, GridTrack.Auto]);
+        for (var i = 0; i < 3; i++) grid.Add(new Text("Bruttoinlandsprodukt", TypeRole.Display));
+
+        var root = LayoutEngine.Layout(grid, Room, 800, new LayoutContext(PhotonTheme.Instance, ApproximateTextMeasurer.Instance));
+
+        Within(root).Where(node => node.Text is not null).Should().OnlyContain(node => node.Text!.Lines.Count == 1);
     }
 
     private static IEnumerable<LayoutNode> Within(LayoutNode node) => node.Children.SelectMany(Within).Prepend(node);

@@ -273,6 +273,16 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     return node;
   };
   const still = (node: unknown) => ({ node, presses: [] });
+  // The C# WordsInContainers.
+  const wordsInContainers = () => {
+    const padded = () => new Box(new BoxStyle({ padding: EdgeInsets.all(8) }), new Text('Datenschutz'));
+    const node = new Column(0, 'start', 'start');
+    node.add(padded());
+    node.add(new Pressable(padded(), () => {}));
+    node.add(line(false, padded(), new Flexible(padded()), new Box(new BoxStyle({ width: 120 }), padded())));
+    node.add(line(true, padded(), padded()));
+    return node;
+  };
   // The C# CollapsedBoxes: a collapsing header over a box that names every member a collapsed look can, over a resting
   // look of its own and a transition that must leave the named members out, and a fill with a hover.
   const collapsedBoxes = (simulated: boolean) => {
@@ -459,6 +469,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       ),
     ),
     'button-in-column': still(column(8, new Button(VisualNode.fromString('A')), new Button(VisualNode.fromString('B'), 'outline'))),
+    'words-in-containers': still(wordsInContainers()),
     'capped-scroller': still(
       new Box(
         new BoxStyle({ width: SizeValue.fill, maxHeight: 120 }),
