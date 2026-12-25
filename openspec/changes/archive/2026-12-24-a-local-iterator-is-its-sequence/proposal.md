@@ -15,9 +15,9 @@ body. The operators passed `false`, and the local function called the block's co
   a local function go through it. One that yields fills a buffer and returns it, and one that never ends is refused with
   EQ2005.
 - A function inside another has a buffer of its own, and the outer one goes on filling its own after it.
-- The buffer is named `$seq$`, which is no name of C#'s, nor one eqc makes of those: `_seq` met a variable of that name, a
+- The buffer is named `$seq$`, which no name of C#'s is, nor one eqc makes of one: `_seq` met a variable of that name, a
   parameter the body never reads, which crosses with an underscore in front, and an indexer's or an extension's own.
-- A `yield` in a body no caller lowered as an iterator's fails the build with EQ1004, so the next one cannot be silent.
+- A `yield` met where no iterator's body is being lowered fails the build with EQ1004.
 
 ## Impact
 

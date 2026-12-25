@@ -11,4 +11,4 @@
 
 - [x] 2.1 Conformance rows: a parameter, a captured variable, `yield break`, LINQ, recursion, nesting, `finally`, operators
 - [x] 2.2 EQ2005 for an endless one in a local function, a property and an operator
-- [x] 2.3 Every row fails over the base's compiler
+- [x] 2.3 The rows fail over the base's compiler, but for the one that holds a name only this change ever used

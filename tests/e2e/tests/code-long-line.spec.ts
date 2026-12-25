@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { hydration, open } from '../support/pages';
 
 /**
  * A code line wider than its view, on the web (#2589).
@@ -9,8 +10,8 @@ import { test, expect } from '@playwright/test';
  */
 test('a code line wider than the view keeps every run whole and scrolls to its last character', async ({ page }) => {
   await page.setViewportSize({ width: 420, height: 800 });
-  await page.goto('/code');
-  await page.waitForFunction(() => '__EQ_HYDRATION__' in window);
+  await open(page, '/code');
+  await hydration(page);
 
   const read = await page.evaluate(() => {
     const runs = [...document.querySelectorAll<HTMLElement>('span')].filter(

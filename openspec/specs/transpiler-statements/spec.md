@@ -147,7 +147,7 @@ expression's. A method the loop calls is not read: one that only ends by what th
   and `string.Join(",", new Pair(1, 2) * 2)` runs
 - **THEN** it answers `1,2,1,2`, as .NET does
 
-#### Scenario: A variable that has the buffer's name
+#### Scenario: A variable named `_seq`
 
 - **WHEN** `IEnumerable<int> Parts(int _seq) { yield return 1; yield return _seq; }` is read as `string.Join(",", Parts(7))`
 - **THEN** it answers `1,7`, as .NET does

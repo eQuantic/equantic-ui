@@ -66,8 +66,8 @@ public class IteratorTests
                     "  IEnumerable<int> inner() { yield return 1; } " +
                     "  return inner().ToList(); }");
 
-        ts.Should().NotContain("const $seq$ = []; return inner",
-            "the method itself yields nothing");
+        // Local functions are written first, so a buffer of the method's own would stand before the inner one's.
+        ts.Split("const $seq$ = []").Should().HaveCount(2, "the local function fills a buffer, and the method itself yields nothing");
     }
 
     // ---- EQ2005: the one shape materialisation cannot serve --------------------------------------

@@ -32,11 +32,7 @@ public class TreeSemanticsTests
         new([
             new TreeNode("src", "src") { Children = [Leaf("src/App.cs", "App.cs"), Leaf("src/Ui.cs", "Ui.cs")] },
             Leaf("README.md", "README.md"),
-        ], selected, onPressed)
-        {
-            Label = "Files",
-            ExpandedKeys = ["src"],
-        };
+        ], selected, onPressed, expandedKeys: ["src"], label: "Files");
 
     [Fact]
     public void ATreeIsReadAsATree_ItsItemsWithTheirLevelPlaceAndState()
@@ -87,12 +83,8 @@ public class TreeSemanticsTests
                 Role = PressableRole.TreeItem, Selected = true, TreePlace = new TreePlace(2, 1, 1),
             },
         };
-        var host = WebRealizer.Lower(new Navigable(_ => { }, items)
-        {
-            Role = NavigableRole.Tree,
-            Label = "Files",
-            ActiveCell = (1, 0),
-        }, Theme).Render();
+        var host = WebRealizer.Lower(new Navigable(_ => { }, items,
+            role: NavigableRole.Tree, label: "Files", activeCell: (1, 0)), Theme).Render();
 
         host.Attributes["role"].Should().Be("tree");
         host.Attributes["tabindex"].Should().Be("0");
@@ -121,15 +113,13 @@ public class TreeSemanticsTests
     public async Task TheServersRenderLoadsNothing()
     {
         var loads = 0;
-        var tree = new TreeView([new TreeNode("docs", "docs")])
-        {
-            ExpandedKeys = ["docs"],
-            LoadChildren = _ =>
+        var tree = new TreeView([new TreeNode("docs", "docs")],
+            expandedKeys: ["docs"],
+            loadChildren: _ =>
             {
                 loads++;
                 return Task.FromResult<IReadOnlyList<TreeNode>>([Leaf("docs/intro.md", "intro.md")]);
-            },
-        };
+            });
         var host = WebRealizer.Lower(tree, Theme).Render();
         await Task.Delay(100);
 
@@ -145,7 +135,7 @@ public class TreeSemanticsTests
             {
                 Role = PressableRole.TreeItem, Disabled = true, TreePlace = new TreePlace(1, 1, 1),
             },
-        ]) { Role = NavigableRole.Tree }, Theme).Render();
+        ], role: NavigableRole.Tree), Theme).Render();
 
         var item = Walk(host).Single(node => node.Attributes.GetValueOrDefault("role") == "treeitem");
         item.Attributes.Should().NotContainKey("disabled");
