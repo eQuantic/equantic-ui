@@ -18,6 +18,9 @@ It was split from #2293, whose half is the table's cells.
 - eqc writes which members those are beside the bundle, from the twins it wrote. A server with no such file writes
   everything, as today.
 
+- A derived record's twin reads its base's members back as their types too: a `long`, a `decimal`, a date or a record
+  declared on the base arrived as the text the wire carries it in (#2980).
+
 ## Capabilities
 
 ### Modified Capabilities
@@ -26,7 +29,8 @@ It was split from #2293, whose half is the table's cells.
 
 ## Impact
 
-- `src/eQuantic.UI.Compiler`: the twin's emitter says what it computes, and the build writes the file.
+- `src/eQuantic.UI.Compiler`: the build says what each twin computes and writes the file, and a derived twin's map names
+  its base's members.
 - `src/eQuantic.UI.Server`: the three writers choose, by the value's declared type, between the wire as it is and the
   wire without those members.
 - Nothing an app writes changes. A client that is not the browser and reads a topic's stream or an action's answer

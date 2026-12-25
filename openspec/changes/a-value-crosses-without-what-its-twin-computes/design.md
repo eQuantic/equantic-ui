@@ -30,6 +30,12 @@ body the record declares for it.
 The list is what each type ANSWERS, the inherited members resolved: a derived record that stores what its base
 computes has the member on its base's entry and not on its own.
 
+Every twin is on the list, one that computes nothing with no member: the list is also how the server knows that the
+browser rebuilds a type at all, which is what lets it look inside one for the values it holds.
+
+What is left out is exactly what the browser ignores on arrival: `adoptMember` skips a member the twin answers and has
+no setter for. So the list can leave a value poorer only where the browser would have thrown the member away.
+
 ## The rule is of the position, and the serializer's is of the type
 
 System.Text.Json builds one contract for each type, and a modifier changes it wherever the type appears. The browser
@@ -55,6 +61,19 @@ Three positions look revived and are not:
 - **a type that writes its derived types** (`[JsonDerivedType]`), for the same reason;
 - **a generic type that holds itself with a longer argument**, which the spec stops describing at a depth.
 
+## The map a derived twin carries names its base's members
+
+A twin tells the browser how its members are read back in a static of its class, `$hydration`, and a derived class's own
+hides its base's. Written with the members the type declares alone, a `Priced(decimal Discount)` over an
+`Entry(long Id)` came back with its id as the text the wire carries a long in (#2980). It is the same question as the
+list's, what a twin ANSWERS with its bases resolved, so it is answered here: the map names every member the value
+holds, with the arguments a derived type gave a generic base, and a derived twin whose members are its base's inherits
+the one map and writes none.
+
+The alternative was to merge the two maps in the browser, walking the prototype chain on each value. It costs every
+page of every app the code and the walk, and cannot answer the generic base, whose own map is written once for every
+argument.
+
 ## Who says it to the server
 
 The source generator cannot: a referenced project reaches it as a reference assembly, with no bodies. eqc writes the
@@ -73,6 +92,10 @@ has the same exposure: a member renamed, or removed. It is not made worse in kin
 
 - The vocabulary's own values (a `Rect`'s `left`, `center`). Some of their twins are written by hand, and the list says
   what eqc wrote. They cross whole.
+- What a pair, a tuple, a rectangular array or a package's type holds. The browser has no twin of the holder, so the
+  server does not look inside it, and the values in it cross whole.
+- A type whose JSON is not its members one by one: one with extension data, one that writes its derived types, one that
+  reads its numbers from text. It crosses whole.
 - What the browser sends back. A twin already writes its contract (`JsonContract`), and the server's type ignores what
   it computes.
 - The projection of a service, which already carries only what the page reads.

@@ -50,3 +50,24 @@ class of its own, and where the value's own type is not the one declared.
 
 - **WHEN** a page's field declared `Shape` holds a `Circle`, a record derived from it that computes `Area`
 - **THEN** `area` crosses
+
+### Requirement: A derived twin reads its base's members back as their types
+
+Where the browser rebuilds a value of a derived type, every member the value holds SHALL be read back as the type C#
+declares it with, whichever type of the hierarchy declares it, and with the arguments the derived type gives a generic
+base.
+
+#### Scenario: A long and a decimal on the base
+
+- **WHEN** `Priced(decimal Discount)` derives from `Entry(long Id, decimal Price)`, and a Server Action answers a `Priced`
+- **THEN** the page adds one to its `Id` as a number, as the server does
+
+#### Scenario: A generic base
+
+- **WHEN** `LongBox` derives from `Boxed<long>`, whose member is declared `T`
+- **THEN** a `LongBox`'s member is read back as a `long`
+
+#### Scenario: A derived record that adds nothing to read back
+
+- **WHEN** a derived record declares only members the wire carries as they are
+- **THEN** its base's members are still read back as their types

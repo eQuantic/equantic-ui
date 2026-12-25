@@ -440,16 +440,27 @@ public static class HydrationSpec
             })
             .OfType<(string, ITypeSymbol)>();
 
-    /// <summary>The member map for a record/struct twin — <c>{ id: 'long', price: Money }</c> with
-    /// the twin's camelCased member names — or null when no member needs hydration. <paramref name="wrote"/>
-    /// is told of what it writes, as <see cref="Of(ITypeSymbol?, ISet{string}, ISet{string}, Action{INamedTypeSymbol}?)"/> tells it.</summary>
+    /// <summary>
+    /// The member map for a record/struct twin — <c>{ id: 'long', price: Money }</c> with the twin's camelCased member
+    /// names, its bases' members included — or null when the twin needs none of its own. <paramref name="wrote"/> is told
+    /// of what it writes, as <see cref="Of(ITypeSymbol?, ISet{string}, ISet{string}, Action{INamedTypeSymbol}?)"/> tells it.
+    /// <para>
+    /// The map is a static of the twin, and a derived twin's own hides its base's, so it names every member the value holds:
+    /// written with the members the type declares alone, a <c>Priced(decimal Discount)</c> over an <c>Entry(long Id)</c>
+    /// arrived with its id as the text the wire writes (#2980). A derived twin whose members are its base's is written none
+    /// and inherits the one map. A base that is a constructed generic describes its members with the arguments the derived
+    /// type gave it, which its own twin's map, written once for every <c>T</c>, cannot.
+    /// </para>
+    /// </summary>
     public static string? Members(INamedTypeSymbol type, ISet<string> referenced, ISet<string> runtime, Action<INamedTypeSymbol>? wrote = null)
     {
-        var entries = DataMembers(type, type)
-            .Select(m => (m.Name, Spec: Of(m.Type, referenced, runtime, wrote)))
-            .Where(m => m.Spec is not null)
-            .Select(m => $"{m.Name.ToCamelCase()}: {m.Spec}")
-            .ToList();
-        return entries.Count > 0 ? $"{{ {string.Join(", ", entries)} }}" : null;
+        var inherited = type.BaseType is { } parent && RecordTypeEmitter.EmitsTwin(parent.OriginalDefinition)
+            ? Entries(parent.OriginalDefinition, new References(new HashSet<string>(), new HashSet<string>(), null))
+            : [];
+        if (Entries(type, new References(new HashSet<string>(), new HashSet<string>(), null)).SequenceEqual(inherited)) return null;
+        return MemberMap(Entries(type, new References(referenced, runtime, wrote)));
     }
+
+    private static List<string> Entries(INamedTypeSymbol type, References referenced) =>
+        MemberEntries(type, referenced, new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default));
 }

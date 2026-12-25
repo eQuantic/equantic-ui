@@ -6,11 +6,13 @@
 - [ ] 1.2 The build writes `_equantic/derived-members.json`, by assembly and metadata name, and a served build keeps it whole
 - [ ] 1.3 A build that writes no such twin removes the file a build before it left
 
+- [ ] 1.4 A derived twin's map names its base's members, and one that adds none inherits its base's (#2980)
+
 ## 2. The server
 
-- [ ] 2.1 The list is read from the web root, again when it changes
-- [ ] 2.2 The lean contract, entered by a declared type the browser revives and left at the first it does not
-- [ ] 2.3 The page's state, an action's result and a topic's payload are written through it
+- [x] 2.1 The list is read from the web root, again when it changes
+- [x] 2.2 The lean contract, entered by a declared type the browser revives and left at the first it does not
+- [x] 2.3 The page's state, an action's result and a topic's payload are written through it
 
 ## 3. The proof
 
