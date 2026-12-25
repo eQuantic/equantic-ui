@@ -195,7 +195,7 @@ public class FormulaStructureTwinTests
                 // A copy of a whole sheet, or a whole column, ends at the last cell that holds something, and its paste empties
                 // what its empty cells land on; an empty cell copies as an empty line.
                 [["big"], ["set", "B2", "=1+1"], ["set", "C9", "goes"], ["copy", "A1:XFD1048576"], ["copy", "B1:B1048576"], ["paste", "C1"], ["undo"],
-                    ["set", "D20", "stays"], ["copy", "B1:B1048576"], ["pastetext", "D1", "2"], ["at", "D20"], ["copy", "H7"], ["paste", "C9"], ["copy", "A1:C3"], ["set", "XFD1048576", "y"], ["copy", "A1:XFD1048576"], ["cut", "A1:XFD1048576"]],
+                    ["set", "D20", "stays"], ["copy", "B1:B1048576"], ["pastetext", "D1", "2"], ["at", "D20"], ["copy", "H7"], ["paste", "C9"], ["copy", "B2:B4"], ["copy", "A1:C3"], ["set", "XFD1048576", "y"], ["copy", "A1:XFD1048576"], ["cut", "A1:XFD1048576"]],
             ];
 
             public static List<string> Run()

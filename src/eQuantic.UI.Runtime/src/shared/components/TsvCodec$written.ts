@@ -42,6 +42,6 @@ export function TsvCodec$written(document: SheetDocument, range: SheetRange, hel
     }
     let written = $eq.text.join('\n', lines);
     let shorter = bottom < range.bottomRow || right < range.rightCol;
-    return shorter || written.length === 0 ? written + '\n' : written;
+    return shorter || lines[lines.length - 1 | 0].length === 0 ? written + '\n' : written;
 }
 

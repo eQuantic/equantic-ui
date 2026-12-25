@@ -488,6 +488,7 @@ public class SheetControllerTests
 
     [Theory]
     [InlineData(1, 1, "\n")]
+    [InlineData(3, 1, "\n\n\n")]
     [InlineData(2, 2, "\t\n\t")]
     [InlineData(100, 26, "\n")]
     public void AnEmptySelection_CopiesAsEmptyCells_AndClearsWhereItLands(int rows, int cols, string text)
@@ -511,6 +512,27 @@ public class SheetControllerTests
         other.Paste(copied).Should().BeTrue();
         other.Document.Cells.Should().BeEmpty();
         other.Paste("").Should().BeFalse("no text is no copy");
+    }
+
+    [Fact]
+    public void AColumnThatEndsInAnEmptyCell_GivesEveryRowToAnotherSheet()
+    {
+        var sheet = Sheet();
+        sheet.Document.SetCell(new CellRef(0, 0), "x");
+        sheet.Selection = new SheetRange(new CellRef(0, 0), new CellRef(1, 0));
+        var copied = sheet.CopyText();
+        copied.Should().Be("x\n\n", "one line break ends the last line, and a reader that sees only it counts one row");
+
+        var other = Sheet();
+        other.Document.SetCell(new CellRef(0, 0), "goes");
+        other.Document.SetCell(new CellRef(1, 0), "goes too");
+        other.Document.SetCell(new CellRef(2, 0), "stays");
+        other.Selection = new SheetRange(new CellRef(0, 0));
+        other.Paste(copied).Should().BeTrue();
+        other.Selection.Should().Be(new SheetRange(new CellRef(0, 0), new CellRef(1, 0)));
+        other.Document.GetCell(new CellRef(0, 0)).Should().Be("x");
+        other.Document.GetCell(new CellRef(1, 0)).Should().BeEmpty();
+        other.Document.GetCell(new CellRef(2, 0)).Should().Be("stays");
     }
 
     [Fact]

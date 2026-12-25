@@ -40,6 +40,8 @@ calculator gets with it Excel's rule for a cut, whose second paste does nothing.
 Cutting every selection would change what a bounded range pastes into another program, which counts its rows. A text that
 is cut ends with a line break, as every text of Excel's does: without it a column holding one word copied as that word, and
 the word copied from another program afterwards was taken for the sheet's own copy, whose paste emptied a whole column.
+A text whose last line is empty ends with one too: a program that reads `x` and a line break counts one row, so a column of
+two whose second cell is empty left the cell it landed on as it was.
 
 **The bound is one number for every target.** Chrome's longest string is 536 870 888 characters and .NET's is twice that,
 so the bound is Chrome's, computed before anything is built. A copy of everything between A1 and XFD1048576 is over it

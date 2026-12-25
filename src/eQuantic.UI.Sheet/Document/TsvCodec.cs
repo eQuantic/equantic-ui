@@ -15,9 +15,9 @@ public static class TsvCodec
     /// copy (#989), which for an input no calculator claims is the input itself. A range that reaches the sheet's last row
     /// is written to the last of its rows that holds something, and one that reaches the last column to the last of its
     /// columns that does, so a whole sheet or a whole column is not thousands of empty lines; a text that ends before its
-    /// range does ends with a line break, as Excel's does, which is what tells it from the same words copied elsewhere. A
-    /// range that holds nothing is an empty line at least, which pastes as an empty cell. Empty when the text would be longer
-    /// than a string.</summary>
+    /// range does ends with a line break, as Excel's does, which is what tells it from the same words copied elsewhere. So
+    /// does one whose last line is empty, a column's empty last cell or an empty cell by itself, which pastes as an empty
+    /// cell. Empty when the text would be longer than a string.</summary>
     public static string Serialize(SheetDocument document, SheetRange range) => Written(document, range, document.HeldIn(range));
 
     /// <summary>The same, for a caller that has read what the range holds: <paramref name="held"/>, in reading order. It
@@ -66,7 +66,8 @@ public static class TsvCodec
         }
         var written = string.Join("\n", lines);
         var shorter = bottom < range.BottomRow || right < range.RightCol;
-        return shorter || written.Length == 0 ? written + "\n" : written;
+        // A last line with nothing in it is a row only with a line break after it: a reader takes the one before for the end.
+        return shorter || lines[lines.Count - 1].Length == 0 ? written + "\n" : written;
     }
 
     private static string Escape(string value)

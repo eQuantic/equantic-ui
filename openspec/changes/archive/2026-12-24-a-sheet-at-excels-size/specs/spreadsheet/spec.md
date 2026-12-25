@@ -43,9 +43,10 @@ A copy, a cut and a paste of what the sheet copied SHALL read the cells the sele
 never each cell they span. The text of a selection that reaches the sheet's last row SHALL end at the last of its rows
 that holds something, and the text of one that reaches the last column at the last of its columns that does; any other
 selection SHALL be written whole. A text that ends before its selection does SHALL end with a line break, as Excel's does,
-and the same words with no line break after them SHALL NOT be taken for that copy. A paste of what the sheet itself copied SHALL span the copied selection, emptying the
-cells its empty ones land on, wherever its text ended. A selection that holds nothing SHALL copy as an empty line at
-least, which pastes as an empty cell. A selection whose text would be longer than 536 870 888 characters SHALL copy
+and so SHALL one whose last line is empty, since what reads it takes the last line break for the end; the same words with
+no line break after them SHALL NOT be taken for that copy. A paste of what the sheet itself copied SHALL span the copied
+selection, emptying the cells its empty ones land on, wherever its text ended. A selection that holds nothing SHALL copy as
+an empty line at least, which pastes as an empty cell. A selection whose text would be longer than 536 870 888 characters SHALL copy
 nothing, a cut of it SHALL empty nothing, and the copy before it SHALL stay.
 
 #### Scenario: The whole sheet
@@ -67,6 +68,11 @@ nothing, a cut of it SHALL empty nothing, and the copy before it SHALL stay.
 
 - **WHEN** B1 holds `b1`, A3 holds `a3`, and A1:C4 is copied from a sheet of 100 rows and 26 columns
 - **THEN** the text has four lines of three cells
+
+#### Scenario: A column that ends in an empty cell
+
+- **WHEN** A1 holds `x`, A2 holds nothing, and A1:A2 is copied and pasted in A1 of another sheet that holds a value in A2
+- **THEN** A1 of that sheet holds `x`, its A2 is empty, and A1:A2 is selected
 
 #### Scenario: An empty cell copied over a full one
 
