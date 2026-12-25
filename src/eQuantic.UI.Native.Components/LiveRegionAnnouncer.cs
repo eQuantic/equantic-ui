@@ -73,7 +73,7 @@ internal sealed class LiveRegionAnnouncer
     /// from the text it had. Returns nothing: what it produced is drained by the shell, because the
     /// shell is the only thing that knows how its platform posts.
     /// </summary>
-    public void Observe(RealizeResult frame, float timeMs)
+    public void Observe(RealizeResult frame, double timeMs)
     {
         var marks = frame.LiveRegions;
         DueAtMs = null;
@@ -135,7 +135,7 @@ internal sealed class LiveRegionAnnouncer
 
     /// <summary>When the first quiet window ends of the regions of the last frame observed that changed
     /// inside theirs and owe their text, or null when none does: the host schedules a frame for it.</summary>
-    public float? DueAtMs { get; private set; }
+    public double? DueAtMs { get; private set; }
 
     /// <summary>
     /// How many announcements may wait to be drained. A BOUND rather than a growing list, because

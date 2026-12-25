@@ -22,6 +22,7 @@ import { measurePhotonText, setPhotonTheme } from './photon-context';
 import type { HtmlNode } from '../core/types';
 import { TAKES_KEY_FIRST } from '../dom/shortcuts';
 import { VisualNodeComponent } from './visual-node-component';
+import { Overlay } from './overlay-nodes';
 import {
   AdaptiveNode,
   Anchored,
@@ -55,7 +56,6 @@ import {
   Semantics,
   ExcludeSemantics,
   VisualNode,
-  Overlay,
   LabelPart,
   DescriptionPart,
   Group,
@@ -117,6 +117,7 @@ import { Menu } from './components/Menu';
 import { MenuItem } from './components/MenuItem';
 import { Dialog } from './components/Dialog';
 import { DialogAction } from './components/DialogAction';
+import { ListDetail } from './components/ListDetail';
 import { ListItem } from './components/ListItem';
 import { List } from './components/List';
 import { ListView } from './components/ListView';
@@ -1056,6 +1057,15 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new IconButton(new Icon(IconGlyph.fromIcons('search')), 'Search'),
         new Text('Help'),
       ]),
+    ),
+    'list-detail-titles': still(
+      new ListDetail(
+        () => new Text('The list'),
+        () => new Text('The message'),
+        null,
+        () => VisualNode.fromString('Inbox'),
+        () => VisualNode.fromString('Message'),
+      ),
     ),
     'bottom-navigation-node-icons': still(
       new BottomNavigation(

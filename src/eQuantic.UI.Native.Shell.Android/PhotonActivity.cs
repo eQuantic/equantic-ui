@@ -385,6 +385,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
             () => _host?.Semantics() ?? [],
             id => _host?.Activate(id) ?? false,
             (id, direction) => _host?.Adjust(id, direction) ?? false,
+            () => _host?.FocusedId,
             id => _host?.LiveRegionText(id));
 
         // The keyboard follows the host's edit: the session says when it begins, moves and ends,
@@ -518,7 +519,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
 
         var forced = Application?.Options.MaxFrames > 0;
         if (_startedAt == 0) _startedAt = frameTimeNanos;
-        var nowMs = (frameTimeNanos - _startedAt) / 1_000_000f;
+        var nowMs = (frameTimeNanos - _startedAt) / 1_000_000d;
         // Dirty, forced, DUE (the caret's next blink transition), or posted work waiting (see PhotonHost.WantsFrame).
         if (!_host.WantsFrame(nowMs) && forced != true) return;
 

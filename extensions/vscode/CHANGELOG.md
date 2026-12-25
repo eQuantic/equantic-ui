@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **A button's label is in the inspector.** A content the file writes as a string, a label or a title, is a text box in
+  the panel like any other string. It was left out, because its parameter takes any component. A string
+  with an escape only C# has, `\'` or `\U0001F600`, is edited as the C# it is, where it used to empty the panel.
+- **A comment goes with its element.** Removing an element takes the comments above it and at the end of its line, and
+  moving it, by a key, by a drag or to another container, carries them. A removal used to take the next element's comment
+  and leave its own.
+- **A container from the palette takes children at once.** Adding a `Column` or a component of your own that takes a list
+  writes the list too, empty, so the next insertion or drag goes into it.
 - **A Photon frame, from the native engine itself.** The cube button renders the current buffer
   through Photon's normative rasterizer — real glyphs, real theme, the exact pixels the GPU backends
   are pinned against — in a disposable child process, so a page that hangs comes back as a sentence
@@ -17,6 +25,9 @@
   the native SDK now writes, and the extension bundles the browser runtime they don't carry. The
   toolbar says what it is looking at — *native project · web realizer* — and opens in the phone shell,
   because that is the shape the app ships in.
+- **An app built for Android previews with its own catalogs.** What the SDK generates for it, the class of a
+  `.resx`, `Vectors` and `Fonts`, moved out of the folder .NET for Android keeps the Java bindings in, and the
+  preview reads it there.
 
 ## 0.2.0 — 2026-08-15
 

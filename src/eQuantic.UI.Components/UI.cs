@@ -171,9 +171,8 @@ public static class UI
     /// <paramref name="canRequestFocus"/> false is a control pressed while the keyboard stays
     /// where it is: a formatting toolbar's buttons beside the text they format, a list of
     /// suggestions under a field.
-    /// Modal machinery — <see cref="Primitives.Pressable.Mixed"/>,
-    /// <see cref="Primitives.Pressable.InitialFocus"/> — stays initializer-only: it belongs to the
-    /// components that own the pattern.</summary>
+    /// <see cref="Primitives.Pressable.Mixed"/> stays initializer-only: it belongs to the components
+    /// that own the pattern.</summary>
     public static Pressable Pressable(VisualNode child, Action? onPressed = null,
         string? label = null, bool? selected = null, bool disabled = false, bool? expanded = null,
         PressableRole role = PressableRole.Button, bool canRequestFocus = true, string? key = null) =>
@@ -795,10 +794,9 @@ public static class UI
         bool obscure = false, Action<bool>? onFocusChanged = null, ITextInputFormatter? formatter = null,
         bool titleHidden = false, string? key = null) =>
         new TextInput(value, onChanged, title, placeholder, helper, error, leading, size, trailing, kind, prefix, suffix,
-            style, semanticLabel, disabled, autofocus, obscure, onFocusChanged)
+            style, semanticLabel, disabled, autofocus, obscure, onFocusChanged, formatter)
         {
-            TitleHidden = titleHidden,
-            Formatter = formatter, Key = key,
+            TitleHidden = titleHidden, Key = key,
         };
 
     /// <summary>The search entry. Null placeholder = the SDK's localized default.</summary>
@@ -887,10 +885,11 @@ public static class UI
         new Drawer(content, open, onDismiss, style, edge, width) { Key = key };
 
     /// <summary>The bar across the top of a screen (spec B3): its title, leading slot and actions are nodes, and the
-    /// title is the screen's one level-1 heading.</summary>
+    /// title is one heading, the screen's level 1 unless <paramref name="headingLevel"/> says another: a bar over a part
+    /// of the screen, beside the bar that names it, is a 2.</summary>
     public static AppBar AppBar(VisualNode title, VisualNode? leading = null, IReadOnlyList<VisualNode>? actions = null,
-        NavigationTheme? style = null, string? key = null) =>
-        new AppBar(title, leading, actions, style) { Key = key };
+        NavigationTheme? style = null, int headingLevel = 1, string? key = null) =>
+        new AppBar(title, leading, actions, style, headingLevel) { Key = key };
 
     /// <summary>WHERE you are in a hierarchy (spec B20), and the way back up: a link for each ancestor, the
     /// current page last.</summary>
@@ -953,12 +952,13 @@ public static class UI
     /// <summary>A list beside a detail on a wide window, one pane at a time on a phone (spec B4).
     /// The panes and their titles arrive as BUILDERS, one call per shape that shows them.
     /// <paramref name="placeholder"/> is what a wide window shows beside the list with nothing chosen, and
-    /// <paramref name="twoPaneFrom"/> is the width the two panes take over at.</summary>
+    /// <paramref name="twoPaneFrom"/> is the width the two panes take over at. <paramref name="headingLevel"/> is the
+    /// level of the title that names it, the detail's one below the list's while both are on screen.</summary>
     public static ListDetail ListDetail(Func<VisualNode> list, Func<VisualNode>? detail = null,
         Action? onBack = null, Func<VisualNode?>? listTitle = null, Func<VisualNode?>? title = null,
         ListTheme? style = null, VisualNode? placeholder = null, float listWidth = 360,
-        float twoPaneFrom = WindowSizeClasses.ExpandedMinDp, string? key = null) =>
-        new ListDetail(list, detail, onBack, listTitle, title, style, placeholder, listWidth, twoPaneFrom)
+        float twoPaneFrom = WindowSizeClasses.ExpandedMinDp, int headingLevel = 1, string? key = null) =>
+        new ListDetail(list, detail, onBack, listTitle, title, style, placeholder, listWidth, twoPaneFrom, headingLevel)
         {
             Key = key,
         };

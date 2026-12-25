@@ -6,6 +6,7 @@ namespace eQuantic.UI.Primitives;
 /// context hold, a scroll's pan), which a realizer enters for the pointers it arms for. A member hears exactly
 /// one of the two outcomes for each pointer it joined the arena of, exactly once.
 /// </summary>
+[NotAService]
 public interface IGestureArenaMember
 {
     /// <summary>The member won <paramref name="pointer"/>: the gesture is its own, and every other member lost it.</summary>

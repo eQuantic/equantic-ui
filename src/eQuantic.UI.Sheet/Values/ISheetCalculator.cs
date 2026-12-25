@@ -1,13 +1,16 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Sheet;
 
 /// <summary>
 /// What computes the inputs it claims, given to a document: the seam a formula engine plugs into (#989). The document
 /// tells it every input it holds (<see cref="Bind"/>), claimed or not, so it parses a formula once and keeps what it
-/// reads; after each step (<see cref="SheetDocument.BeginStep"/>) it asks which cells follow the cells the step changed
-/// (<see cref="Dependents"/>) and evaluates them in the order it is answered (<see cref="Evaluate"/>). The order, the
-/// references and the cycles are the calculator's to answer; the document keeps the inputs and the values. One
+/// reads; after each step (<see cref="SheetDocument.BeginStep"/>) it hands it what the step changed
+/// (<see cref="Recalculate"/>), and the calculator computes what follows and gives each value back. The order, the
+/// references and the cycles are the calculator's; the document keeps the inputs and the values. One
 /// calculator serves one document, because what it keeps is one sheet's graph.
 /// </summary>
+[NotAService]
 public interface ISheetCalculator
 {
     /// <summary>The document that holds this calculator, or null while none does. Set by the document, which refuses a
@@ -26,22 +29,21 @@ public interface ISheetCalculator
     /// </summary>
     void Bind(CellRef cell, string input);
 
-    /// <summary>The value of the formula bound at <paramref name="cell"/>, reading what it reads from
-    /// <paramref name="document"/>. It parses nothing.</summary>
-    SheetValue Evaluate(CellRef cell, SheetDocument document);
-
     /// <summary>
-    /// The claimed cells whose values follow any of <paramref name="changed"/>, through other cells too, each once, in
-    /// an order that puts every cell after the cells it reads: a cell of <paramref name="changed"/> is answered only
-    /// when it follows another of them. A cell on a cycle is left out and named by <see cref="Circular"/>. The walk
-    /// covers the changed cells together, so a step that wrote a thousand cells asks once.
+    /// Computes, once a step, what the step left to compute, and gives each cell its value
+    /// (<see cref="SheetRecalculation.Hold"/>): the cells it wrote with no value (<see cref="SheetRecalculation.Owed"/>),
+    /// and the claimed cells whose values follow any of the cells it changed (<see cref="SheetRecalculation.Written"/>),
+    /// through other cells too, each once and after the cells it reads. A changed cell that owes nothing is computed only
+    /// when it follows another of them. A cell on a cycle holds 0, is named by <see cref="Circular"/>, and what follows
+    /// it is computed from that 0. The walk covers the changed cells together, so a step that wrote a thousand cells asks
+    /// once, and it parses nothing.
     /// </summary>
-    IReadOnlyList<CellRef> Dependents(IReadOnlyList<CellRef> changed);
+    void Recalculate(SheetRecalculation step);
 
     /// <summary>The cells that are on a cycle as the walks so far found them, in the order the sheet reads (the top
     /// left first), none when there is none. A cell leaves the list when a walk that reaches it finds it on none or when
-    /// it is bound to something else, so the report stays while the cycle does and goes when it is broken. The document
-    /// gives each the value 0, as Excel shows a circular reference, before it evaluates what follows them.</summary>
+    /// it is bound to something else, so the report stays while the cycle does and goes when it is broken. A walk gives
+    /// each the value 0, as Excel shows a circular reference, before it computes what follows them.</summary>
     IReadOnlyList<CellRef> Circular { get; }
 
     /// <summary>

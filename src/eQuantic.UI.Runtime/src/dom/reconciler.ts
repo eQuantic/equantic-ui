@@ -10,6 +10,7 @@ import { plainBag } from '../utils/dictionary';
 
 /** Whether a bag holds `key` itself, never through its prototype. */
 const hasOwn = (bag: object, key: string): boolean => Object.prototype.hasOwnProperty.call(bag, key);
+import { keepSectionValues } from './section-values';
 import { claimedByShortcut } from './shortcuts';
 
 /**
@@ -136,12 +137,18 @@ function moveKept(parent: Node, node: Node, anchor: Node | null): void {
       // A node `moveBefore` refuses (another document, a parent it cannot hold) moves the old way.
     }
   }
-  const document = node.ownerDocument;
-  const active = document?.activeElement as HTMLElement | null | undefined;
-  const held = active && active !== document?.body && node.contains(active) ? active : null;
+  const held = focusedIn(node);
   parent.insertBefore(node, anchor);
-  if (held && document?.activeElement !== held) held.focus({ preventScroll: true });
+  if (held && node.ownerDocument?.activeElement !== held) held.focus({ preventScroll: true });
 }
+
+/** The element that holds the focus where it is `node` or inside it, else null. */
+function focusedIn(node: Node): HTMLElement | null {
+  const active = node.ownerDocument?.activeElement as HTMLElement | null | undefined;
+  return active && active !== node.ownerDocument?.body && node.contains(active) ? active : null;
+}
+
+const HEADING = /^h[1-6]$/;
 
 export class Reconciler {
   private eventListeners: WeakMap<Element, Map<string, EventHandler>> = new WeakMap();
@@ -255,6 +262,10 @@ export class Reconciler {
 
     // Case 3: Different node types - replace
     if (this.isDifferentNodeType(oldNode, newNode)) {
+      if (oldNode.key === newNode.key && HEADING.test(oldNode.tag) && HEADING.test(newNode.tag)) {
+        this.writeAtLevel(parentElement, currentElement as Element, oldNode, newNode);
+        return;
+      }
       const newElement = this.createDomElement(newNode, parentElement);
       if (currentElement) {
         this.cleanupEventListeners(currentElement);
@@ -296,6 +307,23 @@ export class Reconciler {
         this.showWhatThePageHolds(currentElement, newNode);
       }
     }
+  }
+
+  /**
+   * Writes a heading at its new level (#2675). A level is the element's tag, so a title that goes from level 1 to 2
+   * needs another element, and it alone is new: what the heading held moves into it and is updated there, as in a
+   * heading that kept its level. So a link in the title is still the element a dialog opened from it gives the focus
+   * back to, and it keeps the focus a person had on it, given back without scrolling because the browser drops the
+   * focus of what it moves.
+   */
+  private writeAtLevel(parentElement: Element, heading: Element, oldNode: HtmlNode, newNode: HtmlNode): void {
+    const held = focusedIn(heading);
+    const written = this.createDomElement({ ...newNode, children: [] }, parentElement) as HTMLElement;
+    written.append(...Array.from(heading.childNodes));
+    this.cleanupEventListeners(heading);
+    parentElement.replaceChild(written, heading);
+    (held === heading ? written : held)?.focus({ preventScroll: true });
+    this.reconcileChildren(written, oldNode.children || [], newNode.children || []);
   }
 
   /**
@@ -876,6 +904,9 @@ export class Reconciler {
     if (node instanceof HTMLElement && node.classList.contains('eq-overlay')) {
       const exits = node.querySelectorAll('[data-eq-exit]');
       if (exits.length > 0) {
+        // Asked in its place, before it leaves it: the direction, the faces, the ink and the spacing of the section
+        // the layer was opened in stand on elements above it, and under the body it would read the page's.
+        keepSectionValues(node, node);
         parentElement.removeChild(node);
         node.setAttribute('data-eq-exiting', '');
         node.style.pointerEvents = 'none';
