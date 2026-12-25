@@ -79,6 +79,16 @@ public static class ConformanceRunner
         expected.Should().NotBe(listed, $".NET now answers `{csharpStatements}` as the browser does, so the row leaves the list: {reason}");
     }
 
+    /// <summary>
+    /// What a block answers in the browser and what it answers on .NET, as JSON, for a test that holds the two to an exact
+    /// value: where the platform's own library may be a digit off, neither side is the other's measure.
+    /// </summary>
+    public static (string Browser, string DotNet) AnswersOf(string csharpStatements, string prelude = "")
+    {
+        var (_, actual, expected) = RunStatements(csharpStatements, prelude);
+        return (actual, expected);
+    }
+
     private static (string JsBlock, string Actual, string Expected) RunStatements(string csharpStatements, string prelude,
         string? culture = null)
     {
