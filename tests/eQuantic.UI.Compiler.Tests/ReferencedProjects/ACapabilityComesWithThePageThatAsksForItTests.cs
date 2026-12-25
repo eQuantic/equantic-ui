@@ -216,6 +216,13 @@ public sealed class ACapabilityComesWithThePageThatAsksForItTests : IClassFixtur
             public override VisualNode Build(ComponentContext context) => new Text(clock is null ? "none" : new WebClock().Face, TypeRole.BodyM);
         }
 
+        [Page("/clip")]
+        public sealed class Clip : StatelessComponent
+        {
+            public override VisualNode Build(ComponentContext context) =>
+                new Text(new WebTextClipboard("a line").Copies(context) ? "copies" : "none", TypeRole.BodyM);
+        }
+
         public sealed record WebTextClipboard(string Text)
         {
             public bool Copies(ComponentContext context) => context.GetService<ITextClipboard>() is not null;
