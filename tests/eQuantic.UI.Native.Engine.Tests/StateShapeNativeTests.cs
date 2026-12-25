@@ -252,8 +252,8 @@ public class StateShapeNativeTests
         web.Pump(pressed);
         GoldenImage.MatchText(web.Html.Replace("><", ">\n<", StringComparison.Ordinal) + "\n"
             + web.Css.Replace("}", "}\n", StringComparison.Ordinal), "state-shapes-pressed-handle-web");
-        // Material's pressed handle, 28.
-        web.Css.Should().Contain("{width:28px}").And.Contain("{height:28px}");
+        // Material's pressed handle, 28: the 16 its slot holds and the 12 the press adds.
+        web.Css.Should().Contain("{width:calc(100% + 12px)}").And.Contain("{height:calc(100% + 12px)}");
     }
 
     [Fact]
