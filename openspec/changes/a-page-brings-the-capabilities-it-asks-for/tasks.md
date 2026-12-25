@@ -18,7 +18,7 @@
       the server, a capability no browser has
 - [x] 3.2 The set's metafile holds no capability in the core, and fails with one back in it
 - [x] 3.3 An app built against the real set: the page with the camera reaches it, the other reaches none
-- [ ] 3.4 In a browser: a page of the dashboard that asks for the server's events receives them, and one that asks for nothing
+- [x] 3.4 In a browser: a page of the dashboard that asks for the server's events receives them, and one that asks for nothing
       requests no capability
 
 ## 4. What it says outside the code
