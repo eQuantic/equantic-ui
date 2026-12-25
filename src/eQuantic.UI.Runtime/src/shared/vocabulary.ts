@@ -1413,8 +1413,8 @@ export abstract class Brush {
    * and none for an image. A kind that holds its colours elsewhere answers for itself.
    */
   get colors(): ColorToken[] {
-    const { color } = this as { color?: ColorToken };
-    return color === undefined ? [] : [color];
+    // By the member and not by its value: `default(ColorToken)` is a colour the brush paints with, and crosses as undefined.
+    return 'color' in this ? [this.color as ColorToken] : [];
   }
 
   /** The same brush painting with `colors`, given in {@link colors}' order, everything else kept. */
