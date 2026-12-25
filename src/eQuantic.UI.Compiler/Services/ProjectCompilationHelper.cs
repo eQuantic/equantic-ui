@@ -276,40 +276,30 @@ public static class ProjectCompilationHelper
     /// directory is <c>$(IntermediateOutputPath)/generated</c>, with the double slash that produced.
     /// </para>
     /// </summary>
-    /// <param name="sourceDirectories">
-    /// The transpiled roots, the project's own FIRST: the SDK passes
-    /// <c>$(MSBuildProjectDirectory);$(_StandardComponentsDir)</c>. Order matters — generated files
-    /// are the first directory's, and the entry-point rule reads the same position.
-    /// </param>
+    /// <param name="projectDirectory">The project's own folder.</param>
     /// <param name="generatedDirectory">The configuration's generated-sources directory, or null to
     /// let <see cref="GetCompilerGeneratedFiles(string, string?)"/> fall back to sweeping <c>obj</c>.</param>
-    /// <param name="projectFiles">What the C# compiler compiled for the project of the first directory, in
-    /// place of walking it (#828): a file it removes is no module, and a file it links from outside its
-    /// directory is one. Null walks it.</param>
-    public static IEnumerable<(string Directory, string File, bool IsGenerated)> GetCompilationUnits(
-        IReadOnlyList<string> sourceDirectories, string? generatedDirectory, IReadOnlyList<string>? projectFiles = null)
+    /// <param name="projectFiles">What the C# compiler compiled for the project, in place of walking its
+    /// folder (#828): a file it removes is no module, and a file it links from outside its directory is one.
+    /// Null walks it.</param>
+    public static IEnumerable<(string File, bool IsGenerated)> GetCompilationUnits(
+        string projectDirectory, string? generatedDirectory, IReadOnlyList<string>? projectFiles = null)
     {
-        if (sourceDirectories.Count == 0) yield break;
-
         // Ordinal, and deliberately not OrdinalIgnoreCase: after GetFullPath the only way one file
         // appears twice is under the same spelling, and two sources differing only in case are two
         // files on Linux — merging them would silently drop a module.
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
-        for (var at = 0; at < sourceDirectories.Count; at++)
-        {
-            var directory = sourceDirectories[at];
-            foreach (var file in at == 0 && projectFiles is not null ? projectFiles : GetProjectSourceFiles(directory))
-            {
-                var full = Path.GetFullPath(file);
-                if (seen.Add(full)) yield return (directory, full, false);
-            }
-        }
-
-        foreach (var file in GetCompilerGeneratedFiles(sourceDirectories[0], generatedDirectory))
+        foreach (var file in projectFiles ?? GetProjectSourceFiles(projectDirectory))
         {
             var full = Path.GetFullPath(file);
-            if (seen.Add(full)) yield return (sourceDirectories[0], full, true);
+            if (seen.Add(full)) yield return (full, false);
+        }
+
+        foreach (var file in GetCompilerGeneratedFiles(projectDirectory, generatedDirectory))
+        {
+            var full = Path.GetFullPath(file);
+            if (seen.Add(full)) yield return (full, true);
         }
     }
 

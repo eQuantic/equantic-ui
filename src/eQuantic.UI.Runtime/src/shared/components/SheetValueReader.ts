@@ -117,7 +117,7 @@ export class SheetValueReader {
         }
         let groups = SheetValueReader.groups(whole);
         if (groups.length < 2) return true;
-        let written = SheetValueReader.groups($eq.text.format(Math.pow(10, SheetValueReader.significantDigits(whole) - 1 | 0), 'N0', undefined, undefined, 'double'));
+        let written = SheetValueReader.groups($eq.text.format($eq.math.pow(10, SheetValueReader.significantDigits(whole) - 1 | 0), 'N0', undefined, undefined, 'double'));
         if (written.length !== groups.length) return false;
         for (let i = 1; i < groups.length; i = i + 1 | 0) if (groups[i] !== written[i]) return false;
         return true;

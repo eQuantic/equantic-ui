@@ -187,7 +187,7 @@
             Condition="'@(EmbeddedResource)' != ''">
         <PropertyGroup>
             <_EqAccessorsDir Condition="'$(CompilerGeneratedFilesOutputPath)' != ''">$(CompilerGeneratedFilesOutputPath)/eQuantic.UI.Resources/</_EqAccessorsDir>
-            <_EqAccessorsDir Condition="'$(_EqAccessorsDir)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Resources/</_EqAccessorsDir>
+            <_EqAccessorsDir Condition="'$(_EqAccessorsDir)' == ''">$(_EqGeneratedDir)eQuantic.UI.Resources/</_EqAccessorsDir>
         </PropertyGroup>
         <ItemGroup>
             <EmbeddedResource
@@ -381,13 +381,58 @@
     <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 
     <!--
+        The folder this SDK generates C# in, for the resource accessors, the vector catalog and the font
+        catalog. It is the compiler's own generated folder, as in the web SDK, everywhere but on Android.
+
+        .NET for Android keeps the C# of an app's Java bindings in that same folder, obj/…/generated, and
+        takes every .cs under it for a binding (Xamarin.Android.Bindings.Core.targets). With no library to
+        bind it deletes them all between PrepareResources and the compile, so an app with a .resx never
+        built: its accessors were in Compile and no longer on disk, CS2001 (#2762). With one to bind it
+        removes the folder and then compiles what it finds there, ours a second time. So on Android what
+        this SDK writes has a folder of its own, and the bindings keep theirs, cleaning included. The visual
+        editor reads both (DesignSession.GeneratedSources).
+
+        What the compiler writes follows, when an app asks for it with EmitCompilerGeneratedFiles and names
+        no folder, or names that one or one inside it: the default is the bindings' folder too, and they are taken
+        from every folder under it. The accessors go with it. Compared as paths, since it is written with either
+        separator, or two of them, or from the root. Here and not above the import, since .NET gives both paths
+        their value in it. The folder is still called `generated`, which is the name looked for
+        under obj where no folder is named (ProjectCompilationHelper.GetCompilerGeneratedFiles).
+    -->
+    <PropertyGroup>
+        <_EqGeneratedDir>$(IntermediateOutputPath)generated/</_EqGeneratedDir>
+        <_EqGeneratedDir Condition="'$(_EqPlatform)' == 'android'">$(IntermediateOutputPath)equantic/generated/</_EqGeneratedDir>
+        <_EqBindingsDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)generated'))</_EqBindingsDir>
+        <_EqCompilerDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(CompilerGeneratedFilesOutputPath)'))</_EqCompilerDir>
+        <_EqCompilerWritesAmongTheBindings>$(_EqCompilerDir.StartsWith($(_EqBindingsDir), System.StringComparison.OrdinalIgnoreCase))</_EqCompilerWritesAmongTheBindings>
+        <CompilerGeneratedFilesOutputPath Condition="'$(_EqPlatform)' == 'android' AND '$(_EqCompilerWritesAmongTheBindings)' == 'true'">$(IntermediateOutputPath)equantic/generated</CompilerGeneratedFilesOutputPath>
+    </PropertyGroup>
+
+    <!--
+        What an SDK before that folder left among the bindings of an app that has some. The bindings are
+        written again, their folder emptied first, only when something they are made from is newer than they are,
+        which a newer SDK need not be, so such an app kept the old catalogs there, compiled as bindings beside the new
+        ones: CS0101, on every build until a clean. Nothing of .NET for Android's is named after us.
+    -->
+    <Target Name="_EqLeaveNothingAmongTheBindings" BeforeTargets="_CollectGeneratedManagedBindingFiles"
+            Condition="'$(_EqPlatform)' == 'android'">
+        <ItemGroup>
+            <_EqAmongTheBindings Include="$(IntermediateOutputPath)generated/eQuantic.UI.*/**/*.cs" />
+        </ItemGroup>
+        <Delete Files="@(_EqAmongTheBindings)" />
+    </Target>
+
+    <!--
         The app manifest an iOS app cannot do without. UILaunchScreen is the one that is not
         cosmetic: without it iOS runs the app in a compatibility window and every safe-area inset it
-        reports belongs to that fiction rather than to the phone. An app that wants different
-        orientations states them in its own Info.plist — app keys win over these.
+        reports belongs to that fiction rather than to the phone.
+
+        A partial manifest wins over the app's own Info.plist, so what an app may state another way is
+        in a second file, which overwrites nothing: an app that lists its orientations keeps its list.
     -->
     <ItemGroup Condition="'$(_EqPlatform)' == 'ios' AND '$(OutputType)' == 'Exe'">
         <PartialAppManifest Include="$(MSBuildThisFileDirectory)PhotonApp.plist" />
+        <PartialAppManifest Include="$(MSBuildThisFileDirectory)PhotonDefaults.plist" Overwrite="false" />
     </ItemGroup>
 
     <!--
@@ -957,14 +1002,18 @@
 
     <!--
         The keys an Apple platform reads, from what the app declared on its builder: the sentence
-        behind each permission, and the URL schemes that open the app. The generator put the
-        declarations on the assembly; this reads them back off the compiled output and writes the
-        partial manifest. One statement in C#, and no app author opens an Info.plist, which is the
+        behind each permission, the URL schemes that open the app, and what the app states about itself
+        by name. The generator put the declarations on the assembly; this reads them back off the
+        compiled output and writes the partial manifests. One statement in C#, and no app author opens an Info.plist, which is the
         promise the whole SDK is making. The app's identifier names its URL type, as the Mac's
         bundle does.
     -->
     <PropertyGroup Condition="'$(_EqPlatform)' == 'ios'">
         <_EqCapabilityPlist>$(_EqIconDir)/Capabilities.plist</_EqCapabilityPlist>
+        <_EqFactsPlist>$(_EqIconDir)/Facts.plist</_EqFactsPlist>
+        <!-- What is made from the manifest Apple compiled, which each configuration has its own of. -->
+        <_EqCompiledManifestText>$(IntermediateOutputPath)AppManifest.xml</_EqCompiledManifestText>
+        <_EqListsPlist>$(IntermediateOutputPath)Lists.plist</_EqListsPlist>
     </PropertyGroup>
 
     <!-- The MSBuild-resolved reference list, for TOOLING rather than for eqc: the native SDK never
@@ -998,7 +1047,7 @@
         runtime reads an SVG, so the files leave that set, as the fonts do.
     -->
     <PropertyGroup>
-        <EqVectorsFile Condition="'$(EqVectorsFile)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Vectors/Vectors.g.cs</EqVectorsFile>
+        <EqVectorsFile Condition="'$(EqVectorsFile)' == ''">$(_EqGeneratedDir)eQuantic.UI.Vectors/Vectors.g.cs</EqVectorsFile>
         <EqVectorsNamespace Condition="'$(EqVectorsNamespace)' == ''">$(RootNamespace)</EqVectorsNamespace>
         <EqVectorsNamespace Condition="'$(EqVectorsNamespace)' == ''">$(AssemblyName)</EqVectorsNamespace>
     </PropertyGroup>
@@ -1014,7 +1063,7 @@
             <_EqVectorInputsFile>$(IntermediateOutputPath)equantic.vectors.inputs</_EqVectorInputsFile>
         </PropertyGroup>
         <WriteLinesToFile File="$(_EqVectorInputsFile)"
-            Lines="@(_EqVectorSource->'%(FullPath)');namespace=$(EqVectorsNamespace)"
+            Lines="@(_EqVectorSource->'%(FullPath)');namespace=$(EqVectorsNamespace);sdk=$(_EqSdkVersion)"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 
@@ -1034,6 +1083,7 @@
         <Touch Files="$(EqVectorsFile)" Condition="Exists('$(EqVectorsFile)')" />
         <ItemGroup>
             <Compile Include="$(EqVectorsFile)" Condition="Exists('$(EqVectorsFile)')" />
+            <FileWrites Include="$(EqVectorsFile)" Condition="Exists('$(EqVectorsFile)')" />
         </ItemGroup>
     </Target>
 
@@ -1048,7 +1098,7 @@
         and one of them unread.
     -->
     <PropertyGroup>
-        <EqFontsFile Condition="'$(EqFontsFile)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Fonts/Fonts.g.cs</EqFontsFile>
+        <EqFontsFile Condition="'$(EqFontsFile)' == ''">$(_EqGeneratedDir)eQuantic.UI.Fonts/Fonts.g.cs</EqFontsFile>
         <EqFontsNamespace Condition="'$(EqFontsNamespace)' == ''">$(RootNamespace)</EqFontsNamespace>
         <EqFontsNamespace Condition="'$(EqFontsNamespace)' == ''">$(AssemblyName)</EqFontsNamespace>
     </PropertyGroup>
@@ -1138,7 +1188,7 @@
             Lines="@(_EqFontSource->'%(FullPath)%0A%(LogicalName)')"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
         <WriteLinesToFile File="$(_EqFontInputsFile)" Condition="'@(_EqFontSource)' != ''"
-            Lines="assembly=$(AssemblyName);namespace=$(EqFontsNamespace)"
+            Lines="assembly=$(AssemblyName);namespace=$(EqFontsNamespace);sdk=$(_EqSdkVersion)"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 
@@ -1164,6 +1214,7 @@
              change. An `Exists` outside a target is answered before the file is written. -->
         <ItemGroup>
             <Compile Include="$(EqFontsFile)" Condition="Exists('$(EqFontsFile)')" />
+            <FileWrites Include="$(EqFontsFile)" Condition="Exists('$(EqFontsFile)')" />
         </ItemGroup>
     </Target>
 
@@ -1184,8 +1235,24 @@
         the build, and the compiler then runs before the app's resources are prepared. Measured: an
         app's .resx is no longer embedded in its assembly. So this uses the late list, whose names
         are the iOS SDK's own and carry its underscore. scripts/check-ios-launch.sh compares the
-        built Info.plist with this file, so a release of that SDK that renames them fails there
+        built Info.plist with these files, so a release of that SDK that renames them fails there
         instead of shipping an app without its keys.
+
+        TWO files, because the last manifest merged wins a key two of them hold, and wins it whole.
+        Apple's packaging merges the late list first and the manifest it compiled early after it, and
+        that one always holds a name and a version of its own: a fact the app stated about either was
+        in the SDK's file and not in the app. So the compiled manifest closes the late list, and the
+        facts the app stated by name take its place at the end, which is the order the Mac's Info.plist
+        keeps: what the app states wins. The place is given back once the bundle's Info.plist is
+        written, because Apple's other steps read the app's identifier and its minimum from the compiled
+        manifest, under that same name.
+
+        The permissions and the schemes stay in the late list, before the compiled manifest: what the
+        app's own Info.plist says of a permission is what the phone shows, as it always was.
+
+        And a list BOTH hold goes in a third file, after the compiled manifest: the app's schemes with
+        the declared ones it lacks, since the last manifest merged wins a list whole and either order
+        lost one side's (#2658).
     -->
     <Target Name="EqCapabilityManifest" AfterTargets="Compile"
             Condition="'$(_EqPlatform)' == 'ios'">
@@ -1194,10 +1261,46 @@
             <_EqCapabilitiesArgument Include="command" Value="capabilities" />
             <_EqCapabilitiesArgument Include="assembly" Option="--assembly" Value="@(IntermediateAssembly)" />
             <_EqCapabilitiesArgument Include="plist" Option="--plist" Value="$(_EqCapabilityPlist)" />
+            <_EqCapabilitiesArgument Include="facts" Option="--facts" Value="$(_EqFactsPlist)" />
             <_EqCapabilitiesArgument Include="id" Option="--id" Value="$(ApplicationId)"
                 Condition="'$(ApplicationId)' != ''" />
         </ItemGroup>
         <RunProgram Program="dotnet" Arguments="@(_EqCapabilitiesArgument)" StandardOutputImportance="normal" />
+    </Target>
+
+    <!--
+        Apple compiles that first manifest again when a file its step watches is newer, and it does not watch
+        the app's own Info.plist: it notes the file's path and never the file. A scheme taken out of it, or
+        written into it, reached the app only after a clean build (#2658).
+    -->
+    <Target Name="EqWatchAppManifest" AfterTargets="_DetectAppManifest"
+            Condition="'$(_EqPlatform)' == 'ios' AND '$(AppBundleManifest)' != ''">
+        <ItemGroup>
+            <_CompileAppManifestInputFile Include="$(AppBundleManifest)" />
+        </ItemGroup>
+    </Target>
+
+    <!--
+        The lists two sides fill, joined from the manifest Apple compiled out of the app's own files.
+        Right before the hand-over, when that manifest is there. plutil writes it as text, because
+        Apple's packaging saves it in its binary form, which no .NET reader has. Both are on every
+        Mac, and only on a Mac is that manifest on the machine that builds.
+    -->
+    <Target Name="EqJoinManifestLists" BeforeTargets="EqContributeCapabilityManifest"
+            Condition="'$(_EqPlatform)' == 'ios' AND $([MSBuild]::IsOSPlatform('OSX')) AND Exists('$(_TemporaryAppManifest)')">
+        <ItemGroup>
+            <_EqManifestTextArgument Include="convert" Option="-convert" Value="xml1" />
+            <_EqManifestTextArgument Include="out" Option="-o" Value="$(_EqCompiledManifestText)" />
+            <_EqManifestTextArgument Include="manifest" Value="$(_TemporaryAppManifest)" />
+            <_EqListsArgument Include="tool" Value="$(_EqIconToolDir)eqicon.dll" />
+            <_EqListsArgument Include="command" Value="lists" />
+            <_EqListsArgument Include="compiled" Option="--compiled" Value="$(_EqCompiledManifestText)" />
+            <_EqListsArgument Include="declared" Option="--declared" Value="$(_EqCapabilityPlist)" />
+            <_EqListsArgument Include="defaults" Option="--declared" Value="$(MSBuildThisFileDirectory)PhotonDefaults.plist" />
+            <_EqListsArgument Include="plist" Option="--plist" Value="$(_EqListsPlist)" />
+        </ItemGroup>
+        <RunProgram Program="plutil" Arguments="@(_EqManifestTextArgument)" StandardOutputImportance="low" />
+        <RunProgram Program="dotnet" Arguments="@(_EqListsArgument)" StandardOutputImportance="normal" />
     </Target>
 
     <!-- Its own target, because a build of several runtime identifiers writes the final manifest
@@ -1208,6 +1311,26 @@
         <ItemGroup Condition="Exists('$(_EqCapabilityPlist)')">
             <_PostCompilePartialAppManifest Include="$(_EqCapabilityPlist)" />
         </ItemGroup>
+        <PropertyGroup>
+            <_EqLastAppManifest Condition="Exists('$(_EqListsPlist)')">$(_EqListsPlist)</_EqLastAppManifest>
+            <_EqLastAppManifest Condition="Exists('$(_EqFactsPlist)')">$(_EqFactsPlist)</_EqLastAppManifest>
+        </PropertyGroup>
+        <PropertyGroup Condition="'$(_EqLastAppManifest)' != ''">
+            <_EqCompiledAppManifest>$(_TemporaryAppManifest)</_EqCompiledAppManifest>
+            <_TemporaryAppManifest>$(_EqLastAppManifest)</_TemporaryAppManifest>
+        </PropertyGroup>
+        <ItemGroup Condition="'$(_EqCompiledAppManifest)' != ''">
+            <_PostCompilePartialAppManifest Include="$(_EqCompiledAppManifest)" />
+            <_PostCompilePartialAppManifest Include="$(_EqListsPlist)"
+                Condition="Exists('$(_EqListsPlist)') AND '$(_EqListsPlist)' != '$(_EqLastAppManifest)'" />
+        </ItemGroup>
+    </Target>
+
+    <Target Name="EqRestoreCompiledManifest" AfterTargets="_WriteAppManifest"
+            Condition="'$(_EqCompiledAppManifest)' != ''">
+        <PropertyGroup>
+            <_TemporaryAppManifest>$(_EqCompiledAppManifest)</_TemporaryAppManifest>
+        </PropertyGroup>
     </Target>
 
     <!--

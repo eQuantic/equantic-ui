@@ -7,6 +7,7 @@ namespace eQuantic.UI.Primitives;
 /// </summary>
 /// <typeparam name="TState">What travels into the visit: the box the mask fades, say.</typeparam>
 /// <typeparam name="TResult">What comes back: a CSS value, or a layer.</typeparam>
+[NotAService]
 public interface IOpacityGradientVisitor<in TState, out TResult>
 {
     TResult Visit(LinearOpacityGradient gradient, TState state);

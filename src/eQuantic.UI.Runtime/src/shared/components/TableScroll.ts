@@ -154,7 +154,7 @@ export class TableScroll {
             if (!drifting) this._lastTime = NaN;
             return drifting;
         }
-        let step = 1 - Math.pow(1 - TableScroll.smoothingPerMs, elapsed);
+        let step = 1 - $eq.math.pow(1 - TableScroll.smoothingPerMs, elapsed);
         let targetAcross: any; 
         if ((targetAcross = this._targetAcross) != null) {
             this._across += (targetAcross - this._across) * step;

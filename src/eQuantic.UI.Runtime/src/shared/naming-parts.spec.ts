@@ -6,13 +6,13 @@ import type { HtmlNode } from '../core/types';
 import { beginParts, containerLowered, controlLowered, inPartsWalk, otherLowered, partLowered } from './naming-parts';
 import { lowerRecorded, patchableAt, recordOf } from './lowered-records';
 import type { Element as Position } from './components/Element';
+import { Overlay } from './overlay-nodes';
 import {
   Anchored,
   Column,
   DescriptionPart,
   Group,
   LabelPart,
-  Overlay,
   Pressable,
   Row,
   Text,
@@ -333,7 +333,8 @@ describe('the part that names only its container, on the web', () => {
 
 describe('a component a part writes into from above', () => {
   const host = (): HtmlNode => ({ tag: 'div', attributes: {}, events: {}, children: [] });
-  const position = (parent: Position | null = null) => ({ parent }) as unknown as Position;
+  const position = (parent: Position | null = null) =>
+    ({ parent, configuration: { nodeKind: 'component' } }) as unknown as Position;
 
   /** A page whose dialog is named by a title its own component lowers, as a layer's title of the app's own is. */
   function titledPage(page: Position, title: Position, titleInside: boolean) {

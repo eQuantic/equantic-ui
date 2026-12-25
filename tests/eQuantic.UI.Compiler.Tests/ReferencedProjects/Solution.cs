@@ -248,9 +248,12 @@ internal sealed class Solution : IDisposable
     /// (<c>--ref-sources</c>, #2594); null hands none.</param>
     /// <param name="handSources">True hands the build what each project compiled, its Compile items and its
     /// symbols, as the SDK does since #828; false lets it walk each directory, as every build before.</param>
+    /// <param name="libraryStrings">The folder of the component library's resx files, as the SDK hands it
+    /// (<c>--library-strings</c>, #2758); null hands none.</param>
     public Built Build(bool handProjects = true, string? bun = null, Func<IDisposable>? whileEqcRuns = null,
         bool handAssemblyName = true, bool handGraph = true, IReadOnlyDictionary<string, string[]>? graph = null,
-        bool handSources = true, string? runtimeModules = null, IReadOnlyList<string>? iconPacks = null)
+        bool handSources = true, string? runtimeModules = null, IReadOnlyList<string>? iconPacks = null,
+        string? libraryStrings = null)
     {
         foreach (var project in _projects) Compile(project);
 
@@ -282,7 +285,8 @@ internal sealed class Solution : IDisposable
         var outputDirectory = Path.Combine(DirectoryOf(app.Name), "wwwroot", "_equantic");
         _options = new AppBuildOptions
         {
-            SourceDirectories = [DirectoryOf(app.Name)],
+            SourceDirectory = DirectoryOf(app.Name),
+            LibraryStringsDirectory = libraryStrings,
             OutputDirectory = outputDirectory,
             ReferencesFile = referencesFile,
             // The SDK hands a list only when it wrote a line: an app that references no project

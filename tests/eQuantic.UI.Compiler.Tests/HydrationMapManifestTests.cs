@@ -235,4 +235,331 @@ public class HydrationMapManifestTests
         Assert.Contains("return { $half: 'long' };", twin);
         Assert.Contains("this.$half", twin);
     }
+
+    [Fact]
+    public void WhatAParentHandsALoadingComponent_IsListed_AndWhatIsItsOwnIsNot()
+    {
+        // The runtime knows a component by what it was handed once its tree changes (#2677). A member that starts
+        // from the time of the build differs on every one, and was taken for an argument the parent had changed.
+        var twin = GeneratedTwin("""
+            using System;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace Shop;
+
+            public interface IProduct { string Name { get; } }
+
+            public abstract class Row(string id) : StatelessComponent
+            {
+                protected readonly string _id = id;
+                protected DateTime _seenAt = DateTime.UtcNow;
+            }
+
+            public sealed class Quote : Row, IServerPrefetch
+            {
+                private readonly string _symbol;
+                private readonly Guid _build;
+                private readonly string _name = "";
+                private DateTime _loadedAt = DateTime.UtcNow;
+                private decimal _price;
+
+                public Quote(string symbol, bool named) : base(symbol)
+                {
+                    var trimmed = symbol.Trim();
+                    _symbol = trimmed;
+                    _build = Guid.NewGuid();
+                    if (named) _name = "named";
+                }
+
+                public bool Chosen { get; init; }
+                public int Shares { get; private set; }
+                public IProduct? Product { get; init; }
+                public Action? OnPress { get; init; }
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    _price = 10;
+                    _loadedAt = DateTime.UtcNow;
+                    Shares = 3;
+                    return Task.CompletedTask;
+                }
+
+                public override VisualNode Build(ComponentContext context) =>
+                    new Text($"{_id} {_seenAt} {_symbol} {_build} {_name} {_loadedAt} {_price} {Shares} {Chosen}", TypeRole.BodyM);
+            }
+            """, "Quote");
+
+        Assert.Contains("static get $handed()", twin);
+        var line = twin.Split('\n').Single(text => text.Contains("return ['"));
+        var names = System.Text.RegularExpressions.Regex.Matches(line, "'([^']+)'").Select(match => match.Groups[1].Value);
+        Assert.Equal(["_id", "_name", "_symbol", "chosen", "product"], names.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>The members the twin of a loading component, written as <paramref name="members"/>, says its parent hands it.</summary>
+    private static string[] Handed(string members, string bases = "", string above = "StatelessComponent") =>
+        Named("$handed", members, bases, above);
+
+    /// <summary>The names <paramref name="getter"/> of that twin answers, in order.</summary>
+    private static string[] Named(string getter, string members, string bases = "", string above = "StatelessComponent")
+    {
+        var twin = GeneratedTwin($$"""
+            using System;
+            using System.Collections.Generic;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace Shop;
+
+            {{bases}}
+
+            public sealed class Quote : {{above}}, IServerPrefetch
+            {
+                {{members}}
+
+                public override VisualNode Build(ComponentContext context) => new Text("", TypeRole.BodyM);
+            }
+            """, "Quote");
+        return NamesOf(twin, getter);
+    }
+
+    private static string[] NamesOf(string twin, string getter)
+    {
+        var body = System.Text.RegularExpressions.Regex.Match(
+            twin, $@"static get {System.Text.RegularExpressions.Regex.Escape(getter)}\(\)\s*\{{\s*return \[([^\]]*)\]").Groups[1].Value;
+        return [.. System.Text.RegularExpressions.Regex.Matches(body, "'([^']+)'").Select(match => match.Groups[1].Value).Order(StringComparer.Ordinal)];
+    }
+
+    private const string LoadsNothing = "[ServerOnly] public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) => Task.CompletedTask;";
+
+    [Theory]
+    // Filled by a call, and through `out`: no assignment names either.
+    [InlineData("private readonly List<string> _tags = new(); private DateTime _at = DateTime.UtcNow; public Quote(IEnumerable<string> tags) { _tags.AddRange(tags); }", "_tags")]
+    [InlineData("private readonly List<string> _tags = new(); public Quote(string[] tags) { foreach (var tag in tags) _tags.Add(tag); }", "_tags")]
+    [InlineData("private int _number; private int _tries = 1; public Quote(string id) { int.TryParse(id, out _number); }", "_number")]
+    // Made from a member that holds an argument, however long the way.
+    [InlineData("private string _symbol; private string _title; private DateTime _at; private DateTime _until; public Quote(string symbol) { _symbol = symbol; _title = _symbol.ToUpper(); _at = DateTime.UtcNow; _until = _at.AddHours(1); }", "_symbol,_title")]
+    // After a return an argument decides.
+    [InlineData("private string _kind = \"\"; public Quote(string symbol) { if (symbol.Length == 0) return; _kind = \"named\"; }", "_kind")]
+    // Behind the accessors of a property the parent sets.
+    [InlineData("private string _symbol = \"\"; private int _reads; public string Symbol { get => _symbol; init => _symbol = value.Trim(); }", "_symbol")]
+    public void AMemberConstructionFillsFromAnArgument_IsHanded(string members, string handed) =>
+        Assert.Equal(handed.Split(','), Handed(members + LoadsNothing));
+
+    [Fact]
+    public void AMemberADerivedConstructorGivesItsBase_IsHanded() =>
+        Assert.Equal(["_symbol"], Handed(
+            "public Quote(string symbol) { _symbol = symbol; }" + LoadsNothing,
+            "public abstract class Row : StatelessComponent { protected string _symbol = \"\"; protected DateTime _seenAt = DateTime.UtcNow; }",
+            "Row"));
+
+    /// <summary>
+    /// A value of an interface is behaviour, which no payload carries and a parent makes anew on every build, so it says
+    /// nothing of whose the server's data is: a service, and one the author passes (<c>[NotAService]</c>, #2070) alike.
+    /// </summary>
+    [Theory]
+    [InlineData("ITextInputFormatter")]
+    [InlineData("IRank")]
+    [InlineData("IClock")]
+    public void AReadOnlyMemberOfAnInterface_IsNotHanded_WhateverTheInterfaceSays(string type) =>
+        Assert.Equal(["_symbol"], Handed(
+            $"private readonly string _symbol; private readonly {type} _rule; public {type} Rule {{ get; }} "
+            + $"public Quote(string symbol, {type} rule) {{ _symbol = symbol; _rule = rule; Rule = rule; }}" + LoadsNothing,
+            "[NotAService] public interface IRank { int Of(string symbol); }"));
+
+    [Fact]
+    public void ASettablePropertyTheServerLoadsOverTheTimeOfTheBuild_IsTheComponentsOwn() =>
+        Assert.Equal(["price", "symbol"], Handed("""
+            public DateTime LoadedAt { get; set; } = DateTime.UtcNow;
+            public decimal Price { get; set; }
+            public string Symbol { get; set; } = "";
+            [ServerOnly] public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+            {
+                LoadedAt = DateTime.UtcNow;
+                Price = 10;
+                Symbol = Symbol.ToUpperInvariant();
+                return Task.CompletedTask;
+            }
+            """));
+
+    private const string LoadsTheTime = "[ServerOnly] public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) { LoadedAt = DateTime.UtcNow; return Task.CompletedTask; }";
+    private const string LoadedAt = "public DateTime LoadedAt { get; set; } = DateTime.UtcNow; ";
+    private const string TakesThroughAMethod = "private string _symbol = \"\"; public Quote(string symbol) { Take(symbol); } private void Take(string symbol) => _symbol = symbol; ";
+
+    [Fact]
+    public void ItIsTheComponentsOwn_WhereAConstructorCannotBeFollowed_AndTheServersCodeStandsAfterIt()
+    {
+        // The constructor ended the reading, so the prefetch below it was never seen: the time of each build was taken
+        // for a new argument, and refused what the server loaded.
+        Assert.Equal(["_symbol"], Handed(LoadedAt + TakesThroughAMethod + LoadsTheTime));
+        Assert.Equal(["_symbol"], Handed(TakesThroughAMethod + LoadedAt + LoadsTheTime));
+        Assert.Equal(["_symbol"], Handed(TakesThroughAMethod,
+            "public abstract class Row : StatelessComponent { " + LoadedAt + LoadsTheTime + " }", "Row"));
+        // A field nobody else sets, and a property that keeps its value in one.
+        Assert.Equal(["_symbol"], Handed(TakesThroughAMethod + "private DateTime LoadedAt = DateTime.UtcNow; " + LoadsTheTime));
+        Assert.Empty(Handed("private DateTime _at = DateTime.UtcNow; public DateTime LoadedAt { get => _at; set => _at = value; } " + LoadsTheTime));
+    }
+
+    [Theory]
+    [InlineData("symbol.ToUpperInvariant()")]
+    [InlineData("Trimmed(symbol)")]
+    public void AMemberACallMakesFromAnArgument_IsHanded_ThoughTheServerWritesItToo(string made)
+    {
+        var twin = GeneratedTwin($$"""
+            using System;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace Shop;
+
+            public sealed class Quote(string symbol) : StatelessComponent, IServerPrefetch
+            {
+                public string Title { get; set; } = {{made}};
+                private static string Trimmed(string text) => text.Trim();
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    Title += "!";
+                    return Task.CompletedTask;
+                }
+
+                public override VisualNode Build(ComponentContext context) => new Text(Title, TypeRole.BodyM);
+            }
+            """, "Quote");
+
+        Assert.Equal(["title"], NamesOf(twin, "$handed"));
+        Assert.Equal(["title"], NamesOf(twin, "$loads"));
+    }
+
+    [Theory]
+    // A clock read beside an argument, and one a constructor reads, through a property's setter too.
+    [InlineData("private DateTime _at; public DateTime LoadedAt { get => _at; set => _at = value; } public Quote(int days) { LoadedAt = DateTime.UtcNow.AddDays(days); }", "")]
+    [InlineData("public DateTime LoadedAt { get; set; } private string _symbol; public Quote(string symbol) { _symbol = symbol; LoadedAt = DateTime.UtcNow; }", "_symbol")]
+    [InlineData("public DateTime LoadedAt { get; set; } public Quote() { LoadedAt = DateTime.UtcNow; }", "")]
+    // An argument, though the member had a start of its own: through a setter, and through a method.
+    [InlineData("private DateTime _at = DateTime.UtcNow; public DateTime LoadedAt { get => _at; set => _at = value; } public Quote(DateTime at) { LoadedAt = at; }", "_at")]
+    [InlineData("private DateTime LoadedAt = DateTime.UtcNow; public Quote(DateTime at) { Take(at); } private void Take(DateTime at) => LoadedAt = at;", "loadedAt")]
+    public void WhatTheServerLoadsOverAStart_IsHanded_OnlyWhereAnArgumentSettlesIt(string members, string handed) =>
+        Assert.Equal(handed.Split(',', StringSplitOptions.RemoveEmptyEntries), Handed(members + LoadsTheTime));
+
+    [Theory]
+    [InlineData("_flags[at] = true;")]
+    [InlineData("_flags[at] ^= true;")]
+    public void WhatAnArgumentIndexes_IsHanded(string constructs) =>
+        Assert.Equal(["_flags"], Handed(
+            "private readonly bool[] _flags = new bool[9]; private int _tries; public Quote(int at) { " + constructs + " _tries++; }" + LoadsNothing));
+
+    [Fact]
+    public void AnAbstractPropertyItsBaseLoads_IsNamed() =>
+        Assert.Equal(["price"], Named("$loads", "public override decimal Price { get; set; } public string Symbol { get; set; } = \"\";", """
+            public abstract class Row : StatelessComponent
+            {
+                public abstract decimal Price { get; set; }
+                [ServerOnly] public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) { Price = 10; return Task.CompletedTask; }
+            }
+            """, "Row"));
+
+    [Fact]
+    public void AMemberAConstructorGivesAnArgument_OverAStartOfItsOwn_IsHanded_ThoughTheServerWritesItToo() =>
+        Assert.Equal(["_name", "symbol"], Handed("""
+            public string Symbol { get; set; } = Guid.NewGuid().ToString();
+            private readonly string _name;
+            public Quote(string symbol) { _name = symbol; Symbol = _name.Trim(); }
+            """ + SpellsTheSymbol));
+
+    private const string SpellsTheSymbol = "[ServerOnly] public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) { Symbol = Symbol.ToUpperInvariant(); return Task.CompletedTask; }";
+
+    [Fact]
+    public void AnIndexAConstructorReads_IsNotWhatItIsHanded() =>
+        Assert.Equal(["_counts"], Handed(
+            "private int _at; private readonly int[] _counts = new int[3]; public Quote(int count) { _counts[_at] = count; }" + LoadsNothing));
+
+    [Fact]
+    public void WhatADerivedTypeLoads_ThroughTheMethodItsBaseCalls_IsNamed() =>
+        Assert.Equal(["count", "price"], Named("$loads", """
+            public decimal Price { get; set; }
+            public string Symbol { get; set; } = "";
+            private int _own;
+            protected override void Load() { Price = 10; _own = 1; }
+            protected override int Total { set => Count = value; }
+            public int Count { get; set; }
+            """, """
+            public abstract class Row : StatelessComponent
+            {
+                protected abstract void Load();
+                protected abstract int Total { set; }
+                [ServerOnly] public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) { Load(); Total = 3; return Task.CompletedTask; }
+            }
+            """, "Row"));
+
+    [Theory]
+    [InlineData("Price = 10; Count++;", "count,price")]
+    // A call for its effect fills, and one whose answer is read does not.
+    [InlineData("Rows.AddRange(new[] { Symbol });", "rows")]
+    [InlineData("Price = Rows.Count + Symbol.Length;", "price")]
+    // An index is read, and what it indexes is written.
+    [InlineData("Counts[Symbol.Length] = 3;", "counts")]
+    [InlineData("int.TryParse(Symbol, out Number);", "number")]
+    // Through a method of the component, and through the setter of another property.
+    [InlineData("Load();", "price")]
+    [InlineData("Spelled = Symbol;", "symbol")]
+    // The component handed on, whole: any of them may be written.
+    [InlineData("Filler.Fill(this);", "chosen,count,counts,number,price,rows,symbol")]
+    [InlineData("this.Fill();", "chosen,count,counts,number,price,rows,symbol")]
+    [InlineData("", "")]
+    public void WhatTheServersCodeWrites_OfWhatAParentHands_IsNamed(string body, string loads) =>
+        Assert.Equal(loads.Split(',', StringSplitOptions.RemoveEmptyEntries), Named("$loads", $$"""
+            public int Number;
+            public decimal Price { get; set; }
+            public int Count { get; set; }
+            public string Symbol { get; set; } = "";
+            public bool Chosen { get; set; }
+            public List<string> Rows { get; set; } = new();
+            public List<int> Counts { get; set; } = new();
+            private string Spelled { get => Symbol; set => Symbol = value.ToUpperInvariant(); }
+            private int _own;
+            private void Load() => Price = 10;
+            [ServerOnly] public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) { _own = 1; {{body}} return Task.CompletedTask; }
+            """, "public static class Filler { [ServerOnly] public static void Fill(this Quote quote) { } }"));
+
+    [Fact]
+    public void ACapturedParameterTheServersCodeWrites_IsNamed()
+    {
+        var twin = GeneratedTwin("""
+            using System;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace Shop;
+
+            public sealed class Quote(string symbol, bool chosen) : StatelessComponent, IServerPrefetch
+            {
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    symbol = symbol.ToUpperInvariant();
+                    return Task.CompletedTask;
+                }
+
+                public override VisualNode Build(ComponentContext context) => new Text($"{symbol} {chosen}", TypeRole.BodyM);
+            }
+            """, "Quote");
+
+        Assert.Equal(["chosen", "symbol"], NamesOf(twin, "$handed"));
+        Assert.Equal(["symbol"], NamesOf(twin, "$loads"));
+    }
+
+    [Fact]
+    public void ACapturedParameter_IsHanded_AndAComponentHandedNothing_SaysNothing()
+    {
+        Assert.Contains("return ['symbol'];", Twin("Quote"));
+        Assert.DoesNotContain("$handed", Twin("Stats"));
+        Assert.DoesNotContain("$handed", Twin("Badge"));
+    }
 }

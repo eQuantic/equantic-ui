@@ -285,7 +285,6 @@ public class MethodDefinition
 {
     public string Name { get; set; } = string.Empty;
     public string ReturnType { get; set; } = "void";
-    public List<string> TypeParameters { get; set; } = new();
     public List<ParameterDefinition> Parameters { get; set; } = new();
     public string Body { get; set; } = string.Empty;
     /// <summary>A <c>static</c> helper belongs to the CLASS — call sites are qualified with the class
@@ -348,7 +347,8 @@ public class ParameterDefinition
     /// — a label, a variant, a callback — and a page's takes what it needs to work: a photo
     /// library, a ledger, a configuration. Those are interfaces, always, and that is the rule: an
     /// interface parameter is resolved from the container instead of being passed by the caller,
-    /// which is exactly what ActivatorUtilities does natively.
+    /// which is exactly what ActivatorUtilities does natively. One whose interface says it is a value
+    /// (<c>[NotAService]</c>) stays the caller's to pass, and the container is that caller for a page.
     /// </summary>
     public bool IsService { get; set; }
 
@@ -360,7 +360,8 @@ public class ParameterDefinition
     public bool IsRequiredService { get; set; }
 
     /// <summary>The interface's own name — the key both sides agree on, since a C# type does not
-    /// exist at run time in the browser but its name does.</summary>
+    /// exist at run time in the browser but its name does. Null for a parameter whose type is no interface a
+    /// container could be keyed by; a value's interface has one too, which a page's construction asks for.</summary>
     public string? ServiceKey { get; set; }
 
     /// <summary>The interface itself, when the model knew it: what tells an app's own service from the
