@@ -767,7 +767,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     {
         // A non-nullable STRUCT parameter defaulted with `= default` (BoxStyle, EdgeInsets…) must
         // fill as `undefined`, never `null`: the hand-written twin declares its own default
-        // (`style: BoxStyle = new BoxStyle()`), which `undefined` triggers and an explicit `null`
+        // (`style: BoxStyle = BoxStyle.$zero()`), which `undefined` triggers and an explicit `null`
         // silently bypasses — the null then walks into the lowering as a style.
         if (parameter.HasExplicitDefaultValue && parameter.ExplicitDefaultValue is null
             && parameter.Type is { IsValueType: true }

@@ -12,6 +12,7 @@
 - [x] 2.1 `valueTwins` registers a twin's hash and its text, and replaces `hashesByValue` in the mirror files
 - [x] 2.2 `RecordTextTsGenerator` writes what a twin cannot say of its text, and its pin
 - [x] 2.3 A twin's members in C#'s order
+- [x] 2.4 The services of the browser build the twins they hand over, a motion's axes and a tick's delta as singles
 
 ## 3. Proof
 

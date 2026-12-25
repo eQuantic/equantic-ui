@@ -3,6 +3,7 @@
   `[object Object]`. Every struct of the vocabulary a page may hold carries its zero on its twin, which `default`, an array's
   elements, an unset field and `new T()` all take, so `[ZeroConstructs]`, which fifteen structs carried and the rest did
   not, is gone. Every record writes the text the C# compiler writes for it, the members it derives and a `[Flags]` enum's
-  names among them, from its twin's own members and a generated module that says only what those do not. A test over the
+  names among them, from its twin's own members and a generated module that says only what those do not, and the browser's
+  network, location and motion services hand over those twins, where they handed plain objects. A test over the
   vocabulary executes the zero of each struct and the text of each record on both sides, so the next type without one fails
   by name.

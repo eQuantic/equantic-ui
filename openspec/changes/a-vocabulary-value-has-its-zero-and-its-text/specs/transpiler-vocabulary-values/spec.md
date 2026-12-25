@@ -54,7 +54,8 @@ The text of a vocabulary record SHALL be in the browser the text .NET writes for
 hole, a concatenation, a composite format, `string.Join` or a delegate of `ToString`, whether the type is known where it is
 written or the value is held as an `object`, and inside the text of another record, the app's own included. Its members
 SHALL be the ones .NET prints, in its order, the derived ones among them, and a number SHALL be written in the page's
-culture. The suite SHALL read the records from the vocabulary, execute the text of each on both sides, and fail naming one
+culture, inside a format asked for in the invariant culture too. A value a service of the browser hands a page SHALL write
+it as one the page built does. The suite SHALL read the records from the vocabulary, execute the text of each on both sides, and fail naming one
 whose twin writes another.
 
 #### Scenario: A point
@@ -82,6 +83,17 @@ whose twin writes another.
 
 - **WHEN** the page's culture is `pt-BR` and it evaluates `new Point(1, 2.5f).ToString()`
 - **THEN** it is `Point { X = 1, Y = 2,5 }`, as in .NET
+
+#### Scenario: A record inside a format in the invariant culture
+
+- **WHEN** the page's culture is `pt-BR` and it evaluates
+  `string.Format(CultureInfo.InvariantCulture, "{0} {1}", new Point(1, 2.5f), 1.5)`
+- **THEN** it is `Point { X = 1, Y = 2,5 } 1.5`, as in .NET, which hands the format's culture to a value that takes one
+
+#### Scenario: What a service answers
+
+- **WHEN** a page with no connection evaluates `$"{network.Current}"` over its `INetworkStatus`
+- **THEN** it is `NetworkState { Online = False, Kind = None }`, as in .NET, where it was `[object Object]`
 
 #### Scenario: A record added whose twin says nothing
 

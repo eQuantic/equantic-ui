@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { GeoLocation } from '../primitive-values';
 import { WebLocation } from './location';
 
 /** The browser realization of ILocation — the permission cache and the null-for-everything-bad rule. */
@@ -19,7 +20,8 @@ describe('WebLocation', () => {
     const location = new WebLocation();
 
     const fix = await location.getCurrentAsync();
-    expect(fix).toEqual({ latitude: 41.1, longitude: -8.6, accuracyMeters: 35 });
+    expect(fix).toStrictEqual(new GeoLocation(41.1, -8.6, 35));
+    expect(`${fix}`).toBe('GeoLocation { Latitude = 41.1, Longitude = -8.6, AccuracyMeters = 35 }');
     expect(location.permission).toBe('granted');
   });
 

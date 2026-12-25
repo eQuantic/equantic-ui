@@ -1621,6 +1621,19 @@ function general(value: unknown, kind: NumberKind = 'unknown'): string {
   const moment = momentOf(value);
   if (moment !== null) return formatDate(moment, null);
   if (isPair(value)) return pairText(value);
-  return String(value);
+  return typeof value === 'string' ? value : ownText(value as object);
+}
+
+/** The text a type of its own writes: .NET hands a format's culture to a value that takes one, and any other is asked for
+ * its `ToString()`, which writes in the culture in force. `string.Format(CultureInfo.InvariantCulture, "{0}", point)` on a
+ * page in Portuguese is `Point { X = 1, Y = 2,5 }`. */
+function ownText(value: object): string {
+  const outer = invariantDepth;
+  invariantDepth = 0;
+  try {
+    return String(value);
+  } finally {
+    invariantDepth = outer;
+  }
 }
 

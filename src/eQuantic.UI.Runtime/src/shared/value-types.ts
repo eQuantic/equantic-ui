@@ -1432,13 +1432,12 @@ function isOfAValueType(value: unknown): boolean {
 }
 
 /**
- * `GetType().Name`, as far as the browser tells it. A bundle renames a class, and a record's text still begins with the
- * name C# gave it.
+ * `GetType().Name`, as far as the browser tells it. A bundle renames a class, and the text of a record or of a vocabulary
+ * value still begins with the name C# gave it.
  */
 function typeNameOf(value: unknown): string {
   if (value instanceof Boxed) return shortName(value.type);
-  const { $record } = (value as object).constructor as { $record?: unknown };
-  return ($record === true && /^(\w+) \{/.exec(String(value))?.[1]) || shortName(heldType(value));
+  return /^(\w+) \{/.exec(String(value))?.[1] ?? shortName(heldType(value));
 }
 
 /** The last part of a type's full name. */

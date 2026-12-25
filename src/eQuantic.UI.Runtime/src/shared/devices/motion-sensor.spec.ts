@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MotionReading, MotionVector } from '../primitive-values';
 import { WebMotionSensor } from './motion-sensor';
 
 /** The browser realization of IMotionSensor — frames, units, and the honest availability guess. */
@@ -24,13 +25,28 @@ describe('WebMotionSensor', () => {
     });
     window.dispatchEvent(event);
 
-    expect(seen).toHaveLength(1);
-    const reading = seen[0] as {
-      gravity: { z: number };
-      rotationRate: { z: number };
-    };
-    expect(reading.gravity.z).toBeCloseTo(-1, 5);
-    expect(reading.rotationRate.z).toBeCloseTo(Math.PI, 5);
+    expect(seen).toEqual([
+      new MotionReading(new MotionVector(0, 0, 0), new MotionVector(0, 0, -1), new MotionVector(0, 0, Math.fround(Math.PI))),
+    ]);
+  });
+
+  it("hands over the record's twin, whose axes are singles, as C#'s floats are", () => {
+    const seen: MotionReading[] = [];
+    const subscription = new WebMotionSensor().subscribe((reading) => seen.push(reading));
+    const event = new Event('devicemotion') as DeviceMotionEvent & Record<string, unknown>;
+    Object.assign(event, {
+      acceleration: { x: 0.980665, y: null, z: 0 },
+      accelerationIncludingGravity: { x: 0.980665, y: 9.80665, z: 0 },
+      rotationRate: { alpha: 0, beta: 90, gamma: 0 },
+    });
+    window.dispatchEvent(event);
+    subscription.dispose();
+
+    expect(seen[0].acceleration.x).toBe(Math.fround(0.980665 / 9.80665));
+    expect(`${seen[0]}`).toBe(
+      'MotionReading { Acceleration = MotionVector { X = 0.1, Y = 0, Z = 0 }, Gravity = MotionVector { X = 0, Y = 1, Z = 0 }, '
+        + 'RotationRate = MotionVector { X = 1.5707964, Y = 0, Z = 0 } }',
+    );
   });
 
   it('the last dispose stops the hardware-side listener', () => {

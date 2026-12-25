@@ -48,6 +48,19 @@ describe('the zero of a vocabulary struct', () => {
   });
 });
 
+describe('a record of the vocabulary', () => {
+  it('writes its text once revived from the wire', () => {
+    const { ServerTopicRefusal, TextRun } = runtimeExports;
+    const revived = (value: object): string =>
+      String(hydrate(JSON.parse(JSON.stringify(value)), value.constructor as unknown as HydratableConstructor));
+
+    expect(revived(new TextRun('a', null, true))).toBe(
+      'TextRun { Content = a, Color = , Mono = True, Weight = , Italic = False, StyleOverride = , Destination =  }',
+    );
+    expect(revived(new ServerTopicRefusal('room', 'denied'))).toBe('ServerTopicRefusal { Topic = room, Reason = Denied }');
+  });
+});
+
 describe('WebContent', () => {
   it('is revived with the address or the markup it was sent with', () => {
     const { WebContent } = runtimeExports;

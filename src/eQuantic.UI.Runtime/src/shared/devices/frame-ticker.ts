@@ -49,7 +49,7 @@ export class WebFrameTicker {
       // Snapshot: a subscriber that disposes (or subscribes) inside its callback changes the set
       // for the NEXT frame, never the one being delivered.
       for (const subscriber of Array.from(this.subscribers)) {
-        const deltaMs = subscriber.lastMs === null ? 0 : timeMs - subscriber.lastMs;
+        const deltaMs = subscriber.lastMs === null ? 0 : Math.fround(timeMs - subscriber.lastMs);
         subscriber.lastMs = timeMs;
         subscriber.onFrame({ timeMs, deltaMs });
       }

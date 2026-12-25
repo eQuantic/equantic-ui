@@ -97,12 +97,18 @@ public class VocabularyZeroAndTextConformanceTests
             ("one of them set", "return (new Edge { To = new Point(0, 0.1f) }).ToString();"));
     }
 
-    /// <summary>A record's text in another culture writes its numbers as that culture does.</summary>
-    [SkippableFact]
-    public void AVocabularyRecordsText_WritesItsNumbersInTheCulture()
+    /// <summary>A record's text writes its numbers as the page's culture does, inside another record's text, and inside a format
+    /// asked for in the invariant culture too: .NET hands that culture to a value that takes one, which a record is not.</summary>
+    [SkippableTheory]
+    [InlineData("return new Point(1, 2.5f).ToString();")]
+    [InlineData("return new Rect(1, 2.5f, 3, 4).ToString();")]
+    [InlineData("return new MotionReading(new MotionVector(0.5f, 0, 0), default, default).ToString();")]
+    [InlineData("return string.Format(System.Globalization.CultureInfo.InvariantCulture, \"{0} {1} {2:0.0}\", new Point(1, 2.5f), 1.5, 2.5);")]
+    [InlineData("return string.Create(System.Globalization.CultureInfo.InvariantCulture, $\"{new Point(1, 2.5f)} {1.5}\");")]
+    public void AVocabularyRecordsText_WritesItsNumbersInTheCulture(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
-        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet("return new Point(1, 2.5f).ToString();", "pt-BR");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements, "pt-BR");
     }
 
     [SkippableTheory]

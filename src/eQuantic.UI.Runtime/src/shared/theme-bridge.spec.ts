@@ -4,7 +4,7 @@ import { photonTheme } from './design-system.generated';
 import * as valueTypes from './value-types';
 import * as themeSlots from './theme-slots';
 import * as vocabulary from './vocabulary';
-import { ColorToken, FontFile, ThemeValues, TypeStyle, type AppTheme } from './value-types';
+import { ColorToken, FontFile, Point, ThemeValues, TypeStyle, type AppTheme } from './value-types';
 import type { HydratableConstructor } from '../utils/hydrate';
 import * as interfaceDefaults from './interface-defaults';
 import { ReferenceTones } from './reference-tones';
@@ -519,6 +519,18 @@ describe("theme bridge: a theme's own values revive to their twins", () => {
 
     expect(read).toThrow("carries no Unknown. Add the record to the theme's Values, or choose the theme that carries it.");
     expect(photonTheme.values.get('Cura.Unknown', Unknown as unknown as HydratableConstructor)).toBeNull();
+  });
+});
+
+describe("theme bridge: a theme's value of a value type is refused by its C# name", () => {
+  it('names a vocabulary struct whose class a bundle renamed', () => {
+    const { name } = Point;
+    Object.defineProperty(Point, 'name', { value: 'q', configurable: true });
+    try {
+      expect(() => ThemeValues.of(new Point(1, 2))).toThrow('and Point is a value type');
+    } finally {
+      Object.defineProperty(Point, 'name', { value: name, configurable: true });
+    }
   });
 });
 
