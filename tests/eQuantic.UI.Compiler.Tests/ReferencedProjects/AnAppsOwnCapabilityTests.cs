@@ -575,7 +575,7 @@ public sealed class AnAppsOwnCapabilityTests : IDisposable
         IsRefused(built, "The app registers IConsent more than once");
     }
 
-    /// <summary>The library binds against a package the app never references, so the app holds a symbol of its own for the class.</summary>
+    /// <summary>A library's extension registers the class, and the app that calls it writes the line again.</summary>
     [Fact]
     public void OneClassRegisteredByTheLibraryAndByTheApp_IsOneAnswer()
     {
@@ -661,21 +661,40 @@ public sealed class AnAppsOwnCapabilityTests : IDisposable
         }
     }
 
-    /// <summary>A save that registers another class changes no declaration, and every module says who answers.</summary>
+    /// <summary>A save that registers another class changes a method's body and no declaration, so the files it did not touch
+    /// would be kept as they were, and every module says who answers.</summary>
     [Fact]
     public void AServedBuildWritesTheClassASaveRegisters()
     {
         var solution = new Solution().App("App", files:
-            [("Program.cs", Program("services.AddUI(); services.AddSingleton<IConsent, ShopConsent>();")), ("Server.cs", Server),
-             ("Types.cs", Consent + Other()), ("Pages.cs", Pages)]);
+            [("Startup.cs", Startup("ShopConsent")), ("Server.cs", Server), ("Types.cs", Consent + Other()), ("Pages.cs", Pages)]);
         var before = Build(solution);
         TheAppsAnswers(before);
 
-        solution.Write("App", "Program.cs", Program("services.AddUI(); services.AddSingleton<IConsent, OtherConsent>();"));
-        var (after, _) = solution.Rebuild(before);
+        solution.Write("App", "Startup.cs", Startup("OtherConsent"));
+        var (after, warm) = solution.Rebuild(before);
 
+        warm.Should().BeTrue("only a body changed");
         after.Errors.Should().NotContain("error EQ");
         Module(after, "Asks").Should().Contain("new OtherConsent()").And.NotContain("ShopConsent");
         Opening(Module(after, "Draws")).Should().Contain("new OtherConsent()");
     }
+
+    private static string Startup(string @class) =>
+        $$"""
+        using eQuantic.UI.Primitives;
+        using eQuantic.UI.Server;
+        using Microsoft.Extensions.DependencyInjection;
+
+        namespace App;
+
+        public static class Startup
+        {
+            public static void Register(IServiceCollection services)
+            {
+                services.AddUI();
+                services.AddSingleton<IConsent, {{@class}}>();
+            }
+        }
+        """;
 }
