@@ -166,7 +166,7 @@ public class SpreadsheetFormulaEditingRenderTests : IDisposable
         offered.Options.Should().NotBeNull();
         offered.HighlightedOption.Should().Be(0);
         var rows = Drawn(frame).Where(node => node.Source is Pressable { Role: PressableRole.Option }).ToList();
-        rows.Select(row => ((Pressable)row.Source!).Label).Should().StartWith(["CONCAT", "CONCATENATE", "COUNT"]);
+        rows.Select(row => ((Pressable)row.Source!).Label).Should().StartWith(["COLUMN", "COLUMNS", "CONCAT"]);
         var editor = sheet.EditorBounds;
         rows[0].Bounds.Y.Should().BeGreaterThanOrEqualTo(surface.Bounds.Y + editor.Bottom - 0.5f, "the list stands under the cell");
 
@@ -209,7 +209,7 @@ public class SpreadsheetFormulaEditingRenderTests : IDisposable
         field.Expanded.Should().Be(true);
         var rows = frame.OverlayRoots.SelectMany(Descendants)
             .Where(node => node.Source is Pressable { Role: PressableRole.Option }).ToList();
-        rows.Should().HaveCount(5, "the whole page of the list is drawn, outside the field's clip");
+        rows.Should().HaveCount(9, "the whole page of the list is drawn, outside the field's clip");
         var grid = frame.SheetRegions.Single().Bounds;
         rows.Should().OnlyContain(row => row.Bounds.Y >= field.Bounds.Bottom - 0.5f, "under the bar's field");
         rows.Should().Contain(row => grid.Contains(new Point(row.Bounds.X + 4, row.Bounds.Y + row.Bounds.Height / 2)),
@@ -299,7 +299,7 @@ public class SpreadsheetFormulaEditingRenderTests : IDisposable
     public void TabInTheFormulaBar_OpensTheHint()
     {
         var (host, sheet) = Open();
-        TypeInTheBar(host, sheet, "=co");
+        TypeInTheBar(host, sheet, "=conc");
         sheet.FormulaBar.HandleKey("ArrowDown", KeyModifiers.None, KeyboardConvention.Standard, null);
         sheet.FormulaBar.HandleKey("Tab", KeyModifiers.None, KeyboardConvention.Standard, null);
         sheet.Refresh();
