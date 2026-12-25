@@ -78,7 +78,7 @@ try
 catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
 {
     Console.Error.WriteLine($"eqc: {ex.Message}");
-    Console.Error.WriteLine("Usage: eqc <source-dir>[;<source-dir>...] <output-dir> [--refs <file>] [--projects <file> --project-assets <file>] [--assembly-name <name>] [--ref-sources <file>] [--generated <dir>] [--bun <path>] [--source-maps full|external|none] [--serve]");
+    Console.Error.WriteLine("Usage: eqc <source-dir> <output-dir> [--refs <file>] [--projects <file> --project-assets <file>] [--assembly-name <name>] [--ref-sources <file>] [--generated <dir>] [--library-strings <dir>] [--bun <path>] [--source-maps full|external|none] [--serve]");
     Console.Error.WriteLine("       eqc @<file>, the same arguments one a line");
     Console.Error.WriteLine("       eqc twin-maps --src <dir> --refs <file> --out <dir>");
     Console.Error.WriteLine("       eqc runtime-set --bun <path> --runtime-source <dir> --boot <file> --boot-dev <file> --modules <file> --output <dir> --scratch <dir> --names-from <dir> [--twin-maps <dir>] [--compressed <dir>]");
@@ -95,7 +95,7 @@ var build = new AppBuild(options);
 if (!build.Load()) return 1;
 var loadedAt = DateTimeOffset.UtcNow;
 
-Console.WriteLine($"🔨 eQuantic.UI: Compiling components from {options.SourceDirectories.Count} directories");
+Console.WriteLine($"🔨 eQuantic.UI: Compiling components from {options.SourceDirectory}");
 Console.WriteLine($"   Intermediate: {build.IntermediateDirectory}");
 Console.WriteLine($"   Output:       {options.OutputDirectory}");
 
@@ -114,14 +114,14 @@ return hadErrors ? 1 : 0;
 // end of the input is the server gone, and the process goes with it: nothing outlives its owner.
 static int Serve(AppBuildOptions options)
 {
-    Console.WriteLine($"👀 eQuantic.UI: serving compiles of {options.SourceDirectories.Count} directories, one for each `compile` read");
+    Console.WriteLine($"👀 eQuantic.UI: serving compiles of {options.SourceDirectory}, one for each `compile` read");
     // Loaded before the first request, so the first save pays for loading neither the compiler nor the
     // project: each compile starts from the compilation the one before it loaded, and replaces only the
     // files a save changed (#1278).
     AppBuild? last = new AppBuild(options, TextWriter.Null, TextWriter.Null);
     // One bun for every save, started by the first bundle and stopped with the server (#1280): each
     // save paid for starting bun again, which cost more than bun's own work.
-    using var bundler = options.BunPath is { Length: > 0 } bun ? new ModuleBundler(bun, options.SourceDirectories[0]) : null;
+    using var bundler = options.BunPath is { Length: > 0 } bun ? new ModuleBundler(bun, options.SourceDirectory) : null;
     if (!last.Load()) last = null;
     string? request;
     while ((request = Console.In.ReadLine()) is not null)
