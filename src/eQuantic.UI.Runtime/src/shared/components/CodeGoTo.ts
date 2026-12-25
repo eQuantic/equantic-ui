@@ -25,7 +25,7 @@ export class CodeGoTo {
         this._selected = -1;
         this._preview = null;
         this._revealed = null;
-        this._view = new Rect();
+        this._view = Rect.$zero();
         this._symbols = [];
         this._containers = [];
         this._asking = false;

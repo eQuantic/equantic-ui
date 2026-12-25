@@ -24,8 +24,15 @@ saying that the bare constructor is the zero. It is one more thing to remember, 
 not, and it cannot be said of a struct whose constructor has defaults of its own (`Transform2D`'s scale of 1, a box's four
 edges). One rule serves both kinds of twin, and a test holds it over the vocabulary.
 
-A value nothing can change is shared: `ColorToken.$zero()` answers one object. The runtime's twins of structs are never
-written in place, a `with` copies, so no page can tell.
+Each `$zero()` answers a new object, although a page never writes a twin in place: a value that arrives from the server is
+built on the zero of its type, whose members are then set. Four of them answered the static they equal, so a `SizeValue`
+of 44 in the server's state made `SizeValue.Hug` 44 for every component of the page. A test holds it over the runtime's
+exports.
+
+### An argument left out is the zero through the twin's own default
+
+eqc writes `undefined` for an optional argument a call skips, and the twin's constructor says what that is. So a twin's
+default for a struct is the struct's `$zero()` and never `new X()`: `new Box().Style.BorderSides` is `None`, as in .NET.
 
 ### The text is read from the twin's own members, and only what they do not say is generated
 

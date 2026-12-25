@@ -50,6 +50,9 @@ public class VocabularyZeroAndTextConformanceTests
     [InlineData("return default(EdgeInsets) == EdgeInsets.Zero;")]
     [InlineData("var a = new Point[2]; return (a[0] == a[1]) + \"|\" + a.Length;")]
     [InlineData("TypeStyle style = default; var bigger = style with { Size = 12 }; return bigger.Size + \"|\" + style.Size;")]
+    [InlineData("return new Box().Style.BorderSides + \"|\" + (new Box().Style with { BorderWidth = 1 }).BorderSides;")]
+    [InlineData("return new DrawingPattern(VectorDrawing.Empty, 1).Height.IsAuto;")]
+    [InlineData("return (default(WebContent) == WebContent.Url(\"\")) + \"|\" + (WebContent.Url(\"\") == WebContent.Url(\"\")) + \"|\" + default(WebContent).Value.Length;")]
     // ---- the text (#2838) ----
     [InlineData("return new Point(1, 2.5f).ToString();")]
     [InlineData("return $\"{new Point(1, 2.5f)}\";")]
@@ -68,6 +71,7 @@ public class VocabularyZeroAndTextConformanceTests
     [InlineData("return string.Format(\"{0} at {1}\", \"a\", new Point(1, 2));")]
     [InlineData("return new SortDrop(\"a\", \"b\", \"c\", 2).ToString();")]
     [InlineData("return default(IconGlyph).ToString();")]
+    [InlineData("return new ServerTopic<Point>(\"room\").ToString() + $\"{new ServerTopic<int>(\"a\")}\";")]
     public void AVocabularyValue_AnswersAsInDotNet(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
@@ -119,6 +123,39 @@ public class VocabularyZeroAndTextConformanceTests
         ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(
             $"var value = {sample}; object held = value; return value.ToString() + \"\\n\" + $\"{{value}}\" + \"\\n\" + held;");
     }
+
+    /// <summary>The text of a record built from what its constructor requires, whose other members are null or their
+    /// type's zero.</summary>
+    [SkippableTheory]
+    [MemberData(nameof(Records))]
+    public void ARecordsTextWithItsOptionsLeftOut_IsDotNets(string type)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        var sample = VocabularySample.Required(Vocabulary().Single(held => held.Name == type));
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet($"return {sample}.ToString();");
+    }
+
+    /// <summary>A module that names a zero nowhere in its C# imports the twin it is built by, each struct's in its own case:
+    /// the graph loads the module as a page does, where the rows above are handed every export.</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AStructsZero_IsImportedWhereNoCSharpNamesItsTwin(bool typeAnnotations)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        var structs = Vocabulary().Where(type => type.IsValueType && !NeverInAPage.ContainsKey(type.Name)).Select(type => type.Name).ToList();
+        ModuleGraph.AssertSameAsDotNet($$"""
+            using eQuantic.UI.Primitives;
+            {{string.Join("\n", structs.Select(type => $"public class Holds{type} {{ public {type} Value; public string Text() => Value.ToString(); }}"))}}
+            """, typeAnnotations,
+            [.. structs.Select(type => (type, $"return new Holds{type}().Text();"))]);
+    }
+
+    /// <summary>The generic records, which the theories above cannot build by their name, each with its text here.</summary>
+    [Fact]
+    public void EveryGenericRecord_HasItsTextReadHere() =>
+        typeof(VisualNode).Assembly.GetExportedTypes().Where(type => type.IsGenericType && (type is { IsValueType: true } || IsRecord(type)) && !StaysOnTheServer(type))
+            .Select(type => type.Name).Should().Equal(typeof(ServerTopic<>).Name);
 
     /// <summary>A name listed for a type that is gone, or that a page may hold now, leaves the list.</summary>
     [Fact]

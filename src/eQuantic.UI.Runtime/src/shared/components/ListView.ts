@@ -11,7 +11,7 @@ export class ListView extends StatelessComponent {
     declare width: SizeValue;
     declare height: SizeValue;
 
-    constructor(count?: any, itemExtent?: any, itemBuilder?: any, width?: any, height?: any, overscan: any = 3, props?: any) {
+    constructor(count?: any, itemExtent?: any, itemBuilder?: any, width: any = SizeValue.$zero(), height: any = SizeValue.$zero(), overscan: any = 3, props?: any) {
         super();
         if (count !== undefined) this.count = count;
         if (itemExtent !== undefined) this.itemExtent = itemExtent;
@@ -22,6 +22,8 @@ export class ListView extends StatelessComponent {
         if (this.count === undefined) this.count = 0;
         if (this.itemExtent === undefined) this.itemExtent = 0;
         if (this.overscan === undefined) this.overscan = 0;
+        if (this.width === undefined) this.width = SizeValue.$zero();
+        if (this.height === undefined) this.height = SizeValue.$zero();
         this.count = count;
         this.itemExtent = itemExtent;
         this.itemBuilder = itemBuilder;

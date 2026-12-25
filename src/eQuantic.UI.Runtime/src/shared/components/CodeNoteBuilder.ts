@@ -11,8 +11,8 @@ export class CodeNoteBuilder {
         this._height = 0;
         this._parts = 0;
         this._fitted = false;
-        this.code = undefined!;
-        this.prose = undefined!;
+        this.code = TypeStyle.$zero();
+        this.prose = TypeStyle.$zero();
         this.codeLine = 0;
         this.proseLine = 0;
         this._context = context;

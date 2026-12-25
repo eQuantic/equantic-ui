@@ -648,7 +648,7 @@ public class TypeScriptEmitter
                             component.UsedHelpers.Add(Eq.Import);
                         // A struct with no twin, one of .NET's own, answers `undefined`, which is the
                         // slot left alone, as a property of one is (ImplicitDefault). Written out,
-                        // `_at: Guid = undefined` is a value tsc refuses for the type it names
+                        // `_kept: Range = undefined` is a value tsc refuses for the type it names
                         // (#1142): an instance field is declared definitely assigned instead, and a
                         // static one, which TypeScript does not ask that of, with no initializer.
                         if (tsDefault == "undefined")

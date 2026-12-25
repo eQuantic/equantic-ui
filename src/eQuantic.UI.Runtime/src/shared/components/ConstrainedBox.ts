@@ -16,7 +16,7 @@ export class ConstrainedBox extends StatelessComponent {
     }
 
     build(_context: BuildContext) {
-        return new Box(new BoxStyle({ minWidth: this.constraints.minWidth, minHeight: this.constraints.minHeight, maxWidth: this.constraints.hasBoundedWidth ? SizeValue.fixed(this.constraints.maxWidth) : undefined, maxHeight: this.constraints.hasBoundedHeight ? SizeValue.fixed(this.constraints.maxHeight) : undefined }), this.child);
+        return new Box(new BoxStyle({ minWidth: this.constraints.minWidth, minHeight: this.constraints.minHeight, maxWidth: this.constraints.hasBoundedWidth ? SizeValue.fixed(this.constraints.maxWidth) : SizeValue.$zero(), maxHeight: this.constraints.hasBoundedHeight ? SizeValue.fixed(this.constraints.maxHeight) : SizeValue.$zero() }), this.child);
     }
 }
 

@@ -541,7 +541,7 @@ export class FocusManager {
 
     box(stop: number) {
         let known!: Rect; 
-        if ((($0) => ($0.has(stop) ? ((known = $0.get(stop)), true) : ((known = new Rect()), false)))(this._boxes)) return known;
+        if ((($0) => ($0.has(stop) ? ((known = $0.get(stop)), true) : ((known = Rect.$zero()), false)))(this._boxes)) return known;
         let box = this._boundsOf($eq.collections.item(this._stops, stop).position);
         $eq.mapSet(this._boxes, stop, box);
         return box;

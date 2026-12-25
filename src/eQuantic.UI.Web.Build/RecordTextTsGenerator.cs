@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Text;
 using eQuantic.UI.Codegen;
 using eQuantic.UI.Primitives;
 
@@ -126,7 +125,7 @@ public static class RecordTextTsGenerator
     }
 
     private static bool IsRecord(Type type) =>
-        type.GetMethod("PrintMembers", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(StringBuilder)]) is not null;
+        type.GetMethods(BindingFlags.Instance | BindingFlags.NonPublic).Any(method => method.Name == "PrintMembers");
 
     private static bool WritesItsOwnText(Type type) =>
         !type.GetMethod(nameof(ToString), Type.EmptyTypes)!.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute));

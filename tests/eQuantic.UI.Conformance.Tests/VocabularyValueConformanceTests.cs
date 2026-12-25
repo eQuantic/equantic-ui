@@ -184,7 +184,8 @@ public class VocabularyValueConformanceTests
             .ToList();
         var marked = values.Where(IsData).ToList();
         marked.Should().NotBeEmpty("Color is plain data in the browser");
-        marked.Select(type => type.Name).Should().BeSubsetOf(exports, "a value the browser holds as data has a companion to call");
+        marked.Where(DeclaresSomethingToCall).Select(type => type.Name)
+            .Should().BeSubsetOf(exports, "a value the browser holds as data has a companion to call");
 
         // Every one of them, with no exception left to list: `Curve` was the last value type whose
         // twin was neither a class nor the record's data (#518), and the list that excused it could
@@ -225,6 +226,18 @@ public class VocabularyValueConformanceTests
     private static readonly HashSet<string> RecordMembers = ["ToString", "GetHashCode", "Equals", "Deconstruct", "PrintMembers"];
 
     private static bool IsData(Type type) => type.GetCustomAttribute<TwinIsDataAttribute>() is not null;
+
+    /// <summary>Whether the type declares a method, a static or a computed property, which a page reads through the type's
+    /// companion. A value that is its positional members alone (<c>FrameTick</c>) is read off the data itself.</summary>
+    private static bool DeclaresSomethingToCall(Type type)
+    {
+        const BindingFlags declared = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        var positional = type.GetConstructors().SelectMany(constructor => constructor.GetParameters())
+            .Select(parameter => parameter.Name).ToHashSet(StringComparer.Ordinal);
+        return type.GetFields(declared).Length > 0
+            || type.GetProperties(declared).Any(property => !positional.Contains(property.Name))
+            || type.GetMethods(declared).Any(method => !method.IsSpecialName && !RecordMembers.Contains(method.Name));
+    }
 
     /// <summary>A value of a data twin, from its widest public constructor.</summary>
     private static string Sample(Type type, int seed)

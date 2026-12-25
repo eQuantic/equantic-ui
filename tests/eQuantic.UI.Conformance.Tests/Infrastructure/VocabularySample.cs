@@ -40,6 +40,17 @@ internal static class VocabularySample
         [(typeof(VectorShape), nameof(VectorShape.Hover))] = "new StyleDiff { Opacity = 0.5f }",
     };
 
+    /// <summary>A value of the type built from the arguments its constructor requires and nothing else.</summary>
+    public static string Required(Type type)
+    {
+        if (Built.TryGetValue(type, out var built)) return built;
+        var narrowest = type.GetConstructors().OrderBy(constructor => constructor.GetParameters().Count(parameter => !parameter.IsOptional)).FirstOrDefault();
+        var arguments = (narrowest?.GetParameters() ?? []).Where(parameter => !parameter.IsOptional).Select((parameter, at) => Of(parameter.ParameterType, at, 1));
+        var required = type.GetProperties().Where(property => property.IsDefined(typeof(System.Runtime.CompilerServices.RequiredMemberAttribute)))
+            .Select((property, at) => $"{property.Name} = {Of(property.PropertyType, at, 1)}").ToList();
+        return $"new {type.Name}({string.Join(", ", arguments)})" + (required.Count == 0 ? "" : $" {{ {string.Join(", ", required)} }}");
+    }
+
     public static string Of(Type type, int seed = 0, int depth = 0)
     {
         var real = Nullable.GetUnderlyingType(type);
@@ -57,6 +68,8 @@ internal static class VocabularySample
             return Items(type.GetGenericArguments()[0], seed, depth);
         if (type.Assembly != typeof(VisualNode).Assembly)
             throw new InvalidOperationException($"{nameof(VocabularySample)} has no sample of a {type}. Add one, so the member is executed on both sides.");
+        // A pattern refuses to be built with no drawing, however deep it is.
+        if (depth > Depth && type == typeof(VectorDrawing)) return "new VectorDrawing(0, 0, 8, 8, new VectorShape[0])";
         if (depth > Depth) return type.IsValueType ? $"default({type.Name})" : "null!";
         // A closed hierarchy's base is one of its kinds, the first by name.
         if (type.IsAbstract)

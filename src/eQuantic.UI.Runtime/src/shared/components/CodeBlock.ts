@@ -78,10 +78,10 @@ export class CodeBlock extends StatelessComponent {
             let $slots: any = CodeBlock.$slots = {};
             try {
                 $slots.hintDots = null;
-                $slots.codeSlab = undefined;
-                $slots.codeInk = undefined;
-                $slots.codeInkMuted = undefined;
-                $slots.codeSlabActive = undefined;
+                $slots.codeSlab = ColorToken.$zero();
+                $slots.codeInk = ColorToken.$zero();
+                $slots.codeInkMuted = ColorToken.$zero();
+                $slots.codeSlabActive = ColorToken.$zero();
                 $slots.hintDots = new VectorDrawing(0, 0, 8, 2, [new VectorShape('M0.2 1a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0' + 'M3.2 1a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0' + 'M6.2 1a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0', VectorPaint.inherit)]);
                 $slots.codeSlab = new ColorToken({ r: 0x10, g: 0x14, b: 0x18, a: 0xFF });
                 $slots.codeInk = new ColorToken({ r: 0xC9, g: 0xD4, b: 0xDE, a: 0xFF });

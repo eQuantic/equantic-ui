@@ -361,7 +361,7 @@ export class Box extends VisualNode {
   child: VisualChild | null;
 
   constructor(
-    style: BoxStyle = new BoxStyle(),
+    style: BoxStyle = BoxStyle.$zero(),
     child: VisualChild | null = null,
     config?: EqConfig,
   ) {
@@ -1541,7 +1541,7 @@ export class TileLength {
 
 /** `new ArgumentOutOfRangeException(paramName, point, message)`, the point written as its record writes it. */
 function refusedPoint(paramName: string, value: Point, message: string): Error {
-  return refusedValue(paramName, value, message, ({ x, y }) => `Point { X = ${singleText(x)}, Y = ${singleText(y)} }`);
+  return refusedValue(paramName, value, message, String);
 }
 
 /** What an image tile says of a source that names nothing (C# `ImagePattern.EmptySource`). */
@@ -2489,7 +2489,7 @@ export class VectorPaint {
 
   /** C# `default(VectorPaint)`: `None`. */
   static $zero(): VectorPaint {
-    return VectorPaint.none;
+    return new VectorPaint('none', { r: 0, g: 0, b: 0, a: 0 });
   }
 }
 

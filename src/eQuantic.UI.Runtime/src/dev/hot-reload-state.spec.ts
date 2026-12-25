@@ -751,13 +751,13 @@ describe('a hot reload carries a record by what eqc says it is, and a list only 
     }
 
     const before = new Slots();
-    // `list.Add(default)` of a vocabulary struct, as eqc writes it.
+    // `list.Add(default)` of a struct with no twin, one of .NET's own, as eqc writes it.
     before._dense = ['a', undefined];
     // `Array.Resize(ref a, 3)`, as eqc writes it: the slots it adds are holes.
     const resized: (string | null)[] = new Array(1).fill(null);
     resized.length = 3;
     before._sparse = resized;
-    // `(1, default(WebContent))`, as eqc writes it.
+    // `(1, default(Range))`, as eqc writes it.
     before._pair = [1, undefined];
     before._count = 2;
     const state = throughJson(capturePageState(before));

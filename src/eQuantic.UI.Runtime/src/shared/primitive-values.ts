@@ -121,7 +121,7 @@ export class NetworkState {
 
   /** C# `default(NetworkState)`: offline. */
   static $zero(): NetworkState {
-    return NetworkState.offline;
+    return new NetworkState(false, 'none');
   }
 }
 
@@ -224,11 +224,11 @@ export class ServerConnection {
     readonly lastEventId: string | null = null,
   ) {}
 
-  static readonly disconnected = new ServerConnection('disconnected', null);
+  static readonly disconnected = new ServerConnection();
 
   /** C# `default(ServerConnection)`: disconnected, no event received. */
   static $zero(): ServerConnection {
-    return ServerConnection.disconnected;
+    return new ServerConnection();
   }
 }
 

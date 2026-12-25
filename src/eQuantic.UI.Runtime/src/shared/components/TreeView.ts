@@ -137,6 +137,7 @@ export class TreeView extends StatefulComponent {
         if (onMoved !== undefined) this.onMoved = onMoved;
         if (canMove !== undefined) this.canMove = canMove;
         if (width !== undefined) this.width = width;
+        if (this.width === undefined) this.width = SizeValue.$zero();
         this.roots = roots;
         this.selectedKey = selectedKey;
         this.onPressed = onPressed;

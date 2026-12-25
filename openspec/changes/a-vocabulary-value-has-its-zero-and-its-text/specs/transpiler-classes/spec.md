@@ -8,6 +8,8 @@ keep its bare start, and a member of a vocabulary struct SHALL start as the stru
 
 #### Scenario: A struct with no zero of its own
 
+Every vocabulary struct has one now, so the member starts as it.
+
 - **WHEN** a class declares `public TypeStyle Code { get; }` and `public TypeStyle? Maybe { get; }`
 - **THEN** its twin starts `this.code = TypeStyle.$zero();` and `this.maybe = null;`
 
@@ -35,5 +37,5 @@ and the static one bare.
 
 #### Scenario: A struct of .NET's own with no twin
 
-- **WHEN** a component declares `private static System.Threading.CancellationToken _shared;`
+- **WHEN** a component declares `private static System.Range _shared;`
 - **THEN** its module declares the field with no initializer, and `tsc` accepts it

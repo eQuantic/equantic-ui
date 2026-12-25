@@ -5,10 +5,9 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace eQuantic.UI.Compiler.Tests;
 
 /// <summary>
-/// A component's field of a vocabulary struct whose twin builds no zero, <c>ColorToken</c> here, is declared
-/// as the runtime's <c>tsc</c> takes it (#1065): an instance field with no initializer definitely assigned, a
-/// static one with no initializer, never <c>_ink: ColorToken = undefined;</c>, which TS2322 refused in a
-/// library's component. The rule is #1142's, for every such struct; this pins the struct the issue found it on.
+/// A component's field of a vocabulary struct, <c>ColorToken</c> here, is declared as the runtime's <c>tsc</c> takes it
+/// (#1065) and starts as .NET's does, at the struct's zero (#2837): never <c>_ink: ColorToken = undefined;</c>, which TS2322
+/// refused in a library's component. The rule is for every such struct; this pins the struct the issue found it on.
 /// </summary>
 public sealed class AComponentsColorTokenFieldTests
 {
@@ -40,8 +39,8 @@ public sealed class AComponentsColorTokenFieldTests
 
         var inked = compiler.CompileSource(source, "Inked.cs").Single().TypeScript;
 
-        inked.Should().Contain("_ink!: ColorToken;", "the constructor assigns it, as C# definite assignment guarantees")
-            .And.Contain("static shared: ColorToken;")
+        inked.Should().Contain("_ink: ColorToken = ColorToken.$zero();")
+            .And.Contain("$slots.shared = ColorToken.$zero();")
             .And.NotMatchRegex(@"ColorToken\s*=\s*undefined", "TypeScript refuses undefined under ColorToken");
     }
 }

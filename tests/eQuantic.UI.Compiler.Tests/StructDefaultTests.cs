@@ -229,9 +229,9 @@ public class StructDefaultTests
     [Fact]
     public void AComponentFieldOfAStructWithNoTwin_IsLeftAlone()
     {
-        var ts = TypeScriptOf(FieldSource.Replace("SizeValue _shared", "System.Threading.CancellationToken _shared"), "Sized.cs", "Sized");
+        var ts = TypeScriptOf(FieldSource.Replace("SizeValue _shared", "System.Range _shared"), "Sized.cs", "Sized");
 
-        ts.Should().NotContain("= undefined");
+        ts.Should().MatchRegex(@"static _shared: \w+;").And.NotContain("undefined;");
     }
 
     [Fact]

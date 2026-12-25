@@ -295,17 +295,6 @@ export class ColorToken {
     );
   }
 
-  /** C#'s record printer, what the token is written as in a string: every public member, `True` or `False` for the flags. */
-  toString(): string {
-    const color = (c: ColorValue) => `Color { R = ${c.r}, G = ${c.g}, B = ${c.b}, A = ${c.a} }`;
-    return (
-      `ColorToken { Light = ${color(this.light)}, Dark = ${color(this.dark)}, MoreLight = ${color(this.moreLight)}, ` +
-      `MoreDark = ${color(this.moreDark)}, DiffersAtMore = ${this.differsAtMore ? 'True' : 'False'}, ` +
-      `MediumLight = ${color(this.mediumLight)}, MediumDark = ${color(this.mediumDark)}, ` +
-      `DiffersAtMedium = ${this.differsAtMedium ? 'True' : 'False'} }`
-    );
-  }
-
   /**
    * What `EqJson` writes for the token, and so what the server reads back from an argument: its two legs, its More
    * pair where it differs from Standard at either level, and its Medium pair where that is not its More pair. Its own
@@ -328,12 +317,12 @@ export class ColorToken {
 
   /** C# `default(ColorToken)`: transparent black in both modes. */
   static $zero(): ColorToken {
-    return NO_COLOR;
+    return new ColorToken({ r: 0, g: 0, b: 0, a: 0 });
   }
 }
 
 /** C# `default(ColorToken)`: transparent black in both modes, what a member of the type holds until something sets it. */
-export const NO_COLOR = new ColorToken({ r: 0, g: 0, b: 0, a: 0 });
+export const NO_COLOR = ColorToken.$zero();
 
 /** C# `default(Curve)`: the four zeros a member of the type holds until something sets it. */
 export const NO_CURVE: CurveValue = { x1: 0, y1: 0, x2: 0, y2: 0 };
@@ -391,7 +380,7 @@ export class SizeValue {
 
   /** C# `default(SizeValue)`: hug. */
   static $zero(): SizeValue {
-    return SizeValue.hug;
+    return new SizeValue('hug', 0);
   }
 }
 
@@ -405,12 +394,26 @@ export class SizeValue {
  * make one, so no caller can build a value that is an address AND a document.
  */
 export class WebContent {
-  readonly value: string;
+  /** What one revived from the wire is built from (`utils/hydrate.ts`), since {@link value} is answered, not held. */
+  static readonly $primary: readonly string[] = ['value', 'isInline'];
+
+  /** C#'s `_value`: null in the zero alone, which is so another value than an empty address. */
+  private readonly given: string | null;
   readonly isInline: boolean;
 
-  private constructor(value: string, isInline: boolean) {
-    this.value = value;
+  private constructor(given: string | null, isInline: boolean) {
+    this.given = given;
     this.isInline = isInline;
+  }
+
+  /** The address, or the markup: {@link isInline} says which. */
+  get value(): string {
+    return this.given ?? '';
+  }
+
+  /** What `EqJson` writes for it: its public members. */
+  toJSON(): { value: string; isInline: boolean } {
+    return { value: this.value, isInline: this.isInline };
   }
 
   /** Embed by ADDRESS: someone else's page, a map, a video. */
@@ -423,21 +426,14 @@ export class WebContent {
     return new WebContent(markup, true);
   }
 
-  /**
-   * C#'s `default(WebContent)`, which the compiler lowers to `undefined` like any default struct —
-   * so a page writing `new WebFrame(default, "Empty")` emits `new WebFrame(undefined, 'Empty')` and
-   * the field would hold `undefined` behind a `WebContent` annotation. This is what it normalizes
-   * to: empty value, not inline, drawing neither attribute — exactly what C# answers for the same
-   * frame. Same shape as `SizeValue.from`, and called from the same two lines of the same
-   * constructor.
-   */
+  /** The content as a frame's constructor receives it: absent, it is the zero, which draws neither attribute. */
   static from(content: WebContent | undefined | null): WebContent {
-    return content ?? new WebContent('', false);
+    return content ?? WebContent.$zero();
   }
 
   /** C# `default(WebContent)`: no content, an address that loads nothing. */
   static $zero(): WebContent {
-    return new WebContent('', false);
+    return new WebContent(null, false);
   }
 }
 

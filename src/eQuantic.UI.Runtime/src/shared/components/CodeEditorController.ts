@@ -53,7 +53,7 @@ export class CodeEditorController {
         this.jumpList = null!;
         this.folding = null!;
         this.openRequested = null;
-        this._view = new Rect();
+        this._view = Rect.$zero();
         this._scrollVersion = 0;
         this.verticalScroll = null;
         this.horizontalScroll = null;

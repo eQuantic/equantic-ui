@@ -1165,34 +1165,11 @@ export class SortableTheme {
 }
 
 // Records: each hashes by its members, as `equals` compares it (`ValueTwinHashTests` holds this to the C#).
-valueTwins({
-  SizeLadder,
-  DensityLadder,
-  ControlsTheme,
-  ButtonTheme,
-  ThemeColor,
-  PartDiff,
-  PartStyle,
-  VariantStyles,
-  DensityPair,
-  IconButtonTheme,
-  InputTheme,
-  SelectionControlsTheme,
-  SegmentedTheme,
-  ChipTheme,
-  ModalTheme,
-  MenuTheme,
-  NoticeTheme,
-  CardTheme,
-  ProgressTheme,
-  NavigationTheme,
-  ListTheme,
-  TableTheme,
-  BadgeTheme,
-  CalendarTheme,
-  MarkdownTheme,
-  SortableTheme,
-});
+valueTwins({ SizeLadder, DensityLadder, ControlsTheme, ButtonTheme, ThemeColor, PartDiff });
+valueTwins({ PartStyle, VariantStyles, DensityPair, IconButtonTheme, InputTheme });
+valueTwins({ SelectionControlsTheme, SegmentedTheme, ChipTheme, ModalTheme, MenuTheme });
+valueTwins({ NoticeTheme, CardTheme, ProgressTheme, NavigationTheme, ListTheme, TableTheme });
+valueTwins({ BadgeTheme, CalendarTheme, MarkdownTheme, SortableTheme });
 
 // ---- from the bridge's JSON (C# `ThemeBridge.SlotJson`) ------------------------------------------
 // The bridge writes every slot by one rule: a member under its camel-cased name, a number as itself, an

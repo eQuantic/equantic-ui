@@ -7,7 +7,7 @@ export class TableView extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TableView';
     _ownScroll: TableScroll = new TableScroll();
     _config: TableView;
-    _viewport: Size = new Size();
+    _viewport: Size = Size.$zero();
     _firstRow: number = 0;
     _lastRow: number = -1;
     _firstColumn: number = 0;
@@ -39,7 +39,7 @@ export class TableView extends StatefulComponent {
             if (TableView.$failure !== null) throw TableView.$failure;
             let $slots: any = TableView.$slots = {};
             try {
-                $slots.firstGuess = new Size();
+                $slots.firstGuess = Size.$zero();
                 $slots.firstGuess = new Size(1024, 768);
             } catch ($error) {
                 TableView.$slots = null;
@@ -65,6 +65,8 @@ export class TableView extends StatefulComponent {
         if (this.pinnedRows === undefined) this.pinnedRows = 0;
         if (this.pinnedColumns === undefined) this.pinnedColumns = 0;
         if (this.overscan === undefined) this.overscan = 3;
+        if (this.width === undefined) this.width = SizeValue.$zero();
+        if (this.height === undefined) this.height = SizeValue.$zero();
         if (this.canRequestFocus === undefined) this.canRequestFocus = true;
         if (this.role === undefined) this.role = 'group';
         this.rows = rows;

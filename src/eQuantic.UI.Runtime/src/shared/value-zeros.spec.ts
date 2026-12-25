@@ -1,0 +1,54 @@
+/**
+ * A struct's `$zero()` is an object of its own each time (#2837). A value that arrives from the server is built on the
+ * zero of its type, whose members are then set (`utils/hydrate.ts`), so a zero that answered the static it equals made
+ * `SizeValue.hug` whatever size the server sent, for every component of the page. Held over every twin the runtime
+ * exports, so the next one cannot share its own.
+ */
+import { describe, expect, it } from 'vitest';
+import { hydrate, type HydratableConstructor } from '../utils/hydrate';
+import * as runtimeExports from './runtime-exports';
+
+type Twin = HydratableConstructor & { $zero(): object };
+
+const twins = Object.entries(runtimeExports as unknown as Record<string, Partial<Twin> | undefined>)
+  .filter((entry): entry is [string, Twin] => typeof entry[1] === 'function' && typeof entry[1].$zero === 'function')
+  .filter(([, twin]) => twin.$zero.length === 0);
+
+/** The values a twin holds as statics (`SizeValue.hug`), each with what it says of itself now. */
+const statics = (twin: Twin): string[] =>
+  Object.entries(twin)
+    .filter(([, value]) => value instanceof (twin as unknown as new (...args: never[]) => object))
+    .map(([name, value]) => `${name}: ${JSON.stringify(value)}`);
+
+describe('the zero of a vocabulary struct', () => {
+  it('is read from the runtime', () => {
+    expect(twins.map(([name]) => name)).toEqual(expect.arrayContaining(['SizeValue', 'VectorPaint', 'NetworkState', 'ServerConnection']));
+  });
+
+  it.each(twins)('%s: is a new object each time', (_, twin) => {
+    expect(twin.$zero()).not.toBe(twin.$zero());
+    expect(twin.$zero()).toStrictEqual(twin.$zero());
+  });
+
+  it.each(twins)('%s: a value revived from the wire writes no other', (_, twin) => {
+    const before = statics(twin);
+    const sent = JSON.parse(JSON.stringify(twin.$zero())) as Record<string, unknown>;
+    // Every member the wire carries, set to what no member of a zero is.
+    const changed = Object.fromEntries(Object.keys(sent).map((key) => [key, `sent ${key}`]));
+
+    const [first, second] = [hydrate(changed, twin), hydrate({ ...sent }, twin)];
+
+    expect(first).not.toBe(second);
+    expect(statics(twin)).toEqual(before);
+    expect(JSON.stringify(second)).toBe(JSON.stringify(twin.$zero()));
+  });
+});
+
+describe('WebContent', () => {
+  it('is revived with the address or the markup it was sent with', () => {
+    const { WebContent } = runtimeExports;
+    const revived = hydrate(JSON.parse(JSON.stringify(WebContent.document('<p>a</p>'))), WebContent as unknown as Twin);
+
+    expect(revived).toStrictEqual(WebContent.document('<p>a</p>'));
+  });
+});

@@ -8,7 +8,7 @@ export class EntryLines extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Spreadsheets.EntryLines';
     _entry: CodeEditorController;
     _grid: CodeGrid = CodeGrid.$zero();
-    _corner: Point = new Point();
+    _corner: Point = Point.$zero();
     _role: $TypeRoleValue = 'display';
     _palette: SheetPalette = SheetPalette.$zero();
     _active: boolean = false;

@@ -33,6 +33,16 @@ each on both sides, and fails naming one whose twin has none, unless it is liste
 - **WHEN** it evaluates `default(BoxStyle).BorderSides` and `new BoxStyle().BorderSides`
 - **THEN** they answer `None` and `All`, as in .NET
 
+#### Scenario: An argument left out
+
+- **WHEN** it evaluates `new Box().Style.BorderSides`, whose constructor declares `BoxStyle style = default`
+- **THEN** it answers `None`, as in .NET, where it answered `All`
+
+#### Scenario: A value that arrives from the server
+
+- **WHEN** a page's state holds a `SizeValue` of 44 and a component of it draws with `SizeValue.Hug`
+- **THEN** the state's value is 44 and `SizeValue.Hug` still hugs: a value is built on a zero of its own
+
 #### Scenario: A struct added with no zero
 
 - **WHEN** a public struct is added to the vocabulary and its twin has no `$zero()`
