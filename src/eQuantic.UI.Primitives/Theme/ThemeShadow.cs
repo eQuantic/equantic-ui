@@ -9,7 +9,7 @@ namespace eQuantic.UI.Primitives;
 /// Shadows = [new ShadowSpec(0, 2, 6, 0, brand)]                                       // a literal
 /// </code>
 /// <para>
-/// <see cref="Resolve"/> answers the <see cref="ShadowSpec"/> a box takes, where the component builds
+/// <see cref="Resolve(IAppTheme, Variant)"/> answers the <see cref="ShadowSpec"/> a box takes, where the component builds
 /// (<see cref="PartStyle.ApplyTo"/>), so no node ever holds a <c>ThemeShadow</c> and no realizer learns of a role. It is
 /// the twin of <see cref="ShadowSpec"/> as <see cref="ThemeColor"/> is of <see cref="ColorToken"/>.
 /// </para>

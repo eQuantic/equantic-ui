@@ -146,7 +146,7 @@ public class ShadowDefinitionTests
     [Fact]
     public void ADrawCommand_DidNotGrow()
     {
-        System.Runtime.CompilerServices.Unsafe.SizeOf<DrawCommand>().Should().Be(0);
+        System.Runtime.CompilerServices.Unsafe.SizeOf<DrawCommand>().Should().Be(152);
     }
 
     // ---- the Gaussian -----------------------------------------------------------------------------
