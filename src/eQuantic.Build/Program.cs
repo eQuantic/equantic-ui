@@ -81,7 +81,7 @@ catch (Exception ex) when (ex is ArgumentException or IOException or Unauthorize
     Console.Error.WriteLine("Usage: eqc <source-dir>[;<source-dir>...] <output-dir> [--refs <file>] [--projects <file> --project-assets <file>] [--assembly-name <name>] [--ref-sources <file>] [--generated <dir>] [--bun <path>] [--source-maps full|external|none] [--serve]");
     Console.Error.WriteLine("       eqc @<file>, the same arguments one a line");
     Console.Error.WriteLine("       eqc twin-maps --src <dir> --refs <file> --out <dir>");
-    Console.Error.WriteLine("       eqc runtime-set --bun <path> --runtime-source <dir> --boot <file> --boot-dev <file> --modules <file> --output <dir> --scratch <dir> --names-from <dir> [--twin-maps <dir>]");
+    Console.Error.WriteLine("       eqc runtime-set --bun <path> --runtime-source <dir> --boot <file> --boot-dev <file> --modules <file> --output <dir> --scratch <dir> --names-from <dir> [--twin-maps <dir>] [--compressed <dir>]");
     return 1;
 }
 
