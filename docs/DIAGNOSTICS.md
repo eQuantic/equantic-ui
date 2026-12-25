@@ -146,7 +146,7 @@ cases where the browser would have nothing to resolve, instead of the page faili
 |---|---|
 | `EQ3001` | A Photon app has no program. |
 | `EQ3002` | A Photon app has more than one program. |
-| `EQ3003` | A capability's reason must be a constant. |
+| `EQ3003` | A capability and its reason must be constants. The permission is written into the app's manifest at build time, with the sentence the person reads as they decide, so a capability chosen at run time, and a reason built there or left blank, never reach the device. The message says which it is. `UseNetworkStatus()` takes no reason, since nobody is ever shown one. |
 | `EQ3004` | An entitlement's key must be a constant — it is signed into the app at build time, so a key built at run time never reaches the signature. |
 | `EQ3005` | A bundle fact must be constant — the Info.plist is written at build time, so an argument built at run time never reaches the app's manifest. Either argument counts, and whatever the method takes: a string, a bool, an `AppCategory`. |
 | `EQ3006` | A Photon app writes its own entry point. The SDK generates one from `CreateApp`, so an app that kept its `Main` (or its top-level statements) has two — which the compiler reports as `CS0017` against a generated file the app has never seen. Delete the app's: whatever it did first belongs in `CreateApp`, which is the only half Android runs. |
