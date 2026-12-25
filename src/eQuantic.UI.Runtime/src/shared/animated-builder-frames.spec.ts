@@ -25,6 +25,7 @@ import { LayoutBuilder } from './layout-builder-node';
 import { MultiChildLayoutDelegate } from './layout-delegates';
 import { componentLowerings } from './lowered-records';
 import type { VisualNodeValue } from './nodes';
+import { Overlay } from './overlay-nodes';
 import { MotionSpec } from './runtime-exports';
 import { TableViewport } from './table-nodes';
 import { ColorToken, FramePost, Point, Size, WebContent, type BoxConstraints } from './value-types';
@@ -41,7 +42,6 @@ import {
   LabelPart,
   LayoutId,
   MergeSemantics,
-  Overlay,
   Pressable,
   ScrollView,
   Shortcut,
@@ -394,6 +394,22 @@ describe('what stands around an AnimatedBuilder, on a frame', () => {
                 new BoxStyle((value > 0.4 ? { width: 20 } : { width: 20, height: 40 }) as never),
                 text('x') as never,
               ),
+          ) as never,
+          'vertical',
+          { fillViewport: true },
+        ) as never,
+    );
+    await frame(100);
+    await heldToARender(page, container);
+  });
+
+  it('keeps what a scroller fills from shrinking, from the frame in which it stops saying so itself', async () => {
+    const width = (value: number) => (value > 0.4 ? { kind: 'windowMinus', value: 0 } : 20);
+    const { page, container } = await mounted(
+      () =>
+        new ScrollView(
+          moving(
+            (value) => new Box(new BoxStyle({ width: width(value) } as never), text('x') as never),
           ) as never,
           'vertical',
           { fillViewport: true },

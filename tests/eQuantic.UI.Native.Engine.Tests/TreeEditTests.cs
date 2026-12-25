@@ -51,29 +51,25 @@ public class TreeEditTests : IDisposable
                 new TreeNode("docs", "docs"),
                 Leaf("README.md", "README.md"),
             ],
-            onPressed: node => Pressed.Add(node.Key))
-        {
-            Label = "Files",
-            LoadChildren = node =>
+            onPressed: node => Pressed.Add(node.Key),
+            label: "Files",
+            loadChildren: node =>
             {
                 Loads++;
                 return Task.FromResult<IReadOnlyList<TreeNode>>([Leaf($"{node.Key}/intro-{Loads}.md", $"intro-{Loads}.md")]);
             },
-            OnRenamed = async (node, name) =>
+            onRenamed: async (node, name) =>
             {
                 Renamed.Add($"{node.Key}>{name}");
                 await Work.Task;
             },
-            OnCreated = async (node, name) =>
+            onCreated: async (node, name) =>
             {
                 Created.Add($"{node.Key}+{name}");
                 await Work.Task;
             },
-            Edit = Edit,
-            BusyKeys = Busy,
-            MenuBuilder = _ => [new MenuItem("Rename"), new MenuItem("Delete")],
-            OnMenuSelect = (node, index) => Chosen.Add($"{node.Key}#{index}"),
-        };
+            edit: Edit, busyKeys: Busy, menuBuilder: _ => [new MenuItem("Rename"), new MenuItem("Delete")],
+            onMenuSelect: (node, index) => Chosen.Add($"{node.Key}#{index}"));
     }
 
     private sealed class Harness(PhotonHost host, Page page)
