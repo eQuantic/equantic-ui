@@ -14,7 +14,6 @@ eQuantic.UI.Compiler.Services.BrowserCapability.Module.init -> void
 eQuantic.UI.Compiler.Services.BrowserCapability.Realization.get -> string!
 eQuantic.UI.Compiler.Services.BrowserCapability.Realization.init -> void
 eQuantic.UI.Compiler.Services.RuntimeModules.Capabilities.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
-eQuantic.UI.Compiler.Services.RuntimeModules.RuntimeModules(string! set, System.Collections.Generic.IEnumerable<string!>! core, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! entries, System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>! imports, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! capabilities) -> void
 override eQuantic.UI.Compiler.Services.BrowserCapability.Equals(object? obj) -> bool
 override eQuantic.UI.Compiler.Services.BrowserCapability.GetHashCode() -> int
 override eQuantic.UI.Compiler.Services.BrowserCapability.ToString() -> string!

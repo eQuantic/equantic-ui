@@ -5,8 +5,8 @@ const port = process.env.E2E_PORT ?? '5200';
 
 export default defineConfig({
   testDir: './tests',
-  // The spacing scale's case reads a page of the hydration site, not the dashboard: playwright.space.config.ts runs it (#2448).
-  testIgnore: /space-scope\.spec\.ts/,
+  // These read pages of the hydration site, not the dashboard: playwright.space.config.ts runs them (#2448, #2967).
+  testIgnore: /(space-scope|own-capability)\.spec\.ts/,
   fullyParallel: false, // Run tests sequentially for better control
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

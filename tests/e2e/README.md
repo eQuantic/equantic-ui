@@ -270,7 +270,7 @@ window would, and each case waits for the plates the table names to be built:
 ```
 tests/e2e/
 ├── playwright.config.ts    # Configuração do Playwright
-├── playwright.space.config.ts # The spacing case, served by tests/HydrationSite
+├── playwright.space.config.ts # The cases served by tests/HydrationSite: the spacing, a capability the site answers
 ├── support/
 │   └── pages.ts               # The sample's routes, and the bounded waits for a page to load and hydrate
 ├── tests/

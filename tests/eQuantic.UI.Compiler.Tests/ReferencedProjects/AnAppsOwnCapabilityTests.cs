@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using eQuantic.UI.Compiler.Services;
 using FluentAssertions;
 
 namespace eQuantic.UI.Compiler.Tests.ReferencedProjects;
@@ -515,7 +516,7 @@ public sealed class AnAppsOwnCapabilityTests : IDisposable
     [Fact]
     public void WhatAnswersIsPartOfWhatAServedBuildCompares()
     {
-        static IReadOnlyList<string> Answers(Built built) => [.. Services.ServiceRegistrations.Read([built.Compilation], _ => true).Capabilities.Fingerprint];
+        static IReadOnlyList<string> Answers(Built built) => [.. ServiceRegistrations.Read([built.Compilation], _ => true).Capabilities.Fingerprint];
 
         var shop = Answers(Build("services.AddUI(); services.AddSingleton<IConsent, ShopConsent>();", Consent + Other()));
         shop.Should().NotEqual(Answers(Build("services.AddUI(); services.AddSingleton<IConsent, OtherConsent>();", Consent + Other())));
