@@ -49,9 +49,10 @@
          compiles its projects against it. -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Lucide\eQuantic.UI.Lucide.csproj" />
     <!-- As the SDK adds it to an app: the generator writes the hydration manifest of the crossing's
-         fixture pages (Hydration/), which both halves read. -->
+         fixture pages (Hydration/), which both halves read. It is referenced too: the solution fixture runs
+         it over the projects it compiles, as their builds do (#2958). -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Generators\eQuantic.UI.Generators.csproj"
-                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
     <!-- The embedded bun is unpacked by the SDK's own owner (ProgramArchive), so the harness runs the
          bun the tree's zip holds, from where every build runs it (#932). -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Sdk.Tasks\eQuantic.UI.Sdk.Tasks.csproj" />
@@ -69,6 +70,7 @@
          one fixture, so the two cannot describe two different builds. -->
     <Compile Include="..\eQuantic.UI.Compiler.Tests\ReferencedProjects\Solution.cs" Link="ReferencedProjects\Solution.cs" />
     <Compile Include="..\eQuantic.UI.Compiler.Tests\ReferencedProjects\Built.cs" Link="ReferencedProjects\Built.cs" />
+    <Compile Include="..\eQuantic.UI.Compiler.Tests\GeneratedProject.cs" Link="ReferencedProjects\GeneratedProject.cs" />
     <Compile Include="..\eQuantic.UI.Compiler.Tests\ReferencedProjects\SharedLibrary.cs" Link="ReferencedProjects\SharedLibrary.cs" />
     <!-- The formula fixture's reader, one for the .NET tests that pin the engine against Excel and for the twin's conformance
          (FormulaTwinConformanceTests): the cases are read by one parser. -->
