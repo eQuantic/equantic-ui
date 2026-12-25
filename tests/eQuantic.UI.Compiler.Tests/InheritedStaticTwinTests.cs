@@ -53,12 +53,14 @@ public class InheritedStaticTwinTests
     [InlineData("public sealed class Kid : eQuantic.UI.Primitives.StatelessComponent { public static event System.Action? Rang; public override eQuantic.UI.Primitives.VisualNode Build(eQuantic.UI.Primitives.ComponentContext context) => null!; }", "static rang: (() => void) | null = null")]
     public void AStaticsOwnStore_StartsOnTheClassThatDeclaresIt(string source, string written) => Twin(source, "Kid").Should().Contain(written);
 
-    /// <summary>JavaScript gives each class a <c>name</c> and a <c>length</c>, so a derived class hands its base's on, unless it
-    /// declares its own.</summary>
+    /// <summary>JavaScript gives each class a <c>name</c> and a <c>length</c>, so a derived class hands its base's on, unless its
+    /// own twin holds that name. A field of its own does not: it moves past the names it inherits, to <c>name$</c>.</summary>
     [Theory]
     [InlineData("public class Kid : Bag { }", true)]
     [InlineData("public class Kid : Bag { public string Name = \"\"; }", true)]
-    [InlineData("public class Kid : Bag { public new static string Name = \"k\"; }", false)]
+    [InlineData("public class Kid : Bag { public new static string Name = \"k\"; }", true)]
+    [InlineData("public class Kid : Bag { public new static string Name => \"k\"; }", false)]
+    [InlineData("public class Kid : Bag { public new static string Name() => \"k\"; }", false)]
     [InlineData("public class Kid { }", false)]
     public void ANameEveryClassHas_IsHandedOnFromTheBase(string kid, bool handed) =>
         Twin("public class Bag { public static string Name = \"b\"; } " + kid, "Kid").Contains("super.name").Should().Be(handed);
