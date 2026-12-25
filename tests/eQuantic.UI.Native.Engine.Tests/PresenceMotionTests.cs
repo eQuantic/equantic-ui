@@ -157,7 +157,7 @@ public class PresenceMotionTests
         clock.BeginFrame(0);
         var at = tree.Shown();
         clock.Progress(at, 0, false);
-        clock.Snapshot(at, PresenceMotion.SlideUp, commands);
+        clock.Snapshot(at, PresenceMotion.SlideUp, commands, 0);
 
         // The frame its position leaves in starts the exit, from the last snapshot.
         clock.BeginFrame(300);
@@ -183,7 +183,7 @@ public class PresenceMotionTests
         clock.BeginFrame(0);
         var at = tree.Shown();
         clock.Progress(at, 0, true);
-        clock.Snapshot(at, PresenceMotion.SlideUp, [new DrawCommand()]);
+        clock.Snapshot(at, PresenceMotion.SlideUp, [new DrawCommand()], 0);
 
         clock.BeginFrame(200);
         tree.Gone();

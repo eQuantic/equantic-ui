@@ -32,6 +32,7 @@ public enum GallerySection
     Layout = 16,
     FieldGuide = 17,
     SpecimenWall = 18,
+    SharedElements = 19,
 }
 
 /// <summary>
@@ -71,6 +72,7 @@ public static partial class Gallery
         GallerySection.Layout => "Custom layout",
         GallerySection.FieldGuide => "Field guide",
         GallerySection.SpecimenWall => "Specimen wall",
+        GallerySection.SharedElements => "Shared elements",
         _ => "Device",
     };
 
@@ -84,7 +86,8 @@ public static partial class Gallery
             or GallerySection.Board or GallerySection.Week => "Data display",
         GallerySection.Navigation => "Navigation",
         GallerySection.Feedback or GallerySection.Overlays => "Feedback",
-        GallerySection.Layout or GallerySection.FieldGuide or GallerySection.SpecimenWall => "Layout",
+        GallerySection.Layout or GallerySection.FieldGuide or GallerySection.SpecimenWall
+            or GallerySection.SharedElements => "Layout",
         _ => "Device",   // Language belongs here too: what the MACHINE says, taken as a service.
     };
 
@@ -134,6 +137,8 @@ public static partial class Gallery
             "A bar that collapses into a pinned toolbar and sections whose headers pin under it: one file, the web's /field-guide too.",
         GallerySection.SpecimenWall =>
             "A list and then a wall of six hundred plates that builds only the rows in view, its columns counted from a maximum width: one file, the web's /specimen-wall too.",
+        GallerySection.SharedElements =>
+            "Two screens that show the same picture, and the picture flying between them.",
         _ => "What the DEVICE can do, taken through a constructor like any other dependency.",
     };
 
@@ -157,6 +162,7 @@ public static partial class Gallery
         GallerySection.Layout => Icons.Table,
         GallerySection.FieldGuide => Icons.Menu,
         GallerySection.SpecimenWall => Icons.Table,
+        GallerySection.SharedElements => Icons.Heart,
         _ => Icons.Person,
     };
 
@@ -181,6 +187,7 @@ public static partial class Gallery
         GallerySection.Layout => 2,
         GallerySection.FieldGuide => 2,
         GallerySection.SpecimenWall => 2,
+        GallerySection.SharedElements => 1,
         _ => 6,
     };
 
@@ -206,6 +213,7 @@ public static partial class Gallery
         GallerySection.Layout => CustomLayouts(theme),
         GallerySection.FieldGuide => FieldGuideSection(theme),
         GallerySection.SpecimenWall => SpecimenWallSection(theme),
+        GallerySection.SharedElements => TileworkSection(theme),
         _ => Device(theme, state, mutate),
     };
 

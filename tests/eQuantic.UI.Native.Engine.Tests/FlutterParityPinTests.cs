@@ -325,7 +325,7 @@ public class FlutterParityPinTests
         // Box's is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 42 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 43 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout
@@ -407,7 +407,10 @@ public class FlutterParityPinTests
         ["ScaleTransition"] = () => HasMember("LoopEffect", "Scale") && HasMember("LoopEffect", "Fade")
             && HasMember("LoopMotion", "Curve") && HasMember("LoopMotion", "Repeat") && HasMember("LoopMotion", "Phase")
             && Nothing("ScaleTransition", "FadeTransition", "AnimationController"),
-        ["Hero"] = () => Nothing("Hero", "SharedElement"),
+        // Flutter's name and its five knobs, and the rules of a flight written once for both targets (#1561).
+        ["Hero"] = () => HasMember("Hero", "Tag") && HasMember("Hero", "Motion") && HasMember("Hero", "Path")
+            && HasMember("Hero", "Shuttle") && HasMember("Hero", "Placeholder") && HasMember("HeroFlights", "Commit")
+            && HasMember("FlightPath", "Arc") && Nothing("SharedElement", "HeroController"),
         ["SpringSimulation"] = () => Has("SpringSpec") && HasMember("Simulation", "Dx") && Has("CurveSimulation")
             && Nothing("SpringSimulation", "FrictionSimulation", "GravitySimulation"),
 

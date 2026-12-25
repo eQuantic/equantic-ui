@@ -22,19 +22,20 @@
  */
 
 import type { HtmlNode } from '../core/types';
-import { getRootServiceProvider } from '../core/service-provider';
 import { getReconciler } from '../dom/reconciler';
 import { commitShortcuts, partialCommitIsExact, type ShortcutDeclarer } from '../dom/shortcuts';
+import { aboutToWrite } from './before-write';
 import { reportComponentFailure } from './component-boundary';
 import type { Element as Position } from './components/Element';
 import type { ValueAnimation } from './components/ValueAnimation';
-import { WebFrameTicker, type FrameTick } from './devices/frame-ticker';
+import type { FrameTick, WebFrameTicker } from './devices/frame-ticker';
 import { DrawnSubtree } from './drawn-subtree';
 import { ElementFrame } from './element-frame';
 import { declarerAmong, type LoweredRecord } from './lowered-records';
 import type { LoweredAgain } from './lowering/walk';
 import { DISPOSABLE, type NodeState } from './node-states';
 import type { AnimatedBuilderValue, VisualNodeValue } from './nodes';
+import { frameTicker } from './page-ticker';
 import type { VisualNode } from './vocabulary';
 import { settleAfterWrite } from './settle-after-write';
 import { reducedMotion } from '../utils/reduced-motion';
@@ -44,6 +45,8 @@ export const ANIMATED_BUILDER_MARK = 'data-eq-animated-builder';
 
 /** Where the node was lowered, for its frames. */
 export interface BuilderStand {
+  /** It stands in a tree the page only shows, and a write of it is none of the page's (`LoweringContext.apart`). */
+  readonly apart: boolean;
   /** What the walk keeps for the position. */
   readonly record: LoweredRecord;
   /** Lowers what the builder answered there, in the frame that holds its position. */
@@ -203,6 +206,7 @@ export class AnimatedBuilderState implements NodeState {
     // In the order a render ends in: what left and what arrived are told, then the tree is written, then settled.
     position.owner.drewOnly([position]);
     position.owner.endFrame();
+    if (!stand.apart) aboutToWrite();
     commitShortcuts(declaredBy);
     settleAfterWrite('frame');
     getReconciler().reconcile(host, wrapper.children[0] ?? null, next.node, 0);
@@ -238,14 +242,4 @@ export class AnimatedBuilderState implements NodeState {
     this.stand = null;
     this.built = null;
   }
-}
-
-/** The page's frame ticker: the one the device registry made, or one made now and registered for everyone. */
-function frameTicker(): WebFrameTicker {
-  const services = getRootServiceProvider();
-  const registered = services.getService<WebFrameTicker>('IFrameTicker');
-  if (registered) return registered;
-  const made = new WebFrameTicker();
-  services.registerInstance('IFrameTicker', made);
-  return made;
 }

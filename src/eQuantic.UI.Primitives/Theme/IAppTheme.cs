@@ -240,6 +240,13 @@ public interface IAppTheme
     SpaceScale Spacing => SpaceScale.Default;
 
     /// <summary>
+    /// How this theme times the movements it has a role for (<see cref="Primitives.MotionRoles"/>). The design system's
+    /// own by default, so a theme that states nothing moves as it always did, and a design language with durations of its
+    /// own states them once. Not a member named <c>Motion</c>, which would hide the type inside every theme.
+    /// </summary>
+    MotionRoles MotionRoles => MotionRoles.Default;
+
+    /// <summary>
     /// The colour of a code token. DEFAULTED from the palette the theme already has — a design
     /// system that ships one set of variants should not have to invent a second one to show code,
     /// and a theme that wants a real syntax palette overrides this and nothing else.

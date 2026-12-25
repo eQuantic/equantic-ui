@@ -51,7 +51,8 @@ export function lowerOverlay(node: OverlayNode, context: LoweringContext, path: 
   }
   // A layer of a live tree is SHOWN before it lowers, so its components build in the slot that keeps
   // them (C# twin); a frame that lowers no layer leaves the slot to be taken out at its end.
-  const child = lowerNode(showLayer(node, node.child, context), context, null, path + '/0');
+  const stage = node.motion && node.open === false ? { ...context, offstage: true } : context;
+  const child = lowerNode(showLayer(node, node.child, context), stage, null, path + '/0');
   if (child) layer.children.push(child);
   return layer;
 }

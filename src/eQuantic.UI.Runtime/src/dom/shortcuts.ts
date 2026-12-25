@@ -73,6 +73,11 @@ export function declareShortcut(binding: ShortcutBinding, at = pending.length): 
   install();
 }
 
+/** Forgets what was declared since `mark` ({@link shortcutMark}): a tree that is only drawn answers no key. */
+export function forgetShortcutsSince(mark: number): void {
+  pending.length = Math.min(mark, pending.length);
+}
+
 /**
  * Which of the components a pass lowered alone declared a binding: one of them, or undefined for a
  * binding none of them declared (#1455).

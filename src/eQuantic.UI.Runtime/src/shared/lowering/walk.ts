@@ -10,6 +10,7 @@ import { assertNever } from '../../utils/assert-never';
 import { Dictionary, plainBag } from '../../utils/dictionary';
 import type { HtmlNode, RenderContext } from '../../core/types';
 import { describeComponentFailure, reportComponentFailure, setFailureRenderer } from '../component-boundary';
+import { forgetShortcutsSince, shortcutMark } from '../../dom/shortcuts';
 import { getActivePass, setRootLowering, setRootRelowering, type ElementRoots, type Relowered, type SubtreePatch } from '../element-roots';
 import { ElementFrame } from '../element-frame';
 import type { BuildOwner } from '../components/BuildOwner';
@@ -345,26 +346,68 @@ export function lowerAgain(
   node: VisualNodeValue,
   path: string,
 ): LoweredAgain {
+  const context: LoweringContext = { ...stand.context, frame };
+  return walkUnder(context, stand.ambients, stand, () => {
+    const mark = beginParts();
+    const lowered = lowerWithin(record, () => lowerNode(node, context, stand.horizontalAxis, path));
+    return { node: lowered, leaves: leftOpen(mark) };
+  });
+}
+
+/**
+ * Runs `lower` as a walk of its own, outside any render, under `ambients`, for `page`. Nobody works a tree that is only
+ * drawn (`context.apart`), so a chord declared in one is no chord of the page's.
+ */
+function walkUnder<T>(
+  context: LoweringContext,
+  ambients: WalkAmbients,
+  page: Pick<LoweringStand, 'renderPage' | 'roots'>,
+  lower: () => T,
+): T {
   const outer = walkAmbients();
   const outerPage = passInvalidator();
   const outerRoots = rootsOfStand;
-  setWalkAmbients(stand.ambients);
-  setPassInvalidator(stand.renderPage);
-  rootsOfStand = stand.roots;
+  const chords = shortcutMark();
+  setWalkAmbients(ambients);
+  setPassInvalidator(page.renderPage);
+  rootsOfStand = page.roots;
   try {
-    const context: LoweringContext = { ...stand.context, frame };
-    return runLoweringWalk(() =>
-      inPartsWalk(() => {
-        const mark = beginParts();
-        const lowered = lowerWithin(record, () => lowerNode(node, context, stand.horizontalAxis, path));
-        return { node: lowered, leaves: leftOpen(mark) };
-      }),
-    );
+    return runLoweringWalk(() => inPartsWalk(lower));
   } finally {
+    if (context.apart) forgetShortcutsSince(chords);
     rootsOfStand = outerRoots;
     setPassInvalidator(outerPage);
     setWalkAmbients(outer);
   }
+}
+
+/** Builds and lowers a tree under one owner, each time it is called. */
+export interface ApartLowering {
+  readonly owner: BuildOwner;
+  lower(node: VisualNodeValue): HtmlNode | null;
+}
+
+/**
+ * The lowering of a tree the page does not hold (`tree-apart.ts`, #1561), under an owner of its own: its components keep
+ * their state from one call to the next, mount and unmount as a page's do, and no render of the page reaches them. It is
+ * lowered as the root of a tree is, with the theme and the look `context` has, and what in it asks its page to build asks
+ * the owner.
+ */
+export function apartLowering(context: LoweringContext, path: string): ApartLowering {
+  const owner = liveOwner();
+  const page = { renderPage: () => owner.buildRequested?.(), roots: null };
+  return {
+    owner,
+    lower: (node) => {
+      const apart = { ...context, apart: true };
+      return walkUnder(apart, ROOT_AMBIENTS, page, () => {
+        const frame = new ElementFrame(buildTree(owner, node, context));
+        const lowered = lowerNode(node, { ...apart, frame }, null, path);
+        owner.endFrame();
+        return lowered;
+      });
+    },
+  };
 }
 
 // Registered here rather than imported by the page bases: see `setRootLowering`.
@@ -469,7 +512,8 @@ interface WalkState {
   enclosingGates: readonly string[];
 }
 
-export const walkState: WalkState = {
+/** What the walk carries at the root of a tree, where nothing above has said anything. */
+const ROOT_AMBIENTS: WalkAmbients = {
   placing: null,
   simulatedState: 0,
   inDisabledControl: false,
@@ -477,6 +521,8 @@ export const walkState: WalkState = {
   inEnabledControl: false,
   enclosingGates: [],
 };
+
+export const walkState: WalkState = { ...ROOT_AMBIENTS };
 
 function inputsOf(context: LoweringContext, horizontalAxis: boolean | null, path: string): LoweringInputs {
   return { context: { ...context, frame: undefined }, horizontalAxis, path, ambients: walkAmbients() };

@@ -79,6 +79,7 @@ import {
   VectorShape,
 } from './vocabulary';
 import { AnimatedBuilder } from './animated-builder-node';
+import { Hero } from './hero-node';
 import { Focus, FocusScope } from './focus-nodes';
 import { Listener } from './listener-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
@@ -697,6 +698,11 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new AnimatedBuilder(1, () => new Box(new BoxStyle({ width: SizeValue.fill, maxWidth: 640, height: 40 })), null, 0),
         () => {},
       ),
+    ),
+    // A Hero is its child (#1561): no element of its own, and a control around it reads the fill and the cap of what it holds.
+    hero: still(new Hero('photo', new Text('shown', 'bodyM', photonTheme.textPrimary))),
+    'pressable-around-capped-hero': still(
+      new Pressable(new Hero('photo', new Box(new BoxStyle({ width: SizeValue.fill, maxWidth: 640, height: 40 }))), () => {}),
     ),
     'box-hover-drops-shadow': still(
       new Box(
@@ -1618,10 +1624,12 @@ function canonical(node: HtmlNode): unknown {
     // client's frame, which lowerShortcut stamps for the same reason ("only the client stamps it"). A
     // layout builder's box is an eighth: the pass's commit measures the box by it (#1555), and the server
     // has no room to measure. An animated builder's wrapper is a ninth (#1559): a frame finds the wrapper by it
-    // to draw the child again, and the server draws once.
+    // to draw the child again, and the server draws once. A Hero's is a tenth (#1561), on its child's own element: a
+    // flight finds the element by it, and the server's page flies nothing.
     if (key === 'data-eq-scroll' || key === 'data-eq-inview' || key === 'data-eq-table' || key === 'data-eq-cell'
       || key === 'data-eq-sheet' || key === 'data-eq-code' || key === 'data-eq-glide'
-      || key === 'data-eq-focus-scope' || key === 'data-eq-layout-builder' || key === 'data-eq-animated-builder')
+      || key === 'data-eq-focus-scope' || key === 'data-eq-layout-builder' || key === 'data-eq-animated-builder'
+      || key === 'data-eq-hero')
       continue;
     const value = node.attributes[key];
     if (value !== undefined && value !== null) attrs[key] = normalize(key, value);

@@ -12,7 +12,7 @@ import type { Element as Position } from '../components/Element';
 import { noteThreshold } from '../adaptive-window';
 import { beginParts, boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
 import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_COLLAPSED, HEADER_SCROLLED, atomicDeclaration, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
-import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
+import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HeroNode, HoverableNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
 import { declareShortcut } from '../../dom/shortcuts';
 import { collapsedDeclarations, collapsedProperties } from '../collapsed-look';
 import { installScrolledController } from '../scrolled-pinned';
@@ -352,6 +352,7 @@ function layerCore(node: VisualNodeValue): VisualNodeValue {
     case 'simulated':
     case 'opacityMask':
     case 'layoutId':
+    case 'hero':
     case 'inFlow':
     case 'inView':
     case 'flexible':
@@ -818,6 +819,7 @@ export function capsAt(node: unknown): SizeValueValue | undefined {
     case 'simulated':
     case 'opacityMask':
     case 'inFlow':
+    case 'hero':
     case 'inherited':
     case 'inView':
       return capsAt(value.child);
@@ -839,6 +841,8 @@ export function fills(node: VisualNodeValue): { width: boolean; height: boolean 
     case 'layoutBuilder':
     case 'customMultiChildLayout':
     case 'customSingleChildLayout':
+    // A Hero's picture covers the room it is given.
+    case 'heroPicture':
       return { width: true, height: true };
     // A value that moves draws no box of its own and takes what it built, which the browser reads as the server
     // does, for the value the node appears at (C# twin).
@@ -924,6 +928,8 @@ export function fills(node: VisualNodeValue): { width: boolean; height: boolean 
       return fills((node as unknown as OpacityMaskNode).child);
     case 'inFlow':
       return fills((node as InFlowNode).child);
+    case 'hero':
+      return fills((node as unknown as HeroNode).child);
     case 'inherited':
       return fills((node as unknown as InheritedNode).child);
     case 'inView':
@@ -1260,7 +1266,9 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
   // scope here too: a dialog panel takes the parts inside it, as a modal layer does, and any other panel drops them
   // (#1916, C# twin).
   const mark = beginParts();
-  const content = lowerNode(showLayer(node, node.panel, context), context, null, path + '/1');
+  // A hover panel is shown by the page's rules alone, which tell nobody: what is in it is never on a screen.
+  const stage = closed || node.openOnHover === true ? { ...context, offstage: true } : context;
+  const content = lowerNode(showLayer(node, node.panel, context), stage, null, path + '/1');
   if (content) panel.children.push(content);
   if (node.panelRole === 'dialog') containerLowered(mark, panel);
   else boundaryLowered(mark);

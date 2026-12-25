@@ -186,7 +186,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     private LayoutNode MeasureFloating(Pinned node, LayoutContext ctx, Element? at)
     {
         var result = ctx.Node(node);
-        var window = LayoutConstraints.Of(ctx.WindowWidth, ctx.WindowHeight)
+        var window = LayoutConstraints.Of(ctx.RoomWidth, ctx.RoomHeight)
             .Stretched(StretchKind.Block, StretchKind.None)
             .DecidedByContent(false, true);
         result.Adopt(Measure(node.Child, window, ctx, at?.ChildAt(0)));
@@ -351,6 +351,15 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     // A mask changes only what is DRAWN, so it takes no space of its own (#1938).
     public LayoutNode Visit(OpacityMask node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+
+    // A Hero is its child where it stands: a flight is drawn above the page and moves no layout (#1561).
+    public LayoutNode Visit(Hero node, MeasureState s) =>
+        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+
+    // Its picture fills the box a builder gives it, as a filling canvas does.
+    public LayoutNode Visit(HeroPicture node, MeasureState s) => _ctx.Node(node, new Rect(0, 0,
+        ResolveSelf(SizeValue.Fill, s.Constraints.MaxWidth, 0, _ctx.WindowWidth, s.Constraints.Width.Indeterminate),
+        ResolveSelf(SizeValue.Fill, s.Constraints.MaxHeight, 0, _ctx.WindowHeight, s.Constraints.Height.Indeterminate)));
 
     // Reports presence; it neither takes space nor draws.
     public LayoutNode Visit(InView node, MeasureState s) =>

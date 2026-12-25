@@ -254,6 +254,11 @@ public class ComponentParityFixtureTests
             new Pressable(new AnimatedBuilder(1, _ => LiftCard(), from: 0), () => { }), NoPresses),
         ("pressable-around-capped-animated-builder", new Pressable(new AnimatedBuilder(1,
             _ => new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 640, Height = 40 }), from: 0), () => { }), NoPresses),
+        // A Hero (#1561): its child and nothing else, so neither producer marks it, and a control around it reads the
+        // fill and the cap of what it holds.
+        ("hero", new Hero("photo", new Text("shown", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
+        ("pressable-around-capped-hero", new Pressable(new Hero("photo",
+            new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 640, Height = 40 })), () => { }), NoPresses),
         // A state that leaves nothing to draw writes the ring's slot alone: a hover that sets the
         // elevation to 0 over a box whose only shadow was its elevation.
         ("box-hover-drops-shadow", new Box(new BoxStyle

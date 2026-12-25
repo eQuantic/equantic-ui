@@ -25,6 +25,7 @@ const OWNERS: Record<string, () => Promise<unknown>> = {
   'shared/code-surface-node': () => import('./code-surface-node'),
   'shared/custom-layout-nodes': () => import('./custom-layout-nodes'),
   'shared/focus-nodes': () => import('./focus-nodes'),
+  'shared/hero-node': () => import('./hero-node'),
   'shared/layout-builder-node': () => import('./layout-builder-node'),
   'shared/listener-node': () => import('./listener-node'),
   'shared/overlay-nodes': () => import('./overlay-nodes'),
@@ -168,7 +169,7 @@ describe('the core lowering reaches no deferred lowering', () => {
   }
 
   it('finds the deferred lowerings, by the kinds they register', () => {
-    expect(registrars.length).toBe(15);
+    expect(registrars.length).toBe(16);
     expect(registrars.flatMap(registeredBy).sort()).toEqual(deferred.map(({ kind }) => kind).sort());
   });
 

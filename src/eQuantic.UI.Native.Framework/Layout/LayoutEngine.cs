@@ -26,10 +26,20 @@ public sealed class LayoutContext
     /// (<see cref="SizeKind.WindowMinus"/>) cannot be resolved from the available space: an
     /// overlay deep in a tree is offered whatever its parent has left, which is not the window.
     /// </summary>
-    internal float WindowWidth { get; set; }
+    public float WindowWidth { get; internal set; }
 
     /// <inheritdoc cref="WindowWidth"/>
     internal float WindowHeight { get; set; }
+
+    /// <summary>The room this pass lays out into: the window, except for a tree apart (<see cref="Apart"/>), whose room is
+    /// its own while its window is the page's. A floating <see cref="Pinned"/> spans it, as the web's fixed element spans
+    /// the box in flight, which its transform makes the box a fixed element is placed against.</summary>
+    internal float RoomWidth { get; set; }
+
+    /// <inheritdoc cref="RoomWidth"/>
+    internal float RoomHeight { get; set; }
+
+    private bool _apart;
 
     /// <summary>The node pool the OWNING host lends for this pass — null (tests, one-shot
     /// layouts) allocates fresh. The ownership story lives on <see cref="LayoutNodePool"/>.</summary>
@@ -114,6 +124,31 @@ public sealed class LayoutContext
         Components = new ComponentContext(theme, typeScale, density,
             (text, style) => measurer.Measure(text, style, typeScale, float.PositiveInfinity, 1).Width,
             reducedMotion: reducedMotion, appMode: appMode);
+    }
+
+    /// <summary>
+    /// This context for a tree laid out apart from the page's, in a room of its own: what a Hero's builder answers
+    /// (#1561). It resolves the same tokens and measures the same text, and holds none of the clocks that remember, so
+    /// nothing of the tree leaves an exit or a transition behind it, and none of the page's nodes. Its window is still the
+    /// page's, whatever room it is laid out in.
+    /// </summary>
+    public LayoutContext Apart() => new(Theme, Measurer, TypeScale, Density, ReducedMotion, Components.AppMode)
+    {
+        TimeMs = TimeMs,
+        Log = Log,
+        WindowWidth = WindowWidth,
+        WindowHeight = WindowHeight,
+        _apart = true,
+    };
+
+    /// <summary>Takes the room a pass lays out into, which is the window for every tree but one apart.</summary>
+    internal void Enter(float width, float height)
+    {
+        RoomWidth = width;
+        RoomHeight = height;
+        if (_apart) return;
+        WindowWidth = width;
+        WindowHeight = height;
     }
 
     /// <summary>How tight this target's controls are (see <see cref="Primitives.Density"/>).</summary>
@@ -430,18 +465,20 @@ public static class LayoutEngine
     /// overlay layer the look of the boxes above the node that queued it, so a panel shown in a layer
     /// of its own measures in the look it would have had in place.
     /// </param>
+    /// <param name="rootStretchHeight">What <paramref name="rootStretch"/> says of the width, said of the height: a page
+    /// hugs its content there, and what a Hero's builder answers fills its room on both axes (#1561).</param>
     public static LayoutNode Layout(VisualNode root, float viewportWidth, float viewportHeight, LayoutContext context,
-        StretchKind rootStretch = StretchKind.None, Element? rootElement = null, ContentStyle? around = null)
+        StretchKind rootStretch = StretchKind.None, Element? rootElement = null, ContentStyle? around = null,
+        StretchKind rootStretchHeight = StretchKind.None)
     {
-        rootElement ??= new ComponentBoundary().StructuralOwner().Build(root, context.Components, viewportWidth, rebuildAll: true);
-        context.WindowWidth = viewportWidth;
-        context.WindowHeight = viewportHeight;
+        context.Enter(viewportWidth, viewportHeight);
+        rootElement ??= new ComponentBoundary().StructuralOwner().Build(root, context.Components, context.WindowWidth, rebuildAll: true);
         // ONE visitor per CONTEXT, which is what lets the context be a field on it and only the
         // constraints and the position travel down. A frame runs several Layout calls (the page plus
         // each Overlay subtree) and they share this context, so they share its visitor.
         var node = context.MeasurePass.MeasureRoot(
             root,
-            LayoutConstraints.Of(viewportWidth, viewportHeight).Stretched(rootStretch, StretchKind.None),
+            LayoutConstraints.Of(viewportWidth, viewportHeight).Stretched(rootStretch, rootStretchHeight),
             rootElement,
             around);
         Absolutize(node, 0, 0, viewportWidth);

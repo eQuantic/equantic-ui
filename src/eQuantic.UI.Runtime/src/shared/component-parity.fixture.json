@@ -1895,6 +1895,45 @@
       ]
     }
   ],
+  "hero": [
+    {
+      "tag": "span",
+      "attrs": {
+        "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "#text",
+          "text": "shown",
+          "attrs": {},
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "pressable-around-capped-hero": [
+    {
+      "tag": "button",
+      "attrs": {
+        "class": "eq-akjizx eq-aplw5o eq-press eq-pressable"
+      },
+      "events": [
+        "click"
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-5ew4ww eq-akjizx eq-aplw5o eq-bo3n4y eq-box eq-cl6mtg eq-kngwsg"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
   "box-hover-drops-shadow": [
     {
       "tag": "div",

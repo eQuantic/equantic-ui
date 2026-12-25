@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ColorToken } from './value-types';
 import { lowerVisualNode } from './lowering';
+import './hero-node';
 import './sheet-surface-node';
 import { effectiveStyle } from './style-atomizer';
 import type { ColorTokenValue, VisualNodeValue } from './nodes';
@@ -75,6 +76,7 @@ describe('a wrapper carries the whole width contract', () => {
   for (const [name, wrap] of [
     ['simulated', (child: unknown) => ({ nodeKind: 'simulated', child, state: {} })],
     ['inFlow', (child: unknown) => ({ nodeKind: 'inFlow', child })],
+    ['hero', (child: unknown) => ({ nodeKind: 'hero', tag: 'photo', child })],
     ['inView', (child: unknown) => ({ nodeKind: 'inView', child, onChanged: () => {} })],
   ] as const) {
     it(`the whole contract reaches through a nested ${name}`, () => {

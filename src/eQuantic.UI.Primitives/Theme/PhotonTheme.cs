@@ -167,6 +167,9 @@ public sealed class PhotonTheme : IAppTheme
     // ---- Spacing (§03) — the 4dp grid, stated by the theme ---------------------------------------
     public SpaceScale Spacing => SpaceScale.Default;
 
+    // ---- Motion (§06) — the design system's own roles --------------------------------------------
+    public MotionRoles MotionRoles => MotionRoles.Default;
+
     private static ColorToken Shadow(float lightAlpha, float darkAlpha) => new(
         Rgba(0x0F1720, (byte)MathF.Round(lightAlpha * 255)),
         Rgba(0x000000, (byte)MathF.Round(darkAlpha * 255)));

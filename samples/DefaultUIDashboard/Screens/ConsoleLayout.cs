@@ -85,6 +85,8 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
         // A list and then a wall of plates in one scroll view, the wall building only the rows in view and counting its
         // columns from the width it has: written once for this page and the Studio's gallery (#2066).
         new(Icons.Table, "Specimen wall", "/specimen-wall"),
+        // Panels whose picture flies to the page of the one that is opened, and back (#1561).
+        new(Icons.Heart, "Gallery", "/gallery"),
     ];
 
     /// <summary>Whether the compact drawer is up. The layout's, so a navigation keeps it.</summary>
@@ -155,6 +157,9 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             if (entry.Href == location) return (entry.Label, entry.Href);
         foreach (var entry in Explore)
             if (entry.Href == location) return (entry.Label, entry.Href);
+
+        // A panel of the gallery is a page of its own, and lights the gallery.
+        if (location.StartsWith("/gallery/", StringComparison.Ordinal)) return ("Panel", "/gallery");
 
         return location switch
         {

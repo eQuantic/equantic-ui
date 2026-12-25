@@ -14,7 +14,8 @@ const el = (tag: string, attributes: Record<string, string>, ...children: HtmlNo
 
 const SECTION = {
   dir: 'rtl',
-  style: '--eq-font-family: "Brand"; --eq-font-mono: "Brand Mono"; --eq-space-s4: 20px; color: rgb(1, 2, 3)',
+  style:
+    '--eq-font-family: "Brand"; --eq-font-mono: "Brand Mono"; --eq-space-s4: 20px; color: rgb(1, 2, 3)',
 };
 
 const section = (...children: HtmlNode[]): HtmlNode => el('div', SECTION, ...children);
@@ -47,15 +48,16 @@ function declared(element: Element, name: string): string {
   return '';
 }
 
+/** As a browser does: `dir="auto"` reads right to left here, whose text these cases do not write. */
+const direction = (element: Element): string =>
+  /^(rtl|auto)$/.test(element.closest('[dir]')?.getAttribute('dir') ?? '') ? 'rtl' : 'ltr';
+
 beforeEach(() => {
   vi.spyOn(window, 'getComputedStyle').mockImplementation(
     (element: Element) =>
       ({
-        font: declared(element, 'font'),
-        color: declared(element, 'color'),
-        // As a browser does: `dir="auto"` reads right to left here, whose text these cases do not write.
-        direction: /^(rtl|auto)$/.test(element.closest('[dir]')?.getAttribute('dir') ?? '') ? 'rtl' : 'ltr',
-        getPropertyValue: (name: string) => declared(element, name),
+        getPropertyValue: (name: string) =>
+          name === 'direction' ? direction(element) : declared(element, name),
       }) as unknown as CSSStyleDeclaration,
   );
 });
@@ -67,7 +69,10 @@ afterEach(() => {
 
 describe('what leaves its section', () => {
   it('a layer that plays its exit keeps what the section says', () => {
-    const open = section(el('p', {}), el('div', { class: 'eq-overlay' }, el('div', { 'data-eq-exit': 'fade' })));
+    const open = section(
+      el('p', {}),
+      el('div', { class: 'eq-overlay' }, el('div', { 'data-eq-exit': 'fade' })),
+    );
     const { host, reconciler } = mounted(open);
 
     reconciler.reconcile(host, open, section(el('p', {})));
@@ -78,11 +83,17 @@ describe('what leaves its section', () => {
   it('the copy of a carried item keeps what the section says', () => {
     const { host } = mounted(section(el('div', { id: 'item' })));
 
-    keepsTheSection(lift(host.querySelector<HTMLElement>('#item')!, sortableTheme({}), []));
+    keepsTheSection(lift(host.querySelector<HTMLElement>('#item')!, sortableTheme({})));
   });
 
   it('a section that reads left to right inside a page that does not is kept too', () => {
-    const open = section(el('div', { dir: 'ltr' }, el('div', { class: 'eq-overlay' }, el('div', { 'data-eq-exit': 'fade' }))));
+    const open = section(
+      el(
+        'div',
+        { dir: 'ltr' },
+        el('div', { class: 'eq-overlay' }, el('div', { 'data-eq-exit': 'fade' })),
+      ),
+    );
     const { host, reconciler } = mounted(open);
 
     reconciler.reconcile(host, open, section(el('div', { dir: 'ltr' })));
@@ -93,6 +104,8 @@ describe('what leaves its section', () => {
   it('a direction the browser decided, by markup that says dir="auto", is kept', () => {
     const { host } = mounted(el('div', { dir: 'auto' }, el('div', { id: 'item' })));
 
-    expect(lift(host.querySelector<HTMLElement>('#item')!, sortableTheme({}), []).style.direction).toBe('rtl');
+    expect(lift(host.querySelector<HTMLElement>('#item')!, sortableTheme({})).style.direction).toBe(
+      'rtl',
+    );
   });
 });

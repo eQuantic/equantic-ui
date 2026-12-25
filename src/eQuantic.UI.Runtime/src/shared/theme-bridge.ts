@@ -8,6 +8,8 @@
 
 import { ColorToken, ShadowSpec, SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
 import type { AppTheme } from './value-types';
+import { MotionRoles } from './design-system.generated';
+import { MotionSpec } from './primitive-values';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
 import {
@@ -41,6 +43,8 @@ export interface ThemeData {
   shape: Record<string, number>;
   /** The spacing scale, rung by rung, present only when the theme states another grid than the default one. */
   spacing?: Record<(typeof SPACE_STEPS)[number], number>;
+  /** The motion roles, each `[durationMs, x1, y1, x2, y2]`, present only when the theme states its own. */
+  motionRoles?: Record<string, readonly [number, number, number, number, number]>;
   /** The colour of every kind of code token, by the enum's lowered name. */
   code?: Record<string, TokenTuple>;
   /** The data palette: series and sequential as token lists, diverging as [negative, midpoint,
@@ -76,6 +80,19 @@ export interface ThemeData {
   /** The theme's own records (C# `IAppTheme.Values`), present only when it carries one: each as a Server Action's
    * result is written, under its type's full name, revived by the record's twin on its first read. */
   values?: Record<string, unknown>;
+}
+
+/** The roles a theme states of its own, each point of a curve a float, as every curve the browser holds is. */
+function motionRoles(roles: NonNullable<ThemeData['motionRoles']>): MotionRoles {
+  const f = Math.fround;
+  return new MotionRoles(
+    Object.fromEntries(
+      Object.entries(roles).map(([role, [durationMs, x1, y1, x2, y2]]) => [
+        role,
+        new MotionSpec(durationMs, { x1: f(x1), y1: f(y1), x2: f(x2), y2: f(y2) }),
+      ]),
+    ),
+  );
 }
 
 /**
@@ -139,6 +156,7 @@ export function materializeTheme(data: ThemeData): AppTheme {
     disabledOpacity: data.disabledOpacity,
     // The wire omits the default scale; the theme the browser holds never does.
     spacing: data.spacing ? new SpaceScale(data.spacing) : SpaceScale.default,
+    motionRoles: data.motionRoles ? motionRoles(data.motionRoles) : MotionRoles.default,
     monoFamily: data.monoFamily ? fontFamily(data.monoFamily) : undefined,
     textFamily: data.textFamily ? fontFamily(data.textFamily) : undefined,
     onSelection: data.onSelection ? token(data.onSelection) : undefined,

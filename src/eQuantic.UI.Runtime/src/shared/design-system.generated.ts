@@ -9,6 +9,7 @@ import type { AppTheme } from './value-types';
 import type { ColorValue, CurveValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import { MotionSpec } from './primitive-values';
+import { hashesByValue } from '../utils/hash';
 import { ButtonTheme, badgeTheme, buttonTheme, calendarTheme, cardTheme, chipTheme, controlsTheme, iconButtonTheme, inputTheme, listTheme, markdownTheme, menuTheme, modalTheme, navigationTheme, noticeTheme, progressTheme, segmentedTheme, selectionControlsTheme, tableTheme } from './theme-slots';
 
 const c = (r: number, g: number, b: number, a: number): ColorValue => ({ r, g, b, a });
@@ -68,7 +69,23 @@ export const Motion = {
   enter: new MotionSpec(300, Curve.decelerate),
   exit: new MotionSpec(200, Curve.accelerate),
   exitFor: (enterMs: number): number => (Math.imul(enterMs, 2) / 3) | 0,
+  flight: new MotionSpec(300, Curve.standard),
 } as const;
+
+/**
+ * How a theme times the movements it has a role for (C# `MotionRoles`): built from the config bag an object
+ * initializer or a `with` lowers to, where a role left out is the design system's own.
+ */
+export class MotionRoles {
+  readonly flight: MotionSpec;
+
+  constructor(config?: Partial<MotionRoles>) {
+    this.flight = config?.flight ?? Motion.flight;
+  }
+
+  static readonly default = new MotionRoles();
+}
+hashesByValue(MotionRoles);
 
 /** The control ladder — every control of a given size measures the same (spec A12). */
 export const Sizing = {
@@ -361,6 +378,7 @@ export const photonTheme: AppTheme = {
   values: ThemeValues.none,
   disabledOpacity: 0.38,
   spacing: SpaceScale.default,
+  motionRoles: MotionRoles.default,
   controls: controlsTheme({"height":{"comfortable":{"small":32,"medium":40,"large":48,"xLarge":56},"compact":{"small":26,"medium":32,"large":40,"xLarge":48}},"paddingX":{"comfortable":{"small":12,"medium":16,"large":20,"xLarge":24},"compact":{"small":8,"medium":12,"large":16,"xLarge":20}},"labelSize":{"comfortable":{"small":13,"medium":15,"large":16,"xLarge":17},"compact":{"small":11.5,"medium":13,"large":14.5,"xLarge":15.5}},"gap":{"small":6,"medium":8,"large":8,"xLarge":10},"icon":{"small":16,"medium":20,"large":20,"xLarge":24},"radius":{"small":10,"medium":10,"large":10,"xLarge":14}}),
   button: ButtonTheme.default,
   modal: modalTheme({"dialogMaxWidth":480,"dialogShape":"extraLarge","dialogElevation":5,"dialogPadding":[20,20,20,20],"dialogGap":20,"dialogTextGap":8,"dialogActionGap":8,"dialogGutter":24,"bottomSheetShape":"extraLarge","bottomSheetElevation":4,"bottomSheetPadding":[20,12,20,24],"bottomSheetGap":12,"handleWidth":32,"handleHeight":4,"drawerElevation":3,"drawerPadding":[16,16,16,16]}),

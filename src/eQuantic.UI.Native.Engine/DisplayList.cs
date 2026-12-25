@@ -607,9 +607,7 @@ public sealed class DisplayListBuilder
             normalized.Radii.TopLeft * scale, normalized.Radii.TopRight * scale,
             normalized.Radii.BottomRight * scale, normalized.Radii.BottomLeft * scale);
         var device = new RRect(deviceRect, radii).Normalized();
-        var region = _clip is { } outer
-            ? new RRect(outer.Rect.Intersect(device.Rect), device.Radii).Normalized()
-            : device;
+        var region = Within(device);
         if (region.Rect.IsEmpty) return;
         _commands.Add(new DrawCommand
         {
@@ -652,6 +650,34 @@ public sealed class DisplayListBuilder
     /// <summary>Commands recorded so far — marks a subtree's start for presence-exit snapshots.</summary>
     public int CommandCount => _commands.Count;
 
+    /// <summary>Where the next command goes: after which commands, under which transform and inside which clip.
+    /// <see cref="DrawAgain"/> comes back to it.</summary>
+    public DrawingPlace Place => new(_commands.Count, _current, _placed, _clip);
+
+    /// <summary>
+    /// Draws a part of the frame over again, in the part's own place in the paint order: the commands recorded from
+    /// <paramref name="place"/> until the builder held <paramref name="end"/> of them are taken out, and what
+    /// <paramref name="draw"/> records, under the transform and inside the clip that were there, stands in their stead.
+    /// A flight is decided once a frame's tree is drawn, and the Hero it goes to is then drawn as the flight has it
+    /// (#1561). Parts are drawn again from the last to the first, so that each is still where it was recorded.
+    /// </summary>
+    /// <param name="place">Where the part begins.</param>
+    /// <param name="end">How many commands the builder held when the part was drawn.</param>
+    /// <param name="draw">Draws the part, or null to leave nothing there.</param>
+    public void DrawAgain(DrawingPlace place, int end, Action<DisplayListBuilder>? draw)
+    {
+        var after = CommandsFrom(end);
+        _commands.RemoveRange(place.Index, _commands.Count - place.Index);
+        if (draw is not null)
+        {
+            var (current, placed, clip) = (_current, _placed, _clip);
+            (_current, _placed, _clip) = (place.Transform, place.Placed, place.Clip);
+            draw(this);
+            (_current, _placed, _clip) = (current, placed, clip);
+        }
+        _commands.AddRange(after);
+    }
+
     /// <summary>Copies the commands recorded since <paramref name="start"/> — the presence-exit
     /// snapshot (a departed subtree replays these while its exit motion runs).</summary>
     public DrawCommand[] CommandsFrom(int start)
@@ -665,9 +691,12 @@ public sealed class DisplayListBuilder
     /// The commands recorded since <paramref name="start"/>, with the textures they draw, as a
     /// <see cref="Picture"/> any later frame can draw (<see cref="DrawPicture"/>).
     /// </summary>
-    public Picture PictureFrom(int start)
+    /// <param name="start">How many commands the builder held before the first of the picture.</param>
+    /// <param name="end">How many it held after the last, or null for every command so far.</param>
+    public Picture PictureFrom(int start, int? end = null)
     {
-        var commands = CommandsFrom(start);
+        var commands = new DrawCommand[(end ?? _commands.Count) - start];
+        _commands.CopyTo(start, commands, 0, commands.Length);
         var textures = new TextureData?[commands.Length];
         for (var i = 0; i < commands.Length; i++)
         {
@@ -682,8 +711,7 @@ public sealed class DisplayListBuilder
     /// Draws <paramref name="picture"/> again in this frame, every command moved by <paramref name="offset"/>:
     /// a matrix in DEVICE space, applied after the transform each command was baked with, as
     /// <see cref="Replay"/> applies it. Each texture is registered in this frame's table, so a text recorded
-    /// in another frame draws its own glyphs here. A baked clip moves by the offset's translation: exact for a
-    /// translation, and approximate under a rotation, as the builder's own clip is (<see cref="PushClip"/>).
+    /// in another frame draws its own glyphs here. The picture is drawn inside the clip pushed around it.
     /// </summary>
     public void DrawPicture(Picture picture, in Matrix2D offset)
     {
@@ -701,9 +729,11 @@ public sealed class DisplayListBuilder
     public Matrix2D CurrentTransform => _current;
 
     /// <summary>
-    /// Re-records an ALREADY-BAKED command (a presence-exit replay), shifted by
-    /// <paramref name="offset"/> — a pure translation in DEVICE space, which also moves the baked
-    /// clip so clipped content travels with its own pixels.
+    /// Re-records an ALREADY-BAKED command (a presence-exit replay), moved by
+    /// <paramref name="offset"/> in DEVICE space, which also moves the baked clip so clipped content
+    /// travels with its own pixels: exact for a translation and a scale, and the box around the clip
+    /// under a rotation, as the builder's own clip is (<see cref="PushClip"/>). A clip pushed around
+    /// the replay cuts what it replays.
     /// <para>
     /// The offset is passed rather than taken from the current transform, and that distinction is
     /// the whole bug this signature exists to prevent. A baked command already carries every
@@ -725,20 +755,39 @@ public sealed class DisplayListBuilder
                 throw new InvalidOperationException("Replay of an EndLayer with no layer open: the replayed commands are not a whole scope.");
             _openLayers--;
         }
-        if (offset.IsIdentity)
+        if (offset.IsIdentity && _clip is null)
         {
             _commands.Add(command);
             return;
         }
 
-        var clip = command.Clip;
-        if (clip is { } baked)
+        var scale = offset.AverageScale();
+        var clip = command.Clip is { } baked ? Within(Moved(baked, offset, scale)) : _clip;
+        _commands.Add(command with
         {
-            var r = baked.Rect;
-            clip = baked with { Rect = new Rect(r.X + offset.M31, r.Y + offset.M32, r.Width, r.Height) };
-        }
-        _commands.Add(command with { Transform = command.Transform * offset, Clip = clip });
+            Transform = command.Transform * offset,
+            Clip = clip,
+            // A backdrop's blur is baked in device pixels, unlike a shadow's, which its own transform scales.
+            StrokeWidth = command.Kind == DrawCommandKind.BackdropBlur ? command.StrokeWidth * scale : command.StrokeWidth,
+        });
     }
+
+    /// <summary>A clip baked in device space, where <paramref name="offset"/> takes it.</summary>
+    private static RRect Moved(in RRect clip, in Matrix2D offset, float scale)
+    {
+        var r = clip.Rect;
+        // A move alone keeps the clip's size to the bit: its edges are on whole pixels already.
+        if (offset is { M11: 1, M12: 0, M21: 0, M22: 1 })
+            return clip with { Rect = new Rect(r.X + offset.M31, r.Y + offset.M32, r.Width, r.Height) };
+        var radii = clip.Radii;
+        return new RRect(offset.TransformBounds(r), new CornerRadii(radii.TopLeft * scale, radii.TopRight * scale,
+            radii.BottomRight * scale, radii.BottomLeft * scale));
+    }
+
+    /// <summary><paramref name="device"/>, a rounded rectangle in device space, inside the clip around it.</summary>
+    private RRect Within(in RRect device) => _clip is { } outer
+        ? new RRect(outer.Rect.Intersect(device.Rect), device.Radii).Normalized()
+        : device;
 
     /// <summary>
     /// Begins a GROUP-opacity layer: everything until <see cref="PopLayer"/> composites as one
@@ -823,9 +872,7 @@ public sealed class DisplayListBuilder
             normalized.Radii.BottomRight * scale, normalized.Radii.BottomLeft * scale);
         var device = new RRect(deviceRect, radii).Normalized();
 
-        _clip = _clip is { } outer
-            ? new RRect(outer.Rect.Intersect(device.Rect), device.Radii).Normalized()
-            : device;
+        _clip = Within(device);
     }
 
     public void PopClip() => _clip = _clipStack.Pop();

@@ -24,6 +24,7 @@ import type { Element as Position } from './components/Element';
 import type { HtmlNode } from '../core/types';
 import type { VisualNodeValue } from './nodes';
 import { commitShortcuts, type ShortcutDeclarer } from '../dom/shortcuts';
+import { aboutToWrite } from './before-write';
 import { setPassInvalidator } from './pass-invalidator';
 import { settleAfterWrite } from './settle-after-write';
 
@@ -228,6 +229,7 @@ export function exitPass(shortcutsDeclaredBy?: ShortcutDeclarer): void {
   activePass.depth--;
   if (activePass.depth > 0) return;
   activePass.roots.endPass();
+  aboutToWrite();
   // Spec S8: the pass's Shortcut declarations become the live set — bindings whose subtree was not
   // re-lowered drop out, which is how unmounting unsubscribes. A pass that lowered some components
   // alone replaces only the bindings they declared (#1455).

@@ -10,6 +10,9 @@ import type {
   TextEdit,
   TextEditingValue,
 } from './value-types';
+import type { FlightPath } from './components/FlightPath';
+import type { HeroPlaceholder } from './components/HeroPlaceholder';
+import type { HeroShuttle } from './components/HeroShuttle';
 import type { PickedFile } from './picked-file';
 import type { OpacityGradient } from './vocabulary';
 /**
@@ -261,6 +264,23 @@ export interface AnimatedBuilderValue {
   readonly arrivalValue: number;
   start(reduced: boolean, nowMs: number): ValueAnimation;
   update(animation: ValueAnimation, reduced: boolean, nowMs: number): void;
+}
+
+/** Wire shape of the C# `Hero` (#1561): a child that flies to the Hero of its tag on the next screen. */
+export interface HeroNode extends VisualNodeValue {
+  nodeKind: 'hero';
+  tag: string;
+  child: VisualNodeValue;
+  motion: MotionSpecValue | null;
+  path: FlightPath | null;
+  shuttle: ((shuttle: HeroShuttle) => VisualNodeValue) | null;
+  placeholder: ((placeholder: HeroPlaceholder) => VisualNodeValue) | null;
+}
+
+/** Wire shape of the C# `HeroPicture` (#1561): what a Hero looked like, as a flight hands it to an app's builder. */
+export interface HeroPictureNode extends VisualNodeValue {
+  nodeKind: 'heroPicture';
+  drawing: object;
 }
 
 /** Wire shape of the C# `LayoutBuilder` (#1555): a child built for the room its box has, which the

@@ -38,6 +38,7 @@ export function lowerAnimatedBuilder(
   const record = openRecord()!;
   state.drew(wrapper, value, {
     record,
+    apart: context.apart === true,
     lower: (built, frame) => lowerAgain(stand, record, frame, built, path + '/0'),
     fromAbove: () => stand.roots?.lowerFromAbove(position) ?? false,
     awaitsPage: () => stand.roots?.awaitsRender(position) ?? false,

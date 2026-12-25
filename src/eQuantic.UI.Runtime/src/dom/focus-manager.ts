@@ -266,7 +266,8 @@ function askedForFocus(): void {
 /** Reads the stops and hands them to the manager, leaving out the ones the browser refused this key. `opener` is one more
  * element a layer may give the focus back to, which the manager does not know yet. */
 function attach(refused?: ReadonlySet<Element>, scrollers = false, opener?: Element | null): Snapshot {
-  const marked = Array.from(document.querySelectorAll(LAYER));
+  // One in a part of the page that is only drawn, a Hero's answer (#1561), takes nobody in.
+  const marked = Array.from(document.querySelectorAll(LAYER)).filter((layer) => layer.closest('[inert]') === null);
   for (const known of open) if (!marked.includes(known)) leaving.push(known);
   open = marked;
 

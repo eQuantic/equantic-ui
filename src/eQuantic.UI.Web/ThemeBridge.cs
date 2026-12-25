@@ -152,6 +152,22 @@ public static class ThemeBridge
             sb.Append('}');
         }
 
+        // The motion roles, by the rule of the spacing scale: only where the theme states its own, each as its duration and
+        // its curve's four points.
+        if (theme.MotionRoles != MotionRoles.Default)
+        {
+            sb.Append(",\"motionRoles\":{");
+            first = true;
+            foreach (var (name, role) in Roles(theme.MotionRoles))
+            {
+                Comma(sb, ref first);
+                Key(sb, name);
+                sb.Append('[').Append(role.DurationMs).Append(',').Append(Exact(role.Curve.X1)).Append(',').Append(Exact(role.Curve.Y1))
+                  .Append(',').Append(Exact(role.Curve.X2)).Append(',').Append(Exact(role.Curve.Y2)).Append(']');
+            }
+            sb.Append('}');
+        }
+
         // The colour of every kind of code token: the browser's theme answers Code from these, or a theme
         // that overrides it would colour a CodeBlock on the server and lose it once the page rendered (#936).
         sb.Append(",\"code\":{");
@@ -278,6 +294,14 @@ public static class ThemeBridge
             .Select(property => (Camel(property.Name), property.GetValue(theme)))
             .Where(slot => slot.Item2 is not null)
             .Select(slot => (slot.Item1, slot.Item2!));
+
+    /// <summary>The roles a theme states, under the name the browser reads each by: every one the record has, so a role
+    /// added to it crosses with nothing written here.</summary>
+    internal static IEnumerable<(string Name, MotionSpec Role)> Roles(MotionRoles roles) =>
+        RoleMembers.Select(member => (Camel(member.Name), (MotionSpec)member.GetValue(roles)!));
+
+    private static readonly System.Reflection.PropertyInfo[] RoleMembers = typeof(MotionRoles).GetProperties()
+        .Where(property => property.PropertyType == typeof(MotionSpec)).ToArray();
 
     /// <summary>What a slot that IS its record's default is written as: the browser reads it as that default
     /// (<c>slotDefaults</c> in <c>theme-slots.ts</c>), where a slot left out is a theme that answers none.</summary>

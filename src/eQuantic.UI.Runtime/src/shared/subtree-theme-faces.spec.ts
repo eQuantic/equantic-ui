@@ -521,7 +521,7 @@ describe("a carried item's copy keeps its section's faces", () => {
         : real(element),
     );
 
-    const copy = lift(item, {} as never, []);
+    const copy = lift(item, {} as never);
 
     expect(copy.parentElement, 'the copy stands outside the section').toBe(document.body);
     expect(copy.style.getPropertyValue('--eq-font-family')).toBe(FRAUNCES);

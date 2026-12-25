@@ -1,28 +1,81 @@
 /**
- * What an element inherits from the sections it stands in, for the element that is drawn outside them: the copy of a
- * carried item (`carry.ts`) and a layer that plays its exit (`reconciler.ts`), both laid under the document's body.
+ * What an element inherits from where it stands, for one that is drawn elsewhere: the copy of a carried item (`carry.ts`)
+ * and a layer that plays its exit (`reconciler.ts`), both laid under the document's body, and what a Hero's flight draws
+ * over the page (`shared/hero-drawing.ts`).
  */
 
-import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from '../shared/face-stacks';
-import { SPACE_STEPS, spaceVariable } from '../shared/space-steps';
+import { COLLAPSE_MARKER, PINNED_MARKER, SCROLLED_MARKER } from '../shared/markers';
+import { COLLAPSE_VARIABLE } from '../shared/scrolled-pinned';
+import { THEME_SCOPE_VARIABLES } from '../shared/style-atomizer';
 import { readsRightToLeft } from './reading-direction';
 
-/** The variables a section declares on an element above and its subtree reads where it uses them: the faces (#2300),
- * which the mono text and the named faces inside read, and the rungs of its spacing (#2448). */
-const VARIABLES = [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE, ...SPACE_STEPS.map(spaceVariable)];
+/** The marks of the runtime's that the page's rules read: a scrolled header, and one that collapses. */
+export const LOOKS: readonly string[] = [SCROLLED_MARKER, COLLAPSE_MARKER];
+
+/** A header that has not scrolled in one that has: what stands in it is at rest, as the page's rule says (`stateSelector`). */
+const AT_REST = `[${SCROLLED_MARKER}] [${PINNED_MARKER}]:not([${SCROLLED_MARKER}])`;
 
 /**
- * Writes on `moved` what `place` inherits where it stands: the font, the ink and the variables of its sections, and the
- * direction twice. The `dir` attribute is the one the token sheet's `--eq-inline` follows, so a glyph turned by the
- * direction and a shift across stay as they were, and it says what the SDK reads (`readsRightToLeft`). The style is the
- * browser's own answer, which is another one where markup an app wrote by hand says `dir="auto"`. `moved` is `place`
- * itself or a copy of it, and is asked before either leaves.
+ * The styles: its text, its direction, the mode its colours resolve in, how far the header around it has collapsed, and the
+ * variables a themed section declares on an element above and its subtree reads where it uses them, the faces (#2300) and
+ * the rungs of its spacing (#2448).
  */
+const INHERITED: readonly string[] = [
+  'font',
+  'letter-spacing',
+  'text-align',
+  'white-space',
+  'color',
+  'direction',
+  'color-scheme',
+  COLLAPSE_VARIABLE,
+  ...THEME_SCOPE_VARIABLES,
+];
+
+/** What {@link wear} gives an element: styles, and the attributes the page's rules read. */
+export type Inherited = readonly (readonly [name: string, value: string])[];
+
+/** What `element` inherits where it stands, its own styles over what is around it. */
+export function inheritedBy(element: Element): Inherited {
+  return inheritedFrom(element, element);
+}
+
+/** What stands beside `element` inherits there: what is around it hands down, before any style of its own. */
+export function inheritedBeside(element: Element): Inherited {
+  return inheritedFrom(element.parentElement ?? element, element);
+}
+
+/**
+ * The direction is told twice. The `dir` attribute is the one the token sheet's `--eq-inline` follows, so a glyph turned
+ * by the direction and a shift across stay as they were, and it says what the SDK reads (`readsRightToLeft`). The style is
+ * the browser's own answer, which is another one where markup an app wrote by hand says `dir="auto"`.
+ */
+function inheritedFrom(place: Element, element: Element): Inherited {
+  const computed = getComputedStyle(place);
+  const styles = INHERITED.map(
+    (name) => [name, computed.getPropertyValue(name).trim()] as const,
+  ).filter(([, value]) => value !== '');
+  const under = (selector: string) => element.parentElement?.closest(selector);
+  const looks = LOOKS.filter(
+    (look) => under(`[${look}]`) && !(look === SCROLLED_MARKER && under(AT_REST)),
+  );
+  return [
+    ...styles,
+    ['dir', readsRightToLeft(place) ? 'rtl' : 'ltr'],
+    ...looks.map((look) => [look, ''] as const),
+  ];
+}
+
+/** Gives `moved` what {@link inheritedBy} read. */
+export function wear(moved: HTMLElement, inherited: Inherited): void {
+  for (const [name, value] of inherited) {
+    if (name === 'dir' || LOOKS.includes(name)) moved.setAttribute(name, value);
+    else moved.style.setProperty(name, value);
+  }
+}
+
+/** Writes on `moved` what `place` inherits where it stands. `moved` is `place` itself or a copy of it, and is asked before
+ * either leaves. */
 export function keepSectionValues(place: HTMLElement, moved: HTMLElement): void {
-  const inherited = getComputedStyle(place);
-  const variables = VARIABLES.map((name) => [name, inherited.getPropertyValue(name).trim()] as const);
-  const { font, color, direction } = inherited;
-  Object.assign(moved.style, { font, color, direction });
-  moved.setAttribute('dir', readsRightToLeft(place) ? 'rtl' : 'ltr');
-  for (const [name, value] of variables) if (value) moved.style.setProperty(name, value);
+  wear(moved, inheritedBy(place));
 }
