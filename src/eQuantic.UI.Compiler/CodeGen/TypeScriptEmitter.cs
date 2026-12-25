@@ -2518,11 +2518,12 @@ public class TypeScriptEmitter
         // leaves it out, as a construction site leaves its argument out (ObjectCreationStrategy): handed on, `: base(clock,
         // size)` put the clock where the size goes. Only the other arguments are evaluated, in the order they are written,
         // and passed in their places. A dependency's is never read: the base resolves its own.
-        if (called is Microsoft.CodeAnalysis.Operations.IInvocationOperation { TargetMethod: { } baseConstructor }
+        if (called is Microsoft.CodeAnalysis.Operations.IInvocationOperation { TargetMethod: { } baseConstructor, Arguments: var handed }
             && baseConstructor.ContainingType.IsUiComponent()
             && baseConstructor.Parameters.Where(parameter => CapabilityRule.IsDependency(parameter)).Select(parameter => parameter.Ordinal)
                 .ToHashSet() is { Count: > 0 } dependencies)
         {
+            PassedServices.Check(baseConstructor, handed, AppServices, called.SemanticModel?.Compilation, _converter.Report);
             var kept = Enumerable.Range(0, bound.ByParameter.Count).Where(ordinal => !dependencies.Contains(ordinal)).ToList();
             var read = kept.SelectMany(ordinal => bound.ByParameter[ordinal] ?? []).Select(slot => slot.Written).Order().ToList();
             var held = read.Select(written => JsStatement.Const($"$s{written}", bound.Written[written])).ToList<JsStatement>();

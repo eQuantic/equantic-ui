@@ -635,6 +635,126 @@ public sealed class AnAppsOwnServiceTests : IClassFixture<AnAppsOwnServiceTests.
         built.Module("Home").Should().Contain("$eq.services.resolve('ILedger')");
     }
 
+    /// <summary>A card that can do without its rating, drawn by a component whose members are <paramref name="members"/> and
+    /// which passes it <paramref name="passed"/>.</summary>
+    private static Solution Rated(string passed, string registrations, string parameters = "", string members = "", string before = "") =>
+        Marked(
+            $$"""
+            public interface IStars { string Of(string text); }
+            public sealed class Five : IStars { public string Of(string text) => "*****" + text; }
+
+            {{Takes("Rated", "IStars? stars, string label", "stars?.Of(label) ?? label")}}
+
+            public sealed class Board({{parameters}}) : StatelessComponent
+            {
+                {{members}}
+
+                public override VisualNode Build(ComponentContext context)
+                {
+                    {{before}}
+                    return new Rated({{passed}}, "a");
+                }
+            }
+            """, registrations);
+
+    [Theory]
+    [InlineData("new Five()", "", "", "")]
+    [InlineData("context.AppMode == ThemeMode.Dark ? new Five() : null", "", "", "")]
+    [InlineData("stars ?? new Five()", "IStars? stars", "", "")]
+    [InlineData("local", "", "", "var local = new Five();")]
+    [InlineData("local", "IStars? stars", "", "var local = stars; if (context.AppMode == ThemeMode.Dark) local = new Five();")]
+    [InlineData("_kept", "", "private readonly IStars _kept = new Five();", "")]
+    [InlineData("Kept", "", "private IStars? Kept { get; set; }", "Kept ??= new Five();")]
+    [InlineData("stars", "IStars? stars", "", "stars = new Five();")]
+    public void AnArgumentTheCodeMade_InAServicesPlace_IsAnErrorAtTheBuild(string passed, string parameters, string members, string before)
+    {
+        // The browser takes the service from its container, so what was passed was dropped there, and drawn with on the server.
+        using var nobodys = Rated(passed, "", parameters, members, before);
+        var refused = nobodys.Build();
+        refused.Failed.Should().BeTrue();
+        refused.Errors.Should().Contain("error EQ2116").And.Contain("'stars' of Rated is IStars").And.Contain("the app registers none")
+            .And.Contain("mark IStars with [NotAService]").And.Contain("builder.Services.AddSingleton<IStars, TImplementation>()");
+
+        using var registered = Rated(passed, "services.AddSingleton<IStars, Five>();", parameters, members, before);
+        refused = registered.Build();
+        refused.Failed.Should().BeTrue();
+        refused.Errors.Should().Contain("error EQ2116").And.Contain("pass the container's").And.Contain("mark IStars with [NotAService]")
+            .And.NotContain("the app registers none");
+    }
+
+    [Theory]
+    [InlineData("null", "", "", "")]
+    [InlineData("default", "", "", "")]
+    [InlineData("stars", "IStars? stars", "", "")]
+    [InlineData("context.GetService<IStars>()", "", "", "")]
+    [InlineData("local", "", "", "var local = GetService<IStars>();")]
+    [InlineData("_kept", "IStars? stars", "private readonly IStars? _kept = stars;", "")]
+    [InlineData("Kept", "", "private IStars? Kept { get; set; }", "Kept ??= GetService<IStars>();")]
+    public void TheContainersOwn_OrNone_IsPassedInAServicesPlace(string passed, string parameters, string members, string before)
+    {
+        foreach (var registrations in new[] { "", "services.AddSingleton<IStars, Five>();" })
+        {
+            using var solution = Rated(passed, registrations, parameters, members, before);
+            var built = solution.Build();
+            built.Failed.Should().BeFalse(built.Errors);
+            built.Errors.Should().NotContain("EQ2116");
+            built.Module("Board").Should().Contain("new Rated('a')");
+        }
+    }
+
+    [Fact]
+    public void AnArgumentTheBuildCannotTellOf_IsRefusedOnlyWhereNoContainerCouldHaveHandedIt()
+    {
+        const string helper = "private static VisualNode Of(IStars? given) => new Rated(given, \"b\");";
+        using var nobodys = Rated("null", "", "", helper, "Of(null);");
+        nobodys.Build().Errors.Should().Contain("error EQ2116").And.Contain("the app registers none");
+
+        using var registered = Rated("null", "services.AddSingleton<IStars, Five>();", "", helper, "Of(GetService<IStars>());");
+        registered.Build().Errors.Should().NotContain("EQ2116");
+    }
+
+    [Fact]
+    public void ABaseIsHandedTheContainersService_AsAComponentIs()
+    {
+        // The base's twin takes its service from the container too, so what its class handed was dropped the same way.
+        const string derived = "public abstract class Shown(IStars? stars, string label) : StatelessComponent\n{\n"
+            + "    public override VisualNode Build(ComponentContext context) => new Text(stars?.Of(label) ?? label, TypeRole.BodyM);\n}\n"
+            + "public interface IStars { string Of(string text); }\n"
+            + "public sealed class Five : IStars { public string Of(string text) => text; }\n";
+        using var made = Marked(derived + "public sealed class Made() : Shown(new Five(), \"a\");", "services.AddSingleton<IStars, Five>();");
+        made.Build().Errors.Should().Contain("error EQ2116").And.Contain("'stars' of Shown is IStars");
+
+        using var handed = Marked(derived + "public sealed class Handed(IStars? stars) : Shown(stars, \"a\");", "services.AddSingleton<IStars, Five>();");
+        handed.Build().Errors.Should().NotContain("EQ2116");
+    }
+
+    [Fact]
+    public void AServiceOfTheSdkTheCodeMade_IsRefusedToo_AndIsNotTheAppsToMark()
+    {
+        using var solution = Marked(
+            """
+            public sealed class Stopped : IClock
+            {
+                public System.IDisposable Every(System.TimeSpan interval, System.Action onTick) => throw new System.NotSupportedException();
+            }
+            """ + "\n" + Takes("Watch", "IClock? clock, string label", "clock is null ? label : \"runs\"") + "\n"
+            + "public sealed class Board : StatelessComponent\n{\n"
+            + "    public override VisualNode Build(ComponentContext context) => new Watch(new Stopped(), \"a\");\n}\n", "");
+        solution.Build().Errors.Should().Contain("error EQ2116").And.Contain("'clock' of Watch is IClock")
+            .And.Contain("Pass the container's").And.NotContain("[NotAService]");
+    }
+
+    [Fact]
+    public void AValuePassedByItsInterface_IsHandedOver()
+    {
+        using var solution = Marked(Takes("Rated", "IMark? mark, string label", "mark?.Of(label) ?? label")
+            + "\npublic sealed class Board : StatelessComponent\n{\n"
+            + "    public override VisualNode Build(ComponentContext context) => new Rated(new Stars(), \"a\");\n}\n", "");
+        var built = solution.Build();
+        built.Errors.Should().NotContain("error EQ");
+        built.Module("Board").Should().Contain("new Rated(new Stars(), 'a')");
+    }
+
     [Fact]
     public void AFactoryRegistration_IsServerCode_AndTheBuildSaysWhatToWriteInstead()
     {

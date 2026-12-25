@@ -734,6 +734,10 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
 
         if (symbol is not { } ctor) return converted;
 
+        // What is dropped is the container's own, or the build refuses it (#2868).
+        if (dropping && context.SemanticHelper.GetOperation(creation) is IObjectCreationOperation built)
+            PassedServices.Check(ctor, built.Arguments, context.AppServices, built.SemanticModel?.Compilation, context.Report);
+
         var places = BoundArguments.InPlaces(args, ctor);
 
         // A dependency slot is not filled with a default — it is REMOVED, because the parameter

@@ -46,24 +46,35 @@ public class ServiceProviderStrategy : IConversionStrategy
         var symbol = context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol;
         if (symbol != null)
         {
-            var containingType = symbol.ContainingType.ToDisplayString();
-
-            // Check both the short name and full name. ComponentContext is the WRITE-ONCE context,
-            // and it was the one missing: the capability API landed there, this list knew only the
-            // older Core RenderContext, so the call fell through to the ordinary invocation path —
-            // which drops type arguments. Every page asked for a capability by no name at all.
-            return containingType.Contains("IServiceProvider") ||
-                   containingType.Contains("ServiceProvider") ||
-                   containingType == "eQuantic.UI.Web.RenderContext" ||
-                   containingType.EndsWith(".RenderContext") ||
-                   containingType == "eQuantic.UI.Primitives.ComponentContext" ||
-                   containingType.EndsWith(".ComponentContext") ||
-                   // `this.GetService<T>()` inside a component — the same accessor as the bare call.
-                   containingType == "eQuantic.UI.Primitives.UiComponent";
+            return IsAnAccessor(symbol.ContainingType);
         }
 
         // Allow fallback - these method names are specific enough
         return true;
+    }
+
+    /// <summary>Whether <paramref name="method"/> answers with what the container holds: an accessor of a service, or the static
+    /// resolver a generated factory calls, which asks for one a component cannot work without by <c>Require</c>.</summary>
+    internal static bool IsAResolution(IMethodSymbol method) =>
+        method.Name is "GetService" or "GetRequiredService" && IsAnAccessor(method.ContainingType)
+        || method.Name is "Resolve" or "Require" && method.ContainingType.ToDisplayString() == "eQuantic.UI.Primitives.CapabilityScope";
+
+    private static bool IsAnAccessor(INamedTypeSymbol type)
+    {
+        var containingType = type.ToDisplayString();
+
+        // Check both the short name and full name. ComponentContext is the WRITE-ONCE context,
+        // and it was the one missing: the capability API landed there, this list knew only the
+        // older Core RenderContext, so the call fell through to the ordinary invocation path —
+        // which drops type arguments. Every page asked for a capability by no name at all.
+        return containingType.Contains("IServiceProvider") ||
+               containingType.Contains("ServiceProvider") ||
+               containingType == "eQuantic.UI.Web.RenderContext" ||
+               containingType.EndsWith(".RenderContext") ||
+               containingType == "eQuantic.UI.Primitives.ComponentContext" ||
+               containingType.EndsWith(".ComponentContext") ||
+               // `this.GetService<T>()` inside a component — the same accessor as the bare call.
+               containingType == "eQuantic.UI.Primitives.UiComponent";
     }
 
     /// <summary>The static resolver on CapabilityScope — same registry, no receiver to speak of.</summary>
