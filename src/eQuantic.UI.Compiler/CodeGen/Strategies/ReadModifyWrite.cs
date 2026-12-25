@@ -37,6 +37,8 @@ public static class ReadModifyWrite
     public static JsExpr Assign(JsExpr target, IReadOnlyList<JsExpr> operands,
         Func<JsExpr, IReadOnlyList<JsExpr>, JsExpr> next, bool answerOld, ConversionContext context)
     {
+        // `(a[i++]) += "x"` writes the element, whatever stands around it.
+        while (target is JsGroup group) target = group.Inner;
         // `this` of a struct takes the state of the value (`this += by`), as `this = value` does: JavaScript gives it no other.
         if (target is JsIdentifier { Name: "this" })
         {

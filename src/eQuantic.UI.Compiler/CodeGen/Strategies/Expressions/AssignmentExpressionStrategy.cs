@@ -198,6 +198,9 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
             if (Rule(binaryOp, leftType, assignment, context) is { } typed) return Compound(typed);
         }
 
+        // A text added to a target that may hold none starts from the empty one, as C#'s does (#2665).
+        if (StringConversion.Appending(assignment, context) is { } appended) return Compound(appended);
+
         // A place has no operator of its own to fall back on: a dictionary entry's read is the guard,
         // and an indexer's read and write are methods.
         if (place is not null)
@@ -338,21 +341,50 @@ internal static class NullConditionalAssignment
             return Guard(parameter, t, $"({subscription})", receiver);
         }
 
-        var target = assignment.Left switch
-        {
-            MemberBindingExpressionSyntax binding => $"{t}.{binding.Name.MemberSlot(context)}",
-            MemberAccessExpressionSyntax access when PathFromBinding(access, context) is { } path => $"{t}{path}",
-            ElementBindingExpressionSyntax element =>
-                $"{t}[{string.Join(", ", element.ArgumentList.Arguments.Select(a => context.Converter.ConvertExpression(a.Expression)))}]",
-            _ => null,
-        };
-        if (target is null) return null;
-
-        var op = assignment.OperatorToken.Text;
-        var right = context.Converter.ConvertExpression(assignment.Right);
-        var targetType = context.SemanticHelper.GetType(assignment.Left);
-        return Guard(parameter, t, $"({AssignBody(target, op, right, targetType, context)})", receiver);
+        var once = ValueCopies.ReadOnce(assignment, context);
+        if (Bound(assignment.Left, t, once, context) is not { } target) return null;
+        var write = ValueCopies.BehindAGuard(assignment, Written(assignment, target, context), part => Bound(part, t, once, context), context);
+        if (once is null) return Guard(parameter, t, $"({JsExprWriter.Write(write)})", receiver);
+        var read = JsExpr.Binary(JsExpr.Identifier(Once), "=", Bound(once, t, null, context) ?? Position(once, t, context));
+        return Guard(context.TypeAnnotations ? $"({t}: any, {Once}?: any)" : $"({t}, {Once})", t,
+            $"({JsExprWriter.Write(JsExpr.Binary(read, ",", write))})", receiver);
     }
+
+    /// <summary>What a write of a value reads once (<see cref="ValueCopies.ReadOnce"/>), a parameter of the guard's own that
+    /// nothing is passed for, so the write needs no function of its own around it.</summary>
+    private const string Once = "$o";
+
+    /// <summary>The position an index names, one counted from the end over the guarded value.</summary>
+    private static JsExpr Position(ExpressionSyntax index, string t, ConversionContext context) =>
+        index is PrefixUnaryExpressionSyntax { RawKind: (int)Microsoft.CodeAnalysis.CSharp.SyntaxKind.IndexExpression, Operand: var back }
+            ? JsExpr.Binary(JsExpr.Member(JsExpr.Identifier(t), "length"), "-", context.Converter.ConvertIr(back))
+            : context.Converter.ConvertIr(index);
+
+    /// <summary>
+    /// What an assignment behind the guard writes, over the guarded value: the member at the end of a path, or an element.
+    /// Null where the path roots anywhere else (a call, say, which is no assignable target). It is a node at each step, so
+    /// a compound that reads its target before it writes it runs the path once: written as text, <c>b?.Current.Field += "a"</c>
+    /// read <c>Current</c> twice, one object's text written to another's. <paramref name="once"/> is what was read already.
+    /// </summary>
+    private static JsExpr? Bound(ExpressionSyntax target, string t, ExpressionSyntax? once, ConversionContext context) => target switch
+    {
+        _ when target == once => JsExpr.Identifier(Once),
+        ElementBindingExpressionSyntax { ArgumentList.Arguments: [{ Expression: var index }] } when index == once =>
+            JsExpr.Index(JsExpr.Identifier(t), JsExpr.Identifier(Once)),
+        MemberBindingExpressionSyntax binding => JsExpr.Member(JsExpr.Identifier(t), binding.Name.MemberSlot(context)),
+        MemberAccessExpressionSyntax { Expression: var owner } access when Bound(owner, t, once, context) is { } held =>
+            Types.TupleMemberAccessStrategy.Element(access, context) is { } element
+                ? JsExpr.Index(held, element)
+                : JsExpr.Member(held, access.Name.MemberSlot(context)),
+        // An entry a dictionary or an indexer of the app's holds is read through it, on the way to what is written.
+        ElementBindingExpressionSyntax entry when Place.Of(entry, JsExpr.Identifier(t), context) is { } place => place.Read(),
+        ElementBindingExpressionSyntax { ArgumentList.Arguments: [var index] } =>
+            JsExpr.Index(JsExpr.Identifier(t), context.Converter.ConvertIr(index.Expression)),
+        // One key of its own, which a compound reads and writes by and evaluates once.
+        ElementBindingExpressionSyntax element => JsExpr.Index(JsExpr.Identifier(t), JsExpr.Callish(
+            $"({string.Join(", ", element.ArgumentList.Arguments.Select(a => context.Converter.ConvertExpression(a.Expression)))})")),
+        _ => null,
+    };
 
     /// <summary>The write behind the guard, over the receiver read once. A value that awaits runs behind
     /// the guard too, as C# skips it for a null receiver, so the arrow is async and the assignment awaits
@@ -403,31 +435,23 @@ internal static class NullConditionalAssignment
         return inner is null ? null : Guard(parameter, t, inner, receiver);
     }
 
-    /// <summary>The member path of a <c>?.</c> tail (<c>a?.B.C</c> → <c>.b.c</c>), rooted at the
-    /// binding; null when the chain roots anywhere else (a call, say — not an assignable target).</summary>
-    private static string? PathFromBinding(MemberAccessExpressionSyntax access, ConversionContext context)
+    /// <summary>The assignment itself: a text added to a target that may hold none (#2665) starts from the empty one, and a
+    /// guarded <c>total += amount</c> on a decimal member computes as the plain path's does, never as string glue.</summary>
+    private static JsExpr Written(AssignmentExpressionSyntax assignment, JsExpr target, ConversionContext context)
     {
-        var name = "." + access.Name.MemberSlot(context);
-        return access.Expression switch
-        {
-            MemberBindingExpressionSyntax binding => "." + binding.Name.MemberSlot(context) + name,
-            MemberAccessExpressionSyntax nested when PathFromBinding(nested, context) is { } inner => inner + name,
-            _ => null,
-        };
-    }
+        var right = context.Converter.ConvertIr(assignment.Right);
+        if (StringConversion.Appending(assignment, context) is { } appended)
+            return ReadModifyWrite.Assign(target, [right], (current, operands) => appended(current, operands[0]), answerOld: false, context);
 
-    /// <summary>The assignment itself, with the same decimal-compound routing the plain path has —
-    /// a guarded `total += amount` on a decimal member must not become string glue.</summary>
-    private static string AssignBody(string target, string op, string right, ITypeSymbol? targetType,
-        ConversionContext context)
-    {
-        if (op.Length == 2 && op[1] == '=' && "+-*/".Contains(op[0]) && targetType.IsDecimal())
+        var op = assignment.OperatorToken.Text;
+        if (op.Length == 2 && op[1] == '=' && "+-*/".Contains(op[0]) && context.SemanticHelper.GetType(assignment.Left).IsDecimal())
         {
             context.UsedHelpers.Add(Eq.Import);
             var method = op[0] switch { '+' => "add", '-' => "sub", '*' => "mul", _ => "div" };
-            return $"{target} = {Eq.Dec}({target}).{method}({Eq.Dec}({right}))";
+            return ReadModifyWrite.Assign(target, [right], (current, operands) => JsExpr.Callish(
+                $"{Eq.Dec}({JsExprWriter.Write(current)}).{method}({Eq.Dec}({JsExprWriter.Write(operands[0])}))"), answerOld: false, context);
         }
 
-        return $"{target} {op} {right}";
+        return JsExpr.Binary(target, op, right);
     }
 }

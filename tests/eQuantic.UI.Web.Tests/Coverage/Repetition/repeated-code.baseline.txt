@@ -114,7 +114,6 @@ src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  src/eQuantic.UI.Runt
 src/eQuantic.UI.Runtime/src/shared/lowering/listener.ts  src/eQuantic.UI.Runtime/src/shared/lowering/raw-gesture-detector.ts  5  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/sortable.ts  src/eQuantic.UI.Runtime/src/shared/lowering/sortable.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/sortable.ts  src/eQuantic.UI.Runtime/src/shared/lowering/zones.ts  3  not looked at yet
-src/eQuantic.UI.Runtime/src/shared/lowering/text-door.ts  src/eQuantic.UI.Runtime/src/shared/nodes.ts  2  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/lowering/zones.ts  src/eQuantic.UI.Runtime/src/shared/lowering/zones.ts  1  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/nodes.ts  src/eQuantic.UI.Runtime/src/shared/value-types.ts  4  not looked at yet
 src/eQuantic.UI.Runtime/src/shared/primitive-values.ts  src/eQuantic.UI.Runtime/src/shared/primitive-values.ts  1  not looked at yet
