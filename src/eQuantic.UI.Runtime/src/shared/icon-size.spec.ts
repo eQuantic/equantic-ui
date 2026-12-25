@@ -13,7 +13,8 @@ import { ambientLoweringContext } from './photon-context';
 import type { VisualNodeValue } from './nodes';
 import { Icon, IconGlyph, Spinner } from './vocabulary';
 
-const lower = (node: unknown): HtmlNode => lowerVisualNode(node as VisualNodeValue, ambientLoweringContext());
+const lower = (node: unknown): HtmlNode =>
+  lowerVisualNode(node as VisualNodeValue, ambientLoweringContext());
 const glyph = () => IconGlyph.fromIcons('search');
 
 describe('an icon takes any size above zero', () => {
