@@ -285,6 +285,8 @@ public static class UIExtensions
                 services.RemoveAt(i);
         }
         services.TryAddSingleton<IResponseCompressionProvider, AnonymousAnswerCompression>();
+        // The copies a publish compressed once, beside each of the app's modules (#2338).
+        services.TryAddSingleton<PublishedCopies>();
         // The compression has to be applied as well as registered, and the developer writes nothing for it:
         // it stands in front of the pipeline, so what the runtime's endpoint, the static files and a page
         // answer all pass through it (#1002). TryAddEnumerable, so a second AddUI adds nothing.
@@ -571,7 +573,9 @@ public static class UIExtensions
         // The runtime's set (#2196): the core, the dev runtime and the modules the core does not carry, each under ONE
         // URL, a folder named by the hash of the set's files. The hash comes from the build that wrote the set and
         // changes with the SDK, never with an app's build, so a module has the same URL before and after a hot reload and
-        // its lowering registers once per document. Immutable, and compressed as the rest of what every user receives alike.
+        // its lowering registers once per document. Immutable, and answered with the copy the build that wrote the set
+        // compressed once, at the best level of the encoding the browser prefers (#2338): the core leaves in about 165 KB of
+        // Brotli, where compressing it as each request is answered sent 194 KB.
         // The folder is a literal route, as the old runtime's were: a pattern would match as broadly as
         // /_equantic/{name}.js below, and the two would be ambiguous.
         endpoints.MapGetAndHead(ServedRuntimeSet.Route + "/{set}/{**file}", async context =>
@@ -585,7 +589,9 @@ public static class UIExtensions
                 context.Response.StatusCode = 404;
                 return;
             }
-            using var stream = set.Open(file);
+            var encodings = set.EncodingsOf(file);
+            var encoding = CompressedCopies.Preferred(context.Request, encodings);
+            using var stream = set.Open(file, encoding);
             if (stream is null)
             {
                 context.Response.StatusCode = 404;
@@ -595,6 +601,11 @@ public static class UIExtensions
             context.Response.Headers["Cache-Control"] = file.EndsWith(".map", StringComparison.Ordinal)
                 ? "no-cache"
                 : "public, max-age=31536000, immutable";
+            if (encodings.Count > 0)
+            {
+                CompressedCopies.Describe(context.Response, encoding);
+                context.Response.ContentLength = stream.Length;
+            }
             await stream.CopyToAsync(context.Response.Body);
         })
         // The SDK's own code is public: a sign-in page under an app's fallback policy has to load it
@@ -629,7 +640,12 @@ public static class UIExtensions
                 context.Response.Headers["Cache-Control"] = hotReloads
                     ? "no-cache"
                     : "public, max-age=31536000, immutable";
-                await context.Response.SendFileAsync(found);
+                // A publish leaves each module compressed at the best level beside it, and the module is answered with that
+                // copy (#2338). A build that is not published has none, and is compressed as it is answered.
+                var encodings = context.RequestServices.GetRequiredService<PublishedCopies>().Of(found);
+                var encoding = CompressedCopies.Preferred(context.Request, encodings);
+                if (encodings.Count > 0) CompressedCopies.Describe(context.Response, encoding);
+                await context.Response.SendFileAsync(encoding is null ? found : PublishedCopies.Path(found, encoding));
             }
             else
             {
@@ -785,12 +801,10 @@ public static class UIExtensions
     /// </summary>
     private static async Task SendFont(HttpContext context, ServedFont font)
     {
-        var brotli = context.Request.GetTypedHeaders().AcceptEncoding
-            .Any(encoding => encoding.Value.Equals("br", StringComparison.OrdinalIgnoreCase) && encoding.Quality is not 0);
-        var body = brotli ? font.Brotli : font.Bytes;
+        var encoding = CompressedCopies.Preferred(context.Request, [CompressedCopies.Brotli]);
+        var body = encoding is null ? font.Bytes : font.Brotli;
         context.Response.ContentType = font.ContentType;
-        if (brotli) context.Response.Headers.ContentEncoding = "br";
-        context.Response.Headers.Vary = "Accept-Encoding";
+        CompressedCopies.Describe(context.Response, encoding);
         context.Response.ContentLength = body.Length;
         context.Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
         await context.Response.Body.WriteAsync(body);

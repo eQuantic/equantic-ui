@@ -5,6 +5,8 @@
 import type { EventHandler, HtmlNode } from '../../core/types';
 import { modifiersOf, tokenValue } from '../css-values';
 import { clickWithEvent } from '../../dom/reconciler';
+import { speak } from '../../dom/spoken';
+import { afterWrite } from '../after-write';
 import type { SheetSurfaceNode } from '../nodes';
 import { positionOf } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
@@ -14,6 +16,23 @@ import { textLeaf } from './text';
 import { capsAt, fills } from './containers';
 import { lowerOffers } from './offers';
 import { focusSurface, focusedVersions, mark, openTextDoor, readAfterRender } from './text-door';
+
+/** What the sheet at each position last said. */
+const lastSaid = new WeakMap<object, string>();
+
+/**
+ * Says `words` in the sheet's status once the pass is written, when they are not what the sheet at `position` said last.
+ * A sheet that has just appeared says nothing: nothing moved, and its field says where it is to a reader who reaches it.
+ */
+function sayAfterWrite(position: object, id: string, words: string): void {
+  const before = lastSaid.get(position);
+  lastSaid.set(position, words);
+  if (before === undefined || before === words) return;
+  afterWrite(() => {
+    const region = document.querySelector<HTMLElement>(`[data-eq-sheet="${id}"] > .eq-announcement`);
+    if (region) speak(region, words);
+  });
+}
 
 /**
  * The spreadsheet's web half: a region that hands the platform's events to the sheet's MODEL (the C#
@@ -57,7 +76,7 @@ export function lowerSheetSurface(
       'user-select': 'none',
       '-webkit-user-select': 'none',
     },
-    child ? [child] : [],
+    [],
   );
   prependClass(view, 'eq-sheet-surface');
   // The door and the carets stand at the model's physical x: left to right in every language (C# twin, #1568).
@@ -66,18 +85,15 @@ export function lowerSheetSurface(
   // that takes the sheet's keys, named as the sheet is.
   // The surface's identity across rebuilds, which a focus request finds it by after the render: its
   // position's id, kept while it lives.
-  const id = String(positionOf(context.frame, node).id);
+  const position = positionOf(context.frame, node);
+  const id = String(position.id);
   view.attributes['data-eq-sheet'] = id;
 
   const model = node.model;
 
-  // The entry's carets, over everything the child drew, in the cell text's ink.
-  const caretInk = tokenValue(node.caretColor ?? context.textPrimary);
-  for (const caret of model.carets) {
-    view.children.push(mark(caret.x, caret.y, caret.width, caret.height, 'eq-code-caret', caretInk, 0));
-  }
-
-  // THE DOOR, at the input bounds: an input method opens its window where the text will land.
+  // THE DOOR, at the input bounds: an input method opens its window where the text will land. It comes before the grid,
+  // as Photon announces the two (C# twin: LowerSheetSurface): a reader meets the field that says where the sheet is, and
+  // takes its keys, before thousands of cells.
   const at = model.inputBounds;
   const input: HtmlNode = {
     tag: 'textarea',
@@ -100,16 +116,27 @@ export function lowerSheetSurface(
   const said = node.announcement ?? '';
   if (said.length > 0) input.children = [textLeaf(said)];
   view.children.push(input);
+  if (child) view.children.push(child);
   readAfterRender('data-eq-sheet', id, model, { text: said, anchor: said.length, focus: said.length });
 
-  // What the grid says now (C# twin: LowerSheetSurface, #1081): a visually hidden polite status, which a
-  // reader speaks each time its words change, wherever its focus is.
-  const announcement = element('div', {}, node.announcement ? [textLeaf(node.announcement)] : []);
+  // What the grid says each time it changes (C# twin: LowerSheetSurface, #1081): a visually hidden polite status, which
+  // a reader speaks wherever its focus is. It is drawn empty and holds the words only while they are said (`speak`), so a
+  // reader who walks the page never finds it (#1444). It stands before the carets, which come and go with an entry:
+  // children are matched by position, and after them its element was the caret's for the length of an entry, so what
+  // the sheet said as the entry closed went to a region only just made live.
+  const announcement = element('div', {}, []);
   prependClass(announcement, 'eq-announcement');
   announcement.attributes['role'] = 'status';
   announcement.attributes['aria-live'] = 'polite';
   announcement.attributes['aria-atomic'] = 'true';
   view.children.push(announcement);
+  sayAfterWrite(position, id, said);
+
+  // The entry's carets, over everything the child drew, in the cell text's ink.
+  const caretInk = tokenValue(node.caretColor ?? context.textPrimary);
+  for (const caret of model.carets) {
+    view.children.push(mark(caret.x, caret.y, caret.width, caret.height, 'eq-code-caret', caretInk, 0));
+  }
 
   // What the surface OFFERS and EXPLAINS while a formula is typed (C# twin: LowerSheetSurface, #989): the completion
   // list as the door's listbox and the hint of the call, over the grid, lowered as the code surface lowers its own.

@@ -256,9 +256,20 @@ internal sealed partial class EmitVisitor
                 if (editing && advance > node.Bounds.Width - CaretFollowMargin)
                     shift = advance - (node.Bounds.Width - CaretFollowMargin);
 
-                var rect = new Rect(node.Bounds.X - shift, node.Bounds.Y,
-                    width, raster.Texture.Height / motion.RenderScale);
-                var glyphs = raster.Texture;
+                // MEASURED at the device's scale and DRAWN at the scale around the field (#2430): the caret stands where it
+                // stands with no scale, whichever raster its measure comes from, and the glyphs are as sharp as a Text's.
+                // A line being edited has no width to wrap at, so past the longest raster the measured one is magnified.
+                var drawn = DrawnScale(builder, motion);
+                var glyphs = raster;
+                if (drawn != motion.RenderScale && (drawn < motion.RenderScale || width * drawn <= CurveRaster.LongestSide)
+                    && (motion.TextCache ?? TextRasterCache.Shared).Get(rasterizer, shown, style, motion.TypeScale,
+                        editing ? float.MaxValue : node.Bounds.Width, 1, drawn, TextAlignment.Start) is { } sharp)
+                    glyphs = sharp;
+                else
+                    drawn = motion.RenderScale;
+                // Risen by the ink above the line box, as a Text's raster is, so the words stand on the line the caret stands on.
+                var rect = new Rect(node.Bounds.X - shift, node.Bounds.Y - glyphs.PadTop / drawn,
+                    glyphs.Texture.Width / drawn, glyphs.Texture.Height / drawn);
                 var ink = token.Resolve(mode, contrast);
                 // The selection's band stands UNDER the glyphs, as a browser paints it: a theme may answer an opaque
                 // one, which would cover the text it marks.
@@ -279,21 +290,19 @@ internal sealed partial class EmitVisitor
                 }
                 else if (shift > 0 || width > node.Bounds.Width)
                 {
-                    builder.PushClip(new RRect(node.Bounds, default));
-                    builder.Glyphs(rect, ink, glyphs);
-                    builder.PopClip();
+                    GlyphsWithin(0, node.Bounds.Width, ink);
                 }
                 else
                 {
-                    builder.Glyphs(rect, ink, glyphs);
+                    builder.Glyphs(rect, ink, glyphs.Texture);
                 }
 
+                // A window along the line, not across it: the ink above and below the line box stays.
                 void GlyphsWithin(float from, float to, Color color)
                 {
                     if (to <= from) return;
-                    builder.PushClip(new RRect(new Rect(node.Bounds.X + from, node.Bounds.Y, to - from,
-                        MathF.Max(node.Bounds.Height, rect.Height)), default));
-                    builder.Glyphs(rect, color, glyphs);
+                    builder.PushClip(new RRect(new Rect(node.Bounds.X + from, rect.Y, to - from, rect.Height), default));
+                    builder.Glyphs(rect, color, glyphs.Texture);
                     builder.PopClip();
                 }
             }

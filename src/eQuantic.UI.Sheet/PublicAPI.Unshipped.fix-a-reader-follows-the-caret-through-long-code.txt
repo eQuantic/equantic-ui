@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Sheet.SheetFormulaBar.ReadWhole() -> eQuantic.UI.Primitives.WholeReading
+eQuantic.UI.Sheet.SheetNameBox.ReadWhole() -> eQuantic.UI.Primitives.WholeReading
