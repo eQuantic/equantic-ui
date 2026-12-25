@@ -23,17 +23,22 @@ So the site that passes the argument is told, at the build, where it is written.
 
 ## What Changes
 
-- An argument that the code made (`new`, a lambda, a conditional or a `??` one of whose branches does, a local or a member of
-  its own type given one), in a service's place, is **EQ2116**, whether the app registers the service or not: the browser
-  would draw with the registered one, or with none.
-- An argument the build cannot tell of, a method's parameter for one, is EQ2116 where the service is the app's own and
-  nobody registers it, since no container could have handed that one over either. Where it is registered it passes.
-- The message names the parameter, the component, the interface and both ways out: mark the interface `[NotAService]`, or
+- An argument that is another object than the container's, in a service's place, is **EQ2116**, whether the app registers the
+  service or not: the browser would draw with the registered one, or with none. Another object is one the code makes, or one
+  the container hands out for another service, and the build follows it through a local, a member of its own type, what a
+  method or a property answers, and what a private method is called with. A fallback behind the container's own
+  (`stars ?? new Five()`) counts only where the build reads no registration, since it never runs where there is one.
+- An argument the build cannot tell of, a public method's parameter for one, is EQ2116 where the service is the app's own and
+  the build reads no registration of it, since the server could draw with what the browser does not have. Where it is
+  registered it passes.
+- The message names the parameter, the component, the interface and what to write: mark the interface `[NotAService]`, or
   register it and pass the container's.
-- The same holds for what a component's constructor hands its base.
-- `null`, a component's own dependency and an answer of `GetService` pass as before.
+- The same holds for what a component's constructor hands its base, or another of its constructors.
+- `null`, a component's own dependency and an answer of `GetService` pass as before. A `null` hands nothing over: where the
+  service is registered the browser's component still takes it from the container, as one its factory builds does.
 
 ## Impact
 
-- `src/eQuantic.UI.Compiler/CodeGen/PassedServices.cs`, asked by the construction site and by a component's base call.
+- `src/eQuantic.UI.Compiler/CodeGen/PassedServices.cs`, asked by the construction site and by a component's constructors, and
+  `ServiceOrigins.cs`, which says where the value comes from.
 - An app that passed a made service to a component meets EQ2116 where its browser ignored the argument.

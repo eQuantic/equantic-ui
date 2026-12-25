@@ -34,6 +34,8 @@ public class SyntaxReadsTests
             "holds one call graph a compilation: the function names it gathers only narrow which names it binds, every function the compilation declares among them, and each of its answers is the next entry's",
         ["src/eQuantic.UI.Compiler/CodeGen/Recursion.cs:_calls"] =
             "keeps the files it read beside each answer, and notes them where the answer is taken",
+        ["src/eQuantic.UI.Compiler/CodeGen/ServiceOrigins.cs:_followed"] =
+            "lives for one argument, so the compile that takes an answer is the one that noted what was read for it",
         ["src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs:Read"] =
             "reads declarations alone (attributes and interface maps), which a save that changed bodies alone leaves as they were",
         ["src/eQuantic.UI.Compiler/CodeGen/Extensions/FieldSlotExtensions.cs:Descendants"] =

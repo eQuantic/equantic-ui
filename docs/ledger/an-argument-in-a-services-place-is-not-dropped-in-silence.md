@@ -2,6 +2,6 @@
   ([#2868](https://github.com/eQuantic/equantic-ui/issues/2868)). A component's twin takes its services from the browser's
   container, so the argument a call passes in a service's place is left out. `new Row(new Five(), "a")` drew with `Five` on
   the server and without it in the browser, and the build said nothing where the parameter was nullable. The build reads
-  where the argument comes from: one the code made is EQ2116, whether the service is registered or not, and so is one it
-  cannot tell of where nobody registers the service. The error names the parameter and both ways out, `[NotAService]` and a
-  registration. Proposed and archived through OpenSpec (`openspec/specs/app-services`).
+  where the argument comes from: one the code made, or the container's of another service, is EQ2116, whether the service is
+  registered or not, and so is one it cannot tell of where it reads no registration of the service. The error names the
+  parameter and both ways out, `[NotAService]` and a registration. Proposed and archived through OpenSpec (`openspec/specs/app-services`).

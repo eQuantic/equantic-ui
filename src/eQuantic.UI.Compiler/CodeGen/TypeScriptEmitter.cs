@@ -905,6 +905,7 @@ public class TypeScriptEmitter
                             // name nothing declared (#2246). A primary constructor's is held in `this` once the base has run.
                             statements.AddRange(resolutions);
                             statements.AddRange(ComponentSuper(ctorDef, component));
+                            CheckHandedToThis(component);
                             statements.AddRange(held);
                             statements.AddRange(ParameterStores(component, passed, hasCtorBody));
                             _converter.SetCurrentClass(component.Name);
@@ -2487,6 +2488,21 @@ public class TypeScriptEmitter
         }
     }
 
+    private static SyntaxNode? DeclarationOf(MethodDefinition? constructor) =>
+        constructor?.BodyNode?.Parent ?? constructor?.ExpressionBodyNode?.Parent?.Parent;
+
+    /// <summary>
+    /// Asks each <c>: this(…)</c> of a component what it hands in a service's place, as a construction site is asked: the
+    /// twin has the one constructor, which takes the service from the container whichever of them C# calls.
+    /// </summary>
+    private void CheckHandedToThis(ComponentDefinition component)
+    {
+        foreach (var constructor in component.Constructors)
+            if (DeclarationOf(constructor) is ConstructorDeclarationSyntax { Initializer: { ThisOrBaseKeyword.RawKind: (int)Microsoft.CodeAnalysis.CSharp.SyntaxKind.ThisKeyword } chain }
+                && ModelFor(chain)?.GetOperation(chain) is Microsoft.CodeAnalysis.Operations.IInvocationOperation called)
+                PassedServices.Check(called.TargetMethod, called.Arguments, AppServices, called.SemanticModel?.Compilation, _converter.Report);
+    }
+
     /// <summary>
     /// The call a component's constructor makes to its base's (#2246): with the arguments of its <c>: base(…)</c>, or of a
     /// primary constructor's base clause, as the bound tree binds them, each where its parameter is and evaluated in the order
@@ -2496,8 +2512,7 @@ public class TypeScriptEmitter
     /// </summary>
     private IReadOnlyList<JsStatement> ComponentSuper(MethodDefinition? constructor, ComponentDefinition component)
     {
-        var declaration = (SyntaxNode?)constructor?.BodyNode?.Parent ?? constructor?.ExpressionBodyNode?.Parent?.Parent;
-        (ArgumentListSyntax List, SyntaxNode At)? call = declaration switch
+        (ArgumentListSyntax List, SyntaxNode At)? call = DeclarationOf(constructor) switch
         {
             ConstructorDeclarationSyntax { Initializer: { } chain }
                 when chain.ThisOrBaseKeyword.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.BaseKeyword) => (chain.ArgumentList, chain),

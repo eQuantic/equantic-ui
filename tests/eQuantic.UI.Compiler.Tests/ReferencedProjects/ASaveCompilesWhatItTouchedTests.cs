@@ -143,6 +143,31 @@ public class ASaveCompilesWhatItTouchedTests
         modules.Should().Equal(coldAgain);
     }
 
+    [Fact]
+    public void WhatABaseGivesItsMember_IsReadByTheScreenThatPassesItOn()
+    {
+        // Board.cs passes a member of Shown.cs in a service's place, and whether the code made it is said in Shown.cs.
+        const string stars = "namespace Shop;\n\npublic interface IStars { string Of(string text); }\n"
+            + "public sealed class Five : IStars { public string Of(string text) => \"*\" + text; }\n";
+        const string rated = "using eQuantic.UI.Primitives;\n\nnamespace Shop;\n\npublic sealed class Rated(IStars? stars, string label) : StatelessComponent\n{\n"
+            + "    public override VisualNode Build(ComponentContext context) => Text(stars?.Of(label) ?? label, TypeRole.BodyM);\n}\n";
+        const string shown = "using eQuantic.UI.Primitives;\n\nnamespace Shop;\n\npublic abstract class Shown : StatelessComponent\n{\n"
+            + "    protected readonly IStars? Kept;\n    protected Shown() { Kept = null; }\n}\n";
+        const string board = "using eQuantic.UI.Primitives;\n\nnamespace Shop;\n\npublic sealed class Board : Shown\n{\n"
+            + "    public override VisualNode Build(ComponentContext context) => new Rated(Kept, \"a\");\n}\n";
+        using var solution = Shop(("Stars.cs", stars), ("Components/Rated.cs", rated), ("Components/Shown.cs", shown), ("Components/Board.cs", board));
+        var cold = solution.Build();
+        CompilerErrors(cold).Should().BeEmpty();
+
+        solution.Write("Shop", "Components/Shown.cs", shown.Replace("Kept = null", "Kept = new Five()"));
+        var (warm, wasWarm) = solution.Rebuild(cold);
+
+        wasWarm.Should().BeTrue("only the text of a file changed");
+        Names(warm.AppBuild.CompiledFiles).Should().Contain("Board.cs", "its compile read the base's file");
+        CompilerErrors(warm).Should().Contain("Board.cs").And.Contain("EQ2116");
+        CompilerErrors(solution.Build()).Should().Contain("EQ2116");
+    }
+
     /// <summary>
     /// Two files call the method, and whether it writes its value is read once and kept: the second
     /// compile takes the answer the first one computed, and must note the body the first one read.
