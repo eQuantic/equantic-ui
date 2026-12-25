@@ -17,7 +17,7 @@ import { cssCursor, element, prependClass, px } from './styles';
 import { lowerNode } from './walk';
 import { textLeaf } from './text';
 import { lowerOffers } from './offers';
-import { keyboardConvention } from '../../dom/keyboard-convention';
+import { keyboardConvention } from '../../dom/keyboard';
 import {
   doorModifiers,
   focusSurface,

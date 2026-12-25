@@ -70,6 +70,28 @@ public class S8ShortcutNativeTests
         fired.Should().Equal(answers);
     }
 
+    /// <summary>
+    /// A chord names the KEY (#2629). ⌥ makes a Mac's C type "ç", so the shell says both, and the chord of C answers; a
+    /// German Mac reaches the bracket with ⌥5, so the character typed is asked first, whatever was declared last.
+    /// </summary>
+    [Fact]
+    public void AKeyAModifierChangedTheCharacterOf_AnswersToTheCharacter_AndThenToTheKey()
+    {
+        const KeyModifiers chord = KeyModifiers.Alt | KeyModifiers.Command;
+        var heard = new List<string>();
+        Shortcut On(string key, VisualNode child) => new(child, new KeyChord(key, chord), () => heard.Add(key));
+        var root = On("[", On("5", On("c", new Box(new BoxStyle { Width = 60, Height = 30 }))));
+        var host = Host(root);
+
+        host.KeyDown("ç", chord).Should().BeFalse("nothing is bound to the character alone");
+        host.KeyDown("ç", chord, "c").Should().BeTrue();
+        host.KeyDown("[", chord, "5").Should().BeTrue();
+        host.KeyDown("]", chord, "6").Should().BeFalse("neither the character nor the key is bound");
+        host.KeyDown("ç", KeyModifiers.Alt, "c").Should().BeFalse("the modifiers still have to be the chord's");
+
+        heard.Should().Equal("c", "[");
+    }
+
     /// <summary>A dialog whose Esc binding exists only while it is OPEN — the shape every real
     /// overlay has (state decides the subtree).</summary>
     private sealed class Dialog : StatefulComponent

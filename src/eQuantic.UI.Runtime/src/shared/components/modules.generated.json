@@ -292,6 +292,7 @@
     "IndentationFoldProvider": "eQuantic.UI.Code",
     "InheritedElement": "InheritedElement",
     "JsonLanguage": "eQuantic.UI.Code",
+    "LayerFocus": "LayerFocus",
     "LayoutBuilder": "layout-builder-node",
     "LeadingSpans": "LeadingSpans",
     "List": "List",
@@ -372,6 +373,7 @@
     "MermaidPlacedNode": "MermaidPlacedNode",
     "MermaidScene": "MermaidScene",
     "MermaidSegment": "MermaidSegment",
+    "ModalLayer": "ModalLayer",
     "MoneyInput": "MoneyInput",
     "NameBox": "NameBox",
     "NavItem": "NavItem",
@@ -382,6 +384,7 @@
     "NumberEntry": "NumberEntry",
     "NumberInput": "NumberInput",
     "OptionGroup": "OptionGroup",
+    "Overlay": "overlay-nodes",
     "PageIndicator": "PageIndicator",
     "Pagination": "Pagination",
     "PlainTextLanguage": "eQuantic.UI.Code",
@@ -609,7 +612,7 @@
     "UI$navigationRail": "NavigationRail",
     "UI$numberInput": "NumberInput",
     "UI$opacityMask": "UI",
-    "UI$overlay": "UI",
+    "UI$overlay": "overlay-nodes",
     "UI$pageIndicator": "PageIndicator",
     "UI$pagination": "Pagination",
     "UI$pinned": "UI",
@@ -742,6 +745,13 @@
       "entry": "listener-node",
       "exports": [
         "Listener"
+      ]
+    },
+    {
+      "module": "shared/overlay-nodes",
+      "entry": "overlay-nodes",
+      "exports": [
+        "Overlay"
       ]
     },
     {
