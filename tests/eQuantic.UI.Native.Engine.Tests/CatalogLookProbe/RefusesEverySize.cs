@@ -23,7 +23,7 @@ internal sealed class RefusesEverySize : StatelessComponent
         var slot = Style ?? theme.Values.Get<LookProbeSlot>();
         var size = (slot?.StrictSize ?? 23.5f) + 0.5f;
         if (size is not (IconSize.Sm or IconSize.Dense or IconSize.Md or IconSize.Lg))
-            throw new ArgumentOutOfRangeException(nameof(style), size, "This component draws an icon of four sizes.");
+            throw new ArgumentOutOfRangeException(nameof(Style), size, "This component draws an icon of four sizes.");
         return new Icon(Icons.Check, size, theme.TextMuted);
     }
 }

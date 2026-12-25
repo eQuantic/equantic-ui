@@ -151,7 +151,7 @@ public class AnIconIsDrawnAtItsSizeTests
             var rasterizer = new Recorder();
             Realize(control, 1, rasterizer, MaterialTheme.Instance, width: 240);
 
-            rasterizer.Asked.Should().NotBeEmpty().And.OnlyContain(asked => asked == (18, 18), control.GetType().Name);
+            rasterizer.Asked.Should().NotBeEmpty().And.OnlyContain(asked => asked.Width == 18 && asked.Height == 18, control.GetType().Name);
         }
     }
 

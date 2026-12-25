@@ -23,7 +23,7 @@ internal sealed class RefusesMostSizes : StatelessComponent
         var slot = Style ?? theme.Values.Get<LookProbeSlot>();
         var size = slot?.IconSize ?? IconSize.Md;
         if (size is not (IconSize.Sm or IconSize.Dense or IconSize.Md or IconSize.Lg))
-            throw new ArgumentOutOfRangeException(nameof(style), size, "This component draws an icon of four sizes.");
+            throw new ArgumentOutOfRangeException(nameof(Style), size, "This component draws an icon of four sizes.");
         return new Box(new BoxStyle { Padding = EdgeInsets.All(slot?.Gap ?? 8) }, new Icon(Icons.Check, size, theme.TextMuted));
     }
 }
