@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using eQuantic.UI.Components;
 using eQuantic.UI.Material;
 using eQuantic.UI.Native.Components;
@@ -7,6 +8,7 @@ using eQuantic.UI.Native.Engine.Tests.Golden;
 using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Testing;
+using eQuantic.UI.Web;
 using FluentAssertions;
 
 namespace eQuantic.UI.Native.Engine.Tests;
@@ -109,12 +111,11 @@ public class AnIconIsDrawnAtItsSizeTests
         using var tester = new ComponentTester(PhotonTheme.Instance, width: Width);
         tester.Pump(Scene());
 
-        var html = tester.Html;
-
-        foreach (var px in (string[])["18px", "20px", "40px"])
-            html.Should().Contain($"width: {px}; height: {px}");
-        GoldenImage.MatchText(new StringBuilder("### web\n").Append(html.Replace("><", ">\n<", StringComparison.Ordinal))
-            .Append('\n').ToString(), "icon-sizes-web");
+        // The three icons and the spinner's own <svg>.
+        SvgSizes(tester).Should().Equal(("18px", "18px"), ("20px", "20px"), ("40px", "40px"), ("18px", "18px"));
+        var text = new StringBuilder("### web\n").Append(tester.Html.Replace("><", ">\n<", StringComparison.Ordinal))
+            .Append("\n### css\n").Append(tester.Css.Replace("}", "}\n", StringComparison.Ordinal));
+        GoldenImage.MatchText(text.ToString(), "icon-sizes-web");
     }
 
     /// <summary>A control's leading icon that names no size is drawn at the size its language states: Material's 18, and
@@ -131,7 +132,7 @@ public class AnIconIsDrawnAtItsSizeTests
 
             using var tester = new ComponentTester(theme, width: 240);
             tester.Pump(button);
-            tester.Html.Should().Contain($"width: {size}px; height: {size}px", $"the web draws it at {size} too");
+            SvgSizes(tester).Should().Equal([($"{size}px", $"{size}px")], $"the web draws it at {size} too");
         }
     }
 
@@ -153,6 +154,21 @@ public class AnIconIsDrawnAtItsSizeTests
 
             rasterizer.Asked.Should().NotBeEmpty().And.OnlyContain(asked => asked.Width == 18 && asked.Height == 18, control.GetType().Name);
         }
+    }
+
+    /// <summary>The width and height of each <c>&lt;svg&gt;</c> of the frame, as the atomic rules its classes name write
+    /// them.</summary>
+    private static List<(string Width, string Height)> SvgSizes(ComponentTester tester)
+    {
+        var css = tester.Css;
+        return Svgs(tester.Root).Select(svg => (Rule(svg, "width"), Rule(svg, "height"))).ToList();
+
+        static IEnumerable<HtmlNode> Svgs(HtmlNode node) =>
+            (node.Tag == "svg" ? [node] : Array.Empty<HtmlNode>()).Concat(node.Children.SelectMany(Svgs));
+
+        string Rule(HtmlNode node, string property) => node.Attributes["class"]!.Split(' ')
+            .Select(name => Regex.Match(css, $@"\.{name}\{{{property}:([^;}}]+)\}}"))
+            .Single(match => match.Success).Groups[1].Value;
     }
 
     /// <summary>Remembers the pixels every raster was asked for, and answers them blank.</summary>
