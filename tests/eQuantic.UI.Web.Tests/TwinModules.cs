@@ -57,9 +57,10 @@ internal sealed class TwinModules
     public IReadOnlyList<BrowserCapability> Capabilities { get; }
 
     /// <summary>The import path of the hand-written module that exports <paramref name="name"/>, from the folder of the twins, or
-    /// null for a name neither an owner of a lowering nor an entry of its own exports.</summary>
+    /// null for a name neither an owner of a lowering nor an entry of its own exports. A name an import takes under another
+    /// (<c>WebClock as $WebClock</c>) is the one it is exported by.</summary>
     public string? HandWrittenModuleOf(string name) =>
-        Owners.Concat(Standalone).FirstOrDefault(module => module.Exports.Contains(name)) is { } found
+        Owners.Concat(Standalone).FirstOrDefault(module => module.Exports.Contains(name.Split(" as ")[0])) is { } found
             ? Path.GetRelativePath(Path.Combine("shared", "components"), found.Module).Replace('\\', '/')
             : null;
 

@@ -131,7 +131,7 @@ public sealed class AnAppsOwnCapabilityTests : IDisposable
             .Where(line => line.Length > 0 && !line.StartsWith("import ", StringComparison.Ordinal)));
 
     private const string AppsConsent = "$eq.services.provide('IConsent', () => new ShopConsent(), 'singleton')";
-    private const string BrowsersConsent = "$eq.services.provide('IConsent', () => new WebConsent(), 'singleton')";
+    private const string BrowsersConsent = "$eq.services.provide('IConsent', () => new $WebConsent(), 'singleton')";
 
     /// <summary>The app's class answers in the browser: the page builds it, imports it, and brings nothing of the browser's.</summary>
     private static void TheAppsAnswers(Built built)
@@ -147,7 +147,7 @@ public sealed class AnAppsOwnCapabilityTests : IDisposable
     private static void TheBrowsersAnswers(Built built)
     {
         built.Errors.Should().NotContain("error EQ");
-        Module(built, "Asks").Should().Contain(BrowsersConsent).And.Contain("import { WebConsent } from \"@equantic/runtime/WebConsent.js\";");
+        Module(built, "Asks").Should().Contain(BrowsersConsent).And.Contain("import { WebConsent as $WebConsent } from \"@equantic/runtime/WebConsent.js\";");
         built.Module("ShopConsent").Should().BeNull("no module of the browser's names it");
         Opening(Module(built, "Draws")).Should().BeEmpty();
     }
@@ -343,9 +343,9 @@ public sealed class AnAppsOwnCapabilityTests : IDisposable
         built.Errors.Should().NotContain("error EQ");
         var draws = Module(built, "Draws");
         Opening(draws).Should().Be("$eq.services.provide('IConsent', () => new ShopConsent("
-            + "$eq.services.resolve($eq.services.provide('IAppStorage', () => new WebAppStorage(), 'singleton')), "
+            + "$eq.services.resolve($eq.services.provide('IAppStorage', () => new $WebAppStorage(), 'singleton')), "
             + "$eq.services.resolve($eq.services.provide('ICountry', () => new Country(), 'singleton'))), 'singleton');");
-        draws.Should().Contain("import { WebAppStorage } from \"@equantic/runtime/WebAppStorage.js\";")
+        draws.Should().Contain("import { WebAppStorage as $WebAppStorage } from \"@equantic/runtime/WebAppStorage.js\";")
             .And.Contain("import { Country } from \"./Country\";");
         built.Module("Country").Should().NotBeNull();
     }

@@ -19,10 +19,10 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// </para>
 /// <para>
 /// A capability of the SDK's that a browser has is written the same way, with the class of the runtime that
-/// answers it (<see cref="ConversionContext.Capabilities"/>, #2340): <c>provide('ICamera', () =&gt; new WebCamera(),
-/// 'singleton')</c>. The page's module imports that class, and a page that asks for no camera downloads none. Where the
-/// app registers a class of its own for the capability (<see cref="CapabilityRegistrations"/>, #2967), that class is the
-/// one written, unless it is <c>[ServerOnly]</c>.
+/// answers it (<see cref="ConversionContext.Capabilities"/>, #2340): <c>provide('ICamera', () =&gt; new $WebCamera(),
+/// 'singleton')</c>. The page's module imports that class (<see cref="BrowsersClass"/>), and a page that asks for no camera
+/// downloads none. Where the app registers a class of its own for the capability (<see cref="CapabilityRegistrations"/>,
+/// #2967), that class is the one written, unless it is <c>[ServerOnly]</c>.
 /// </para>
 /// <para>
 /// The implementation is built as the container builds it: its widest public constructor, with each
@@ -80,12 +80,14 @@ internal static class BrowserServices
             {
                 if (AppsAnswer(key, asking) is { } theApps) return theApps;
                 context.UsedHelpers.Add(Eq.Import);
-                context.UsedRuntimeTypes.Add(realization);
-                return $"{Eq.ProvideService}('{key}', () => new {realization}(), 'singleton')";
+                var browsers = BrowsersClass(realization);
+                context.UsedRuntimeTypes.Add(browsers);
+                return $"{Eq.ProvideService}('{key}', () => new {browsers}(), 'singleton')";
             }
             // The app's own interface of that name is another service, and the registry is keyed by the simple name: it is
-            // asked for by its full one, so a page that takes each is never handed the other's.
-            name = service!.ToDisplayString();
+            // asked for by its full one, so a page that takes each is never handed the other's. The full one starts at the root: a type
+            // in no namespace is displayed by its simple name, which is the SDK's key again.
+            name = service!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         }
         var registrations = context.AppServices;
         if (!registrations.WasRead) return $"'{name}'";
@@ -117,16 +119,19 @@ internal static class BrowserServices
         // A registration that needs itself, through any number of others, has no first instance.
         if (!asking.Building.Add(name))
         {
-            asking.Refuse($"{name} cannot be built in the browser: its registration depends on itself through "
-                + $"{string.Join(" → ", asking.Building.Append(name))}.");
+            asking.Refuse($"{Said(name)} cannot be built in the browser: its registration depends on itself through "
+                + $"{string.Join(" → ", asking.Building.Append(name).Select(Said))}.");
             return null;
         }
-        var construction = Construction(implementation, name, asking);
+        var construction = Construction(implementation, Said(name), asking);
         asking.Building.Remove(name);
         if (construction is null) return null;
         asking.Context.UsedHelpers.Add(Eq.Import);
         return $"{Eq.ProvideService}('{name}', () => {construction}, '{lifetime}')";
     }
+
+    /// <summary>The key as a message names it: a full name starts at the root in the registry alone.</summary>
+    private static string Said(string name) => name.StartsWith("global::", StringComparison.Ordinal) ? name["global::".Length..] : name;
 
     /// <summary>One resolution, through every class its construction builds.</summary>
     /// <param name="At">The resolution, where a diagnostic about it points.</param>
@@ -139,6 +144,14 @@ internal static class BrowserServices
         public void Refuse(string message) => Context.Report(At, ConversionSeverity.Error, "EQ2116",
             AnswersACapability is { } registered ? $"{message} {CapabilityRegistrations.KeepsOnTheServer(registered.Name)}" : message);
     }
+
+    /// <summary>
+    /// The name a module knows the browser's class <paramref name="realization"/> by, <c>$WebCamera</c>: it is imported as
+    /// <c>WebCamera as $WebCamera</c> (<see cref="RuntimeImports"/>). The app never wrote that class's name, so nothing keeps
+    /// it from having one of its own called so, a page <c>WebCamera</c> that takes <c>ICamera</c> among them, and no C# name
+    /// holds a <c>$</c>.
+    /// </summary>
+    internal static string BrowsersClass(string realization) => "$" + realization;
 
     /// <summary>Whether the interface is the SDK's, as far as the site's model knows: an app's own of the same simple name
     /// (an <c>IClock</c> of its domain) is not what the browser answers. A name the model cannot bind is taken at its word.</summary>

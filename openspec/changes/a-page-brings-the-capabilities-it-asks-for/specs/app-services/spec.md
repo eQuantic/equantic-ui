@@ -10,7 +10,7 @@ of the app's own that carries the same simple name SHALL be answered by the clas
 #### Scenario: A page that takes the camera
 
 - **WHEN** a page takes `ICamera camera` through its constructor
-- **THEN** its module provides `new WebCamera()` under `ICamera`, imports `WebCamera` from the runtime's set, and the page reads
+- **THEN** its module provides the runtime's `WebCamera` under `ICamera`, imports it from the runtime's set, and the page reads
   `camera.IsAvailable` as the browser answers it
 
 #### Scenario: Two pages that take the same capability
@@ -22,6 +22,11 @@ of the app's own that carries the same simple name SHALL be answered by the clas
 
 - **WHEN** an app registers `AddSingleton<App.Shifts.IClock, ShiftClock>()` and a page takes `App.Shifts.IClock`
 - **THEN** the page is handed `ShiftClock`, whether or not another page of the visit asked for the SDK's `IClock` first
+
+#### Scenario: A class of the app's with the name of the browser's
+
+- **WHEN** a page of the app's is called `WebCamera` and takes `ICamera`
+- **THEN** it is handed the browser's camera, and never one of itself
 
 #### Scenario: An answer registered for the server
 

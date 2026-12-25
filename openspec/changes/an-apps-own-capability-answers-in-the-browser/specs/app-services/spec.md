@@ -77,7 +77,7 @@ name SHALL be answered by the class the app registered.
 #### Scenario: A page that takes the camera
 
 - **WHEN** a page takes `ICamera camera` through its constructor
-- **THEN** its module provides `new WebCamera()` under `ICamera`, imports `WebCamera` from the runtime's set, and the page reads
+- **THEN** its module provides the runtime's `WebCamera` under `ICamera`, imports it from the runtime's set, and the page reads
   `camera.IsAvailable` as the browser answers it
 
 #### Scenario: Two pages that take the same capability

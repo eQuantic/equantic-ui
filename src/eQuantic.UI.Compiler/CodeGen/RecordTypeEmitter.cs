@@ -235,7 +235,7 @@ public class RecordTypeEmitter
             .ToArray();
 
         IReadOnlyList<JsImport> FromTheRuntime(IEnumerable<string> names) =>
-            (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => _converter.ProjectCompilation)).Of(names,
+            (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => _converter.ProjectCompilation, () => _converter.Capabilities)).Of(names,
                 name => _converter.Report(type, ConversionSeverity.Error, "EQ0003", RuntimeSetRefusal(name)));
         var imports = new List<JsImport>(FromTheRuntime(used));
         // A base record is emitted as its own module — import it so `extends` resolves.
