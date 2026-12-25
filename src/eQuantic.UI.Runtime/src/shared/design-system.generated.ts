@@ -283,13 +283,13 @@ const typeScale: Record<string, TypeStyle> = {
   overline: new TypeStyle(10, 14, 'extraBold', 1, 1.2),
 };
 
-const elevations: ShadowSpec[] = [
-  { offsetY: 0, blur: 0, spread: 0, color: t(c(0, 0, 0, 0), c(0, 0, 0, 0)) },
-  { offsetY: 1, blur: 3, spread: 0, color: t(c(15, 23, 32, 26), c(0, 0, 0, 115)) },
-  { offsetY: 2, blur: 8, spread: 0, color: t(c(15, 23, 32, 31), c(0, 0, 0, 122)) },
-  { offsetY: 6, blur: 16, spread: -2, color: t(c(15, 23, 32, 41), c(0, 0, 0, 133)) },
-  { offsetY: 12, blur: 28, spread: -4, color: t(c(15, 23, 32, 51), c(0, 0, 0, 143)) },
-  { offsetY: 20, blur: 44, spread: -6, color: t(c(15, 23, 32, 66), c(0, 0, 0, 158)) },
+const elevations: ShadowSpec[][] = [
+  [],
+  [{ offsetX: 0, offsetY: 1, blur: 3, spread: 0, color: t(c(15, 23, 32, 26), c(0, 0, 0, 115)), inner: false }],
+  [{ offsetX: 0, offsetY: 2, blur: 8, spread: 0, color: t(c(15, 23, 32, 31), c(0, 0, 0, 122)), inner: false }],
+  [{ offsetX: 0, offsetY: 6, blur: 16, spread: -2, color: t(c(15, 23, 32, 41), c(0, 0, 0, 133)), inner: false }],
+  [{ offsetX: 0, offsetY: 12, blur: 28, spread: -4, color: t(c(15, 23, 32, 51), c(0, 0, 0, 143)), inner: false }],
+  [{ offsetX: 0, offsetY: 20, blur: 44, spread: -6, color: t(c(15, 23, 32, 66), c(0, 0, 0, 158)), inner: false }],
 ];
 
 const shapeScale: Record<string, number> = {
@@ -384,7 +384,7 @@ export const photonTheme: AppTheme = {
   type(role: string): TypeStyle {
     return typeScale[role] ?? typeScale.bodyL;
   },
-  elevation(level: number): ShadowSpec {
+  elevation(level: number): ShadowSpec[] {
     return elevations[Math.max(0, Math.min(5, Math.trunc(level)))];
   },
   shape(scale: string): number {

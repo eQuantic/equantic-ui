@@ -1,0 +1,26 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.RememberShadowsDrawn(eQuantic.UI.Primitives.Element? at, int count) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.ShadowsDrawn(eQuantic.UI.Primitives.Element? at) -> int?
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Background = 17 -> eQuantic.UI.Native.Framework.GlideChannel
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Border = 18 -> eQuantic.UI.Native.Framework.GlideChannel
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.ElevationBlur = 10 -> eQuantic.UI.Native.Framework.GlideChannel
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.ElevationColor = 12 -> eQuantic.UI.Native.Framework.GlideChannel
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.ElevationOffsetY = 9 -> eQuantic.UI.Native.Framework.GlideChannel
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.ElevationSpread = 11 -> eQuantic.UI.Native.Framework.GlideChannel
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Left = 19 -> eQuantic.UI.Native.Framework.GlideChannel
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.ShadowBlur = 14 -> eQuantic.UI.Native.Framework.GlideChannel
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.ShadowColor = 16 -> eQuantic.UI.Native.Framework.GlideChannel
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.ShadowOffsetY = 13 -> eQuantic.UI.Native.Framework.GlideChannel
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.ShadowSpread = 15 -> eQuantic.UI.Native.Framework.GlideChannel
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Top = 20 -> eQuantic.UI.Native.Framework.GlideChannel
+[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.ShadowOffsetX = 9 -> eQuantic.UI.Native.Framework.GlideChannel
+[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.ShadowOffsetY = 10 -> eQuantic.UI.Native.Framework.GlideChannel
+[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.ShadowBlur = 11 -> eQuantic.UI.Native.Framework.GlideChannel
+[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.ShadowSpread = 12 -> eQuantic.UI.Native.Framework.GlideChannel
+[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.ShadowColor = 13 -> eQuantic.UI.Native.Framework.GlideChannel
+[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Background = 14 -> eQuantic.UI.Native.Framework.GlideChannel
+[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Border = 15 -> eQuantic.UI.Native.Framework.GlideChannel
+[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Left = 16 -> eQuantic.UI.Native.Framework.GlideChannel
+[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Top = 17 -> eQuantic.UI.Native.Framework.GlideChannel
+[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.ShadowsDrawn(eQuantic.UI.Primitives.Element? at) -> (int Outer, int Inner)?
+[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.RememberShadowsDrawn(eQuantic.UI.Primitives.Element? at, int outer, int inner) -> void
