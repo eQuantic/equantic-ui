@@ -23,7 +23,7 @@ internal sealed class LiveRegionState
     public string? Said;
 
     /// <summary>When it last spoke, or null while it never has.</summary>
-    public float? SpokeAtMs;
+    public double? SpokeAtMs;
 
     /// <summary>Whether it changed inside its quiet window, so its text is owed when the window ends.</summary>
     public bool Pending;

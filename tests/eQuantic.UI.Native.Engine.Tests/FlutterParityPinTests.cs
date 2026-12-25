@@ -424,7 +424,7 @@ public class FlutterParityPinTests
             && HasMember("RawGestureDetector", "Gestures"),
         ["MenuAnchor"] = () => HasMember("ContextTarget", "OnRequested") && HasMember("ContextRequest", "At")
             && HasMember("Anchored", "At") && Has("ContextMenu"),
-        ["FocusNode"] = () => HasMember("Pressable", "InitialFocus") && Has("FocusNode") && Has("FocusScopeNode")
+        ["FocusNode"] = () => HasMember("FocusManager", "EnterLayer") && Has("FocusNode") && Has("FocusScopeNode")
             && Has("FocusManager") && Has("Focus") && Has("FocusScope") && HasMember("FocusNode", "RequestFocus")
             && HasMember("FocusNode", "NextFocus") && HasMember("FocusScopeNode", "TraversalEdgeBehavior"),
         // The vocabulary's own word, and a realizer that honours it.

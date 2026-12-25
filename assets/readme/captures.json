@@ -22,7 +22,7 @@
       "target": "web",
       "sources": {
         "samples/DefaultUIDashboard/Program.cs": "8a7ee9c377e3659cdb725faf8c7b88d97062e8647852b337e7120dad808e1364",
-        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "275c719fa22f4bba52a5a1d77738b053bdcb1d2bc6f72e59e9e3fef2bc07fef4",
+        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "c80fbc4e2509932334edf27b747542181d9a769f8294611a16817d98a7754508",
         "samples/DefaultUIDashboard/Screens/ChartsScreen.cs": "991dc99192c2e18b181424fbe3e260262387b8e02ed84d50cb120aeef8ad01c3"
       }
     },
@@ -30,7 +30,7 @@
       "target": "web",
       "sources": {
         "samples/DefaultUIDashboard/Program.cs": "8a7ee9c377e3659cdb725faf8c7b88d97062e8647852b337e7120dad808e1364",
-        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "275c719fa22f4bba52a5a1d77738b053bdcb1d2bc6f72e59e9e3fef2bc07fef4",
+        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "c80fbc4e2509932334edf27b747542181d9a769f8294611a16817d98a7754508",
         "samples/DefaultUIDashboard/Screens/DiffScreen.cs": "8ee387b084e99ddb898598abc65794f79642dcf15b5cc255e3bdc162a4805afe"
       }
     },
@@ -38,7 +38,7 @@
       "target": "web",
       "sources": {
         "samples/DefaultUIDashboard/Program.cs": "8a7ee9c377e3659cdb725faf8c7b88d97062e8647852b337e7120dad808e1364",
-        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "275c719fa22f4bba52a5a1d77738b053bdcb1d2bc6f72e59e9e3fef2bc07fef4",
+        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "c80fbc4e2509932334edf27b747542181d9a769f8294611a16817d98a7754508",
         "samples/DefaultUIDashboard/Screens/FormScreen.cs": "a8313813b8c968fe7d138d3bd038fe6a2d33ceec1b0909a5c2669c9eafcf4ee9"
       }
     },
@@ -99,7 +99,7 @@
       "still": "hero.png",
       "sources": {
         "samples/DefaultUIDashboard/Program.cs": "8a7ee9c377e3659cdb725faf8c7b88d97062e8647852b337e7120dad808e1364",
-        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "275c719fa22f4bba52a5a1d77738b053bdcb1d2bc6f72e59e9e3fef2bc07fef4",
+        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "c80fbc4e2509932334edf27b747542181d9a769f8294611a16817d98a7754508",
         "samples/DefaultUIDashboard/Screens/ConsoleData.cs": "abcb0a957c3823167118ea3f6ea2f100dc9e0aab969910388f3e3d4c4c91403e",
         "samples/DefaultUIDashboard/Screens/PaymentsPage.cs": "dd9f83bf6cdc303deb07ae77658404783f65d999647074a2b6d5792b304f7dda",
         "samples/DefaultUIDashboard/Screens/ChartsScreen.cs": "991dc99192c2e18b181424fbe3e260262387b8e02ed84d50cb120aeef8ad01c3",

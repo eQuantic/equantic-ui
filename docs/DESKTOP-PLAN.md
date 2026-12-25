@@ -361,8 +361,8 @@ editor suggestion) is a decision, not an oversight. Newest first.
   through the existing protocol. Shipped for the three factory-bearing nodes with semantic
   init-only props: `Pressable` (+label, selected, disabled, pressedBackground, expanded), `Link`
   (+label, current — and the vocabulary twin gained the typed `current` the C# side already had),
-  `TextEntry` (+label, placeholder, disabled, obscure). Composite/modal machinery (`Role`,
-  `Mixed`, `InitialFocus`) stays initializer-only on purpose — it belongs to the components that
+  `TextEntry` (+label, placeholder, disabled, obscure). Composite machinery (`Role`,
+  `Mixed`) stays initializer-only on purpose — it belongs to the components that
   own those patterns. Pinned by `FactorySemanticSurfaceTests` (factory call → rendered ARIA).
 - **`TypeRole.Body` does not exist** (2026-08-25, OS Cleaner F0): the ramp's body rungs are
   `BodyL/BodyM` (the dense-scale work split them). Second and third consumers hit the same
