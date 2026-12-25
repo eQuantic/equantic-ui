@@ -20,8 +20,10 @@ import { PanelPlacement$down } from '../shared/components/PanelPlacement$down';
 import { PanelPlacement$edges } from '../shared/components/PanelPlacement$edges';
 import { cutEdgeOf, scaleOf } from './box-edges';
 import {
+  LAYER,
+  RAISED,
   isInTopLayer,
-  isLeaving,
+  isOverEveryPanel,
   leaveTopLayer,
   raiseLayers,
   stepDown,
@@ -51,8 +53,8 @@ interface Written {
   readonly now: string;
 }
 
-/** What the last placing of a panel wrote. */
-const written = new WeakMap<HTMLElement, Written[]>();
+/** What the last placing of each panel wrote. */
+const written = new Map<HTMLElement, Written[]>();
 
 /** The box a panel was cut at, which scrolls what it holds. */
 const cut = new WeakMap<HTMLElement, HTMLElement>();
@@ -74,14 +76,28 @@ function write(panel: HTMLElement, element: HTMLElement, property: string, value
   written.set(panel, all);
 }
 
-/** Puts back what the last placing wrote, the last write first, since one property may be written twice. A property a
- * render has written since is the app's, and it stays. */
+/** Puts back what the last placing of a panel wrote, on the elements `at` gives for the ones it wrote on, the last write
+ * first, since one property may be written twice. A property a render has written since is the app's, and it stays. */
+function putBackOn(panel: HTMLElement, at: (element: HTMLElement) => HTMLElement): void {
+  for (const { element, property, before, now } of [...(written.get(panel) ?? [])].reverse()) {
+    const { style } = at(element);
+    if (style.getPropertyValue(property) === now) style.setProperty(property, before);
+  }
+}
+
 function putBack(panel: HTMLElement): void {
-  for (const { element, property, before, now } of (written.get(panel) ?? []).reverse())
-    if (element.style.getPropertyValue(property) === now)
-      element.style.setProperty(property, before);
+  putBackOn(panel, (element) => element);
   written.delete(panel);
   cut.delete(panel);
+}
+
+/** Makes `copy`, a clone of `item`, hold its panels as their components made them, each hung from its own anchor: what placed
+ * the open ones of `item` in the window would place these against the copy. */
+export function hangCopied(item: HTMLElement, copy: HTMLElement): void {
+  const [from, to] = [item, copy].map((of) => [of, ...of.querySelectorAll<HTMLElement>('*')]);
+  for (const panel of written.keys())
+    if (item.contains(panel)) putBackOn(panel, (element) => to[from.indexOf(element)]);
+  to.filter((element) => element.hasAttribute(RAISED)).forEach(stepDown);
 }
 
 /** Puts a panel back in the page, and the scrim under it: for good, or `forNow`, while its anchor is out of sight. */
@@ -171,15 +187,14 @@ function barOf(box: HTMLElement): number {
   return box.offsetWidth - box.clientWidth - borders;
 }
 
-/** Where the boxes that scroll an element show it, from the nearest out: up to a panel of the top layer or a box fixed to the
- * window, which nothing around it scrolls. */
+/** Where the boxes that scroll an element show it, from the nearest out: up to a panel of the top layer, which may scroll it
+ * itself, or a box fixed to the window, since nothing around either scrolls it. */
 function* scrollersOf(element: HTMLElement): Generator<DOMRect> {
   for (let box = element.parentElement; box && box !== document.body; box = box.parentElement) {
-    if (isInTopLayer(box)) return;
     const look = getComputedStyle(box);
     if (/auto|scroll/.test(look.overflowX + look.overflowY) || box.matches(TABLE_VIEW))
       yield cutEdgeOf(box, look);
-    if (look.position === 'fixed') return;
+    if (look.position === 'fixed' || isInTopLayer(box)) return;
   }
 }
 
@@ -214,9 +229,11 @@ function keepAcross(panel: HTMLElement): void {
   if (Math.abs(across) > 0.5) write(panel, panel, 'translate', `${across}px 0px`);
 }
 
-/** Puts one panel of the top layer where the window has room for it, `anchor` being its host's box. */
-function stand(panel: HTMLElement, host: HTMLElement, anchor: DOMRect): void {
+/** Puts one panel of the top layer where the window has room for it. The anchor is measured from here on, with the panel out
+ * of the page: in it, a panel under the foot of a short page gives the window a scrollbar, and the anchor less room. */
+function stand(panel: HTMLElement, host: HTMLElement): void {
   const look = getComputedStyle(panel);
+  const anchor = host.getBoundingClientRect();
   const [, side, end] = EDGE.exec(panel.className) ?? [];
   const above = side === 't';
   // Drawn at its own size whatever scales its anchor, so what it takes of the anchor is the anchor's as it is drawn.
@@ -310,29 +327,48 @@ function isFilled(panel: HTMLElement): void {
   if (empties.delete(panel)) fills?.unobserve(panel);
 }
 
+/** What fades a panel with it in the page: the layer it is in, and what comes in and goes out in one (`Presence`). */
+const FADES = `${LAYER}, [data-eq-exit]`;
+
+/** How strongly what holds a panel is drawn now, 0 to 1. */
+function strengthOf(host: HTMLElement): number {
+  let strength = 1;
+  for (let at = host.closest(FADES); at; at = at.parentElement?.closest(FADES) ?? null)
+    strength *= Number(getComputedStyle(at).opacity || 1);
+  return strength;
+}
+
+/** Whether an element is still a panel in the page: a keyless one is written again in place, for whatever stands there. */
+const isPanel = (element: HTMLElement): boolean => element.isConnected && element.matches(PANEL);
+
+/** Lets go of an element that is a panel no more, as it was before it was placed. */
+function release(element: HTMLElement): void {
+  putBack(element);
+  lower(element);
+  placed.delete(element);
+  isFilled(element);
+}
+
 /** Places one panel, measured as its component made it: over the page while it is open and its anchor in sight, and in the
  * page otherwise. */
 export function placePanel(panel: HTMLElement): void {
-  const host = panel.parentElement;
+  if (!isPanel(panel)) return release(panel);
+  const host = panel.parentElement!;
   const scrolled = cut.get(panel) ?? panel;
   const offset = scrolled.scrollTop;
   putBack(panel);
-  // One that left the page, or whose element a pass gave to other content: a keyless element is written again in place.
-  if (!host || !panel.isConnected || !panel.matches(PANEL)) {
-    lower(panel);
-    placed.delete(panel);
-    isFilled(panel);
-    return;
-  }
-  // Nothing around a panel of the top layer fades it, so one in a layer on its way out fades by itself, on the same clock.
-  if (isLeaving(host)) panel.classList.add('eq-presence-exit-fade');
   const open = !isClosed(panel);
   const anchor = host.getBoundingClientRect();
   // Where the page lays the anchor out at all.
   const laid = anchor.width > 0 || anchor.height > 0;
   const shows = open && laid && hostShows(host, anchor);
-  if (shows && raise(panel, host)) stand(panel, host, anchor);
-  else {
+  if (shows && raise(panel, host)) {
+    stand(panel, host);
+    // Nothing around it fades it there, so it is drawn as strongly as what holds it is, in each frame of a fade. A property
+    // of its own beside the `opacity` a panel that glides, and a hint, move by themselves.
+    const strength = strengthOf(host);
+    if (strength < 1) write(panel, panel, 'filter', `opacity(${strength})`);
+  } else {
     lower(panel, open);
     if (open) keepAcross(panel);
     // A closed one that stays mounted, to glide, counts in what a scroller around it scrolls to, and would leave it as it is
@@ -351,7 +387,7 @@ export function placePanel(panel: HTMLElement): void {
 }
 
 /** Everything a panel is placed by, as it is now: its anchor's box and whether the scrollers show it, the panel's own size and
- * that of what it scrolls, what the app says of it, where it and its scrim are drawn, and the window. */
+ * that of what it scrolls, what the app says of it, where it and its scrim are drawn, how strongly, and the window. */
 function standing(panel: HTMLElement, host: HTMLElement): string {
   const anchor = host.getBoundingClientRect();
   const { scrollWidth, scrollHeight } = cut.get(panel) ?? panel;
@@ -360,7 +396,8 @@ function standing(panel: HTMLElement, host: HTMLElement): string {
     ...[anchor.left, anchor.top, anchor.width, anchor.height, hostShows(host, anchor)],
     ...[panel.offsetWidth, panel.offsetHeight, scrollWidth, scrollHeight],
     ...[panel.className, panel.style.cssText, getComputedStyle(host).direction],
-    ...[isInTopLayer(panel), scrim && isInTopLayer(scrim), windowWidth(), windowHeight()],
+    ...[isInTopLayer(panel), scrim && isInTopLayer(scrim), strengthOf(host)],
+    ...[windowWidth(), windowHeight()],
   ].join();
 }
 
@@ -398,10 +435,10 @@ function showActiveOption(panel: HTMLElement): void {
 
 /** The panels a pass places: every anchored panel but a hover-revealed one, which is placed as it is revealed, and after
  * that for as long as it is. A panel's own host says which it is, never an ancestor: a menu opened inside a tooltip's panel
- * is open all the same (found by the review). */
+ * is open all the same (found by the review). The panels of a carried copy are a picture, and move with it. */
 function openPanels(): Set<HTMLElement> {
   const open = [...document.querySelectorAll<HTMLElement>(PANEL)].filter(
-    (panel) => !panel.parentElement?.matches(HOVER_HOST),
+    (panel) => !panel.parentElement?.matches(HOVER_HOST) && !isOverEveryPanel(panel),
   );
   return new Set([...open, ...placed.keys()]);
 }
@@ -442,11 +479,11 @@ function follow(): void {
   if (placed.size > 0) watch();
 }
 
-/** Whether anything a panel was placed by is another now. */
+/** Whether anything a panel was placed by is another now. A closed one takes no room, and has not moved while it does so. */
 function hasMoved(panel: HTMLElement): boolean {
-  const host = panel.parentElement;
-  if (!host || !panel.isConnected || !panel.matches(PANEL) || isClosed(panel)) return true;
-  return standing(panel, host) !== placed.get(panel);
+  if (!isPanel(panel)) return true;
+  if (isClosed(panel)) return placed.has(panel) || panel.style.getPropertyValue('scale') !== '0';
+  return standing(panel, panel.parentElement!) !== placed.get(panel);
 }
 
 /** Places the panels held in `box` again, whose content moved in this very frame, after `follow` had looked at it. */
@@ -460,6 +497,9 @@ let installed = false;
  * keyboard is on, and the page-wide listeners (the window's size, a hover-revealed panel that shows) are installed once. */
 export function commitAnchoredPanels(): void {
   if (typeof document === 'undefined') return;
+  // First of all: what took a panel's element may be a dialog, or a box of the page.
+  for (const panel of new Set([...placed.keys(), ...written.keys()]))
+    if (!isPanel(panel)) release(panel);
   raiseLayers();
   placeMovedPanels();
   openPanels().forEach(showActiveOption);

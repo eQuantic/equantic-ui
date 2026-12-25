@@ -22,6 +22,7 @@ import { afterWrite } from '../shared/after-write';
 import { num, tokenValue } from '../shared/css-values';
 import { getPhotonTheme } from '../shared/photon-context';
 import type { SortableTheme } from '../shared/theme-slots';
+import { hangCopied } from './anchor-panels';
 import type { ClickGuards } from './click-guard';
 import { followPointer, pointerDownDelegate } from './pointer-gesture';
 import { holdShortcuts } from './shortcuts';
@@ -51,6 +52,7 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
     element.removeAttribute('id');
     for (const mark of marks) element.removeAttribute(mark);
   }
+  hangCopied(item, copy);
   copy.setAttribute('aria-hidden', 'true');
   // Laid over the page outside the app's root, so what the item inherits from its ancestors comes with it.
   keepSectionValues(item, copy);

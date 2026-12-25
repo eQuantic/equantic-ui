@@ -9,7 +9,7 @@
  */
 
 /** What the stylesheet finds a raised element by, to take back what a browser's own sheet gives a popover. */
-const RAISED = 'data-eq-raised';
+export const RAISED = 'data-eq-raised';
 
 /** What stays over every panel, whenever one is raised: a carried copy, and the dev loop's error card. */
 const topmost = new Set<HTMLElement>();
@@ -18,12 +18,20 @@ const topmost = new Set<HTMLElement>();
  * with its anchor keeps its place among them. */
 const raised = new Set<HTMLElement>();
 
-/** The dialogs and the toasts a pass has seen in the page, which are under what was raised after them. */
-const seen = new WeakSet<HTMLElement>();
+/** A dialog, a toast or an app's own layer (`Overlay`). */
+export const LAYER = '.eq-overlay';
 
-/** Whether the layer that holds `element` is on its way out: the page has it no more, and it is drawn for as long as it takes
- * to fade (`reconciler.ts`). */
-export const isLeaving = (element: Element): boolean => element.closest('[data-eq-exiting]') !== null;
+/** The layers the last pass left in the page, each as it was then. */
+const layers = new Map<HTMLElement, LayerState>();
+
+type LayerState = 'closed' | 'dialog' | 'toast';
+
+/** What a layer is now: one that stays mounted, to fade both ways, is in the page while it is closed (`lowering/overlay.ts`). */
+const stateOf = (layer: Element): LayerState =>
+  layer.hasAttribute('inert') ? 'closed' : layer.matches('.eq-overlay-passthrough') ? 'toast' : 'dialog';
+
+/** Whether a layer keeps the focus in it: an open dialog (`focus-manager.ts`), where the window shows the arm it is in. */
+const holdsTheFocus = (layer: HTMLElement): boolean => layer.hasAttribute('data-eq-trap') && layer.offsetWidth > 0;
 
 /** Whether `element` is drawn there now. The browser puts back in the page one a render moves in the document. */
 export function isInTopLayer(element: Element): boolean {
@@ -67,17 +75,44 @@ function stayingOnTop(): Set<HTMLElement> {
 }
 
 /**
- * Raises the dialogs and the toasts a pass opened over the panels that are open already, as Photon's layers and Flutter's
- * overlays go: the last one opened is on top. With no panel open they stay in the page, where the stylesheet has them, and so
- * do those that were there before the panel. One the pass moved in the document, as a layer on its way out is, goes back up.
+ * Raises the layers a pass opened over the panels that are open already, as Flutter's overlays go: the last one opened is on
+ * top. With no panel open they stay in the page, where the stylesheet has them, and so do those that were open before the
+ * panel. One the pass moved in the document, as a layer on its way out is, goes back up, and one that stays mounted stays
+ * where it is while it fades out, and opens anew the next time.
+ *
+ * Among dialogs it is the later in the document that is on top, as it is with no panel open and on Photon: it has the focus,
+ * and it hears Escape first. What opens before an open dialog waits under it, and is raised once that one closed.
+ *
+ * The element says little of which layer it is: a keyless one is written again in place, so what stands after a layer that
+ * closed takes its element, and is no layer, and a dialog takes the one of the toast that stood there, and has just opened.
  */
 export function raiseLayers(): void {
   for (const each of raised) if (!each.isConnected) raised.delete(each);
-  for (const layer of document.querySelectorAll<HTMLElement>('.eq-overlay')) {
-    if (raised.has(layer) || (raised.size > 0 && !seen.has(layer))) toTopLayer(layer);
-    seen.add(layer);
+  for (const layer of layers.keys()) {
+    if (layer.isConnected && layer.matches(LAYER)) continue;
+    layers.delete(layer);
+    leaveTopLayer(layer);
   }
+  const all = [...document.querySelectorAll<HTMLElement>(LAYER)];
+  const front = all.reduce((last, layer, at) => (holdsTheFocus(layer) ? at : last), -1);
+  all.forEach((layer, at) => {
+    const is = stateOf(layer);
+    if (is === layers.get(layer) || is === 'closed') {
+      layers.set(layer, is);
+      if (raised.has(layer)) toTopLayer(layer);
+      return;
+    }
+    leaveTopLayer(layer);
+    layers.delete(layer);
+    if (at < front) return;
+    layers.set(layer, is);
+    if ([...raised].some((each) => layers.get(each) !== 'closed')) toTopLayer(layer);
+  });
 }
+
+/** Whether `element` is in something that stays over every panel, which is a picture or the dev loop's own. */
+export const isOverEveryPanel = (element: Element): boolean =>
+  [...topmost].some((over) => over.contains(element));
 
 /** Raises `element`, and keeps it over what is raised after it for as long as it is in the page. */
 export function keepOnTop(element: HTMLElement): void {

@@ -35,7 +35,7 @@ internal sealed class ScrollState : IDisposable
     /// <summary>
     /// Where <paramref name="scroll"/> stands, as asked: where its request says while the view has not honoured it, where
     /// the view stood on this axis, or the node's own <c>Offset</c> for a view that opens. Clamped by whoever measures it,
-    /// who alone knows the range, and written by nobody until <see cref="Settle"/>.
+    /// who alone knows the range, and written by nobody until <see cref="Settle(ScrollView, float, float)"/>.
     /// </summary>
     public float Standing(ScrollView scroll) =>
         Pending(scroll) is { } request ? Asked(request.Offset)

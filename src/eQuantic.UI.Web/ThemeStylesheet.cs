@@ -351,6 +351,9 @@ public static class ThemeStylesheet
         // author who wants a list shorter than its room says it: `MaxHeight = SizeValue.WindowMinus(88)`.
         css.AppendLine(".eq-anchor-panel { position: absolute; z-index: 1050; width: max-content; "
             + "max-width: min(92vw, 420px); max-height: 100vh; overflow-y: auto; }");
+        // Raised, it is out of the page before it is placed: hung there under its anchor for the moment it is measured in, it
+        // gave a page no taller than the window a scrollbar, and the anchor was read with less room than it has.
+        css.AppendLine(".eq-anchor-panel[data-eq-raised] { position: fixed; }");
         // A PAINTED scrim (ScrimStyle) must dim the page, never its own anchor: the anchor lifts
         // between the scrim (1040) and the panel (1050).
         css.AppendLine(".eq-anchor-above { position: relative; z-index: 1045; }");
