@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using eQuantic.UI.Native.Components;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Native.Shell.Windows.Accessibility;
@@ -208,7 +209,7 @@ internal sealed unsafe class UiaElement : UiaProvider
         get
         {
             var facts = Offering(UiaPattern.Text);
-            if (facts.Node.Selection is not { } selection) return [];
+            if (facts.Selection is not { } selection) return [];
             var length = facts.Value.Length;
             return [new UiaTextRange(this, Math.Clamp(selection.Start, 0, length), Math.Clamp(selection.End, 0, length))];
         }
@@ -216,6 +217,18 @@ internal sealed unsafe class UiaElement : UiaProvider
 
     /// <summary>The whole of the field's text.</summary>
     public UiaTextRange DocumentRange => new(this, 0, Text.Length);
+
+    /// <summary>What shows of the field's text, as near as the node says it: the lines around the caret, which are its
+    /// value, out of a longer text, and all of it otherwise.</summary>
+    public UiaTextRange VisibleRange
+    {
+        get
+        {
+            var node = Offering(UiaPattern.Text).Node;
+            var start = FieldReading.ValueStart(node);
+            return new UiaTextRange(this, start, start + (node.Value?.Length ?? 0));
+        }
+    }
 
     /// <summary>
     /// Selects a span of the field, from <paramref name="start"/>, the anchor, to <paramref name="end"/>, the caret: the
