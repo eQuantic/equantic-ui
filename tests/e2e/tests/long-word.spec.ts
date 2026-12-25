@@ -9,6 +9,7 @@ import { hydration, nextFrames, open } from '../support/pages';
  * jsdom lays nothing out, so this is the browser's own answer: on what the server wrote, with no script, and on what the
  * browser's lowering writes.
  */
+// Firefox too: where a word breaks is each engine's own answer (#2912).
 
 const WORD = 'Datenschutzerklärungsformularübersicht';
 

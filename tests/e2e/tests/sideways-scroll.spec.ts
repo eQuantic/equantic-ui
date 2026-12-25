@@ -8,6 +8,7 @@ import { hydration, nextFrames, open } from '../support/pages';
  *
  * jsdom lays nothing out, so this is the browser's own answer.
  */
+// Firefox too: where a sideways view ends is each engine's own answer (#2938).
 
 type Scene = 'line' | 'box' | 'column' | 'row' | 'word' | 'paragraph' | 'chips' | 'cards' | 'short' | 'stated' | 'gate' | 'nested' | 'heading'
   | 'a run of a line' | 'a run of chips' | 'a run of a box' | 'button' | 'chip' | 'switch' | 'pressable' | 'loop';
