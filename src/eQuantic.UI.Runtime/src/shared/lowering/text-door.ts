@@ -6,25 +6,11 @@
 import type { EventHandler, HtmlNode } from '../../core/types';
 import { ClipboardRefused, CodeSurfaceClipboard, browserPastesOn } from '../code-surface-clipboard';
 import { modifiersOf } from '../css-values';
-import type { TextReadingLike } from '../nodes';
+import type { TextDoorModelLike, TextReadingLike } from '../nodes';
 import type { KeyboardConventionValue } from '../enums.generated';
+import { keyboardConvention, unmodifiedKey } from '../../dom/keyboard';
 import { TAKES_KEY_FIRST } from '../../dom/shortcuts';
 import { px } from './styles';
-
-/**
- * The model a TEXT DOOR feeds (C# twins: `ICodeSurfaceModel`, `ISheetSurfaceModel`): what a key, some text,
- * a composition, the clipboard's events and focus are told, the same members on both surfaces.
- */
-interface TextDoorModel {
-  handleKey(key: string, modifiers: number, convention: KeyboardConventionValue, clipboard: unknown): boolean;
-  handleText(text: string): boolean;
-  setComposition(text: string): boolean;
-  copyText(): string;
-  cut(): string;
-  paste(text: string): boolean;
-  focusChanged(focused: boolean): void;
-  claimsEscape(convention: KeyboardConventionValue): boolean;
-}
 
 /**
  * THE TEXT DOOR, one for every surface that keeps its text to itself: the code surface and the sheet
@@ -44,7 +30,7 @@ interface TextDoorModel {
  */
 export function openTextDoor(
   input: HtmlNode,
-  model: TextDoorModel,
+  model: TextDoorModelLike,
   changed: () => void,
   clipboard: CodeSurfaceClipboard | null,
   leftToBrowser: (event: KeyboardEvent) => boolean,
@@ -68,7 +54,7 @@ export function openTextDoor(
     }
     let claimed: boolean;
     try {
-      claimed = model.handleKey(event.key, modifiers(event, convention), convention, clipboard);
+      claimed = model.handleKey(event.key, modifiers(event, convention), convention, clipboard, unmodifiedKey(event));
     } catch (error) {
       if (!(error instanceof ClipboardRefused)) throw error;
       claimed = false;
@@ -299,20 +285,6 @@ function remember(state: CompositionState, text: string): void {
   setTimeout(() => {
     if (state.committed === text) state.committed = null;
   }, 0);
-}
-
-/**
- * Which keyboard tradition this browser's user lives in (the C# `KeyboardConvention`): Apple's on a
- * Mac, an iPad or an iPhone, the standard one everywhere else. Asked of the platform the browser
- * reports — the one fact only the host has, and the one thing a model must never guess.
- */
-export function keyboardConvention(): 'apple' | 'standard' {
-  if (typeof navigator === 'undefined') return 'standard';
-  const platform =
-    (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
-    navigator.platform ??
-    '';
-  return /mac|iphone|ipad|ipod/i.test(platform) ? 'apple' : 'standard';
 }
 
 /** The modifier that makes a deletion take a word: ⌥ on Apple, Ctrl (Command there) elsewhere. */
