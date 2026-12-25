@@ -6,6 +6,7 @@ using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 using Xunit;
+using static eQuantic.UI.Components.UI;
 
 namespace eQuantic.UI.Native.Engine.Tests;
 
@@ -116,7 +117,7 @@ public class FieldLinesHostTests
         public void Grow() => SetState(() => _lines = 4);
 
         public override VisualNode Build(ComponentContext context) =>
-            UI.Column(children: [new TextInput("held", _ => { }, "Note", lines: _lines)]);
+            Column(children: [new TextInput("held", _ => { }, "Note", lines: _lines)]);
     }
 
     [Fact]
