@@ -108,6 +108,12 @@ public class IteratorBodyConformanceTests
         // One that ends by what a `for` steps by, and one a catch around its loop takes out of it.
         "IEnumerable<string> Of() { var i = 0; var xs = new[] { \"b\", null }; for (var s = \"a\"; ; s = xs[i++] ?? throw new InvalidOperationException(\"done\")) yield return s; } try { return string.Join(\",\", Of()); } catch (InvalidOperationException e) { return e.Message; }",
         "IEnumerable<int> Of() { var n = 0; try { while (true) { if (n > 2) throw new InvalidOperationException(\"done\"); n++; } } catch (InvalidOperationException) { } yield return n; } return string.Join(\",\", Of());",
+        // One declared inside a loop that disposes what it reads, one a `finally` ends, and one ended by what a method throws.
+        "var total = 0; foreach (var x in new List<int> { 1, 2 }) { IEnumerable<int> Twice() { yield return x; yield return x; } total += Twice().Sum(); } return total.ToString();",
+        "try { IEnumerable<int> Of() { yield return 1; yield return 2; } return Of().First().ToString(); } catch (InvalidOperationException) { return \"none\"; }",
+        "IEnumerable<int> Of() { var n = 0; while (true) { if (n > 2) throw n switch { 3 => new InvalidOperationException(\"three\"), _ => new InvalidOperationException(\"more\") }; yield return n++; } } try { return Of().Sum().ToString(); } catch (InvalidOperationException e) { return e.Message; }",
+        "IEnumerable<int> Of() { var n = 0; while (true) { try { yield return n; } finally { if (n++ > 2) throw new InvalidOperationException(\"done\"); } } } try { return Of().Sum().ToString(); } catch (InvalidOperationException e) { return e.Message; }",
+        "IEnumerable<int> Of() { var left = new Queue<int>(new[] { 1, 2 }); var read = new List<int>(); try { while (true) read.Add(left.Dequeue()); } catch (InvalidOperationException) { } foreach (var x in read) yield return x; } return string.Join(\",\", Of());",
         // Operators, of a class and of a record.
         "var a = new Span2 { From = 1, To = 3 }; var b = new Span2 { From = -1, To = 1 }; return string.Join(\",\", a + b) + \"|\" + string.Join(\",\", ~b);",
         "return string.Join(\",\", new Pair(1, 2) * 2);",

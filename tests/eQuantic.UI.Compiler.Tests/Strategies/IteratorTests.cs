@@ -133,6 +133,22 @@ public class IteratorTests
     [InlineData("var i = 0; while (true) { if (i > 2) yield break; yield return i; while (true) i++; }")]
     // One a `goto` makes.
     [InlineData("again: yield return 1; goto again;")]
+    // Constants asked of a relational pattern, and the arms that take every value by their type or part by part.
+    [InlineData("const int most = 0; var i = 0; while (true) yield return most is > 0 ? throw new Exception(\"never\") : i++;")]
+    [InlineData("const int most = 0; var i = 0; while (true) { if (most is > 0 and < 9 && i == most) yield break; yield return i++; }")]
+    [InlineData("const int most = 0; var i = 0; while (true) { switch (most) { case > 0: yield break; } yield return i++; }")]
+    [InlineData("const double most = double.NaN; var i = 0; while (true) { switch (most) { case > 0: case <= 0: yield break; } yield return i++; }")]
+    [InlineData("var i = 0; while (true) yield return (i++ % 2) switch { 0 => 1, 1 => 2, int k => throw new Exception(k.ToString()) };")]
+    [InlineData("var i = 0; while (true) yield return (i++ % 2, 0) switch { (0, 0) => 1, (1, 0) => 2, (_, _) => throw new Exception(\"none\") };")]
+    [InlineData("var i = 0; while (true) yield return (i++ % 2, 0) switch { (0, 0) => 1, (1, 0) => 2, var (a, b) => throw new Exception(\"none\") };")]
+    [InlineData("var i = 0; while (i is int n) yield return i++;")]
+    [InlineData("var i = 0; while (i is int) yield return i++;")]
+    // A `try` around the loop that hangs, with nothing in it to throw, inside another loop that has a way out.
+    [InlineData("var i = 0; while (true) { try { while (true) i++; } catch (Exception) { } if (i > 2) yield break; yield return i; }")]
+    [InlineData("var i = 0; try { while (true) i++; } catch (Exception) { } yield return i;")]
+    // What a `finally` throws, taken inside the loop, whatever left the `try`.
+    [InlineData("var n = 0; while (true) { try { try { n++; } finally { if (n > 2) throw new InvalidOperationException(\"kept\"); } } catch (InvalidOperationException) { } yield return n; }")]
+    [InlineData("var n = 0; while (true) { try { try { n++; } finally { throw new InvalidOperationException(\"kept\"); } } catch (InvalidOperationException) { } yield return n; }")]
     // A throw in a filter, which C# reads as a filter that says no.
     [InlineData("var i = 0; while (true) { try { i++; } catch (Exception) when (i > 2 ? throw new Exception(\"unseen\") : false) { } yield return i; }")]
     public void EveryEndlessShape_IsCaught(string loop)
@@ -171,6 +187,20 @@ public class IteratorTests
     // A loop that never runs.
     [InlineData("yield return 1; if (false) while (true) yield return 2;")]
     [InlineData("yield return 1; yield break; while (true) yield return 2;")]
+    // A throw whose value a `switch` chooses, as a statement, after a loop and as an arm behind a condition.
+    [InlineData("var n = 0; while (true) { if (n > 2) throw n switch { 3 => new ArgumentException(\"three\"), _ => new InvalidOperationException(\"more\") }; yield return n++; }")]
+    [InlineData("var code = 404; for (var i = 0; i < 3; i++) yield return i; throw code switch { 404 => new KeyNotFoundException(), _ => new InvalidOperationException() };")]
+    [InlineData("var i = 0; var xs = new string[] { \"a\", null }; while (true) yield return (xs[i++] ?? throw i switch { 2 => new ArgumentException(), _ => new InvalidOperationException() }).Length;")]
+    // A `finally` that throws, one a way out passes through, and one inside another.
+    [InlineData("var n = 0; while (true) { try { yield return n; } finally { if (n++ > 2) throw new InvalidOperationException(\"done\"); } }")]
+    [InlineData("var n = 0; while (true) { try { try { if (n > 2) yield break; } finally { n++; } } finally { n++; } yield return n; }")]
+    // A catch around the loop, which ends by what a method throws.
+    [InlineData("var left = new Queue<int>(new[] { 1, 2 }); var read = new List<int>(); try { while (true) read.Add(left.Dequeue()); } catch (InvalidOperationException) { } foreach (var x in read) yield return x;")]
+    [InlineData("var left = new Queue<int>(new[] { 1, 2 }); while (true) { var sum = 0; try { while (true) sum += left.Dequeue(); } catch (InvalidOperationException) { } if (sum == 0) yield break; yield return sum; }")]
+    // Relational patterns and types a value may not be of.
+    [InlineData("const int most = 3; var i = 0; while (true) { if (most is > 0 && i == most) yield break; yield return i++; }")]
+    [InlineData("object x = 1; var i = 0; while (x is int) { yield return i++; if (i > 2) x = \"a\"; }")]
+    [InlineData("int? x = 1; var i = 0; while (x is int) { yield return i++; if (i > 2) x = null; }")]
     // A `goto` that is left.
     [InlineData("var i = 0; again: yield return i++; if (i < 3) goto again;")]
     public void ALoopWithAWayOut_IsFine(string loop)
@@ -186,10 +216,22 @@ public class IteratorTests
     [InlineData("private static readonly Func<int> First = () => { IEnumerable<int> Of() { for (;;) yield return 1; } return Of().First(); };")]
     [InlineData("private Func<int> First { get; } = () => { IEnumerable<int> Of() { for (;;) yield return 1; } return Of().First(); };")]
     [InlineData("private int First() { int Inner() { IEnumerable<int> Of() { for (;;) yield return 1; } return Of().First(); } return Inner(); }")]
+    // Inside a `try` of the method that declares it, whose `catch` is not the iterator's.
+    [InlineData("private int First() { try { IEnumerable<int> Of() { while (true) yield return 1; } return Of().First(); } catch (Exception) { return 0; } }")]
     // Inside a call a `?.` rewrites, whose code is converted from a copy.
     [InlineData("private int First(int[]? xs) { return xs?.Select(x => { IEnumerable<int> From() { var i = x; while (true) yield return i++; } return From().First(); }).Sum() ?? 0; }")]
     public void AnIteratorThatNeverEnds_IsAnErrorWhateverDeclaresIt(string members) =>
         Endless(members).Should().BeTrue();
+
+    /// <summary>A local iterator's graph has the region of the method that declares it around its own, whose blocks are of
+    /// another graph: read as its own, an iterator with no loop at all was refused, or the build threw.</summary>
+    [Theory]
+    [InlineData("private int First() { try { IEnumerable<int> Of() { yield return 1; yield return 2; } return Of().First(); } catch (Exception) { return 0; } }")]
+    [InlineData("private int Total(IEnumerable<int> xs) { var total = 0; foreach (var x in xs) { IEnumerable<int> Twice() { yield return x; yield return x; } total += Twice().Sum(); } return total; }")]
+    [InlineData("private int Total(IEnumerable<int> xs) { lock (xs) { IEnumerable<int> Of() { for (var i = 0; i < 2; i++) yield return i; } return Of().Sum(); } }")]
+    [InlineData("private int First() { Func<int> f = () => { try { IEnumerable<int> Of() { yield return 1; } return Of().First(); } finally { } }; return f(); }")]
+    [InlineData("private int Total(IEnumerable<int> xs) { Func<int> f = () => { var total = 0; foreach (var x in xs) { IEnumerable<int> Of() { yield return x; } total += Of().Sum(); } return total; }; return f(); }")]
+    public void AnIteratorThatEnds_IsFineWhereverItIsDeclared(string members) => Endless(members).Should().BeFalse();
 
     [Fact]
     public void AnOperatorThatNeverEnds_IsAnErrorToo() =>
