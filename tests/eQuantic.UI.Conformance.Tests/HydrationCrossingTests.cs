@@ -110,7 +110,7 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         var (html, served, _) = await ServedAsync("/crossing-item");
 
         html.Should().Contain("shelf ada 1 2 10");
-        twins.DrawChanged(nameof(CrossingItemPage), served).Should().Equal("shelf ada 1 2 10", "shelf bob 3 4 10");
+        twins.DrawChanged(nameof(CrossingItemPage), "/crossing-item", served).Should().Equal("shelf ada 1 2 10", "shelf bob 3 4 10");
     }
 
     [Fact]
@@ -243,6 +243,21 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         drawn[1].Should().Be(drawn[0]);
     }
 
+    [Fact]
+    public async Task WhatIsNoData_StaysWithTheSideThatMadeIt()
+    {
+        // The navigator, an editor's controller, a form's and a node of the tree, kept in fields: each arrived as the
+        // public properties the serializer writes, over the one the browser's own field had made (#2771).
+        var (html, drawn) = await CrossAsync("/crossing-hands", nameof(CrossingHandsPage));
+
+        var expected = "data loaded | editor 2 7 | form True 0 | navigator held | mark".Split(" | ");
+        foreach (var line in expected) html.Should().Contain(line);
+        html.Should().Contain("\"_loaded\"").And.NotContain("\"_navigator\"").And.NotContain("\"_editor\"")
+            .And.NotContain("\"_form\"").And.NotContain("\"_mark\"");
+        drawn[0].Split(" | ").Should().Equal(expected);
+        drawn[1].Should().Be(drawn[0]);
+    }
+
     /// <summary>
     /// The page served for a load, and what its twin draws on the payload of that load and on the state
     /// a navigation to it receives.
@@ -250,7 +265,7 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     private async Task<(string Html, string[] Drawn)> CrossAsync(string path, string page)
     {
         var (html, served, navigated) = await ServedAsync(path);
-        return (html, twins.Draw(page, served, navigated));
+        return (html, twins.Draw(page, path, served, navigated));
     }
 
     /// <summary>The page the server writes, the payload it writes into the document, and the one a client navigation
