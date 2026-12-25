@@ -348,6 +348,7 @@ export class BuildOwner {
             if (!(parts == null) && !BuildOwner.standsIn(holder, parts)) continue;
             holder.sweepDeferred(this.frame);
         }
+        this.frame = this.frame + 1 | 0;
         this.rebuildingAll = false;
         for (const element of $eq.collections.listWalk(this._dirtyDeferred)) {
             if (element.isActive && element.dirty) $eq.collections.listAdd(this._dirtyNextFrame, element);
