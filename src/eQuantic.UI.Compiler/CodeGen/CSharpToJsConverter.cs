@@ -82,8 +82,8 @@ public class CSharpToJsConverter
     }
 
     /// <summary>The key a resolution in the browser names — see <see cref="BrowserServices.Key"/>.</summary>
-    internal string ServiceKey(string key, ITypeSymbol? service, string? requiredBy, SyntaxNode at) =>
-        BrowserServices.Key(key, service, requiredBy, at, _context);
+    internal string ServiceKey(string key, ITypeSymbol? service, string? requiredBy, SyntaxNode at, bool mayBePassed) =>
+        BrowserServices.Key(key, service, requiredBy, at, _context, mayBePassed);
 
     public void SetSemanticModel(SemanticModel? semanticModel)
     {
@@ -328,6 +328,7 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<TupleMemberAccessStrategy>();
         _strategyRegistry.Register<CheckedExpressionStrategy>();
         _strategyRegistry.Register<GuidTypeStrategy>();
+        _strategyRegistry.Register<RandomStrategy>(); // a draw from Random.Shared, the browser's own (#989)
         _strategyRegistry.Register<TimeParseStrategy>(); // Priority 16
         _strategyRegistry.Register<NamespaceRemovalStrategy>();
         _strategyRegistry.Register<NameofStrategy>(); // Priority 15

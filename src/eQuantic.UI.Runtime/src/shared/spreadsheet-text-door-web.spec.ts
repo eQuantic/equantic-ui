@@ -18,7 +18,7 @@ import { NameBox } from './components/NameBox';
 import { SizeValue } from './value-types';
 import { $eq } from './runtime-exports';
 import { Reconciler } from '../dom/reconciler';
-import { commitFocusTraps, resetFocusTraps } from '../dom/focus-trap';
+import { commitFocus } from '../dom/focus-commit';
 import { installFocusManager, resetFocusManager } from '../dom/focus-manager';
 import { commitShortcuts, resetShortcuts } from '../dom/shortcuts';
 import type { HtmlNode } from '../core/types';
@@ -329,13 +329,11 @@ describe('a formula written with help, through the door', () => {
 describe('a sheet at either end of a dialog', () => {
   afterEach(() => {
     document.body.innerHTML = '';
-    resetFocusTraps();
     resetFocusManager();
   });
 
   function inDialog(sheetFirst: boolean) {
     document.body.innerHTML = '';
-    resetFocusTraps();
     // The layer's Tab walk is the focus manager's closed-loop scope (#1897): its driver takes the Tab the trap took.
     resetFocusManager();
     installFocusManager();
@@ -353,7 +351,7 @@ describe('a sheet at either end of a dialog', () => {
     else layer.append(button, host);
     document.body.appendChild(layer);
     new Reconciler().reconcile(host, null, surfaceFor(sheet));
-    commitFocusTraps();
+    commitFocus();
     const textarea = host.querySelector('textarea')!;
     textarea.focus();
     return { sheet, textarea, button };

@@ -458,6 +458,27 @@ describe('what the server loaded stays with its component', () => {
     ]);
   });
 
+  it.each([
+    ['one that keeps its instance', 'App.HeldQuote', HeldQuote],
+    ['a stateless one', 'App.Quote', Quote],
+  ])('is not taken by a component the layout creates while a navigation is on its way, %s (#2770)', async (_, type, Row) => {
+    const entry = (symbol: string, price: number) => ({ [`r0/${type}@0.0.0`]: { symbol, price } });
+    served = entry('acme', 10);
+    const own = (symbols: string[]) => symbols.slice(0, 1).map((symbol) => keyed(new Row(symbol), symbol));
+
+    // The address moves first, and the layout builds twice before the next page's data arrives.
+    expect(await framed(own, ['beta'], ['beta'], entry('beta', 20))).toEqual(['acme=10;', 'beta=0;', 'beta=0;', 'beta=20;']);
+  });
+
+  it('KNOWN LIMIT: is shown beside the next item, with no key, until a navigation has brought its own (#2770)', async () => {
+    const entry = (symbol: string, price: number) => ({ 'r0/App.Quote@0.0.0': { symbol, price } });
+    served = entry('acme', 10);
+    const own = (symbols: string[]) => symbols.slice(0, 1).map((symbol) => new Quote(symbol));
+
+    // Nothing tells it from a row whose argument changed, which keeps what it loaded.
+    expect(await framed(own, ['beta'], entry('beta', 20))).toEqual(['acme=10;', 'beta=10;', 'beta=20;']);
+  });
+
   it('is not handed by a navigation to a row of the same arguments under another key', async () => {
     expect(await framed(named, ['twin:acme', 'acme', 'beta'], answer(11, 21))).toEqual([
       'acme=10;beta=20;',
