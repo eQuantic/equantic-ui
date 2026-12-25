@@ -833,6 +833,20 @@
         <RunProgram Program="chmod" Arguments="@(_EqMacModeArgument)" />
 
         <!--
+            Native code in a folder set aside (MacAppPayload.AsideFolder) is signed first and by itself: the deep signature
+            below signs the code it finds beside the executable, and what is under Resources it seals as data (#2965).
+        -->
+        <ItemGroup>
+            <_EqMacAsideCode Include="$(_EqBundleDir)/Contents/Resources/BaseDirectory/**/*.dylib;$(_EqBundleDir)/Contents/Resources/BaseDirectory/**/*.so" />
+            <_EqMacAsideSignArgument Include="force" Value="--force" />
+            <_EqMacAsideSignArgument Include="identity" Option="--sign" Value="$(_EqSignIdentity)" />
+            <_EqMacAsideSignArgument Include="hardened runtime" Option="--options" Value="runtime" Condition="'$(EqHardenedRuntime)' == 'true'" />
+            <_EqMacAsideSignArgument Include="@(_EqMacAsideCode)" Value="%(FullPath)" />
+        </ItemGroup>
+        <RunProgram Condition="'@(_EqMacAsideCode)' != ''"
+              Program="codesign" Arguments="@(_EqMacAsideSignArgument)" StandardOutputImportance="normal" />
+
+        <!--
             And SIGN it, ad hoc, under the bundle's own identifier. Without this the identity is
             whatever the apphost was signed as — "apphost" — and a capability that asks who is
             calling gets an answer that names nothing. Ad hoc is right for a development build: it
@@ -922,6 +936,16 @@
             <_EqShipModeArgument Include="executable" Value="$(_EqShipDir)/Contents/MacOS/$(AssemblyName)" />
         </ItemGroup>
         <RunProgram Program="chmod" Arguments="@(_EqShipModeArgument)" />
+        <!-- Native code in a folder set aside is signed first and by itself, as in the development bundle. -->
+        <ItemGroup>
+            <_EqShipAsideCode Include="$(_EqShipDir)/Contents/Resources/BaseDirectory/**/*.dylib;$(_EqShipDir)/Contents/Resources/BaseDirectory/**/*.so" />
+            <_EqShipAsideSignArgument Include="force" Value="--force" />
+            <_EqShipAsideSignArgument Include="identity" Option="--sign" Value="$(_EqSignIdentity)" />
+            <_EqShipAsideSignArgument Include="hardened runtime" Option="--options" Value="runtime" Condition="'$(EqHardenedRuntime)' == 'true'" />
+            <_EqShipAsideSignArgument Include="@(_EqShipAsideCode)" Value="%(FullPath)" />
+        </ItemGroup>
+        <RunProgram Condition="'@(_EqShipAsideCode)' != ''"
+              Program="codesign" Arguments="@(_EqShipAsideSignArgument)" StandardOutputImportance="normal" />
         <ItemGroup>
             <_EqShipSignArgument Include="force" Value="--force" />
             <_EqShipSignArgument Include="deep" Value="--deep" />

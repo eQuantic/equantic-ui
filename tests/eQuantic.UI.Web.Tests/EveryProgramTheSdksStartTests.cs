@@ -303,7 +303,17 @@ public class EveryProgramTheSdksStartTests
     }
 
     [UnixFact]
-    public void TheNativeSdk_HandsEachProgramOfAMacBundleItsArguments_AsTheyAre()
+    public void TheNativeSdk_HandsEachProgramOfAMacBundleItsArguments_AsTheyAre() => MacBundleCalls();
+
+    /// <summary>
+    /// A folder with a dot in its name goes under <c>Contents/Resources</c>, where <c>codesign --deep</c> seals code as data
+    /// and signs none of it (#2965). So a library in one is signed first, by itself, as the bundle around it is.
+    /// </summary>
+    [UnixFact]
+    public void TheNativeSdk_SignsALibraryInAFolderSetAside_BeforeTheBundleThatHoldsIt() =>
+        MacBundleCalls("runtimes/osx.10.10-x64/native/lib $x.dylib", "plug-ins 1.2/lib.so");
+
+    private void MacBundleCalls(params string[] aside)
     {
         const string identity = "Developer ID Application: A $b (T)";
         const string password = "pa$$ \"word\" `w`";
@@ -318,6 +328,23 @@ public class EveryProgramTheSdksStartTests
         File.WriteAllText(Path.Combine(directory, "obj", "Vectors.g.cs"), "");
         try
         {
+            string[] SetAside(string app) => [.. aside.Select(file =>
+            {
+                var path = $"{app}/Contents/Resources/BaseDirectory/{file}";
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, "");
+                File.WriteAllText(Path.Combine(Path.GetDirectoryName(path)!, "notes.txt"), "");
+                return path;
+            })];
+            var bundle = bin + "/" + AppName + ".app";
+            var ship = bin + "/publish/" + AppName + ".app";
+            string[] SignedFirst(string[] libraries) => libraries.Length == 0 ? [] :
+                [Call("codesign", ["--force", "--sign", identity, "--options", "runtime", .. libraries])];
+            var first = SignedFirst(SetAside(bundle));
+            // A published app is there before this build, which leaves its folder out.
+            string[] publishedBefore = aside.Length == 0 ? [] : ["--exclude", bin + "/publish"];
+            var firstShipped = SignedFirst(SetAside(ship));
+
             var probe = Path.Combine(directory, "probe.proj");
             new XDocument(new XElement("Project",
                 Properties(
@@ -353,8 +380,6 @@ public class EveryProgramTheSdksStartTests
 
             var tool = directory + "/tools $x/eqicon.dll";
             var icns = directory + "/obj/eQuantic/" + AppName + ".icns";
-            var bundle = bin + "/" + AppName + ".app";
-            var ship = bin + "/publish/" + AppName + ".app";
             var dmg = bin + "/publish/" + AppName + ".dmg";
             var zip = directory + "/obj/eQuantic/Cash$Flow.notarize.zip";
             var entitlements = directory + "/obj/eQuantic/Cash$Flow.entitlements";
@@ -363,11 +388,12 @@ public class EveryProgramTheSdksStartTests
                     "--also", "com.apple.security.cs.disable-library-validation;com.apple.security.cs.allow-jit",
                     "--hardened", "true"),
                 Call("dotnet", tool, "--source", directory + "/AppIcon.cs;" + directory + "/obj/Vectors.g.cs", "--macos", icns),
-                Call("dotnet", tool, "bundle", "--app", bundle, "--exec", "Cash$Flow", "--name", AppName,
+                Call("dotnet", [tool, "bundle", "--app", bundle, "--exec", "Cash$Flow", "--name", AppName,
                     "--id", "com.example.cash", "--version", "1.2.3", "--icns", icns,
                     "--capabilities", bin + "/Cash$Flow.dll", "--payload", bin + "/",
-                    "--exclude", bin + "/publish/", "--exclude", bin + "/osx-arm64"),
+                    "--exclude", bin + "/publish/", "--exclude", bin + "/osx-arm64", .. publishedBefore]),
                 Call("chmod", "+x", bundle + "/Contents/MacOS/Cash$Flow"),
+                .. first,
                 Call("codesign", "--force", "--deep", "--sign", identity, "--options", "runtime",
                     "--entitlements", entitlements, "--identifier", "com.example.cash", bundle),
                 Call("dotnet", tool, "--source", directory + "/AppIcon.cs;" + directory + "/obj/Vectors.g.cs", "--macos", icns),
@@ -375,6 +401,7 @@ public class EveryProgramTheSdksStartTests
                     "--id", "com.example.cash", "--version", "1.2.3", "--icns", icns,
                     "--capabilities", bin + "/Cash$Flow.dll", "--payload", bin + "/publish/", "--exclude", dmg),
                 Call("chmod", "+x", ship + "/Contents/MacOS/Cash$Flow"),
+                .. firstShipped,
                 Call("codesign", "--force", "--deep", "--sign", identity, "--options", "runtime",
                     "--entitlements", entitlements, "--identifier", "com.example.cash", ship),
                 Call("ditto", "-c", "-k", "--keepParent", ship, zip),

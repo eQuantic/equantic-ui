@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using eQuantic.UI.Build;
 using FluentAssertions;
 
@@ -179,5 +180,94 @@ public class MacAppPayloadTests : IDisposable
 
         File.Exists(Path.Combine(bundle, "Contents", "MacOS", "Stale.dll")).Should().BeFalse();
         File.Exists(Path.Combine(bundle, "Contents", "MacOS", "Acme.dll")).Should().BeTrue();
+    }
+
+    /// <summary>
+    /// <c>codesign</c> takes a folder with a dot in its name for a nested bundle, by the name alone, and refuses the whole
+    /// app over it (#2965). It is signed here by the real one, as the SDK asks it to, and the app finds each file where
+    /// <c>AppContext.BaseDirectory</c> says.
+    /// </summary>
+    [MacTheory]
+    [InlineData("assets-v1.2/a.json")]
+    [InlineData("assets/v1.2/a.json")]
+    [InlineData("assets/v1.2/more/v1.3/a.json")]
+    [InlineData(".config/a.json")]
+    [InlineData("assets/a.json")]
+    public void AContentFolder_WhateverItsName_IsSignedWithTheApp_AndIsWhereTheAppLooks(string content)
+    {
+        var bundle = SignedApp(content);
+
+        File.ReadAllText(Path.Combine(bundle, "Contents", "MacOS", content)).Should().Be("x");
+        // Built again, where the links of the build before stand, and then moved, as an app dragged to Applications is.
+        var moved = Path.Combine(_root, "Applications", "Pad.app");
+        Directory.CreateDirectory(Path.GetDirectoryName(moved)!);
+        Directory.Move(SignedApp(content), moved);
+        Codesign("--verify", "--deep", "--strict", moved);
+        File.ReadAllText(Path.Combine(moved, "Contents", "MacOS", content)).Should().Be("x");
+    }
+
+    /// <summary>What a package ships as a bundle stays beside the executable, where <c>--deep</c> signs its code. Under
+    /// <c>Resources</c> it would be sealed as data.</summary>
+    [MacTheory]
+    [InlineData("Player.framework/Resources/Info.plist")]
+    [InlineData("Player.bundle/Contents/Info.plist")]
+    [InlineData("Player.framework/Info.plist")]
+    public void ABundleInThePayload_IsSignedWhereItStands(string plist)
+    {
+        var folder = plist.Split('/')[0];
+        var bundle = SignedApp(plist);
+
+        new DirectoryInfo(Path.Combine(bundle, "Contents", "MacOS", folder)).LinkTarget.Should().BeNull();
+        Directory.Exists(Path.Combine(bundle, "Contents", "Resources", MacAppPayload.AsideFolder)).Should().BeFalse();
+    }
+
+    /// <summary>A folder that leaves the payload leaves the bundle, its files as its link, and what else is under
+    /// <c>Resources</c>, the app's icon, stays.</summary>
+    [MacFact]
+    public void AFolderSetAside_LeavesWithThePayload()
+    {
+        var bundle = SignedApp("assets-v1.2/a.json");
+        var icon = Path.Combine(bundle, "Contents", "Resources", "AppIcon.icns");
+        File.WriteAllText(icon, "icon");
+        Directory.Delete(Path.Combine(_root, "payload", "assets-v1.2"), recursive: true);
+
+        SignedApp("assets/a.json");
+
+        Directory.GetFileSystemEntries(Path.Combine(bundle, "Contents", "MacOS")).Select(Path.GetFileName)
+            .Should().BeEquivalentTo("Pad", "assets");
+        Directory.GetFileSystemEntries(Path.Combine(bundle, "Contents", "Resources")).Should().Equal(icon);
+    }
+
+    /// <summary>A minimal app over a payload that holds <paramref name="content"/>, signed and verified by the real
+    /// <c>codesign</c>, with the arguments <c>Sdk.targets</c> gives it for an ad hoc signature.</summary>
+    private string SignedApp(string content)
+    {
+        var payload = Path.Combine(_root, "payload");
+        var bundle = Path.Combine(_root, "Pad.app");
+        Given("payload/" + content);
+        File.Copy("/bin/ls", Path.Combine(payload, "Pad"), overwrite: true);
+        if (content.EndsWith("Info.plist", StringComparison.Ordinal)) File.WriteAllText(Path.Combine(payload, content), Plist("dev.player"));
+        Directory.CreateDirectory(Path.Combine(bundle, "Contents", "Resources"));
+        File.WriteAllText(Path.Combine(bundle, "Contents", "Info.plist"), Plist("dev.pad", "<key>CFBundleExecutable</key><string>Pad</string>"));
+
+        MacAppPayload.Populate(payload, bundle);
+
+        Codesign("--force", "--deep", "--sign", "-", "--identifier", "dev.pad", bundle);
+        Codesign("--verify", "--deep", "--strict", bundle);
+        return bundle;
+    }
+
+    private static string Plist(string id, string more = "") =>
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict>"
+        + $"<key>CFBundleIdentifier</key><string>{id}</string>{more}</dict></plist>";
+
+    private static void Codesign(params string[] arguments)
+    {
+        var start = new ProcessStartInfo("codesign") { RedirectStandardError = true };
+        foreach (var argument in arguments) start.ArgumentList.Add(argument);
+        using var process = Process.Start(start)!;
+        var said = process.StandardError.ReadToEnd();
+        process.WaitForExit();
+        process.ExitCode.Should().Be(0, "codesign {0} said: {1}", string.Join(' ', arguments), said);
     }
 }

@@ -18,6 +18,12 @@ namespace eQuantic.UI.Build;
 public static class MacAppPayload
 {
     /// <summary>
+    /// The folder of <c>Contents/Resources</c> that holds what cannot stand in <c>Contents/MacOS</c> under its own name
+    /// (<see cref="FolderSignedAsABundle"/>). The payload's alone, so that a rebuild may empty it: the icon is beside it.
+    /// </summary>
+    public const string AsideFolder = "BaseDirectory";
+
+    /// <summary>
     /// The files to place under <c>Contents/MacOS</c>, as paths relative to <paramref name="payloadDir"/>.
     /// <para>
     /// <paramref name="excluded"/> is for what PACKAGING itself writes into the payload directory
@@ -105,23 +111,64 @@ public static class MacAppPayload
     /// after the exclusion was fixed. Removing the directory first is exactly the sentence "the
     /// bundle is the payload".
     /// </para>
+    /// <para>
+    /// A folder <c>codesign</c> would take for a bundle (<see cref="FolderSignedAsABundle"/>) goes under
+    /// <see cref="AsideFolder"/>, and a link stands in its place, so the app finds its files where
+    /// <c>AppContext.BaseDirectory</c> says (#2965). The link is relative and stays inside the bundle, as a signature asks.
+    /// </para>
     /// </summary>
     public static int Populate(string payloadDir, string bundleDir, params string[] excluded)
     {
         var files = Select(payloadDir, excluded);
         var destination = Path.Combine(bundleDir, "Contents", "MacOS");
-        if (Directory.Exists(destination)) Directory.Delete(destination, recursive: true);
+        var aside = Path.Combine(bundleDir, "Contents", "Resources", AsideFolder);
+        foreach (var previous in new[] { destination, aside })
+            if (Directory.Exists(previous)) Directory.Delete(previous, recursive: true);
         Directory.CreateDirectory(destination);
 
+        var linked = new HashSet<string>(StringComparer.Ordinal);
         foreach (var relative in files)
         {
-            var target = Path.Combine(destination, relative);
+            var folder = FolderSignedAsABundle(payloadDir, relative);
+            var target = Path.Combine(folder is null ? destination : aside, relative);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             File.Copy(Path.Combine(payloadDir, relative), target, overwrite: true);
+            if (folder is not null && linked.Add(folder)) Link(Path.Combine(destination, folder), Path.Combine(aside, folder));
         }
 
         return files.Count;
     }
+
+    private static void Link(string path, string target)
+    {
+        var parent = Path.GetDirectoryName(path)!;
+        Directory.CreateDirectory(parent);
+        Directory.CreateSymbolicLink(path, Path.GetRelativePath(parent, target));
+    }
+
+    /// <summary>
+    /// The outermost folder of <paramref name="relative"/> that <c>codesign</c> takes for a nested bundle and that is none,
+    /// or null. Under <c>Contents/MacOS</c> it is one by its name alone, any name with a dot in it (<c>assets-v1.2</c>,
+    /// <c>.config</c>), and the whole app is refused as "bundle format unrecognized". A bundle a package ships, a
+    /// framework, is signed where it is.
+    /// </summary>
+    private static string? FolderSignedAsABundle(string payloadDir, string relative)
+    {
+        var segments = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        for (var depth = 1; depth < segments.Length; depth++)
+        {
+            if (!segments[depth - 1].Contains('.')) continue;
+            var folder = Path.Combine(segments[..depth]);
+            return IsBundle(Path.Combine(payloadDir, folder)) ? null : folder;
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether <paramref name="folder"/> has an <c>Info.plist</c> in one of the three places <c>codesign</c>
+    /// takes one from: under <c>Contents</c>, under <c>Resources</c>, or in the folder itself.</summary>
+    private static bool IsBundle(string folder) =>
+        new[] { "Contents", "Resources", "" }.Any(place => File.Exists(Path.Combine(folder, place, "Info.plist")));
 
     private static string EnsureTrailingSeparator(string path) =>
         path.EndsWith(Path.DirectorySeparatorChar) ? path : path + Path.DirectorySeparatorChar;
