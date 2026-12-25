@@ -4,8 +4,8 @@
  * (DesignSystemTsGeneratorTests pins this file byte-for-byte against the generator).
  */
 
-import { ColorToken, SpaceScale, ThemeValues, TypeScaling, TypeStyle, VariantColors, codeTokenColor } from './value-types';
-import type { AppTheme, ShadowSpec } from './value-types';
+import { ColorToken, ShadowSpec, SpaceScale, ThemeValues, TypeScaling, TypeStyle, VariantColors, codeTokenColor } from './value-types';
+import type { AppTheme } from './value-types';
 import type { ColorValue, CurveValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import { MotionSpec } from './primitive-values';
@@ -67,6 +67,7 @@ export const Motion = {
   state: new MotionSpec(200, Curve.standard),
   enter: new MotionSpec(300, Curve.decelerate),
   exit: new MotionSpec(200, Curve.accelerate),
+  exitFor: (enterMs: number): number => (Math.imul(enterMs, 2) / 3) | 0,
 } as const;
 
 /** The control ladder — every control of a given size measures the same (spec A12). */
@@ -284,12 +285,12 @@ const typeScale: Record<string, TypeStyle> = {
 };
 
 const elevations: ShadowSpec[] = [
-  { offsetY: 0, blur: 0, spread: 0, color: t(c(0, 0, 0, 0), c(0, 0, 0, 0)) },
-  { offsetY: 1, blur: 3, spread: 0, color: t(c(15, 23, 32, 26), c(0, 0, 0, 115)) },
-  { offsetY: 2, blur: 8, spread: 0, color: t(c(15, 23, 32, 31), c(0, 0, 0, 122)) },
-  { offsetY: 6, blur: 16, spread: -2, color: t(c(15, 23, 32, 41), c(0, 0, 0, 133)) },
-  { offsetY: 12, blur: 28, spread: -4, color: t(c(15, 23, 32, 51), c(0, 0, 0, 143)) },
-  { offsetY: 20, blur: 44, spread: -6, color: t(c(15, 23, 32, 66), c(0, 0, 0, 158)) },
+  new ShadowSpec(0, 0, 0, t(c(0, 0, 0, 0), c(0, 0, 0, 0))),
+  new ShadowSpec(1, 3, 0, t(c(15, 23, 32, 26), c(0, 0, 0, 115))),
+  new ShadowSpec(2, 8, 0, t(c(15, 23, 32, 31), c(0, 0, 0, 122))),
+  new ShadowSpec(6, 16, -2, t(c(15, 23, 32, 41), c(0, 0, 0, 133))),
+  new ShadowSpec(12, 28, -4, t(c(15, 23, 32, 51), c(0, 0, 0, 143))),
+  new ShadowSpec(20, 44, -6, t(c(15, 23, 32, 66), c(0, 0, 0, 158))),
 ];
 
 const shapeScale: Record<string, number> = {
@@ -395,6 +396,7 @@ export const photonTheme: AppTheme = {
   },
 };
 
+export interface PhotonTheme extends AppTheme {}
 /** The default theme by its name in C#: `PhotonTheme.Instance`, and `new PhotonTheme()` for another of it. */
 export class PhotonTheme {
   static readonly instance: AppTheme = Object.setPrototypeOf(photonTheme, PhotonTheme.prototype);

@@ -65,7 +65,7 @@ export class Markdown extends StatelessComponent {
         let code = $eq.withPatch(prose.withSize(codeSize), { mono: true, tracking: 0 });
         let spans: TextRun[] = [];
         for (const run of $eq.collections.listWalk(runs)) {
-            $eq.collections.listAdd(spans, new TextRun(run.text, null, false, { mono: run.code, styleOverride: run.code ? code : null, color: run.code ? style.inlineCodeColor ?? theme.textPrimary : null, weight: run.bold ? 'bold' : null, italic: run.italic, destination: run.isLink ? run.href : null }));
+            $eq.collections.listAdd(spans, $eq.withPatch(new TextRun(run.text), { mono: run.code, styleOverride: run.code ? code : null, color: run.code ? style.inlineCodeColor ?? theme.textPrimary : null, weight: run.bold ? 'bold' : null, italic: run.italic, destination: run.isLink ? run.href : null }));
         }
         return new Text('', body, style.bodyColor ?? theme.textSecondary, 0, null, false, false, null, 0, false, false, spans);
     }

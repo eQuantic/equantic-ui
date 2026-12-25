@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { withPatch } from '../eq';
 import { hydrate, type HydrationSpec } from '../utils/hydrate';
 import { typeStyle, type TypeTuple } from './theme-slots';
 import { TypeScale, TypeScaling, TypeStop, TypeStyle } from './value-types';
@@ -185,6 +186,10 @@ describe('TypeStyle by stops', () => {
     const table = TypeScaling.stops(new TypeStop(1, 17, 22), new TypeStop(2, 30, 36));
     expect(() => new TypeStyle(16, 22, 'regular', 0, table)).toThrow(/stop at a factor of 1 is 17 on 22, and the style is 16 on 22/);
     expect(() => new TypeStyle(17, 20, 'regular', 0, table)).toThrow(/17 on 22, and the style is 17 on 20/);
+    // A `with` that sets the scaling runs C#'s accessor, and one that sets the size alone does not.
+    const platform = new TypeStyle(16, 22, 'regular');
+    expect(() => withPatch(platform, { scaling: table })).toThrow(/17 on 22, and the style is 16 on 22/);
+    expect(withPatch(new TypeStyle(17, 22, 'regular', 0, table), { size: 20 }).size).toBe(20);
   });
 
   it('scales the table with the size, and builds a style from it', () => {

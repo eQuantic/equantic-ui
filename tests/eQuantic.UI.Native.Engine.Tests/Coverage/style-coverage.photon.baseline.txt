@@ -10,7 +10,6 @@
 #   unprobed:   a node with no child the suite has no stage for yet
 #
 # path  reason
-BoxStyle.Blur  fence #2529: Photon draws no element blur (BoxStyle.Blur's own comment calls it a fence); slice 4 of #2451 draws it through the pyramid BackdropBlur uses
 BoxStyle.Focus.Gradient.Via  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
 BoxStyle.Focus.Gradient.ViaPosition  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
 BoxStyle.Gradient.Via  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
