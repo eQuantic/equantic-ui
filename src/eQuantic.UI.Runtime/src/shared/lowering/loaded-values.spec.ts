@@ -14,6 +14,8 @@ import { Dictionary } from '../../utils/dictionary';
 import { hashSet } from '../../utils/hash-set';
 import type { HydrationSpec } from '../../utils/hydrate';
 import { long } from '../../utils/long';
+import { twinJson } from '../../utils/twin-json';
+import { ColorToken } from '../value-types';
 import { Column, Text } from '../vocabulary';
 import type { VisualNodeValue } from '../nodes';
 
@@ -96,7 +98,7 @@ class Stock extends Item {
   }
 }
 
-/** A class whose members the server writes and one it computes from a field no wire carries. */
+/** A record with a member the server computes from a field no wire carries, which says what of it is written, as eqc has it. */
 class Part {
   constructor(
     public sku: string,
@@ -106,7 +108,58 @@ class Part {
   get count(): number {
     return this.boxes.length;
   }
+
+  get sizes(): number[] {
+    return this.boxes.map((size) => size * 2);
+  }
+
+  toJSON(): Record<string, unknown> {
+    return twinJson(this, ['sku', 'count', 'sizes']);
+  }
 }
+
+/** The same, with one the record itself says null of. */
+class Counted {
+  constructor(private readonly boxes: number[] | null) {}
+
+  get count(): number | null {
+    if (this.boxes === undefined) throw new Error('no wire carries the boxes');
+    return this.boxes?.length ?? null;
+  }
+
+  toJSON(): Record<string, unknown> {
+    return twinJson(this, ['count']);
+  }
+}
+
+/** A record with a member of another name in JSON. */
+class Listed {
+  constructor(public sku: string | null) {}
+
+  toJSON(): Record<string, unknown> {
+    return twinJson(this, [['sku_code', 'sku']]);
+  }
+}
+
+/** A record with a member it computes from the time. */
+class Due {
+  static now = 0;
+
+  constructor(public at: number) {}
+
+  get left(): string {
+    return `${this.at - Due.now} left`;
+  }
+}
+
+class Order {
+  constructor(
+    public name: string,
+    public note: string | null,
+  ) {}
+}
+
+const grey = (level: number) => ({ r: level, g: level, b: level, a: 255 });
 
 class Shape {
   constructor(public name: string) {}
@@ -145,7 +198,8 @@ describe('what a page hands a component that loads', () => {
       { symbol: 'acme', label: 'acme Acme', name: 'Acme', price: '1.50' },
     ],
     ['a list of floats', ['single'], () => [Math.fround(0.1)], [0.1]],
-    ['a float in an object with no twin', 'declared', () => [{ weight: Math.fround(0.1) }], [{ weight: 0.1 }]],
+    ['a float past the digits a single is written in', ['single'], () => [134217728], [134217730]],
+    ['a float in an object with no twin', [{ members: { weight: 'single' } }], () => [{ weight: Math.fround(0.1) }], [{ weight: 0.1 }]],
     ['numbers JSON has no word for', 'declared', () => [NaN, -Infinity, 0.1], ['NaN', '-Infinity', 0.1]],
     ['an enum’s value no member names', ['enum'], () => ['data', 7], ['data', '7']],
     [
@@ -154,8 +208,13 @@ describe('what a page hands a component that loads', () => {
       () => [long('9007199254740993'), dateTime.fromJson('2026-12-25T10:00:00.1234567'), dateOnly.parse('2026-12-25'), timeSpan.parse('1.02:03:04')],
       ['9007199254740993', '2026-12-25T10:00:00.1234567', '2026-12-25', '1.02:03:04'],
     ],
-    ['a class with a member no wire carries', [Part], () => [new Part('bolt', [1, 2])], [{ sku: 'bolt', count: 2 }]],
-    ['a list of a base that holds another class', [Shape], () => [new Circle('sun', 4)], [{ name: 'sun' }]],
+    ['a record with a member no wire carries', [Part], () => [new Part('bolt', [1, 2])], [{ sku: 'bolt', count: 2, sizes: [2, 4] }]],
+    ['a record with a member of another name in JSON', [Listed], () => [new Listed('bolt')], [{ sku_code: 'bolt' }]],
+    ['a record with a member that is null, which the server leaves out', [Order], () => [new Order('acme', null)], [{ name: 'acme' }]],
+    ['a record that computes a member from the time', [Due], () => ((Due.now = 6), [new Due(10)]), [{ at: 10, left: '5 left' }]],
+    ['a class the page carries by its members alone', 'declared', () => [new Order('acme', 'call')], [{ name: 'acme', note: 'call' }]],
+    ['a list of a base record that holds one derived from it', [Shape], () => [new Circle('sun', 4)], [{ name: 'sun' }]],
+    ['the same, with the name of its type', [Shape], () => [new Circle('sun', 4)], [{ $type: 'circle', radius: 4, name: 'sun' }]],
     ['a dictionary', { dict: null }, () => new Dictionary([['acme', 1]]), [['acme', 1]]],
     ['a set', { collection: 'set', of: null }, () => hashSet(false, ['acme']), ['acme']],
     ['an empty list', 'declared', () => [], []],
@@ -176,10 +235,21 @@ describe('what a page hands a component that loads', () => {
     ['an item less', 'declared', () => ['acme', 'beta'], ['acme']],
     ['an entry less', { dict: null }, () => new Dictionary([['acme', 1], ['beta', 2]]), [['acme', 1]]],
     ['another value of a key', { dict: null }, () => new Dictionary([['acme', 1]]), [['acme', 2]]],
-    ['a member of an item', [Part], () => [new Part('bolt', [1, 2])], [{ sku: 'nut', count: 2 }]],
+    ['a member of an item', [Part], () => [new Part('bolt', [1, 2])], [{ sku: 'nut', count: 2, sizes: [2, 4] }]],
     ['a member that is null now', 'declared', () => [{ name: 'acme' }], [{ name: null }]],
+    ['a member the server leaves out now that it is null', [Order], () => [new Order('acme', 'call')], [{ name: 'acme' }]],
+    ['the same of a class', 'declared', () => [new Order('acme', 'call')], [{ name: 'acme' }]],
+    ['a member of another name in JSON', [Listed], () => [new Listed('bolt')], [{ sku_code: null }]],
+    ['the pair of a color', { members: {}, of: ColorToken as never }, () => new ColorToken(grey(1), grey(2), grey(3), grey(4)), { light: grey(1), dark: grey(2) }],
     ['a number a float would round to the one it was', 'declared', () => [16777216], [16777217]],
+    ['a number to the one a float would round it to', 'declared', () => [16777217], [16777216]],
+    ['a number to the digits a float of it is written in', 'declared', () => [134217728], [134217730]],
+    ['a double, rounded', 'declared', () => [0.1 + 0.2], [0.3]],
+    ['a double made from a float, rounded', 'declared', () => [Math.fround(0.1)], [0.1]],
+    ['a double in an object beside a float', [{ members: { weight: 'single' } }], () => [{ weight: 1, price: 1.1 * 3 }], [{ weight: 1, price: 3.3 }]],
     ['another enum’s value no member names', ['enum'], () => [7], ['8']],
+    ['a member that was null, of a record that cannot compute it again', [Counted], () => [new Counted(null)], [{ count: 2 }]],
+    ['a member that was null, of a name the record does not say', [Order], () => [new Order('acme', null)], [{ name: 'acme', note_text: 'call' }]],
   ])('is what the server loaded where its code changed %s, on every instance', async (_, spec, make, carried) => {
     const Watch = over(spec);
     const value = make();
@@ -234,22 +304,83 @@ describe('what a page hands a component that loads', () => {
     expect(shows()).toBe('Loaded other: ["other","beta"];Loaded acme: ["acme","beta"];');
   });
 
-  it('is what it says first, so a list that became what another one was loaded with takes that one’s', async () => {
+  it.each(['stays', 'leaves and comes back'])('is the argument it was, though it says what another one was loaded with: one that %s', async (what) => {
     const Watch = over('declared');
-    const [symbols, others] = [['acme'], ['other']];
-    let rows: readonly string[][] = [symbols, others];
+    const [symbols, others] = [['acme'], ['acme', 'beta']];
+    let rows: readonly string[][] = [others, symbols];
     win.__INITIAL_STATE__ = {
-      'r0/App.Watch@0': { value: ['acme'], title: 'Loaded acme' },
-      'r0/App.Watch@1': { value: ['other'], title: 'Loaded other' },
+      'r0/App.Watch@0': { value: ['acme', 'beta'], title: 'Loaded both' },
+      'r0/App.Watch@1': { value: ['acme'], title: 'Loaded acme' },
     };
     const { shows, draw } = page(() => rows.map((value) => new Watch(value)));
-    symbols[0] = 'other';
-    rows = [];
+    symbols.push('beta');
+    if (what !== 'stays') rows = [];
     await draw();
-    rows = [symbols];
+    rows = [others, symbols];
     await draw();
 
-    expect(shows()).toBe('Loaded other: ["other"];');
+    expect(shows()).toBe('Loaded both: ["acme","beta"];Loaded acme: ["acme","beta"];');
+  });
+
+  it('is one argument of several: a list two rows share is told by what else each is handed', async () => {
+    class Row extends StatelessComponent {
+      static $typeId = 'App.Row';
+      static $hydration = { shared: 'declared', id: 'declared', title: 'declared' } as const;
+      static $handed = ['shared', 'id'];
+      title = 'untitled';
+
+      constructor(
+        public shared: string[],
+        public id: number,
+      ) {
+        super();
+      }
+
+      build(): VisualNodeValue {
+        return text(`${this.title};`);
+      }
+    }
+    const shared = ['acme'];
+    let ids = [1, 2];
+    win.__INITIAL_STATE__ = {
+      'r0/App.Row@0': { shared: ['acme'], id: 1, title: 'first' },
+      'r0/App.Row@1': { shared: ['acme'], id: 2, title: 'second' },
+    };
+    const { shows, draw } = page(() => ids.map((id) => new Row(shared, id)));
+    shared.push('beta');
+    ids = [];
+    await draw();
+    ids = [2, 1, 3];
+    await draw();
+
+    expect(shows()).toBe('second;first;untitled;');
+  });
+
+  it('is left alone or changed by itself, whatever the server did to another one beside it', async () => {
+    class Pair extends StatelessComponent {
+      static $typeId = 'App.Pair';
+      static $hydration = { kept: 'declared', filled: 'declared' } as const;
+      static $handed = ['kept', 'filled'];
+
+      constructor(
+        public kept: string[],
+        public filled: string[],
+      ) {
+        super();
+      }
+
+      build(): VisualNodeValue {
+        return text(`${this.kept.join('+')}|${this.filled.join('+')}`);
+      }
+    }
+    const [kept, filled] = [['acme'], ['beta']];
+    const made: Pair[] = [];
+    win.__INITIAL_STATE__ = { 'r0/App.Pair@0': { kept: ['acme'], filled: ['beta', 'found'] } };
+    const { shows, draw } = page(() => [(made.push(new Pair(kept, filled)), made[made.length - 1])]);
+    await draw();
+
+    expect(shows()).toBe('acme|beta+found');
+    expect(made.map((pair) => [pair.kept === kept, pair.filled === filled])).toEqual([[true, false], [true, false]]);
   });
 
   it('shows on the page what the component adds to it', async () => {
@@ -283,17 +414,9 @@ describe('what a page hands a component that loads', () => {
     expect(watch!.value).toBeNull();
   });
 
-  it('stays the row’s own object where its key moves it, and through a navigation', async () => {
-    const Watch = over('declared');
-    let rows = [['acme'], ['beta']];
-    let made: InstanceType<typeof Watch>[] = [];
+  /** A layout over the lists `rows` answers, which `draw` builds again and `go` navigates under. */
+  function framed(served: Record<string, Record<string, unknown>>, rows: () => readonly unknown[]) {
     let refresh = () => {};
-    const keyed = (value: string[]) => {
-      const watch = new Watch(value);
-      watch.key = value[0];
-      made.push(watch);
-      return watch;
-    };
     class Shell extends StatefulComponent {
       static $typeId = 'App.Shell';
 
@@ -303,8 +426,7 @@ describe('what a page hands a component that loads', () => {
       }
 
       build(): VisualNodeValue {
-        made = [];
-        return column([column(rows.map(keyed)), this.body]);
+        return column([column(rows()), this.body]);
       }
     }
     class Home extends StatelessComponent {
@@ -314,27 +436,90 @@ describe('what a page hands a component that loads', () => {
         return text('');
       }
     }
-    const answer = (title: string) => ({
-      'r0/App.Watch@0.0.0': { value: ['acme'], title: `${title} acme` },
-      'r0/App.Watch@0.0.1': { value: ['beta'], title: `${title} beta` },
-    });
-    const holds = () => made.map((watch, at) => [watch.title, watch.value === rows[at]]);
     const container = document.createElement('div');
     document.body.appendChild(container);
-    win.__INITIAL_STATE__ = answer('first');
+    win.__INITIAL_STATE__ = served;
     const host = new LayoutHost(Shell as never, new Home());
     host.mount(container);
-    expect(holds()).toEqual([['first acme', true], ['first beta', true]]);
+    return {
+      shows: () => container.textContent,
+      draw: () => {
+        refresh();
+        return nextFrame();
+      },
+      go: (answer: Record<string, Record<string, unknown>>) => {
+        applyPageState({ state: answer } as never);
+        host.show(new Home());
+        return nextFrame();
+      },
+    };
+  }
+
+  /** What the server answers for a layout over a list that says `acme` and one that says `acme` and `beta`. */
+  const answered = (title: string) => ({
+    'r0/App.Watch@0.0.0': { value: ['acme'], title: `${title} acme` },
+    'r0/App.Watch@0.0.1': { value: ['acme', 'beta'], title: `${title} both` },
+  });
+
+  it('stays the row’s own object where its key moves it, and through a navigation', async () => {
+    const Watch = over('declared');
+    let rows = [['acme'], ['acme', 'beta']];
+    let made: InstanceType<typeof Watch>[] = [];
+    const { draw, go } = framed(answered('first'), () => {
+      made = rows.map((value) => new Watch(value));
+      for (const watch of made) watch.key = (watch.value as string[]).join();
+      return made;
+    });
+    const holds = () => made.map((watch, at) => [watch.title, watch.value === rows[at]]);
+    expect(holds()).toEqual([['first acme', true], ['first both', true]]);
 
     rows = [...rows].reverse();
-    refresh();
-    await nextFrame();
-    expect(holds()).toEqual([['first beta', true], ['first acme', true]]);
+    await draw();
+    expect(holds()).toEqual([['first both', true], ['first acme', true]]);
 
-    applyPageState({ state: answer('second') } as never);
-    host.show(new Home());
-    await nextFrame();
-    expect(holds()).toEqual([['second beta', true], ['second acme', true]]);
+    await go(answered('second'));
+    expect(holds()).toEqual([['second both', true], ['second acme', true]]);
+  });
+
+  it('is the argument it was for a navigation too, though it says what another one was loaded with', async () => {
+    const Watch = over('declared');
+    const rows = [['acme'], ['acme', 'beta']];
+    const { shows, go } = framed(answered('first'), () => rows.map((value) => new Watch(value)));
+    rows[0].push('beta');
+    await go(answered('second'));
+
+    expect(shows()).toBe('second acme: ["acme","beta"];second both: ["acme","beta"];');
+  });
+
+  it.each(['before the row comes back', 'in the frame the row comes back in'])(
+    'is the argument it was for a row that was away, changed since, where a navigation loads it again %s',
+    async (when) => {
+      const Watch = over('declared');
+      const list = ['acme'];
+      let rows = [list];
+      const answer = (title: string) => ({ 'r0/App.Watch@0.0.0': { value: ['acme'], title } });
+      const { shows, draw, go } = framed(answer('first'), () => rows.map((value) => new Watch(value)));
+      list.push('beta');
+      rows = [];
+      await draw();
+      if (when !== 'before the row comes back') rows = [list];
+      await go(answer('second'));
+      rows = [list];
+      await draw();
+
+      expect(shows()).toBe('second: ["acme","beta"];');
+    },
+  );
+
+  it('is what it says now, where the server answers a navigation for that and not for what it was', async () => {
+    const Watch = over('declared');
+    const crumbs = ['home'];
+    const answer = (...at: string[]) => ({ 'r0/App.Watch@0.0.0': { value: at, title: `at ${at.join('/')}` } });
+    const { shows, go } = framed(answer('home'), () => [new Watch(crumbs)]);
+    crumbs.push('shop');
+    await go(answer('home', 'shop'));
+
+    expect(shows()).toBe('at home/shop: ["home","shop"];');
   });
 });
 

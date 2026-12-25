@@ -13,12 +13,14 @@ landed SHALL hold the parent's value.
 
 A member its parent hands an object SHALL stay that very object where what was loaded says what the object said when it
 was handed, so that what the page or the component does to it the other sees, as in .NET. Where what was loaded says
-something else, the server's code changed it, and the member SHALL hold what was loaded until its parent hands it
-another value. The object SHALL be read by the members the page carries of it, against the page's own text and not
-against what the browser rebuilds from it: a class with a member no page carries, and one kept behind its base's type,
-is the parent's too. An object the page and the component changed since SHALL be the argument it was, for a component
-that left and comes back. What lands SHALL be the instance's own, whatever its type: a list, a dictionary, a set and one inside
-another. What an instance does to it SHALL change neither what the page carries nor what another instance takes.
+something else, leaves out a member the object holds, or cannot be told from one that does, the member SHALL hold what
+was loaded until its parent hands it another value. The object SHALL be read by the members the page carries of it,
+against the page's own text, and against what the browser rebuilds from it by its C# type: a float, a record with a
+member no page carries, and one kept behind its base's type, are the parent's too. An object SHALL be the argument it
+was, whatever the page and the component have done to it since, for an element that stays, for one a navigation reaches
+and for a component that left and comes back, though it says what another component was loaded with. What lands SHALL be
+the instance's own, whatever its type: a list, a dictionary, a set and one inside another. What an instance does to it
+SHALL change neither what the page carries nor what another instance takes.
 
 The build SHALL say which members a parent hands a component: a captured parameter, a member other code can set, and one
 construction makes from an argument, but for a delegate and a dependency a constructor takes. Construction is an
@@ -181,6 +183,17 @@ may answer, the one that says the most arguments as they were handed, or as the 
 - **WHEN** a component that loaded `Lisbon` adds to the list its page handed it, and the page removes the component and
   draws it again with the same list
 - **THEN** it shows `Lisbon` beside the list as it is now
+
+#### Scenario: The prefetch rounds a number
+
+- **WHEN** a page hands a component a list with the double `0.1 + 0.2`, and its prefetch rounds it to `0.3`
+- **THEN** the component shows `0.3` on every build
+
+#### Scenario: A component packs into its list what another one was loaded with
+
+- **WHEN** a component loaded `Lisbon` for `Bolts` and another `Porto` for `Bolts` and `Nuts`, and the first adds `Nuts`
+  to its page's list
+- **THEN** each shows its own destination, after a build of the page and after a navigation
 
 #### Scenario: A member of the page's object throws in the browser
 

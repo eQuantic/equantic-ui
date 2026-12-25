@@ -172,12 +172,12 @@ export function adoptServerStateFor(target: object, key: string): boolean {
 
 /**
  * Lands `fields` on `target`, which has then been served, but for the members `accepts` refuses: the
- * ones that are its parent's (`shared/lowering/server-data.ts`).
+ * ones that are its parent's (`shared/lowering/server-data.ts`). It may ask what would land.
  */
 export function takeServerFields(
   target: object,
   fields: Record<string, unknown>,
-  accepts: (member: string) => boolean = () => true,
+  accepts: (member: string, land: () => unknown) => boolean = () => true,
 ): boolean {
   alreadyAdopted.add(target);
   return applyServerFields(target, fields, accepts);
@@ -263,7 +263,7 @@ export function runComponentWalk<T>(root: object, adopt: boolean, run: () => T):
 function applyServerFields(
   target: object,
   payload: Record<string, unknown>,
-  accepts: (member: string) => boolean,
+  accepts: (member: string, land: () => unknown) => boolean,
 ): boolean {
   // THE CLASS'S MAP is the one description of what crosses: the compiler emits `static $hydration`
   // from the hydration manifest, the same entries the server writes its payload from, so it lists
@@ -280,16 +280,15 @@ function applyServerFields(
     // OWN keys of the map only: every object answers `in` for `__proto__` and `constructor`, and
     // assigning the first swapped the component's prototype for the payload's object.
     if (!Object.prototype.hasOwnProperty.call(specs, key) || typeof payload[key] === 'function') continue;
-    if (!accepts(key)) continue;
     const spec = specs[key];
-    // A COPY: the entry stays, for the next instance that takes it, and what this one does to a list of its
-    // own is not what the server loaded (#2943).
-    const loaded = ownCopy(payload[key]);
-    adoptMember(
-      target,
-      key,
-      spec === 'declared' ? hydrateValue((target as Record<string, unknown>)[key], loaded) : hydrate(loaded, spec),
-    );
+    const land = (): unknown => {
+      // A COPY: the entry stays, for the next instance that takes it, and what this one does to a list of its
+      // own is not what the server loaded (#2943).
+      const loaded = ownCopy(payload[key]);
+      return spec === 'declared' ? hydrateValue((target as Record<string, unknown>)[key], loaded) : hydrate(loaded, spec);
+    };
+    if (!accepts(key, land)) continue;
+    adoptMember(target, key, land());
     adopted = true;
   }
   // NOT DELETED once read, which the flat payload did: it was a single-render handoff to one owner,
