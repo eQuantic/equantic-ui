@@ -45,6 +45,22 @@ public class ImageExtensionsTests
         options.CacheDirectory.Should().Be(Path.GetFullPath("/var/cache/shop"));
     }
 
+    /// <summary>A library and the app each register the optimizer: the second call read configuration again, over what the
+    /// first one's code said.</summary>
+    [Fact]
+    public void ASecondCall_LeavesWhatTheFirstOnesCodeSaid()
+    {
+        var options = Services(("Eq:Images:CacheTtlSeconds", "3600"), ("Eq:Images:MaxCacheSize", "1048576"), ("Eq:Images:Formats:0", "image/png"))
+            .AddImageOptimization(images => images.CacheTtlSeconds = 60)
+            .AddImageOptimization()
+            .AddImageOptimization(images => images.MaxCacheSize = 2097152)
+            .BuildServiceProvider().GetRequiredService<ImageOptimizationOptions>();
+
+        options.CacheTtlSeconds.Should().Be(60);
+        options.MaxCacheSize.Should().Be(2097152, "the last call's code is heard too");
+        options.Formats.Should().Equal("image/png");
+    }
+
     /// <summary>.NET's binder adds to an array that already has elements, so a section naming PNG alone went on answering
     /// WebP, the default it was added after.</summary>
     [Fact]

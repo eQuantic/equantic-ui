@@ -38,7 +38,9 @@ The alternatives: binding `UIOptions` itself would write configuration over the 
 twice; handing `AddUI` the `IConfiguration` would be a second overload an app has to know of.
 
 The theme's cookie, a container's settings and the optimizer's are whole objects, so they take .NET's own order:
-`AddOptions<T>().BindConfiguration(section).Configure(code).ValidateOnStart()`. A container's are named by its id, and read
+`AddOptions<T>().BindConfiguration(section).Configure(code).ValidateOnStart()`. The optimizer's registration can be called
+twice, by a library and by the app, so its section is bound by the first call alone: bound again, it would stand over what the
+first call's code said. A container's are named by its id, and read
 `Eq:Gtm` and then `Eq:Gtm:Containers:<id>`, so one deployment says one thing of every container or another of each.
 
 .NET's binder adds to an array that already has elements. The optimizer's lists have defaults, so a list the section names is

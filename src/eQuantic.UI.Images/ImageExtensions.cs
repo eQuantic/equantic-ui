@@ -25,14 +25,18 @@ public static class ImageExtensions
         this IServiceCollection services,
         Action<ImageOptimizationOptions>? configure = null)
     {
-        services.AddOptions<ImageOptimizationOptions>()
-            .Configure<IConfiguration>(ForgetTheListsConfigurationNames)
-            .BindConfiguration(ImageOptimizationOptions.SectionName)
-            .Configure(images => configure?.Invoke(images))
-            .PostConfigure<IHostEnvironment>((images, environment) => images.CacheDirectory = CacheDirectoryOf(images, environment))
-            .ValidateOnStart();
-        services.TryAddEnumerable(
-            ServiceDescriptor.Singleton<IValidateOptions<ImageOptimizationOptions>, ImageOptimizationOptionsValidator>());
+        // Configuration is read once, under the code of every call: read again by a second call, a library's beside the
+        // app's, it would stand over what the first one's code said.
+        var images = services.AddOptions<ImageOptimizationOptions>();
+        if (!services.Any(service => service.ImplementationType == typeof(ImageOptimizationOptionsValidator)))
+        {
+            services.AddSingleton<IValidateOptions<ImageOptimizationOptions>, ImageOptimizationOptionsValidator>();
+            images.Configure<IConfiguration>(ForgetTheListsConfigurationNames)
+                .BindConfiguration(ImageOptimizationOptions.SectionName)
+                .PostConfigure<IHostEnvironment>((options, environment) => options.CacheDirectory = CacheDirectoryOf(options, environment))
+                .ValidateOnStart();
+        }
+        if (configure is not null) images.Configure(configure);
 
         // The settings as the optimizer, the cache and the generator take them: the validated ones.
         services.TryAddSingleton(provider => provider.GetRequiredService<IOptions<ImageOptimizationOptions>>().Value);
