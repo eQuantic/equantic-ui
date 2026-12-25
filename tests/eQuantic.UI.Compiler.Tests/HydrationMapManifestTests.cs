@@ -577,6 +577,44 @@ public class HydrationMapManifestTests
         Assert.Equal(["symbol"], NamesOf(twin, "$loads"));
     }
 
+    /// <summary>The container hands a page its service, which its twin keeps where the browser reads it alone. A parent
+    /// hands the same to a component of its own, whose twin keeps it either way. <see cref="GeneratedTwin"/> holds the
+    /// manifest to the same.</summary>
+    [Theory]
+    [InlineData("[Page(\"/about\")]", "_title", "")]
+    [InlineData("[Page(\"/about\")]", "$\"{_title} {options.Title}\"", "options")]
+    [InlineData("", "_title", "options")]
+    public void AServiceAPageLoadsFrom_IsHanded_WhereItsBrowserReadsIt(string route, string drawn, string handed)
+    {
+        var twin = GeneratedTwin($$"""
+            using System;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace Shop;
+
+            public sealed class SiteOptions { public string Title { get; set; } = ""; }
+
+            {{route}}
+            public sealed class About(SiteOptions options) : StatelessComponent, IServerPrefetch
+            {
+                private string _title = "";
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    _title = options.Title;
+                    return Task.CompletedTask;
+                }
+
+                public override VisualNode Build(ComponentContext context) => new Text({{drawn}}, TypeRole.BodyM);
+            }
+            """, "About");
+
+        Assert.Equal(handed, string.Join(",", NamesOf(twin, "$handed")));
+    }
+
     [Fact]
     public void ACapturedParameter_IsHanded_AndAComponentHandedNothing_SaysNothing()
     {

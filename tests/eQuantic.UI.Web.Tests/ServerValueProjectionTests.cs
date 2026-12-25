@@ -885,6 +885,26 @@ public class ServerValueProjectionTests
         generated.Manifest.Should().BeEmpty();
     }
 
+    /// <summary>The route extension as the Server declares it, which this compilation does not reference, called the way an
+    /// app's Program does.</summary>
+    private static string Routing(string page) => $$"""
+        using Shop;
+
+        namespace eQuantic.UI.Server;
+
+        public sealed class Endpoints { }
+
+        public static class UIExtensions
+        {
+            public static Endpoints MapPage<TPage>(this Endpoints endpoints, string route) => endpoints;
+        }
+
+        public static class Routes
+        {
+            public static void Map(Endpoints endpoints) => endpoints.MapPage<{{page}}>("/account");
+        }
+        """;
+
     [Fact]
     public void APageRoutedWithMapPage_IsAPageToo()
     {
@@ -895,29 +915,38 @@ public class ServerValueProjectionTests
                     new Text(identity is null ? "sign in" : "account", TypeRole.BodyM);
             }
 
-            """,
-            // The route extension as the Server declares it, which this compilation does not reference,
-            // called the way an app's Program does.
-            """
-            using Shop;
-
-            namespace eQuantic.UI.Server;
-
-            public sealed class Endpoints { }
-
-            public static class UIExtensions
-            {
-                public static Endpoints MapPage<TPage>(this Endpoints endpoints, string route) => endpoints;
-            }
-
-            public static class Routes
-            {
-                public static void Map(Endpoints endpoints) => endpoints.MapPage<AccountView>("/account");
-            }
-            """);
+            """, Routing("AccountView"));
 
         generated.Errors.Should().BeEmpty();
         generated.Manifest.Should().Contain(Projected("AccountView", "identity", "CapturedParameter", ""));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AServiceTheBrowserNeverReads_IsNoArgumentOfAPageRoutedWithMapPage(bool isRouted)
+    {
+        // A component's parent hands it the same options, and its twin holds them.
+        var generated = Run("""
+            public sealed class AccountView(SiteOptions options) : StatelessComponent, IServerPrefetch
+            {
+                private string _title = "";
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    _title = options.Title;
+                    return Task.CompletedTask;
+                }
+
+                public override VisualNode Build(ComponentContext context) => new Text(_title, TypeRole.BodyM);
+            }
+
+            """, Routing(isRouted ? "AccountView" : "SiteOptions"));
+
+        generated.Errors.Should().BeEmpty();
+        generated.Manifest.Contains("HandedMember(\"Shop.AccountView\", \"Shop.AccountView\", \"options\")")
+            .Should().Be(!isRouted);
     }
 
     /// <summary>
