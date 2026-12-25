@@ -22,7 +22,7 @@ public class ShadowDefinitionTests
     private static readonly Color Blue = Color.FromRgb(0, 0, 0xFF);
 
     /// <summary>A box at (60, 50) of 80 by 48 over a page.</summary>
-    private static byte[] Render(BoxStyle style, Color? page = null, TextDirection direction = TextDirection.Ltr)
+    private static byte[] Render(BoxStyle style, Color? page = null, TextDirection direction = TextDirection.LeftToRight)
     {
         var stack = new Stack();
         stack.Add(new Box(new BoxStyle { Width = Width, Height = Height, Background = new ColorToken(page ?? White) }));
@@ -99,8 +99,8 @@ public class ShadowDefinitionTests
     }
 
     [Theory]
-    [InlineData(TextDirection.Ltr)]
-    [InlineData(TextDirection.Rtl)]
+    [InlineData(TextDirection.LeftToRight)]
+    [InlineData(TextDirection.RightToLeft)]
     public void AShadowCastSideways_FallsWhereItsOffsetSays_InEitherDirection(TextDirection direction)
     {
         var pixels = Render(new BoxStyle { Shadows = [new ShadowSpec(-6, 0, 16, 0, Black)] }, direction: direction);
