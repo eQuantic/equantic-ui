@@ -459,7 +459,12 @@ public sealed partial class PhotonHost
             _focused = null;
             ForgetFocus();
         }
-        if (_textAt is { IsActive: false }) LeaveText();
+        if (_textAt is { IsActive: false })
+        {
+            // Another field may stand in its place, under the same node: it goes on from here (LandOn).
+            _leftCaret = (_caret, _anchor);
+            LeaveText();
+        }
         // The frame's stops go to the focus manager, which tells the nodes whose stop left (#1897).
         AttachFocus();
         // WHAT CHANGED, once per frame. Here rather than in the semantics walk because that walk is

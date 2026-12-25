@@ -18,5 +18,8 @@ namespace eQuantic.UI.Primitives;
 /// what <see cref="FocusManager.EnterLayer"/> answers then.</param>
 /// <param name="Opener">The position whose focus a layer that closed gives back (#1899), which <paramref name="To"/> is
 /// unless that control is gone; null for every other move.</param>
+/// <param name="Replaces">The field somebody was typing in, whose place <paramref name="To"/> took under the same node
+/// (#2836): the realizer lands with the caret and the selection where they were. Null for every other move.</param>
 [TwinIsTranspiled]
-public readonly record struct FocusMove(object? To, bool LeavesView, bool Reveals, bool Enters = false, object? Opener = null);
+public readonly record struct FocusMove(object? To, bool LeavesView, bool Reveals, bool Enters = false, object? Opener = null,
+    object? Replaces = null);

@@ -42,7 +42,8 @@ that same place, by a padding above of half of what the line leaves, and the sam
 one line of text across a row, a page that changes a field's lines moves nothing above it, and the box is exactly the lines
 after the first taller.
 The border of the focus is thicker, and takes its extra from the horizontal padding today. It takes it from this one too, since
-both are measured from the inside of the border.
+both are measured from the inside of the border. Where a large text size leaves the line no room inside the thicker border, the box
+at rest keeps that border's extra as padding, so the focus still moves nothing.
 Alternative: a padding of the theme's own, `InputTheme.PaddingY`. Rejected: it would be a second number for what the height
 already says, and the two would disagree when a theme changes one.
 A theme whose body type follows the window has a line that is known only where it is drawn. The padding is measured from the
@@ -54,6 +55,20 @@ The leading node, the affixes and the trailing node are each put in a row as tal
 centred. It is the box they have in a field of one line, so a node taller than the text, a 40dp button, stands beside the first
 line as it does there, and pushes nothing.
 Alternative: align each to the top. Rejected: a glyph of 20dp and a line of 24dp would share an edge and not a middle.
+
+### The focus is the node's when the field becomes another control
+
+An app that gives a field more lines as its text grows swaps an `<input>` for a `<textarea>` under the hands of the person
+typing, and the browser drops the focus with the element. On Photon the entry stands under one box more, which is another
+position. In Flutter a `TextField` whose `maxLines` changes keeps the focus and the caret, because its `FocusNode` and its
+controller hold them and not what is drawn. So the `Focus` stands around that box and its node stays, and the focus manager, the
+one both targets run, answers a move onto the field now under the node, which the realizer lands on with the caret and the
+selection it had. No node hears that the focus left: a form that checks a field as it is left would show an error in the
+middle of a word.
+It applies to a field that takes the place of a field, each its node's only stop. A button in the place of a button may be
+another action, and a press meant for the first one would run it.
+Alternative: the browser's reconciler hands the focus from the element it replaces to the new one. Rejected: it holds for the web
+alone, and the element that comes in is a box around the new field, not the field.
 
 ### The renderer writes the line break, not the entry
 

@@ -8,8 +8,8 @@ namespace eQuantic.Console;
 
 /// <summary>
 /// Fields of several lines beside one of a single line (#2836): a message with a glyph, a prefix and a button beside its
-/// text, a reply that starts with an empty line above what it quotes, and a form's notes. The page says how many lines the
-/// message holds, since Enter writes one.
+/// text, a reply that starts with an empty line above what it quotes, a form's notes, and a summary that is given three lines
+/// once it is long, while somebody types in it. The page says how many lines the message holds, since Enter writes one.
 /// <para>
 /// The browser runs it (<c>tests/e2e/tests/field-lines.spec.ts</c>) and Photon lays it out (<c>FieldLinesHostTests</c>), and
 /// both hold the same places: the box as tall as its lines, its first line where a field of one line has its text.
@@ -22,6 +22,7 @@ public sealed class FieldLinesScreen : StatefulComponent
 
     private string _subject = "Release notes";
     private string _message = "";
+    private string _summary = "";
     private string _reply = "\n> Can it ship on Monday?";
 
     public FieldLinesScreen() => _form.Add("notes", rules: [Rules.Required("Write one line at least.")]);
@@ -46,6 +47,8 @@ public sealed class FieldLinesScreen : StatefulComponent
             Group(Text(held == 1 ? "The message has 1 line." : $"The message has {held} lines.", TypeRole.BodyM, theme.TextSecondary), "Lines"),
             TextInput(_reply, value => SetState(() => _reply = value), "Reply", lines: 3),
             new FormInput(_form, "notes", "Notes", helper: "Only your team reads them", lines: 2),
+            TextInput(_summary, value => SetState(() => _summary = value), "Summary", helper: "A long one takes three lines",
+                lines: _summary.Length > 12 ? 3 : 1),
         ]));
     }
 }

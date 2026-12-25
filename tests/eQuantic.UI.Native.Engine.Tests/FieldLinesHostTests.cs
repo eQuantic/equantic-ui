@@ -93,6 +93,25 @@ public class FieldLinesHostTests
             Middle(message.Box, node.Bounds).Should().BeApproximately(first, 0.51f, "{0} is centred on the first line", node.Source.GetType().Name);
     }
 
+    /// <summary>A small field at a large text size: its line leaves the thicker border no room inside the box.</summary>
+    [Fact]
+    public void TheFocus_MovesNothing_WhereTheLineIsAsTallAsTheField()
+    {
+        var host = new PhotonHost(Column(children: [new TextInput("", _ => { }, "Note", size: SizeVariant.Medium, lines: 3), Text("Below")]),
+            PhotonTheme.Instance, TestSettings.Light with { TypeScale = 1.3f }, 900, 600) { Density = Density.Compact, SmoothScroll = false };
+        Settle(host);
+        var before = Field(host, "Note");
+        (before.Text.Height / 3).Should().BeGreaterThan(32 - 2 * 2, "the case is a line taller than the room inside the focus border");
+        host.PressDown(before.Text.Center.X, before.Text.Center.Y);
+        host.PressUp(before.Text.Center.X, before.Text.Center.Y);
+        Settle(host);
+
+        var after = Field(host, "Note");
+        after.Border.Should().BeGreaterThan(before.Border, "the focus is drawn");
+        after.Box.Should().Be(before.Box);
+        after.Text.Should().Be(before.Text);
+    }
+
     [Fact]
     public void TheFocus_MovesNothingInAFieldOfSeveralLines()
     {
@@ -133,5 +152,55 @@ public class FieldLinesHostTests
         var four = Field(host, "Note");
         four.Text.Height.Should().BeApproximately(4 * one.Text.Height, 0.01f);
         host.Semantics().Single(node => node.Role == SemanticRole.TextField).Value.Should().Be("held");
+    }
+
+    /// <summary>A field that takes three lines once what is typed in it is long, and a node of the app's that holds its focus
+    /// when the case gives one.</summary>
+    private sealed class Lengthening(FocusNode? node) : StatefulComponent
+    {
+        public string Value { get; private set; } = "";
+
+        public override VisualNode Build(ComponentContext context) => Column(children:
+        [
+            new TextInput(Value, value => SetState(() => Value = value), "Note", focusNode: node, lines: Value.Length > 4 ? 3 : 1),
+        ]);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFieldGivenMoreLinesWhileSomebodyTypes_KeepsTheKeyboardAndTheCaret(bool named)
+    {
+        var node = named ? new FocusNode() : null;
+        var told = 0;
+        var page = new Lengthening(node);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 900, 600);
+        Settle(host);
+        var text = Field(host, "Note").Text.Center;
+        host.PressDown(text.X, text.Y);
+        host.PressUp(text.X, text.Y);
+        void Type(string typed)
+        {
+            host.TextInput(typed);
+            Settle(host);
+        }
+        Type("ad");
+        host.KeyDown("ArrowLeft", KeyModifiers.None);
+        if (node is not null) node.Changed += () => told++;
+
+        Type("b");
+        Type("c");
+        Type("x");
+        page.Value.Should().Be("abcxd", "five characters give it three lines, with the caret inside them");
+        Type("y");
+        page.Value.Should().Be("abcxyd");
+        host.HasTextFocus.Should().BeTrue();
+        Field(host, "Note").Border.Should().Be(2, "the field still draws its focus");
+
+        host.KeyDown("ArrowLeft", KeyModifiers.Shift);
+        host.KeyDown("ArrowLeft", KeyModifiers.Shift);
+        Type("e");
+        page.Value.Should().Be("abced");
+        told.Should().Be(0, "no node hears a focus that never left");
     }
 }

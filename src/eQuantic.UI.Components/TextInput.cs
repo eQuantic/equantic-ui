@@ -248,10 +248,11 @@ public sealed class TextInput : StatefulComponent
 
         // A field of several lines is as tall as they are, and its first line is a field of one: the text starts where
         // that field centres its own, and what stands beside it stands in a cell as tall as that field's box is inside its
-        // border. The thicker focus border takes its extra from both, so nothing moves and the box does not grow.
+        // border. The thicker focus border takes its extra from both, so nothing moves and the box does not grow, whether
+        // or not a large line leaves it room: the cell at rest keeps what the thicker border will take.
         var several = Lines > 1;
         var line = theme.Type(TypeRole.BodyL).ScaledLineHeight(context.TypeScale);
-        var cell = MathF.Max(height - 2 * borderWidth, line);
+        var cell = MathF.Max(height - 2 * borderWidth, line + 2 * (MathF.Max(restBorder, focusBorder) - borderWidth));
 
         // Fill the container's content box so Cross=Center centers within the 48dp frame —
         // a hug-height row would sit at the top of the Box on both targets.
@@ -289,13 +290,15 @@ public sealed class TextInput : StatefulComponent
             formatter: Formatter,
             lines: Lines);
         // The entry's focus is the node's (#1900). What the node may do is written at every build, as Flutter's TextField
-        // writes it: a disabled entry is no control, and a Focus around no control is a stop of its own.
-        var focusable = new Focus(entry, FocusNode, Autofocus,
+        // writes it: a disabled entry is no control, and a Focus around no control is a stop of its own. It stands around
+        // what places a field of several lines, so its node stays where it is when the app gives the field more of them.
+        var focusable = new Focus(several
+                ? new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.Symmetric(0, (cell - line) / 2) }, entry)
+                : entry,
+            FocusNode, Autofocus,
             onFocusChange: focused => SetState(() => _focused = focused),
             canRequestFocus: !Disabled);
-        row.Add(new Flexible(several
-            ? new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.Symmetric(0, (cell - line) / 2) }, focusable)
-            : focusable, 1));
+        row.Add(new Flexible(focusable, 1));
         if (Suffix is { Length: > 0 } suffix) row.Add(Beside(Affix(suffix, theme), several, cell));
         if (Trailing is { } trailing)
         {

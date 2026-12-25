@@ -60,6 +60,105 @@ public class FocusManagerTests
         other.TakeRequest().Should().Be(new FocusMove(there, false, false));
     }
 
+    /// <summary>A manager whose focus is in the one field of <paramref name="node"/>, with what the node heard since.</summary>
+    private static (FocusManager Manager, List<bool> Heard) Typing(FocusNode node, object field, params TraversalStop[] others)
+    {
+        var heard = new List<bool>();
+        var manager = new FocusManager(leavesViewAtRoot: false, Unmeasured);
+        manager.Attach([new TraversalStop(field, [new FocusAttachment(node, heard.Add, false)], TakesText: true), .. others]);
+        manager.Focused(field);
+        heard.Clear();
+        return (manager, heard);
+    }
+
+    [Fact]
+    public void AFieldThatTakesThePlaceOfTheOneSomebodyTypesIn_HasTheFocus_AndNobodyHearsItLeave()
+    {
+        var node = new FocusNode();
+        object before = "input", after = "textarea";
+        var (manager, heard) = Typing(node, before);
+
+        manager.Attach([new TraversalStop(after, [new FocusAttachment(node, heard.Add, false)], TakesText: true)]);
+        // The realizer reports that nothing has the focus: the element that had it is gone.
+        manager.Focused(null);
+        node.HasFocus.Should().BeTrue("the focus is the node's, and its field is still there");
+        manager.TakeRequest().Should().Be(new FocusMove(after, false, false, Replaces: before));
+        manager.Focused(after);
+
+        heard.Should().BeEmpty();
+        node.HasPrimaryFocus.Should().BeTrue();
+        manager.TakeRequest().Should().BeNull("it is owed once");
+    }
+
+    [Fact]
+    public void AFieldInPlaceOfAnother_ThatTheRealizerCouldNotLandOn_LeavesNothingFocused()
+    {
+        var node = new FocusNode();
+        var (manager, heard) = Typing(node, "input");
+
+        manager.Attach([new TraversalStop("textarea", [new FocusAttachment(node, heard.Add, false)], TakesText: true)]);
+        manager.TakeRequest().Should().NotBeNull();
+        manager.Focused(null);
+
+        node.HasFocus.Should().BeFalse();
+        heard.Should().Equal(false);
+    }
+
+    [Fact]
+    public void AnAskMadeAsTheFieldIsReplaced_WinsOverIt()
+    {
+        var node = new FocusNode();
+        var asked = new FocusNode();
+        object button = "button";
+        var (manager, _) = Typing(node, "input", new TraversalStop(button, Under(asked)));
+
+        asked.RequestFocus();
+        manager.Attach([new TraversalStop("textarea", Under(node), TakesText: true), new TraversalStop(button, Under(asked))]);
+        manager.Focused(null);
+
+        manager.TakeRequest().Should().Be(new FocusMove(button, false, false));
+    }
+
+    public static TheoryData<string> WhatIsNoFieldInItsPlace() => ["a button", "two fields", "a disabled field", "another node's", "behind a dialog"];
+
+    [Theory]
+    [MemberData(nameof(WhatIsNoFieldInItsPlace))]
+    public void WhatIsNotTheOneFieldInItsPlace_TakesNoFocus(string what)
+    {
+        var node = new FocusNode();
+        var dialog = new FocusScopeNode();
+        var (manager, _) = Typing(node, "input");
+        IReadOnlyList<ModalLayer> layers = what == "behind a dialog" ? [new ModalLayer(dialog, "dialog", true)] : [];
+        IReadOnlyList<TraversalStop> stops = what switch
+        {
+            "a button" => [new TraversalStop("button", Under(node))],
+            "two fields" => [new TraversalStop("one", Under(node), TakesText: true), new TraversalStop("two", Under(node), TakesText: true)],
+            "another node's" => [new TraversalStop("textarea", Under(new FocusNode()), TakesText: true)],
+            _ => [new TraversalStop("textarea", Under(node), TakesText: true)],
+        };
+        if (what == "a disabled field") node.CanRequestFocus = false;
+
+        manager.Attach(stops, layers);
+        manager.Focused(null);
+
+        node.HasFocus.Should().BeFalse();
+        manager.TakeRequest()?.To.Should().Be(what == "behind a dialog" ? "dialog" : null);
+    }
+
+    [Fact]
+    public void AFieldGoneFromBetweenOthersOfItsNode_GivesNoneOfThemTheFocus()
+    {
+        var node = new FocusNode();
+        object other = "other";
+        var (manager, _) = Typing(node, "input", new TraversalStop(other, Under(node), TakesText: true));
+
+        manager.Attach([new TraversalStop(other, Under(node), TakesText: true)]);
+        manager.Focused(null);
+
+        node.HasFocus.Should().BeFalse("the other field was there all along, and nobody was typing in it");
+        manager.TakeRequest().Should().BeNull();
+    }
+
     [Fact]
     public void AWalkRevealsWhereItLands_AndARequestDoesNot()
     {

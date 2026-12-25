@@ -89,6 +89,13 @@ public sealed class FocusManager
     private IReadOnlyList<FocusAttachment> _lostChain;
     private int _lostPlace = -1;
 
+    /// <summary>Whether that position took text and was its node's only stop.</summary>
+    private bool _lostField;
+
+    /// <summary>The move onto the field that took the place of the one somebody was typing in, owed at the next
+    /// <see cref="TakeRequest"/>.</summary>
+    private FocusMove? _replaced;
+
     /// <summary>The node that owns the focused position.</summary>
     private FocusNode? _primaryNode;
 
@@ -177,6 +184,12 @@ public sealed class FocusManager
     /// text has it inside its nearest scope and unless an ask is waiting, and of several shown together the first in the
     /// frame's order asks; a node asked for before it was shown has its ask kept now, the later of them standing. A
     /// position is compared by identity.
+    /// <para>
+    /// The focus is the node's and not the control's, as in Flutter, so somebody typing goes on typing when the field under
+    /// their node is made another control (#2836: a field given more lines is a <c>textarea</c> where it was an
+    /// <c>input</c>): the field that took its place holds the focus, no node hears that it left, and
+    /// <see cref="TakeRequest"/> answers the move that lands there.
+    /// </para>
     /// </summary>
     /// <param name="stops">The frame's stops. The manager reads them until the frame after it is handed over, so that
     /// frame's come in another list: what the focused stop was is read from this one when it is gone.</param>
@@ -243,10 +256,11 @@ public sealed class FocusManager
             if (node is FocusScopeNode scope && scope.FocusedChild is { } child && !ReferenceEquals(child.EnclosingScope, scope))
                 scope.FocusedChild = null;
 
-        // A stop that held the focus and is gone leaves nothing focused.
+        // A stop that held the focus and is gone leaves nothing focused, but for a field another one took the place of.
         if (_primary != null && IndexOfStop(_primary) < 0 && !IsModalPosition(_primary))
         {
-            _primary = null;
+            _replaced = InPlaceOfTheField();
+            _primary = _replaced is { } moved ? moved.To : null;
             ForgetSteps();
         }
         Settle(ChainOf(_primary));
@@ -293,6 +307,8 @@ public sealed class FocusManager
     /// </summary>
     public void Focused(object? position)
     {
+        // The field somebody was typing in is gone and the one in its place is not landed on yet: that one has the focus.
+        if (position == null && _replaced is { } moved) position = moved.To;
         _primary = position;
         // The history is of moves by direction with nothing between them: a focus reported anywhere else ends it, so
         // coming back to where the last one landed does not bring it back.
@@ -366,8 +382,10 @@ public sealed class FocusManager
     {
         var entering = _entering;
         var giving = _giving;
+        var replaced = _replaced;
         _entering = null;
         _giving = null;
+        _replaced = null;
         // One layer took the place of another (a wizard's next step): it gives the focus back where that one would, a field
         // in it having taken the focus already or not. Of several that opened, the lowest does: the others stand over it.
         var owed = giving;
@@ -391,7 +409,7 @@ public sealed class FocusManager
         // layers it still stands in are its own.
         if (IsInAClosedLayer(_lostChain)) _lostPlace = -1;
         _closed.Clear();
-        return move;
+        return move ?? replaced;
     }
 
     /// <summary>
@@ -577,6 +595,30 @@ public sealed class FocusManager
         _lost = _primary;
         _lostChain = _chain;
         _lostPlace = PlaceOf(_primary, _chain, beneath);
+        _lostField = _stops[IndexOfStop(_primary)].TakesText && OnlyStopOf(_primaryNode) >= 0;
+    }
+
+    /// <summary>The one stop <paramref name="node"/> owns in the frame, or -1 when it owns none or several.</summary>
+    private int OnlyStopOf(FocusNode? node)
+    {
+        var only = -1;
+        if (node == null) return only;
+        for (var i = 0; i < _stops.Count; i++)
+        {
+            if (!ReferenceEquals(OwnerOf(_stops[i].Chain), node)) continue;
+            if (only >= 0) return -1;
+            only = i;
+        }
+        return only;
+    }
+
+    /// <summary>The move onto the field now under the node of the field that had the focus and is gone, when each is that
+    /// node's only stop and the focus may go there, or null.</summary>
+    private FocusMove? InPlaceOfTheField()
+    {
+        var at = _lostField ? OnlyStopOf(_primaryNode) : -1;
+        if (at < 0 || !_stops[at].TakesText || !InModal(at) || !Requestable(at)) return null;
+        return new FocusMove(_stops[at].Position, false, false, false, null, _primary);
     }
 
     /// <summary>How many stops Tab reaches under <paramref name="beneath"/> come before <paramref name="position"/>, or -1

@@ -94,6 +94,26 @@ test('a field of a form keeps the lines typed in it', async ({ page }) => {
   await expect(notes).toBeFocused();
 });
 
+test('a field given more lines while somebody types in it keeps the keyboard, the caret and the selection', async ({ page }) => {
+  const summary = field(page, 'Summary');
+  await summary.click();
+  await page.keyboard.type('One and twox');
+  expect(await summary.evaluate((element) => element.tagName)).toBe('INPUT');
+  // Typed in the middle, so a caret sent to an end of the text is seen.
+  for (let step = 0; step < 4; step++) await page.keyboard.press('ArrowLeft');
+  await page.keyboard.type('abc ');
+  await expect(summary).toHaveValue('One and abc twox');
+  expect(await summary.evaluate((element) => element.tagName)).toBe('TEXTAREA');
+  await expect(summary).toBeFocused();
+  // A selection taken out takes it back to one line, with the caret where the selection was.
+  for (let step = 0; step < 5; step++) await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('Backspace');
+  await expect(summary).toHaveValue('One andtwox');
+  expect(await summary.evaluate((element) => element.tagName)).toBe('INPUT');
+  await page.keyboard.type(' ');
+  await expect(summary).toHaveValue('One and twox');
+});
+
 test("a value that starts with an empty line keeps it in the server's page", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
   try {

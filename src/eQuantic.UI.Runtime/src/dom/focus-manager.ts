@@ -226,12 +226,17 @@ export function commitFocusNodes(): void {
   arriveWhereThePageStarted();
   report(snapshot);
   const move = theManager().takeRequest();
-  if (move !== null && !apply(move) && move.to === move.opener) {
-    // The browser refuses what had the focus when the layer opened (a link that lost its address meanwhile): it is no stop
-    // any more, and the control at its place gets the focus.
-    report(attach(new Set([move.to as Element])));
-    const instead = theManager().takeRequest();
-    if (instead !== null) apply(instead);
+  if (move !== null && !apply(move)) {
+    if (move.replaces !== null) {
+      // The field in the place of the one somebody was typing in takes no keyboard (a stylesheet hides it): nothing has it.
+      report(snapshot);
+    } else if (move.to === move.opener) {
+      // The browser refuses what had the focus when the layer opened (a link that lost its address meanwhile): it is no
+      // stop any more, and the control at its place gets the focus.
+      report(attach(new Set([move.to as Element])));
+      const instead = theManager().takeRequest();
+      if (instead !== null) apply(instead);
+    }
   }
   leaving = [];
 }
@@ -492,6 +497,14 @@ function placeTheCaret(element: Element, walked: boolean): void {
   field.setSelectionRange(field.value.length, field.value.length);
 }
 
+/** The field that took the place of the one somebody was typing in has its caret and its selection, which an element out
+ * of the page still answers (#2836). */
+function keepTheCaret(from: Element, to: Element): void {
+  const left = from as HTMLInputElement | HTMLTextAreaElement;
+  if (left.selectionStart === null || !('setSelectionRange' in to)) return;
+  (to as HTMLInputElement | HTMLTextAreaElement).setSelectionRange(left.selectionStart, left.selectionEnd, left.selectionDirection ?? undefined);
+}
+
 /** Whether `element` is a field that holds text with its caret before it, where a field nobody has been in has it. An
  * input whose type has no selection (a number, an email) answers null for its own. */
 function isUntouched(element: Element): element is HTMLInputElement | HTMLTextAreaElement {
@@ -609,7 +622,11 @@ function apply(move: FocusMove): boolean {
     return true;
   }
   const to = move.to as HTMLElement | null;
-  if (to !== null) return focusOn(to, move.reveals, move.reveals && move.opener === null);
+  if (to !== null) {
+    const landed = focusOn(to, move.reveals, move.reveals && move.opener === null);
+    if (landed && move.replaces !== null) keepTheCaret(move.replaces as Element, to);
+    return landed;
+  }
   const active = focusedElement() as HTMLElement | null;
   moving = true;
   try {
