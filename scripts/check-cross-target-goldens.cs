@@ -103,6 +103,11 @@ const string SheetFace = "eQuantic Approximate Face";
 // reads: a scene past its bottom is photographed as the page's ground, so that is a failure of its own.
 const int ViewportWidth = 1600;
 const int ViewportHeight = 4000;
+// The shadow lists of the design languages (#2482), on /shadows, each held as the hero is, with their own edge bound:
+// the two targets blur by the same Gaussian, Chrome by its own approximation of it, measured on the first run.
+const int ShadowEdge = 8;
+string[] ShadowScenes = ["shadow-definition", "shadow-polaris", "shadow-drawer", "shadow-fluent", "shadow-material",
+    "shadow-stamp"];
 // The slabs, each held as the hero is, with its own edge bound.
 string[] Slabs = ["azulejo-quote", "azulejo-pre-registration", "azulejo-get-started"];
 // The run's own limit, which a run slow at every wait reaches before the CI step's 10 minutes (#2402): the step measured
@@ -219,6 +224,7 @@ try
     foreach (var slab in Slabs)
         Compare(slab, await Photograph(page, slab), Golden(slab), alpha: false, edge: SlabEdge);
 
+    await CheckShadowScenes();
     await CheckSheetScenes();
 }
 catch (Exception ex) when (ex is TimeoutException or InvalidOperationException or HttpRequestException)
@@ -237,13 +243,28 @@ if (failures.Count == 0) return 0;
 foreach (var failure in failures) Console.WriteLine($"::error::{failure}");
 return 1;
 
+// ---- the shadows ------------------------------------------------------------------------------
+
+async Task CheckShadowScenes()
+{
+    await page!.Send("Page.navigate", new { url = $"{url}/shadows" }, "the navigation to /shadows");
+    var there = string.Join(" && ", ShadowScenes.Select(scene => $"!!document.getElementById('{scene}')"));
+    await Until(async () => await page.Evaluate($"document.readyState === 'complete' && {there}", "whether /shadows has loaded")
+        is JsonValue loaded && loaded.GetValue<bool>(), TimeSpan.FromMinutes(1), "/shadows to load with every scene");
+    await page.Evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))",
+        "two frames after /shadows loaded", awaitPromise: true);
+    Say("/shadows loaded");
+    foreach (var scene in ShadowScenes)
+        Compare(scene, await Photograph(page, scene), Golden(scene), alpha: false, edge: ShadowEdge);
+}
+
 // ---- the comparison --------------------------------------------------------------------------
 
 Image Golden(string scene)
 {
     var path = Path.Combine(goldens, scene + ".png");
     if (!File.Exists(path))
-        throw new InvalidOperationException($"{scene}: no golden at {path}. AzulejoGoldenTests writes it (EQ_UPDATE_GOLDENS=1).");
+        throw new InvalidOperationException($"{scene}: no golden at {path}. The golden tests write it (EQ_UPDATE_GOLDENS=1).");
     return Png.Decode(File.ReadAllBytes(path));
 }
 
