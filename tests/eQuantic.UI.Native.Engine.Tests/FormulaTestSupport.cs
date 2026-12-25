@@ -13,11 +13,15 @@ internal sealed class FormulaTestSupport
 {
     public SheetDocument Document { get; } = new(rows: 200, cols: 26);
 
-    /// <summary>The catalogue an app gets, and <c>DATE</c>, which is the dates' tier (7f) and not written yet: the value
-    /// scenarios need a date to add to, and this one is the .NET constructor, as the serial 45322 shows.</summary>
-    public FormulaCatalog Catalog { get; } = FormulaCatalog.Standard
-        .With(new FormulaFunction("DATE", [new FormulaParameter("year"), new FormulaParameter("month"), new FormulaParameter("day")],
-            args => SheetValue.FromDate(new DateTime((int)args.Number(0), (int)args.Number(1), (int)args.Number(2)))));
+    /// <summary>The catalogue an app gets.</summary>
+    public FormulaCatalog Catalog { get; } = FormulaCatalog.Standard;
+
+    /// <summary>One recalculation as a test gives it: the clock and the dice it names, or a fixed moment and zeros.</summary>
+    public static FormulaStep Step(DateTime? now = null, params double[] dice)
+    {
+        var next = 0;
+        return new FormulaStep(() => now ?? new DateTime(2024, 1, 31, 12, 0, 0), () => next < dice.Length ? dice[next++] : 0);
+    }
 
     public static FormulaNode Parse(string text, FormulaDialect? dialect = null)
     {
@@ -39,7 +43,7 @@ internal sealed class FormulaTestSupport
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
-            return new FormulaEvaluator(Document, Catalog).Evaluate(Parse(text), CellRef.ParseA1(at)!.Value);
+            return new FormulaEvaluator(Document, Catalog).Evaluate(Parse(text), CellRef.ParseA1(at)!.Value, Step());
         }
         finally
         {
