@@ -304,8 +304,18 @@ describe('a component of a section drawn again alone', () => {
   });
 
   it("reads its literals through the section's colours, and its texts under the foreground above", async () => {
+    // The field is there before and after: one that first appears has the page decide the labels around it again (#2751).
     const deep = await change(
-      () => new Theme(BRAND, column(new Changes(() => plain(), () => column(box({ background: PLUM }, plain()), new TextEntry('a'))))),
+      () =>
+        new Theme(
+          BRAND,
+          column(
+            new Changes(
+              () => column(plain(), new TextEntry('a')),
+              () => column(box({ background: PLUM }, plain()), new TextEntry('a')),
+            ),
+          ),
+        ),
     );
     expect(deep.lowered).toBe(1);
     expect(deep.patched).toBe(deep.whole);
