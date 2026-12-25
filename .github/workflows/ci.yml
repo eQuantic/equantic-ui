@@ -1,6 +1,6 @@
 name: CI
 
-# A throwaway branch: it proves a delivery joined with main on one runner and is never merged.
+# A throwaway branch: it writes a delivery's generated and recorded files on one runner and is never merged.
 on:
   workflow_dispatch:
 
@@ -9,60 +9,47 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
 
 jobs:
-  joined:
-    name: joined
+  regenerate:
+    name: regenerate and measure
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - name: The wiki's guards
-        if: always()
+      - name: Regenerate and measure
         shell: bash
+        env:
+          EQ_API_CHANGE: feat/an-element-flies-between-routes
+          EQ_RUNTIME_BOUGHT: "Hero: an element that flies between two screens, on a path, with a shuttle and a placeholder of the developer's (#1561)"
         run: |
           set +e
-          git fetch --force --no-tags --depth=2 origin '+refs/tags/v*:refs/tags/v*' > /dev/null 2>&1
           W=$RUNNER_TEMP/wiki
           git clone -q --branch feat/an-element-flies-between-routes https://github.com/eQuantic/equantic-ui.wiki.git $W
-          git -C $W -c merge.conflictStyle=diff3 -c user.name=proof -c user.email=proof@example.invalid merge -q --no-edit origin/master; echo "wiki merge $?"
-          git -C $W log -1 --format='%h %s'
-          EQ_WIKI_DIR=$W dotnet test tests/eQuantic.UI.Web.Tests --nologo --filter "FullyQualifiedName~Wiki|FullyQualifiedName~DocsIndex|FullyQualifiedName~Ledger|FullyQualifiedName~Workflow|FullyQualifiedName~ConflictMarker|FullyQualifiedName~ReleaseContract" > wiki.log 2>&1; r=$?
-          grep -vE "^\s+at " wiki.log | grep -aE -A6 "error [A-Z]|^\s+Failed |Passed!|Failed!" | cut -c1-900 | head -120; exit $r
-      - name: Photon and the server
+          git -C $W -c merge.conflictStyle=diff3 -c user.name=proof -c user.email=proof@example.invalid merge -q --no-edit origin/master; echo "== wiki merge $?"
+          export EQ_WIKI_DIR=$W
+          git checkout -q -B feat/an-element-flies-between-routes
+          show() { grep -vE "^\s+at " $1 | grep -aE "error [A-Z]|^\s+Failed |Passed!|Failed!" | sort -u | cut -c1-700 | head -${2:-25}; }
+          ./scripts/public-api.sh update > api.log 2>&1; echo "== api $?"; tail -5 api.log
+          for p in Web Compiler Server; do dotnet build tests/eQuantic.UI.$p.Tests --nologo -v q > build-$p.log 2>&1; echo "== build $p $?"; grep -E "error|Elapsed" build-$p.log | sort -u | tail -4; done
+          (EQ_UPDATE_DESIGN_TS=1 EQ_UPDATE_NODE_KINDS_TS=1 EQ_UPDATE_ENUMS_TS=1 EQ_UPDATE_ENUM_VALUES=1 EQ_UPDATE_PARITY_FIXTURE=1 EQ_UPDATE_PRIMITIVE_VALUES=1 EQ_UPDATE_PRIMITIVES_FIXTURE=1 EQ_UPDATE_INTERFACE_DEFAULTS=1 EQ_UPDATE_STYLE_COVERAGE=1 EQ_UPDATE_ATOMIC_FIXTURE=1 \
+            dotnet test tests/eQuantic.UI.Web.Tests --no-build --nologo > web.log 2>&1; echo "== web $?"; show web.log) &
+          (EQ_UPDATE_TRANSPILED=1 dotnet test tests/eQuantic.UI.Compiler.Tests --no-build --nologo > compiler.log 2>&1; echo "== compiler $?"; show compiler.log) &
+          wait
+          git add -N .; echo "== what the generators moved"; git diff --stat -- . ':!.github' | tail -40
+          MOVED=$(git diff --name-only -- src/eQuantic.UI.Runtime | wc -l)
+          if [ $MOVED -gt 0 ]; then dotnet build tests/eQuantic.UI.Server.Tests --nologo -v q > build-Server.log 2>&1; echo "== build Server again $?"; fi
+          EQ_UPDATE_RUNTIME_BUDGET=1 dotnet test tests/eQuantic.UI.Server.Tests --no-build --nologo --filter "FullyQualifiedName~ServedRuntimeBudgetTests" --logger "console;verbosity=detailed" > runtime.log 2>&1; echo "== runtime $?"
+          EQ_UPDATE_DOCUMENT_BUDGET=1 dotnet test tests/eQuantic.UI.Server.Tests --no-build --nologo --filter "FullyQualifiedName~DocumentBudgetTests" --logger "console;verbosity=detailed" > documents.log 2>&1; echo "== documents $?"
+          for f in runtime documents; do echo "== $f"; grep -E "recording|grown by|gzipped, and|Failed|Passed:|error|bytes" $f.log | cut -c1-300 | head -30; done
+          git add -N .; git diff -- tests/eQuantic.UI.Server.Tests/Budgets
+          echo "== second reading, with nothing recorded"
+          (dotnet test tests/eQuantic.UI.Web.Tests --no-build --nologo > web2.log 2>&1; echo "== web again $?"; show web2.log 60) &
+          (dotnet test tests/eQuantic.UI.Compiler.Tests --no-build --nologo > compiler2.log 2>&1; echo "== compiler again $?"; show compiler2.log 60) &
+          wait
+          dotnet test tests/eQuantic.UI.Server.Tests --no-build --nologo > server2.log 2>&1; echo "== server again $?"; show server2.log 60
+          rm -f *.log; git diff --binary -- . ':!.github' > /tmp/regen.patch; wc -c /tmp/regen.patch
+      - uses: actions/upload-artifact@v4
         if: always()
-        shell: bash
-        run: |
-          set +e; bad=0
-          for p in tests/eQuantic.UI.Native.Engine.Tests tests/eQuantic.UI.Server.Tests; do
-            dotnet test $p --configuration Release --nologo --blame-hang-timeout 15m --blame-hang-dump-type none > proof.log 2>&1 || bad=1
-            grep -vE "^\s+at (System|Xunit|FluentAssertions)" proof.log | grep -aE "error [A-Z]|^\s+Failed |Passed!|Failed!|Expected|Exception|documents? " | sort -u | cut -c1-1500 | head -60
-          done
-          exit $bad
-      - name: Browsers
-        if: always()
-        shell: bash
-        run: |
-          set +e
-          (cd tests/e2e && npm ci > /dev/null && npx playwright install --with-deps chromium firefox webkit > /dev/null)
-          cat > tests/e2e/proof.config.ts <<'CONFIG'
-          import base from './playwright.config';
-          import { defineConfig, devices } from '@playwright/test';
-          export default defineConfig({ ...base, retries: 0, projects: [
-            { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-            { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-            { name: 'webkit', use: { ...devices['Desktop Safari'] } },
-          ] });
-          CONFIG
-          make() { dotnet build samples/DefaultUIDashboard -v q --nologo > build.log 2>&1; local r=$?; grep -E "error|Elapsed" build.log | sort -u | head -20 | cut -c1-500; return $r; }
-          drive() { (cd tests/e2e && npx playwright test -c proof.config.ts "$@" > proof.log 2>&1; r=$?; grep -vE "^\[WebServer\]" proof.log | head -${LINES_KEPT:-160} | cut -c1-300; exit $r); }
-          echo "=== joined"; make
-          drive heroes --project chromium --project firefox --project webkit; a=$?
-          drive animated-builder layout-builder loop-motion reduce-motion custom-layout focus table-cells --project chromium; b=$?
-          echo "=== focus in webkit, joined"; drive focus --project webkit
-          echo "=== focus in webkit, on main"; git checkout -q -f d9277e3ec && git clean -fdxq -e tests/e2e/node_modules -e tests/e2e/proof.config.ts
-          make && drive focus --project webkit
-          exit $((a + b))
+        with: { name: regen, path: /tmp/regen.patch }
