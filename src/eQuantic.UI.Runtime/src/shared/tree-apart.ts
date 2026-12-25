@@ -39,7 +39,7 @@ export class TreeApart {
   draw(node: VisualNodeValue): void {
     this.asked = false;
     const next = this.lowering.lower(node);
-    settleAfterWrite();
+    settleAfterWrite('frame');
     getReconciler().reconcile(this.host, this.drawn, next, 0);
     this.drawn = next;
   }

@@ -23,9 +23,10 @@ import { num, tokenValue } from '../shared/css-values';
 import { getPhotonTheme } from '../shared/photon-context';
 import type { SortableTheme } from '../shared/theme-slots';
 import type { ClickGuards } from './click-guard';
-import { inheritedBy, pictureOf, settle, wear } from './picture';
+import { pictureOf, settle } from './picture';
 import { followPointer, pointerDownDelegate } from './pointer-gesture';
 import { holdShortcuts } from './shortcuts';
+import { keepSectionValues } from './section-values';
 import { reducedMotion } from '../utils/reduced-motion';
 
 /** What can hold a field the item's own pointer belongs to. */
@@ -44,9 +45,8 @@ function shadowOf(level: number): string {
 export function lift(item: HTMLElement, look: SortableTheme): HTMLElement {
   const box = item.getBoundingClientRect();
   const copy = pictureOf(item);
-  // Laid over the page outside the app's root, so what the item inherits from its ancestors comes with it: its face and
-  // its steps the ones of the section it stands in (#2300, #2448).
-  wear(copy, inheritedBy(item));
+  // Laid over the page outside the app's root, so what the item inherits from its ancestors comes with it.
+  keepSectionValues(item, copy);
   Object.assign(copy.style, {
     position: 'fixed',
     left: `${box.left}px`,

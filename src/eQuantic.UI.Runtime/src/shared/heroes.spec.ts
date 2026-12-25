@@ -10,7 +10,6 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent, StatelessComponent } from '../core/component';
-import { activeFocusTraps } from '../dom/focus-trap';
 import { activeShortcuts } from '../dom/shortcuts';
 import { LayoutHost } from '../core/layout-host';
 import { getRootServiceProvider } from '../core/service-provider';
@@ -27,6 +26,7 @@ import type { HeroPlaceholder } from './components/HeroPlaceholder';
 import type { HeroShuttle } from './components/HeroShuttle';
 import type { VisualNodeValue } from './nodes';
 import type { AppTheme } from './value-types';
+import { Overlay } from './overlay-nodes';
 import {
   Box,
   Color,
@@ -36,7 +36,6 @@ import {
   InView,
   KeyChord,
   MotionSpec,
-  Overlay,
   Positioned,
   Presence,
   Rect,
@@ -1223,7 +1222,8 @@ describe('what an app draws of a Hero’s flight', () => {
     await page.show(detailOf(drawnBy('header', { shuttle: dialog })));
 
     expect(layer()!.querySelector('[data-eq-trap]')).not.toBeNull();
-    expect(activeFocusTraps()).toHaveLength(0);
+    await endOfTask();
+    expect(layer()!.contains(document.activeElement)).toBe(false);
   });
 
   it('draws an answer in the look around the Hero, and not in the one its child sets', async () => {

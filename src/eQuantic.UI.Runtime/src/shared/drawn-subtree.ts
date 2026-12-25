@@ -16,7 +16,14 @@
 
 import type { HtmlNode } from '../core/types';
 import { drawsNoBox } from './lowering/containers';
-import { replay, snapshotOf, unchanged, type RootSnapshot } from './lowered-records';
+import {
+  replay,
+  rulesOn,
+  snapshotOf,
+  unchanged,
+  type RootRule,
+  type RootSnapshot,
+} from './lowered-records';
 import { partOf } from './naming-parts';
 import { atomicDeclaration } from './style-atomizer';
 
@@ -24,6 +31,13 @@ import { atomicDeclaration } from './style-atomizer';
 interface Place {
   readonly node: HtmlNode;
   readonly outermost: boolean;
+}
+
+/** A node as the subtree's own lowering left it, and the rules what stands around went on to write on it by. */
+interface Own {
+  readonly kind: string;
+  readonly snapshot: RootSnapshot;
+  readonly rules: readonly RootRule[];
 }
 
 /** The attributes whose VALUE says what an element is. Of any other, that it is there and whether it says anything. */
@@ -41,7 +55,7 @@ const LOOKS: ReadonlySet<string> = new Set(['class', 'style']);
 
 export class DrawnSubtree {
   private readonly places: readonly Place[];
-  private readonly own: readonly { readonly kind: string; readonly snapshot: RootSnapshot }[];
+  private readonly own: readonly Own[];
   /** The places what stands around acted on: read once what draws the page is done with it. */
   private touched: readonly number[] | null = null;
 
@@ -51,6 +65,7 @@ export class DrawnSubtree {
     this.own = this.places.map((place) => ({
       kind: kindOf(place),
       snapshot: snapshotOf(place.node),
+      rules: rulesOn(place.node),
     }));
   }
 
@@ -64,14 +79,17 @@ export class DrawnSubtree {
     if (places.length !== this.own.length) return false;
     if (!places.every((place, i) => kindOf(place) === this.own[i].kind)) return false;
     return touched.every((i) => {
-      const drawn = { root: this.places[i].node, snapshot: this.own[i].snapshot };
-      return replay(drawn, places[i].node) !== undefined;
+      const { snapshot, rules } = this.own[i];
+      return replay({ root: this.places[i].node, snapshot, rules }, places[i].node) !== undefined;
     });
   }
 
   private whereTouched(): readonly number[] {
     const { places, own } = this;
-    return [...places.keys()].filter((i) => !unchanged(places[i].node, own[i].snapshot));
+    // A rule that found nothing to change here may find something in the next drawing.
+    return [...places.keys()].filter(
+      (i) => own[i].rules.length > 0 || !unchanged(places[i].node, own[i].snapshot),
+    );
   }
 }
 

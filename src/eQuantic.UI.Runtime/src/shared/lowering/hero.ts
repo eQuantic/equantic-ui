@@ -51,9 +51,7 @@ export function lowerHeroPicture(node: HeroPictureNode): HtmlNode {
   return room;
 }
 
-const heroPictureStrategy: LoweringStrategy<'heroPicture'> = {
-  lower: (node) => lowerHeroPicture(node),
-};
+const heroPictureStrategy: LoweringStrategy<'heroPicture'> = { lower: (node) => lowerHeroPicture(node) };
 
 registerLowering('hero', heroStrategy);
 registerLowering('heroPicture', heroPictureStrategy);

@@ -10,18 +10,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent, StatelessComponent } from '../core/component';
 import { getRootServiceProvider } from '../core/service-provider';
+import { installFocusManager, resetFocusManager } from '../dom/focus-manager';
 import { activeShortcuts, resetShortcuts } from '../dom/shortcuts';
 import { settledUnder } from '../utils/test-reduced-motion';
 import { AnimatedBuilder } from './animated-builder-node';
 import { Canvas } from './canvas-node';
+import { FocusNode } from './components/FocusNode';
 import { TableScroll } from './components/TableScroll';
 import { UniformTableSpans } from './components/UniformTableSpans';
 import { CustomMultiChildLayout } from './custom-layout-nodes';
 import { WebFrameTicker } from './devices/frame-ticker';
+import { Focus } from './focus-nodes';
 import { LayoutBuilder } from './layout-builder-node';
 import { MultiChildLayoutDelegate } from './layout-delegates';
 import { componentLowerings } from './lowered-records';
 import type { VisualNodeValue } from './nodes';
+import { Overlay } from './overlay-nodes';
 import { MotionSpec } from './runtime-exports';
 import { TableViewport } from './table-nodes';
 import { ColorToken, FramePost, Point, Size, WebContent, type BoxConstraints } from './value-types';
@@ -38,7 +42,6 @@ import {
   LabelPart,
   LayoutId,
   MergeSemantics,
-  Overlay,
   Pressable,
   ScrollView,
   Shortcut,
@@ -400,6 +403,42 @@ describe('what stands around an AnimatedBuilder, on a frame', () => {
     await heldToARender(page, container);
   });
 
+  it('keeps what a scroller fills from shrinking, from the frame in which it stops saying so itself', async () => {
+    const width = (value: number) => (value > 0.4 ? { kind: 'windowMinus', value: 0 } : 20);
+    const { page, container } = await mounted(
+      () =>
+        new ScrollView(
+          moving(
+            (value) => new Box(new BoxStyle({ width: width(value) } as never), text('x') as never),
+          ) as never,
+          'vertical',
+          { fillViewport: true },
+        ) as never,
+    );
+    await frame(100);
+    await heldToARender(page, container);
+  });
+
+  it('keeps it for a builder inside another whose own run is over', async () => {
+    const width = (value: number) => (value > 0.6 ? { kind: 'windowMinus', value: 0 } : 20);
+    const inner = () =>
+      moving(
+        (value) => new Box(new BoxStyle({ width: width(value) } as never), text('x') as never),
+      );
+    const { page, container } = await mounted(
+      () =>
+        new ScrollView(moving(inner, null, 100) as never, 'vertical', {
+          fillViewport: true,
+        }) as never,
+    );
+    // The render finds the outer run at rest, owing only its end: the frame after it is the inner builder's alone.
+    clock = 100;
+    page.again();
+    await settled();
+    await frame(150);
+    await heldToARender(page, container);
+  });
+
   it('keeps the name a label beside it gives a field', async () => {
     const { page, container } = await mounted(() =>
       column(
@@ -750,6 +789,29 @@ describe('what an AnimatedBuilder draws, once a frame is written', () => {
     await frame(200);
     await frame(210);
     expect(document.activeElement).toBe(opener);
+  });
+
+  it('leaves the focus an end asks for to the render the end asks for', async () => {
+    resetFocusManager();
+    installFocusManager();
+    const field = new FocusNode();
+    let opened = false;
+    const { page } = await mounted(() => {
+      const control = new Focus(new Pressable(text('field') as never, () => {}) as never, field);
+      const ends = moving(
+        (value) => text(`${value}`),
+        () => {
+          opened = true;
+          page.again();
+          field.requestFocus();
+        },
+      );
+      return opened ? column(ends, column(control)) : column(ends, control);
+    });
+    await frame(200);
+    expect(document.activeElement?.textContent).toBe('field');
+    expect(field.hasFocus).toBe(true);
+    resetFocusManager();
   });
 
   it('answers a chord with the handler of the latest frame, and binds it once', async () => {

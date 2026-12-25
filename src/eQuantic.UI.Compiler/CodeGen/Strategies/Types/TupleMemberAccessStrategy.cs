@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 
@@ -12,21 +13,24 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 /// type, so the tuple is read through it: <c>t?.A</c> was <c>t?.a</c>, undefined on the array (#847).
 /// Priority 12 — above the general <see cref="Expressions.MemberAccessStrategy"/>.
 /// </summary>
-public class TupleMemberAccessStrategy : IConversionStrategy
+public class TupleMemberAccessStrategy : IExpressionIrStrategy
 {
     public bool CanConvert(SyntaxNode node, ConversionContext context)
     {
-        if (node is not MemberAccessExpressionSyntax ma) return false;
-        return TupleOf(context.SemanticHelper.GetType(ma.Expression)).TupleElementIndex(ma.Name.Identifier.ValueText) >= 0;
+        return node is MemberAccessExpressionSyntax access && Element(access, context) is not null;
     }
 
-    public string Convert(SyntaxNode node, ConversionContext context)
+    public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
-        var ma = (MemberAccessExpressionSyntax)node;
-        var index = TupleOf(context.SemanticHelper.GetType(ma.Expression)).TupleElementIndex(ma.Name.Identifier.ValueText);
-        var receiver = context.Converter.ConvertExpression(ma.Expression);
-        return $"{receiver}[{index}]";
+        var access = (MemberAccessExpressionSyntax)node;
+        return JsExpr.Index(context.Converter.ConvertIr(access.Expression), Element(access, context)!);
     }
+
+    /// <summary>The place in the array of the tuple's element <paramref name="access"/> names, or null where it names none.</summary>
+    internal static JsExpr? Element(MemberAccessExpressionSyntax access, ConversionContext context) =>
+        TupleOf(context.SemanticHelper.GetType(access.Expression)).TupleElementIndex(access.Name.Identifier.ValueText) is >= 0 and var at
+            ? JsExpr.Literal(at.ToString())
+            : null;
 
     /// <summary>The tuple a value of <paramref name="type"/> holds, a nullable's included.</summary>
     private static ITypeSymbol? TupleOf(ITypeSymbol? type) =>

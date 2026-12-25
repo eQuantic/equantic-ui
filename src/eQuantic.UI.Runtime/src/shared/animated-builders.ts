@@ -208,7 +208,7 @@ export class AnimatedBuilderState implements NodeState {
     position.owner.endFrame();
     if (!stand.apart) aboutToWrite();
     commitShortcuts(declaredBy);
-    settleAfterWrite();
+    settleAfterWrite('frame');
     getReconciler().reconcile(host, wrapper.children[0] ?? null, next.node, 0);
     wrapper.children.splice(0, wrapper.children.length, ...(next.node ? [next.node] : []));
     return 'drawn';

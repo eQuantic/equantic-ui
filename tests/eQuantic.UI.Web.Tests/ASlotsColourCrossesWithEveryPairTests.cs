@@ -55,13 +55,58 @@ public class ASlotsColourCrossesWithEveryPairTests
         }
     }
 
+    private static readonly Type[] Nested = [typeof(VariantStyles), typeof(PartStyle), typeof(PartDiff)];
+
+    /// <summary>Where a record holds a value of <paramref name="kind"/>, as the wire's own path, through the looks and the
+    /// states it holds: <c>container.primary</c> for a part's look, <c>hover.background</c> for a colour of one.</summary>
+    private static IEnumerable<string> Paths(Type record, Type kind, string at = "") => record.GetProperties()
+        .Where(property => property.SetMethod is { IsPublic: true })
+        .Select(property => (property.Name, Type: Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType))
+        .SelectMany(member => member.Type == kind ? [at + Camel(member.Name)]
+            : Nested.Contains(member.Type) ? Paths(member.Type, kind, $"{at}{Camel(member.Name)}.")
+            : Enumerable.Empty<string>());
+
+    /// <summary>The record with every colour of every look it holds, and of each of their states, set to one token.</summary>
+    private static object Filled(Type record, ColorToken token)
+    {
+        var filled = Activator.CreateInstance(record)!;
+        foreach (var member in record.GetProperties().Where(property => property.SetMethod is { IsPublic: true }))
+        {
+            if (Nullable.GetUnderlyingType(member.PropertyType) == typeof(ThemeColor)) member.SetValue(filled, (ThemeColor)token);
+            else if (Nested.Contains(member.PropertyType)) member.SetValue(filled, Filled(member.PropertyType, token));
+        }
+        return filled;
+    }
+
+    /// <summary>A part's look holds its colours a level or two under its slot, and a colour crosses there in the same form
+    /// (#2568): a slot whose colours move into a look keeps its place in this census.</summary>
+    [Theory]
+    [MemberData(nameof(TokenShapes.Rows), MemberType = typeof(TokenShapes))]
+    public void EveryLook_WritesAColourInTheOneForm(TokenShapes.Shape shape)
+    {
+        var wire = Wire(shape.Token);
+        var seen = 0;
+        foreach (var slot in Slots.Select(property => property.PropertyType))
+        {
+            using var json = JsonDocument.Parse(ThemeBridge.SlotJson(Filled(slot, shape.Token)));
+            foreach (var path in Paths(slot, typeof(ThemeColor)))
+            {
+                path.Split('.').Aggregate(json.RootElement, (at, name) => at.GetProperty(name)).GetRawText()
+                    .Should().Be(wire, $"{slot.Name}.{path}, {shape.Name}");
+                seen++;
+            }
+        }
+        seen.Should().BePositive("the button states its container as a look per variant");
+    }
+
     private static string FixturePath([CallerFilePath] string sourcePath = "") => Path.Combine(
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourcePath)!, "..", "..")),
         "src", "eQuantic.UI.Runtime", "src", "shared", "slot-colours.fixture.json");
 
     /// <summary>
     /// The fixture <c>slot-colours.spec.ts</c> reads: each shape of <see cref="TokenShapes"/> as the bridge writes it,
-    /// beside what the token answers in .NET at each contrast level, and every member of every slot that holds a colour.
+    /// beside what the token answers in .NET at each contrast level, every member of every slot that holds a colour, and
+    /// every part's look a slot holds with the colours of one.
     /// The spec puts each shape in each member and reads it back. Refresh with <c>EQ_UPDATE_THEME_JSON=1</c>.
     /// </summary>
     [Fact]
@@ -87,6 +132,11 @@ public class ASlotsColourCrossesWithEveryPairTests
             ["lists"] = new JsonObject([.. Slots
                 .Where(slot => Colours(slot.PropertyType, typeof(IReadOnlyList<ColorToken>)).Any())
                 .Select(slot => KeyValuePair.Create(Camel(slot.Name), (JsonNode?)Names(Colours(slot.PropertyType, typeof(IReadOnlyList<ColorToken>)))))]),
+            // Where each slot holds a part's look, and where a look holds a colour: the spec puts the one under the other.
+            ["looks"] = new JsonObject([.. Slots
+                .Where(slot => Paths(slot.PropertyType, typeof(PartStyle)).Any())
+                .Select(slot => KeyValuePair.Create(Camel(slot.Name), (JsonNode?)new JsonArray([.. Paths(slot.PropertyType, typeof(PartStyle)).Select(path => (JsonNode)path)])))]),
+            ["lookColours"] = new JsonArray([.. Paths(typeof(PartStyle), typeof(ThemeColor)).Select(path => (JsonNode)path)]),
         };
         var written = FixtureJson.Write<JsonNode>(fixture);
         var path = FixturePath();

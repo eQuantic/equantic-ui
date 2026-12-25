@@ -7,7 +7,8 @@
  */
 
 import { shapeAround, shapeOnScreen, sizeOf, transformOf, UNMOVED } from '../dom/laid-out';
-import { inheritedBeside, inheritedBy, pictureOf, settle, wear } from '../dom/picture';
+import { pictureOf, settle } from '../dom/picture';
+import { inheritedBeside, inheritedBy, wear, type Inherited } from '../dom/section-values';
 import { reportComponentFailure } from './component-boundary';
 import { HeroPlaceholder } from './components/HeroPlaceholder';
 import { HeroShuttle } from './components/HeroShuttle';
@@ -27,7 +28,7 @@ export class Picture {
   readonly id = String(++Picture.taken);
   /** What an app's builder is handed: a node that draws this. */
   readonly node: HeroPicture = new HeroPicture(this);
-  readonly inherited: ReturnType<typeof inheritedBy>;
+  readonly inherited: Inherited;
   /** The size it was laid out at, which is the box's where nothing scales or turns it. */
   readonly size: Size;
   private readonly drawn: HTMLElement;

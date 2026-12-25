@@ -1,6 +1,6 @@
 name: CI
 
-# A throwaway branch: it proves a delivery on runners and is never merged.
+# A throwaway branch: it writes a delivery's generated and recorded files on one runner and is never merged.
 on:
   workflow_dispatch:
 
@@ -9,79 +9,33 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
 
 jobs:
-  runtime:
-    name: the runtime
+  regenerate:
+    name: regenerate
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: 10.0.x }
-      - run: |
-          dotnet build src/eQuantic.UI.Runtime -t:TestRuntime > proof.log 2>&1; r=$?
-          sed -e 's/\x1b\[[0-9;]*m//g' proof.log | grep -aE "error|×|FAIL|Tests |Test Files|AssertionError" | cut -c1-300 | head -60; exit $r
-  suites:
-    name: ${{ matrix.group }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        group: [Native.Engine, Web, Server, Compiler, Conformance]
-    env:
-      EQ_REQUIRE_JS: ${{ matrix.group == 'Conformance' && '1' || '' }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
-      - run: |
-          set +e
-          git fetch --force --no-tags --depth=2 origin '+refs/tags/v*:refs/tags/v*' > /dev/null 2>&1
-          P=$(ls -d tests/eQuantic.UI.*${{ matrix.group }}*.Tests | grep -v obj); echo "$P"; bad=0
-          for p in $P; do
-            dotnet test $p --configuration Release --nologo --blame-hang-timeout 15m --blame-hang-dump-type none > proof.log 2>&1 || bad=1
-            grep -vE "^\s+at (System|Xunit|FluentAssertions)" proof.log | grep -aE "error [A-Z]|^\s+Failed |Passed!|Failed!|Expected|Exception" | sort -u | cut -c1-700 | head -60
-          done
-          if [ "${{ matrix.group }}" = Native.Engine ]; then python3 native-mutants.py 0 1 native exit-keeps,exit-of-a-fade,exit-origin,exit-to-the-end,unmount-in-flight; fi
-          exit $bad
-  browsers:
-    name: three browsers
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: 10.0.x }
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - name: Prove
+      - name: Regenerate
         shell: bash
+        env:
+          EQ_API_CHANGE: feat/an-element-flies-between-routes
         run: |
           set +e
-          (cd tests/e2e && npm ci > /dev/null && npx playwright install --with-deps chromium firefox webkit > /dev/null)
-          cat > tests/e2e/proof.config.ts <<'CONFIG'
-          import base from './playwright.config';
-          import { defineConfig, devices } from '@playwright/test';
-          export default defineConfig({ ...base, retries: 0, projects: [
-            { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-            { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-            { name: 'webkit', use: { ...devices['Desktop Safari'] } },
-          ] });
-          CONFIG
-          make() { dotnet build samples/DefaultUIDashboard -v q --nologo > build.log 2>&1; local r=$?; grep -E "error|Elapsed" build.log | sort -u | head -20 | cut -c1-500; return $r; }
-          drive() { (cd tests/e2e && npx playwright test -c proof.config.ts "$@" > proof.log 2>&1; r=$?; grep -vE "^\[WebServer\]" proof.log | head -${LINES_KEPT:-220} | cut -c1-300; exit $r); }
-          wrong() { echo "=== without $1"; cp $2 keep.ts; sed -i "$3" $2; cmp -s $2 keep.ts && echo "NOT APPLIED"; make && drive heroes --project chromium; echo "exit $? (1 is what it should be)"; cp keep.ts $2; }
-          R=src/eQuantic.UI.Runtime/src
-          echo "=== as it is"; make && drive heroes animated-builder layout-builder loop-motion reduce-motion custom-layout focus; a=$?
-          LINES_KEPT=60
-          wrong "the translation" $R/dom/laid-out.ts "s/if (isSet(translate)) steps/if (false) steps/"
-          wrong "what a drawing is owed" $R/shared/tree-apart.ts "s/^    settleAfterWrite();//"
-          exit $a
+          git checkout -q -B feat/an-element-flies-between-routes
+          show() { grep -vE "^\s+at " $1 | grep -aE "error [A-Z]|^\s+Failed |Passed!|Failed!" | sort -u | cut -c1-500 | head -${2:-25}; }
+          ./scripts/public-api.sh update > api.log 2>&1; echo "== api $?"; tail -5 api.log
+          EQ_UPDATE_DESIGN_TS=1 EQ_UPDATE_NODE_KINDS_TS=1 EQ_UPDATE_ENUMS_TS=1 EQ_UPDATE_ENUM_VALUES=1 EQ_UPDATE_PARITY_FIXTURE=1 EQ_UPDATE_PRIMITIVE_VALUES=1 EQ_UPDATE_PRIMITIVES_FIXTURE=1 EQ_UPDATE_INTERFACE_DEFAULTS=1 EQ_UPDATE_STYLE_COVERAGE=1 EQ_UPDATE_ATOMIC_FIXTURE=1 \
+            dotnet test tests/eQuantic.UI.Web.Tests --nologo > web.log 2>&1; echo "== web $?"; show web.log
+          EQ_UPDATE_TRANSPILED=1 dotnet test tests/eQuantic.UI.Compiler.Tests --nologo > compiler.log 2>&1; echo "== compiler $?"; show compiler.log
+          git add -N .; git diff --stat | tail -60
+          echo "== second reading"
+          (dotnet test tests/eQuantic.UI.Web.Tests --nologo > web2.log 2>&1; echo "== web again $?"; show web2.log 60) &
+          (dotnet test tests/eQuantic.UI.Compiler.Tests --nologo --no-build > compiler2.log 2>&1; echo "== compiler again $?"; show compiler2.log 60) &
+          wait
+          rm -f *.log; git diff --binary -- . ':!.github' > /tmp/regen.patch; wc -c /tmp/regen.patch
       - uses: actions/upload-artifact@v4
         if: always()
-        with:
-          name: heroes
-          path: |
-            tests/e2e/test-results
-            tests/e2e/proof.log
+        with: { name: regen, path: /tmp/regen.patch }
