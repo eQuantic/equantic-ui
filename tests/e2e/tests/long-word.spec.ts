@@ -69,6 +69,28 @@ test('a word wider than its text breaks inside it, as the server wrote it (#2912
   }
 });
 
+test('and a padded box as wide as its words stops at the column it stands in, as the server wrote it (#2930)', async ({ browser, baseURL }) => {
+  for (const javaScriptEnabled of [false, true]) {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 390, height: 800 } });
+    const page = await context.newPage();
+    await open(page, '/colors');
+    if (javaScriptEnabled) await hydration(page);
+    const how = javaScriptEnabled ? 'hydrated' : 'as the server wrote it';
+    const text = page.getByText('Settled today', { exact: true });
+    const widths = await text.evaluate((text, word) => {
+      const box = text.parentElement!;
+      const words = box.clientWidth;
+      text.id = 'boxed';
+      text.textContent = word + word;
+      return { words, box: box.clientWidth, column: box.parentElement!.clientWidth };
+    }, WORD);
+    expect(widths.words, `${how}: the box is as wide as its words`).toBeLessThan(widths.column);
+    expect(widths.box, `${how}: and no wider than its column`).toBe(widths.column);
+    holds(await drawn(page, '#boxed'), how);
+    await context.close();
+  }
+});
+
 type Scene = 'stretched' | 'start' | 'heading' | 'linked' | 'clamped' | 'line' | 'row' | 'beside' | 'fits' | 'words' | 'cell' | Container | 'badges' | 'scrolled' | 'wide' | 'auto';
 
 /** Containers as wide as what they hold, each in a column of 342 that starts its children, or in what that line says. */
