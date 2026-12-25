@@ -26,6 +26,7 @@ import type { ISheetEntryAssist } from './components/ISheetEntryAssist';
 import type { SheetDocument } from './components/SheetDocument';
 import { SheetEntryReading } from './components/SheetEntryReading';
 import { SheetRange } from './components/SheetRange';
+import type { SheetRecalculation } from './components/SheetRecalculation';
 import { SheetReferenceMark } from './components/SheetReferenceMark';
 import { SheetValue } from './components/SheetValue';
 
@@ -206,12 +207,10 @@ export class TestFormulaCalculator implements ISheetCalculator {
 
   bind(): void {}
 
-  evaluate(): SheetValue {
-    return SheetValue.fromNumber(0);
-  }
-
-  dependents(): CellRef[] {
-    return [];
+  recalculate(step: SheetRecalculation): void {
+    for (const cell of step.written) {
+      if (step.owed(cell)) step.hold(cell, SheetValue.fromNumber(0));
+    }
   }
 
   shift(): never[] {
