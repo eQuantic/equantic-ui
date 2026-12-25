@@ -35,7 +35,9 @@ public class ShadowRecipeTests
 
         var sink = new StyleSink();
         WebRealizer.Lower(new Button("Save"), theme, 1f, sink);
-        sink.Css.Should().Contain($"0 0 0 2px {TokenCss.Value(colour)}");
+        // The role crosses as its token variable, whose value the theme's sheet carries at every contrast.
+        sink.Css.Should().Contain(
+            $"0 0 0 2px var(--eq-color-border, light-dark({TokenCss.Hex(colour.Light)}, {TokenCss.Hex(colour.Dark)}))");
 
         var host = new PhotonHost(new Button("Save"), theme, TestSettings.Light, 200, 100);
         var builder = new DisplayListBuilder();

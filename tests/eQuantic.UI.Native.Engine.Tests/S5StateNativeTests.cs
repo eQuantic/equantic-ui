@@ -167,16 +167,18 @@ public class S5StateNativeTests
             return ShadowBlurs(builder.Build());
         }
 
+        // The frame draws a list from its last to its first, so the first is on top.
         BlursAt(0).Should().Equal(24);
         host.SetHovered(box);
         BlursAt(1000).Should().Equal([24], "the new shadow starts from nothing, which draws nothing");
         var growing = BlursAt(1050);
         growing.Should().HaveCount(2, "halfway, the new shadow is on its way in");
-        growing[1].Should().BeInRange(0.01f, 39.99f);
-        BlursAt(1100).Should().Equal([24, 40]);
+        growing[0].Should().BeInRange(0.01f, 39.99f);
+        growing[1].Should().Be(24);
+        BlursAt(1100).Should().Equal([40, 24]);
 
         host.SetHovered(null);
-        BlursAt(2000).Should().Equal([24, 40], "the glide out starts from what is drawn");
+        BlursAt(2000).Should().Equal([40, 24], "the glide out starts from what is drawn");
         BlursAt(2050).Should().HaveCount(2, "halfway, the shadow the list lost is still on its way out");
         BlursAt(2100).Should().Equal([24], "gone once it has glided out");
     }

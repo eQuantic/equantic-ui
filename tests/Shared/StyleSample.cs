@@ -119,6 +119,9 @@ internal static class StyleSample
             return [.. Numbers(at).Where(n => n > 0).Select(n => (object?)(TileLength)(float)n), TileLength.Fraction(0.5f)];
         }
         if (core == typeof(FontFamily)) return [new FontFamily("Sample Face"), new FontFamily("Other Face")];
+        // A part's shadow (#2482): a literal colour of the sample's own, so the census names where it lands.
+        if (core == typeof(ThemeShadow))
+            return [new ThemeShadow(0, 4, 8, 0, Colors[0]), new ThemeShadow(2, 2, 4, 1, Colors[1])];
         if (core == typeof(VectorDrawing)) return [Mark];
         if (core == typeof(IconGlyph)) return [new IconGlyph("diamond", "M2 12 L12 2 L22 12 L12 22 Z")];
         if (StyleSurface.ElementOf(core) == typeof(Brush))

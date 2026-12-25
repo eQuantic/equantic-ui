@@ -205,6 +205,10 @@ public class ThemeSlotsTests
                 _ when type == typeof(ThemeBrush) => (ThemeBrush)Enum.GetValues<ColorRole>()[seed - 1],
                 _ when type == typeof(CornerRadii) => new CornerRadii(seed, seed + 1, seed + 2, seed + 3),
                 _ when type == typeof(TransitionSpec) => TransitionSpec.Colors(100f * seed),
+                _ when type == typeof(IReadOnlyList<ThemeShadow>) => new List<ThemeShadow>
+                {
+                    new(seed, seed + 1, seed + 2, seed + 3, (ThemeColor)Enum.GetValues<ColorRole>()[seed - 1]),
+                },
                 _ when IsRecord(type) => Populated(type, seed),
                 _ => throw new NotSupportedException($"{record.Name}.{property.Name} is a {type.Name}, which this test cannot set"),
             };
