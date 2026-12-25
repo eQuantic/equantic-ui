@@ -171,13 +171,6 @@ describe('WebFrame content', () => {
     expect(new WebFrame(WebContent.url('/x'), 'X').content).toEqual(WebContent.url('/x'));
     expect(new WebFrame(WebContent.document('<p>a</p>'), 'A').content.isInline).toBe(true);
   });
-
-  // The factory hands every parameter over, the ones a page left out as undefined.
-  it('keeps square corners when its factory was given none', () => {
-    const frame = new WebFrame(WebContent.url('/x'), 'X', { cornerRadius: undefined });
-
-    expect(frame.cornerRadius.isZero).toBe(true);
-  });
 });
 
 // C# twin: Text.PlainContent. A twin a component reads must carry the member, or the transpiled component reads

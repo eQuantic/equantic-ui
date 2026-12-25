@@ -7,7 +7,6 @@
 import type { BoxConstraints } from './value-types';
 import { type EqConfig, VisualNode } from './vocabulary';
 import './lowering/layout-builder';
-import { throwIfNull } from '../utils/guards';
 
 /**
  * Mirror of the C# `LayoutBuilder` (#1555): a child built for the room its box has. The box fills on
@@ -21,7 +20,6 @@ export class LayoutBuilder extends VisualNode {
     config?: EqConfig,
   ) {
     super();
-    throwIfNull(builder, 'builder');
     if (config) Object.assign(this, config);
   }
 }

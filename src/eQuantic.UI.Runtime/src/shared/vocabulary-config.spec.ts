@@ -11,11 +11,6 @@
  *
  * This spec walks EVERY exported vocabulary class and proves the last parameter takes a config —
  * so a class added tomorrow cannot forget it.
- *
- * A record or a struct with a primary constructor is the exception, because its C# constructor is its
- * whole construction: eqc builds it from its arguments and lays what the initializer set over the copy
- * (`$eq.withPatch(new ShadowSpec(…), { blur: 4 })`), so its twin takes no config. Which C# types those
- * are is asked of the types themselves by `VocabularyConfigShapeTests`, both ways.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -33,6 +28,7 @@ import * as sortableNodes from './sortable-nodes';
 import * as tableNodes from './table-nodes';
 import * as webFrameNode from './web-frame-node';
 import * as zoneNodes from './zone-nodes';
+import { Point } from './value-types';
 
 /** Enough arguments to reach the config slot: the declared arity, then the probe. */
 function construct(Klass: new (...args: unknown[]) => unknown, arity: number, probe: object) {
@@ -72,83 +68,28 @@ function declaredArity(Klass: { toString(): string }): number {
 }
 
 /** Abstract bases are never constructed by transpiled code — only their concrete subclasses are. */
-const abstractBases = new Set([
-  'VisualNode',
-  'FlexNode',
-  'InheritedComponent',
-  'TableSpans',
-  'Pattern',
-  'ArtworkPattern',
-  'OpacityGradient',
-]);
-
-/** The values eqc builds from their arguments alone. One added here is one `VocabularyConfigShapeTests` agrees with. */
-const builtFromTheirArguments = new Set([
-  'CanvasPointer',
-  'DrawingPattern',
-  'GridPattern',
-  'GridTrack',
-  'IconGlyph',
-  'ImagePattern',
-  'KeyChord',
-  'LinearGradient',
-  'LinearOpacityGradient',
-  'OpacityStop',
-  'RadialGradient',
-  'RadialOpacityGradient',
-  'RangeValue',
-  'ShadowSpec',
-  'TextRun',
-  'TransitionSpec',
-  'VectorDrawing',
-  'VectorGradient',
-  'VectorPaint',
-  'VectorShape',
-  'VectorStop',
-]);
-
-/** A child for the nodes that refuse none. */
-const leaf = new vocabulary.Text('a');
+const abstractBases = new Set(['VisualNode', 'FlexNode', 'TableSpans', 'Pattern', 'ArtworkPattern', 'OpacityGradient']);
 
 /**
  * The positional arguments of a twin whose constructor refuses what the C# one refuses before any
- * initializer runs, so `undefined` cannot reach its config. The probe still rides the last slot.
+ * initializer runs, so `undefined` cannot reach its config: a drawing tile needs its artwork, an image
+ * tile its source, a grid its cell and its rule (#1937). The probe still rides the last slot.
  */
 const requiredArguments: Record<string, unknown[]> = {
-  // A node refuses no mask, before any initializer runs (#1938).
-  OpacityMask: [
-    new vocabulary.LinearOpacityGradient(90, [new vocabulary.OpacityStop(0, 1)]),
-    undefined,
-  ],
-  // A node that needs what it is given refuses nothing in its place (#2359).
-  Grid: [[vocabulary.GridTrack.flex()], 0, null],
-  LayoutId: ['a', leaf],
-  Theme: [{}, leaf],
-  Directionality: ['leftToRight', leaf],
-  LayoutBuilder: [() => leaf],
-  CustomMultiChildLayout: [{}],
-  CustomSingleChildLayout: [{}, leaf],
+  GridPattern: [24, undefined, 1],
+  DrawingPattern: [new vocabulary.VectorDrawing(0, 0, 1, 1, []), 1, undefined, null],
+  ImagePattern: ['img/tile.png', 1, undefined],
+  // A mask refuses no stops and a node no mask, before any initializer runs (#1938).
+  LinearOpacityGradient: [90, [new vocabulary.OpacityStop(0, 1)]],
+  RadialOpacityGradient: [new Point(0.5, 0.5), new vocabulary.RadialExtent(), [new vocabulary.OpacityStop(0, 1)]],
+  OpacityMask: [new vocabulary.LinearOpacityGradient(90, [new vocabulary.OpacityStop(0, 1)]), undefined],
 };
 
 /**
  * The vocabulary is `vocabulary.ts` and, beside it, the modules of the classes whose lowering rides them (a node only
  * some pages show), so the walk reads them all and a class moved there stays proved.
  */
-const deferredOwners = {
-  ...cameraPreviewNode,
-  ...canvasNode,
-  ...codeSurfaceNode,
-  ...customLayoutNodes,
-  ...focusNodes,
-  ...layoutBuilderNode,
-  ...listenerNode,
-  ...rawGestureDetectorNode,
-  ...sheetSurfaceNode,
-  ...sortableNodes,
-  ...tableNodes,
-  ...webFrameNode,
-  ...zoneNodes,
-};
+const deferredOwners = { ...cameraPreviewNode, ...canvasNode, ...codeSurfaceNode, ...customLayoutNodes, ...focusNodes, ...layoutBuilderNode, ...listenerNode, ...rawGestureDetectorNode, ...sheetSurfaceNode, ...sortableNodes, ...tableNodes, ...webFrameNode, ...zoneNodes };
 
 const classes = (Object.entries({ ...vocabulary, ...deferredOwners }) as [string, unknown][])
   .filter(
@@ -164,43 +105,18 @@ describe('vocabulary twins accept the trailing config eqc emits', () => {
 
   it('reaches the classes that live beside the vocabulary', () => {
     expect(classes.map(([name]) => name)).toEqual(
-      expect.arrayContaining([
-        'CodeSurface',
-        'SheetSurface',
-        'TableViewport',
-        'TableViewCell',
-        'Sortable',
-        'SortableItem',
-        'DropZone',
-        'DragItem',
-        'Canvas',
-        'WebFrame',
-        'CameraPreview',
-        'Listener',
-        'RawGestureDetector',
-        'LayoutBuilder',
-        'CustomMultiChildLayout',
-        'CustomSingleChildLayout',
-      ]),
+      expect.arrayContaining(['CodeSurface', 'SheetSurface', 'TableViewport', 'TableViewCell', 'Sortable', 'SortableItem', 'DropZone', 'DragItem', 'Canvas', 'WebFrame', 'CameraPreview', 'Listener', 'RawGestureDetector', 'LayoutBuilder', 'CustomMultiChildLayout', 'CustomSingleChildLayout']),
     );
   });
 
-  it('names no value that is gone', () => {
-    const names = new Set(classes.map(([name]) => name));
-    expect([...builtFromTheirArguments].filter((name) => !names.has(name))).toEqual([]);
-  });
-
-  for (const [name, Klass] of classes.filter(([name]) => !builtFromTheirArguments.has(name))) {
+  for (const [name, Klass] of classes) {
     it(`${name} keeps what an object initializer sets`, () => {
       const arity = declaredArity(Klass);
       const probe = { eqProbe: 'kept' };
       let built: Record<string, unknown>;
       try {
         built = requiredArguments[name]
-          ? (Reflect.construct(Klass, [...requiredArguments[name], probe]) as Record<
-              string,
-              unknown
-            >)
+          ? (Reflect.construct(Klass, [...requiredArguments[name], probe]) as Record<string, unknown>)
           : construct(Klass, arity, probe);
       } catch (error) {
         // A constructor that throws on undefined arguments (a guard) is not what this proves.

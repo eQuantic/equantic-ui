@@ -11,7 +11,6 @@ import { SheetController } from './components/SheetController';
 import { SheetGrid } from './components/SheetGrid';
 import { TableScroll } from './components/TableScroll';
 import { Point, Size, TableOffset, TableScrollRequest } from './runtime-exports';
-import { withPatch } from '../eq';
 
 const HEADER_WIDTH = 44;
 const HEADER_HEIGHT = 26;
@@ -24,7 +23,7 @@ function place(sheet: SheetController, across = 0, down = 0, width = 900, height
   scroll.arrange(new Size(width, height), HEADER_WIDTH + document.columnSpans.total,
     HEADER_HEIGHT + document.rowSpans.total, HEADER_WIDTH, HEADER_HEIGHT, true);
   if (across !== 0 || down !== 0)
-    scroll.apply(withPatch(new TableScrollRequest(1), { offset: new TableOffset(across, down) }), document.rowSpans,
+    scroll.apply(new TableScrollRequest(1, { offset: new TableOffset(across, down) }), document.rowSpans,
       document.columnSpans, 0, 0);
   sheet.grid = new SheetGrid(scroll, HEADER_WIDTH, HEADER_HEIGHT);
   return scroll;

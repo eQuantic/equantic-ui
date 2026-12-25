@@ -5,12 +5,11 @@
  * own <video> element, found by the session id the node carries. Capture draws the video into a
  * canvas and hands back a PNG — the browser's own encoder, no codec of ours.
  */
-import { ImageData } from '../primitive-values';
 
 export interface CameraSessionValue {
   id: string;
   dispose(): void;
-  capture(): ImageData | null;
+  capture(): unknown | null;
 }
 
 const streams = new Map<string, MediaStream>();
@@ -69,7 +68,7 @@ export class WebCamera {
   }
 }
 
-function capture(id: string): ImageData | null {
+function capture(id: string): unknown | null {
   if (typeof document === 'undefined') return null;
   const video = document.querySelector<HTMLVideoElement>(`video[data-eq-camera="${id}"]`);
   if (!video || video.videoWidth === 0) return null;
@@ -80,5 +79,12 @@ function capture(id: string): ImageData | null {
   canvas.getContext('2d')?.drawImage(video, 0, 0);
   const dataUri = canvas.toDataURL('image/png');
   const bytes = Uint8Array.from(atob(dataUri.split(',')[1]), (c) => c.charCodeAt(0));
-  return new ImageData(bytes, 'image/png', canvas.width, canvas.height);
+  // The same shape ImageData crosses with everywhere else (see photo-library).
+  return {
+    bytes,
+    mimeType: 'image/png',
+    width: canvas.width,
+    height: canvas.height,
+    name: null,
+  };
 }

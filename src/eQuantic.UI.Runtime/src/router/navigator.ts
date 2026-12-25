@@ -10,7 +10,7 @@
 
 import { getCurrentRoute } from './current-route';
 import { splitCulturePath } from '../utils/culture-routes';
-import { throwIfNullOrEmpty } from '../utils/guards';
+import { exception } from '../utils/exceptions';
 
 type NavigationHandler = (destination: string) => void;
 
@@ -48,7 +48,7 @@ export interface ContextNavigator {
  * opened (`javascript:`, `data:`).
  */
 function opened(address: string): URL | null {
-  throwIfNullOrEmpty(address, 'address');
+  if (!address) throw exception('System.ArgumentException', "The value cannot be an empty string. (Parameter 'address')");
   if (typeof window === 'undefined' || typeof document === 'undefined') return null;
   let url: URL;
   try {
@@ -110,7 +110,7 @@ const contextNavigator: ContextNavigator = {
   },
   downloadAsync(address: string, fileName: string): Promise<boolean> {
     try {
-      throwIfNullOrEmpty(fileName, 'fileName');
+      if (!fileName) throw exception('System.ArgumentException', "The value cannot be an empty string. (Parameter 'fileName')");
       const url = opened(address);
       if (url === null) return Promise.resolve(false);
       // A browser honours the name of a file of the page's own origin and ignores another's, where it

@@ -2,7 +2,7 @@
 
 - [x] 0.1 #1559 and #713 are on `main` (`openspec/specs/motion/spec.md`, `CurveSimulation`, `ValueAnimation`, `AnimatedBuilder`, `WebFrameTicker` subscribers), and this branch is merged with it
 - [x] 0.2 The design's decisions 3, 5 and 7 (Edgar's answers of 2026-12-14) are read before the code: they are public signatures that land before 1.0
-- [ ] 0.3 #2674 is on `main`, so the frame's time every flight reads is a `double` on Photon too
+- [x] 0.3 #2674 is on `main`, so the frame's time every flight reads is a `double` on Photon too
 
 ## 1. The handoff and the theme: the `Flight` role
 
@@ -58,5 +58,5 @@
 
 ## 7. Proof and archive
 
-- [ ] 7.1 The full local suites, `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime`, the conformance suite, the served runtime's budget, its growth in this change's own delta with what it bought, `NoRepeatedCodeTests` with no new pair (the clone shares `dom/carry.ts`'s, never a copy of it), and the samples (`DefaultUIDashboard`, `PhotonDesktop`, `WalletMobile`) build and pass
-- [ ] 7.2 `./scripts/check-openspec.sh`, then `openspec archive an-element-flies-between-routes --yes`
+- [x] 7.1 The full local suites, `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime`, the conformance suite, the served runtime's budget, its growth in this change's own delta with what it bought, `NoRepeatedCodeTests` with no new pair (the clone shares `dom/carry.ts`'s, never a copy of it), and the samples (`DefaultUIDashboard`, `PhotonDesktop`, `WalletMobile`) build and pass
+- [x] 7.2 `./scripts/check-openspec.sh`, then `openspec archive an-element-flies-between-routes --yes`

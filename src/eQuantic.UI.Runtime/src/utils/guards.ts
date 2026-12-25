@@ -100,17 +100,7 @@ export function int64Text(value: bigint): string {
  * no `float` to a type test.
  */
 export function refusedSingle(paramName: string, value: number, message: string): Error {
-  return refusedValue(paramName, box(value, SINGLE), message, () => singleText(value));
-}
-
-/** `new ArgumentOutOfRangeException(paramName, message)`, which holds no value and states none. */
-export function refused(paramName: string, message: string): Error {
-  return exception('System.ArgumentOutOfRangeException', message, { paramName });
-}
-
-/** A `float` as `string.Format` writes it in the current culture. */
-export function singleText(value: number): string {
-  return format(box(value, SINGLE), null);
+  return refusedValue(paramName, box(value, SINGLE), message, (held) => format(held, null));
 }
 
 /** `ThrowIfLessThan(capacity, count)`'s exception: a collection trimmed to less than it holds. */
@@ -227,12 +217,10 @@ function outOfRange<T>(
   return refusedValue(paramName, value, `${paramName ?? ''} ('${write(value, text)}') ${rule}`, text);
 }
 
-/** `new ArgumentNullException(paramName)`. */
 function nullArgument(paramName: string | null): Error {
   return exception('System.ArgumentNullException', 'Value cannot be null.', { paramName });
 }
 
-/** `new ArgumentException(message, paramName)`. */
-export function invalidArgument(message: string, paramName: string | null): Error {
+function invalidArgument(message: string, paramName: string | null): Error {
   return exception('System.ArgumentException', message, { paramName });
 }

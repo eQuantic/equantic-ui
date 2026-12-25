@@ -7,8 +7,16 @@
  * else, which is the same guarantee the modern phone pickers give.
  */
 
-import { ImageData } from '../primitive-values';
 import { chooseFiles } from './file-input';
+
+/** Encoded bytes as the device produced them — the C# `ImageData`, in its transpiled shape. */
+export interface PickedImage {
+  bytes: Uint8Array;
+  mimeType: string;
+  width: number;
+  height: number;
+  name: string | null;
+}
 
 export class WebPhotoLibrary {
   /** How long to wait for the decoder before handing the picture over unmeasured. */
@@ -24,12 +32,12 @@ export class WebPhotoLibrary {
     return 'granted';
   }
 
-  async pickImageAsync(): Promise<ImageData | null> {
+  async pickImageAsync(): Promise<PickedImage | null> {
     const picked = await this.pickImagesAsync(1);
     return picked.length > 0 ? picked[0] : null;
   }
 
-  async pickImagesAsync(limit = 0): Promise<ImageData[]> {
+  async pickImagesAsync(limit = 0): Promise<PickedImage[]> {
     if (!this.isAvailable) return [];
 
     const files = await chooseFiles({ accept: 'image/*', multiple: limit !== 1 });
@@ -37,10 +45,16 @@ export class WebPhotoLibrary {
     return Promise.all(chosen.map((file) => this.read(file)));
   }
 
-  private async read(file: File): Promise<ImageData> {
+  private async read(file: File): Promise<PickedImage> {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const { width, height } = await this.measure(file);
-    return new ImageData(bytes, file.type || 'image/jpeg', width, height, file.name || null);
+    return {
+      bytes,
+      mimeType: file.type || 'image/jpeg',
+      width,
+      height,
+      name: file.name || null,
+    };
   }
 
   /**

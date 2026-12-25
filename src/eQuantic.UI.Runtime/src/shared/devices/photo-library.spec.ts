@@ -38,8 +38,6 @@ describe('WebPhotoLibrary', () => {
     expect(picked!.name).toBe('holiday.png');
     expect(picked!.mimeType).toBe('image/png');
     expect(Array.from(picked!.bytes.slice(0, 2))).toEqual([0x89, 0x50]);
-    // What a page reads of it is the C# `ImageData`, its members included (#2202).
-    expect(picked!.toDataUri()).toBe('data:image/png;base64,iVBORw==');
   });
 
   it('answers null when nothing was chosen — cancelling is not an error', async () => {

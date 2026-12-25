@@ -123,7 +123,7 @@ function dropFor(
   const config: { into?: string | null; depth?: number | null } = {};
   if (into >= 0) config.into = others[into].getAttribute('data-eq-sort-item');
   if (depth !== null) config.depth = depth;
-  return Object.assign(new SortDrop(id, from, to, index), config);
+  return new SortDrop(id, from, to, index, config);
 }
 
 /**

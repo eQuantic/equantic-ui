@@ -98,7 +98,6 @@ public abstract record OpacityGradient
     }
 
     /// <summary>Hands this mask to the visitor's method for its kind.</summary>
-    [ServerOnly]
     public TResult Accept<TState, TResult>(IOpacityGradientVisitor<TState, TResult> visitor, TState state) =>
         Dispatch(visitor, state);
 

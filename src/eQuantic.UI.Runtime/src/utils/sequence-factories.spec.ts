@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { typesOf } from './exceptions';
 import { range, repeat } from './sequence-factories';
-import { thrownType } from './test-thrown-type';
+
+/** The .NET type a call throws, the most derived, or undefined where it throws nothing. */
+function thrownType(run: () => unknown): string | undefined {
+  try {
+    run();
+  } catch (error) {
+    return typesOf(error)?.[0];
+  }
+  return undefined;
+}
 
 describe('Enumerable.Range and Enumerable.Repeat', () => {
   it('counts up from the start', () => {

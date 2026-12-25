@@ -6,7 +6,7 @@
  */
 import type { TableCellRoleValue, TableRoleValue } from './enums.generated';
 import { Size, SizeValue, TableOffset, TableScrollRequest } from './value-types';
-import { assignSized, type EqConfig, type SingleChildNodeConfig, type VisualChild, VisualNode } from './vocabulary';
+import { type EqConfig, type SingleChildNodeConfig, type VisualChild, VisualNode } from './vocabulary';
 import './lowering/table';
 
 /**
@@ -74,8 +74,8 @@ export class TableViewport extends VisualNode {
   readonly scroll: unknown;
   pinnedRows = 0;
   pinnedColumns = 0;
-  width: SizeValue = SizeValue.hug;
-  height: SizeValue = SizeValue.hug;
+  width?: SizeValue;
+  height?: SizeValue;
   request: TableScrollRequest | null = null;
   onScrolled: ((offset: TableOffset) => void) | null = null;
   onViewportChanged: ((viewport: Size) => void) | null = null;
@@ -91,7 +91,9 @@ export class TableViewport extends VisualNode {
     this.rows = rows;
     this.columns = columns;
     this.scroll = scroll;
-    assignSized(this, config);
+    if (config) Object.assign(this, config);
+    if (config?.width !== undefined) this.width = SizeValue.from(config.width as SizeValue | number);
+    if (config?.height !== undefined) this.height = SizeValue.from(config.height as SizeValue | number);
   }
 
   add(cell: TableViewCell): void {

@@ -1,23 +1,102 @@
 name: CI
-on: { workflow_dispatch: }
-permissions: { contents: read }
+
+# A throwaway branch: what is owed on the delivery's last tree. Never merged.
+on:
+  workflow_dispatch:
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
 jobs:
-  joined:
+  last:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
-      - name: The guards of the vocabulary's twins with the Hero
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Prove
         shell: bash
         run: |
           set +e
-          show() { grep -vE "^\s+at " $1 | grep -aE "error [A-Z]|^\s+Failed |Passed!|Failed!" | sort -u | cut -c1-900 | head -${2:-25}; }
-          for p in Web Conformance; do dotnet build tests/eQuantic.UI.$p.Tests --nologo -v q > build-$p.log 2>&1; echo "== build $p $?"; grep -E "error|Elapsed" build-$p.log | sort -u | tail -4; done
-          (dotnet test tests/eQuantic.UI.Web.Tests --no-build --nologo --filter "FullyQualifiedName~Twin|FullyQualifiedName~Vocabulary|FullyQualifiedName~DesignSystem|FullyQualifiedName~RepeatedCode|FullyQualifiedName~Generator" > web.log 2>&1; echo "== web $?"; show web.log 60) &
-          (dotnet test tests/eQuantic.UI.Conformance.Tests --no-build --nologo --filter "FullyQualifiedName~Vocabulary|FullyQualifiedName~Hero|FullyQualifiedName~Flight" > conf.log 2>&1; echo "== conformance $?"; show conf.log 60) &
+          show() { grep -vE "^\s+at " $1 | grep -aE "error [A-Z]|^\s+Failed |Passed!|Failed!|Tests  |Test Files " | sort -u | cut -c1-700 | head -40; }
+          git worktree add -q $RUNNER_TEMP/main 518d682ac6c3cfe4dedec8329a609cb6378c0bf9
+          (cd $RUNNER_TEMP/main && dotnet build tests/eQuantic.UI.Server.Tests --nologo -v q > build.log 2>&1; echo "== main builds $?"
+           EQ_UPDATE_DOCUMENT_BUDGET=1 dotnet test tests/eQuantic.UI.Server.Tests --no-build --nologo --filter "FullyQualifiedName~DocumentBudgetTests" --logger "console;verbosity=detailed" > documents.log 2>&1
+           echo "== main's documents"; grep -E "^ /.*bytes" documents.log)
+          dotnet build src/eQuantic.UI.Runtime -t:TestRuntime --nologo > runtime.log 2>&1; echo "== runtime $?"; show runtime.log
+          N=$(ls -d tests/eQuantic.UI.Native*.Tests | tr '\n' ' '); echo "native: $N"
+          for p in $N tests/eQuantic.UI.Server.Tests tests/eQuantic.UI.Conformance.Tests; do dotnet build $p --nologo -v q > build.log 2>&1 || { echo "== build $p failed"; show build.log; }; done
+          (for p in $N; do dotnet test $p --no-build --nologo > native.log 2>&1; echo "== $p $?"; show native.log; done) &
+          (dotnet test tests/eQuantic.UI.Conformance.Tests --no-build --nologo > conf.log 2>&1; echo "== conformance $?"; show conf.log) &
           wait
-          grep -aE -A12 "^\s+Failed " web.log conf.log | cut -c1-400 | head -120
-          EQ_UPDATE_TWIN_MEMBERS_TS=1 EQ_UPDATE_DESIGN_TS=1 dotnet test tests/eQuantic.UI.Web.Tests --no-build --nologo --filter "FullyQualifiedName~TwinMembersTsGenerator|FullyQualifiedName~DesignSystem" > /dev/null 2>&1
-          echo "== what the generators moved"; git diff --stat -- src; git diff -- src | head -200
+          dotnet test tests/eQuantic.UI.Server.Tests --no-build --nologo > server.log 2>&1; echo "== server $?"; show server.log
+      - name: The cost of a flight's frame
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          (cd tests/e2e && npm ci > /dev/null && npx playwright install --with-deps chromium > /dev/null)
+          cat > tests/e2e/tests/zz-cost.spec.ts <<'SPEC'
+          import { test, type Browser, type Page } from '@playwright/test';
+          import { hydration, open } from '../support/pages';
+
+          // What the main thread spends on each frame of a flight, read from the browser's own trace. Never merged.
+          interface Event { name: string; ts: number; dur?: number; tid: number; pid: number; ph: string }
+
+          async function flight(browser: Browser, page: Page, go: () => Promise<void>): Promise<{ whole: number[]; script: number[]; ms: number }> {
+            await browser.startTracing(page, { categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink.user_timing', 'toplevel'] });
+            await go();
+            await page.waitForFunction(() => performance.getEntriesByName('flight-end').length > 0);
+            await page.waitForTimeout(100);
+            const events = (JSON.parse((await browser.stopTracing()).toString()) as { traceEvents: Event[] }).traceEvents;
+            await page.evaluate(() => performance.clearMarks());
+            const start = events.find((e) => e.name === 'flight-start')!, end = events.find((e) => e.name === 'flight-end')!;
+            const mine = events.filter((e) => e.pid === start.pid && e.tid === start.tid && e.ts > start.ts && e.ts < end.ts);
+            const tasks = mine.filter((e) => e.name === 'RunTask' && e.ph === 'X');
+            const frames = new Map<Event, number>();
+            for (const call of mine.filter((e) => e.name === 'FireAnimationFrame')) {
+              const task = tasks.find((t) => t.ts <= call.ts && t.ts + t.dur! >= call.ts);
+              if (task) frames.set(task, (frames.get(task) ?? 0) + (call.dur ?? 0));
+            }
+            return { whole: [...frames.keys()].map((t) => t.dur! / 1000), script: [...frames.values()].map((d) => d / 1000), ms: (end.ts - start.ts) / 1000 };
+          }
+
+          const at = (all: number[], q: number): string => [...all].sort((a, b) => a - b)[Math.min(all.length - 1, Math.floor(all.length * q))].toFixed(2);
+
+          for (const slower of [1, 4]) test(`the cost of a flight's frame, the processor ${slower} times slower`, async ({ page, browser }) => {
+            test.setTimeout(120_000);
+            await page.addInitScript(() => {
+              const layer = (node: Node) => node instanceof Element && node.matches('[popover="manual"][inert]');
+              new MutationObserver((records) => {
+                for (const record of records) {
+                  if ([...record.addedNodes].some(layer)) performance.mark('flight-start');
+                  if ([...record.removedNodes].some(layer)) performance.mark('flight-end');
+                }
+              }).observe(document, { childList: true, subtree: true });
+            });
+            await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: slower });
+            await open(page, '/gallery');
+            await hydration(page);
+            const ways: Record<string, { whole: number[]; script: number[]; ms: number[] }> = {};
+            for (let i = 0; i < 6; i++) {
+              for (const [way, go] of [
+                ['there', () => page.locator('a[href="/gallery/6"]').click()],
+                ['back', async () => { await page.goBack(); }],
+              ] as const) {
+                const one = await flight(browser, page, go);
+                if (i === 0) continue; // The first of each compiles.
+                const all = (ways[way] ??= { whole: [], script: [], ms: [] });
+                all.whole.push(...one.whole); all.script.push(...one.script); all.ms.push(one.ms);
+              }
+            }
+            for (const [way, { whole, script, ms }] of Object.entries(ways))
+              console.log(`COST x${slower} ${way}: ${whole.length} frames in ${ms.length} flights of ${at(ms, 0.5)} ms; a frame's task: median ${at(whole, 0.5)} ms, 95% ${at(whole, 0.95)} ms, most ${at(whole, 1)} ms; its scripts: median ${at(script, 0.5)} ms, 95% ${at(script, 0.95)} ms`);
+          });
+          SPEC
+          dotnet build samples/DefaultUIDashboard -v q --nologo > build.log 2>&1; echo "== sample $?"; grep -E "error" build.log | sort -u | head
+          (cd tests/e2e && npx playwright test zz-cost --project chromium --retries 0 > cost.log 2>&1; echo "== cost $?"; grep -vE "^\[WebServer\]" cost.log | head -60 | cut -c1-400)

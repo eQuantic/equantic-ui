@@ -20,7 +20,6 @@ import type { AnimationRepeatValue } from './enums.generated';
 import type { VisualNodeValue } from './nodes';
 import { browserAnswering, settledUnder, type StubbedMotionQuery } from '../utils/test-reduced-motion';
 import { settleReducedMotion } from '../utils/reduced-motion';
-import { thrownType } from '../utils/test-thrown-type';
 
 /** The standard curve's eased value at one half: bisection on the Bezier (0.2, 0, 0, 1), in Python. */
 const STANDARD_AT_HALF = 0.8778336048;
@@ -305,7 +304,7 @@ describe('an AnimatedBuilder in the browser', () => {
 
   describe('with a repeat', () => {
     it('is refused without a from, which a repeat starts each run at (C# twin)', () => {
-      expect(thrownType(() => new AnimatedBuilder(1, () => new Text('a', 'label'), null, null, 'reverse'))).toBe('System.ArgumentException');
+      expect(() => new AnimatedBuilder(1, () => new Text('a', 'label'), null, null, 'reverse')).toThrow(RangeError);
     });
 
     it('hands the same value at 50 and 150 ms when it restarts', () => {

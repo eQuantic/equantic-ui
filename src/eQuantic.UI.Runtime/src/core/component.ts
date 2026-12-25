@@ -326,7 +326,7 @@ export abstract class UiComponent extends Component {
    */
   bookmark?: string | null;
   alignSelf?: CrossAlignValue | null;
-  gridSpan = 0;
+  gridSpan?: number;
 
   abstract build(context: RenderContext): Component | VisualNodeValue;
 

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Drawing, Pressable, StyleDiff, VectorDrawing, VectorPaint, VectorShape } from './vocabulary';
 import type { HtmlNode } from '../core/types';
-import { withPatch } from '../eq';
 
 /**
  * The shapes of a drawing as inputs on the web (#674). The tree both producers write is pinned by the
@@ -12,8 +11,8 @@ describe('a drawing whose shapes are inputs', () => {
   const map = (pressed: string[]) =>
     new Drawing(
       new VectorDrawing(0, 0, 100, 100, [
-        withPatch(new VectorShape('M0 0 L100 0 L0 100 Z', VectorPaint.solid({ r: 0, g: 0, b: 0, a: 255 }), undefined, undefined,
-          undefined, undefined), { label: 'Porto', onPressed: () => pressed.push('Porto') }),
+        new VectorShape('M0 0 L100 0 L0 100 Z', VectorPaint.solid({ r: 0, g: 0, b: 0, a: 255 }), undefined, undefined,
+          undefined, undefined, { label: 'Porto', onPressed: () => pressed.push('Porto') }),
         new VectorShape('M0 0 L100 100', VectorPaint.none, VectorPaint.inherit, 1),
       ]),
       200,
@@ -57,7 +56,7 @@ describe('a drawing whose shapes are inputs', () => {
   it('makes a pressable around it yield, as it yields to a button inside it', () => {
     const drawing = new Drawing(
       new VectorDrawing(0, 0, 100, 100, [
-        withPatch(new VectorShape('M0 0 L100 0 L0 100 Z', VectorPaint.none, undefined, undefined, undefined, undefined), {
+        new VectorShape('M0 0 L100 0 L0 100 Z', VectorPaint.none, undefined, undefined, undefined, undefined, {
           onPressed: () => {},
         }),
       ]),
@@ -73,7 +72,7 @@ describe('a drawing whose shapes are inputs', () => {
   it('refuses a hover a path cannot draw, in the words C# uses', () => {
     expect(
       () =>
-        withPatch(new VectorShape('M0 0 L1 1', VectorPaint.none, undefined, undefined, undefined, undefined), {
+        new VectorShape('M0 0 L1 1', VectorPaint.none, undefined, undefined, undefined, undefined, {
           hover: new StyleDiff({ elevation: 2 }),
         }),
     ).toThrow(/fill \(Background\)/);

@@ -28,7 +28,6 @@ import { UploadedFile, type UploadPolicy } from './primitive-values';
 import type { UploadRefusalValue, UploadStateValue } from './enums.generated';
 import { addressInCulture } from '../utils/culture';
 import { TusAborted, tusMetadata, tusRequest, type TusAnswer, type TusRequest } from './devices/tus';
-import { throwIfNull } from '../utils/guards';
 
 /** How the browser sends, which a test narrows: where, in how large a part, and how patiently. */
 export interface UploadOptions {
@@ -169,8 +168,6 @@ export class Upload {
   private generation = 0;
 
   constructor(file: PickedFile, policy: UploadPolicy, options: UploadOptions = {}) {
-    throwIfNull(file, 'file');
-    throwIfNull(policy, 'policy');
     this.file = file;
     this.policy = policy;
     this.endpoint = options.endpoint ?? ENDPOINT;

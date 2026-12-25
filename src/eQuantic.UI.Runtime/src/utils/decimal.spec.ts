@@ -1,6 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { Decimal, dec } from './decimal';
-import { thrownType } from './test-thrown-type';
+import { typesOf } from './exceptions';
+
+/** The .NET type a call throws, the most derived, or undefined where it throws nothing. */
+function thrownType(run: () => unknown): string | undefined {
+  try {
+    run();
+  } catch (error) {
+    return typesOf(error)?.[0];
+  }
+  return undefined;
+}
 
 describe('Decimal — exact base-10 arithmetic', () => {
   it('adds exactly (no binary float error)', () => {

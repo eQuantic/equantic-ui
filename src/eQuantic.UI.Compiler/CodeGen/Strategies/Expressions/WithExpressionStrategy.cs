@@ -50,7 +50,7 @@ public class WithExpressionStrategy : IConversionStrategy
             // patch instead: a positional record, and a record with no parameterless constructor.
             // `topic with { }` rebuilt a ServerTopic from the copy as its name, and dropped the
             // spec it revives with; `palette with { }` threw in DataPalette's constructor (#647).
-            if (type.TwinIsBuiltFromItsArguments())
+            if (IsPositional(type) || !IsBuiltFromAnInitializer(type))
             {
                 context.UsedHelpers.Add(Eq.Import);
                 return $"{Eq.With}({receiver}, {{ {entries} }})";
@@ -86,6 +86,24 @@ public class WithExpressionStrategy : IConversionStrategy
     /// Types the RUNTIME provides a hand-written twin for — the shared vocabulary. Same rule the
     /// object-creation path uses to choose a trailing config object over positional arguments.
     /// </summary>
+    /// <summary>
+    /// A POSITIONAL record — one whose members are its constructor's parameters, in order. The
+    /// compiler-generated <c>Deconstruct</c> is the giveaway, and unlike a syntax check it survives
+    /// the type arriving as metadata, which is how the framework reaches an app build.
+    /// </summary>
+    private static bool IsPositional(ITypeSymbol type) =>
+        type.GetMembers("Deconstruct").Any();
+
+    /// <summary>
+    /// Whether the type can be built from an object initializer alone: it has a public constructor
+    /// that takes nothing, as every struct does. A record whose constructors all take arguments has a
+    /// twin that takes them too, never a config.
+    /// </summary>
+    private static bool IsBuiltFromAnInitializer(ITypeSymbol type) =>
+        type is INamedTypeSymbol named
+        && named.InstanceConstructors.Any(constructor =>
+            constructor is { Parameters.Length: 0, DeclaredAccessibility: Accessibility.Public });
+
     private static bool IsRuntimeVocabulary(ITypeSymbol type) => type.IsVocabulary();
 
     public int Priority => 10;

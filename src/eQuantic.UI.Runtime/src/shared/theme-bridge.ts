@@ -6,8 +6,8 @@
  * markup. The wire shape mirrors the generated `photonTheme`; the round-trip is pinned in vitest.
  */
 
-import { ColorToken, ShadowSpec, SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
-import type { AppTheme } from './value-types';
+import { ColorToken, SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
+import type { AppTheme, ShadowSpec } from './value-types';
 import { MotionRoles } from './design-system.generated';
 import { MotionSpec } from './primitive-values';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
@@ -119,7 +119,12 @@ export function materializeTheme(data: ThemeData): AppTheme {
   const typeScale: Record<string, TypeStyle> = {};
   for (const key of Object.keys(data.type)) typeScale[key] = typeStyle(data.type[key]);
 
-  const elevations = data.elevations.map(([offsetY, blur, spread, c]) => new ShadowSpec(offsetY, blur, spread, token(c)));
+  const elevations: ShadowSpec[] = data.elevations.map(([offsetY, blur, spread, c]) => ({
+    offsetY,
+    blur,
+    spread,
+    color: token(c),
+  }));
 
   const palette = new DataPalette(
     data.data.series.map(token),

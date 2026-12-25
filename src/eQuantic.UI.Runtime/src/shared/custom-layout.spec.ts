@@ -13,7 +13,6 @@ import { CustomMultiChildLayout } from './custom-layout-nodes';
 import { BoxConstraints, Point, Size } from './value-types';
 import { MultiChildLayoutDelegate, SingleChildLayout, SingleChildLayoutDelegate, type LayoutChildren } from './layout-delegates';
 import type { VisualNodeValue } from './nodes';
-import { listWalk } from '../utils/list-version';
 
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -228,16 +227,6 @@ describe("a custom layout's children", () => {
     expect(() => layout.add(new Text('loose', 'label'))).toThrow(/is a LayoutId, and this one is a text/);
     expect(() => layout.add(new LayoutId(0, new Text('again', 'label')))).toThrow(/carry the id '0'/);
     expect(layout.children).toHaveLength(1);
-  });
-
-  it('are a list a walk over notices changing, as C#\'s is', () => {
-    const layout = new CustomMultiChildLayout(new Masonry(1));
-    layout.add(new LayoutId(0, new Text('first', 'label')));
-    const walk = listWalk(layout.children);
-    walk.next();
-    layout.add(new LayoutId(1, new Text('second', 'label')));
-
-    expect(() => walk.next()).toThrow(/Collection was modified/);
   });
 });
 

@@ -40,7 +40,6 @@ public abstract record Pattern
     public TileAttachment Attachment { get; init; }
 
     /// <summary>Hands this pattern to the visitor's method for its kind.</summary>
-    [ServerOnly]
     public TResult Accept<TState, TResult>(IPatternVisitor<TState, TResult> visitor, TState state) =>
         Dispatch(visitor, state);
 

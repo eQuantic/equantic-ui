@@ -49,11 +49,6 @@ describe('a camera preview a render shows', () => {
   const nextFrame = () =>
     new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 
-  // The factory hands every parameter over, the ones a page left out as undefined.
-  it('keeps square corners when its factory was given none', () => {
-    expect(new CameraPreview(null, 320, 240, { cornerRadius: undefined }).cornerRadius.isZero).toBe(true);
-  });
-
   class Viewfinder extends StatefulComponent {
     session: CameraSessionValue | null = null;
 

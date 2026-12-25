@@ -43,7 +43,7 @@ public class VocabularyConfigShapeTests
     /// line or follows a space, so a <c>//</c> inside a string or an address is left as it is.</summary>
     private static readonly Regex Comment = new(@"/\*[\s\S]*?\*/|(?<=^|\s)//[^\n]*", RegexOptions.Compiled | RegexOptions.Multiline);
 
-    /// <summary>The hand-written mirrors, one text of them all, without their comments.</summary>
+    /// <summary>The hand-written mirrors, as <see cref="VocabularyMirrorShapeTests"/> reads them, without their comments.</summary>
     private static string MirrorText() => Comment.Replace(string.Join("\n",
         HandWrittenMirrors.Paths(RepoRoot()).Select(File.ReadAllText)), "");
 
@@ -287,7 +287,7 @@ public class VocabularyConfigShapeTests
         var text = MirrorText();
         var shapes = WireShapes();
         var interfaces = Interfaces(text, shapes);
-        interfaces.Should().HaveCountGreaterThanOrEqualTo(10, "the mirror's config interfaces have to be read at all");
+        interfaces.Should().HaveCountGreaterThan(10, "the mirror's config interfaces have to be read at all");
         var csharp = VocabularyTypesByTwinName.Get();
         var baseline = Baseline();
         baseline.Values.Should().NotContain(string.Empty, "every entry of the baseline says why the member is absent");
@@ -336,9 +336,8 @@ public class VocabularyConfigShapeTests
             }
         }
 
-        // 34 once the values built from their arguments took none: a class the reading stops finding lowers it, where a
-        // floor far below would let it go.
-        read.Should().BeGreaterThanOrEqualTo(34, "every class that takes a config has to be read, and one skipped is drift unseen");
+        // 37 when this was written: a class the reading stops finding lowers it, where a floor far below would let it go.
+        read.Should().BeGreaterThanOrEqualTo(37, "every class that takes a config has to be read, and one skipped is drift unseen");
         offenders.AddRange(interfaces.Keys
             .Where(name => !taken.Contains(name) && !interfaces.Values.Any(other => other.Extends.Contains(name)))
             .Select(name => $"{name} is taken by no class of the mirror, so nothing pins it to C#"));
@@ -347,57 +346,4 @@ public class VocabularyConfigShapeTests
         string.Join("\n", offenders).Should().BeEmpty("a transpiled initializer is typed against the config its twin takes, "
             + "so a member it lacks fails the runtime's tsc only once some component first sets it");
     }
-
-    /// <summary>
-    /// A record or a struct whose twin is built from its constructor's arguments takes no config: eqc lays what an
-    /// initializer sets over the built value, as C# assigns it after the constructor, and an argument of a type that
-    /// takes several shapes of them (<c>new CornerRadii(20)</c>, one radius for four corners) decides nothing by its place.
-    /// A twin that takes one again is a second way to build it, which no emitted code calls.
-    /// </summary>
-    [Fact]
-    public void ATwinBuiltFromItsArguments_TakesNoConfig()
-    {
-        var built = Values().Where(twin => IsBuiltFromItsArguments(twin.Type)).ToList();
-        built.Select(twin => twin.Type.Name).Should().Contain(["CornerRadii", "EdgeInsets", "Size", "Point", "Rect", "ShadowSpec"]);
-
-        built.Where(twin => twin.TakesConfig).Select(twin => twin.Type.Name)
-            .Should().BeEmpty("what an initializer sets on such a twin is laid over the built value (TwinIsBuiltFromItsArguments)");
-    }
-
-    /// <summary>
-    /// And the other way: eqc hands every other record or struct what an initializer sets as a config, so a twin that
-    /// takes none drops it without a word.
-    /// </summary>
-    [Fact]
-    public void ATwinNotBuiltFromItsArguments_TakesAConfig()
-    {
-        var set = Values().Where(twin => !IsBuiltFromItsArguments(twin.Type)
-            && twin.Type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Any(property => property.SetMethod is { IsPublic: true })).ToList();
-        set.Select(twin => twin.Type.Name).Should().Contain(["BoxStyle", "StyleDiff"]);
-
-        set.Where(twin => !twin.TakesConfig).Select(twin => twin.Type.Name).Should().BeEmpty();
-    }
-
-    /// <summary>The records and the structs of the vocabulary the mirror holds as classes with a constructor, and whether
-    /// that constructor takes a config.</summary>
-    private static IEnumerable<(Type Type, bool TakesConfig)> Values()
-    {
-        var text = MirrorText();
-        var csharp = VocabularyTypesByTwinName.Get();
-        foreach (Match declaration in Regex.Matches(text, @"(?:export )?(?:abstract )?\bclass (\w+)[^{]*\{"))
-        {
-            if (!csharp.TryGetValue(declaration.Groups[1].Value, out var type) || !IsAValue(type)) continue;
-            var body = Body(text, declaration.Index + declaration.Length);
-            var constructor = body.IndexOf("constructor(", StringComparison.Ordinal);
-            if (constructor < 0) continue;
-            yield return (type, Regex.IsMatch(Body(body, constructor + "constructor(".Length, '(', ')'), @"\bconfig\b"));
-        }
-    }
-
-    private static bool IsAValue(Type type) => type.IsValueType || type.GetMethod("<Clone>$") is not null;
-
-    /// <summary>The compiler's <c>TwinIsBuiltFromItsArguments</c>, asked of the type: a positional record or struct, or
-    /// a record with no public constructor that takes nothing.</summary>
-    private static bool IsBuiltFromItsArguments(Type type) =>
-        type.GetMethod("Deconstruct") is not null || (!type.IsValueType && type.GetConstructor(Type.EmptyTypes) is null);
 }
