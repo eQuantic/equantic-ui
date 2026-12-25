@@ -2,6 +2,7 @@
 ### web
 <div data-eq-unmeasured="" class="eq-box eq-1aoicmy eq-mbtjfn">
 <div dir="ltr" class="eq-sheet-surface eq-1eviv88 eq-1jjc6f6 eq-a486u3 eq-akjizx eq-g7fowl eq-gzfd3n eq-olitnf">
+<textarea class="eq-code-input" style="left:44px;top:26px;height:28px;" tabindex="0" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Spreadsheet">A1, blank</textarea>
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
 <div dir="ltr" class="eq-182ppyb eq-18plna0 eq-1eviv88 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl eq-mbtjfn" role="grid" aria-rowcount="1001" aria-colcount="27" aria-multiselectable="true" aria-label="Spreadsheet">
 <div role="none" class="eq-1l557cm eq-4xxlvk eq-mbtjfn eq-mfc69x eq-up7gwa eq-z6eb5z">
@@ -2583,6 +2584,7 @@
 .eq-z6eb5z{right:0}
 .eq-z83d71{top:588px}
 ### semantics
+TextField "Spreadsheet" (value "A1, blank")
 Grid "Spreadsheet"
 GridCell "" (not selected)
 ColumnHeader "A"
@@ -3049,9 +3051,6 @@ GridCell "" (not selected)
 GridCell "" (not selected)
 GridCell "" (not selected)
 GridCell "" (not selected)
-TextField "Spreadsheet" (value "A1, blank")
-Group ""
-StaticText "A1, blank"
 ### photon
 Spreadsheet 0 0 480x800
   Box 0 0 480x800
@@ -4265,6 +4264,7 @@ Spreadsheet 0 0 480x800
 ### web
 <div data-eq-unmeasured="" class="eq-box eq-1aoicmy eq-mbtjfn">
 <div dir="ltr" class="eq-sheet-surface eq-1eviv88 eq-1jjc6f6 eq-a486u3 eq-akjizx eq-g7fowl eq-gzfd3n eq-olitnf">
+<textarea class="eq-code-input" style="left:44px;top:26px;height:28px;" tabindex="0" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-multiline="true" aria-label="Spreadsheet">A1, blank</textarea>
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx">
 <div dir="ltr" class="eq-182ppyb eq-18plna0 eq-1eviv88 eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-g7fowl eq-mbtjfn" role="grid" aria-rowcount="1001" aria-colcount="27" aria-multiselectable="true" aria-label="Spreadsheet">
 <div role="none" class="eq-1l557cm eq-4xxlvk eq-mbtjfn eq-mfc69x eq-up7gwa eq-z6eb5z">
@@ -6846,6 +6846,7 @@ Spreadsheet 0 0 480x800
 .eq-z6eb5z{right:0}
 .eq-z83d71{top:588px}
 ### semantics
+TextField "Spreadsheet" (value "A1, blank")
 Grid "Spreadsheet"
 GridCell "" (not selected)
 ColumnHeader "A"
@@ -7312,9 +7313,6 @@ GridCell "" (not selected)
 GridCell "" (not selected)
 GridCell "" (not selected)
 GridCell "" (not selected)
-TextField "Spreadsheet" (value "A1, blank")
-Group ""
-StaticText "A1, blank"
 ### photon
 Spreadsheet 0 0 480x800
   Box 0 0 480x800

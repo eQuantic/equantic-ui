@@ -578,14 +578,21 @@ public sealed partial class PhotonHost
     /// view that leaves under the finger takes the gesture with it, rather than handing it to the
     /// next view drawn at its place.
     /// </summary>
-    private (Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
-        float LastAt, double LastTimeMs, float Velocity, bool Active, Matrix2D? Space)? _pan;
+    private ScrollPan? _pan;
 
-    /// <summary>Under a finger's candidate pan of a table, the nearest scroller around it on the other axis
-    /// than <see cref="_pan"/>'s: what the table cannot follow passes on along each axis to the scroller
-    /// around it on that axis, as the web passes it (#1007).</summary>
-    private (Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
-        float LastAt, double LastTimeMs, float Velocity, bool Active, Matrix2D? Space)? _panBeside;
+    /// <summary>
+    /// The nearest scroller around <see cref="_pan"/>'s on the other axis, a candidate beside it. The finger takes the one
+    /// it has travelled further along, once for the gesture, and the other lets go: a strip in a page scrolls sideways and
+    /// the page scrolls down, from the same place (#2809). Under a finger's candidate pan of a table both go on, and what
+    /// the table cannot follow passes on along each axis to the scroller around it on that axis, as the web passes it
+    /// (#1007).
+    /// </summary>
+    private ScrollPan? _panBeside;
+
+    /// <summary>A finger's pan of one scroll view: the axis it moves along, where the finger and the view stood when it was
+    /// armed, how fast the finger last went, and what takes the screen to the space the view was laid out in.</summary>
+    private record struct ScrollPan(Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
+        float LastAt, double LastTimeMs, float Velocity, bool Active, Matrix2D? Space);
 
     /// <summary>
     /// A press a table viewport's scroll took. On a scrollbar it is the scroll's from the start
@@ -2354,11 +2361,11 @@ public sealed partial class PhotonHost
         {
             // The travel that COUNTS is the one along the gesture's own axis: a sideways swipe must
             // not arm on a vertical scroll, and a sheet must not arm on a sideways one.
-            var horizontal = drag.Node is Draggable { Axis: DragAxis.Horizontal };
+            var horizontal = AxisOf(drag.Node) == ScrollAxis.Horizontal;
             var at = InGestureSpace(drag.Space, x, y);
             var travel = horizontal ? at.X - drag.StartX : at.Y - drag.StartY;
-            var slop = SlopIn(drag.Space, horizontal);
-            var armed = drag.Node is Draggable ? Math.Abs(travel) > slop : travel > slop;
+            var slops = (drag.Node is Draggable ? Math.Abs(travel) : travel) / SlopIn(drag.Space, horizontal);
+            var armed = slops > 1 && !PansFurther(slops, x, y);
 
             if (!drag.Active && armed)
             {
@@ -2395,21 +2402,20 @@ public sealed partial class PhotonHost
         // is what makes a surface feel attached to the hand rather than chased by it.
         // A pan armed under a finger's candidate pan of a table is the scroller around it, which moves only
         // by what the table passes on (PassOn).
-        if (_pan is { } pan && _tablePress is null)
+        if (_tablePress is null && ChoosePan(x, y) is { } pan)
         {
-            var panAt = InGestureSpace(pan.Space, x, y);
-            var along = pan.Axis == ScrollAxis.Horizontal ? panAt.X : panAt.Y;
-            var travelled = along - pan.Start;
-
-            if (!pan.Active && MathF.Abs(travelled) > SlopIn(pan.Space, pan.Axis == ScrollAxis.Horizontal))
+            if (!pan.Active && SlopsAlong(pan, x, y) > 1)
             {
                 pan.Active = true;
                 _pan = pan;
+                _panBeside = null;
                 TakePress(BuiltInGestureKind.Pan, kind);
             }
 
             if (pan.Active)
             {
+                var along = AlongPan(pan, x, y);
+                var travelled = along - pan.Start;
                 // Velocity from the LAST step only: a flick is what the hand was doing when it let
                 // go, not the average of a long, wandering drag.
                 var elapsed = (float)(_lastTimeMs - pan.LastTimeMs);
@@ -2423,8 +2429,6 @@ public sealed partial class PhotonHost
                 _pan = pan;
                 return;
             }
-
-            _pan = pan;
         }
 
         // S5: hover belongs to pointers that can rest over things. A finger cannot — it is
@@ -2634,17 +2638,42 @@ public sealed partial class PhotonHost
         PassAlong(ref _panBeside, table, x, y);
     }
 
+    /// <summary>Where a finger is along a pan's axis, in the space its view was laid out in.</summary>
+    private static float AlongPan(ScrollPan pan, float x, float y)
+    {
+        var at = InGestureSpace(pan.Space, x, y);
+        return pan.Axis == ScrollAxis.Horizontal ? at.X : at.Y;
+    }
+
+    /// <summary>How far a finger has travelled along a pan's axis since the press, in slops: past one, it is a pan.</summary>
+    private float SlopsAlong(ScrollPan pan, float x, float y) =>
+        MathF.Abs(AlongPan(pan, x, y) - pan.Start) / SlopIn(pan.Space, pan.Axis == ScrollAxis.Horizontal);
+
+    /// <summary>The pan a finger at a point is making: of the two candidates the one it has travelled further along, the
+    /// inner one where it has gone as far along both, and once one has begun, which lets the other go, that one.</summary>
+    private ScrollPan? ChoosePan(float x, float y) =>
+        _pan is { } inner && _panBeside is { } around && SlopsAlong(around, x, y) > SlopsAlong(inner, x, y)
+            ? around
+            : _pan;
+
+    /// <summary>Whether a finger that has gone <paramref name="slops"/> along a drag surface's axis has gone further along
+    /// the other one, which a scroll view it may pan moves along.</summary>
+    private bool PansFurther(float slops, float x, float y) =>
+        _tablePress is null && ChoosePan(x, y) is { } pan && SlopsAlong(pan, x, y) > slops;
+
+    /// <summary>The axis a drag surface moves along: a <see cref="DragDismiss"/> goes down.</summary>
+    private static ScrollAxis AxisOf(VisualNode surface) =>
+        surface is Draggable { Axis: DragAxis.Horizontal } ? ScrollAxis.Horizontal : ScrollAxis.Vertical;
+
     /// <summary>What the table did not follow on one scroller's axis, given to that scroller.</summary>
     private void PassAlong(
-        ref (Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
-            float LastAt, double LastTimeMs, float Velocity, bool Active, Matrix2D? Space)? pan,
+        ref ScrollPan? pan,
         (TableViewport Viewport, Rect Bounds, Element Element, float StartX, float StartY, Point Local,
             Point PerX, Point PerY, TableOffset From, bool Active) table, float x, float y)
     {
         if (pan is not { } around) return;
-        var at = InGestureSpace(around.Space, x, y);
         var horizontal = around.Axis == ScrollAxis.Horizontal;
-        var travelled = (horizontal ? at.X : at.Y) - around.Start;
+        var travelled = AlongPan(around, x, y) - around.Start;
         var now = table.Viewport.Scroll.Offset;
         var took = (float)(horizontal ? table.From.Across - now.Across : table.From.Down - now.Down);
         var left = travelled - took;
@@ -2923,9 +2952,11 @@ public sealed partial class PhotonHost
         // A drag surface inside a table's cell keeps its gesture, as one anywhere else does: the table's
         // candidate pan lets go of the press (#1007). One the table stands inside is the outer gesture,
         // and the table, the more specific one, keeps it.
+        Element? letGo = null;
         if (_drag is { } armed && _tablePress is { Active: false } underDrag && Encloses(underDrag.Element, armed.Element))
         {
             _tablePress = null;
+            letGo = underDrag.Element;
             underDrag.Viewport.Scroll.Pointer(PointerPhase.Cancel, Point.Zero, kind, _lastTimeMs);
         }
         // A press over a sortable item is a candidate to carry it (#1537), which a drag surface under the
@@ -2938,10 +2969,14 @@ public sealed partial class PhotonHost
         PressContext(point, kind);
 
         // …and the topmost SCROLLABLE surface, the same way. A drag surface is the more specific
-        // gesture and keeps priority; where there is none, a finger scrolls. Under a finger's candidate
+        // gesture and keeps its own axis; along the other, and where there is none, a finger scrolls (#2809).
+        // A mouse over one scrolls nothing: it drags a slider's thumb however crookedly it starts, and it has
+        // a wheel. Nor does what is around a table that let go of the press, which stands nearer.
+        // Under a finger's candidate
         // pan of a table it is the scroller AROUND the table, which takes what the table cannot follow
-        // (#1007).
-        if (_drag is null && _tablePress is not { Active: true })
+        // (#1007). Around either, one scroller on each axis: the nearest, and the nearest around it on the
+        // other axis (#2809), which the page behind the dialog a strip is in is not.
+        if (_tablePress is not { Active: true } && (_drag is null || kind != PointerKind.Mouse))
         {
             var scrollRegions = _lastFrame.ScrollRegions;
             for (var i = scrollRegions.Count - 1; i >= 0; i--)
@@ -2949,16 +2984,23 @@ public sealed partial class PhotonHost
                 var region = scrollRegions[i];
                 if (!Covers(scrollRegions, i, region.Bounds, point) || region.MaxOffset <= 0) continue;
                 if (_tablePress is { } candidate && !Encloses(region.Element, candidate.Element)) continue;
-                // Around a table, one scroller on each axis: the nearest, and the nearest on the other axis.
-                if (_pan is { } nearest && region.Axis == nearest.Axis) continue;
+                if (letGo is not null && Encloses(region.Element, letGo)) continue;
+                if (_drag is { } dragged && (region.Axis == AxisOf(dragged.Node)
+                    || !IsUnder(dragged.Element, region.Element) && !IsUnder(region.Element, dragged.Element))) continue;
+                if (_pan is { } nearest
+                    && (region.Axis == nearest.Axis || !IsUnder(nearest.Element, region.Element))) continue;
                 var space = TransformedAt(scrollRegions, i)?.Inverse;
-                var from = InGestureSpace(space, x, y);
-                var along = region.Axis == ScrollAxis.Horizontal ? from.X : from.Y;
-                var pan = (region.Element, region.Axis, region.MaxOffset, along,
-                    ScrollOffsetOf(region.Element), along, _lastTimeMs, 0f, false, space);
-                if (_pan is null) _pan = pan;
-                else _panBeside = pan;
-                if (_tablePress is null || _panBeside is not null) break;
+                var pan = new ScrollPan(region.Element, region.Axis, region.MaxOffset, 0,
+                    ScrollOffsetOf(region.Element), 0, _lastTimeMs, 0, false, space);
+                var along = AlongPan(pan, x, y);
+                pan = pan with { Start = along, LastAt = along };
+                if (_pan is null)
+                {
+                    _pan = pan;
+                    continue;
+                }
+                _panBeside = pan;
+                break;
             }
         }
 

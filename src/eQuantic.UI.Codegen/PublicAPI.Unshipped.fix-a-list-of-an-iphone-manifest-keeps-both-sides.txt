@@ -1,0 +1,2 @@
+#nullable enable
+eQuantic.UI.Codegen.PropertyListWriter.Copy(string! key, System.Xml.Linq.XElement! value) -> eQuantic.UI.Codegen.PropertyListWriter!

@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class LeftFunction
 {
     public static FormulaFunction Create() =>
-        new("LEFT", [new FormulaParameter("text"), new FormulaParameter("num_chars", Optional: true)], Evaluate, FormulaCategory.Text);
+        new("LEFT", [new FormulaParameter("text"), new FormulaParameter("num_chars", Optional: true)], Evaluate, FormulaCategory.Text)
+        {
+            LocalName = () => FormulaNames.LEFT,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         var text = args.Text(0);
         var count = args.Count > 1 ? args.Integer(1) : 1;

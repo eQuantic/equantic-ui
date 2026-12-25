@@ -53,6 +53,16 @@ public interface ICodeSurfaceModel
     TextReading Reading { get; }
 
     /// <summary>
+    /// The whole of what the surface holds, and where its caret stands in it (#2262): <see cref="Reading"/> with nothing
+    /// left out, and which spans of it no row draws. A platform whose readers fetch a field's text themselves, as Android's
+    /// and Windows' do, is handed this one: a reader there compares where the caret is with where it was, and the lines
+    /// around the caret are other lines after every move. Asked only while a reader listens, since it joins a document of
+    /// any length. A page hands its field <see cref="Reading"/> alone, so this never crosses to the browser.
+    /// </summary>
+    [ServerOnly]
+    WholeReading ReadWhole();
+
+    /// <summary>
     /// A key the platform reported, by NAME ("ArrowLeft", "Enter", "Tab", "z"). Answers whether the
     /// editor CLAIMED it: false leaves the key to whatever is around the editor — Escape to the
     /// dialog it sits in, Tab to the form once Escape has released it. The

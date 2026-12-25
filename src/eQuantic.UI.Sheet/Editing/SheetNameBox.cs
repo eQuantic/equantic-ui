@@ -72,6 +72,10 @@ public sealed class SheetNameBox : ICodeSurfaceModel
     public TextReading Reading => Typing ? _box.Reading : new TextReading(_sheet.ActiveCell.ToA1(), 0, 0);
 
     /// <inheritdoc />
+    [ServerOnly]
+    public WholeReading ReadWhole() => Typing ? _box.ReadWhole() : WholeReading.Of(Reading);
+
+    /// <inheritdoc />
     public bool HandleKey(string key, KeyModifiers modifiers, KeyboardConvention convention, ITextClipboard? clipboard,
         string? unmodified = null)
     {

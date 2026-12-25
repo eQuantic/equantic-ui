@@ -1,4 +1,4 @@
-import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryProblemValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, DateTime, Point, Rect, Size } from "../runtime-exports";
+import { $CodeCommandValue, $eq, $KeyboardConventionValue, $PointerKindValue, $PointerPhaseValue, $SheetAxisValue, $SheetEditModeValue, $SheetEntryProblemValue, $SheetEntryViewValue, $SheetMotionValue, $SheetMoveValue, Point, Rect, Size } from "../runtime-exports";
 import { CellRef } from "./CellRef";
 import { CodeDocument } from "./CodeDocument";
 import { CodeEditorController } from "./CodeEditorController";
@@ -70,7 +70,6 @@ export class SheetController {
         this._pointBand = null;
         this._pointing = false;
         this._hintAtPress = false;
-        this.now = () => $eq.time.dateTime.now();
         this._copy = null;
         this.fillSource = null;
         this.fillTarget = null;
@@ -141,7 +140,6 @@ export class SheetController {
     _pointBand!: $SheetAxisValue | null;
     _pointing!: boolean;
     _hintAtPress!: boolean;
-    now!: () => DateTime;
     _copy!: SheetCopy | null;
     fillSource!: SheetRange | null;
     fillTarget!: SheetRange | null;
@@ -873,7 +871,7 @@ export class SheetController {
     }
 
     typeNow(time: boolean) {
-        let text = $eq.text.format(this.now(), time ? 't' : 'd');
+        let text = $eq.text.format(this.document.now(), time ? 't' : 'd');
         if (!this.editing) this.beginEdit(text, 'enter'); else {
             this.leavePoint();
             this.entry.insert(text);
