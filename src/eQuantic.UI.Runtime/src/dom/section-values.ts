@@ -4,14 +4,15 @@
  */
 
 import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from '../shared/face-stacks';
-import { COLOR_SCOPE } from '../shared/markers';
+import { COLOR_SCOPE, INK_VARIABLE } from '../shared/markers';
 import { SPACE_STEPS, spaceVariable } from '../shared/space-steps';
 import { colorBlockOf } from '../shared/style-atomizer';
 import { readsRightToLeft } from './reading-direction';
 
 /** What a section declares on an element above and its subtree reads where it uses it: the variables of its faces (#2300),
- * which the mono text and the named faces inside read, the rungs of its spacing (#2448), and the browser's scrollbars. */
-const VARIABLES = [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE, ...SPACE_STEPS.map(spaceVariable), 'scrollbar-color'];
+ * which the mono text and the named faces inside read, the rungs of its spacing (#2448), and the browser's scrollbars. Beside them, the
+ * variable a state's foreground is handed down by, which a section's text reads before its own ink (#2310). */
+const VARIABLES = [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE, ...SPACE_STEPS.map(spaceVariable), 'scrollbar-color', INK_VARIABLE];
 
 /**
  * Writes on `moved` what `place` inherits where it stands: the font, the ink and the variables of its sections, and the

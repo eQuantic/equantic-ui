@@ -102,6 +102,21 @@ describe('what leaves its section', () => {
     }
   });
 
+  it("keeps a state's foreground for a section inside it, whose text reads it before its own ink", () => {
+    // A row under the pointer whose hover alone states a foreground: its rule writes the variable beside the colour (#2310).
+    const row = (...children: HtmlNode[]): HtmlNode => el('div', { style: '--eq-ink: currentcolor; color: rgb(0, 80, 160)' }, ...children);
+    const open = row(el('p', {}), el('div', { id: 'item' }), el('div', { class: 'eq-overlay' }, el('div', { 'data-eq-exit': 'fade' })));
+    const { host, reconciler } = mounted(open);
+
+    const carried = lift(host.querySelector<HTMLElement>('#item')!, sortableTheme({}), []);
+    reconciler.reconcile(host, open, row(el('p', {}), el('div', { id: 'item' })));
+
+    for (const moved of [carried, document.querySelector<HTMLElement>('[data-eq-exiting]')!]) {
+      expect(moved.style.getPropertyValue('--eq-ink')).toBe('currentcolor');
+      expect(moved.style.color, 'which is the colour the variable names there').toBe('rgb(0, 80, 160)');
+    }
+  });
+
   it('takes no colour scope where no section has one', () => {
     const { host } = mounted(section(el('div', { id: 'item' })));
 
