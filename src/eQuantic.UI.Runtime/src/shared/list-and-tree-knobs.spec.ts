@@ -56,7 +56,7 @@ describe('the lists and the trees take every knob through their factory', () => 
     const back = () => {};
     const listTitle = () => new Text('Inbox');
     const title = () => new Text('Message');
-    const panes = UI$listDetail(list, detail, back, listTitle, title, null, child, 280, 1024, 'mail');
+    const panes = UI$listDetail(list, detail, back, listTitle, title, null, child, 280, 1024, 2, 'mail');
 
     expect(panes.list).toBe(list);
     expect(panes.detail).toBe(detail);
@@ -64,6 +64,7 @@ describe('the lists and the trees take every knob through their factory', () => 
     expect(panes.listTitle).toBe(listTitle);
     expect(panes.title).toBe(title);
     expect(panes.placeholder).toBe(child);
+    expect(panes.headingLevel).toBe(2);
     expect([panes.listWidth, panes.twoPaneFrom]).toEqual([280, 1024]);
     expect(panes.key).toBe('mail');
 
