@@ -847,7 +847,8 @@ public class TypeScriptEmitter
                     // a constructor to start it in (TypeInitializer.StartedIn) whether or not C# wrote one:
                     // without, `new Dial()` ran the static constructor never.
                     var startsOnConstruction = orderedStatics && TypeInitializer.HasStaticConstructor(component.ClassSyntax!);
-                    if (ctorParams.Count > 0 || autoDefaults.Count > 0 || guardedStores.Count > 0 || hasCtorBody || startsOnConstruction)
+                    if (ctorParams.Count > 0 || autoDefaults.Count > 0 || guardedStores.Count > 0 || hasCtorBody || startsOnConstruction
+                        || BaseCall(ctorDef, component) is { List.Arguments.Count: > 0 })
                     {
                         // C# optional parameters keep their defaults as JS default parameters
                         // (`variant: any = 'primary'`) — without them `new Button("x")` would run the
@@ -2503,6 +2504,19 @@ public class TypeScriptEmitter
                 PassedServices.Check(called.TargetMethod, called.Arguments, AppServices, called.SemanticModel?.Compilation, _converter.Report);
     }
 
+    /// <summary>What <paramref name="constructor"/> writes for its base's constructor: the arguments of its <c>: base(…)</c>, or
+    /// of a primary constructor's base clause, and the node they are bound at, or null where it writes neither.</summary>
+    private static (ArgumentListSyntax List, SyntaxNode At)? BaseCall(MethodDefinition? constructor, ComponentDefinition component) =>
+        DeclarationOf(constructor) switch
+        {
+            ConstructorDeclarationSyntax { Initializer: { } chain }
+                when chain.ThisOrBaseKeyword.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.BaseKeyword) => (chain.ArgumentList, chain),
+            _ when constructor?.IsPrimaryConstructor == true
+                   && component.ClassSyntax?.BaseList?.Types.FirstOrDefault() is PrimaryConstructorBaseTypeSyntax clause
+                => (clause.ArgumentList, clause),
+            _ => null,
+        };
+
     /// <summary>
     /// The call a component's constructor makes to its base's (#2246): with the arguments of its <c>: base(…)</c>, or of a
     /// primary constructor's base clause, as the bound tree binds them, each where its parameter is and evaluated in the order
@@ -2512,17 +2526,8 @@ public class TypeScriptEmitter
     /// </summary>
     private IReadOnlyList<JsStatement> ComponentSuper(MethodDefinition? constructor, ComponentDefinition component)
     {
-        (ArgumentListSyntax List, SyntaxNode At)? call = DeclarationOf(constructor) switch
-        {
-            ConstructorDeclarationSyntax { Initializer: { } chain }
-                when chain.ThisOrBaseKeyword.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.BaseKeyword) => (chain.ArgumentList, chain),
-            _ when constructor?.IsPrimaryConstructor == true
-                   && component.ClassSyntax?.BaseList?.Types.FirstOrDefault() is PrimaryConstructorBaseTypeSyntax clause
-                => (clause.ArgumentList, clause),
-            _ => null,
-        };
         var super = JsExpr.Identifier("super");
-        if (call is not { List.Arguments.Count: > 0 } found) return [JsStatement.Expression(JsExpr.Call(super))];
+        if (BaseCall(constructor, component) is not { List.Arguments.Count: > 0 } found) return [JsStatement.Expression(JsExpr.Call(super))];
         JsExpr Convert(ExpressionSyntax argument) =>
             JsExpr.Opaque(_converter.WithConstructorParametersInScope(() => _converter.ConvertExpression(argument)));
         var called = ModelFor(found.At)?.GetOperation(found.At);

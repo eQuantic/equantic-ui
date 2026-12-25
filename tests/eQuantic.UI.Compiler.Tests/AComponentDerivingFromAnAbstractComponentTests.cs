@@ -52,6 +52,25 @@ public sealed class AComponentDerivingFromAnAbstractComponentTests
             $"the base's constructor receives what `: base(controller)` hands it:\n{twins["NameBox"]}");
     }
 
+    /// <summary>A primary constructor with no parameters hands its base's clause too. The twin wrote no constructor for it, so
+    /// the base was built with nothing (#2868).</summary>
+    [Fact]
+    public void APrimaryConstructorWithNoParameters_HandsItsBaseItsArguments()
+    {
+        var save = new ComponentCompiler().CompileSource("""
+            using eQuantic.UI.Primitives;
+
+            public abstract class Titled(string title, int size) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(title + size, TypeRole.BodyM);
+            }
+
+            public sealed class Save() : Titled("Save", 3);
+            """).Single(result => result.ComponentName == "Save").TypeScript;
+
+        save.Should().Contain("super('Save', 3)", $"the base receives what the clause hands it:\n{save}");
+    }
+
     /// <summary>
     /// A base that takes a dependency resolves it in its own body, and its twin's signature leaves it out, as a
     /// construction site leaves its argument out: the subclass hands on only what the base's twin takes, each in its
