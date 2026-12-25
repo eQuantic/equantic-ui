@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { withPatch } from '../eq';
 import type { HtmlNode } from '../core/types';
 import { effectiveStyle, HEADER_COLLAPSED, stateSelector, stateStyle } from './style-atomizer';
 import { Color, ColorToken, StyleChannels, Transform2D } from './value-types';
@@ -66,7 +67,7 @@ describe('a box blends into its collapsed look as its header collapses', () => {
   // that image, under the layers; the C# `AColourWrittenAsTheBottomImage_BlendsInThatImage` pins the same literal.
   it('blends a colour written as the bottom image in that image', () => {
     const style = new BoxStyle({
-      background: Brush.layered(new SolidBrush(solid(0x10), { clipTo: 'padding' }), new GridPattern(8, solid(0x30))),
+      background: Brush.layered(withPatch(new SolidBrush(solid(0x10)), { clipTo: 'padding' }), new GridPattern(8, solid(0x30))),
       collapsed: new StyleDiff({ background: solid(0x90) }),
     });
     const line = css(0x30);

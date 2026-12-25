@@ -577,7 +577,7 @@ public class SpreadsheetGoldenTests
         var bar = host.Semantics().Single(node => node.Label == SdkStrings.FormulaBar);
         var rows = host.LastFrame!.OverlayRoots.SelectMany(Below)
             .Where(node => node.Source is Pressable { Role: PressableRole.Option }).ToList();
-        rows.Should().HaveCount(5);
+        rows.Should().HaveCount(9);
         rows.Should().OnlyContain(row => row.Bounds.Y >= bar.Bounds.Bottom - 0.5f);
         var grid = host.LastFrame!.SheetRegions.Single().Bounds;
         rows.Should().Contain(row => grid.Contains(new Point(row.Bounds.X + 4, row.Bounds.Y + row.Bounds.Height / 2)));

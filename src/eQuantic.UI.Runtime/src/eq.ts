@@ -278,6 +278,7 @@ import {
   throwIfLessThan,
   throwIfLessThanOrEqual,
   throwIfNegative,
+  throwIfNegativeCount,
   throwIfNegativeOrZero,
   throwIfNotEqual,
   throwIfNull,
@@ -303,6 +304,7 @@ import { lockGate, newObject } from './utils/net-object';
 import { provideService, resolveService } from './utils/services';
 import { StyleBuilder } from './utils/style-builder';
 import { ClassBuilder, joinClasses, whenClass } from './utils/class-builder';
+import type { Settled } from './utils/initializer';
 
 /**
  * `$eq` — the single runtime namespace the transpiler emits for .NET-compat helpers, organised by
@@ -320,8 +322,12 @@ import { ClassBuilder, joinClasses, whenClass } from './utils/class-builder';
  * plain object spread would drop the prototype, taking every method on it. This copies the
  * prototype, then the fields, then the patch.
  */
-export const withPatch = <T extends object>(value: T, patch: Partial<T>): T =>
-  Object.assign(closingLike(Object.create(Object.getPrototypeOf(value)) as T, value), value, patch);
+export const withPatch = <T extends object>(value: T, patch: Partial<T>): T => {
+  const copy = Object.assign(closingLike(Object.create(Object.getPrototypeOf(value)) as T, value), value, patch);
+  // The members the patch sets pass the type's init accessors, as an object initializer's do.
+  (copy as Partial<Settled>).$settle?.();
+  return copy;
+};
 
 /**
  * C# `value[range]` where an endpoint may count from the END and may be ZERO. The direct shapes
@@ -790,6 +796,7 @@ export const $eq = {
     throwIfNullOrWhiteSpace,
     throwIfZero,
     throwIfNegative,
+    throwIfNegativeCount,
     throwIfNegativeOrZero,
     throwIfEqual,
     throwIfNotEqual,

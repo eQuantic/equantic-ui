@@ -22,11 +22,7 @@ public abstract record Gradient : Brush
     private protected Gradient(IReadOnlyList<GradientStop> stops) => Take(stops);
 
     /// <summary>The stops as they were written, in order.</summary>
-    public IReadOnlyList<GradientStop> Stops
-    {
-        get => _stops;
-        private protected init => Take(value);
-    }
+    public IReadOnlyList<GradientStop> Stops => _stops;
 
     /// <summary>
     /// The stops after CSS's fix-up, the one list both targets draw, each with its offset: a first stop with no
@@ -83,8 +79,12 @@ public abstract record Gradient : Brush
         return hash.ToHashCode();
     }
 
-    private protected override Brush Repaint(IReadOnlyList<ColorToken> colors) =>
-        this with { Stops = [.. _stops.Select((stop, i) => stop with { Color = colors[i] })] };
+    private protected override Brush Repaint(IReadOnlyList<ColorToken> colors)
+    {
+        var copy = this with { };
+        copy.Take([.. _stops.Select((stop, i) => stop with { Color = colors[i] })]);
+        return copy;
+    }
 
     /// <summary>Premultiplied: each colour weighs by its own alpha, so a fade to transparent keeps its hue.</summary>
     private static Color Mixed(Color from, Color to, float t)

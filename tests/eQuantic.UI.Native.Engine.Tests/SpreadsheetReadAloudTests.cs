@@ -170,6 +170,38 @@ public class SpreadsheetReadAloudTests
     }
 
     [Fact]
+    public void ASheetThatArrivesOnAScreen_SaysNothing_UntilItMoves()
+    {
+        // #1444: a sheet reached by navigating was announced as a banner is, and the web said nothing. A sheet says its
+        // moves, and one that has just appeared made none: its field says where it is to a reader who reaches it.
+        var shown = new Arriving();
+        var host = new PhotonHost(shown, PhotonTheme.Instance, TestSettings.Light, 900, 500) { SmoothScroll = false };
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        host.TakeAnnouncements();
+
+        shown.Arrive();
+        Frame(host, 1200).Should().BeEmpty();
+        host.Semantics().Single(node => node.Role == SemanticRole.CodeField).Value.Should().Be("A1, blank");
+
+        Click(host, 1, 1);
+        Frame(host, 2400).Single().Text.Should().Be("B2, blank");
+    }
+
+    /// <summary>A screen whose sheet comes after its first frames, as one a link leads to does.</summary>
+    private sealed class Arriving : StatefulComponent
+    {
+        private readonly SheetController _sheet = new(50, 8);
+        private bool _here;
+
+        public void Arrive() => SetState(() => _here = true);
+
+        public override VisualNode Build(ComponentContext context) => _here
+            ? new Spreadsheet(_sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill }
+            : new Text("Loading", TypeRole.BodyM);
+    }
+
+    [Fact]
     public void AReadersActivationOfACell_MakesItTheActiveCell()
     {
         var (host, sheet) = Open();

@@ -36,6 +36,7 @@ import {
 } from '../index';
 import type { DrawingPattern as Drawn, GridPattern as Grid, ImagePattern as Imaged } from './vocabulary';
 import { Skeleton } from './components/Skeleton';
+import { withPatch } from '../eq';
 
 setPhotonTheme(photonTheme);
 
@@ -269,7 +270,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
             height: 300,
             background: Brush.layered(
               new GridPattern(56, photonTheme.border),
-              new DrawingPattern(square, 40, undefined, null, { horizontalRepeat: 'once' }),
+              withPatch(new DrawingPattern(square, 40, undefined, null), { horizontalRepeat: 'once' }),
               glow,
               gradient,
             ),
@@ -287,33 +288,33 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
   });
 
   it('once across and spaced down writes both keywords', () => {
-    expect(styleOf(new DrawingPattern(square, 40, undefined, null, { horizontalRepeat: 'once', verticalRepeat: 'spaced' })))
+    expect(styleOf(withPatch(new DrawingPattern(square, 40, undefined, null), { horizontalRepeat: 'once', verticalRepeat: 'spaced' })))
       .toContain('background-repeat: no-repeat space');
   });
 
   it('fitted both ways is round', () => {
-    expect(styleOf(new DrawingPattern(square, 40, undefined, null, { horizontalRepeat: 'fitted', verticalRepeat: 'fitted' })))
+    expect(styleOf(withPatch(new DrawingPattern(square, 40, undefined, null), { horizontalRepeat: 'fitted', verticalRepeat: 'fitted' })))
       .toContain('background-repeat: round;');
   });
 
   it('an anchor with an offset is a calc on each axis', () => {
     expect(
-      styleOf(new DrawingPattern(square, 40, undefined, null, { anchor: new Point(0.5, 1), offset: new Point(12, -8) })),
+      styleOf(withPatch(new DrawingPattern(square, 40, undefined, null), { anchor: new Point(0.5, 1), offset: new Point(12, -8) })),
     ).toContain('background-position: calc(50% + 12px) calc(100% - 8px)');
   });
 
   it('a fraction is a percentage, and a fit its keyword', () => {
     expect(styleOf(new DrawingPattern(square, TileLength.fraction(0.25)))).toContain('background-size: 25% auto');
-    expect(styleOf(new DrawingPattern(square, undefined, undefined, null, { fit: 'cover' }))).toContain('background-size: cover');
-    expect(styleOf(new DrawingPattern(square, undefined, undefined, null, { fit: 'contain' }))).toContain('background-size: contain');
-    expect(styleOf(new DrawingPattern(square, undefined, undefined, null, { fit: 'stretch' }))).toContain('background-size: 100% 100%');
+    expect(styleOf(withPatch(new DrawingPattern(square, undefined, undefined, null), { fit: 'cover' }))).toContain('background-size: cover');
+    expect(styleOf(withPatch(new DrawingPattern(square, undefined, undefined, null), { fit: 'contain' }))).toContain('background-size: contain');
+    expect(styleOf(withPatch(new DrawingPattern(square, undefined, undefined, null), { fit: 'stretch' }))).toContain('background-size: 100% 100%');
   });
 
   it('the areas are the origin and the clip', () => {
-    const style = styleOf(new DrawingPattern(square, 40, undefined, null, { area: 'content', clipTo: 'padding' }));
+    const style = styleOf(withPatch(new DrawingPattern(square, 40, undefined, null), { area: 'content', clipTo: 'padding' }));
     expect(style).toContain('background-origin: content-box');
     expect(style).toContain('background-clip: padding-box');
-    expect(styleOf(new GridPattern(50, photonTheme.border, 1, { area: 'border' }))).toContain(
+    expect(styleOf(withPatch(new GridPattern(50, photonTheme.border, 1), { area: 'border' }))).toContain(
       'background-origin: border-box, border-box',
     );
   });
@@ -324,7 +325,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
         new Box(
           new BoxStyle({
             background: Brush.layered(
-              new DrawingPattern(square, 40, undefined, null, { attachment: 'window' }),
+              withPatch(new DrawingPattern(square, 40, undefined, null), { attachment: 'window' }),
               linear('toRight', photonTheme.scrim, transparent),
             ),
           }),
@@ -341,7 +342,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
   });
 
   it('an opacity is one group around the shapes', () => {
-    expect(styleOf(new DrawingPattern(square, 40, undefined, null, { opacity: 0.5 }))).toContain(
+    expect(styleOf(withPatch(new DrawingPattern(square, 40, undefined, null), { opacity: 0.5 }))).toContain(
       "fill='none'%3E%3Cg opacity='0.5'%3E%3Cpath d='M0 0H10V10H0Z' fill='%23c8796b'/%3E%3C/g%3E%3C/svg%3E",
     );
   });
@@ -371,14 +372,14 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
   });
 
   it('a dark source is a variant per mode', () => {
-    const tile = new ImagePattern('img/linen.png', 120, undefined, { darkSource: 'img/linen-dark.png' });
+    const tile = withPatch(new ImagePattern('img/linen.png', 120, undefined), { darkSource: 'img/linen-dark.png' });
     const style = styleOf(tile);
     expect(classesOf(tile)).toContain(imageClass('var(--eq-p0-l, var(--eq-p0-d))'));
     expect(style).toContain('--eq-p0-l: var(--eq-on-light) url("img/linen.png")');
     expect(style).toContain('--eq-p0-d: var(--eq-on-dark) url("img/linen-dark.png")');
   });
 
-  const once = () => new DrawingPattern(square, 40, undefined, null, { horizontalRepeat: 'once' });
+  const once = () => withPatch(new DrawingPattern(square, 40, undefined, null), { horizontalRepeat: 'once' });
   const hovered = (rest: Brush, hover: Brush): string =>
     stateStyle(lower(new Box(new BoxStyle({ background: rest, hover: new StyleDiff({ background: hover }) }))), ':hover');
 
@@ -418,23 +419,23 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
   });
 
   it('refuses what the C# vocabulary refuses, naming the member', () => {
-    expect(() => new DrawingPattern(square, 330, undefined, null, { fit: 'cover' })).toThrow("(Parameter 'Fit')");
-    expect(() => new DrawingPattern(square, 330, undefined, null, { anchor: new Point(1.5, 0) })).toThrow("(Parameter 'Anchor')");
-    expect(() => new DrawingPattern(square, 330, undefined, null, { offset: new Point(Number.NaN, 0) })).toThrow("(Parameter 'Offset')");
-    expect(() => new DrawingPattern(square, 330, undefined, null, { offset: new Point(0, Infinity) })).toThrow("(Parameter 'Offset')");
-    expect(() => new DrawingPattern(square, 330, undefined, null, { opacity: 1.5 })).toThrow("(Parameter 'Opacity')");
+    expect(() => withPatch(new DrawingPattern(square, 330, undefined, null), { fit: 'cover' })).toThrow("(Parameter 'Fit')");
+    expect(() => withPatch(new DrawingPattern(square, 330, undefined, null), { anchor: new Point(1.5, 0) })).toThrow("(Parameter 'Anchor')");
+    expect(() => withPatch(new DrawingPattern(square, 330, undefined, null), { offset: new Point(Number.NaN, 0) })).toThrow("(Parameter 'Offset')");
+    expect(() => withPatch(new DrawingPattern(square, 330, undefined, null), { offset: new Point(0, Infinity) })).toThrow("(Parameter 'Offset')");
+    expect(() => withPatch(new DrawingPattern(square, 330, undefined, null), { opacity: 1.5 })).toThrow("(Parameter 'Opacity')");
     expect(() => new ImagePattern('', 120)).toThrow("(Parameter 'source')");
-    expect(() => new ImagePattern('a.png', 120, undefined, { darkSource: '' })).toThrow("(Parameter 'DarkSource')");
+    expect(() => withPatch(new ImagePattern('a.png', 120, undefined), { darkSource: '' })).toThrow("(Parameter 'DarkSource')");
     expect(() => TileLength.fraction(0)).toThrow("(Parameter 'fraction')");
     expect(() => new DrawingPattern(square, -1)).toThrow("(Parameter 'dp')");
     expect(() => new BoxStyle({ background: new DrawingPattern(square) })).toThrow("(Parameter 'Fit')");
-    expect(() => new BoxStyle({ background: new DrawingPattern(square, undefined, undefined, null, { fit: 'contain' }) })).not.toThrow();
+    expect(() => new BoxStyle({ background: withPatch(new DrawingPattern(square, undefined, undefined, null), { fit: 'contain' }) })).not.toThrow();
     // A grid's cell and rule are finite and above 0, or Photon's loop over its rules has no end
     // (security review P1).
     for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(() => new GridPattern(bad, photonTheme.border)).toThrow("(Parameter 'Cell')");
       expect(() => new GridPattern(24, photonTheme.border, bad)).toThrow("(Parameter 'LineWidth')");
-      expect(() => new GridPattern(24, photonTheme.border, 1, { lineWidth: bad })).toThrow("(Parameter 'LineWidth')");
+      expect(() => withPatch(new GridPattern(24, photonTheme.border, 1), { lineWidth: bad })).toThrow("(Parameter 'LineWidth')");
     }
     expect(() => new GridPattern(24, photonTheme.border, 1e9)).not.toThrow();
   });
@@ -500,7 +501,7 @@ describe('what a state clears', () => {
   });
 
   it('clips to the border again under a press beside a clipped hover colour', () => {
-    const clipped = new SolidBrush(photonTheme.background, { clipTo: 'padding' });
+    const clipped = withPatch(new SolidBrush(photonTheme.background), { clipTo: 'padding' });
     const node = lowered({
       background: photonTheme.surface,
       hover: colour(clipped),

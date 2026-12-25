@@ -239,6 +239,13 @@ public class FormulaEntryAssistConformanceTests
         }
     }
 
+    /// <summary>What .NET answers in every culture, for every row that reads one of the answers: a twin is an app built whole.</summary>
+    private static readonly Lazy<Dictionary<string, string[]>> InDotNet = new(() =>
+    {
+        using var twin = Twin();
+        return twin.DotNetAnswers("AssistProbe", Cultures);
+    });
+
     /// <summary>Agreement is not correctness: what both sides answer is what the requirements say.</summary>
     [SkippableTheory]
     [InlineData("en-US", "refs =A1+B2:C3+$A$1 => 1-3:A1:A1#0 4-9:B2:C3#1 10-14:A1:A1#0 ")]
@@ -249,7 +256,7 @@ public class FormulaEntryAssistConformanceTests
     [InlineData("en-US", "f4 =$A$1 [1-5]")]
     [InlineData("en-US", "f4 range =A1:$B$2")]
     [InlineData("en-US", "f4 mixed =$A$1:$B$2")]
-    [InlineData("en-US", "names =co => incomplete: CONCAT=CONCAT(@1-3 CONCATENATE=CONCATENATE(@1-3 COUNT=COUNT(@1-3 COUNTA=COUNTA(@1-3 COUNTBLANK=COUNTBLANK(@1-3")]
+    [InlineData("en-US", "names =co => incomplete: COLUMN=COLUMN(@1-3 COLUMNS=COLUMNS(@1-3 CONCAT=CONCAT(@1-3 CONCATENATE=CONCATENATE(@1-3 COUNT=COUNT(@1-3 COUNTA=COUNTA(@1-3 COUNTBLANK=COUNTBLANK(@1-3 COUNTIF=COUNTIF(@1-3 COUNTIFS=COUNTIFS(@1-3")]
     [InlineData("en-US", "names =um => incomplete:")]
     [InlineData("en-US", "hint =SUM(1,2,3, => SUM(..., [number4], [number5], ...) @[number4]")]
     [InlineData("pt-PT", "hint =SUM(1; => SUM(number1; [number2]; ...) @[number2]")]
@@ -260,11 +267,10 @@ public class FormulaEntryAssistConformanceTests
     [InlineData("en-US", "press =B2:B3+D4:E6 | Point | D4:E6 | True | B1 | ")]
     [InlineData("en-US", "noslot  | Enter | none | False | F5 | ")]
     [InlineData("en-US", "f4 pointed =$C$21:$D$22 | Point | C21:D22 | True | C20 | ")]
-    [InlineData("en-US", "list taken =CONCATENATE( | Enter | none | True | D5 | ")]
+    [InlineData("en-US", "list taken =COLUMNS( | Enter | none | True | D5 | ")]
     public void TheAnswersBothSidesShare_AreWhatTheRequirementsSay(string culture, string fragment)
     {
-        using var twin = Twin();
-        var answers = twin.DotNetAnswers("AssistProbe", [culture])[culture];
+        var answers = InDotNet.Value[culture];
 
         answers.Should().Contain(answer => answer.StartsWith(fragment, StringComparison.Ordinal),
             $"in {culture}, one answer starts with {fragment}");

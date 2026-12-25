@@ -118,7 +118,7 @@ public sealed class BuildOwner
     /// <summary>The tree's root position, once it has been built.</summary>
     public Element? Root { get; private set; }
 
-    /// <summary>Which frame this is: counted by <see cref="Build"/>.</summary>
+    /// <summary>Which frame this is: counted by <see cref="Build"/> and by <see cref="EndFrame"/>.</summary>
     internal int Frame { get; private set; }
 
     /// <summary>Whether this frame rebuilds every component rather than the dirty ones: a deferred
@@ -543,6 +543,9 @@ public sealed class BuildOwner
             holder.SweepDeferred(Frame);
         }
 
+        // What is shown from here on is another frame's: a part of the tree drawn again between two builds of the
+        // whole of it, an animated builder's own frame on the web, sweeps the layers it did not show (#2751).
+        Frame++;
         RebuildingAll = false;
 
         // What waited for a layer that was not shown left the tree with it. Anything else still

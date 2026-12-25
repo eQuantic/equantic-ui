@@ -25,6 +25,7 @@ import {
 import { hydrate, type HydratableConstructor, type HydrationSpec } from '../utils/hydrate';
 import { equals } from '../utils/equals';
 import { exception } from '../utils/exceptions';
+import { invalidArgument } from '../utils/guards';
 import type { ColorValue, ContentStyleValue, TransitionSpecValue, TypeStyleValue } from './nodes';
 import { ContentStyle } from './content-style';
 import { SheetTheme } from './sheet-theme';
@@ -397,7 +398,7 @@ export class ThemeBrush {
         shape === null
           ? `A fill with no shape is a solid of one colour, and ${count} were given.`
           : `This brush paints with ${shape.colors.length} colour(s), and ${count} were given.`;
-      throw exception('System.ArgumentException', `${why} (Parameter 'colors')`);
+      throw invalidArgument(why, 'colors');
     }
     // A solid of no colour is no fill.
     const stated = count > 0 && !(shape === null && colors![0].isNone);
@@ -414,10 +415,7 @@ export class ThemeBrush {
   /** C# `ThemeBrush.Of(shape, colors)`: the shape, painted with these colours. */
   static of(shape: Brush, ...colors: ThemeColor[]): ThemeBrush {
     if (colors.length !== shape.colors.length) {
-      throw exception(
-        'System.ArgumentException',
-        `This brush paints with ${shape.colors.length} colour(s), and ${colors.length} were given. (Parameter 'colors')`,
-      );
+      throw invalidArgument(`This brush paints with ${shape.colors.length} colour(s), and ${colors.length} were given.`, 'colors');
     }
     return isPlainSolid(shape) ? new ThemeBrush(null, colors) : new ThemeBrush(shape, colors);
   }
