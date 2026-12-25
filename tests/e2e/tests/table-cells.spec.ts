@@ -72,7 +72,7 @@ test('no text of the payments table is drawn over another column, at any width (
 
 /**
  * A table 420 wide of three rows, each with a `Select`, a button, and in the last column a tooltip or, in the last row, a menu.
- * Under it stand a `Select` that no box cuts, a table whose amounts, aligned to their column's end, are wider than it, and one
+ * Under it stand a `Select` that no box cuts, a table whose amounts, in boxes aligned to their column's end, are wider than it, and one
  * whose cell holds more buttons than it has room for. All of it is in a view 420 tall that scrolls.
  */
 const NAME = 'The Constantinople and Trebizond Trading Company of the East';
@@ -94,7 +94,7 @@ async function mountTable(page: Page): Promise<void> {
           ? new Menu(new Text('More'), ['Duplicate this row', 'Move to the archive', 'Remove it'].map((item) => new MenuItem(item)), () => {})
           : new Tooltip(new Button(new Text('?'), 'secondary', 'small', () => {}), new Text('A sentence much wider than its column'), null, 'bottomEnd');
         const rows = [0, 1, 2].map((row) => new DataRow(`${row}`, [
-          new Text(`Customer ${row}`), new Box(new BoxStyle({ width: SizeValue.fill }), new Select(plans, row, () => {})),
+          new Text(`Customer ${row}`, null, null, 1), new Box(new BoxStyle({ width: SizeValue.fill }), new Select(plans, row, () => {})),
           new Button(new Text('Pay'), 'primary', 'small', () => {}), last(row),
         ]));
         const table = new DataTable(
@@ -106,7 +106,7 @@ async function mountTable(page: Page): Promise<void> {
         column.add(new Box(new BoxStyle({ width: SizeValue.fixed(156), height: SizeValue.fixed(600) }), new Select(plans, 0, () => {})));
         column.add(new DataTable(
           [new DataColumn('Customer', GridTrack.flex()), new DataColumn('Total', GridTrack.fixed(48), 'end'), new DataColumn('Due', GridTrack.fixed(90))],
-          [new DataRow('total', [new Text(name, null, null, 1), new Text('$12,480.00'), new Text('12 Jul')])]));
+          [new DataRow('total', [new Text(name, null, null, 1), new Box(new BoxStyle({ width: SizeValue.fixed(90) }), new Text('$12,480.00')), new Text('12 Jul')])]));
         const actions = new Row(8);
         for (const action of ['Approve', 'Refund', 'Archive']) actions.add(new Button(new Text(action), 'secondary', 'small', () => {}));
         column.add(new DataTable([new DataColumn('Actions', GridTrack.fixed(120)), new DataColumn('Note', GridTrack.flex())],

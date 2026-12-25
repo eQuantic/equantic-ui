@@ -69,16 +69,18 @@ test('a word wider than its text breaks inside it, as the server wrote it (#2912
   }
 });
 
-type Scene = 'stretched' | 'start' | 'heading' | 'linked' | 'clamped' | 'line' | 'row' | 'beside' | 'fits' | 'words' | Container | 'badges' | 'scrolled' | 'wide' | 'auto';
+type Scene = 'stretched' | 'start' | 'heading' | 'linked' | 'clamped' | 'line' | 'row' | 'beside' | 'fits' | 'words' | 'cell' | Container | 'badges' | 'scrolled' | 'wide' | 'auto';
 
 /** Containers as wide as what they hold, each in a column of 342 that starts its children, or in what that line says. */
-const CONTAINERS = ['column', 'padded', 'pressed', 'stacked', 'centred', 'placed', 'alone', 'wrapped', 'share', 'fixed', 'cell'] as const;
+const CONTAINERS = ['column', 'padded', 'pressed', 'stacked', 'centred', 'placed', 'alone', 'wrapped', 'share', 'fixed', 'track'] as const;
 type Container = (typeof CONTAINERS)[number];
 
 async function mount(page: Page, scene: Scene): Promise<void> {
   await page.evaluate(async ([scene, word]) => {
     const { StatelessComponent, Text, TextRun, SizeValue, Column, Row, Box, BoxStyle, Flexible, EdgeInsets, Pressable, Stack, Positioned, Grid, GridTrack, ScrollView } =
       (await import('@equantic/runtime')) as Record<string, any>;
+    const [{ DataTable }, { DataColumn }, { DataRow }] = await Promise.all(['DataTable', 'DataColumn', 'DataRow'].map(
+      async (name) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>));
     const text = (words: string, more: object = {}) => Object.assign(new Text(words, 'display'), more);
     const into = (made: any, ...children: any[]) => {
       for (const child of children) made.add(child);
@@ -109,11 +111,13 @@ async function mount(page: Page, scene: Scene): Promise<void> {
       wrapped: () => into(new Row(8, 'start', 'start', true), padded(text(word)), block(40)),
       share: () => into(new Row(), block(40), new Flexible(column('start', padded(text(word))))),
       fixed: () => into(new Row(), block(40), new Box(new BoxStyle({ width: SizeValue.fixed(280) }), column('start', padded(text(word))))),
-      cell: () => into(new Grid([GridTrack.flex(), GridTrack.fixed(40)]), column('start', padded(text(word))), block(40)),
+      track: () => into(new Grid([GridTrack.flex(), GridTrack.fixed(40)]), column('start', padded(text(word))), block(40)),
       badges: () => into(new Row(), padded(text('Total')), padded(text('the words of a sentence that is longer than the line it stands in'))),
       auto: () => into(new Grid([GridTrack.auto, GridTrack.auto]), padded(text('Total')), padded(text('the words of a sentence that is longer than the line it stands in'))),
       scrolled: () => column('start', new ScrollView(padded(text(word)), 'horizontal', { height: 80 }), block(20)),
       wide: () => column('start', padded(block(500)), block(20)),
+      cell: () => new DataTable([new DataColumn('Name', GridTrack.flex()), new DataColumn('Total', GridTrack.fixed(72), 'end')],
+        [new DataRow('one', [new Text('Ana', 'bodyM'), new Text('$12,480.00', 'bodyM')])]),
     };
     class Probe extends StatelessComponent {
       build() {
@@ -143,6 +147,28 @@ test('a word wider than its text breaks inside it, wherever the text stands (#29
   const clamped = await drawn(page, TEXT);
   expect(clamped.past, 'a text of two lines keeps the word inside it').toBeLessThan(1);
   expect(clamped.height, 'and is two lines tall').toBeCloseTo(2 * clamped.line, 0);
+});
+
+test('an amount wider than its cell breaks in it, and none of it is cut (#2912)', async ({ page }) => {
+  await open(page, '/');
+  await hydration(page);
+  await mount(page, 'cell');
+  const amount = await page.locator('#scene').getByText('$12,480.00').evaluate((text) => {
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const rects = [...range.getClientRects()];
+    let cell = text.parentElement!;
+    while (getComputedStyle(cell.parentElement!).display !== 'grid') cell = cell.parentElement!;
+    const at = cell.getBoundingClientRect();
+    return {
+      width: at.width,
+      lines: new Set(rects.map((rect) => Math.round(rect.bottom / 4))).size,
+      room: [Math.min(...rects.map((rect) => rect.left)) - at.left, at.right - Math.max(...rects.map((rect) => rect.right)),
+        Math.min(...rects.map((rect) => rect.top)) - at.top, at.bottom - Math.max(...rects.map((rect) => rect.bottom))],
+    };
+  });
+  expect([amount.width, amount.lines]).toEqual([72, 2]);
+  for (const room of amount.room) expect(room).toBeGreaterThanOrEqual(0);
 });
 
 test('a word that fits is whole, and a text that keeps one line ends at its box in its ellipsis (#2912)', async ({ page }) => {
