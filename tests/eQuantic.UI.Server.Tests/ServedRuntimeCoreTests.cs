@@ -67,6 +67,29 @@ public class ServedRuntimeCoreTests
     }
 
     /// <summary>
+    /// A surface only some pages draw (a table's window, a canvas that fills, a builder's room) is finished against the
+    /// document by a module that registers itself when it loads (#2341). The core imported each of them by name to run it,
+    /// so a page with no table downloaded the table's whole viewport. Found by what a module does, never by a list: one
+    /// that registers a surface and is in the core is in every page.
+    /// </summary>
+    [Fact]
+    public void TheCoreHoldsNoSurface()
+    {
+        var source = Path.Combine(Repository.Root(), "src", "eQuantic.UI.Runtime", "src");
+        var surfaces = Directory.GetFiles(source, "*.ts", SearchOption.AllDirectories)
+            .Where(file => !file.EndsWith(".spec.ts", StringComparison.Ordinal))
+            .Where(file => File.ReadAllLines(file).Any(line => line.StartsWith("registerSurface('", StringComparison.Ordinal)))
+            .Select(file => Path.GetRelativePath(source, file).Replace('\\', '/'))
+            .Order(StringComparer.Ordinal).ToList();
+        surfaces.Should().Contain("shared/table-viewports.ts").And.HaveCount(6, "each surface the page settles is registered by one module");
+
+        var inputs = Served().CoreInputs();
+        inputs.Should().Contain(input => input.EndsWith("/shared/surfaces.ts", StringComparison.Ordinal), "the core asks the ones a page loaded");
+        surfaces.Where(module => inputs.Any(input => input.EndsWith("/src/" + module, StringComparison.Ordinal)))
+            .Should().BeEmpty("a page that draws no such node downloads nothing of its surface");
+    }
+
+    /// <summary>
     /// Such an entry takes nothing out of the core's chunks either. The regex translator reads the culture and the
     /// exceptions, and its entry, reaching those alone, took them into a chunk of their own: one request and one
     /// preload link more on every page, for a module few pages import.

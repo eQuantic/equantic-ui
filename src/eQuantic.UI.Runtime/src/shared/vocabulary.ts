@@ -45,9 +45,7 @@ import type {
   MainAlignValue,
   TypeStyleValue,
 } from './nodes';
-import { CanvasPointer } from './canvas-pointer';
 import type { PickedFile } from './picked-file';
-export { CanvasPointer };
 import { floatText } from './css-values';
 import { lowerVisualNode } from './lowering';
 import { ambientLoweringContext, registerDirectionalityNode, registerThemeNode } from './photon-context';

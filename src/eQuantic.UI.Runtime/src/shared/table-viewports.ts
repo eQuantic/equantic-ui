@@ -25,6 +25,7 @@ import { modifiersOf } from './css-values';
 import type { TableScrollModelLike, TableViewCellNode, TableViewportNode } from './nodes';
 import type { Element as Position } from './components/Element';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
+import { registerSurface } from './surfaces';
 
 /** What the latest pass said about one viewport. */
 export interface TableViewportDeclaration {
@@ -861,3 +862,5 @@ function swallowNextClick(view: TableElement): void {
   guards.arm(window, 400);
 }
 
+// A viewport is measured, arranged and moved once the pass is written, and reports what it found.
+registerSurface('table', { settle: scheduleTableViewportCommit, release: releaseDetachedTableViewports });

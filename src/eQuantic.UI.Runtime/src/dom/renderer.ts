@@ -7,7 +7,7 @@
 import { HtmlNode } from '../core/types';
 import { getReconciler, HydrationResult } from './reconciler';
 import { releaseDetachedScrollViewports } from '../shared/scroll-viewports';
-import { releaseDetachedTableViewports } from '../shared/table-viewports';
+import { releaseSurfaces } from '../shared/surfaces';
 
 /**
  * Render context for tracking component state
@@ -127,9 +127,9 @@ export class RenderManager {
 
       this.previousVirtualDom = null;
       this.container = null;
-      // No pass follows an unmount, so nothing else would notice the scroll views it took away.
+      // No pass follows an unmount, so nothing else would notice the scroll views and the surfaces it took away.
       releaseDetachedScrollViewports();
-      releaseDetachedTableViewports();
+      releaseSurfaces();
     }
   }
 

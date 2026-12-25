@@ -29,6 +29,7 @@
     "Calendar": "Calendar",
     "CameraPreview": "camera-preview-node",
     "Canvas": "canvas-node",
+    "CanvasPointer": "canvas-node",
     "Card": "Card",
     "CategoryAxis": "CategoryAxis",
     "CellRef": "eQuantic.UI.Sheet",
@@ -369,6 +370,7 @@
     "MermaidSegment": "MermaidSegment",
     "ModalLayer": "ModalLayer",
     "MoneyInput": "MoneyInput",
+    "MultiChildLayoutDelegate": "custom-layout-nodes",
     "NameBox": "NameBox",
     "NavItem": "NavItem",
     "NavigationRail": "NavigationRail",
@@ -457,6 +459,7 @@
     "SheetView": "SheetView",
     "SheetWrite": "eQuantic.UI.Sheet",
     "Simulation": "Simulation",
+    "SingleChildLayoutDelegate": "custom-layout-nodes",
     "Skeleton": "Skeleton",
     "Slider": "Slider",
     "Sliver": "Sliver",
@@ -706,7 +709,8 @@
       "module": "shared/canvas-node",
       "entry": "canvas-node",
       "exports": [
-        "Canvas"
+        "Canvas",
+        "CanvasPointer"
       ]
     },
     {
@@ -721,7 +725,9 @@
       "entry": "custom-layout-nodes",
       "exports": [
         "CustomMultiChildLayout",
-        "CustomSingleChildLayout"
+        "CustomSingleChildLayout",
+        "MultiChildLayoutDelegate",
+        "SingleChildLayoutDelegate"
       ]
     },
     {

@@ -10,6 +10,9 @@ import { SingleChildLayout, type MultiChildLayoutDelegate, type SingleChildLayou
 import { type EqConfig, LayoutId, type VisualChild, VisualNode } from './vocabulary';
 import './lowering/custom-layout';
 
+// The bases an app's delegate extends (#1556), which a page names only beside the node it lays out.
+export { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';
+
 /**
  * Mirror of the C# `CustomMultiChildLayout` (#1556): children laid out by a delegate the app writes in C#. The
  * box fills on both axes as a builder's does; the browser runs the delegate after the pass and places each child.

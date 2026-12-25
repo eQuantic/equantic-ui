@@ -68,7 +68,7 @@ function declaredArity(Klass: { toString(): string }): number {
 }
 
 /** Abstract bases are never constructed by transpiled code — only their concrete subclasses are. */
-const abstractBases = new Set(['VisualNode', 'FlexNode', 'TableSpans', 'Pattern', 'ArtworkPattern', 'OpacityGradient']);
+const abstractBases = new Set(['VisualNode', 'FlexNode', 'TableSpans', 'Pattern', 'ArtworkPattern', 'OpacityGradient', 'MultiChildLayoutDelegate', 'SingleChildLayoutDelegate']);
 
 /**
  * The positional arguments of a twin whose constructor refuses what the C# one refuses before any

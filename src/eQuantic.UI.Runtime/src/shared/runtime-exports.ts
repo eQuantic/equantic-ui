@@ -80,7 +80,6 @@ export {
   AdaptiveNode,
   LayoutId,
   Vector,
-  CanvasPointer,
   Drawing,
   VectorDrawing,
   VectorGradient,
@@ -303,6 +302,3 @@ export { UiDispatcher } from './devices/ui-dispatcher';
 // The twin of the C# relay every target reports its lifecycle through (#1566).
 export { AppLifecycleRelay } from './devices/app-lifecycle';
 export type { PickedImage } from './devices/photo-library';
-
-// The bases an app's custom layout delegate extends (#1556).
-export { MultiChildLayoutDelegate, SingleChildLayoutDelegate } from './layout-delegates';

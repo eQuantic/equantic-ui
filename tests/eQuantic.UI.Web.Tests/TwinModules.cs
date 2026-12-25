@@ -23,6 +23,7 @@ internal sealed class TwinModules
     private static readonly Regex Extends = new(@"export (?:abstract )?class \w+(?:<[^>]*>)? extends (\w+)", RegexOptions.CultureInvariant);
     private static readonly Regex OwnerPath = new(@"deferredTo\('([^']+)'\)", RegexOptions.CultureInvariant);
     private static readonly Regex ExportedClass = new(@"^export (?:abstract )?class (\w+)", RegexOptions.Multiline);
+    private static readonly Regex Reexported = new(@"^export \{ ([^}]*) \} from '\./[^']+';", RegexOptions.Multiline);
     private static readonly Regex QuotedModule = new(@"'([^']+)'", RegexOptions.CultureInvariant);
 
     private TwinModules(
@@ -145,6 +146,13 @@ internal sealed class TwinModules
             .SelectMany(match => match.Groups[1].Value.Split(", ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             .ToArray();
 
+    /// <summary>The classes a hand-written module exports: the ones it declares, then the ones it hands on from a leaf beside it.</summary>
+    private static IReadOnlyList<string> ExportsOf(string typeScript) =>
+        ExportedClass.Matches(typeScript).Select(export => export.Groups[1].Value)
+            .Concat(Reexported.Matches(typeScript).SelectMany(export => export.Groups[1].Value
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)))
+            .ToArray();
+
     /// <summary>
     /// The owners of a deferred lowering, and the classes each exports. The table declares the owners (<c>deferredTo</c>)
     /// and the module says what it exports.
@@ -156,8 +164,7 @@ internal sealed class TwinModules
             .Select(module => new OwnerModule(
                 module,
                 Path.GetFileName(module),
-                ExportedClass.Matches(File.ReadAllText(Path.Combine(runtimeSource, module + ".ts")))
-                    .Select(export => export.Groups[1].Value).ToArray()))
+                ExportsOf(File.ReadAllText(Path.Combine(runtimeSource, module + ".ts")))))
             .OrderBy(owner => owner.Module, StringComparer.Ordinal)
             .ToArray();
     }
@@ -174,8 +181,7 @@ internal sealed class TwinModules
             .Select(module => new OwnerModule(
                 module,
                 Path.GetFileName(module),
-                ExportedClass.Matches(File.ReadAllText(Path.Combine(runtimeSource, module + ".ts")))
-                    .Select(export => export.Groups[1].Value).ToArray()))
+                ExportsOf(File.ReadAllText(Path.Combine(runtimeSource, module + ".ts")))))
             .OrderBy(module => module.Module, StringComparer.Ordinal)
             .ToArray();
     }
