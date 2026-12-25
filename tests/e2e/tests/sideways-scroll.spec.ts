@@ -163,6 +163,44 @@ test('and a control in it is as wide as its own content, unless the view is fill
   }
 });
 
+test('and a list that scrolls down in one that fills the view does so in the view\'s height (#2938)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page, '/');
+  await hydration(page);
+  // A header over a list, and two lists side by side, as the columns of a board.
+  const lists = await page.evaluate(async () => {
+    const { StatelessComponent, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Flexible } = (await import('@equantic/runtime')) as Record<string, any>;
+    const box = (width: number, height: number) => new Box(new BoxStyle({ width: SizeValue.fixed(width), height: SizeValue.fixed(height) }));
+    const list = () => {
+      const rows = new Column();
+      for (let row = 0; row < 30; row++) rows.add(box(200, 40));
+      return new ScrollView(rows, 'vertical');
+    };
+    const under = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fixed(500) });
+    under.add(box(500, 40));
+    under.add(new Flexible(list()));
+    const board = new Row(8, 'start', 'stretch');
+    for (let column = 0; column < 2; column++) board.add(new Box(new BoxStyle({ width: SizeValue.fixed(300) }), list()));
+    const seen: Record<string, number[][]> = {};
+    for (const [name, content] of [['under a header', under], ['side by side', board]] as const) {
+      class Probe extends StatelessComponent {
+        build() {
+          return Object.assign(new ScrollView(content, 'horizontal', { height: SizeValue.fixed(200) }), { fillViewport: true });
+        }
+      }
+      const host = document.createElement('div');
+      host.style.cssText = 'position: absolute; left: 20px; top: 20px; width: 342px;';
+      document.body.appendChild(host);
+      new Probe().mount(host);
+      seen[name] = [...host.querySelectorAll('*')].filter((element) => getComputedStyle(element).overflowY === 'auto')
+        .map((view) => [view.clientHeight, view.scrollHeight - view.clientHeight]);
+      host.remove();
+    }
+    return seen;
+  });
+  expect(lists).toEqual({ 'under a header': [[160, 1040]], 'side by side': [[200, 1000], [200, 1000]] });
+});
+
 test('and all of it can be scrolled to where it fills the view too (#2938)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await open(page, '/');

@@ -40,7 +40,8 @@ In a horizontal scroller, Flutter's `SingleChildScrollView` lays its child out w
   of the box with none.
 - **On the web what a horizontal scroll view holds is as wide as it takes.** It stands in a room of its own, one more element
   in the view, as wide as what it holds takes on one line and never narrower than the view. The content is lowered in it as it
-  is anywhere else, so a control in it keeps its own width, and what a run draws again by itself fits it as well.
+  is anywhere else, so a control in it keeps its own width. In a view it fills it is as tall as the view and no
+  taller, so a list that scrolls down inside it still has a height to scroll in.
 
 ### Why `break-word` and not `anywhere`
 
@@ -56,8 +57,9 @@ text. On Photon that container stops at the room and the word breaks. That is th
 break: #2930.
 
 A text a row leaves no room at all breaks its word to a letter a line on the web, where Photon breaks none in a room of
-nothing. CSS has no way to tell the two apart that leaves the text's intrinsic size alone. No page of the dashboard sample
-does it at 320, 390 or 1280.
+nothing. CSS has no way to tell the two apart that leaves the text's intrinsic size alone. A flexible column of a `DataTable`
+the others leave no width is such a room: a name of several lines in it shows nothing, as before, and makes its row taller.
+A name of one line, which the dashboard sample's tables have, does not.
 
 A plain text also breaks where the platform's line breaker finds a place, after a hyphen or a slash or between two Chinese
 characters, and a text with runs does not on Photon: #2939.
@@ -67,4 +69,5 @@ characters, and a text with runs does not on Photon: #2939.
 - `src/eQuantic.UI.Web/ThemeStylesheet.cs`, one rule for every type role
 - the lowering of a horizontal `ScrollView`, in the server's realizer and in the browser's
 - `src/eQuantic.UI.Native.Framework`: the layout of a text with runs, and the stand-in measurer
-- `openspec/specs/typography`, `openspec/specs/text-measurement`, `openspec/specs/scrolling`
+- `openspec/specs/typography`, `openspec/specs/text-measurement`, `openspec/specs/scrolling`, and `openspec/specs/data-table`, whose cell cuts what has a
+  width of its own and no longer a text of several lines

@@ -801,10 +801,16 @@ internal sealed partial class WebLoweringVisitor
         // Sideways it stands in a room of its own, as wide as what it holds takes on one line and never narrower than the
         // view, the room with no end Photon and Flutter lay it out in (#2938): straight in the view, a block was as wide as
         // the view, so a text in it wrapped, or was cut, at an end nothing scrolled past. The room is an element, so the
-        // content is lowered as anywhere else, a control keeps its own width, and what a run draws again fits it as well.
+        // content is lowered as anywhere else, and a control keeps its own width. Its one row is the view's height whatever
+        // stands in it, so a list that scrolls down inside it has that height to scroll in.
         if (child != null) element.Children.Add(!horizontal ? child : new RealizedElement("div")
         {
-            Style = new HtmlStyle { Display = scroll.FillViewport ? Display.Grid : null, Flex = "1 0 max-content" },
+            Style = new HtmlStyle
+            {
+                Display = scroll.FillViewport ? Display.Grid : null,
+                GridTemplateRows = scroll.FillViewport ? "minmax(0, 1fr)" : null,
+                Flex = "1 0 max-content",
+            },
             Children = { child },
         });
         // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, so a person without a pointer
