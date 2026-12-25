@@ -35,6 +35,8 @@ import {
   bitDecrementSingle,
   ieeeRemainder,
   logBase,
+  pow,
+  scaleB,
   hypotSingle,
   fmaSingle,
   ilogb,
@@ -489,8 +491,8 @@ export const $eq = {
     toBase,
   },
   /** Math with .NET semantics: banker's rounding, the *Pi family (exact at special angles),
-   * fused multiply-add, the neighbours of a double or a single, the IEEE remainder, sign-aware
-   * roots, and the min/max tie rules. */
+   * fused multiply-add, the neighbours of a double or a single, the IEEE remainder, a whole power
+   * and a scale by a power of two rounded once, sign-aware roots, and the min/max tie rules. */
   math: {
     round,
     roundSingle,
@@ -506,6 +508,8 @@ export const $eq = {
     bitDecrementSingle,
     ieeeRemainder,
     logBase,
+    pow,
+    scaleB,
     hypotSingle,
     fmaSingle,
     ilogb,
