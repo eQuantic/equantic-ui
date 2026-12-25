@@ -526,7 +526,7 @@
          into its own compilation (that is how the implicit factory `using static` reaches it), and
          on a FIRST build the file does not exist until the target writes it. -->
     <!--
-        THE COMPILE is three targets, chained: what eqc reads (its source roots, and the lists of the
+        THE COMPILE is three targets, chained: what eqc reads (the library's strings, and the lists of the
         references, the icon packs and the referenced projects), then what eqc is HANDED (the response
         file), then eqc itself. They were one target, and the middle one is where a value of the
         project reached a shell (#836): it is a target of its own so a test runs it as it ships.
@@ -569,41 +569,21 @@
     <Target Name="_EqCompilerInputs"
         DependsOnTargets="ResolveReferences;FindReferenceAssembliesForReferences;AddImplicitDefineConstants;GenerateGlobalUsings"
         Condition="'$(EqEnableCompilation)' == 'true'">
+        <!-- THE COMPONENT LIBRARY'S OWN STRINGS (#2758). The shared libraries (the components, the charts, the
+             spreadsheets) are RUNTIME-PROVIDED: a page imports their types from the runtime's set, and eqc
+             reads them from the assemblies the app references, as it reads any other. The one thing a build
+             takes of them beside that is the text their components speak, since what reads it is in a runtime
+             built elsewhere: the resx files, which the components' package carries under tools/strings and the
+             source tree holds in the library's own folder. No file of a library is compiled for them. -->
         <PropertyGroup>
-            <!-- Standard components source files are packaged in eQuantic.UI.Components package -->
-            <!-- Try NuGet cache first (consumer scenario) -->
-            <_StandardComponentsDir Condition="'$(PkgeQuantic_UI_Components)' != ''">$(PkgeQuantic_UI_Components)/tools/source</_StandardComponentsDir>
-
-            <!-- Fallback to source tree (development scenario) -->
+            <_EqcLibraryStringsDir Condition="'$(PkgeQuantic_UI_Components)' != ''">$(PkgeQuantic_UI_Components)/tools/strings</_EqcLibraryStringsDir>
             <_DevComponentsDir>$(MSBuildThisFileDirectory)../../eQuantic.UI.Components</_DevComponentsDir>
-            <_StandardComponentsDir
-                Condition="'$(_StandardComponentsDir)' == '' And Exists('$(_DevComponentsDir)')">$(_DevComponentsDir)</_StandardComponentsDir>
-
-            <!-- The SHARED (write-once) component LIBRARY is RUNTIME-PROVIDED: its transpiled modules
-                 ship inside runtime.js and eqc routes `using eQuantic.UI.Components` imports
-                 there — no per-app scan, and the deliberate name reuse against the standard web
-                 components resolves semantically (the page's usings decide). USER-AUTHORED write-once
-                 components need no wiring either: they live in the app and flow through the primary
-                 scan (docs/SHARED-COMPONENTS-PLAN.md, unification slice 2). -->
-            <_EqcSourceDirs>$(MSBuildProjectDirectory);$(_StandardComponentsDir)</_EqcSourceDirs>
-
-            <!-- The chart library is a SECOND shared, runtime-provided library (docs/CHARTS-PLAN.md), and
-                 its sources reach eqc the same two ways: the package's tools/source, or the tree. -->
-            <_ChartsSourceDir Condition="'$(PkgeQuantic_UI_Charts)' != ''">$(PkgeQuantic_UI_Charts)/tools/source</_ChartsSourceDir>
-            <_DevChartsDir>$(MSBuildThisFileDirectory)../../eQuantic.UI.Charts</_DevChartsDir>
-            <_ChartsSourceDir Condition="'$(_ChartsSourceDir)' == '' And Exists('$(_DevChartsDir)')">$(_DevChartsDir)</_ChartsSourceDir>
-            <_EqcSourceDirs Condition="'$(_ChartsSourceDir)' != '' And Exists('$(_ChartsSourceDir)')">$(_EqcSourceDirs);$(_ChartsSourceDir)</_EqcSourceDirs>
-
-            <!-- The spreadsheet family is a THIRD (docs/SPREADSHEET-PLAN.md), reached the same two ways. -->
-            <_SpreadsheetsSourceDir Condition="'$(PkgeQuantic_UI_Spreadsheets)' != ''">$(PkgeQuantic_UI_Spreadsheets)/tools/source</_SpreadsheetsSourceDir>
-            <_DevSpreadsheetsDir>$(MSBuildThisFileDirectory)../../eQuantic.UI.Spreadsheets</_DevSpreadsheetsDir>
-            <_SpreadsheetsSourceDir Condition="'$(_SpreadsheetsSourceDir)' == '' And Exists('$(_DevSpreadsheetsDir)')">$(_DevSpreadsheetsDir)</_SpreadsheetsSourceDir>
-            <_EqcSourceDirs Condition="'$(_SpreadsheetsSourceDir)' != '' And Exists('$(_SpreadsheetsSourceDir)')">$(_EqcSourceDirs);$(_SpreadsheetsSourceDir)</_EqcSourceDirs>
+            <_EqcLibraryStringsDir
+                Condition="'$(_EqcLibraryStringsDir)' == '' And Exists('$(_DevComponentsDir)')">$(_DevComponentsDir)</_EqcLibraryStringsDir>
         </PropertyGroup>
-
         <Error
-            Text="eQuantic.UI: Standard components not found. Ensure the eQuantic.UI.Components package (version $(_EqVersion)) is installed."
-            Condition="'$(_StandardComponentsDir)' == '' Or !Exists('$(_StandardComponentsDir)')" />
+            Text="eQuantic.UI: the component library's strings were not found. They ship inside the eQuantic.UI.Components package (version $(_EqVersion)) at tools/strings/; try 'dotnet restore --force'."
+            Condition="'$(_EqcLibraryStringsDir)' == '' Or !Exists('$(_EqcLibraryStringsDir)')" />
         <PropertyGroup>
             <!-- The runtime's set, where the Server package ships it (tools/runtime/), or beside a source tree where the
                  Server's build wrote it (wwwroot/runtime/): its manifest tells eqc which module of the set each name the
@@ -776,10 +756,6 @@
         Condition="'$(EqEnableCompilation)' == 'true'">
         <PropertyGroup>
             <_EqcArgumentsPath>$(IntermediateOutputPath)equantic.eqc.rsp</_EqcArgumentsPath>
-            <!-- The source roots as one argument, with no line break in it: a root written on
-                 several lines of a project file carries them, and a line of the file is an argument.
-                 eqc trims the whitespace around each root. -->
-            <_EqcSourceDirsArgument>$(_EqcSourceDirs.Replace('&#13;', '').Replace('&#10;', ''))</_EqcSourceDirsArgument>
         </PropertyGroup>
         <WriteLinesToFile File="$(_EqcProjectsFile)"
             Lines="@(_EqcProject->'%(EqAssembly)%0A%(FullPath)')"
@@ -787,7 +763,7 @@
             Condition="'@(_EqcProject)' != ''" />
         <ItemGroup>
             <_EqcArgument Remove="@(_EqcArgument)" />
-            <_EqcArgument Include="sources" Value="$(_EqcSourceDirsArgument)" />
+            <_EqcArgument Include="sources" Value="$(MSBuildProjectDirectory)" />
             <_EqcArgument Include="output" Value="$(MSBuildProjectDirectory)/$(EqOutputPath)" />
             <_EqcArgument Include="refs" Value="--refs" />
             <_EqcArgument Include="refs-file" Value="$(_EqcRefsFile)" />
@@ -811,6 +787,8 @@
             <_EqcArgument Include="sources-list-file" Value="$(_EqcSourcesFile)" Condition="'$(_EqcSourcesFile)' != ''" />
             <_EqcArgument Include="runtime-modules" Value="--runtime-modules" Condition="'$(_RuntimeSetDir)' != ''" />
             <_EqcArgument Include="runtime-modules-file" Value="$(_RuntimeSetDir)/runtime.modules.json" Condition="'$(_RuntimeSetDir)' != ''" />
+            <_EqcArgument Include="library-strings" Value="--library-strings" Condition="'$(_EqcLibraryStringsDir)' != ''" />
+            <_EqcArgument Include="library-strings-dir" Value="$(_EqcLibraryStringsDir)" Condition="'$(_EqcLibraryStringsDir)' != ''" />
             <_EqcArgument Include="ref-sources" Value="--ref-sources" Condition="'@(_EqcRefSourceFinal)' != ''" />
             <_EqcArgument Include="ref-sources-file" Value="$(_EqcRefSourcesFile)" Condition="'@(_EqcRefSourceFinal)' != ''" />
             <!-- The generated tree for THIS configuration. eqc cannot infer it: a project built Debug

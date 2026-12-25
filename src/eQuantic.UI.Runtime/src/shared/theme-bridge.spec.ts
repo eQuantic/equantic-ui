@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { materializeTheme, type ThemeData } from './theme-bridge';
 import { photonTheme } from './design-system.generated';
 import * as valueTypes from './value-types';
+import * as themeSlots from './theme-slots';
+import * as vocabulary from './vocabulary';
 import { ColorToken, FontFile, ThemeValues, TypeStyle, type AppTheme } from './value-types';
 import type { HydratableConstructor } from '../utils/hydrate';
 import * as interfaceDefaults from './interface-defaults';
@@ -16,6 +18,10 @@ import photonData from './theme-bridge.photon.json';
 // What C#'s ThemeBridgeTests writes for a theme that carries two records: the bridge's `values`, the `$hydration` eqc
 // writes into each record's twin, and what .NET holds in each member, written from the records and not the JSON.
 import valuesFixture from './theme-values.fixture.json';
+// What C# resolves for a theme whose Button slot names a role, a role at an opacity over another and a literal: the theme as
+// the server writes it, and the colours each look comes to (PartStyleFixtureTests).
+import partStyleFixture from './part-style.fixture.json';
+import type { BoxStyle } from './vocabulary';
 
 describe('theme bridge: materializeTheme ∘ ThemeBridge.SerializeJson === photonTheme', () => {
   const data = photonData as unknown as ThemeData;
@@ -252,9 +258,12 @@ describe('theme bridge: the slots and the code palette cross (E6a, #1241; #936)'
 
   it('carries the control ladder and the Button slot as the generated Photon theme holds them', () => {
     expect(theme.controls).toEqual(photonTheme.controls);
-    expect(theme.button).toEqual(photonTheme.button);
+    // Photon's Button slot IS its record's default (C# `ButtonTheme.Default`): the server writes the marker, not the
+    // members, and the browser answers the default it holds once, as the generated Photon theme does.
+    expect(theme.button).toBe(ButtonTheme.default);
+    expect(photonTheme.button).toBe(ButtonTheme.default);
+    expect(ButtonTheme.default.minWidth).toBe(64);
     expect(theme.controls?.height?.compact?.medium).toBe(32);
-    expect(theme.button?.minWidth).toBe(64);
   });
 
   it('answers code(kind) from the palette the server wrote', () => {
@@ -384,7 +393,7 @@ interface TwinEntry {
  * read (group 3 of the change) is not exercised here: the read is called as eqc will call it, with the twin passed.
  */
 function twinOf(entry: TwinEntry): HydratableConstructor {
-  const exports = valueTypes as unknown as Record<string, unknown>;
+  const exports = { ...vocabulary, ...valueTypes, ...themeSlots } as unknown as Record<string, unknown>;
   for (const name of entry.runtime) expect(exports[name], `the runtime exports no ${name}`).toBeDefined();
   const spec = new Function(...entry.runtime, `return (${entry.hydration});`)(...entry.runtime.map((name) => exports[name]));
   const holder = { [entry.name]: class { static get $hydration() { return spec; } } };
@@ -534,5 +543,114 @@ describe("theme bridge: a theme with no values of its own answers ThemeValues.no
     };
 
     expect(twin.values).toBe(ThemeValues.none);
+  });
+});
+
+describe('theme bridge: a part look crosses, and the browser resolves it as the server does (#2568)', () => {
+  const theme = materializeTheme(partStyleFixture.theme as unknown as ThemeData);
+  const legs = (token: ColorToken | null | undefined) =>
+    token
+      ? [token.light, token.dark, token.moreLight, token.moreDark, token.mediumLight, token.mediumDark].map(leg => [leg.r, leg.g, leg.b, leg.a])
+      : null;
+
+  it('reads the recipe the server wrote: a role, a role at an opacity over another, and a literal', () => {
+    const primary = theme.button!.container!.of('primary');
+    expect(primary.background?.role).toBe('base');
+    expect(primary.borderColor?.role).toBe('borderStrong');
+    expect(primary.borderColor?.opacity).toBeCloseTo(0.5, 6);
+    expect(primary.foreground?.token).toEqual(new ColorToken({ r: 0x12, g: 0xab, b: 0x34, a: 255 }, { r: 0x56, g: 0xcd, b: 0x78, a: 255 }));
+    expect(primary.hover?.background?.role).toBe('onBase');
+    expect(primary.hover?.background?.under?.role).toBe('base');
+    expect(primary.pressed?.background?.opacity).toBe(Math.fround(1 / 3));
+    expect(primary.disabled?.foreground?.role).toBe('onBase');
+    expect(primary.disabled?.foreground?.roleVariant).toBe('info');
+    expect(primary.disabled?.foreground?.opacity).toBeCloseTo(0.38, 6);
+  });
+
+  it('resolves each look to the colours C# resolves, rest and disabled, for the variant it is drawn in', () => {
+    expect(partStyleFixture.cases).toHaveLength(4);
+    for (const c of partStyleFixture.cases) {
+      const variant = c.variant as 'primary' | 'destructive';
+      const look = theme.button!.container!.of(variant);
+      const box = look.applyTo({}, theme, variant, c.disabled) as BoxStyle;
+      const where = `${c.variant}${c.disabled ? ' disabled' : ''}`;
+      expect(legs(box.background as ColorToken | null), `${where}: background`).toEqual(c.background);
+      expect(legs(box.foreground as ColorToken | null), `${where}: foreground`).toEqual(c.foreground);
+      expect(legs((box.borderColor as ColorToken | undefined) ?? null), `${where}: border colour`).toEqual(c.borderColor);
+      expect(legs(box.hover?.background as ColorToken | null | undefined), `${where}: hover`).toEqual(c.hoverBackground);
+      expect(legs(box.pressed?.background as ColorToken | null | undefined), `${where}: pressed`).toEqual(c.pressedBackground);
+    }
+  });
+
+  it('draws the SDK\'s own button from the roles of the theme it is drawn under, and a role the theme recolours follows', () => {
+    const green = new ColorToken({ r: 0x12, g: 0xab, b: 0x34, a: 255 });
+    const recoloured = { ...theme, borderStrong: green } as AppTheme;
+    const outline = ButtonTheme.default.container!.of('outline');
+    expect((outline.applyTo({}, recoloured, 'outline') as BoxStyle).borderColor).toBe(green);
+    expect((outline.applyTo({}, theme, 'outline') as BoxStyle).borderColor).toBe(theme.borderStrong);
+  });
+});
+
+describe("theme bridge: a part look in a theme's own record revives with its colours (#2568)", () => {
+  const fixture = valuesFixture as unknown as {
+    looks: {
+      values: Record<string, unknown>;
+      twin: TwinEntry;
+      expected: {
+        foregroundToken: { light: { r: number; g: number; b: number; a: number } };
+        foregroundUnder: string;
+        hoverRole: string;
+        hoverOpacity: number;
+        hoverUnder: string;
+        pressedOpacity: number;
+        hoverResolved: number[][];
+        foregroundResolved: number[][];
+      };
+    };
+  };
+  const { looks } = fixture;
+  const [name] = Object.keys(looks.values);
+  const Looks = twinOf(looks.twin);
+  const theme = (): AppTheme => materializeTheme({ ...(photonData as unknown as ThemeData), values: looks.values });
+  const legs = (token: ColorToken | null | undefined) =>
+    token
+      ? [token.light, token.dark, token.moreLight, token.moreDark, token.mediumLight, token.mediumDark].map(leg => [leg.r, leg.g, leg.b, leg.a])
+      : [];
+
+  it('names the twin for a colour, which no member-by-member map could for one that holds itself', () => {
+    expect(looks.twin.hydration).toContain('ThemeColor');
+    expect(looks.twin.hydration).not.toContain('of: ThemeColor');
+    expect(looks.twin.runtime).toContain('ThemeColor');
+  });
+
+  it('revives the part look, its diffs and every colour on their twins, the nested ones too', () => {
+    const record = AppThemeExtensions.value(theme(), name, Looks) as { ink: themeSlots.PartStyle };
+    const ink = record.ink;
+    const expected = looks.expected;
+
+    expect(ink).toBeInstanceOf(themeSlots.PartStyle);
+    expect(ink.hover).toBeInstanceOf(themeSlots.PartDiff);
+    const hover = ink.hover!.background!;
+    expect(hover).toBeInstanceOf(themeSlots.ThemeColor);
+    expect(hover.role).toBe(expected.hoverRole);
+    expect(hover.opacity).toBe(expected.hoverOpacity);
+    expect(hover.under).toBeInstanceOf(themeSlots.ThemeColor);
+    expect(hover.under!.role).toBe(expected.hoverUnder);
+
+    const foreground = ink.foreground!;
+    expect(foreground.token).toBeInstanceOf(ColorToken);
+    expect(foreground.token!.light).toEqual(expected.foregroundToken.light);
+    expect(foreground.under).toBeInstanceOf(themeSlots.ThemeColor);
+    expect(foreground.under!.role).toBe(expected.foregroundUnder);
+  });
+
+  it('holds the opacity as the single C# holds, and is a colour that answers what C# answers', () => {
+    const record = AppThemeExtensions.value(theme(), name, Looks) as { ink: themeSlots.PartStyle };
+    const ink = record.ink;
+
+    expect(ink.pressed!.background!.opacity).toBe(looks.expected.pressedOpacity);
+    expect(ink.pressed!.background!.opacity).toBe(Math.fround(1 / 3));
+    expect(legs(ink.hover!.background!.resolve(photonTheme))).toEqual(looks.expected.hoverResolved);
+    expect(legs(ink.foreground!.resolve(photonTheme))).toEqual(looks.expected.foregroundResolved);
   });
 });

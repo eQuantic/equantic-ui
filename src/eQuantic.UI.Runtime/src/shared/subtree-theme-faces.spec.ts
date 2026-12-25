@@ -9,7 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent } from '../core/component';
 import { componentLowerings } from './lowered-records';
-import { atomicClass, declarationFor } from './style-atomizer';
+import { atomicClass, declarationFor, hashState } from './style-atomizer';
 import { photonTheme } from './design-system.generated';
 import { FontFamily, type AppTheme } from './value-types';
 import { Column, Directionality, LoopMotion, Pressable, Text, Theme } from './vocabulary';
@@ -26,7 +26,7 @@ const VICTOR_MONO = '"Victor Mono", ui-monospace, \'SFMono-Regular\', Menlo, Con
 const MONO_FALLBACK = "ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace";
 
 /** The atomic class one face variable's declaration is drawn by, as both producers hash it. */
-const variable = (name: string, value: string) => atomicClass(declarationFor(name, value));
+const variable = (name: string, value: string) => atomicClass(hashState(declarationFor(name, value)), 0);
 
 /** Photon's theme with faces of its own: the section every case places. */
 function faced(text: string, mono = 'Victor Mono'): AppTheme {
@@ -226,12 +226,11 @@ describe('a section keeps its faces through the renders the page makes', () => {
 
 /**
  * The design's open question on `Directionality` (#2300): its lowering decides `dir` from its child's
- * attributes and never says it read them, so a component under it whose own inner `Directionality` goes
- * is patched alone, and the outer direction is never written. Recorded as failing: Bug #2309 is the fix, and
- * the day it lands this case fails, and comes out as a plain `it`.
+ * attributes, so a component under it whose own inner `Directionality` goes is patched alone with the outer
+ * direction written on it (#2309). Every other thing an ancestor writes so is `ancestor-rules.spec.ts`.
  */
 describe('a direction keeps itself through the renders the page makes', () => {
-  it.fails(
+  it(
     'writes the outer direction on a child whose own direction went, as a whole lowering does (#2309)',
     async () => {
       const page = new Page(

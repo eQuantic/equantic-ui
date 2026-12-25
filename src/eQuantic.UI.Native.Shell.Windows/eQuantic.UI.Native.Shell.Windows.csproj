@@ -6,6 +6,10 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsAotCompatible>true</IsAotCompatible>
+    <!-- One way to declare a native call here: [LibraryImport], whose marshalling is written at build time (#2735). .NET's
+         own analyzer finds a [DllImport] and only suggests, so it is an error in this project. A call the generator
+         cannot write turns it off around itself, with the reason beside it. -->
+    <WarningsAsErrors>$(WarningsAsErrors);SYSLIB1054</WarningsAsErrors>
     <!-- The assembly declares [SupportedOSPlatform("windows")] in WindowsPhotonRunner.cs — in
          source, because the SDK only writes that attribute for a platform-specific target framework,
          and this shell builds for plain net10.0 on every host. The host reads it to know this shell

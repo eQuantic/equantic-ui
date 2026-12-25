@@ -50,8 +50,7 @@ public class RecentComponentGoldenTests
                 }));
                 row.Add(new Text($"Item {index}", TypeRole.BodyM, context.Theme.TextPrimary, maxLines: 1));
                 return row;
-            })
-            { Height = SizeValue.Fill };
+            }, height: SizeValue.Fill);
     }
 
     [Fact]
