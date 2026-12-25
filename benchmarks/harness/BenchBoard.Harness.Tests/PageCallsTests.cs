@@ -31,6 +31,12 @@ public sealed class PageCallsTests
         .. arguments.SelectMany(argument => Encoding.UTF8.GetBytes(argument).Prepend((byte)(0xA0 | argument.Length))),
     ];
 
+    private void Open()
+    {
+        Feed("Network.webSocketCreated", new { requestId = "ws", url = Socket + "?id=secret" });
+        Feed("Network.webSocketHandshakeResponseReceived", new { requestId = "ws" });
+    }
+
     private void Frame(string direction, byte[] message) =>
         Feed($"Network.webSocketFrame{direction}", new { requestId = "ws", response = new { opcode = 2, payloadData = Convert.ToBase64String(message) } });
 
@@ -83,8 +89,8 @@ public sealed class PageCallsTests
 
         Assert.Equal(
             [
-                new FailedCall("POST https://app.localhost/lost", null, "net::ERR_ABORTED"),
-                new FailedCall("POST https://app.localhost/refused", 413, null),
+                new FailedCall("POST https://app.localhost/lost", null, "net::ERR_ABORTED", IsRefused: false),
+                new FailedCall("POST https://app.localhost/refused", 413, null, IsRefused: true),
             ],
             _failed);
         Assert.Empty(_calls.Waiting());
@@ -93,7 +99,7 @@ public sealed class PageCallsTests
     [Fact]
     public void ACircuitsCall_IsAnsweredByItsOwnId()
     {
-        Feed("Network.webSocketCreated", new { requestId = "ws", url = Socket + "?id=secret" });
+        Open();
         Frame("Sent", [.. Message("BeginInvokeDotNetFromJS", "7", "Assembly"), .. Message("BeginInvokeDotNetFromJS", "12", "Assembly")]);
 
         Frame("Received", Message("JS.RenderBatch", "1"));
@@ -110,34 +116,54 @@ public sealed class PageCallsTests
     [Fact]
     public void ASocketThatClosesUnderACall_IsSaid()
     {
-        Feed("Network.webSocketCreated", new { requestId = "ws", url = Socket });
+        Open();
         Frame("Sent", Message("BeginInvokeDotNetFromJS", "1", "Assembly"));
 
         Feed("Network.webSocketClosed", new { requestId = "ws" });
 
-        Assert.Equal([new FailedCall($"a call over {Socket}", null, "the WebSocket closed before it answered")], _failed);
+        Assert.Equal([new FailedCall($"a call over {Socket}", null, "the WebSocket closed before it answered", IsRefused: false)], _failed);
         Assert.Empty(_calls.Waiting());
     }
 
-    /// <summary>The browser gives no status of its own for a socket the server refuses, only a sentence with it.</summary>
+    /// <summary>
+    /// The sentences of Chromium, over HTTP/2 and HTTP/1.1. The status is in most of them, and nowhere in a 401's.
+    /// </summary>
     [Theory]
-    [InlineData("Error during WebSocket handshake: Unexpected response code: 403", 403, null)]
-    [InlineData("Error in connection establishment: net::ERR_CONNECTION_REFUSED", null, "Error in connection establishment: net::ERR_CONNECTION_REFUSED")]
-    public void ASocketTheServerRefuses_IsSaidWithItsStatus(string sentence, int? status, string? error)
+    [InlineData("Error during WebSocket handshake: Unexpected response code: 403", 403, null, true)]
+    [InlineData("Error during WebSocket handshake: Unexpected response code: 302", 302, null, true)]
+    [InlineData("", null, "the browser does not say why", true)]
+    [InlineData("HTTP Authentication failed; no valid credentials available", null, "HTTP Authentication failed; no valid credentials available", true)]
+    [InlineData("Stream closed with error: net::ERR_HTTP2_PROTOCOL_ERROR", null, "Stream closed with error: net::ERR_HTTP2_PROTOCOL_ERROR", true)]
+    [InlineData("WebSocket is closed before the connection is established.", null, "WebSocket is closed before the connection is established.", false)]
+    public void ASocketThatNeverOpens_IsRefused_UnlessThePageClosedIt(string sentence, int? status, string? error, bool isRefused)
     {
         Feed("Network.webSocketCreated", new { requestId = "ws", url = Socket + "?id=secret" });
-        Feed("Network.webSocketFrameError", new { requestId = "ws", errorMessage = sentence });
-        Feed("Network.webSocketClosed", new { requestId = "ws" });
+        Assert.Equal($"GET {Socket}", Assert.Single(_calls.Waiting()).Call);
 
-        Assert.Equal([new FailedCall($"GET {Socket}", status, error)], _failed);
+        Feed("Network.webSocketFrameError", new { requestId = "ws", errorMessage = sentence });
+
+        Assert.Empty(_calls.Waiting());
         _calls.EnsureEveryCircuitIsRead();
+        Feed("Network.webSocketClosed", new { requestId = "ws" });
+        Assert.Equal([new FailedCall($"GET {Socket}", status, error, isRefused)], _failed);
+    }
+
+    [Fact]
+    public void ASocketThatBreaksOnceOpen_IsNoRefusal()
+    {
+        Open();
+        Assert.Empty(_calls.Waiting());
+
+        Feed("Network.webSocketFrameError", new { requestId = "ws", errorMessage = "Invalid frame header" });
+
+        Assert.Equal([new FailedCall($"GET {Socket}", null, "Invalid frame header", IsRefused: false)], _failed);
     }
 
     /// <summary>A protocol whose words changed would be waited for never, and nothing else would say so.</summary>
     [Fact]
     public void ASocketThatCarriesNoCallTheHarnessCanRead_FailsTheCheck()
     {
-        Feed("Network.webSocketCreated", new { requestId = "ws", url = Socket });
+        Open();
         Frame("Sent", Message("InvokeServer", "1", "Assembly"));
 
         var failure = Assert.Throws<UnreadableCircuitException>(_calls.EnsureEveryCircuitIsRead);

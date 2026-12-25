@@ -7,8 +7,8 @@ using Microsoft.Playwright;
 namespace BenchBoard.Harness.Measurement;
 
 /// <summary>
-/// What a page has asked its server for and is still waiting for, whichever way its framework asks: an HTTP request, or a
-/// call of a Blazor Server circuit, which crosses the page's WebSocket. A DOM that is still says nothing while one of
+/// What a page has asked its server for and is still waiting for, whichever way its framework asks: an HTTP request, the
+/// opening of a WebSocket, or a call of a Blazor Server circuit, which crosses one. A DOM that is still says nothing while one of
 /// these is open: the parity check read a form before its answer, and reported the missing confirmation as a difference
 /// between the frameworks (#2732).
 /// </summary>
@@ -28,6 +28,7 @@ public sealed partial class PageCalls(TimeProvider clock)
         "Network.loadingFinished",
         "Network.loadingFailed",
         "Network.webSocketCreated",
+        "Network.webSocketHandshakeResponseReceived",
         "Network.webSocketFrameSent",
         "Network.webSocketFrameReceived",
         "Network.webSocketFrameError",
@@ -51,6 +52,7 @@ public sealed partial class PageCalls(TimeProvider clock)
             return
             [
                 .. _requests.Values.Where(request => request.IsAwaited).Select(request => new PendingCall(request.Call, request.Since)),
+                .. _circuits.Values.Where(circuit => !circuit.IsOpen).Select(circuit => new PendingCall($"GET {circuit.Address}", circuit.Since)),
                 .. _circuits.Values.SelectMany(circuit => circuit.Waiting.Select(since => new PendingCall(Over(circuit), since))),
             ];
         }
@@ -89,14 +91,17 @@ public sealed partial class PageCalls(TimeProvider clock)
                 return null;
             case "Network.responseReceived":
                 var status = e.GetProperty("response").GetProperty("status").GetInt32();
-                return status >= 400 && _requests.TryGetValue(id, out var answered) ? new FailedCall(answered.Call, status, null) : null;
+                return status >= 400 && _requests.TryGetValue(id, out var answered) ? new FailedCall(answered.Call, status, null, IsRefused: true) : null;
             case "Network.loadingFinished":
                 _requests.Remove(id);
                 return null;
             case "Network.loadingFailed":
-                return _requests.Remove(id, out var lost) ? new FailedCall(lost.Call, null, e.GetProperty("errorText").GetString()) : null;
+                return _requests.Remove(id, out var lost) ? new FailedCall(lost.Call, null, e.GetProperty("errorText").GetString(), IsRefused: false) : null;
             case "Network.webSocketCreated":
-                _circuits[id] = new CircuitCalls(e.GetProperty("url").GetString()!.Split('?')[0]);
+                _circuits[id] = new CircuitCalls(e.GetProperty("url").GetString()!.Split('?')[0], clock.GetUtcNow());
+                return null;
+            case "Network.webSocketHandshakeResponseReceived":
+                if (_circuits.TryGetValue(id, out var opened)) opened.Opened();
                 return null;
             case "Network.webSocketFrameSent":
                 if (_circuits.TryGetValue(id, out var asked)) asked.Sent(Message(e), clock.GetUtcNow());
@@ -105,20 +110,29 @@ public sealed partial class PageCalls(TimeProvider clock)
                 if (_circuits.TryGetValue(id, out var answering)) answering.Received(Message(e));
                 return null;
             case "Network.webSocketFrameError":
-                // All the browser says of a handshake the server refused, with the status in the words.
                 if (!_circuits.TryGetValue(id, out var broken)) return null;
                 var error = e.GetProperty("errorMessage").GetString()!;
-                return RefusedHandshake().Match(error) is { Success: true } refused
-                    ? new FailedCall($"GET {broken.Address}", int.Parse(refused.Groups[1].Value, CultureInfo.InvariantCulture), null)
-                    : new FailedCall($"GET {broken.Address}", null, error);
+                if (broken.IsOpen) return new FailedCall($"GET {broken.Address}", null, error, IsRefused: false);
+                // It never opened, so there is no circuit to read, and this is all the browser says of the handshake.
+                _circuits.Remove(id);
+                return Unopened($"GET {broken.Address}", error);
             case "Network.webSocketClosed":
                 return _circuits.Remove(id, out var closed) && closed.Waiting.Any()
-                    ? new FailedCall(Over(closed), null, "the WebSocket closed before it answered")
+                    ? new FailedCall(Over(closed), null, "the WebSocket closed before it answered", IsRefused: false)
                     : null;
             default:
                 throw new ArgumentException($"This reads no event named {method}.", nameof(method));
         }
     }
+
+    /// <summary>
+    /// A WebSocket that never opened. The browser's sentence has the status in it, but for the statuses it answers itself:
+    /// of a 401 it says there are no credentials, or nothing at all over HTTP/2. One the page closed before the server
+    /// answered is the page's own doing.
+    /// </summary>
+    private static FailedCall Unopened(string call, string error) => RefusedHandshake().Match(error) is { Success: true } refused
+        ? new FailedCall(call, int.Parse(refused.Groups[1].Value, CultureInfo.InvariantCulture), null, IsRefused: true)
+        : new FailedCall(call, null, error.Length > 0 ? error : "the browser does not say why", !error.StartsWith("WebSocket is closed before", StringComparison.Ordinal));
 
     [GeneratedRegex(@"Unexpected response code: (\d{3})")]
     private static partial Regex RefusedHandshake();

@@ -9,8 +9,8 @@ using BenchBoard.Harness.Results;
 namespace BenchBoard.Harness.Cli;
 
 /// <summary>
-/// A whole run: it serves the three published apps behind the one proxy, checks that the proxy speaks HTTP/2
-/// and that the apps behave alike, then runs the rounds with the frameworks in a different shuffled order each
+/// A whole run: it serves the three published apps behind the one proxy, checks that the apps behave alike and that
+/// the proxy speaks HTTP/2, then runs the rounds with the frameworks in a different shuffled order each
 /// time, writing every round's raw JSON as it ends, and writes the run's report. A run that fails parity
 /// measures nothing.
 /// </summary>
@@ -57,9 +57,7 @@ public sealed class BenchmarkRun(RunOptions options)
             File.WriteAllText(folder.EnvironmentMarkdown, new EnvironmentMarkdown().Render(environment, metadata));
             _json.Write(folder.FactsFile, frameworks.Select(new AppFactsCollector(options.Repository, options.Artifacts, options.BuildSeconds).Collect).ToArray());
 
-            Console.WriteLine("Checking that the proxy serves every app over HTTP/2");
-            await new ProtocolCheck(browser, scripts, options.ProxyPort).EnsureHttp2Async(frameworks);
-
+            // First, because it says what keeps a page from starting: the check of the protocol only waits for it.
             Console.WriteLine("Checking that the three apps behave alike");
             var parity = await new ParityCheck(browser, scripts, options.ProxyPort, new ParityScript()).RunAsync(frameworks);
             _json.Write(folder.ParityFile, parity.Result);
@@ -75,13 +73,16 @@ public sealed class BenchmarkRun(RunOptions options)
                 {
                     { Differences.Count: > 0 } => "The apps do not behave alike. That is a benchmark bug and nothing was measured.",
                     { Failures.Count: > 0 } => "A step of the check could not be read, so nothing was measured.",
-                    _ => "A request of an app's page was answered with an error. That is a benchmark bug and nothing was measured.",
+                    _ => "A request of an app's page was refused. That is a benchmark bug and nothing was measured.",
                 });
                 Console.Error.WriteLine($"What each browser said is in {folder.ParityFile}");
                 return 2;
             }
 
             Console.WriteLine($"Parity holds over {parity.Result.Frameworks.First().Value.Count} steps");
+            Console.WriteLine("Checking that the proxy serves every app over HTTP/2");
+            await new ProtocolCheck(browser, scripts, options.ProxyPort).EnsureHttp2Async(frameworks);
+
             var screenshots = new ScreenshotScenario(browser, scripts, options.ProxyPort);
             foreach (var framework in frameworks) await screenshots.RunAsync(framework, folder.Screenshots);
 

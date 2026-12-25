@@ -12,8 +12,9 @@ public sealed record ParityResult(
     public IReadOnlyList<string> Failures { get; init; } = [];
 
     /// <summary>
-    /// What an app's page asked for and was answered with an error, once for each request. The frameworks may
-    /// behave alike all the same, and one of them would be measured doing what it has no use for.
+    /// What an app's page asked for and did not get, an answer that is an error or a WebSocket that never opened, once for
+    /// each request. The frameworks may behave alike all the same, and one of them would be measured doing what it has no
+    /// use for.
     /// </summary>
     public IReadOnlyList<string> Refusals { get; init; } = [];
 

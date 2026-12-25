@@ -91,7 +91,9 @@ public sealed class AStepIsReadAfterItsAnswerTests(TestPages pages) : IClassFixt
     [InlineData("prompt.http", "lacking.http", @"^lacking\.http at 'form: the first working click': GET https://lacking\.http\.localhost:\d+/lacking\.css was answered with 404$")]
     [InlineData("lacking.http", "prompt.http", @"^lacking\.http at 'form: the first working click': GET https://lacking\.http\.localhost:\d+/lacking\.css was answered with 404$")]
     [InlineData("prompt.http", "unjoined.http", @"^unjoined\.http at 'form: [^']+': GET wss://unjoined\.http\.localhost:\d+/socket was answered with 403$")]
-    public async Task ARequestAnsweredWithAnError_FailsTheRun_ThoughTheFrameworksBehaveAlike(string first, string second, string refusal)
+    [InlineData("prompt.http", "unknown.http", @"^unknown\.http at 'form: [^']+': GET wss://unknown\.http\.localhost:\d+/socket was refused: .+$")]
+    [InlineData("prompt.http", "unjoined-late.http", @"^unjoined-late\.http at 'form: [^']+': GET wss://unjoined-late\.http\.localhost:\d+/socket was answered with 403$")]
+    public async Task ARequestThatIsRefused_FailsTheRun_ThoughTheFrameworksBehaveAlike(string first, string second, string refusal)
     {
         var result = await pages.CheckAsync(limits: null, first, second);
 

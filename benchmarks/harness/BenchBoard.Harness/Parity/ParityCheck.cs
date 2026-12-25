@@ -13,7 +13,7 @@ namespace BenchBoard.Harness.Parity;
 /// The check that runs before anything is measured: the same gestures, driven by the same ids, must leave the
 /// three apps with the same DOM at every step. A difference is a benchmark bug, and it fails the run, because
 /// a timing of two apps that do different things compares nothing. A step that could not be read fails the run too, as
-/// what it is, and so does a request of an app's page that is answered with an error.
+/// what it is, and so does a request of an app's page that is refused.
 /// </summary>
 /// <param name="limits">How long the check waits for a page, a run's own limits when they are not said.</param>
 public sealed class ParityCheck(BenchBrowser browser, PageScripts scripts, int proxyPort, ParityScript script, ParityLimits? limits = null)
@@ -97,14 +97,14 @@ public sealed class ParityCheck(BenchBrowser browser, PageScripts scripts, int p
     }
 
     /// <summary>
-    /// The requests answered with an error, each under the first step its answer came in. An entry with no status is none:
-    /// the browser says one of a request it gives up as it leaves a page, and a second one of a stylesheet, a script or a
-    /// preload it was refused.
+    /// What the page asked for and did not get, each under the first step it was refused in. An entry that is no refusal is
+    /// left out: the browser says one of a request it gives up as it leaves a page, and a second one of a stylesheet, a
+    /// script or a preload it was refused.
     /// </summary>
     private static IEnumerable<string> Refusals(Framework framework, BrowserLog log) => log.FailedRequests
-        .Where(request => request.Status is not null)
+        .Where(request => request.IsRefused)
         .DistinctBy(request => (request.Request, request.Status))
-        .Select(request => $"{framework.Id} at '{request.Step}': {request.Request} was answered with {request.Status}");
+        .Select(request => $"{framework.Id} at '{request.Step}': {request.Request} was {(request.Status is { } status ? $"answered with {status}" : $"refused: {request.Error}")}");
 
     private static string OneLine(string message) =>
         string.Join(' ', message.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));

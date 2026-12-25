@@ -47,7 +47,7 @@ public sealed class TestPages : IAsyncLifetime
           if (answer.ok) show('confirmation', await answer.text());
           else console.error('the server refused the form');
         });
-        if (/^(foreign|unjoined)/.test(location.host)) {
+        if (/^(foreign|unjoined|unknown)/.test(location.host)) {
           const socket = new WebSocket(`wss://${location.host}/socket`);
           socket.onopen = () => socket.send('a word of another protocol');
         }
@@ -97,9 +97,12 @@ public sealed class TestPages : IAsyncLifetime
         _app.MapGet("/broken.js", () => TypedResults.StatusCode(StatusCodes.Status500InternalServerError));
         _app.Map("/socket", async (HttpContext http) =>
         {
-            if (http.Request.Host.Host.StartsWith("unjoined", StringComparison.Ordinal))
+            var host = http.Request.Host.Host.Split('.')[0];
+            // Later than the page's last step: a handshake with no answer yet is one the page waits for.
+            if (host == "unjoined-late") await Task.Delay(TimeSpan.FromSeconds(2), http.RequestAborted);
+            if (host is "unjoined" or "unjoined-late" or "unknown")
             {
-                http.Response.StatusCode = StatusCodes.Status403Forbidden;
+                http.Response.StatusCode = host == "unknown" ? StatusCodes.Status401Unauthorized : StatusCodes.Status403Forbidden;
                 return;
             }
 

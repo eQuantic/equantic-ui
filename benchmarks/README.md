@@ -42,7 +42,7 @@ No implementation uses a third-party component library. All three use the system
 
 ## Fairness rules
 
-1. Same app, same data, same selectors, same gestures. A difference in behaviour is a benchmark bug, and it is fixed before anything is measured. The harness checks that the three behave alike before each run. Each gesture is read once the page waits for no answer of its server, over HTTP or over a circuit, and has stopped changing. A call that is never answered fails the run by name, not as a difference, and so does a request of an app's page that is answered with an error. The run's `parity.json` keeps what each browser said meanwhile.
+1. Same app, same data, same selectors, same gestures. A difference in behaviour is a benchmark bug, and it is fixed before anything is measured. The harness checks that the three behave alike before each run. Each gesture is read once the page waits for no answer of its server, over HTTP or over a circuit, and has stopped changing. A call that is never answered fails the run by name, not as a difference, and so does a request of an app's page that is answered with an error, or a WebSocket that never opens. The run's `parity.json` keeps what each browser said meanwhile.
 2. Official templates and production defaults. Blazor is the Blazor Web App template of the pinned .NET SDK, with prerendering on, as it ships; eQuantic.UI is `dotnet new equantic-app`. Any optimization is written down and applied to all three by the same criterion.
 3. Non-default variants are separate, labelled runs, never mixed into the main one: standalone Blazor WebAssembly, WebAssembly with AOT, the Auto render mode, manual bundle tuning.
 4. Always the total page: everything the browser downloads until the page is interactive.
