@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
@@ -47,7 +48,9 @@ public class OrderByStrategy : IExpressionIrStrategy
             var method = acc.Name.Identifier.ValueText;
             if (inv.ArgumentList.Arguments.Count > 0)
             {
-                var selector = context.Converter.ConvertIr(inv.ArgumentList.Arguments[0].Expression);
+                var key = inv.ArgumentList.Arguments[0].Expression;
+                key.RefuseADraw(context);
+                var selector = context.Converter.ConvertIr(key);
                 var descending = method.EndsWith("Descending");
                 keys.Insert(0, (selector, descending)); // outer call = later (lower-priority) key
             }

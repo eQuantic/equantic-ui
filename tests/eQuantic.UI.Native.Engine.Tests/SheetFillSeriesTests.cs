@@ -141,6 +141,28 @@ public class SheetFillSeriesTests
         Column(sheet, "B5", 3).Should().Equal("Mon", "Wed", "Thu");
     }
 
+    /// <summary>Excel's calendar ends with 9999, and its fill goes on with the numbers dates are.</summary>
+    [Fact]
+    public void ADateSeriesThatLeavesTheCalendar_GoesOnAsNumbers()
+    {
+        var sheet = Sheet("en-US", ("A1", "12/30/9999"), ("A2", "12/31/9999"));
+
+        InCulture("en-US", () => Drag(sheet, "A1:A2", "A4"));
+
+        Column(sheet, "A1", 4).Should().Equal("12/30/9999", "12/31/9999", "2958466", "2958467");
+    }
+
+    /// <summary>Nor is there a day below the first one, and a serial of 0 is a number there and not midnight.</summary>
+    [Fact]
+    public void ADateSeriesCountedBelowTheFirstDay_GoesOnAsNumbers()
+    {
+        var sheet = Sheet("en-US", ("B4", "1/2/1900"));
+
+        InCulture("en-US", () => Drag(sheet, "B4", "B1"));
+
+        Column(sheet, "B1", 4).Should().Equal("-1", "0", "1/1/1900", "1/2/1900");
+    }
+
     [Fact]
     public void ATimeBesideADate_KeepsTheDates()
     {

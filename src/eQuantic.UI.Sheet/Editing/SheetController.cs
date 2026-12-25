@@ -1107,17 +1107,14 @@ public sealed class SheetController : ISheetSurfaceModel
         return true;
     }
 
-    /// <summary>The clock the date and time chords read. A test names its own moment.</summary>
-    public Func<DateTime> Now { get; set; } = () => DateTime.Now;
-
     /// <summary>
     /// Today's date, or the time, written by the culture's short date or short time pattern: what Excel's
     /// date and time chords type. At rest the text begins an entry in Enter mode; while editing it goes in
-    /// at the caret.
+    /// at the caret. The moment is the document's clock's (<see cref="SheetDocument.Now"/>).
     /// </summary>
     public void TypeNow(bool time)
     {
-        var text = Now().ToString(time ? "t" : "d", CultureInfo.CurrentCulture);
+        var text = Document.Now().ToString(time ? "t" : "d", CultureInfo.CurrentCulture);
         if (!Editing) BeginEdit(text, SheetEditMode.Enter);
         else
         {
