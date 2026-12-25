@@ -70,6 +70,18 @@ describe('a picture of an element', () => {
     expect(room.hasAttribute('data-eq-collapse')).toBe(true);
   });
 
+  it('gives the look of the nearest header, and not of a farther one that has scrolled', () => {
+    const page = shown(
+      '<div><header data-eq-pinned data-eq-scrolled><p>far</p><section><header data-eq-pinned><b>x</b></header></section></header></div>',
+    );
+    const looksOf = (selector: string) =>
+      inheritedBy(page.querySelector(selector)!).some(([name]) => name === 'data-eq-scrolled');
+    expect([looksOf('p'), looksOf('b')]).toEqual([true, false]);
+
+    page.querySelector('section > header')!.setAttribute('data-eq-scrolled', '');
+    expect(looksOf('b')).toBe(true);
+  });
+
   it('copies what each canvas shows', () => {
     const element = shown(
       '<div><canvas width="8" height="4"></canvas><canvas width="2" height="2"></canvas></div>',

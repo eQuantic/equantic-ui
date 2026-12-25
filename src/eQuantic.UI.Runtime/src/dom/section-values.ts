@@ -4,13 +4,16 @@
  * over the page (`shared/hero-drawing.ts`).
  */
 
-import { COLLAPSE_MARKER, SCROLLED_MARKER } from '../shared/markers';
+import { COLLAPSE_MARKER, PINNED_MARKER, SCROLLED_MARKER } from '../shared/markers';
 import { COLLAPSE_VARIABLE } from '../shared/scrolled-pinned';
 import { THEME_SCOPE_VARIABLES } from '../shared/style-atomizer';
 import { readsRightToLeft } from './reading-direction';
 
 /** The marks of the runtime's that the page's rules read: a scrolled header, and one that collapses. */
 export const LOOKS: readonly string[] = [SCROLLED_MARKER, COLLAPSE_MARKER];
+
+/** A header that has not scrolled in one that has: what stands in it is at rest, as the page's rule says (`stateSelector`). */
+const AT_REST = `[${SCROLLED_MARKER}] [${PINNED_MARKER}]:not([${SCROLLED_MARKER}])`;
 
 /**
  * The styles: its text, its direction, the mode its colours resolve in, how far the header around it has collapsed, and the
@@ -52,7 +55,10 @@ function inheritedFrom(place: Element, element: Element): Inherited {
   const styles = INHERITED.map(
     (name) => [name, computed.getPropertyValue(name).trim()] as const,
   ).filter(([, value]) => value !== '');
-  const looks = LOOKS.filter((look) => element.parentElement?.closest(`[${look}]`));
+  const under = (selector: string) => element.parentElement?.closest(selector);
+  const looks = LOOKS.filter(
+    (look) => under(`[${look}]`) && !(look === SCROLLED_MARKER && under(AT_REST)),
+  );
   return [
     ...styles,
     ['dir', readsRightToLeft(place) ? 'rtl' : 'ltr'],

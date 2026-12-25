@@ -53,6 +53,22 @@ export function shapeAround(element: Element): DOMMatrixReadOnly | null {
   return around;
 }
 
+/**
+ * The box that cuts `element` and would not cut one placed beside it (`position: absolute`), or null for none: a box is
+ * cut by those around the one it is placed against, and by none between the two.
+ */
+export function cutsOnlyInFlow(element: Element): HTMLElement | null {
+  for (let at = element.parentElement; at && at !== document.body; at = at.parentElement) {
+    const { position, overflow } = getComputedStyle(at);
+    if (PLACED.includes(position)) return null;
+    if (CUTS.test(overflow)) return at;
+  }
+  return null;
+}
+
+const PLACED: readonly string[] = ['relative', 'absolute', 'fixed', 'sticky'];
+const CUTS = /hidden|auto|scroll|clip/;
+
 /** What `element` is scaled and turned by on the screen: its own transform, inside those of the boxes around it. */
 export function shapeOnScreen(element: Element): DOMMatrixReadOnly | null {
   const own = shapeOf(transformOf(element));

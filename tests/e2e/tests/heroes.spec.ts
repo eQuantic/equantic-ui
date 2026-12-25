@@ -117,6 +117,64 @@ test('a back pressed in flight turns the picture where it is', async ({ page }) 
   expect(apart(landed, home)).toBeLessThan(2);
 });
 
+/**
+ * Flies the panel's picture to its page with `own` written on the picture there and `around` on the box it stands in. The
+ * rules find the page's element and its copy alike, by the classes both carry.
+ */
+async function flyUnder(page: Page, own: string, around: string): Promise<void> {
+  await page.clock.install();
+  await open(page, '/gallery/6');
+  await hydration(page);
+  const rules = await page.evaluate(([own, around]) => {
+    const [drawn] = [...document.querySelectorAll('[data-eq-hero]')]
+      .sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width);
+    const of = (element: Element) => `[class="${element.className}"]`;
+    return `${of(drawn)} { ${own}; } ${of(drawn.parentElement!)} { ${around}; }`;
+  }, [own, around]);
+  await open(page, '/gallery');
+  await hydration(page);
+  // A sheet the page adopts: its policy takes no style it did not write.
+  await page.evaluate((text) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(text);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  }, rules);
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+  await page.locator(wall).scrollIntoViewIfNeeded();
+  await page.locator(wall).click();
+  await until(page, 'the flight', async () => (await flying(page)).length > 0);
+}
+
+/** What the page draws in the picture's place is cut where the picture is: by a box that clips, and by a scroller. */
+for (const overflow of ['hidden', 'hidden auto']) test(`what stands in for a picture is cut by a box of overflow ${overflow}`, async ({ page }) => {
+  await flyUnder(page, 'flex-shrink: 0', `overflow: ${overflow}; height: 100px`);
+
+  // The observer cuts what it sees by the boxes a browser cuts it by, which its box on the screen does not say.
+  const { box, seen, hero } = await page.evaluate(() => new Promise<{ box: number; seen: number; hero: number }>((resolve) => {
+    const stands = document.querySelector('[data-eq-hero] + [inert]')!;
+    new IntersectionObserver(([entry], observer) => {
+      observer.disconnect();
+      resolve({
+        box: entry.boundingClientRect.height,
+        seen: entry.intersectionRect.height,
+        hero: stands.previousElementSibling!.getBoundingClientRect().height,
+      });
+    }).observe(stands);
+  }));
+  expect(hero).toBeGreaterThan(200);
+  expect(box).toBeCloseTo(hero, 0);
+  expect(seen).toBeCloseTo(100, 0);
+
+  await page.clock.runFor(600);
+  expect(await flying(page)).toEqual([]);
+  const left = await page.evaluate(() => {
+    const [drawn] = [...document.querySelectorAll('[data-eq-hero]')]
+      .sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width);
+    return getComputedStyle(drawn.parentElement!).position;
+  });
+  expect(left, 'the box is as the page made it once the picture lands').toBe('static');
+});
+
 test('nothing flies for a reader who asks for less motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await held(page, '/gallery');
@@ -145,28 +203,7 @@ const shapes = [
   { by: 'its translation alone moves', own: 'translate: 30px 10%', around: 'scale: 0.8', scaled: 0.8 },
 ];
 for (const { by, own, around, scaled } of shapes) test(`a picture ${by} flies as it is drawn`, async ({ page }) => {
-  await page.clock.install();
-  await open(page, '/gallery/6');
-  await hydration(page);
-  // The rules find the page's element and its copy alike, by the classes both carry.
-  const rules = await page.evaluate(([own, around]) => {
-    const [drawn] = [...document.querySelectorAll('[data-eq-hero]')]
-      .sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width);
-    const of = (element: Element) => `[class="${element.className}"]`;
-    return `${of(drawn)} { ${own}; } ${of(drawn.parentElement!)} { ${around}; }`;
-  }, [own, around]);
-  await open(page, '/gallery');
-  await hydration(page);
-  // A sheet the page adopts: its policy takes no style it did not write.
-  await page.evaluate((text) => {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(text);
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-  }, rules);
-  await page.clock.pauseAt(new Date(Date.now() + 60_000));
-  await page.locator(wall).scrollIntoViewIfNeeded();
-  await page.locator(wall).click();
-  await until(page, 'the flight', async () => (await flying(page)).length > 0);
+  await flyUnder(page, own, around);
   await page.clock.runFor(150);
 
   const { room, copy, original } = await page.evaluate(() => {

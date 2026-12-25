@@ -1081,6 +1081,52 @@ describe('what an app draws of a Hero’s flight', () => {
     expect([at().x, at().y]).toEqual([30, 60]);
   });
 
+  it('stands the placeholder in the box that cuts the Hero, which it leaves as it was', async () => {
+    const placeholder = () => new Text('waiting', 'label');
+    const cut = (...after: string[]) =>
+      detailOf(
+        new Box({ clip: true } as never, drawnBy('header', { placeholder }) as never),
+        ...after.map((shows) => new Text(shows, 'label')),
+      );
+    const { page, container } = await mounted(listOf(hero('item')));
+    await page.show(cut());
+    const cuts = container.querySelector('[data-eq-hero]')!.parentElement!;
+    const placed = () => cuts.style.position;
+    expect(getComputedStyle(cuts).overflow).toBe('hidden');
+    // What is placed against a box farther out is cut by none of those between them.
+    expect(placed()).toBe('relative');
+
+    frame(50);
+    await page.show(cut('one'));
+    expect(container.querySelector('[data-eq-hero]')!.parentElement).toBe(cuts);
+    expect(placed()).toBe('relative');
+    frame(200);
+    expect(placed()).toBe('');
+  });
+
+  it('writes the page with the box that cuts a Hero as the page made it', async () => {
+    const placeholder = () => new Text('waiting', 'label');
+    const cut = (opacity: number) =>
+      detailOf(
+        new Box({ clip: true, opacity } as never, drawnBy('header', { placeholder }) as never),
+      );
+    const { page, container } = await mounted(listOf(hero('item')));
+    await page.show(cut(1));
+    const cuts = container.querySelector<HTMLElement>('[data-eq-hero]')!.parentElement!;
+    const seen: string[] = [];
+    const writes = vi.spyOn(cuts, 'setAttribute').mockImplementation(function (
+      this: Element,
+      name,
+      value,
+    ) {
+      seen.push(cuts.style.position);
+      Element.prototype.setAttribute.call(cuts, name, value);
+    });
+    await page.show(cut(0.5));
+    expect(writes).toHaveBeenCalled();
+    expect(seen.every((position) => position === '')).toBe(true);
+  });
+
   it('stands the placeholder at the layer of the Hero it covers', async () => {
     const placeholder = () => new Text('waiting', 'label');
     const raised = new Box({ elevation: 3 } as never, new Text('header', 'label') as never);
