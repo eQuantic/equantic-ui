@@ -887,6 +887,7 @@ public class ServerRenderingService : IServerRenderingService
         try
         {
             var stateDict = new Dictionary<string, object?>();
+            var twins = Json.TwinWire.Of(_serviceProvider.GetService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>()?.WebRootFileProvider);
 
             var type = state.GetType();
             var contract = Rendering.HydrationContract.For(type);
@@ -989,7 +990,8 @@ public class ServerRenderingService : IServerRenderingService
                 }
                 else
                 {
-                    stateDict[hydrated.Name] = value;
+                    // Without what the browser's twin of it computes, where the browser rebuilds it (#2357).
+                    stateDict[hydrated.Name] = twins.Held(hydrated.Declared, value);
                 }
             }
 

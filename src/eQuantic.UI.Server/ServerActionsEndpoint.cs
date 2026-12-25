@@ -357,7 +357,8 @@ internal sealed class ServerActionsEndpoint
             : returned;
     }
 
-    /// <summary>The answer <c>{ success, result }</c>, the result serialized once, as <paramref name="declared"/>.</summary>
+    /// <summary>The answer <c>{ success, result }</c>, the result serialized once, as <paramref name="declared"/>, without
+    /// what the browser's twin of it computes (<see cref="Json.TwinWire"/>).</summary>
     private static async Task WriteResultAsync(HttpContext context, object? result, Type? declared)
     {
         var buffer = new System.Buffers.ArrayBufferWriter<byte>();
@@ -367,7 +368,7 @@ internal sealed class ServerActionsEndpoint
             writer.WriteBoolean("success", true);
             writer.WritePropertyName("result");
             if (result is null || declared is null) writer.WriteNullValue();
-            else JsonSerializer.Serialize(writer, result, declared, Json.EqJson.Options);
+            else JsonSerializer.Serialize(writer, result, declared, Json.TwinWire.Of(WebRoot(context)).For(declared));
             writer.WriteEndObject();
         }
         context.Response.ContentType = "application/json; charset=utf-8";
@@ -378,6 +379,9 @@ internal sealed class ServerActionsEndpoint
     {
         await context.Response.WriteAsJsonAsync(new { success = false, error }, Json.EqJson.Options);
     }
+
+    private static Microsoft.Extensions.FileProviders.IFileProvider? WebRoot(HttpContext context) =>
+        context.RequestServices?.GetService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>()?.WebRootFileProvider;
 
     private static bool IsDevelopment(HttpContext context)
     {
