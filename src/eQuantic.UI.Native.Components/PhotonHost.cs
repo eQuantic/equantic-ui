@@ -463,7 +463,6 @@ public sealed partial class PhotonHost
         // Costs one length check in a frame with no live region, which is almost every frame.
         _announcer.Observe(_lastFrame, timeMs);
         AdoptAutofocus();
-        KeepModalFocus();
         AdoptFocusRequests();
         var focusMoved = AdoptFocusNodes();
         // A subscribed frame ticker IS motion: frames keep flowing while anyone wants them, and the
@@ -689,7 +688,7 @@ public sealed partial class PhotonHost
         }
         // No stop the walk may take, and no modal layer that holds the keyboard by holding it nowhere: the key is not this
         // frame's, as the browser's driver leaves it to the page.
-        if (move.To is null && _lastFrame!.ModalFocusScope() is null) return false;
+        if (move.To is null && _lastFrame!.ModalLayerRoot() is null) return false;
         return LandOn(move);
     }
 
@@ -937,7 +936,7 @@ public sealed partial class PhotonHost
             depth = region.Element.Depth;
             var (own, viewport) = InScrollSpace(regions, i, rect, toScreen);
             var horizontal = region.Axis == ScrollAxis.Horizontal;
-            var current = Math.Clamp(ScrollClock.OffsetOf(region.Element) ?? region.Fallback, 0, region.MaxOffset);
+            var current = Math.Clamp(ScrollOffsetOf(region.Element), 0, region.MaxOffset);
             var since = region.Drawn - current;
             var (start, end, viewStart, viewEnd) = horizontal
                 ? (own.X + since, own.X + own.Width + since, viewport.X, viewport.X + viewport.Width)
@@ -1029,15 +1028,17 @@ public sealed partial class PhotonHost
     /// <summary>
     /// Whether <paramref name="at"/> lies below <paramref name="above"/> in the tree, inside its box:
     /// walked up the parents, and never across a LAYER, an overlay's child or an anchored panel, which
-    /// the realizer lays out on its own over the page and so inside none of the boxes above it. A
-    /// path's prefix answered the same question before #976, a layer's path starting a tree of its own.
+    /// the realizer lays out on its own over the page and so inside none of the boxes above it. What a
+    /// <see cref="LayoutBuilder"/> or an <see cref="AnimatedBuilder"/> answers is built as late as a layer
+    /// is, and stands in its place in the page. A path's prefix answered the same question before #976, a
+    /// layer's path starting a tree of its own.
     /// </summary>
     private static bool IsUnder(Element at, Element above)
     {
         var child = at;
         for (var parent = at.Parent; parent is not null; child = parent, parent = parent.Parent)
         {
-            if (parent is NodeElement node && node.HoldsDeferred(child)) return false;
+            if (parent is NodeElement { Configuration: Overlay or Anchored } node && node.HoldsDeferred(child)) return false;
             if (ReferenceEquals(parent, above)) return true;
         }
         return false;
@@ -2559,9 +2560,9 @@ public sealed partial class PhotonHost
     /// the content's end, over the point (<paramref name="x"/>, <paramref name="y"/>); a
     /// <paramref name="stepped"/> movement is a wheel's notch, which glides. The topmost table viewport
     /// under the point takes what its scroll can, and what it leaves goes to the scroll views around,
-    /// each axis to the topmost one that moves along it: a horizontal view takes the horizontal
-    /// movement, or the vertical one when there is none, as a mouse with one wheel expects. Returns true
-    /// (and marks the frame dirty) when something moved or began to glide.
+    /// each axis to the topmost one that moves along it. A horizontal view takes a movement that is only
+    /// vertical, as a mouse with one wheel expects, where <see cref="AlsoGoesDown"/> does not answer for it.
+    /// Returns true (and marks the frame dirty) when something moved or began to glide.
     /// <paramref name="timeMs"/> is when the shell saw the scroll, in milliseconds on its monotonic clock (#1563);
     /// without it, the host's own clock.
     /// </summary>
@@ -2588,17 +2589,19 @@ public sealed partial class PhotonHost
             break;
         }
 
+        // Shift asks for sideways, and a table hands what it leaves of that on where it came from (Wheel).
+        var turned = (modifiers & KeyModifiers.Shift) != 0;
         var regions = _lastFrame.ScrollRegions;
         for (var i = regions.Count - 1; i >= 0 && (leftAcross != 0 || leftDown != 0); i--)
         {
             var region = regions[i];
             if (!Covers(regions, i, region.Bounds, point)) continue;
-            var horizontal = region.Axis == ScrollAxis.Horizontal;
-            var takesAcross = horizontal && leftAcross != 0;
-            var delta = horizontal ? (takesAcross ? leftAcross : leftDown) : leftDown;
+            var takesAcross = region.Axis == ScrollAxis.Horizontal
+                && (across != 0 || (!turned && AlsoGoesDown(region, point)));
+            var delta = takesAcross ? leftAcross : leftDown;
             if (delta == 0) continue;
             // A view that cannot move passes the movement on to the one around it.
-            if (!_scrolls.ScrollBy(region.Element, delta, region.MaxOffset, region.Fallback)) continue;
+            if (!_scrolls.ScrollBy(region.Element, delta, region.MaxOffset)) continue;
             moved = true;
             if (takesAcross) leftAcross = 0;
             else leftDown = 0;
@@ -2606,6 +2609,30 @@ public sealed partial class PhotonHost
 
         if (moved) NeedsRender = true;
         return moved;
+    }
+
+    /// <summary>
+    /// Whether something under <paramref name="point"/> that scrolls vertically, a view or a table, stands around
+    /// <paramref name="strip"/>, a horizontal view, or inside it: a vertical wheel is that one's, at its end included,
+    /// as a browser and Flutter give it. Code wider than its view scrolled sideways to its end before it moved down
+    /// (#2761). One whose content fits has nowhere to go, and leaves the wheel to the strip.
+    /// </summary>
+    private bool AlsoGoesDown(ScrollRegion strip, Point point)
+    {
+        bool Beside(Element other) => IsUnder(strip.Element, other) || IsUnder(other, strip.Element);
+
+        var views = _lastFrame!.ScrollRegions;
+        for (var i = 0; i < views.Count; i++)
+            if (views[i] is { Axis: not ScrollAxis.Horizontal, MaxOffset: > 0 } && Beside(views[i].Element)
+                && Covers(views, i, views[i].Bounds, point))
+                return true;
+
+        var tables = _lastFrame.TableRegions;
+        for (var i = 0; i < tables.Count; i++)
+            if (tables[i].Viewport.Scroll.TrackOf(ScrollAxis.Vertical) is not null && Beside(tables[i].Element)
+                && Covers(tables, i, tables[i].Visible ?? tables[i].Bounds, point))
+                return true;
+        return false;
     }
 
     /// <summary>The distance an arrow key scrolls a focused scroll view, a browser's line (#2433).</summary>
@@ -2634,7 +2661,7 @@ public sealed partial class PhotonHost
             (_, false) when space => modifiers == KeyModifiers.Shift ? -page : page,
             _ => null,
         };
-        return delta is { } by && _scrolls.ScrollBy(region.Element, by, region.MaxOffset, region.Fallback);
+        return delta is { } by && _scrolls.ScrollBy(region.Element, by, region.MaxOffset);
     }
 
     /// <summary>Moves on every table viewport's glide or fling the last frame drew. Answers whether one
@@ -2995,7 +3022,7 @@ public sealed partial class PhotonHost
                 var from = InGestureSpace(space, x, y);
                 var along = region.Axis == ScrollAxis.Horizontal ? from.X : from.Y;
                 var pan = (region.Element, region.Axis, region.MaxOffset, along,
-                    ScrollClock.OffsetOf(region.Element) ?? region.Fallback, along, _lastTimeMs, 0f, false, space);
+                    ScrollOffsetOf(region.Element), along, _lastTimeMs, 0f, false, space);
                 if (_pan is null) _pan = pan;
                 else _panBeside = pan;
                 if (_tablePress is null || _panBeside is not null) break;
@@ -4059,8 +4086,13 @@ public sealed partial class PhotonHost
     /// command key (⌘ on macOS, Ctrl elsewhere) — the shell resolves that, exactly like the browser
     /// twin, so one authored chord is right everywhere.
     /// </para>
+    /// <para>
+    /// <paramref name="unmodified"/> is the key with no modifier held, given where one changed the character
+    /// <paramref name="key"/> names, as Option does on a Mac: a chord answers to the character typed and then
+    /// to the key, so ⌥⌘C is C's though it types "ç", and a German Mac's ⌥⌘5 is the bracket's it types (#2629).
+    /// </para>
     /// </summary>
-    public bool KeyDown(string key, KeyModifiers modifiers = KeyModifiers.None)
+    public bool KeyDown(string key, KeyModifiers modifiers = KeyModifiers.None, string? unmodified = null)
     {
         _keyModifiers = modifiers;
         // Escape ends a held drag as a cancel, before anything else hears the key (#1664).
@@ -4074,7 +4106,8 @@ public sealed partial class PhotonHost
 
         // An app's own chord wins: ⌘K is the app's, and a control holding focus has no claim on it. Escape
         // waits for the surface the keyboard is in, while the surface has something of its own to close.
-        if (BindingFor(key, modifiers) is { } binding && !SurfaceTakesFirst(key, modifiers)) return Fire(binding);
+        var bound = BindingFor(key, modifiers) ?? (unmodified is null ? null : BindingFor(unmodified, modifiers));
+        if (bound is { } binding && !SurfaceTakesFirst(key, modifiers)) return Fire(binding);
 
         // The menu key or Shift+F10 asks the target around the focus for its menu (#1531).
         if (RequestByKeyboard(key, modifiers)) return true;
@@ -4094,7 +4127,7 @@ public sealed partial class PhotonHost
         // function the web half calls, so the two never drift on what ⌥← or ⇧Tab mean.
         if (CodeTarget is { } surface)
         {
-            if (surface.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard))
+            if (surface.Model.HandleKey(key, modifiers, KeyboardConvention, Clipboard, unmodified))
             {
                 RestartBlink();
                 SurfaceChanged(surface.OnChanged);

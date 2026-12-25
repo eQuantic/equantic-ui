@@ -268,12 +268,21 @@ jobs:
       - name: The wiki checkout still discriminates
         run: ./scripts/checkout-wiki.sh --self-test
 
+      # The Mac's jobs are asked for again inside the run (#2678), and never on a pull request, so this is
+      # where one proves both halves: what every way an ask can end answers, and that each ask in this file
+      # is the same job, made only when no runner took the one before it. Here, since it reads
+      # this file as the check above does, and since the ruleset requires this job: what it holds is that a
+      # required check is never skipped, and a skipped check counts as passed, so nothing else would say so.
+      - name: A Mac no runner gave is asked for again, and a red test never is
+        run: ./scripts/mac-asks.sh --self-test
+
   # The merge queue discards a group when an entry ahead of it fails or leaves, and does not cancel its
   # run: each group's ref is its own, so the concurrency above never groups it with the run that replaced
   # it, and its macOS jobs waited for the plan's five runners beside the live groups' (#1446: eleven
   # discarded runs on 2026-11-11, and #1378 timed out of the queue twice). Every merge group's run, every
-  # push to main and a run by hand cancel the merge-group runs whose ref the queue deleted, the sweeping
-  # run's own included, last. A group the queue still holds keeps its ref, a group that merged is on main,
+  # push to main and a run by hand cancel the merge-group runs whose ref the queue deleted or whose pull
+  # request is closed (#2715), the sweeping run's own included, last. A group the queue still holds keeps
+  # its ref and its pull request open, a group that merged is on main,
   # and a lookup that fails any other way cancels nothing. On a pull request or a tag only the self-test
   # runs. Not a required check, so nothing in the ruleset names it, and a sweep the API failed marks its
   # step rather than turning main red: housekeeping nothing waits on.
@@ -282,6 +291,7 @@ jobs:
     permissions:
       actions: write
       contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
 
@@ -333,6 +343,11 @@ jobs:
 
       - name: Only a job no runner took runs again
         run: ./scripts/rerun-starved-jobs.sh --self-test
+
+      # A stable major is published only with no open bug that a label does not explain (#2811). The
+      # question is asked on the day of the tag, so its answers are proven here against a stub of gh.
+      - name: A known defect still holds a stable major
+        run: ./scripts/check-known-defects.sh --self-test
 
       # The README's phone pictures are taken on a developer's Mac and never here, so this is where the
       # script's refusals are proven: a picture that cannot be taken says why at once (#1198). Run
@@ -443,19 +458,21 @@ jobs:
           runtime: ${{ matrix.runtime }}
           runtime2: ${{ matrix.runtime2 }}
 
-  # Build core packages (platform-agnostic)
-  build-packages:
+  # Every package but the per-OS runtimes, the ones a release publishes included. Windows: the set holds
+  # the iOS and Android shells, and iOS's workload installs on Windows and on a Mac, never on Linux. It ran
+  # on a Mac, whose runners are the ones GitHub often does not give (#2678), and what the two systems make
+  # of one commit was compared package by package before it moved. `build-packages` below checks what it
+  # makes. A pull request's run skips both; the merge queue runs them (#1385).
+  pack:
     needs: [changes, build-platform-runtimes]
-    # macOS: the package set includes the iOS/Android shells, whose target frameworks need
-    # platform workloads that only install on a Mac. It builds, packs and checks the packages, and
-    # runs no test: the suite ran here a third time, 13 minutes 38 seconds on the run's longest path,
-    # for the facts only a Mac answers, which `test-macos` now runs beside it (#1311). A pull
-    # request's run skips it, as it skips every macOS job; the merge queue runs it (#1385).
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.build-platform-runtimes.result == 'success' }}
-    runs-on: macos-latest
+    runs-on: windows-latest
     # It runs what it builds, and writes nothing to the repository.
     permissions:
       contents: read
+    defaults:
+      run:
+        shell: bash
 
     steps:
       - uses: actions/checkout@v4
@@ -525,9 +542,8 @@ jobs:
             name=$(basename "$(dirname "$csproj")")
             case " $SEPARATE " in *" $name "*) continue;; esac
             case "$name" in eQuantic.UI.Runtime.*) continue;; esac
-            # tr, not ${var,,}: the macOS runner's bash is 3.2, which has no case conversion.
-            packable=$(dotnet msbuild "$csproj" -getProperty:IsPackable -nologo 2>/dev/null | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
-            if [ "$packable" = "false" ]; then continue; fi
+            packable=$(dotnet msbuild "$csproj" -getProperty:IsPackable -nologo 2>/dev/null | tr -d '[:space:]')
+            if [ "${packable,,}" = "false" ]; then continue; fi
             echo "::group::pack $name"
             dotnet build "$csproj" -c Release -p:Version=$VERSION
             dotnet pack  "$csproj" -c Release --no-build -p:Version=$VERSION
@@ -554,15 +570,17 @@ jobs:
         run: |
           set -euo pipefail
           package=$(ls src/eQuantic.UI.Server/bin/Release/eQuantic.UI.Server.[0-9]*.nupkg)
-          unzip -p "$package" tools/runtime/runtime.js > packed-runtime.js
-          cmp packed-runtime.js src/eQuantic.UI.Server/wwwroot/runtime/runtime.js
+          # The Windows image's 7-Zip, since its bash carries no unzip (#2184).
+          7z x -y -opacked-server "$package" 'tools/runtime/*' > /dev/null
+          packed=packed-server/tools/runtime
+          cmp "$packed/runtime.js" src/eQuantic.UI.Server/wwwroot/runtime/runtime.js
           # The package ships the whole set, not one file: the manifest eqc imports by, and the modules a page imports by name.
-          unzip -p "$package" tools/runtime/runtime.modules.json | grep -q '"CodeEditor"'
-          unzip -l "$package" | grep -q 'tools/runtime/CodeEditor.js'
+          grep -q '"CodeEditor"' "$packed/runtime.modules.json"
+          test -s "$packed/CodeEditor.js"
           # The bundle EXPORTS boot, under its own name whatever the minifier calls the function inside
           # (`sPe as boot` since #2199 shortened the locals), so the export is what is looked for (#2229).
-          grep -qE 'function boot\(|[{,]boot[,}]| as boot[,}]' packed-runtime.js
-          echo "$package ships the served runtime ($(wc -c < packed-runtime.js) bytes)."
+          grep -qE 'function boot\(|[{,]boot[,}]| as boot[,}]' "$packed/runtime.js"
+          echo "$package ships the served runtime ($(wc -c < "$packed/runtime.js") bytes)."
 
       - name: Collect All NuGet Packages
         shell: bash
@@ -573,6 +591,52 @@ jobs:
           # Copy core packages
           find src -name "*.nupkg" -path "*/bin/Release/*" -exec cp {} nupkgs/ \;
 
+      # Not the name a release publishes from: `nupkgs` is what `build-packages` uploads once it checked these.
+      - name: Hand the packages to the checks
+        uses: actions/upload-artifact@v4
+        with:
+          name: packed
+          path: nupkgs/*.nupkg
+          if-no-files-found: error
+
+  # The check the ruleset requires, and what every job that publishes needs: the packages were made, and they
+  # are what they say. It runs whatever `pack` ended in, since GitHub counts a skipped check as passed. It
+  # runs no test: the suite ran here a third time, 13 minutes 38 seconds on the run's longest path, for the
+  # facts only a Mac answers, which `test-macos` now runs beside it (#1311).
+  build-packages:
+    needs: [changes, build-platform-runtimes, pack]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.build-platform-runtimes.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: The packages were made
+        env:
+          EQ_PACK: ${{ needs.pack.result }}
+        run: |
+          case "$EQ_PACK" in
+            success) ;;
+            # GitHub's own words, which scripts/rerun-starved-jobs.sh looks for on a push or a run by hand.
+            abandoned) echo "::error::No package was made: 'pack' was not acquired by Runner of type hosted."; exit 1 ;;
+            *) echo "::error::The job that builds the packages ended in $EQ_PACK. Its log is in 'pack'."; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Download the packages
+        uses: actions/download-artifact@v4
+        with:
+          name: packed
+          path: nupkgs/
+
       # An app's first build unpacked the embedded bun inside the NuGet package cache, so a cache
       # restored read-only, baked into an image or shared on a volume failed it (#364). The packages
       # just packed are restored into a cache of their own, the cache is made read-only, and the web
@@ -580,6 +644,16 @@ jobs:
       - name: An app builds against a read-only package cache
         shell: bash
         run: ./scripts/check-read-only-package-cache.sh nupkgs
+
+      # The one app the samples build for Android has no .resx, and an app with one never built there (#2762):
+      # what the SDK writes for it went to the folder .NET for Android empties before the compile. So the native
+      # template's app, which has one, is built for Android from these packages, with and without Java to bind.
+      - name: Install the Android workload (the app below is built for Android)
+        run: dotnet workload install android --version "$EQ_WORKLOAD_SET"
+
+      - name: An app with a .resx builds for Android
+        shell: bash
+        run: ./scripts/check-android-app.sh nupkgs
 
       # README.md names a picture by its path in the repository, which GitHub draws on every branch
       # and nuget.org does not draw at all. So a package's readme is written when it packs, with
@@ -613,8 +687,8 @@ jobs:
 
   # THE SUITE RUNS WHERE THE CODE RUNS.
   #
-  # `build-packages` above is the only job that ever ran `dotnet test`, and it is macOS-only for a
-  # real reason — the iOS and Android shells need workloads that install on a Mac. The cost was
+  # `build-packages` above was the only job that ever ran `dotnet test`, and it ran on macOS alone, for the
+  # workloads the iOS and Android shells need. The cost was
   # invisible: a contract test over the DirectWrite measurer failed on every Windows checkout from
   # the day it was written (#123) until somebody read the code (#136), because nothing here ever
   # executed it. A pin nobody runs is a comment with a test's authority.
@@ -819,62 +893,45 @@ jobs:
   # never listed here: one that references the Apple track, or whose test asks for macOS, runs WHOLE,
   # since a fact asks for a Mac in more ways than a scan of its file can see (a Metal device it probes,
   # a workload it looks for, a helper elsewhere); a project that runs no test fails the step.
-  test-macos:
-    name: test (macos-latest)
+  mac-tests-1:
+    name: test (macos-latest), ask 1
     needs: [changes, test-runtime]
-    # In the merge queue, on main, on a tag and by hand, never on a pull request's push (#1385), and
-    # only when the change touches code (#1421).
-    #
-    # On a tag it runs on Linux and reads the proof instead (#2184). A tag points at a commit main
-    # holds, whose run in the merge queue, on main or by hand already ran these tests on a Mac, and
-    # each job asked for again is one more GitHub's macOS pool can fail to place: 0.2.0-preview.80's
-    # tag run lost this one that way. scripts/commit-proof.sh passes only when such a run passed the
-    # job of this name, waits while one is going, and fails loudly when there is none.
-    # The job keeps its id and its name, which `needs` and the ruleset read. Its 240 minutes on a tag
-    # leave the reader room to wait out main's run and its reruns; off a tag it keeps the 360 it had.
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
-    runs-on: ${{ startsWith(github.ref, 'refs/tags/v') && 'ubuntu-latest' || 'macos-latest' }}
-    timeout-minutes: ${{ startsWith(github.ref, 'refs/tags/v') && 240 || 360 }}
-    env:
-      EQ_RUN: ${{ !startsWith(github.ref, 'refs/tags/v') }}
-    steps:
+    # In the merge queue, on main and by hand, never on a pull request's push (#1385), never on a release's
+    # tag, and only when the change touches code (#1421).
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v') && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
+    runs-on: macos-latest
+    # The wiki's check-out reads the pull requests of a merge group.
+    permissions:
+      contents: read
+      pull-requests: read
+    timeout-minutes: 360
+    steps: &mac-tests
       - uses: actions/checkout@v4
 
-      - name: The commit's own run proves what only a Mac answers
-        if: env.EQ_RUN != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./scripts/commit-proof.sh 'test (macos-latest)'
-
       - name: Setup .NET
-        if: env.EQ_RUN == 'true'
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
 
       # The packages a restore downloads, kept between runs, keyed on what the repository declares (#1312).
       - name: Cache the NuGet packages
-        if: env.EQ_RUN == 'true'
         uses: ./.github/actions/nuget-cache
         with:
-          scope: ${{ github.job }}
+          scope: test-macos
 
       # The native suite's workload facts (an Android font packed once, the iOS platform version)
       # skip without them, as they did nowhere while this suite ran in build-packages, which installs them.
       - name: Install mobile workloads (the native suite's workload facts)
-        if: env.EQ_RUN == 'true'
         run: dotnet workload install ios android --version "$EQ_WORKLOAD_SET"
 
       # Web.Tests is one of the projects that run here, whole, and its docs guards read the release
       # tags and the wiki exactly as on the other legs: without them the guards FAIL on CI by design
       # rather than pass having read nothing. The same two steps as `test` above, for the same reasons.
       - name: Fetch the release tags (for the version-mark guard)
-        if: env.EQ_RUN == 'true'
         shell: bash
         run: git fetch --force --no-tags --depth=2 origin '+refs/tags/v*:refs/tags/v*'
 
       - name: Check out the wiki (for the docs guards)
-        if: env.EQ_RUN == 'true'
         shell: bash
         continue-on-error: true
         env:
@@ -889,16 +946,104 @@ jobs:
         run: ./scripts/checkout-wiki.sh ../equantic-ui.wiki
 
       - name: The derivation still discriminates
-        if: env.EQ_RUN == 'true'
         run: ./scripts/macos-tests.sh --self-test
 
       - name: Run the tests that need a Mac
-        if: env.EQ_RUN == 'true'
         run: ./scripts/macos-tests.sh --run
+
+
+  # GitHub's macOS pool leaves four in ten of the jobs that ask it without a runner, after 15 to 25 minutes,
+  # and one of them failed its whole merge group (#2678). So a job no runner took is asked for again here,
+  # up to five times, which is what fits the 120 minutes the ruleset waits for a check. Each ask is the
+  # same steps, and is made only when no runner took the one before it, which is what `abandoned` says and
+  # nothing else is called. A test that failed, a job out of time and a Mac lost halfway, which may have met a
+  # red test first, are answers, and are never asked for twice. A run the sweep cancelled asks for nothing.
+  # An ask is no required check, so one that went without holds nothing back when the next one passes, and
+  # GitHub still calls the run failed: what decides is the check, not the run. GitHub has no loop over jobs,
+  # so the asks are written out, and scripts/mac-asks.sh --self-test, which every pull request runs, holds
+  # them to one shape.
+  mac-tests-2:
+    name: test (macos-latest), ask 2
+    needs: [mac-tests-1]
+    if: ${{ !cancelled() && needs.mac-tests-1.result == 'abandoned' }}
+    runs-on: macos-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    timeout-minutes: 360
+    steps: *mac-tests
+
+  mac-tests-3:
+    name: test (macos-latest), ask 3
+    needs: [mac-tests-2]
+    if: ${{ !cancelled() && needs.mac-tests-2.result == 'abandoned' }}
+    runs-on: macos-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    timeout-minutes: 360
+    steps: *mac-tests
+
+  mac-tests-4:
+    name: test (macos-latest), ask 4
+    needs: [mac-tests-3]
+    if: ${{ !cancelled() && needs.mac-tests-3.result == 'abandoned' }}
+    runs-on: macos-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    timeout-minutes: 360
+    steps: *mac-tests
+
+  mac-tests-5:
+    name: test (macos-latest), ask 5
+    needs: [mac-tests-4]
+    if: ${{ !cancelled() && needs.mac-tests-4.result == 'abandoned' }}
+    runs-on: macos-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    timeout-minutes: 360
+    steps: *mac-tests
+
+  # The check the ruleset requires, and what the jobs below need: whether a Mac passed one of the asks above.
+  # `!cancelled()` and not the default, under which a cancelled ask would skip this job, and GitHub counts a
+  # skipped check as passed.
+  #
+  # On a tag no Mac is asked for, and it reads the proof instead (#2184). A tag points at a commit main holds,
+  # whose run in the merge queue, on main or by hand already ran these tests on a Mac, and each job asked for
+  # again is one more GitHub's macOS pool can fail to place: 0.2.0-preview.80's tag run lost this one that
+  # way. scripts/commit-proof.sh passes only when such a run passed the job of this name, waits while one is
+  # going, and fails loudly when there is none. The 240 minutes leave it room to wait out main's run and its
+  # reruns.
+  test-macos:
+    name: test (macos-latest)
+    needs: [changes, test-runtime, mac-tests-1, mac-tests-2, mac-tests-3, mac-tests-4, mac-tests-5]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
+    runs-on: ubuntu-latest
+    # On a tag the proof is read from the runs of the tag's commit.
+    permissions:
+      actions: read
+      contents: read
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The commit's own run proves it
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/commit-proof.sh 'test (macos-latest)'
+
+      - name: What the asks for a Mac ended in
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          EQ_ASKS: ${{ toJSON(needs) }}
+        run: ./scripts/mac-asks.sh tests
 
   # NOTHING HERE HAD EVER BUILT A MOBILE APP.
   #
-  # `build-packages` builds the iOS and Android SHELLS, which are libraries. `gate-templates`
+  # `pack` builds the iOS and Android SHELLS, which are libraries. `gate-templates`
   # scaffolds and builds the native template, which is `net10.0` — desktop. So no job, on any
   # branch and on any tag, ever produced an .app or an .apk, and every build check that only fires
   # for an app bundle went unexercised: the Xcode version comparison this commit turns off is one
@@ -908,50 +1053,39 @@ jobs:
   # target frameworks — so they are what the pipe can build to make "it works on my machine" say
   # something about anyone else's. Debug, because that is the configuration a developer runs and
   # the one `_EqSourceTree` wires to project references.
-  samples:
+  mac-samples-1:
+    name: samples, ask 1
     needs: [changes, test-runtime]
     # macOS is the only runner that can build every target framework the samples declare: ios and
     # android need workloads that install on a Mac, and the desktop head needs CoreGraphics. So it
-    # runs in the merge queue, on main and by hand, never on a pull request's push (#1385). On a tag it
-    # runs on Linux and reads the proof of its commit's run instead, as `test-macos` does (#2184).
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
-    runs-on: ${{ startsWith(github.ref, 'refs/tags/v') && 'ubuntu-latest' || 'macos-latest' }}
+    # runs in the merge queue, on main and by hand, never on a pull request's push (#1385) nor on a
+    # release's tag.
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v') && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
+    runs-on: macos-latest
+    permissions:
+      contents: read
     # The job takes 15 to 23 minutes. Three merge groups held a runner 60 minutes instead, the edit-to-view
     # step sitting until the runner died with no log, and the queue waited on each (#1473). A job's limit
-    # is enforced by the service, so it holds even where a starved runner cannot end its own step. On a
-    # tag the job builds nothing, and its limit is the proof reader's, as `test-macos`' is.
-    timeout-minutes: ${{ startsWith(github.ref, 'refs/tags/v') && 240 || 60 }}
-    env:
-      EQ_RUN: ${{ !startsWith(github.ref, 'refs/tags/v') }}
-
-    steps:
+    # is enforced by the service, so it holds even where a starved runner cannot end its own step.
+    timeout-minutes: 60
+    steps: &mac-samples
       - uses: actions/checkout@v4
 
-      - name: The commit's own run proves the samples build
-        if: env.EQ_RUN != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./scripts/commit-proof.sh samples
-
       - name: Setup .NET
-        if: env.EQ_RUN == 'true'
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
 
       # The packages a restore downloads, kept between runs, keyed on what the repository declares (#1312).
       - name: Cache the NuGet packages
-        if: env.EQ_RUN == 'true'
         uses: ./.github/actions/nuget-cache
         with:
-          scope: ${{ github.job }}
+          scope: samples
 
       - name: Install mobile workloads (the samples' ios and android heads)
-        if: env.EQ_RUN == 'true'
         run: dotnet workload install ios android --version "$EQ_WORKLOAD_SET"
 
       - name: Build every sample
-        if: env.EQ_RUN == 'true'
         shell: bash
         run: |
           set -uo pipefail
@@ -992,7 +1126,6 @@ jobs:
       # (#1506). So the desktop sample runs for a number of frames with the Objective-C runtime
       # reporting what is autoreleased with no pool, and a frame's drawable among it fails the step.
       - name: Each frame of the desktop window gives back what it was handed
-        if: env.EQ_RUN == 'true'
         shell: bash
         run: ./scripts/check-frame-pools.sh
 
@@ -1002,7 +1135,6 @@ jobs:
       # projects the SDK handed the compiler, a module for every type the page reaches and none for
       # the server class it does not, and the catalogs of two projects that each have a Strings.
       - name: The shared-library sample's page holds what it uses of its library
-        if: env.EQ_RUN == 'true'
         shell: bash
         run: ./scripts/check-shared-library-sample.sh
 
@@ -1011,7 +1143,6 @@ jobs:
       # manager's files in its folder are a fetch someone put back. The Debug builds above composed
       # every web sample's maps, and a folder with no eqc in it would prove nothing.
       - name: No build wrote a package into eqc's folder
-        if: env.EQ_RUN == 'true'
         shell: bash
         run: |
           set -uo pipefail
@@ -1032,7 +1163,6 @@ jobs:
       # modules. Each copy must be the served runtime byte for byte, derived from what the builds
       # wrote rather than listed here, and a tree where no sample wrote one is not a pass.
       - name: Each web sample carries the runtime it is served
-        if: env.EQ_RUN == 'true'
         shell: bash
         run: |
           set -uo pipefail
@@ -1057,7 +1187,6 @@ jobs:
       # FormScreen.Register returns a message only the server has, and the published web root is
       # searched for it. The Debug check runs first, because the Release build removes those maps.
       - name: A Release publish carries no C#
-        if: env.EQ_RUN == 'true'
         shell: bash
         run: |
           set -uo pipefail
@@ -1094,7 +1223,6 @@ jobs:
       # own code, so it is REPORTED, and the question a reviewer asks is how it moved. Read from the
       # Release publish above, which is what ships, and a publish with no module is not a report.
       - name: The page modules' sizes, reported
-        if: env.EQ_RUN == 'true'
         shell: bash
         run: |
           set -uo pipefail
@@ -1146,7 +1274,6 @@ jobs:
       # wrote: the output folder is defined by a build target, and one that compiled here would
       # carry the chunks of the source instead.
       - name: A publish right after a shared component changes
-        if: env.EQ_RUN == 'true'
         shell: bash
         run: |
           set -uo pipefail
@@ -1189,7 +1316,6 @@ jobs:
       # paths kept in this file, and counted — a tree with no mobile sample left would otherwise
       # pass this having proved nothing at all.
       - name: The mobile heads produced bundles
-        if: env.EQ_RUN == 'true'
         shell: bash
         run: |
           set -uo pipefail
@@ -1213,7 +1339,6 @@ jobs:
       # does not start. So the Wallet is launched on a fresh simulator, on the newest iOS runtime the
       # image has, and the line it prints after its last frame is read back from the unified log.
       - name: The Wallet sample launches and draws on an iOS simulator
-        if: env.EQ_RUN == 'true'
         shell: bash
         run: ./scripts/check-ios-launch.sh
 
@@ -1227,7 +1352,6 @@ jobs:
       # undrawn edit's 300 seconds, which ends its runs and reports why, and ends a step that would hold
       # the runner until it died (#1473). A run slower than that is cut before its report, and fails anyway.
       - name: Edit to view, timed on both samples
-        if: env.EQ_RUN == 'true'
         shell: bash
         timeout-minutes: 15
         run: |
@@ -1236,6 +1360,73 @@ jobs:
           dotnet run scripts/measure-edit-to-view.cs -- desktop --runs 6 --budget scripts/edit-to-view.budget.json || status=1
           dotnet run scripts/measure-edit-to-view.cs -- web --runs 4 --budget scripts/edit-to-view.budget.json || status=1
           exit $status
+
+
+  # Asked for again when no runner took it, as the tests above are (#2678).
+  mac-samples-2:
+    name: samples, ask 2
+    needs: [mac-samples-1]
+    if: ${{ !cancelled() && needs.mac-samples-1.result == 'abandoned' }}
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    steps: *mac-samples
+
+  mac-samples-3:
+    name: samples, ask 3
+    needs: [mac-samples-2]
+    if: ${{ !cancelled() && needs.mac-samples-2.result == 'abandoned' }}
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    steps: *mac-samples
+
+  mac-samples-4:
+    name: samples, ask 4
+    needs: [mac-samples-3]
+    if: ${{ !cancelled() && needs.mac-samples-3.result == 'abandoned' }}
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    steps: *mac-samples
+
+  mac-samples-5:
+    name: samples, ask 5
+    needs: [mac-samples-4]
+    if: ${{ !cancelled() && needs.mac-samples-4.result == 'abandoned' }}
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    steps: *mac-samples
+
+  # Whether a Mac passed one of the asks above, under the name the ruleset requires. On a tag it reads the
+  # proof of its commit's run instead, as `test-macos` does (#2184).
+  samples:
+    needs: [changes, test-runtime, mac-samples-1, mac-samples-2, mac-samples-3, mac-samples-4, mac-samples-5]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.code != 'false' && needs.test-runtime.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The commit's own run proves it
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/commit-proof.sh 'samples'
+
+      - name: What the asks for a Mac ended in
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          EQ_ASKS: ${{ toJSON(needs) }}
+        run: ./scripts/mac-asks.sh samples
 
 
   # The first row of the native track's Native AOT matrix (#2204): the Photon desktop app, published with
@@ -1338,9 +1529,22 @@ jobs:
   # What main's next pushes read before they run everything (#2679, the changes job): that a whole run at
   # these packages and this pipeline ended, every job that saves a package cache included. Its name says
   # both, so a change to either starts over. Skipped with the jobs it needs, and when one of them failed.
+  #
+  # Behind the asks for a Mac, a condition names what it needs one by one. The default rule reads every job
+  # of the chain, not only the ones a job needs, and an ask that was not made is skipped: this job was
+  # skipped with it, and so was everything on a tag from the gate to nuget.org (#2678). The self-test of
+  # scripts/mac-asks.sh holds every job behind an ask to this.
   main-ran-whole:
     needs: [changes, build-packages, test, test-macos, samples, aot-windows]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: |
+      !cancelled()
+      && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && needs.changes.result == 'success'
+      && needs.build-packages.result == 'success'
+      && needs.test.result == 'success'
+      && needs.test-macos.result == 'success'
+      && needs.samples.result == 'success'
+      && needs.aot-windows.result == 'success'
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -1353,15 +1557,44 @@ jobs:
           path: .main-ran-whole
           key: ${{ needs.changes.outputs.whole }}
 
+  # A release that opens a stable major line goes out with no known defect on what it promises (#2811).
+  # Every open bug holds it, unless a label says why it does not, and any other version passes at once.
+  # A job of its own, which both jobs that publish wait for: GitHub Packages takes a version before
+  # nuget.org does. It waits for nothing itself, so a tag pushed too early is told within a minute. The
+  # version is the one build-packages packs, read from the environment as text.
+  known-defects:
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: No known defect holds a stable major
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EQ_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          case "$GITHUB_REF" in
+            refs/tags/v*) version=${GITHUB_REF#refs/tags/v} ;;
+            *) version=${EQ_VERSION:-$(grep -o '<Version>[^<]*</Version>' Directory.Build.props | sed 's/<[^>]*>//g')} ;;
+          esac
+          ./scripts/check-known-defects.sh "$version"
+
   # GitHub Packages is a convenience feed that holds each release beside nuget.org: a light ubuntu job so
-  # the heavy macOS build job never dies on the upload (exit 137). It runs on a release's tag and by hand,
+  # the heavy packing job never dies on the upload (exit 137). It runs on a release's tag and by hand,
   # never on a push to main (#2679): a version is published once, so between releases every push was
   # refused all its packages, and the one push that was not, the version's bump, put a release here
   # before its gate had run.
   publish-github:
-    needs: [build-packages, gate-templates, test, test-macos, samples]
+    needs: [build-packages, gate-templates, test, test-macos, samples, known-defects]
     # The cross-OS suite is a GATE, not a report: `needs.test` below. Without it a red Linux or
-    # Windows leg sat beside a green macOS build and the packages published anyway — coverage that
+    # Windows leg sat beside a green packing job and the packages published anyway — coverage that
     # cannot stop anything is a comment with a check's authority.
     #
     # These lines live HERE and not inside the `if:` below, and that is not style. `if: |` is a
@@ -1376,13 +1609,13 @@ jobs:
     # hand. A feed that can disagree with the other one is worse than a slow feed.
     #
     # On a run by hand the gate does not run at all (it is tag-only) and this must still
-    # publish — a SKIPPED dependency skips the job under the default rule, which is why the results
-    # are named one by one instead. `always()` reaches this condition even when a need was skipped;
-    # build-packages is then required explicitly, because always() would otherwise publish the
-    # packages a failed build never produced.
+    # publish, there and nowhere else: a gate a tag skipped is a gate that did not hold. A SKIPPED
+    # dependency skips the job under the default rule, so the results are named one by one behind
+    # `!cancelled()`, which reaches this condition even when a need was skipped. build-packages is among
+    # them, since nothing else would then stop the packages a failed build never produced.
     #
     # `needs.test` is in the condition because the cross-OS suite is a GATE, not a report: without
-    # it a red Linux or Windows leg sat beside a green macOS build and the packages published
+    # it a red Linux or Windows leg sat beside a green packing job and the packages published
     # anyway — coverage that cannot stop anything is a comment with a check's authority, which is
     # the defect that job was added for. The note lives ABOVE the expression because `#` inside a
     # GitHub expression is not a comment: it is a parse error that fails the whole workflow before
@@ -1392,13 +1625,14 @@ jobs:
     # app bundle is ever built, so a feed that publishes past a red one is publishing an SDK nobody
     # has watched compile an app.
     if: |
-      always()
+      !cancelled()
       && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
       && needs.build-packages.result == 'success'
       && needs.test.result == 'success'
       && needs.test-macos.result == 'success'
       && needs.samples.result == 'success'
-      && (needs.gate-templates.result == 'success' || needs.gate-templates.result == 'skipped')
+      && needs.known-defects.result == 'success'
+      && (needs.gate-templates.result == 'success' || !startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     permissions:
       packages: write
@@ -1431,10 +1665,18 @@ jobs:
   # scaffold and BUILD (and on the web template, PUBLISH) against the exact packages being
   # released. The native template gates on macOS only (its icon pipeline needs CoreGraphics).
   gate-templates:
-    needs: [build-packages, test, test-macos, samples]
+    needs: [changes, build-packages, test, test-macos, samples]
     # `refs/tags/v` matches by PREFIX, so any tag beginning with v enters here — the extension's
-    # releases are tagged `ext-v*` for exactly that reason.
-    if: startsWith(github.ref, 'refs/tags/v')
+    # releases are tagged `ext-v*` for exactly that reason. What it needs is named because no Mac is asked
+    # for on a tag, and the default rule would skip the gate with those asks (#2678).
+    if: |
+      !cancelled()
+      && startsWith(github.ref, 'refs/tags/v')
+      && needs.changes.result == 'success'
+      && needs.build-packages.result == 'success'
+      && needs.test.result == 'success'
+      && needs.test-macos.result == 'success'
+      && needs.samples.result == 'success'
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
@@ -1527,7 +1769,7 @@ jobs:
           fi
           test -s served-runtime.js
           cmp served-runtime.js "$FIRST"/publish/wwwroot/_equantic/runtime/runtime.js
-          # boot is looked for as the bundle exports it, as in build-packages (#2229).
+          # boot is looked for as the bundle exports it, as in `pack` (#2229).
           grep -qE 'function boot\(|[{,]boot[,}]| as boot[,}]' served-runtime.js
 
           if [ "$RUNNER_OS" = "macOS" ]; then
@@ -1616,10 +1858,11 @@ jobs:
         run: extensions/vscode/node_modules/.bin/vsce publish --packagePath equantic-ui.vsix --oidc
 
   publish-nuget:
-    needs: gate-templates
+    needs: [gate-templates, known-defects]
     # `refs/tags/v` matches by PREFIX, so any tag beginning with v enters here — the extension's
-    # releases are tagged `ext-v*` for exactly that reason.
-    if: startsWith(github.ref, 'refs/tags/v')
+    # releases are tagged `ext-v*` for exactly that reason. The gate is named, as the gate names its own, and
+    # so is the check of the known defects.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.known-defects.result == 'success' && needs.gate-templates.result == 'success' }}
     # Linux, as `Publish a release` runs the same script (#2184): this job downloads the packages, logs
     # in and pushes, and none of it needs a Mac. On macOS it was one more job, at the very end of every
     # release, that GitHub's arm64 pool could fail to place. nuget.org's policy names the workflow file
@@ -1674,7 +1917,7 @@ jobs:
   # as a second copy that could disagree with it.
   release-github:
     needs: publish-nuget
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.publish-nuget.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

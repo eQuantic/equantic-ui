@@ -4,7 +4,8 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
-/// ONE WAY OF DRAWING A CONTROL (#2567): the plain one the variant matrix pins, the FILLED one, and one per switch.
+/// ONE WAY OF DRAWING A CONTROL (#2567): the plain one the variant matrix pins, the FILLED one, the filled one with its
+/// optional integers at rest, and one per switch.
 /// A control built with plausible arguments is built with an EMPTY collection, a zero count and a flag at rest, and a
 /// table with no columns draws no header, a drawer that is not open draws nothing, an accordion with no section no
 /// section: the looks a census exists to find are drawn by the control with something to show. So the census draws
@@ -16,6 +17,9 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// arguments with (<c>FactoryArguments.TryVary</c>) answers the elements, the integers and the words, so no list says which
 /// control needs what. A builder the control may go without is left alone, since filling it would replace the default the
 /// census exists to read, and so is a flag, which a switch throws alone;</item>
+/// <item><b>filled, its optional integers at rest</b>, in the first cell that draws, when the filled form raised one: the
+/// filled form with each integer the control may go without back at its default. A look read only at such a default beside
+/// something to show (a row of two lines, whose subtitle takes one line until told two) is drawn in no other form;</item>
 /// <item><b>a switch thrown</b>, in the first cell that draws, from the plain form and from the filled one: each public settable <c>bool</c>
 /// of the control flipped, and each public settable enum (but its variant and its size, which the cells are) set to each
 /// of its other values, alone, and each builder the control MAY go without given (an optional constructor parameter that
@@ -59,6 +63,8 @@ internal sealed record ControlForm(Control Control, string Name, bool FirstCellO
         // A control the catalog builds its own way (an override) has no arguments to vary: its switches are its properties.
         var filled = control.Constructor is null || control.Override is not null ? null : Filled(control, dropped);
         if (filled is not null) yield return Make(filled, "filled", false, ControlMatrix.Build);
+        if (filled is not null && AtRest(control, filled) is { } rested)
+            yield return Make(rested, "filled, its optional integers at rest", true, ControlMatrix.Build);
         foreach (var form in Switches(control, "plain")) yield return form;
         if (filled is not null)
             foreach (var form in Switches(filled, "filled")) yield return form;
@@ -97,7 +103,9 @@ internal sealed record ControlForm(Control Control, string Name, bool FirstCellO
                      .Where(property => IsSwitch(property.PropertyType) && property.SetMethod is { IsPublic: true }
                          && !carried.Contains(property.Name)))
             foreach (var value in ThrowsOnAProperty(basis, property))
-                yield return Make(basis, $"{from} {Named(property.Name, value)}", true, (control, cell) =>
+                // The disabled condition is a look of every kind (#2568): a recipe states what disabled changes for each variant,
+                // so a control that has a variant is drawn disabled in all of them, where every other switch is read once.
+                yield return Make(basis, $"{from} {Named(property.Name, value)}", property.Name != "Disabled" || basis.Variant is null, (control, cell) =>
                 {
                     var node = ControlMatrix.Build(control, cell);
                     property.SetValue(node, value);
@@ -202,6 +210,19 @@ internal sealed record ControlForm(Control Control, string Name, bool FirstCellO
         }
         dropped.Add($"{control.Name}: refused with a collection of one and with none");
         return null;
+    }
+
+    /// <summary>The filled control with every integer it may go without back at its default; null when the filled form raised none,
+    /// or when that leaves the control as the plain form draws it.</summary>
+    private static Control? AtRest(Control control, Control filled)
+    {
+        var arguments = (object?[])filled.Arguments.Clone();
+        foreach (var parameter in control.Constructor!.GetParameters()
+                     .Where(parameter => parameter.HasDefaultValue && parameter.ParameterType == typeof(int)))
+            arguments[parameter.Position] = control.Arguments[parameter.Position];
+        return arguments.SequenceEqual(filled.Arguments) || arguments.SequenceEqual(control.Arguments)
+            ? null
+            : filled with { Arguments = arguments };
     }
 
     /// <summary>A delegate of this type that answers a node, a word, for each call; null for a type that answers anything else.</summary>

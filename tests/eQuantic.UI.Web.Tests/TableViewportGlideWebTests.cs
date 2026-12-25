@@ -26,11 +26,8 @@ public class TableViewportGlideWebTests
             scroll.Apply(new TableScrollRequest(1) { Offset = new TableOffset(across, down) }, rows, columns, 1, 1);
         var viewport = new TableViewport(rows, columns, scroll) { PinnedRows = 1, PinnedColumns = 1 };
         viewport.Add(new TableViewCell(row, 2, new Box(new BoxStyle())));
-        viewport.Add(new TableViewCell(row, 2, new Box(new BoxStyle()), mark: true)
-        {
-            Key = "cursor",
-            Glide = new MotionSpec(200, Curve.Standard),
-        });
+        viewport.Add(new TableViewCell(row, 2, new Box(new BoxStyle()), mark: true,
+            glide: new MotionSpec(200, Curve.Standard)) { Key = "cursor" });
         var root = WebRealizer.Lower(viewport, PhotonTheme.Instance).Render();
         // The cells' band is the first, and the bands' marks come after the four bands of cells.
         string StyleIn(int band) => root.Children.OfType<HtmlNode>().ElementAt(band).Children.OfType<HtmlNode>()

@@ -15,11 +15,20 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <AssemblyName>eqicon</AssemblyName>
+        <!-- The SDKs run `dotnet eqicon.dll`. An apphost is the packing machine's own native program, which the
+             package would carry to every other system. -->
+        <UseAppHost>false</UseAppHost>
         <Description>Renders an app's icon — declared in C# as an IAppIcon — into the asset catalog its platform installs from.</Description>
     </PropertyGroup>
 
     <ItemGroup>
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    </ItemGroup>
+
+    <!-- One rule, two callers: the facts an iPhone's manifest leaves out, which this tool does not write and
+         the generator names at the line. -->
+    <ItemGroup>
+        <Compile Include="../Shared/PhoneFactRule.cs" Link="Shared/PhoneFactRule.cs" />
     </ItemGroup>
 
     <ItemGroup>

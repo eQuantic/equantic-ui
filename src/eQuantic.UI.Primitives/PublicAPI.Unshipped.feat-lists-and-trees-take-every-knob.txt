@@ -1,0 +1,18 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.Navigable.ActiveCell.init -> void
+*REMOVED*eQuantic.UI.Primitives.Navigable.HasHeaderRow.init -> void
+*REMOVED*eQuantic.UI.Primitives.Navigable.Label.init -> void
+*REMOVED*eQuantic.UI.Primitives.Navigable.Navigable(System.Action<eQuantic.UI.Primitives.NavigableMove>! onMove, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.VisualNode!>! rows) -> void
+*REMOVED*eQuantic.UI.Primitives.Navigable.OnMove.init -> void
+*REMOVED*eQuantic.UI.Primitives.Navigable.OnTextSearch.init -> void
+*REMOVED*eQuantic.UI.Primitives.Navigable.Role.init -> void
+*REMOVED*eQuantic.UI.Primitives.Navigable.Rows.init -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewCell.Columns.init -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewCell.Current.init -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewCell.Glide.init -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewCell.Role.init -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewCell.Rows.init -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewCell.Selected.init -> void
+*REMOVED*eQuantic.UI.Primitives.TableViewCell.TableViewCell(int row, int column, eQuantic.UI.Primitives.VisualNode! child, bool mark = false) -> void
+eQuantic.UI.Primitives.TableViewCell.TableViewCell(int row, int column, eQuantic.UI.Primitives.VisualNode! child, bool mark = false, int rows = 1, int columns = 1, eQuantic.UI.Primitives.TableCellRole role = eQuantic.UI.Primitives.TableCellRole.Cell, bool selected = false, bool current = false, eQuantic.UI.Primitives.MotionSpec? glide = null) -> void
+eQuantic.UI.Primitives.Navigable.Navigable(System.Action<eQuantic.UI.Primitives.NavigableMove>! onMove, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.VisualNode!>! rows, string! label = "", eQuantic.UI.Primitives.NavigableRole role = eQuantic.UI.Primitives.NavigableRole.Grid, bool hasHeaderRow = false, (int Row, int Item)? activeCell = null, System.Action<string!>? onTextSearch = null) -> void

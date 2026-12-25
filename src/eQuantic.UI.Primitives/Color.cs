@@ -16,6 +16,31 @@ public readonly record struct Color(byte R, byte G, byte B, byte A)
     public Color WithOpacity(float opacity) =>
         this with { A = (byte)Math.Clamp((int)MathF.Round(A * opacity), 0, 255) };
 
+    /// <summary>
+    /// This colour laid over <paramref name="under"/>: source-over compositing of straight alpha in sRGB, the way a
+    /// translucent layer paints over what is beneath it (a state layer over a container, #2568). Over nothing
+    /// (<paramref name="under"/> fully transparent) it is the colour itself, and a fully opaque colour hides what is
+    /// under it. Each channel is the layer's and the under colour's, weighted by their alphas, and the result's alpha is
+    /// <c>a + b (1 - a)</c>; the result is rounded to a byte with .5 going to the even one, as
+    /// <see cref="WithOpacity"/> is.
+    /// </summary>
+    public Color Over(Color under)
+    {
+        if (A == 255 || under.A == 0) return this;
+        if (A == 0) return under;
+        var layer = A / 255.0;
+        var beneath = under.A / 255.0;
+        var alpha = layer + beneath * (1 - layer);
+        return new Color(
+            Blend(R, under.R, layer, beneath, alpha),
+            Blend(G, under.G, layer, beneath, alpha),
+            Blend(B, under.B, layer, beneath, alpha),
+            (byte)Math.Clamp((int)Math.Round(alpha * 255), 0, 255));
+    }
+
+    private static byte Blend(byte layer, byte under, double layerAlpha, double underAlpha, double alpha) =>
+        (byte)Math.Clamp((int)Math.Round((layer * layerAlpha + under * underAlpha * (1 - layerAlpha)) / alpha), 0, 255);
+
     /// <summary>Per-channel midpoint with <paramref name="other"/>, alpha included — what
     /// <c>color-mix(in srgb, this 50%, other)</c> lands on, with .5 rounding up. The §10 hover
     /// derivation's primitive.</summary>

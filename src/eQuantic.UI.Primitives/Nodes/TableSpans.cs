@@ -11,10 +11,10 @@ namespace eQuantic.UI.Primitives;
 /// <see langword="float"/> holds exactly.
 /// </para>
 /// <para>
-/// A CLASS, not an interface, and on purpose: an interface in a component's constructor is a
-/// dependency the container provides (<c>CapabilityRule</c>), and an axis is data a table is handed,
-/// as <see cref="System.IO.Stream"/> is a class for the same reason in .NET. The components ship a
-/// uniform axis and a sparse one; the spreadsheet's engine adapts its document.
+/// A CLASS, not an interface, and on purpose: an interface in a component's constructor is a service the
+/// container provides unless it says otherwise (<see cref="NotAServiceAttribute"/>), and a class is a value
+/// with nothing to say, as <see cref="System.IO.Stream"/> is a class in .NET. The components ship a uniform
+/// axis and a sparse one; the spreadsheet's engine adapts its document.
 /// </para>
 /// </summary>
 public abstract class TableSpans
