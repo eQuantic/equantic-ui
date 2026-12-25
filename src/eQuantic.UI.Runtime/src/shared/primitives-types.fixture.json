@@ -256,6 +256,7 @@
   "SheetHistory",
   "SheetNameBox",
   "SheetRange",
+  "SheetRecalculation",
   "SheetReferenceMark",
   "SheetSelection",
   "SheetSeries",
