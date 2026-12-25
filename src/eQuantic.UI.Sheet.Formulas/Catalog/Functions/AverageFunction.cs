@@ -6,19 +6,22 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class AverageFunction
 {
     public static FormulaFunction Create() =>
-        new("AVERAGE", [new FormulaParameter("number1"), new FormulaParameter("number2", Optional: true, Repeating: true)], Evaluate, FormulaCategory.Statistics);
+        new("AVERAGE", [new FormulaParameter("number1", Reading: FormulaReading.Values), new FormulaParameter("number2", Optional: true, Repeating: true, Reading: FormulaReading.Values)], Evaluate, FormulaCategory.Statistics)
+        {
+            LocalName = () => FormulaNames.AVERAGE,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         var total = 0.0;
-        var count = 0;
+        var count = 0.0;
         for (var i = 0; i < args.Count; i++)
         {
-            foreach (var number in args.Numbers(i))
+            args.EachNumber(i, (number, times) =>
             {
-                total += number;
-                count++;
-            }
+                total += number * times;
+                count += times;
+            });
         }
         return count == 0 ? SheetValue.FromError(SheetError.DivideByZero) : SheetValue.FromNumber(total / count);
     }
