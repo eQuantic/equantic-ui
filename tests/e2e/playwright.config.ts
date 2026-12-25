@@ -31,11 +31,12 @@ export default defineConfig({
     // the layout engines decide (a negative sticky top, sticky inside sticky, a calc() as a color-mix percentage), so the
     // numbers it reads are Firefox's as well (#1558).
     // The grid sliver's flexible tracks in a scroller of a fractional width are each engine's own rounding, so whether
-    // the last tile stays inside the edge is asked of Firefox too (#2066). What Tab stops at is asked of both (#2124),
-    // and so is whether a layer that opens with a motion takes the focus: each computes its own transitions (#2913).
+    // the last tile stays inside the edge is asked of Firefox too (#2066). What Tab stops at is asked of both (#2124), and
+    // so is every case of the focus: the walk's order is the engine's own, and the two stop at different scrollers (#2823).
+    // Whether a layer that opens with a motion takes the focus is each one's too, by the transitions it computes (#2913).
     {
       name: 'firefox',
-      testMatch: /(azulejo|field-guide-collapse|sliver-grid|tab-stops|layer-motion)\.spec\.ts/,
+      testMatch: /(azulejo|field-guide-collapse|focus|sliver-grid|tab-stops|layer-motion)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],
