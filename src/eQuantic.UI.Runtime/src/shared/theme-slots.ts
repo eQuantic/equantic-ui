@@ -1346,6 +1346,8 @@ hashesByValue(DensityLadder);
 hashesByValue(ControlsTheme);
 hashesByValue(ButtonTheme);
 hashesByValue(ThemeColor);
+hashesByValue(ThemeBrush);
+hashesByValue(ThemeShadow);
 hashesByValue(PartDiff);
 hashesByValue(PartStyle);
 hashesByValue(VariantStyles);
