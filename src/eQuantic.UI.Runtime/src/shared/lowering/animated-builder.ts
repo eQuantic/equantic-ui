@@ -5,6 +5,7 @@
 import type { HtmlNode } from '../../core/types';
 import { ANIMATED_BUILDER_MARK, AnimatedBuilderState } from '../animated-builders';
 import type { AnimatedBuilderValue } from '../nodes';
+import { openRecord } from '../lowered-records';
 import { nodeStateFor, positionOf } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { element } from './styles';
@@ -17,7 +18,8 @@ import { frameOf, lowerAgain, lowerNode, showLayer, standAt } from './walk';
  * it; the marker the runtime finds the wrapper by is stamped here only, as the in-view observer's is.
  *
  * The position keeps the node's run (`AnimatedBuilderState`). A frame lowers the child again through the stand
- * this lowering leaves it, and reconciles it under the wrapper, so no component above is built for it.
+ * this lowering leaves it, in the record the walk keeps for the position, and reconciles it under the wrapper, so no
+ * component above is built for it.
  */
 export function lowerAnimatedBuilder(
   node: AnimatedBuilderValue,
@@ -33,7 +35,14 @@ export function lowerAnimatedBuilder(
   const wrapper = element('div', { display: 'contents' }, child ? [child] : []);
   wrapper.attributes[ANIMATED_BUILDER_MARK] = String(position.id);
   const stand = standAt(context, horizontalAxis, path);
-  state.drew(wrapper, child, value, (built, frame) => lowerAgain(stand, frame, built, path + '/0'));
+  const record = openRecord()!;
+  state.drew(wrapper, value, {
+    record,
+    apart: context.apart === true,
+    lower: (built, frame) => lowerAgain(stand, record, frame, built, path + '/0'),
+    fromAbove: () => stand.roots?.lowerFromAbove(position) ?? false,
+    awaitsPage: () => stand.roots?.awaitsRender(position) ?? false,
+  });
   return wrapper;
 }
 

@@ -32,14 +32,6 @@ public sealed class Pressable : SingleChildNode
     public bool? Selected { get; init; }
 
     /// <summary>
-    /// When a focus trap opens around this pressable, the INITIAL focus lands here rather than on
-    /// the first focusable — §10's rule for a confirm dialog: the SAFE action (Ghost) takes the
-    /// focus, so Enter pressed on reflex cancels instead of destroying. A static marker the trap
-    /// controller prefers; meaningless outside a modal layer.
-    /// </summary>
-    public bool InitialFocus { get; init; }
-
-    /// <summary>
     /// Whether a press may take the keyboard. True, the default, focuses the pressable as a press on
     /// any control does. False leaves the keyboard where it is (Flutter's <c>canRequestFocus</c>): a
     /// row of the list a code editor shows at its caret, pointed at while the person types, whose

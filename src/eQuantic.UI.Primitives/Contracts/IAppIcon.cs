@@ -23,6 +23,7 @@ namespace eQuantic.UI.Primitives;
 /// the icon is rasterized before the app runs, with nothing of the app's own code but this file.
 /// </para>
 /// </summary>
+[NotAService]
 public interface IAppIcon
 {
     /// <summary>

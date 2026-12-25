@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.PhotonHost.KeyDown(string! key, eQuantic.UI.Primitives.KeyModifiers modifiers = eQuantic.UI.Primitives.KeyModifiers.None) -> bool
+[EQX0001]eQuantic.UI.Native.Components.PhotonHost.KeyDown(string! key, eQuantic.UI.Primitives.KeyModifiers modifiers = eQuantic.UI.Primitives.KeyModifiers.None, string? unmodified = null) -> bool

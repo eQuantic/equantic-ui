@@ -279,6 +279,12 @@ and in the browser on the frame ticker, and SHALL build no component of the page
 - **WHEN** a window 1280 wide flies a Hero through boxes narrower than 600, and its builder answers an `AdaptiveNode`
 - **THEN** every frame draws the arm of a window 1280 wide
 
+#### Scenario: An answer that needs its room
+
+- **WHEN** a shuttle or a placeholder answers a `Canvas`, or a `LayoutBuilder` that answers the departed Hero's picture
+- **THEN** the first frame that shows the answer shows the canvas painted, and the picture in the room the builder was
+  told, on Photon and in the browser
+
 #### Scenario: The departed Hero's builder when the arriving one has none
 
 - **WHEN** only the departed Hero has a shuttle builder

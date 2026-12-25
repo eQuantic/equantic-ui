@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { inheritedBy, pictureOf, wear } from './picture';
+import { pictureOf } from './picture';
+import { inheritedBy, wear } from './section-values';
 
 afterEach(() => {
   vi.restoreAllMocks();

@@ -124,10 +124,14 @@ public sealed class MaterialTheme : IAppTheme
     // common button here (m3.material.io, Buttons, Specs), the form controls with their own slots.
 
     /// <summary>
-    /// M3's common button: a fully rounded container, its label in Label large (14, weight 500,
-    /// tracking 0.1), 24dp of padding and an 8dp gap at the medium size it specifies, a 1dp outline, and
-    /// a text button's 12dp padding for the link variant. M3's icon is 18dp, which the icon ladder does not
-    /// hold (§07: 16, 20, 24, 32, the sizes an icon is drawn crisp at), so it takes the next rung, 20.
+    /// M3's common button (Buttons, Specs): a fully rounded container, its label in Label large (14, weight 500,
+    /// tracking 0.1), 24dp of padding and an 8dp gap at the medium size it specifies, a 58dp floor
+    /// (<c>ButtonDefaults.MinWidth</c>) and its five kinds as recipes (<see cref="MaterialButtons"/>, from Compose's token
+    /// files): filled for <see cref="Variant.Primary"/>, filled tonal for <see cref="Variant.Secondary"/>, outlined for
+    /// <see cref="Variant.Outline"/> and text, with its 12dp padding, for <see cref="Variant.Ghost"/> and
+    /// <see cref="Variant.Link"/>; the elevated one is <see cref="MaterialButtons.Elevated"/>, a style a button is handed.
+    /// M3's icon is 18dp, which the icon ladder does not hold (§07: 16, 20, 24, 32, the sizes an icon is drawn crisp at),
+    /// so it takes the next rung, 20.
     /// </summary>
     public ButtonTheme? Button { get; } = new()
     {
@@ -139,10 +143,23 @@ public sealed class MaterialTheme : IAppTheme
             Icon = new SizeLadder { Medium = IconSize.Dense },
             Radius = new SizeLadder { Small = 999, Medium = 999, Large = 999, XLarge = 999 },
         },
-        LabelWeight = FontWeight.Medium,
-        LabelTracking = 0.1f,
-        OutlineWidth = 1,
-        LinkPaddingX = 12,
+        MinWidth = 58,
+        Container = new VariantStyles
+        {
+            All = new PartStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(14, FontWeight.Medium, 0.1f) },
+            Primary = MaterialButtons.Filled,
+            Secondary = MaterialButtons.FilledTonal,
+            Outline = MaterialButtons.Outlined,
+            Ghost = MaterialButtons.Text,
+            Link = MaterialButtons.Text,
+            // Material names no destructive, success, warning or info button: the filled recipe in each group's colours is
+            // the package's choice, which it states once because it names a role and no colour.
+            Destructive = MaterialButtons.Filled,
+            Tertiary = MaterialButtons.Filled,
+            Success = MaterialButtons.Filled,
+            Warning = MaterialButtons.Filled,
+            Info = MaterialButtons.Filled,
+        },
     };
 
     /// <summary>

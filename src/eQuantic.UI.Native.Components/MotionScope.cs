@@ -13,13 +13,13 @@ namespace eQuantic.UI.Native.Components;
 /// not the realizer that reads it.</para>
 internal sealed class MotionScope
 {
-    public MotionScope(float timeMs, bool reduced)
+    public MotionScope(double timeMs, bool reduced)
     {
         TimeMs = timeMs;
         Reduced = reduced;
     }
 
-    public float TimeMs { get; }
+    public double TimeMs { get; }
     public bool Reduced { get; }
 
     /// <summary>Wave 3: anchored panels position against the viewport (Top/End placements).</summary>

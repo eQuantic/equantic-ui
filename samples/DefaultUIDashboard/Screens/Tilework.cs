@@ -8,7 +8,7 @@ namespace eQuantic.Samples;
 /// (#1561). Two <c>Hero</c>es that share a tag are all it takes: neither screen knows the other.
 /// <para>
 /// The wall's picture and the page's are both <c>piece-{id}</c>. The page's says how its flight is drawn: on an arc, one
-/// picture fading into the other, with a pale panel standing where it will land. Back to the wall the flight is the
+/// picture fading into the other, with the joints of its tiles drawn where it will land. Back to the wall the flight is the
 /// wall's, straight, and since the wall has no shuttle of its own it is drawn by the one it leaves. The name is a second
 /// tag, <c>piece-name-{id}</c>, and says nothing: it flies as the theme says.
 /// </para>
@@ -61,7 +61,7 @@ public static class Tilework
             Hero(PictureTag(piece), Picture(piece),
                 path: FlightPath.Arc,
                 shuttle: Crossfade,
-                placeholder: _ => Ground(theme.SurfaceSubtle)),
+                placeholder: _ => Joints(theme)),
             Column(gap: Space.S1, cross: CrossAlign.Start, children: [
                 Hero(NameTag(piece), Text(piece.Name, TypeRole.Heading, theme.TextPrimary)),
                 Text($"Tile panel, {piece.Place}", TypeRole.BodyM, theme.TextSecondary),
@@ -103,15 +103,22 @@ public static class Tilework
             }, flight.To), top: 0, end: 0, bottom: 0, start: 0),
         ]);
 
-    /// <summary>The room a picture is about to land in.</summary>
-    private static VisualNode Ground(ColorToken colour) =>
+    /// <summary>The room a picture is about to land in: a pale panel, marked where its tiles will meet.</summary>
+    private static VisualNode Joints(IAppTheme theme) =>
         Box(new BoxStyle
         {
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             CornerRadius = new CornerRadii(Radius.Lg),
-            Background = colour,
-        });
+            Background = theme.SurfaceSubtle,
+        }, Canvas(painter => DrawJoints(painter, theme.Border), width: SizeValue.Fill, height: SizeValue.Fill));
+
+    private static void DrawJoints(ICanvasPainter painter, ColorToken joint)
+    {
+        var (width, height) = (painter.Size.Width, painter.Size.Height);
+        for (var column = 1; column < 4; column++) painter.FillRect(new Rect(width * column / 4, 0, 1, height), joint);
+        for (var row = 1; row < 3; row++) painter.FillRect(new Rect(0, height * row / 3, width, 1), joint);
+    }
 
     private static Color Rgb(int hex) => Color.FromRgb((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex);
 }

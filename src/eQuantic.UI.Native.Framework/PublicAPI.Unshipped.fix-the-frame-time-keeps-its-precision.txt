@@ -1,0 +1,21 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Framework.DragClock.Release(eQuantic.UI.Primitives.Element! at, double timeMs, float restOffset = 0) -> void
+[EQX0001]eQuantic.UI.Native.Framework.DragClock.Resolve(eQuantic.UI.Primitives.Element? at, double timeMs, float restOffset = 0) -> float
+[EQX0001]eQuantic.UI.Native.Framework.LayoutContext.TimeMs.get -> double
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ActiveExits(double timeMs, bool reducedMotion) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Framework.PresenceClock.ExitFrame>!
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.BeginFrame(double timeMs) -> void
+[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.Progress(eQuantic.UI.Primitives.Element? at, double timeMs, bool reducedMotion) -> float
+[EQX0001]eQuantic.UI.Native.Framework.ScrollClock.Advance(double timeMs) -> bool
+[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.Resolve(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Native.Framework.TrackKey track, float target, double timeMs, bool animate, bool reducedMotion) -> float
+[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.Resolve(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Native.Framework.TrackKey track, float target, double timeMs, eQuantic.UI.Primitives.TransitionSpec? spec, bool reducedMotion) -> float
+[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.ResolveColor(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Native.Framework.TrackKey track, eQuantic.UI.Primitives.Color target, double timeMs, eQuantic.UI.Primitives.TransitionSpec? spec, bool reducedMotion) -> eQuantic.UI.Primitives.Color
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.DragClock.Release(eQuantic.UI.Primitives.Element! at, float timeMs, float restOffset = 0) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.DragClock.Resolve(eQuantic.UI.Primitives.Element? at, float timeMs, float restOffset = 0) -> float
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.LayoutContext.TimeMs.get -> float
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.ActiveExits(float timeMs, bool reducedMotion) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Framework.PresenceClock.ExitFrame>!
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.BeginFrame(float timeMs) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.PresenceClock.Progress(eQuantic.UI.Primitives.Element? at, float timeMs, bool reducedMotion) -> float
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.ScrollClock.Advance(float timeMs) -> bool
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.Resolve(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Native.Framework.TrackKey track, float target, float timeMs, bool animate, bool reducedMotion) -> float
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.Resolve(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Native.Framework.TrackKey track, float target, float timeMs, eQuantic.UI.Primitives.TransitionSpec? spec, bool reducedMotion) -> float
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.TransitionClock.ResolveColor(eQuantic.UI.Primitives.Element? at, eQuantic.UI.Native.Framework.TrackKey track, eQuantic.UI.Primitives.Color target, float timeMs, eQuantic.UI.Primitives.TransitionSpec? spec, bool reducedMotion) -> eQuantic.UI.Primitives.Color

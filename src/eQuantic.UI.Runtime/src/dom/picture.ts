@@ -3,57 +3,7 @@
  * item's copy follows the pointer (`carry.ts`), and a Hero's flies between two screens (`shared/heroes.ts`).
  */
 
-import { COLLAPSE_MARKER, SCROLLED_MARKER } from '../shared/markers';
-import { COLLAPSE_VARIABLE } from '../shared/scrolled-pinned';
-import { THEME_SCOPE_VARIABLES } from '../shared/style-atomizer';
-
-/** The marks of the runtime's that the page's rules read: a scrolled header, and one that collapses. */
-const LOOKS: readonly string[] = [SCROLLED_MARKER, COLLAPSE_MARKER];
-
-/**
- * What an element inherits from where it stands, and a copy laid elsewhere has to be given: its text, its direction, the
- * mode its colours resolve in, how far the header around it has collapsed, and the variables a themed section declares for
- * what stands in it (#2300, #2448).
- */
-const INHERITED: readonly string[] = [
-  'font',
-  'letter-spacing',
-  'text-align',
-  'white-space',
-  'color',
-  'direction',
-  'color-scheme',
-  COLLAPSE_VARIABLE,
-  ...THEME_SCOPE_VARIABLES,
-];
-
-/** What `element` inherits where it stands, as a copy of it is given it (`wear`): the styles, and the mark of a header
- * around it that the rules of what stands in one read. */
-export function inheritedBy(element: Element): readonly (readonly [string, string])[] {
-  return look(element, element);
-}
-
-/** What stands beside `element` inherits there: what is around it hands down, before any style of its own. */
-export function inheritedBeside(element: Element): readonly (readonly [string, string])[] {
-  return look(element.parentElement ?? element, element);
-}
-
-function look(from: Element, element: Element): readonly (readonly [string, string])[] {
-  const computed = getComputedStyle(from);
-  const styles = INHERITED.map(
-    (name) => [name, computed.getPropertyValue(name).trim()] as const,
-  ).filter(([, value]) => value !== '');
-  const looks = LOOKS.filter((look) => element.parentElement?.closest(`[${look}]`));
-  return [...styles, ...looks.map((look) => [look, ''] as const)];
-}
-
-/** Gives `copy` what {@link inheritedBy} read. */
-export function wear(copy: HTMLElement, inherited: readonly (readonly [string, string])[]): void {
-  for (const [name, value] of inherited) {
-    if (LOOKS.includes(name)) copy.setAttribute(name, value);
-    else copy.style.setProperty(name, value);
-  }
-}
+import { LOOKS } from './section-values';
 
 /** How far the original of each copied scroller was. */
 const scrolled = new WeakMap<Element, readonly [left: number, top: number]>();

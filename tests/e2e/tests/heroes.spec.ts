@@ -68,6 +68,14 @@ test('a picture flies to the page that opens, and the page keeps its place meanw
   expect(start).toHaveLength(2);
   expect(apart(start[0], from), 'the flight starts where the picture was').toBeLessThan(30);
 
+  // What the page draws in the picture's place is measured and painted before the first frame that shows it.
+  const joints = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-eq-hero] + [inert] svg > *')]
+      .map((line) => line.getBoundingClientRect())
+      .map(({ width, height }) => (width > height ? width : height)));
+  expect(joints).toHaveLength(5);
+  expect(Math.max(...joints), 'the joints cross the whole room').toBeGreaterThan(to.width * 0.95);
+
   const widths: number[] = [];
   for (let i = 0; i < 5; i++) {
     const [box] = await flying(page);
