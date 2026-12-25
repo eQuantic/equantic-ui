@@ -19,9 +19,10 @@ import { SortPlacement$tiltMax } from '../shared/components/SortPlacement$tiltMa
 import { SortPlacement$tiltRestMs } from '../shared/components/SortPlacement$tiltRestMs';
 import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
 import { afterWrite } from '../shared/after-write';
-import { num, tokenValue } from '../shared/css-values';
+import { num } from '../shared/css-values';
 import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from '../shared/face-stacks';
 import { SPACE_STEPS, spaceVariable } from '../shared/space-steps';
+import { shadowsValue } from '../shared/lowering/styles';
 import { getPhotonTheme } from '../shared/photon-context';
 import type { SortableTheme } from '../shared/theme-slots';
 import type { ClickGuards } from './click-guard';
@@ -32,12 +33,9 @@ import { reducedMotion } from '../utils/reduced-motion';
 /** What can hold a field the item's own pointer belongs to. */
 export const FIELD = 'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
 
-/** The copy's shadow: the theme's for the look's elevation level, in the C# `TokenCss.Shadow` spelling. */
+/** The copy's shadow: the theme's for the look's elevation level, in the C# `TokenCss.Shadows` spelling. */
 function shadowOf(level: number): string {
-  const spec = getPhotonTheme().elevation(level);
-  return spec.blur === 0 && spec.offsetY === 0 && spec.spread === 0
-    ? 'none'
-    : `0 ${num(spec.offsetY)}px ${num(spec.blur)}px ${num(spec.spread)}px ${tokenValue(spec.color)}`;
+  return shadowsValue(getPhotonTheme().elevation(level));
 }
 
 /** The copy that follows the pointer, laid over the item where it stands, as the look says ({@link keepDimmed} dims

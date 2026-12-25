@@ -1200,12 +1200,14 @@ export class VariantColors {
   }
 }
 
-/** One analytic rrect shadow (spec §05) — mirrors `ShadowSpec`. */
+/** One shadow of a box as its author states it (#2482) — mirrors `ShadowSpec`. */
 export interface ShadowSpec {
+  offsetX: number;
   offsetY: number;
   blur: number;
   spread: number;
   color: ColorToken;
+  inner: boolean;
 }
 
 /**
@@ -1400,7 +1402,7 @@ export interface AppTheme {
   textFamily?: FontFamily;
   colors(variant: string): VariantColors;
   type(role: string): TypeStyle;
-  elevation(level: number): ShadowSpec;
+  elevation(level: number): ShadowSpec[];
   shape(scale: string): number;
   /** Syntax ink for one code token kind (C# `IAppTheme.Code`). */
   code(kind: string): ColorToken;

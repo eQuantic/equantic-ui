@@ -165,13 +165,14 @@ export class StyleDiff {
   backdropBlur?: StyleDiffValue['backdropBlur'];
   /** The transform while active, replacing the base's (C# `StyleDiff.Transform`). */
   transform?: StyleDiffValue['transform'];
-  /** The custom shadows while active, replacing the base's (C# `StyleDiff.Shadows`). */
+  /** The box's own shadows while active, replacing the base's (C# `StyleDiff.Shadows`). */
   shadows?: StyleDiffValue['shadows'];
 
   constructor(config?: StyleDiffValue) {
     if (!config) return;
     Object.assign(this, config);
     if (config.background !== undefined) this.background = sized(Brush.from(config.background));
+    drawable(this.shadows as ShadowSpec[] | null | undefined);
   }
 }
 
@@ -200,12 +201,15 @@ export class TextRun {
 
 /** Mirror of the C# `ShadowSpec` record struct — positional constructor, like the transpiler emits. */
 export class ShadowSpec {
+  offsetX: number;
   offsetY: number;
   blur: number;
   spread: number;
   color: ColorTokenValue;
+  inner = false;
 
-  constructor(offsetY = 0, blur = 0, spread = 0, color?: ColorTokenValue, config?: EqConfig) {
+  constructor(offsetX = 0, offsetY = 0, blur = 0, spread = 0, color?: ColorTokenValue, config?: EqConfig) {
+    this.offsetX = offsetX;
     this.offsetY = offsetY;
     this.blur = blur;
     this.spread = spread;
@@ -295,10 +299,8 @@ export class BoxStyle {
   aspectRatio = 0;
   /** Spec S3 frosted glass (0 = none). */
   backdropBlur = 0;
-  /** Custom shadow (glow/halo — full spec; null = none), composed list, and the glossy inner highlight. */
-  shadow?: ShadowSpec | null;
+  /** The box's own shadows, the first on top (C# `BoxStyle.Shadows`, #2482); null = none. */
   shadows: ShadowSpec[] | null = null;
-  insetHighlight?: ColorTokenValue | null;
   /** Element blur (this box's own pixels). */
   blur = 0;
   /** Spec S6: animates changes to the covered channels (null = snap). */
@@ -326,6 +328,7 @@ export class BoxStyle {
     this.maxHeight = SizeValue.from(maxHeight) ?? SizeValue.hug;
     // A bare token passed through C#'s conversion is the solid C# made, and a tile sized by neither is refused.
     if (this.background !== undefined) this.background = sized(Brush.from(this.background));
+    drawable(this.shadows);
     // The C# `Collapsed` init accessor's refusals: only one plain colour interpolates, and a border width moves layout.
     const collapsed = Brush.from(this.collapsed?.background);
     if (collapsed != null && !(collapsed.brushKind === 'solid' && collapsed.area === 'border' && collapsed.clipTo === 'border')) {
@@ -1921,6 +1924,17 @@ function sized<T extends Brush | null | undefined>(brush: T): T {
   return brush;
 }
 
+/** A list of shadows about to be kept (C# `ShadowSpec.Drawable`): a blur below zero, or one that is not a number, is
+ * refused where the list enters a box or a state's diff. */
+function drawable<T extends readonly ShadowSpec[] | null | undefined>(shadows: T): T {
+  for (const shadow of shadows ?? []) {
+    if (!(shadow.blur >= 0)) {
+      throw exception('System.ArgumentOutOfRangeException', "A shadow's blur is zero or more. (Parameter 'Shadows')");
+    }
+  }
+  return shadows;
+}
+
 /**
  * Mirror of the C# `ArtworkPattern` (#1937): what a drawing tile and an image tile share — the size,
  * the repetition per axis and the position. The C# init accessors' refusals run once the config is
@@ -3201,4 +3215,4 @@ hashesByValue(
 );
 
 /** A part look builds boxes and diffs, and cannot import this module (it is imported by the design system it is part of). */
-bindStyleClasses({ BoxStyle, StyleDiff, Brush, SolidBrush });
+bindStyleClasses({ BoxStyle, StyleDiff, Brush, SolidBrush, ShadowSpec });

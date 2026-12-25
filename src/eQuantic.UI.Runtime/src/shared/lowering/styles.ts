@@ -326,55 +326,128 @@ export function appendAtomic(node: HtmlNode, entries: StyleEntries): void {
 /** The focus ring's place in a shadow list: the C# `TokenCss.RingSlot` (#508). */
 export const RING_SLOT = 'var(--eq-ring, 0 0 #0000)';
 
-/** One shadow in the C# `TokenCss.Shadow` spelling. */
-function shadowValue(spec: ShadowSpecValue): string {
-  return `0 ${px(spec.offsetY)} ${px(spec.blur)} ${px(spec.spread)} ${tokenValue(spec.color)}`;
+/**
+ * `RING_SLOT` as wide as the ring it holds, two shadows, for a box with an inner shadow: CSS does not interpolate two
+ * lists whose kinds differ at one position (C# `TokenCss.WideRingSlot`, #2482).
+ */
+export const WIDE_RING_SLOT = 'var(--eq-ring, 0 0 #0000, 0 0 #0000)';
+
+/** One layer of a box's `box-shadow` list, its colour already CSS (C# `ShadowLayer`). */
+export interface ShadowLayer {
+  readonly inner: boolean;
+  readonly offsetX: number;
+  readonly offsetY: number;
+  readonly blur: number;
+  readonly spread: number;
+  readonly color: string;
+}
+
+/** A layer of no size and no colour, outer or inner: what CSS pads a shorter list with (C# `ShadowLayer.Blank`). */
+export function blankLayer(inner: boolean): ShadowLayer {
+  return { inner, offsetX: 0, offsetY: 0, blur: 0, spread: 0, color: 'transparent' };
 }
 
 /** The C# `ShadowSpec.IsNone`: no offset, no blur, no spread, so nothing to draw. */
 function isNoShadow(spec: ShadowSpecValue): boolean {
-  return spec.blur === 0 && spec.offsetY === 0 && spec.spread === 0;
+  return spec.offsetX === 0 && spec.offsetY === 0 && spec.blur === 0 && spec.spread === 0;
+}
+
+/** The layer as CSS writes it: `x y blur spread colour`, after `inset` for an inner one (C# `ShadowLayer.Css`). */
+function layerCss(layer: ShadowLayer): string {
+  return `${layer.inner ? 'inset ' : ''}${px(layer.offsetX)} ${px(layer.offsetY)} ${px(layer.blur)} ${px(layer.spread)} ${layer.color}`;
+}
+
+/** The C# `ShadowLayer.Of`: the box's own shadows, then its elevation's, the outer layers first and then the inner. */
+export function shadowLayers(elevation: number, shadows: readonly ShadowSpecValue[] | null | undefined): ShadowLayer[] {
+  const outer: ShadowLayer[] = [];
+  const inner: ShadowLayer[] = [];
+  const add = (list: readonly ShadowSpecValue[] | null | undefined): void => {
+    if (!list) return;
+    for (const spec of list) {
+      if (isNoShadow(spec)) continue;
+      (spec.inner ? inner : outer).push({
+        inner: !!spec.inner,
+        offsetX: spec.offsetX,
+        offsetY: spec.offsetY,
+        blur: spec.blur,
+        spread: spec.spread,
+        color: tokenValue(spec.color),
+      });
+    }
+  };
+  add(shadows);
+  if (elevation > 0) add(getPhotonTheme().elevation(elevation));
+  return [...outer, ...inner];
+}
+
+/** What every `box-shadow` list of one box is written to (C# `ShadowSlots`). */
+export interface ShadowSlots {
+  readonly hasInner: boolean;
+  readonly outer: number;
+}
+
+/** The slots of a box: what its own list and the lists its states and its collapsed look write in its place call for. */
+export function slotsOf(style: BoxStyleValue): ShadowSlots {
+  let hasInner = false;
+  let outer = 0;
+  const count = (layers: ShadowLayer[]): void => {
+    let outers = 0;
+    for (const layer of layers) {
+      if (layer.inner) hasInner = true;
+      else outers++;
+    }
+    outer = Math.max(outer, outers);
+  };
+  count(shadowLayers(style.elevation ?? 0, style.shadows));
+  for (const diff of [style.hover, style.focus, style.pressed, style.scrolled, style.collapsed])
+    if (diff && (diff.elevation != null || diff.shadows != null))
+      count(shadowLayers(diff.elevation ?? style.elevation ?? 0, diff.shadows ?? style.shadows));
+  return { hasInner, outer };
+}
+
+/** The list as CSS writes it (C# `ShadowSlots.Css`): the ring's slot, the outer layers, the blank ones the box's other
+ * lists call for, then the inner layers. */
+function slotsCss(slots: ShadowSlots, layers: ShadowLayer[]): string {
+  const parts = [slots.hasInner ? WIDE_RING_SLOT : RING_SLOT];
+  const outer = layers.filter((layer) => !layer.inner);
+  parts.push(...outer.map(layerCss));
+  if (slots.hasInner)
+    for (let blank = outer.length; blank < slots.outer; blank++) parts.push(layerCss(blankLayer(false)));
+  parts.push(...layers.filter((layer) => layer.inner).map(layerCss));
+  return parts.join(', ');
+}
+
+/** A list of shadows as a box-shadow value, the first on top, `none` for a list with none (C# `TokenCss.Shadows`). */
+export function shadowsValue(shadows: readonly ShadowSpecValue[]): string {
+  const layers = shadows.filter((spec) => !isNoShadow(spec)).map((spec) =>
+    layerCss({ ...spec, inner: !!spec.inner, color: tokenValue(spec.color) }),
+  );
+  return layers.length > 0 ? layers.join(', ') : 'none';
 }
 
 /**
- * The C# `ShadowList`: the elevation's shadow, the custom shadow, the custom list, then the inset
- * highlight, in that order, skipping a shadow with nothing to draw. Both producers write the same
- * string, because the class a declaration hashes to is how hydration recognises the server's markup.
+ * The C# `ShadowList`: the ring's slot, then the outer layers and the inner ones, each the box's own before its
+ * elevation's, a shadow with nothing to draw left out. Both producers write the same string, because the class a
+ * declaration hashes to is how hydration recognises the server's markup.
  */
-export function shadowList(
-  elevation: number,
-  shadow: ShadowSpecValue | null | undefined,
-  shadows: ShadowSpecValue[] | null | undefined,
-  inset: ColorTokenValue | null | undefined,
-): string | undefined {
+export function shadowList(style: BoxStyleValue): string | undefined {
   // Most boxes have no shadow at all, and every box asks (C# twin).
-  if (elevation <= 0 && !shadow && !(shadows && shadows.length > 0) && !inset) return undefined;
-  const parts: string[] = [];
-  if (elevation > 0) {
-    const spec = getPhotonTheme().elevation(elevation);
-    if (spec && !isNoShadow(spec)) parts.push(shadowValue(spec));
-  }
-  if (shadow && !isNoShadow(shadow)) parts.push(shadowValue(shadow));
-  if (shadows) for (const entry of shadows) if (!isNoShadow(entry)) parts.push(shadowValue(entry));
-  if (inset) parts.push(`inset 0 1px 0 ${tokenValue(inset)}`);
+  if ((style.elevation ?? 0) <= 0 && !(style.shadows && style.shadows.length > 0)) return undefined;
+  const layers = shadowLayers(style.elevation ?? 0, style.shadows);
   // The focus ring's slot leads the list (the C# twin), so a focused control keeps its shadows.
-  return parts.length > 0 ? `${RING_SLOT}, ${parts.join(', ')}` : undefined;
+  return layers.length > 0 ? slotsCss(slotsOf(style), layers) : undefined;
 }
 
 /**
  * The C# `StateShadowList`: the list while a state is active, or undefined when the state changes no
  * shadow and the base's stands. CSS replaces box-shadow whole, so a state that changes one part
- * writes every part again; its custom shadows replace both of the base's. The ring's slot alone
+ * writes every part again; its own shadows replace the base's. The ring's slot alone
  * when nothing is left to draw (#504, #508).
  */
 function stateShadowList(style: BoxStyleValue, diff: StyleDiffValue): string | undefined {
   if (diff.elevation == null && diff.shadows == null) return undefined;
-  const elevation = diff.elevation ?? style.elevation ?? 0;
-  const list =
-    diff.shadows != null
-      ? shadowList(elevation, null, diff.shadows, style.insetHighlight)
-      : shadowList(elevation, style.shadow, style.shadows, style.insetHighlight);
-  return list ?? RING_SLOT;
+  const layers = shadowLayers(diff.elevation ?? style.elevation ?? 0, diff.shadows ?? style.shadows);
+  return slotsCss(slotsOf(style), layers);
 }
 
 /** A StyleDiff's set members, written over the given entries — what a simulated state does. */

@@ -113,14 +113,22 @@ public static class ThemeBridge
             Token(sb, onSelection);
         }
 
+        // Each level as its list of shadows, the first on top (#2482): [x, y, blur, spread, colour, inner].
         sb.Append(",\"elevations\":[");
         for (var level = 0; level <= 5; level++)
         {
             if (level > 0) sb.Append(',');
-            var e = theme.Elevation(level);
-            sb.Append('[').Append(Num(e.OffsetY)).Append(',').Append(Num(e.Blur)).Append(',')
-              .Append(Num(e.Spread)).Append(',');
-            Token(sb, e.Color);
+            var shadows = theme.Elevation(level);
+            sb.Append('[');
+            for (var i = 0; i < shadows.Count; i++)
+            {
+                if (i > 0) sb.Append(',');
+                var shadow = shadows[i];
+                sb.Append('[').Append(Num(shadow.OffsetX)).Append(',').Append(Num(shadow.OffsetY)).Append(',')
+                  .Append(Num(shadow.Blur)).Append(',').Append(Num(shadow.Spread)).Append(',');
+                Token(sb, shadow.Color);
+                sb.Append(',').Append(shadow.Inner ? "true" : "false").Append(']');
+            }
             sb.Append(']');
         }
         sb.Append(']');
@@ -367,6 +375,9 @@ public static class ThemeBridge
             case ThemeBrush themeBrush:
                 ThemeBrushJson(sb, themeBrush, writeRecord);
                 break;
+            case IReadOnlyList<ThemeShadow> shadows:
+                ThemeShadowsJson(sb, shadows);
+                break;
             case CornerRadii corners:
                 sb.Append('[').Append(Num(corners.TopLeft)).Append(',').Append(Num(corners.TopRight)).Append(',')
                   .Append(Num(corners.BottomRight)).Append(',').Append(Num(corners.BottomLeft)).Append(']');
@@ -485,6 +496,23 @@ public static class ThemeBridge
         sb.Append(']');
         if (brush.Opacity != 1f) sb.Append(",\"opacity\":").Append(Exact(brush.Opacity));
         sb.Append('}');
+    }
+
+    /// <summary>A part look's shadows (#2482), each <c>[x, y, blur, spread, colour, inner]</c>, its colour as
+    /// <see cref="ThemeColorJson"/> writes a part's. <c>theme-slots.ts</c> reads them (<c>slotThemeShadows</c>).</summary>
+    private static void ThemeShadowsJson(StringBuilder sb, IReadOnlyList<ThemeShadow> shadows)
+    {
+        sb.Append('[');
+        for (var i = 0; i < shadows.Count; i++)
+        {
+            if (i > 0) sb.Append(',');
+            var shadow = shadows[i];
+            sb.Append('[').Append(Num(shadow.OffsetX)).Append(',').Append(Num(shadow.OffsetY)).Append(',')
+              .Append(Num(shadow.Blur)).Append(',').Append(Num(shadow.Spread)).Append(',');
+            ThemeColorJson(sb, shadow.Color);
+            sb.Append(',').Append(shadow.Inner ? "true" : "false").Append(']');
+        }
+        sb.Append(']');
     }
 
     private static void Comma(ref bool first, StringBuilder sb) => Comma(sb, ref first);

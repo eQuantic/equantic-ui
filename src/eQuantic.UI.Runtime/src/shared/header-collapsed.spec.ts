@@ -117,8 +117,8 @@ describe('a box blends into its collapsed look as its header collapses', () => {
   // transparent shadow of no size. The focus ring's slot leads both.
   it('pads a shadow list as CSS pads it', () => {
     const style = new BoxStyle({
-      shadows: [new ShadowSpec(2, 4, 0, solid(1))],
-      collapsed: new StyleDiff({ shadows: [new ShadowSpec(4, 8, 0, solid(3)), new ShadowSpec(1, 2, 3, solid(4))] }),
+      shadows: [new ShadowSpec(0, 2, 4, 0, solid(1))],
+      collapsed: new StyleDiff({ shadows: [new ShadowSpec(0, 4, 8, 0, solid(3)), new ShadowSpec(0, 1, 2, 3, solid(4))] }),
     });
 
     expect(collapsed(style)).toBe(
@@ -129,7 +129,7 @@ describe('a box blends into its collapsed look as its header collapses', () => {
   });
 
   it('fades a shadow that goes to nothing', () => {
-    const style = new BoxStyle({ shadows: [new ShadowSpec(2, 4, 0, solid(1))], collapsed: new StyleDiff({ shadows: [] }) });
+    const style = new BoxStyle({ shadows: [new ShadowSpec(0, 2, 4, 0, solid(1))], collapsed: new StyleDiff({ shadows: [] }) });
 
     expect(collapsed(style)).toBe(
       `box-shadow: 0 0 #0000, 0 calc(2px + -2px * ${F}) calc(4px + -4px * ${F}) 0 ` +
@@ -142,9 +142,11 @@ describe('a box blends into its collapsed look as its header collapses', () => {
     const box = lowered(
       new BoxStyle({
         elevation: 2,
-        shadow: new ShadowSpec(1, 6, 0, solid(1)),
-        shadows: [new ShadowSpec(3, 9, 0, solid(2))],
-        insetHighlight: solid(9),
+        shadows: [
+          new ShadowSpec(0, 1, 6, 0, solid(1)),
+          new ShadowSpec(0, 3, 9, 0, solid(2)),
+          new ShadowSpec(0, 1, 0, 0, solid(9), { inner: true }),
+        ],
         collapsed: new StyleDiff({ elevation: 2 }),
       }),
     );

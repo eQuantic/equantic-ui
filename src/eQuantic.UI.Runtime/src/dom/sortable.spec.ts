@@ -19,7 +19,7 @@ import { SortPlacement$tilt } from '../shared/components/SortPlacement$tilt';
 import { SortPlacement$tiltMax } from '../shared/components/SortPlacement$tiltMax';
 import { SortWords$fill } from '../shared/components/SortWords$fill';
 import { AppThemeExtensions, SortableTheme } from '../shared/theme-slots';
-import { num, tokenValue } from '../shared/css-values';
+import { shadowsValue } from '../shared/lowering/styles';
 import { keepDimmed } from './carry';
 import { resetSortableController } from './sortable';
 import { settledUnder } from '../utils/test-reduced-motion';
@@ -252,10 +252,7 @@ describe('lists a pointer sorts', () => {
     afterEach(() => setPhotonTheme(photonTheme));
 
     /** The theme's shadow for a level, in the spelling the controller writes. */
-    const shadowFor = (level: number): string => {
-      const spec = photonTheme.elevation(level);
-      return `0 ${num(spec.offsetY)}px ${num(spec.blur)}px ${num(spec.spread)}px ${tokenValue(spec.color)}`;
-    };
+    const shadowFor = (level: number): string => shadowsValue(photonTheme.elevation(level));
 
     /** Carries card a fast to the right, leaving the pointer down, and answers the copy. */
     const carryFast = (container: HTMLElement): HTMLElement => {

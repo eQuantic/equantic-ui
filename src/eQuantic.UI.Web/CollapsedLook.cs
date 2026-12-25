@@ -15,8 +15,8 @@ namespace eQuantic.UI.Web;
 /// <item>a number or a length is <c>calc(from + (to - from) * var(--eq-collapse, 0))</c>;</item>
 /// <item>a colour is <c>color-mix(in srgb, to &lt;fraction&gt;%, from)</c>, which blends premultiplied, as Photon does;</item>
 /// <item>a transform is its components, translate then rotate then scale, as the web already lowers them;</item>
-/// <item>a shadow list is paired by position and padded with transparent shadows of no size, as CSS pads two it
-/// interpolates, the focus ring's slot leading both.</item>
+/// <item>a shadow list is paired by kind (outer, inner) and position and padded with transparent shadows of no size, as
+/// CSS pads two it interpolates, the focus ring's slot leading both.</item>
 /// </list>
 /// <para>
 /// It starts at the RESTING value and not at the header's scrolled one, because the lowering cannot know whether the
@@ -162,32 +162,40 @@ internal sealed class CollapsedLook
     }
 
     /// <summary>
-    /// The box's shadow list on its way to the collapsed one, paired by position and padded as CSS pads two lists it
-    /// interpolates: the shorter gets transparent shadows of no size, an inset one where the other's is. The collapsed
-    /// list is what the diff makes of the box's own, as a state's is (<c>StateShadowList</c>). Null where neither list
-    /// has a shadow: the ring's slot alone is not a look to blend.
+    /// The box's shadow list on its way to the collapsed one, paired by kind and then by position and padded as CSS pads two
+    /// lists it interpolates: the shorter gets transparent shadows of no size, the outer layers written before the inner
+    /// ones (#2482). The collapsed list is what the diff makes of the box's own, as a state's is (<c>StateShadowList</c>).
+    /// Null where neither list has a shadow: the ring's slot alone is not a look to blend.
     /// </summary>
     private string? ShadowBlend()
     {
         var elevation = _collapsed.Elevation ?? _resting.Elevation;
-        var resting = ShadowLayer.Of(_theme, _resting.Elevation, _resting.Shadow, _resting.Shadows, _resting.InsetHighlight);
-        var collapsed = _collapsed.Shadows is { } replaced
-            ? ShadowLayer.Of(_theme, elevation, null, replaced, _resting.InsetHighlight)
-            : ShadowLayer.Of(_theme, elevation, _resting.Shadow, _resting.Shadows, _resting.InsetHighlight);
-        var count = Math.Max(resting.Count, collapsed.Count);
-        if (count == 0) return null;
+        var resting = ShadowLayer.Of(_theme, _resting.Elevation, _resting.Shadows);
+        var collapsed = ShadowLayer.Of(_theme, elevation, _collapsed.Shadows ?? _resting.Shadows);
+        if (resting.Count == 0 && collapsed.Count == 0) return null;
 
-        var parts = new List<string>(count + 1) { TokenCss.RingSlot };
-        for (var index = 0; index < count; index++)
+        var slots = ShadowSlots.Of(_theme, _resting);
+        var parts = new List<string> { slots.HasInner ? TokenCss.WideRingSlot : TokenCss.RingSlot };
+        foreach (var inner in (ReadOnlySpan<bool>)[false, true])
         {
-            var to = index < collapsed.Count ? collapsed[index] : ShadowLayer.Nothing(resting[index]);
-            var from = index < resting.Count ? resting[index] : ShadowLayer.Nothing(to);
-            var y = Blend(from.OffsetY, to.OffsetY, "px", TokenCss.Px);
-            var blur = Blend(from.Blur, to.Blur, "px", TokenCss.Px);
-            var color = Mix(to.Color, from.Color);
-            parts.Add(to.Inset
-                ? $"inset 0 {y} {blur} {color}"
-                : $"0 {y} {blur} {Blend(from.Spread, to.Spread, "px", TokenCss.Px)} {color}");
+            var from = resting.Where(layer => layer.Inner == inner).ToList();
+            var to = collapsed.Where(layer => layer.Inner == inner).ToList();
+            // The outer layers of a box with an inner one are as many as the most of its lists, so the blend lines up
+            // with the list a state writes over it.
+            var count = Math.Max(from.Count, to.Count);
+            if (!inner && slots.HasInner) count = slots.Outer;
+            for (var index = 0; index < count; index++)
+            {
+                var target = index < to.Count ? to[index]
+                    : index < from.Count ? ShadowLayer.Nothing(from[index]) : ShadowLayer.Blank(inner);
+                var start = index < from.Count ? from[index] : ShadowLayer.Nothing(target);
+                parts.Add(string.Join(" ",
+                    (inner ? "inset " : "") + Blend(start.OffsetX, target.OffsetX, "px", TokenCss.Px),
+                    Blend(start.OffsetY, target.OffsetY, "px", TokenCss.Px),
+                    Blend(start.Blur, target.Blur, "px", TokenCss.Px),
+                    Blend(start.Spread, target.Spread, "px", TokenCss.Px),
+                    Mix(target.Color, start.Color)));
+            }
         }
         return string.Join(", ", parts);
     }
