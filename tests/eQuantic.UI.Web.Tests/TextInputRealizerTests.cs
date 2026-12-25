@@ -113,6 +113,8 @@ public class TextInputRealizerTests
         textarea.Attributes["placeholder"].Should().Be("Describe your request…");
         textarea.Children.Single(c => c.Tag == "#text").TextContent.Should().Be("Tell us about the project");
         textarea.Attributes["style"].Should().Contain("resize: vertical");
+        Style(textarea, "margin").Should().Be("0", "Firefox gives a textarea a margin of its own above and below (#2836)");
+        Style(Render(new TextEntry("one line")).Children[0], "margin").Should().BeNull("an input has none to take away");
     }
 
     [Fact]
@@ -181,8 +183,8 @@ public class TextInputRealizerTests
     public void GeneratedStylesheet_CarriesTheEntryMechanics()
     {
         var css = ThemeStylesheet.Generate(Theme);
-        css.Should().Contain(".eq-entry { outline: none; margin: 0; }",
-            "the container shows focus, the input itself is chrome-less, and Firefox gives a textarea a margin (#2836)");
+        css.Should().Contain(".eq-entry { outline: none; }",
+            "the container shows focus, the input itself is chrome-less");
         css.Should().Contain("::placeholder { color: var(--eq-color-placeholder); opacity: 1; }",
             "an entry's placeholder is the document's, in the theme's Placeholder (#1038)");
         css.Should().Contain(".eq-announcement { position: absolute;",

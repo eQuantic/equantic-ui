@@ -518,6 +518,9 @@ public class FlutterParityPinTests
         ["MediaQuery.viewInsets"] = () => HasMember("PhotonHost", "ViewInsets"),
         ["TextField.keyboardType"] = () => HasMember("TextEntry", "Kind") && Has("TextEntryKind")
             && HasMember("TextEntryKind", "SignedNumber") && HasMember("TextEntryKind", "SignedDecimal"),
+        // DIFFERENT: one number for the height, refused where it hides what is typed, and no least and most (#2836).
+        ["TextField.maxLines"] = () => HasMember("TextEntry", "Lines") && HasMember("TextInput", "Lines")
+            && HasMember("FormInput", "Lines") && !HasMember("TextEntry", "MinLines"),
         ["InputDecoration.prefixText"] = () => HasMember("TextInput", "Prefix") && HasMember("TextInput", "Suffix")
             && Has("MoneyInput") && Has("NumberInput"),
 

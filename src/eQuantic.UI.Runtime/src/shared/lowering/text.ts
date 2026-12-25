@@ -72,7 +72,8 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
     background: 'none',
     border: 'none',
     color: tokenValue(context.textPrimary),
-    ...(multiline ? { resize: 'vertical' } : {}),
+    // Firefox gives a textarea a margin of its own above and below, which the lines have no use for (#2836).
+    ...(multiline ? { resize: 'vertical', margin: '0' } : {}),
   });
   prependClass(input, `eq-entry eq-type-${node.role.toLowerCase()}`);
   if (multiline) {

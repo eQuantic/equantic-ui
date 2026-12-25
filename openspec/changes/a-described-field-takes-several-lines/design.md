@@ -82,6 +82,7 @@ have to write the same wrong one.
 ## Risks / Trade-offs
 
 - [Firefox drew a `<textarea>` taller than its rows where its scrollbar takes room] → the browser spec measures the box in
-  Firefox and in Chromium.
+  Firefox and in Chromium. Firefox 146 draws the rows and nothing more, and gives the element a margin of 1px above and
+  below, which the entry of several lines takes away.
 - [A person drags the corner of a `<textarea>`] → the box hugs the entry, so it grows with it, and is never less tall than a
   field of one line.
