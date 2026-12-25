@@ -66,6 +66,57 @@ public class InheritedStaticConformanceTests
             public override VisualNode Build(ComponentContext context) => new Text("a", TypeRole.BodyM);
         }
         public class Wide : Card { }
+        // A static of the derived class's own, which holds nothing until it is written: sealed, generic, and private.
+        public class Tag
+        {
+            public static string Label => field ??= "tag";
+            public static string? Title { get; set => field = value; }
+            public static int Next => ++field;
+            public static int Seen;
+            private static string? Own => field ??= "tag";
+            public static string? OfTag() => Own;
+        }
+        public sealed class Tab : Tag
+        {
+            public new static string Label => field ??= "tab";
+            public new static string? Title { get; set => field = value; }
+            public new static int Next => ++field;
+            public new static int Seen = 40;
+            private static string? Own => field ??= "tab";
+            public static string? OfTab() => Own;
+        }
+        public class Pin<T> : Tag { public new static string Label => field ??= "pin"; }
+        public abstract class Bell : StatelessComponent
+        {
+            public static event Action<int>? Rang;
+            public static string Mark => field ??= "bell";
+            public static bool Heard() => Rang is not null;
+        }
+        public sealed class Chime : Bell
+        {
+            public new static event Action<int>? Rang;
+            public new static string Mark => field ??= "chime";
+            public static bool Any() => Rang is not null;
+            public override VisualNode Build(ComponentContext context) => new Text("c", TypeRole.BodyM);
+        }
+        // Two names every JavaScript class has of its own.
+        public class Named { public static string Name = "b"; public static int Length(string text) => text.Length; }
+        public class Nick : Named { }
+        public class Pet : Nick { }
+        public class Self : Named { public new static string Name = "s"; }
+        public record Span { public static int Length { get; set; } = 4; public static event Action? Name; public static void Say() => Name?.Invoke(); }
+        public record Reach : Span;
+        public abstract class Titled : StatelessComponent { public static string Name { get; set; } = "t"; }
+        public class Sub : Titled { public override VisualNode Build(ComponentContext context) => new Text("s", TypeRole.BodyM); }
+        public class Kept<T> { public static readonly string Name = "k"; }
+        public class Whole : Kept<int> { }
+        // An element of the page.
+        public class Box : eQuantic.UI.Web.HtmlElement
+        {
+            public static int Count { get; set; }
+            public override eQuantic.UI.Web.HtmlNode Render() { return new eQuantic.UI.Web.HtmlNode { Tag = "i", TextContent = "b" }; }
+        }
+        public class Tall : Box { }
         namespace App { public class Room : Bag { } }
         """;
 
@@ -114,6 +165,19 @@ public class InheritedStaticConformanceTests
     // A component's, a record's, and a constant.
     [InlineData("Wide.Drawn += 2; Card.Drawn++; return Wide.Drawn + \"|\" + Card.Drawn;")]
     [InlineData("Star.Made++; Mark.Made++; return Star.Made + \"|\" + Mark.Made + \"|\" + Kid.Most;")]
+    [InlineData("Tall.Count++; Box.Count += 2; return Box.Count + \"|\" + Tall.Count;")]
+    // One the derived class declares again, which its base's never takes: a store that starts at null, a count, a field, an event.
+    [InlineData("var k = Tab.Label; return Tag.Label + \"|\" + k + \"|\" + Pin<int>.Label;")]
+    [InlineData("var b = Tag.Label; return b + \"|\" + Tab.Label + \"|\" + Pin<int>.Label;")]
+    [InlineData("Tab.Title = \"k\"; var a = Tag.Title; Tag.Title = \"b\"; return (a ?? \"none\") + \"|\" + Tab.Title + \"|\" + Tag.Title;")]
+    [InlineData("var k = Tab.OfTab(); return k + \"|\" + Tag.OfTag() + \"|\" + Tab.Next + Tab.Next + Tag.Next;")]
+    [InlineData("Tab.Seen++; Tag.Seen++; return Tab.Seen + \"|\" + Tag.Seen;")]
+    [InlineData("Chime.Rang += n => { }; return Chime.Any() + \"|\" + Bell.Heard() + \"|\" + Chime.Mark + \"|\" + Bell.Mark;")]
+    // One called as JavaScript calls a name and a length of its own.
+    [InlineData("var a = Nick.Name; Nick.Name = \"x\"; Pet.Name += \"y\"; return a + \"|\" + Named.Name + \"|\" + Pet.Name + \"|\" + Pet.Length(\"abc\");")]
+    [InlineData("Self.Name += \"w\"; return Self.Name + \"|\" + Named.Name + \"|\" + Self.Length(\"ab\");")]
+    [InlineData("var said = 0; Reach.Length += 2; Reach.Name += () => said++; Span.Say(); return Span.Length + \"|\" + Reach.Length + \"|\" + said;")]
+    [InlineData("Sub.Name += \"d\"; return Titled.Name + \"|\" + Sub.Name + \"|\" + Whole.Name;")]
     public void AStaticIsOne_WhicheverClassItIsNamedThrough(string statements)
     {
         ModuleGraph.AssertSameAsDotNet(Source, false, ("case", statements));

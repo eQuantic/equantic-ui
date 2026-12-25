@@ -1148,6 +1148,10 @@ where nothing else orders the type's statics. A static that a derived
 type declares again with `new` SHALL be that type's own. A static of a generic class that is not static SHALL stay where the
 derived type's name finds it, since .NET keeps one for each closed type and the class has one twin (#2813).
 
+The store of a type's own static SHALL be on that type from the start, at its type's zero where nothing else starts it, so
+its first write never reaches the one a base holds under the same name. A static named `Name` or `Length`, two names every
+JavaScript class has of its own, SHALL be handed on by the twin of each type that derives from the one that declares it.
+
 #### Scenario: A write through a derived class's name
 
 - **WHEN** `class Bag { public static string? Shared; }` and `class Kid : Bag { }`, and `Bag.Shared = ""; Kid.Shared += "a";`
@@ -1186,3 +1190,14 @@ derived type's name finds it, since .NET keeps one for each closed type and the 
 
 - **WHEN** `Bag` declares `static int Twice { get; set => field = value * 2; }`, and `Kid.Twice = 3;` runs
 - **THEN** `Bag.Twice` and `Kid.Twice` are both 6
+
+#### Scenario: A derived class's own store
+
+- **WHEN** `Bag` declares `static string Label => field ??= "bag"`, a sealed `Kid : Bag` declares
+  `new static string Label => field ??= "kid"`, and `Kid.Label` is read before `Bag.Label`
+- **THEN** they are `kid` and `bag`, as .NET answers
+
+#### Scenario: A static every JavaScript class has a name for
+
+- **WHEN** `Bag` declares `static string Name = "b"` and `static int Length(string text)`, and `Kid.Name = "x"` runs
+- **THEN** `Bag.Name` is `x`, and `Kid.Length("abc")` is 3, where the write threw and the call was of a number

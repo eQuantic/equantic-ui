@@ -17,7 +17,13 @@ a read.
   module that names one through a derived class names what the C# names, as it did.
 - A type nothing derives from (a sealed or static class, a struct) and a static only the initialization writes keep their
   fields.
-- One that a derived class declares again with `new` stays its own.
+- One whose writes are private keeps its field, unless its own class names it through a derived one: `FocusNode`'s count of
+  requests is the SDK's own case.
+- One that a derived class declares again with `new` stays its own, and its store is on that class from the start: made by
+  its first write, a store that starts at null was the base's.
+- A base's static named `Name` or `Length` is handed on by the twin of each class that derives from it, since JavaScript
+  gives every class one of its own.
+- The statics of a class over `HtmlElement` follow the same rule, and initialize in order as any type's do.
 - A generic class is left as it was. It has one twin for all its closed types (#2813), whose statics .NET keeps apart, and
   `Users : Store<Users>` and `Orders : Store<Orders>` would count together.
 
@@ -32,5 +38,5 @@ name and no import.
 ## Impact
 
 - Affected specs: `transpiler-classes`.
-- Affected code: `TypeInitializer`. No twin of the SDK's libraries changes: none of their classes that can be derived from has
-  a static C# can write.
+- Affected code: `TypeInitializer`, `TypeScriptEmitter`, `RecordTypeEmitter`, `StaticsAClassHides`. No twin of the SDK's
+  libraries changes: the one static of theirs C# can write in a class that can be derived from is private.
