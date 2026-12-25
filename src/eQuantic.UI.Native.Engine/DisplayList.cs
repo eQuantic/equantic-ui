@@ -361,6 +361,9 @@ public sealed class DisplayListBuilder
     /// <summary>Under a <see cref="PushPaintTransform"/>, the current transform without it: where a shape is placed,
     /// and so the pixels its edges land on. Null where nothing but its place moves it.</summary>
     private Matrix2D? _placed;
+
+    /// <summary>Whether a <see cref="PushPaintTransform"/> moves what is drawn now from where it is placed.</summary>
+    internal bool MovesPaint => _placed is not null;
     private RRect? _clip;
 
     public void Clear(Color color) =>
