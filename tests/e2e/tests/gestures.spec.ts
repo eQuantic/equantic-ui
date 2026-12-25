@@ -11,6 +11,7 @@ import { test, expect, type CDPSession, type Page } from '@playwright/test';
  * context with touch, which Chromium turns into its own gestures and scrolls, as a phone's finger is; the arena's
  * cases are `gesture-arena.spec.ts`'s, and its rule is `gesture-arena.fixture.json`'s on both targets.
  */
+// Firefox too: a link inside a gesture is one of its cases, and the two engines do not send its clicks alike (#2756).
 
 /** What the page saw of a finger: every `touchmove` (cancelable, prevented), every `pointercancel`. */
 interface Seen {
