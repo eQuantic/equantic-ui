@@ -11,6 +11,7 @@ export class AppBar extends StatelessComponent {
 
     constructor(title?: any, leading: any = null, actions: any = null, style: any = null, headingLevel: any = 1, props?: any) {
         super();
+        if (this.headingLevel === undefined) this.headingLevel = 0;
         this.title = title;
         this.leading = leading;
         this.actions = actions;
