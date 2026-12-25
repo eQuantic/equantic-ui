@@ -205,6 +205,7 @@ public static class Touch
     /// notch — the rule lives here, where it can be stated and tested, rather than inside a shell's
     /// event interop where nobody can see it.
     /// </summary>
+    [ServerOnly]
     public static float WheelTravel(float delta, bool precise) =>
         precise ? delta : delta * WheelLine;
 }

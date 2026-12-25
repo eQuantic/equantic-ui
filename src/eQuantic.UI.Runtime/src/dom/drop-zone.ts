@@ -99,7 +99,7 @@ function dropIn(
     stepOf(zone),
   );
   const pointer = new Point(rtl ? box.right - x : x - box.left, y - box.top);
-  return new ZoneDrop(id, from, zone.getAttribute('data-eq-zone-id') ?? '', position, { pointer });
+  return Object.assign(new ZoneDrop(id, from, zone.getAttribute('data-eq-zone-id') ?? '', position), { pointer });
 }
 
 /** The zone's guard, asked through its element: the lowering answers in the event's detail. */
@@ -281,7 +281,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
       stepOf(zone),
     );
     const pointer = new Point(position.x + size.width / 2, position.y + size.height / 2);
-    return new ZoneDrop(id, from, zone.getAttribute('data-eq-zone-id') ?? '', position, {
+    return Object.assign(new ZoneDrop(id, from, zone.getAttribute('data-eq-zone-id') ?? '', position), {
       pointer,
     });
   };

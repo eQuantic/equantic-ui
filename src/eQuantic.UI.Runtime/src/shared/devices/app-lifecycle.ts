@@ -8,6 +8,7 @@
  */
 
 import type { AppLifecycleStateValue } from '../enums.generated';
+import { throwIfNull } from '../../utils/guards';
 
 interface Subscription {
   dispose(): void;
@@ -27,6 +28,7 @@ export class AppLifecycleRelay {
   }
 
   subscribe(onChanged: (state: AppLifecycleStateValue) => void): Subscription {
+    throwIfNull(onChanged, 'onChanged');
     // A Set would hear a callback subscribed twice once: wrapped, each subscription is its own, as in C#.
     const listener = (state: AppLifecycleStateValue) => onChanged(state);
     this.listeners.add(listener);
