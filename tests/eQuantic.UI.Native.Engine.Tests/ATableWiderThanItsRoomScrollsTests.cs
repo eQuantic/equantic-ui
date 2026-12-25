@@ -254,6 +254,26 @@ public class ATableWiderThanItsRoomScrollsTests
         }
     }
 
+    /// <summary>A wheel turned down over the table is the page's, and one turned sideways the table's (#2761).</summary>
+    [Fact]
+    public void AWheelOverTheTable_ScrollsThePage_AndASidewaysOneTheTable()
+    {
+        var page = new Column(gap: 0) { Width = SizeValue.Fill };
+        page.Add(PaymentsTable());
+        page.Add(new Box(new BoxStyle { Width = 100, Height = 900 }));
+        var down = 0f;
+        var host = Open(new ScrollView(page) { Width = SizeValue.Fill, Height = 600, OnScrolled = offset => down = offset }, 314);
+        var customer = Rows(Draw(host))[1][1].Bounds.Center;
+
+        host.ScrollBy(customer.X, customer.Y, 0, 60).Should().BeTrue();
+        var root = Draw(host, 32);
+        (down, Across(root)).Should().Be((60, 0));
+
+        host.ScrollBy(customer.X, customer.Y, 40, 0).Should().BeTrue();
+        root = Draw(host, 48);
+        (down, Across(root)).Should().Be((60, 40));
+    }
+
     /// <summary>A finger on a column's handle resizes the column: the handle is the nearer gesture, and the table keeps its place.</summary>
     [Fact]
     public void ADragOnAColumnsHandle_ResizesIt_AndDoesNotScrollTheTable()
