@@ -10,6 +10,7 @@ jobs:
       max-parallel: 1
       matrix:
         branch:
+          - fix/a-scroll-view-inside-another-leaves-it-its-own
           - fix/a-gesture-that-won-follows-no-link
           - fix/a-picture-or-a-link-can-be-grabbed
           - fix/the-browser-writes-what-the-server-writes
