@@ -49,7 +49,7 @@ internal static class OutParameters
     /// place, or is reported as untranslatable.
     /// </summary>
     public static bool HandsBack(IMethodSymbol? method) => method is { ContainingType: { } declaring }
-        && (method.Locations.Any(location => location.IsInSource) || declaring.IsFramework());
+        && (method.Locations.Any(location => location.IsInSource) || declaring.HasARuntimeTwin());
 
     /// <summary>An `out` parameter is not passed IN, so it leaves the JS signature; a `ref` one is
     /// read before it is written, so it stays.</summary>
