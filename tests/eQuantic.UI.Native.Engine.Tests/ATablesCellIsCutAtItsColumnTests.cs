@@ -166,6 +166,23 @@ public class ATablesCellIsCutAtItsColumnTests
         text.Shown.Right.Should().Be(cell.Right);
     }
 
+    /// <summary>An amount written as a text of several lines breaks in its cell, as any word wider than its text does (#2912),
+    /// so none of it is cut.</summary>
+    [Fact]
+    public void AnAmountOfSeveralLines_BreaksInItsCell()
+    {
+        var table = new DataTable([new("Customer", GridTrack.Flex()), new("Amount", GridTrack.Fixed(72), TextAlignment.End)],
+            [new DataRow("a", [new Text("Ana"), new Text("$12,480.00", TypeRole.BodyM)])]);
+
+        var frame = Draw(Open(table, 300));
+
+        var cell = frame.Rows[1][1];
+        var amount = frame.In(cell).Should().ContainSingle().Subject;
+        amount.IsCut.Should().BeFalse();
+        amount.Whole.Left.Should().BeGreaterThanOrEqualTo(cell.Bounds.Left + Space.S3);
+        amount.Whole.Height.Should().Be(2 * PhotonTheme.Instance.Type(TypeRole.BodyM).LineHeight);
+    }
+
     /// <summary>What an app writes for a name that ends in an ellipsis rather than in the middle of a letter: a text of one
     /// line, which a line shortens to the room its cell has.</summary>
     [Theory]
