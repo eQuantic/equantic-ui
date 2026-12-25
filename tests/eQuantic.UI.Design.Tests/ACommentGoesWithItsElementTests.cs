@@ -851,24 +851,9 @@ public sealed class ACommentGoesWithItsElementTests : IClassFixture<ACommentGoes
 
         public string Text(string source, string value) => Origin(source, $"Text(\"{value}\")");
 
-        public string Origin(string source, string fragment)
-        {
-            var at = source.IndexOf(fragment, StringComparison.Ordinal);
-            at.Should().BeGreaterThanOrEqualTo(0, $"the screen should contain '{fragment}'");
-            var lines = SourceText.From(source).Lines;
-            var (start, end) = (lines.GetLinePosition(at), lines.GetLinePosition(at + fragment.Length));
-            return $"{Probe}|{start.Line}:{start.Character}|{end.Line}:{end.Character}";
-        }
+        public string Origin(string source, string fragment) => ScreenText.Origin(Probe, source, fragment);
 
-        public static string Apply(string source, EditResult edit)
-        {
-            var text = SourceText.From(source);
-            return text.Replace(
-                TextSpan.FromBounds(
-                    text.Lines[edit.StartLine].Start + edit.StartColumn,
-                    text.Lines[edit.EndLine].Start + edit.EndColumn),
-                edit.NewText).ToString();
-        }
+        public static string Apply(string source, EditResult edit) => ScreenText.Apply(source, edit);
 
         /// <summary>What an origin names in a text, exactly.</summary>
         public static string At(string source, string? origin)
