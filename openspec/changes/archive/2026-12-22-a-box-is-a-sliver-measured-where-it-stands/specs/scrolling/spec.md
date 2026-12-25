@@ -194,12 +194,12 @@ SHALL leave its offset where it is.
 ### Requirement: A scroll view takes a correction of its offset
 
 `ScrollView.OffsetCorrection` SHALL be the running total of what the content before the view's offset has grown by. The
-view SHALL move its offset by each change of it, once, and SHALL move nothing for the first value it states. A view that
-states none, the default, SHALL take no correction. A
+view SHALL move its offset by each change of it, once, and SHALL move nothing for the first value it states, nor for the
+one it turns to the other axis with. A view that states none, the default, SHALL take no correction. A
 scroll in flight SHALL go on, its destination moved by the same amount. The offset it goes to SHALL be reported through
 `OnScrolled` and clamped to what the content can scroll, and what the clamp refuses SHALL be let go: it moves nothing with
-a later change, nor under a finger that is scrolling the view. When content that shrank has pulled the view back to its end
-since the view was last heard, the change SHALL be counted from where the view stood before that. A finger that scrolls
+a later change, nor under a finger that is scrolling the view. When content that shrank, or the shorter content of an
+element that replaced the view's own, has pulled the view back to its end since the view was last heard, the change SHALL be counted from where the view stood before that. A finger that scrolls
 the view SHALL move it from where it stands, whether it pressed before the end came nearer, between that and the
 correction, or after both.
 
@@ -235,6 +235,18 @@ correction, or after both.
 - **WHEN** a view on Photon stands at its end, 2800 points, its content shrinks by 200 so it is pulled back to 2600, a finger
   presses it, a correction of -200 arrives with the next build, and the finger drags the content down by 30
 - **THEN** it stands at 2570
+
+#### Scenario: A correction in another element
+
+- **WHEN** a `ScrollView` stands at 2750 of 2800 points, the window crosses a threshold that draws it in the other arm of an
+  `AdaptiveNode`, whose content ends at 2600, and a correction of -200 arrives with the next build
+- **THEN** it stands at 2550, on the web and on Photon
+
+#### Scenario: A view that turns
+
+- **WHEN** a vertical `ScrollView` with an `Offset` of 1000 took a correction of 200, is built again as a horizontal one with
+  a total of 500, and then with one of 560
+- **THEN** it stands at 1000 across, and then at 1060, on the web and on Photon
 
 #### Scenario: A correction after the end came nearer
 

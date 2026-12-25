@@ -5,7 +5,7 @@
 
 import type { NodeKind } from '../node-kinds.generated';
 import { componentStrategy, inheritedStrategy } from './tree';
-import { adaptiveStrategy, anchoredStrategy, boxStrategy, flexStrategy, flexibleStrategy, gridStrategy, layoutIdStrategy, overlayStrategy, pinnedStrategy, positionedStrategy, safeAreaStrategy, scrollViewStrategy, spacerStrategy, stackStrategy } from './containers';
+import { adaptiveStrategy, anchoredStrategy, boxStrategy, flexStrategy, flexibleStrategy, gridStrategy, layoutIdStrategy, pinnedStrategy, positionedStrategy, safeAreaStrategy, scrollViewStrategy, spacerStrategy, stackStrategy } from './containers';
 import { adjustableStrategy, contextTargetStrategy, dragDismissStrategy, draggableStrategy, dropTargetStrategy, groupStrategy, hoverableStrategy, inFlowStrategy, inViewStrategy, linkStrategy, liveRegionStrategy, loopMotionStrategy, measuredStrategy, navigableStrategy, opacityMaskStrategy, presenceStrategy, pressableStrategy, progressStrategy, shortcutStrategy, simulatedStrategy } from './interaction';
 import { textEntryStrategy, textStrategy } from './text';
 import { drawingStrategy, iconStrategy, imageStrategy, spinnerStrategy, vectorStrategy } from './graphics';
@@ -28,7 +28,7 @@ export const STRATEGIES = {
   column: flexStrategy,
   text: textStrategy,
   textEntry: textEntryStrategy,
-  overlay: overlayStrategy,
+  overlay: deferredTo('shared/overlay-nodes'),
   pressable: pressableStrategy,
   flexible: flexibleStrategy,
   spacer: spacerStrategy,

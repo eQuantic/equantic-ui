@@ -36,11 +36,15 @@ internal static class BrowserServices
     /// <param name="at">The resolution, where a diagnostic about it points.</param>
     /// <param name="context">The conversion, which carries the registrations and takes the
     /// diagnostics and the names the output introduces.</param>
-    public static string Key(string key, ITypeSymbol? service, string? requiredBy, SyntaxNode at, ConversionContext context) =>
-        KeyOf(key, service, requiredBy, at, context, []);
+    /// <param name="mayBePassed">Whether someone draws the type that needs it, and could pass the service were its
+    /// interface a value (<c>[NotAService]</c>): a component that is no page. The container alone builds a page and a
+    /// service, so there the mark would change nothing, and the diagnostic does not name it.</param>
+    public static string Key(string key, ITypeSymbol? service, string? requiredBy, SyntaxNode at, ConversionContext context,
+        bool mayBePassed = false) =>
+        KeyOf(key, service, requiredBy, at, context, [], mayBePassed);
 
     private static string KeyOf(string key, ITypeSymbol? service, string? requiredBy, SyntaxNode at,
-        ConversionContext context, HashSet<string> building)
+        ConversionContext context, HashSet<string> building, bool mayBePassed = false)
     {
         var quoted = $"'{key}'";
         var registrations = context.AppServices;
@@ -67,8 +71,8 @@ internal static class BrowserServices
         // Nothing the browser can build. Where the component declared it cannot work without one,
         // that is a page that fails at hydration, and the build says so now. A service of the SDK is
         // the runtime's to provide, and one from a package is out of the build's sight.
-        if (requiredBy is not null && service is not null && registrations.IsAppsOwn(service))
-            context.Report(at, ConversionSeverity.Error, "EQ2116", Missing(key, requiredBy, registrations.All(key)));
+        if (requiredBy is not null && service is not null && registrations.IsTheAppsToRegister(service))
+            context.Report(at, ConversionSeverity.Error, "EQ2116", Missing(key, requiredBy, registrations.All(key), mayBePassed));
         return quoted;
     }
 
@@ -101,7 +105,7 @@ internal static class BrowserServices
         {
             // An interface is a service, and so is a class the app registers under itself
             // (`AddSingleton<LedgerOptions>()`), which the container hands out as it does any other.
-            if (CapabilityRule.IsDependency(parameter.Type)
+            if (CapabilityRule.IsCapability(parameter.Type)
                 || context.AppServices.Find(parameter.Type.Name) is { Implementation: not null })
             {
                 var dependency = KeyOf(parameter.Type.Name, parameter.Type,
@@ -125,19 +129,20 @@ internal static class BrowserServices
         while (arguments.Count > 0 && arguments[^1] == "undefined") arguments.RemoveAt(arguments.Count - 1);
 
         var twin = implementation.TwinReference();
-        context.UsedAppTypes.Add(twin);
+        (implementation.IsRuntimeProvided() ? context.UsedRuntimeTypes : context.UsedAppTypes).Add(twin);
         return $"new {twin}({string.Join(", ", arguments)})";
     }
 
     /// <summary>The message for a service a component cannot work without and the browser cannot
     /// build: what was found, if anything, and the line to write.</summary>
-    private static string Missing(string key, string requiredBy, IReadOnlyList<ServiceRegistration> found)
+    private static string Missing(string key, string requiredBy, IReadOnlyList<ServiceRegistration> found, bool mayBePassed)
     {
         var write = $"builder.Services.AddSingleton<{key}, TImplementation>() (or AddScoped, AddTransient)";
         if (found.Count == 0)
             return $"{requiredBy} needs {key} in the browser, and the app registers none. Register it in Program.cs with "
                 + $"{write}, and the browser builds the same class; or declare the parameter as {key}? if {requiredBy} "
-                + "can work without it.";
+                + "can work without it"
+                + (mayBePassed ? $"; or, where whoever draws {requiredBy} passes one, mark {key} with [NotAService]." : ".");
         if (found.Select(registration => registration.Service).Distinct(SymbolEqualityComparer.Default).Count() > 1)
             return $"{requiredBy} needs {key} in the browser, and the app declares more than one interface of that name: "
                 + $"{string.Join(", ", found.Select(registration => registration.Describe()))}. The browser's container is keyed "

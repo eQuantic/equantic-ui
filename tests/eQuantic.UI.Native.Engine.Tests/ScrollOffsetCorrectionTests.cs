@@ -22,6 +22,7 @@ public class ScrollOffsetCorrectionTests
         private float? _total;
         private ScrollRequest? _request;
         private float _content = 3000;
+        private ScrollAxis _axis = ScrollAxis.Vertical;
         public float Reported = -1;
 
         public Corrected(float? total = 0) => _total = total;
@@ -34,9 +35,12 @@ public class ScrollOffsetCorrectionTests
 
         public void Resize(float content) => SetState(() => _content = content);
 
+        public void Turn(float total) => SetState(() => (_axis, _total) = (ScrollAxis.Horizontal, total));
+
         public override VisualNode Build(ComponentContext context) =>
-            new ScrollView(new Box(new BoxStyle { Width = SizeValue.Fill, Height = _content }))
+            new ScrollView(new Box(new BoxStyle { Width = _content, Height = _content }), _axis)
             {
+                Width = SizeValue.Fill,
                 Height = SizeValue.Fill,
                 Offset = 1000,
                 OffsetCorrection = _total,
@@ -94,6 +98,46 @@ public class ScrollOffsetCorrectionTests
 
         After(host, view, 200).Should().Be(1000);
         After(host, view, 250).Should().Be(1050);
+    }
+
+    /// <summary>A view that turns to the other axis starts at its own offset there (#2641), so the total it turns with is
+    /// the first one: counted from the axis it left, the 300 would have moved it the moment it turned.</summary>
+    [Fact]
+    public void AViewThatTurns_CountsFromTheTotalItTurnsWith()
+    {
+        var view = new Corrected();
+        var host = Open(view);
+        After(host, view, 200).Should().Be(1200);
+
+        view.Turn(500);
+        host.RenderFrame(new DisplayListBuilder());
+        view.Reported.Should().Be(1000);
+
+        After(host, view, 560).Should().Be(1060);
+    }
+
+    /// <summary>A frame can measure a view more than once, and only the one it keeps says how much its content grew. A box
+    /// at least 500 wide in a row of 300 measures what a <see cref="LayoutBuilder"/> builds in the row's unbounded room
+    /// first: counted there, the 700 of that room moved the view, and the next measure moved it back past its start.</summary>
+    [Fact]
+    public void AViewMeasuredInTwoRooms_TakesTheCorrectionOfTheOneItKeeps()
+    {
+        var reported = -1f;
+        VisualNode Build(BoxConstraints room) =>
+            new ScrollView(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 3000 }))
+            {
+                Height = SizeValue.Fill, Offset = 300, OffsetCorrection = room.MaxWidth >= 600 ? 700 : 0,
+                OnScrolled = offset => reported = offset,
+            };
+        var host = new PhotonHost(
+            new Row { new Box(new BoxStyle { MinWidth = 500, Height = Height }, new LayoutBuilder(Build)) },
+            PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = false };
+
+        for (var frame = 0; frame < 3; frame++)
+        {
+            host.RenderFrame(new DisplayListBuilder());
+            reported.Should().Be(300);
+        }
     }
 
     [Fact]
@@ -301,10 +345,7 @@ public class ScrollOffsetCorrectionTests
     {
         var view = new Corrected();
         var host = Open(view);
-        // A wheel's glide starts from the offset the host holds, and it holds one only once something has moved the
-        // view: so it is moved and moved back first. The clock reads SmoothScroll when a frame is drawn.
-        host.ScrollBy(Width / 2, Height / 2, 0, 1).Should().BeTrue();
-        host.ScrollBy(Width / 2, Height / 2, 0, -1).Should().BeTrue();
+        // The clock reads SmoothScroll when a frame is drawn.
         host.SmoothScroll = true;
         var now = 1000f;
         host.RenderFrame(new DisplayListBuilder(), now);

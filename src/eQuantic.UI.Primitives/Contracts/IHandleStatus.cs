@@ -34,6 +34,7 @@ namespace eQuantic.UI.Primitives;
 /// this — the page still renders whatever it renders, which is the same tree either way.
 /// </para>
 /// </summary>
+[NotAService]
 public interface IHandleStatus
 {
     /// <summary>The status to answer with. 200 unless the page has a reason.</summary>

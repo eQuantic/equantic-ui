@@ -472,7 +472,7 @@ public class SliverToBoxAdapterTests
     private static float Offset(PhotonHost host)
     {
         var region = host.LastFrame!.ScrollRegions.Single();
-        return ScrollClock.OffsetOf(region.Element) ?? region.Fallback;
+        return ScrollClock.OffsetOf(region.Element)!.Value;
     }
 
     private static float ContentExtent(PhotonHost host) => host.LastFrame!.ScrollRegions.Single().MaxOffset + Viewport;

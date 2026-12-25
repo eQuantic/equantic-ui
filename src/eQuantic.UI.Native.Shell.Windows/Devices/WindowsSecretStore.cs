@@ -24,7 +24,7 @@ namespace eQuantic.UI.Native.Shell.Windows;
 /// step earlier — the vault is unavailable, and the next read says so.
 /// </para>
 /// </summary>
-public sealed unsafe class WindowsSecretStore : ISecretStore
+public sealed unsafe partial class WindowsSecretStore : ISecretStore
 {
     private const uint CRYPTPROTECT_UI_FORBIDDEN = 0x1;
 
@@ -35,16 +35,16 @@ public sealed unsafe class WindowsSecretStore : ISecretStore
         public byte* Data;
     }
 
-    [DllImport("crypt32.dll", EntryPoint = "CryptProtectData", CharSet = CharSet.Unicode)]
-    private static extern int CryptProtectData(DATA_BLOB* input, string? description, DATA_BLOB* entropy,
+    [LibraryImport("crypt32.dll", EntryPoint = "CryptProtectData", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int CryptProtectData(DATA_BLOB* input, string? description, DATA_BLOB* entropy,
         IntPtr reserved, IntPtr prompt, uint flags, DATA_BLOB* output);
 
-    [DllImport("crypt32.dll", EntryPoint = "CryptUnprotectData", CharSet = CharSet.Unicode)]
-    private static extern int CryptUnprotectData(DATA_BLOB* input, IntPtr description, DATA_BLOB* entropy,
+    [LibraryImport("crypt32.dll", EntryPoint = "CryptUnprotectData", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int CryptUnprotectData(DATA_BLOB* input, IntPtr description, DATA_BLOB* entropy,
         IntPtr reserved, IntPtr prompt, uint flags, DATA_BLOB* output);
 
-    [DllImport("kernel32.dll")]
-    private static extern IntPtr LocalFree(IntPtr memory);
+    [LibraryImport("kernel32.dll")]
+    private static partial IntPtr LocalFree(IntPtr memory);
 
     private readonly string _directory;
 

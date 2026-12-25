@@ -857,8 +857,6 @@ export interface PressableNode extends VisualNodeValue {
   /** This pressable OPENS something (accordion header, select field, menu trigger) — lowers to
    * aria-expanded. null = controls no disclosure at all. */
   expanded?: boolean | null;
-  /** §10 initial focus: when a trap opens around this pressable, focus lands HERE first. */
-  initialFocus?: boolean;
   /** False: a press leaves the keyboard where it is (Flutter's canRequestFocus), and the pressable
    * leaves the Tab order. */
   canRequestFocus?: boolean;
@@ -1176,20 +1174,13 @@ export interface SheetSurfaceNode extends VisualNodeValue, SurfaceOffers {
  * cells, the band and the cell's editor are drawn by the component above the surface, so a realizer
  * paints only the entry's carets, which blink.
  */
-export interface SheetSurfaceModelLike {
+export interface SheetSurfaceModelLike extends TextDoorModelLike {
   /** The entry's carets while the cell's editor holds them, the primary first; none otherwise. */
   readonly carets: readonly SurfaceRectLike[];
   /** Where the platform's text input stands: the primary caret while editing, the active cell before. */
   readonly inputBounds: SurfaceRectLike;
   /** Changes whenever the surface should take the keyboard back; remembered per model, from 0. */
   readonly focusVersion: number;
-  handleKey(key: string, modifiers: number, convention: KeyboardConventionValue, clipboard: unknown): boolean;
-  handleText(text: string): boolean;
-  setComposition(text: string): boolean;
-  copyText(): string;
-  cut(): string;
-  paste(text: string): boolean;
-  focusChanged(focused: boolean): void;
   /** A press is about to take the keyboard for the surface: said before the keyboard moves to it and before the press is
    * handed to `handlePointer`, so the engine tells the blur this press causes from any other. */
   pressBegins(): void;
@@ -1202,9 +1193,6 @@ export interface SheetSurfaceModelLike {
   ): boolean;
   /** What the pointer looks like resting at a point: a PointerCursor member name ('crosshair'). */
   cursorAt(position: { x: number; y: number }): string;
-  /** Whether Escape pressed now would be the sheet's (an edit to cancel), asked before a binding of
-   * Escape around the sheet fires (#1181). */
-  claimsEscape(convention: KeyboardConventionValue): boolean;
 }
 
 /** Arrow-key adjustment semantics — one Tab stop wrapping a slider-like control. */
@@ -1379,11 +1367,36 @@ export interface TextReadingLike {
 }
 
 /**
+ * What a surface that keeps its text to itself is told of a key, some text, a composition, the clipboard's events
+ * and focus: the members `ICodeSurfaceModel` and `ISheetSurfaceModel` share, which the text door feeds.
+ */
+export interface TextDoorModelLike {
+  /** `unmodified` is the key with no modifier held, given where one changed the character `key` names, as Option does on
+   * a Mac. A sheet's keymap has no chord it would change, and reads `key` alone. */
+  handleKey(
+    key: string,
+    modifiers: number,
+    convention: KeyboardConventionValue,
+    clipboard: unknown,
+    unmodified?: string | null,
+  ): boolean;
+  handleText(text: string): boolean;
+  setComposition(text: string): boolean;
+  copyText(): string;
+  cut(): string;
+  paste(text: string): boolean;
+  focusChanged(focused: boolean): void;
+  /** Whether Escape pressed now would be the surface's own (an edit to cancel, a list, a card, a snippet or a second
+   * caret to close), asked before a binding of Escape around it fires (#1181). */
+  claimsEscape(convention: KeyboardConventionValue): boolean;
+}
+
+/**
  * The C# `ICodeSurfaceModel`, member for member: what a realizer may TELL the engine and ASK it.
  * The transpiled controller satisfies it structurally. Nothing here turns a column into pixels or
  * decides what a click means — that is the point of the interface.
  */
-export interface CodeSurfaceModelLike {
+export interface CodeSurfaceModelLike extends TextDoorModelLike {
   /** Every caret, the primary first — the one mark the realizer paints, on top, and blinks. */
   readonly carets: readonly SurfaceRectLike[];
   /** Changes whenever the primary caret should be brought into view. */
@@ -1392,29 +1405,14 @@ export interface CodeSurfaceModelLike {
   readonly focusVersion: number;
   /** What a screen reader hears the surface hold, and where its caret stands in it (#1333). */
   readonly reading: TextReadingLike;
-  handleKey(
-    key: string,
-    modifiers: number,
-    convention: KeyboardConventionValue,
-    clipboard: unknown,
-  ): boolean;
-  handleText(text: string): boolean;
-  setComposition(text: string): boolean;
-  copyText(): string;
-  cut(): string;
-  paste(text: string): boolean;
   handlePointer(
     phase: PointerPhaseValue,
     position: { x: number; y: number },
     modifiers: number,
     clicks: number,
   ): boolean;
-  focusChanged(focused: boolean): void;
   /** What the pointer looks like resting at a point: a PointerCursor member name ('text', 'pointer'). */
   cursorAt(position: { x: number; y: number }): string;
-  /** Whether Escape pressed now would be the editor's (a list, a card, a snippet, a second caret to
-   * close), asked before a binding of Escape around the editor fires (#1181). */
-  claimsEscape(convention: KeyboardConventionValue): boolean;
 }
 
 /** A live camera surface — the session id names the MediaStream the runtime attaches. */

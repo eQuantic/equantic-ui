@@ -14,18 +14,14 @@ internal sealed partial class EmitVisitor
     private void EmitScrollView(ScrollView scrollView, EmitState s)
     {
         // Scroll compositor v1: the host routes wheel/drag to the topmost region (paint order).
-        // Where the content actually is: layout clamps the offset to what the content can scroll.
-        // The view's position keeps its offset, so a region with none would scroll nothing.
-        var offset = 0f;
+        // Where the content actually is: layout clamped the offset to what the content can scroll.
+        // The view's position keeps it, so a view with none has no region: it would scroll nothing.
+        var offset = s.Node.ScrollOffset;
         var cut = false;
         ScrollRegion? region = null;
         if (s.Node.Element is { } at)
         {
-            var range = s.Node.ScrollRange;
-            region = new ScrollRegion(s.Node.Bounds, at, range, scrollView.Axis, scrollView.Offset)
-            {
-                Drawn = Math.Clamp(ScrollClock.OffsetOf(at) ?? scrollView.Offset, 0, range),
-            };
+            region = new ScrollRegion(s.Node.Bounds, at, s.Node.ScrollRange, scrollView.Axis) { Drawn = offset };
             s.Input.Add(region.Value);
             // The out channel: a component that windows its content needs the offset and the viewport's
             // size, both extents of it, and none is knowable before layout. Reported from the realized
@@ -33,11 +29,10 @@ internal sealed partial class EmitVisitor
             scrollView.OnViewportChanged?.Invoke(new Size(s.Node.Bounds.Width, s.Node.Bounds.Height));
             // Reported where the view IS: an offset asked past the end stands at the end, and settles there now
             // that the layout is the one the frame keeps.
-            offset = Math.Clamp(ScrollClock.OffsetOf(at) ?? scrollView.Offset, 0, range);
             // A view that content which shrank pulled back reports it after what it holds, so a box in it that shrank
             // is heard first and counts from where the view stood (#2067). A browser says them in that order too: its
             // scroll event comes a frame after the size.
-            cut = ScrollClock.Settle(at, offset, range);
+            cut = ScrollClock.Settle(s.Node);
             if (!cut) scrollView.OnScrolled?.Invoke(offset);
         }
         // The surface a pinned header in here pins to: scrolled past the threshold on the axis a

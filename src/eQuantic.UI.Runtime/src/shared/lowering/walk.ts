@@ -5,7 +5,7 @@
  * found through the registry.
  */
 
-import { adoptServerStateFor, awaitsServerState, componentIdentity, nextTree, runLoweringWalk } from '../../core/component';
+import { adoptServerStateFor, carriesServerData, componentIdentity, nextTree, runLoweringWalk } from '../../core/component';
 import { assertNever } from '../../utils/assert-never';
 import { Dictionary, plainBag } from '../../utils/dictionary';
 import type { HtmlNode, RenderContext } from '../../core/types';
@@ -21,8 +21,9 @@ import { ambientLoweringContext, getPhotonTheme, photonComponentContext } from '
 import { beginParts, inPartsWalk, otherLowered } from '../naming-parts';
 import { adaptiveGateOpen, atomizeEntries, hashDeclaration } from '../style-atomizer';
 import type { VisualNodeValue } from '../nodes';
-import { collectBuilds, declarerAmong, lowerRecorded, patchableAt, replay, type LoweredRecord } from '../lowered-records';
+import { collectBuilds, declarerAmong, lowerRecorded, patchableAt, replay, writeByRule, type LoweredRecord } from '../lowered-records';
 import { strategyOf, type LoweringContext } from './registry';
+import { holdsServerData, takeServerData } from './server-data';
 
 /**
  * The contained failure as DOM — for the seams that own a whole tree rather than a node inside one:
@@ -93,14 +94,29 @@ function serverDataKey(component: object, owner: BuildOwner): string | null {
 }
 
 /**
+ * Hands a component about to build what the server loaded for it. In a tree the page keeps, the element
+ * it stands at decides whose data that is (`server-data.ts`); a tree laid out once never changes, so
+ * there the place alone does.
+ */
+function adoptServerData(component: object, owner: BuildOwner): void {
+  const element = owner.building;
+  if (element === null || !(carriesServerData() || holdsServerData(element))) return;
+  const name = serverDataKey(component, owner);
+  if (name === null) return;
+  if (owner.live) takeServerData(component, element, name, owner);
+  else adoptServerStateFor(component, name);
+}
+
+/**
  * How a component builds in the browser: the callback every owner the lowering makes is handed (the
  * C# `ComponentBoundary.BuildAtDepth` twin, with the browser's server data in front of it).
  *
  * THE SERVER'S DATA FIRST: what the server loaded for the component arrives keyed by where it stands
  * (`serverDataKey`), and has to land before `build` reads the field defaults. Both sides read that key
  * off the position, so the order either side built in does not enter it, nor which arm of an adaptive
- * node a window resolves. Every build of a fresh instance asks, a stateless one handed anew at a kept
- * position included; a kept instance took what it was owed when it mounted (`adoptServerStateFor`).
+ * node a window resolves. The position answers for the first build alone: the element that took the
+ * data keeps it from then on (#2677). Every build of a fresh instance asks, a stateless one handed anew
+ * at a kept position included; a kept instance took what it was owed when it mounted (`wasServed`).
  *
  * THEN THE BOUNDARY: a component's throw costs its own subtree, which draws the failure, and nothing
  * else. A chain of components that never reaches an ordinary node is contained the same way.
@@ -111,10 +127,7 @@ function buildComponent(
   depth: number,
   owner: BuildOwner,
 ): VisualNodeValue {
-  if (awaitsServerState(component)) {
-    const key = serverDataKey(component, owner);
-    if (key !== null) adoptServerStateFor(component, key);
-  }
+  adoptServerData(component, owner);
   const name = component.constructor?.name ?? 'Component';
   try {
     if (depth >= MAX_COMPONENT_DEPTH) {
@@ -270,7 +283,7 @@ function isBelow(record: LoweredRecord, above: LoweredRecord): boolean {
 function relowerRecord(record: LoweredRecord, frame: ElementFrame): HtmlNode | null | undefined {
   const inputs = record.inputs as LoweringInputs;
   const node = record.position.configuration as unknown as VisualNodeValue;
-  const drawn = { root: record.root, snapshot: record.snapshot };
+  const drawn = { root: record.root, snapshot: record.snapshot, rules: record.rules };
   const outer = walkAmbients();
   setWalkAmbients(inputs.ambients);
   try {
@@ -458,9 +471,13 @@ export function decorate(node: VisualNodeValue, lowered: HtmlNode | null): HtmlN
     // and the reconciler would patch it on every hydrate. The hash is the same on both sides
     // (that cross-pin is what the atomiser exists for), so the class list stays byte-identical.
     const room = atomizeEntries({ 'scroll-margin-top': 'var(--eq-anchor-offset, 0px)' });
+    // Behind whatever classes the element has, so a rule for a component whose root it is: the difference alone does
+    // not say whether the class was appended or sorted among them.
     if (room.class) {
-      const existing = lowered.attributes['class'];
-      lowered.attributes['class'] = existing ? `${existing} ${room.class}` : room.class;
+      writeByRule(lowered, (root) => {
+        const existing = root.attributes['class'];
+        root.attributes['class'] = existing ? `${existing} ${room.class}` : room.class;
+      });
     }
   }
 

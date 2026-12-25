@@ -183,7 +183,7 @@ public sealed partial class PhotonHost
     {
         sort.MovedAtMs = _lastTimeMs;
         if (_settings.ReducedMotion || _lastTimeMs <= sort.TiltFromMs) return;
-        if (SortPlacement.Tilt(sort.Pointer.X - sort.TiltFromX, _lastTimeMs - sort.TiltFromMs,
+        if (SortPlacement.Tilt(sort.Pointer.X - sort.TiltFromX, (float)(_lastTimeMs - sort.TiltFromMs),
                 sort.Lift?.MaxLean ?? SortPlacement.TiltMax) is { } angle)
             sort.Lean = angle;
         sort.TiltFromX = sort.Pointer.X;
@@ -393,7 +393,7 @@ public sealed partial class PhotonHost
     /// the scroll view under the pointer scrolls near its edge. Answers whether it scrolled, so the place is
     /// computed again over the frame that shows what the scroll brought in.
     /// </summary>
-    private bool TickSort(float timeMs)
+    private bool TickSort(double timeMs)
     {
         if (_sort is not { ByKeyboard: false } sort) return false;
         if (!sort.Active)
@@ -410,9 +410,9 @@ public sealed partial class PhotonHost
 
     /// <summary>The copy's lean eased toward what the pointer asks, and stood up again once the pointer stopped. Answers
     /// the time since the last frame that eased it.</summary>
-    private float EaseLean(CarryGesture sort, float timeMs)
+    private float EaseLean(CarryGesture sort, double timeMs)
     {
-        var elapsed = sort.TickedAtMs is { } last ? MathF.Max(0, timeMs - last) : 0;
+        var elapsed = sort.TickedAtMs is { } last ? MathF.Max(0, (float)(timeMs - last)) : 0;
         sort.TickedAtMs = timeMs;
         var lean = _settings.ReducedMotion || timeMs - sort.MovedAtMs > SortPlacement.TiltRestMs ? 0 : sort.Lean;
         // The web eases each change of the lean over a tenth of a second; a decay of a twentieth reaches as far.
@@ -439,7 +439,7 @@ public sealed partial class PhotonHost
                 : SortPlacement.EdgeScroll(pointer.Y, box.Top, box.Bottom);
             if (step == 0) return false;
             var frames = elapsedMs <= 0 ? 1 : Math.Clamp(elapsedMs / (1000f / 60f), 0, 4);
-            var offset = ScrollClock.OffsetOf(region.Element) ?? region.Fallback;
+            var offset = ScrollOffsetOf(region.Element);
             return _scrolls.ScrollTo(region.Element, offset + step * frames, region.MaxOffset);
         }
         return false;
@@ -487,7 +487,7 @@ public sealed partial class PhotonHost
             || (sort.Lean != 0 && _lastTimeMs - sort.MovedAtMs <= SortPlacement.TiltRestMs));
 
     /// <summary>When a finger's hold is due, for a frame then even if nothing else asks for one.</summary>
-    private float? SortDueMs() =>
+    private double? SortDueMs() =>
         _sort is { Active: false, ByKeyboard: false, Kind: PointerKind.Touch, PressedAtMs: { } pressedAt }
             ? pressedAt + SortPlacement.HoldMs
             : null;
