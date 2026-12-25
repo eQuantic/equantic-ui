@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class TrimFunction
 {
     public static FormulaFunction Create() =>
-        new("TRIM", [new FormulaParameter("text")], Evaluate, FormulaCategory.Text);
+        new("TRIM", [new FormulaParameter("text")], Evaluate, FormulaCategory.Text)
+        {
+            LocalName = () => FormulaNames.TRIM,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         var words = new List<string>();
         foreach (var word in args.Text(0).Split(' '))

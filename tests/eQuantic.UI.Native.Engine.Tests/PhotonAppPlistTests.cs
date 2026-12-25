@@ -11,7 +11,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// </summary>
 public class PhotonAppPlistTests
 {
-    private static readonly XElement Root = Load();
+    private static readonly XElement Root = Load("PhotonApp.plist");
 
     /// <summary>
     /// Built with the iOS 27 SDK, an app without the scene life cycle does not launch (TN3187), and an
@@ -51,18 +51,31 @@ public class PhotonAppPlistTests
         launchScreen!.Name.LocalName.Should().Be("dict");
     }
 
+    /// <summary>
+    /// A partial manifest wins over the app's own Info.plist, and a list goes whole: an app that listed the landscape
+    /// orientations was built upright only (#2658). So the lists are in a file of their own, which overwrites nothing
+    /// (<c>NativeSdkEvaluationTests</c> reads that off the project).
+    /// </summary>
+    [Fact]
+    public void AListAnAppMayStateItsOwnWay_IsInTheFileThatOverwritesNothing()
+    {
+        Root.Elements("array").Should().BeEmpty();
+        Load("PhotonDefaults.plist").Elements("key").Select(key => key.Value)
+            .Should().Equal("UIRequiredDeviceCapabilities", "UISupportedInterfaceOrientations");
+    }
+
     /// <summary>The element after a key in a plist dictionary, or null when the key is absent.</summary>
     private static XElement? Value(XElement dict, string key) =>
         dict.Elements("key").FirstOrDefault(element => element.Value == key)?.ElementsAfterSelf().FirstOrDefault();
 
-    private static XElement Load()
+    private static XElement Load(string name)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Directory.Build.props")))
             dir = dir.Parent;
         dir.Should().NotBeNull("the test reads the plist the SDK ships, so it has to find the tree");
 
-        var path = Path.Combine(dir!.FullName, "src", "eQuantic.UI.Sdk.Native", "Sdk", "PhotonApp.plist");
+        var path = Path.Combine(dir!.FullName, "src", "eQuantic.UI.Sdk.Native", "Sdk", name);
         var document = XDocument.Load(path);
         return document.Root!.Element("dict")!;
     }

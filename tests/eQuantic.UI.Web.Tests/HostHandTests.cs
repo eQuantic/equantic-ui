@@ -536,7 +536,7 @@ public class HostHandTests
             "eQuantic.UI.Components.SliverGridDelegate", "eQuantic.UI.Components.UniformTableSpans", "eQuantic.UI.Primitives.AbsentMotionSensor",
             "eQuantic.UI.Primitives.CurveSimulation", "eQuantic.UI.Primitives.GestureRecognizerFactory", "eQuantic.UI.Primitives.PhotonTheme",
             "eQuantic.UI.Primitives.Simulation", "eQuantic.UI.Primitives.SingleChildLayoutDelegate", "eQuantic.UI.Primitives.TableSpans",
-            "eQuantic.UI.Sheet.SheetEntryLanguage", "eQuantic.UI.Sheet.SheetValueReader",
+            "eQuantic.UI.Sheet.SheetEntryLanguage",
         ]),
         ("a file the reader picked and its way to the server, both the browser's own",
         [

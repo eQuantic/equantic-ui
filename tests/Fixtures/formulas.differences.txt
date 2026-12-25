@@ -1,9 +1,17 @@
 # The fixture's cases whose value is not yet Excel's (#989), each with its id and the reason, one to a line.
 # This list may only shrink: FormulaExcelAgreementTests fails on a difference that is not here and on a line
 # whose case agrees now. EQ_UPDATE_FORMULA_DIFFERENCES=1 removes those; a new line is written by hand, with its reason.
-dates.serial	DATE is tier 3, delivered by 7f (#2212): tier 1 answers #NAME? for it
-dates.add	DATE is tier 3, delivered by 7f (#2212): tier 1 answers #NAME? for it
-dates.sub	DATE is tier 3, delivered by 7f (#2212): tier 1 answers #NAME? for it
-dates.concat	DATE is tier 3, delivered by 7f (#2212): tier 1 answers #NAME? for it
-dates.leap	DATE is tier 3, delivered by 7f (#2212): tier 1 answers #NAME? for it
-dates.rollover	DATE is tier 3, delivered by 7f (#2212): tier 1 answers #NAME? for it
+indirect.sheet.name	a formula reads its own sheet alone, so a reference that names a sheet is #REF!
+indirect.sheet.quoted	a formula reads its own sheet alone, so a reference that names a sheet is #REF!
+indirect.sheet.missing	a formula reads its own sheet alone, so a reference that names a sheet is #REF!; Excel for the web answers 0 for a sheet the workbook does not have
+indirect.r1c1	the engine reads and writes A1 references alone, so a text read as R1C1 is #REF!
+indirect.r1c1.relative	the engine reads and writes A1 references alone, so a text read as R1C1 is #REF!
+indirect.r1c1.relative.left	the engine reads and writes A1 references alone, so a text read as R1C1 is #REF!
+indirect.r1c1.range	the engine reads and writes A1 references alone, so a text read as R1C1 is #REF!
+indirect.r1c1.a1.text	the engine reads and writes A1 references alone, so a text read as R1C1 is #REF!; Excel reads C and a number as that whole column
+indirect.r1c1.zero	the engine reads and writes A1 references alone, so a text read as R1C1 is #REF!; Excel reads C and a number as that whole column
+indirect.r1c1.missing	the engine reads and writes A1 references alone, so a text read as R1C1 is #REF!; Excel reads C and a number as that whole column
+sum.array.first	an array formula, which the engine does not have: it reads the range at the formula's own row or column, and Excel answers the array's first place
+xlookup.mode.bad	the match mode 3 is a regular expression in Excel for the web, and the engine does not have it: a mode it does not have is #VALUE!
+xmatch.mode.bad	the match mode 3 is a regular expression in Excel for the web, and the engine does not have it: a mode it does not have is #VALUE!
+ifs.names.itself	it names its own cell in a pair it does not reach: Excel for the web leaves the cell with no answer, and the engine answers 1, as Excel answers IF and SWITCH written so
