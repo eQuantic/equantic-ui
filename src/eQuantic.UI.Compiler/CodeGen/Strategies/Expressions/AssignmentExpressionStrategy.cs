@@ -363,14 +363,16 @@ internal static class NullConditionalAssignment
 
         // An entry written by its key, a Place over the guarded value: a dictionary's through its
         // class's `set`, by $eq.mapSet, never by index, and one an indexer the twin carries holds
-        // through its `setItem` (#427). Its keys and its value are evaluated behind the guard, as C#
-        // evaluates them only for a value that is there. A compound write reads the entry first, which
-        // this lowering has no form for: null, and the caller reports it.
+        // through its `setItem` (#427), as an element of a rectangular array is (#2651). Its keys and its value are
+        // evaluated behind the guard, as C# evaluates them only for a value that is there, and a compound reads the
+        // entry first, the keys once.
         if (assignment.Left is ElementBindingExpressionSyntax entry
             && Place.Of(entry, JsExpr.Identifier(t), context) is { } place)
         {
-            if (!assignment.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleAssignmentExpression)) return null;
-            return Guard(parameter, t, JsExprWriter.Write(place.Write(context.Converter.ConvertIr(assignment.Right))), receiver);
+            var value = context.Converter.ConvertIr(assignment.Right);
+            return Guard(parameter, t, JsExprWriter.Write(assignment.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleAssignmentExpression)
+                ? place.Write(value)
+                : place.Modify([value], (current, operands) => Entered(assignment, current, operands[0], context), answerOld: false)), receiver);
         }
 
         // `s?.Fired += h`: the subscription a plain `+=` on the event is, read off the guarded value (#1445).
@@ -385,12 +387,29 @@ internal static class NullConditionalAssignment
 
         var once = ValueCopies.ReadOnce(assignment, context);
         if (Bound(assignment.Left, t, once, context) is not { } target) return null;
-        var write = ValueCopies.BehindAGuard(assignment, Written(assignment, target, context), part => Bound(part, t, once, context), context);
+        var write = ValueCopies.BehindAGuard(assignment, Written(assignment, target, context), part => Held(part, t, once, context), context);
         if (once is null) return Guard(parameter, t, $"({JsExprWriter.Write(write)})", receiver);
         var read = JsExpr.Binary(JsExpr.Identifier(Once), "=", Bound(once, t, null, context) ?? Position(once, t, context));
         return Guard(context.TypeAnnotations ? $"({t}: any, {Once}?: any)" : $"({t}, {Once})", t,
             $"({JsExprWriter.Write(JsExpr.Binary(read, ",", write))})", receiver);
     }
+
+    /// <summary>What a compound writes to an entry behind the guard, over the value read: the plain place's own, a bool's
+    /// logical operator among them.</summary>
+    private static JsExpr Entered(AssignmentExpressionSyntax assignment, JsExpr current, JsExpr operand, ConversionContext context)
+    {
+        var op = assignment.OperatorToken.Text[..^1];
+        return BoolLogic.OnBools(assignment, context)
+            ? BoolLogic.Lower(assignment, op, current, operand, context)!
+            : AssignmentExpressionStrategy.Next(assignment, context)?.Invoke(current, operand) ?? JsExpr.Binary(current, op, operand);
+    }
+
+    /// <summary>A part of the path that holds a value, and what writes it where JavaScript assigns no such one: an element of a
+    /// rectangular array, through the class that holds it.</summary>
+    private static (JsExpr Read, Place? Writer)? Held(ExpressionSyntax part, string t, ExpressionSyntax? once, ConversionContext context) =>
+        Bound(part, t, once, context) is { } read
+            ? (read, part is ElementBindingExpressionSyntax { ArgumentList.Arguments.Count: > 1 } cell ? Place.Of(cell, JsExpr.Identifier(t), context) : null)
+            : null;
 
     /// <summary>What a write of a value reads once (<see cref="ValueCopies.ReadOnce"/>), a parameter of the guard's own that
     /// nothing is passed for, so the write needs no function of its own around it.</summary>

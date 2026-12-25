@@ -3653,6 +3653,17 @@ public class TypeScriptEmitter
         var isNullable = csharpType.EndsWith("?");
         var baseType = isNullable ? csharpType.Substring(0, csharpType.Length - 1) : csharpType;
 
+        // A RECTANGULAR array (`int[,]`, spelled `int[*,*]` by the symbol) is the runtime's class, declared as
+        // the other collections it holds as a class are. The outermost rank is the FIRST one written, so
+        // `int[,][]` is one and `int[][,]` is an array of them (#2651).
+        if (System.Text.RegularExpressions.Regex.Match(baseType, @"(?:\[[,*]*\])+$") is { Success: true } ranks
+            && ranks.Value.Contains(','))
+        {
+            var outer = ranks.Value.IndexOf(']') + 1;
+            if (outer > 2) return "any";
+            return Nullable(ArrayOf(CSharpTypeToTypeScript(baseType[..ranks.Index] + ranks.Value[outer..]), 1));
+        }
+
         // C# tuples ARE arrays at runtime (the deconstruction strategies bank on it), so a tuple
         // TYPE — named or not, arrays included — lowers to a TS tuple type with the names erased:
         // `(string Role, string Href)[]` → `[string, string][]`.
@@ -3868,7 +3879,7 @@ public class TypeScriptEmitter
         return null;
     }
 
-    /// <summary>Splits a type argument list on TOP-LEVEL commas (nested <c>&lt;&gt;</c>/<c>()</c> stay whole).</summary>
+    /// <summary>Splits a type argument list on TOP-LEVEL commas (nested <c>&lt;&gt;</c>/<c>()</c>/<c>[]</c> stay whole).</summary>
     private static List<string> SplitTopLevel(string text)
     {
         var parts = new List<string>();
@@ -3878,8 +3889,8 @@ public class TypeScriptEmitter
         {
             switch (text[i])
             {
-                case '<' or '(': depth++; break;
-                case '>' or ')': depth--; break;
+                case '<' or '(' or '[': depth++; break;
+                case '>' or ')' or ']': depth--; break;
                 case ',' when depth == 0:
                     parts.Add(text[start..i]);
                     start = i + 1;

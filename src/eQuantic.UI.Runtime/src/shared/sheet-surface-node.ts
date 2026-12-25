@@ -15,17 +15,11 @@ import './lowering/sheet-surface';
  */
 export class SheetSurface extends OfferingSurface {
   readonly nodeKind = 'sheetSurface';
-  child: VisualChild;
-  model: unknown;
-  onChanged: (() => void) | null = null;
-  label: string | null = null;
   /** What the grid says now, published as a polite announcement (C# `SheetSurface.Announcement`). */
   announcement = '';
 
   constructor(child: VisualChild, model: unknown, config?: EqConfig) {
-    super();
-    this.child = child;
-    this.model = model;
+    super(child, model);
     if (config) Object.assign(this, config);
   }
 }
