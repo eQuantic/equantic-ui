@@ -2,7 +2,7 @@ namespace eQuantic.UI.Primitives;
 
 /// <summary>
 /// What an interaction state, or the disabled condition, lays over a part's look (#2568): its fill, its ink, its outline,
-/// its elevation and its opacity, every member optional, each colour a <see cref="ThemeColor"/> so a state names the roles
+/// its elevation, its opacity and its shadows, every member optional, each colour a <see cref="ThemeColor"/> so a state names the roles
 /// a recipe names. <see cref="StyleDiff"/>'s mirror for a part, held to it by <c>PartStyleMirrorTests</c>; it is not a
 /// <see cref="StyleDiff"/> because a state's colours name roles, as the look at rest does (Photon's hover is the variant's
 /// <see cref="ColorRole.Hover"/>, a quiet button's is <see cref="ColorRole.SurfaceSubtle"/>, Material's is a layer of the
@@ -28,6 +28,9 @@ public sealed record PartDiff
     /// <summary>The opacity while the state is active. Null keeps the look's.</summary>
     public float? Opacity { get; init; }
 
+    /// <summary>The shadows while the state is active, replacing the look's own whole. Null keeps the look's.</summary>
+    public IReadOnlyList<ThemeShadow>? Shadows { get; init; }
+
     /// <summary>
     /// <paramref name="over"/>'s members laid over <paramref name="under"/>'s: what <paramref name="over"/> names wins,
     /// what it leaves null is <paramref name="under"/>'s. Null when both are.
@@ -41,6 +44,7 @@ public sealed record PartDiff
             BorderWidth = over.BorderWidth ?? under.BorderWidth,
             Elevation = over.Elevation ?? under.Elevation,
             Opacity = over.Opacity ?? under.Opacity,
+            Shadows = over.Shadows ?? under.Shadows,
         };
 
     /// <summary>
@@ -56,5 +60,6 @@ public sealed record PartDiff
         BorderWidth = BorderWidth,
         Elevation = Elevation,
         Opacity = Opacity,
+        Shadows = ThemeShadow.Resolve(Shadows, theme, variant),
     };
 }
