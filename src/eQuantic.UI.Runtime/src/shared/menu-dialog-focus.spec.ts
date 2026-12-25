@@ -7,11 +7,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { StatefulComponent } from '../core/component';
-import { resetFocusTraps } from '../dom/focus-trap';
+import { resetFocusManager } from '../dom/focus-manager';
+import { Focus } from './focus-nodes';
 import { resetShortcuts } from '../dom/shortcuts';
 import { photonTheme } from './design-system.generated';
 import { setPhotonTheme } from './photon-context';
-import { Box, BoxStyle, Column, Overlay, Pressable, Stack, Text } from './vocabulary';
+import { Overlay } from './overlay-nodes';
+import { Box, BoxStyle, Column, Pressable, Stack, Text } from './vocabulary';
 import { Menu } from './components/Menu';
 import { MenuItem } from './components/MenuItem';
 
@@ -35,10 +37,14 @@ class Page extends StatefulComponent {
     if (this.asking) {
       const actions = new Column(4);
       actions.add(
-        new Pressable(
-          new Box(new BoxStyle({ width: 80, height: 24 }), new Text('Cancel', 'bodyM', photonTheme.textPrimary)),
-          () => this.setState(() => (this.asking = false)),
-          { label: 'Cancel', initialFocus: true },
+        new Focus(
+          new Pressable(
+            new Box(new BoxStyle({ width: 80, height: 24 }), new Text('Cancel', 'bodyM', photonTheme.textPrimary)),
+            () => this.setState(() => (this.asking = false)),
+            { label: 'Cancel' },
+          ) as never,
+          null,
+          true,
         ) as never,
       );
       page.add(new Overlay(actions, true, 'Delete the row?') as never);
@@ -80,12 +86,12 @@ const cancel = () => document.querySelector('[aria-label="Cancel"]') as HTMLElem
 describe('a dialog opened from a menu item', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
-    resetFocusTraps();
+    resetFocusManager();
   });
 
   afterEach(() => {
     resetShortcuts();
-    resetFocusTraps();
+    resetFocusManager();
   });
 
   it('gives the focus back to the menu’s trigger after a pointer chose the item', async () => {

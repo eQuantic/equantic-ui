@@ -23,10 +23,10 @@ import type { BuildOwner } from './components/BuildOwner';
 import type { HtmlNode } from '../core/types';
 import type { VisualNodeValue } from './nodes';
 import { commitShortcuts, type ShortcutDeclarer } from '../dom/shortcuts';
-import { commitFocusTraps } from '../dom/focus-trap';
 import { commitFocus } from '../dom/focus-commit';
 import { afterWrite } from './after-write';
 import { installFocusRing } from '../dom/focus-ring';
+import { scheduleCutBoxReturn } from '../dom/cut-boxes';
 import { installHoverRevealSuppression } from '../dom/hover-reveal';
 import { commitAnchoredPanels } from '../dom/anchor-inset';
 import { attachCameraStreams } from './devices/camera';
@@ -206,6 +206,10 @@ export function enterPass(
   setPassInvalidator(invalidator);
 }
 
+/** The anchored panels are placed last of what the write sets off: a scroll view given an offset, a table view that moves its
+ * cells' layer and a custom layout each move the anchor in a turn of their own, and all of theirs were asked for by then. */
+const placeAnchoredPanels = (): void => afterWrite(commitAnchoredPanels);
+
 export function exitPass(shortcutsDeclaredBy?: ShortcutDeclarer): void {
   if (!activePass) return;
   activePass.depth--;
@@ -218,16 +222,15 @@ export function exitPass(shortcutsDeclaredBy?: ShortcutDeclarer): void {
   // Before what moves the focus, whose control is measured as the focus reaches it (#2807), and after the write, which can
   // have taken what was measured of the control that has it.
   afterWrite(installFocusRing);
-  // §10: the modal focus traps are reconciled against the DOM the pass produced once it is written —
-  // a layer that appeared takes focus (recording its invoker), one that vanished gives it back.
-  afterWrite(commitFocusTraps);
-  // The focus manager's requests are applied after the write too, beside the traps, so a control the same state change
-  // removed is gone before the focus moves, and a node first shown by the pass is attached (#1897).
+  // The focus is settled against the DOM the pass produced once it is written: a modal layer that appeared takes it and
+  // one that vanished gives it back (§10, #1899), and a node's request lands after them, so a control the same state
+  // change removed is gone before the focus moves, and a node first shown by the pass is attached (#1897).
   afterWrite(commitFocus);
   installHoverRevealSuppression();
+  scheduleCutBoxReturn();
   // An anchored panel past the viewport's start or end edge moves back inside once the pass is written and its box
   // can be measured (#1933), as Photon's realizer moves it once its layer is laid out.
-  afterWrite(commitAnchoredPanels);
+  afterWrite(placeAnchoredPanels);
   // A CameraPreview lowered this pass has a fresh <video>, which exists once the pass is written: the
   // stream attaches then, at the moment the traps reconcile (#1830).
   afterWrite(attachCameraStreams);

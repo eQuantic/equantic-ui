@@ -496,7 +496,7 @@ internal sealed partial class EmitVisitor
     /// <summary>The five components of a transform, each its own track — so a rotate-and-scale
     /// hover glides both together under one spec, and removing the transform glides back to identity.</summary>
     private static Transform2D GlideTransform(TransitionClock? clock, Element? at, Transform2D target,
-        float timeMs, TransitionSpec? spec, bool reduced)
+        double timeMs, TransitionSpec? spec, bool reduced)
     {
         if (clock is null) return target;
         return new Transform2D(

@@ -28,7 +28,7 @@ import { CodeLocation } from './components/CodeLocation';
 import type { HtmlNode } from '../core/types';
 import { Reconciler } from '../dom/reconciler';
 import { activeShortcuts, resetShortcuts } from '../dom/shortcuts';
-import { commitFocusTraps, resetFocusTraps } from '../dom/focus-trap';
+import { commitFocus } from '../dom/focus-commit';
 import { installFocusManager, resetFocusManager } from '../dom/focus-manager';
 import { rendersOfOnePage } from './test-positions';
 
@@ -178,6 +178,25 @@ describe('code surface (web)', () => {
     expect(input.attributes['spellcheck']).toBe('false');
     // The surface around it is not a second tab stop.
     expect(lowered.attributes['tabindex']).toBeUndefined();
+  });
+
+  it('hears the key Option changed the character of, after the character it typed (#2629)', () => {
+    vi.stubGlobal('navigator', { platform: 'MacIntel' });
+    try {
+      const { editor, lowered } = surfaceFor('var x = 1;');
+      const heard: (string | null | undefined)[][] = [];
+      vi.spyOn(editor, 'handleKey').mockImplementation((key, _modifiers, _convention, _clipboard, unmodified) => {
+        heard.push([key, unmodified]);
+        return true;
+      });
+
+      const bracket = { key: '“', code: 'BracketLeft', keyCode: 219, altKey: true, metaKey: true };
+      expect(fire(lowered, 'keydown', bracket)).toBe(true);
+
+      expect(heard).toEqual([['“', '[']]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('keeps its input at the caret, so a candidate window opens where the text goes', () => {
@@ -1694,7 +1713,6 @@ describe('a code editor at either end of a dialog', () => {
   // runs after these, the completion list's included.
   afterEach(() => {
     document.body.innerHTML = '';
-    resetFocusTraps();
     resetFocusManager();
   });
 
@@ -1702,7 +1720,6 @@ describe('a code editor at either end of a dialog', () => {
    * the editor's input holding the focus. */
   function inDialog(code: string, editorFirst: boolean) {
     document.body.innerHTML = '';
-    resetFocusTraps();
     // The layer's Tab walk is the focus manager's closed-loop scope (#1897): its driver takes the Tab the trap took.
     resetFocusManager();
     installFocusManager();
@@ -1719,7 +1736,7 @@ describe('a code editor at either end of a dialog', () => {
     else layer.append(button, host);
     document.body.appendChild(layer);
     new Reconciler().reconcile(host, null, lowerEditor(editor));
-    commitFocusTraps();
+    commitFocus();
     const input = host.querySelector('textarea')!;
     input.focus();
     return { editor, input, button };

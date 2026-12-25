@@ -105,6 +105,10 @@ public class ConsoleLayoutTests
     [InlineData("/passkeys", "Passkeys", "/identity")]
     [InlineData("/map", "Map", null)]
     [InlineData("/no-such-screen", "Not found", null)]
+    [InlineData("/stock/bolts", "Stock", "/server-data")]
+    [InlineData("/stock/bolts/old", "Not found", null)]
+    [InlineData("/stock/", "Not found", null)]
+    [InlineData("/stock/hex%20nuts", "Not found", null)]
     public void TheLocation_LightsItsDestination_AndNamesThePage(string location, string title, string? lit)
     {
         var frame = Frame(new Box(new BoxStyle()), location);
