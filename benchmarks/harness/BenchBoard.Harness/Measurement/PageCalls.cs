@@ -96,7 +96,10 @@ public sealed partial class PageCalls(TimeProvider clock)
                 _requests.Remove(id);
                 return null;
             case "Network.loadingFailed":
-                return _requests.Remove(id, out var lost) ? new FailedCall(lost.Call, null, e.GetProperty("errorText").GetString(), IsRefused: false) : null;
+                if (!_requests.Remove(id, out var lost)) return null;
+                var reason = e.GetProperty("errorText").GetString();
+                // Aborted is the page leaving, or its script giving up. Anything else kept the answer from it.
+                return new FailedCall(lost.Call, null, reason, IsRefused: reason != "net::ERR_ABORTED");
             case "Network.webSocketCreated":
                 _circuits[id] = new CircuitCalls(e.GetProperty("url").GetString()!.Split('?')[0], clock.GetUtcNow());
                 return null;

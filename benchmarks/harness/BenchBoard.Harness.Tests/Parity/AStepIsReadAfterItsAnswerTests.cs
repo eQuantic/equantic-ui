@@ -40,6 +40,19 @@ public sealed class AStepIsReadAfterItsAnswerTests(TestPages pages) : IClassFixt
         Assert.Equal(["form: loaded"], result.Frameworks[silent].Select(step => step.Step));
     }
 
+    /// <summary>The page works, and what its socket would have brought is not there to compare.</summary>
+    [Fact]
+    public async Task AHandshakeThatIsNeverAnswered_FailsTheFirstStepByName()
+    {
+        var result = await pages.CheckAsync(new ParityLimits { Answer = TimeSpan.FromSeconds(2) }, "prompt.http", "unheard.http");
+
+        Assert.Matches(@"^unheard\.http at 'form: loaded': GET wss://unheard\.http\.localhost:\d+/socket had no answer after 2\.\d seconds$",
+            Assert.Single(result.Failures));
+        Assert.Empty(result.Differences);
+        Assert.Empty(result.Refusals);
+        Assert.False(result.Passed);
+    }
+
     /// <summary>Time runs out on the click before any step is read, and the call is still what went wrong.</summary>
     [Fact]
     public async Task ACallThatKeepsThePageFromStarting_IsNamed()
@@ -90,6 +103,7 @@ public sealed class AStepIsReadAfterItsAnswerTests(TestPages pages) : IClassFixt
     [Theory]
     [InlineData("prompt.http", "lacking.http", @"^lacking\.http at 'form: the first working click': GET https://lacking\.http\.localhost:\d+/lacking\.css was answered with 404$")]
     [InlineData("lacking.http", "prompt.http", @"^lacking\.http at 'form: the first working click': GET https://lacking\.http\.localhost:\d+/lacking\.css was answered with 404$")]
+    [InlineData("prompt.http", "dropping.http", @"^dropping\.http at 'form: [^']+': GET https://dropping\.http\.localhost:\d+/dropped\.css was refused: net::ERR_.+$")]
     [InlineData("prompt.http", "unjoined.http", @"^unjoined\.http at 'form: [^']+': GET wss://unjoined\.http\.localhost:\d+/socket was answered with 403$")]
     [InlineData("prompt.http", "unknown.http", @"^unknown\.http at 'form: [^']+': GET wss://unknown\.http\.localhost:\d+/socket was refused: .+$")]
     [InlineData("prompt.http", "unjoined-late.http", @"^unjoined-late\.http at 'form: [^']+': GET wss://unjoined-late\.http\.localhost:\d+/socket was answered with 403$")]

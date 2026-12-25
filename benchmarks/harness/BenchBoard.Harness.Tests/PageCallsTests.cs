@@ -83,6 +83,8 @@ public sealed class PageCallsTests
     {
         Ask("1", "https://app.localhost/lost");
         Feed("Network.loadingFailed", new { requestId = "1", errorText = "net::ERR_ABORTED" });
+        Ask("dropped", "https://app.localhost/dropped");
+        Feed("Network.loadingFailed", new { requestId = "dropped", errorText = "net::ERR_HTTP2_PROTOCOL_ERROR" });
         Ask("2", "https://app.localhost/refused");
         Feed("Network.responseReceived", new { requestId = "2", response = new { status = 413 } });
         Feed("Network.loadingFinished", new { requestId = "2" });
@@ -90,6 +92,7 @@ public sealed class PageCallsTests
         Assert.Equal(
             [
                 new FailedCall("POST https://app.localhost/lost", null, "net::ERR_ABORTED", IsRefused: false),
+                new FailedCall("POST https://app.localhost/dropped", null, "net::ERR_HTTP2_PROTOCOL_ERROR", IsRefused: true),
                 new FailedCall("POST https://app.localhost/refused", 413, null, IsRefused: true),
             ],
             _failed);
@@ -146,6 +149,19 @@ public sealed class PageCallsTests
         _calls.EnsureEveryCircuitIsRead();
         Feed("Network.webSocketClosed", new { requestId = "ws" });
         Assert.Equal([new FailedCall($"GET {Socket}", status, error, isRefused)], _failed);
+    }
+
+    /// <summary>The page is gone, and took its socket with it.</summary>
+    [Fact]
+    public void ASocketThatClosesWithNothingSaid_IsNoRefusal()
+    {
+        Feed("Network.webSocketCreated", new { requestId = "ws", url = Socket });
+
+        Feed("Network.webSocketClosed", new { requestId = "ws" });
+
+        Assert.Empty(_failed);
+        Assert.Empty(_calls.Waiting());
+        _calls.EnsureEveryCircuitIsRead();
     }
 
     [Fact]
