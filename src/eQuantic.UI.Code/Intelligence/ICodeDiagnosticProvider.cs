@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Code;
 
 /// <summary>
@@ -7,6 +9,7 @@ namespace eQuantic.UI.Code;
 /// cancelled when the next edit makes the question stale; an answer that arrives after that is
 /// dropped whether or not the token was honoured.
 /// </summary>
+[NotAService]
 public interface ICodeDiagnosticProvider
 {
     Task<IReadOnlyList<CodeDiagnostic>> DiagnoseAsync(CodeDocument document, CancellationToken cancellation);
