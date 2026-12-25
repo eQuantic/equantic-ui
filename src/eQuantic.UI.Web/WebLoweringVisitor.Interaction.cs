@@ -665,7 +665,7 @@ internal sealed partial class WebLoweringVisitor
 
         var host = new RealizedElement("div")
         {
-            ClassName = control.Disabled ? null : StyleSink.ControlMarker,
+            ClassName = control.Disabled ? StyleSink.DisabledControlMarker : StyleSink.ControlMarker,
             Style = new HtmlStyle { Display = Display.Contents },
         };
         if (child is not null) host.Children.Add(child);

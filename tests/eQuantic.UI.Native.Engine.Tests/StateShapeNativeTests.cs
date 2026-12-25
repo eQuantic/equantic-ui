@@ -62,7 +62,7 @@ public class StateShapeNativeTests
 
     /// <summary>The spec's switch: a 52 by 32 track holding, 8 from its top and start, a 16 handle that is 28 when
     /// pressed, with an 8 by 8 box centred in it.</summary>
-    private static Box Track(TransitionSpec? transition = null)
+    private static Box Track(TransitionSpec? transition = null, float resting = 16)
     {
         var centre = new Row(gap: 0)
         {
@@ -75,8 +75,8 @@ public class StateShapeNativeTests
         return new Box(new BoxStyle { Width = 52, Height = 32, Padding = EdgeInsets.All(8), Background = Surface },
             new Box(new BoxStyle
             {
-                Width = 16,
-                Height = 16,
+                Width = resting,
+                Height = resting,
                 Background = Handle,
                 Transition = transition,
                 Pressed = new StyleDiff { Width = 28, Height = 28 },
@@ -104,6 +104,27 @@ public class StateShapeNativeTests
     public void AtRest_AFullCornerIsHeldToHalfTheShorterSide()
     {
         Fill(Frame(Control(Squaring())), Surface).Shape.Radii.Should().Be(new CornerRadii(20));
+    }
+
+    [Fact]
+    public void ACornerUnderAPressWhileAHoverSizesTheBox_IsHalfTheSideDrawn()
+    {
+        var host = Host(Control(new Box(new BoxStyle
+        {
+            Width = 16,
+            Height = 16,
+            Background = Surface,
+            Hover = new StyleDiff { Width = 28, Height = 28 },
+            Pressed = new StyleDiff { CornerRadius = new CornerRadii(999) },
+        })));
+        Frame(host, 0);
+        host.PointerMove(8, 8);
+        host.PressDown(8, 8);
+
+        var fill = Fill(Frame(host, 1000), Surface).Shape;
+
+        fill.Rect.Should().Be(new Rect(-6, -6, 28, 28));
+        fill.Radii.Should().Be(new CornerRadii(14));
     }
 
     [Fact]
@@ -279,6 +300,37 @@ public class StateShapeNativeTests
         Drawn(Frame(host, 1050), Handle).Should().Be(new Rect(5, 5, 22, 22), "the glide back starts from what is drawn");
         // 19 about (16, 16) is 6.5 to 25.5, and a fill's edges are drawn on whole device pixels, half going up (#1344).
         Drawn(Frame(host, 1100), Handle).Should().Be(new Rect(7, 7, 19, 19));
+    }
+
+    /// <summary>The spec's switch, whose handle rests at <see cref="Resting"/>.</summary>
+    private sealed class Resizing : StatelessComponent
+    {
+        public float Resting = 16;
+
+        public override VisualNode Build(ComponentContext context) =>
+            Control(Track(Linear(StyleChannels.Size), Resting));
+    }
+
+    /// <summary>A resting size that changes as the press ends glides beside what the press added going back, the two
+    /// added up, as the web's slot and box do.</summary>
+    [Fact]
+    public void ARestingSizeThatChangesAsThePressEnds_GlidesWithWhatThePressAdded()
+    {
+        var screen = new Resizing();
+        var host = Host(screen);
+        Frame(host, 0);
+        host.PressDown(26, 16);
+        Frame(host, 1000);
+        Drawn(Frame(host, 1100), Handle).Should().Be(new Rect(2, 2, 28, 28));
+
+        host.PressUp(26, 16);
+        screen.Resting = 24;
+        host.Invalidate();
+        Frame(host, 1100);
+
+        // 20, half way from 16 to 24, and 6, half of what the press added: 26 about the centre of the 20.
+        Drawn(Frame(host, 1150), Handle).Should().Be(new Rect(5, 5, 26, 26));
+        Drawn(Frame(host, 1200), Handle).Should().Be(new Rect(8, 8, 24, 24));
     }
 
     [Theory]

@@ -1223,6 +1223,8 @@ internal sealed partial class WebLoweringVisitor
                 MinHeight = style.MinHeight > 0 ? TokenCss.Px(style.MinHeight) : null,
                 MaxWidth = Size(style.MaxWidth),
                 MaxHeight = Size(style.MaxHeight, vertical: true),
+                // A resting size that changes glides here, where it is: the box fills the slot and follows.
+                Transition = style.Transition is { } glide ? TokenCss.SizeTransition(glide) : null,
             },
         };
         slot.Children.Add(box);
@@ -1401,10 +1403,20 @@ internal sealed partial class WebLoweringVisitor
         if (diff.Transform is { } transform) declarations.Add(("transform", TokenCss.Transform(transform) ?? "none"));
         if (new StateCorners(style).Of(diff) is { } corners) declarations.Add(("border-radius", TokenCss.Radius(corners)));
         // The box's own rectangle, centred in its slot (#2569).
-        if (diff.Width is { } width) declarations.Add(("width", TokenCss.Px(width)));
-        if (diff.Height is { } height) declarations.Add(("height", TokenCss.Px(height)));
+        if (diff.Width is { } width) declarations.Add(("width", OverItsSlot(width, style.Width.Value)));
+        if (diff.Height is { } height) declarations.Add(("height", OverItsSlot(height, style.Height.Value)));
         return declarations;
     }
+
+    /// <summary>
+    /// A state's side, written as what it adds to the resting one over the slot the box fills (#2569). The resting size
+    /// glides on the slot and the state's on the box, so the two add up, as Photon's two tracks do; a length here glided
+    /// toward a 100% that was gliding too, and fell under both ends on the way. The twin is <c>overItsSlot</c>.
+    /// </summary>
+    private static string OverItsSlot(float side, float resting) =>
+        side == resting ? "100%"
+        : side > resting ? $"calc(100% + {TokenCss.Px(side - resting)})"
+        : $"calc(100% - {TokenCss.Px(resting - side)})";
 
     /// <summary>
     /// The same members, written over the BASE style — what a simulated state does. They are

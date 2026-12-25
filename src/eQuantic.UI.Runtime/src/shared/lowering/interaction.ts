@@ -15,7 +15,7 @@ import type { LinearOpacityGradient, RadialOpacityGradient } from '../vocabulary
 import { declareInView } from '../in-view';
 import { controlLowered, otherLowered } from '../naming-parts';
 import type { ContextRequest } from '../value-types';
-import { CONTROL_MARKER, atomicDeclaration, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
+import { CONTROL_MARKER, DISABLED_CONTROL_MARKER, atomicDeclaration, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
 import type { AdjustableNode, ContextTargetNode, ControlNode, DragDismissNode, DraggableNode, DropTargetNode, GroupNode, HoverableNode, InFlowNode, InViewNode, LinkNode, LiveRegionNode, LoopMotionNode, NavigableMoveValue, NavigableNode, OpacityMaskNode, PresenceNode, PressableNode, ProgressNode, ShortcutNode, SimulatedNode, VisualNodeValue } from '../nodes';
 import type { TextDirectionValue } from '../enums.generated';
 import { readsRightToLeft } from '../../dom/reading-direction';
@@ -312,7 +312,7 @@ function enterControl(disabled: boolean, severalNodes: boolean): () => void {
 
 /**
  * C# twin: `LowerControl`. One control of several nodes (#2602): a host that draws no box, carrying the class its
- * boxes' rules select. A disabled one writes the same host with no class.
+ * boxes' rules select. A disabled one writes the same host with the class that only stops the control around it.
  */
 export function lowerControl(
   node: ControlNode,
@@ -329,7 +329,7 @@ export function lowerControl(
     leave();
   }
   const host = element('div', { display: 'contents' }, child ? [child] : []);
-  if (!disabled) prependClass(host, CONTROL_MARKER);
+  prependClass(host, disabled ? DISABLED_CONTROL_MARKER : CONTROL_MARKER);
   return host;
 }
 

@@ -51,9 +51,10 @@ describe('a control of several nodes', () => {
 
   it('orders them by weight: the class written two, three and four times', () => {
     expect(stateSelector(NODE_HOVER, 'a')).toBe(':where(.eq-control:hover) .a.a:not(:where(.eq-control:not(:hover) .a))');
-    const focused = '.eq-control:has(:focus-visible):not(:has(.eq-control :focus-visible))';
+    // A control nested in it, disabled or not, keeps its focus and its press from it.
+    const focused = '.eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))';
     expect(stateSelector(NODE_FOCUS, 'a')).toBe(`:where(${focused}) .a.a.a:not(:where(${focused} .eq-control .a))`);
-    const pressed = '.eq-control:active:not(:has(.eq-control:active))';
+    const pressed = '.eq-control:active:not(:has(:is(.eq-control, .eq-control-disabled):active))';
     expect(stateSelector(NODE_PRESSED, 'a')).toBe(`:where(${pressed}) .a.a.a.a:not(:where(${pressed} .eq-control .a))`);
   });
 
@@ -73,6 +74,7 @@ describe('a control of several nodes', () => {
       new Control(column(part(), new Pressable(part(30), () => {})), true),
     ).render();
     expect(classes(host)).not.toContain('eq-control');
+    expect(classes(host)).toContain('eq-control-disabled');
     const direct = at(host, 0, 0);
     expect(effectiveStyle(direct)).not.toContain('opacity');
     expect(states(direct, [':hover', NODE_HOVER, NODE_FOCUS, NODE_PRESSED])).toEqual(['', '', '', '']);

@@ -231,8 +231,8 @@ public sealed class RealizeResult
     /// <summary>Where files may be dropped, in tree order, an outer target before what it holds (#1216). Empty in a
     /// frame with no target.</summary>
     internal IReadOnlyList<DropRegion> DropRegions { get; init; } = Array.Empty<DropRegion>();
-    /// <summary>The nodes the listeners' hit test reads, in paint order from the frame's first listener (#1562).
-    /// Empty in a frame with no listener.</summary>
+    /// <summary>The nodes the listeners' hit test reads (#1562), and a press looks for its control in (#2602), in paint
+    /// order from the frame's first listener or control. Empty in a frame with neither.</summary>
     internal IReadOnlyList<PointerTarget> PointerTargets { get; init; } = Array.Empty<PointerTarget>();
 
     /// <summary>The lists this frame's regions live in, which a host that recycles its frames hands to the frame

@@ -369,17 +369,25 @@ public sealed class StyleSink
     /// <inheritdoc cref="NodeHover"/>
     internal const string NodePressed = "node-pressed";
 
-    /// <summary>The class of an enabled <see cref="Primitives.Control"/>'s host, what the node families select. A
-    /// disabled one carries none. The TypeScript twin is <c>CONTROL_MARKER</c>.</summary>
+    /// <summary>The class of an enabled <see cref="Primitives.Control"/>'s host, what the node families select. The
+    /// TypeScript twin is <c>CONTROL_MARKER</c>.</summary>
     internal const string ControlMarker = "eq-control";
+
+    /// <summary>The class of a disabled <see cref="Primitives.Control"/>'s host, which no family selects: it only stops
+    /// the control around it, whose focus and press are not the ones in it. A hyphenated name, which no hash spells. The
+    /// TypeScript twin is <c>DISABLED_CONTROL_MARKER</c>.</summary>
+    internal const string DisabledControlMarker = "eq-control-disabled";
+
+    /// <summary>A <see cref="Primitives.Control"/>'s host, enabled or not: where the control around it stops.</summary>
+    private const string AnyControl = $":is(.{ControlMarker}, .{DisabledControlMarker})";
 
     /// <summary>A <see cref="Primitives.Control"/> a stop inside it shows the focus of, and no control nested in it
     /// does: a nested control's focus is its own.</summary>
     private const string FocusedNode =
-        $".{ControlMarker}:has(:focus-visible):not(:has(.{ControlMarker} :focus-visible))";
+        $".{ControlMarker}:has(:focus-visible):not(:has({AnyControl} :focus-visible))";
 
     /// <summary>A <see cref="Primitives.Control"/> a press is held in, and in no control nested in it.</summary>
-    private const string PressedNode = $".{ControlMarker}:active:not(:has(.{ControlMarker}:active))";
+    private const string PressedNode = $".{ControlMarker}:active:not(:has({AnyControl}:active))";
 
     /// <summary>
     /// The family of a HEADER's scroll: the <see cref="Primitives.BoxStyle.Scrolled"/> diff of a box

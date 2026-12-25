@@ -67,9 +67,11 @@ public class ControlNodeRealizerTests
 
         var cls = Classes(box).Single(c => hover.Contains("." + c));
         hover.Should().Be($":where(.eq-control:hover) .{cls}.{cls}:not(:where(.eq-control:not(:hover) .{cls}))");
-        focus.Should().Contain(":where(.eq-control:has(:focus-visible):not(:has(.eq-control :focus-visible))) .");
+        // A control nested in it, disabled or not, keeps its focus and its press from it.
+        focus.Should().Contain(":where(.eq-control:has(:focus-visible)"
+            + ":not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))) .");
         focus.Count(c => c == '.').Should().BeGreaterThan(hover.Count(c => c == '.'));
-        pressed.Should().Contain(":where(.eq-control:active:not(:has(.eq-control:active))) .");
+        pressed.Should().Contain(":where(.eq-control:active:not(:has(:is(.eq-control, .eq-control-disabled):active))) .");
         css.Should().Contain("@media (hover: hover){:where(.eq-control:hover)");
     }
 
@@ -104,6 +106,7 @@ public class ControlNodeRealizerTests
         var nested = Child(Child(column, 1));
 
         Classes(root).Should().NotContain("eq-control");
+        Classes(root).Should().Contain("eq-control-disabled");
         Selectors(direct, css, "opacity:0.75").Should().BeEmpty();
         Selectors(direct, css, "opacity:0.5").Should().BeEmpty();
         Selectors(direct, css, "opacity:0.25").Should().BeEmpty();

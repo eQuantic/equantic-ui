@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { HtmlNode } from '../core/types';
 import { photonTheme } from './design-system.generated';
 import { SIMULATED_PRESSED } from './lowering/styles';
-import { CONTROL_PRESSED, effectiveStyle, HEADER_COLLAPSED, stateStyle } from './style-atomizer';
+import { CONTROL_HOVER, CONTROL_PRESSED, effectiveStyle, HEADER_COLLAPSED, stateStyle } from './style-atomizer';
 import { CornerRadii, StyleChannels } from './value-types';
 import { Box, BoxStyle, Brush, GradientLine, GradientStop, Pinned, Pressable, Simulated, StyleDiff, TransitionSpec } from './vocabulary';
 
@@ -45,7 +45,7 @@ describe('a state changes a box\'s shape and size', () => {
     expect(classes(box)).toContain('eq-box');
     expect(effectiveStyle(box)).toContain('height: 100%');
     expect(effectiveStyle(box)).toContain('width: 100%');
-    expect(stateStyle(box, CONTROL_PRESSED)).toBe('height: 28px; width: 28px');
+    expect(stateStyle(box, CONTROL_PRESSED)).toBe('height: calc(100% + 12px); width: calc(100% + 12px)');
     expect(stateStyle(slot, CONTROL_PRESSED)).toBe('');
   });
 
@@ -53,7 +53,7 @@ describe('a state changes a box\'s shape and size', () => {
     const slot = new Simulated(SIMULATED_PRESSED, new Pressable(new Box(handle()), () => {})).render()
       .children[0] as HtmlNode;
     expect(effectiveStyle(slot)).toContain('width: 16px');
-    expect(effectiveStyle(slot.children[0] as HtmlNode)).toContain('width: 28px');
+    expect(effectiveStyle(slot.children[0] as HtmlNode)).toContain('width: calc(100% + 12px)');
   });
 
   // A fill that is a brush (#2528) is the box's, as its states' are: the slot paints nothing (C# twin).
@@ -85,8 +85,8 @@ describe('a state changes a box\'s shape and size', () => {
     const pressed = stateStyle(box, CONTROL_PRESSED);
     expect(pressed).toContain('background-image: linear-gradient(');
     expect(pressed).toContain('border-radius: 10px');
-    expect(pressed).toContain('height: 28px');
-    expect(pressed).toContain('width: 28px');
+    expect(pressed).toContain('height: calc(100% + 12px)');
+    expect(pressed).toContain('width: calc(100% + 12px)');
   });
 
   it.each([
@@ -121,10 +121,62 @@ describe('a state changes a box\'s shape and size', () => {
         ...more,
       });
     expect(stateStyle(press(collapsing({})).children[0] as HtmlNode, CONTROL_PRESSED)).toBe(
-      'border-radius: 14px; height: 28px; width: 28px',
+      'border-radius: 14px; height: calc(100% + 12px); width: calc(100% + 12px)',
     );
     const hovered = collapsing({ hover: new StyleDiff({ cornerRadius: new CornerRadii(4) }) });
-    expect(stateStyle(press(hovered).children[0] as HtmlNode, CONTROL_PRESSED)).toBe('height: 28px; width: 28px');
+    expect(stateStyle(press(hovered).children[0] as HtmlNode, CONTROL_PRESSED)).toBe('height: calc(100% + 12px); width: calc(100% + 12px)');
+  });
+
+  // A state's corners are held to the longest the box can be while it is in force, since a state beside it can size the
+  // box: held to the resting side alone, a corner under a press drawn 28 wide by the hover was written 8.
+  it('holds a state\'s corners to the size another state gives the box while it is in force', () => {
+    const sized = new StyleDiff({ width: 28, height: 28 });
+    const full = new StyleDiff({ cornerRadius: new CornerRadii(999) });
+    const pressedOverAHover = press(new BoxStyle({ width: 16, height: 16, hover: sized, pressed: full }));
+    expect(stateStyle(pressedOverAHover.children[0] as HtmlNode, CONTROL_PRESSED)).toBe('border-radius: 14px');
+
+    const hoverUnderAPress = press(new BoxStyle({ width: 16, height: 16, hover: full, pressed: sized }));
+    expect(stateStyle(hoverUnderAPress.children[0] as HtmlNode, CONTROL_HOVER)).toBe('border-radius: 14px');
+
+    // A state under it counts only on an axis it names no size on: the press states both, so the hover's 28 is not it.
+    const pressedWithItsOwn = press(
+      new BoxStyle({
+        width: 16,
+        height: 16,
+        hover: sized,
+        pressed: new StyleDiff({ width: 20, height: 20, cornerRadius: new CornerRadii(999) }),
+      }),
+    );
+    expect(stateStyle(pressedWithItsOwn.children[0] as HtmlNode, CONTROL_PRESSED)).toBe(
+      'border-radius: 10px; height: calc(100% + 4px); width: calc(100% + 4px)',
+    );
+    // And the resting corner stays held to the resting side.
+    expect(effectiveStyle(pressedWithItsOwn.children[0] as HtmlNode)).toContain('height: 100%');
+  });
+
+  // The resting size glides on the slot, and only the size: the box fills it, and a state's size is written over that,
+  // so the two glides add up, as Photon's two tracks do (C# twin).
+  it('glides the resting size on the slot, and nothing else', () => {
+    const slot = press(
+      new BoxStyle({
+        width: 16,
+        height: 16,
+        transition: new TransitionSpec(StyleChannels.colors | StyleChannels.size, 100),
+        pressed: new StyleDiff({ width: 12, height: 16 }),
+      }),
+    );
+    const glide = effectiveStyle(slot);
+    for (const property of ['width', 'height', 'max-width', 'max-height']) {
+      expect(glide).toMatch(new RegExp(`(transition: |, )${property} calc\\(100ms \\* 1\\)`));
+    }
+    expect(glide).not.toContain('border-radius');
+    expect(glide).not.toContain('color');
+    expect(stateStyle(slot.children[0] as HtmlNode, CONTROL_PRESSED)).toBe('height: 100%; width: calc(100% - 4px)');
+
+    const still = press(
+      new BoxStyle({ width: 16, height: 16, transition: TransitionSpec.colors(), pressed: new StyleDiff({ width: 28 }) }),
+    );
+    expect(effectiveStyle(still)).not.toContain('transition');
   });
 
   it('glides the corners on the geometry channel and not on the colours', () => {

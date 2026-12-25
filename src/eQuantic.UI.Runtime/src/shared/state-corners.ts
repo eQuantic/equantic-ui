@@ -1,9 +1,10 @@
 /**
  * The radii a box writes when a state of it changes its corners (C# `StateCorners`, #2569): each look's held to half the
- * shorter side that look states, so the browser interpolates the corners as they are drawn. CSS has no unit for half this
- * box's side that interpolates against a length, so a corner written 999 gliding to 8 is still drawn full half way. A box
- * that states neither side, or whose states name no corner, writes its radii as they are. Photon holds each look the same
- * way. A module under the lowering, as the collapsed look is: the families and it import this one.
+ * shorter side the box can have while that look is in force, so the browser interpolates the corners as they are drawn.
+ * CSS has no unit for half this box's side that interpolates against a length, so a corner written 999 gliding to 8 is
+ * still drawn full half way. A box that states neither side, or whose states name no corner, writes its radii as they are.
+ * Photon holds each look to the rectangle it draws. A module under the lowering, as the collapsed look is: the families
+ * and it import this one.
  */
 
 import type { BoxStyleValue, CornerRadiiValue, StyleDiffValue } from './nodes';
@@ -45,11 +46,15 @@ export class StateCorners {
     return false;
   }
 
-  /** `corners` held to half the shorter side of the look `diff` makes of the box, the resting one for null. */
+  /**
+   * `corners` held to half the shorter side of the longest the box can be while the look of `diff` is in force, the
+   * resting one's for null: CSS draws a radius no larger than half the side it has at that moment, so a radius held too
+   * long is still drawn right, and one held too short, to the resting side while another state sizes the box, is not.
+   */
   private held(corners: CornerRadiiValue, diff: StyleDiffValue | null): CornerRadiiValue {
     const { width, height } = this.style;
-    const across = diff?.width ?? (width?.kind === 'fixed' ? width.value : Infinity);
-    const down = diff?.height ?? (height?.kind === 'fixed' ? height.value : Infinity);
+    const across = this.longest(diff, width?.kind === 'fixed' ? width.value : Infinity, (state) => state.width);
+    const down = this.longest(diff, height?.kind === 'fixed' ? height.value : Infinity, (state) => state.height);
     const half = Math.min(across, down) / 2;
     return new CornerRadii(
       Math.min(corners.topLeft, half),
@@ -57,6 +62,23 @@ export class StateCorners {
       Math.min(corners.bottomRight, half),
       Math.min(corners.bottomLeft, half),
     );
+  }
+
+  /**
+   * The longest the box can be on one axis while `look` is in force: its own side there, or the resting one and what a
+   * state under it in the cascade lays, and what a state over it lays, which wins where the two are in force together.
+   * A collapsed look is under every state.
+   */
+  private longest(look: StyleDiffValue | null, rest: number, side: (state: StyleDiffValue) => number | null | undefined): number {
+    if (look === null) return rest;
+    const own = side(look);
+    let longest = own ?? rest;
+    let over = false;
+    for (const state of [this.style.scrolled, this.style.hover, this.style.focus, this.style.pressed]) {
+      if (state === look) over = true;
+      else if (state && (over || own == null)) longest = Math.max(longest, side(state) ?? 0);
+    }
+    return longest;
   }
 }
 

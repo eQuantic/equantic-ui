@@ -155,6 +155,84 @@ public class ControlNodeNativeTests
         At(Frame(host), 0).Should().Be(Of(Rest));
     }
 
+    private static Stack Layers(params VisualNode[] layers)
+    {
+        var stack = new Stack();
+        foreach (var layer in layers)
+            stack.Add(layer);
+        return stack;
+    }
+
+    /// <summary>A box that paints, 100 wide and <paramref name="height"/> high, and follows no state.</summary>
+    private static Box Painted(float height, VisualNode? child = null) =>
+        new(new BoxStyle { Width = 100, Height = height, Background = Solid(0x90) }, child);
+
+    /// <summary>The fill of the first part, held at <paramref name="y"/> under <paramref name="root"/>.</summary>
+    private static Color HeldAt(VisualNode root, float y)
+    {
+        var host = Host(root);
+        Frame(host);
+        host.PressDown(10, y);
+        return At(Frame(host), 0);
+    }
+
+    [Fact]
+    public void APressOnADialogOverAControl_PressesNothingBehindIt()
+    {
+        static Column Under(VisualNode content) => Stacked(
+            new ControlNode(Part()),
+            new Overlay(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill, Background = Solid(0x91) },
+                content)));
+
+        HeldAt(Under(new Pressable(Painted(40), () => { }) { Label = "OK" }), 10).Should().Be(Of(Rest));
+        HeldAt(Under(Painted(40)), 10).Should().Be(Of(Rest));
+        HeldAt(Under(Painted(40)), 100).Should().Be(Of(Rest));
+    }
+
+    [Fact]
+    public void APressOnWhatIsStackedOverAControl_DoesNotPressIt()
+    {
+        HeldAt(Layers(new ControlNode(Part()), new Pressable(Painted(30), () => { }) { Label = "Over" }), 10)
+            .Should().Be(Of(Rest));
+        HeldAt(Layers(new ControlNode(Part()), Painted(30)), 10).Should().Be(Of(Rest));
+    }
+
+    [Fact]
+    public void APressOnALabelOfAControl_ThatIsNoPressable_PressesIt()
+    {
+        var host = Host(new ControlNode(Stacked(Part(), new Text("Email"))));
+        Frame(host);
+
+        host.PressDown(5, 25);
+
+        At(Frame(host), 0).Should().Be(Of(Pressed));
+    }
+
+    [Fact]
+    public void APressOnWhatAControlDrawsNoPartOfItAt_PressesNothing()
+    {
+        // The web's row that paints nothing takes no pointer: a press between the parts lands behind the control.
+        var apart = new Column(gap: 20) { Cross = CrossAlign.Start };
+        apart.Add(Part());
+        apart.Add(Part());
+
+        HeldAt(new ControlNode(apart), 30).Should().Be(Of(Rest));
+    }
+
+    [Fact]
+    public void APressOrAFocusInADisabledControlInside_IsNotTheOuters()
+    {
+        HeldAt(new ControlNode(Stacked(Part(), new ControlNode(Part(), disabled: true))), 30).Should().Be(Of(Rest));
+
+        var entry = new Box(new BoxStyle { Width = 100, Height = 40 }, new TextEntry("a", _ => { }));
+        var host = Host(new ControlNode(Stacked(new ControlNode(entry, disabled: true), Part())));
+        Frame(host);
+        host.PressDown(10, 5);
+        host.PressUp(10, 5);
+
+        At(Frame(host), 40).Should().Be(Of(Rest));
+    }
+
     [Fact]
     public void APicturedControl_HasItsStateInItsParts_AndNotInThePartThatIsAControl()
     {

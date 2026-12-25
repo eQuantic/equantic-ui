@@ -33,10 +33,15 @@ public class StateShapeRealizerTests
         (element.ClassName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
     /// <summary>The declarations the element's atomic classes write at rest, or under the pressed family, in order.</summary>
-    private static string Written(HtmlElement element, string css, bool pressed = false) => string.Join("; ",
+    private static string Written(HtmlElement element, string css, bool pressed = false) =>
+        Written(element, css, pressed ? ":active" : null);
+
+    /// <summary>The declarations the element's atomic classes write under the family whose selector holds
+    /// <paramref name="family"/>, or at rest where it is null.</summary>
+    private static string Written(HtmlElement element, string css, string? family) => string.Join("; ",
         Classes(element).SelectMany(cls => Regex.Matches(css, $@"(?:^|[{{}}])([^{{}}@]*\.{Regex.Escape(cls)}(?![\w-])[^{{}}]*)\{{([^{{}}]*)\}}"))
-            .Where(rule => pressed
-                ? rule.Groups[1].Value.Contains(":active", StringComparison.Ordinal)
+            .Where(rule => family is not null
+                ? rule.Groups[1].Value.Contains(family, StringComparison.Ordinal)
                 : rule.Groups[1].Value.Trim().StartsWith('.') && !rule.Groups[1].Value.Contains(':'))
             .Select(rule => rule.Groups[2].Value.Replace(":", ": "))
             .Order(StringComparer.Ordinal));
@@ -90,7 +95,7 @@ public class StateShapeRealizerTests
         Written(slot, css).Should().NotContain("background");
         Written(box, css).Should().Contain("background-image: linear-gradient(").And.Contain("border-radius: 8px");
         Written(box, css, pressed: true).Should().Contain("background-image: linear-gradient(")
-            .And.Contain("border-radius: 10px").And.Contain("height: 28px").And.Contain("width: 28px");
+            .And.Contain("border-radius: 10px").And.Contain("height: calc(100% + 12px)").And.Contain("width: calc(100% + 12px)");
     }
 
     [Fact]
@@ -120,7 +125,7 @@ public class StateShapeRealizerTests
         var box = Child(slot);
         Classes(box).Should().Contain("eq-box");
         Written(box, css).Should().Contain("height: 100%").And.Contain("width: 100%");
-        Written(box, css, pressed: true).Should().Be("height: 28px; width: 28px");
+        Written(box, css, pressed: true).Should().Be("height: calc(100% + 12px); width: calc(100% + 12px)");
         Written(slot, css, pressed: true).Should().BeEmpty();
     }
 
@@ -131,7 +136,7 @@ public class StateShapeRealizerTests
         var slot = Child(root);
 
         Written(slot, css).Should().Contain("width: 16px");
-        Written(Child(slot), css).Should().Contain("width: 28px");
+        Written(Child(slot), css).Should().Contain("width: calc(100% + 12px)");
     }
 
     [Theory]
@@ -175,10 +180,59 @@ public class StateShapeRealizerTests
             Collapsed = new StyleDiff { CornerRadius = new CornerRadii(2) },
         };
         var (slot, css) = Pressed(collapsing);
-        Written(Child(slot), css, pressed: true).Should().Be("border-radius: 14px; height: 28px; width: 28px");
+        Written(Child(slot), css, pressed: true).Should().Be("border-radius: 14px; height: calc(100% + 12px); width: calc(100% + 12px)");
 
         var (hovered, hoveredCss) = Pressed(collapsing with { Hover = new StyleDiff { CornerRadius = new CornerRadii(4) } });
-        Written(Child(hovered), hoveredCss, pressed: true).Should().Be("height: 28px; width: 28px");
+        Written(Child(hovered), hoveredCss, pressed: true).Should().Be("height: calc(100% + 12px); width: calc(100% + 12px)");
+    }
+
+    /// <summary>A state's corners are held to the longest the box can be while it is in force, since a state beside it
+    /// can size the box: held to the resting side alone, a corner under a press drawn 28 wide by the hover was written
+    /// 8.</summary>
+    [Fact]
+    public void AStatesCorners_AreHeldToTheSizeAnotherStateGivesTheBox()
+    {
+        var sized = new StyleDiff { Width = 28, Height = 28 };
+        var full = new StyleDiff { CornerRadius = new CornerRadii(999) };
+
+        var (pressedOverAHover, css) = Pressed(new BoxStyle { Width = 16, Height = 16, Hover = sized, Pressed = full });
+        Written(Child(pressedOverAHover), css, pressed: true).Should().Be("border-radius: 14px");
+
+        var (hoverUnderAPress, hoverCss) = Pressed(new BoxStyle { Width = 16, Height = 16, Hover = full, Pressed = sized });
+        Written(Child(hoverUnderAPress), hoverCss, ":hover").Should().Be("border-radius: 14px");
+
+        // A state under it counts only on an axis it names no size on: the press states both.
+        var (withItsOwn, ownCss) = Pressed(new BoxStyle
+        {
+            Width = 16,
+            Height = 16,
+            Hover = sized,
+            Pressed = full with { Width = 20, Height = 20 },
+        });
+        Written(Child(withItsOwn), ownCss, pressed: true).Should().Be("border-radius: 10px; height: calc(100% + 4px); width: calc(100% + 4px)");
+    }
+
+    /// <summary>The resting size glides where it is, on the slot, and only the size: the box fills the slot, and a
+    /// state's size is written over that, so a resting size and a state's glide together add up, as Photon's two tracks
+    /// do, where a state's length gliding to a moving 100% fell under both ends.</summary>
+    [Fact]
+    public void TheSlot_GlidesTheRestingSize_AndNothingElse()
+    {
+        var (slot, css) = Pressed(Handle() with
+        {
+            Transition = new TransitionSpec(StyleChannels.Colors | StyleChannels.Size, 100),
+            Pressed = new StyleDiff { Width = 12, Height = 16 },
+        });
+
+        var glide = Written(slot, css);
+        foreach (var property in new[] { "width", "height", "max-width", "max-height" })
+            glide.Should().MatchRegex($"(transition: |, ){property} calc\\(100ms \\* var\\(--eq-motion, 1\\)\\)");
+        glide.Should().NotContain("border-radius").And.NotContain("color");
+        // Smaller than the box rests at, and as high as it rests.
+        Written(Child(slot), css, pressed: true).Should().Be("height: 100%; width: calc(100% - 4px)");
+
+        var (still, stillCss) = Pressed(Handle() with { Transition = TransitionSpec.Colors() });
+        Written(still, stillCss).Should().NotContain("transition");
     }
 
     [Fact]

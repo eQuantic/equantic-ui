@@ -78,15 +78,37 @@ draws no state and asks nothing of one.
 A box whose `Transition` names `StyleChannels.Size` SHALL glide its corners and a state's size between two looks
 under that transition, on the web and on Photon, a glide reversed mid-flight starting from what is drawn. Each
 corner of a box that states its width or its height, and whose states or collapsed look name corners, SHALL be
-interpolated as it is drawn, held first to half the shorter side its look states, on both targets; any other
-box's corners are interpolated as written and held where each target draws them. A box whose transition does not name the channel
-SHALL change both at once. While a size glides, nothing outside the box SHALL move.
+interpolated as it is drawn, on both targets; any other box's corners are interpolated as written and held where
+each target draws them. Photon holds a corner to half the shorter side of the rectangle it draws. The web writes
+each look's corners held to half the shorter side the box can have while that look is in force: on each axis the
+look's own size, or the resting one where it names none, and every size a state in force with it lays, a state over
+it in the cascade always and a state under it only where the look names no size on that axis. The resting corners
+are held to the resting size. A box whose transition does not name the channel SHALL change both at once. While a
+size glides, nothing outside the box SHALL move.
+
+A resting size that changes SHALL glide under the same transition, and SHALL add up with what a state's size adds
+to it or takes from it: the web glides the resting size on the room the box stands in and writes a state's size as
+what it adds over that room, as Photon glides the two on a track each.
 
 #### Scenario: A full corner half way to a small one
 
 - **WHEN** a box 40 high with `CornerRadius = new(999)`, `Pressed = new StyleDiff { CornerRadius = new(8) }` and a
   linear transition of 100 ms over `StyleChannels.Size` has been pressed for 50 ms
 - **THEN** both targets draw corners of 14, the web having written the resting corner as 20px
+
+#### Scenario: A corner under a press while a hover sizes the box
+
+- **WHEN** a box of 16 by 16 states `Hover = new StyleDiff { Width = 28, Height = 28 }` and
+  `Pressed = new StyleDiff { CornerRadius = new(999) }`, and is pressed under the pointer
+- **THEN** both targets draw it 28 by 28 with corners of 14, the web having written `border-radius: 14px` under the
+  pressed family
+
+#### Scenario: A resting size that changes out of a press
+
+- **WHEN** the handle of 16 that is 28 when pressed is released as the screen builds it resting at 24, under a
+  transition over `StyleChannels.Size`
+- **THEN** both targets glide it from 28 to 24 without passing under 24, Photon drawing 26 half way through a
+  linear one
 
 #### Scenario: A handle half way
 

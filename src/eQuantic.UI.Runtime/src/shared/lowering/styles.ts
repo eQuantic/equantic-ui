@@ -266,6 +266,26 @@ export function transitionValue(spec: TransitionSpecValue, left?: ReadonlySet<st
     .join(', ');
 }
 
+/**
+ * The list for the sizes alone, or undefined where the spec does not name Size: what the slot of a box a state resizes
+ * glides (#2569), which draws no corner and no colour (C# `SizeTransition`).
+ */
+export function sizeTransition(spec: TransitionSpecValue): string | undefined {
+  return (spec.channels ?? 0) & StyleChannels.size
+    ? transitionValue({ ...spec, channels: StyleChannels.size }, new Set(['border-radius']))
+    : undefined;
+}
+
+/**
+ * A state's side, written as what it adds to the resting one over the slot the box fills (#2569). The resting size
+ * glides on the slot and the state's on the box, so the two add up, as Photon's two tracks do; a length here glided
+ * toward a 100% that was gliding too, and fell under both ends on the way (C# `OverItsSlot`).
+ */
+function overItsSlot(side: number, resting: number): string {
+  if (side === resting) return '100%';
+  return side > resting ? `calc(100% + ${px(side - resting)})` : `calc(100% - ${px(resting - side)})`;
+}
+
 /** The C# MotionTransition twin: the Anchored open/close list. `visibility` always rides along —
  * it flips at the fade's end on exit and its start on enter, which is what parks a closed panel
  * outside hit-testing and the focus order without any JS. */
@@ -469,9 +489,9 @@ export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue, variants
   if (diff.transform) entries['transform'] = transformValue(diff.transform) ?? 'none';
   const corners = new StateCorners(style).of(diff);
   if (corners) entries['border-radius'] = radiusValue(corners);
-  // The box's own rectangle, centred in its slot (#2569).
-  if (diff.width != null) entries['width'] = px(diff.width);
-  if (diff.height != null) entries['height'] = px(diff.height);
+  // The box's own rectangle, centred in its slot (#2569): a state's side needs both of the box's stated (C# twin).
+  if (diff.width != null) entries['width'] = overItsSlot(diff.width, style.width!.value);
+  if (diff.height != null) entries['height'] = overItsSlot(diff.height, style.height!.value);
   return entries;
 }
 

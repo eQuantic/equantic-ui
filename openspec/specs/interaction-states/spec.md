@@ -601,15 +601,37 @@ draws no state and asks nothing of one.
 A box whose `Transition` names `StyleChannels.Size` SHALL glide its corners and a state's size between two looks
 under that transition, on the web and on Photon, a glide reversed mid-flight starting from what is drawn. Each
 corner of a box that states its width or its height, and whose states or collapsed look name corners, SHALL be
-interpolated as it is drawn, held first to half the shorter side its look states, on both targets; any other
-box's corners are interpolated as written and held where each target draws them. A box whose transition does not name the channel
-SHALL change both at once. While a size glides, nothing outside the box SHALL move.
+interpolated as it is drawn, on both targets; any other box's corners are interpolated as written and held where
+each target draws them. Photon holds a corner to half the shorter side of the rectangle it draws. The web writes
+each look's corners held to half the shorter side the box can have while that look is in force: on each axis the
+look's own size, or the resting one where it names none, and every size a state in force with it lays, a state over
+it in the cascade always and a state under it only where the look names no size on that axis. The resting corners
+are held to the resting size. A box whose transition does not name the channel SHALL change both at once. While a
+size glides, nothing outside the box SHALL move.
+
+A resting size that changes SHALL glide under the same transition, and SHALL add up with what a state's size adds
+to it or takes from it: the web glides the resting size on the room the box stands in and writes a state's size as
+what it adds over that room, as Photon glides the two on a track each.
 
 #### Scenario: A full corner half way to a small one
 
 - **WHEN** a box 40 high with `CornerRadius = new(999)`, `Pressed = new StyleDiff { CornerRadius = new(8) }` and a
   linear transition of 100 ms over `StyleChannels.Size` has been pressed for 50 ms
 - **THEN** both targets draw corners of 14, the web having written the resting corner as 20px
+
+#### Scenario: A corner under a press while a hover sizes the box
+
+- **WHEN** a box of 16 by 16 states `Hover = new StyleDiff { Width = 28, Height = 28 }` and
+  `Pressed = new StyleDiff { CornerRadius = new(999) }`, and is pressed under the pointer
+- **THEN** both targets draw it 28 by 28 with corners of 14, the web having written `border-radius: 14px` under the
+  pressed family
+
+#### Scenario: A resting size that changes out of a press
+
+- **WHEN** the handle of 16 that is 28 when pressed is released as the screen builds it resting at 24, under a
+  transition over `StyleChannels.Size`
+- **THEN** both targets glide it from 28 to 24 without passing under 24, Photon drawing 26 half way through a
+  linear one
 
 #### Scenario: A handle half way
 
@@ -644,6 +666,10 @@ pressed over focus over hover. On the web each SHALL be a rule selecting on the 
 and the same markup before and after hydration. A `Simulated` node SHALL picture a `Control` as it pictures a
 `Pressable`.
 
+The control a press is in SHALL be the nearest one around what the press lands on, the frontmost thing under the
+point that draws or answers: what a dialog, or a sibling stacked over a control, draws there takes the press from
+it, and a press where the control draws nothing is not in it.
+
 #### Scenario: A label that follows its field's focus
 
 - **WHEN** a `Control` holds a box with `Focus = new StyleDiff { Foreground = accent }` over a `Text`, beside a
@@ -661,12 +687,22 @@ and the same markup before and after hydration. A `Simulated` node SHALL picture
 - **WHEN** the field is drawn inside `Simulated(SimulatedState.Focused, …)`
 - **THEN** both targets draw the text in `accent` with nothing focused
 
+#### Scenario: A dialog over a field
+
+- **WHEN** a modal `Overlay` covers a field in a `Control` and is pressed, on a button of its own or on its scrim
+- **THEN** neither target draws the field pressed
+
+#### Scenario: A pressable stacked over a field
+
+- **WHEN** a `Stack` holds the field and, over it, a painted `Pressable`, which is pressed
+- **THEN** neither target draws the field pressed
+
 ### Requirement: A box follows the nearest control, and a control stops at a control of its own
 
 A box SHALL take its states from the nearest `Pressable` or `Control` around it. A `Pressable` inside a `Control`
 SHALL be a part of it: its focus and its press SHALL be the control's too. A `Control` nested in a `Control` SHALL
-be a control of its own: its focus and its press SHALL NOT be the outer control's. A hover SHALL reach every
-control around the pointer. A `Pressable` nested in a `Pressable` SHALL stay two controls.
+be a control of its own, enabled or disabled: its focus and its press SHALL NOT be the outer control's, and a
+disabled one lends no state while it stops them. A hover SHALL reach every control around the pointer. A `Pressable` nested in a `Pressable` SHALL stay two controls.
 
 #### Scenario: A button inside a field
 
@@ -685,6 +721,12 @@ control around the pointer. A `Pressable` nested in a `Pressable` SHALL stay two
 - **WHEN** a `Control` holds two pressables and, beside them, a box with a `Pressed` diff, and one of the
   pressables is pressed
 - **THEN** both targets apply the box's `Pressed` diff
+
+#### Scenario: A disabled control inside a field
+
+- **WHEN** a field's `Control` holds a disabled `Control` with a part and a `TextEntry` in it, and the part is
+  pressed or the entry focused
+- **THEN** neither target applies the `Pressed` or the `Focus` diff of the field's own boxes
 
 ### Requirement: A disabled control shows none of its states
 

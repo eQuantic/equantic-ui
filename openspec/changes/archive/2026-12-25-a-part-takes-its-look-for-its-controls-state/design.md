@@ -204,15 +204,16 @@ box of its own.**
 
 ### D7. The web
 
-- A `Control` lowers to a host that generates no box, carrying the class `eq-control`, and `disabled` as no class
-  at all (as a disabled pressable carries no `eq-pressable`).
+- A `Control` lowers to a host that generates no box, carrying the class `eq-control`, and a disabled one the class
+  `eq-control-disabled`, which no family selects and which only stops the control around it.
 - A box whose nearest control is a `Control` writes its diffs into three families of their own. Every scope part
   rides in a `:where()`, which weighs nothing, and the box's class is written two, three and four times, so the
   order is hover (0,2,0) under focus (0,3,0) under pressed (0,4,0), as the pressable's families are:
   - hover: `:where(.eq-control:hover) .c.c:not(:where(.eq-control:not(:hover) .c))`, under `@media (hover: hover)`
   - focus: `:where(S) .c.c.c:not(:where(S .eq-control .c))`, with
-    `S = .eq-control:has(:focus-visible):not(:has(.eq-control :focus-visible))`
-  - pressed: the same with `S = .eq-control:active:not(:has(.eq-control:active))` and the class four times
+    `S = .eq-control:has(:focus-visible):not(:has(:is(.eq-control, .eq-control-disabled) :focus-visible))`
+  - pressed: the same with `S = .eq-control:active:not(:has(:is(.eq-control, .eq-control-disabled):active))` and
+    the class four times
 - A box whose nearest control is a `Pressable` writes what it writes today, byte for byte: the realizer knows the
   nearest control's kind where it lowers the box.
 - Measured in Chrome 159, with a class standing in for `:focus-visible` (a headless page never has the focus):

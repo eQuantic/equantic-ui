@@ -154,15 +154,18 @@ no transition, or one without that channel, changes shape and size at once.
 
 - **A corner** is `border-radius` in the state's rule, with `border-radius` among the geometry channel's
   transition properties. Where a diff of the box states corners and the box states its height or its width, the
-  realizer writes every radius held to half the shorter side of the look it belongs to, so the browser
-  interpolates the drawn radii: at rest the box's own sides, in a state's rule the sides that state states, or the
-  box's where it states none. A state that changes the size and states no corners writes the box's corners held to
+  realizer writes every radius held to half the shorter side the box can have while the look it belongs to is in
+  force, so the browser interpolates the drawn radii: at rest the box's own sides, and in a state's rule, on each
+  axis, the side that state states or the box's where it states none, and every side a state in force with it lays
+  (one over it in the cascade always, one under it only where it states none). CSS draws a radius no larger than
+  half the side it has, so one held long is drawn right and one held short is not. A state that changes the size and states no corners writes the box's corners held to
   its own sides, unless a state below it in the cascade states corners, whose rule then stands. Photon holds each
   look the same way (D6).
 - **A size** is written as two elements, for a box that states one in a state and for no other: a SLOT of the
   box's resting size, which takes the box's place in layout (its flex share, its `Positioned` insets, its
   alignment), and the box itself, centred in the slot (`position: absolute; left: 50%; top: 50%;
-  translate: -50% -50%`), whose `width` and `height` the state's rule sets. Measured in Chrome 159: inside a
+  translate: -50% -50%`), whose `width` and `height` the state's rule sets, each as what it adds to the resting
+  side (`calc(100% + 12px)`). Measured in Chrome 159: inside a
   block in normal flow and inside a flex row, a box that rests at 16 and is 28 under the state is drawn at
   144,14 to 172,42 where it rested at 150,20 to 166,36 (the same centre), its parent and its siblings do not
   move, an 8 by 8 child centred in it stays centred, and half way through a linear glide it is 22 by 22. With
@@ -171,6 +174,10 @@ no transition, or one without that channel, changes shape and size at once.
 - At rest the box takes the slot's size (`width: 100%; height: 100%`), and the caps of a `Fill` stay on the
   slot, so what a parent does to the slot (a stretch, a flex share) reaches the box as it would with no slot
   between them.
+- **The resting size glides on the slot.** The slot carries the box's transition for the size properties alone,
+  and the box fills it. A state's side written over the slot adds up with that glide, as Photon's two tracks do: a
+  length there glides toward a 100% that is gliding too, and a handle released from 28 as it is turned on would
+  fall under the 24 it ends at (to 23.5 on a linear glide).
 - **Photon keeps one rectangle.** The node is measured at its resting size, which is what its parent places, and
   its rectangle becomes the state's once every ancestor is placed. A header's scrolled look that sizes a box is
   read, at measure time, from where its view was scrolled to.

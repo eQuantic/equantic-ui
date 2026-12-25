@@ -128,10 +128,10 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     /// viewport and paints above the page, and stands in the focus tree where its node did (#1897).</summary>
     public InputSink WithFocus(int chain) => new(regions, Clip, suppressFocusStops, Transform, chain);
 
-    /// <summary>The frame's pointer targets, once its first listener started them (#1562), or null.</summary>
+    /// <summary>The frame's pointer targets, once its first listener or control started them (#1562, #2602), or null.</summary>
     public PointerTargets? Targets => regions.Pointer;
 
-    /// <summary>Starts the frame's pointer targets, at its first listener.</summary>
+    /// <summary>Starts the frame's pointer targets, at its first listener or control.</summary>
     public PointerTargets StartTargets() => regions.StartPointer();
 
     /// <summary>Where <paramref name="rect"/>, laid out in this subtree, is drawn on screen, whole, and the part

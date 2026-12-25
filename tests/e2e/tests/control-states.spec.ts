@@ -73,6 +73,54 @@ test('a pressed handle grows about its own centre, gliding, and moves nothing ar
   expect((await rect(pictured)).width).toBe(28);
 });
 
+/** The handle's slot and the handle after a change of the resting size, their transitions stopped half way. */
+const resizingHalfWay = (control: Locator) => control.evaluate(async (node) => {
+  const slot = node.querySelector('.eq-slot')!;
+  const box = slot.firstElementChild!;
+  for (let frame = 0; frame < 10 && slot.getAnimations().length === 0; frame++) {
+    await new Promise((next) => requestAnimationFrame(next));
+  }
+  const animations = [...slot.getAnimations(), ...box.getAnimations()];
+  for (const animation of animations) {
+    animation.pause();
+    animation.currentTime = Number(animation.effect!.getComputedTiming().duration) / 2;
+  }
+  const read = { slot: slot.getBoundingClientRect().width, box: box.getBoundingClientRect().width };
+  for (const animation of animations) animation.play();
+  return read;
+});
+
+// The resting size glides on the slot (#2569), and the box in it with it: from code, where nothing is pressed, and out of
+// a press, where the box leaves the pressed size over a slot that is still growing, the two adding up as Photon's do.
+test('a switch turned on glides its handle to the new size, from code and out of a press', async ({ page }) => {
+  await drawn(page);
+  const control = page.getByRole('switch', { name: 'Sync' });
+  const handle = control.locator('.eq-slot > .eq-box');
+  const toggle = () => control.evaluate((node) => (node as HTMLElement).click());
+
+  await toggle();
+  const fromCode = await resizingHalfWay(control);
+  expect(fromCode.slot).toBeGreaterThan(16);
+  expect(fromCode.slot).toBeLessThan(24);
+  expect(fromCode.box).toBeCloseTo(fromCode.slot, 1);
+  await expect.poll(async () => (await rect(handle)).width).toBe(24);
+
+  await toggle();
+  await expect.poll(async () => (await rect(handle)).width).toBe(16);
+
+  const at = await rect(handle);
+  await page.mouse.move(at.cx, at.cy);
+  await page.mouse.down();
+  await expect.poll(async () => (await rect(handle)).width).toBe(28);
+  await page.mouse.up();
+  const released = await resizingHalfWay(control);
+  expect(released.slot).toBeGreaterThan(16);
+  expect(released.slot).toBeLessThan(24);
+  // The resting size the slot is at, and what is left of what the press added: never under the size it ends at.
+  expect(released.box).toBeCloseTo(28 - (released.slot - 16) / 2, 0);
+  await expect.poll(async () => (await rect(handle)).width).toBe(24);
+});
+
 // The cross-pin with Photon (#2569): the same numbers StateShapeNativeTests asserts on the same two switches.
 test('the handle and its siblings stand where Photon draws them', async ({ page }) => {
   await drawn(page);
@@ -187,4 +235,35 @@ test('a disabled control shows no state', async ({ page }) => {
   await page.waitForTimeout(300);
 
   expect(await style(box, 'borderTopColor')).toBe(border);
+});
+
+// The control around a disabled one stops at it (#2602). The sample has no disabled control inside an enabled one, so the
+// host a lowering writes for one is put in the field, holding a part and an entry.
+test('a press or a focus in a disabled control inside a field is not the field\'s', async ({ page }) => {
+  await drawn(page);
+  const { box, label } = await field(page);
+  await box.evaluate((node) => node.firstElementChild!.insertAdjacentHTML('beforeend',
+    '<div class="eq-control-disabled" style="display:contents">'
+    + '<div id="locked-part" class="eq-box" style="width:16px;height:16px;flex-shrink:0"></div>'
+    + '<input id="locked-entry" aria-label="Locked" style="width:16px"></div>'));
+  const rest = await style(box, 'borderTopColor');
+  const ink = await style(label, 'color');
+
+  await label.hover();
+  await expect.poll(() => style(box, 'borderTopColor')).not.toBe(rest);
+  const hovered = await style(box, 'borderTopColor');
+  await page.mouse.down();
+  await expect.poll(() => style(box, 'borderTopColor'), 'a press on the field\'s own part').not.toBe(hovered);
+  await page.mouse.up();
+
+  await page.locator('#locked-part').hover();
+  await page.mouse.down();
+  await nextFrames(page);
+  expect(await style(box, 'borderTopColor'), 'a press in the disabled control').toBe(hovered);
+  await page.mouse.up();
+
+  await page.mouse.move(0, 0);
+  await page.locator('#locked-entry').focus();
+  await nextFrames(page);
+  expect(await style(label, 'color'), 'a focus in the disabled control').toBe(ink);
 });

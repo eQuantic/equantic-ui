@@ -65,10 +65,10 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     private void EmitNode(in EmitState s)
     {
         var node = s.Node;
-        // The listeners' hit test reads the frame's nodes in paint order from its first listener on (#1562), and a
-        // gesture detector is hit by the same rule (#1563): what was drawn before the first of them can be neither its
-        // child nor above it. A frame with neither records nothing.
-        if (node.Source is Listener or RawGestureDetector && s.Input.Targets is null) s.Input.StartTargets();
+        // The listeners' hit test reads the frame's nodes in paint order from its first listener on (#1562), a gesture
+        // detector is hit by the same rule (#1563), and a press finds its control in the same nodes (#2602): what was
+        // drawn before the first of the three can be neither its child nor above it. A frame with none records nothing.
+        if (node.Source is Listener or RawGestureDetector or Control && s.Input.Targets is null) s.Input.StartTargets();
         var targets = s.Input.Targets;
         // Spec S1 — group opacity + static transform wrap the WHOLE box (chrome and children):
         // opacity is one PushLayer composite (overlaps never double-blend); the transform is the

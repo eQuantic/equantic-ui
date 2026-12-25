@@ -738,8 +738,17 @@ export const NODE_PRESSED = 'node-pressed';
 /** The class of an enabled `Control`'s host (C# `StyleSink.ControlMarker`). */
 export const CONTROL_MARKER = 'eq-control';
 
-const FOCUSED_NODE = `.${CONTROL_MARKER}:has(:focus-visible):not(:has(.${CONTROL_MARKER} :focus-visible))`;
-const PRESSED_NODE = `.${CONTROL_MARKER}:active:not(:has(.${CONTROL_MARKER}:active))`;
+/**
+ * The class of a disabled `Control`'s host, which no family selects: it only stops the control around it, whose focus
+ * and press are not the ones in it (C# `StyleSink.DisabledControlMarker`).
+ */
+export const DISABLED_CONTROL_MARKER = 'eq-control-disabled';
+
+/** A `Control`'s host, enabled or not: where the control around it stops (C# `AnyControl`). */
+const ANY_CONTROL = `:is(.${CONTROL_MARKER}, .${DISABLED_CONTROL_MARKER})`;
+
+const FOCUSED_NODE = `.${CONTROL_MARKER}:has(:focus-visible):not(:has(${ANY_CONTROL} :focus-visible))`;
+const PRESSED_NODE = `.${CONTROL_MARKER}:active:not(:has(${ANY_CONTROL}:active))`;
 
 /**
  * The family of a HEADER's scroll: a box's `scrolled` diff applies while the nearest pinned header
