@@ -54,12 +54,17 @@ public sealed record StyleDiff
     public Transform2D? Transform { get; init; }
 
     /// <summary>
-    /// The custom shadows while active, REPLACING the base's <see cref="BoxStyle.Shadow"/> and
-    /// <see cref="BoxStyle.Shadows"/>: a glow that deepens under the pointer. The elevation's shadow
-    /// and the inset highlight stay in the list either way, in the base's order. <c>null</c> = keep
-    /// the base (#504).
+    /// The box's own shadows while active, REPLACING the base's <see cref="BoxStyle.Shadows"/> whole: a glow that deepens
+    /// under the pointer. The elevation's shadows stay under them either way. <c>null</c> = keep the base (#504).
     /// </summary>
-    public IReadOnlyList<ShadowSpec>? Shadows { get; init; }
+    /// <exception cref="ArgumentOutOfRangeException">A shadow whose blur is below zero, naming <c>Shadows</c>.</exception>
+    public IReadOnlyList<ShadowSpec>? Shadows
+    {
+        get => _shadows;
+        init => _shadows = ShadowSpec.Drawable(value, nameof(Shadows));
+    }
+
+    private readonly IReadOnlyList<ShadowSpec>? _shadows;
 
     public bool IsEmpty =>
         Background is null && Foreground is null && BorderColor is null && BorderWidth is null

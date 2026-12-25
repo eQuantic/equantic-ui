@@ -91,8 +91,9 @@ public readonly record struct BoxStyle
     /// </summary>
     public BorderSides BorderSides { get; init; } = BorderSides.All;
 
-    /// <summary>Elevation level 0–5 (spec §05) — the theme resolves it to the analytic ShadowSpec;
-    /// exactly ONE shadow per node. Dark E1–E2 additionally want a 1dp border (component-level).</summary>
+    /// <summary>Elevation level 0–5 (spec §05): the theme answers the list of shadows of the level
+    /// (<see cref="IAppTheme.Elevation"/>), painted under the box's own <see cref="Shadows"/>. Dark E1–E2 additionally want
+    /// a 1dp border (component-level).</summary>
     public int Elevation { get; init; }
 
     /// <summary>Clips the child subtree to this Box's rrect (engine PushClip / CSS overflow:hidden) —
@@ -117,27 +118,19 @@ public readonly record struct BoxStyle
     public float BackdropBlur { get; init; }
 
     /// <summary>
-    /// CUSTOM shadow (the design's <c>shadow-glow</c>, colored button glows, halos) — a full
-    /// <see cref="ShadowSpec"/> (offset/blur/spread/color), distinct from <see cref="Elevation"/>'s
-    /// theme-laddered neutral depth (they compose into one shadow list). A centered halo is
-    /// <c>new ShadowSpec(0, blur, 0, color)</c>. Photon draws it with the same analytic rrect
-    /// shadow the elevation system uses. <c>null</c> = none.
+    /// The box's own shadows, the first on top, inner and outer in one list, each as its author states it
+    /// (<see cref="ShadowSpec"/>): the design's ring and projected glow, a glossy button's inner highlight
+    /// (<c>new ShadowSpec(0, 1, 0, 0, white) { Inner = true }</c>), a drawer's shadow cast sideways. They are painted over
+    /// the shadows of <see cref="Elevation"/>, and a focus ring over both. <c>null</c> = none.
     /// </summary>
-    public ShadowSpec? Shadow { get; init; }
+    /// <exception cref="ArgumentOutOfRangeException">A shadow whose blur is below zero, naming <c>Shadows</c>.</exception>
+    public IReadOnlyList<ShadowSpec>? Shadows
+    {
+        get => _shadows;
+        init => _shadows = ShadowSpec.Drawable(value, nameof(Shadows));
+    }
 
-    /// <summary>
-    /// COMPOSED custom shadows, in paint order (the design's ring + projected-glow pairs:
-    /// <c>0 0 0 1px ring, 0 8px 40px -8px glow</c>). Combines with <see cref="Elevation"/>,
-    /// <see cref="Shadow"/> and <see cref="InsetHighlight"/> into one list. <c>null</c> = none.
-    /// </summary>
-    public IReadOnlyList<ShadowSpec>? Shadows { get; init; }
-
-    /// <summary>
-    /// The 1px INNER TOP highlight (the design's glossy <c>inset 0 1px 0 white/25</c> on primary
-    /// buttons). Web = an inset box-shadow entry; Photon = a hairline fill clipped to the top edge
-    /// of the inner rrect, the padding box the inset shadow paints in. <c>null</c> = none.
-    /// </summary>
-    public ColorToken? InsetHighlight { get; init; }
+    private readonly IReadOnlyList<ShadowSpec>? _shadows;
 
     /// <summary>
     /// ELEMENT blur (the design's <c>blur-3xl</c> glow washes): blurs THIS box's own pixels —

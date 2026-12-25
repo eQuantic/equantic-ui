@@ -66,7 +66,7 @@ internal static class CodeGoToView
             BorderColor = theme.Border,
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
             Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
-            Shadow = theme.Elevation(2),
+            Elevation = 2,
         }, field);
         return new Box(new BoxStyle { Width = width }, new Anchored(coated, panel,
             open: true,
