@@ -135,8 +135,15 @@ internal sealed partial class WebLoweringVisitor
             var stretched = (positioned.AnchorsStart && positioned.AnchorsEnd && !fillsWidth)
                 || (positioned.AnchorsTop && positioned.AnchorsBottom && !fillsHeight);
             var shift = TokenCss.Shift(positioned.ShiftX, positioned.ShiftY);
+            var start = TokenCss.Edge(positioned.Start, positioned.StartFraction) ?? (spanX ? "0" : null);
+            var end = TokenCss.Edge(positioned.End, positioned.EndFraction) ?? (spanX ? "0" : null);
+            // Out of the flow a box has what is left of the stack past its edge, and a word of its own is not broken for that:
+            // a label near the far edge, or on a stack as wide as the icon it marks, runs past it, as on Photon. Where the
+            // stack says how wide it is and the box has the whole of it, the stack is its room (WordRoom, #2930).
+            var room = Size(stack.Width) is not null && (start is not null && end is not null || (start ?? end ?? "0") == "0");
             var anchor = new RealizedElement("div")
             {
+                ClassName = room ? WordRoom.RoomClass : null,
                 Style = new HtmlStyle
                 {
                     Position = Position.Absolute,
@@ -144,9 +151,9 @@ internal sealed partial class WebLoweringVisitor
                     // block, so a percentage is of ITS box, as on Photon.
                     Top = TokenCss.Edge(positioned.Top, positioned.TopFraction) ?? (spanY ? "0" : null),
                     // The start and the end from the side the text starts and ends on, so they mirror (#1568).
-                    InsetInlineEnd = TokenCss.Edge(positioned.End, positioned.EndFraction) ?? (spanX ? "0" : null),
+                    InsetInlineEnd = end,
                     Bottom = TokenCss.Edge(positioned.Bottom, positioned.BottomFraction) ?? (spanY ? "0" : null),
-                    InsetInlineStart = TokenCss.Edge(positioned.Start, positioned.StartFraction) ?? (spanX ? "0" : null),
+                    InsetInlineStart = start,
                     Transform = stretched ? null : shift,
                     // Spec S7: explicit stacking WINS; otherwise the child's own depth.
                     ZIndex = (positioned.Layer != 0 ? positioned.Layer : depth).ToString(),

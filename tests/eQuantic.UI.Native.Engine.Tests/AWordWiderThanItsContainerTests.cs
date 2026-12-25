@@ -32,9 +32,13 @@ public class AWordWiderThanItsContainerTests
     private static VisualNode Starting(params VisualNode[] children) =>
         Into(new Column(cross: CrossAlign.Start) { Width = SizeValue.Fill }, children);
 
-    private static VisualNode Cells(params VisualNode[] children)
+    private static VisualNode Hugging(params VisualNode[] children) => Into(new Column(cross: CrossAlign.Start), children);
+
+    private static VisualNode Cells(params VisualNode[] children) => Cells([GridTrack.Flex(), GridTrack.Fixed(40)], children);
+
+    private static VisualNode Cells(GridTrack[] tracks, params VisualNode[] children)
     {
-        var grid = new Grid([GridTrack.Flex(), GridTrack.Fixed(40)]);
+        var grid = new Grid(tracks);
         foreach (var child in children) grid.Add(child);
         return grid;
     }
@@ -52,6 +56,13 @@ public class AWordWiderThanItsContainerTests
         ["share"] = () => Into(new Row(), Block(40), new Flexible(Starting(Padded(Word())))),
         ["fixed"] = () => Into(new Row(), Block(40), new Box(new BoxStyle { Width = 280 }, new Pressable(Padded(Word()), () => { }))),
         ["cell"] = () => Cells(Starting(Padded(Word())), Block(40)),
+        ["window"] = () => Into(new Row(), Block(40), new Box(new BoxStyle { Width = 270 }, Hugging(Padded(Word())))),
+        ["capped"] = () => Into(new Row(), Block(40), new Box(new BoxStyle { MaxWidth = 200 }, Hugging(Padded(Word())))),
+        ["cappedStack"] = () => Into(new Row(), Block(40), new Box(new BoxStyle { MaxWidth = 200 }, Hugging(Over(new Stack(Alignment.Center), Padded(Word()))))),
+        ["pressedShare"] = () => Into(new Row(), Block(40), new Flexible(Hugging(new Pressable(Padded(Word()), () => { })))),
+        ["stackedShare"] = () => Into(new Row(), Block(40), new Flexible(Hugging(Over(new Stack(Alignment.Center), Padded(Word()))))),
+        ["wrappedShare"] = () => Into(new Row(), Block(40), new Flexible(Into(new Row(gap: 8, wrap: true), Padded(Word()), Block(40)))),
+        ["labelled"] = () => Cells([GridTrack.Fixed(60), GridTrack.Auto, GridTrack.Flex()], Block(60), Block(40), Hugging(Padded(Word()))),
     };
 
     public static TheoryData<string> Names() => new(Containers.Keys);

@@ -19,6 +19,7 @@ import { installScrolledController } from '../scrolled-pinned';
 import { declareScrollViewport, scrollOffsetOf } from '../scroll-viewports';
 import { ContentStyle } from '../content-style';
 import { LAYOUT_BOX } from '../layout-box';
+import { ROOM } from '../word-room';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
@@ -187,6 +188,7 @@ export function lowerStack(node: StackNode, context: LoweringContext, path: stri
       path + '/' + i,
       cellJustify,
       cellAlign,
+      sizeValue(node.width) !== undefined,
     );
     if (layer) children.push(layer);
   }
@@ -218,6 +220,7 @@ function lowerLayer(
   path: string,
   cellJustify: string,
   cellAlign: string,
+  declaresItsWidth: boolean,
 ): HtmlNode | null {
   // Through the COMPONENT to what it builds, exactly as the C# realizer does — `Positioned` is a
   // contract with the parent, and one returned by a component was not recognised. Read from the
@@ -226,7 +229,7 @@ function lowerLayer(
   if (!resolved) return null;
   // What the component built is lowered inside its position, as its own lowering lowers it.
   return frameOf(context).within(resolved.position, () =>
-    lowerResolvedLayer(raw, resolved.node, depth, context, path, cellJustify, cellAlign),
+    lowerResolvedLayer(raw, resolved.node, depth, context, path, cellJustify, cellAlign, declaresItsWidth),
   );
 }
 
@@ -239,6 +242,7 @@ function lowerResolvedLayer(
   path: string,
   cellJustify: string,
   cellAlign: string,
+  declaresItsWidth: boolean,
 ): HtmlNode | null {
   // A component the stack expanded is decorated as the funnel decorates one, on the element of what
   // it built, after that node's own (C# twin, #940).
@@ -249,7 +253,7 @@ function lowerResolvedLayer(
     // then the layers of the stack the component stands in.
     return asComponent(
       placeChild(child, path, context, (arm, armPath) =>
-        lowerLayer(arm, depth, context, armPath, cellJustify, cellAlign),
+        lowerLayer(arm, depth, context, armPath, cellJustify, cellAlign, declaresItsWidth),
       ),
     );
   }
@@ -272,6 +276,8 @@ function lowerResolvedLayer(
       (has(positioned.start, positioned.startFraction) && has(positioned.end, positioned.endFraction) && !filling.width) ||
       (has(positioned.top, positioned.topFraction) && has(positioned.bottom, positioned.bottomFraction) && !filling.height);
     const shifted = shift(positioned.shiftX ?? 0, positioned.shiftY ?? 0);
+    const start = edge(positioned.start, positioned.startFraction) ?? (spanX ? '0' : undefined);
+    const end = edge(positioned.end, positioned.endFraction) ?? (spanX ? '0' : undefined);
     const anchor = element(
       'div',
       {
@@ -281,9 +287,9 @@ function lowerResolvedLayer(
         // A point, a fraction of the stack, or both (C# TokenCss.Edge twin).
         top: edge(positioned.top, positioned.topFraction) ?? (spanY ? '0' : undefined),
         // The start and the end from the side the text starts and ends on, so they mirror (C# twin, #1568).
-        'inset-inline-end': edge(positioned.end, positioned.endFraction) ?? (spanX ? '0' : undefined),
+        'inset-inline-end': end,
         bottom: edge(positioned.bottom, positioned.bottomFraction) ?? (spanY ? '0' : undefined),
-        'inset-inline-start': edge(positioned.start, positioned.startFraction) ?? (spanX ? '0' : undefined),
+        'inset-inline-start': start,
         transform: stretched ? undefined : shifted,
       },
       [
@@ -292,6 +298,8 @@ function lowerResolvedLayer(
           : lowered,
       ],
     );
+    // The stack is the box's room where it says how wide it is and the box has the whole of it (C# twin, #2930).
+    if (declaresItsWidth && ((start && end) || (start ?? end ?? '0') === '0')) prependClass(anchor, ROOM);
     // The ANCHOR is the Positioned's element, so it carries what the funnel writes on every node's
     // element: its key, its bookmark and its origin (C# twin, #940).
     return asComponent(decorate(positioned, anchor));

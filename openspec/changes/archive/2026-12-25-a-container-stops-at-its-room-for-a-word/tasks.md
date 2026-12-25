@@ -2,9 +2,11 @@
 
 ## 1. The rule
 
-- [x] 1.1 A text wraps by a custom property, and the declarations that settle a width say it in their own atomic rule, on both
-      sides (`WordRoom`, `word-room.ts`), pinned by the atomizer's ownership fixture
-- [x] 1.2 Nothing else of the markup changes, and a scene of the parity fixture holds it on both sides
+- [x] 1.1 A text wraps by whether it stands in a line, and the declarations that settle a width say it in their own atomic rule,
+      on both sides (`WordRoom`, `word-room.ts`), pinned by the atomizer's ownership fixture
+- [x] 1.2 In a line what stands in a room is no wider than it, by the shared stylesheet's rule
+- [x] 1.3 A `Positioned` that has the whole of a stack of a declared width says so by a class, and nothing else of the markup
+      changes. A scene of the parity fixture holds it on both sides
 
 ## 2. Proof
 
