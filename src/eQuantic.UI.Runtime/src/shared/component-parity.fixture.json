@@ -12372,6 +12372,7 @@
                 "autocomplete": "off",
                 "autocorrect": "off",
                 "class": "eq-code-input",
+                "data-eq-focus": "node",
                 "spellcheck": "false",
                 "style": "left:140px;top:54px;height:28px;",
                 "tabindex": "0"
@@ -12379,7 +12380,8 @@
               "events": [
                 "beforeinput",
                 "compositionend",
-                "compositionupdate"
+                "compositionupdate",
+                "eq-focus"
               ],
               "children": [
                 {
@@ -20369,36 +20371,6 @@
               ]
             },
             {
-              "tag": "textarea",
-              "attrs": {
-                "aria-label": "Spreadsheet",
-                "aria-multiline": "true",
-                "autocapitalize": "off",
-                "autocomplete": "off",
-                "autocorrect": "off",
-                "class": "eq-code-input",
-                "data-eq-focus": "node",
-                "spellcheck": "false",
-                "style": "left:140px;top:54px;height:28px;",
-                "tabindex": "0"
-              },
-              "events": [
-                "beforeinput",
-                "compositionend",
-                "compositionupdate",
-                "eq-focus"
-              ],
-              "children": [
-                {
-                  "tag": "#text",
-                  "text": "B2, 42",
-                  "attrs": {},
-                  "events": [],
-                  "children": []
-                }
-              ]
-            },
-            {
               "tag": "div",
               "attrs": {
                 "aria-atomic": "true",
@@ -20446,6 +20418,7 @@
                 "autocomplete": "off",
                 "autocorrect": "off",
                 "class": "eq-code-input",
+                "data-eq-focus": "node",
                 "spellcheck": "false",
                 "style": "left:146px;top:58px;height:20px;",
                 "tabindex": "0"
@@ -20453,7 +20426,8 @@
               "events": [
                 "beforeinput",
                 "compositionend",
-                "compositionupdate"
+                "compositionupdate",
+                "eq-focus"
               ],
               "children": []
             },
@@ -28375,28 +28349,6 @@
               "children": []
             },
             {
-              "tag": "textarea",
-              "attrs": {
-                "aria-label": "Spreadsheet",
-                "aria-multiline": "true",
-                "autocapitalize": "off",
-                "autocomplete": "off",
-                "autocorrect": "off",
-                "class": "eq-code-input",
-                "data-eq-focus": "node",
-                "spellcheck": "false",
-                "style": "left:146px;top:58px;height:20px;",
-                "tabindex": "0"
-              },
-              "events": [
-                "beforeinput",
-                "compositionend",
-                "compositionupdate",
-                "eq-focus"
-              ],
-              "children": []
-            },
-            {
               "tag": "div",
               "attrs": {
                 "class": "eq-code-caret",
@@ -28449,6 +28401,7 @@
                     "autocomplete": "off",
                     "autocorrect": "off",
                     "class": "eq-code-input",
+                    "data-eq-focus": "node",
                     "spellcheck": "false",
                     "style": "left:140px;top:54px;height:28px;",
                     "tabindex": "0"
@@ -28456,7 +28409,8 @@
                   "events": [
                     "beforeinput",
                     "compositionend",
-                    "compositionupdate"
+                    "compositionupdate",
+                    "eq-focus"
                   ],
                   "children": [
                     {
@@ -36446,36 +36400,6 @@
                   ]
                 },
                 {
-                  "tag": "textarea",
-                  "attrs": {
-                    "aria-label": "Spreadsheet",
-                    "aria-multiline": "true",
-                    "autocapitalize": "off",
-                    "autocomplete": "off",
-                    "autocorrect": "off",
-                    "class": "eq-code-input",
-                    "data-eq-focus": "node",
-                    "spellcheck": "false",
-                    "style": "left:140px;top:54px;height:28px;",
-                    "tabindex": "0"
-                  },
-                  "events": [
-                    "beforeinput",
-                    "compositionend",
-                    "compositionupdate",
-                    "eq-focus"
-                  ],
-                  "children": [
-                    {
-                      "tag": "#text",
-                      "text": "B2, 42",
-                      "attrs": {},
-                      "events": [],
-                      "children": []
-                    }
-                  ]
-                },
-                {
                   "tag": "div",
                   "attrs": {
                     "aria-atomic": "true",
@@ -36521,6 +36445,7 @@
                     "autocomplete": "off",
                     "autocorrect": "off",
                     "class": "eq-code-input",
+                    "data-eq-focus": "node",
                     "spellcheck": "false",
                     "style": "left:140px;top:54px;height:28px;",
                     "tabindex": "0"
@@ -36528,7 +36453,8 @@
                   "events": [
                     "beforeinput",
                     "compositionend",
-                    "compositionupdate"
+                    "compositionupdate",
+                    "eq-focus"
                   ],
                   "children": [
                     {
@@ -44514,36 +44440,6 @@
                           ]
                         }
                       ]
-                    }
-                  ]
-                },
-                {
-                  "tag": "textarea",
-                  "attrs": {
-                    "aria-label": "Spreadsheet",
-                    "aria-multiline": "true",
-                    "autocapitalize": "off",
-                    "autocomplete": "off",
-                    "autocorrect": "off",
-                    "class": "eq-code-input",
-                    "data-eq-focus": "node",
-                    "spellcheck": "false",
-                    "style": "left:140px;top:54px;height:28px;",
-                    "tabindex": "0"
-                  },
-                  "events": [
-                    "beforeinput",
-                    "compositionend",
-                    "compositionupdate",
-                    "eq-focus"
-                  ],
-                  "children": [
-                    {
-                      "tag": "#text",
-                      "text": "B2, 42",
-                      "attrs": {},
-                      "events": [],
-                      "children": []
                     }
                   ]
                 },
