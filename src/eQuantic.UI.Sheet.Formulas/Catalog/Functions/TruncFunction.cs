@@ -7,9 +7,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class TruncFunction
 {
     public static FormulaFunction Create() =>
-        new("TRUNC", [new FormulaParameter("number"), new FormulaParameter("num_digits", Optional: true)], Evaluate, FormulaCategory.Math);
+        new("TRUNC", [new FormulaParameter("number"), new FormulaParameter("num_digits", Optional: true)], Evaluate, FormulaCategory.Math)
+        {
+            LocalName = () => FormulaNames.TRUNC,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         var number = new FormulaDecimal(args.Number(0));
         return SheetValue.FromNumber(number.RoundDown(args.Count < 2 ? 0 : args.Number(1)));
