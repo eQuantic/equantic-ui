@@ -7,7 +7,7 @@
   than a device drew. Both break it now, between two letters as a reader sees them, and what that costs follows the word's
   length: halving what was left for every line came to 24 ms a frame for a token of 2,000 letters, and starting from the
   count that likely fits, to 2.5. A text kept inside what holds it showed that on the web what a horizontal `ScrollView`
-  holds was a block as wide as the view, so a line of a log was cut with nothing to scroll to: it is the item of a flex line
+  holds was a block as wide as the view, so a line of a log was cut with nothing to scroll to: it stands in a room of its own
   now, as wide as it takes, as Photon and Flutter lay it out ([#2938](https://github.com/eQuantic/equantic-ui/issues/2938)).
   On the web a container that takes its width from the word is still as wide as it
   ([#2912](https://github.com/eQuantic/equantic-ui/issues/2912),

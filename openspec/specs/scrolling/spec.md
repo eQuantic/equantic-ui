@@ -607,9 +607,9 @@ the measure it keeps says, and no other.
 A `ScrollView` on the horizontal axis SHALL lay its content out in a room with no end across, on the web as on Photon: the
 content SHALL be as wide as it takes on one line, whatever part of the view it says it fills, and the view SHALL scroll to its
 end, from the start as the reading direction has it. A width the content states, a fixed one or the window's, and the most it
-says it may be SHALL stand. Content narrower than the view fills it on both targets where the view fills its viewport, and on
-the web without it too. Content of a view that does not fill its viewport SHALL keep its own height. What stands around the
-view SHALL be no wider for what the view holds.
+says it may be SHALL stand. Content narrower than the view fills it on both targets where the view fills its viewport. On the
+web it does without that too, and there a control as wide as its own content SHALL keep that width. Content of a view that does
+not fill its viewport SHALL keep its own height. What stands around the view SHALL be no wider for what the view holds.
 
 #### Scenario: A line longer than the view
 
@@ -622,6 +622,11 @@ view SHALL be no wider for what the view holds.
 
 - **WHEN** the same view holds a row of three cards 160 wide, 8 apart, each with a word wider than it
 - **THEN** the view scrolls by 154, and each word breaks inside its card
+
+#### Scenario: A control narrower than the view
+
+- **WHEN** the same view holds a `Button` that says "Save", on the web
+- **THEN** the button is as wide as its own content, and as wide as the view where the view fills its viewport
 
 #### Scenario: Content narrower than the view
 

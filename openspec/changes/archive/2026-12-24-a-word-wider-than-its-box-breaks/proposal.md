@@ -38,8 +38,9 @@ In a horizontal scroller, Flutter's `SingleChildScrollView` lays its child out w
 - **Photon's stand-in measurer breaks it as every shell's does**, so a test lays a screen out in as many lines as a device.
 - A text that keeps one line, in a column that does not stretch it, ends at its box with its ellipsis on the web. It ran out
   of the box with none.
-- **On the web what a horizontal scroll view holds is as wide as it takes.** The view lays it out as the item of a flex line,
-  as it already did for content that fills the viewport, and the item starts from its `max-content` width.
+- **On the web what a horizontal scroll view holds is as wide as it takes.** It stands in a room of its own, one more element
+  in the view, as wide as what it holds takes on one line and never narrower than the view. The content is lowered in it as it
+  is anywhere else, so a control in it keeps its own width, and what a run draws again by itself fits it as well.
 
 ### Why `break-word` and not `anywhere`
 
