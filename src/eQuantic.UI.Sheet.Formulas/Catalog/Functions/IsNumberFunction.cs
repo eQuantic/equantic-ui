@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class IsNumberFunction
 {
     public static FormulaFunction Create() =>
-        new("ISNUMBER", [new FormulaParameter("value")], Evaluate, FormulaCategory.Information);
+        new("ISNUMBER", [new FormulaParameter("value")], Evaluate, FormulaCategory.Information)
+        {
+            LocalName = () => FormulaNames.ISNUMBER,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         return SheetValue.FromBoolean(args.Value(0).IsNumeric);
     }
