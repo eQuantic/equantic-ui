@@ -18,6 +18,8 @@ public sealed class AStepIsReadAfterItsAnswerTests(TestPages pages) : IClassFixt
 
         Assert.Empty(result.Failures);
         Assert.Empty(result.Differences);
+        Assert.Empty(result.Refusals);
+        Assert.True(result.Passed);
         var steps = result.Frameworks[late].ToDictionary(step => step.Step, step => step.Head);
         Assert.Contains("confirmation=" + HeldAnswer.Text, steps["form: submit"]);
         Assert.Equal(["confirmation=" + HeldAnswer.Text], steps["form: next page"]);
@@ -36,6 +38,19 @@ public sealed class AStepIsReadAfterItsAnswerTests(TestPages pages) : IClassFixt
         Assert.Empty(result.Differences);
         Assert.False(result.Passed);
         Assert.Equal(["form: loaded"], result.Frameworks[silent].Select(step => step.Step));
+    }
+
+    /// <summary>The page works, and what its socket would have brought is not there to compare.</summary>
+    [Fact]
+    public async Task AHandshakeThatIsNeverAnswered_FailsTheFirstStepByName()
+    {
+        var result = await pages.CheckAsync(new ParityLimits { Answer = TimeSpan.FromSeconds(2) }, "prompt.http", "unheard.http");
+
+        Assert.Matches(@"^unheard\.http at 'form: loaded': GET wss://unheard\.http\.localhost:\d+/socket had no answer after 2\.\d seconds$",
+            Assert.Single(result.Failures));
+        Assert.Empty(result.Differences);
+        Assert.Empty(result.Refusals);
+        Assert.False(result.Passed);
     }
 
     /// <summary>Time runs out on the click before any step is read, and the call is still what went wrong.</summary>
@@ -76,5 +91,41 @@ public sealed class AStepIsReadAfterItsAnswerTests(TestPages pages) : IClassFixt
         Assert.Contains(result.Browser["refused.http"].Console,
             line => line is { Step: "form: submit", Type: "error", Text: "the server refused the form" });
         Assert.Empty(result.Browser["prompt.http"].FailedRequests);
+        // Both calls are one request, refused alike, so the run is told of it once.
+        Assert.Matches(@"^refused\.http at 'form: submit': POST https://refused\.http\.localhost:\d+/answer was answered with 413$",
+            Assert.Single(result.Refusals));
+    }
+
+    /// <summary>
+    /// Every step of the two is the same, and one of them asks for what its server does not have (#2759): the benchmark's
+    /// WebAssembly app did, on every page, and the run went on to measure it.
+    /// </summary>
+    [Theory]
+    [InlineData("prompt.http", "lacking.http", @"^lacking\.http at 'form: the first working click': GET https://lacking\.http\.localhost:\d+/lacking\.css was answered with 404$")]
+    [InlineData("lacking.http", "prompt.http", @"^lacking\.http at 'form: the first working click': GET https://lacking\.http\.localhost:\d+/lacking\.css was answered with 404$")]
+    [InlineData("prompt.http", "dropping.http", @"^dropping\.http at 'form: [^']+': GET https://dropping\.http\.localhost:\d+/dropped\.css was refused: net::ERR_.+$")]
+    [InlineData("prompt.http", "unjoined.http", @"^unjoined\.http at 'form: [^']+': GET wss://unjoined\.http\.localhost:\d+/socket was answered with 403$")]
+    [InlineData("prompt.http", "unknown.http", @"^unknown\.http at 'form: [^']+': GET wss://unknown\.http\.localhost:\d+/socket was refused: .+$")]
+    [InlineData("prompt.http", "unjoined-late.http", @"^unjoined-late\.http at 'form: [^']+': GET wss://unjoined-late\.http\.localhost:\d+/socket was answered with 403$")]
+    public async Task ARequestThatIsRefused_FailsTheRun_ThoughTheFrameworksBehaveAlike(string first, string second, string refusal)
+    {
+        var result = await pages.CheckAsync(limits: null, first, second);
+
+        Assert.Empty(result.Differences);
+        Assert.Empty(result.Failures);
+        Assert.Matches(refusal, Assert.Single(result.Refusals));
+        Assert.False(result.Passed);
+    }
+
+    /// <summary>The step that could not be read and the refusal that kept it from being read are both told.</summary>
+    [Fact]
+    public async Task ARefusedScriptThatKeepsThePageFromStarting_IsNamedBesideTheStep()
+    {
+        var result = await pages.CheckAsync(new ParityLimits { FirstClick = TimeSpan.FromSeconds(5) }, "broken.http", "prompt.http");
+
+        Assert.StartsWith("broken.http at 'form: the first working click': ", Assert.Single(result.Failures));
+        Assert.Matches(@"^broken\.http at 'form: the first working click': GET https://broken\.http\.localhost:\d+/broken\.js was answered with 500$",
+            Assert.Single(result.Refusals));
+        Assert.Empty(result.Differences);
     }
 }
