@@ -9,6 +9,7 @@ import { hydration, nextFrames, open } from '../support/pages';
  * Each case mounts one scene of real components in a page the runtime runs, and asks the browser what a person would press:
  * what is under a point of the panel. What the panels' own arithmetic does is `anchor-panels.spec.ts`, beside the runtime.
  */
+// Firefox too: the top layer an open panel stands in is drawn and laid out by each engine itself (#2806).
 type Scene = 'free' | 'down' | 'end' | 'across' | 'turned' | 'raised' | 'dialog' | 'small';
 type Control = 'menu' | 'list' | 'hint' | 'glide';
 
