@@ -12,10 +12,10 @@
 
 ## 2. The proof
 
-- [ ] 2.1 The compiler's cases, each failing without its rule
-- [ ] 2.2 An app built against the real set, its banner answering the app's class
-- [ ] 2.3 In a browser: the banner's page opened first, and the page that asks opened first, each answering the app's class
-- [ ] 2.4 An app whose `package.json` says `"sideEffects": false` keeps the registration
+- [x] 2.1 The compiler's cases, each failing without its rule
+- [x] 2.2 An app built against the real set, its banner answering the app's class
+- [x] 2.3 In a browser: the banner's page opened first, and the page that asks opened first, each answering the app's class
+- [x] 2.4 An app whose `package.json` says `"sideEffects": false` keeps the registration
 
 ## 3. What it says outside the code
 
