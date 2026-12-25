@@ -1,0 +1,237 @@
+using System.Collections.Immutable;
+using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace eQuantic.UI.Code.CSharp;
+
+/// <summary>
+/// The signatures of the call a caret is in. Roslyn has them for Visual Studio alone, so they are read here: the list of arguments
+/// from the syntax, and what it can call from the semantic model.
+/// </summary>
+internal sealed class SignatureAnswer
+{
+    private static readonly SymbolDisplayFormat Called = SymbolDisplayFormat.MinimallyQualifiedFormat
+        .WithMemberOptions(SymbolDisplayMemberOptions.IncludeType | SymbolDisplayMemberOptions.IncludeContainingType | SymbolDisplayMemberOptions.IncludeRef)
+        .WithParameterOptions(SymbolDisplayParameterOptions.None).WithKindOptions(SymbolDisplayKindOptions.None);
+
+    private static readonly SymbolDisplayFormat Parameter = SymbolDisplayFormat.MinimallyQualifiedFormat.WithParameterOptions(
+        SymbolDisplayParameterOptions.IncludeType | SymbolDisplayParameterOptions.IncludeName | SymbolDisplayParameterOptions.IncludeModifiers
+        | SymbolDisplayParameterOptions.IncludeDefaultValue);
+
+    private readonly SemanticModel _model;
+    private readonly SyntaxNode _list;
+    private readonly int _at;
+    private readonly WrittenArguments _written;
+
+    private SignatureAnswer(SemanticModel model, SyntaxNode list, int at) =>
+        (_model, _list, _at, _written) = (model, list, at, WrittenArguments.Of(list, at));
+
+    public static async Task<CodeSignatureHelp?> OfAsync(Document read, int at, CancellationToken cancellation)
+    {
+        var root = await read.GetSyntaxRootAsync(cancellation).ConfigureAwait(false);
+        if (ListAt(root!, at) is not { } list) return null;
+        var model = await read.GetSemanticModelAsync(cancellation).ConfigureAwait(false);
+        return new SignatureAnswer(model!, list, at).Help();
+    }
+
+    /// <summary>The list of arguments <paramref name="at"/> is in, the innermost. The statements of a lambda are a place of their own,
+    /// where the call the lambda is given to is no longer what is being written.</summary>
+    private static SyntaxNode? ListAt(SyntaxNode root, int at)
+    {
+        var token = root.FindToken(at);
+        if (token.SpanStart >= at) token = token.GetPreviousToken();
+        for (var node = token.Parent; node is not (null or BlockSyntax or MemberDeclarationSyntax); node = node.Parent)
+        {
+            var (open, close) = node switch
+            {
+                ArgumentListSyntax list => (list.OpenParenToken, list.CloseParenToken),
+                BracketedArgumentListSyntax { Parent: not (ImplicitElementAccessSyntax or VariableDeclaratorSyntax) } list => (list.OpenBracketToken, list.CloseBracketToken),
+                AttributeArgumentListSyntax list => (list.OpenParenToken, list.CloseParenToken),
+                TypeArgumentListSyntax list => (list.LessThanToken, list.GreaterThanToken),
+                _ => default,
+            };
+            if (!open.IsKind(SyntaxKind.None) && at >= open.Span.End && (close.IsMissing || at <= close.SpanStart)) return node;
+        }
+        return null;
+    }
+
+    private CodeSignatureHelp? Help()
+    {
+        // The ones that take the fewest first, as Visual Studio lists them.
+        var called = Candidates().Distinct(SymbolEqualityComparer.Default).OfType<ISymbol>().OrderBy(each => ParametersOf(each).Length).ToList();
+        if (_list is TypeArgumentListSyntax) return Generics(called);
+        return called.Count == 0 ? null : new CodeSignatureHelp(called.ConvertAll(Said)) { ActiveSignature = Best(called) };
+    }
+
+    // ---- what the list can call -------------------------------------------------------------------------
+
+    private IEnumerable<ISymbol> Candidates() => _list.Parent switch
+    {
+        InvocationExpressionSyntax call => Methods(call.Expression),
+        ObjectCreationExpressionSyntax made => Constructors(_model.GetTypeInfo(made.Type).Type),
+        BaseObjectCreationExpressionSyntax made => Constructors(_model.GetTypeInfo(made) is var type ? type.Type ?? type.ConvertedType : null),
+        ConstructorInitializerSyntax { Parent: ConstructorDeclarationSyntax holder } chained when _model.GetDeclaredSymbol(holder) is { } itself =>
+            chained.IsKind(SyntaxKind.BaseConstructorInitializer) ? Constructors(itself.ContainingType.BaseType)
+            : Constructors(itself.ContainingType).Where(each => !SymbolEqualityComparer.Default.Equals(each, itself)),
+        PrimaryConstructorBaseTypeSyntax based => Constructors(_model.GetTypeInfo(based.Type).Type),
+        AttributeSyntax attribute => Constructors(_model.GetTypeInfo(attribute).Type),
+        ElementAccessExpressionSyntax access => _model.GetIndexerGroup(access.Expression),
+        ElementBindingExpressionSyntax binding when binding.FirstAncestorOrSelf<ConditionalAccessExpressionSyntax>() is { } access => _model.GetIndexerGroup(access.Expression),
+        GenericNameSyntax generic => Named(generic),
+        _ => [],
+    };
+
+    private IEnumerable<ISymbol> Methods(ExpressionSyntax called)
+    {
+        var group = _model.GetMemberGroup(called).OfType<IMethodSymbol>().ToList();
+        if (group.Count == 0 && _model.GetTypeInfo(called).Type is INamedTypeSymbol { DelegateInvokeMethod: { } invoke }) return [invoke];
+        if (called is not MemberAccessExpressionSyntax { Expression: var on }) return group;
+        // A type has the static ones, and a value the others. A property named as its type is both.
+        var holder = _model.GetSymbolInfo(on).Symbol;
+        var ofType = holder is INamespaceOrTypeSymbol;
+        if (!ofType && holder is not null && holder.Name == _model.GetTypeInfo(on).Type?.Name) return group;
+        return group.Where(each => each.IsStatic == ofType);
+    }
+
+    private IEnumerable<IMethodSymbol> Constructors(ITypeSymbol? type) => type is INamedTypeSymbol { TypeKind: not TypeKind.Delegate } named
+        ? named.InstanceConstructors.Where(each => _model.IsAccessible(_at, each)) : [];
+
+    private IEnumerable<ISymbol> Named(GenericNameSyntax generic)
+    {
+        var left = generic.Parent switch
+        {
+            QualifiedNameSyntax qualified when qualified.Right == generic => qualified.Left,
+            MemberAccessExpressionSyntax access when access.Name == generic => access.Expression,
+            _ => (ExpressionSyntax?)null,
+        };
+        var holder = left is null ? null : _model.GetSymbolInfo(left).Symbol as INamespaceOrTypeSymbol ?? _model.GetTypeInfo(left).Type;
+        return _model.LookupSymbols(generic.SpanStart, holder, generic.Identifier.ValueText, includeReducedExtensionMethods: true)
+            .Where(each => each is INamedTypeSymbol { Arity: > 0 } or IMethodSymbol { Arity: > 0 });
+    }
+
+    private static ImmutableArray<IParameterSymbol> ParametersOf(ISymbol symbol) => symbol switch
+    {
+        IMethodSymbol method => method.Parameters,
+        IPropertySymbol indexer => indexer.Parameters,
+        _ => [],
+    };
+
+    // ---- the one that applies ---------------------------------------------------------------------------
+
+    /// <summary>The one the call binds to, or, while it is not whole, the first that takes what is written so far.</summary>
+    private int Best(List<ISymbol> called)
+    {
+        var bound = _model.GetSymbolInfo(_list.Parent!).Symbol;
+        var best = bound is null ? -1 : called.FindIndex(each => IsSame(each, bound));
+        if (best < 0) best = called.FindIndex(each => HasRoom(each) && Takes(each));
+        if (best < 0) best = called.FindIndex(HasRoom);
+        return Math.Max(0, best);
+    }
+
+    private static bool IsSame(ISymbol one, ISymbol other)
+    {
+        static ISymbol Written(ISymbol symbol) => (symbol is IMethodSymbol { ReducedFrom: { } from } ? from : symbol).OriginalDefinition;
+        return SymbolEqualityComparer.Default.Equals(Written(one), Written(other));
+    }
+
+    /// <summary>Whether <paramref name="called"/> has a parameter for the argument the caret is on.</summary>
+    private bool HasRoom(ISymbol called) => _written.Values.Count == 0 || _written.ParameterOf(_written.Current, ParametersOf(called)) >= 0;
+
+    private bool Takes(ISymbol called)
+    {
+        var parameters = ParametersOf(called);
+        for (var i = 0; i < _written.Values.Count; i++)
+        {
+            var (_, value, byReference) = _written.Values[i];
+            if (value.IsMissing) continue;
+            if (_written.ParameterOf(i, parameters) is not (>= 0 and var index)) return false;
+            var parameter = parameters[index];
+            if (byReference != parameter.RefKind is RefKind.Ref or RefKind.Out) return false;
+            if (!byReference && !Converts(value, parameter.Type) && !(parameter.IsParams && Converts(value, ElementOf(parameter.Type)))) return false;
+        }
+        return true;
+    }
+
+    private bool Converts(ExpressionSyntax value, ITypeSymbol type) => IsOpen(type) || _model.ClassifyConversion(value, type).IsImplicit;
+
+    /// <summary>Whether <paramref name="type"/> is, or is of, a type the call has not settled yet.</summary>
+    private static bool IsOpen(ITypeSymbol type) => type switch
+    {
+        ITypeParameterSymbol => true,
+        IArrayTypeSymbol array => IsOpen(array.ElementType),
+        INamedTypeSymbol named => named.TypeArguments.Any(IsOpen),
+        _ => false,
+    };
+
+    private static ITypeSymbol ElementOf(ITypeSymbol list) => list switch
+    {
+        IArrayTypeSymbol array => array.ElementType,
+        INamedTypeSymbol { TypeArguments: [var element] } => element,
+        _ => list,
+    };
+
+    // ---- how each is said -------------------------------------------------------------------------------
+
+    private CodeSignature Said(ISymbol called)
+    {
+        var name = called switch
+        {
+            IMethodSymbol { MethodKind: MethodKind.Constructor } constructor => Short(constructor.ContainingType, Called),
+            IMethodSymbol { MethodKind: MethodKind.DelegateInvoke } invoke => $"{Short(invoke.ReturnType, Called)} {Short(invoke.ContainingType, Called)}",
+            _ => Short(called, Called),
+        };
+        var words = new SymbolWords(called, _model);
+        var parameters = ParametersOf(called);
+        var (open, close) = called is IPropertySymbol ? ('[', ']') : ('(', ')');
+        return Written(name, open, close, parameters.Select(each => (Short(each, Parameter), words.Of("param", each.Name)))) with
+        {
+            Documentation = words.Summary,
+            ActiveParameter = _written.ParameterOf(_written.Current, parameters),
+        };
+    }
+
+    /// <summary>A type or a method of which the type arguments are being written. Overloads that take the same ones are said once.</summary>
+    private CodeSignatureHelp? Generics(List<ISymbol> named)
+    {
+        var said = new List<CodeSignature>();
+        var active = -1;
+        foreach (var each in named.OrderBy(each => TypeParametersOf(each).Length))
+        {
+            var words = new SymbolWords(each, _model);
+            var parameters = TypeParametersOf(each);
+            var signature = Written(each.Name, '<', '>', parameters.Select(parameter => (parameter.Name, words.Of("typeparam", parameter.Name)))) with
+            {
+                Documentation = words.Summary,
+                ActiveParameter = _written.Current,
+            };
+            if (said.Exists(other => other.Label == signature.Label)) continue;
+            if (active < 0 && _written.Values.Count <= parameters.Length) active = said.Count;
+            said.Add(signature);
+        }
+        return said.Count == 0 ? null : new CodeSignatureHelp(said) { ActiveSignature = Math.Max(0, active) };
+    }
+
+    private static ImmutableArray<ITypeParameterSymbol> TypeParametersOf(ISymbol symbol) => symbol switch
+    {
+        IMethodSymbol method => method.TypeParameters,
+        INamedTypeSymbol type => type.TypeParameters,
+        _ => [],
+    };
+
+    private static CodeSignature Written(string name, char open, char close, IEnumerable<(string Label, string? Words)> parameters)
+    {
+        var label = new StringBuilder(name).Append(open);
+        var said = new List<CodeSignatureParameter>();
+        foreach (var (parameter, words) in parameters)
+        {
+            if (said.Count > 0) label.Append(", ");
+            said.Add(new CodeSignatureParameter(parameter) { Documentation = words, Start = label.Length });
+            label.Append(parameter);
+        }
+        return new CodeSignature(label.Append(close).ToString()) { Parameters = said };
+    }
+
+    private string Short(ISymbol symbol, SymbolDisplayFormat format) => symbol.ToMinimalDisplayString(_model, _at, format);
+}

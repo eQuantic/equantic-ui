@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Code.CodeSignatureParameter.Start.get -> int?
+eQuantic.UI.Code.CodeSignatureParameter.Start.init -> void

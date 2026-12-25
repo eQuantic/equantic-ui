@@ -14,7 +14,8 @@ namespace eQuantic.UI.Code.CSharp;
 /// </para>
 /// </summary>
 [ServerOnly]
-public sealed class CSharpFile : ICodeCompletionProvider
+public sealed class CSharpFile : ICodeCompletionProvider, ICodeHoverProvider, ICodeSignatureProvider, ICodeDefinitionProvider,
+    ICodeReferenceProvider, ICodeSymbolProvider, ICodeFoldProvider
 {
     private readonly CSharpProject _project;
     private readonly CompletionQuestions _completion;
@@ -58,6 +59,52 @@ public sealed class CSharpFile : ICodeCompletionProvider
     /// <inheritdoc />
     public Task<CodeCompletionItem> ResolveAsync(CodeCompletionItem item, CancellationToken cancellation) =>
         Task.Run(() => _completion.ResolveAsync(item, cancellation), cancellation);
+
+    /// <inheritdoc />
+    public Task<CodeHover?> HoverAsync(CodeDocument document, CodePosition position, CancellationToken cancellation) =>
+        AskAsync(document, read => HoverAnswer.OfAsync(read, document, position, cancellation), cancellation);
+
+    /// <summary>The characters that open a list of arguments, or of type arguments.</summary>
+    IReadOnlyList<char> ICodeSignatureProvider.TriggerCharacters => ['(', '[', '<'];
+
+    /// <summary>A comma, and the end of a list, after which the caret is in the call around it.</summary>
+    IReadOnlyList<char> ICodeSignatureProvider.RetriggerCharacters => [',', ')', ']', '>'];
+
+    /// <inheritdoc />
+    public Task<CodeSignatureHelp?> SignatureHelpAsync(CodeDocument document, CodePosition position, CodeSignatureContext context,
+        CancellationToken cancellation) =>
+        AskAsync(document, read => SignatureAnswer.OfAsync(read, document.OffsetOf(position), cancellation), cancellation);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<CodeLocation>> DefinitionsAsync(CodeDocument document, CodePosition position, CodeDefinitionKind kind,
+        CancellationToken cancellation) =>
+        AskAsync(document, read => SymbolPlaces.DefinitionsAsync(read, document.OffsetOf(position), kind, cancellation), cancellation);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<CodeLocation>> ReferencesAsync(CodeDocument document, CodePosition position, CancellationToken cancellation) =>
+        AskAsync(document, read => SymbolPlaces.ReferencesAsync(read, document.OffsetOf(position), cancellation), cancellation);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<CodeSymbol>> SymbolsAsync(CodeDocument document, CancellationToken cancellation) =>
+        ReadSyntaxAsync(document, (root, lines) => new DocumentOutline(lines).Of(root), cancellation);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<CodeFold>> FoldsAsync(CodeDocument document, CancellationToken cancellation) =>
+        ReadSyntaxAsync(document, (root, lines) => new DocumentFolds(document, lines).Of(root), cancellation);
+
+    private Task<T> AskAsync<T>(CodeDocument document, Func<Document, Task<T>> answer, CancellationToken cancellation)
+    {
+        // Here, where questions come in the order the text was typed, and not on the pool, where one can pass another.
+        Document = document;
+        return Task.Run(async () => await answer(await ReadAsync(document, cancellation).ConfigureAwait(false)).ConfigureAwait(false), cancellation);
+    }
+
+    private Task<T> ReadSyntaxAsync<T>(CodeDocument document, Func<SyntaxNode, TextLines, T> answer, CancellationToken cancellation) =>
+        AskAsync(document, async read =>
+        {
+            var root = await read.GetSyntaxRootAsync(cancellation).ConfigureAwait(false);
+            return answer(root!, new TextLines(await read.GetTextAsync(cancellation).ConfigureAwait(false)));
+        }, cancellation);
 
     /// <summary>This file as <paramref name="document"/>, in its project.</summary>
     internal Task<Document> ReadAsync(CodeDocument document, CancellationToken cancellation) =>

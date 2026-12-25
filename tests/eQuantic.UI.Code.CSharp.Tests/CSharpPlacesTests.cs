@@ -1,0 +1,104 @@
+using FluentAssertions;
+
+namespace eQuantic.UI.Code.CSharp.Tests;
+
+/// <summary>Where the service says a name is written, typed, implemented and used.</summary>
+public class CSharpPlacesTests
+{
+    private const string Shapes = """
+        public interface IShape { double Area(); }
+        public partial class Circle : IShape
+        {
+            public virtual double Area() => 1;
+            partial void Half();
+        }
+        public class Ring : Circle { public override double Area() => 2; }
+        public partial class Circle { partial void Half() { Area(); } }
+        public abstract class Base { public abstract void Draw(); }
+        public class Drawn : Base { public override void Draw() { } }
+        public static class More { public static int Twice(this Circle circle) => 2; }
+        public record Point(int X);
+        """;
+
+    /// <summary>Each place as its file, its line and the text there.</summary>
+    private static async Task<IEnumerable<string>> AtAsync(string marked, Func<CSharpFile, CodeDocument, CodePosition, Task<IReadOnlyList<CodeLocation>>> ask)
+    {
+        var project = new CSharpProject();
+        project.Add("Shapes.cs", Shapes);
+        var (document, caret) = Asked.At(marked);
+        var found = await ask(project.File("Program.cs"), document, caret);
+        return found.Select(place => $"{place.Document ?? "here"}:{place.Range.Start.Line}:{(place.Document is null ? document : CodeDocument.FromText(Shapes)).TextIn(place.Range)}");
+    }
+
+    private static Task<IEnumerable<string>> DefinitionsAsync(string marked, CodeDefinitionKind kind = CodeDefinitionKind.Definition) =>
+        AtAsync(marked, (file, document, caret) => file.DefinitionsAsync(document, caret, kind, default));
+
+    private static Task<IEnumerable<string>> ReferencesAsync(string marked) =>
+        AtAsync(marked, (file, document, caret) => file.ReferencesAsync(document, caret, default));
+
+    [Theory]
+    [InlineData("class P { void M(Ring r) { r.Ar|ea(); } }", "Shapes.cs:6:Area")]
+    [InlineData("class P { void M(IShape s) { s.Area|(); } }", "Shapes.cs:0:Area")]
+    [InlineData("class P { void M(Circle c) { c.Tw|ice(); } }", "Shapes.cs:10:Twice")]
+    [InlineData("class P { void M(Point p) { var x = p.|X; } }", "Shapes.cs:11:X")]
+    [InlineData("class P { void M(int a) { } void M(string a) { }\nvoid N() { M|(\"\"); } }", "here:0:M")]
+    [InlineData("class P { int a;\nvoid M() { { int b = a; }\n{ string b = \"\"; b|.ToString(); } } }", "here:2:b")]
+    [InlineData("using Round = Circle;\nclass P { Rou|nd A; }", "Shapes.cs:1:Circle", "Shapes.cs:7:Circle")]
+    [InlineData("class P { void M() { Cir|cle c; } }", "Shapes.cs:1:Circle", "Shapes.cs:7:Circle")]
+    [InlineData("public partial class Circle { void Whole() { Ha|lf(); } }", "Shapes.cs:4:Half", "Shapes.cs:7:Half")]
+    [InlineData("partial class P { partial int A { get; }\npartial int A => 1;\nint B => |A; }", "here:0:A", "here:1:A")]
+    [InlineData("class P { void M(string s) { s.Len|gth; } }")]
+    [InlineData("class P { // Cir|cle\n}")]
+    public async Task AName_LeadsToWhereItIsWritten(string code, params string[] places) => (await DefinitionsAsync(code)).Should().Equal(places);
+
+    [Theory]
+    [InlineData("class P { void M(Ring r) { var x| = r; } }", "Shapes.cs:6:Ring")]
+    [InlineData("class P { Task<List<Ring[]>> A|; }", "Shapes.cs:6:Ring")]
+    [InlineData("class P { void M(Circle c) { c.Area|(); } }")]
+    [InlineData("class P { P Next() => this;\nvoid M() { Next|(); } }", "here:0:P")]
+    [InlineData("class P { (Ring, Point) A|; }", "Shapes.cs:6:Ring", "Shapes.cs:11:Point")]
+    public async Task ItsType_IsTheOneOfItsValue(string code, params string[] places) =>
+        (await DefinitionsAsync(code, CodeDefinitionKind.TypeDefinition)).Should().Equal(places);
+
+    [Theory]
+    [InlineData("class P { void M(IShape s) { s.Area|(); } }", "Shapes.cs:3:Area", "Shapes.cs:6:Area")]
+    [InlineData("class P { void M(Circle c) { c.Area|(); } }", "Shapes.cs:3:Area", "Shapes.cs:6:Area")]
+    [InlineData("class P { void M(Base b) { b.Draw|(); } }", "Shapes.cs:9:Draw")]
+    [InlineData("class P { ISh|ape A; }", "Shapes.cs:1:Circle", "Shapes.cs:7:Circle", "Shapes.cs:6:Ring")]
+    [InlineData("class P { Cir|cle A; }", "Shapes.cs:1:Circle", "Shapes.cs:7:Circle", "Shapes.cs:6:Ring")]
+    [InlineData("class P { void N() { }\nvoid M() { N|(); } }", "here:0:N")]
+    public async Task WhatRuns_IsWhatImplementsIt(string code, params string[] places) =>
+        (await DefinitionsAsync(code, CodeDefinitionKind.Implementation)).Should().BeEquivalentTo(places);
+
+    [Fact]
+    public async Task CSharp_DeclaresNothingApartFromItsDefinition() =>
+        (await DefinitionsAsync("class P { void M(Circle c) { c.Area|(); } }", CodeDefinitionKind.Declaration)).Should().BeEmpty();
+
+    [Theory]
+    // Both parts of the method, and the call from the other file.
+    [InlineData("class P { void M(Circle c) { c.Area|(); } }", "Shapes.cs:0:Area", "Shapes.cs:3:Area", "Shapes.cs:6:Area", "Shapes.cs:7:Area", "here:0:Area")]
+    [InlineData("class P { void M(int a) { M(1); } void M(string a) { M|(\"\"); } }", "here:0:M", "here:0:M")]
+    [InlineData("class P { void M() { { int a = 1; a++; }\n{ int a| = 2; a--; } } }", "here:1:a", "here:1:a")]
+    [InlineData("class P { void M(Point p) { var x = p.X|; } }", "Shapes.cs:11:X", "here:0:X")]
+    [InlineData("class P { P() { } static P Of() => n|ew(); }", "here:0:P", "here:0:new")]
+    [InlineData("class P { void M(string s) { s.Len|gth; } }", "here:0:Length")]
+    [InlineData("class P { using Sys|tem; }")]
+    [InlineData("class P { // Cir|cle\n}")]
+    public async Task ItsReferences_AreThoseOfTheProject_ItsDeclarationAmongThem(string code, params string[] places) =>
+        (await ReferencesAsync(code)).Should().BeEquivalentTo(places);
+
+    /// <summary>A file the project writes itself is in no editor: the usings of a new project.</summary>
+    [Fact]
+    public async Task WhatNoFileOfTheAppHolds_IsNoPlace() =>
+        (await ReferencesAsync("using Sys|tem;\nclass P { System.Int32 A; }")).Should().BeEquivalentTo("here:0:System", "here:1:System");
+
+    /// <summary>Roslyn ends a line where a text holds a U+2028, and an editor does not.</summary>
+    [Fact]
+    public async Task ALineIsTheEditors()
+    {
+        var text = "class P { string A = @\"\u2028\"; int B; int C => B; }\nclass Q { P A| ; }";
+
+        (await DefinitionsAsync(text, CodeDefinitionKind.TypeDefinition)).Should().Equal("here:0:P");
+        (await DefinitionsAsync("class P { string A = @\"\u2028\"; int B; int C => B|; }")).Should().Equal("here:0:B");
+    }
+}
