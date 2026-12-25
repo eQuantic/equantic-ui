@@ -11,8 +11,9 @@
 	    reports belongs to that fiction rather than to the phone. An empty dictionary is the whole
 	    declaration, which is right for an app whose first frame is drawn by the engine.
 
-	    An app that wants different orientations, or its own launch appearance, states them in its
-	    own Info.plist: app keys win over these.
+	    These win over the same key in an app's own Info.plist, and a dictionary is merged into the
+	    app's: an app that states its own launch appearance keeps it. The lists an app may state its
+	    own way are in PhotonDefaults.plist.
 	-->
 	<key>UILaunchScreen</key>
 	<dict/>
@@ -26,13 +27,5 @@
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
 	</dict>
-	<key>UIRequiredDeviceCapabilities</key>
-	<array>
-		<string>metal</string>
-	</array>
-	<key>UISupportedInterfaceOrientations</key>
-	<array>
-		<string>UIInterfaceOrientationPortrait</string>
-	</array>
 </dict>
 </plist>

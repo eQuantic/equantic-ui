@@ -509,4 +509,55 @@ public class EveryProgramTheSdksStartTests
             Clean(directory);
         }
     }
+
+    /// <summary>
+    /// The lists of an iPhone's manifest that the app declares in C# and its own Info.plist holds too (#2658): the
+    /// manifest Apple compiled is written as text, and eqicon joins the two from it. On a Mac, the one machine an
+    /// iPhone app is packaged on.
+    /// </summary>
+    [UnixFact]
+    public void TheNativeSdk_HandsTheIconToolWhatAPhonesListsAreJoinedFrom()
+    {
+        var shipped = Shipped("eQuantic.UI.Sdk.Native");
+        var (directory, environment, record) = Prepare("Phone", "dotnet", "plutil");
+        var compiled = Path.Combine(directory, "obj $o", "AppManifest.plist");
+        try
+        {
+            new XDocument(new XElement("Project",
+                Properties(
+                    ("_EqPlatform", "ios"),
+                    ("_EqTasksAssembly", typeof(RunProgram).Assembly.Location),
+                    ("_EqIconToolDir", "$(MSBuildProjectDirectory)/tools $x/"),
+                    ("_EqCapabilityPlist", "$(MSBuildProjectDirectory)/obj/eQuantic/Capabilities.plist"),
+                    ("_TemporaryAppManifest", "$(MSBuildProjectDirectory)/obj $o/AppManifest.plist"),
+                    ("_EqCompiledManifestText", "$(MSBuildProjectDirectory)/obj $o/AppManifest.xml"),
+                    ("_EqListsPlist", "$(MSBuildProjectDirectory)/obj $o/Lists.plist")),
+                UsingTasks(shipped),
+                Target(shipped, "EqJoinManifestLists"))).Save(Path.Combine(directory, "probe.proj"));
+            void Join() => Dotnet(directory, environment, "msbuild", "probe.proj", "-nologo", "-v:m", "-t:EqJoinManifestLists");
+
+            Join();
+            File.Exists(record).Should().BeFalse("a build of several runtimes reaches this where Apple compiled no manifest");
+            Directory.CreateDirectory(Path.GetDirectoryName(compiled)!);
+            File.WriteAllText(compiled, "");
+            Join();
+
+            if (!OperatingSystem.IsMacOS())
+            {
+                File.Exists(record).Should().BeFalse("no iPhone app is packaged here, and plutil is a Mac's");
+                return;
+            }
+            var text = directory + "/obj $o/AppManifest.xml";
+            Calls(record).Should().Equal(
+                Call("plutil", "-convert", "xml1", "-o", text, compiled),
+                Call("dotnet", directory + "/tools $x/eqicon.dll", "lists", "--compiled", text,
+                    "--declared", directory + "/obj/eQuantic/Capabilities.plist",
+                    "--declared", directory + "/PhotonDefaults.plist",
+                    "--plist", directory + "/obj $o/Lists.plist"));
+        }
+        finally
+        {
+            Clean(directory);
+        }
+    }
 }
