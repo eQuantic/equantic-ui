@@ -330,7 +330,7 @@ public class SortableHostTests
         var copy = LayerAt(commands, 0.5f);
         copy.Should().BeGreaterThan(0, "the copy is drawn at the list's own opacity");
         var shadow = commands[(copy + 1)..].First(c => c.Kind == DrawCommandKind.ShadowRRect);
-        var level = theme.Elevation(5);
+        var level = theme.Elevation(5).Single();
         shadow.StrokeWidth.Should().Be(level.Blur, "the copy's shadow is the theme's for level 5");
         var lean = commands[(copy + 1)..].First(c => c.Kind == DrawCommandKind.FillRRect).Transform.M12;
         lean.Should().BeLessThan(0, "moving right still leans the copy back");
@@ -348,10 +348,10 @@ public class SortableHostTests
         var copy = LayerAt(commands, (float)SortPlacement.CopyOpacity);
         copy.Should().BeGreaterThan(0);
         var shadow = commands[(copy + 1)..].First(c => c.Kind == DrawCommandKind.ShadowRRect);
-        var level = PhotonTheme.Instance.Elevation(SortPlacement.CopyElevation);
+        var level = PhotonTheme.Instance.Elevation(SortPlacement.CopyElevation).Single();
         shadow.StrokeWidth.Should().Be(level.Blur);
         var card = commands[(copy + 1)..].First(c => c.Kind == DrawCommandKind.FillRRect).Shape.Rect;
-        shadow.Shape.Rect.Width.Should().BeApproximately(card.Width + 2 * level.Spread, 0.01f,
+        shadow.Shadow!.Value.Shape.Rect.Width.Should().BeApproximately(card.Width + 2 * level.Spread, 0.01f,
             "the level's spread draws in, as the theme's shadow does");
     }
 

@@ -9,10 +9,10 @@ using Xunit;
 namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
-/// <see cref="BoxStyle.InsetHighlight"/> on both targets (#1036). The web lowers it to an <c>inset 0 1px 0</c>
-/// box-shadow entry, which paints one pixel row along the top of the padding box, inside the rounded corners. Photon
-/// read the member nowhere, so a box that set it had its highlight in the browser and none on Photon. Both are pinned
-/// here, on the same nodes: the web's shadow entry and the Photon pixels, row by row.
+/// The inner top highlight a glossy button carries, an inner shadow of offset 1 down with no blur (#1036, #2482). The web
+/// writes it as an <c>inset 0 1px 0 0</c> box-shadow entry, which paints one pixel row along the top of the padding box,
+/// inside the rounded corners, and Photon draws the same definition. Both are pinned here, on the same nodes: the web's
+/// shadow entry and the Photon pixels, row by row.
 /// </summary>
 public class InsetHighlightParityTests
 {
@@ -31,7 +31,7 @@ public class InsetHighlightParityTests
         Height = 40,
         Background = new ColorToken(Fill),
         CornerRadius = new CornerRadii(8),
-        InsetHighlight = new ColorToken(Gloss),
+        Shadows = [new ShadowSpec(0, 1, 0, 0, new ColorToken(Gloss)) { Inner = true }],
     };
 
     private static BoxStyle Bordered() => Plain() with { BorderWidth = 2, BorderColor = new ColorToken(Rule) };
@@ -75,7 +75,7 @@ public class InsetHighlightParityTests
         {
             var sink = new StyleSink();
             WebRealizer.Lower(new Box(style), PhotonTheme.Instance, 1f, sink);
-            sink.Css.Should().Contain($"inset 0 1px 0 {TokenCss.Value(new ColorToken(Gloss))}");
+            sink.Css.Should().Contain($"inset 0 1px 0 0 {TokenCss.Value(new ColorToken(Gloss))}");
         }
     }
 

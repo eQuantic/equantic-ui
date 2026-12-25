@@ -52,6 +52,7 @@ public class PartStyleMirrorTests
         var mirror = type == typeof(ColorToken) ? typeof(ThemeColor)
             : type == typeof(Brush) ? typeof(ThemeBrush)
             : type == typeof(StyleDiff) ? typeof(PartDiff)
+            : type == typeof(IReadOnlyList<ShadowSpec>) ? typeof(IReadOnlyList<ThemeShadow>)
             : type;
         return mirror.IsValueType ? typeof(Nullable<>).MakeGenericType(mirror) : mirror;
     }
@@ -179,6 +180,8 @@ public class PartStyleMirrorTests
                 _ when underlying == typeof(TransitionSpec) => TransitionSpec.Colors(),
                 { IsEnum: true } => Enum.GetValues(underlying).GetValue(1)!,
                 _ when underlying == typeof(PartDiff) => Distinct(typeof(PartDiff)),
+                _ when underlying == typeof(IReadOnlyList<ThemeShadow>) =>
+                    new ThemeShadow[] { new(0, 1, 2, 0, ColorRole.Surface) },
                 _ => throw new NotSupportedException($"{type.Name}.{property.Name} is a {underlying.Name}, which this test cannot set"),
             };
             property.SetValue(instance, value);

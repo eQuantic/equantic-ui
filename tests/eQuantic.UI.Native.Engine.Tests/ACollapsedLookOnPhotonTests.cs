@@ -393,13 +393,12 @@ public class ACollapsedLookOnPhotonTests
     [Fact]
     public void AShadowThatAppears_GrowsFromNothing_ByTheFraction()
     {
-        var blended = Shadows(Frame(Page(Header(WithShadows(null, [new ShadowSpec(4, 8, 2, Shade(200))])), 72)));
-        var declared = Shadows(Frame(Page(Header(WithShadows([new ShadowSpec(2, 4, 1, Shade(100))], null)), 72)));
+        var blended = Shadows(Frame(Page(Header(WithShadows(null, [new ShadowSpec(0, 4, 8, 2, Shade(200))])), 72)));
+        var declared = Shadows(Frame(Page(Header(WithShadows([new ShadowSpec(0, 2, 4, 1, Shade(100))], null)), 72)));
 
         blended.Should().ContainSingle();
         declared.Should().ContainSingle();
-        blended[0].Shape.Should().Be(declared[0].Shape);
-        blended[0].StrokeWidth.Should().Be(declared[0].StrokeWidth, "the blur: 8 by a half");
+        blended[0].Shadow.Should().Be(declared[0].Shadow, "offset, blur and spread by a half");
         blended[0].Paint.Color.Should().Be(declared[0].Paint.Color);
     }
 
@@ -407,26 +406,26 @@ public class ACollapsedLookOnPhotonTests
     public void AShadowList_IsPairedByPosition_AndTheShorterIsPaddedWithNothing()
     {
         // As ACollapsedLookRealizerTests.AShadowList_IsPaddedAsCssPadsIt: the first pair travels, the second appears.
-        var resting = new[] { new ShadowSpec(2, 4, 0, Shade(100)) };
-        var collapsed = new[] { new ShadowSpec(4, 8, 0, Shade(200)), new ShadowSpec(2, 4, 2, Shade(100)) };
+        var resting = new[] { new ShadowSpec(0, 2, 4, 0, Shade(100)) };
+        var collapsed = new[] { new ShadowSpec(0, 4, 8, 0, Shade(200)), new ShadowSpec(0, 2, 4, 2, Shade(100)) };
 
         var drawn = Shadows(Frame(Page(Header(WithShadows(resting, collapsed)), 72)));
         var expected = Shadows(Frame(Page(Header(WithShadows(
-            [new ShadowSpec(3, 6, 0, Shade(150)), new ShadowSpec(1, 2, 1, Shade(50))], null)), 72)));
+            [new ShadowSpec(0, 3, 6, 0, Shade(150)), new ShadowSpec(0, 1, 2, 1, Shade(50))], null)), 72)));
 
-        drawn.Select(c => (c.Shape, c.StrokeWidth, c.Paint.Color))
-            .Should().Equal(expected.Select(c => (c.Shape, c.StrokeWidth, c.Paint.Color)));
+        drawn.Select(c => (c.Shadow, c.Paint.Color))
+            .Should().Equal(expected.Select(c => (c.Shadow, c.Paint.Color)));
     }
 
     [Fact]
     public void AShadowThatGoes_FadesToNothing()
     {
-        var drawn = Shadows(Frame(Page(Header(WithShadows([new ShadowSpec(2, 4, 0, Shade(100))], [])), 72)));
-        var expected = Shadows(Frame(Page(Header(WithShadows([new ShadowSpec(1, 2, 0, Shade(50))], null)), 72)));
+        var drawn = Shadows(Frame(Page(Header(WithShadows([new ShadowSpec(0, 2, 4, 0, Shade(100))], [])), 72)));
+        var expected = Shadows(Frame(Page(Header(WithShadows([new ShadowSpec(0, 1, 2, 0, Shade(50))], null)), 72)));
 
-        drawn.Select(c => (c.Shape, c.StrokeWidth, c.Paint.Color))
-            .Should().Equal(expected.Select(c => (c.Shape, c.StrokeWidth, c.Paint.Color)));
-        Shadows(Frame(Page(Header(WithShadows([new ShadowSpec(2, 4, 0, Shade(100))], [])), 144)))
+        drawn.Select(c => (c.Shadow, c.Paint.Color))
+            .Should().Equal(expected.Select(c => (c.Shadow, c.Paint.Color)));
+        Shadows(Frame(Page(Header(WithShadows([new ShadowSpec(0, 2, 4, 0, Shade(100))], [])), 144)))
             .Should().BeEmpty("a shadow of no size is not drawn");
     }
 
@@ -434,7 +433,7 @@ public class ACollapsedLookOnPhotonTests
     public void AnElevation_BlendsAsItsShadow_FromTheOneTheBoxHas()
     {
         var box = new Box(new BoxStyle { Width = 80, Height = 32, Collapsed = new StyleDiff { Elevation = 2 } });
-        var spec = Theme.Elevation(2);
+        var spec = Theme.Elevation(2).Single();
 
         var drawn = Shadows(Frame(Page(Header(box), 72))).Should().ContainSingle().Subject;
 
@@ -451,13 +450,13 @@ public class ACollapsedLookOnPhotonTests
         {
             Width = 80, Height = 32,
             Hover = new StyleDiff { Elevation = 1 },
-            Collapsed = new StyleDiff { Shadows = [new ShadowSpec(4, 8, 0, Shade(200))] },
+            Collapsed = new StyleDiff { Shadows = [new ShadowSpec(0, 4, 8, 0, Shade(200))] },
         }));
 
         var drawn = Shadows(Frame(Page(Header(box), 72)));
 
         drawn.Should().ContainSingle("the hover's elevation, and no half-grown glow beside it")
-            .Which.StrokeWidth.Should().Be(Theme.Elevation(1).Blur);
+            .Which.StrokeWidth.Should().Be(Theme.Elevation(1).Single().Blur);
     }
 
     // ---- the transition --------------------------------------------------------------------------

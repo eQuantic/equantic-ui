@@ -169,10 +169,10 @@ public class ACollapsedLookRealizerTests
     {
         var lowered = Lowered(new BoxStyle
         {
-            Shadows = [new ShadowSpec(2, 4, 0, Solid(1))],
+            Shadows = [new ShadowSpec(0, 2, 4, 0, Solid(1))],
             Collapsed = new StyleDiff
             {
-                Shadows = [new ShadowSpec(4, 8, 0, Solid(3)), new ShadowSpec(1, 2, 3, Solid(4))],
+                Shadows = [new ShadowSpec(0, 4, 8, 0, Solid(3)), new ShadowSpec(0, 1, 2, 3, Solid(4))],
             },
         });
 
@@ -187,7 +187,7 @@ public class ACollapsedLookRealizerTests
     {
         var lowered = Lowered(new BoxStyle
         {
-            Shadows = [new ShadowSpec(2, 4, 0, Solid(1))],
+            Shadows = [new ShadowSpec(0, 2, 4, 0, Solid(1))],
             Collapsed = new StyleDiff { Shadows = [] },
         });
 
@@ -206,9 +206,11 @@ public class ACollapsedLookRealizerTests
         var lowered = Lowered(new BoxStyle
         {
             Elevation = 2,
-            Shadow = new ShadowSpec(1, 6, 0, Solid(1)),
-            Shadows = [new ShadowSpec(3, 9, 0, Solid(2))],
-            InsetHighlight = Solid(9),
+            Shadows =
+            [
+                new ShadowSpec(0, 1, 6, 0, Solid(1)), new ShadowSpec(0, 3, 9, 0, Solid(2)),
+                new ShadowSpec(0, 1, 0, 0, Solid(9)) { Inner = true },
+            ],
             Collapsed = new StyleDiff { Elevation = 2 },
         });
 

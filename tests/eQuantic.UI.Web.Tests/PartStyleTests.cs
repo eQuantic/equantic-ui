@@ -52,6 +52,7 @@ public class PartStyleTests
             CornerRadius = new CornerRadii(5),
             Elevation = 2,
             Opacity = 0.7f,
+            Shadows = [new ThemeShadow(0, 0, 0, 1, ColorRole.BorderStrong) { Inner = true }],
             Role = TypeRole.Caption,
             Type = TypeStyle.OfSize(12, FontWeight.Bold),
             IconSize = 16,
@@ -71,6 +72,7 @@ public class PartStyleTests
         box.CornerRadius.Should().Be(new CornerRadii(5));
         box.Elevation.Should().Be(2);
         box.Opacity.Should().Be(0.7f);
+        box.Shadows.Should().Equal(new ShadowSpec(0, 0, 0, 1, Theme.BorderStrong) { Inner = true });
         box.Content.Should().Be(new ContentStyle
         {
             Role = TypeRole.Caption, Type = TypeStyle.OfSize(12, FontWeight.Bold), MaxLines = 1, IconSize = 16,
@@ -194,6 +196,7 @@ public class PartStyleTests
             Shape = seed == 1 ? ShapeScale.Small : ShapeScale.Large,
             Elevation = seed,
             Opacity = seed / 10f,
+            Shadows = [new ThemeShadow(0, seed, 0, 0, ColorRole.Surface)],
             Role = seed == 1 ? TypeRole.Label : TypeRole.Caption,
             Type = TypeStyle.OfSize(10 + seed, FontWeight.Bold),
             IconSize = seed == 1 ? 16 : 20,
@@ -221,6 +224,61 @@ public class PartStyleTests
         // A width alone is the width, and a colour alone leaves the width where it was.
         new PartStyle { BorderWidth = 2 }.ApplyTo(Anatomy, Theme, disabled: disabled).BorderWidth.Should().Be(2);
         new PartStyle { BorderColor = ColorRole.BorderStrong }.ApplyTo(Anatomy, Theme, disabled: disabled).BorderWidth.Should().Be(Anatomy.BorderWidth);
+    }
+
+    // ---- shadows (#2482) ----------------------------------------------------------------------------------------------
+
+    /// <summary>A recipe names a role, and a theme that recolours the role recolours the shadow: the list is resolved where
+    /// the component builds, from the theme in hand.</summary>
+    [Fact]
+    public void AShadowThatNamesARole_IsReadFromTheTheme_InEveryState()
+    {
+        var look = new PartStyle
+        {
+            Shadows = [new ThemeShadow(0, 1, 2, 0, ColorRole.Border), new ShadowSpec(0, 2, 4, 0, Theme.TextPrimary)],
+            Hover = new PartDiff { Shadows = [new ThemeShadow(0, 0, 0, 2, ColorRole.FocusRing)] },
+        };
+        // Photon but for the Border, recoloured.
+        var brand = new BorderTokenTheme(Theme, Theme.Surface);
+
+        look.ApplyTo(Anatomy, Theme).Shadows.Should().Equal(
+            new ShadowSpec(0, 1, 2, 0, Theme.Border), new ShadowSpec(0, 2, 4, 0, Theme.TextPrimary));
+        look.ApplyTo(Anatomy, brand).Shadows![0].Color.Should().Be(Theme.Surface);
+        look.ApplyTo(Anatomy, Theme).Hover!.Shadows.Should().Equal(new ShadowSpec(0, 0, 0, 2, Theme.FocusRing));
+    }
+
+    /// <summary>A shadow whose colour is none is left out, a list laid over another replaces it whole, and an empty one is
+    /// no shadow where none keeps the box's.</summary>
+    [Fact]
+    public void AShadowList_ReplacesTheOneBeneathWhole_AndAnEmptyOneIsNoShadow()
+    {
+        var box = Anatomy with { Shadows = [new ShadowSpec(0, 2, 4, 0, Theme.TextPrimary)] };
+
+        new PartStyle().ApplyTo(box, Theme).Shadows.Should().BeSameAs(box.Shadows);
+        new PartStyle { Shadows = [] }.ApplyTo(box, Theme).Shadows.Should().BeEmpty();
+        new PartStyle { Shadows = [new ThemeShadow(0, 1, 2, 0, ThemeColor.None)] }.ApplyTo(box, Theme).Shadows.Should().BeEmpty();
+        var merged = PartStyle.Merge(
+            new PartStyle { Shadows = [new ThemeShadow(0, 1, 2, 0, ColorRole.Border), new ThemeShadow(0, 3, 4, 0, ColorRole.Border)] },
+            new PartStyle { Shadows = [new ThemeShadow(0, 5, 6, 0, ColorRole.Border)] })!;
+        merged.Shadows.Should().ContainSingle().Which.OffsetY.Should().Be(5);
+        new PartStyle
+        {
+            Shadows = [new ThemeShadow(0, 1, 2, 0, ColorRole.Border)],
+            Disabled = new PartDiff { Shadows = [] },
+        }.ApplyTo(Anatomy, Theme, disabled: true).Shadows.Should().BeEmpty();
+    }
+
+    /// <summary><see cref="ThemeShadow"/> states what <see cref="ShadowSpec"/> states: a member added to one and not the
+    /// other fails here, naming it, and the conversion from a literal carries each.</summary>
+    [Fact]
+    public void AThemeShadow_StatesEveryMemberAShadowStates()
+    {
+        var spec = typeof(ShadowSpec).GetProperties().Where(p => p.SetMethod is { IsPublic: true }).Select(p => p.Name);
+        var theme = typeof(ThemeShadow).GetProperties().Where(p => p.SetMethod is { IsPublic: true }).Select(p => p.Name);
+        theme.Should().BeEquivalentTo(spec);
+
+        var literal = new ShadowSpec(1, 2, 3, 4, Theme.TextPrimary) { Inner = true };
+        ((ThemeShadow)literal).Resolve(Theme).Should().Be(literal);
     }
 
     // ---- disabled -----------------------------------------------------------------------------------------------------
@@ -317,7 +375,7 @@ public class PartStyleTests
         public float DisabledOpacity => opacity;
         public VariantColors Colors(Variant variant) => Inner.Colors(variant);
         public TypeStyle Type(TypeRole role) => Inner.Type(role);
-        public ShadowSpec Elevation(int level) => Inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => Inner.Elevation(level);
         public float Shape(ShapeScale scale) => Inner.Shape(scale);
     }
 }

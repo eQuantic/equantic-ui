@@ -523,13 +523,13 @@ public class WikiClaimsCompile
         {
             Background = theme.Surface,
             Elevation = 1,
-            Shadows = [new ShadowSpec(12, 30, -12, glow)],
+            Shadows = [new ShadowSpec(0, 12, 30, -12, glow)],
             Transition = new TransitionSpec(StyleChannels.Transform | StyleChannels.Shadow),
             Hover = new StyleDiff
             {
                 Transform = Transform2D.Translate(0, -2),
                 Elevation = 3,
-                Shadows = [new ShadowSpec(16, 36, -12, glow)],
+                Shadows = [new ShadowSpec(0, 16, 36, -12, glow)],
             },
         }, Text("content", TypeRole.BodyM));
         _ = new StyleDiff { Transform = Transform2D.Rotate(2).WithTranslate(0, -2) };
@@ -898,7 +898,7 @@ public class WikiClaimsCompile
         public ColorToken Scrim => inner.Scrim;
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);
-        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
         public float Shape(ShapeScale scale) => inner.Shape(scale);
     }
 
@@ -931,7 +931,7 @@ public class WikiClaimsCompile
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);
         public TypeStyle Type(TypeRole role) => inner.Type(role);
-        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
         public float Shape(ShapeScale scale) => inner.Shape(scale);
     }
 

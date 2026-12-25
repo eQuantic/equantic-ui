@@ -152,8 +152,8 @@ public class MaterialButtonLooksGoldenTests
             // Photon's pixels above, and level 0 has no shadow of its own to find.
             if (token.Elevation > 0)
             {
-                var shadow = TokenCss.Shadow(M.Elevation(token.Elevation));
-                if (!css.Contains(shadow, StringComparison.Ordinal)) failures.Add($"{Kinds[i].Name}: no shadow of level {token.Elevation} ({shadow})");
+                foreach (var shadow in M.Elevation(token.Elevation).Select(TokenCss.Shadow))
+                    if (!css.Contains(shadow, StringComparison.Ordinal)) failures.Add($"{Kinds[i].Name}: no shadow of level {token.Elevation} ({shadow})");
             }
         }
         failures.Should().BeEmpty($"{look}: the web draws each kind as Material states it");

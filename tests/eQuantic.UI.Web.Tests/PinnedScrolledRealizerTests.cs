@@ -37,7 +37,7 @@ public class PinnedScrolledRealizerTests
             Opacity = 0.9f,
             BackdropBlur = 24,
             Transform = Transform2D.Translate(0, -2),
-            Shadows = [new ShadowSpec(0, 12, 0, Theme.FocusRing)],
+            Shadows = [new ShadowSpec(0, 0, 12, 0, Theme.FocusRing)],
         });
 
         css.Should().Contain("[data-eq-scrolled]{background-color:");
@@ -47,8 +47,8 @@ public class PinnedScrolledRealizerTests
         css.Should().Contain("[data-eq-scrolled]{transform:");
         // The elevation's shadow and the custom one, in one list behind the ring's slot.
         var shadow = css.Split('}').Single(rule => rule.Contains("[data-eq-scrolled]{box-shadow:"));
-        shadow.Should().Contain(Css(TokenCss.Shadow(Theme.Elevation(2))))
-            .And.Contain(Css(TokenCss.Shadow(new ShadowSpec(0, 12, 0, Theme.FocusRing))));
+        shadow.Should().Contain(Css(TokenCss.Shadows(Theme.Elevation(2))))
+            .And.Contain(Css(TokenCss.Shadow(new ShadowSpec(0, 0, 12, 0, Theme.FocusRing))));
     }
 
     [Fact]

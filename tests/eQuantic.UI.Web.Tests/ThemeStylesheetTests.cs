@@ -225,7 +225,7 @@ public class ThemeStylesheetTests
     public void Elevation_EmitsShadowClasses_FromTheSpecs()
     {
         Css.Should().Contain(".eq-elevation-0 { box-shadow: none; }");
-        var e3 = PhotonTheme.Instance.Elevation(3);
+        var e3 = PhotonTheme.Instance.Elevation(3).Single();
         Css.Should().Contain($".eq-elevation-3 {{ box-shadow: {TokenCss.Shadow(e3)}; }}");
         TokenCss.Shadow(e3).Should().StartWith("0 6px 16px -2px light-dark(");
     }

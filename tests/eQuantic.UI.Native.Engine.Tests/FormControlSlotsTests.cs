@@ -251,7 +251,7 @@ public class FormControlSlotsTests
         public ColorToken ScrollbarTrack => inner.ScrollbarTrack;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);
         public TypeStyle Type(TypeRole role) => inner.Type(role);
-        public ShadowSpec Elevation(int level) => inner.Elevation(level);
+        public IReadOnlyList<ShadowSpec> Elevation(int level) => inner.Elevation(level);
         public float Shape(ShapeScale scale) => inner.Shape(scale);
         public float DisabledOpacity => inner.DisabledOpacity;
         public DataPalette Data => inner.Data;
