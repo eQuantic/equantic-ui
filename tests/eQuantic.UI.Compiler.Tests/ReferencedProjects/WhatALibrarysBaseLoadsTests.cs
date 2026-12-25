@@ -200,22 +200,48 @@ public class WhatALibrarysBaseLoadsTests
         Hydration(built).Should().BeNull();
     }
 
+    /// <summary>A class of the app's between the two: the library's base is as far from what the app's generator reads, and
+    /// what the class between holds is still the assembly's to say.</summary>
+    [Fact]
+    public void ABaseOfTheAppsBetweenThem_LeavesTheLibrarysCrossing()
+    {
+        const string between =
+            """
+            namespace App;
+
+            public abstract class Between : Common.Loading
+            {
+                protected int Middle = 2;
+            }
+            """;
+        using var solution = new Solution().Library("Common", files: ("Loading.cs", Loading))
+            .App("App", ["Common"], files: [("Screens/Between.cs", between), ("Screens/Row.cs", Row.Replace("Row : Loading", "Row : Between").Replace("At + _own", "At + _own + Middle"))])
+            .WithTheSdk("App");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        Adopted(built, "Row").Should().BeEquivalentTo("_own: 'declared'", "middle: 'declared'", "at: 'dateTimeOffset'", "kept: 'decimal'", "_private: 'declared'");
+        Said(built, "App:App.Row").Should().Equal(OfLoading);
+    }
+
     /// <summary>What a parent hands a component stays the parent's, a member of the library's base included, so what was
-    /// loaded for another one is not put over it.</summary>
+    /// loaded for another one is not put over it. The library names it its own way, so nothing of the app's says it. A focus
+    /// node it is handed never crosses, and tells the component all the same.</summary>
     [Fact]
     public void WhatAParentHandsTheLibrarysBase_IsHandedInTheTwin()
     {
-        var titled = Loading.Replace("public abstract class Loading :", "public abstract class Loading(string title) :")
-            .Replace("protected string Loaded => _private;", "protected string Loaded => _private + title;");
-        var row = Row.Replace("sealed class Row : Loading", "sealed class Row(string title) : Loading(title)").Replace("    public Row() => _own = 1;\n", "");
+        var titled = Loading.Replace("public abstract class Loading :", "public abstract class Loading(string heading, FocusNode focus) :")
+            .Replace("protected string Loaded => _private;", "protected string Loaded => _private + heading + focus.HasFocus;");
+        var row = Row.Replace("sealed class Row : Loading", "sealed class Row(string title) : Loading(title, new FocusNode())").Replace("    public Row() => _own = 1;\n", "");
         using var solution = new Solution().Library("Common", files: ("Loading.cs", titled))
             .App("App", ["Common"], files: ("Screens/Row.cs", row)).WithTheSdk("App");
 
         var built = solution.Build();
 
         built.Failed.Should().BeFalse(built.Errors);
-        Said(built, "App:App.Row").Should().BeEquivalentTo([.. OfLoading, "Common.Loading.title CapturedParameter"]);
-        built.Module("Row").Should().MatchRegex(@"\$handed\b[^\n]*(\n[^\n]*)?title");
+        Said(built, "App:App.Row").Should().BeEquivalentTo([.. OfLoading, "Common.Loading.heading CapturedParameter"]);
+        Regex.Match(built.Module("Row")!, @"\$handed\b[^\[]*\[([^\]]*)\]").Groups[1].Value.Split(", ").Should().Contain(["'heading'", "'focus'"]);
     }
 
     /// <summary>A page of a plain library, which holds a service the container hands it.</summary>
@@ -307,6 +333,50 @@ public class WhatALibrarysBaseLoadsTests
 
         built.Failed.Should().BeTrue();
         built.ErrorsIn("Common").Should().ContainSingle().Which.Should().Contain("Filling.cs(13,").And.Contain("error EQ2117");
+    }
+
+    /// <summary>The other way round: the library holds the hand and the app's own code fills it in, which the app's generator
+    /// cannot tell from data, since the library is an assembly to it.</summary>
+    [Fact]
+    public void AHandOfTheLibrarysBaseTheAppFillsIn_IsRefusedInTheAppsFile()
+    {
+        const string holding =
+            """
+            using eQuantic.UI.Primitives;
+
+            namespace Common;
+
+            public abstract class Holding : StatelessComponent
+            {
+                protected FormController Form { get; } = new();
+            }
+            """;
+        const string filling =
+            """
+            using System.Threading;
+            using eQuantic.UI.Primitives;
+
+            namespace App;
+
+            public sealed class Row : Common.Holding, IServerPrefetch
+            {
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    Form.Validate();
+                    return Task.CompletedTask;
+                }
+
+                public override VisualNode Build(ComponentContext context) => new Text(Form.GetHashCode() > 0 ? "a" : "b", TypeRole.BodyM);
+            }
+            """;
+        using var solution = new Solution().Library("Common", files: ("Holding.cs", holding))
+            .App("App", ["Common"], files: ("Screens/Row.cs", filling)).WithTheSdk("App");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("App").Should().ContainSingle().Which.Should().Contain("Row.cs(11,").And.Contain("error EQ2117");
     }
 
     /// <summary>A base in a package with no source has no twin to stand on: the build names it, where it wrote a class over a
