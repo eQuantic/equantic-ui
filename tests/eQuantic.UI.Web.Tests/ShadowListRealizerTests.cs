@@ -46,6 +46,21 @@ public class ShadowListRealizerTests
         Layer(inner).Should().Be($"inset 0 1px 0 0 {TokenCss.Value(Blue)}");
     }
 
+    /// <summary>A browser drops the whole declaration of a list with a negative blur, where Photon would draw the rest, so
+    /// it is refused where it is written, a state's list included.</summary>
+    [Theory]
+    [InlineData(-1f)]
+    [InlineData(float.NaN)]
+    public void ABlurNoTargetCouldDraw_IsRefusedWhereItIsWritten(float blur)
+    {
+        IReadOnlyList<ShadowSpec> shadows = [new ShadowSpec(0, 0, blur, 0, Red)];
+
+        FluentActions.Invoking(() => new BoxStyle { Shadows = shadows })
+            .Should().Throw<ArgumentOutOfRangeException>().WithParameterName("Shadows");
+        FluentActions.Invoking(() => new StyleDiff { Shadows = shadows })
+            .Should().Throw<ArgumentOutOfRangeException>().WithParameterName("Shadows");
+    }
+
     /// <summary>A shadow cast sideways is cast to the same side on a right-to-left page: a light does not mirror.</summary>
     [Fact]
     public void AnOffsetOnBothAxes_IsWrittenAsStated_InEitherDirection()
