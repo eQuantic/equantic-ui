@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Build.Framework;
 using Microsoft.Build.Utilities;
@@ -74,6 +75,9 @@ public sealed class RunProgram : ToolTask
         }
         return base.Execute();
     }
+
+    /// <summary>Starts the program, which a step of the same build may have just written: see <see cref="BusyProgram"/>.</summary>
+    protected override Process StartToolProcess(Process proc) => BusyProgram.StartedOnceLetGo(() => base.StartToolProcess(proc));
 
     /// <inheritdoc />
     protected override string GenerateFullPathToTool() => Program;

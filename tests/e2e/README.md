@@ -182,6 +182,11 @@ The keyboard focus moved from code, and one walk for Tab (#1897):
 4. **The same over content the manager does not own**: raw markup with an input and a link, a frame with
    controls of its own, a native `select`, an editable region and a `summary`, written into the page around
    the app. The frame's controls are walked by the browser, and the walk takes the focus back past them.
+5. **A dialog starts on its safe action and gives the focus back to what opened it** (#1899): opened from the
+   `/focus` screen's files by a click, by Enter and by a shortcut, and the key that opened it presses nothing in it.
+   A file the dialog deleted gives the focus to the button now in its place, two dialogs that close together give it
+   to what opened the first, and a focus the page behind asks for comes back into the dialog. Photon drives the same
+   dialogs with the same keys (`FocusNodeHostTests`).
 
 ### `frame-messages.spec.ts`
 
@@ -226,6 +231,14 @@ rest of this suite it runs by hand, so a change to what the SDK lowers runs it b
 A route has 15 seconds to load and 15 to hydrate. One that does not, or whose page says it did not load, is a route axe did
 not read: the pass goes on to the routes after it, and fails at its end naming the route and what went wrong (#2495). A second
 case takes the runtime away from one route and the page's module from another, and holds the pass to naming both.
+
+### `hot-reload-code.spec.ts`
+
+A save of a page that shows a code surface reloads it under the same module URLs (#2196). The spec runs a server of its
+own in Development, on `E2E_HOT_PORT` (5232 by default), and edits the sample's `CodeScreen.cs`. The rebuild writes the
+modules into the sample's `wwwroot/_equantic`, which the suite's own server serves too, so the spec puts the source back
+and waits for the server to rebuild it before it ends. When it can't, it fails and names the modules that still hold the
+edit (#2294).
 
 ### `sliver-grid.spec.ts`
 

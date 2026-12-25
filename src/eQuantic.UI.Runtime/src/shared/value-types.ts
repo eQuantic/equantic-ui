@@ -8,7 +8,7 @@
 
 import { round as dotnetRound } from '../utils/dotnet-math';
 import { exception } from '../utils/exceptions';
-import { single as singleText } from '../utils/real-text';
+import { refusedSingle } from '../utils/guards';
 import type { SpaceStepValue } from './enums.generated';
 import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
 import type { DataPalette } from './data-palette';
@@ -66,6 +66,26 @@ export const Color = {
   /** Alpha scaled by `opacity` (0..1) — byte-rounded exactly like C# `Color.WithOpacity`. */
   withOpacity(color: ColorValue, opacity: number): ColorValue {
     return { ...color, a: Math.max(0, Math.min(255, dotnetRound(color.a * opacity))) };
+  },
+  /**
+   * `color` laid over `under`: source-over of straight alpha in sRGB, as C# `Color.Over` writes it, the arithmetic
+   * in the same order and the bytes rounded as .NET rounds (to the even one at .5). Over nothing it is the colour
+   * itself, and an opaque colour hides what is under it.
+   */
+  over(color: ColorValue, under: ColorValue): ColorValue {
+    if (color.a === 255 || under.a === 0) return color;
+    if (color.a === 0) return under;
+    const layer = color.a / 255;
+    const beneath = under.a / 255;
+    const alpha = layer + beneath * (1 - layer);
+    const channel = (over: number, below: number): number =>
+      Math.max(0, Math.min(255, dotnetRound((over * layer + below * beneath * (1 - layer)) / alpha)));
+    return {
+      r: channel(color.r, under.r),
+      g: channel(color.g, under.g),
+      b: channel(color.b, under.b),
+      a: Math.max(0, Math.min(255, dotnetRound(alpha * 255))),
+    };
   },
   /** Per-channel midpoint, alpha included — byte-exact with C# `Color.MidpointWith`
    * (`(a + b + 1) >> 1`, the §10 hover derivation's primitive). */
@@ -221,6 +241,18 @@ export class ColorToken {
       scale(this.moreDark),
       scale(this.mediumLight),
       scale(this.mediumDark),
+    );
+  }
+
+  /** This token laid over `under`, leg by leg (C# `ColorToken.Over`): `Color.over` of each of the six legs. */
+  over(under: ColorToken): ColorToken {
+    return ColorToken.fromLegs(
+      Color.over(this.light, under.light),
+      Color.over(this.dark, under.dark),
+      Color.over(this.moreLight, under.moreLight),
+      Color.over(this.moreDark, under.moreDark),
+      Color.over(this.mediumLight, under.mediumLight),
+      Color.over(this.mediumDark, under.mediumDark),
     );
   }
 
@@ -917,15 +949,9 @@ function clampBound(value: number, min: number, max: number): number {
 /** As the C# constructor refuses a bound, in its order and with its message. */
 function refuseBounds(min: number, max: number, minName: string, maxName: string): void {
   if (Number.isNaN(min) || !Number.isFinite(min) || min < 0)
-    throw exception(
-      'System.ArgumentOutOfRangeException',
-      `A minimum is a finite number of points, zero or more. (Parameter '${minName}')\nActual value was ${singleText(min)}.`,
-    );
+    throw refusedSingle(minName, min, 'A minimum is a finite number of points, zero or more.');
   if (Number.isNaN(max) || max < min)
-    throw exception(
-      'System.ArgumentOutOfRangeException',
-      `A maximum is a number of points no smaller than its minimum. (Parameter '${maxName}')\nActual value was ${singleText(max)}.`,
-    );
+    throw refusedSingle(maxName, max, 'A maximum is a number of points no smaller than its minimum.');
 }
 
 /** Mirror of the C# `Transform2D` — components applied translate → rotate → scale, center-anchored.

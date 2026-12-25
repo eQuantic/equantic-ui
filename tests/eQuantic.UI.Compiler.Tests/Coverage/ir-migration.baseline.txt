@@ -2,7 +2,6 @@ AddChildStrategy
 ArrayCreationStrategy
 ArrayStaticStrategy
 AsExpressionStrategy
-CastStrategy
 CollectionMaterializationStrategy
 ConditionalAccessStrategy
 ConsoleStrategy
@@ -32,7 +31,6 @@ NameofStrategy
 NamespaceRemovalStrategy
 NullableStrategy
 NumericConstantStrategy
-OfTypeStrategy
 QueryExpressionStrategy
 RangeExpressionStrategy
 ReferenceEqualsStrategy
@@ -53,7 +51,6 @@ TaskMethodStrategy
 TimeSpanStrategy
 ToStringStrategy
 TupleExpressionStrategy
-TupleMemberAccessStrategy
 TypeofExpressionStrategy
 UnsupportedConstructStrategy
 WebPrimitiveStrategy

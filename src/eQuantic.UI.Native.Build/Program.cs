@@ -38,6 +38,10 @@ if (args.Length > 0 && args[0] == "entitlements") return Entitlements(args);
 // opened with builder.Workspace.Opens…, as the manifest fragment the Android build merges.
 if (args.Length > 0 && args[0] == "queries") return Queries(args);
 
+// `lists` — the lists of an iPhone's manifest that the app declares in C# and its own Info.plist holds
+// too, put together: Apple's packaging takes each whole from the last manifest it merges.
+if (args.Length > 0 && args[0] == "lists") return Lists(args);
+
 // `fetch-fonts` — the families the app declares from Google Fonts with `[assembly: GoogleFont(…)]`,
 // fetched, pinned in fonts.lock.json and kept in the folder the SDK embeds them from, BEFORE the app
 // compiles, so the catalog `fonts` writes next carries them as it carries a face under Assets.
@@ -55,7 +59,7 @@ if (args.Length > 0 && args[0] == "capabilities")
     var plist = Arg("--plist");
     if (appAssembly is null || plist is null)
     {
-        Console.Error.WriteLine("Usage: eqicon capabilities --assembly <app.dll> --plist <out.plist> [--id <app identifier>]");
+        Console.Error.WriteLine("Usage: eqicon capabilities --assembly <app.dll> --plist <out.plist> [--facts <out.plist>] [--id <app identifier>]");
         return 1;
     }
 
@@ -64,6 +68,9 @@ if (args.Length > 0 && args[0] == "capabilities")
     Console.WriteLine(wrote
         ? $"eqicon: wrote {plist}"
         : "eqicon: no device capabilities or URL schemes declared");
+    // And what the app stated about itself by name, in a file the build merges after every other.
+    if (Arg("--facts") is { } facts && PhoneFactManifest.Write(appAssembly, facts))
+        Console.WriteLine($"eqicon: wrote {facts}");
     return 0;
 }
 
@@ -197,6 +204,20 @@ static int Queries(string[] args)
     if (!File.Exists(appAssembly)) return 0;      // nothing built yet; the build will come back
     AndroidQueries.Write(appAssembly, manifest);
     Console.WriteLine($"eqicon: wrote {manifest}");
+    return 0;
+}
+
+static int Lists(string[] args)
+{
+    string[] Given(string flag) => [.. args.Zip(args.Skip(1)).Where(pair => pair.First == flag).Select(pair => pair.Second.Trim())];
+
+    if (Given("--compiled") is not [var compiled] || Given("--plist") is not [var plist])
+    {
+        Console.Error.WriteLine("Usage: eqicon lists --compiled <manifest.xml> --declared <in.plist> [--declared <in.plist>…] --plist <out.plist>");
+        return 1;
+    }
+
+    if (ManifestLists.Write(compiled, Given("--declared"), plist)) Console.WriteLine($"eqicon: wrote {plist}");
     return 0;
 }
 

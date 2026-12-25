@@ -15,8 +15,11 @@ import { hydrate, type HydrationSpec } from '../utils/hydrate';
 import { adoptMember } from '../utils/adopt-member';
 import { getCurrentRoute } from '../router/current-route';
 import { activeTextDirection } from '../utils/culture';
+import { appMode } from '../utils/app-mode';
 import { reducedMotion } from '../utils/reduced-motion';
-import { ElementRoots, enterPass, exitPass, lowerRoot, relowerRoot, type Relowered } from '../shared/element-roots';
+import {
+  ElementRoots, enterPass, exitPass, getActivePass, lowerRoot, relowerRoot, type Relowered,
+} from '../shared/element-roots';
 import { partialCommitIsExact } from '../dom/shortcuts';
 import {
   getPhotonDensity,
@@ -91,6 +94,65 @@ export function nextTree(): string {
   return `r${treesLowered++}`;
 }
 
+/** The instances that took what the server loaded for them (`wasServed`). */
+const alreadyAdopted = new WeakSet<object>();
+
+/** The document's server data: one field map per component, by the name the server gave it. */
+type ServerData = Record<string, Record<string, unknown>>;
+
+/** The document's server data now, which a navigation replaces whole. */
+export function serverData(): ServerData | null {
+  if (typeof window === 'undefined') return null;
+  return (window as unknown as { __INITIAL_STATE__?: ServerData }).__INITIAL_STATE__ ?? null;
+}
+
+/**
+ * Whether the document carries server data at all. Asked before a place is named, because naming one
+ * walks it to the root, and every build of a page the server loaded nothing for has nothing to take.
+ */
+export function carriesServerData(): boolean {
+  const data = serverData();
+  return data !== null && Object.keys(data).length > 0;
+}
+
+/**
+ * Whether this INSTANCE took its data already, and the payload staying is exactly why it is asked. The
+ * lowering resolves a stateful child to the instance its position keeps, the SAME object on every
+ * render, so every re-render of anything above it wrote the server's original fields over whatever the
+ * reader had changed: a filter that reset itself each time the page redrew. A fresh instance is a
+ * different object and still restores. The root has said this since the first version, as
+ * `adopt: !this._mounted`; this is the same rule for everything below it.
+ */
+export function wasServed(target: object): boolean {
+  return alreadyAdopted.has(target);
+}
+
+/** The fields the server loaded under `name`, or null. */
+export function serverFieldsOf(name: string): Record<string, unknown> | null {
+  return serverData()?.[name] ?? null;
+}
+
+/** The names of a document's data by the type they name, read once per document or navigation. */
+const namesByType = new WeakMap<ServerData, Map<string, string[]>>();
+
+/** Every name under which the document carries data of components of `type` (`r0/{type}@{slots}`). */
+export function serverNamesOf(type: string): readonly string[] {
+  const data = serverData();
+  if (data === null) return [];
+  let names = namesByType.get(data);
+  if (names === undefined) {
+    names = new Map();
+    for (const name of Object.keys(data)) {
+      const named = name.slice(name.indexOf('/') + 1, name.lastIndexOf('@'));
+      const among = names.get(named);
+      if (among === undefined) names.set(named, [name]);
+      else among.push(name);
+    }
+    namesByType.set(data, names);
+  }
+  return names.get(type) ?? [];
+}
+
 /**
  * Hands a component the fields the server loaded FOR IT, by key. Returns whether anything landed.
  *
@@ -98,41 +160,26 @@ export function nextTree(): string {
  * trees, the ordinal alone would hand a component whatever sat at that number. Matching on the type
  * means a disagreement leaves the component with its own defaults — a missing value rather than a
  * wrong one. The type is the full identity (`componentIdentity`), so two components called `Row`
- * from different namespaces are two types to that check, as they are to the compiler.
+ * from different namespaces are two types to that check, as they are to the compiler. Once per
+ * instance (`wasServed`).
  */
-const alreadyAdopted = new WeakSet<object>();
-
-/**
- * Whether the server may still hold data for `target`: the document carries some, and this instance
- * has not taken its share. Asked before a key is formed, because naming a position walks it to the
- * root, and most builds (every one on a page the server loaded nothing for, every later build of a
- * kept instance) have nothing to adopt.
- */
-export function awaitsServerState(target: object): boolean {
-  if (typeof window === 'undefined' || alreadyAdopted.has(target)) return false;
-  const payload = (window as unknown as { __INITIAL_STATE__?: Record<string, unknown> }).__INITIAL_STATE__;
-  return payload !== undefined && payload !== null && Object.keys(payload).length > 0;
+export function adoptServerStateFor(target: object, key: string): boolean {
+  if (wasServed(target)) return false;
+  const fields = serverFieldsOf(key);
+  return fields !== null && takeServerFields(target, fields);
 }
 
-export function adoptServerStateFor(target: object, key: string): boolean {
-  if (typeof window === 'undefined') return false;
-
-  // ONCE PER INSTANCE, and the payload staying is exactly why this is needed. The lowering resolves
-  // a stateful child to the instance its position keeps, the SAME object on every render, so
-  // every re-render of anything above it wrote the server's original fields over whatever the
-  // reader had changed — a filter that reset itself each time the page redrew. A fresh instance is
-  // a different object and still restores. The root has said this since the first version, as
-  // `adopt: !this._mounted`; this is the same rule for everything below it.
-  if (alreadyAdopted.has(target)) return false;
-
-  const w = window as unknown as {
-    __INITIAL_STATE__?: Record<string, Record<string, unknown>>;
-  };
-  const payload = w.__INITIAL_STATE__?.[key];
-  if (!payload) return false;
-
+/**
+ * Lands `fields` on `target`, which has then been served, but for the members `accepts` refuses: the
+ * ones its parent has handed another value since the server loaded them (`shared/lowering/server-data.ts`).
+ */
+export function takeServerFields(
+  target: object,
+  fields: Record<string, unknown>,
+  accepts: (member: string) => boolean = () => true,
+): boolean {
   alreadyAdopted.add(target);
-  return applyServerFields(target, payload);
+  return applyServerFields(target, fields, accepts);
 }
 
 /**
@@ -212,7 +259,11 @@ export function runComponentWalk<T>(root: object, adopt: boolean, run: () => T):
   }
 }
 
-function applyServerFields(target: object, payload: Record<string, unknown>): boolean {
+function applyServerFields(
+  target: object,
+  payload: Record<string, unknown>,
+  accepts: (member: string) => boolean,
+): boolean {
   // THE CLASS'S MAP is the one description of what crosses: the compiler emits `static $hydration`
   // from the hydration manifest, the same entries the server writes its payload from, so it lists
   // every value the server carries here. A value with a wire spec is coerced by what it IS; one
@@ -228,6 +279,7 @@ function applyServerFields(target: object, payload: Record<string, unknown>): bo
     // OWN keys of the map only: every object answers `in` for `__proto__` and `constructor`, and
     // assigning the first swapped the component's prototype for the payload's object.
     if (!Object.prototype.hasOwnProperty.call(specs, key) || typeof payload[key] === 'function') continue;
+    if (!accepts(key)) continue;
     const spec = specs[key];
     adoptMember(
       target,
@@ -280,6 +332,15 @@ export abstract class UiComponent extends Component {
 
   abstract getVirtualNode(): HtmlNode;
 
+  /** The element trees a page builds through, which each kind of page makes with its own scheduler. */
+  protected abstract readonly _instances: ElementRoots;
+
+  /** The app's mode changed (#2613): the page builds when its own build read it, and otherwise only the components
+   *  that did. The boot tells the page the document shows. */
+  _appModeChanged(): void {
+    this._instances.appModeChanged();
+  }
+
   /**
    * The C# `UiComponent.AdoptConfig`: a position that keeps its instance hands it the configuration of
    * the fresh one its parent built. The default copies nothing, as C#'s does, and a component with
@@ -296,7 +357,7 @@ export abstract class UiComponent extends Component {
  * 17dp grid — a caret that drifts a line and a half down a screenful of code, for no reason anyone
  * can see.
  */
-function pageContext(serviceProvider: ServiceProvider): RenderContext {
+function pageContext(serviceProvider: ServiceProvider, roots: ElementRoots): RenderContext {
   return {
     getService: <T>(key: import('./types').ServiceKey<T>) => serviceProvider.getService<T>(key),
     serviceProvider,
@@ -308,6 +369,13 @@ function pageContext(serviceProvider: ServiceProvider): RenderContext {
     typeScale: getPhotonTypeScale(),
     // The frame's answer: motion as the server wrote the page until the page settles (#499).
     reducedMotion: reducedMotion(),
+    // Read, and noted as read: a page has no position to register, and builds again when the mode moves (#2613).
+    // Noted on the roots of the pass in flight, which are the PAGE's: a component a Core tree composes builds with
+    // this context too, and the page is what the boot tells.
+    get appMode() {
+      (getActivePass()?.roots ?? roots).notePageReadsAppMode();
+      return appMode();
+    },
     // No `Theme` stands above a page, so its faces are the active theme's (#2300).
     measureText: (text, style, faces) => measurePhotonText(text, style, 1, faces ?? getPhotonTheme()),
     monoAdvance: (style) => photonMonoAdvance(style, 1, getPhotonTheme()),
@@ -343,6 +411,7 @@ function renderPage(
   return runComponentWalk(root, !mounted, () => {
     enterPass(roots, invalidate, !reuse);
     try {
+      if (!reuse) roots.beginPageBuild();
       const built = reuse ? (roots.last as Component | VisualNodeValue) : build();
       roots.remember(built);
       return (built as { nodeKind?: string }).nodeKind === undefined
@@ -400,7 +469,7 @@ function patchPage(root: object, roots: ElementRoots, invalidate: () => void, ma
 export abstract class StatelessComponent extends UiComponent {
   private _renderManager: RenderManager = new RenderManager();
   /** The element trees this page builds through, which keep the stateful components it composes. */
-  private _instances = new ElementRoots(() => this._scheduleRender(true));
+  protected readonly _instances = new ElementRoots(() => this._scheduleRender(true));
   /** The page's own invalidator, ONE for its life: what a measure in a shipped face holds on to, weakly,
    *  to rebuild the page should the face be taken back (#1056). A function made per pass is a new one
    *  every render, so nothing could hold it without holding every render. */
@@ -422,7 +491,7 @@ export abstract class StatelessComponent extends UiComponent {
     // components across renders, so a nested `setState` renders this page again, exactly like a
     // stateful host. (The old "no invalidator" fence made every stateful child of a stateless page
     // render-once: the site's mega menu opened its state and nothing on screen ever changed.)
-    const context = pageContext(this.serviceProvider);
+    const context = pageContext(this.serviceProvider, this._instances);
     return renderPage(walkRoots.get(this) ?? this, this._mounted, this._instances, this._invalidate, () =>
       this.build(context),
     );
@@ -558,7 +627,7 @@ export abstract class StatefulComponent extends UiComponent {
   private _renderScheduled = false;
   /** The element trees this component builds through as a PAGE, which keep the stateful components
    *  it composes. A component nested in another page builds in that page's trees instead. */
-  private _instances = new ElementRoots(() => this._scheduleRender(true));
+  protected readonly _instances = new ElementRoots(() => this._scheduleRender(true));
   /** The page's own invalidator, ONE for its life: what a measure in a shipped face holds on to, weakly,
    *  to rebuild the page should the face be taken back (#1056). A function made per pass is a new one
    *  every render, so nothing could hold it without holding every render. */
@@ -675,7 +744,7 @@ export abstract class StatefulComponent extends UiComponent {
   render(): HtmlNode {
     // As a page root this component keeps its own element trees; rendered inside another page's
     // render (a Core tree composing it), it JOINS that page's pass and builds into its trees.
-    const context = pageContext(this.serviceProvider);
+    const context = pageContext(this.serviceProvider, this._instances);
     return renderPage(this, this._mounted, this._instances, this._invalidate, () => this.build(context));
   }
 

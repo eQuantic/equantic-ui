@@ -45,7 +45,9 @@ removes is gone before the keyboard moves. A request made on a node that no `Foc
 honoured when one first shows it. Of two requests made before one write, the later SHALL win. A request SHALL NOT
 scroll, as Flutter's `requestFocus` scrolls nothing: its stop takes the keyboard where it is, and only a stop that
 shows a caret (a text field, a code surface, a sheet) brings it into view, as it does whenever it takes the
-keyboard. A walk (Tab, Shift+Tab, `NextFocus`,
+keyboard. A code surface and a sheet SHALL be brought into view where they type, the caret or the active cell, on
+the web as on Photon, so one taller than its view does not show one of its ends while the caret is off screen. Bringing a stop into view
+SHALL scroll every scroll view that holds it, the innermost first. A walk (Tab, Shift+Tab, `NextFocus`,
 `PreviousFocus`) SHALL bring the stop it reaches into view.
 
 #### Scenario: A rename field closes and the tree takes the keyboard
@@ -77,6 +79,41 @@ keyboard. A walk (Tab, Shift+Tab, `NextFocus`,
 
 - **WHEN** a node around a code editor far down a scroll view is asked for the keyboard
 - **THEN** the editor has the keyboard and is brought into view, on the web as on Photon, as a text field is
+
+#### Scenario: A code editor taller than its view
+
+- **WHEN** a code editor 1600 tall, whose caret is on a line halfway down, stands below the fold of a view 400 tall, and
+  the keyboard is given to it by a request or by Tab
+- **THEN** the caret's line is inside the view, on the web as on Photon
+
+#### Scenario: A sheet taller than its view
+
+- **WHEN** a sheet 1600 tall, whose active cell is halfway down, takes the keyboard the same way
+- **THEN** the active cell is inside the view
+
+#### Scenario: An editor that scrolls itself, in a page that scrolls
+
+- **WHEN** a code editor in a view of its own, scrolled away from its caret, stands below the fold of a page that scrolls,
+  and is asked for the keyboard
+- **THEN** its view and the page's both show the caret's line
+
+#### Scenario: A button in a strip below the fold
+
+- **WHEN** a strip of buttons that scrolls across stands below the fold of a page that scrolls down, and Tab or Shift+Tab
+  reaches a button the strip does not show
+- **THEN** the strip and the page have both scrolled, and the button is on screen, on the web as on Photon
+
+#### Scenario: A sheet scrolled away from its active cell
+
+- **WHEN** a sheet that scrolls its own grid was scrolled thousands of points past its active cell, stands below the fold of
+  a page that scrolls, and is asked for the keyboard
+- **THEN** the page scrolls to the sheet, at the edge its active cell is past, and no further
+
+#### Scenario: Two Tabs before one frame
+
+- **WHEN** two buttons stand one after the other below the fold on Photon, and the Tabs that reach them are pressed before
+  the next frame
+- **THEN** the page has scrolled once to the second button, which is on screen
 
 ### Requirement: One traversal decides Tab, Shift+Tab, NextFocus and PreviousFocus
 
@@ -194,7 +231,8 @@ removed while `Changed` is being raised SHALL take effect from the next change, 
 A `Focus` or `FocusScope` with `autofocus: true` SHALL ask for the keyboard once, when its position is first
 built, and SHALL NOT take it when a stop inside its nearest scope already has it. Of several positions first built
 together, the first in the tree's order SHALL take it, as Flutter's first `autofocus` added to the tree and the
-browser's own `autofocus` do.
+browser's own `autofocus` do. Inside a modal layer that opens, the first such position that may take the focus SHALL be
+the one the layer starts on, whatever kind of control it stands around.
 
 #### Scenario: A search field's panel opens
 
@@ -207,23 +245,33 @@ browser's own `autofocus` do.
 - **WHEN** a form is first built with two fields, each wrapped in a `Focus(autofocus: true)`
 - **THEN** the first field has the keyboard after the first write
 
+#### Scenario: A dialog starts on its second control
+
+- **WHEN** a dialog opens with three controls, the second of them, a link, wrapped in a `Focus(autofocus: true)`
+- **THEN** the link has the keyboard, on the web and on Photon
+
 ### Requirement: A page downloads the focus walk only where it needs it
 
 The web runtime's core SHALL NOT carry the focus walk: its driver, the `FocusManager` it runs and their records. A
-page that builds a `Focus` or a `FocusScope` SHALL reach them through its node's module, so the document preloads them
-with the page's graph. The first modal layer a page opens SHALL ask for them, whatever wrote its marker, and until they
-have arrived the layer SHALL keep the focus inside itself. A page that builds neither and opens no modal layer SHALL NOT
-download them, and its Tab SHALL be the browser's.
+page that builds a `Focus`, a `FocusScope` or an `Overlay` SHALL reach them through its node's module, so the document
+preloads them with the page's graph. A modal layer whose marker no module of the runtime wrote SHALL ask for them when it
+opens, and until they have arrived the layer SHALL keep the focus inside itself. A page that builds none of the three and
+opens no modal layer SHALL NOT download them, and its Tab SHALL be the browser's.
 
 #### Scenario: A page with no Focus
 
-- **WHEN** a page that builds no `Focus` or `FocusScope` is loaded
+- **WHEN** a page that builds no `Focus`, `FocusScope` or `Overlay` is loaded
 - **THEN** it has fetched no module of the focus walk, and Tab walks its controls in the browser's order
 
 #### Scenario: Its first dialog opens
 
-- **WHEN** that page opens a modal dialog
+- **WHEN** that page shows markup of the app's own marked as a modal dialog
 - **THEN** the walk's driver is fetched, and once it has arrived Tab and Shift+Tab cycle inside the dialog
+
+#### Scenario: A page that builds an overlay
+
+- **WHEN** a page that builds an `Overlay` is loaded, and later opens it
+- **THEN** the walk's driver was among the modules the document preloaded, and opening the dialog fetches none
 
 ### Requirement: A node moves the focus by direction
 
@@ -336,3 +384,26 @@ Photon, never by the element at the caret that takes their keystrokes.
 - **WHEN** a page holds a scope of four stops and a button outside it, and a handler calls `FocusInDirection` on a
   node inside the scope
 - **THEN** the boxes read are those of the four stops, and the button's is not
+
+### Requirement: A Tab stop on the web is what the browser stops at
+
+What the web realizer and the focus manager take for a Tab stop SHALL be what Tab stops at in the browser, read from an
+element's tag and attributes by one rule on the server and in the runtime. A `tabindex` SHALL be read by the HTML
+standard's rules for parsing integers, and one that holds no value, or a value past a 32-bit integer, SHALL leave the
+element as it is without one. A disabled form control and a hidden input SHALL be no stop, whatever their `tabindex` says.
+A disabled `fieldset` SHALL take the form controls in it out of the walk, but for the ones in its first `legend`.
+
+#### Scenario: A tabindex that holds no value
+
+- **WHEN** a `Focus` wraps a `div` whose `tabindex` is `"abc"`
+- **THEN** the `Focus` is a stop of its own, on the server's markup and after hydration, as Tab passes over the `div`
+
+#### Scenario: A disabled button with a tabindex
+
+- **WHEN** a scroll view holds only a disabled `button` whose `tabindex` is `"0"`
+- **THEN** the scroll view is a stop of its own, as the browser focuses no disabled button
+
+#### Scenario: A disabled fieldset
+
+- **WHEN** a disabled `fieldset` holds a button in its first `legend` and another after it, and Tab walks the page
+- **THEN** the button in the `legend` has the keyboard, and the other never does

@@ -82,8 +82,8 @@ public class CSharpToJsConverter
     }
 
     /// <summary>The key a resolution in the browser names — see <see cref="BrowserServices.Key"/>.</summary>
-    internal string ServiceKey(string key, ITypeSymbol? service, string? requiredBy, SyntaxNode at) =>
-        BrowserServices.Key(key, service, requiredBy, at, _context);
+    internal string ServiceKey(string key, ITypeSymbol? service, string? requiredBy, SyntaxNode at, bool mayBePassed) =>
+        BrowserServices.Key(key, service, requiredBy, at, _context, mayBePassed);
 
     public void SetSemanticModel(SemanticModel? semanticModel)
     {
@@ -274,8 +274,15 @@ public class CSharpToJsConverter
 
     /// <summary>A compile-time constant of <paramref name="type"/> as its JavaScript value, by the one
     /// writer of every constant's value (<see cref="ConstantLiteral"/>), the runtime import a decimal
-    /// needs registered; null where the value has no spelling here.</summary>
-    internal string? ConstantOf(object? value, ITypeSymbol? type) => ConstantLiteral.Write(value, type, _context);
+    /// needs registered; null where the value has no spelling here. A constant held as a type it is boxed into is
+    /// boxed as <paramref name="boxedAs"/>.</summary>
+    internal string? ConstantOf(object? value, ITypeSymbol? type, ITypeSymbol? boxedAs = null)
+    {
+        var constant = ConstantLiteral.Write(value, type, _context);
+        return constant is null || boxedAs is null
+            ? constant
+            : JsExprWriter.Write(Strategies.Boxing.Box(boxedAs, JsExpr.Opaque(constant), _context));
+    }
 
     /// <summary>Diagnostics raised during the most recent conversion(s); call <see cref="ClearDiagnostics"/> between components.</summary>
     public IReadOnlyList<ConversionDiagnostic> Diagnostics => _context.Diagnostics;
@@ -321,6 +328,7 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<TupleMemberAccessStrategy>();
         _strategyRegistry.Register<CheckedExpressionStrategy>();
         _strategyRegistry.Register<GuidTypeStrategy>();
+        _strategyRegistry.Register<RandomStrategy>(); // a draw from Random.Shared, the browser's own (#989)
         _strategyRegistry.Register<TimeParseStrategy>(); // Priority 16
         _strategyRegistry.Register<NamespaceRemovalStrategy>();
         _strategyRegistry.Register<NameofStrategy>(); // Priority 15

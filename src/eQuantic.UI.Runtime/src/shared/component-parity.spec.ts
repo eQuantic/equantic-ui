@@ -23,6 +23,7 @@ import { StatelessComponent } from '../core/component';
 import type { HtmlNode } from '../core/types';
 import { TAKES_KEY_FIRST } from '../dom/shortcuts';
 import { VisualNodeComponent } from './visual-node-component';
+import { Overlay } from './overlay-nodes';
 import {
   AdaptiveNode,
   Anchored,
@@ -57,7 +58,6 @@ import {
   Semantics,
   ExcludeSemantics,
   VisualNode,
-  Overlay,
   LabelPart,
   LayoutId,
   DescriptionPart,
@@ -522,6 +522,9 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       ),
     ),
     'nested-control-simulated': still(new Simulated(2 | 4, nestedControlStates())),
+    'lent-pressable-focused-simulated': still(
+      new Simulated(4, new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {})),
+    ),
     'draggable-open': still(
       new Draggable(
         new Box(
@@ -771,6 +774,12 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         { label: 'Open' },
       ),
     ),
+    'pressable-that-takes-no-keyboard-around-a-button': still(
+      new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {}, {
+        label: 'Open',
+        canRequestFocus: false,
+      }),
+    ),
     'pressable-around-a-disabled-yielded-pressable': still(
       new Pressable(
         new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, { disabled: true }),
@@ -935,10 +944,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           pinnedColumns: 1,
           label: 'grid',
           marks: [
-            new TableViewCell(0, 0, new Box(new BoxStyle({ borderWidth: 2, borderColor: photonTheme.focusRing })), true, {
-              rows: 2,
-              columns: 2,
-            }),
+            new TableViewCell(0, 0, new Box(new BoxStyle({ borderWidth: 2, borderColor: photonTheme.focusRing })), true, 2, 2),
           ],
         },
       ),
@@ -1010,6 +1016,70 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         2,
       ),
     ),
+    // And one that says nothing is no heading (#2060): a title of spaces, and one made only of controls.
+    'merge-a-heading-with-nothing-to-say': still(new MergeSemantics(new Text('  ', 'title', photonTheme.textPrimary), 1)),
+    'merge-a-heading-of-controls-alone': still(
+      new MergeSemantics(
+        line(false, new Pressable(new Text('Choose an account', 'bodyM', photonTheme.textPrimary), () => {})),
+        1,
+      ),
+    ),
+    'merge-a-heading-that-is-a-link': still(
+      new MergeSemantics(
+        new Text('', 'title', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
+          new TextRun('Acme', null, false, { destination: '/home' }),
+        ]),
+        1,
+      ),
+    ),
+    // Named by its author, over a control or not, and what an inner merge already made one control of.
+    'merge-a-heading-of-a-group-over-a-picture': still(
+      new MergeSemantics(new Group(new Image('/logo.png', 96, 24), { label: 'Acme' }), 1),
+    ),
+    'merge-a-heading-around-a-merged-group': still(
+      new MergeSemantics(
+        new MergeSemantics(
+          new Group(new Pressable(new Text('Choose', 'bodyM', photonTheme.textPrimary), () => {}), { label: 'Acme' }),
+        ),
+        1,
+      ),
+    ),
+    'merge-a-heading-around-a-merged-named-link': still(
+      new MergeSemantics(
+        new MergeSemantics(new Semantics(new Link('/', new Image('/logo.png', 96, 24)), { label: 'Acme' })),
+        1,
+      ),
+    ),
+    'merge-a-heading-over-a-picture-named-with-spaces': still(
+      new MergeSemantics(new Image('/logo.png', 96, 24, 'cover', '  '), 1),
+    ),
+    'merge-a-heading-named-over-a-link': still(
+      new MergeSemantics(new Semantics(new Link('/', new Image('/logo.png', 96, 24)), { label: 'Acme' }), 1),
+    ),
+    'merge-a-heading-of-a-named-group': still(
+      new MergeSemantics(
+        new Group(
+          line(
+            false,
+            new Text('beta', 'caption', photonTheme.textPrimary),
+            new Pressable(new Text('Choose', 'bodyM', photonTheme.textPrimary), () => {}),
+          ),
+          { label: 'Acme' },
+        ),
+        1,
+      ),
+    ),
+    'merge-a-heading-around-a-merged-link': still(
+      new MergeSemantics(
+        new MergeSemantics(
+          new Text('', 'title', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
+            new TextRun('Welcome to '),
+            new TextRun('Acme', null, false, { destination: '/home' }),
+          ]),
+        ),
+        1,
+      ),
+    ),
     'app-bar-row-title': still(
       new AppBar(line(false, new Text('Acme'), new Text('beta', 'caption')), null, [
         new IconButton(new Icon(IconGlyph.fromIcons('search')), 'Search'),
@@ -1043,7 +1113,9 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       new Navigable(
         () => undefined,
         [gridRow(null, 'Name'), gridRow('a', 'Ada'), gridRow('b', 'Bo'), new Building(gridRow('c', 'Cy'))] as never,
-        { label: 'People', hasHeaderRow: true },
+        'People',
+        'grid',
+        true,
       ),
     ),
     'stack-keyed-layers': still(

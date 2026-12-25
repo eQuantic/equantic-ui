@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class IsErrorFunction
 {
     public static FormulaFunction Create() =>
-        new("ISERROR", [new FormulaParameter("value")], Evaluate, FormulaCategory.Information);
+        new("ISERROR", [new FormulaParameter("value")], Evaluate, FormulaCategory.Information)
+        {
+            LocalName = () => FormulaNames.ISERROR,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         return SheetValue.FromBoolean(args.Value(0).Kind == SheetValueKind.Error);
     }

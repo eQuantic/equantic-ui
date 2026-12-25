@@ -17,9 +17,9 @@ namespace eQuantic.UI.Compiler.Services;
 /// </para>
 /// <para>
 /// So the answer is the build's, and every file reads the same one. It is found by the class's
-/// assembly and full name and never by its symbol: a file is compiled in a compilation of its own
-/// (its tree replaces the project's), so the symbol one file holds does not compare equal to the one
-/// another holds. An app with no referenced catalogue keeps the ids it had.
+/// assembly and full name and never by its symbol: a file the build does not hold as it is, an editor's
+/// buffer, is compiled in a compilation made for it, so the symbol it holds does not compare equal to the
+/// one another file holds. An app with no referenced catalogue keeps the ids it had.
 /// </para>
 /// </summary>
 internal sealed class ResourceCatalogIds

@@ -29,6 +29,7 @@ export class BuildOwner {
         this._deferred = [];
         this._frameReaders = [];
         this._routeReaders = [];
+        this._appModeReaders = [];
         this._context = null;
         this._building = 0;
         this._inFrameBuild = false;
@@ -73,6 +74,7 @@ export class BuildOwner {
     _deferred!: NodeElement[];
     _frameReaders!: ComponentElement[];
     _routeReaders!: ComponentElement[];
+    _appModeReaders!: ComponentElement[];
     _context!: BuildContext | null;
     _building!: number;
     _inFrameBuild!: boolean;
@@ -246,6 +248,7 @@ export class BuildOwner {
         try {
             if (!(previous == null) && BuildOwner.frameValuesDiffer(previous, context)) this.markFrameReaders();
             if (!(previous == null) && !(previous.route === context.route)) this.markRouteReaders();
+            if (!(previous == null) && previous.appMode !== context.appMode) this.markAppModeReaders();
             if (this.root == null || !this.canUpdate(this.root.configuration, root)) {
                 if (!(this.root == null)) this.deactivate(this.root);
                 this.root = Element.create(root);
@@ -309,6 +312,26 @@ export class BuildOwner {
         for (const reader of $eq.collections.listWalk(this._routeReaders)) reader.dependencyChanged();
     }
 
+    readAppMode(reader: ComponentElement) {
+        if (reader.appModeReaderIndex >= 0) return;
+        reader.appModeReaderIndex = this._appModeReaders.length;
+        $eq.collections.listAdd(this._appModeReaders, reader);
+    }
+
+    forgetAppModeReader(reader: ComponentElement) {
+        let index = reader.appModeReaderIndex;
+        if (index < 0) return;
+        let last = this._appModeReaders[this._appModeReaders.length - 1 | 0];
+        $eq.collections.listSet(this._appModeReaders, index, last);
+        last.appModeReaderIndex = index;
+        $eq.collections.listRemoveAt(this._appModeReaders, this._appModeReaders.length - 1 | 0);
+        reader.appModeReaderIndex = -1;
+    }
+
+    markAppModeReaders() {
+        for (const reader of $eq.collections.listWalk(this._appModeReaders)) reader.dependencyChanged();
+    }
+
     drewOnly(parts: Element[]) {
         return this._drewOnly = parts;
     }
@@ -325,6 +348,7 @@ export class BuildOwner {
             if (!(parts == null) && !BuildOwner.standsIn(holder, parts)) continue;
             holder.sweepDeferred(this.frame);
         }
+        this.frame = this.frame + 1 | 0;
         this.rebuildingAll = false;
         for (const element of $eq.collections.listWalk(this._dirtyDeferred)) {
             if (element.isActive && element.dirty) $eq.collections.listAdd(this._dirtyNextFrame, element);

@@ -7,7 +7,7 @@ namespace eQuantic.UI.Conformance.Tests;
 /// <summary>
 /// The seam a formula engine plugs into runs alike in the bundle's twin (#989, 7b): a step recalculates once, what
 /// follows a write is evaluated once and in order, an input an import loaded is followed, and a calculator serves one
-/// document. The calculator is a few lines of JavaScript over a fixed graph, the twin's own side of the interface; the
+/// document. The calculator gives each value back through the step the document hands it. The calculator is a few lines of JavaScript over a fixed graph, the twin's own side of the interface; the
 /// same scenarios run in .NET in <c>SheetCalculationStepsTests</c> against <c>SummingCalculator</c>, which holds the
 /// expected facts.
 /// </summary>
@@ -27,14 +27,20 @@ public class SheetStepTwinTests
           claims(input) { return input.startsWith('='); }
           bind(cell, input) { this.bound.delete(cell.key); if (this.claims(input)) this.bound.set(cell.key, this.table[input]); }
           reads(key, cell) { return this.bound.get(key).reads.some(([r1, c1, r2, c2]) => cell.row >= r1 && cell.row <= r2 && cell.col >= c1 && cell.col <= c2); }
-          evaluate(cell, document) {
+          compute(step, cell) {
             this.evaluated.push(cell.toA1());
             const formula = this.bound.get(cell.key);
-            const numbers = formula.reads.map(([r1, c1, r2, c2]) => { let sum = 0; for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) { const v = document.getValue(new CellRef(r, c)); if (v.kind === 'number') sum += v.number; } return sum; });
-            return SheetValue.fromNumber(formula.compute(numbers));
+            const numbers = formula.reads.map(([r1, c1, r2, c2]) => { let sum = 0; for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) { const v = step.document.getValue(new CellRef(r, c)); if (v.kind === 'number') sum += v.number; } return sum; });
+            step.hold(cell, SheetValue.fromNumber(formula.compute(numbers)));
           }
-          dependents(changed) {
-            this.asked.push(changed.length);
+          recalculate(step) {
+            this.asked.push(step.written.length);
+            const order = this.follows(step.written);
+            const ordered = new Set(order.map(cell => cell.key));
+            for (const cell of step.written) if (step.owed(cell) && !ordered.has(cell.key)) this.compute(step, cell);
+            for (const cell of order) this.compute(step, cell);
+          }
+          follows(changed) {
             const following = []; const seen = new Set(); const frontier = [...changed];
             while (frontier.length > 0) { const read = frontier.shift(); for (const key of this.bound.keys()) if (!seen.has(key) && this.reads(key, read)) { seen.add(key); following.push(key); frontier.push(CellRef.fromKey(key)); } }
             const order = []; const pending = [...following];

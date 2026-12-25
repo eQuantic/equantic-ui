@@ -666,6 +666,27 @@ public class ServerEventsTests
         response.StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
     }
 
+    /// <summary>A body that announces no length was held to the cap by Kestrel's own limit alone, and this server has none
+    /// to write (#2731).</summary>
+    [Theory]
+    [InlineData("subscribe")]
+    [InlineData("release")]
+    public async Task ABodyPastTheCapThatAnnouncesNoLength_IsRefused_WhateverTheServersOwnLimit(string action)
+    {
+        await using var app = await AnonymousApp();
+        await using var stream = await app.OpenStreamAsync();
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/_equantic/events/{stream.ConnectionId}/{action}")
+        {
+            Content = new StringContent($$"""{"topic":"room:a","padding":"{{new string('x', 16 * 1024)}}"}""",
+                System.Text.Encoding.UTF8, "application/json"),
+        };
+        request.Headers.TransferEncodingChunked = true;
+
+        using var response = await app.Client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
+    }
+
     /// <summary>The refusal's body is the client's protocol: an app's own JSON naming never renames it.</summary>
     [Fact]
     public async Task ARefusal_NamesItsReasonAsTheClientReadsIt_WhateverTheAppsJsonSettings()

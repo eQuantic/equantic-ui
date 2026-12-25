@@ -353,23 +353,25 @@ async function tabsIn(page: Page, dialog: string, key: 'Tab' | 'Shift+Tab', pres
   return landed;
 }
 
-/** Whether the page fetched the focus walk's driver, the module the core asks for when the first modal layer opens. */
-function fetchedTheWalk(page: Page): Promise<boolean> {
+/** Every module the page has fetched, by its path. */
+function modulesOf(page: Page): Promise<string[]> {
   return page.evaluate(() => performance.getEntriesByType('resource')
-    .some((entry) => /\/focus-manager-[0-9a-z]+\.js$/.test(new URL(entry.name).pathname)));
+    .map((entry) => new URL(entry.name).pathname).filter((path) => path.endsWith('.js')).sort());
 }
 
 test.describe('The dashboard\'s dialogs walked by Tab', () => {
   test('a dialog keeps Tab and Shift+Tab inside, in a loop, and gives the focus back when it closes', async ({ page }) => {
     await open(page, '/');
-    // The home page builds no Focus: it has not downloaded the walk, and its dialog asks for it when it opens (#1897).
-    expect(await fetchedTheWalk(page), 'a page that builds no Focus downloads no focus walk').toBe(false);
+    // The home page builds an overlay, whose lowering brings the walk's driver (#1899): it is in the graph the document
+    // preloads, so the dialog asks for no module as it opens and has not to wait for one.
+    const modules = await modulesOf(page);
+    expect(modules.length, 'the page is made of modules').toBeGreaterThan(0);
     const invoker = page.getByRole('button', { name: 'New payment' }).filter({ visible: true });
     await invoker.click();
     const dialog = page.getByRole('dialog', { name: 'New payment' });
     await expect(dialog).toBeVisible();
-    await expect.poll(() => fetchedTheWalk(page), 'the dialog asked for the walk when it opened').toBe(true);
     await expect.poll(() => dialog.evaluate((layer) => layer.contains(document.activeElement)), 'the focus went into the dialog').toBe(true);
+    expect(await modulesOf(page), 'the dialog opened with what the page had').toEqual(modules);
 
     const forward = await tabsIn(page, 'New payment', 'Tab', 6);
     expect(forward.filter((stop) => stop.startsWith('OUTSIDE')), 'Tab never leaves the dialog').toEqual([]);
@@ -411,6 +413,74 @@ test.describe('The dashboard\'s dialogs walked by Tab', () => {
       // A Tab that moved nothing would stay inside too: the walk has to go from control to control.
       expect(visited.size, `${key} walks the drawer's controls: ${[...visited].join(' | ')}`).toBeGreaterThan(1);
     }
+  });
+});
+
+test.describe('A dialog of the dashboard\'s Focus screen', () => {
+  // Photon runs the same screen with the same keys (`FocusNodeHostTests`).
+  const file = (page: Page, name: string) => page.getByRole('button', { name: `Delete ${name}`, exact: true });
+  const deleteAll = (page: Page) => page.getByRole('button', { name: 'Delete them all', exact: true });
+  const action = (page: Page, title: string, name: string) =>
+    page.getByRole('alertdialog', { name: title, exact: true }).getByRole('button', { name, exact: true });
+
+  for (const opened of ['a click', 'Enter', 'Backspace'] as const) {
+    test(`opened by ${opened} starts on its safe action, and gives the focus back to what opened it`, async ({ page }) => {
+      await open(page, '/focus');
+      if (opened === 'a click') await file(page, 'Invoice').click();
+      else {
+        await file(page, 'Invoice').focus();
+        await page.keyboard.press(opened);
+      }
+      await expect(action(page, 'Delete Invoice?', 'Keep')).toBeFocused();
+      // The key that opened the dialog has not pressed what it landed on.
+      await expect(page.getByRole('alertdialog')).toHaveCount(1);
+      await page.keyboard.press('Tab');
+      await expect(action(page, 'Delete Invoice?', 'Delete')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(action(page, 'Delete Invoice?', 'Keep')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('alertdialog')).toHaveCount(0);
+      await expect(file(page, 'Invoice')).toBeFocused();
+    });
+  }
+
+  test('that deletes the file it was opened from gives the focus to the button in its place', async ({ page }) => {
+    await open(page, '/focus');
+    await file(page, 'Invoice').focus();
+    await page.keyboard.press('Enter');
+    await expect(action(page, 'Delete Invoice?', 'Keep')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(file(page, 'Invoice')).toHaveCount(0);
+    await expect(file(page, 'Receipt')).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(action(page, 'Delete Receipt?', 'Keep')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(file(page, 'Receipt')).toHaveCount(0);
+    await expect(deleteAll(page)).toBeFocused();
+  });
+
+  test('two dialogs closing together give the focus back to what opened the first', async ({ page }) => {
+    await open(page, '/focus');
+    await deleteAll(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(action(page, 'Delete them all?', 'Keep them')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(action(page, 'Are you sure?', 'Leave')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(deleteAll(page)).toBeFocused();
+  });
+
+  test('takes back a focus the page behind it asks for', async ({ page }) => {
+    await open(page, '/focus');
+    await file(page, 'Invoice').click();
+    await expect(action(page, 'Delete Invoice?', 'Keep')).toBeFocused();
+    await deleteAll(page).evaluate((button) => (button as HTMLElement).focus());
+    await expect(action(page, 'Delete Invoice?', 'Keep')).toBeFocused();
   });
 });
 
@@ -483,4 +553,99 @@ test.describe('The manager\'s Tab order is the browser\'s', () => {
       expect(orders['driver Tab'], `${stop} is reached`).toContain(stop);
     }
   });
+});
+
+/** A pressable that may not take the keyboard, around a button that may: the pair is the button, on the web as on Photon. */
+test('a wrapper that takes no keyboard leaves it to the button it holds, by Tab and by a press (#2646)', async ({ page }) => {
+  await open(page, '/');
+  await page.evaluate(async () => {
+    const { StatelessComponent, Box, BoxStyle, EdgeInsets, Pressable, Row, Text } =
+      (await import('@equantic/runtime')) as Record<string, any>;
+    const heard: string[] = ((window as any).heard = []);
+    const button = (name: string) => new Pressable(new Text(name), () => heard.push(name));
+    class Probe extends StatelessComponent {
+      build() {
+        const row = new Row(20);
+        row.add(button('Before'));
+        row.add(new Pressable(new Box(new BoxStyle({ padding: EdgeInsets.all(30) }), button('Help')), () => heard.push('card'), {
+          canRequestFocus: false,
+        }));
+        row.add(button('After'));
+        return row;
+      }
+    }
+    const host = document.createElement('div');
+    host.id = 'pair-probe';
+    host.style.cssText = 'position: fixed; left: 20px; top: 80px; z-index: 9; background: white;';
+    document.body.appendChild(host);
+    new Probe().mount(host);
+  });
+  const named = (name: string) => page.locator('#pair-probe').getByRole('button', { name, exact: true });
+  const heard = () => page.evaluate(() => (window as any).heard.splice(0));
+  await expect(page.locator('#pair-probe').getByRole('button'), 'the wrapper is no button of its own').toHaveCount(3);
+
+  await named('Before').focus();
+  await page.keyboard.press('Tab');
+  await expect(named('Help')).toBeFocused();
+  await page.keyboard.press('Enter');
+  expect(await heard()).toEqual(['Help', 'card']);
+  await page.keyboard.press('Tab');
+  await expect(named('After')).toBeFocused();
+
+  const help = (await named('Help').boundingBox())!;
+  await page.mouse.click(help.x - 15, help.y + help.height / 2);
+  expect(await heard()).toEqual(['card']);
+  await expect(named('After'), 'a press on the padding is the wrapper\'s, which takes no keyboard').toBeFocused();
+  await page.mouse.click(help.x + help.width / 2, help.y + help.height / 2);
+  expect(await heard()).toEqual(['Help', 'card']);
+  await expect(named('Help'), 'a press on the button is the button\'s').toBeFocused();
+});
+
+/** What is no such pair keeps every press inside it from moving the keyboard: a menu's row closes with the button in it. */
+test('a press inside a row, or on the padding of a wrapper in between, leaves the keyboard where it was (#2646)', async ({ page }) => {
+  await open(page, '/');
+  await page.evaluate(async () => {
+    const { StatelessComponent, Box, BoxStyle, EdgeInsets, Pressable, Row, Text } =
+      (await import('@equantic/runtime')) as Record<string, any>;
+    const heard: string[] = ((window as any).heard = []);
+    const button = (name: string) => new Pressable(new Text(name), () => heard.push(name));
+    class Probe extends StatelessComponent {
+      build() {
+        const item = new Row(10);
+        item.add(new Text('Report'));
+        item.add(button('Pin'));
+        const row = new Row(20);
+        row.add(button('Before'));
+        row.add(new Pressable(item, () => heard.push('item'), { role: 'menuItem', canRequestFocus: false }));
+        row.add(
+          new Pressable(
+            new Pressable(new Box(new BoxStyle({ padding: EdgeInsets.all(30) }), button('Help')), () => heard.push('between')),
+            () => heard.push('outer'),
+            { canRequestFocus: false },
+          ),
+        );
+        return row;
+      }
+    }
+    const host = document.createElement('div');
+    host.id = 'row-probe';
+    host.style.cssText = 'position: fixed; left: 20px; top: 80px; z-index: 9; background: white;';
+    document.body.appendChild(host);
+    new Probe().mount(host);
+  });
+  const named = (name: string) => page.locator('#row-probe').getByRole('button', { name, exact: true });
+  const heard = () => page.evaluate(() => (window as any).heard.splice(0));
+
+  await named('Before').focus();
+  await named('Pin').click();
+  expect(await heard()).toEqual(['Pin', 'item']);
+  await expect(named('Before'), 'the row keeps the keyboard where it is, the button in it included').toBeFocused();
+
+  const help = (await named('Help').boundingBox())!;
+  await page.mouse.click(help.x - 15, help.y + help.height / 2);
+  expect(await heard()).toEqual(['between', 'outer']);
+  await expect(named('Before'), 'and so does the outer one of two around a button').toBeFocused();
+  await named('Help').click();
+  expect(await heard()).toEqual(['Help', 'between', 'outer']);
+  await expect(named('Help')).toBeFocused();
 });

@@ -105,24 +105,19 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
     /// reference backend to a PNG — what a CI screenshot step or a fidelity pass against a
     /// design handoff looks at. Motion is given time to settle so entrances don't smear the frame.
     /// </summary>
-    private static void RenderScreenshot(PhotonApplication app, string path)
+    internal static void RenderScreenshot(PhotonApplication app, string path)
     {
         AppKit.LoadFrameworks();
         var options = app.Options;
         var textService = new Shell.Apple.CoreTextService();
         var system = MacSystemSettings.Read();
         var mode = options.Mode ?? system.Mode;
-        // The theme controller learns the mode here too, exactly as PhotonWindow.Run does when
-        // attaching it. Without this the app's OWN theme switch falls back to its default while the
-        // frame renders in the resolved mode — a screenshot whose controls misreport the state it
-        // is a picture of. It went unnoticed while the fallback happened to BE the rendered mode;
-        // the day the shells started following the system, the Studio's Light/Dark segmented
-        // control sat on "Light" over a dark frame. Nothing re-renders from a sink here, so the
-        // seeding is the whole of it.
-        (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)?.Attach(mode, _ => { });
-
         // The picture is of what this Mac would show (#499): the window's read of the four, with the mode
         // the frame draws in laid over it, so a Mac at Increase Contrast or Reduce Motion is drawn so.
+        // What the window also tells its host and a picture does not: a clipboard and how the wheel eases, since nobody
+        // presses or turns anything here and a build's run reads nobody's clipboard; the scale of a screen, since the
+        // picture is one pixel to a dp; and that its frames are recycled, which saves a live app memory and draws nothing.
+        var insets = WindowInsets.Of(options.Chrome);
         var host = new Components.PhotonHost(app.Root(), app.Theme,
             system with { Mode = mode }, options.Width, options.Height, textService)
         {
@@ -130,8 +125,15 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
             ImageLoader = new Shell.Apple.CoreGraphicsImageLoader(),
             IconRasterizer = new Shell.Apple.CoreGraphicsIconRasterizer(),
             Density = Density.Compact,
+            SafeAreaInsets = insets.SafeArea,
+            WindowControlsInsets = insets.Controls,
         };
         app.ArmBoundary(host.Boundary);
+        // A culture the app applies while it starts is what the later frames draw, as in the window.
+        (app.Services.GetService(typeof(PhotonCultureController)) as PhotonCultureController)?.Attach(host.Invalidate);
+        // A mode the app applied while it started is what the picture is drawn in, as the window's first frame is.
+        (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)
+            ?.Attach(new Components.SystemSettingsFollower(host, system, chosen: options.Mode).Choose);
 
         var width = (int)options.Width;
         var height = (int)options.Height;

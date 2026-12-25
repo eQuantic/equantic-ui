@@ -408,10 +408,7 @@ describe('TableViewport on the web', () => {
         label: 'grid',
         onScrolled: (offset: { down: number }) => scrolled.push(offset.down),
         marks: [
-          new TableViewCell(0, 0, new Box(new BoxStyle({ borderWidth: 2, borderColor: photonTheme.focusRing })), true, {
-            rows: 2,
-            columns: 2,
-          }),
+          new TableViewCell(0, 0, new Box(new BoxStyle({ borderWidth: 2, borderColor: photonTheme.focusRing })), true, 2, 2),
         ],
       },
     );
@@ -660,11 +657,9 @@ describe('A table and a grid on the web (#1081)', () => {
     for (let row = 0; row <= 30; row++)
       for (let column = 0; column <= 12; column++) {
         const cellRole: CellRole = row === 0 ? 'columnHeader' : column === 0 ? 'rowHeader' : 'cell';
-        node.add(new TableViewCell(row, column, new Text(`${row}:${column}`), false, {
-          role: cellRole,
-          selected: column === 2 && row >= 2 && row <= 4,
-          current: column === 2 && row === 3,
-        }));
+        const selected = column === 2 && row >= 2 && row <= 4;
+        const current = column === 2 && row === 3;
+        node.add(new TableViewCell(row, column, new Text(`${row}:${column}`), false, 1, 1, cellRole, selected, current));
       }
     return lowerVisualNode(node as never, context);
   }
@@ -741,9 +736,9 @@ describe('A table and a grid on the web (#1081)', () => {
     const columns = new UniformTableSpans(3, 96);
     scroll.arrange(new Size(900, 600), columns.total, rows.total, 96, 28, true);
     const node = new TableViewport(rows, columns, scroll, { label: 'Ledger', role: 'grid' });
-    node.add(new TableViewCell(0, 1, new Text('A'), false, { role: 'columnHeader', selected: true }));
-    node.add(new TableViewCell(0, 2, new Text('B'), false, { role: 'columnHeader' }));
-    node.add(new TableViewCell(1, 0, new Text('1'), false, { role: 'rowHeader', selected: true }));
+    node.add(new TableViewCell(0, 1, new Text('A'), false, 1, 1, 'columnHeader', true));
+    node.add(new TableViewCell(0, 2, new Text('B'), false, 1, 1, 'columnHeader'));
+    node.add(new TableViewCell(1, 0, new Text('1'), false, 1, 1, 'rowHeader', true));
     const grid = lowerVisualNode(node as never, context);
     expect(cellAt(grid, 0, 1).attributes['aria-selected']).toBe('true');
     expect(cellAt(grid, 0, 2).attributes['aria-selected']).toBeUndefined();
@@ -765,8 +760,8 @@ describe('A table and a grid on the web (#1081)', () => {
     const columns = new UniformTableSpans(4, 96);
     scroll.arrange(new Size(900, 600), columns.total, rows.total, 96, 28, true);
     const node = new TableViewport(rows, columns, scroll, { label: 'Totals', role: 'table' });
-    node.add(new TableViewCell(0, 0, new Text('Quarter'), false, { role: 'columnHeader', columns: 2 }));
-    node.add(new TableViewCell(1, 0, new Text('Q1'), false, { rows: 2 }));
+    node.add(new TableViewCell(0, 0, new Text('Quarter'), false, 1, 2, 'columnHeader'));
+    node.add(new TableViewCell(1, 0, new Text('Q1'), false, 2));
     node.add(new TableViewCell(1, 1, new Text('14,02')));
     const table = lowerVisualNode(node as never, context);
     expect(cellAt(table, 0, 0).attributes['aria-colspan']).toBe('2');

@@ -11,7 +11,8 @@ import { activeShortcuts } from '../dom/shortcuts';
 import { componentLowerings } from './lowered-records';
 import { RenderManager } from '../dom/renderer';
 import type { HtmlNode } from '../core/types';
-import { Anchored, Column, Flexible, Navigable, Overlay, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
+import { Overlay } from './overlay-nodes';
+import { Anchored, Column, Flexible, Navigable, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
 
 const nextFrame = () =>
@@ -235,7 +236,7 @@ describe('a dirty element lowers its own subtree', () => {
     ['that is a cell', () => new CellCounter()],
   ])('lowers a component %s of a grid alone', async (_, cell) => {
     const page = new Page(
-      () => new Navigable(() => undefined, [row(cell(), new Counter('beside'))] as never, { label: 'Rows' }) as unknown as VisualNodeValue,
+      () => new Navigable(() => undefined, [row(cell(), new Counter('beside'))] as never, 'Rows') as unknown as VisualNodeValue,
     );
     const container = mount(page);
     await nextFrame();
@@ -251,7 +252,7 @@ describe('a dirty element lowers its own subtree', () => {
   it('counts a grid’s cells again when a component that was one draws something else', async () => {
     const cell = () => new Pressable(new Text('next', 'label'), () => undefined, { label: 'next', role: 'gridCell' });
     const page = new Page(
-      () => new Navigable(() => undefined, [row(new Day(), cell())] as never, { label: 'Days' }) as unknown as VisualNodeValue,
+      () => new Navigable(() => undefined, [row(new Day(), cell())] as never, 'Days') as unknown as VisualNodeValue,
     );
     const container = mount(page);
     await nextFrame();

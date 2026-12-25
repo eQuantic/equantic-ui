@@ -141,8 +141,10 @@ public static class HydrationAssert
         start.ArgumentList.Add(JsonSerializer.Serialize(options.Cookies));
         // What the browser reports for the person's request for less motion, in the media feature's own words.
         start.ArgumentList.Add(options.ReducedMotion ? "reduce" : "no-preference");
+        // And for the scheme the person's system is in.
+        start.ArgumentList.Add(options.SystemMode == eQuantic.UI.Primitives.ThemeMode.Dark ? "dark" : "light");
 
-        using var process = Process.Start(start) ?? throw new InvalidOperationException($"The bun at '{start.FileName}' did not start.");
+        using var process = BusyProgram.StartedOnceLetGo(() => Process.Start(start)) ?? throw new InvalidOperationException($"The bun at '{start.FileName}' did not start.");
         var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
         var errors = process.StandardError.ReadToEndAsync(cancellationToken);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

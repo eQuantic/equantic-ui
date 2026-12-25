@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { spawn, type ChildProcess } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
 /**
  * A hot reload of a page that shows a code surface (#2196). The code surface's lowering rides its node's class, which is a
@@ -10,17 +10,23 @@ import { resolve } from 'node:path';
  * so every module of it has one URL before and after the reload.
  *
  * The suite runs its own server in Development, where the sample rebuilds on a save, on a port of its own: the rest of
- * the suite pins Production. It edits the sample's `CodeScreen.cs` and puts it back.
+ * the suite pins Production. It edits the sample's `CodeScreen.cs` and puts it back, and the modules built from it too:
+ * both servers serve them from the sample's one `wwwroot/_equantic`, so an edit left there fails `every-route` on /code
+ * (#2294).
  */
 
 const port = process.env.E2E_HOT_PORT ?? '5232';
 const origin = `http://localhost:${port}`;
-const screen = resolve(__dirname, '../../../samples/DefaultUIDashboard/Screens/CodeScreen.cs');
+const sample = resolve(__dirname, '../../../samples/DefaultUIDashboard');
+const screen = join(sample, 'Screens/CodeScreen.cs');
+const modules = join(sample, 'wwwroot/_equantic');
 const hint = 'Rest the pointer on a name';
 const edited = 'Rest the pointer on a name (reloaded)';
 
 let server: ChildProcess | undefined;
 let original = '';
+/** Everything the server wrote, which says when a rebuild starts and when it ends. */
+let said = '';
 
 // The server builds the sample and the rebuild after a save takes seconds: the hooks and the case get minutes.
 test.describe.configure({ mode: 'serial', timeout: 480_000 });
@@ -31,9 +37,10 @@ test.beforeAll(async () => {
   original = readFileSync(screen, 'utf8');
   server = spawn(
     'dotnet',
-    ['run', '--project', resolve(__dirname, '../../../samples/DefaultUIDashboard'), '--no-launch-profile', '--urls', origin],
-    { env: { ...process.env, ASPNETCORE_ENVIRONMENT: 'Development' }, stdio: 'ignore' },
+    ['run', '--project', sample, '--no-launch-profile', '--urls', origin],
+    { env: { ...process.env, ASPNETCORE_ENVIRONMENT: 'Development' }, stdio: ['ignore', 'pipe', 'ignore'] },
   );
+  server.stdout?.setEncoding('utf8').on('data', (text: string) => (said += text));
   const until = Date.now() + 180_000;
   for (;;) {
     try {
@@ -46,10 +53,37 @@ test.beforeAll(async () => {
   }
 });
 
-test.afterAll(() => {
-  if (original) writeFileSync(screen, original);
-  server?.kill();
+test.afterAll(async () => {
+  test.setTimeout(180_000);
+  try {
+    if (original && readFileSync(screen, 'utf8') !== original) await restore();
+  } finally {
+    server?.kill();
+  }
 });
+
+/** The modules on disk that hold the edit. */
+const editedModules = () =>
+  readdirSync(modules, { recursive: true, encoding: 'utf8' }).filter(
+    (file) => file.endsWith('.js') && readFileSync(join(modules, file), 'utf8').includes(edited),
+  );
+
+/**
+ * Puts the source back and waits for the server to build it, the one way the modules follow. A rebuild of the edit may
+ * still be running, so what counts is one that started after the source was back, and the edit gone from the disk.
+ */
+async function restore(): Promise<void> {
+  const before = said.length;
+  writeFileSync(screen, original);
+  const until = Date.now() + 120_000;
+  while (!/a source changed, rebuilding[\s\S]*rebuilt in/.test(said.slice(before)) || editedModules().length > 0) {
+    if (Date.now() > until) {
+      throw new Error(`The sample's modules still hold the edit, and the specs after this one read them: build ` +
+        `samples/DefaultUIDashboard again. ${editedModules().join(', ')}\n${said.slice(before)}`);
+    }
+    await new Promise((done) => setTimeout(done, 250));
+  }
+}
 
 const setModules = (page: import('@playwright/test').Page) =>
   page.evaluate(() =>

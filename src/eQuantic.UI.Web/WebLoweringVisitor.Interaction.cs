@@ -57,7 +57,7 @@ internal sealed partial class WebLoweringVisitor
         if (_frame is not null || _context.InFlow) return Lower(inFlow.Child, horizontalAxis, LoweringPath.Child);
         var outer = _context;
         _context = new ComponentContext(outer.Theme, outer.TypeScale, outer.Density, _measurer.Measure, outer.Route, inFlow: true,
-            reducedMotion: outer.ReducedMotion);
+            reducedMotion: outer.ReducedMotion, appMode: outer.AppMode);
         try
         {
             return Lower(inFlow.Child, horizontalAxis, LoweringPath.Child);
@@ -680,8 +680,9 @@ internal sealed partial class WebLoweringVisitor
         // A pressable whose content IS one control, a Menu around the icon button that opens it, is that control (TS twin,
         // #2319): the control keeps its role and its place in the Tab order and takes the pressable's name and state, and
         // the pressable keeps the press, which the control's own click reaches as it bubbles. A span that is a button
-        // holding a button is two controls nested, which axe calls nested-interactive and a reader meets as two stops.
-        var lent = wrapping && pressable.Role == PressableRole.Button && !pressable.Disabled && pressable.CanRequestFocus
+        // holding a button is two controls nested, which axe calls nested-interactive and a reader meets as two stops. One
+        // that may not take the keyboard lends itself too: the control answers for the keyboard (#2646).
+        var lent = wrapping && pressable.Role == PressableRole.Button && !pressable.Disabled
             ? ControlAtRoot(child!)
             : null;
         // A tree item is a div (#1529): ARIA in HTML refuses role="treeitem" on a button, and its
@@ -720,26 +721,21 @@ internal sealed partial class WebLoweringVisitor
         {
             // eq-focused carries the ring :focus-visible draws — see TokenCss. It is added, not
             // substituted, so a simulated control still behaves like the control it is picturing. A
-            // simulated PRESS needs no marker: its boxes lay their Pressed diff inline.
-            element.ClassName = "eq-pressable"
-                + (pictured.HasFlag(SimulatedState.Focused) ? " eq-focused" : "") + " " + PressableReset;
+            // simulated PRESS needs no marker: its boxes lay their Pressed diff inline. A pressable that lent
+            // itself to its control is no stop of the keyboard's, so the picture rings the control, where a real
+            // focus lands (#2493).
+            var focused = pictured.HasFlag(SimulatedState.Focused);
+            element.ClassName = "eq-pressable" + (focused && lent is null ? " eq-focused" : "") + " " + PressableReset;
+            if (focused && lent is not null) lent.ClassName = $"eq-focused {lent.ClassName}";
             if (child is not null) LiftThroughBoxlessWrappers(child);
         }
 
-        // §10 initial focus: the marker the trap controller prefers over the first focusable —
-        // static, identical on both producers, so hydration compares equal.
         if (lent is not null)
         {
             // A label with no words names nothing, and the control keeps its own (the TS twin's truthiness).
             if (pressable.Label is { Length: > 0 } label) lent.AriaLabel = label;
             if (pressable.Selected is { } pressed) lent.AriaPressed = pressed ? "true" : "false";
             if (pressable.Expanded is { } expanded) lent.AriaExpanded = expanded;
-        }
-        if (pressable.InitialFocus)
-        {
-            var marked = lent ?? element;
-            marked.RawAttributes ??= new Dictionary<string, string>();
-            marked.RawAttributes["data-eq-initial-focus"] = "";
         }
 
         // A span that acts as a button says so, and takes the keyboard the same way, unless it lent itself to its control.
@@ -848,12 +844,13 @@ internal sealed partial class WebLoweringVisitor
         }
 
         // A pressable that may not take the keyboard (Flutter's canRequestFocus) leaves the Tab
-        // order. The press's own focus move is cancelled by the runtime's mousedown, which the server
-        // never dispatches and declares all the same, so the parity net notices the client losing
+        // order, unless it lent itself to its control, whose place it is. The press's own focus move is
+        // cancelled by the runtime's mousedown, which lets a press on that control through, and which the
+        // server never dispatches and declares all the same, so the parity net notices the client losing
         // it. TS twin: lowerPressable.
         if (!pressable.CanRequestFocus)
         {
-            element.TabIndex = -1;
+            if (lent is null) element.TabIndex = -1;
             element.OnMouseDown = static _ => { };
         }
 
@@ -1053,7 +1050,7 @@ internal sealed partial class WebLoweringVisitor
             // surface glides to its rest from wherever the finger left it. JOINED to the box's own
             // list, since an element keeps one `transition` as well, and the glide used to replace
             // the box's colour fade.
-            var glide = $"translate {Motion.BaseMs}ms";
+            var glide = $"translate {TokenCss.MotionTime(Motion.BaseMs)}";
             child.Style.Transition = child.Style.Transition is { Length: > 0 } own ? $"{own}, {glide}" : glide;
         }
 

@@ -71,6 +71,10 @@ public sealed class PhotonViewController : UIViewController
     /// what it contains is named on the self-test's summary line.</summary>
     public ComponentBoundary Boundary { get; init; } = new();
 
+    /// <summary>The app's hand on the light and dark switch, attached once the host exists; null for a screen no app
+    /// switches (#2614).</summary>
+    public eQuantic.UI.Native.Hosting.PhotonThemeController? ThemeController { get; init; }
+
     public PhotonViewController(NativeHandle handle) : base(handle) =>
         throw new NotSupportedException("PhotonViewController is built in code, not from a storyboard.");
 
@@ -107,8 +111,7 @@ public sealed class PhotonViewController : UIViewController
 
         // The platform's locale, copied onto .NET before the first realize (I18N-PLAN D5/W6) —
         // NSLocale carries the D13 pair natively. The statics-only write: PhotonApp.Run does not
-        // carry services, so the controller instance (repaint-on-switch) joins when it does, the
-        // same fence the theme controller lives behind on this shell.
+        // carry services, so the culture's controller (repaint-on-switch) joins when it does.
         var (uiCulture, formatCulture) = AppleLocale.Resolve();
         eQuantic.UI.Native.Hosting.PhotonCultureController.ApplyToProcess(uiCulture, formatCulture);
 
@@ -139,8 +142,10 @@ public sealed class PhotonViewController : UIViewController
         _keyboard = new PhotonKeyboard(view, _host);
 
         // Each fresh read of the system goes through the follower, which keeps what the app chose: a mode it
-        // fixed is never replaced by the system's.
-        _follower = new SystemSettingsFollower(_host, system, followsMode: _forcedMode is null);
+        // fixed or switched to is never replaced by the system's.
+        _follower = new SystemSettingsFollower(_host, system, chosen: _forcedMode);
+        // Before the first frame, so one the app applied while it started is what that frame draws in.
+        ThemeController?.Attach(_follower.Choose);
         // The settings the first frame draws at, read from the unified log by the simulator's check (#499).
         PhotonLog.Write($"[photon] settings at start: {_host.Settings}");
 
@@ -342,7 +347,7 @@ public sealed class PhotonViewController : UIViewController
 
         var forced = MaxFrames > 0;
         if (_startedAt == 0) _startedAt = _clock!.Timestamp;
-        var nowMs = (float)((_clock!.Timestamp - _startedAt) * 1000);
+        var nowMs = (_clock!.Timestamp - _startedAt) * 1000;
         // Dirty, forced, DUE (the caret's next blink transition), or posted work waiting
         // (PhotonHost.WantsFrame). The vsync tick itself keeps firing either way; what it skips is
         // the render and the present.

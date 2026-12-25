@@ -50,9 +50,9 @@ public class MethodGroupStrategy : IExpressionIrStrategy
 
     public bool CanConvert(SyntaxNode node, ConversionContext context) => Group(node, context) is not null;
 
-    /// <summary>The method <paramref name="node"/> names without calling it, when no twin carries it or a strategy
-    /// lowers its call by its type argument; null for anything else, a call and the name part of a member access
-    /// included.</summary>
+    /// <summary>The method <paramref name="node"/> names without calling it, when no twin carries it, a record's own
+    /// <c>Deconstruct</c> among them (#2561), or a strategy lowers its call by its type argument; null for anything else,
+    /// a call and the name part of a member access included.</summary>
     private static IMethodSymbol? Group(SyntaxNode node, ConversionContext context)
     {
         if (node is not (MemberAccessExpressionSyntax or IdentifierNameSyntax or GenericNameSyntax)) return null;
@@ -63,11 +63,12 @@ public class MethodGroupStrategy : IExpressionIrStrategy
         // `base.M` is the base's method on this object, which the member-access path binds.
         if (node is MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax }) return null;
         if (context.SemanticHelper.GetSymbol(node) is not IMethodSymbol { ContainingType: { } declaring } method
-            || !(declaring.IsTwinless() || context.Converter.LowersByTypeArgument(method, context)))
+            || !(declaring.IsTwinless() || context.Converter.LowersByTypeArgument(method, context)
+                || DeconstructionPattern.IsTheCompilers(method)))
             return null;
         // A receiver of a type no source can name, an anonymous object's, keeps the lowering its members
         // have (MemberAccessStrategy): its call cannot be written where the group is.
-        return Receiver((ExpressionSyntax)node, method) is { } receiver
+        return Receiver((ExpressionSyntax)node, method, context) is { } receiver
             && context.SemanticHelper.GetType(receiver) is { } held && !Nameable(held)
             ? null
             : method;
@@ -81,7 +82,7 @@ public class MethodGroupStrategy : IExpressionIrStrategy
             return Refused(node, method, "it hands a value back through an out or a ref parameter, and no function "
                 + "the browser calls can. Call it where its value is needed.", context);
 
-        var receiver = Receiver(group, method);
+        var receiver = Receiver(group, method, context);
         if (Call(group, method, receiver, context) is not { } invocation)
             return Refused(node, method, "the types of its call cannot be written where the group is. Write the "
                 + "lambda that calls it, which is translated as the call is.", context);
@@ -113,11 +114,13 @@ public class MethodGroupStrategy : IExpressionIrStrategy
     }
 
     /// <summary>What the delegate is made over and must hold: the receiver a group of an instance method or
-    /// of a reduced extension is written on, unless it is <c>this</c>, which the arrow keeps. Null for a
-    /// static method and a group written bare.</summary>
-    private static ExpressionSyntax? Receiver(ExpressionSyntax group, IMethodSymbol method) =>
+    /// of a reduced extension is written on, unless it is <c>this</c>, which the arrow keeps, or the shared random
+    /// source, which the browser holds no value of and reads again as C# would read the same one
+    /// (<see cref="Types.RandomStrategy"/>). Null for a static method and a group written bare.</summary>
+    private static ExpressionSyntax? Receiver(ExpressionSyntax group, IMethodSymbol method, ConversionContext context) =>
         group is MemberAccessExpressionSyntax { Expression: var receiver } && !method.IsStatic
             && receiver is not ThisExpressionSyntax
+            && !context.SemanticHelper.GetSymbol(receiver).IsSharedRandom()
             ? receiver
             : null;
 

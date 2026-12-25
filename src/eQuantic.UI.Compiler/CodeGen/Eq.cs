@@ -104,6 +104,10 @@ public static class Eq
     public const string RoundWithMode = "$eq.math.roundWithMode";
     /// <summary>MathF.Round's overload with a mode and no digits, in single precision.</summary>
     public const string RoundSingleWithMode = "$eq.math.roundSingleWithMode";
+    /// <summary>Math.Pow, a whole power rounded once: an engine may multiply it out and round at every step.</summary>
+    public const string Pow = "$eq.math.pow";
+    /// <summary>Math.ScaleB: the power of two alone may be past what a double holds where the answer is not.</summary>
+    public const string ScaleB = "$eq.math.scaleB";
     /// <summary>A checked arithmetic result — the value, or the OverflowException C# throws.</summary>
     public const string Checked = "$eq.num.checked";
     /// <summary>C#'s integer <c>/</c> for a width a plain number carries: the throws .NET throws for a
@@ -362,6 +366,13 @@ public static class Eq
     /// <summary><c>Enum.IsDefined</c>.</summary>
     public const string EnumIsDefined = "$eq.enums.isDefined";
 
+    /// <summary><c>HasFlag</c> where the value or the flag is held as <c>Enum</c>: both boxes asked (#2499).</summary>
+    public const string EnumHasFlag = "$eq.enums.hasFlag";
+
+    /// <summary><c>CompareTo</c> of a member held as <c>Enum</c>, or of a member or a float with a value held in a box: by
+    /// the two boxes (#2499).</summary>
+    public const string EnumCompareTo = "$eq.enums.compareTo";
+
     /// <summary>C# multicast delegates: `+=` composes an invocation list, `-=` drops the last
     /// occurrence. JavaScript has neither, and `+=` emitted literally is string concatenation.</summary>
     public const string CombineDelegate = "$eq.delegates.combine";
@@ -568,8 +579,8 @@ public static class Eq
     /// which refuses a change of its size from then on, as .NET's array does.</summary>
     public const string FixedSize = "$eq.collections.fixedSize";
 
-    /// <summary>A boxing conversion of an enum member or a float into <c>object</c>, <c>ValueType</c> or
-    /// <c>Enum</c>, the box carrying the type its answers depend on (#552, #768, #954).</summary>
+    /// <summary>A boxing conversion of an enum member or a float into <c>object</c>, <c>ValueType</c>, <c>Enum</c> or an
+    /// interface, the box carrying the type its answers depend on (#552, #768, #954, #2499).</summary>
     public const string Box = "$eq.box";
 
     /// <summary>An unboxing to a primitive value type, which refuses a box of another type and a value that cannot be

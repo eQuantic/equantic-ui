@@ -370,7 +370,11 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         };
         // The window's error boundary (#1452), armed with the app's report.
         app.ArmBoundary(_host.Boundary);
-        _follower = new SystemSettingsFollower(_host, system, followsMode: app.Options.Mode is null);
+        _follower = new SystemSettingsFollower(_host, system, chosen: app.Options.Mode);
+        // The app's hand on the light and dark switch (#2614), attached before the first frame, so a mode the app
+        // applied while it started is what that frame draws in. The concrete controller only: an app that registered
+        // its own has taken over the switch.
+        (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)?.Attach(_follower.Choose);
         ListenToSystem();
         cultureController?.Attach(_host.Invalidate);
 
@@ -514,7 +518,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
 
         var forced = Application?.Options.MaxFrames > 0;
         if (_startedAt == 0) _startedAt = frameTimeNanos;
-        var nowMs = (frameTimeNanos - _startedAt) / 1_000_000f;
+        var nowMs = (frameTimeNanos - _startedAt) / 1_000_000d;
         // Dirty, forced, DUE (the caret's next blink transition), or posted work waiting (see PhotonHost.WantsFrame).
         if (!_host.WantsFrame(nowMs) && forced != true) return;
 

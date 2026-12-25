@@ -31,9 +31,10 @@ public readonly record struct HitRegion(Rect Bounds, Rect Drawn, Pressable Node,
     /// pressable on the web. Null for a pressable that lent itself to nothing.</summary>
     internal LentPress? Lent { get; init; }
 
-    /// <summary>Whether the keyboard may come here: this pressable may take it, and so may the control it lent itself
-    /// to, which it is.</summary>
-    internal bool TakesKeyboard => Node.CanRequestFocus && Lent is not { TakesKeyboard: false };
+    /// <summary>Whether Tab may stop here: the control this pressable lent itself to answers, and the pressable for itself
+    /// when it lent itself to none. One that may not take the keyboard, around a button that may, is that button's stop,
+    /// and a press on what it shows around the button still leaves the keyboard where it is (#2646).</summary>
+    internal bool IsStop => Lent?.TakesKeyboard ?? Node.CanRequestFocus;
 }
 
 /// <summary>Spec S5/gestures: a hover-reactive region — a Box carrying a Hover diff. The host's
@@ -50,9 +51,12 @@ public readonly record struct HoverRegion(Rect Bounds, VisualNode Node, Element 
 /// the host walks up from a focus stop or a caret to find the views that hold it.</param>
 /// <param name="MaxOffset">How far the content scrolls in this frame.</param>
 /// <param name="Axis">The axis it scrolls along.</param>
-/// <param name="Fallback">The node's own <c>Offset</c>, where it stands until the host scrolls it.</param>
-public readonly record struct ScrollRegion(Rect Bounds, Element Element, float MaxOffset, ScrollAxis Axis,
-    float Fallback);
+public readonly record struct ScrollRegion(Rect Bounds, Element Element, float MaxOffset, ScrollAxis Axis)
+{
+    /// <summary>The offset this frame drew the view at. The view may have been scrolled since, by a key pressed before the
+    /// next frame, and every box the frame kept inside it stands where this says.</summary>
+    internal float Drawn { get; init; }
+}
 
 /// <summary>
 /// W3: a <see cref="Canvas"/> the host routes pointer events to, in the canvas's OWN coordinates.
@@ -247,15 +251,16 @@ public sealed class RealizeResult
     public IReadOnlyList<FocusAttachment>? ChainOf(FocusStop stop) =>
         stop.FocusChain == 0 ? null : FocusChains[stop.FocusChain - 1];
 
-    /// <summary>The scope of the topmost modal and open layer, which every stop under the layer stands under, or null
-    /// when none is shown (#1897): what the focus walk keeps inside, as it keeps to <see cref="ModalLayerRoot"/>'s layer.
-    /// The scope is kept at the position that holds the layer, which is the parent of the layer's own.</summary>
-    internal FocusScopeNode? ModalFocusScope()
+    /// <summary>The modal and open layers of the frame, bottom to top, put into <paramref name="layers"/> as the focus
+    /// manager takes them (#1899). Each one's scope, which every stop under the layer stands under, is kept at the position
+    /// that holds the layer, the parent of the layer's own, so it is the same for as long as the layer stays.</summary>
+    internal void ModalLayers(List<ModalLayer> layers)
     {
-        for (var i = OverlayLayers.Count - 1; i >= 0; i--)
-            if (OverlayLayers[i] is { Modal: true, Open: true })
-                return NodeStates.Find<FocusNodeState>(OverlayRoots[i].Element?.Parent)?.Layer;
-        return null;
+        layers.Clear();
+        for (var i = 0; i < OverlayLayers.Count; i++)
+            if (OverlayLayers[i] is { Modal: true, Open: true }
+                && NodeStates.Find<FocusNodeState>(OverlayRoots[i].Element?.Parent)?.Layer is { } scope)
+                layers.Add(new ModalLayer(scope, null, true));
     }
 
     /// <summary>Editable code surfaces, in paint order (topmost last).</summary>
@@ -305,16 +310,6 @@ public sealed class RealizeResult
         return null;
     }
 
-    /// <summary>Where every modal and open layer of this frame was built, bottom to top: the layers that
-    /// record the focus they give back when they close (#1811).</summary>
-    internal List<Element> ModalLayerRoots()
-    {
-        var roots = new List<Element>();
-        for (var i = 0; i < OverlayLayers.Count; i++)
-            if (OverlayLayers[i] is { Modal: true, Open: true } && OverlayRoots[i].Element is { } root) roots.Add(root);
-        return roots;
-    }
-
     /// <summary>Editable fields, in paint order (topmost last).</summary>
     public IReadOnlyList<TextRegion> TextRegions { get; }
 
@@ -326,6 +321,10 @@ public sealed class RealizeResult
 
     /// <summary>Scrollable viewports, in paint order (topmost last).</summary>
     public IReadOnlyList<ScrollRegion> ScrollRegions { get; }
+
+    /// <summary>The scroll views with somewhere to move that nothing of is on screen: what the focus is brought into
+    /// view through, and no pointer reaches (<see cref="FrameRegions.ScrollsOffScreen"/>).</summary>
+    internal IReadOnlyList<ScrollRegion> ScrollRegionsOffScreen { get; init; } = Array.Empty<ScrollRegion>();
 
     /// <summary>Drag-to-dismiss surfaces, in paint order (topmost last).</summary>
     public IReadOnlyList<DragRegion> DragRegions { get; }
@@ -366,7 +365,7 @@ public static class PhotonRealizer
         // The tree the host keeps across frames (null builds one for this realize alone, calling no
         // lifecycle hook — what a test or a tool laying a tree out once wants).
         BuildOwner? owner = null,
-        float timeMs = 0,
+        double timeMs = 0,
         // The host's motion clocks (null = values snap, presences are settled, drags rest). What a
         // node keeps between frames lives on its position in the owner's tree, so a frame realized
         // without an owner starts every node fresh.
@@ -435,7 +434,7 @@ public static class PhotonRealizer
         var (mode, contrast, reducedMotion, typeScale) =
             (settings.Mode, settings.Contrast, settings.ReducedMotion, settings.TypeScale);
         var context = new LayoutContext(theme, measurer ?? ApproximateTextMeasurer.Instance, typeScale,
-            density, reducedMotion)
+            density, reducedMotion, mode)
         {
             Pool = nodePool,
             // The HOST's cutouts. Zero on a desktop window, and the shell's real numbers on a phone
@@ -587,6 +586,7 @@ public static class PhotonRealizer
             // unchanged, which is also what every existing caller wants.
             LiveRegions = regions.LivesOrEmpty,
             TransformedRegions = regions.TransformedOrEmpty,
+            ScrollRegionsOffScreen = regions.ScrollsOffScreenOrEmpty,
             NoteLayers = regions.NotesOrEmpty,
             PanelLayers = regions.PanelsOrEmpty,
             ContextRegions = regions.ContextsOrEmpty,

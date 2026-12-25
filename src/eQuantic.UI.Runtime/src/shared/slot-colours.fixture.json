@@ -1,0 +1,246 @@
+{
+  "shapes": [
+    {
+      "name": "flat",
+      "wire": "[[95,107,122,255],[172,183,197,255]]",
+      "legs": [
+        "95 107 122 255",
+        "172 183 197 255",
+        "95 107 122 255",
+        "172 183 197 255",
+        "95 107 122 255",
+        "172 183 197 255"
+      ]
+    },
+    {
+      "name": "states only More",
+      "wire": "[[95,107,122,255],[172,183,197,255],[42,48,56,255],[232,238,244,255]]",
+      "legs": [
+        "95 107 122 255",
+        "172 183 197 255",
+        "42 48 56 255",
+        "232 238 244 255",
+        "42 48 56 255",
+        "232 238 244 255"
+      ]
+    },
+    {
+      "name": "states only Medium",
+      "wire": "[[95,107,122,255],[172,183,197,255],[71,82,97,255],[197,209,223,255]]",
+      "legs": [
+        "95 107 122 255",
+        "172 183 197 255",
+        "71 82 97 255",
+        "197 209 223 255",
+        "71 82 97 255",
+        "197 209 223 255"
+      ]
+    },
+    {
+      "name": "states both",
+      "wire": "[[95,107,122,255],[172,183,197,255],[42,48,56,255],[232,238,244,255],[71,82,97,255],[197,209,223,255]]",
+      "legs": [
+        "95 107 122 255",
+        "172 183 197 255",
+        "42 48 56 255",
+        "232 238 244 255",
+        "71 82 97 255",
+        "197 209 223 255"
+      ]
+    },
+    {
+      "name": "steps up at More alone",
+      "wire": "[[95,107,122,255],[172,183,197,255],[42,48,56,255],[232,238,244,255],[95,107,122,255],[172,183,197,255]]",
+      "legs": [
+        "95 107 122 255",
+        "172 183 197 255",
+        "42 48 56 255",
+        "232 238 244 255",
+        "95 107 122 255",
+        "172 183 197 255"
+      ]
+    },
+    {
+      "name": "has its More pair back at Standard",
+      "wire": "[[95,107,122,255],[172,183,197,255],[95,107,122,255],[172,183,197,255],[71,82,97,255],[197,209,223,255]]",
+      "legs": [
+        "95 107 122 255",
+        "172 183 197 255",
+        "95 107 122 255",
+        "172 183 197 255",
+        "71 82 97 255",
+        "197 209 223 255"
+      ]
+    }
+  ],
+  "colours": {
+    "sheet": [
+      "gridline",
+      "headerBackground",
+      "headerText",
+      "headerSelectedBackground",
+      "headerSelectedText",
+      "cellBackground",
+      "cellText",
+      "rangeFill",
+      "activeOutline",
+      "fillPreview",
+      "fillHandle",
+      "entrySelection",
+      "rangeOutline",
+      "headerWholeBackground",
+      "headerWholeText",
+      "dimmedRangeFill",
+      "dimmedOutline"
+    ],
+    "modal": [
+      "handleColor"
+    ],
+    "menu": [
+      "tooltipFill",
+      "tooltipText"
+    ],
+    "notice": [
+      "toastFill",
+      "toastText"
+    ],
+    "progress": [
+      "trackColor",
+      "skeletonFill",
+      "skeletonHighlight"
+    ],
+    "card": [
+      "filledColor",
+      "elevatedBorderColor"
+    ],
+    "navigation": [
+      "inactiveColor",
+      "quietFill",
+      "background",
+      "railBorderColor",
+      "titleColor",
+      "crumbColor",
+      "currentCrumbColor",
+      "separatorColor",
+      "pageColor",
+      "ellipsisColor",
+      "dotColor"
+    ],
+    "list": [
+      "quietFill",
+      "titleColor",
+      "subtitleColor",
+      "dividerColor",
+      "chevronColor",
+      "swipeSurface",
+      "treeIconColor",
+      "treeDropColor"
+    ],
+    "table": [
+      "hoverFill",
+      "tableHeaderColor",
+      "headerFill",
+      "dataHeaderColor",
+      "sortedHeaderColor",
+      "borderColor",
+      "columnDropColor",
+      "resizeHandleColor"
+    ],
+    "badge": [
+      "ringColor",
+      "neutralFill",
+      "neutralColor",
+      "avatarFill",
+      "avatarGlyphColor",
+      "offlineColor",
+      "wellFill",
+      "wellIconColor",
+      "emptyTitleColor",
+      "emptyBodyColor"
+    ],
+    "calendar": [
+      "titleColor",
+      "weekdayColor",
+      "dayColor",
+      "dayHoverFill",
+      "panelFill",
+      "panelBorderColor",
+      "openerColor"
+    ],
+    "markdown": [
+      "headingColor",
+      "bodyColor",
+      "inlineCodeColor",
+      "quoteRuleColor",
+      "markerColor",
+      "tableBorderColor",
+      "tableHeaderFill"
+    ],
+    "iconButton": [
+      "outlineColor",
+      "glyphColor",
+      "quietFill"
+    ],
+    "input": [
+      "borderColor",
+      "fill",
+      "disabledFill",
+      "searchFill",
+      "panelBorderColor"
+    ],
+    "selectionControls": [
+      "borderColor",
+      "switchOffTrack",
+      "thumbFill",
+      "sliderThumbBorderColor",
+      "sliderRestTrack"
+    ],
+    "segmented": [
+      "trackFill",
+      "thumbFill",
+      "trackBorderColor",
+      "borderColor"
+    ],
+    "chip": [
+      "fill",
+      "outlineColor"
+    ]
+  },
+  "lists": {
+    "sheet": [
+      "references"
+    ]
+  },
+  "looks": {
+    "button": [
+      "container.all",
+      "container.primary",
+      "container.secondary",
+      "container.destructive",
+      "container.outline",
+      "container.ghost",
+      "container.link",
+      "container.success",
+      "container.warning",
+      "container.info",
+      "container.tertiary"
+    ]
+  },
+  "lookColours": [
+    "background",
+    "foreground",
+    "borderColor",
+    "hover.background",
+    "hover.foreground",
+    "hover.borderColor",
+    "focus.background",
+    "focus.foreground",
+    "focus.borderColor",
+    "pressed.background",
+    "pressed.foreground",
+    "pressed.borderColor",
+    "disabled.background",
+    "disabled.foreground",
+    "disabled.borderColor"
+  ]
+}

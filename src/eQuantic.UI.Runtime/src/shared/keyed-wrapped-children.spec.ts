@@ -125,7 +125,7 @@ const filled = <T extends { add(child: never): void }>(node: T, children: readon
   for (const child of children) node.add(child as never);
   return node;
 };
-const grid = (rows: readonly unknown[]) => new Navigable(() => undefined, rows as never, { label: 'Rows' });
+const grid = (rows: readonly unknown[]) => new Navigable(() => undefined, rows as never, 'Rows');
 const stack = (layers: readonly unknown[]) => filled(new Stack('center'), layers);
 const laidOut = (children: readonly unknown[]) => filled(new CustomMultiChildLayout(new Placed()), children);
 
@@ -220,9 +220,9 @@ describe('a row that is a component, drawn again by itself', () => {
   const heading = () => filled(new Row(0), [press('heading', null)]);
   const composites: [string, string, (counting: unknown) => unknown, string | null, string][] = [
     ["a grid's row", 'id', (counting) => grid([counting]), 'gridCell', '-0-0'],
-    ["a grid's row under a header", 'id', (counting) => new Navigable(() => undefined, [heading(), counting] as never, { label: 'Rows', hasHeaderRow: true }), 'gridCell', '-1-0'],
-    ["a grid's header row", 'role', (counting) => new Navigable(() => undefined, [counting] as never, { label: 'Rows', hasHeaderRow: true }), null, 'columnheader'],
-    ["a tree's item", 'id', (counting) => new Navigable(() => undefined, [counting] as never, { label: 'Items', role: 'tree' }), 'treeItem', '-0-0'],
+    ["a grid's row under a header", 'id', (counting) => new Navigable(() => undefined, [heading(), counting] as never, 'Rows', 'grid', true), 'gridCell', '-1-0'],
+    ["a grid's header row", 'role', (counting) => new Navigable(() => undefined, [counting] as never, 'Rows', 'grid', true), null, 'columnheader'],
+    ["a tree's item", 'id', (counting) => new Navigable(() => undefined, [counting] as never, 'Items', 'tree'), 'treeItem', '-0-0'],
   ];
 
   it.each(composites)('%s keeps the %s its composite gave its cells', async (_, attribute, drawn, role, ending) => {
