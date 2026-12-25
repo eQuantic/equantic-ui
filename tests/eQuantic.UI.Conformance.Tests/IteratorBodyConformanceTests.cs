@@ -105,6 +105,9 @@ public class IteratorBodyConformanceTests
         "IEnumerable<int> Of() { var i = 0; var xs = new[] { \"a\", \"bc\", null }; while (true) yield return (xs[i++] ?? throw new InvalidOperationException(\"done\")).Length; } try { return Of().Sum().ToString(); } catch (InvalidOperationException e) { return e.Message; }",
         // One a catch inside its loop does not take, since it is of another type.
         "IEnumerable<int> Of() { var i = 0; while (true) { try { if (i == 2) throw new InvalidOperationException(\"done\"); } catch (FormatException) { } yield return i++; } } try { return Of().Sum().ToString(); } catch (InvalidOperationException e) { return e.Message; }",
+        // One that ends by what a `for` steps by, and one a catch around its loop takes out of it.
+        "IEnumerable<string> Of() { var i = 0; var xs = new[] { \"b\", null }; for (var s = \"a\"; ; s = xs[i++] ?? throw new InvalidOperationException(\"done\")) yield return s; } try { return string.Join(\",\", Of()); } catch (InvalidOperationException e) { return e.Message; }",
+        "IEnumerable<int> Of() { var n = 0; try { while (true) { if (n > 2) throw new InvalidOperationException(\"done\"); n++; } } catch (InvalidOperationException) { } yield return n; } return string.Join(\",\", Of());",
         // Operators, of a class and of a record.
         "var a = new Span2 { From = 1, To = 3 }; var b = new Span2 { From = -1, To = 1 }; return string.Join(\",\", a + b) + \"|\" + string.Join(\",\", ~b);",
         "return string.Join(\",\", new Pair(1, 2) * 2);",

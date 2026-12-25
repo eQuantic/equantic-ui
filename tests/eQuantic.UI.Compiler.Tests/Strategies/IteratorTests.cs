@@ -110,6 +110,31 @@ public class IteratorTests
     // A catch that is sure to take it, by a base of its type or by no type at all.
     [InlineData("while (true) { try { throw new InvalidOperationException(\"kept\"); } catch (SystemException) { } yield return 1; }")]
     [InlineData("while (true) { try { throw new InvalidOperationException(\"kept\"); } catch { } yield return 1; }")]
+    [InlineData("while (true) { try { try { throw new FormatException(); } catch (FormatException) { throw; } } catch (SystemException) { } yield return 1; }")]
+    // Each way to write the arm that takes every value, and none at all.
+    [InlineData("var i = 0; while (true) yield return (i++ % 2) switch { 0 => 1, 1 => 2, var k => throw new Exception(k.ToString()) };")]
+    [InlineData("var i = 0; while (true) yield return (i++ % 2) switch { 0 => 1, 1 => 2, { } k => throw new Exception(k.ToString()) };")]
+    [InlineData("var i = 0; while (true) yield return (i++ % 2) switch { 0 => 1, 1 => 2, (_) => throw new Exception(\"none\") };")]
+    [InlineData("var i = 0; while (true) yield return (i++ % 2) switch { 0 => 1, 1 => 2 };")]
+    // A throw of a function the loop only makes, a query's and a lambda's.
+    [InlineData("var xs = new string[] { \"a\", null }; while (true) { var q = from x in xs select x ?? throw new Exception(\"later\"); yield return 1; }")]
+    [InlineData("while (true) { Func<int> f = () => throw new Exception(\"later\"); yield return 1; }")]
+    // A lambda in code that never runs, before an exit there.
+    [InlineData("const bool trace = false; var names = new List<int>(); while (true) { if (trace) { names.ForEach(n => { }); yield break; } yield return 1; }")]
+    // Constants asked of a pattern, of a `case` and of each operand of a condition.
+    [InlineData("const int mode = 1; var i = 0; while (true) yield return mode is 1 ? i++ : throw new Exception(\"never\");")]
+    [InlineData("const int mode = 1; var i = 0; while (true) yield return mode is not (1 or 2) ? throw new Exception(\"never\") : i++;")]
+    [InlineData("const int mode = 1; var i = 0; while (true) yield return mode switch { 1 => i++, 2 => throw new Exception(\"never\"), _ => 0 };")]
+    [InlineData("const int mode = 1; while (true) { switch (mode) { case 2: yield break; } yield return 1; }")]
+    [InlineData("const bool trace = false; var i = 0; while (true) { if (i > 2 && trace && i < 9) yield break; yield return i++; }")]
+    [InlineData("const bool keep = true; var i = 0; while (true) { if (!(keep || i > 2)) yield break; yield return i++; }")]
+    // A loop that yields nothing, after a yield or inside another, whose own way out is never reached.
+    [InlineData("yield return 1; while (true) { }")]
+    [InlineData("var i = 0; while (true) { if (i > 2) yield break; yield return i; while (true) i++; }")]
+    // One a `goto` makes.
+    [InlineData("again: yield return 1; goto again;")]
+    // A throw in a filter, which C# reads as a filter that says no.
+    [InlineData("var i = 0; while (true) { try { i++; } catch (Exception) when (i > 2 ? throw new Exception(\"unseen\") : false) { } yield return i; }")]
     public void EveryEndlessShape_IsCaught(string loop)
     {
         // An inner loop's break and a switch's matter most: those breaks belong to the inner loop and to the switch. Neither
@@ -136,6 +161,18 @@ public class IteratorTests
     [InlineData("var n = 0; while (true) { try { if (n > 2) throw new Exception(\"done\"); } catch (Exception e) when (e.Message == \"kept\") { } yield return n++; }")]
     [InlineData("var n = 0; while (true) { try { if (n > 2) throw new Exception(\"done\"); } catch (Exception) { throw; } yield return n++; }")]
     [InlineData("var n = 0; while (true) { try { if (n > 2) throw new Exception(\"done\"); } catch (Exception) { yield break; } yield return n++; }")]
+    // A catch around the whole loop takes it out of the loop.
+    [InlineData("var n = 0; try { while (true) { if (n > 2) throw new Exception(\"done\"); n++; } } catch (Exception) { } yield return n;")]
+    // What a `for` steps by, what a query reads first, and an arm with a condition.
+    [InlineData("var i = 0; var xs = new string[] { \"b\", null }; for (var s = \"a\"; ; s = xs[i++] ?? throw new Exception(\"done\")) yield return s.Length;")]
+    [InlineData("var i = 0; var xs = new int[][] { new[] { 1 }, null }; while (true) yield return (from x in xs[i++] ?? throw new Exception(\"done\") select x).Sum();")]
+    [InlineData("var i = 0; while (true) yield return i++ switch { 0 => 1, var k when k > 2 => throw new Exception(\"done\"), _ => 2 };")]
+    [InlineData("var i = 0; while (true) yield return i++ switch { 0 => 1, > 2 => throw new Exception(\"done\"), _ => 2 };")]
+    // A loop that never runs.
+    [InlineData("yield return 1; if (false) while (true) yield return 2;")]
+    [InlineData("yield return 1; yield break; while (true) yield return 2;")]
+    // A `goto` that is left.
+    [InlineData("var i = 0; again: yield return i++; if (i < 3) goto again;")]
     public void ALoopWithAWayOut_IsFine(string loop)
     {
         Endless($"private IEnumerable<int> Go() {{ {loop} }}").Should().BeFalse();
@@ -146,6 +183,9 @@ public class IteratorTests
     [InlineData("private int First() { IEnumerable<int> Naturals() { var i = 0; while (true) yield return i++; } return Naturals().First(); }")]
     [InlineData("private IEnumerable<int> Naturals { get { var i = 0; while (true) yield return i++; } }")]
     [InlineData("private int First() { Func<int> f = () => { IEnumerable<int> Of() { for (;;) yield return 1; } return Of().First(); }; return f(); }")]
+    [InlineData("private static readonly Func<int> First = () => { IEnumerable<int> Of() { for (;;) yield return 1; } return Of().First(); };")]
+    [InlineData("private Func<int> First { get; } = () => { IEnumerable<int> Of() { for (;;) yield return 1; } return Of().First(); };")]
+    [InlineData("private int First() { int Inner() { IEnumerable<int> Of() { for (;;) yield return 1; } return Of().First(); } return Inner(); }")]
     // Inside a call a `?.` rewrites, whose code is converted from a copy.
     [InlineData("private int First(int[]? xs) { return xs?.Select(x => { IEnumerable<int> From() { var i = x; while (true) yield return i++; } return From().First(); }).Sum() ?? 0; }")]
     public void AnIteratorThatNeverEnds_IsAnErrorWhateverDeclaresIt(string members) =>

@@ -22,19 +22,16 @@ public static class IteratorShapeExtensions
         body.OwnNodes().OfType<YieldStatementSyntax>().Any();
 
     /// <summary>
-    /// The loop in an iterator body that can never finish: it yields, and nothing leaves it (<see cref="EndlessLoop"/>). In
-    /// C# that is an ordinary infinite generator, useful because the caller stops taking. Materialised eagerly it is a hang,
-    /// so it is worth a name rather than a frozen tab. Asked of the body as it is written, where a strategy converts a copy of
-    /// it. None is found in a body no model can be asked of.
+    /// The loop in an iterator body that can never finish (<see cref="EndlessLoop"/>). In C# that is an ordinary infinite
+    /// generator, useful because the caller stops taking. Materialised eagerly it is a hang, whether the loop is the one that
+    /// yields or another, so it is worth a name rather than a frozen tab. Asked of the body as it is written, where a strategy
+    /// converts a copy of it. None is found in a body no model can be asked of.
     /// </summary>
-    internal static SyntaxNode? FindEndlessYieldLoop(this BlockSyntax? body, SemanticHelper semantics) =>
-        (body is null ? null : semantics.Original(body)).OwnNodes().OfType<StatementSyntax>()
-            .Where(node => node is WhileStatementSyntax or DoStatementSyntax or ForStatementSyntax)
-            .FirstOrDefault(loop => loop.OwnNodes().Any(node => node.IsKind(SyntaxKind.YieldReturnStatement))
-                                    && new EndlessLoop(loop, semantics).IsEndless);
+    internal static SyntaxNode? FindEndlessYieldLoop(this BlockSyntax body, SemanticHelper semantics) =>
+        semantics.FlowOf(body) is { } graph ? EndlessLoop.In(graph) : null;
 
     /// <summary>Every node this body owns — the ones a nested lambda or local function owns are its own.</summary>
-    internal static IEnumerable<SyntaxNode> OwnNodes(this SyntaxNode? body) =>
+    private static IEnumerable<SyntaxNode> OwnNodes(this SyntaxNode? body) =>
         body?.DescendantNodesAndSelf(node => node is not AnonymousFunctionExpressionSyntax
                                              && node is not LocalFunctionStatementSyntax)
         ?? [];

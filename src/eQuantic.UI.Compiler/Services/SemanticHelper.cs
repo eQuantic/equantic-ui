@@ -1,6 +1,8 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.FlowAnalysis;
+using Microsoft.CodeAnalysis.Operations;
 
 namespace eQuantic.UI.Compiler.Services;
 
@@ -267,12 +269,39 @@ public class SemanticHelper
         && (ReferenceEquals(node.SyntaxTree, _semanticModel.SyntaxTree) || _speculated.ContainsKey(node.SyntaxTree));
 
     /// <summary>
-    /// What C#'s flow analysis says of a statement of the file, or of the one a strategy's copy stands for: whether it runs,
-    /// whether its end is reached, and the jumps that go out of it. Null where the file's model cannot be asked.
+    /// C#'s flow graph of the function <paramref name="body"/> is the body of, a method's, an accessor's, an operator's or a local
+    /// function's, or of the one a strategy's copy stands for. The graph of a function written inside another is asked of the
+    /// other's. Null where the file's model cannot be asked.
     /// </summary>
-    internal ControlFlowAnalysis? FlowOf(StatementSyntax statement) =>
-        Original(statement) is StatementSyntax written && _semanticModel is { } model && ReferenceEquals(written.SyntaxTree, model.SyntaxTree)
-        && model.AnalyzeControlFlow(written) is { Succeeded: true } flow ? flow : null;
+    internal ControlFlowGraph? FlowOf(BlockSyntax body)
+    {
+        if (Original(body).Parent is not { } declaration || _semanticModel is not { } model
+            || !ReferenceEquals(declaration.SyntaxTree, model.SyntaxTree) || model.GetOperation(declaration) is not { } operation)
+            return null;
+
+        var around = new Stack<IOperation>();
+        for (; operation.Parent is { } outer; operation = outer)
+            if (operation is ILocalFunctionOperation or IAnonymousFunctionOperation) around.Push(operation);
+
+        var graph = operation switch
+        {
+            IMethodBodyOperation method => ControlFlowGraph.Create(method),
+            IConstructorBodyOperation constructor => ControlFlowGraph.Create(constructor),
+            IBlockOperation block => ControlFlowGraph.Create(block),
+            IFieldInitializerOperation field => ControlFlowGraph.Create(field),
+            IPropertyInitializerOperation property => ControlFlowGraph.Create(property),
+            _ => null,
+        };
+        while (graph is not null && around.TryPop(out var inner))
+            graph = inner is ILocalFunctionOperation { Symbol: var local }
+                ? graph.LocalFunctions.Contains(local, SymbolEqualityComparer.Default) ? graph.GetLocalFunctionControlFlowGraph(local) : null
+                : graph.Blocks.SelectMany(block => block.BranchValue is { } value ? block.Operations.Append(value) : block.Operations)
+                    .SelectMany(run => run.DescendantsAndSelf()).OfType<IFlowAnonymousFunctionOperation>()
+                    .FirstOrDefault(lambda => ReferenceEquals(lambda.Syntax, inner.Syntax)) is { } written
+                    ? graph.GetAnonymousFunctionControlFlowGraph(written)
+                    : null;
+        return graph;
+    }
 
     /// <summary>The model that answers for <paramref name="node"/>: the one a tree was speculated in
     /// (<see cref="Speculate"/>), and the file's otherwise.</summary>
