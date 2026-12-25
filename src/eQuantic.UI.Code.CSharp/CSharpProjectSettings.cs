@@ -41,8 +41,9 @@ public sealed record CSharpProjectSettings
 
     /// <summary>
     /// The assemblies of the .NET this app is written for: its reference pack, whose types carry their documentation. A published
-    /// app has the pack in a folder of its own, <c>csharp-references</c>, and one that runs from its build finds the .NET
-    /// SDK's. Where neither is, they are the runtime's own, and none in a single file moved away from that folder.
+    /// app has the pack in a folder of its own, <c>csharp-references</c>, as one that carries its .NET has from its build, and any
+    /// other that runs from its build finds the .NET SDK's. Where neither is, they are the runtime's own, and none in a single
+    /// file moved away from that folder.
     /// </summary>
     public static IReadOnlyList<string> FrameworkReferences => FrameworkAssemblies.Paths;
 }

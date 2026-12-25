@@ -74,6 +74,116 @@ public sealed class CSharpAcceptedTests : IDisposable
         editor.Document.Text.Should().Be("class P { void M(DayOfWeek day) { M(); } }");
     }
 
+    /// <summary>An editor of <paramref name="marked"/> once <paramref name="typed"/> is typed and every question it asked is
+    /// answered.</summary>
+    private CodeEditorController Answered(string marked, string typed)
+    {
+        var (document, caret) = Asked.At(marked);
+        var editor = new CodeEditorController(document.Text, CodeLanguages.CSharp);
+        editor.Completion.Providers.Add(_file);
+        editor.Selection = new CodeRange(caret);
+        foreach (var character in typed)
+        {
+            editor.HandleText(character.ToString());
+            if (editor.Completion.IsLoading) _ui.Until(() => !editor.Completion.IsLoading, $"the answer to '{character}'");
+        }
+        return editor;
+    }
+
+    /// <summary>A date's format opens on the general one, which is Roslyn's advice and nobody's choice.</summary>
+    [Theory]
+    [InlineData("class P { string S = DateTime.Now.ToString(|); }", "\"%d\"", "class P { string S = DateTime.Now.ToString(\"%d\"); }")]
+    [InlineData("class P { string S = DateTime.Now.ToString(|); }", "\"[HH:mm]\"", "class P { string S = DateTime.Now.ToString(\"[HH:mm]\"); }")]
+    [InlineData("class P { string S = DateTime.Now.ToString(|); }", "\"\"", "class P { string S = DateTime.Now.ToString(\"\"); }")]
+    [InlineData("class P { string S = $\"{DateTime.Now|}\"; }", ":%d", "class P { string S = $\"{DateTime.Now:%d}\"; }")]
+    public void ADatesFormat_IsWrittenAsItIsTyped(string marked, string typed, string written) =>
+        Answered(marked, typed).Document.Text.Should().Be(written);
+
+    /// <summary>What a string holds is offered as it is typed, and typing on writes nothing else.</summary>
+    [Theory]
+    [InlineData("DateTime.Now.ToString(|)", "\"yyyy-MM-dd HH:mm:ss.fff\"")]
+    [InlineData("DateTime.Now.ToString(|)", "\"dd/MM/yy h:m tt, dddd d. MMMM\"")]
+    [InlineData("new System.Text.RegularExpressions.Regex(|)", "@\"^(?<year>\\d{4})-(\\w+|[a-z\\s]*?)\\b.\\1$\"")]
+    [InlineData("new System.Text.RegularExpressions.Regex(|)", "@\"(?:\\p{Lu}|\\k<year>)\\.\\(\\[a-z\\]\\)(?!x)(?<=y)\"")]
+    [InlineData("new System.Text.RegularExpressions.Regex(|)", "\"^\\\\d+(\\\\s|\\\\\\\\)[^a]{2,3}\\t$\"")]
+    public void APattern_IsWrittenAsItIsTyped(string call, string typed) =>
+        Answered($"class P {{ object S = {call}; }}", typed).Document.Text.Should().Be($"class P {{ object S = {call.Replace("|", typed, StringComparison.Ordinal)}; }}");
+
+    [Fact]
+    public void ADatesFormat_OpensOnTheGeneralOne()
+    {
+        var editor = Answered("class P { string S = DateTime.Now.ToString(|); }", "\"");
+
+        editor.Completion.Items[editor.Completion.Selected].Item.Label.Should().Be("G");
+    }
+
+    /// <summary>A space opens the members an initializer may set, and Enter after it goes to the next line.</summary>
+    [Theory]
+    [InlineData("class P { int A; int B; P M() => new P {|}; }", " ")]
+    [InlineData("class P { int A; int B; P M() => new P { A = 1,|}; }", " ")]
+    [InlineData("record P(int A, int B) { P M() => this with { A = 1,|}; }", " ")]
+    [InlineData("class P { void M(int a, int b) { M(a,|); } }", " ")]
+    public void ALineBrokenAfterASpace_IsBroken(string marked, string typed)
+    {
+        var editor = Answered(marked, typed);
+
+        editor.HandleKey("Enter", KeyModifiers.None, KeyboardConvention.Standard, null);
+
+        editor.Document.LineCount.Should().BeGreaterThan(1);
+        editor.Document.Text.ReplaceLineEndings("").Replace(" ", "", StringComparison.Ordinal).Should().Be(marked.Replace("|", "", StringComparison.Ordinal).Replace(" ", "", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AMemberOfAnInitializer_IsWrittenOnceItsWordIsTyped()
+    {
+        var editor = Answered("class P { int Area; int Base; P M() => new P { Area = 1,|}; }", " Ba");
+
+        editor.HandleKey("Enter", KeyModifiers.None, KeyboardConvention.Standard, null);
+
+        editor.Document.Text.Should().Be("class P { int Area; int Base; P M() => new P { Area = 1, Base}; }");
+    }
+
+    /// <summary>The operator and the sign are one label, and two entries.</summary>
+    [Fact]
+    public void AnOperatorAndItsSign_AreBothListed()
+    {
+        var editor = Answered("class P { void M(TimeSpan a) { var b = a|; } }", ".");
+
+        editor.Completion.Items.Count(match => match.Item.Label == "-").Should().Be(2);
+    }
+
+    /// <summary>The space before a word is asked about too, and a word typed before its answer comes is not left without one.</summary>
+    [Fact]
+    public void AWordTypedAtOnceAfterASpace_IsCompleted()
+    {
+        var (document, caret) = Asked.At("class P { void M(int value) { var x =|; } }");
+        var editor = new CodeEditorController(document.Text, CodeLanguages.CSharp);
+        editor.Completion.Providers.Add(_file);
+        editor.Selection = new CodeRange(caret);
+        editor.HandleText(" ");
+        editor.HandleText("v");
+        editor.Completion.IsLoading.Should().BeTrue("the case is a word typed before the answer");
+
+        _ui.Until(() => editor.Completion.Items.Any(match => match.Item.Label == "value"), "a list with value");
+    }
+
+    /// <summary>The backslashes typed are the escape's own, and the string's.</summary>
+    [Theory]
+    [InlineData("Regex(\"\\\\|\")", "Regex(\"\\\\A\")")]
+    [InlineData("Regex(@\"\\|\")", "Regex(@\"\\A\")")]
+    [InlineData("Regex(\"|\")", "Regex(\"\\\\A\")")]
+    public void AnEscapeOfARegularExpression_IsWrittenOverWhatWasTyped(string marked, string written)
+    {
+        var editor = Answered($"using System.Text.RegularExpressions;\nclass P {{ object R = new {marked}; }}", "");
+        editor.HandleKey(" ", KeyModifiers.Control, KeyboardConvention.Standard, null);
+        _ui.Until(() => editor.Completion.Items.Any(match => match.Item.Label == "\\A"), "a list with the escape");
+        while (editor.Completion.Items[editor.Completion.Selected].Item.Label != "\\A") editor.HandleKey("ArrowDown", KeyModifiers.None, KeyboardConvention.Standard, null);
+
+        editor.HandleKey("Enter", KeyModifiers.None, KeyboardConvention.Standard, null);
+
+        editor.Document.Line(1).Should().Be($"class P {{ object R = new {written}; }}");
+    }
+
     /// <summary>The keyword typed is part of what is written, the body goes under the class it is in, and the caret goes in the
     /// body.</summary>
     [Fact]

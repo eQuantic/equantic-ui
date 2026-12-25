@@ -38,7 +38,8 @@ character opened), and the providers whose answers the word still extends SHALL 
 ### Requirement: A trigger character asks its provider alone, from after it
 
 A character a provider declares in `TriggerCharacters` SHALL open a list that asks that provider only,
-for the word that starts after the character.
+for the word that starts after the character. Where every answer to it is empty, a word typed
+meanwhile SHALL open its own list, as it does when it is typed after the answer.
 
 #### Scenario: A dot after a name
 
@@ -46,6 +47,12 @@ for the word that starts after the character.
   given, and `context.` is typed
 - **THEN** only the first is asked for the dot, at the column after it, and the list shows `Route`,
   `Theme`
+
+#### Scenario: A word typed before an empty answer
+
+- **WHEN** a space declared by a provider is typed, `va` is typed before it answers, and it answers
+  with nothing
+- **THEN** the providers are asked for `va`
 
 ### Requirement: No list opens unasked where a word is prose
 
@@ -61,7 +68,9 @@ anywhere.
 
 While a list shows, ↓ and ↑ SHALL move its selection round from the last entry to the first, the page
 keys SHALL move it a page and stop at either end, Tab SHALL accept the selected entry, Enter SHALL
-accept it only when accepting changes the text, and Escape SHALL close the list and nothing else. With
+accept it only when accepting changes the text, and Escape SHALL close the list and nothing else. In a
+list a space opened, Enter SHALL accept only an entry that was asked for, with a word typed, by moving
+to it or by its provider, which preselected it, and otherwise end the line. With
 one entry showing, an arrow SHALL move the caret. Every key but Tab and Escape, the list's own and
 ⌃Space among them, SHALL arm the trap on Tab again.
 
@@ -69,6 +78,11 @@ one entry showing, an arrow SHALL move the caret. Every key but Tab and Escape, 
 
 - **WHEN** `int` is typed and the list shows `int` and `interface`, and Enter is pressed
 - **THEN** the line ends, and the list closes
+
+#### Scenario: A line broken after a space
+
+- **WHEN** a space opens a list, and Enter is pressed with no word typed
+- **THEN** the line ends and the list closes, and Tab in its place accepts the entry selected
 
 #### Scenario: Escape twice
 
@@ -145,7 +159,8 @@ first. An input method's composition SHALL come out of the document before the e
 ### Requirement: One entry is listed once
 
 Offers of one label and one inserted text SHALL be listed once, as the first provider's copy that
-matches the word, so that a copy that does not match hides none that does. An offer that inserts a
+matches the word, so that a copy that does not match hides none that does. An offer is the entry it was
+answered as, whatever its provider resolves it to. An offer that inserts a
 snippet SHALL be another entry than one that inserts text, whatever the text reads.
 
 #### Scenario: Two providers offering Column
@@ -157,6 +172,12 @@ snippet SHALL be another entry than one that inserts text, whatever the text rea
 
 - **WHEN** an editor is given the keywords and a snippet named `for`, and `for` is typed
 - **THEN** the keyword `for` and the snippet `for` are both listed
+
+#### Scenario: A copy that lands after a resolve
+
+- **WHEN** an arrow moves to `Total`, its provider resolves it to write `Total()`, and another provider
+  then answers with `Total`
+- **THEN** `Total` is listed once, still selected, and accepting it writes `Total()`
 
 ### Requirement: An answer nobody waits for is dropped
 

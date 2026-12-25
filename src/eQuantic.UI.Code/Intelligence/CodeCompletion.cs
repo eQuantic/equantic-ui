@@ -44,6 +44,8 @@ public sealed class CodeCompletion
     // How the list opened (⌃Space, a word typed, a trigger character): a provider asked again because the caret
     // went back past the word it answered is asked as the list opened, as VS Code keeps the list's `auto` (#1016).
     private CodeCompletionTrigger _openedBy;
+    // The character that opened it was a space, which a line is broken after as often as not.
+    private bool _openedBySpace;
     private CodePosition _start;
     private bool _openedEmpty;
     // The list shows a snippet's choice (#1013): every option while its placeholder is selected, and accepting
@@ -170,6 +172,7 @@ public sealed class CodeCompletion
         _choosing = choosing;
         _edits.Clear();
         _openedBy = trigger;
+        _openedBySpace = trigger == CodeCompletionTrigger.Character && character == ' ';
         _start = start;
         _openedEmpty = choosing || start == _editor.Caret;
         _list = new CancellationTokenSource();
@@ -283,19 +286,23 @@ public sealed class CodeCompletion
         // showed before.
         if (_answers.All(held => held.Offers.Count == 0 && !held.IsIncomplete) && !IsLoading)
         {
+            // A word begun while a character's question was out was asked about by nobody: it opens its own list now, as it
+            // does when the answer comes before it.
+            var begun = _openedBy == CodeCompletionTrigger.Character ? Word() : "";
             Close(raise: true);
+            if (begun.Length > 0) Typed(begun[begun.Length - 1]);
             return;
         }
 
         // The entry, not the offer: an answer that lands may bring its own copy of the entry selected,
         // which is the one listed when its provider comes first.
-        var selected = _selected >= 0 ? EntryOf(_shown[_selected].Item) : null;
+        var selected = _selected >= 0 ? EntryOf(_shown[_selected].Answered) : null;
         Gather();
         Filter();
         var kept = false;
         for (var i = 0; i < _shown.Count && selected is not null; i++)
         {
-            if (EntryOf(_shown[i].Item) != selected) continue;
+            if (EntryOf(_shown[i].Answered) != selected) continue;
             _selected = i;
             kept = true;
             break;
@@ -416,7 +423,8 @@ public sealed class CodeCompletion
         {
             foreach (var offer in answer.Offers)
             {
-                var item = offer.Item;
+                // As it was answered: what a resolve says of one copy makes it no other entry.
+                var item = offer.Answered;
                 var key = EntryOf(item);
                 if (!groups.TryGetValue(key, out var group))
                 {
@@ -624,7 +632,8 @@ public sealed class CodeCompletion
     /// <summary>
     /// Whether accepting the selected entry would change the text, which is when Enter accepts it.
     /// A word typed out in full and a list still showing it is a line to end, not a completion to
-    /// take, so Enter ends the line there, which VS Code does only when asked to (its "smart").
+    /// take, so Enter ends the line there, which VS Code does only when asked to (its "smart"). So is a line
+    /// broken after a space that opened a list, <c>new Point { X = 1, </c>, with no word typed since.
     /// </summary>
     public bool AcceptChangesText
     {
@@ -632,6 +641,8 @@ public sealed class CodeCompletion
         {
             if (!IsOpen || _selected < 0) return false;
             var offer = _shown[_selected];
+            // A space is typed for the layout as much as for the list it opened.
+            if (_openedBySpace && !IsAskedFor(offer.Item)) return false;
             // A choice taken, and a snippet, which starts a session whatever its text, are always accepted.
             if (_choosing || offer.Item.Snippet is not null || IsUnwritten(offer)) return true;
             return _editor.Document.TextIn(RangeOf(offer)) != (offer.Item.InsertText ?? offer.Item.Label);
@@ -648,9 +659,12 @@ public sealed class CodeCompletion
     {
         if (!IsOpen || _selected < 0) return false;
         var item = _shown[_selected].Item;
-        return item.CommitCharacters is { } characters && characters.Contains(typed)
-            && (_moved || item.Preselect || Word().Length > 0);
+        return item.CommitCharacters is { } characters && characters.Contains(typed) && IsAskedFor(item);
     }
+
+    /// <summary>Whether <paramref name="item"/>, the entry selected, is one somebody asked for: with a word, by moving to it, or
+    /// its provider, which preselected it. The list's first is selected because it is first.</summary>
+    private bool IsAskedFor(CodeCompletionItem item) => _moved || item.Preselect || Word().Length > 0;
 
     /// <summary>Closes the list, and drops whatever is still on its way: Escape. False when nothing
     /// was being completed.</summary>

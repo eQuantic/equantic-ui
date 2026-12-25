@@ -1,6 +1,8 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Completion;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Tags;
 using Microsoft.CodeAnalysis.Text;
 
@@ -29,10 +31,11 @@ internal sealed class CompletionQuestions(CSharpFile file)
         var at = document.OffsetOf(position);
         var list = await service.GetCompletionsAsync(read, at, TriggerOf(document, position, context), cancellationToken: cancellation)
             .ConfigureAwait(false);
-        // Roslyn opens a list in every call and every index, and Visual Studio shows it selecting nothing. An editor's Enter takes
-        // the entry selected, and a call written over several lines starts with one: only a list that expects something opens.
-        if (context.Character is '(' or '[' && !list.ItemsList.Any(IsExpected)) return CodeCompletionList.Empty;
         if (list.ItemsList.Count == 0) return CodeCompletionList.Empty;
+        // Roslyn opens a list at every argument, of everything the place can name, and Visual Studio shows it selecting nothing. An
+        // editor's selects its first, and a call written over several lines breaks there: only one that expects something opens.
+        if (!list.ItemsList.Any(IsExpected) && await BeginsAnArgumentAsync(read, at, context.Character, cancellation).ConfigureAwait(false))
+            return CodeCompletionList.Empty;
 
         var replacing = DocumentChange.RangeOf(document, list.Span);
         // Where a name may be declared, a lambda's parameter, a character typed ends the name and takes no entry.
@@ -40,32 +43,46 @@ internal sealed class CompletionQuestions(CSharpFile file)
         var items = new List<CodeCompletionItem>();
         foreach (var entry in list.ItemsList)
         {
+            // What is inside a string, a regular expression or a date's format, names nothing and carries no tag.
+            var isEmbedded = entry.Tags.IsEmpty;
+            var isOperator = entry.Tags.Contains(WellKnownTags.Operator);
             // A type whose namespace is not imported says the namespace beside it, and accepting it writes a `using` at the top
-            // of the file, where an editor's entry cannot write.
-            if (entry.IsComplexTextEdit && entry.InlineDescription.Length > 0) continue;
-            var label = entry.DisplayTextPrefix + entry.DisplayText + entry.DisplayTextSuffix;
+            // of the file, where an editor's entry cannot write. Roslyn's snippets say what they write there, and an editor has
+            // its own.
+            if (entry.IsComplexTextEdit && entry.InlineDescription.Length > 0 && !isEmbedded && !isOperator) continue;
             // What is more than a name is made for the entry selected alone: a class has a hundred members to override.
-            var whole = entry.IsComplexTextEdit;
-            if (whole && entry.Tags.Contains(WellKnownTags.Keyword))
+            var whole = entry.IsComplexTextEdit && !isEmbedded;
+            CompletionChange? change = null;
+            if (isEmbedded || (whole && (isOperator || entry.Tags.Contains(WellKnownTags.Keyword))))
             {
-                // `await` goes before the call it was typed after, and where that is on another line it cannot be written. In a
-                // method that is not `async` yet it is a keyword as any other, and the method is for a person to change.
-                var change = await service.GetChangeAsync(read, entry, cancellationToken: cancellation).ConfigureAwait(false);
-                whole = IsOnLine(document, position, change);
-                if (!whole && !change.TextChanges.Contains(new TextChange(list.Span, entry.DisplayText))) continue;
+                change = await service.GetChangeAsync(read, entry, cancellationToken: cancellation).ConfigureAwait(false);
+                // `await` where it was typed is a keyword as any other, and in a method that is not `async` yet the method is for a
+                // person to change.
+                if (change.TextChanges.Contains(new TextChange(list.Span, entry.DisplayText))) whole = false;
+                // After a dot `await` goes before the call, and so does a conversion: where that is on another line, or takes the
+                // method with it, it cannot be written.
+                else if (!IsOnLine(document, position, change) || MakesItsMethodAsync(change)) continue;
             }
+            var label = entry.DisplayTextPrefix + entry.DisplayText + entry.DisplayTextSuffix;
             var item = new CodeCompletionItem(label, KindOf(entry))
             {
-                InsertText = label == entry.DisplayText ? null : entry.DisplayText,
+                // `+` is an operator and a sign, two entries of one label that what they write tells apart.
+                InsertText = isOperator ? change!.TextChange.NewText : label == entry.DisplayText ? null : entry.DisplayText,
                 FilterText = entry.FilterText == label ? null : entry.FilterText,
                 SortText = entry.SortText,
                 Detail = entry.InlineDescription.Length == 0 ? null : entry.InlineDescription,
                 Replacing = replacing,
                 Preselect = IsExpected(entry),
                 // A character typed after more than a name would go where the caret was left inside it.
-                CommitCharacters = accepting is null || whole ? null : AcceptingOf(entry, accepting),
+                CommitCharacters = accepting is null || whole || IsSuggested(entry) ? null : AcceptingOf(entry, accepting),
                 WrittenOnceResolved = whole,
             };
+            // Its label is the pattern as it is read, and what is typed is the pattern as the string writes it, with its escapes.
+            if (isEmbedded)
+            {
+                item = Written(item, document, position, change!) with { FilterText = change!.TextChange.NewText };
+                if (item.Snippet is not null) item = item with { CommitCharacters = null };
+            }
             _entries.Add(item, new CompletionEntry(read, document, position, entry));
             items.Add(item);
         }
@@ -79,7 +96,7 @@ internal sealed class CompletionQuestions(CSharpFile file)
         if (!_entries.TryGetValue(item, out var entry)) return item;
         var service = CompletionService.GetService(entry.Read)!;
         var said = await service.GetDescriptionAsync(entry.Read, entry.Item, cancellation).ConfigureAwait(false);
-        var (signature, words) = Split(said);
+        var (signature, words) = Split(said, entry.Item);
         var resolved = item with { Detail = signature ?? item.Detail, Documentation = words };
         if (!item.WrittenOnceResolved) return resolved;
 
@@ -100,9 +117,23 @@ internal sealed class CompletionQuestions(CSharpFile file)
         return inside ? CompletionTrigger.Invoke : CompletionTrigger.CreateInsertionTrigger(typed);
     }
 
+    /// <summary>Whether the character typed begins an argument: a parenthesis, a bracket, or the space after one or after a
+    /// comma.</summary>
+    private static async Task<bool> BeginsAnArgumentAsync(Document read, int at, char? typed, CancellationToken cancellation)
+    {
+        if (typed is '(' or '[') return true;
+        if (typed is not ' ' || await read.GetSyntaxRootAsync(cancellation).ConfigureAwait(false) is not { } root) return false;
+        return root.FindToken(at - 1).Parent is BaseArgumentListSyntax or AttributeArgumentListSyntax;
+    }
+
     /// <summary>Whether the place wants <paramref name="entry"/>: the type of the argument, of the value compared, of what is
     /// returned.</summary>
     private static bool IsExpected(CompletionItem entry) => entry.Rules.MatchPriority >= MatchPriority.Preselect;
+
+    /// <summary>Whether <paramref name="entry"/> is preferred and no more, as a date's format is: Roslyn says of one that it
+    /// must not get in the way of what is typed, so no character takes it.</summary>
+    private static bool IsSuggested(CompletionItem entry) =>
+        IsExpected(entry) && entry.Rules.SelectionBehavior == CompletionItemSelectionBehavior.SoftSelection;
 
     /// <summary>The characters that accept <paramref name="entry"/>: the list's, as the entry's own rules change them.</summary>
     private static IReadOnlyList<char> AcceptingOf(CompletionItem entry, IReadOnlyList<char> list)
@@ -122,11 +153,13 @@ internal sealed class CompletionQuestions(CSharpFile file)
         return accepting.ToList();
     }
 
-    /// <summary>The first line of a description, the signature, and what follows it, the documentation.</summary>
-    private static (string? Signature, string? Words) Split(CompletionDescription? said)
+    /// <summary>The first line of a description, the signature, and what follows it, the documentation. An entry that names
+    /// nothing has no signature.</summary>
+    private static (string? Signature, string? Words) Split(CompletionDescription? said, CompletionItem entry)
     {
         var text = (said?.Text ?? "").ReplaceLineEndings("\n").Trim();
         if (text.Length == 0) return (null, null);
+        if (entry.Tags.IsEmpty) return (null, text);
         var end = text.IndexOf('\n');
         return end < 0 ? (text, null) : (text[..end].TrimEnd(), text[end..].Trim());
     }
@@ -186,6 +219,10 @@ internal sealed class CompletionQuestions(CSharpFile file)
         var replaced = DocumentChange.RangeOf(document, change.TextChange.Span);
         return replaced.Start.Line == position.Line && replaced.End.Line == position.Line;
     }
+
+    /// <summary>Whether <paramref name="change"/> writes <c>async</c>, on the method or the lambda it is in.</summary>
+    private static bool MakesItsMethodAsync(CompletionChange change) =>
+        change.TextChanges.Any(part => part.NewText!.StartsWith("async", StringComparison.Ordinal));
 
     private static string Deeper(int spaces) => new string('\t', spaces / 4) + new string(' ', spaces % 4);
 

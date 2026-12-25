@@ -93,7 +93,15 @@ from the web's clipboard does.
 **A method is written without the `using` its types need.** The change of an override is known only once it is selected, too late
 to leave it out of the list. The part on the caret's line is what a person asked for, and the import is #2947's.
 
-**`await` is asked at once**, and it alone: whether it can be written here is whether it is offered, and a list has two at most.
+**A few entries are asked their change at once**: `await`, the conversions and operators after a dot, and what a string holds.
+Whether the first three can be written here is whether they are offered. `await` where it was typed is the keyword alone in any
+method that is not `async`, on one line too, since the method is for a person to change. A `+` is an operator and a sign, two entries
+of one label, told apart by what they write.
+
+**What is inside a string writes the string's text.** Roslyn answers there with the parts of a regular expression and of a date's
+format, whose labels read as documentation: `\A`, `(?<  name  >  subexpression  )`. What they write is in their change, with the
+string's own escapes and the caret inside a group, and it costs nothing to read, 62 entries in under 3 ms. They carry no tag, since
+they name nothing, which is what tells them from a type that is not imported: both have words beside the name.
 
 **The characters that accept an entry are Roslyn's**, and none in a list where a new name may be declared. With no word typed
 Visual Studio selects an entry softly, and a character does not take it. The editor had no such rule, so the second dot of
@@ -101,9 +109,21 @@ Visual Studio selects an entry softly, and a character does not take it. The edi
 character accepts what the provider preselected or what a key or the pointer moved to. An entry that writes more than a name takes no character: it would go where
 the caret was left inside it.
 
-**A call and an index open a list only on what they expect.** Roslyn answers over 500 entries after any `(` or `[`. The editor's
-Enter takes the entry selected, and a call written over several lines starts with one, so a list opens there when an entry is
-preselected: the enum a parameter is of.
+An entry Roslyn prefers softly takes no character either. Its documentation gives the case, a list that comes up on a space and must
+not get in the way of the next one, and a date's format is another: the list opens on `G`, and `%d` typed over it is `%d`.
+
+**An argument opens a list only on what it expects.** Roslyn answers over 500 entries after any `(` or `[`, and after the space that
+follows one or a comma. The editor's Enter takes the entry selected, and a call written over several lines breaks there, so a list
+opens when an entry is preselected: the enum a parameter is of.
+
+**Enter after a space ends the line.** The members of an initializer do open after `{ ` and `, `, none of them expected, and it is
+where an initializer is broken over lines too. So the rule is the session's, for every provider: a space is typed for the layout as
+much as for the list it opens, and until a word is typed Enter takes only what the provider preselected or somebody moved to. Tab
+takes the entry at once. A dot is typed for its list, so Enter after one stays as it was.
+
+**A word begun before a character's answer is asked about when the answer is empty.** The service asks at every space, and most
+have nothing after them. A letter typed while the question was out found a session open and asked nothing, so a word typed at speed
+had no list until its second letter.
 
 **A published app answers as one that runs from its build.** Two things go missing when an app is published, and neither is an
 error of the build. A trimmer takes the services Roslyn finds by reflection, and the list never opens. The framework the project
@@ -114,6 +134,12 @@ default references look first. Android and Apple's own frameworks are left out: 
 would pack a second `System.Runtime.dll`. The app declares nothing. Measured on a console app that asks four questions: trimmed it is 50 MB
 and answers, and trimmed without the roots it fails at the first one. The pack is 37 MB, 5 MB compressed. What a developer still
 sees is the build naming Roslyn's assemblies in IL2104.
+
+**An app that carries its .NET** runs from its build on a copy of the runtime, in the folder of its own assemblies and with no path
+to an SDK. So a build with `SelfContained` has the same folder of references, and where the targets were not there to write it the
+runtime's assemblies are told from the app's by the list of what the app is made of, `App.deps.json`, which names the runtime's
+pack. A single file that extracts itself runs from the folder it extracted to, and the references are looked for beside its
+executable too.
 
 The folder is `csharp-references`, and not the package's name: inside a Mac app `codesign` takes a folder with a dot in its name
 for a bundle, and refuses the whole app (#2965).

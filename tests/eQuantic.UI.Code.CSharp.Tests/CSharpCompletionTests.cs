@@ -40,6 +40,10 @@ public class CSharpCompletionTests
     [InlineData("class P { } // te|")]
     [InlineData("class P { void M(int a) { M(| } }")]
     [InlineData("class P { void M(int[] a) { a[| } }")]
+    [InlineData("class P { void M(int a) { M( | } }")]
+    [InlineData("class P { void M(int a, int b) { M(a, | } }")]
+    [InlineData("class P { void M(int[] a) { a[ | } }")]
+    [InlineData("[Obsolete(\"\", |]\nclass P { }")]
     [InlineData("class P { void M(int a) { a = 1 | } }")]
     public async Task WhereNothingIsToBeSaid_NoListOpens(string code) =>
         (await _file.TypedAsync(code)).Items.Should().BeEmpty();
@@ -77,6 +81,7 @@ public class CSharpCompletionTests
     [Theory]
     [InlineData("class P { void M(DayOfWeek day) { M(| } }", "DayOfWeek")]
     [InlineData("class P { void M(Dictionary<DayOfWeek, int> days) { days[| } }", "DayOfWeek")]
+    [InlineData("class P { void M(bool b, DayOfWeek day) { M(true, | } }", "DayOfWeek")]
     [InlineData("class P { void M(DayOfWeek day) { switch (day) { case | } } }", "DayOfWeek")]
     [InlineData("class P { DayOfWeek Day = | }", "DayOfWeek")]
     [InlineData("class P { P M() { return new | } }", "P")]
@@ -95,6 +100,7 @@ public class CSharpCompletionTests
     [InlineData("class P { void M() { global::| } }", "System")]
     [InlineData("class P { unsafe void M(DateTime* day) { day->| } }", "Year")]
     [InlineData("class P { int A { get; set; } P M() => new P { | }; }", "A")]
+    [InlineData("class P { int A { get; set; } int B { get; set; } P M() => new P { A = 1, | }; }", "B")]
     public async Task ACharacterThatOpensAList_OpensRoslyns(string code, string label)
     {
         _file.TriggerCharacters.Should().Contain(Asked.Before(code));
@@ -122,6 +128,10 @@ public class CSharpCompletionTests
     [InlineData("class P\n{\n    async Task M(Task t)\n    {\n        aw|\n    }\n}", "await")]
     [InlineData("class P\n{\n    void M(Task t)\n    {\n        aw|\n    }\n}", "await")]
     [InlineData("class P\n{\n    void M(Task t)\n    {\n        t.aw|\n    }\n}", null)]
+    [InlineData("class P { async Task M(Task t) { t.aw| } }", "await t")]
+    [InlineData("class P { void M(Task t) { aw| } }", "await")]
+    [InlineData("class P { void M(Task t) { t.aw| } }", null)]
+    [InlineData("class P { Action A = () => aw|; }", "await")]
     public async Task Await_IsOffered_WhereItCanBeWritten(string code, string? written)
     {
         var item = (await _file.InvokedAsync(code)).Items.SingleOrDefault(item => item.Label == "await");
@@ -130,6 +140,60 @@ public class CSharpCompletionTests
         if (item is null) return;
         var resolved = await _file.ResolveAsync(item, default);
         (resolved.InsertText ?? resolved.Label).Should().Be(written);
+    }
+
+    /// <summary>A conversion goes before what the dot follows, as <c>await</c> does, and an operator in the dot's place.</summary>
+    [Theory]
+    [InlineData("class P { void M(int[] a) { var b = a.Length.|; } }", "(byte)", "((byte)a.Length)")]
+    [InlineData("class P\n{\n    void M(int[] a)\n    {\n        var b = a\n            .Length\n            .|;\n    }\n}", "(byte)")]
+    [InlineData("class P { void M(TimeSpan a) { var b = a.|; } }", "+", " + $0", "+a$0")]
+    [InlineData("class P\n{\n    void M(TimeSpan a)\n    {\n        var b = a\n            .|;\n    }\n}", "+", "+ $0")]
+    public async Task AnOperator_IsOffered_WhereItCanBeWritten(string code, string label, params string[] written)
+    {
+        var said = new List<string?>();
+        foreach (var item in (await _file.TypedAsync(code)).Items.Where(item => item.Label == label))
+        {
+            var resolved = await _file.ResolveAsync(item, default);
+            said.Add(resolved.Snippet?.Body ?? resolved.InsertText);
+        }
+
+        said.Should().Equal(written);
+    }
+
+    /// <summary>What a pattern is made of is written as the string it is in writes it, and is found by what is typed.</summary>
+    [Theory]
+    [InlineData("\"\\\\|\"", "\\A", "\\\\A")]
+    [InlineData("@\"\\|\"", "\\A", "\\A")]
+    [InlineData("\"|\"", "\\d", "\\\\d")]
+    [InlineData("@\"|\"", "\\d", "\\d")]
+    public async Task AnEntryOfARegularExpression_WritesItsText(string pattern, string label, string written)
+    {
+        var item = (await _file.InvokedAsync($"class P {{ object R = new System.Text.RegularExpressions.Regex({pattern}); }}")).The(label);
+
+        item.InsertText.Should().Be(written);
+        item.FilterText.Should().Be(written);
+        item.Detail.Should().NotBeNullOrEmpty("the words beside it say what it is");
+        var resolved = await _file.ResolveAsync(item, default);
+        resolved.InsertText.Should().Be(written);
+        resolved.Detail.Should().Be(item.Detail, "it has no signature");
+        resolved.Documentation.Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task AGroupOfARegularExpression_PutsTheCaretInIt()
+    {
+        var item = (await _file.InvokedAsync("class P { object R = new System.Text.RegularExpressions.Regex(@\"a|\"); }")).The("(?<  name  >  subexpression  )");
+
+        item.Snippet!.Body.Should().Be("(?<$0>)");
+        item.CommitCharacters.Should().BeNull("what is typed next would go in the group");
+    }
+
+    /// <summary>Roslyn's own snippets say what they write where a type says its namespace, and the editor has its own.</summary>
+    [Fact]
+    public async Task RoslynsSnippets_AreNotOffered()
+    {
+        (await _file.InvokedAsync("class P { void M() { c| } }")).Labels().Should().NotContain("cw");
+        (await _file.InvokedAsync("class P { void M(int[] a) { a.| } }")).Labels().Should().NotContain("foreach");
     }
 
     /// <summary>Accepting one adds a <c>using</c> at the top of the file, and an entry writes on its own line.</summary>
