@@ -148,7 +148,7 @@ public sealed partial class PhotonHost
         var look = SortPlacement.Look(_theme.Sortable, own);
         lift.LiftedOpacity = look.LiftedOpacity!.Value;
         lift.CopyOpacity = look.CopyOpacity!.Value;
-        lift.CopyShadow = _theme.Elevation(look.CopyElevation!.Value);
+        lift.CopyShadows = _theme.Elevation(look.CopyElevation!.Value);
         lift.MaxLean = look.MaxLean!.Value;
         sort.Lift = lift;
         sort.Active = true;

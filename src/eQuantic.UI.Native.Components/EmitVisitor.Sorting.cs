@@ -60,10 +60,11 @@ internal sealed partial class EmitVisitor
         var bounds = s.Node.Bounds;
         var copy = new DisplayListBuilder();
         copy.PushTransform(transform);
-        // The shadow of the source list's look (#1602): the theme's for its elevation level, in this frame's mode.
-        if (lift.CopyShadow is { IsNone: false } shadow)
-            copy.ShadowRRect(new RRect(bounds, CornerOf(s.Node)), shadow.OffsetY, shadow.Blur, shadow.Spread,
-                shadow.Color.Resolve(s.Mode, s.Contrast));
+        // The shadows of the source list's look (#1602): the theme's for its elevation level, in this frame's mode.
+        var lifted = new RRect(bounds, CornerOf(s.Node));
+        var shadows = ShadowLayer.Of(s.Theme, 0, lift.CopyShadows, s.Mode, s.Contrast);
+        ShadowLayer.Paint(copy, lifted, shadows, inner: false);
+        ShadowLayer.Paint(copy, lifted, shadows, inner: true);
         var still = s with
         {
             Input = new InputSink(new FrameRegions()),

@@ -29,16 +29,10 @@ public enum GlideChannel
 
     ScaleY,
 
-    /// <summary>The elevation's shadow, resolved from the theme: its offset, blur, spread and colour.</summary>
-    ElevationOffsetY,
+    /// <summary>A shadow of the box's list: its offsets, blur, spread and colour, at twice its position among the shadows
+    /// of its kind, plus one for an inner one.</summary>
+    ShadowOffsetX,
 
-    ElevationBlur,
-
-    ElevationSpread,
-
-    ElevationColor,
-
-    /// <summary>A custom shadow, at its index among the shadows the box draws.</summary>
     ShadowOffsetY,
 
     ShadowBlur,

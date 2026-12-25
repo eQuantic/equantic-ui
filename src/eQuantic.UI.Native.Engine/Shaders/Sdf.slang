@@ -14,7 +14,7 @@ struct DrawUniforms
     float4 colorA;    // sRGB 0..1 straight alpha (solid / gradient start)
     float4 colorB;    // sRGB 0..1 straight alpha (gradient end)
     float4 gradient;  // start.x, start.y, end.x, end.y (LOCAL space)
-    float4 flags;     // x: 0 fill | 1 stroke | 2 shadow · y: 0 solid | 1 linear | 2 radial | 3 linear table | 4 radial table · z: 1 = clipped · w: 1 = premultiplied stops
+    float4 flags;     // x: 0 fill | 1 stroke | 2 outer shadow | 3 annular | 4 inner shadow · y: 0 solid | 1 linear | 2 radial | 3 linear table | 4 radial table · z: 1 = clipped · w: 1 = premultiplied stops
     float4 clipRect;  // DEVICE-space clip: center.x, center.y, halfSize.w, halfSize.h
     float4 clipRadii; // tl, tr, br, bl
 };
@@ -128,6 +128,62 @@ float sdRoundedRect(float2 p, float2 halfSize, float4 radii)
     return outside + inside - r;
 }
 
+// Sdf.Erf — Abramowitz and Stegun 7.1.27.
+float erfApprox(float x)
+{
+    float a = abs(x);
+    float d = 1.0 + a * (0.278393 + a * (0.230389 + a * (0.000972 + a * 0.078108)));
+    d *= d;
+    d *= d;
+    float r = 1.0 - 1.0 / d;
+    return x < 0.0 ? -r : r;
+}
+
+float cornerInset(float radius, float depth)
+{
+    if (radius <= 0.0 || depth <= 0.0) return 0.0;
+    float d = min(depth, radius);
+    return radius - sqrt(max(0.0, radius * radius - d * d));
+}
+
+// Sdf.ShadowCoverage (#2482): the rounded rectangle blurred by a Gaussian of σ = blur/2 — a rectangle's closed form, or
+// eight rows summed, each a closed form along x. Radii are tl, tr, br, bl; everything local but deviceScale.
+float shadowCoverage(float2 p, float2 halfSize, float4 radii, float blur, float deviceScale)
+{
+    if (halfSize.x <= 0.0 || halfSize.y <= 0.0) return 0.0;
+    if (blur <= 0.0) return clamp(0.5 - sdRoundedRect(p, halfSize, radii) * deviceScale, 0.0, 1.0);
+
+    float sigma = max(blur * deviceScale / 2.0, 0.28867513) / deviceScale;
+    float k = 1.0 / (sigma * 1.41421356);
+    if (radii.x <= 0.0 && radii.y <= 0.0 && radii.z <= 0.0 && radii.w <= 0.0)
+    {
+        return 0.25 * (erfApprox((halfSize.x - p.x) * k) - erfApprox((-halfSize.x - p.x) * k))
+                    * (erfApprox((halfSize.y - p.y) * k) - erfApprox((-halfSize.y - p.y) * k));
+    }
+
+    float top = max(-halfSize.y, p.y - 3.0 * sigma);
+    float bottom = min(halfSize.y, p.y + 3.0 * sigma);
+    if (bottom <= top) return 0.0;
+
+    float rowStep = (bottom - top) / 8.0;
+    float sum = 0.0;
+    float previous = erfApprox((top - p.y) * k);
+    for (int i = 0; i < 8; i++)
+    {
+        float next = erfApprox((top + rowStep * (float(i) + 1.0) - p.y) * k);
+        float y = top + rowStep * (float(i) + 0.5);
+        float left = -halfSize.x + max(
+            cornerInset(radii.x, radii.x - halfSize.y - y),
+            cornerInset(radii.w, y - (halfSize.y - radii.w)));
+        float right = halfSize.x - max(
+            cornerInset(radii.y, radii.y - halfSize.y - y),
+            cornerInset(radii.z, y - (halfSize.y - radii.z)));
+        sum += (next - previous) * (erfApprox((right - p.x) * k) - erfApprox((left - p.x) * k));
+        previous = next;
+    }
+    return 0.25 * sum;
+}
+
 // Sdf.AnnularSector — the W1 ring-slice primitive. EXACT transliteration of the normative C#:
 // fold to the sector's symmetric half, then either the radial/edge-line max (angularly inside the
 // inset wedge) or the distance to the inset edge segment; rounding is an euclidean inset + subtract.
@@ -187,36 +243,31 @@ float4 sdf_fragment(float4 position: SV_Position) : SV_Target
         pixel.x * u.inv0.x + pixel.y * u.inv0.y + u.inv0.z,
         pixel.x * u.inv1.x + pixel.y * u.inv1.y + u.inv1.z);
 
-    // flags.x: 0 fill · 1 stroke · 2 shadow · 3 ANNULAR SECTOR (radii slots carry its params).
-    float d;
-    if (u.flags.x > 2.5 && u.flags.x < 3.5)
+    // flags.x: 0 fill · 1 stroke · 2 outer shadow · 3 ANNULAR SECTOR (radii slots carry its params) · 4 inner shadow.
+    float coverage;
+    if (u.flags.x > 1.5 && (u.flags.x < 2.5 || u.flags.x > 3.5))
     {
-        d = sdAnnularSector(local - u.rect.xy, u.radii.x, u.rect.z, u.radii.y, u.radii.z, u.radii.w);
+        // A shadow (#2482): rect and radii are its blurred shape, colorB and gradient the box it is cut against.
+        float inside = clamp(0.5 - sdRoundedRect(local - u.colorB.xy, u.colorB.zw, u.gradient) * u.inv0.w, 0.0, 1.0);
+        bool inner = u.flags.x > 3.5;
+        float cut = inner ? inside : 1.0 - inside;
+        if (cut <= 0.0) discard;
+        float shadow = shadowCoverage(local - u.rect.xy, u.rect.zw, u.radii, u.inv1.w, u.inv0.w);
+        coverage = (inner ? 1.0 - shadow : shadow) * cut;
     }
     else
     {
-        d = sdRoundedRect(local - u.rect.xy, u.rect.zw, u.radii);
-        if (u.flags.x > 0.5 && u.flags.x < 1.5)
-            d = abs(d) - u.inv1.w / 2.0;  // Sdf.Stroke — centered band
-    }
-
-    float coverage;
-    if (u.flags.x > 1.5 && u.flags.x < 2.5)
-    {
-        // Sdf.ShadowCoverage (§05): 1 − smoothstep(−1.5σ, +1.5σ, d), σ = blur/2 — device-scaled.
-        float sigma = u.inv1.w * u.inv0.w / 2.0;
-        if (sigma <= 0.0)
+        float d;
+        if (u.flags.x > 2.5)
         {
-            coverage = clamp(0.5 - d * u.inv0.w, 0.0, 1.0);
+            d = sdAnnularSector(local - u.rect.xy, u.radii.x, u.rect.z, u.radii.y, u.radii.z, u.radii.w);
         }
         else
         {
-            float t = clamp((d * u.inv0.w + 1.5 * sigma) / (3.0 * sigma), 0.0, 1.0);
-            coverage = 1.0 - t * t * (3.0 - 2.0 * t);
+            d = sdRoundedRect(local - u.rect.xy, u.rect.zw, u.radii);
+            if (u.flags.x > 0.5 && u.flags.x < 1.5)
+                d = abs(d) - u.inv1.w / 2.0;  // Sdf.Stroke — centered band
         }
-    }
-    else
-    {
         coverage = clamp(0.5 - d * u.inv0.w, 0.0, 1.0);  // Sdf.Coverage, device-scaled
     }
     if (coverage <= 0.0) discard;

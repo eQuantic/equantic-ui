@@ -13,10 +13,8 @@ namespace eQuantic.UI.Native.Components;
 /// function list the web lowers (translate, rotate, scale) as CSS blends it;</item>
 /// <item>a colour blends in sRGB, premultiplied by its alpha, as <c>color-mix(in srgb)</c> does: white at half toward nothing is
 /// white at half alpha, not the grey a straight blend from transparent black makes;</item>
-/// <item>a shadow list is paired by position and padded with transparent shadows of no size, as CSS pads two it
-/// interpolates; where an inset and an outset one meet, the target's kind wins. Photon draws an inset shadow as the inner
-/// top highlight only (<see cref="BoxStyle.InsetHighlight"/>), so an inset layer blends its COLOUR and keeps the
-/// highlight's hairline geometry;</item>
+/// <item>a shadow list is paired by kind (outer, inner) and then by position and padded with transparent shadows of no
+/// size, as CSS pads two it interpolates;</item>
 /// <item>what the box does not state blends from what the web calls <c>currentcolor</c> and <c>transparent</c>: a foreground
 /// from the one the box inherits, a border from the foreground the box is drawn in, a fill from nothing.</item>
 /// </list>
@@ -168,56 +166,37 @@ internal readonly struct CollapsedLook
 
     // ---- the shadows ----------------------------------------------------------------------------
 
-    /// <summary>One layer of the box's shadow, in the order the box draws them: the elevation's, the custom one, the list,
-    /// then the inset highlight.</summary>
-    private readonly record struct Layer(bool Inset, float OffsetY, float Blur, float Spread, Color Color)
-    {
-        /// <summary>A layer of no size and no colour, of the same kind as <paramref name="like"/>: what CSS pads a shorter list with.</summary>
-        internal static Layer Nothing(Layer like) => new(like.Inset, 0, 0, 0, Color.Transparent);
-    }
-
-    private List<Layer> Layers(int elevation, ShadowSpec? shadow, IReadOnlyList<ShadowSpec>? shadows, ColorToken? inset)
-    {
-        var layers = new List<Layer>();
-        if (elevation > 0 && _theme.Elevation(elevation) is { IsNone: false } depth) layers.Add(From(depth));
-        if (shadow is { IsNone: false } one) layers.Add(From(one));
-        if (shadows is not null)
-            foreach (var entry in shadows)
-                if (!entry.IsNone) layers.Add(From(entry));
-        if (inset is { } highlight) layers.Add(new Layer(true, 1, 0, 0, highlight.Resolve(_mode, _contrast)));
-        return layers;
-    }
-
-    private Layer From(ShadowSpec spec) =>
-        new(false, spec.OffsetY, spec.Blur, spec.Spread, spec.Color.Resolve(_mode, _contrast));
-
     /// <summary>
-    /// The box's shadow on its way from its own list to the collapsed one, paired by position. The collapsed list is what the
-    /// diff makes of the box's own, as a state's is: the diff's elevation over the box's, its shadows REPLACING the box's
-    /// custom ones, the highlight staying. The result is written as the box's elevation (none), custom shadow (none), custom
-    /// list and highlight. A box with no shadow on either side is left as it is: nothing to blend.
+    /// The box's shadow on its way from its own list to the collapsed one, paired by kind and then by position, the shorter
+    /// padded with transparent shadows of no size. The collapsed list is what the diff makes of the box's own, as a state's
+    /// is: the diff's elevation over the box's, its shadows REPLACING the box's own. The result is written as the box's own
+    /// list, with no elevation. A box with no shadow on either side is left as it is: nothing to blend.
     /// </summary>
     private BoxStyle Shadows(in BoxStyle style)
     {
         var elevation = _collapsed.Elevation ?? _resting.Elevation;
-        var resting = Layers(_resting.Elevation, _resting.Shadow, _resting.Shadows, _resting.InsetHighlight);
-        var collapsed = _collapsed.Shadows is { } replaced
-            ? Layers(elevation, null, replaced, _resting.InsetHighlight)
-            : Layers(elevation, _resting.Shadow, _resting.Shadows, _resting.InsetHighlight);
-        var count = Math.Max(resting.Count, collapsed.Count);
-        if (count == 0) return style;
+        var resting = ShadowLayer.Of(_theme, _resting.Elevation, _resting.Shadows, _mode, _contrast);
+        var collapsed = ShadowLayer.Of(_theme, elevation, _collapsed.Shadows ?? _resting.Shadows, _mode, _contrast);
+        if (resting.Count == 0 && collapsed.Count == 0) return style;
 
-        var shadows = new List<ShadowSpec>(count);
-        ColorToken? highlight = null;
-        for (var index = 0; index < count; index++)
+        var shadows = new List<ShadowSpec>(Math.Max(resting.Count, collapsed.Count));
+        foreach (var inner in (ReadOnlySpan<bool>)[false, true])
         {
-            var to = index < collapsed.Count ? collapsed[index] : Layer.Nothing(resting[index]);
-            var from = index < resting.Count ? resting[index] : Layer.Nothing(to);
-            var color = new ColorToken(Mix(to.Color, from.Color));
-            if (to.Inset) highlight = color;
-            else shadows.Add(new ShadowSpec(Blend(from.OffsetY, to.OffsetY), Blend(from.Blur, to.Blur),
-                Blend(from.Spread, to.Spread), color));
+            var from = resting.Where(layer => layer.Inner == inner).ToList();
+            var to = collapsed.Where(layer => layer.Inner == inner).ToList();
+            for (var index = 0; index < Math.Max(from.Count, to.Count); index++)
+            {
+                var target = index < to.Count ? to[index] : Nothing(from[index]);
+                var start = index < from.Count ? from[index] : Nothing(target);
+                shadows.Add(new ShadowSpec(Blend(start.OffsetX, target.OffsetX), Blend(start.OffsetY, target.OffsetY),
+                    Blend(start.Blur, target.Blur), Blend(start.Spread, target.Spread),
+                    new ColorToken(Mix(target.Color, start.Color))) { Inner = inner });
+            }
         }
-        return style with { Elevation = 0, Shadow = null, Shadows = shadows, InsetHighlight = highlight };
+        return style with { Elevation = 0, Shadows = shadows };
     }
+
+    /// <summary>A layer of no size and no colour, of the same kind as <paramref name="like"/>: what CSS pads a shorter list
+    /// with.</summary>
+    private static ShadowLayer Nothing(ShadowLayer like) => new(like.Inner, 0, 0, 0, 0, Color.Transparent);
 }

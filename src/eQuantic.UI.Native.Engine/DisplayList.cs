@@ -191,6 +191,13 @@ public readonly record struct DrawCommand
             new Size(Shape.Radii.TopLeft, Shape.Radii.TopRight), Shape.Radii.BottomRight > 0, Shape.Radii.BottomLeft > 0)
         : default;
 
+    /// <summary>The shadow a <see cref="DrawCommandKind.ShadowRRect"/> paints (#2482), read from the slots its kind reuses,
+    /// its blurred shape derived from <see cref="Shape"/>, the box it is cut against; null for every other kind.</summary>
+    public ShadowCast? Shadow => Kind == DrawCommandKind.ShadowRRect
+        ? new ShadowCast(Paint.GradientStart, StrokeWidth, Paint.GradientEnd.X, Paint.GradientEnd.Y > 0,
+            Sdf.ShadowShape(Shape, Paint.GradientStart, Paint.GradientEnd.X, Paint.GradientEnd.Y > 0))
+        : null;
+
     /// <summary>The mask of a <see cref="DrawCommandKind.BeginLayer"/> that carries one (#1938), read from the slots
     /// it reuses; null for every other command, and for a plain group layer, whose paint stays solid.</summary>
     public LayerOpacityMask? OpacityMask => Kind == DrawCommandKind.BeginLayer && Paint.Kind != PaintKind.Solid
@@ -285,15 +292,18 @@ public sealed class DisplayList
     /// transform covers.</summary>
     private static Bounds Reach(in DrawCommand command)
     {
-        var beyond = command.Kind switch
+        var painted = command.Shape.Rect;
+        var beyond = command.Kind == DrawCommandKind.StrokeRRect ? MathF.Max(0, command.StrokeWidth) / 2 : 0f;
+        // An outer shadow paints its blurred shape out to three standard deviations, one and a half blurs; an inner one
+        // paints inside its box alone.
+        if (command.Shadow is { Inner: false } cast)
         {
-            DrawCommandKind.StrokeRRect => MathF.Max(0, command.StrokeWidth) / 2,
-            DrawCommandKind.ShadowRRect => MathF.Max(0, command.StrokeWidth),
-            _ => 0f,
-        };
+            painted = cast.Shape.Rect;
+            beyond = MathF.Max(0, cast.Blur) * 1.5f;
+        }
         var scale = command.Transform.AverageScale();
         var ramp = scale > 0 ? 0.5f / scale : 0f;
-        var device = command.Transform.TransformBounds(command.Shape.Rect.Inflate(beyond + ramp));
+        var device = command.Transform.TransformBounds(painted.Inflate(beyond + ramp));
         var reach = new Bounds(device.Left - 1, device.Top - 1, device.Right + 1, device.Bottom + 1);
         if (command.Clip is { } clip)
             reach = reach.Cut(new Bounds(clip.Rect.Left - 1, clip.Rect.Top - 1, clip.Rect.Right + 1, clip.Rect.Bottom + 1));
@@ -570,27 +580,29 @@ public sealed class DisplayListBuilder
     }
 
     /// <summary>
-    /// Records the §05 analytic shadow for <paramref name="shape"/>: the shadow shape is the rrect
-    /// offset by <paramref name="offsetY"/> and inflated by <paramref name="spread"/> (baked here);
-    /// <paramref name="blur"/> rides the StrokeWidth slot. Draw it BEFORE the shape's fill.
+    /// Records one shadow of <paramref name="box"/> (#2482), painted by <see cref="Sdf.ShadowCoverage"/> over
+    /// <see cref="Sdf.ShadowShape"/>. An outer one is painted outside <paramref name="box"/> alone, which is the box's own
+    /// edge; an <paramref name="inner"/> one inside it alone, which is then the box inside its border (the padding box).
+    /// The offsets are physical, <paramref name="blur"/> below zero draws as zero. Draw an outer one BEFORE the box's fill
+    /// and an inner one over every layer of the fill and under the border, the first of a list last.
     /// </summary>
-    public void ShadowRRect(in RRect shape, float offsetY, float blur, float spread, Color color)
-    {
-        var rect = new Rect(shape.Rect.X, shape.Rect.Y + offsetY, shape.Rect.Width, shape.Rect.Height)
-            .Inflate(spread);
-        var radii = new CornerRadii(
-            shape.Radii.TopLeft + spread, shape.Radii.TopRight + spread,
-            shape.Radii.BottomRight + spread, shape.Radii.BottomLeft + spread);
+    public void ShadowRRect(in RRect box, float offsetX, float offsetY, float blur, float spread, Color color,
+        bool inner = false) =>
         _commands.Add(new DrawCommand
         {
             Kind = DrawCommandKind.ShadowRRect,
-            Shape = new RRect(rect, radii).Normalized(),
-            Paint = Paint.Solid(color),
-            StrokeWidth = blur,
+            Shape = box.Normalized(),
+            // The offset and the spread ride the slots a solid paint leaves free, as a tiled texture's tiling does:
+            // the box is a rounded rectangle of eight floats and the shadow's own shape is derived from it.
+            Paint = Paint.Solid(color) with
+            {
+                GradientStart = new Point(offsetX, offsetY),
+                GradientEnd = new Point(spread, inner ? 1 : 0),
+            },
+            StrokeWidth = MathF.Max(0, blur),
             Transform = _current,
             Clip = _clip,
         });
-    }
 
     /// <summary>
     /// Records a frosted-glass region: everything drawn so far blurs by <paramref name="radius"/>

@@ -76,18 +76,18 @@ public sealed class TransitionClock
     }
 
     /// <summary>
-    /// How many custom shadows <paramref name="at"/> drew the last frame it was drawn, or null the
+    /// How many shadows of each kind <paramref name="at"/> drew the last frame it was drawn, or null the
     /// first time. A list that grows seeds its new positions at nothing, so they glide in instead of
     /// mounting at their target, and one that shrinks keeps drawing the positions it lost until they
     /// have glided out: CSS pads the shorter of two <c>box-shadow</c> lists with transparent shadows,
-    /// and the custom shadows glide the same way (#508).
+    /// and a box's shadows glide the same way (#508, #2482).
     /// </summary>
-    public int? ShadowsDrawn(Element? at) => NodeStates.Find<TransitionState>(at)?.ShadowsDrawn;
+    public (int Outer, int Inner)? ShadowsDrawn(Element? at) => NodeStates.Find<TransitionState>(at)?.ShadowsDrawn;
 
-    /// <summary>The count <see cref="ShadowsDrawn"/> answers next frame.</summary>
-    public void RememberShadowsDrawn(Element? at, int count)
+    /// <summary>The counts <see cref="ShadowsDrawn"/> answers next frame.</summary>
+    public void RememberShadowsDrawn(Element? at, int outer, int inner)
     {
-        if (NodeStates.For<TransitionState>(at) is { } state) state.ShadowsDrawn = count;
+        if (NodeStates.For<TransitionState>(at) is { } state) state.ShadowsDrawn = (outer, inner);
     }
 
     /// <summary>The value a track is gliding TOWARD, or null when it has none — what a member that

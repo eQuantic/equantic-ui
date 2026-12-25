@@ -330,6 +330,19 @@ public sealed class ReferenceBackend : IRenderBackend
         });
     }
 
+    /// <summary>A shadow at a pixel (#2482): the blurred shape outside its box for an outer one, the rest of the box for an
+    /// inner one. <paramref name="boxDistance"/> is the pixel's device distance to the box.</summary>
+    private static float ShadowedCoverage(Point local, float boxDistance, in ShadowCast cast, float scale)
+    {
+        var inside = Sdf.Coverage(boxDistance);
+        var cut = cast.Inner ? inside : 1 - inside;
+        if (cut <= 0) return 0; // most of a card's area: nothing left to blur
+        var rect = cast.Shape.Rect;
+        var shadow = Sdf.ShadowCoverage(local - rect.Center, new Size(rect.Width / 2, rect.Height / 2), cast.Shape.Radii,
+            cast.Blur, scale);
+        return (cast.Inner ? 1 - shadow : shadow) * cut;
+    }
+
     private void RasterizeRRect(ReferenceSurface target, DrawCommand command)
     {
         var shape = command.Shape;
@@ -337,14 +350,17 @@ public sealed class ReferenceBackend : IRenderBackend
         var inverse = transform.Invert();
         if (inverse is null) return; // degenerate transform: zero-area shape, nothing to draw
 
-        // Device-space AABB of the (transformed) shape, padded for the AA ramp and stroke band.
-        var pad = 1f + command.Kind switch
+        // Device-space AABB of the (transformed) shape, padded for the AA ramp and stroke band; an outer shadow's is its
+        // blurred shape out to three standard deviations (#2482), and an inner one's its box.
+        var cast = command.Shadow;
+        var painted = shape.Rect;
+        var pad = 1f + (command.Kind == DrawCommandKind.StrokeRRect ? command.StrokeWidth / 2 : 0f);
+        if (cast is { Inner: false } outer)
         {
-            DrawCommandKind.StrokeRRect => command.StrokeWidth / 2,
-            DrawCommandKind.ShadowRRect => command.StrokeWidth * 1.5f, // the falloff's 1.5σ·2 reach
-            _ => 0f,
-        };
-        var bounds = transform.TransformBounds(shape.Rect.Inflate(pad));
+            painted = outer.Shape.Rect;
+            pad = 1f + outer.Blur * 1.5f;
+        }
+        var bounds = transform.TransformBounds(painted.Inflate(pad));
         if (command.Clip is { } clipBounds) bounds = bounds.Intersect(clipBounds.Rect.Inflate(1));
         if (bounds.IsEmpty) return;
         var x0 = Math.Max(0, (int)MathF.Floor(bounds.Left));
@@ -377,8 +393,8 @@ public sealed class ReferenceBackend : IRenderBackend
                 if (command.Kind == DrawCommandKind.StrokeRRect)
                     d = Sdf.Stroke(d, command.StrokeWidth);
 
-                var coverage = command.Kind == DrawCommandKind.ShadowRRect
-                    ? Sdf.ShadowCoverage(d * scale, command.StrokeWidth * scale)
+                var coverage = cast is { } shadow
+                    ? ShadowedCoverage(local, d * scale, shadow, scale)
                     : Sdf.Coverage(d * scale);
                 if (coverage <= 0) continue;
 
