@@ -8,7 +8,7 @@ namespace eQuantic.UI.Native.Shell.Windows;
 /// two capabilities that hand something over, <see cref="WindowsWorkspace"/> and
 /// <see cref="WindowsLinks"/>.
 /// </summary>
-internal static unsafe class ShellOpen
+internal static unsafe partial class ShellOpen
 {
     private const uint SEE_MASK_NOASYNC = 0x00000100;
     private const uint SEE_MASK_FLAG_NO_UI = 0x00000400;
@@ -34,8 +34,8 @@ internal static unsafe class ShellOpen
         public IntPtr Process;
     }
 
-    [DllImport("shell32.dll", EntryPoint = "ShellExecuteExW")]
-    private static extern int ShellExecuteEx(SHELLEXECUTEINFOW* info);
+    [LibraryImport("shell32.dll", EntryPoint = "ShellExecuteExW")]
+    private static partial int ShellExecuteEx(SHELLEXECUTEINFOW* info);
 
     /// <summary>Hands <paramref name="target"/>, a rooted path or an absolute URL, to the shell, and
     /// answers whether the shell took it.</summary>
