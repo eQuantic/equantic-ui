@@ -300,7 +300,7 @@ and in the browser on the frame ticker, and SHALL build no component of the page
 
 A Hero's `placeholder` builder SHALL be called once when a flight to it starts, with a `HeroPlaceholder` holding the
 Hero's size and a node that draws its child's picture, and its answer SHALL be drawn at the Hero's place, in the page's
-own paint order, laid out at the Hero's box, until the flight lands. The answer SHALL take no pointer and be hidden from
+own paint order, laid out at the Hero's box and cut by the boxes that cut the Hero, until the flight lands. The answer SHALL take no pointer and be hidden from
 assistive technology. With a builder or without one, the child SHALL stay mounted at its place for the whole flight,
 drawn transparent, keeping its state, its semantics and its input. The size handed SHALL be the one the Hero is laid out
 at, whatever scales it. A placeholder that cannot be built or drawn SHALL be reported and left out, and the flight SHALL
@@ -331,6 +331,12 @@ go on and land.
 - **WHEN** a `Stack` holds the arriving Hero and a button above it, and a flight to the Hero with a `placeholder` is at
   100 ms
 - **THEN** the button is drawn over the placeholder
+
+#### Scenario: A placeholder in a box that clips
+
+- **WHEN** the arriving Hero, 480 tall, stands in a `ScrollView` or a `Box` that clips, 100 tall, and a flight to it with
+  a `placeholder` is at 100 ms
+- **THEN** the placeholder is seen in those 100 alone, on Photon and in the browser
 
 #### Scenario: The page renders during a flight
 

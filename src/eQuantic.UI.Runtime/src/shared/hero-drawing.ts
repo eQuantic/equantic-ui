@@ -6,7 +6,14 @@
  * focus, and which a screen reader hears none of.
  */
 
-import { shapeAround, shapeOnScreen, sizeOf, transformOf, UNMOVED } from '../dom/laid-out';
+import {
+  cutsOnlyInFlow,
+  shapeAround,
+  shapeOnScreen,
+  sizeOf,
+  transformOf,
+  UNMOVED,
+} from '../dom/laid-out';
 import { pictureOf, settle } from '../dom/picture';
 import { inheritedBeside, inheritedBy, wear, type Inherited } from '../dom/section-values';
 import { reportComponentFailure } from './component-boundary';
@@ -344,11 +351,15 @@ class Contained implements Shuttle {
  *
  * The page's writer knows its children by where they stand among their siblings, so the drawing steps out of the page
  * before a write and is back before the browser paints (`stepOut`, then the next `draw`).
+ *
+ * A scroller or a box that clips cuts it as it cuts the Hero: the one that would not is the one it is placed against for
+ * as long as it stands there, and a write finds that one as the page left it.
  */
 export class Placeholder {
   private readonly answer: Answer;
   private x = 0;
   private y = 0;
+  private cuts: HTMLElement | null = null;
 
   private constructor(node: HeroNode, picture: Picture, hero: Element, context: LoweringContext) {
     this.answer = new Answer([picture], hero, context);
@@ -385,6 +396,12 @@ export class Placeholder {
       element.after(stands);
       stands.style.zIndex = getComputedStyle(drawn).zIndex;
     }
+    const cuts = cutsOnlyInFlow(element);
+    if (cuts) {
+      this.release();
+      cuts.style.position = 'relative';
+      this.cuts = cuts;
+    }
     const laid = sizeOf(drawn);
     const size = shapeOnScreen(drawn) && laid.width > 0 && laid.height > 0 ? laid : box;
     putAt(stands, this.x, this.y, size);
@@ -406,10 +423,17 @@ export class Placeholder {
 
   stepOut(): void {
     this.answer.room.remove();
+    this.release();
   }
 
   dispose(): void {
     this.answer.dispose();
+    this.release();
+  }
+
+  private release(): void {
+    this.cuts?.style.removeProperty('position');
+    this.cuts = null;
   }
 }
 

@@ -441,7 +441,11 @@ over a header's picture stays over the placeholder too.
   index among its nodes, so an element it did not write may not stand among them while it writes: the placeholder steps
   out of the document right before each write (`before-write.ts`) and is back in the microtask after it
   (`after-write.ts`), before the browser paints. A value that moves inside the placeholder writes the placeholder alone,
-  and no such step is taken.
+  and no such step is taken. It is placed absolutely, and such an element is cut by none of the boxes between it and the
+  one it is placed against, so a scroller or a box that clips, which the SDK writes with no position, would let it out
+  over the page. The nearest one around the Hero is that box for as long as the placeholder stands in it, and is as the
+  page wrote it before every write and once the flight lands: the browser then cuts the placeholder as it cuts the Hero,
+  round corners included, and it adds nothing to what the page scrolls.
 - **On the web** again, what a page's nodes are owed after a write an answer's are owed too, a shuttle's as much as a
   placeholder's: a canvas is painted, a `LayoutBuilder` told its room and a layout of the app's own placed, by the same
   door a render and an animated builder's frame go through (`settle-after-write.ts`, #2751). What a builder answers for
