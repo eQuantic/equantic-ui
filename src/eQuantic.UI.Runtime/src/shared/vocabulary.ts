@@ -1408,8 +1408,14 @@ export abstract class Brush {
     return twinJson(this);
   }
 
-  /** Every colour the brush paints with, in its own order (C# `Brush.Colors`). */
-  abstract get colors(): ColorToken[];
+  /**
+   * Every colour the brush paints with, in its own order (C# `Brush.Colors`): the one a solid and a grid hold in `color`,
+   * and none for an image. A kind that holds its colours elsewhere answers for itself.
+   */
+  get colors(): ColorToken[] {
+    const { color } = this as { color?: ColorToken };
+    return color === undefined ? [] : [color];
+  }
 
   /** The same brush painting with `colors`, given in {@link colors}' order, everything else kept. */
   withColors(colors: readonly ColorToken[]): Brush {
@@ -1422,7 +1428,9 @@ export abstract class Brush {
   }
 
   /** The kind's half of {@link withColors}, handed as many colours as it paints with. */
-  protected abstract repaint(colors: readonly ColorToken[]): Brush;
+  protected repaint(colors: readonly ColorToken[]): Brush {
+    return colors.length === 0 ? this : patched(this, { color: colors[0] });
+  }
 
   /** The brush with every colour's alpha scaled by `opacity` (C# `Brush.WithOpacity`). */
   withOpacity(opacity: number): Brush {
@@ -1511,14 +1519,6 @@ export class SolidBrush extends Brush {
   constructor(color: ColorToken) {
     super();
     this.color = color;
-  }
-
-  get colors(): ColorToken[] {
-    return [this.color];
-  }
-
-  protected repaint(colors: readonly ColorToken[]): Brush {
-    return patched(this, { color: colors[0] });
   }
 }
 
@@ -1640,11 +1640,11 @@ export abstract class Gradient extends Brush {
     return this.stops.map((stop, i) => new GradientStop(stop.color, offsets[i]));
   }
 
-  get colors(): ColorToken[] {
+  override get colors(): ColorToken[] {
     return this.stops.map((stop) => stop.color);
   }
 
-  protected repaint(colors: readonly ColorToken[]): Brush {
+  protected override repaint(colors: readonly ColorToken[]): Brush {
     return patched(this, { stops: this.stops.map((stop, i) => new GradientStop(colors[i], stop.offset)) });
   }
 }
@@ -1746,7 +1746,7 @@ export class LayeredBrush extends Brush {
     (this as { layers: Brush[] }).layers = this.layers.map((layer) => patched(layer, placement));
   }
 
-  get colors(): ColorToken[] {
+  override get colors(): ColorToken[] {
     return this.layers.flatMap((layer) => layer.colors);
   }
 
@@ -1754,7 +1754,7 @@ export class LayeredBrush extends Brush {
     return patched(this, { layers: this.layers.map((layer) => layer.withOpacity(opacity)) });
   }
 
-  protected repaint(colors: readonly ColorToken[]): Brush {
+  protected override repaint(colors: readonly ColorToken[]): Brush {
     let taken = 0;
     const layers = this.layers.map((layer) => {
       const count = layer.colors.length;
@@ -1809,14 +1809,6 @@ export class GridPattern extends Pattern implements Settled {
     if (!(this.lineWidth > 0 && Number.isFinite(this.lineWidth))) {
       throw refusedSingle('LineWidth', this.lineWidth, "A grid's rule is a line in dp, a finite number above 0.");
     }
-  }
-
-  get colors(): ColorToken[] {
-    return [this.color];
-  }
-
-  protected repaint(colors: readonly ColorToken[]): Brush {
-    return patched(this, { color: colors[0] });
   }
 }
 
@@ -1975,7 +1967,7 @@ export class DrawingPattern extends ArtworkPattern {
     }
   }
 
-  get colors(): ColorToken[] {
+  override get colors(): ColorToken[] {
     return this.tint == null ? [] : [this.tint];
   }
 
@@ -1984,7 +1976,7 @@ export class DrawingPattern extends ArtworkPattern {
     return patched(this, { opacity: Math.min(Math.max(Math.fround(this.opacity * Math.fround(opacity)), 0), 1) });
   }
 
-  protected repaint(colors: readonly ColorToken[]): Brush {
+  protected override repaint(colors: readonly ColorToken[]): Brush {
     return this.tint == null ? this : patched(this, { tint: colors[0] });
   }
 }
@@ -2013,14 +2005,6 @@ export class ImagePattern extends ArtworkPattern {
     if (this.darkSource === '') {
       throw refusedValue('DarkSource', this.darkSource, EMPTY_SOURCE, String);
     }
-  }
-
-  get colors(): ColorToken[] {
-    return [];
-  }
-
-  protected repaint(): Brush {
-    return this;
   }
 }
 
