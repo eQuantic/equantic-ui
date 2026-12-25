@@ -7,9 +7,9 @@ namespace eQuantic.UI.Compiler.Services;
 /// is keyed by, the class that implements it, and how long one instance lives.
 /// </summary>
 /// <param name="Service">The interface, whose simple name is the key both sides agree on.</param>
-/// <param name="Implementation">The class the container builds, declared in source the build reads,
-/// or null when the registration hands the container something the browser cannot build: a factory
-/// or an instance, which are server code, or a class from an assembly the build has no source for.</param>
+/// <param name="Implementation">The class the container builds, declared in source the build reads or
+/// carried by the runtime, or null when the registration hands the container something the browser cannot
+/// build: a factory or an instance, which are server code, or a class from any other assembly.</param>
 /// <param name="Lifetime">The registry's word for the lifetime: <c>singleton</c>, <c>scoped</c> or
 /// <c>transient</c>, as the runtime's <c>ServiceLifetime</c> spells it.</param>
 /// <param name="OnlyIfAbsent">Whether it is a <c>TryAdd…</c>, which the container ignores when the

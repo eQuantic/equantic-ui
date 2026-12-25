@@ -20,13 +20,12 @@ import { SortPlacement$tiltRestMs } from '../shared/components/SortPlacement$til
 import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
 import { afterWrite } from '../shared/after-write';
 import { num, tokenValue } from '../shared/css-values';
-import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from '../shared/face-stacks';
-import { SPACE_STEPS, spaceVariable } from '../shared/space-steps';
 import { getPhotonTheme } from '../shared/photon-context';
 import type { SortableTheme } from '../shared/theme-slots';
 import type { ClickGuards } from './click-guard';
 import { followPointer, pointerDownDelegate } from './pointer-gesture';
 import { holdShortcuts } from './shortcuts';
+import { keepSectionValues } from './section-values';
 import { keepOnTop } from './top-layer';
 import { reducedMotion } from '../utils/reduced-motion';
 
@@ -54,11 +53,8 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
   }
   copy.setAttribute('aria-hidden', 'true');
   // Laid over the page outside the app's root, so what the item inherits from its ancestors comes with it.
-  const inherited = getComputedStyle(item);
+  keepSectionValues(item, copy);
   Object.assign(copy.style, {
-    font: inherited.font,
-    color: inherited.color,
-    direction: inherited.direction,
     position: 'fixed',
     left: `${box.left}px`,
     top: `${box.top}px`,
@@ -74,13 +70,6 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
     // never makes the copy trail the pointer.
     transition: 'rotate 0.1s ease-out',
   });
-  // The face variables too, which the mono text and the named faces inside read where they are used: a section's
-  // scope declares them on an element above the item (#2300), and outside it they would read the document's. The
-  // spacing variables the same (#2448): a step the item's gap and padding are written with is the section's rung.
-  for (const variable of [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE, ...SPACE_STEPS.map(spaceVariable)]) {
-    const value = inherited.getPropertyValue(variable).trim();
-    if (value) copy.style.setProperty(variable, value);
-  }
   item.ownerDocument.body.appendChild(copy);
   // Over the panel it is carried from too, which the browser draws over every z-index (#2806).
   keepOnTop(copy);

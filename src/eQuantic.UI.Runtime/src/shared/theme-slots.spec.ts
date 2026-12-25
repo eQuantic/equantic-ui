@@ -1,16 +1,39 @@
 import { describe, it, expect } from 'vitest';
 import { photonTheme } from './design-system.generated';
-import { AppThemeExtensions, ButtonTheme, ControlsTheme, DensityLadder, SizeLadder, mergeSlot } from './theme-slots';
+import { Color, ColorToken, CornerRadii, EdgeInsets } from './value-types';
+import {
+  AppThemeExtensions,
+  ButtonTheme,
+  ColorRoleExtensions,
+  ControlsTheme,
+  DensityLadder,
+  PartDiff,
+  PartStyle,
+  SizeLadder,
+  ThemeColor,
+  VariantStyles,
+  mergeSlot,
+  sheetTheme,
+  slotThemeColor,
+  slotToken,
+  wireToken,
+} from './theme-slots';
+import { BoxStyle, StyleDiff } from './vocabulary';
+import { hydrate } from '../utils/hydrate';
 
 // The twin of the C# slot records' Merge and of AppThemeExtensions.With: a slot given to With is laid over
 // the theme's own, member by member, so overriding one value keeps every other the design system set.
 describe('theme slots: With lays a slot over the theme, member by member', () => {
   it('keeps every member the given slot leaves null', () => {
-    const theme = AppThemeExtensions.with(photonTheme, null, new ButtonTheme({ minWidth: 88 }));
+    const stated = AppThemeExtensions.with(
+      photonTheme,
+      null,
+      new ButtonTheme({ minWidth: 64, container: new VariantStyles({ outline: new PartStyle({ borderWidth: 2 }) }) }),
+    );
+    const theme = AppThemeExtensions.with(stated, null, new ButtonTheme({ minWidth: 88 }));
 
     expect(theme.button?.minWidth).toBe(88);
-    expect(theme.button?.labelWeight).toBe(photonTheme.button?.labelWeight);
-    expect(theme.button?.outlineColor).toEqual(photonTheme.button?.outlineColor);
+    expect(theme.button?.container).toEqual(stated.button?.container);
     expect(theme.controls).toBe(photonTheme.controls);
   });
 
@@ -41,5 +64,349 @@ describe('theme slots: With lays a slot over the theme, member by member', () =>
     expect(SizeLadder.merge(new SizeLadder({ small: 1, large: 3 }), new SizeLadder({ large: 9 }))).toEqual(
       new SizeLadder({ small: 1, large: 9 }),
     );
+  });
+});
+
+// ---- a part's look (C# `ThemeColor`, `PartStyle`, `PartDiff`, `VariantStyles`; #2568) ---------------------------------------
+// The same cases as C#'s ColorOverTests, ThemeColorTests, PartStyleTests and VariantStylesTests: the browser's twin answers
+// what C# answers. The colours the bridge carries are held by `theme-bridge.spec.ts` against the fixture C# writes.
+
+const brand = new ColorToken({ r: 0x12, g: 0xab, b: 0x34, a: 255 }, { r: 0x56, g: 0xcd, b: 0x78, a: 255 });
+const light = (token: ColorToken | null) => token?.light;
+
+describe('Color.over: source-over of straight alpha, as C# Color.Over', () => {
+  it('weighs a translucent layer against an opaque colour, and both alphas against each other', () => {
+    expect(Color.over({ r: 255, g: 255, b: 255, a: 20 }, { r: 0x67, g: 0x50, b: 0xa4, a: 255 })).toEqual({ r: 115, g: 94, b: 171, a: 255 });
+    expect(Color.over({ r: 255, g: 255, b: 255, a: 128 }, { r: 0, g: 0, b: 0, a: 128 })).toEqual({ r: 170, g: 170, b: 170, a: 192 });
+  });
+
+  it('is the layer over nothing, and an opaque layer hides what is under it', () => {
+    const layer = { r: 10, g: 20, b: 30, a: 40 };
+    expect(Color.over(layer, Color.transparent)).toEqual(layer);
+    expect(Color.over(Color.transparent, { r: 1, g: 2, b: 3, a: 77 })).toEqual({ r: 1, g: 2, b: 3, a: 77 });
+    expect(Color.over({ r: 9, g: 8, b: 7, a: 255 }, { r: 1, g: 2, b: 3, a: 77 })).toEqual({ r: 9, g: 8, b: 7, a: 255 });
+  });
+
+  it('lays a token leg by leg, the More legs from the More legs', () => {
+    const layer = new ColorToken({ r: 255, g: 255, b: 255, a: 20 }, { r: 0, g: 0, b: 0, a: 20 }).withMore(
+      { r: 255, g: 255, b: 255, a: 60 },
+      { r: 0, g: 0, b: 0, a: 60 },
+    ).withMedium({ r: 255, g: 255, b: 255, a: 40 }, { r: 0, g: 0, b: 0, a: 40 });
+    const under = new ColorToken({ r: 0x67, g: 0x50, b: 0xa4, a: 255 }, { r: 0xd0, g: 0xbc, b: 0xff, a: 255 }).withMore(
+      { r: 0x30, g: 0x20, b: 0x70, a: 255 },
+      { r: 0xe0, g: 0xd0, b: 0xff, a: 255 },
+    ).withMedium({ r: 0x50, g: 0x38, b: 0x90, a: 255 }, { r: 0xd8, g: 0xc8, b: 0xff, a: 255 });
+    const over = layer.over(under);
+    expect(over.mediumLight).toEqual(Color.over(layer.mediumLight, under.mediumLight));
+    expect(over.light).toEqual(Color.over(layer.light, under.light));
+    expect(over.moreLight).toEqual(Color.over(layer.moreLight, under.moreLight));
+    expect(over.moreDark).toEqual(Color.over(layer.moreDark, under.moreDark));
+    expect(over.moreLight).not.toEqual(over.light);
+  });
+});
+
+describe('ThemeColor: a literal, a role or none, at an opacity and laid over another', () => {
+  it('resolves a literal to itself and a role to the theme member, for the variant it is drawn in or names', () => {
+    expect(ThemeColor.fromColorToken(brand).resolve(photonTheme, 'destructive')).toBe(brand);
+    expect(ThemeColor.fromColorRole('base').resolve(photonTheme)).toEqual(photonTheme.colors('primary').base);
+    expect(ThemeColor.fromColorRole('base').resolve(photonTheme, 'success')).toEqual(photonTheme.colors('success').base);
+    expect(ThemeColor.of('base', 'info').resolve(photonTheme, 'success')).toEqual(photonTheme.colors('info').base);
+    expect(ThemeColor.fromColorRole('borderStrong').resolve(photonTheme, 'success')).toEqual(photonTheme.borderStrong);
+    expect(ColorRoleExtensions.resolve('hover', photonTheme, 'primary')).toEqual(photonTheme.colors('primary').hover);
+  });
+
+  it('scales every leg by an opacity, and is the same value however it was reached', () => {
+    const role = ThemeColor.fromColorRole('onBase').withOpacity(Math.fround(0.08));
+    expect(role.resolve(photonTheme)).toEqual(photonTheme.colors('primary').onBase.withOpacity(Math.fround(0.08)));
+    expect(ThemeColor.fromColorRole('onBase').withOpacity(0.5).withOpacity(0.5).equals(ThemeColor.fromColorRole('onBase').withOpacity(0.25))).toBe(true);
+    expect(ThemeColor.fromColorToken(brand).withOpacity(0.5).equals(ThemeColor.fromColorToken(brand.withOpacity(0.5)))).toBe(true);
+  });
+
+  it('composites a layer over a role leg by leg, and scales a composite whole', () => {
+    const colours = photonTheme.colors('primary');
+    const state = ColorRoleExtensions.withOpacity('onBase', Math.fround(0.08)).over(ThemeColor.fromColorRole('base'));
+    expect(state.resolve(photonTheme)).toEqual(colours.onBase.withOpacity(Math.fround(0.08)).over(colours.base));
+    const composite = ThemeColor.fromColorRole('onBase').over(ThemeColor.fromColorRole('base')).withOpacity(0.5);
+    expect(composite.resolve(photonTheme)).toEqual(colours.onBase.over(colours.base).withOpacity(0.5));
+  });
+
+  it('answers null for none, which stays none under every operation, and compares by value', () => {
+    const role = ThemeColor.fromColorRole('base');
+    expect(ThemeColor.none.resolve(photonTheme)).toBeNull();
+    expect(ThemeColor.none.isNone).toBe(true);
+    expect(ThemeColor.none.withOpacity(0.5)).toBe(ThemeColor.none);
+    expect(ThemeColor.none.over(role)).toBe(role);
+    expect(role.over(ThemeColor.none)).toBe(role);
+    expect(role.equals(ThemeColor.fromColorRole('base'))).toBe(true);
+    expect(role.equals(ThemeColor.fromColorRole('onBase'))).toBe(false);
+    expect(ThemeColor.of('base', 'info').equals(role)).toBe(false);
+  });
+
+  it('is built by position, as C# constructs one, and refuses what C# does', () => {
+    const brand = photonTheme.surface;
+    const role = ThemeColor.fromColorRole('base');
+    expect(new ThemeColor(brand, null, null, null).equals(ThemeColor.fromColorToken(brand))).toBe(true);
+    expect(new ThemeColor(null, 'base', 'info', null).equals(ThemeColor.of('base', 'info'))).toBe(true);
+    expect(new ThemeColor(null, 'onBase', null, null, 0.5, role).equals(ThemeColor.fromColorRole('onBase').withOpacity(0.5).over(role))).toBe(true);
+    expect(new ThemeColor(null, null, null, ThemeColor.none).isNone).toBe(true);
+    expect(() => new ThemeColor(brand, 'base')).toThrow('not several of them');
+    expect(() => new ThemeColor(null, null, null, null, 0.5)).toThrow('no token, role or layer');
+    expect(() => new ThemeColor(null, null, 'info')).toThrow('no token, role or layer');
+    expect(() => new ThemeColor(null, null, null, null, 1, role)).toThrow('no token, role or layer');
+  });
+});
+
+describe('ThemeColor: a colour that crossed the wire is revived on its twin, however deep it nests', () => {
+  const role = (name: string, rest: Record<string, unknown> = {}) => ({ token: null, role: name, roleVariant: null, layer: null, opacity: 1, under: null, isNone: false, ...rest });
+
+  it('rebuilds the colour, the colour beneath it and the token of a literal, and holds the opacity as a single', () => {
+    const wire = JSON.parse(
+      JSON.stringify(
+        role('onBase', {
+          opacity: 0.08,
+          under: { ...role('base'), role: null, token: { light: { r: 1, g: 2, b: 3, a: 255 }, dark: { r: 4, g: 5, b: 6, a: 255 } }, under: role('surface') },
+        }),
+      ),
+    );
+
+    const colour = hydrate(wire, ThemeColor) as ThemeColor;
+
+    expect(colour).toBeInstanceOf(ThemeColor);
+    expect(colour.opacity).toBe(Math.fround(0.08));
+    expect(colour.under).toBeInstanceOf(ThemeColor);
+    expect(colour.under!.token).toBeInstanceOf(ColorToken);
+    expect(colour.under!.under).toBeInstanceOf(ThemeColor);
+    expect(colour.under!.under!.role).toBe('surface');
+    expect(colour.resolve(photonTheme)).not.toBeNull();
+  });
+
+  it('is none for a payload that states nothing, and a role for one that leaves the rest out', () => {
+    expect((hydrate({ token: null, role: null }, ThemeColor) as ThemeColor).isNone).toBe(true);
+    const bare = hydrate({ role: 'base' }, ThemeColor) as ThemeColor;
+    expect(bare.isNone).toBe(false);
+    expect(bare.under).toBeNull();
+    expect(bare.opacity).toBe(1);
+    expect(bare.equals(ThemeColor.fromColorRole('base'))).toBe(true);
+  });
+});
+
+describe('PartStyle: a look laid over a box, and over another look', () => {
+  const anatomy = new BoxStyle({ height: 44, borderWidth: 1 });
+  const lightOf = (token: unknown) => light(token as ColorToken | null);
+
+  it('sets what it states, keeps the rest and reads colours from the theme', () => {
+    const box = new PartStyle({
+      borderWidth: 2,
+      elevation: 1,
+      background: ThemeColor.fromColorRole('surface'),
+      hover: new PartDiff({ background: ThemeColor.fromColorRole('surfaceSubtle') }),
+    }).applyTo(anatomy as never, photonTheme) as BoxStyle;
+
+    expect(box.height).toEqual(anatomy.height);
+    expect(box.borderWidth).toBe(2);
+    expect(box.elevation).toBe(1);
+    expect(box.background).toBe(photonTheme.surface);
+    expect(box.hover).toBeInstanceOf(StyleDiff);
+    expect(box.hover?.background).toBe(photonTheme.surfaceSubtle);
+  });
+
+  it('takes the corners of its own over the theme\'s step over the box\'s, and erases a fill with none', () => {
+    const box = new BoxStyle({ background: photonTheme.surface });
+    expect((new PartStyle({ shape: 'large' }).applyTo(box as never, photonTheme) as BoxStyle).cornerRadius.topLeft).toBe(photonTheme.shape('large'));
+    expect((new PartStyle().applyTo(box as never, photonTheme) as BoxStyle).background).toBe(photonTheme.surface);
+    expect((new PartStyle({ background: ThemeColor.none }).applyTo(box as never, photonTheme) as BoxStyle).background).toBeNull();
+  });
+
+  it('has no width for an outline stated as none, rest and disabled, and keeps a width stated alone', () => {
+    for (const disabled of [false, true]) {
+      const none = new PartStyle({ borderColor: ThemeColor.none, borderWidth: 2 }).applyTo(anatomy as never, photonTheme, 'primary', disabled) as BoxStyle;
+      const overTheBox = new PartStyle({ borderColor: ThemeColor.none }).applyTo(anatomy as never, photonTheme, 'primary', disabled) as BoxStyle;
+      expect(none.borderWidth).toBe(0);
+      expect(overTheBox.borderWidth).toBe(0);
+      expect((new PartStyle({ borderWidth: 2 }).applyTo(anatomy as never, photonTheme, 'primary', disabled) as BoxStyle).borderWidth).toBe(2);
+      expect(
+        (new PartStyle({ borderColor: ThemeColor.fromColorRole('borderStrong') }).applyTo(anatomy as never, photonTheme, 'primary', disabled) as BoxStyle).borderWidth,
+      ).toBe(1);
+    }
+  });
+
+  it('merges a diff member by member, and a type rides the role it was written for', () => {
+    const recipe = new PartStyle({
+      background: ThemeColor.fromColorRole('base'),
+      role: 'label',
+      type: { size: 13, lineHeight: 16.5, weight: 'semiBold', tracking: 0.1, maxScale: 1.3 } as never,
+      hover: new PartDiff({ background: ThemeColor.fromColorRole('hover'), elevation: 1 }),
+    });
+    const merged = PartStyle.merge(recipe, new PartStyle({ hover: new PartDiff({ elevation: 3 }) }))!;
+    expect(merged.hover?.elevation).toBe(3);
+    expect(merged.hover?.background?.equals(ThemeColor.fromColorRole('hover'))).toBe(true);
+    expect(merged.type).toBe(recipe.type);
+    expect(PartStyle.merge(recipe, new PartStyle({ role: 'caption' }))!.type).toBeNull();
+  });
+
+  it('lets a nearer step of the scale win over corners stated beneath it', () => {
+    const cornered = new PartStyle({ cornerRadius: new CornerRadii(4), shape: 'small' });
+    const stepped = PartStyle.merge(cornered, new PartStyle({ shape: 'full' }))!;
+    expect(stepped.cornerRadius).toBeNull();
+    expect(stepped.applyTo({} as never, photonTheme).cornerRadius).toEqual(new CornerRadii(photonTheme.shape('full')));
+    const kept = PartStyle.merge(cornered, new PartStyle({ borderWidth: 1 }))!;
+    expect(kept.cornerRadius).toBe(cornered.cornerRadius);
+    const both = PartStyle.merge(cornered, new PartStyle({ shape: 'full', cornerRadius: new CornerRadii(7) }))!;
+    expect(both.cornerRadius).toEqual(new CornerRadii(7));
+  });
+
+  it('dims a disabled look that states none by the theme\'s opacity, and has no state either way', () => {
+    const look = new PartStyle({
+      background: ThemeColor.fromColorRole('base'),
+      foreground: ThemeColor.fromColorRole('onBase'),
+      hover: new PartDiff({ background: ThemeColor.fromColorRole('hover') }),
+      pressed: new PartDiff({ background: ThemeColor.fromColorRole('pressed') }),
+    });
+    const box = look.applyTo(anatomy as never, photonTheme, 'primary', true) as BoxStyle;
+    expect(box.background).toEqual(photonTheme.colors('primary').base.withOpacity(photonTheme.disabledOpacity));
+    expect(box.foreground).toEqual(photonTheme.colors('primary').onBase.withOpacity(photonTheme.disabledOpacity));
+    expect(box.hover ?? null).toBeNull();
+    expect(box.pressed ?? null).toBeNull();
+    expect((look.applyTo(anatomy as never, photonTheme) as BoxStyle).hover).toBeInstanceOf(StyleDiff);
+  });
+
+  it('lays a stated disabled diff over the look at rest, and a recipe with no fill stays without one', () => {
+    const look = new PartStyle({
+      background: ThemeColor.fromColorRole('base'),
+      foreground: ThemeColor.fromColorRole('onBase'),
+      elevation: 1,
+      disabled: new PartDiff({ background: ThemeColor.fromColorRole('textPrimary').withOpacity(0.1), elevation: 0 }),
+    });
+    const box = look.applyTo(anatomy as never, photonTheme, 'primary', true) as BoxStyle;
+    expect(lightOf(box.background)).toEqual(light(photonTheme.textPrimary.withOpacity(0.1)));
+    expect(box.elevation).toBe(0);
+    expect(box.foreground).toEqual(photonTheme.colors('primary').onBase);
+
+    const quiet = new PartStyle({ foreground: ThemeColor.fromColorRole('onBase'), disabled: new PartDiff({ foreground: ThemeColor.fromColorRole('textMuted') }) });
+    const quietBox = quiet.applyTo(anatomy as never, photonTheme, 'primary', true) as BoxStyle;
+    expect(quietBox.background ?? null).toBeNull();
+    expect(quietBox.foreground).toBe(photonTheme.textMuted);
+  });
+});
+
+describe('VariantStyles: a look per variant under one for all', () => {
+  it('reads a variant\'s own member over `all`, never null, and puts a look in every variant with `every`', () => {
+    const table = new VariantStyles({ all: new PartStyle({ role: 'label', borderWidth: 1 }), outline: new PartStyle({ borderWidth: 2 }) });
+    expect(table.of('outline').borderWidth).toBe(2);
+    expect(table.of('outline').role).toBe('label');
+    expect(table.of('ghost').borderWidth).toBe(1);
+    expect(new VariantStyles().of('ghost')).toEqual(new PartStyle());
+    const look = new PartStyle({ elevation: 4 });
+    for (const variant of ['primary', 'tertiary', 'link'] as const) expect(VariantStyles.every(look).of(variant)).toBe(look);
+  });
+
+  it('merges each part look over the one beneath, member by member', () => {
+    const under = new VariantStyles({
+      all: new PartStyle({ role: 'label' }),
+      outline: new PartStyle({ borderWidth: 1, hover: new PartDiff({ elevation: 1 }) }),
+    });
+    const over = new VariantStyles({
+      outline: new PartStyle({ hover: new PartDiff({ elevation: 2, opacity: 0.5 }) }),
+      ghost: new PartStyle({ elevation: 3 }),
+    });
+    const merged = VariantStyles.merge(under, over)!;
+    expect(merged.all).toEqual(under.all);
+    expect(merged.outline?.borderWidth).toBe(1);
+    expect(merged.outline?.hover).toEqual(new PartDiff({ elevation: 2, opacity: 0.5 }));
+    expect(merged.ghost?.elevation).toBe(3);
+  });
+});
+
+describe('VariantStyles.merge: the nearest layer wins whole (C# VariantStylesTests)', () => {
+  const beneath = new VariantStyles({
+    all: new PartStyle({ background: ThemeColor.fromColorRole('border'), borderWidth: 9 }),
+    primary: new PartStyle({ background: ThemeColor.fromColorRole('base') }),
+    link: new PartStyle({ padding: EdgeInsets.symmetric(6, 0) }),
+    outline: new PartStyle({ borderWidth: 1 }),
+  });
+
+  it('lets a member stated for every variant beat what the layer beneath states for one', () => {
+    const over = new VariantStyles({
+      all: new PartStyle({ background: ThemeColor.fromColorRole('surface'), padding: EdgeInsets.symmetric(12, 0), borderWidth: 3 }),
+    });
+    const merged = VariantStyles.merge(beneath, over)!;
+    expect(merged.of('primary').background?.equals(ThemeColor.fromColorRole('surface'))).toBe(true);
+    expect(merged.of('link').padding).toEqual(EdgeInsets.symmetric(12, 0));
+    expect(merged.of('outline').borderWidth).toBe(3);
+  });
+
+  it('keeps a layer\'s own variant ahead of its all, and the layer beneath\'s own ahead of its all', () => {
+    const over = new VariantStyles({
+      all: new PartStyle({ background: ThemeColor.fromColorRole('surface') }),
+      primary: new PartStyle({ background: ThemeColor.fromColorRole('textMuted') }),
+    });
+    const merged = VariantStyles.merge(beneath, over)!;
+    expect(merged.of('primary').background?.equals(ThemeColor.fromColorRole('textMuted'))).toBe(true);
+    expect(merged.of('ghost').background?.equals(ThemeColor.fromColorRole('surface'))).toBe(true);
+    expect(VariantStyles.merge(beneath, null)!.of('primary').background?.equals(ThemeColor.fromColorRole('base'))).toBe(true);
+  });
+
+  it('reads three layers one over the other, however they are grouped', () => {
+    const middle = new VariantStyles({
+      all: new PartStyle({ background: ThemeColor.fromColorRole('surface'), elevation: 2 }),
+      link: new PartStyle({ elevation: 4 }),
+    });
+    const near = new VariantStyles({ primary: new PartStyle({ padding: EdgeInsets.all(5) }), all: new PartStyle({ borderWidth: 2 }) });
+    const merged = VariantStyles.merge(VariantStyles.merge(beneath, middle), near)!;
+    const other = VariantStyles.merge(beneath, VariantStyles.merge(middle, near))!;
+    for (const variant of ['primary', 'secondary', 'destructive', 'outline', 'ghost', 'link', 'success', 'warning', 'info', 'tertiary'] as const) {
+      const reference = PartStyle.merge(PartStyle.merge(beneath.of(variant), middle.of(variant)), near.of(variant));
+      expect(merged.of(variant), variant).toEqual(reference);
+      expect(other.of(variant), variant).toEqual(reference);
+    }
+    expect(merged.of('link').elevation).toBe(4);
+  });
+
+  it('reads one variant through two tables as the two merged read it', () => {
+    const near = new VariantStyles({
+      all: new PartStyle({ background: ThemeColor.fromColorRole('surface'), hover: new PartDiff({ elevation: 2 }) }),
+      primary: new PartStyle({ borderWidth: 3 }),
+      link: new PartStyle({ role: 'caption' }),
+    });
+    const tables = [null, beneath, near, new VariantStyles()];
+    for (const under of tables)
+      for (const over of tables)
+        for (const variant of ['primary', 'secondary', 'outline', 'ghost', 'link'] as const)
+          expect(VariantStyles.lookOf(under, over, variant), `${variant}, ${tables.indexOf(over)} over ${tables.indexOf(under)}`)
+            .toEqual(VariantStyles.merge(under, over)?.of(variant) ?? new PartStyle());
+  });
+});
+
+describe('ButtonTheme.default: the SDK\'s own button, from the C# value', () => {
+  it('states the ten kinds in roles of the theme, and Photon\'s numbers', () => {
+    const container = ButtonTheme.default.container!;
+    expect(ButtonTheme.default.minWidth).toBe(64);
+    expect(container.of('primary').background?.equals(ThemeColor.fromColorRole('base'))).toBe(true);
+    expect(container.of('outline').borderWidth).toBe(1);
+    expect(container.of('link').padding).toEqual(EdgeInsets.symmetric(6, 0));
+    expect(container.of('primary').type?.weight).toBe('semiBold');
+  });
+});
+
+// The bridge writes a colour with two, four or six legs (C# `ThemeBridge.Token`), and every slot reads it through one
+// reader: a slot that kept the first two drew its Standard colour at more contrast once the browser rendered it (#2703).
+describe("a colour on the wire keeps every pair it was written with, in whatever slot", () => {
+  const legs = [1, 2, 3, 4, 5, 6].map((grey) => [grey, grey, grey, 255] as const);
+  const written = (token: ColorToken | null) => [
+    token!.light.r, token!.dark.r, token!.moreLight.r, token!.moreDark.r, token!.mediumLight.r, token!.mediumDark.r,
+  ];
+
+  it.each([
+    [2, [1, 2, 1, 2, 1, 2]],
+    [4, [1, 2, 3, 4, 3, 4]],
+    [6, [1, 2, 3, 4, 5, 6]],
+  ])('with %i legs', (count, expected) => {
+    const wire = legs.slice(0, count) as unknown as Parameters<typeof wireToken>[0];
+
+    expect(written(slotToken(wire))).toEqual(expected);
+    expect(written(slotThemeColor(wire)!.token as ColorToken)).toEqual(expected);
+    const sheet = sheetTheme({ headerBackground: wire, references: [wire] }) as unknown as Record<string, unknown>;
+    expect(written(sheet.headerBackground as ColorToken)).toEqual(expected);
+    expect(written((sheet.references as ColorToken[])[0])).toEqual(expected);
   });
 });

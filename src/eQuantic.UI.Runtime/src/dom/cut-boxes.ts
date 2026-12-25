@@ -12,7 +12,7 @@
 
 import { afterWrite } from '../shared/after-write';
 import { LAYOUT_BOX } from '../shared/layout-box';
-import { atomicClass, declarationFor } from '../shared/style-atomizer';
+import { atomizeEntries } from '../shared/style-atomizer';
 import { cutEdgeOf, scaleOf } from './box-edges';
 
 /** The boxes that cut and that the browser scrolled for what holds the focus in them. */
@@ -28,13 +28,14 @@ function putBack(focused: Element | null): void {
 }
 
 /** A layout box that cuts, by the class its lowering writes, so finding one reads no style. An app's own element that hides
- * its overflow keeps its scroll. */
-const CUTS = `.${LAYOUT_BOX}.${atomicClass(declarationFor('overflow', 'hidden'))}`;
+ * its overflow keeps its scroll. The class is asked of the registry each time: the hash of a declaration only proposes its
+ * name, which is the next one where the page's sheet already holds that for another (#1947), and the page writes its sheet
+ * after this module can load. */
+const cuts = (): string => `.${LAYOUT_BOX}.${atomizeEntries({ overflow: 'hidden' }).class}`;
 
-/** Whether `box` cuts what it holds. The box of an open panel that is taller than its room scrolls it, whatever its class
- * says (`anchor-panels.ts`), and a person reads it where they left it. */
-const cuts = (box: Element): boolean =>
-  box.matches(CUTS) && getComputedStyle(box).overflowY !== 'auto';
+/** Whether `box`, one the class says cuts, does. The box of an open panel that is taller than its room scrolls it, whatever
+ * its class says (`anchor-panels.ts`), and a person reads it where they left it. */
+const hides = (box: Element): boolean => getComputedStyle(box).overflowY !== 'auto';
 
 /** What the keyboard's ring takes around a control (`--eq-ring`, `ThemeStylesheet`). */
 const RING = 4;
@@ -76,22 +77,19 @@ function show(box: HTMLElement, control: Element): void {
 
 function onFocusIn(event: FocusEvent): void {
   const control = event.target;
-  if (
-    !(control instanceof Element) ||
-    !control.parentElement?.closest(CUTS) ||
-    !control.matches(':focus-visible')
-  )
-    return;
+  if (!(control instanceof Element)) return;
+  const cut = cuts();
+  if (!control.parentElement?.closest(cut) || !control.matches(':focus-visible')) return;
   for (let box: HTMLElement | null = control.parentElement; box; box = box.parentElement) {
     // A panel leaves the boxes around it (`anchor-panels.ts`), and so does a dialog's layer.
     if (box.matches('.eq-anchor-panel') || getComputedStyle(box).position === 'fixed') return;
-    if (cuts(box)) show(box, control);
+    if (box.matches(cut) && hides(box)) show(box, control);
   }
 }
 
 function onScroll(event: Event): void {
   const box = event.target;
-  if (!(box instanceof Element) || !cuts(box)) return;
+  if (!(box instanceof Element) || !box.matches(cuts()) || !hides(box)) return;
   scrolled.add(box);
   putBack(document.activeElement);
 }
@@ -115,7 +113,7 @@ export function scheduleCutBoxReturn(): void {
   if (installed) return;
   installed = true;
   // A page the server wrote may have been scrolled before this listened, and what the focus was in may have lost it since.
-  for (const box of document.querySelectorAll(CUTS))
+  for (const box of document.querySelectorAll(cuts()))
     if (box.scrollLeft !== 0 || box.scrollTop !== 0) scrolled.add(box);
   document.addEventListener('scroll', onScroll, true);
   document.addEventListener('focusin', onFocusIn, true);
