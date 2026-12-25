@@ -616,6 +616,39 @@ test('a frame a stylesheet hides is passed, and so are the controls the walk ski
   }
 });
 
+test('a frame a stylesheet hides does not let Tab out of a closed loop (#2823)', async ({ page }) => {
+  await open(page, '/focus');
+  await page.evaluate(async () => {
+    const { StatelessComponent, Column, Pressable, Text } = (await import('@equantic/runtime')) as Record<string, any>;
+    const { Focus, FocusScope } = (await import('@equantic/runtime/focus-nodes.js' as string)) as Record<string, any>;
+    const button = (name: string) => new Pressable(new Text(name), () => {});
+    class Probe extends StatelessComponent {
+      build() {
+        const inner = new Column(4);
+        for (const child of [button('Loop first'), button('Loop last'), new Focus(button('Loop skipped'), null, false, null, null, true)])
+          inner.add(child);
+        const column = new Column(4);
+        column.add(new FocusScope(inner, null, false, null, 'closedLoop'));
+        column.add(button('Past the loop'));
+        return column;
+      }
+    }
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    new Probe().mount(host);
+    const frame = document.createElement('iframe');
+    frame.srcdoc = '<button>Inside</button>';
+    frame.style.display = 'none';
+    host.querySelector('[data-eq-focus="scope"]')!.append(frame);
+  });
+  const named = (name: string) => page.getByRole('button', { name, exact: true });
+  await named('Loop last').focus();
+  await page.keyboard.press('Tab');
+  await expect(named('Loop first')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(named('Loop last')).toBeFocused();
+});
+
 /** A frame between two controls the walk skips on each side, one of them alone in a box that scrolls, and a button at each end. */
 async function writeSkippingFrame(page: Page): Promise<void> {
   await page.evaluate(async () => {

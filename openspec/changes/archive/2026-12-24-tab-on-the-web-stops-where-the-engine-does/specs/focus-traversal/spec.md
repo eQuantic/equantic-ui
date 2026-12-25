@@ -104,6 +104,12 @@ own does, whatever the walk skips before it.
   stands on each side of it, and Tab is pressed from A
 - **THEN** B has the keyboard, and neither control was reached on the way
 
+#### Scenario: A frame a stylesheet hides, last in a closed loop
+
+- **WHEN** a `FocusScope` whose edge is `ClosedLoop` ends with a control that skips traversal and an `iframe` an app's
+  stylesheet hides, and Tab is pressed from its last button
+- **THEN** the scope's first control has the keyboard, and nothing past the scope was reached
+
 #### Scenario: A skipped control alone in a box that scrolls, at the page's edge
 
 - **WHEN** the page's last stop has the keyboard in Chromium, a `ScrollView` after it holds one button that skips
