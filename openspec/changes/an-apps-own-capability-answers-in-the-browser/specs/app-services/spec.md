@@ -90,6 +90,11 @@ name SHALL be answered by the class the app registered.
 - **WHEN** an app registers `AddSingleton<App.Shifts.IClock, ShiftClock>()` and a page takes `App.Shifts.IClock`
 - **THEN** the page is handed `ShiftClock`, whether or not another page of the visit asked for the SDK's `IClock` first
 
+#### Scenario: A class of the app's with the name of the browser's
+
+- **WHEN** a page of the app's is called `WebCamera` and takes `ICamera`
+- **THEN** it is handed the browser's camera, and never one of itself
+
 #### Scenario: A capability no browser has
 
 - **WHEN** a page takes `ISecretStore? secrets`
