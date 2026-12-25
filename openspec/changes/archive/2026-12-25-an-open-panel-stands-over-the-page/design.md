@@ -72,19 +72,25 @@ it, and a raised box that comes later is over it.
 What a browser's own sheet gives a popover, a frame, a fill and the middle of the window, is taken back by one rule at no
 weight, so every class the panel has still says what it said.
 
-The order in the top layer is the order things opened in. A panel that leaves with its anchor keeps its place, and what was
-opened after it is raised again over it as it comes back. A dialog or a toast stands in the page while no panel is open, as it
-did, and one the app opens while a panel is open is raised over it. Without that a dialog opened from a popover stood under
-it, which on `main` happened to a popover directly in the page alone.
+The top layer takes an element on top alone, and the order in it is the order things were shown in. The order the page wants is
+the tree's: its own panels, then each open dialog with what is in it, the later one on top. It is what the page has with no
+panel open, how Photon draws two dialogs, and what the keyboard follows: the last dialog of the tree holds the focus and hears Escape
+first. So the order is worked out anew from the document whenever something opens, closes or is written again, and what is out
+of its place is shown again, from the lowest of them up. A dialog or a toast stands in the page while nothing open is under
+it, as it did.
 
-Among dialogs the order is the tree's, whichever opened last. It is what the page has with no panel open, what Photon draws, and
-what the keyboard follows: the last dialog of the tree holds the focus and hears Escape first. A dialog raised over it would be on
-top with the keyboard in the one under it. So one that opens before an open dialog waits in the page, and is raised when that one
-has closed.
+Rejected: raising each thing as it opens, which is what this was first. The runtime does not see things open, it sees elements
+arrive, and a keyless element is written again in place: a row above an open popover gave it another element, which was raised over
+the dialog the popover had opened, with the scrim that took every press meant for the dialog. A message and a dialog that opened in
+one render, a scrim that came and went and an arm of an `AdaptiveNode` were the same defect. Every one of them had a rule of its own
+to write, and the tree says all of them.
 
-An element says little of what it is: a keyless one is written again in place, so a box after a dialog takes the dialog's element
-when it closes, and a dialog takes the one of a toast that stood there. Each raised element is therefore known by what it was
-raised as, and let go of before anything else is raised or placed.
+What the tree does not say is kept: among the panels and the toasts of the page, or of one dialog, the last one opened is on
+top. A panel that leaves with its anchor keeps its place among them. A toast is known by what it announces, since the next
+one takes its element, and a layer that is no layer any more is let go of before anything is raised or placed.
+
+Shown again, an element keeps the focus, its scroll and its animations, measured in Chromium and in Firefox: it is hidden and shown
+before the browser lays anything out, and laid out by a rule of ours in between.
 
 An element of the top layer takes no opacity from the boxes around it, so a panel is drawn in each frame as strongly as the layer
 or the panel around it is. The strength is read and not the clock, so it holds for a dialog on its way out and for an `Overlay`

@@ -22,12 +22,13 @@ import { cutEdgeOf, scaleOf } from './box-edges';
 import {
   LAYER,
   RAISED,
+  hide,
   isInTopLayer,
   isOverEveryPanel,
   leaveTopLayer,
   raiseLayers,
+  raisePanel,
   stepDown,
-  toTopLayer,
 } from './top-layer';
 
 const PANEL = '.eq-anchor-panel';
@@ -58,9 +59,6 @@ const written = new Map<HTMLElement, Written[]>();
 
 /** The box a panel was cut at, which scrolls what it holds. */
 const cut = new WeakMap<HTMLElement, HTMLElement>();
-
-/** The scrim raised under a panel. */
-const scrims = new WeakMap<HTMLElement, HTMLElement>();
 
 /** The panels that are open, or revealed, each with what it was placed by (`standing`). */
 const placed = new Map<HTMLElement, string>();
@@ -97,31 +95,13 @@ export function hangCopied(item: HTMLElement, copy: HTMLElement): void {
   const [from, to] = [item, copy].map((of) => [of, ...of.querySelectorAll<HTMLElement>('*')]);
   for (const panel of written.keys())
     if (item.contains(panel)) putBackOn(panel, (element) => to[from.indexOf(element)]);
-  to.filter((element) => element.hasAttribute(RAISED)).forEach(stepDown);
+  to.filter((element) => element.hasAttribute(RAISED)).forEach(hide);
 }
 
-/** Puts a panel back in the page, and the scrim under it: for good, or `forNow`, while its anchor is out of sight. */
-function lower(panel: HTMLElement, forNow = false): void {
-  const back = forNow ? stepDown : leaveTopLayer;
-  back(panel);
-  const scrim = scrims.get(panel);
-  if (scrim) back(scrim);
-  if (!forNow) scrims.delete(panel);
-}
-
-/** The scrim that goes up with a panel: one that paints nothing. */
+/** The scrim that goes up with a panel, right under it: one that paints nothing, since no box cuts what takes the press
+ * outside either. A painted one stays in the page, under its anchor, which it must not dim. */
 const scrimOf = (host: HTMLElement): HTMLElement | null =>
   host.querySelector(OVER_SCRIM) ? null : host.querySelector<HTMLElement>(SCRIM);
-
-/** Draws a panel in the top layer, over a scrim that paints nothing: no box cuts what takes the press outside either. A
- * painted scrim stays in the page, under its anchor, which it must not dim. */
-function raise(panel: HTMLElement, host: HTMLElement): boolean {
-  const scrim = scrimOf(host);
-  // A scrim goes under its panel, so a panel that had none, or another, is raised again after it.
-  if (scrim !== (scrims.get(panel) ?? null)) lower(panel);
-  if (scrim && toTopLayer(scrim)) scrims.set(panel, scrim);
-  return toTopLayer(panel);
-}
 
 const pixels = (length: string): number => Number.parseFloat(length) || 0;
 
@@ -200,7 +180,8 @@ function* scrollersOf(element: HTMLElement): Generator<DOMRect> {
 
 /** Whether every scroller around a panel's host shows a part of it, or the edge a host of no size stands at. */
 function hostShows(host: HTMLElement, at: DOMRect): boolean {
-  const past = (end: number, start: number, size: number) => (size > 0 ? end <= start : end < start);
+  const past = (end: number, start: number, size: number) =>
+    size > 0 ? end <= start : end < start;
   for (const edge of scrollersOf(host)) {
     if (past(at.right, edge.left, at.width) || past(edge.right, at.left, at.width)) return false;
     if (past(at.bottom, edge.top, at.height) || past(edge.bottom, at.top, at.height)) return false;
@@ -355,7 +336,7 @@ const isPanel = (element: HTMLElement): boolean => element.isConnected && elemen
 /** Lets go of an element that is a panel no more, as it was before it was placed. */
 function release(element: HTMLElement): void {
   putBack(element);
-  lower(element);
+  leaveTopLayer(element);
   placed.delete(element);
   isFilled(element);
 }
@@ -373,14 +354,15 @@ export function placePanel(panel: HTMLElement): void {
   // Where the page lays the anchor out at all.
   const laid = anchor.width > 0 || anchor.height > 0;
   const shows = open && laid && hostShows(host, anchor);
-  if (shows && raise(panel, host)) {
+  if (shows && raisePanel(panel, scrimOf(host))) {
     stand(panel, host);
     // Nothing around it fades it there, so it is drawn as strongly as what holds it is, in each frame of a fade. A property
     // of its own beside the `opacity` a panel that glides, and a hint, move by themselves.
     const strength = strengthOf(host);
     if (strength < 1) write(panel, panel, 'filter', `opacity(${strength})`);
   } else {
-    lower(panel, open);
+    if (open) stepDown(panel);
+    else leaveTopLayer(panel);
     if (open) keepAcross(panel);
     // A closed one that stays mounted, to glide, counts in what a scroller around it scrolls to, and would leave it as it is
     // raised, with its anchor moving under the press: it takes no room. The styles say so for a hover-revealed one.
@@ -511,8 +493,9 @@ export function commitAnchoredPanels(): void {
   // First of all: what took a panel's element may be a dialog, or a box of the page.
   for (const panel of new Set([...placed.keys(), ...written.keys()]))
     if (!isPanel(panel)) release(panel);
-  raiseLayers();
   placeMovedPanels();
+  // Then the layers, so a toast is over a panel that opened with it.
+  raiseLayers();
   openPanels().forEach(showActiveOption);
   if (installed) return;
   installed = true;

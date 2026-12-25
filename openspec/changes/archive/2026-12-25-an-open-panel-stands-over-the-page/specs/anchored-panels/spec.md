@@ -71,12 +71,15 @@ SHALL leave with its anchor: while a scroller around it, a `TableView` with its 
 part of the anchor, by a scroll or by getting shorter, the panel SHALL be cut where the anchor is, still open, and SHALL come
 back with it. A scroller outside the dialog the panel is in is not one around it.
 
-What opens last SHALL be on top on the web: a dialog or a toast opened while a panel is open is over that panel, a panel
-opened in a dialog is over the dialog, and one opened in another panel stays over it when both leave the page's sight and come
-back. A layer that stays mounted, for its motion, opens anew each time. Among open dialogs the later one in the tree SHALL be
-on top, as on Photon, since it has the focus: one opened before it in the tree waits under it, and SHALL be raised once it
-closed. A panel in a layer that fades out, one that leaves the page or one that stays mounted, or in another panel that
-fades, SHALL fade with it, and one that is open already SHALL be drawn as what it is in opens.
+What is open SHALL be drawn on the web in the order of the tree, whichever opened first and whichever a render wrote anew: the
+page's own panels and toasts, and over them each open dialog with the panels in it. So a dialog is over every panel it does not
+hold, the later of two open dialogs is on top, as on Photon, since it has the focus, and one that opens before it is drawn under
+it, panels and all. A toast that stands after an open dialog SHALL be over that one. Among the panels and the toasts of the
+page, or of one dialog, what opened last SHALL be on top: one opened in another panel stays over it when both leave the page's
+sight and come back, and a toast that announces something else in the place of another has opened anew. What goes over something
+once more SHALL keep the focus, what it was scrolled to and its entrance. A panel in a layer that fades out, one that leaves the
+page or one that stays mounted, or in another panel that fades, SHALL fade with it, and one that is open already SHALL be drawn
+as what it is in opens.
 
 What closed SHALL leave nothing of itself: content that takes the place of a dialog, a toast or a panel that was raised SHALL be
 drawn where the page has it.
@@ -86,6 +89,36 @@ panel that holds nothing SHALL ask the page for no frame, and SHALL be placed as
 
 A closed panel that stays mounted, for its motion, and a tooltip at rest SHALL take no room in what a scroller around them
 scrolls, so nothing the page holds moves as one opens.
+
+#### Scenario: The page renders under a dialog that a popover opened
+
+- **WHEN** a popover opens a dialog, and a row arrives above that popover, or the popover stops taking the press outside it and takes it again, while the dialog is open
+- **THEN** the dialog is over the popover still, and a press on the dialog's button is the button's
+
+#### Scenario: The window shows another arm
+
+- **WHEN** that popover is in both arms of an `AdaptiveNode`, and the window crosses its threshold while the dialog is open
+- **THEN** the dialog is over the popover of the arm that is shown
+
+#### Scenario: A field's message and a dialog
+
+- **WHEN** a field's message and a dialog open in one render, or the message opens under a dialog that is open
+- **THEN** the dialog is over the message, and has the focus it had
+
+#### Scenario: A dialog under another
+
+- **WHEN** a dialog with a field's message in it opens before an open dialog in the tree
+- **THEN** the later dialog is over both, and once it closed the message is over its own dialog
+
+#### Scenario: A toast in the place of another
+
+- **WHEN** a toast is shown, a popover is opened over it, and the page announces something else in that toast's place
+- **THEN** the toast is over the popover
+
+#### Scenario: A layer that opens again as it fades out
+
+- **WHEN** an `Overlay` with a motion closes and opens again before it faded out, with a message in it
+- **THEN** the message is over the layer
 
 #### Scenario: A list opened in the last row of a table
 

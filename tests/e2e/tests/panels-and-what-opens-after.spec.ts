@@ -9,18 +9,19 @@ import { hydration, nextFrames, open } from '../support/pages';
  *
  * Where a panel stands, and what of the page would cut it, is `panels-over-the-page.spec.ts`.
  */
+// Firefox too: the top layer an open panel stands in is drawn and laid out by each engine itself (#2806).
 
 // The scrollbar of a cut list takes room here, as it does on a machine with a mouse: headless Chromium hides it by default.
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
-type Scene = 'page' | 'raised' | 'closes' | 'nested' | 'long' | 'message' | 'followed' | 'mounted' | 'fades' | 'short' | 'wide' | 'glides' | 'carried' | 'under' | 'two' | 'noted' | 'held';
+type Scene = 'page' | 'raised' | 'closes' | 'nested' | 'long' | 'message' | 'followed' | 'mounted' | 'fades' | 'short' | 'wide' | 'glides' | 'carried' | 'under' | 'two' | 'noted' | 'held' | 'waits' | 'arms';
 
 async function mount(page: Page, scene: Scene): Promise<void> {
   await open(page, '/');
   await hydration(page);
   await page.evaluate(async (scene) => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
-    const { StatefulComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Anchored, EdgeInsets, TransitionSpec, getPhotonTheme } =
+    const { StatefulComponent, Text, SizeValue, Column, Row, Box, BoxStyle, ScrollView, Anchored, AdaptiveNode, EdgeInsets, TransitionSpec, getPhotonTheme } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const [{ Menu }, { MenuItem }, { Select }, { Button }, { Popover }, { Dialog }, { DialogAction }, { Toast }, { Tooltip }, { Overlay }, { Sortable, SortableItem }] = await Promise.all(
       ['Menu', 'MenuItem', 'Select', 'Button', 'Popover', 'Dialog', 'DialogAction', 'Toast', 'Tooltip', 'overlay-nodes', 'sortable-nodes'].map(load));
@@ -41,12 +42,15 @@ async function mount(page: Page, scene: Scene): Promise<void> {
       toast = false;
       ticks = 0;
       message = '';
+      says = 'Saved';
+      row = false;
+      stays = false;
       count = 6;
       button(words: string, act: () => void) {
         return new Button(new Text(words), 'secondary', 'small', () => this.setState(act));
       }
       from(content: any) {
-        return new Popover(this.button('Open', () => (this.popover = true)), content, this.popover, () => this.setState(() => (this.popover = false)));
+        return new Popover(this.button('Open', () => (this.popover = true)), content, this.popover, this.stays ? null : () => this.setState(() => (this.popover = false)));
       }
       build() {
         (window as any).probe = this;
@@ -76,6 +80,17 @@ async function mount(page: Page, scene: Scene): Promise<void> {
             const holds = new Dialog(new Text('Leave?'), this.from(this.button('Ask', () => (this.dialog = true))),
               [new DialogAction(new Text('Leave'), () => this.setState(() => (this.toast = false)))], () => this.setState(() => (this.toast = false)), true);
             return column(this.button('Go', () => (this.toast = true)), this.dialog ? asks() : gap(20), ...(this.toast ? [holds] : []));
+          }
+          // A dialog with a field's message in it, always open, written before another one.
+          case 'waits': {
+            const says = (words: string, content: any) => new Dialog(new Text(words), content, [new DialogAction(new Text(`Close ${words}`), () => {}, 'ghost')]);
+            const field = new Anchored(wide(new Text('A field')), card(200, 60, new Text('Not a number')), 'bottomStart', null, 4, true, null);
+            return column(...(this.dialog ? [says('First', column(field, gap(30)))] : []), ...(this.popover ? [says('Later', gap(120, 300))] : []));
+          }
+          // The popover is another element in each arm, and the dialog it opened stands after both.
+          case 'arms': {
+            const at = () => this.from(column(this.button('Ask', () => (this.dialog = true)), gap(420, 300)));
+            return column(gap(60), new AdaptiveNode(column(new Text('Narrow'), at()), null, at()), ...(this.dialog ? [asks()] : []));
           }
           case 'mounted': {
             const at = this.from(column(this.button('Ask', () => (this.dialog = true)), gap(420, 300)));
@@ -128,7 +143,8 @@ async function mount(page: Page, scene: Scene): Promise<void> {
           case 'long':
             return column(gap(60), wide(new Select(options(60), 0, () => {})), new Text(`Tick ${this.ticks}`), gap(300));
           case 'message':
-            return column(gap(60), new Anchored(wide(new Text('A field')), column(...(this.message ? [new Text(this.message)] : [])), 'bottomStart', null, 4, true, null));
+            return column(gap(60), new Anchored(wide(new Text('A field')), column(...(this.message ? [this.dialog ? card(420, 300, new Text(this.message)) : new Text(this.message)] : [])), 'bottomStart', null, 4, true, null),
+              ...(this.dialog ? [asks()] : []));
           case 'closes': {
             const page = column(this.button('Ask', () => (this.dialog = true)));
             const closes = new Menu(new Text('More'), [new MenuItem('Discard'), new MenuItem('Keep')], () => this.setState(() => (this.dialog = false)));
@@ -139,9 +155,9 @@ async function mount(page: Page, scene: Scene): Promise<void> {
           default: {
             const inside = column(this.button('Ask', () => (this.dialog = true)), this.button('Tell', () => (this.toast = true)), gap(420, 300));
             const at = this.from(inside);
-            const page = column(gap(60), scene === 'raised' ? new Box(new BoxStyle({ width: SizeValue.fill, elevation: 1 }), at) : at, gap(300));
+            const page = column(gap(60), ...(this.row ? [boxed('A row')] : []), scene === 'raised' ? new Box(new BoxStyle({ width: SizeValue.fill, elevation: 1 }), at) : at, gap(300));
             if (this.dialog) page.add(asks());
-            if (this.toast) page.add(new Toast(new Text('Saved'), 'neutral'));
+            if (this.toast) page.add(new Toast(new Text(this.says), 'neutral'));
             return page;
           }
         }
@@ -195,6 +211,87 @@ for (const [scene, what] of [['page', 'on the page'], ['raised', 'in a raised bo
     await press(page, 'Cancel');
     await expect(page.getByRole('dialog', { name: 'Delete it?' })).toHaveCount(0);
   });
+
+for (const [what, values] of [
+  ['a row arrives above the popover, whose element and its own are other ones then', [{ row: true }]],
+  ['the popover takes no press outside, and takes it again', [{ stays: true }, { stays: false }]],
+] as const)
+  test(`a dialog opened from a popover is over it still once ${what} (#2806)`, async ({ page }) => {
+    await mount(page, 'raised');
+    await press(page, 'Open');
+    await press(page, 'Ask');
+    await expect.poll(() => covered(page, '[role=dialog] > *'), 'as it opens').toBe(0);
+    for (const value of values) {
+      await change(page, value);
+      expect(await covered(page, '[role=dialog] > *'), JSON.stringify(value)).toBe(0);
+    }
+  });
+
+test('a dialog opened from a popover is over the one the page shows in a window of another width (#2806)', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 720 });
+  await mount(page, 'arms');
+  await press(page, 'Open');
+  await press(page, 'Ask');
+  await expect.poll(() => covered(page, '[role=dialog] > *'), 'as it opens').toBe(0);
+  await page.setViewportSize({ width: 700, height: 720 });
+  await change(page, { ticks: 1 });
+  await expect(page.locator('#scene').getByText('Narrow')).toBeVisible();
+  await expect(page.locator('#scene .eq-anchor-panel:popover-open')).not.toHaveCount(0);
+  expect(await covered(page, '[role=dialog] > *'), 'in a narrow window').toBe(0);
+});
+
+test('a toast that takes the place of another one is over the popover opened between them (#2806)', async ({ page }) => {
+  await mount(page, 'page');
+  await change(page, { toast: true });
+  await press(page, 'Open');
+  await change(page, { says: 'Not sent' });
+  await expect.poll(() => covered(page, '.eq-overlay:has(> *) [role=status]')).toBe(0);
+});
+
+test('a dialog that opens with a message of the page is over it (#2806)', async ({ page }) => {
+  await mount(page, 'message');
+  await change(page, { message: 'Not a number', dialog: true });
+  await expect(page.locator('#scene .eq-anchor-panel:popover-open')).toHaveCount(1);
+  expect(await covered(page, '[role=dialog] > *'), 'in one render').toBe(0);
+  // And one that opens under it later, which the dialog goes over again, with the keyboard and its entrance as they were.
+  await expect.poll(() => page.locator('.eq-overlay').evaluate((layer) => layer.getAnimations({ subtree: true }).length)).toBe(0);
+  await change(page, { message: '' });
+  await page.evaluate(() => document.addEventListener('focusout', () => ((window as any).lost = true)));
+  await change(page, { message: 'Not one either' });
+  expect(await covered(page, '[role=dialog] > *'), 'in a later one').toBe(0);
+  expect(await page.evaluate(() => [
+    (window as any).lost,
+    !!document.activeElement?.closest('.eq-overlay'),
+    document.querySelector('.eq-overlay')!.getAnimations({ subtree: true }).length,
+  ])).toEqual([undefined, true, 0]);
+});
+
+test('a message in a dialog that waits under another is under that one too, and over its own once it is alone (#2806)', async ({ page }) => {
+  await mount(page, 'waits');
+  await change(page, { popover: true });
+  await change(page, { dialog: true });
+  await expect(page.locator('#scene .eq-anchor-panel:popover-open')).toHaveCount(1);
+  await expect.poll(() => covered(page, '[role=dialog] > *'), 'the later dialog').toBe(0);
+  await change(page, { popover: false });
+  await expect(page.getByRole('dialog', { name: 'Later' })).toHaveCount(0);
+  await expect.poll(() => covered(page, '#scene .eq-anchor-panel'), 'the message').toBe(0);
+});
+
+test('a layer that opens again as it fades out is under the message it holds (#2806)', async ({ page }) => {
+  await mount(page, 'noted');
+  await press(page, 'Ask');
+  const drawn = () => page.locator('.eq-overlay').evaluate((layer) => getComputedStyle(layer).opacity);
+  await expect.poll(drawn).toBe('1');
+  // Inside the fade, whatever the machine is busy with.
+  await page.evaluate(() => new Promise<void>((done) => {
+    const probe = (window as any).probe;
+    probe.setState(() => (probe.dialog = false));
+    setTimeout(() => done(probe.setState(() => (probe.dialog = true))), 100);
+  }));
+  await nextFrames(page);
+  await expect.poll(drawn).toBe('1');
+  expect(await covered(page, '#scene .eq-anchor-panel')).toBe(0);
+});
 
 for (const [scene, what, holder, opens, closes] of [
   ['closes', 'a menu fades with the dialog its item closes', '.eq-overlay', 'More', 'Discard'],

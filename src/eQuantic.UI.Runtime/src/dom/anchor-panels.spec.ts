@@ -662,21 +662,33 @@ describe('an open panel is drawn over the page (#2806)', () => {
     expect([drawn.panel.style.overflow, bare.panel.style.overflowY]).toEqual(['visible', 'auto']);
   });
 
-  /** A dialog or a toast, written at the end of the page or inside what is given. */
-  function layer(inside: HTMLElement = document.body): HTMLElement {
+  /** An open dialog, `width` wide, written at the end of the page or inside what is given. */
+  function layer(inside: HTMLElement = document.body, width = 360): HTMLElement {
     const element = document.createElement('div');
     element.className = 'eq-overlay';
+    element.setAttribute('data-eq-trap', '');
+    Object.defineProperty(element, 'offsetWidth', { value: width });
     inside.appendChild(element);
     return element;
   }
 
-  it('under a dialog or a toast opened after it, and over one that was there before', () => {
-    const before = layer();
+  /** A toast that says `words`. */
+  function notice(words: string): HTMLElement {
+    const element = document.createElement('div');
+    element.className = 'eq-overlay eq-overlay-passthrough';
+    element.innerHTML = '<div role="status" aria-live="polite"></div>';
+    element.firstElementChild!.textContent = words;
+    document.body.appendChild(element);
+    return element;
+  }
+
+  it('under a dialog or a toast opened after it, and over a toast that was there before', () => {
+    const before = notice('Saved');
     commitAnchoredPanels();
     const { panel } = hang();
     commitAnchoredPanels();
     expect([...topLayer]).toEqual([panel]);
-    const [dialog, toast] = [layer(), layer()];
+    const [dialog, toast] = [layer(), notice('Sent')];
     commitAnchoredPanels();
     expect([...topLayer]).toEqual([panel, dialog, toast]);
     const inside = hang();
@@ -745,7 +757,10 @@ describe('an open panel is drawn over the page (#2806)', () => {
       }
       dialog.className = 'eq-box';
       commitAnchoredPanels();
-      expect([dialog.hasAttribute('popover'), dialog.hasAttribute('data-eq-raised')]).toEqual([false, false]);
+      expect([dialog.hasAttribute('popover'), dialog.hasAttribute('data-eq-raised')]).toEqual([
+        false,
+        false,
+      ]);
       expect(isRaised(panel)).toBe(true);
     },
   );
@@ -768,13 +783,14 @@ describe('an open panel is drawn over the page (#2806)', () => {
   it('under a dialog that takes the element of a toast which stood there before', () => {
     const element = layer();
     element.classList.add('eq-overlay-passthrough');
+    element.removeAttribute('data-eq-trap');
     commitAnchoredPanels();
     const { panel } = hang();
     commitAnchoredPanels();
     expect(isRaised(element)).toBe(false);
     element.classList.remove('eq-overlay-passthrough');
-    const toast = layer();
-    toast.classList.add('eq-overlay-passthrough');
+    element.setAttribute('data-eq-trap', '');
+    const toast = notice('Saved');
     commitAnchoredPanels();
     expect([...topLayer]).toEqual([panel, element, toast]);
   });
@@ -789,33 +805,120 @@ describe('an open panel is drawn over the page (#2806)', () => {
     commitAnchoredPanels();
     expect([...topLayer]).toEqual([panel, palette]);
     const inside = hang();
+    palette.appendChild(inside.host);
+    const beside = hang();
     commitAnchoredPanels();
+    const order = [panel, beside.panel, palette, inside.panel];
+    expect([...topLayer]).toEqual(order);
     palette.setAttribute('inert', '');
     commitAnchoredPanels();
-    expect([...topLayer]).toEqual([panel, palette, inside.panel]);
+    expect([...topLayer]).toEqual(order);
     palette.removeAttribute('inert');
     commitAnchoredPanels();
-    expect([...topLayer]).toEqual([panel, inside.panel, palette]);
+    expect([...topLayer]).toEqual(order);
   });
 
-  it.each([
-    ['shown', 360],
-    ['in an arm the window hides', 0],
-  ])('under a dialog, but for one that stands before an open dialog %s, which has the focus', (_, width) => {
-    const before = document.createElement('div');
-    document.body.appendChild(before);
-    const open = layer();
-    open.setAttribute('data-eq-trap', '');
-    Object.defineProperty(open, 'offsetWidth', { value: width });
+  it('under every open dialog, and each of these with its own panels in the order of the document, whichever opened first', () => {
+    const [before, after] = [document.createElement('div'), document.createElement('div')];
+    document.body.append(before, after);
+    const front = layer(after);
+    const menu = hang();
+    front.appendChild(menu.host);
+    commitAnchoredPanels();
+    const back = layer(before);
+    const message = hang();
+    back.appendChild(message.host);
+    const { panel, host } = hang();
+    commitAnchoredPanels();
+    const order = [panel, back, message.panel, front, menu.panel];
+    expect([...topLayer]).toEqual(order);
+    // A row above gave the page's panel another element.
+    const anew = hang();
+    host.remove();
+    commitAnchoredPanels();
+    expect([...topLayer].filter((each) => each.isConnected)).toEqual([
+      anew.panel,
+      ...order.slice(1),
+    ]);
+    front.remove();
+    commitAnchoredPanels();
+    expect([...topLayer].filter((each) => each.isConnected)).toEqual([
+      anew.panel,
+      back,
+      message.panel,
+    ]);
+  });
+
+  it('in its place still once its scrim comes and goes, with a toast and a dialog over it', () => {
+    const { panel } = hang();
+    commitAnchoredPanels();
+    const [toast, dialog] = [notice('Saved'), layer()];
+    commitAnchoredPanels();
+    const scrim = document.createElement('div');
+    scrim.className = 'eq-anchor-scrim';
+    panel.before(scrim);
+    commitAnchoredPanels();
+    expect([...topLayer]).toEqual([scrim, panel, toast, dialog]);
+    scrim.remove();
+    commitAnchoredPanels();
+    expect([...topLayer].filter(isRaised)).toEqual([panel, toast, dialog]);
+  });
+
+  it('under a toast that says something else in the element of the last one, and over one the page writes again', () => {
+    const toast = notice('Saved');
     commitAnchoredPanels();
     const { panel } = hang();
     commitAnchoredPanels();
-    const opened = layer(before);
+    toast.firstElementChild!.setAttribute('class', 'warm');
     commitAnchoredPanels();
-    expect([...topLayer]).toEqual(width > 0 ? [panel] : [panel, opened]);
-    open.remove();
+    expect([...topLayer]).toEqual([panel]);
+    toast.firstElementChild!.textContent = 'Not sent';
     commitAnchoredPanels();
-    expect([...topLayer], 'once that one closed').toEqual([panel, opened]);
+    expect([...topLayer]).toEqual([panel, toast]);
+  });
+
+  it.each([
+    ['over an open dialog it stands after', 360, true],
+    ['with the page after a dialog in an arm the window hides', 0, false],
+  ])('and a toast is %s', (_, width, over) => {
+    layer(document.body, width);
+    const toast = notice('Saved');
+    commitAnchoredPanels();
+    const { panel } = hang();
+    commitAnchoredPanels();
+    expect([...topLayer].indexOf(toast) > [...topLayer].indexOf(panel)).toBe(over);
+  });
+
+  it('under a toast that opens with it, and drawn still once a dialog over it left the page with no pass', async () => {
+    const { panel } = hang();
+    const toast = notice('Saved');
+    commitAnchoredPanels();
+    expect([...topLayer]).toEqual([panel, toast]);
+    const dialog = layer();
+    commitAnchoredPanels();
+    dialog.remove();
+    const shows = vi.spyOn(HTMLElement.prototype, 'showPopover');
+    // Placed again by a scroll, say, which is no pass.
+    const scrim = document.createElement('div');
+    scrim.className = 'eq-anchor-scrim';
+    panel.before(scrim);
+    placePanel(panel);
+    expect(shows.mock.contexts).toEqual([scrim, panel, toast]);
+  });
+
+  it('and nothing of an order that did not change goes up again', () => {
+    hang();
+    commitAnchoredPanels();
+    layer().appendChild(hang().host);
+    notice('Saved');
+    commitAnchoredPanels();
+    const shows = vi.spyOn(HTMLElement.prototype, 'showPopover');
+    commitAnchoredPanels();
+    expect(shows).not.toHaveBeenCalled();
+    hang();
+    commitAnchoredPanels();
+    // The page's new panel, and over it the dialog, its panel and the toast.
+    expect(shows).toHaveBeenCalledTimes(4);
   });
 
   it('with no layer raised for one that is closed, and still where it faded out', () => {
@@ -920,15 +1023,19 @@ describe('a panel leaves with its anchor (#2806)', () => {
   it.each([
     ['in', 60, true],
     ['out of', 230, false],
-  ])('and %s the sight of the panel its anchor is in, whose own element scrolls', (_, left, shows) => {
-    const [outer, inner] = [hang(), hang({ left, wide: 80, anchor: { top: 160, height: 40 } })];
-    Object.assign(outer.panel.style, { overflowX: 'auto', overflowY: 'auto' });
-    const sizes = { scrollWidth: 860, clientWidth: 200, clientHeight: 120 };
-    for (const [size, value] of Object.entries(sizes)) Object.defineProperty(outer.panel, size, { value });
-    outer.panel.appendChild(inner.host);
-    commitAnchoredPanels();
-    expect([outer, inner].map(({ panel }) => isRaised(panel))).toEqual([true, shows]);
-  });
+  ])(
+    'and %s the sight of the panel its anchor is in, whose own element scrolls',
+    (_, left, shows) => {
+      const [outer, inner] = [hang(), hang({ left, wide: 80, anchor: { top: 160, height: 40 } })];
+      Object.assign(outer.panel.style, { overflowX: 'auto', overflowY: 'auto' });
+      const sizes = { scrollWidth: 860, clientWidth: 200, clientHeight: 120 };
+      for (const [size, value] of Object.entries(sizes))
+        Object.defineProperty(outer.panel, size, { value });
+      outer.panel.appendChild(inner.host);
+      commitAnchoredPanels();
+      expect([outer, inner].map(({ panel }) => isRaised(panel))).toEqual([true, shows]);
+    },
+  );
 
   it('and comes back under what was opened over it, a panel inside it and a dialog', async () => {
     const outer = hang();
@@ -976,7 +1083,10 @@ describe('a panel leaves with its anchor (#2806)', () => {
     expect(isRaised(panel)).toBe(true);
     glides.pop();
     await frames();
-    expect([panel.style.cssText, isRaised(panel)]).toEqual([`${own} visibility: hidden; scale: 0;`, false]);
+    expect([panel.style.cssText, isRaised(panel)]).toEqual([
+      `${own} visibility: hidden; scale: 0;`,
+      false,
+    ]);
   });
 
   it('and over it in the pass that opens what holds it with a glide, which hides it still, and not for a loop in there', () => {
@@ -989,13 +1099,19 @@ describe('a panel leaves with its anchor (#2806)', () => {
     host.style.visibility = 'hidden';
     host.getAnimations = () => [{ animationName: 'eq-loop' } as unknown as Animation];
     commitAnchoredPanels();
-    expect([isRaised(panel), panel.style.scale], 'while what holds it is closed').toEqual([false, '0']);
+    expect([isRaised(panel), panel.style.scale], 'while what holds it is closed').toEqual([
+      false,
+      '0',
+    ]);
     layer.getAnimations = () => [{ transitionProperty: 'visibility' } as unknown as Animation];
     commitAnchoredPanels();
     expect([isRaised(panel), panel.style.scale], 'as that opens').toEqual([true, '']);
     layer.style.visibility = host.style.visibility = 'visible';
     commitAnchoredPanels();
-    expect([isRaised(panel), panel.style.scale], 'where the panel itself is closed').toEqual([false, '0']);
+    expect([isRaised(panel), panel.style.scale], 'where the panel itself is closed').toEqual([
+      false,
+      '0',
+    ]);
   });
 
   it('and takes no room while it is closed and mounted, where a scroller would scroll to it', () => {
@@ -1006,7 +1122,10 @@ describe('a panel leaves with its anchor (#2806)', () => {
 
     panel.style.visibility = '';
     commitAnchoredPanels();
-    expect([isRaised(panel), panel.style.scale], 'whole again before it is measured').toEqual([true, '']);
+    expect([isRaised(panel), panel.style.scale], 'whole again before it is measured').toEqual([
+      true,
+      '',
+    ]);
   });
 
   it('and an element a pass gave to other content keeps nothing of it', () => {

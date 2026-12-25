@@ -603,8 +603,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// <summary>Resolved into geometry: in-flow is where the child already is.</summary>
     public Nothing Visit(InFlow node, EmitState s) { Descend(s); return Nothing.Value; }
 
-    /// <summary>Resolved into geometry: a contract with a Stack, settled before paint.</summary>
-    /// <summary>A panel with no box of its own, cut to the room it has (#2696), shows through the node that places it.</summary>
+    /// <summary>Resolved into geometry: a contract with a Stack, settled before paint. But a panel with no box of its own,
+    /// cut to the room it has (#2696), shows through the node that places it.</summary>
     public Nothing Visit(Positioned node, EmitState s)
     {
         if (s.Node.ScrollRange > 0) EmitThrough(new RRect(s.Node.Bounds), s); else Descend(s);
