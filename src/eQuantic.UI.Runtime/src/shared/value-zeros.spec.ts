@@ -10,9 +10,13 @@ import * as runtimeExports from './runtime-exports';
 
 type Twin = HydratableConstructor & { $zero(): object };
 
-const twins = Object.entries(runtimeExports as unknown as Record<string, Partial<Twin> | undefined>)
-  .filter((entry): entry is [string, Twin] => typeof entry[1] === 'function' && typeof entry[1].$zero === 'function')
-  .filter(([, twin]) => twin.$zero.length === 0);
+/** Whether what the runtime exports is a twin whose zero is asked of nothing. */
+const hasZero = (entry: [string, unknown]): entry is [string, Twin] => {
+  const zero = typeof entry[1] === 'function' ? (entry[1] as unknown as Partial<Twin>).$zero : undefined;
+  return typeof zero === 'function' && zero.length === 0;
+};
+
+const twins = Object.entries(runtimeExports as Record<string, unknown>).filter(hasZero);
 
 /** The values a twin holds as statics (`SizeValue.hug`), each with what it says of itself now. */
 const statics = (twin: Twin): string[] =>
