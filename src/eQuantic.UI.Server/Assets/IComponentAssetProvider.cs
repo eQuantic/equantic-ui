@@ -28,5 +28,6 @@ public interface IComponentAssetProvider<TComponent> where TComponent : ICompone
     /// <summary>
     /// Declares the assets required by the target component type.
     /// </summary>
+    [Primitives.ServerOnly]
     void ConfigureAssets(AssetBuilder assets);
 }

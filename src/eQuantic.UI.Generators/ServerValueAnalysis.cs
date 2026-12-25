@@ -704,7 +704,8 @@ internal sealed class ServerValueAnalysis
     /// <summary>
     /// The bodies the twin emits, each with whether it runs while the object constructs: the base
     /// call, the constructors and the initializers do; a method or an accessor runs later. A
-    /// <c>[ServerOnly]</c> method and a <c>[ServerAction]</c>'s body never reach the browser.
+    /// <c>[ServerOnly]</c> method, one that implements an interface's, and a <c>[ServerAction]</c>'s body never
+    /// reach the browser.
     /// </summary>
     private IEnumerable<(IOperation Body, bool Construction)> Bodies(INamedTypeSymbol type)
     {
@@ -765,9 +766,13 @@ internal sealed class ServerValueAnalysis
             yield return current;
     }
 
+    /// <summary>Marked <c>[ServerOnly]</c> or <c>[ServerAction]</c>, or the server's by the contract it implements, which
+    /// is what eqc leaves out of the twin (<see cref="ServerContract"/>).</summary>
     private static bool RunsOnTheServer(ISymbol? symbol) =>
-        symbol is not null && symbol.GetAttributes().Any(a => a.AttributeClass?.Name
-            is "ServerOnlyAttribute" or "ServerOnly" or "ServerActionAttribute" or "ServerAction");
+        symbol is not null
+        && (ServerContract.IsMarked(symbol)
+            || symbol.GetAttributes().Any(a => a.AttributeClass?.Name is "ServerActionAttribute" or "ServerAction")
+            || symbol is IMethodSymbol method && ServerContract.IsFulfilledBy(method));
 
     /// <summary>Whether a statement runs while its object constructs: in a constructor or an initializer, not in a function it creates.</summary>
     private static bool InConstruction(IOperation operation)
