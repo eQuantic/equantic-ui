@@ -305,7 +305,7 @@ public sealed class AppFactorySurfaceGenerator : IIncrementalGenerator
                 Name: Written(p.Name),
                 Default: p.IsParams ? (p.Type.IsRefLikeType ? "default" : "null") : DefaultLiteral(p),
                 Argument: p.IsParams && !p.Type.IsRefLikeType ? Written(p.Name) + " ?? []" : Written(p.Name),
-                IsDependency: CapabilityRule.IsDependency(p.Type),
+                IsDependency: CapabilityRule.IsDependency(p),
                 IsRequired: CapabilityRule.IsRequired(p),
                 Allowed: AllowedValues(p)))
             .ToList();

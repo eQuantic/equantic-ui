@@ -23,5 +23,5 @@ public sealed class SettingRow : StatelessComponent
     public Action OnToggle { get; init; }
 
     public override VisualNode Build(ComponentContext context) =>
-        new ListItem(Label) { Trailing = Switch(On, OnToggle) };
+        ListItem(Label, trailing: Switch(On, OnToggle));
 }

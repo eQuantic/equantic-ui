@@ -782,6 +782,29 @@ public class AppFactorySurfaceGeneratorTests
             "a component that declared it copes is left to cope");
     }
 
+    /// <summary>An interface that says it is a value stays in the signature, and is handed over as any other (#2070).</summary>
+    [Fact]
+    public void AnInterfaceTheAuthorPasses_StaysInTheSignature()
+    {
+        var (source, diagnostics) = Run("""
+            using eQuantic.UI.Primitives;
+
+            namespace Demo;
+
+            [NotAService]
+            public interface IMark { string Of(string text); }
+
+            public sealed class Ruled(IClock? clock, IMark mark, ITextInputFormatter? rule = null) : StatefulComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(mark.Of("a"));
+            }
+            """);
+
+        diagnostics.Should().BeEmpty();
+        source.Should().Contain("Ruled(global::Demo.IMark mark, global::eQuantic.UI.Primitives.ITextInputFormatter? rule = null, string? key = null)");
+        source.Should().Contain("new global::Demo.Ruled(global::eQuantic.UI.Primitives.CapabilityScope.Resolve<global::eQuantic.UI.Primitives.IClock>(), mark, rule)");
+    }
+
     [Fact]
     public void TheSurface_IsInScopeWithoutAnImport()
     {

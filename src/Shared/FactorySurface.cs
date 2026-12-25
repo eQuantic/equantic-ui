@@ -147,7 +147,7 @@ internal static class FactorySurface
     /// fills from the scope instead of asking its caller for.
     /// </summary>
     public static IReadOnlyList<IParameterSymbol> Parameters(IMethodSymbol constructor) =>
-        constructor.Parameters.Where(p => !CapabilityRule.IsDependency(p.Type)).ToList();
+        constructor.Parameters.Where(p => !CapabilityRule.IsDependency(p)).ToList();
 
     /// <summary>
     /// Where the factory's <c>key</c> sits among <see cref="Parameters"/> (#2500): the node's
