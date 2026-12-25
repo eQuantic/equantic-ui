@@ -11,7 +11,8 @@ namespace eQuantic.UI.Web;
 /// the same rules, so a test and a browser know a component by the same members.
 /// <para>
 /// A component of an assembly the SDK's generator does not run in, a stand-in declared in a test project, has no
-/// manifest, and all it holds crosses then, but a delegate and a service. A base from another project is described by
+/// manifest, and all it holds crosses then, but a delegate and a service. One the generator read, which the assembly
+/// says, and named nothing of has nothing that crosses. A base from another project is described by
 /// none either, and what it declares does not cross. What no manifest describes counts as handed, as eqc counts what it
 /// cannot read: what a parent hands wins over what was loaded, never the reverse. One exception is certain: an object
 /// that only its instance tells, a focus node, that no code outside can set and no constructor takes, was made by the
@@ -24,7 +25,7 @@ internal sealed class ComponentFields
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
     private static readonly ConcurrentDictionary<Type, ComponentFields> Known = new();
-    private static readonly ConcurrentDictionary<Assembly, (Members Crossing, Members Handed)> Manifests = new();
+    private static readonly ConcurrentDictionary<Assembly, (Members Crossing, Members Handed, bool IsWritten)> Manifests = new();
 
     private readonly HashSet<FieldInfo> _crossing;
     /// <summary>The fields no manifest describes.</summary>
@@ -66,8 +67,9 @@ internal sealed class ComponentFields
             .Where(field => !typeof(Delegate).IsAssignableFrom(field.FieldType)).ToList();
         var manifest = Manifests.GetOrAdd(component.Assembly, static assembly => (
             new Members(assembly.GetCustomAttributes<HydratedMemberAttribute>().Select(entry => (entry.Component, entry.DeclaringType, entry.Member))),
-            new Members(assembly.GetCustomAttributes<HandedMemberAttribute>().Select(entry => (entry.Component, entry.DeclaringType, entry.Member)))));
-        var isDescribed = manifest.Crossing.Describes(component);
+            new Members(assembly.GetCustomAttributes<HandedMemberAttribute>().Select(entry => (entry.Component, entry.DeclaringType, entry.Member))),
+            assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Any(entry => entry.Key == "eQuantic.HydrationManifest")));
+        var isDescribed = manifest.IsWritten || manifest.Crossing.Describes(component);
         var undescribed = fields.Where(field => !isDescribed || field.DeclaringType!.Assembly != component.Assembly).ToHashSet();
         var taken = ConstructorsOf(component).SelectMany(constructor => constructor.GetParameters())
             .Select(parameter => parameter.ParameterType).Distinct().ToList();

@@ -187,6 +187,45 @@ public class HydrationManifestGeneratorTests
     }
 
     [Fact]
+    public void AnAssemblyWithALoader_SaysItsManifestWasWritten_EvenWhereItNamesNothing()
+    {
+        const string mark = "AssemblyMetadataAttribute(\"eQuantic.HydrationManifest\", \"written\")";
+
+        var (named, _) = Run(Prices);
+        var (empty, errors) = Run("""
+            using System;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace App;
+
+            public sealed class Warmed : StatelessComponent, IServerPrefetch
+            {
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) => Task.CompletedTask;
+
+                public override VisualNode Build(ComponentContext context) => null!;
+            }
+            """);
+        var (none, _) = Run("""
+            using eQuantic.UI.Primitives;
+
+            namespace App;
+
+            public sealed class Badge(string text) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(text);
+            }
+            """);
+
+        errors.Should().BeEmpty();
+        named.Should().Contain(mark);
+        empty.Should().Contain(mark).And.NotContain("App.Warmed");
+        none.Should().BeEmpty("nothing of an app with no loader crosses this way");
+    }
+
+    [Fact]
     public void AComponentThatDoesNotPrefetch_CarriesNothing()
     {
         var (source, _) = Run(Prices);

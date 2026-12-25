@@ -37,6 +37,12 @@ sees.
 - **Content is told by what it holds.** A page makes a text, a button or a component of its own anew on every build, so an
   argument that holds one is told by its text, as the browser tells it. Told by its instance, a section around content
   that closed and opened again lost its data in a test and kept it in the browser.
+  A class of the SDK's that is what it holds and no node, a sliver of a scroll view or the document of a code block, says
+  so with an attribute, and a guard makes every node of the catalog twice and compares. A query is told by its items: eqc
+  writes one as an array, so items are what the browser compares.
+- **What the page's data cannot carry stays with its instance.** A list of labels with their handlers that a component
+  makes in its constructor belongs to the component on the page. Put on the next instance as loaded data, a press ran the
+  first one's handler, over the first one's arguments. The rule is the server's writer, which leaves such a value out.
 - **A panel with state is handed what its page handed it last.** It stays the first instance while its page loads, and the
   title it was made with was the page's before the page had loaded one.
 - **A component a test declares for itself** is built with no generator of the SDK's, so nothing says where its values came
@@ -48,9 +54,9 @@ fields a constructor may have filled, a time left out. It was wrong wherever the
 a property trims into a field, with no constructor that takes one, and a date made from a number lost the page's new
 argument to the old one, in silence.
 
-One public type is new, `HandedMemberAttribute`, which the generator writes and an app never does, as
-`HydratedMemberAttribute` beside it. The rest is in `eQuantic.UI.Web` (`LoadedData`, `LoadedClaim`, `HandedValues`,
-`ComponentFields`, `ContentText`, `ContentCopy`), beside the rounds the server and the tester share.
+Two public types are new, and an app writes neither: `HandedMemberAttribute`, which the generator writes, as
+`HydratedMemberAttribute` beside it, and `ToldByWhatItHoldsAttribute`, on classes of the SDK's own. The rest is in `eQuantic.UI.Web` (`LoadedData`, `LoadedClaim`, `HandedValues`,
+`ComponentFields`, `ContentText`, `ContentCopy`, `Uncarried`), beside the rounds the server and the tester share.
 
 ## Capabilities
 

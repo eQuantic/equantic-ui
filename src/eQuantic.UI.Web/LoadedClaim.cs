@@ -29,7 +29,8 @@ internal sealed class LoadedClaim
     /// Takes what the component holds once the page has loaded, which is what the page's data carries to the browser: a
     /// copy, since the instance goes on writing into its own. An argument that is still what its parent handed is no part
     /// of it, since a fresh instance has it from the same parent. What only the instance tells and nothing wrote (a focus
-    /// node, a controller) stays with the instance that made it, as it stays with its side there.
+    /// node, a controller) stays with the instance that made it, as it stays with its side there, and so does what the
+    /// page's data cannot carry (<see cref="Uncarried"/>).
     /// </summary>
     /// <param name="given">The instance its parent made last. A component with state stays the first one through the page's
     /// rounds, and what it is handed from now on is what that last one was: a title the page had not loaded yet when it
@@ -42,8 +43,8 @@ internal sealed class LoadedClaim
             var value = field.GetValue(Component);
             var told = ContentText.Of(value);
             if (_handed.Holds(field, told)) continue;
-            if (told is string || !(value is ValueType ? Equals(_before[field], value) : ReferenceEquals(_before[field], value)))
-                _loaded[field] = (told is string ? ContentCopy.Of(value) : value, told is string);
+            if (told is not string && (value is ValueType ? Equals(_before[field], value) : ReferenceEquals(_before[field], value))) continue;
+            if (!Uncarried.Is(value)) _loaded[field] = (told is string ? ContentCopy.Of(value, field.FieldType) : value, told is string);
         }
 
         _handed.Settle();
@@ -59,6 +60,6 @@ internal sealed class LoadedClaim
     public void PutOn(UiComponent component, HandedValues handed)
     {
         foreach (var (field, (value, isData)) in _loaded)
-            if (_handed.IsSame(handed, field)) field.SetValue(component, isData ? ContentCopy.Of(value) : value);
+            if (_handed.IsSame(handed, field)) field.SetValue(component, isData ? ContentCopy.Of(value, field.FieldType) : value);
     }
 }

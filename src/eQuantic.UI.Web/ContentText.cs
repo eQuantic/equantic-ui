@@ -17,14 +17,15 @@ namespace eQuantic.UI.Web;
 /// </para>
 /// <para>
 /// A value with no such text is told by itself, as it is there: a controller or another object of the
-/// SDK's that is no record, one of .NET's own that is no collection, an object that holds itself or holds others
-/// deeper than a page's data can carry, one that cannot be read, and whatever but a node holds one of them.
+/// SDK's that does not say it is what it holds, one of .NET's own that is no collection and no query, an object that
+/// holds itself or holds others deeper than a page's data can carry, one that cannot be read, and whatever but a node
+/// holds one of them.
 /// </para>
 /// </summary>
 internal sealed class ContentText
 {
     /// <summary>How deep objects may hold one another: what System.Text.Json writes, which the server sends a page's data with.</summary>
-    private const int MaxDepth = 64;
+    public const int MaxDepth = 64;
 
     /// <summary>The number of each object a node's text named by its instance.</summary>
     private static readonly ConditionalWeakTable<object, object> Numbers = [];
@@ -93,7 +94,7 @@ internal sealed class ContentText
         if (shape.IsNode) _nodes++;
         try
         {
-            return shape.IsCollection ? WriteItems((IEnumerable)value)
+            return shape.IsCollection || shape.IsQuery ? WriteItems((IEnumerable)value)
                 : value is UiComponent component ? WriteComponent(component)
                 : WriteFields(value, shape.Fields);
         }

@@ -61,9 +61,13 @@ internal sealed class LoadedData
     /// </summary>
     public void Settle(Element root, IReadOnlyDictionary<UiComponent, List<ComponentElement>> loaded)
     {
-        foreach (var (component, positions) in loaded)
+        // Two of a type, handed the same and loaded with two things: a component that comes to the page later takes what the
+        // first of them on the page holds, as the browser reads the document, whichever of them loaded first.
+        var places = new Dictionary<Element, int>(ReferenceEqualityComparer.Instance);
+        Place(root);
+        foreach (var (component, positions) in loaded.Where(entry => entry.Value.Count > 0).OrderBy(entry => places[entry.Value[0]]))
         {
-            if (positions.Count == 0 || !_met.TryGetValue(component, out var claim)) continue;
+            if (!_met.TryGetValue(component, out var claim)) continue;
             claim.Land((UiComponent)positions[0].Configuration);
             _claims.Add(claim);
             _answered.AddOrUpdate(component, this);
@@ -72,6 +76,12 @@ internal sealed class LoadedData
 
         _met.Clear();
         _root = root;
+
+        void Place(Element element)
+        {
+            places.TryAdd(element, places.Count);
+            element.VisitChildren(Place);
+        }
     }
 
     private static Element RootOf(Element position)

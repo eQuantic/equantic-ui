@@ -1,6 +1,9 @@
+using System.Collections.Concurrent;
+using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 using HydrationSite.Sections;
@@ -416,6 +419,56 @@ public class LoadedDataTests
         shown.Should().Equal("acme=10 acme+beta=30", "acme+beta=30 acme=10");
     }
 
+    /// <summary>A total the server loads for the symbols its page hands it, in whatever holds them.</summary>
+    private sealed class Totals(IEnumerable<string> symbols) : StatelessComponent, IServerPrefetch
+    {
+        private int _total;
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _total = symbols.Sum(PriceOf);
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Text($"{string.Join("+", symbols)}={_total}");
+    }
+
+    /// <summary>Two items, the same whatever number the method is asked with.</summary>
+    private static IEnumerable<string> Written(string first, string second, int asked)
+    {
+        if (asked >= 0) yield return first;
+        yield return second;
+    }
+
+    [Theory]
+    [InlineData("a filter")]
+    [InlineData("an order")]
+    [InlineData("a projection")]
+    [InlineData("a method that yields")]
+    public async Task AQueryMadeAnew_IsTheSameArgument_WhereItAnswersTheSame(string query)
+    {
+        var asked = 0;
+        var shown = await Shown(3, tap => tap switch
+        {
+            0 => [Of("acme", "acme"), Of("beta", "acme")],
+            1 => [Of("beta", "acme"), Of("acme", "acme")],
+            2 => [],
+            _ => [Of("beta", "acme")],
+        });
+
+        var (acme, both) = ("acme+acme=20", query == "an order" ? "acme+beta=30" : "beta+acme=30");
+        shown.Should().Equal($"{acme} {both}", $"{both} {acme}", "", both);
+
+        Totals Of(string first, string second) => new(query switch
+        {
+            "a filter" => new[] { first, "", second }.Where(symbol => symbol.Length > 0),
+            "an order" => new[] { first, second }.OrderBy(symbol => symbol),
+            "a projection" => new[] { first, second }.Where(symbol => symbol.Length > 0).Select(symbol => symbol.ToLowerInvariant()),
+            _ => Written(first, second, asked++),
+        });
+    }
+
     /// <summary>A row the page tells by an object that crosses nowhere: which node it holds.</summary>
     private sealed class Marked(FocusNode mark) : StatelessComponent, IServerPrefetch
     {
@@ -555,6 +608,63 @@ public class LoadedDataTests
         };
     }
 
+    /// <summary>Content the page hands, and what the server loads for it, which alone is drawn.</summary>
+    private sealed class Unseen(VisualNode content, Func<int> load) : StatelessComponent, IServerPrefetch
+    {
+        private int _loaded;
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _loaded = load();
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Text(content is null ? "" : $"={_loaded}");
+    }
+
+    [Theory]
+    [InlineData("a block of code")]
+    [InlineData("a header that scrolls")]
+    [InlineData("a grid that scrolls")]
+    [InlineData("a group that scrolls")]
+    [InlineData("an app bar that scrolls")]
+    public async Task ContentOfTheLibraryThatIsMoreThanNodes_IsToldByWhatItHolds(string content)
+    {
+        var shown = await Shown(3, tap => tap switch
+        {
+            0 => [Of("acme"), Of("beta")],
+            1 => [Of("beta"), Of("acme")],
+            2 => [],
+            _ => [Of("beta")],
+        });
+
+        shown.Should().Equal("=10 =20", "=20 =10", "", "=20");
+
+        Unseen Of(string name) => new(content switch
+        {
+            "a block of code" => new CodeBlock(name, "csharp"),
+            "a header that scrolls" => new CustomScrollView([new SliverPersistentHeader(Text(name), 40)]),
+            // A grid's items come from a handler, which says nothing of whose it is: how many there are does.
+            "a grid that scrolls" => new CustomScrollView([new SliverGrid(name.Length + (name == "acme" ? 1 : 0),
+                new SliverGridDelegateWithFixedCrossAxisCount(2, mainAxisSpacing: 4), _ => Text(name))]),
+            "a group that scrolls" => new CustomScrollView([new SliverMainAxisGroup([new SliverPersistentHeader(Text(name), 40)])]),
+            _ => new CustomScrollView([new SliverAppBar(Text("Prices"), flexibleSpace: new FlexibleSpaceBar(Text(name)), expandedHeight: 120)]),
+        }, () => PriceOf(name));
+    }
+
+    [Fact]
+    public async Task ASliverThePageKeeps_IsTheSameContent_OnceItHasBeenLaidOut()
+    {
+        var kept = new SliverList(2, _ => Text("row"), itemExtentBuilder: _ => 20);
+
+        var shown = await Shown(2, tap => tap == 1 ? [View()] : [new Unseen(View(), () => 10)]);
+
+        shown.Should().Equal("=10", "row row", "=10");
+
+        VisualNode View() => new CustomScrollView([kept]);
+    }
+
     private sealed record Tab(string Name, VisualNode Content);
 
     /// <summary>Content in the items of a list, as ready-made components take it.</summary>
@@ -683,6 +793,59 @@ public class LoadedDataTests
         shown.Should().Equal("1,5", "1,5");
     }
 
+    /// <summary>An app's own list.</summary>
+    private sealed class Aisle : List<string>
+    {
+        public string Name { get; init; } = "none";
+    }
+
+    /// <summary>Goods the server puts in a list of the app's own class.</summary>
+    private sealed class Stocked : StatelessComponent, IServerPrefetch
+    {
+        private Aisle _aisle = [];
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _aisle = new Aisle { Name = "teas" };
+            _aisle.Add("mint");
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Text($"{_aisle.Name}:{string.Join("+", _aisle)}");
+    }
+
+    [Fact]
+    public async Task AListOfAClassOfTheApps_StaysOfThatClass()
+    {
+        var shown = await Shown(2, tap => tap == 1 ? [] : [new Stocked()]);
+
+        shown.Should().Equal("teas:mint", "", "teas:mint");
+    }
+
+    /// <summary>Rows in an order the server gave them, which nothing but the query holds.</summary>
+    private sealed class Ranked : StatelessComponent, IServerPrefetch
+    {
+        private IOrderedEnumerable<string> _rows = Array.Empty<string>().Order();
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _rows = new[] { "b", "a" }.Order();
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Text(string.Join("<", _rows.ThenBy(row => row.Length)));
+    }
+
+    [Fact]
+    public async Task AQueryThatNoListStandsInFor_IsLoadedAsItIs()
+    {
+        var shown = await Shown(2, tap => tap == 1 ? [] : [new Ranked()]);
+
+        shown.Should().Equal("a<b", "", "a<b");
+    }
+
     /// <summary>A row that adds to an object its page keeps, by hand.</summary>
     private sealed class Adder(Line line) : StatelessComponent, IServerPrefetch
     {
@@ -745,6 +908,45 @@ public class LoadedDataTests
 
         shown[1].Should().Be("acme=10");
         drawn[^1].Should().NotBeSameAs(drawn[0], "no controller or focus node crosses to the browser, whose row makes its own");
+    }
+
+    [Fact]
+    public async Task AHandlerAComponentKeepsInWhatItMakes_RunsOnTheComponentOnThePage()
+    {
+        var taken = new List<int>();
+        using var tester = new ComponentTester();
+        await tester.PumpPageAsync(new Board(tap => [new Picks(tap + 1, taken.Add)]));
+
+        for (var time = 0; time < 2; time++)
+        {
+            tester.Tap("Take");
+            tester.Tap("Take two");
+            tester.Tap("Next");
+            tester.Pump();
+        }
+
+        tester.Find("3kg");
+        taken.Should().Equal([1, 2, 2, 4], "the first instance answered for the second one's quantity");
+    }
+
+    [Fact]
+    public async Task AButtonAComponentWithStateMakesOnce_RunsOnTheInstanceThatMadeIt()
+    {
+        using var tester = new ComponentTester();
+        await tester.PumpPageAsync(new Board(tap => tap % 2 == 1 ? [] : [new Odometer()]));
+
+        tester.Tap("Drive");
+        tester.Pump();
+        tester.Find("1km");
+        tester.Tap("Next");
+        tester.Pump();
+        tester.Tap("Next");
+        tester.Pump();
+        tester.Find("0km");
+        tester.Tap("Drive");
+        tester.Pump();
+
+        tester.Find("1km");
     }
 
     /// <summary>A row with state, which keeps its instance in its place.</summary>
@@ -902,10 +1104,22 @@ public class LoadedDataTests
         private ImmutableArray<Line> _array = [];
         private ImmutableList<Line> _list = [];
         private ImmutableDictionary<string, Line> _map = ImmutableDictionary<string, Line>.Empty;
+        private ImmutableHashSet<Line> _set = [];
+        private ImmutableSortedSet<Line> _sorted = [];
+        private ImmutableSortedDictionary<string, Line> _byOrder = ImmutableSortedDictionary<string, Line>.Empty;
+        private ImmutableQueue<Line> _queue = [];
+        private ImmutableStack<Line> _stack = [];
+        private FrozenSet<Line> _frozenSet = [];
+        private FrozenDictionary<string, Line> _frozen = FrozenDictionary<string, Line>.Empty;
+        private OrderedDictionary<string, Line> _ordered = [];
+        private ConcurrentDictionary<string, Line> _shared = [];
+        private IEnumerable<Line> _query = [];
 
         private IEnumerable<Line> Lines =>
         [
             .. _days[0].Lines, _pair.Value, .. _one, .. _two, .. _readOnly, .. _collection, _byName["NAMED"], .. _array, .. _list, _map["MAPPED"],
+            .. _set, .. _sorted, _byOrder["ORDERED"], .. _queue, .. _stack, .. _frozenSet, _frozen["FROZEN"], _ordered["KEPT"], _shared["SHARED"],
+            .. _query,
         ];
 
         [ServerOnly]
@@ -921,6 +1135,17 @@ public class LoadedDataTests
             _array = [new Line("i")];
             _list = [new Line("j")];
             _map = ImmutableDictionary.Create<string, Line>(StringComparer.OrdinalIgnoreCase).Add("mapped", new Line("k"));
+            _set = [new Line("l")];
+            _sorted = ImmutableSortedSet.Create(Comparer<Line>.Create((one, other) => string.CompareOrdinal(one.Text, other.Text)), new Line("m"));
+            _byOrder = ImmutableSortedDictionary.Create<string, Line>(StringComparer.OrdinalIgnoreCase).Add("ordered", new Line("n"));
+            _queue = [new Line("o"), new Line("p")];
+            _stack = ImmutableStack.Create(new Line("r"), new Line("q"));
+            _frozenSet = new[] { new Line("s") }.ToFrozenSet();
+            _frozen = new Dictionary<string, Line> { ["frozen"] = new Line("t") }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+            _ordered = new(StringComparer.OrdinalIgnoreCase) { ["kept"] = new Line("u") };
+            _shared = new(StringComparer.OrdinalIgnoreCase) { ["shared"] = new Line("v") };
+            var rows = new[] { new Line("w"), new Line("") };
+            _query = rows.Where(row => row.Text.Length > 0);
             return Task.CompletedTask;
         }
 
@@ -938,14 +1163,14 @@ public class LoadedDataTests
 
         for (var time = 0; time < 2; time++)
         {
-            tester.Tap("abcdefghijk");
+            tester.Tap("abcdefghijklmnopqrstuvw");
             tester.Tap("Next");
             tester.Pump();
             tester.Tap("Next");
             tester.Pump();
         }
 
-        tester.Find("abcdefghijk").Role.Should().Be(SemanticRole.Button);
+        tester.Find("abcdefghijklmnopqrstuvw").Role.Should().Be(SemanticRole.Button);
     }
 
     /// <summary>What a page keeps, and its rows call on the server.</summary>
@@ -1114,6 +1339,51 @@ public class LoadedDataTests
 
         // Each keeps its own while its place holds it, and one that comes back finds two that fit it.
         shown.Should().Equal("10 11", "10 11", "", "10 10");
+    }
+
+    /// <summary>A number the server draws from a counter, handed nothing.</summary>
+    private sealed class Ticket(Func<int> next) : StatelessComponent, IServerPrefetch
+    {
+        private int _number;
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _number = next();
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => Text($"#{_number}");
+    }
+
+    /// <summary>A section that holds a ticket once its own data is there, so the ticket loads a round later.</summary>
+    private sealed class Late(Func<int> next) : StatelessComponent, IServerPrefetch
+    {
+        private bool _isReady;
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _isReady = true;
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => _isReady ? new Ticket(next) : Text("wait");
+    }
+
+    [Fact]
+    public async Task OfTwoHandedTheSame_ANewOneTakesTheFirstOnThePage_WhicheverLoadedFirst()
+    {
+        var drawn = 0;
+
+        var shown = await Shown(2, tap => tap switch
+        {
+            0 => [new Late(() => ++drawn), new Ticket(() => ++drawn)],
+            1 => [],
+            _ => [new Ticket(() => ++drawn)],
+        });
+
+        shown.Should().Equal("#2 #1", "", "#2");
     }
 
     [Fact]

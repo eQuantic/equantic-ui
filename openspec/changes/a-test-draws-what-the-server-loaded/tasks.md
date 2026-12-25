@@ -6,6 +6,9 @@
 - [x] 1.2 `ComponentFields`, `HandedValues`, `ContentText` and `ContentCopy` in `eQuantic.UI.Web`: what a component was handed, read from the manifest and told by what it holds. Verify: `LoadedDataTests` fails with the manifest unread, and with any one of the exceptions taken out (a focus node, a handler, a list filled in place, an argument that cannot be read, content made anew, a base of another project, a pair and a collection that never changes)
 - [x] 1.3 `LoadedClaim` and `LoadedData`: whose the data is once the page changes. Verify: `LoadedDataTests` fails with the place alone deciding and with the arguments alone deciding
 - [x] 1.4 `ServerDataRounds` leaves it on a live host once a page settles, and `MarkupHost` asks it before a component builds. Verify: `AStatelessComponentThatLoads_KeepsWhatItLoaded_WhenItsPageBuildsAgain` fails without it
+- [x] 1.5 `Uncarried`: a value the page's data cannot carry stays with its instance. Verify: `UncarriedTests` holds the answer to the server's own writer, and `AHandlerAComponentKeepsInWhatItMakes_RunsOnTheComponentOnThePage` fails when it lands
+- [x] 1.6 `ToldByWhatItHoldsAttribute` on the SDK's classes that are what they hold, and `ContentShape` tells a query by its items. Verify: `CatalogContentTextTests` makes every node of the catalog twice and names one that has two texts
+- [x] 1.7 The manifest says its assembly was read, so a component it names nothing of carries nothing. Verify: `ComponentFieldsTests` compiles an app over a library, with the generator and without it
 
 ## 2. Proof
 

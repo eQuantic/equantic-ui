@@ -10,6 +10,9 @@ by the component, the type that declares the member and the member as C# declare
 named too, since its instance tells it, and the server SHALL send nothing for it. A member a base of another project
 declares SHALL be left out, however that project reaches the build, as it is left out of what crosses.
 
+An assembly with a component that prefetches SHALL say that its manifest was written, even where it names nothing, so that
+a component it names nothing of is told from one that no build described.
+
 #### Scenario: A title kept in a field of the component's own
 
 - **WHEN** a component that loads takes `Title` through a property whose setter trims it into `_title`, and its
@@ -26,3 +29,8 @@ declares SHALL be left out, however that project reaches the build, as it is lef
 
 - **WHEN** the constructor of a component that loads takes `symbol`, and a field of it starts from `Guid.NewGuid()`
 - **THEN** the manifest names the symbol's field alone
+
+#### Scenario: A component with nothing of its own
+
+- **WHEN** a component that loads declares no member, over a base of another project that holds what it loads
+- **THEN** the assembly says its manifest was written, and names no member of the component
