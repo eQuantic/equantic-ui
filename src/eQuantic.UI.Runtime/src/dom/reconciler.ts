@@ -12,6 +12,7 @@ import { plainBag } from '../utils/dictionary';
 const hasOwn = (bag: object, key: string): boolean => Object.prototype.hasOwnProperty.call(bag, key);
 import { keepSectionValues } from './section-values';
 import { claimedByShortcut } from './shortcuts';
+import { inTheNextFrame } from './next-frame';
 
 /**
  * The MOUNT hook: a reserved `events` key that is not a DOM event — the reconciler calls it once,
@@ -45,25 +46,10 @@ export function clickWithEvent<T extends (event: MouseEvent) => void>(handler: T
  */
 export const UNMEASURED_MARK = 'data-eq-unmeasured';
 
+/** Runs an element's mount hook in the next frame: created, the element is not in the document yet, and `focus()` on an
+ * element that is not there silently does nothing. */
 function runMountHook(element: Element, handler: EventHandler): void {
-  const run = () => (handler as unknown as (el: Element) => void)(element);
-  // After the next FRAME, not just the next microtask: an element that appears inside a layer which
-  // is itself transitioning from `visibility:hidden` is not focusable until the style lands, and
-  // `focus()` on a hidden element silently does nothing. A timer backstop covers hidden tabs, where
-  // no frame is ever coming.
-  if (typeof requestAnimationFrame === 'function') {
-    let done = false;
-    const once = () => {
-      if (done) return;
-      done = true;
-      run();
-    };
-    requestAnimationFrame(once);
-    setTimeout(once, 50);
-    return;
-  }
-  if (typeof queueMicrotask === 'function') queueMicrotask(run);
-  else Promise.resolve().then(run);
+  inTheNextFrame(() => (handler as unknown as (el: Element) => void)(element));
 }
 
 /**
