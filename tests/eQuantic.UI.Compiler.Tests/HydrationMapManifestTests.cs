@@ -456,7 +456,7 @@ public class HydrationMapManifestTests
 
     [Fact]
     public void AnAbstractPropertyItsBaseLoads_IsNamed() =>
-        Assert.Equal(["price"], Named("$loads", "public override decimal Price { get; set; } public string Symbol { get; set; } = \"\";", """
+        Assert.Equal(["$price$Quote"], Named("$loads", "public override decimal Price { get; set; } public string Symbol { get; set; } = \"\";", """
             public abstract class Row : StatelessComponent
             {
                 public abstract decimal Price { get; set; }
@@ -553,6 +553,51 @@ public class HydrationMapManifestTests
 
         Assert.Equal(["chosen", "symbol"], NamesOf(twin, "$handed"));
         Assert.Equal(["symbol"], NamesOf(twin, "$loads"));
+    }
+
+    [Fact]
+    public void WhatAParentHands_IsNamedByTheSlotTheInstanceHoldsItIn()
+    {
+        // `title` is a member of the base, and `Kind` one it overrides, so each of the two is held in a slot of the
+        // type's own (#2772). Named by its C# name, the parameter was taken for the server's, and what the parent
+        // handed next was lost.
+        var twin = GeneratedTwin("""
+            using System;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace Shop;
+
+            public abstract class Shell(string title) : StatelessComponent
+            {
+                public string Title { get; } = title;
+                public virtual string Kind { get; set => field = value.Trim(); } = "";
+            }
+
+            public sealed class Home(string title) : Shell("Shop"), IServerPrefetch
+            {
+                public override string Kind { get; set => field = value.ToUpperInvariant(); } = "";
+                private int _visits;
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    _visits = 3;
+                    title = title.Trim();
+                    return Task.CompletedTask;
+                }
+
+                public override VisualNode Build(ComponentContext context) => new Text($"{title} {Title} {Kind} {_visits}", TypeRole.BodyM);
+            }
+            """, "Home");
+
+        Assert.Equal(["$kind", "$kind$Home", "title", "title$Home"], NamesOf(twin, "$handed"));
+        Assert.Equal(["title$Home"], NamesOf(twin, "$loads"));
+        // Each by the name its value crosses under.
+        var map = twin[twin.IndexOf("$hydration", StringComparison.Ordinal)..];
+        map = map[..map.IndexOf(';')];
+        Assert.All(NamesOf(twin, "$handed"), name => Assert.Contains($" {name}: ", map));
     }
 
     [Fact]

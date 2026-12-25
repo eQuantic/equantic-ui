@@ -6,21 +6,21 @@ export class TypeScriptLanguage extends CurlyBraceLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];
 
     constructor() {
-        const $$$rules: CodeLanguageRules = (() => { let $n0: CodeLanguageRules; return ($n0 = new CodeLanguageRules(), $n0.lineComment = '//', $n0.blockComment = ['/*', '*/'], $n0.indentWidth = 2, $n0); })();
-        const $$$reservedWords: Set<string> = $eq.collections.hashSetOf<string>(['abstract', 'any', 'as', 'async', 'await', 'break', 'case', 'catch', 'class', 'const', 'constructor', 'continue', 'debugger', 'declare', 'default', 'delete', 'do', 'else', 'enum', 'export', 'extends', 'finally', 'for', 'from', 'function', 'get', 'if', 'implements', 'import', 'in', 'infer', 'instanceof', 'interface', 'is', 'keyof', 'let', 'namespace', 'new', 'of', 'private', 'protected', 'public', 'readonly', 'return', 'satisfies', 'set', 'static', 'super', 'switch', 'this', 'throw', 'try', 'type', 'typeof', 'var', 'while', 'yield']);
-        const $$$typeWords: Set<string> = $eq.collections.hashSetOf<string>(['bigint', 'boolean', 'never', 'number', 'object', 'string', 'symbol', 'unknown', 'void']);
-        const $$$constantWords: Set<string> = $eq.collections.hashSetOf<string>(['true', 'false', 'null', 'undefined', 'NaN', 'Infinity']);
+        const $$$rules$TypeScriptLanguage: CodeLanguageRules = (() => { let $n0: CodeLanguageRules; return ($n0 = new CodeLanguageRules(), $n0.lineComment = '//', $n0.blockComment = ['/*', '*/'], $n0.indentWidth = 2, $n0); })();
+        const $$$reservedWords$TypeScriptLanguage: Set<string> = $eq.collections.hashSetOf<string>(['abstract', 'any', 'as', 'async', 'await', 'break', 'case', 'catch', 'class', 'const', 'constructor', 'continue', 'debugger', 'declare', 'default', 'delete', 'do', 'else', 'enum', 'export', 'extends', 'finally', 'for', 'from', 'function', 'get', 'if', 'implements', 'import', 'in', 'infer', 'instanceof', 'interface', 'is', 'keyof', 'let', 'namespace', 'new', 'of', 'private', 'protected', 'public', 'readonly', 'return', 'satisfies', 'set', 'static', 'super', 'switch', 'this', 'throw', 'try', 'type', 'typeof', 'var', 'while', 'yield']);
+        const $$$typeWords$TypeScriptLanguage: Set<string> = $eq.collections.hashSetOf<string>(['bigint', 'boolean', 'never', 'number', 'object', 'string', 'symbol', 'unknown', 'void']);
+        const $$$constantWords$TypeScriptLanguage: Set<string> = $eq.collections.hashSetOf<string>(['true', 'false', 'null', 'undefined', 'NaN', 'Infinity']);
         super();
-        this.$rules = $$$rules;
-        this.$reservedWords = $$$reservedWords;
-        this.$typeWords = $$$typeWords;
-        this.$constantWords = $$$constantWords;
+        if (this.$rules$TypeScriptLanguage === undefined) this.$rules$TypeScriptLanguage = $$$rules$TypeScriptLanguage;
+        if (this.$reservedWords$TypeScriptLanguage === undefined) this.$reservedWords$TypeScriptLanguage = $$$reservedWords$TypeScriptLanguage;
+        if (this.$typeWords$TypeScriptLanguage === undefined) this.$typeWords$TypeScriptLanguage = $$$typeWords$TypeScriptLanguage;
+        if (this.$constantWords$TypeScriptLanguage === undefined) this.$constantWords$TypeScriptLanguage = $$$constantWords$TypeScriptLanguage;
     }
 
-    declare $rules: CodeLanguageRules;
-    $reservedWords!: Set<string>;
-    $typeWords!: Set<string>;
-    $constantWords!: Set<string>;
+    declare $rules$TypeScriptLanguage: CodeLanguageRules;
+    declare $reservedWords$TypeScriptLanguage: Set<string>;
+    declare $typeWords$TypeScriptLanguage: Set<string>;
+    declare $constantWords$TypeScriptLanguage: Set<string>;
 
     get name(): string {
         return 'TypeScript';
@@ -35,35 +35,35 @@ export class TypeScriptLanguage extends CurlyBraceLanguage {
     }
 
     get rules(): CodeLanguageRules {
-        return this.$rules;
+        return this.$rules$TypeScriptLanguage;
     }
 
     set rules(value: CodeLanguageRules) {
-        this.$rules = value;
+        this.$rules$TypeScriptLanguage = value;
     }
 
     get reservedWords(): Set<string> {
-        return this.$reservedWords;
+        return this.$reservedWords$TypeScriptLanguage;
     }
 
     set reservedWords(value: Set<string>) {
-        this.$reservedWords = value;
+        this.$reservedWords$TypeScriptLanguage = value;
     }
 
     get typeWords(): Set<string> {
-        return this.$typeWords;
+        return this.$typeWords$TypeScriptLanguage;
     }
 
     set typeWords(value: Set<string>) {
-        this.$typeWords = value;
+        this.$typeWords$TypeScriptLanguage = value;
     }
 
     get constantWords(): Set<string> {
-        return this.$constantWords;
+        return this.$constantWords$TypeScriptLanguage;
     }
 
     set constantWords(value: Set<string>) {
-        this.$constantWords = value;
+        this.$constantWords$TypeScriptLanguage = value;
     }
 
     toJSON() {

@@ -845,6 +845,11 @@ public class OverloadedMethodTests
     [InlineData("Wide", "using eQuantic.UI.Primitives; public sealed class Wide(long count) : StatelessComponent { public long Count { get; init; } = count; public override VisualNode Build(ComponentContext context) => new Text(\"\" + Count, TypeRole.BodyM); }")]
     [InlineData("Paren", "using eQuantic.UI.Primitives; public sealed class Paren(string? policyHref = null) : StatefulComponent { public string? PolicyHref { get; init; } = (policyHref); public override VisualNode Build(ComponentContext context) => new Text(PolicyHref ?? \"\", TypeRole.BodyM); }")]
     [InlineData("Greeter", "public interface IGreet { string Greet() => \"hi\"; } public sealed class Greeter : IGreet { public int N; }")]
+    [InlineData("Unread", "using eQuantic.UI.Primitives; public sealed class Unread(string caption) : StatelessComponent { public string Caption() => \"x\"; public override VisualNode Build(ComponentContext context) => new Text(\"\", TypeRole.BodyM); }")]
+    [InlineData("Trimmed", "using eQuantic.UI.Primitives; public sealed class Trimmed(string? policyHref = null) : StatefulComponent { public string? PolicyHref { get; init; } = policyHref?.Trim(); public override VisualNode Build(ComponentContext context) => new Text(\"\", TypeRole.BodyM); }")]
+    [InlineData("Widened", "using eQuantic.UI.Primitives; public sealed class Widened(int count) : StatelessComponent { public long Count { get; init; } = count; public override VisualNode Build(ComponentContext context) => new Text(\"\", TypeRole.BodyM); }")]
+    [InlineData("Guarded", "using eQuantic.UI.Primitives; public sealed class Guarded(int count) : StatelessComponent { public int Count { get; init => field = value * 2; } = count; public override VisualNode Build(ComponentContext context) => new Text(\"\", TypeRole.BodyM); }")]
+    [InlineData("Indexed", "using eQuantic.UI.Primitives; public sealed class Indexed(string item, string setItem) : StatefulComponent { public int this[int i] { get => i; set { } } public override VisualNode Build(ComponentContext context) => new Text(\"\", TypeRole.BodyM); }")]
     [InlineData("Typed", "public record Root(int X) { public virtual bool Equals(int x) => X == x; } public sealed record Typed(int X, int Y) : Root(X) { public override bool Equals(int x) => Y == x; }")]
     public void OneMemberOnItsName_IsNotRefused(string name, string source) =>
         Compile(source, name).Errors.Where(error => error.Code == "EQ1007").Should().BeEmpty();
@@ -960,24 +965,18 @@ public class OverloadedMethodTests
     }
 
     /// <summary>
-    /// A component's instance holds every parameter of its primary constructor, read or not: its
-    /// constructor writes each one it is handed onto the instance, where it hid a method of its name
-    /// (<c>Caption()</c> was "not a function" wherever a caption was handed over), and where it filled the
-    /// slot of the property of its name before that property's initializer ran, which then ran nowhere
-    /// (<c>= policyHref?.Trim()</c> held the untrimmed value, <c>long Count = count</c> an int every read
-    /// took as a long), spelled a case apart or exactly like it, and where it hid an indexer's method
-    /// (<c>item</c> for its getter, <c>setItem</c> for its setter).
+    /// A component's instance holds a parameter of its primary constructor where a member reads it, as a class's does,
+    /// and there it takes the key of its name: it hid a method (<c>Caption()</c> was "not a function" wherever a caption
+    /// was handed over), a property and an indexer's method (<c>item</c> for its getter, <c>setItem</c> for its setter).
+    /// The refusal is the one a class's gets, at the parameter where a member has its name.
     /// </summary>
     [Theory]
-    [InlineData("Tile(string caption) : StatelessComponent", "public string Caption() => \"x\";", "'Tile.Caption()' lowers to `caption`", "'Tile(caption)' (line 4)")]
-    [InlineData("Tile(string? policyHref = null) : StatefulComponent", "public string? PolicyHref { get; init; } = policyHref?.Trim();", "'Tile.PolicyHref' lowers to `policyHref`", "'Tile(policyHref)' (line 4)")]
-    [InlineData("Tile(string? PolicyHref = null) : StatefulComponent", "public string? PolicyHref { get; init; } = PolicyHref?.Trim();", "'Tile.PolicyHref' lowers to `policyHref`", "'Tile(PolicyHref)' (line 4)")]
-    [InlineData("Tile(string Caption) : StatelessComponent", "public string Caption() => \"x\";", "'Tile.Caption()' lowers to `caption`", "'Tile(Caption)' (line 4)")]
-    [InlineData("Tile(int count) : StatelessComponent", "public long Count { get; init; } = count;", "'Tile.Count' lowers to `count`", "'Tile(count)' (line 4)")]
-    [InlineData("Tile(int count) : StatelessComponent", "public int Count { get; init => field = value * 2; } = count;", "'Tile.Count' lowers to `count`", "'Tile(count)' (line 4)")]
-    [InlineData("Tile(string item) : StatelessComponent", "public int this[int i] => i * 2;", "'Tile.this[int]' lowers to `item()`", "'Tile(item)' (line 4)")]
-    [InlineData("Tile(string setItem) : StatefulComponent", "public int this[int i] { get => i; set { } }", "'Tile.this[int]'s setter' lowers to `setItem()`", "'Tile(setItem)' (line 4)")]
-    public void AComponentsParameter_HoldsItsKey_ReadOrNot(string declaration, string member, string later, string earlier)
+    [InlineData("Tile(string caption) : StatelessComponent", "public string Caption() => caption;", 4, "'Tile(caption)' lowers to `caption`, and so does 'Caption()' (line 6)")]
+    [InlineData("Tile(string? policyHref = null) : StatefulComponent", "public string? PolicyHref => policyHref?.Trim();", 4, "'Tile(policyHref)' lowers to `policyHref`, and so does 'PolicyHref' (line 6)")]
+    [InlineData("Tile(int count) : StatelessComponent", "public int Count { get; set; } = count; public int Asked() => count;", 4, "'Tile(count)' lowers to `count`, and so does 'Count' (line 6)")]
+    [InlineData("Tile(string item) : StatelessComponent", "public int this[int i] => i * item.Length;", 6, "'Tile.this[int]' lowers to `item()`, and so does 'Tile(item)' (line 4)")]
+    [InlineData("Tile(string setItem) : StatefulComponent", "public int this[int i] { get => setItem.Length; set { } }", 6, "'Tile.this[int]'s setter' lowers to `setItem()`, and so does 'Tile(setItem)' (line 4)")]
+    public void AComponentsParameter_HoldsItsKey_WhereAMemberReadsIt(string declaration, string member, int line, string named)
     {
         var error = Compile($$"""
             using eQuantic.UI.Primitives;
@@ -990,8 +989,8 @@ public class OverloadedMethodTests
             }
             """, "Tile").Errors.Should().ContainSingle().Subject;
 
-        error.Should().BeEquivalentTo(new { Code = "EQ1007", Line = 6 });
-        error.Message.Should().StartWith(later).And.Contain($"and so does {earlier}");
+        error.Should().BeEquivalentTo(new { Code = "EQ1007", Line = line });
+        error.Message.Should().StartWith(named);
     }
 
     /// <summary>

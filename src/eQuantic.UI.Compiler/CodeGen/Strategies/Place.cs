@@ -59,6 +59,10 @@ internal sealed class Place
         /// <summary>A <c>List&lt;T&gt;</c>'s, read through the subscript and written through the runtime's
         /// <c>listSet</c>, which checks the index and moves the list's version, as .NET's indexer does (#863).</summary>
         ListElement,
+
+        /// <summary>A property with no setter that keeps its value in a store, which its type's constructor reads through
+        /// the getter and writes past it, to the store (#2772). Its names are the property's and the store's.</summary>
+        Store,
     }
 
     private readonly Kind _kind;
@@ -95,7 +99,9 @@ internal sealed class Place
     /// writers keep JavaScript's own assignment.</summary>
     public static Place? Of(ExpressionSyntax target, ConversionContext context)
     {
-        if (target.Bare() is not ElementAccessExpressionSyntax access) return null;
+        var node = target.Bare();
+        if (StoreOf(node, context) is { } stored) return stored;
+        if (node is not ElementAccessExpressionSyntax access) return null;
         if (DictionaryEntry.Of(access, context) is not null)
             return Entry(context.Converter.ConvertIr(access.Expression), access.ArgumentList.Arguments[0].Expression, context);
         if (Indexer.LoweredAt(access, context) is not null)
@@ -108,6 +114,21 @@ internal sealed class Place
         context.UsedHelpers.Add(Eq.Import);
         return new Place(Kind.ListElement, [context.Converter.ConvertIr(access.Expression), context.Converter.ConvertIr(key)],
             evaluated: 2, ["{1}"], computed: false, (Indexer.Get, Indexer.Set), context);
+    }
+
+    /// <summary>
+    /// A property with no setter that is read and written at once, <c>W++</c> or <c>Title += "!"</c> in its type's
+    /// constructor: C# reads it through its getter, which may be one with a body or an override's, and writes the backing
+    /// field. Read from the store as well, <c>int W { get => field + 1; }</c> stepped what the getter never answers. A plain
+    /// write names the store alone (<see cref="PropertyStore.WrittenWithNoSetter"/>).
+    /// </summary>
+    private static Place? StoreOf(ExpressionSyntax target, ConversionContext context)
+    {
+        if (target is not (IdentifierNameSyntax or MemberAccessExpressionSyntax) || !target.IsReadAndWritten()
+            || context.SemanticHelper.GetSymbol(target) is not IPropertySymbol property
+            || PropertyStore.WrittenWithNoSetter(property, target) is not { } store) return null;
+        var receiver = target is MemberAccessExpressionSyntax access ? context.Converter.ConvertIr(access.Expression) : JsExpr.This;
+        return new Place(Kind.Store, [receiver], evaluated: 1, [], computed: false, (TwinName.Of(property.Name), store), context);
     }
 
     /// <summary>Whether <paramref name="receiver"/> is a <c>List&lt;T&gt;</c>, whose writes move its version.</summary>
@@ -228,6 +249,7 @@ internal sealed class Place
         Kind.Entry => DictionaryEntry.Read("{0}", keys[0]),
         Kind.Face => $"{Eq.ListItem}({string.Join(", ", keys.Prepend("{0}"))})",
         Kind.Subscript or Kind.ListElement => $"{{0}}[{keys[0]}]",
+        Kind.Store => $"{{0}}.{_names.Get}",
         _ => $"{{0}}.{_names.Get}({string.Join(", ", keys)})",
     };
 
@@ -237,6 +259,7 @@ internal sealed class Place
         Kind.Face => $"{Eq.ListSetItem}({string.Join(", ", keys.Prepend("{0}").Append(value))})",
         Kind.Subscript => $"({{0}}[{keys[0]}] = {value})",
         Kind.ListElement => $"{Eq.ListSet}({{0}}, {keys[0]}, {value})",
+        Kind.Store => $"({{0}}.{_names.Set} = {value})",
         _ => $"{{0}}.{_names.Set}({string.Join(", ", keys.Append(value))})",
     };
 
