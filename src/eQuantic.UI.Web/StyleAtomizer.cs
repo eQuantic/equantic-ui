@@ -456,7 +456,7 @@ public sealed class StyleSink
                     if (gated) css.Append('}');
                 }
                 else
-                    css.Append('.').Append(rule.Key).Append('{').Append(rule.Value).Append('}');
+                    css.Append('.').Append(rule.Key).Append('{').Append(rule.Value).Append(WordRoom.After(rule.Value)).Append('}');
             }
             return css.ToString();
         }

@@ -191,12 +191,12 @@ public static class ThemeStylesheet
             css.AppendLine(":root { scrollbar-color: var(--eq-color-scrollbar-thumb) var(--eq-color-scrollbar-track); }");
 
         // A word wider than its text breaks inside it, as Photon's and Flutter's do (#2912): CSS lets it run out of the box.
-        // `break-word` and not `anywhere`, which counts a break between any two letters as room to give, so a short word beside
-        // a long sentence in a row was squeezed to a letter a line. A text is no wider than what holds it for the same reason:
-        // in a line, or at the start of a column, it is as wide as its longest word, and there is then nothing to break.
+        // Whether the word also gives way to what holds it, `anywhere`, or answers with itself, `break-word`, is where it
+        // stands to say (WordRoom, #2930). A text is no wider than what holds it for the second: in a line, or at the start
+        // of a column, it is as wide as its longest word, and there is then nothing to break.
         // A field's entry breaks a long word as its own box does in every browser already, and a text of one line, which does
         // not wrap, ends in its ellipsis at that bound. One rule for every role's class, in the file every page shares.
-        css.AppendLine("[class*=eq-type-] { max-width: 100%; overflow-wrap: break-word; }");
+        css.AppendLine($"[class*=eq-type-] {{ max-width: 100%; overflow-wrap: var({WordRoom.Variable}, anywhere); }}");
 
         // Type roles (§02) — one class per role; components reference the class, never raw sizes.
         //

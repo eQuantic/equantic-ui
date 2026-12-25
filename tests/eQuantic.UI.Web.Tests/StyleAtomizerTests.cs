@@ -144,6 +144,27 @@ public class StyleAtomizerTests
                 rules.Add("    " + Entry(family, prop, value, className, sink.Css));
             }
 
+        // What a declaration's own rule says of the words in the element (WordRoom, #2930): those that say something, and
+        // beside each the ones that look like it and say nothing.
+        (string? Family, string Prop, string Value)[] ofWords =
+        [
+            (null, "flex-direction", "row"), (null, "flex-direction", "column"),
+            (null, "flex-wrap", "wrap"),
+            (null, "grid-template-columns", "auto minmax(0, 1fr)"), (null, "grid-template-columns", "40px auto"),
+            (null, "grid-template-columns", "40px auto 40px"), (null, "grid-template-columns", "auto"),
+            (null, "grid-template-columns", "minmax(0, 1fr) 40px"),
+            (null, "grid-template-columns", "repeat(auto-fill, minmax(min(120px, 100%), 1fr))"),
+            (null, "min-width", "0"), (null, "min-width", "120px"),
+            (null, "width", "240px"), (null, "width", "12.5px"), (null, "width", "100%"), (":hover", "width", "240px"),
+            (null, "position", "absolute"), (null, "position", "fixed"), (null, "position", "relative"),
+        ];
+        foreach (var (family, prop, value) in ofWords)
+        {
+            var sink = new StyleSink();
+            var className = Mint(sink, family, prop, value);
+            rules.Add("    " + Entry(family, prop, value, className, sink.Css));
+        }
+
         (string? Family, string Prop, string Value) hidden = (null, "display", "none");
         (string? Family, string Prop, string Value) one = (null, "background-image", SourceOne);
         (string? Family, string Prop, string Value) two = (null, "background-image", SourceTwo);

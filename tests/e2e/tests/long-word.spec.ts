@@ -69,11 +69,15 @@ test('a word wider than its text breaks inside it, as the server wrote it (#2912
   }
 });
 
-type Scene = 'stretched' | 'start' | 'heading' | 'linked' | 'clamped' | 'line' | 'row' | 'beside' | 'fits' | 'words';
+type Scene = 'stretched' | 'start' | 'heading' | 'linked' | 'clamped' | 'line' | 'row' | 'beside' | 'fits' | 'words' | Container | 'badges' | 'scrolled' | 'wide' | 'auto';
+
+/** Containers as wide as what they hold, each in a column of 342 that starts its children, or in what that line says. */
+const CONTAINERS = ['column', 'padded', 'pressed', 'stacked', 'centred', 'placed', 'alone', 'wrapped', 'share', 'fixed', 'cell'] as const;
+type Container = (typeof CONTAINERS)[number];
 
 async function mount(page: Page, scene: Scene): Promise<void> {
   await page.evaluate(async ([scene, word]) => {
-    const { StatelessComponent, Text, TextRun, SizeValue, Column, Row, Box, BoxStyle, Flexible } =
+    const { StatelessComponent, Text, TextRun, SizeValue, Column, Row, Box, BoxStyle, Flexible, EdgeInsets, Pressable, Stack, Positioned, Grid, GridTrack, ScrollView } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const text = (words: string, more: object = {}) => Object.assign(new Text(words, 'display'), more);
     const into = (made: any, ...children: any[]) => {
@@ -82,6 +86,7 @@ async function mount(page: Page, scene: Scene): Promise<void> {
     };
     const column = (cross: string, ...children: any[]) => into(new Column(0, 'start', cross, false, null, null, { width: SizeValue.fill }), ...children);
     const block = (width: number) => new Box(new BoxStyle({ width: SizeValue.fixed(width), height: SizeValue.fixed(20) }));
+    const padded = (child: any) => new Box(new BoxStyle({ padding: EdgeInsets.all(8) }), child);
     const scenes: Record<string, () => any> = {
       stretched: () => column('stretch', text(word), block(20)),
       start: () => column('start', text(word), block(20)),
@@ -94,6 +99,21 @@ async function mount(page: Page, scene: Scene): Promise<void> {
       beside: () => into(new Row(), block(40), new Flexible(text(word))),
       fits: () => column('start', text('Datenschutz'), block(20)),
       words: () => into(new Row(), text('Total'), text('the words of a sentence that is longer than the line it stands in')),
+      column: () => column('start', into(new Column(), text(word)), block(20)),
+      padded: () => column('start', padded(text(word)), block(20)),
+      pressed: () => column('start', new Pressable(padded(text(word))), block(20)),
+      stacked: () => column('start', into(new Stack(), text(word)), block(20)),
+      centred: () => column('start', into(new Stack('center'), text(word)), block(20)),
+      placed: () => into(new Stack('topStart', { width: SizeValue.fill, height: 200 }), new Positioned(padded(text(word)), 0, null, null, 0)),
+      alone: () => into(new Row(), padded(text(word))),
+      wrapped: () => into(new Row(8, 'start', 'start', true), padded(text(word)), block(40)),
+      share: () => into(new Row(), block(40), new Flexible(column('start', padded(text(word))))),
+      fixed: () => into(new Row(), block(40), new Box(new BoxStyle({ width: SizeValue.fixed(280) }), column('start', padded(text(word))))),
+      cell: () => into(new Grid([GridTrack.flex(), GridTrack.fixed(40)]), column('start', padded(text(word))), block(40)),
+      badges: () => into(new Row(), padded(text('Total')), padded(text('the words of a sentence that is longer than the line it stands in'))),
+      auto: () => into(new Grid([GridTrack.auto, GridTrack.auto]), padded(text('Total')), padded(text('the words of a sentence that is longer than the line it stands in'))),
+      scrolled: () => column('start', new ScrollView(padded(text(word)), 'horizontal', { height: 80 }), block(20)),
+      wide: () => column('start', padded(block(500)), block(20)),
     };
     class Probe extends StatelessComponent {
       build() {
@@ -141,4 +161,38 @@ test('a word that fits is whole, and a text that keeps one line ends at its box 
 
   await mount(page, 'words');
   expect((await drawn(page, TEXT)).lines, 'a short word beside a long sentence is whole').toBe(1);
+});
+
+/** The widest thing the scene drew, against the room it stands in. */
+const reach = (page: Page): Promise<number> =>
+  page.locator('#scene').evaluate((scene) => {
+    const room = scene.getBoundingClientRect();
+    return Math.max(...[...scene.querySelectorAll('*')].map((element) => element.getBoundingClientRect().right)) - room.left;
+  });
+
+test('a container as wide as what it holds stops at its room, and the word breaks in it (#2930)', async ({ page }) => {
+  await open(page, '/');
+  await hydration(page);
+  for (const scene of CONTAINERS) {
+    await mount(page, scene);
+    holds(await drawn(page, TEXT), scene);
+    expect(await reach(page), `${scene}: nothing passes the room`).toBeLessThanOrEqual(342.5);
+  }
+});
+
+test('a container of something wider than the room is as wide as it, and a short word is whole (#2930)', async ({ page }) => {
+  await open(page, '/');
+  await hydration(page);
+  await mount(page, 'wide');
+  expect(await reach(page), 'a box around one of a fixed width').toBe(516);
+
+  await mount(page, 'scrolled');
+  const scrolled = await drawn(page, TEXT);
+  expect(scrolled.lines, 'a word a view scrolls to is on one line').toBe(1);
+  expect(scrolled.width, 'and wider than the view').toBeGreaterThan(342);
+
+  for (const scene of ['badges', 'auto'] as const) {
+    await mount(page, scene);
+    expect((await drawn(page, TEXT)).lines, `${scene}: a short word beside a long sentence is whole`).toBe(1);
+  }
 });
