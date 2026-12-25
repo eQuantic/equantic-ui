@@ -1,37 +1,32 @@
 namespace eQuantic.UI.Server;
 
 /// <summary>
-/// Options for generating the HTML shell.
+/// The document every page is written into, as an app states it in <c>ConfigureHtmlShell</c>: one value is a property, a list
+/// is added to with <c>Add…</c>, and an object of settings is configured with <c>Configure…</c>, the rule of
+/// <see cref="UIOptions"/> (#2367).
 /// </summary>
 public class HtmlShellOptions
 {
+    /// <summary>The title of a page that names none of its own.</summary>
     public string Title { get; set; } = "eQuantic.UI App";
+
+    /// <summary>The class of the document's root element, for CSS of the app's own.</summary>
     public string HtmlClass { get; set; } = "";
+
     /// <summary>
     /// The head elements every page carries, as DATA. They are rendered per request, so the shell
     /// stamps each script and style with that request's nonce (#1266). There is no raw-markup
-    /// overload: text the shell did not build is text it cannot stamp.
+    /// overload: text the shell did not build is text it cannot stamp. A package reads them to leave out a
+    /// script the app already brings, its own copy of a chart library among them.
     /// </summary>
     public IReadOnlyList<HtmlTag> HeadTags => _headTags;
 
     private readonly List<HtmlTag> _headTags = new();
 
     /// <summary>The app's own CSS, in the order <see cref="AddStyles"/> added it.</summary>
-    public IReadOnlyList<string> Styles => _styles;
+    internal IReadOnlyList<string> Styles => _styles;
 
     private readonly List<string> _styles = new();
-
-    public HtmlShellOptions SetTitle(string title)
-    {
-        Title = title;
-        return this;
-    }
-
-    public HtmlShellOptions SetHtmlClass(string htmlClass)
-    {
-        HtmlClass = htmlClass;
-        return this;
-    }
 
     /// <summary>
     /// Adds a head element as DATA — <see cref="HtmlTag"/> owns the quoting, encoding and closing.
@@ -47,7 +42,8 @@ public class HtmlShellOptions
 
     /// <summary>
     /// App-wide metadata DEFAULTS — a description, a fallback share image, a Twitter card type:
-    /// whatever every page should say unless it says otherwise.
+    /// whatever every page should say unless it says otherwise,
+    /// <c>shell.ConfigureMetadata(seo =&gt; seo.Description("…"))</c>.
     /// <para>
     /// These seed the same collection a page's <c>IHandleMetadata</c> writes into, so a page
     /// overrides them BY KEY rather than adding a second tag. That is the whole point: these used
@@ -60,38 +56,42 @@ public class HtmlShellOptions
     /// </summary>
     public HtmlShellOptions ConfigureMetadata(Action<Metadata.SeoBuilder> configure)
     {
+        ArgumentNullException.ThrowIfNull(configure);
         configure(new Metadata.SeoBuilder(DefaultMetadata));
         return this;
     }
 
     /// <summary>
-    /// The metadata every page starts from; a page's own overrides it BY KEY. Public because it is
-    /// what the merge reads and what a test has to be able to assert on — the seeding order is the
-    /// whole contract, and a contract nothing can observe is one nothing can hold you to.
+    /// The metadata every page starts from; a page's own overrides it BY KEY.
     /// </summary>
-    public Metadata.MetadataCollection DefaultMetadata { get; } = new();
+    internal Metadata.MetadataCollection DefaultMetadata { get; } = new();
 
-    /// <summary>The default <c>&lt;meta name="description"&gt;</c> — a page's own replaces it.</summary>
-    public HtmlShellOptions AddDescription(string description) =>
-        ConfigureMetadata(seo => seo.Description(description));
-
-    /// <summary>A <c>&lt;link rel="preconnect"&gt;</c> to an origin the page will fetch from.
+    /// <summary>A <c>&lt;link rel="preconnect"&gt;</c> to an origin the page will fetch from,
+    /// <c>https://fonts.gstatic.com</c>.
     /// <paramref name="crossOrigin"/> matters for font/CORS fetches (fonts.gstatic.com wants it).</summary>
-    public HtmlShellOptions AddPreconnect(Uri origin, bool crossOrigin = false)
+    public HtmlShellOptions AddPreconnect(string origin, bool crossOrigin = false)
     {
-        var tag = HtmlTag.Link("preconnect", origin.ToString());
+        ArgumentException.ThrowIfNullOrWhiteSpace(origin);
+        var tag = HtmlTag.Link("preconnect", origin);
         if (crossOrigin) tag.Attr("crossorigin");
         return AddHeadTag(tag);
     }
 
-    /// <summary>An external stylesheet <c>&lt;link&gt;</c>.</summary>
-    public HtmlShellOptions AddStylesheet(Uri href) =>
-        AddHeadTag(HtmlTag.Link("stylesheet", href.ToString()));
+    /// <summary>A stylesheet the page links, by its address: one of the app's own files (<c>/css/app.css</c>) or another
+    /// site's. A component states the ones it needs the same way, in <see cref="Assets.AssetBuilder"/>.</summary>
+    public HtmlShellOptions AddStylesheet(string href)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(href);
+        return AddHeadTag(HtmlTag.Link("stylesheet", href));
+    }
 
-    /// <summary>An external <c>&lt;script&gt;</c> (deferred by default — head scripts must not
-    /// block parsing).</summary>
-    public HtmlShellOptions AddScript(Uri src, bool defer = true) =>
-        AddHeadTag(HtmlTag.Script(src.ToString(), defer));
+    /// <summary>A script the page loads, by its address (deferred by default — head scripts must not
+    /// block parsing). A component states the ones it needs the same way, in <see cref="Assets.AssetBuilder"/>.</summary>
+    public HtmlShellOptions AddScript(string src, bool defer = true)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(src);
+        return AddHeadTag(HtmlTag.Script(src, defer));
+    }
 
     /// <summary>
     /// ESCAPE HATCH: CSS of the app's own, for what the theme cannot say yet. The document's surface,

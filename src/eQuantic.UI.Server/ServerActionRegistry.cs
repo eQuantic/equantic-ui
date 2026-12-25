@@ -10,7 +10,7 @@ namespace eQuantic.UI.Server;
 /// <summary>
 /// Default implementation of IServerActionRegistry.
 /// </summary>
-public class ServerActionRegistry : IServerActionRegistry
+internal class ServerActionRegistry : IServerActionRegistry
 {
     private readonly Dictionary<string, ServerActionDescriptor> _actions = new();
     

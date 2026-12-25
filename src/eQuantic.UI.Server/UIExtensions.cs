@@ -32,7 +32,7 @@ public static class UIExtensions
     // Deterministic Build ID based on Assembly Timestamp
     // This allows browser caching to work across server restarts, 
     // invalidating only when the code actually changes.
-    public static readonly string BuildId = GetDeterministicBuildId();
+    internal static readonly string BuildId = GetDeterministicBuildId();
 
     /// <summary>
     /// Whether a page of this server runs the dev loop, the error overlay and the hot-reload client: in
@@ -106,7 +106,9 @@ public static class UIExtensions
         {
             options = new UIOptions();
             services.AddSingleton(new AddUIRegistration(options));
-            services.AddSingleton(options);
+            // The one object every call writes to, read for what only the built app knows (its configuration, and the shell
+            // a package writes from an option of its own) when it is first resolved, which the start does.
+            services.AddSingleton(provider => options.Read(provider));
         }
 
         configure?.Invoke(options!);
@@ -137,7 +139,7 @@ public static class UIExtensions
     {
         // Provenance on every response — a startup filter, so no Program.cs has to remember a
         // middleware call and even the static bundles carry it. See PoweredByHeader for why the
-        // value is the name alone. It reads DisablePoweredByHeader when the app starts.
+        // value is the name alone. It reads UIOptions.PoweredByHeader when the app starts.
         services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, PoweredByHeader>());
 
         // The faces the app serves (#1055, #1056), one set the render and the font routes share: read at
@@ -147,12 +149,25 @@ public static class UIExtensions
             provider.GetService<ILoggerFactory>()?.CreateLogger("eQuantic.UI.Fonts")));
         // What every page links and no request changes (#2283): the stylesheet a page is drawn from, and the data of a
         // theme the runtime does not carry, answered from /_equantic/shell by the hash of their text.
-        services.TryAddSingleton(provider => new ShellResources(options, provider.GetRequiredService<ServedFonts>()));
+        services.TryAddSingleton(provider => new ShellResources(provider.GetRequiredService<UIOptions>(), provider.GetRequiredService<ServedFonts>()));
         // The root the sections lived under before #2375, refused at start by name, so an app that kept it is told
         // where its settings went instead of losing them in silence.
         services.AddOptions<RetiredConfigurationRootOptions>().ValidateOnStart();
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidateOptions<RetiredConfigurationRootOptions>, RetiredConfigurationRootValidator>());
+        // The switches, which configuration says too (#2367), and the cookie the visitor's theme choice is kept in: the code's
+        // word stands over the configuration's, in the options for the first and here for the second. A value the setting
+        // cannot take stops the app at start, naming its key.
+        services.AddOptions<UISwitches>().BindConfiguration(UIOptions.SectionName).ValidateOnStart();
+        services.AddOptions<ThemeCookieOptions>()
+            .BindConfiguration(ThemeCookieOptions.SectionName)
+            .Configure(cookie =>
+            {
+                foreach (var configure in options.ThemeCookieConfigurations) configure(cookie);
+            })
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<ThemeCookieOptions>, ThemeCookieOptionsValidator>());
         // The origins whose pages may call the app's actions besides its own host (#678): read from
         // configuration, added to in Program.cs, and checked at start, so a malformed one stops the app
         // instead of refusing the page it was written for.
@@ -304,7 +319,7 @@ public static class UIExtensions
     /// </summary>
     private static void RegisterAssetProviders(IServiceCollection services, UIOptions options)
     {
-        // Explicit asset providers (WithAssetProvider<T>) take priority, whichever call named them: one replaces the
+        // Explicit asset providers (AddAssetProvider<T>) take priority, whichever call named them: one replaces the
         // provider an earlier call's scan registered for the same service, and leaves one the app registered itself.
         foreach (var (serviceType, implType) in options.AssetProviders)
         {
@@ -957,7 +972,7 @@ public static class UIExtensions
     /// </summary>
     private static async Task<ServerRenderResult?> PreparedOrNull(HttpContext context, UIOptions options, Type? page)
     {
-        var rendering = page is null || !options.EnableSsr
+        var rendering = page is null || !options.ServerRendering
             ? null
             : context.RequestServices.GetService<IServerRenderingService>();
         if (rendering is null) return null;
@@ -1131,7 +1146,7 @@ public static class UIExtensions
             }
         }
 
-        if (page != null && options.EnableSsr)
+        if (page != null && options.ServerRendering)
         {
             var renderingService = context.RequestServices.GetService<IServerRenderingService>();
             if (renderingService != null)
@@ -1175,7 +1190,7 @@ public static class UIExtensions
                 page = options.NotFoundPageType;
                 
                 // Try to render the 404 page via SSR
-                if (options.EnableSsr)
+                if (options.ServerRendering)
                 {
                     try 
                     {
@@ -1211,7 +1226,7 @@ public static class UIExtensions
         // the branch above exists to hold, that a 404 page failing must not fail the 404.
         var alreadyNotFound = context.Response.StatusCode == StatusCodes.Status404NotFound;
 
-        if (!ssrEnabled && page != null && options.EnableSsr && !alreadyNotFound)
+        if (!ssrEnabled && page != null && options.ServerRendering && !alreadyNotFound)
         {
             // The page was not rendered here: either it opted out of server rendering, and shows its
             // placeholder until its module mounts, or its render BROKE, and in production the app's

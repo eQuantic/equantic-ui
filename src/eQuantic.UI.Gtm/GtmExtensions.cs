@@ -1,6 +1,9 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using eQuantic.UI.Server;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace eQuantic.UI.Gtm;
 
@@ -41,22 +44,19 @@ public static class GtmExtensions
     /// id installs a container that silently collects nothing, discovered weeks later.</summary>
     private static readonly Regex ContainerId = new("^GTM-[A-Z0-9]{4,10}$", RegexOptions.Compiled);
 
-    /// <summary>The dataLayer each shell already declared — how a second UseGtm (the
-    /// agency-plus-client case) knows to add only its container, on the SAME dataLayer.</summary>
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<UIOptions, string>
-        Installed = new();
-
-    /// <summary>The containers each shell already carries, with the settings each was installed under: the same one
-    /// named again, by a library's call and the app's, is installed once when it says the same, or its page views count
+    /// <summary>The containers each app's options already carry, in the order they were named, with what the code said of
+    /// each: the first declares the data layer the others ride (the agency-plus-client case). The same one named again, by a
+    /// library's call and the app's, is installed once when it says the same, or its page views count
     /// twice, and refused when it says another, or the first call's consent setting would win without a word (#2366).</summary>
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<UIOptions, Dictionary<string, GtmOptions>>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<UIOptions, OrderedDictionary<string, GtmOptions>>
         Containers = new();
 
     /// <summary>Installs a Google Tag Manager container into every page this app serves. Called
     /// twice (two containers), the second call adds only its container snippet — the installer
     /// declaration and the page-view listener exist once, and both containers must ride the same
     /// dataLayer, which is GTM's own multi-container rule. The same container named again, by a library's
-    /// call and the app's, is installed once.</summary>
+    /// call and the app's, is installed once. What varies per environment is read from configuration, under
+    /// <see cref="GtmOptions.SectionName"/>, and what <paramref name="configure"/> says stands over it.</summary>
     public static UIOptions UseGtm(this UIOptions options, string containerId,
         Action<GtmOptions>? configure = null)
     {
@@ -66,23 +66,12 @@ public static class GtmExtensions
                 + "container that silently collects nothing — refusing now beats discovering that "
                 + "in next month's report.", nameof(containerId));
 
-        var gtm = new GtmOptions();
-        configure?.Invoke(gtm);
-        if (string.IsNullOrWhiteSpace(gtm.DataLayerName))
-            throw new ArgumentException("The dataLayer name cannot be empty.", nameof(configure));
-
-        var first = !Installed.TryGetValue(options, out var declaredLayer);
-        if (!first && declaredLayer != gtm.DataLayerName)
-            throw new ArgumentException(
-                $"A container is already installed on dataLayer '{declaredLayer}'; a second one "
-                + $"cannot ride '{gtm.DataLayerName}' — IAnalytics pushes into ONE layer, and GTM's "
-                + "own multi-container guidance is the same. Give both containers the same name.",
-                nameof(configure));
-        if (first) Installed.Add(options, gtm.DataLayerName);
-        var installed = Containers.GetOrCreateValue(options);
-        if (installed.TryGetValue(containerId, out var earlier))
+        var said = new GtmOptions();
+        configure?.Invoke(said);
+        var containers = Containers.GetOrCreateValue(options);
+        if (containers.TryGetValue(containerId, out var earlier))
         {
-            if (Differing(earlier, gtm) is { } setting)
+            if (Differing(earlier, said) is { } setting)
                 throw new ArgumentException(
                     $"The container '{containerId}' is already installed with another {setting}: a container named by "
                     + "two calls (a library's and the app's) says the same in both, or its consent gate and its page "
@@ -90,23 +79,42 @@ public static class GtmExtensions
             return options;
         }
 
-        installed.Add(containerId, gtm);
+        containers.Add(containerId, said);
+
+        options.RegisterServices(services =>
+        {
+            // One set of settings for each container, by its id: what configuration says of every container, then of this
+            // one, then what the code says of it.
+            services.AddOptions<GtmOptions>(containerId)
+                .BindConfiguration(GtmOptions.SectionName)
+                .BindConfiguration($"{GtmOptions.SectionName}:Containers:{containerId}")
+                .Configure(gtm => configure?.Invoke(gtm))
+                .ValidateOnStart();
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<GtmOptions>, GtmOptionsValidator>());
+        });
 
         // What the container connects to, for the Content-Security-Policy an app may turn on (#1267):
         // the hosts Google's own guidance for GTM and GA4 names. Declared whether or not the policy is
         // on, so turning it on later needs nothing more from the app. The container's script and the
         // tags it loads are admitted by the nonce and 'strict-dynamic', with no host for them.
-        options.ContentSecurity.AllowConnectionsTo(
-            "https://*.googletagmanager.com", "https://*.google-analytics.com", "https://*.analytics.google.com");
+        options.ConfigureContentSecurityPolicy(csp => csp.AllowConnectionsTo(
+            "https://*.googletagmanager.com", "https://*.google-analytics.com", "https://*.analytics.google.com"));
 
         // What the container's Google tags write on the app's site, which a returning visitor then sends with every
         // request: ids for Analytics and for the conversion linker, no secret of the visitor's. Declared, so a page
         // answers such a visitor compressed, as it answers one who never came (#2333). A tag of another vendor the
         // container loads writes cookies of its own, which the app declares the same way.
-        options.Compression.AllowCookies("_ga", "_ga_*", "_gid", "_gat*", "_dc_gtm_*", "_gcl_*");
+        options.ConfigureCompression(compression =>
+            compression.AllowCookies("_ga", "_ga_*", "_gid", "_gat*", "_dc_gtm_*", "_gcl_*"));
 
-        options.ConfigureHtmlShell(shell =>
+        // Written when the app starts, since what the head says is what configuration said.
+        options.ConfigureHtmlShell((services, shell) =>
         {
+            var settings = services.GetRequiredService<IOptionsMonitor<GtmOptions>>();
+            var gtm = settings.Get(containerId);
+            var first = containers.GetAt(0).Key == containerId;
+            Agree(containerId, gtm, containers.Keys.TakeWhile(id => id != containerId).Select(id => (id, settings.Get(id))));
+
             // The runtime's IAnalytics realization stays a no-op until an installer declares
             // itself — this line is that declaration, and it must run BEFORE the app bundle.
             if (first)
@@ -177,6 +185,27 @@ public static class GtmExtensions
         });
 
         return options;
+    }
+
+    /// <summary>
+    /// Refuses what two containers cannot both say: another data layer, since <c>IAnalytics</c> pushes into one and GTM's own
+    /// multi-container guidance is the same, and the same GTM environment, which belongs to one container and would load
+    /// nothing for the other.
+    /// </summary>
+    private static void Agree(string containerId, GtmOptions gtm, IEnumerable<(string Id, GtmOptions Settings)> earlier)
+    {
+        foreach (var (id, settings) in earlier)
+        {
+            if (settings.DataLayerName != gtm.DataLayerName)
+                throw new OptionsValidationException(containerId, typeof(GtmOptions), [
+                    $"The container '{id}' is installed on dataLayer '{settings.DataLayerName}'; '{containerId}' cannot ride "
+                    + $"'{gtm.DataLayerName}': IAnalytics pushes into ONE layer, and GTM's own multi-container guidance is the "
+                    + "same. Give both containers the same name."]);
+            if (gtm.EnvironmentAuth is { Length: > 0 } auth && settings.EnvironmentAuth == auth)
+                throw new OptionsValidationException(containerId, typeof(GtmOptions), [
+                    $"The containers '{id}' and '{containerId}' say the same GTM environment, which belongs to one of them: write it "
+                    + $"under {GtmOptions.SectionName}:Containers:<the container's id>, not under {GtmOptions.SectionName}."]);
+        }
     }
 
     /// <summary>The name of the first setting <paramref name="earlier"/> and <paramref name="later"/> say differently,

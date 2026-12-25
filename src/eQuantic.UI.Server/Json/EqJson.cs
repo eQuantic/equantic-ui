@@ -24,7 +24,7 @@ namespace eQuantic.UI.Server.Json;
 public static class EqJson
 {
     /// <summary>Shared options instance (camelCase, Int64/UInt64 as string).</summary>
-    public static readonly JsonSerializerOptions Options = Create(JsonNamingPolicy.CamelCase);
+    public static JsonSerializerOptions Options { get; } = Create(JsonNamingPolicy.CamelCase);
 
     public static JsonSerializerOptions Create(JsonNamingPolicy? namingPolicy = null)
     {

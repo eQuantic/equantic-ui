@@ -14,7 +14,12 @@ namespace eQuantic.UI.Images;
 /// </summary>
 public class ImageCache : IDisposable
 {
+    /// <summary>The folder an app that names none caches under: the system's temporary one, which a published app may write
+    /// to where its own folder may not.</summary>
+    internal static string SystemDirectory => Path.Combine(Path.GetTempPath(), "equantic-images");
+
     private readonly ImageOptimizationOptions _options;
+    private readonly string _directory;
     private readonly ILogger<ImageCache>? _logger;
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
     private readonly SemaphoreSlim _concurrencyLimiter = new(10, 10);
@@ -27,7 +32,9 @@ public class ImageCache : IDisposable
     public ImageCache(ImageOptimizationOptions options, ILogger<ImageCache>? logger = null)
     {
         _options = options;
+        _directory = options.CacheDirectory is { Length: > 0 } named ? named : SystemDirectory;
         _logger = logger;
+        _logger?.LogInformation("Optimized images are cached in {Directory}", _directory);
 
         // Run eviction every CacheTtlSeconds (minimum 60s to avoid excessive I/O)
         var evictionInterval = TimeSpan.FromSeconds(Math.Max(options.CacheTtlSeconds, 60));
@@ -80,9 +87,9 @@ public class ImageCache : IDisposable
     {
         try
         {
-            if (!Directory.Exists(_options.CacheDirectory)) return 0;
+            if (!Directory.Exists(_directory)) return 0;
             long total = 0;
-            foreach (var file in new DirectoryInfo(_options.CacheDirectory).EnumerateFiles())
+            foreach (var file in new DirectoryInfo(_directory).EnumerateFiles())
             {
                 // One removed while the folder is walked is skipped, not a reason to count nothing.
                 try
@@ -114,8 +121,8 @@ public class ImageCache : IDisposable
             var files = new List<(FileInfo File, long Length, DateTime Written)>();
             try
             {
-                if (!Directory.Exists(_options.CacheDirectory)) return;
-                foreach (var file in new DirectoryInfo(_options.CacheDirectory).EnumerateFiles())
+                if (!Directory.Exists(_directory)) return;
+                foreach (var file in new DirectoryInfo(_directory).EnumerateFiles())
                 {
                     try
                     {
@@ -216,13 +223,13 @@ public class ImageCache : IDisposable
     {
         try
         {
-            if (!Directory.Exists(_options.CacheDirectory))
+            if (!Directory.Exists(_directory))
                 return;
 
             var now = DateTime.UtcNow;
             var evicted = 0;
 
-            foreach (var file in Directory.EnumerateFiles(_options.CacheDirectory))
+            foreach (var file in Directory.EnumerateFiles(_directory))
             {
                 try
                 {
@@ -261,7 +268,7 @@ public class ImageCache : IDisposable
             _ => "jpg"
         };
 
-        return Path.Combine(_options.CacheDirectory, $"{key}.{ext}");
+        return Path.Combine(_directory, $"{key}.{ext}");
     }
 
     private static string ComputeKey(string source, int width, int quality, string format)

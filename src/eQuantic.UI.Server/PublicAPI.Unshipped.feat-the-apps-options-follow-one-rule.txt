@@ -1,0 +1,175 @@
+#nullable enable
+*REMOVED*const eQuantic.UI.Server.ThemeCookie.Name = "eq-theme" -> string!
+*REMOVED*eQuantic.UI.Server.CultureRouteConstraint
+*REMOVED*eQuantic.UI.Server.CultureRouteConstraint.CultureRouteConstraint(eQuantic.UI.Server.UIOptions! options) -> void
+*REMOVED*eQuantic.UI.Server.CultureRouteConstraint.Match(Microsoft.AspNetCore.Http.HttpContext? httpContext, Microsoft.AspNetCore.Routing.IRouter? route, string! routeKey, Microsoft.AspNetCore.Routing.RouteValueDictionary! values, Microsoft.AspNetCore.Routing.RouteDirection routeDirection) -> bool
+*REMOVED*eQuantic.UI.Server.CultureRouteMap
+*REMOVED*eQuantic.UI.Server.CultureRouteMap.<Clone>$() -> eQuantic.UI.Server.CultureRouteMap!
+*REMOVED*eQuantic.UI.Server.CultureRouteMap.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*eQuantic.UI.Server.CultureRouteMap.CultureRouteMap(string! Default, System.Collections.Generic.IReadOnlyList<string!>! Prefixed) -> void
+*REMOVED*eQuantic.UI.Server.CultureRouteMap.Deconstruct(out string! Default, out System.Collections.Generic.IReadOnlyList<string!>! Prefixed) -> void
+*REMOVED*eQuantic.UI.Server.CultureRouteMap.Default.get -> string!
+*REMOVED*eQuantic.UI.Server.CultureRouteMap.Default.init -> void
+*REMOVED*eQuantic.UI.Server.CultureRouteMap.Equals(eQuantic.UI.Server.CultureRouteMap? other) -> bool
+*REMOVED*eQuantic.UI.Server.CultureRouteMap.IsDefault(string! culture) -> bool
+*REMOVED*eQuantic.UI.Server.CultureRouteMap.PathFor(string! culture, string! path) -> string!
+*REMOVED*eQuantic.UI.Server.CultureRouteMap.Prefixed.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*eQuantic.UI.Server.CultureRouteMap.Prefixed.init -> void
+*REMOVED*eQuantic.UI.Server.CultureRouteMap.SegmentFor(string! culture) -> string!
+*REMOVED*eQuantic.UI.Server.CultureRouteMap.Split(string! path) -> (string! Culture, string! Path)
+*REMOVED*eQuantic.UI.Server.HotReload.HotReloadService
+*REMOVED*eQuantic.UI.Server.HotReload.HotReloadService.Dispose() -> void
+*REMOVED*eQuantic.UI.Server.HotReload.HotReloadService.HandleClient(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task!
+*REMOVED*eQuantic.UI.Server.HotReload.HotReloadService.HotReloadService(string! contentRoot) -> void
+*REMOVED*eQuantic.UI.Server.HotReload.HotReloadService.Start() -> void
+*REMOVED*eQuantic.UI.Server.HtmlShellOptions.AddDescription(string! description) -> eQuantic.UI.Server.HtmlShellOptions!
+*REMOVED*eQuantic.UI.Server.HtmlShellOptions.AddPreconnect(System.Uri! origin, bool crossOrigin = false) -> eQuantic.UI.Server.HtmlShellOptions!
+*REMOVED*eQuantic.UI.Server.HtmlShellOptions.AddScript(System.Uri! src, bool defer = true) -> eQuantic.UI.Server.HtmlShellOptions!
+*REMOVED*eQuantic.UI.Server.HtmlShellOptions.AddStylesheet(System.Uri! href) -> eQuantic.UI.Server.HtmlShellOptions!
+*REMOVED*eQuantic.UI.Server.HtmlShellOptions.DefaultMetadata.get -> eQuantic.UI.Server.Metadata.MetadataCollection!
+*REMOVED*eQuantic.UI.Server.HtmlShellOptions.SetHtmlClass(string! htmlClass) -> eQuantic.UI.Server.HtmlShellOptions!
+*REMOVED*eQuantic.UI.Server.HtmlShellOptions.SetTitle(string! title) -> eQuantic.UI.Server.HtmlShellOptions!
+*REMOVED*eQuantic.UI.Server.HtmlShellOptions.Styles.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*eQuantic.UI.Server.HtmlTemplateEngine
+*REMOVED*eQuantic.UI.Server.HtmlTemplateEngine.HtmlTemplateEngine(string! template) -> void
+*REMOVED*eQuantic.UI.Server.HtmlTemplateEngine.Render(System.Action<System.Collections.Generic.Dictionary<string!, string!>!>! configure) -> string!
+*REMOVED*eQuantic.UI.Server.HtmlTemplateEngine.Render(System.Action<eQuantic.UI.Server.TemplateContext!>! configure) -> string!
+*REMOVED*eQuantic.UI.Server.HtmlTemplateEngine.Render(System.Collections.Generic.Dictionary<string!, string!>! variables, System.Collections.Generic.Dictionary<string!, bool>? conditions = null) -> string!
+*REMOVED*eQuantic.UI.Server.Rendering.IServerRenderingService
+*REMOVED*eQuantic.UI.Server.Rendering.IServerRenderingService.IsSsrEnabled(System.Type! pageType) -> bool
+*REMOVED*eQuantic.UI.Server.Rendering.IServerRenderingService.PreparePageAsync(System.Type! pageType, Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task<eQuantic.UI.Server.Rendering.ServerRenderResult!>!
+*REMOVED*eQuantic.UI.Server.Rendering.IServerRenderingService.RenderComponent(eQuantic.UI.Web.IComponent! component) -> string!
+*REMOVED*eQuantic.UI.Server.Rendering.IServerRenderingService.RenderPageAsync(System.Type! pageType, Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task<eQuantic.UI.Server.Rendering.ServerRenderResult!>!
+*REMOVED*eQuantic.UI.Server.Rendering.ServerRenderResult
+*REMOVED*eQuantic.UI.Server.Rendering.ServerRenderResult.Assets.get -> eQuantic.UI.Server.Assets.AssetCollection?
+*REMOVED*eQuantic.UI.Server.Rendering.ServerRenderResult.Error.get -> string?
+*REMOVED*eQuantic.UI.Server.Rendering.ServerRenderResult.Failed.get -> bool
+*REMOVED*eQuantic.UI.Server.Rendering.ServerRenderResult.Html.get -> string?
+*REMOVED*eQuantic.UI.Server.Rendering.ServerRenderResult.Metadata.get -> eQuantic.UI.Server.Metadata.MetadataCollection?
+*REMOVED*eQuantic.UI.Server.Rendering.ServerRenderResult.SerializedState.get -> string?
+*REMOVED*eQuantic.UI.Server.Rendering.ServerRenderResult.StatusCode.get -> int
+*REMOVED*eQuantic.UI.Server.Rendering.ServerRenderResult.Success.get -> bool
+*REMOVED*eQuantic.UI.Server.Rendering.ServerRenderResult.VectorDefs.get -> string?
+*REMOVED*eQuantic.UI.Server.Rendering.ServerRenderingService
+*REMOVED*eQuantic.UI.Server.Rendering.ServerRenderingService.IsSsrEnabled(System.Type! pageType) -> bool
+*REMOVED*eQuantic.UI.Server.Rendering.ServerRenderingService.PreparePageAsync(System.Type! pageType, Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task<eQuantic.UI.Server.Rendering.ServerRenderResult!>!
+*REMOVED*eQuantic.UI.Server.Rendering.ServerRenderingService.RenderComponent(eQuantic.UI.Web.IComponent! component) -> string!
+*REMOVED*eQuantic.UI.Server.Rendering.ServerRenderingService.RenderPageAsync(System.Type! pageType, Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task<eQuantic.UI.Server.Rendering.ServerRenderResult!>!
+*REMOVED*eQuantic.UI.Server.Rendering.ServerRenderingService.ServerRenderingService(System.IServiceProvider! serviceProvider, eQuantic.UI.Server.UIOptions! options, Microsoft.Extensions.Logging.ILogger<eQuantic.UI.Server.Rendering.ServerRenderingService!>! logger) -> void
+*REMOVED*eQuantic.UI.Server.ServerActionRegistry
+*REMOVED*eQuantic.UI.Server.ServerActionRegistry.GetAction(string! actionId) -> eQuantic.UI.Server.ServerActionDescriptor?
+*REMOVED*eQuantic.UI.Server.ServerActionRegistry.GetAllActions() -> System.Collections.Generic.IEnumerable<eQuantic.UI.Server.ServerActionDescriptor!>!
+*REMOVED*eQuantic.UI.Server.ServerActionRegistry.RegisterAction(string! actionId, eQuantic.UI.Server.ServerActionDescriptor! descriptor) -> void
+*REMOVED*eQuantic.UI.Server.ServerActionRegistry.ScanAssembly(System.Reflection.Assembly! assembly) -> void
+*REMOVED*eQuantic.UI.Server.ServerActionRegistry.ServerActionRegistry() -> void
+*REMOVED*eQuantic.UI.Server.SsrConsent
+*REMOVED*eQuantic.UI.Server.SsrConsent.Deny() -> void
+*REMOVED*eQuantic.UI.Server.SsrConsent.Grant() -> void
+*REMOVED*eQuantic.UI.Server.SsrConsent.SsrConsent(Microsoft.AspNetCore.Http.IHttpContextAccessor? requests = null) -> void
+*REMOVED*eQuantic.UI.Server.SsrConsent.State.get -> eQuantic.UI.Primitives.ConsentState
+*REMOVED*eQuantic.UI.Server.SsrCultureController
+*REMOVED*eQuantic.UI.Server.SsrCultureController.Apply(string! uiCulture, string? formatCulture = null) -> void
+*REMOVED*eQuantic.UI.Server.SsrCultureController.FormatCulture.get -> string!
+*REMOVED*eQuantic.UI.Server.SsrCultureController.SsrCultureController() -> void
+*REMOVED*eQuantic.UI.Server.SsrCultureController.UICulture.get -> string!
+*REMOVED*eQuantic.UI.Server.SsrThemeController
+*REMOVED*eQuantic.UI.Server.SsrUiDispatcher
+*REMOVED*eQuantic.UI.Server.SsrUiDispatcher.IsOnUiThread.get -> bool
+*REMOVED*eQuantic.UI.Server.SsrUiDispatcher.Post(System.Action! work) -> void
+*REMOVED*eQuantic.UI.Server.SsrUiDispatcher.SsrUiDispatcher() -> void
+*REMOVED*eQuantic.UI.Server.TemplateContext
+*REMOVED*eQuantic.UI.Server.TemplateContext.Conditions.get -> System.Collections.Generic.Dictionary<string!, bool>!
+*REMOVED*eQuantic.UI.Server.TemplateContext.Disable(string! conditionName) -> eQuantic.UI.Server.TemplateContext!
+*REMOVED*eQuantic.UI.Server.TemplateContext.Enable(string! conditionName) -> eQuantic.UI.Server.TemplateContext!
+*REMOVED*eQuantic.UI.Server.TemplateContext.Set(string! key, string! value) -> eQuantic.UI.Server.TemplateContext!
+*REMOVED*eQuantic.UI.Server.TemplateContext.SetIf(bool condition, string! key, string! value) -> eQuantic.UI.Server.TemplateContext!
+*REMOVED*eQuantic.UI.Server.TemplateContext.SetOrEmpty(string! key, string? value) -> eQuantic.UI.Server.TemplateContext!
+*REMOVED*eQuantic.UI.Server.TemplateContext.TemplateContext() -> void
+*REMOVED*eQuantic.UI.Server.TemplateContext.Variables.get -> System.Collections.Generic.Dictionary<string!, string!>!
+*REMOVED*eQuantic.UI.Server.TemplateContext.When(string! conditionName, bool value) -> eQuantic.UI.Server.TemplateContext!
+*REMOVED*eQuantic.UI.Server.TemplateContext.this[string! key].get -> string!
+*REMOVED*eQuantic.UI.Server.TemplateContext.this[string! key].set -> void
+*REMOVED*eQuantic.UI.Server.TemplateVariablesExtensions
+*REMOVED*eQuantic.UI.Server.ThemeCookie
+*REMOVED*eQuantic.UI.Server.ThemeCookieOptions.Days.init -> void
+*REMOVED*eQuantic.UI.Server.ThemeCookieOptions.Name.init -> void
+*REMOVED*eQuantic.UI.Server.UIOptions.AllowedDeserializationAssemblies.get -> System.Collections.Generic.HashSet<System.Reflection.Assembly!>!
+*REMOVED*eQuantic.UI.Server.UIOptions.AlternateCultures.get -> System.Collections.Generic.IReadOnlyList<string!>?
+*REMOVED*eQuantic.UI.Server.UIOptions.AlternateUrl.get -> System.Func<eQuantic.UI.Server.AlternateRequest, string?>?
+*REMOVED*eQuantic.UI.Server.UIOptions.Compression.get -> eQuantic.UI.Server.CompressionBuilder!
+*REMOVED*eQuantic.UI.Server.UIOptions.ContentSecurity.get -> eQuantic.UI.Server.ContentSecurityPolicyBuilder!
+*REMOVED*eQuantic.UI.Server.UIOptions.CultureRoutes.get -> eQuantic.UI.Server.CultureRouteMap?
+*REMOVED*eQuantic.UI.Server.UIOptions.DeclaredRoutes.get -> System.Collections.Generic.IReadOnlyList<(string! Pattern, System.Type! Page, string? Title)>!
+*REMOVED*eQuantic.UI.Server.UIOptions.DisablePoweredByHeader.get -> bool
+*REMOVED*eQuantic.UI.Server.UIOptions.DisablePoweredByHeader.set -> void
+*REMOVED*eQuantic.UI.Server.UIOptions.EnableSsr.get -> bool
+*REMOVED*eQuantic.UI.Server.UIOptions.EnableSsr.set -> void
+*REMOVED*eQuantic.UI.Server.UIOptions.HtmlShell.get -> eQuantic.UI.Server.HtmlShellOptions!
+*REMOVED*eQuantic.UI.Server.UIOptions.UseLinkedShellStylesheet() -> eQuantic.UI.Server.UIOptions!
+*REMOVED*eQuantic.UI.Server.UIOptions.UseThemeCookie(string! name = "eq-theme", int days = 365) -> eQuantic.UI.Server.UIOptions!
+*REMOVED*eQuantic.UI.Server.UIOptions.WithAssetProvider<TProvider>() -> eQuantic.UI.Server.UIOptions!
+*REMOVED*eQuantic.UI.Server.UIOptions.WithSsr(bool enabled = true) -> eQuantic.UI.Server.UIOptions!
+*REMOVED*eQuantic.UI.Server.UIOptions.WithoutPoweredByHeader() -> eQuantic.UI.Server.UIOptions!
+*REMOVED*eQuantic.UI.Server.UIOptions.WithoutThemeCookie() -> eQuantic.UI.Server.UIOptions!
+*REMOVED*override eQuantic.UI.Server.CultureRouteMap.Equals(object? obj) -> bool
+*REMOVED*override eQuantic.UI.Server.CultureRouteMap.GetHashCode() -> int
+*REMOVED*override eQuantic.UI.Server.CultureRouteMap.ToString() -> string!
+*REMOVED*static eQuantic.UI.Server.CultureRouteMap.From(System.Collections.Generic.IReadOnlyList<string!>! cultures) -> eQuantic.UI.Server.CultureRouteMap!
+*REMOVED*static eQuantic.UI.Server.CultureRouteMap.operator !=(eQuantic.UI.Server.CultureRouteMap? left, eQuantic.UI.Server.CultureRouteMap? right) -> bool
+*REMOVED*static eQuantic.UI.Server.CultureRouteMap.operator ==(eQuantic.UI.Server.CultureRouteMap? left, eQuantic.UI.Server.CultureRouteMap? right) -> bool
+*REMOVED*static eQuantic.UI.Server.HtmlTemplateEngine.ClearCache() -> void
+*REMOVED*static eQuantic.UI.Server.HtmlTemplateEngine.FromResource(string! resourceName, System.Reflection.Assembly? assembly = null) -> eQuantic.UI.Server.HtmlTemplateEngine!
+*REMOVED*static eQuantic.UI.Server.Rendering.ServerRenderResult.Fail(string! error) -> eQuantic.UI.Server.Rendering.ServerRenderResult!
+*REMOVED*static eQuantic.UI.Server.Rendering.ServerRenderResult.NotAvailable() -> eQuantic.UI.Server.Rendering.ServerRenderResult!
+*REMOVED*static eQuantic.UI.Server.Rendering.ServerRenderResult.Ok(string! html, eQuantic.UI.Server.Metadata.MetadataCollection? metadata = null, string? serializedState = null, eQuantic.UI.Server.Assets.AssetCollection? assets = null, int statusCode = 200, string? vectorDefs = null) -> eQuantic.UI.Server.Rendering.ServerRenderResult!
+*REMOVED*static eQuantic.UI.Server.TemplateVariablesExtensions.Set(this System.Collections.Generic.Dictionary<string!, string!>! variables, string! key, string! value) -> System.Collections.Generic.Dictionary<string!, string!>!
+*REMOVED*static eQuantic.UI.Server.TemplateVariablesExtensions.SetIf(this System.Collections.Generic.Dictionary<string!, string!>! variables, bool condition, string! key, string! value) -> System.Collections.Generic.Dictionary<string!, string!>!
+*REMOVED*static eQuantic.UI.Server.TemplateVariablesExtensions.SetOrEmpty(this System.Collections.Generic.Dictionary<string!, string!>! variables, string! key, string? value) -> System.Collections.Generic.Dictionary<string!, string!>!
+*REMOVED*static readonly eQuantic.UI.Server.UIExtensions.BuildId -> string!
+*REMOVED*const eQuantic.UI.Server.CultureRouteConstraint.Name = "culture" -> string!
+eQuantic.UI.Server.HtmlShellOptions.AddPreconnect(string! origin, bool crossOrigin = false) -> eQuantic.UI.Server.HtmlShellOptions!
+eQuantic.UI.Server.HtmlShellOptions.AddStylesheet(string! href) -> eQuantic.UI.Server.HtmlShellOptions!
+eQuantic.UI.Server.HtmlShellOptions.AddScript(string! src, bool defer = true) -> eQuantic.UI.Server.HtmlShellOptions!
+const eQuantic.UI.Server.ThemeCookieOptions.SectionName = "Eq:ThemeCookie" -> string!
+eQuantic.UI.Server.ThemeCookieOptions.Enabled.get -> bool
+eQuantic.UI.Server.ThemeCookieOptions.Enabled.set -> void
+eQuantic.UI.Server.ThemeCookieOptions.Name.set -> void
+eQuantic.UI.Server.ThemeCookieOptions.Days.set -> void
+eQuantic.UI.Server.UIOptions.ServerRendering.get -> bool
+eQuantic.UI.Server.UIOptions.ServerRendering.set -> void
+eQuantic.UI.Server.UIOptions.ConfigureThemeCookie(System.Action<eQuantic.UI.Server.ThemeCookieOptions!>! configure) -> eQuantic.UI.Server.UIOptions!
+const eQuantic.UI.Server.UIOptions.SectionName = "Eq:UI" -> string!
+eQuantic.UI.Server.UIOptions.AddAssetProvider<TProvider>() -> eQuantic.UI.Server.UIOptions!
+eQuantic.UI.Server.UIOptions.ConfigureHtmlShell(System.Action<System.IServiceProvider!, eQuantic.UI.Server.HtmlShellOptions!>! configure) -> eQuantic.UI.Server.UIOptions!
+eQuantic.UI.Server.UIOptions.ConfigureContentSecurityPolicy(System.Action<eQuantic.UI.Server.ContentSecurityPolicyBuilder!>! configure) -> eQuantic.UI.Server.UIOptions!
+eQuantic.UI.Server.UIOptions.LinkedShellStylesheet.get -> bool
+eQuantic.UI.Server.UIOptions.LinkedShellStylesheet.set -> void
+eQuantic.UI.Server.UIOptions.PoweredByHeader.get -> bool
+eQuantic.UI.Server.UIOptions.PoweredByHeader.set -> void
+eQuantic.UI.Server.UIOptions.AllowServerActionTypesFrom(params System.Reflection.Assembly![]! assemblies) -> eQuantic.UI.Server.UIOptions!
+*REMOVED*abstract eQuantic.UI.Server.Metadata.MetaTag.Key.get -> string!
+*REMOVED*eQuantic.UI.Server.Metadata.LinkTag
+*REMOVED*eQuantic.UI.Server.Metadata.LinkTag.Href.get -> string!
+*REMOVED*eQuantic.UI.Server.Metadata.LinkTag.Hreflang.get -> string?
+*REMOVED*eQuantic.UI.Server.Metadata.LinkTag.LinkTag(string! rel, string! href, string? type = null, string? hreflang = null) -> void
+*REMOVED*eQuantic.UI.Server.Metadata.LinkTag.Rel.get -> string!
+*REMOVED*eQuantic.UI.Server.Metadata.LinkTag.Type.get -> string?
+*REMOVED*eQuantic.UI.Server.Metadata.MetaTag
+*REMOVED*eQuantic.UI.Server.Metadata.MetaTag.MetaTag() -> void
+*REMOVED*eQuantic.UI.Server.Metadata.NameMetaTag
+*REMOVED*eQuantic.UI.Server.Metadata.NameMetaTag.Content.get -> string!
+*REMOVED*eQuantic.UI.Server.Metadata.NameMetaTag.Name.get -> string!
+*REMOVED*eQuantic.UI.Server.Metadata.NameMetaTag.NameMetaTag(string! name, string! content) -> void
+*REMOVED*eQuantic.UI.Server.Metadata.PropertyMetaTag
+*REMOVED*eQuantic.UI.Server.Metadata.PropertyMetaTag.Content.get -> string!
+*REMOVED*eQuantic.UI.Server.Metadata.PropertyMetaTag.Property.get -> string!
+*REMOVED*eQuantic.UI.Server.Metadata.PropertyMetaTag.PropertyMetaTag(string! property, string! content) -> void
+*REMOVED*abstract eQuantic.UI.Server.Metadata.MetaTag.Render() -> string!
+*REMOVED*override eQuantic.UI.Server.Metadata.LinkTag.Key.get -> string!
+*REMOVED*override eQuantic.UI.Server.Metadata.LinkTag.Render() -> string!
+*REMOVED*override eQuantic.UI.Server.Metadata.NameMetaTag.Key.get -> string!
+*REMOVED*override eQuantic.UI.Server.Metadata.NameMetaTag.Render() -> string!
+*REMOVED*override eQuantic.UI.Server.Metadata.PropertyMetaTag.Key.get -> string!
+*REMOVED*override eQuantic.UI.Server.Metadata.PropertyMetaTag.Render() -> string!
+*REMOVED*static readonly eQuantic.UI.Server.Json.EqJson.Options -> System.Text.Json.JsonSerializerOptions!
+static eQuantic.UI.Server.Json.EqJson.Options.get -> System.Text.Json.JsonSerializerOptions!
