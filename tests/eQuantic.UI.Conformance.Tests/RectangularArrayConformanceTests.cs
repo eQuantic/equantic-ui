@@ -147,6 +147,9 @@ public class RectangularArrayConformanceTests
         ("behind an indexer", "var b = new Board(); b[0, 1] = 30; b[0, 1] += 2; return b[0, 1] + b.Cells[0, 1];"),
         ("null-conditional read", "var b = new Board(); var none = b.Late?[0, 0] ?? 100; b.Late = new int[1, 1]; return none + (b.Late?[0, 0] ?? 7);"),
         ("null-conditional write", "var b = new Board(); b.Late?[0, 0] = 4; b.Late = new int[1, 1]; b.Late?[0, 0] = 4; return b.Late[0, 0];"),
+        ("null-conditional compound", "int[,]? g = null; var n = 0; g?[n++, 0] += 4; g = new int[2, 1]; g?[n++, 0] += 4; g?[n++, 0] += int.MaxValue; g?[1, 0] += 1; return n + \"|\" + g[0, 0] + \"|\" + g[1, 0];"),
+        ("null-conditional compound of each kind", "string?[,]? s = new string?[1, 1]; s?[0, 0] += \"a\"; decimal[,]? m = new decimal[1, 1]; m?[0, 0] += 1.5m; float[,]? f = new float[1, 1]; f?[0, 0] += 0.1f; bool[,]? b = new bool[1, 1]; b?[0, 0] |= true; byte[,]? y = { { 250 } }; y?[0, 0] += 10; return s![0, 0] + \"|\" + m![0, 0] + \"|\" + f![0, 0] + \"|\" + b![0, 0] + \"|\" + y![0, 0];"),
+        ("null-conditional compound of an entry", "Dictionary<string, int>? d = null; var n = 0; int Next() => ++n; d?[\"a\"] += Next(); d = new() { [\"a\"] = 1 }; d?[\"a\"] += Next(); return n + \"|\" + d[\"a\"];"),
         ("spread", "var g = new[,] { { 3, 1 }, { 2, 4 } }; List<int> l = [0, .. g]; return l.Count + \"|\" + l[4];"),
         ("in a list", "var l = new List<int[,]> { new int[1, 2], new[,] { { 5 } } }; return l[1][0, 0] + l[0].Length;"),
         ("in a dictionary", "var d = new Dictionary<string, int[,]>(); d[\"a\"] = new int[2, 2]; d[\"a\"][1, 1] = 6; return d[\"a\"][1, 1];"));
