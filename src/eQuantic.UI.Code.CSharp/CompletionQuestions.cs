@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
-using Microsoft.CodeAnalysis.Tags;
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis.Completion;
+using Microsoft.CodeAnalysis.Tags;
 using Microsoft.CodeAnalysis.Text;
 
 namespace eQuantic.UI.Code.CSharp;
@@ -43,6 +44,16 @@ internal sealed class CompletionQuestions(CSharpFile file)
             // of the file, where an editor's entry cannot write.
             if (entry.IsComplexTextEdit && entry.InlineDescription.Length > 0) continue;
             var label = entry.DisplayTextPrefix + entry.DisplayText + entry.DisplayTextSuffix;
+            // What is more than a name is made for the entry selected alone: a class has a hundred members to override.
+            var whole = entry.IsComplexTextEdit;
+            if (whole && entry.Tags.Contains(WellKnownTags.Keyword))
+            {
+                // `await` goes before the call it was typed after, and where that is on another line it cannot be written. In a
+                // method that is not `async` yet it is a keyword as any other, and the method is for a person to change.
+                var change = await service.GetChangeAsync(read, entry, cancellationToken: cancellation).ConfigureAwait(false);
+                whole = IsOnLine(document, position, change);
+                if (!whole && !change.TextChanges.Contains(new TextChange(list.Span, entry.DisplayText))) continue;
+            }
             var item = new CodeCompletionItem(label, KindOf(entry))
             {
                 InsertText = label == entry.DisplayText ? null : entry.DisplayText,
@@ -51,7 +62,9 @@ internal sealed class CompletionQuestions(CSharpFile file)
                 Detail = entry.InlineDescription.Length == 0 ? null : entry.InlineDescription,
                 Replacing = replacing,
                 Preselect = IsExpected(entry),
-                CommitCharacters = accepting is null ? null : AcceptingOf(entry, accepting),
+                // A character typed after more than a name would go where the caret was left inside it.
+                CommitCharacters = accepting is null || whole ? null : AcceptingOf(entry, accepting),
+                WrittenOnceResolved = whole,
             };
             _entries.Add(item, new CompletionEntry(read, document, position, entry));
             items.Add(item);
@@ -68,10 +81,10 @@ internal sealed class CompletionQuestions(CSharpFile file)
         var said = await service.GetDescriptionAsync(entry.Read, entry.Item, cancellation).ConfigureAwait(false);
         var (signature, words) = Split(said);
         var resolved = item with { Detail = signature ?? item.Detail, Documentation = words };
-        if (!entry.Item.IsComplexTextEdit) return resolved;
+        if (!item.WrittenOnceResolved) return resolved;
 
         var change = await service.GetChangeAsync(entry.Read, entry.Item, cancellationToken: cancellation).ConfigureAwait(false);
-        return Written(resolved, entry, change);
+        return Written(resolved, entry.Document, entry.Position, WithoutUsings(change, entry));
     }
 
     /// <summary>
@@ -119,25 +132,65 @@ internal sealed class CompletionQuestions(CSharpFile file)
     }
 
     /// <summary>
-    /// <paramref name="item"/> writing <paramref name="change"/>. A change with a place of its own for the caret is a snippet
-    /// that ends there. Roslyn writes each line where the file wants it, and a snippet indents its lines by the line it goes on,
-    /// so that much comes off them. A change that starts on another line is left out, and the entry writes its name.
+    /// <paramref name="change"/> without the <c>using</c>s it adds at the top of the file, where an editor's entry cannot write: a
+    /// member that names a type of a namespace not imported is written, and the namespace is a person's to import.
     /// </summary>
-    private static CodeCompletionItem Written(CodeCompletionItem item, CompletionEntry entry, CompletionChange change)
+    private static CompletionChange WithoutUsings(CompletionChange change, CompletionEntry entry)
     {
-        var replaced = DocumentChange.RangeOf(entry.Document, change.TextChange.Span);
-        if (replaced.Start.Line != entry.Position.Line || replaced.End.Line != entry.Position.Line) return item;
-        item = item with { Replacing = replaced };
-        var text = change.TextChange.NewText ?? "";
-        if (change.NewPosition is not { } caret) return item with { InsertText = text.ReplaceLineEndings("\n") };
+        if (LineOf(change.TextChange) == entry.Position.Line) return change;
+        var member = change.TextChanges.LastOrDefault(part => LineOf(part) == entry.Position.Line);
+        if (member.NewText is null) return change;
+        var above = change.TextChanges.Where(part => part.Span.End <= member.Span.Start && part != member).Sum(part => part.NewText!.Length - part.Span.Length);
+        return CompletionChange.Create(member, [member], change.NewPosition - above, change.IncludesCommitCharacter);
 
-        var line = entry.Document.Line(entry.Position.Line);
-        var indent = "\n" + line[..(line.Length - line.TrimStart().Length)];
-        var at = Math.Clamp(caret - change.TextChange.Span.Start, 0, text.Length);
-        string Part(string part) => part.ReplaceLineEndings("\n").Replace(indent, "\n", StringComparison.Ordinal)
-            .Replace("\\", "\\\\", StringComparison.Ordinal).Replace("$", "\\$", StringComparison.Ordinal).Replace("}", "\\}", StringComparison.Ordinal);
-        return item with { Snippet = CodeSnippet.Parse(Part(text[..at]) + "$0" + Part(text[at..])) };
+        int LineOf(TextChange part) => entry.Document.PositionOf(part.Span.Start).Line;
     }
+
+    /// <summary>
+    /// <paramref name="item"/> writing <paramref name="change"/>. A change with a place of its own for the caret is a snippet that
+    /// ends there.
+    /// <para>
+    /// Roslyn indents by four spaces a level, counted from the margin, whatever the file indents with. A snippet's lines go under
+    /// the line they are written on, and a tab at the start of one is the editor's own step, so what is left of each line is how
+    /// deep it is under the first.
+    /// </para>
+    /// </summary>
+    private static CodeCompletionItem Written(CodeCompletionItem item, CodeDocument document, CodePosition position, CompletionChange change)
+    {
+        if (!IsOnLine(document, position, change)) return item;
+        var replaced = DocumentChange.RangeOf(document, change.TextChange.Span);
+        var text = change.TextChange.NewText ?? "";
+        if (change.NewPosition is not { } caret) return item with { Replacing = replaced, InsertText = text.ReplaceLineEndings("\n") };
+
+        var at = Math.Clamp(caret - change.TextChange.Span.Start, 0, text.Length);
+        var line = document.Line(position.Line);
+        var margin = line.Length - line.TrimStart().Length;
+        if (replaced.Start.Column <= margin)
+        {
+            // The line's own indentation stays as it is.
+            replaced = new CodeRange(new CodePosition(position.Line, margin), replaced.End);
+            var spaces = text.Length - text.TrimStart(' ').Length;
+            text = text[spaces..];
+            at = Math.Max(0, at - spaces);
+        }
+        var under = Indentation.Matches(text).Select(indent => indent.Groups[1].Length).DefaultIfEmpty(0).Min();
+        string Part(string part) => Indentation.Replace(part.ReplaceLineEndings("\n"), indent => "\n" + Deeper(indent.Groups[1].Length - under))
+            .Replace("\\", "\\\\", StringComparison.Ordinal).Replace("$", "\\$", StringComparison.Ordinal).Replace("}", "\\}", StringComparison.Ordinal);
+        return item with { Replacing = replaced, Snippet = CodeSnippet.Parse(Part(text[..at]) + "$0" + Part(text[at..])) };
+    }
+
+    /// <summary>Whether <paramref name="change"/> takes the place of nothing but the line of <paramref name="position"/>, which is
+    /// where an editor's entry writes.</summary>
+    private static bool IsOnLine(CodeDocument document, CodePosition position, CompletionChange change)
+    {
+        var replaced = DocumentChange.RangeOf(document, change.TextChange.Span);
+        return replaced.Start.Line == position.Line && replaced.End.Line == position.Line;
+    }
+
+    private static string Deeper(int spaces) => new string('\t', spaces / 4) + new string(' ', spaces % 4);
+
+    /// <summary>The spaces a line that says something starts with.</summary>
+    private static readonly Regex Indentation = new(@"\n( *)(?=[^ \r\n]|$)", RegexOptions.CultureInvariant);
 
     private static CodeCompletionKind KindOf(CompletionItem entry)
     {

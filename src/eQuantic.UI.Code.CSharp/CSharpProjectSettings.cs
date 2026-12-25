@@ -35,8 +35,9 @@ public sealed record CSharpProjectSettings
     /// <summary>Whether <c>unsafe</c> code compiles.</summary>
     public bool AllowUnsafeBlocks { get; init; }
 
-    /// <summary>The symbols an <c>#if</c> finds defined.</summary>
-    public IReadOnlyList<string> DefineConstants { get; init; } = [];
+    /// <summary>The symbols an <c>#if</c> finds defined, besides those of the .NET the project references: <c>NET</c>,
+    /// <c>NET10_0</c>, <c>NET8_0_OR_GREATER</c> and the others a build defines.</summary>
+    public IReadOnlyList<string> DefineConstants { get; init; } = ["TRACE", "DEBUG"];
 
     /// <summary>
     /// The assemblies of the .NET this app is written for: its reference pack, whose types carry their documentation. A published

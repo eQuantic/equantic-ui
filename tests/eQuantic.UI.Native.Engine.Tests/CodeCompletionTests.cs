@@ -941,6 +941,11 @@ public class CodeCompletionTests : IDisposable
         Type(paged, ".");
         paged.Document.Text.Should().Be("a.Rank.");
 
+        var pointed = Members(preselected: false);
+        pointed.Completion.Select(1);
+        Type(pointed, ".");
+        pointed.Document.Text.Should().Be("a.Rank.");
+
         // The word typed and taken back leaves the list's first selected again, and nobody asked for it.
         var left = Members(preselected: false);
         left.Completion.Move(1);
@@ -997,6 +1002,148 @@ public class CodeCompletionTests : IDisposable
         Type(editor, ".");
 
         editor.Document.Text.Should().Be("a..");
+    }
+
+    /// <summary>What an entry writes may be its provider's to say once it is selected. Enter before that waits, writes it whole,
+    /// in one step, and says so: the key that asked has returned.</summary>
+    [Fact]
+    public void AnEntryAcceptedBeforeItIsResolved_IsWrittenOnceItIs()
+    {
+        var (editor, provider) = Unwritten();
+        var late = new List<string>();
+        editor.Completion.AcceptedLate += () => late.Add(editor.Document.Text);
+        editor.Completion.AcceptChangesText.Should().BeTrue();
+
+        Key(editor, "Enter");
+        Key(editor, "Enter");
+        editor.Document.Text.Should().Be("To", "neither Enter ends the line nor writes the name");
+        editor.Completion.IsOpen.Should().BeTrue();
+
+        provider.Resolves[0].SetResult(provider.Items[0] with { InsertText = "ToString() => base" });
+
+        editor.Document.Text.Should().Be("ToString() => base");
+        late.Should().Equal("ToString() => base");
+        editor.Completion.IsOpen.Should().BeFalse();
+        editor.Undo();
+        editor.Document.Text.Should().Be("To");
+    }
+
+    /// <summary>Resolved already, it is written at once, as every entry is, and nothing is said to be late.</summary>
+    [Fact]
+    public void AnEntryResolved_IsWrittenAtOnce()
+    {
+        var (editor, provider) = Unwritten();
+        var late = 0;
+        editor.Completion.AcceptedLate += () => late++;
+        provider.Resolves[0].SetResult(provider.Items[0] with { InsertText = "ToString() => base" });
+        editor.Document.Text.Should().Be("To", "nobody accepted it");
+
+        Key(editor, "Enter");
+
+        editor.Document.Text.Should().Be("ToString() => base");
+        late.Should().Be(0);
+    }
+
+    /// <summary>Whatever the person does next is what they want now: an answer that lands after it writes nothing.</summary>
+    [Theory]
+    [InlineData("type", "Tos")]
+    [InlineData("arrow", "To")]
+    [InlineData("point", "To")]
+    [InlineData("escape", "To")]
+    public void AnEntryAcceptedAndLeft_IsNotWritten(string then, string text)
+    {
+        var (editor, provider) = Unwritten();
+        Key(editor, "Enter");
+
+        if (then == "type") Type(editor, "s");
+        else if (then == "arrow") Key(editor, "ArrowDown");
+        else if (then == "point") editor.Completion.Select(1);
+        else Key(editor, "Escape");
+        provider.Resolves[0].SetResult(provider.Items[0] with { InsertText = "ToString() => base" });
+
+        editor.Document.Text.Should().Be(text);
+    }
+
+    /// <summary>An entry whose answer fails is not written as its name, and accepting it again asks again.</summary>
+    [Fact]
+    public void AnEntryWhoseAnswerFails_IsAskedAgain()
+    {
+        var (editor, provider) = Unwritten();
+        var failed = 0;
+        editor.Completion.Failed += _ => failed++;
+        Key(editor, "Enter");
+        provider.Resolves[0].SetException(new InvalidOperationException("no"));
+        failed.Should().Be(1);
+        editor.Document.Text.Should().Be("To");
+
+        Key(editor, "Enter");
+        provider.Resolves[1].SetResult(provider.Items[0] with { InsertText = "ToString() => base" });
+
+        editor.Document.Text.Should().Be("ToString() => base");
+    }
+
+    /// <summary>Another provider's answer that lands meanwhile lists again, and the entry accepted is still that entry.</summary>
+    [Fact]
+    public void AnEntryAccepted_IsWritten_ThoughAnotherAnswerLandsFirst()
+    {
+        var other = new LateProvider();
+        var (editor, provider) = Unwritten(other);
+        Key(editor, "Enter");
+
+        other.AnswerItems(0, new CodeCompletionItem("Toast"));
+        provider.Resolves[0].SetResult(provider.Items[0] with { InsertText = "ToString() => base" });
+
+        editor.Document.Text.Should().Be("ToString() => base");
+    }
+
+    /// <summary>What is written may take the place of more than the word, <c>override</c> before it, and the word goes on being
+    /// typed: the entry matches as it did.</summary>
+    [Fact]
+    public void AnEntryResolvedToAWiderRange_StaysAsItsWordGrows()
+    {
+        var provider = new SlowlyWritten();
+        var editor = Editor("override ", provider);
+        editor.Selection = new CodeRange(new CodePosition(0, 9));
+        Type(editor, "To");
+        provider.Resolves[0].SetResult(provider.Items[0] with { InsertText = "whole", Replacing = new CodeRange(new CodePosition(0, 0), new CodePosition(0, 10)) });
+
+        Type(editor, "S");
+        Labels(editor).Should().Equal("ToString()");
+        Key(editor, "Enter");
+
+        editor.Document.Text.Should().Be("whole");
+    }
+
+    /// <summary>"To" typed, and the list on ToString, which its provider has not said what it writes, and Total.</summary>
+    private static (CodeEditorController Editor, SlowlyWritten Provider) Unwritten(params ICodeCompletionProvider[] others)
+    {
+        var provider = new SlowlyWritten();
+        var editor = Editor("", [provider, .. others]);
+        Type(editor, "To");
+        SelectedLabel(editor).Should().Be("ToString()");
+        return (editor, provider);
+    }
+
+    private sealed class SlowlyWritten : ICodeCompletionProvider
+    {
+        public IReadOnlyList<CodeCompletionItem> Items { get; } =
+        [
+            new("ToString()") { FilterText = "ToString", SortText = "a", WrittenOnceResolved = true },
+            new("Total") { SortText = "b" },
+        ];
+
+        public List<TaskCompletionSource<CodeCompletionItem>> Resolves { get; } = [];
+
+        public Task<CodeCompletionList> CompleteAsync(CodeDocument document, CodePosition position, CodeCompletionContext context,
+            CancellationToken cancellation) => Task.FromResult(new CodeCompletionList(Items));
+
+        public Task<CodeCompletionItem> ResolveAsync(CodeCompletionItem item, CancellationToken cancellation)
+        {
+            if (!item.WrittenOnceResolved) return Task.FromResult(item);
+            var resolve = new TaskCompletionSource<CodeCompletionItem>();
+            Resolves.Add(resolve);
+            return resolve.Task;
+        }
     }
 
     private static CodeEditorController Members(bool preselected)

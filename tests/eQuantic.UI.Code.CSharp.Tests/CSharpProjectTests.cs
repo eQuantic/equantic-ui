@@ -81,6 +81,49 @@ public class CSharpProjectTests
         (await full.InvokedAsync(code)).Labels().Should().Contain("LineCount");
     }
 
+    /// <summary>A text set while a question is being read is in the project for the next one: one read into the question's own copy
+    /// alone left the file an edit behind. The files after the one typed in are what the reading takes its time over.</summary>
+    [Fact]
+    public async Task ATextSetWhileAQuestionIsRead_IsReadByTheNext()
+    {
+        var project = new CSharpProject();
+        var program = project.File("Program.cs");
+        for (var i = 0; i < 3000; i++) project.Add($"F{i}.cs", "");
+        await program.ReadAsync(program.Document, default);
+        for (var round = 0; round < 200; round++)
+        {
+            var (first, then) = (CodeDocument.FromText($"class A{round};"), CodeDocument.FromText($"class B{round};"));
+            program.Document = first;
+            var asked = Task.Run(() => program.ReadAsync(first, default));
+            Thread.SpinWait(round * 500);
+            program.Document = then;
+            await asked;
+
+            var read = await program.ReadAsync(then, default);
+
+            (await read.GetTextAsync()).ToString().Should().Be(then.Text, "round {0}", round);
+        }
+    }
+
+    /// <summary>What a build of a new project defines, and none of it over references that are no .NET.</summary>
+    [Theory]
+    [InlineData("NET", true)]
+    [InlineData("NET10_0", true)]
+    [InlineData("NET8_0_OR_GREATER", true)]
+    [InlineData("NET10_0_OR_GREATER", true)]
+    [InlineData("NETCOREAPP3_1_OR_GREATER", true)]
+    [InlineData("DEBUG", true)]
+    [InlineData("NET9_0", false)]
+    [InlineData("NET11_0_OR_GREATER", false)]
+    [InlineData("RELEASE", false)]
+    public async Task TheFrameworksSymbols_AreDefined(string symbol, bool defined)
+    {
+        var code = $"class P\n{{\n#if {symbol}\n    void M(string s) {{ s.| }}\n#endif\n}}";
+
+        (await new CSharpProject().File("P.cs").InvokedAsync(code)).Items.Any().Should().Be(defined);
+        FrameworkAssemblies.Symbols([typeof(CodeDocument).Assembly.Location]).Should().BeEmpty();
+    }
+
     [Fact]
     public async Task AReferencesDocumentation_IsTheXmlFileBesideIt()
     {

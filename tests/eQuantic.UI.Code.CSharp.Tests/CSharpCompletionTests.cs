@@ -114,6 +114,24 @@ public class CSharpCompletionTests
         saying.Items.Should().NotBeEmpty().And.Contain(item => item.CommitCharacters!.Contains('.'));
     }
 
+    /// <summary><c>await</c> after a call goes before it, and where that is another line it cannot be written. In a method that is
+    /// not <c>async</c> yet it is the keyword alone.</summary>
+    [Theory]
+    [InlineData("class P\n{\n    async Task M(HttpClient c)\n    {\n        c.GetAsync(\"\").aw|\n    }\n}", "await c.GetAsync(\"\")")]
+    [InlineData("class P\n{\n    async Task M(HttpClient c)\n    {\n        c\n            .GetAsync(\"\").aw|\n    }\n}", null)]
+    [InlineData("class P\n{\n    async Task M(Task t)\n    {\n        aw|\n    }\n}", "await")]
+    [InlineData("class P\n{\n    void M(Task t)\n    {\n        aw|\n    }\n}", "await")]
+    [InlineData("class P\n{\n    void M(Task t)\n    {\n        t.aw|\n    }\n}", null)]
+    public async Task Await_IsOffered_WhereItCanBeWritten(string code, string? written)
+    {
+        var item = (await _file.InvokedAsync(code)).Items.SingleOrDefault(item => item.Label == "await");
+
+        (item is not null).Should().Be(written is not null);
+        if (item is null) return;
+        var resolved = await _file.ResolveAsync(item, default);
+        (resolved.InsertText ?? resolved.Label).Should().Be(written);
+    }
+
     /// <summary>Accepting one adds a <c>using</c> at the top of the file, and an entry writes on its own line.</summary>
     [Fact]
     public async Task ATypeThatIsNotImported_IsNotOffered()

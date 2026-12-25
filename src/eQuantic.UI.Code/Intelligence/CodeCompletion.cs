@@ -36,8 +36,10 @@ public sealed class CodeCompletion
     private List<CodeCompletionOffer> _shown = [];
     private int _selected = -1;
 
-    /// <summary>The entry selected is the one an arrow or a page key moved to, and not the list's own first.</summary>
+    /// <summary>The entry selected is the one somebody moved to, with a key or a pointer, and not the list's own first.</summary>
     private bool _moved;
+    // The entry accepted before its provider said what it writes: it is written when that lands.
+    private CodeCompletionOffer? _accepted;
     private bool _active;
     // How the list opened (⌃Space, a word typed, a trigger character): a provider asked again because the caret
     // went back past the word it answered is asked as the list opened, as VS Code keeps the list's `auto` (#1016).
@@ -106,6 +108,12 @@ public sealed class CodeCompletion
     /// cancelling gathers it in.
     /// </summary>
     public event Action<Exception>? Failed;
+
+    /// <summary>
+    /// Raised once an entry accepted before it was resolved (<see cref="CodeCompletionItem.WrittenOnceResolved"/>) is in the
+    /// document: an edit made after the key that asked for it returned, which a view tells its app of.
+    /// </summary>
+    public event Action? AcceptedLate;
 
     // ---- opening ----------------------------------------------------------------------------
 
@@ -293,6 +301,8 @@ public sealed class CodeCompletion
             break;
         }
         _moved = _moved && kept;
+        // The same entry, in the copy listed now.
+        if (_accepted is not null) _accepted = kept ? _shown[_selected] : null;
         AskAgainWhereTheWordLeftTheAnswer();
         ResolveSelected();
         Changed?.Invoke();
@@ -339,6 +349,7 @@ public sealed class CodeCompletion
         if (_answers.Count == 0) return;
 
         _moved = false;
+        _accepted = null;
         Filter();
         AskAgainWhereTheWordLeftTheAnswer();
         ResolveSelected();
@@ -439,10 +450,10 @@ public sealed class CodeCompletion
         foreach (var offer in _candidates)
         {
             if (listed[offer.Group]) continue;
-            var item = offer.Item;
+            var (item, answered) = (offer.Item, offer.Answered);
 
             var typed = word;
-            if (item.Replacing is { } asked)
+            if (answered.Replacing is { } asked)
             {
                 var replacing = offer.Answer.Carried(asked, _edits);
                 if (replacing.Start.Line == caret.Line && replacing.Start.Column != _start.Column
@@ -450,10 +461,10 @@ public sealed class CodeCompletion
                     typed = line.Substring(replacing.Start.Column, caret.Column - replacing.Start.Column);
             }
 
-            var filter = item.FilterText ?? item.Label;
+            var filter = answered.FilterText ?? answered.Label;
             if (CodeFuzzyMatch.Of(typed, filter) is not { } match) continue;
             listed[offer.Group] = true;
-            var highlights = item.FilterText is null || item.FilterText == item.Label
+            var highlights = filter == item.Label
                 ? match.Positions
                 : CodeFuzzyMatch.Of(typed, item.Label, anywhere: true)?.Positions ?? [];
 
@@ -509,8 +520,7 @@ public sealed class CodeCompletion
     {
         if (!IsOpen || _items.Count < 2) return false;
         var count = _items.Count;
-        _selected = ((_selected + delta) % count + count) % count;
-        _moved = true;
+        SelectMoved(((_selected + delta) % count + count) % count);
         ResolveSelected();
         Changed?.Invoke();
         return true;
@@ -521,8 +531,7 @@ public sealed class CodeCompletion
     public bool MovePage(int pages)
     {
         if (!IsOpen || _items.Count < 2) return false;
-        _selected = Math.Max(0, Math.Min(_items.Count - 1, _selected + pages * PageSize));
-        _moved = true;
+        SelectMoved(Math.Max(0, Math.Min(_items.Count - 1, _selected + pages * PageSize)));
         ResolveSelected();
         Changed?.Invoke();
         return true;
@@ -532,16 +541,26 @@ public sealed class CodeCompletion
     public bool Select(int index)
     {
         if (!IsOpen || index < 0 || index >= _items.Count) return false;
-        _selected = index;
+        SelectMoved(index);
         ResolveSelected();
         Changed?.Invoke();
         return true;
     }
 
+    /// <summary>Selects the entry somebody moved to, in place of one accepted and not written yet.</summary>
+    private void SelectMoved(int index)
+    {
+        _selected = index;
+        _moved = true;
+        _accepted = null;
+    }
+
     /// <summary>
     /// Puts the selected entry in the document, over the word typed (or the provider's own range,
     /// see <see cref="CodeCompletionItem.Replacing"/>), and closes the list with the caret after
-    /// it. One edit, so one undo gives back the word as it was typed: Enter and Tab.
+    /// it. One edit, so one undo gives back the word as it was typed: Enter and Tab. An entry whose
+    /// provider has not said yet what it writes (<see cref="CodeCompletionItem.WrittenOnceResolved"/>) is
+    /// written when it does, the list open until then.
     /// </summary>
     public bool Accept()
     {
@@ -553,6 +572,12 @@ public sealed class CodeCompletion
             var option = offer.Item.Label;
             Close(raise: true);
             return _editor.Snippet.Choose(option);
+        }
+        if (IsUnwritten(offer))
+        {
+            _accepted = offer;
+            ResolveSelected();
+            return true;
         }
         var range = RangeOf(offer);
         var text = offer.Item.InsertText ?? offer.Item.Label;
@@ -582,6 +607,9 @@ public sealed class CodeCompletion
         return true;
     }
 
+    /// <summary>Whether what accepting <paramref name="offer"/> writes is still its provider's to say.</summary>
+    private static bool IsUnwritten(CodeCompletionOffer offer) => offer.Item.WrittenOnceResolved && !offer.Resolved;
+
     /// <summary>
     /// An entry written that ends in a character the panel of a call opens on asks for the panel as typing that
     /// character would: a function's name written with its parenthesis is a call begun (#989). VS Code's function
@@ -605,7 +633,7 @@ public sealed class CodeCompletion
             if (!IsOpen || _selected < 0) return false;
             var offer = _shown[_selected];
             // A choice taken, and a snippet, which starts a session whatever its text, are always accepted.
-            if (_choosing || offer.Item.Snippet is not null) return true;
+            if (_choosing || offer.Item.Snippet is not null || IsUnwritten(offer)) return true;
             return _editor.Document.TextIn(RangeOf(offer)) != (offer.Item.InsertText ?? offer.Item.Label);
         }
     }
@@ -613,7 +641,7 @@ public sealed class CodeCompletion
     /// <summary>
     /// Whether typing <paramref name="typed"/> accepts the selected entry first (its
     /// <see cref="CodeCompletionItem.CommitCharacters"/>). With no word typed, only an entry somebody asked for is
-    /// accepted: one its provider preselected, or one an arrow moved to. The list's first is selected because it is
+    /// accepted: one its provider preselected, or one a key or a pointer moved to. The list's first is selected because it is
     /// first, and the second dot of <c>a..b</c> is a range, not that entry's.
     /// </summary>
     internal bool AcceptsOn(char typed)
@@ -643,6 +671,7 @@ public sealed class CodeCompletion
         var was = _active;
         _active = false;
         _choosing = false;
+        _accepted = null;
         _edits.Clear();
         _answers.Clear();
         _candidates = [];
@@ -687,19 +716,33 @@ public sealed class CodeCompletion
         }
         catch (Exception error)
         {
-            UiThread.Run(() => Failed?.Invoke(error));
+            UiThread.Run(() =>
+            {
+                // What it writes is still to be said, so accepting it again asks again.
+                if (IsUnwritten(offer)) offer.Resolving = false;
+                if (ReferenceEquals(_accepted, offer)) _accepted = null;
+                Failed?.Invoke(error);
+            });
             return;
         }
 
         UiThread.Run(() =>
         {
             // The list it was resolved for may be gone, and the provider may have had nothing to add.
-            if (!_active || ReferenceEquals(resolved, offer.Item)) return;
-            offer.Item = resolved;
-            var at = _shown.IndexOf(offer);
-            if (at < 0) return;
-            _items[at] = _items[at] with { Item = resolved };
-            Changed?.Invoke();
+            if (!_active) return;
+            offer.Resolved = true;
+            var accepted = ReferenceEquals(_accepted, offer);
+            if (!ReferenceEquals(resolved, offer.Item))
+            {
+                offer.Item = resolved;
+                var at = _shown.IndexOf(offer);
+                if (at < 0) return;
+                _items[at] = _items[at] with { Item = resolved };
+                if (!accepted) Changed?.Invoke();
+            }
+            if (!accepted) return;
+            Accept();
+            AcceptedLate?.Invoke();
         });
     }
 

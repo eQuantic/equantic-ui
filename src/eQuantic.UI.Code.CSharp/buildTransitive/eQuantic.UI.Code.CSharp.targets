@@ -23,9 +23,11 @@
         its documentation, and where an app is published there is no SDK: a trimmed app has what is left of the framework, and one
         in a single file none. So the pack this app compiled against goes in a folder beside it, where FrameworkReferences looks first.
         The folder has no dot in its name: inside a Mac app codesign takes one that has for a bundle, and refuses the app.
+        Not in a phone's app, nor in one of Apple's own frameworks: their SDKs pack every assembly of the list, whatever its folder.
         After the list is made, and not before: the .NET SDK takes out of it an assembly named as one of the app's own runtime.
     -->
-    <Target Name="EqCodeCSharpPublishFramework" AfterTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="ResolveFrameworkReferences">
+    <Target Name="EqCodeCSharpPublishFramework" AfterTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="ResolveFrameworkReferences"
+            Condition="'$(TargetPlatformIdentifier)' == '' Or '$(TargetPlatformIdentifier)' == 'windows'">
         <ItemGroup>
             <_EqCodeCSharpFramework Include="@(ResolvedFrameworkReference)" Condition="'%(Identity)' == 'Microsoft.NETCore.App'" />
         </ItemGroup>

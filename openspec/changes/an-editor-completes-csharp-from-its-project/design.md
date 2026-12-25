@@ -69,17 +69,37 @@ call and nothing to await.
 **References default to the .NET the app runs on**, from the reference pack beside it when there is one, for its documentation,
 from the pack beside a published app, and from the runtime's own assemblies otherwise. An app that edits a project of its own hands the paths its build resolved.
 
+**The symbols of the framework come with its references.** `NET10_0` and the `_OR_GREATER`s are what the .NET SDK adds to a
+project's own, so they are read from the version of the `System.Runtime` it references, and `DefineConstants` stays what a csproj
+says.
+
 **The settings speak a csproj's words**: `AssemblyName`, `References`, `Usings`, `LangVersion`, `Nullable`, `AllowUnsafeBlocks`,
 `DefineConstants`. A developer has written each of them.
 
 **An entry that writes more than its name is a snippet**, once resolved. The change's text becomes the snippet, its caret `$0`.
 Roslyn indents each line of it for the file, and a snippet indents its lines by the line it goes on, so that indentation comes
-off first. Accepted before its change arrives, it writes its name.
+off first. It counts four spaces a level from the margin whatever the file uses, and its `UseTabs` option changes nothing here,
+so each line is read as how deep it is under the first, and a level is written as the editor's own step.
+
+**An entry accepted before its change arrives waits for it.** Making the change of every entry when the list opens costs a method
+for each member a class can override, a hundred and more, so it is made for the one selected. Enter can come first. An item says
+so (`WrittenOnceResolved`), and the session holds the acceptance until the answer lands, or until the person does anything else.
+The Language Server Protocol has a resolve say the documentation and the detail, and more only where the client says it can wait
+for it, and OmniSharp asks for the change when the entry is accepted. Here both meet: it is asked for when the entry is selected,
+and accepting waits for what is left. What there is to write before it is a name that is no code, so the wait has no limit, and
+Escape ends it. The edit comes after the key returned, so the session raises `AcceptedLate`, as a paste
+from the web's clipboard does.
+
+**A method is written without the `using` its types need.** The change of an override is known only once it is selected, too late
+to leave it out of the list. The part on the caret's line is what a person asked for, and the import is #2947's.
+
+**`await` is asked at once**, and it alone: whether it can be written here is whether it is offered, and a list has two at most.
 
 **The characters that accept an entry are Roslyn's**, and none in a list where a new name may be declared. With no word typed
 Visual Studio selects an entry softly, and a character does not take it. The editor had no such rule, so the second dot of
 `a[s..]` took the first member of `s`. The rule goes in the editor's session, for every provider: with no word typed, a
-character accepts what the provider preselected or what an arrow moved to.
+character accepts what the provider preselected or what a key or the pointer moved to. An entry that writes more than a name takes no character: it would go where
+the caret was left inside it.
 
 **A call and an index open a list only on what they expect.** Roslyn answers over 500 entries after any `(` or `[`. The editor's
 Enter takes the entry selected, and a call written over several lines starts with one, so a list opens there when an entry is
@@ -90,7 +110,8 @@ error of the build. A trimmer takes the services Roslyn finds by reflection, and
 references is the machine's, and on a machine with no SDK it has no documentation, in a trimmed app it has the members the app
 itself uses, and in a single file it is not there. So the package's `buildTransitive` targets keep Roslyn and System.Composition
 whole (`TrimmerRootAssembly`), and publish the reference pack the app compiled against in a folder beside it, which is where the
-default references look first. The app declares nothing. Measured on a console app that asks four questions: trimmed it is 50 MB
+default references look first. Android and Apple's own frameworks are left out: their SDKs build the app from the same list and
+would pack a second `System.Runtime.dll`. The app declares nothing. Measured on a console app that asks four questions: trimmed it is 50 MB
 and answers, and trimmed without the roots it fails at the first one. The pack is 37 MB, 5 MB compressed. What a developer still
 sees is the build naming Roslyn's assemblies in IL2104.
 
@@ -120,4 +141,3 @@ stay in the bench.
 
 - Two versions of Roslyn in one process, when an app references another. NuGet settles on one, and the package asks for 5.9.0 or
   later.
-- An entry accepted in the few milliseconds before its change arrives writes its name alone.

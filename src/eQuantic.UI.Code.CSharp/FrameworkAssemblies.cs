@@ -12,6 +12,23 @@ internal static class FrameworkAssemblies
     /// <summary>The paths, or none where the runtime is inside the app's one file and nothing was published beside it.</summary>
     public static IReadOnlyList<string> Paths => Found.Value;
 
+    /// <summary>
+    /// The symbols the .NET SDK defines in a build that references <paramref name="references"/>, from the version of their
+    /// <c>System.Runtime</c>: the framework, its version, and that each version up to it is reached. None for a project that
+    /// references no .NET of 5.0 or later.
+    /// </summary>
+    internal static IEnumerable<string> Symbols(IReadOnlyList<string> references)
+    {
+        var runtime = references.FirstOrDefault(path => Path.GetFileName(path) == "System.Runtime.dll");
+        if (runtime is null || System.Reflection.AssemblyName.GetAssemblyName(runtime).Version is not { Major: >= 5 } version) return [];
+        return
+        [
+            "NET", $"NET{version.Major}_{version.Minor}", "NETCOREAPP",
+            .. Enumerable.Range(5, version.Major - 4).Select(major => $"NET{major}_0_OR_GREATER"),
+            .. new[] { "1_0", "1_1", "2_0", "2_1", "2_2", "3_0", "3_1" }.Select(of => $"NETCOREAPP{of}_OR_GREATER"),
+        ];
+    }
+
     /// <summary>The reference pack <paramref name="app"/> was compiled against, which its publish writes beside it (the package's
     /// <c>buildTransitive</c> targets), or null in an app that runs from its build.</summary>
     internal static string? Published(string app)

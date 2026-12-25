@@ -104,9 +104,9 @@ public sealed class CSharpProject
             var solution = _solution ?? empty;
             foreach (var each in _files.Values) solution = each.Bring(solution, _id);
             _solution = solution;
-            // For this question alone: a file taken out of the project whose editor has not closed yet, and a text that was
-            // typed over while the question waited.
-            solution = file.Bring(solution, _id);
+            // For this question alone, a file taken out of the project whose editor has not closed yet. One of the project's was
+            // brought above, and never twice: a text set in between would be read into a solution nobody keeps.
+            if (!solution.ContainsDocument(file.Id)) solution = file.Bring(solution, _id);
             return file.As(solution.GetDocument(file.Id)!, document);
         }
     }
@@ -127,7 +127,7 @@ public sealed class CSharpProject
             // Statements at the top of a file are a program's, and a library's file reads the same.
             compilationOptions: new CSharpCompilationOptions(OutputKind.ConsoleApplication, allowUnsafe: settings.AllowUnsafeBlocks,
                 nullableContextOptions: settings.Nullable ? NullableContextOptions.Enable : NullableContextOptions.Disable),
-            parseOptions: new CSharpParseOptions(version, preprocessorSymbols: settings.DefineConstants),
+            parseOptions: new CSharpParseOptions(version, preprocessorSymbols: FrameworkAssemblies.Symbols(references).Concat(settings.DefineConstants)),
             metadataReferences: references.Select(Reference));
         var usings = (settings.ImplicitUsings ? Implicit : []).Concat(settings.Usings).Distinct(StringComparer.Ordinal);
         return workspace.CurrentSolution.AddProject(project).AddDocument(DocumentId.CreateNewId(_id), "GlobalUsings.g.cs",

@@ -14,10 +14,11 @@ public sealed class CSharpAcceptedTests : IDisposable
     /// <summary>An editor of <paramref name="marked"/>, whose caret is its <c>|</c>, once <paramref name="typed"/> is typed and the
     /// list it opened shows <paramref name="label"/>, selected and resolved: with what <paramref name="resolved"/> asks for, its
     /// signature when nothing else is said.</summary>
-    private CodeEditorController Offered(string marked, string typed, string label, Func<CodeCompletionItem, bool>? resolved = null)
+    private CodeEditorController Offered(string marked, string typed, string label, Func<CodeCompletionItem, bool>? resolved = null,
+        ICodeLanguage? language = null)
     {
         var (document, caret) = Asked.At(marked);
-        var editor = new CodeEditorController(document.Text, CodeLanguages.CSharp);
+        var editor = new CodeEditorController(document.Text, language ?? CodeLanguages.CSharp);
         editor.Completion.Providers.Add(_file);
         editor.Selection = new CodeRange(caret);
         foreach (var character in typed) editor.HandleText(character.ToString());
@@ -86,6 +87,75 @@ public sealed class CSharpAcceptedTests : IDisposable
         editor.Caret.Should().Be(new CodePosition(6, 35));
         editor.Undo();
         editor.Document.Text.Should().Contain("        override ToS\n");
+    }
+
+    /// <summary>Roslyn indents by four spaces a level, and the file as it is indented: the body goes a step under its method, the
+    /// step being the editor's.</summary>
+    [Theory]
+    [InlineData("class P\n{\n\t|\n}", false, 4, "class P\n{\n\tpublic override string ToString()\n\t{\n\t\treturn base.ToString();\n\t}\n}")]
+    [InlineData("class O\n{\n\tclass P\n\t{\n\t\t|\n\t}\n}", false, 4, "class O\n{\n\tclass P\n\t{\n\t\tpublic override string ToString()\n\t\t{\n\t\t\treturn base.ToString();\n\t\t}\n\t}\n}")]
+    [InlineData("class P\n{\n  |\n}", true, 2, "class P\n{\n  public override string ToString()\n  {\n    return base.ToString();\n  }\n}")]
+    public void AnOverride_IsIndentedAsItsFile(string marked, bool spaces, int width, string written)
+    {
+        var editor = Offered(marked, "override ToS", "ToString()", item => item.Snippet is not null, new IndentedCSharp(CodeLanguages.CSharp.Rules with { InsertSpaces = spaces, IndentWidth = width }));
+
+        editor.HandleKey("Enter", KeyModifiers.None, KeyboardConvention.Standard, null);
+
+        editor.Document.Text.Should().Be(written);
+        editor.Document.Line(editor.Caret.Line)[..editor.Caret.Column].Should().EndWith("return base.ToString();");
+    }
+
+    /// <summary>Enter before the method is known waits for it, and the view hears of the edit it did not make.</summary>
+    [Fact]
+    public void AnOverride_AcceptedBeforeItIsKnown_IsWrittenWhole()
+    {
+        var editor = Offered("class P\n{\n    |\n}", "override ToS", "ToString()", _ => true);
+        editor.Completion.Items[editor.Completion.Selected].Item.Snippet.Should().BeNull("the case is an Enter before the answer");
+        var heard = 0;
+        editor.Completion.AcceptedLate += () => heard++;
+
+        editor.HandleKey("Enter", KeyModifiers.None, KeyboardConvention.Standard, null);
+        editor.Document.Text.Should().Contain("    override ToS\n");
+        _ui.Until(() => heard > 0, "the method");
+
+        editor.Document.Text.Should().Be("class P\n{\n    public override string ToString()\n    {\n        return base.ToString();\n    }\n}");
+    }
+
+    /// <summary>The types a method names may need a <c>using</c>, at the top of the file: the method is written without it.</summary>
+    [Fact]
+    public void AnOverrideOfTypesNotImported_IsWrittenAlone()
+    {
+        var editor = Offered("class P : System.Text.Json.Serialization.JsonConverter<int>\n{\n    |\n}", "override HandleN", "HandleNull");
+        editor.HandleKey("Escape", KeyModifiers.None, KeyboardConvention.Standard, null);
+        editor = Offered("class P : System.Text.Json.Serialization.JsonConverter<int>\n{\n    |\n}", "override Rea",
+            "Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)", item => item.Snippet is not null);
+
+        editor.HandleKey("Enter", KeyModifiers.None, KeyboardConvention.Standard, null);
+
+        editor.Document.Text.Should().Be("class P : System.Text.Json.Serialization.JsonConverter<int>\n{\n    public override int Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)\n    {\n        throw new NotImplementedException();\n    }\n}");
+        editor.Document.Line(editor.Caret.Line)[..editor.Caret.Column].Should().EndWith("throw new NotImplementedException();");
+    }
+
+    /// <summary>A parenthesis typed after a method to override would go in the body written, where the caret is left.</summary>
+    [Fact]
+    public void ACharacterAfterAMemberWrittenWhole_IsTypedAlone()
+    {
+        var editor = Offered("class P\n{\n    |\n}", "override ToString", "ToString()", item => item.Snippet is not null);
+
+        editor.HandleText("(");
+
+        editor.Document.Text.Should().StartWith("class P\n{\n    override ToString(");
+    }
+
+    /// <summary><c>await</c> typed after a call goes before it.</summary>
+    [Fact]
+    public void AnAwaitAfterACall_GoesBeforeIt()
+    {
+        var editor = Offered("class P\n{\n    async Task M(HttpClient client)\n    {\n        client.GetAsync(\"\")|\n    }\n}", ".aw", "await");
+
+        editor.HandleKey("Enter", KeyModifiers.None, KeyboardConvention.Standard, null);
+
+        editor.Document.Line(4).Should().Be("        await client.GetAsync(\"\")");
     }
 
     [Fact]

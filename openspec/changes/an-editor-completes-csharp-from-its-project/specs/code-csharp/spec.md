@@ -45,7 +45,9 @@ nothing, and a call or an index opened SHALL offer a list only where it expects 
 
 An entry SHALL carry the kind of what it names, and once selected its signature and its documentation, where the reference has
 any. An entry whose change is more than its name SHALL write that change, as one step, with the caret where the change puts it.
-An entry whose change is outside the line SHALL NOT be offered.
+A member written whole SHALL be indented as its file is, with tabs or with spaces, and SHALL be written without the `using` its
+types need. Any other entry whose change is outside the line SHALL NOT be offered, and `await` in a method that is not `async`
+SHALL be offered as the keyword alone.
 
 #### Scenario: An override
 
@@ -53,10 +55,34 @@ An entry whose change is outside the line SHALL NOT be offered.
 - **THEN** the line holds `public override string ToString()` over the keyword typed, its body is indented as the class is, and
   one undo gives back what was typed
 
+#### Scenario: An override accepted at once
+
+- **WHEN** Enter is pressed on `ToString()` before what it writes is known
+- **THEN** the whole method is written when it is
+
+#### Scenario: An override in a file indented with tabs
+
+- **WHEN** `override ToString()` is accepted under one tab
+- **THEN** the method's braces go under one tab and its body under two
+
+#### Scenario: An `await` after a call
+
+- **WHEN** `await` is accepted after `client.GetAsync("").`, and where the call starts on the line above
+- **THEN** the first writes `await client.GetAsync("")`, and the second offers no `await`
+
 #### Scenario: A type that is not imported
 
 - **WHEN** a word is typed in a file with no `using System.Text.Json;`
 - **THEN** no entry offers `JsonSerializer`
+
+### Requirement: The code is read as a build reads it
+
+A project SHALL define the symbols the .NET SDK defines for the framework it references, besides those its settings name.
+
+#### Scenario: Code for a version and later
+
+- **WHEN** a member is asked for inside `#if NET8_0_OR_GREATER` in a project that references .NET 10
+- **THEN** the list offers it
 
 ### Requirement: A question does the work of what changed
 
@@ -73,11 +99,21 @@ on the thread that asks it, and one cancelled SHALL stop. Making a project SHALL
 - **WHEN** a question is cancelled while it is being answered
 - **THEN** it ends as cancelled, and the project answers the next one
 
+#### Scenario: A key typed while the project is read
+
+- **WHEN** a file's text is set while a question about it is being read
+- **THEN** the next question is answered over the new text
+
 ### Requirement: The service runs where .NET does
 
 A page's code that names the package SHALL be refused by eqc. A published app SHALL answer as one that runs from its build,
 documentation included, with nothing declared by the app: published trimmed, in a single file, or for a machine with no .NET
-installed.
+installed. A phone's app SHALL NOT receive the reference assemblies: its SDK would pack them as its own.
+
+#### Scenario: A phone's app
+
+- **WHEN** a project that references the package is published for Android
+- **THEN** its list of files has none of the reference pack's
 
 #### Scenario: A page
 
