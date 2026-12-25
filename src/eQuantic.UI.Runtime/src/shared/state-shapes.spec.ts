@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { HtmlNode } from '../core/types';
+import { photonTheme } from './design-system.generated';
 import { SIMULATED_PRESSED } from './lowering/styles';
 import { CONTROL_PRESSED, effectiveStyle, HEADER_COLLAPSED, stateStyle } from './style-atomizer';
 import { CornerRadii, StyleChannels } from './value-types';
-import { Box, BoxStyle, Pinned, Pressable, Simulated, StyleDiff, TransitionSpec } from './vocabulary';
+import { Box, BoxStyle, Brush, GradientLine, GradientStop, Pinned, Pressable, Simulated, StyleDiff, TransitionSpec } from './vocabulary';
 
 /**
  * A state changes a box's corners and its own size (#2569), on the client lowering. The C# `StateShapeRealizerTests` pin
@@ -53,6 +54,39 @@ describe('a state changes a box\'s shape and size', () => {
       .children[0] as HtmlNode;
     expect(effectiveStyle(slot)).toContain('width: 16px');
     expect(effectiveStyle(slot.children[0] as HtmlNode)).toContain('width: 28px');
+  });
+
+  // A fill that is a brush (#2528) is the box's, as its states' are: the slot paints nothing (C# twin).
+  it('paints a resized box\'s gradient and layers on the box, not on its slot', () => {
+    const gradient = Brush.linear(
+      new GradientLine({ direction: 'toRight' }),
+      new GradientStop(photonTheme.surface),
+      new GradientStop(photonTheme.border),
+    );
+    const slot = press(
+      new BoxStyle({
+        width: 16,
+        height: 16,
+        cornerRadius: new CornerRadii(999),
+        background: gradient,
+        pressed: new StyleDiff({
+          width: 28,
+          height: 28,
+          cornerRadius: new CornerRadii(10),
+          background: Brush.layered(Brush.solid(photonTheme.surface), gradient),
+        }),
+      }),
+    );
+    const box = slot.children[0] as HtmlNode;
+
+    expect(effectiveStyle(slot)).not.toContain('background');
+    expect(effectiveStyle(box)).toContain('background-image: linear-gradient(');
+    expect(effectiveStyle(box)).toContain('border-radius: 8px');
+    const pressed = stateStyle(box, CONTROL_PRESSED);
+    expect(pressed).toContain('background-image: linear-gradient(');
+    expect(pressed).toContain('border-radius: 10px');
+    expect(pressed).toContain('height: 28px');
+    expect(pressed).toContain('width: 28px');
   });
 
   it.each([

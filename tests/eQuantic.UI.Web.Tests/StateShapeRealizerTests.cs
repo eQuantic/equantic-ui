@@ -65,6 +65,34 @@ public class StateShapeRealizerTests
         Classes(box).Should().NotContain("eq-slot");
     }
 
+    /// <summary>A fill that is a brush (#2528) is the box's, as its states' are: the slot a state's size stands the box in
+    /// paints nothing, and the gradient and the layers grow with the box.</summary>
+    [Fact]
+    public void AResizedBoxWithABrushForAFill_PaintsItOnTheBox_NotOnItsSlot()
+    {
+        var gradient = Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.Border);
+        var (slot, css) = Pressed(new BoxStyle
+        {
+            Width = 16,
+            Height = 16,
+            CornerRadius = new CornerRadii(999),
+            Background = gradient,
+            Pressed = new StyleDiff
+            {
+                Width = 28,
+                Height = 28,
+                CornerRadius = new CornerRadii(10),
+                Background = Brush.Layered(Theme.Surface, gradient),
+            },
+        });
+        var box = Child(slot);
+
+        Written(slot, css).Should().NotContain("background");
+        Written(box, css).Should().Contain("background-image: linear-gradient(").And.Contain("border-radius: 8px");
+        Written(box, css, pressed: true).Should().Contain("background-image: linear-gradient(")
+            .And.Contain("border-radius: 10px").And.Contain("height: 28px").And.Contain("width: 28px");
+    }
+
     [Fact]
     public void APicturedPress_HasItsCorners_NothingHeld()
     {
