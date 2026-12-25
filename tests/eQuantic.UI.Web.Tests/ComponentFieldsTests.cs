@@ -44,7 +44,8 @@ public class ComponentFieldsTests
 
         public sealed class Bare : Library.Loads
         {
-            public override VisualNode Build(ComponentContext context) => new Text(Data);
+            private readonly FocusNode _focus = new();
+            public override VisualNode Build(ComponentContext context) => new Text(Data + _focus.GetHashCode());
         }
 
         public sealed class Dressed : Library.Loads
@@ -83,25 +84,27 @@ public class ComponentFieldsTests
         name, [CSharpSyntaxTree.ParseText(code)], references,
         new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
+    /// <summary>The manifest says what the app's own types hold, a focus node left out of it, and what the library's base holds
+    /// crosses with it (#2958): the build says it beside the bundle, which a component test does not read.</summary>
     [Fact]
-    public void AComponentTheGeneratorRead_AndNamedNothingOf_HasNothingThatCrosses()
+    public void AComponentTheGeneratorRead_CarriesWhatItNamed_AndWhatTheLibrarysBaseHolds()
     {
-        Crossing("App.Bare", isRead: true).Should().BeEmpty("the base is another project's, which this manifest says nothing of");
-        Crossing("App.Dressed", isRead: true).Should().Equal("_own");
+        Crossing("App.Bare", isRead: true).Should().Equal("_data");
+        Crossing("App.Dressed", isRead: true).Should().BeEquivalentTo("_own", "_data");
     }
 
     [Fact]
-    public void AnAppWhoseOneLoaderHasNoMemberOfItsOwn_IsReadToo()
+    public void AnAppWhoseOneLoaderHasNothingToName_IsReadToo()
     {
         var app = App[..App.IndexOf("public sealed class Dressed", StringComparison.Ordinal)];
 
-        Crossing("App.Bare", isRead: true, app).Should().BeEmpty();
+        Crossing("App.Bare", isRead: true, app).Should().Equal("_data");
     }
 
     [Fact]
     public void AComponentNoGeneratorRead_CarriesAllItHolds()
     {
-        Crossing("App.Bare", isRead: false).Should().Contain("_data");
+        Crossing("App.Bare", isRead: false).Should().BeEquivalentTo("_focus", "_data");
         Crossing("App.Dressed", isRead: false).Should().Contain(["_own", "_data"]);
     }
 }

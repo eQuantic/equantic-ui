@@ -309,6 +309,47 @@ public class WhatALibrarysBaseLoadsTests
         built.ErrorsIn("Common").Should().ContainSingle().Which.Should().Contain("Filling.cs(13,").And.Contain("error EQ2117");
     }
 
+    /// <summary>A base in a package with no source has no twin to stand on: the build names it, where it wrote a class over a
+    /// name nothing defines, and what the base loads is never left behind in silence.</summary>
+    [Fact]
+    public void ABaseWithNoSource_FailsTheBuildByName()
+    {
+        using var solution = new Solution().Package("Common", ("Loading.cs", Loading))
+            .App("App", ["Common"], files: ("Screens/Row.cs", Row)).WithTheSdk("App");
+
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("App").Should().ContainSingle()
+            .Which.Should().Contain("Row.cs(6,").And.Contain("error EQ2004: 'Row' derives from 'Common.Loading'").And.Contain("'Common'");
+    }
+
+    /// <summary>A save under hot reload that has the library's base load one member more, and one after which nothing of the app
+    /// stands on it: the server reads the file again, so each says what the bundle of that save adopts.</summary>
+    [Fact]
+    public void ASaveOfTheLibrarysBase_WritesTheFileAgain()
+    {
+        using var solution = new Solution().Library("Common", files: ("Loading.cs", Loading))
+            .App("App", ["Common"], files: ("Screens/Row.cs", Row)).WithTheSdk("App");
+        var built = solution.Build();
+        Said(built, "App:App.Row").Should().Equal(OfLoading);
+
+        solution.Write("Common", "Loading.cs", Loading.Replace("protected string Loaded => _private;", "private int _more = 1;\n    protected string Loaded => _private + _more;")
+            .Replace("DateTimeOffset.UtcNow);", "DateTimeOffset.UtcNow);\n        _more = 2;"));
+        var (more, _) = solution.Rebuild(built);
+
+        more.Failed.Should().BeFalse(more.Errors);
+        Said(more, "App:App.Row").Should().BeEquivalentTo([.. OfLoading, "Common.Loading._more Field"]);
+        Adopted(more, "Row").Should().Contain("_more: 'declared'");
+
+        solution.Write("App", "Screens/Row.cs", "namespace App;\n\npublic static class Row;\n");
+        var (none, _) = solution.Rebuild(more);
+
+        none.Failed.Should().BeFalse(none.Errors);
+        using var file = JsonDocument.Parse(Hydration(none)!);
+        file.RootElement.GetProperty("components").EnumerateObject().Should().BeEmpty();
+    }
+
     /// <summary>The entries the build wrote for a component beside the bundle: the member, its kind and its projection.</summary>
     private static IReadOnlyList<string> Said(Built built, string component)
     {

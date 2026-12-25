@@ -29,7 +29,7 @@ internal sealed class HydrationContract
     /// <summary>What the generator marks an assembly it read with (<c>eQuantic.UI.ManifestMark</c>).</summary>
     private const string ManifestMark = "eQuantic.HydrationManifest";
 
-    /// <summary>What every assembly of the SDK's says its surface with, by which its bases are told from an app's.</summary>
+    /// <summary>What every assembly of the SDK's says its surface with. A base of one keeps nothing the app loads.</summary>
     private const string SurfaceMark = "eQuantic.Surface";
 
     private static readonly ConcurrentDictionary<Assembly, ILookup<string, HydratedMemberAttribute>> Manifests = new();
@@ -72,17 +72,16 @@ internal sealed class HydrationContract
             ? Contracts.GetOrAdd(component, static type => Resolve(type, null))
             : bundle.Contracts.GetOrAdd(component, static (type, read) => Resolve(type, read), bundle);
 
-    /// <summary>Whether the manifest of the component's assembly says all it carries: the assembly is the framework's, or the
-    /// generator read it and every base the component stands on is the assembly's own or the framework's.</summary>
+    /// <summary>Whether the manifest of the component's assembly says all it carries: the generator read it, and every base
+    /// the component stands on is the assembly's own or the vocabulary's.</summary>
     private static bool IsDescribedByItsAssembly(Type component) =>
-        Says(component.Assembly, SurfaceMark)
-        || Says(component.Assembly, ManifestMark) && !BasesOfOtherProjects(component).Any();
+        Says(component.Assembly, ManifestMark) && !BasesElsewhere(component).Any();
 
-    /// <summary>The bases another project of the solution, or a package, declares.</summary>
-    private static IEnumerable<Type> BasesOfOtherProjects(Type component)
+    /// <summary>The bases that another assembly declares, but the vocabulary's own.</summary>
+    private static IEnumerable<Type> BasesElsewhere(Type component)
     {
         for (var type = component.BaseType; type is not null && type != typeof(object); type = type.BaseType)
-            if (type.Assembly != component.Assembly && !Says(type.Assembly, SurfaceMark))
+            if (type.Assembly != component.Assembly && type.Assembly != typeof(UiComponent).Assembly && type.Assembly != typeof(Web.HtmlElement).Assembly)
                 yield return type;
     }
 
@@ -98,7 +97,7 @@ internal sealed class HydrationContract
             assembly.GetCustomAttributes<HydratedMemberAttribute>().ToLookup(entry => entry.Component, StringComparer.Ordinal));
         var described = bundle?.MembersOf(Definition(component));
         var undescribed = bundle is not null && described is null
-            ? BasesOfOtherProjects(component).FirstOrDefault(type => type.GetFields(Declared).Length > 0)
+            ? BasesElsewhere(component).FirstOrDefault(type => !Says(type.Assembly, SurfaceMark) && type.GetFields(Declared).Length > 0)
             : null;
         if (key is null || !manifest.Contains(key) && described is null && undescribed is null) return null;
 

@@ -170,6 +170,23 @@ public class APackagesTypeTests
             .Which.Should().Contain("error EQ2004").And.Contain(type).And.Contain("'Vendor'");
     }
 
+    /// <summary>A class or a record of the app's that derives from a package's (#2958): its module extended a name nothing
+    /// defines, or imported a module nobody writes.</summary>
+    [Theory]
+    [InlineData("public class Dial : Gauge;", "'Vendor.Gauge'")]
+    [InlineData("public record Price(string Shown) : Money(1m, \"EUR\");", "'Vendor.Money'")]
+    [InlineData("public class Dial : Vendor.Box<int>;", "'Vendor.Box<int>'")]
+    public void AClassOverAPackages_FailsTheBuild_NamingTheBaseAndTheAssembly(string declaration, string named)
+    {
+        var name = declaration.Split(' ', '(')[2];
+        using var solution = With(Home($"new {name}({(name == "Price" ? "\"x\"" : "")}).ToString()") + "\n" + declaration + "\n");
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("App").Should().ContainSingle()
+            .Which.Should().Contain($"error EQ2004: '{name}' derives from {named}").And.Contain("'Vendor'");
+    }
+
     /// <summary>A target-typed construction names the class as surely as one that spells it.</summary>
     [Fact]
     public void ATargetTypedConstructionOfAPackagesType_FailsTheBuild()

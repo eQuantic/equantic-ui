@@ -902,10 +902,11 @@ public class ServerRenderingService : IServerRenderingService
             {
                 if (_reportedContracts.TryAdd(type, 0))
                     _logger.LogWarning(
-                        "[SSR Hydration] {Component} carries no state to the browser: its assembly's hydration "
-                        + "manifest describes nothing of it. The SDK's source generator describes every component "
-                        + "that prefetches and every page holding a value from the container, so either it holds "
-                        + "nothing that crosses, or its assembly was built without the generator.", type.FullName);
+                        "[SSR Hydration] {Component} carries no state to the browser: neither its assembly's hydration "
+                        + "manifest nor {File}, under the app's web root, describes it. The build describes every "
+                        + "component that prefetches and every page holding a value from the container, so either it "
+                        + "holds nothing that crosses, or the web root is not the one the app was built with.",
+                        type.FullName, BundleHydration.Path);
                 return stateDict;
             }
 

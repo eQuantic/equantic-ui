@@ -10,8 +10,9 @@ using HydrationSite.Sections;
 using Xunit;
 using static eQuantic.UI.Components.UI;
 
-// What the SDK's generator writes in an app for the row below, whose argument is declared by a base of another project.
+// What the SDK's generator writes in an app for the two rows below, whose bases are of another project.
 [assembly: HydratedMember("eQuantic.UI.Testing.Tests.LoadedDataTests+Listing", "eQuantic.UI.Testing.Tests.LoadedDataTests+Listing", "_price", HydratedMemberKind.Field)]
+[assembly: HydratedMember("eQuantic.UI.Testing.Tests.LoadedDataTests+Shelf", "eQuantic.UI.Testing.Tests.LoadedDataTests+Shelf", "_shelf", HydratedMemberKind.Field)]
 
 namespace eQuantic.UI.Testing.Tests;
 
@@ -768,6 +769,25 @@ public class LoadedDataTests
             : [new Listing { Symbol = "beta" }, new Listing { Symbol = "acme" }]);
 
         shown.Should().Equal("acme=10 beta=20", "beta=20 acme=10");
+    }
+
+    /// <summary>A row whose base, of another project, loads and keeps what it loaded: the build says it beside the bundle, and
+    /// the manifest of this one names the row's own member alone.</summary>
+    private sealed class Shelf : Weighed
+    {
+        private readonly int _shelf = 3;
+
+        public override VisualNode Build(ComponentContext context) => Text($"{Symbol}={Weight}@{_shelf}");
+    }
+
+    [Fact]
+    public async Task WhatABaseOfAnotherProjectLoaded_StaysWithItsRow()
+    {
+        var shown = await Shown(1, tap => tap == 0
+            ? [new Shelf { Symbol = "a" }, new Shelf { Symbol = "bb" }]
+            : [new Shelf { Symbol = "bb" }, new Shelf { Symbol = "a" }]);
+
+        shown.Should().Equal("a=10@3 bb=20@3", "bb=20@3 a=10@3");
     }
 
     /// <summary>A price in a format the server chose, an object with no text.</summary>
