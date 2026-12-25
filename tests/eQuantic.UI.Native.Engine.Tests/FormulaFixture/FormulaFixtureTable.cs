@@ -35,7 +35,7 @@ internal sealed class FormulaFixtureTable
             if (line.Length == 0 || line.StartsWith('#')) continue;
             var columns = line.Split('\t');
             if (columns.Length != 4) throw new FormatException($"Line {number}: a case has four columns separated by a tab, this one has {columns.Length}.");
-            if (columns[0].Length == 0 || !columns[1].StartsWith('=')) throw new FormatException($"Line {number}: a case has an id and a formula that starts with =.");
+            if (columns[0].Length == 0 || !IsFormula(columns[1])) throw new FormatException($"Line {number}: a case has an id and a formula that starts with =, or an array one between braces, {{=…}}.");
             var inputs = columns[2].Length == 0
                 ? new List<FormulaFixtureInput>()
                 : columns[2].Split('|').Select(FormulaFixtureInput.Read).ToList();
@@ -43,4 +43,7 @@ internal sealed class FormulaFixtureTable
         }
         return new FormulaFixtureTable(cases);
     }
+
+    private static bool IsFormula(string text) =>
+        text.StartsWith('=') || (text.StartsWith("{=", StringComparison.Ordinal) && text.EndsWith('}'));
 }

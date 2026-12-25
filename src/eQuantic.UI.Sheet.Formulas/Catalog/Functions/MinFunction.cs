@@ -6,19 +6,22 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class MinFunction
 {
     public static FormulaFunction Create() =>
-        new("MIN", [new FormulaParameter("number1"), new FormulaParameter("number2", Optional: true, Repeating: true)], Evaluate, FormulaCategory.Statistics);
+        new("MIN", [new FormulaParameter("number1", Reading: FormulaReading.Values), new FormulaParameter("number2", Optional: true, Repeating: true, Reading: FormulaReading.Values)], Evaluate, FormulaCategory.Statistics)
+        {
+            LocalName = () => FormulaNames.MIN,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         var found = false;
         var least = 0.0;
         for (var i = 0; i < args.Count; i++)
         {
-            foreach (var number in args.Numbers(i))
+            args.EachNumber(i, (number, _) =>
             {
                 if (!found || number < least) least = number;
                 found = true;
-            }
+            });
         }
         return SheetValue.FromNumber(least);
     }
