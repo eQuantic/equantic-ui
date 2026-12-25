@@ -5,6 +5,7 @@ import { test, expect, type Page } from '@playwright/test';
  * its runtime: the boxes are put into the page, and what is read is the picture. A ring outside the control is cut whole
  * there, and a ring on the control's child is under what the child holds, which no computed style says.
  */
+// Firefox too: what a box clips of an outline, and what is measured of it, is each engine's own (#2807).
 
 const FOCUS = 'rgb(255, 0, 0)';
 const SURFACE = 'rgb(0, 255, 0)';
