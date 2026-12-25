@@ -5,6 +5,7 @@ namespace eQuantic.UI.Primitives;
 /// captured from. Disposing stops the hardware; the light next to the lens is the user's evidence,
 /// and a session an app forgets to dispose keeps it on.
 /// </summary>
+[NotAService]
 public interface ICameraSession : IDisposable
 {
     /// <summary>Names this session for realizers that attach by reference rather than by pixels —

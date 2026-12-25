@@ -281,10 +281,10 @@ public sealed partial class PhotonHost
 
     /// <summary>Before a frame: the recognizers' deadlines due by <paramref name="timeMs"/> pass, on the frame
     /// clock, and one asked for since the last frame starts counting from this one.</summary>
-    private void TickGestures(float timeMs) => _router.Tick(timeMs);
+    private void TickGestures(double timeMs) => _router.Tick(timeMs);
 
     /// <summary>When the next recognizer's deadline is due, for a frame then even if nothing else asks for one.</summary>
-    private float? GestureDueMs() => _router.NextDeadlineMs is { } due ? (float)due : null;
+    private double? GestureDueMs() => _router.NextDeadlineMs;
 
     /// <summary>
     /// A shell's secondary click, or a Control-click a target answered: a pointer that goes down and up at once, which
