@@ -103,11 +103,11 @@ internal static class ElementEquality
     /// What a class's or a struct's twin names in <c>static $equatable</c>: each interface typed <c>Equals</c>
     /// contract it answers with a method of the app's own (<see cref="ContractKey"/>), to the name that method
     /// holds on the twin, its own <c>IEquatable&lt;T&gt;</c> under <c>|@</c> too, which generic code asks. Empty
-    /// for a type that answers none.
+    /// for a type that answers none. Each is given with the type it is over.
     /// </summary>
-    internal static IReadOnlyList<(string Contract, string Method)> Contracts(INamedTypeSymbol type)
+    internal static IReadOnlyList<(string Contract, string Method, ITypeSymbol Over)> Contracts(INamedTypeSymbol type)
     {
-        var answered = new List<(string Contract, string Method)>();
+        var answered = new List<(string Contract, string Method, ITypeSymbol Over)>();
         if (type.TypeKind is not (TypeKind.Class or TypeKind.Struct)) return answered;
         foreach (var face in type.AllInterfaces)
         {
@@ -118,12 +118,88 @@ internal static class ElementEquality
                     || !TwinMethodName.TypedEquals(implementation))
                     continue;
                 var name = TwinMethodName.Of(implementation);
-                answered.Add((key, name));
+                answered.Add((key, name, contract.Parameters[0].Type));
                 if (IsEquatableEquals(contract) && SymbolEqualityComparer.Default.Equals(face.TypeArguments[0], type))
-                    answered.Add(($"{face.OriginalDefinition.ToDisplayString()}|@", name));
+                    answered.Add(($"{face.OriginalDefinition.ToDisplayString()}{Self}", name, type));
             }
         }
         return answered;
+    }
+
+    /// <summary>What ends the key of a type's contract over itself, which generic code asks for.</summary>
+    private const string Self = "|@";
+
+    /// <summary>
+    /// The object literal a twin's <c>static $equatableBy</c> holds, or null for a type no value has to be read for: the test
+    /// that a value is of the type each contract is over, where the type answers one interface for several types, its own among
+    /// them. Generic code asks such a contract with its type argument erased (<c>|*</c>), so the value settles which one it
+    /// means. The test is written here, by the type the C# names: the runtime found it by the name of the value's class, which
+    /// the served set does not keep, and a <c>decimal</c> was never found (#3065).
+    /// <para>
+    /// The narrower test goes first, a whole number's before a real's and a class's before its base's. One type nothing in the
+    /// browser tells is the one left when no other matched, and two such are left out. A class derived from this one is one
+    /// of them, since its module would be reached back from this one's (#2915).
+    /// </para>
+    /// </summary>
+    internal static string? ContractTests(INamedTypeSymbol type, ConversionContext context)
+    {
+        var tests = Contracts(type)
+            .Where(entry => IsSelf(entry.Contract) || !SymbolEqualityComparer.Default.Equals(entry.Over, type))
+            .Select(entry => (entry.Contract, entry.Over))
+            .Concat(SynthesizedSelf(type))
+            .DistinctBy(entry => entry.Contract)
+            .GroupBy(entry => entry.Contract[..entry.Contract.IndexOf('|')], StringComparer.Ordinal)
+            .Where(face => face.Count() > 1)
+            .SelectMany(face => TestsOf(face, type, context))
+            .Select(entry => $"{JsStringLiteral.Quote(entry.Contract)}: ({TestedValue}{(context.TypeAnnotations ? ": any" : "")}) => {entry.Test}")
+            .ToList();
+        return tests.Count == 0 ? null : "{ " + string.Join(", ", tests) + " }";
+    }
+
+    private const string TestedValue = "$value";
+
+    private static bool IsSelf(string contract) => contract.EndsWith(Self, StringComparison.Ordinal);
+
+    /// <summary>The contract over itself that C# writes for a record. No method of the twin's answers it, and a test does, so a
+    /// record handed to one that is <c>IEquatable&lt;string&gt;</c> too is compared by its members.</summary>
+    private static IEnumerable<(string Contract, ITypeSymbol Over)> SynthesizedSelf(INamedTypeSymbol type) =>
+        type.IsRecord
+            ? type.AllInterfaces
+                .Where(face => face.TypeArguments is [var argument] && SymbolEqualityComparer.Default.Equals(argument, type)
+                    && face.GetMembers().OfType<IMethodSymbol>().Any(IsEquatableEquals))
+                .Select(face => ($"{face.OriginalDefinition.ToDisplayString()}{Self}", (ITypeSymbol)type))
+            : [];
+
+    private static IEnumerable<(string Contract, string Test)> TestsOf(
+        IEnumerable<(string Contract, ITypeSymbol Over)> face, INamedTypeSymbol type, ConversionContext context)
+    {
+        var asked = face
+            .Select(entry => (entry.Contract, entry.Over,
+                Test: DerivesFrom(entry.Over, type) ? null : PatternConverter.TypeTest(entry.Over, TestedValue, context)))
+            .ToList();
+        foreach (var (contract, _, test) in asked.Where(entry => entry.Test is not null).OrderBy(entry => Breadth(entry.Over)))
+            yield return (contract, test!);
+        if (asked.Where(entry => entry.Test is null).ToList() is [var left]) yield return (left.Contract, "true");
+    }
+
+    /// <summary>How much a test of <paramref name="type"/> takes, to ask the narrower one first: what tells a whole number or a
+    /// char, then any number or text, then a class before each of its bases, then an interface.</summary>
+    private static int Breadth(ITypeSymbol type)
+    {
+        const int anyClass = 1000;
+        if (type.TypeKind == TypeKind.Interface) return anyClass + 1;
+        if (type.SpecialType is SpecialType.System_String or SpecialType.System_Double or SpecialType.System_Single) return 1;
+        if (type.IsValueType) return 0;
+        var depth = 0;
+        for (var at = type.BaseType; at is not null; at = at.BaseType) depth++;
+        return anyClass - depth;
+    }
+
+    private static bool DerivesFrom(ITypeSymbol type, INamedTypeSymbol from)
+    {
+        for (var at = type.BaseType; at is not null; at = at.BaseType)
+            if (SymbolEqualityComparer.Default.Equals(at.OriginalDefinition, from.OriginalDefinition)) return true;
+        return false;
     }
 
     /// <summary>The object literal a twin's <c>static $equatable</c> holds (<see cref="Contracts"/>), or null for a
@@ -157,7 +233,7 @@ internal static class ElementEquality
     /// </summary>
     internal static string? SelfContract(ITypeSymbol? type) =>
         type is INamedTypeSymbol named
-        && Contracts(named).FirstOrDefault(entry => entry.Contract.EndsWith("|@", StringComparison.Ordinal)) is { Method: not null } self
+        && Contracts(named).FirstOrDefault(entry => IsSelf(entry.Contract)) is { Method: not null } self
             ? self.Contract[..^1] + KeyOf(named)
             : null;
 

@@ -46,6 +46,13 @@ internal static class InterfaceTests
                 + "Test for the class the value is, or for an interface of the app's own that the class implements.");
             return "false";
         }
+        return TestOf(contract, access, context)!;
+    }
+
+    /// <summary>The same test, or null where the browser cannot answer it: for one the C# does not write.</summary>
+    internal static string? TestOf(INamedTypeSymbol contract, string access, ConversionContext context)
+    {
+        if (!Testable(contract)) return null;
         context.UsedHelpers.Add(Eq.Import);
         return $"{Eq.TypesImplements}({access}, {JsStringLiteral.Quote(ExceptionTypes.NameOf(contract))})";
     }

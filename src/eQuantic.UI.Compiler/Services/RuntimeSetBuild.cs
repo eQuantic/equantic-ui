@@ -258,9 +258,9 @@ public sealed class RuntimeSetBuild
                  {
                      "--outdir", output, "--splitting", "--entry-naming", "[name].[ext]",
                      "--chunk-naming", "chunks/[name]-[hash].[ext]", "--sourcemap=external",
-                     // Every local is renamed short, and every class and function keeps its name: a component's identity
-                     // and the hydration registry read `name`, and a stack trace names the runtime's functions (#2195).
-                     "--minify-syntax", "--minify-whitespace", "--minify-identifiers", "--keep-names",
+                     // Every name is short, a class's and a function's too, so nothing the runtime decides reads one: a type
+                     // says what it is itself (`$typeId`, `$equatable`), and the map names what a stack trace points at (#3065).
+                     "--minify-syntax", "--minify-whitespace", "--minify-identifiers",
                      $"--metafile={metafile}",
                  })
             start.ArgumentList.Add(argument);
