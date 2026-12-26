@@ -266,7 +266,7 @@ public class CSharpVersionCoverageTests
     }
 
     [Fact]
-    public void OutLambda_HonoursTheCalleeContract()
+    public void OutLambda_WritesTheVariableItIsHanded()
     {
         var probe = One(Head + """
             public sealed class Probe : StatelessComponent
@@ -282,9 +282,9 @@ public class CSharpVersionCoverageTests
             """, "Probe");
 
         Assert.True(probe.Success);
-        // Callee returns the {outs, $} object the call-site unwrap reads.
-        Assert.Contains("return { $: $r, result }", probe.TypeScript);
-        Assert.Contains("$o.result", probe.TypeScript);
+        // The lambda's out is a reference, whatever it is named, which its body writes and the call makes (#2653).
+        Assert.Contains("let parse = (text: string, result: { v: number }) => ", probe.TypeScript);
+        Assert.Contains("parse('42', { get v() { return n; }, set v($v) { n = $v; } })", probe.TypeScript);
     }
 
     [Fact]
@@ -367,6 +367,66 @@ public class CSharpVersionCoverageTests
         Assert.False(probe.Success);
         Assert.Contains(probe.Errors, e => e.Code == "EQ2008");
         Assert.DoesNotContain("[^1]", probe.TypeScript);
+    }
+
+    /// <summary>What an extension block's member writes to its <c>ref</c> receiver is the caller's variable, a getter's and
+    /// an indexer's too, which answer a value alone and lost it (#2653).</summary>
+    [Theory]
+    [InlineData("public int Next { get { c.Value++; return c.Value; } }")]
+    [InlineData("public int Next => ++c.Value;")]
+    [InlineData("public int this[int by] { get { c = new Cell { Value = by }; return by; } }")]
+    [InlineData("public int Next() { c.Value++; return c.Value; }")]
+    public void AnExtensionsMemberThatWritesItsRefReceiver_IsHandedTheCallersVariable(string member)
+    {
+        var cells = Compile(Head + $$"""
+            public struct Cell { public int Value; }
+            public static class Cells { extension(ref Cell c) { {{member}} } }
+            public sealed class Probe : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text("", TypeRole.BodyM, null);
+            }
+            """).Single(result => result.ComponentName == "Cells");
+
+        Assert.True(cells.Success);
+        Assert.Contains("c: { v: Cell }", cells.TypeScript);
+    }
+
+    /// <summary>A reference is handed by its place, so an override may name one parameter as the base names another
+    /// (#2653).</summary>
+    [Theory]
+    [InlineData("out int second, out int first")]
+    [InlineData("out int one, out int two")]
+    public void AnOverride_NamesItsOutsAsItWants(string parameters)
+    {
+        var names = parameters.Split(", ").Select(parameter => parameter.Split(' ')[^1]).ToArray();
+        var over = Compile(Head + $$"""
+            public abstract class Base { public abstract void Read(out int first, out int second); }
+            public class Over : Base { public override void Read({{parameters}}) { {{names[0]}} = 1; {{names[1]}} = 2; } }
+            public sealed class Probe : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text("", TypeRole.BodyM, null);
+            }
+            """).Single(result => result.ComponentName == "Over");
+
+        Assert.True(over.Success);
+        Assert.Contains($"read({names[0]}: {{ v: number }}, {names[1]}: {{ v: number }})", over.TypeScript);
+    }
+
+    /// <summary>A struct hands itself by <c>ref</c>: what the other writes is written into it (#2653).</summary>
+    [Fact]
+    public void AStructsOwnValue_IsHandedToAConstructorByRef()
+    {
+        var turn = Compile(Head + """
+            public struct Turn { public int X; public void Fill() { new Filler(ref this); } }
+            public class Filler { public Filler(ref Turn turn) { turn.X = 5; } }
+            public sealed class Probe : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text("", TypeRole.BodyM, null);
+            }
+            """).Single(result => result.ComponentName == "Turn");
+
+        Assert.True(turn.Success);
+        Assert.Contains("new Filler(", turn.TypeScript);
     }
 
     // ---- C# 15 (preview — parsed by the embedded Roslyn under LanguageVersion.Preview) ----------
