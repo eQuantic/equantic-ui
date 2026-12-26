@@ -1,9 +1,7 @@
-import { $eq, $IconsValue, $SizeVariantValue, Border, Box, BoxStyle, BuildContext, Icon, IconGlyph, Pressable, Row, SegmentedTheme, SizeValue, StatelessComponent, Text } from "../runtime-exports";
-import { ControlMetrics$container } from "./ControlMetrics$container";
+import { $eq, $IconsValue, Border, Box, BoxStyle, BuildContext, Icon, IconGlyph, Pressable, Row, SizeValue, StatelessComponent, Text } from "../runtime-exports";
 import { ControlMetrics$corners } from "./ControlMetrics$corners";
-import { ControlMetrics$defaultSize } from "./ControlMetrics$defaultSize";
-import { ControlMetrics$height } from "./ControlMetrics$height";
 import { ControlMetrics$labelType } from "./ControlMetrics$labelType";
+import { ControlMetrics$segmented } from "./ControlMetrics$segmented";
 
 export class Stepper extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Stepper';
@@ -50,11 +48,7 @@ export class Stepper extends StatelessComponent {
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let slot = SegmentedTheme.merge(theme.segmented, this.style);
-        let ladder = (slot?.controls ?? null);
-        let size: $SizeVariantValue = this.size ?? ControlMetrics$defaultSize(context, 'medium', ladder);
-        let height = ControlMetrics$height(context, size, ladder);
-        let look = ControlMetrics$container(context, size, (theme.segmented?.controls ?? null), (this.style?.controls ?? null));
+        let [slot, size, height, look] = ControlMetrics$segmented(context, this.size, this.style);
         let iconSize = slot?.iconSize ?? 20;
         let canDecrement = !this.disabled && (this.value - this.step | 0) >= this.min;
         let canIncrement = !this.disabled && (this.value + this.step | 0) <= this.max;

@@ -661,7 +661,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs  var height = ControlMetrics.Height(context, Size);
+  SegmentedControl.cs  var (slot, size, height, look) = ControlMetrics.Segmented(context, Size, Style);
   Tokens.cs  SizeVariant.Medium => density == Density.Compact ? 32 : 40,
   Tokens.cs  SizeVariant.Large => density == Density.Compact ? 40 : 48,
   ```
@@ -775,7 +775,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs  var height = ControlMetrics.Height(context, Size);
+  Stepper.cs  var (slot, size, height, look) = ControlMetrics.Segmented(context, Size, Style);
   Stepper.cs  var box = new Box(new BoxStyle { Width = height, Height = SizeValue.Fill }, centered);
   Stepper.cs  row.Add(new Box(new BoxStyle { MinWidth = height, Height = SizeValue.Fill }, reading));
   ```

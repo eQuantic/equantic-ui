@@ -125,7 +125,10 @@ export class ControlsTheme {
   }
 
   /** C# `ControlsTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
-  static merge(under: ControlsTheme | null, over: ControlsTheme | null): ControlsTheme | null {
+  static merge(
+    under: ControlsTheme | null | undefined,
+    over: ControlsTheme | null | undefined,
+  ): ControlsTheme | null {
     return mergeSlot(under, over);
   }
 }

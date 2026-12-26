@@ -1,10 +1,8 @@
-import { $eq, $SizeVariantValue, Adjustable, Border, Box, BoxStyle, Brush, BuildContext, EdgeInsets, Flexible, Motion, Pressable, Row, SegmentedTheme, SizeValue, StatelessComponent, Text, TransitionSpec, VisualNode } from "../runtime-exports";
-import { ControlMetrics$container } from "./ControlMetrics$container";
+import { $eq, Adjustable, Border, Box, BoxStyle, Brush, BuildContext, EdgeInsets, Flexible, Motion, Pressable, Row, SizeValue, StatelessComponent, Text, TransitionSpec, VisualNode } from "../runtime-exports";
 import { ControlMetrics$corners } from "./ControlMetrics$corners";
-import { ControlMetrics$defaultSize } from "./ControlMetrics$defaultSize";
-import { ControlMetrics$height } from "./ControlMetrics$height";
 import { ControlMetrics$labelType } from "./ControlMetrics$labelType";
 import { ControlMetrics$paddingX } from "./ControlMetrics$paddingX";
+import { ControlMetrics$segmented } from "./ControlMetrics$segmented";
 
 export class SegmentedControl extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.SegmentedControl';
@@ -37,12 +35,8 @@ export class SegmentedControl extends StatelessComponent {
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let slot = SegmentedTheme.merge(theme.segmented, this.style);
-        let ladder = (slot?.controls ?? null);
-        let size: $SizeVariantValue = this.size ?? ControlMetrics$defaultSize(context, 'medium', ladder);
-        let height = ControlMetrics$height(context, size, ladder);
+        let [slot, size, height, look] = ControlMetrics$segmented(context, this.size, this.style);
         let inset = slot?.inset ?? 3;
-        let look = ControlMetrics$container(context, size, (theme.segmented?.controls ?? null), (this.style?.controls ?? null));
         let trackCorners = ControlMetrics$corners(context, look, size);
         let labelType = ControlMetrics$labelType(context, look, size);
         let row = new Row(0, 'start', 'center', false, null, null, { width: this.stretch ? SizeValue.fill : SizeValue.hug, height: SizeValue.fill, cross: 'stretch' });
@@ -52,7 +46,7 @@ export class SegmentedControl extends StatelessComponent {
             let label = new Row(0, 'start', 'center', false, null, null, { width: this.stretch ? SizeValue.fill : SizeValue.hug, height: SizeValue.fill, main: 'center', cross: 'center' });
             let builder: any; 
             if ((builder = this.segmentBuilder) != null) label.add(builder(index)); else label.add(new Text($eq.collections.item(this.segments, index), 'label', selected ? theme.textPrimary : theme.textSecondary, 1, null, false, false, null, 0, false, false, null, null, TransitionSpec.of(1, Motion.press), { styleOverride: labelType }));
-            let segment = new Box(new BoxStyle({ width: this.stretch ? SizeValue.fill : SizeValue.hug, height: SizeValue.fill, padding: this.stretch ? new EdgeInsets() : EdgeInsets.symmetric(ControlMetrics$paddingX(context, size, ladder), 0), background: selected ? Brush.fromColorToken(slot?.thumbFill ?? theme.surface) : null, foreground: selected ? theme.textPrimary : theme.textSecondary, cornerRadius: trackCorners.deflate(inset), elevation: selected ? slot?.thumbElevation ?? 1 : 0, transition: TransitionSpec.of(1 | 8, Motion.press) }), label);
+            let segment = new Box(new BoxStyle({ width: this.stretch ? SizeValue.fill : SizeValue.hug, height: SizeValue.fill, padding: this.stretch ? new EdgeInsets() : EdgeInsets.symmetric(ControlMetrics$paddingX(context, size, (slot?.controls ?? null)), 0), background: selected ? Brush.fromColorToken(slot?.thumbFill ?? theme.surface) : null, foreground: selected ? theme.textPrimary : theme.textSecondary, cornerRadius: trackCorners.deflate(inset), elevation: selected ? slot?.thumbElevation ?? 1 : 0, transition: TransitionSpec.of(1 | 8, Motion.press) }), label);
             let press = new Pressable(segment, this.disabled || selected ? null : () => this.onChanged?.(index), { disabled: this.disabled, label: $eq.collections.item(this.segments, index), role: 'radio', selected: selected });
             row.add(this.stretch ? new Flexible(press, 1) : press);
         }

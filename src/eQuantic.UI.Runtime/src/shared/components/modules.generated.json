@@ -208,6 +208,7 @@
     "ControlMetrics$laid": "ControlMetrics",
     "ControlMetrics$outlineWidth": "ControlMetrics",
     "ControlMetrics$paddingX": "ControlMetrics",
+    "ControlMetrics$segmented": "ControlMetrics",
     "CookieConsent": "CookieConsent",
     "Crumb": "Crumb",
     "CultureOption": "CultureOption",

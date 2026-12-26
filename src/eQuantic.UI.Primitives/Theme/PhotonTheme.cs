@@ -214,7 +214,7 @@ public sealed class PhotonTheme : IAppTheme
     /// press at 24%.</summary>
     public IconButtonTheme? IconButton => field ??= new IconButtonTheme
     {
-        IconSize = new SizeLadder { Small = IconSize.Sm, Medium = IconSize.Dense, Large = IconSize.Md, XLarge = IconSize.Md },
+        IconSize = new SizeLadder { Small = IconSize.Sm, Medium = IconSize.Dense, Large = IconSize.Md, XLarge = IconSize.Md, XSmall = IconSize.Sm },
         Radius = Radius.Full,
         OutlineWidth = 1,
         TonalPressOpacity = 0.24f,
