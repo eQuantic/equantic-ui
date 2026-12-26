@@ -175,7 +175,7 @@ public class StateMotionRealizerTests
     [Fact]
     public void TheSlotTheOutlineAndTheType_TakeTheirChannelsProperty()
     {
-        var css = CssOf(new BoxStyle
+        var style = new BoxStyle
         {
             Width = 10,
             Height = 10,
@@ -186,8 +186,13 @@ public class StateMotionRealizerTests
                 Width = 20, Height = 20, Type = TypeStyle.OfSize(20, FontWeight.Bold, 0f, TypeScaling.Platform),
                 Transition = Over(StyleChannels.Colors | StyleChannels.Size, 400),
             },
-        });
+        };
 
+        // The slot takes the size's motion from the same state's rule as the box in it.
+        ((RealizedElement)WebRealizer.Lower(new Primitives.Box(style), Theme)).PseudoDeclarations
+            .Should().Contain(declared => declared.Prop == "--eq-glide-size" && declared.Value == $"{Ms(400)} {Linear}");
+
+        var css = CssOf(style);
         css.Should().Contain("outline-color var(--eq-glide-colors)")
             .And.Contain("font-size var(--eq-glide-size)")
             .And.Contain("{transition:width var(--eq-glide-size), height var(--eq-glide-size), max-width var(--eq-glide-size), max-height var(--eq-glide-size)}");

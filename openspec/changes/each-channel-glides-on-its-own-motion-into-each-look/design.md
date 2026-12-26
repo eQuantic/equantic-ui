@@ -476,8 +476,19 @@ linear into a focus or a drag; out of a focus, a hover or a press 15 ms, out of 
 (0.4, 0, 0.6, 1)), `FilledButtonTokens` and `ElevatedButtonTokens` (the levels of the table below). No value differs.
 
 Read in code and not run: Photon's whole restart of a reversed glide (`TransitionState.Resolve`). Not measured:
-WebKit, which the delivery's runner has; the allocation of a merged transition on Photon, which task 4 measures in
-the harness.
+WebKit, which the delivery's runner has.
+
+Measured while the change was built, on 2026-12-26:
+
+- `PerfHarnessTests`, bytes a steady frame of 24 gliding cards allocates: 38,880 with one entry and with three; held
+  pressed, 38,883 with the press stating a motion and 38,883 with it stating none. Photon builds no merged transition
+  (`BoxMotion` asks each layer's `MotionOf`), so D8's first option is not needed.
+- `control-states.spec.ts`, in Chromium and Firefox: 100 and 400 ms for the colours and the corners of one box; into a
+  hover 400, out of it 100; into a press 200, out of it 100; the box inside a hovered box keeps its 70 ms and takes 300
+  into its own hover; a glide turned round at a quarter takes 25 ms (0.55, 0.475 at half) and turned round again 350.
+  `ChannelMotionScreenTests` reads the same values off Photon's frames of the same screen.
+- Under `MaterialTheme`: 15 ms linear at rest and 45 into a focus, half way at 22.5 and 7.5; the elevation at 60 ms of
+  120 is at 0.7756 of its way, on both targets.
 
 ## Risks and trade-offs
 

@@ -27,7 +27,10 @@ public class TransitionReadingTests
         "ThemeBridge.TransitionJson",
         // The clock and its tracks take an entry, asked of BoxMotion.
         "TransitionClock.Resolve",
+        // Whether one motion asks for any time at all, of the entry the clock was handed.
+        "TransitionClock.IsAtOnce",
         "TransitionState.Resolve",
+        "TransitionState.Retarget",
         // Takes a spec of one entry whole, whatever channels it names, as it always did.
         "WebLoweringVisitor.MotionTransition",
     ];

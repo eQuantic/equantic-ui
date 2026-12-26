@@ -13,7 +13,7 @@ and every group ends with the check that proves it against the real thing. `desi
       reads it; a child that reads a name its parent's state sets; a list of several entries under two states that
       name different channels. `design.md`, "Measured".
 - [ ] 1.2 The same page on WebKit, on the delivery's runner.
-- [ ] 1.3 In `PerfHarnessTests`, what a frame allocates for a pressed box whose press states a transition, with the
+- [x] 1.3 In `PerfHarnessTests`, what a frame allocates for a pressed box whose press states a transition, with the
       merged transition built each frame; it decides between keeping the merged value with the node's tracks and
       resolving a channel through the layers (`design.md` D8).
 - [x] 1.4 Read Compose's `Ripple.kt`, `internal/Elevation.kt` and the two button token files again at the version
@@ -32,9 +32,9 @@ and every group ends with the check that proves it against the real thing. `desi
 - [x] 2.3 The twins: `TransitionSpec` and `StyleChannels` in `shared/vocabulary.ts`, `TransitionSpecValue` and
       `StyleDiffValue` in `shared/nodes.ts`, the part diff in `shared/theme-slots.ts`, the theme's JSON in
       `ThemeBridge.cs`, the generated enum union.
-- [ ] 2.4 `./scripts/public-api.sh update`, and read the diff: eight members arrive, nothing leaves.
+- [x] 2.4 `./scripts/public-api.sh update`, and read the diff: eight members arrive, nothing leaves.
       `EQ_UPDATE_ENUM_VALUES=1`: one line appended and none changed.
-- [ ] 2.5 Proof: a table test of `MotionOf` that fails with the first entry read for every channel, with the earlier
+- [x] 2.5 Proof: a table test of `MotionOf` that fails with the first entry read for every channel, with the earlier
       entry winning, and with `Size` or `All` not covering the corners; `PartStyleTests` for the three merges, failing
       with the upper transition taken whole; `PartStyleMirrorTests` and `EnumValueAbiTests` pass; the twin's spec
       builds a transition of three entries and answers what the C# answers; the conformance suite executes a
@@ -47,7 +47,7 @@ and every group ends with the check that proves it against the real thing. `desi
       list, a text's and an anchored panel's (`MotionTransition`). A property is written once, in today's order.
 - [x] 3.2 The twin in `lowering/styles.ts` and `lowering/containers.ts`, byte for byte.
 - [x] 3.3 The enumeration: every property a list can write names its family, and one with none fails.
-- [ ] 3.4 Proof: `S6TransitionRealizerTests` pins today's declaration of every one-entry spec the components and the
+- [x] 3.4 Proof: `S6TransitionRealizerTests` pins today's declaration of every one-entry spec the components and the
       samples write and finds the same bytes; two motions are one list with each property once; the later entry
       wins; `Snap` leaves its properties out. The twin's spec asserts the server's strings. Each fails with the first
       entry's timing written for the whole list.
@@ -61,7 +61,7 @@ and every group ends with the check that proves it against the real thing. `desi
       `DurationMs`, `DelayMs`, `Easing` or `Channels` outside `MotionOf`.
 - [x] 4.2 A collapsed look's channels leave the transition as an entry of no time laid over it.
 - [x] 4.3 The enumeration: every `GlideChannel` names its family.
-- [ ] 4.4 Proof: frames at fixed times in `S6PaintTransitionTests` and `StateShapeNativeTests`: the colours on 100 ms
+- [x] 4.4 Proof: frames at fixed times in `S6PaintTransitionTests` and `StateShapeNativeTests`: the colours on 100 ms
       and the corners on 400, half way and at 100 ms; the corners alone; one for everything and another for the
       colours. `PerfHarnessTests.AGlidingScene_ItsSteadyFrameStaysUnderItsCeiling` keeps its ceiling, and a scene whose
       boxes state three entries stays under the same one. Each frame test fails with the first entry read for every
@@ -76,12 +76,12 @@ and every group ends with the check that proves it against the real thing. `desi
 - [x] 5.2 The twin, byte for byte.
 - [x] 5.3 Photon: `EmitVisitor.Over` lays a state's transition over the style's, the measure walk reads the same
       answer through `ControlStates`, and a box in a state allocates nothing more per frame (1.3).
-- [ ] 5.4 Proof, the web: realizer tests of the declarations of the specs' scenarios, the twin's of the same strings;
+- [x] 5.4 Proof, the web: realizer tests of the declarations of the specs' scenarios, the twin's of the same strings;
       a browser test in Chrome and Firefox (`control-states.spec.ts`, or a file beside it) that reads each
       transition's own duration and curve with `getAnimations()` into a hover and out of it, from a hover into a
       press and back, with two states naming different channels, for a box inside a box in its state, and with the
       page's scripts off; `reduce-motion-transitions.spec.ts` gains a box whose hover states a transition.
-- [ ] 5.5 Proof, Photon: frames half way in (200 ms of 400) and half way out (50 ms of 100) of the same box, the
+- [x] 5.5 Proof, Photon: frames half way in (200 ms of 400) and half way out (50 ms of 100) of the same box, the
       hover and press pair, and `TwoStatesOnOneBoxTests` with two channels;
       `PerfHarnessTests.AFrameAfterAPress_StaysUnderItsCeiling` keeps its ceiling with a press that states a
       transition. Each fails with the state's transition replacing the box's whole, with the way out taking the
@@ -91,7 +91,7 @@ and every group ends with the check that proves it against the real thing. `desi
 
 - [x] 6.1 `TransitionState`: a track keeps the value its glide left and its factor, and `Resolve` shortens a glide
       sent back to that value (`design.md` D5).
-- [ ] 6.2 Proof: Photon frames at 0, 12.5 and 25 ms after a glide of 400 ms is turned round at a quarter onto a way
+- [x] 6.2 Proof: Photon frames at 0, 12.5 and 25 ms after a glide of 400 ms is turned round at a quarter onto a way
       back of 100, and the same three values read in Chrome and Firefox by seeking the transition; a third value
       takes the whole time; a glide turned round twice. Fails with the whole time taken. `B14TransitionTests` and
       `TableViewportGlideTests` pass unchanged or move only as this rule says, each move named in the pull request.
@@ -102,7 +102,7 @@ and every group ends with the check that proves it against the real thing. `desi
       (0.4, 0, 0.2, 1) into a hover and 120 ms on (0.4, 0, 0.6, 1) at rest; the corners on an entry of their own, with
       the value they have today and a comment that it waits for #2465 and #341; `Disabled` with
       `TransitionSpec.Snap()`. Each value with its file and constant beside it.
-- [ ] 7.2 Proof: `MaterialButtonsTests` reads each entry; frames at 22.5 ms into a focus, 7.5 ms out of it and 60 ms
+- [x] 7.2 Proof: `MaterialButtonsTests` reads each entry; frames at 22.5 ms into a focus, 7.5 ms out of it and 60 ms
       into a hover, on Photon and from the web's declarations; `CatalogLookTests` and the variant matrix do not move
       under `PhotonTheme`, and Material's goldens at rest do not move.
 
@@ -113,9 +113,9 @@ and every group ends with the check that proves it against the real thing. `desi
       with and without them.
 - [ ] 8.2 The served runtime's delta under `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/`, with what it
       bought.
-- [ ] 8.3 The dashboard sample's `/control-states` gains a row: a box of two motions, a box with a way in and a way
+- [x] 8.3 The dashboard sample's `/control-states` gains a row: a box of two motions, a box with a way in and a way
       back, a button under `MaterialTheme`; `captures.json` is followed if a README picture's files change.
-- [ ] 8.4 Proof: the row in Chrome and Firefox and the same screen on Photon's Reference backend answer the same
+- [x] 8.4 Proof: the row in Chrome and Firefox and the same screen on Photon's Reference backend answer the same
       values half way in and half way out, from one table both tests read; `./scripts/check-openspec.sh` passes.
 
 ## 9. Documentation
