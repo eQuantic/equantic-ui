@@ -43,14 +43,22 @@ public class VocabularyRefusalConformanceTests
     [InlineData("new Text(\"a\") { HeadingLevel = -1 }")]
     [InlineData("new MergeSemantics(new Text(\"a\"), 0)")]
     [InlineData("new MergeSemantics(new Text(\"a\"), 6)")]
-    // ---- the scale of an icon ----
+    // ---- the size of an icon ----
     [InlineData("new Icon(Icons.Search, 18.5f)")]
+    [InlineData("new Icon(Icons.Search, 0)")]
+    [InlineData("new Icon(Icons.Search, -0.5f)")]
+    [InlineData("new Icon(Icons.Search, float.NaN)")]
     [InlineData("new Icon(Icons.Search)")]
     [InlineData("new Spinner(18)")]
-    [InlineData("new Spinner(24)")]
+    [InlineData("new Spinner(-1)")]
+    [InlineData("new Spinner(float.PositiveInfinity)")]
     [InlineData("new ContentStyle { IconSize = 18 }")]
+    [InlineData("new ContentStyle { IconSize = 0 }")]
     [InlineData("new Vector(Icons.Search, 0)")]
+    [InlineData("new Vector(Icons.Search, float.NaN)")]
+    [InlineData("new Vector(Icons.Search, float.PositiveInfinity)")]
     [InlineData("new Vector(Icons.Search, 13, height: -1)")]
+    [InlineData("new Vector(Icons.Search, 13, height: float.NaN)")]
     [InlineData("new Vector(Icons.Search, 13)")]
     // ---- the shares of a line ----
     [InlineData("new Flexible(new Text(\"a\"), -1)")]
@@ -158,7 +166,7 @@ public class VocabularyRefusalConformanceTests
     [InlineData("new Spacer(0) { Flex = 2 }")]
     [InlineData("new GridPattern(0, default) { Cell = 5 }")]
     [InlineData("new Text(\"a\", headingLevel: 9) { HeadingLevel = 2 }")]
-    [InlineData("new ContentStyle { IconSize = 20 } with { IconSize = 18 }")]
+    [InlineData("new ContentStyle { IconSize = 20 } with { IconSize = -18 }")]
     public void ARefusal_IsTheExceptionDotNetThrows(string built)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
