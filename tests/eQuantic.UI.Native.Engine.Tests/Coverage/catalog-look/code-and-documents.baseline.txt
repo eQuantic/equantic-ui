@@ -73,6 +73,7 @@ CodeEditor  Box.CornerRadius.BottomRight  10  #2576
 CodeEditor  Box.CornerRadius.TopLeft  10  #2576
 CodeEditor  Box.CornerRadius.TopRight  10  #2576
 CodeEditor  Box.Elevation  2  #2576
+CodeEditor  Box.Foreground  TextPrimary  #2576
 CodeEditor  Box.Padding  8,4,8,4  #2576
 CodeEditor  Box.Width  0  #2576
 CodeEditor  Box.Width  168  #2576
