@@ -38,6 +38,14 @@ internal static class ContractAssemblies
         return contract;
     }
 
+    /// <summary>A compilation of <paramref name="sources"/> over every assembly <see cref="Read"/> answers, each from
+    /// where it was built.</summary>
+    public static CSharpCompilation Referenced(IEnumerable<SyntaxTree> sources)
+    {
+        var (built, _) = BuiltApiAssemblies();
+        return Compilation(built.Select(path => TestReferences.Of(path)), built).AddSyntaxTrees(sources);
+    }
+
     /// <summary>Every type of <paramref name="assembly"/> an app can see.</summary>
     public static IEnumerable<INamedTypeSymbol> TypesAnAppSees(IAssemblySymbol assembly) =>
         TypesOf(assembly.GlobalNamespace).Where(SeenByAnApp);

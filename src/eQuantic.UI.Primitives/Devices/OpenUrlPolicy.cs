@@ -45,6 +45,7 @@ namespace eQuantic.UI.Primitives;
 /// why a scheme widened there is a constant on a phone (EQ3007).
 /// </para>
 /// </summary>
+[ServerOnly]
 public sealed class OpenUrlPolicy
 {
     private const string FileHasTypedDoors = "file: URLs do not go through OpenUrlAsync. Hand the path to "

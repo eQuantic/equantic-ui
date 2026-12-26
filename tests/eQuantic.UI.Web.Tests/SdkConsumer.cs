@@ -47,7 +47,6 @@ internal sealed class SdkConsumer : IDisposable
                 <Import Project="{Path.Combine(package, "Sdk", "Sdk.props")}" />
                 <PropertyGroup>
                     <TargetFramework>net10.0</TargetFramework>
-                    <ApplicationId>tech.equantic.eval</ApplicationId>
                     <ApplicationTitle>Eval</ApplicationTitle>
                     {properties}
                 </PropertyGroup>
