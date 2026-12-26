@@ -22,6 +22,14 @@ internal readonly record struct CssCutout(Border Border, CornerRadii Corners)
     /// the property that reads it is then dropped.</summary>
     internal static string Length(float dp) => dp == 0 ? "0px" : TokenCss.Px(dp);
 
+    /// <summary>Whether the box draws a line inside its edge, at rest or in a state: under its content, as CSS paints a
+    /// border, so the box holds its content in itself.</summary>
+    internal static bool HoldsALineUnder(in BoxStyle style) =>
+        IsUnder(style.Border) || IsUnder(style.Hover?.Border) || IsUnder(style.Focus?.Border)
+        || IsUnder(style.Pressed?.Border) || IsUnder(style.Scrolled?.Border) || IsUnder(style.Populated?.Border);
+
+    private static bool IsUnder(Border? border) => border is { IsNone: false, Overlay: false, Align: BorderAlign.Inside };
+
     /// <summary>The custom properties that draw it.</summary>
     internal IEnumerable<(string Property, string Value)> Declarations()
     {
@@ -51,8 +59,8 @@ internal readonly record struct CssCutout(Border Border, CornerRadii Corners)
         yield return ("--eq-cut-r", TokenCss.Radius(radii));
         yield return ("--eq-cut-x", Length(Math.Max(Math.Max(radii.TopLeft, radii.TopRight),
             Math.Max(radii.BottomRight, radii.BottomLeft))));
-        // One drawn inside the box's edge is under its content, as CSS paints a border; any other is over it, as an outline.
-        yield return ("--eq-cut-z", !Border.Overlay && Border.Align == BorderAlign.Inside ? "-1" : "auto");
+        // One drawn inside the box's edge is under its content; any other is over it, as an outline.
+        yield return ("--eq-cut-z", IsUnder(Border) ? "-1" : "auto");
         yield return ("--eq-cut-p", Border.Cutout ? "1" : "0");
     }
 }

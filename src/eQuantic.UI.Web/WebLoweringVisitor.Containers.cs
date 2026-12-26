@@ -1234,7 +1234,7 @@ internal sealed partial class WebLoweringVisitor
             }
             element.Children.Add(child);
         }
-        if (claim is not null) MakeWay(element, claim);
+        if (claim is not null) MakeWay(element, claim, CssCutout.HoldsALineUnder(style));
         return sized ? Slot(element, style) : element;
     }
 

@@ -26,7 +26,7 @@ import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, changesType, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, motionTransition, outlineColorTransition, paddingEntries, prependClass, px, radiusValue, rigid, shadowList, shift, sizeValue, solidColor, stateFills, textControlOf, borderSlotEntry, lentControlOf, transformValue, sizeTransition, transitionValue, typeEntries, typeTransition, cutoutTransition, type StyleEntries } from './styles';
-import { CUTOUT_BOX, cutLength, cutoutDeclarations, cutoutPadding, cutoutPieces, requireClaim, statesCutout } from './cutout';
+import { CUTOUT_BOX, CUTOUT_UNDER, cutLength, cutoutDeclarations, cutoutPadding, cutoutPieces, holdsALineUnder, requireClaim, statesCutout } from './cutout';
 import type { CutoutClaim } from './registry';
 import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
@@ -640,7 +640,10 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   const result = element('div', entries);
   // border-box and a target, by the class every layout box carries (C# twin, WebLoweringVisitor.LayoutBox, #2283).
   prependClass(result, restingClass ? `${LAYOUT_BOX} ${restingClass}` : LAYOUT_BOX);
-  if (claim) result.attributes['class'] = `${result.attributes['class']} ${CUTOUT_BOX}`;
+  if (claim) {
+    const under = holdsALineUnder(style) ? ` ${CUTOUT_UNDER}` : '';
+    result.attributes['class'] = `${result.attributes['class']} ${CUTOUT_BOX}${under}`;
+  }
 
   // Inside a control the hover is the control's (C# twin, #614); a control of several nodes has families of its
   // own for all three (#2602).

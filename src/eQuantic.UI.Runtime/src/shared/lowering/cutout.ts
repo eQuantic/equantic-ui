@@ -14,6 +14,9 @@ import type { CutoutClaim } from './registry';
 /** The class of a box whose border states a cutout; each piece's is this one with its name. */
 export const CUTOUT_BOX = 'eq-cut';
 
+/** The class of a cut-out box that draws a line under its content, which it holds in itself. */
+export const CUTOUT_UNDER = 'eq-cut-under';
+
 /** The class of the `BorderCutout` a box claims. */
 export const CUTOUT_MARK = 'eq-cut-mark';
 
@@ -35,6 +38,15 @@ export const cutLength = (dp: number): string => (dp === 0 ? '0px' : px(dp));
 export function cutoutPadding(border: Border, own: EdgeInsetsValue): EdgeInsets {
   const room = border.room;
   return new EdgeInsets(f(own.start + room.start), f(own.top + room.top), f(own.end + room.end), f(own.bottom + room.bottom));
+}
+
+const isUnder = (border: Border | null | undefined): boolean =>
+  !!border && !border.isNone && !border.overlay && border.align === 'inside';
+
+/** C# `CssCutout.HoldsALineUnder`: whether the box draws a line inside its edge, at rest or in a state. */
+export function holdsALineUnder(style: BoxStyleValue): boolean {
+  return [style.border, style.hover?.border, style.focus?.border, style.pressed?.border, style.scrolled?.border,
+    style.populated?.border].some(isUnder);
 }
 
 /** C# `CssCutout.Declarations`: the custom properties that draw `border` on a box of `corners`, in its order. */
@@ -65,7 +77,7 @@ export function cutoutDeclarations(border: Border, corners: CornerRadiiValue | n
         : `${px(topLeft)} ${px(topRight)} ${px(bottomRight)} ${px(bottomLeft)}`,
     '--eq-cut-x': cutLength(Math.max(topLeft, topRight, bottomRight, bottomLeft)),
     // Inside the box's edge it is under the content, as CSS paints a border; any other is over it, as an outline.
-    '--eq-cut-z': !border.overlay && border.align === 'inside' ? '-1' : 'auto',
+    '--eq-cut-z': isUnder(border) ? '-1' : 'auto',
     '--eq-cut-p': border.cutout ? '1' : '0',
   };
 }

@@ -148,4 +148,39 @@ public class ABorderCutoutLoweringTests
         Lowered(Marked(style)).Written.Should().Contain(declaration => declaration.StartsWith("box-shadow:"))
             .And.NotContain(declaration => declaration.Contains("--eq-border-inset"));
     }
+
+    /// <summary>A line drawn inside the box's edge is under the box's content, which the box holds in itself; a line drawn
+    /// over the box, or on or outside its edge, is over it, and a box of one holds none of its content.</summary>
+    [Theory]
+    [InlineData("inside", true)]
+    [InlineData("inside on focus", true)]
+    [InlineData("overlaid", false)]
+    [InlineData("centred", false)]
+    [InlineData("outside", false)]
+    public void OnlyALineDrawnInsideTheEdge_HoldsTheBoxsContentInIt(string drawn, bool holds)
+    {
+        var overlaid = new Border(1, Edge) { Overlay = true, Cutout = true };
+        var style = new BoxStyle
+        {
+            Border = drawn switch
+            {
+                "inside" => new Border(1, Edge) { Cutout = true },
+                "centred" => new Border(1, Edge) { Align = BorderAlign.Center, Cutout = true },
+                "outside" => new Border(1, Edge) { Align = BorderAlign.Outside, Cutout = true },
+                _ => overlaid,
+            },
+            Focus = drawn == "inside on focus" ? new StyleDiff { Border = new Border(2, Strong) { Cutout = true } } : null,
+        };
+
+        Has(Lowered(Marked(style)).Element, "eq-cut-under").Should().Be(holds);
+    }
+
+    [Fact]
+    public void TheSheet_IsolatesOnlyTheBoxThatHoldsItsLineUnderItsContent()
+    {
+        var css = ThemeStylesheet.Generate(Theme);
+
+        css.Should().Contain(".eq-cut-under { isolation: isolate; }");
+        Regex.Match(css, @"\.eq-cut \{[^}]*\}").Value.Should().Contain("anchor-scope").And.NotContain("isolation");
+    }
 }

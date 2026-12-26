@@ -602,7 +602,10 @@ public static class ThemeStylesheet
         const string to = $"calc(anchor(--eq-cut start) - var(--eq-cut-pad) + {length})";
 
         css.AppendLine("@property --eq-cut-p { syntax: \"<number>\"; inherits: true; initial-value: 0; }");
-        css.AppendLine($"{box} {{ isolation: isolate; anchor-scope: --eq-cut, --eq-cut-box; }}");
+        css.AppendLine($"{box} {{ anchor-scope: --eq-cut, --eq-cut-box; }}");
+        // A line under the content (--eq-cut-z) goes no further down than its box; a box with none holds none of its
+        // content, so a raised child of it still stands over what follows the box.
+        css.AppendLine($".{WebLoweringVisitor.CutoutUnder} {{ isolation: isolate; }}");
         css.AppendLine($".{WebLoweringVisitor.CutoutMark} {{ anchor-name: --eq-cut; }}");
         css.AppendLine($"{pieces} {{ position: absolute; pointer-events: none; z-index: var(--eq-cut-z); "
             + $"top: {outside}; bottom: {outside}; }}");

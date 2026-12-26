@@ -13,6 +13,9 @@ internal sealed partial class WebLoweringVisitor
     /// piece's is this one with its name.</summary>
     internal const string CutoutBox = "eq-cut";
 
+    /// <summary>The class of a cut-out box that draws a line under its content, which it holds in itself.</summary>
+    internal const string CutoutUnder = "eq-cut-under";
+
     /// <summary>The class of the <see cref="BorderCutout"/> a box claims.</summary>
     internal const string CutoutMark = "eq-cut-mark";
 
@@ -34,10 +37,12 @@ internal sealed partial class WebLoweringVisitor
     }
 
     /// <summary>Gives a claiming box its pieces, the class the sheet places them by and the gap's padding.</summary>
-    private void MakeWay(RealizedElement element, CutoutClaim claim)
+    private void MakeWay(RealizedElement element, CutoutClaim claim, bool holdsALineUnder)
     {
         if (!claim.Claimed) throw NothingToMakeWayFor();
-        element.ClassName = $"{element.ClassName} {CutoutBox}";
+        element.ClassName = holdsALineUnder
+            ? $"{element.ClassName} {CutoutBox} {CutoutUnder}"
+            : $"{element.ClassName} {CutoutBox}";
         element.Style!.Position ??= Position.Relative;
         Declare(element.Style, "--eq-cut-pad", CssCutout.Length(claim.Padding));
         foreach (var piece in CutoutPieces()) element.Children.Add(piece);

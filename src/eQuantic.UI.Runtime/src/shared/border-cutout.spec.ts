@@ -67,4 +67,17 @@ describe('the declarations of a cut-out box', () => {
     expect(all).toContain('box-shadow:');
     expect(all).not.toContain('--eq-border-inset');
   });
+
+  const overlaid = withPatch(new Border(1, edge), { overlay: true, cutout: true });
+  const inside = withPatch(new Border(1, edge), { cutout: true });
+
+  it.each([
+    ['inside', { border: inside }, true],
+    ['inside on focus', { border: overlaid, focus: { border: withPatch(new Border(2, strong), { cutout: true }) } }, true],
+    ['overlaid', { border: overlaid }, false],
+    ['centred', { border: withPatch(new Border(1, edge), { align: 'center', cutout: true }) }, false],
+    ['outside', { border: withPatch(new Border(1, edge), { align: 'outside', cutout: true }) }, false],
+  ])('holds its content in itself for a line drawn inside the edge alone: %s', (_, style, holds) => {
+    expect(classes(marked(style)).includes('eq-cut-under')).toBe(holds);
+  });
 });
