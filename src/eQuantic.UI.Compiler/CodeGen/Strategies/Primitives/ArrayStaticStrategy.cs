@@ -207,17 +207,19 @@ public class ArrayStaticStrategy : IConversionStrategy
             {
                 context.UsedHelpers.Add(Eq.Import);
                 var resized = ArgumentOf(invocation, method, 0);
-                var taken = Expressions.TakenArguments.Of(invocation, context);
-                var place = taken.Of(resized) ?? context.Converter.ConvertIr(resized.Expression.Bare());
                 var size = ArgumentOf(invocation, method, 1);
-                var answer = Ir.JsExpr.Call(Ir.JsExpr.Identifier(Eq.ArrayResize),
-                    taken.Of(size) ?? context.Converter.ConvertIr(size.Expression), place, Ir.JsExpr.Opaque(ZeroOf(resized.Expression, context)));
-                // A field of a value is written into a copy of the value, as a call's reference is, once the size was read.
-                var copies = context.SemanticHelper.GetOperation(resized) is IArgumentOperation { Parameter.Type: { } type } handed
-                    ? new ValueCopies.AtTheWrites().Before(type, taken.HoldersOf(resized, handed, context)) : "";
-                if (copies.Length == 0) return taken.Before(Ir.JsExpr.Binary(place, "=", answer));
-                var resizedTo = taken.Hold(answer, context);
-                return taken.Before(Ir.JsExpr.Callish($"({copies}{Ir.JsExprWriter.Write(place)} = {Ir.JsExprWriter.Write(resizedTo)})"));
+                var zero = ZeroOf(resized.Expression, context);
+                // Where naming the variable twice is naming one variable, it is assigned, as it reads best.
+                if (ValueCopies.IsStill(resized.Expression, context) && ValueCopies.IsStill(size.Expression, context)
+                    && context.Converter.ConvertIr(resized.Expression.Bare()) is (Ir.JsIdentifier or Ir.JsMember or Ir.JsIndex) and var place)
+                    return Ir.JsExpr.Binary(place, "=", Ir.JsExpr.Call(Ir.JsExpr.Identifier(Eq.ArrayResize),
+                        context.Converter.ConvertIr(size.Expression), place, Ir.JsExpr.Opaque(zero)));
+                // Any other is taken once, where it is written, and read once the size was.
+                var held = Ir.JsExprWriter.Write(VariableReference.Variable("{0}"));
+                return ParameterTemplate.Call($"({held} = {Eq.ArrayResize}({{1}}, {held}, {zero}))", null, invocation, method, context,
+                    argument => ReferenceEquals(argument, resized)
+                        ? VariableReference.Handed(argument.Expression, method.Parameters[0], context)
+                        : context.Converter.ConvertIr(argument.Expression));
             }
             case "Sort":
             {

@@ -39,6 +39,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
     private readonly void* _wic;              // IWICImagingFactory
     private readonly void* _collection;       // IDWriteFontCollection (system)
     private readonly void* _renderingParams;  // IDWriteRenderingParams (linear coverage)
+    private void* _unjoined;                   // IDWriteTypography: a tracked run's features
     private readonly string _textFamily;
     private readonly string _monoFamily;
     private readonly string _locale;
@@ -60,7 +61,8 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
     private void* _memoryLoader;          // IDWriteInMemoryFontFileLoader, registered with the factory
     private readonly Dictionary<FontFile, ShippedFace> _shippedFaces = new();
 
-    private readonly record struct FormatKey(float Size, float LineHeight, FontWeight Weight, bool Mono, bool Italic, FontFamily? Family);
+    private readonly record struct FormatKey(float Size, float LineHeight, FontWeight Weight, bool Mono, bool Italic, FontFamily? Family,
+        float Tracking);
 
     /// <summary>One shipped file as DirectWrite holds it: a collection of that file alone (an
     /// IDWriteFontCollection1), and the family and the weight DirectWrite reads in it.</summary>
@@ -74,6 +76,9 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         public float Descent;
         /// <summary>The height of one line on the style's grid, in dp.</summary>
         public float LineHeight;
+        /// <summary>The space after every character, in dp: the style's tracking (#2584), which DirectWrite takes on
+        /// a layout rather than on a format, so <see cref="Layout"/> sets it on each one made from this.</summary>
+        public float Tracking;
         /// <summary>The ellipsis a cut line in this format ends with (an IDWriteInlineObject), made the
         /// first time a line in it is cut.</summary>
         public void* Sign;
@@ -224,9 +229,9 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
     }
 
     private Format FormatFor(float size, float lineHeight, FontWeight weight, bool mono, bool italic,
-        FontFamily? named = null)
+        FontFamily? named, float tracking)
     {
-        var key = new FormatKey(size, lineHeight, weight, mono, italic, named);
+        var key = new FormatKey(size, lineHeight, weight, mono, italic, named, tracking);
         if (_formats.TryGetValue(key, out var cached)) return cached;
 
         // The app's face when it named one, the system's otherwise. DirectWrite substitutes for an
@@ -285,7 +290,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         var baseline = (lineHeight - (ascent + descent)) / 2 + ascent;
         Com.Check(DWrite.SetLineSpacing(format, DWrite.LineSpacingUniform, lineHeight, baseline), "line spacing");
 
-        var created = new Format { Handle = format, Ascent = ascent, Descent = descent, LineHeight = lineHeight };
+        var created = new Format { Handle = format, Ascent = ascent, Descent = descent, LineHeight = lineHeight, Tracking = tracking };
         _formats[key] = created;   // per-process cache (the documented lifetime fence)
         return created;
     }
@@ -347,17 +352,68 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
     }
 
     /// <summary>A laid-out block (caller releases). Unconstrained width is a very wide box: the
-    /// wrap mode needs a number, and DirectWrite refuses infinity.</summary>
+    /// wrap mode needs a number, and DirectWrite refuses infinity. A field being edited asks for the
+    /// widest float instead, and gets the same box: the ink past the text is read from the box's right
+    /// edge, and one that far away rounds the text's own width to nothing.</summary>
     private void* Layout(string content, Format format, float maxWidth, float maxHeight)
     {
-        var width = float.IsFinite(maxWidth) && maxWidth > 0 ? maxWidth : 100_000f;
+        const float Unbounded = 100_000f;
+        var width = float.IsFinite(maxWidth) && maxWidth > 0 ? MathF.Min(maxWidth, Unbounded) : Unbounded;
         void* layout;
         fixed (char* text = content)
         {
             Com.Check(DWrite.CreateTextLayout(_factory, text, (uint)content.Length, format.Handle,
                 width, maxHeight, &layout), "text layout creation");
         }
+        if (format.Tracking == 0) return layout;
+        try
+        {
+            Track(layout, format.Tracking, new DWrite.TextRange(0, (uint)content.Length));
+        }
+        catch
+        {
+            Com.Release(layout);
+            throw;
+        }
         return layout;
+    }
+
+    /// <summary>Puts <paramref name="tracking"/> dp after every character of <paramref name="layout"/>, as the web's
+    /// letter-spacing does, with no optional ligature left joined (#2584).</summary>
+    private void Track(void* layout, float tracking, DWrite.TextRange whole)
+    {
+        var layout1 = DWrite.QueryTextLayout1(layout);
+        if (layout1 is null)
+            throw new PlatformNotSupportedException("DirectWrite has no IDWriteTextLayout1 here, which letter spacing needs");
+        var answered = DWrite.SetCharacterSpacing(layout1, 0, tracking, 0, whole);
+        Com.Release(layout1);
+        Com.Check(answered, "character spacing");
+        Com.Check(DWrite.SetTypography(layout, Unjoined(), whole), "a tracked run's font features");
+    }
+
+    /// <summary>The features a tracked run is shaped with: the ones DirectWrite shapes a run with by itself, less the
+    /// optional ligatures. A list replaces that set, so the kerning and the contextual alternates are named too: with
+    /// the ligatures alone, "AVAVAV" in Arial lost its kerning. Measured with these four, a run with no optional
+    /// ligature is drawn byte for byte as one shaped with no list, in Latin, Arabic, Devanagari and Thai, and with
+    /// combining marks. Made the first time a run is tracked.</summary>
+    private void* Unjoined()
+    {
+        if (_unjoined is not null) return _unjoined;
+        void* typography;
+        Com.Check(DWrite.CreateTypography(_factory, &typography), "typography creation");
+        try
+        {
+            Com.Check(DWrite.AddFontFeature(typography, new(DWrite.StandardLigatures, 0)), "standard ligatures off");
+            Com.Check(DWrite.AddFontFeature(typography, new(DWrite.ContextualLigatures, 0)), "contextual ligatures off");
+            Com.Check(DWrite.AddFontFeature(typography, new(DWrite.Kerning, 1)), "kerning on");
+            Com.Check(DWrite.AddFontFeature(typography, new(DWrite.ContextualAlternates, 1)), "contextual alternates on");
+        }
+        catch
+        {
+            Com.Release(typography);
+            throw;
+        }
+        return _unjoined = typography;
     }
 
     /// <summary>
@@ -494,7 +550,8 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         if (content.Length == 0)
             return new TextMeasurement(0, lineHeight, lineHeight, [new MeasuredLine(0, false)]);
 
-        var format = FormatFor(size, lineHeight, style.Weight, style.Mono, style.Italic, style.Family);
+        var format = FormatFor(size, lineHeight, style.Weight, style.Mono, style.Italic, style.Family,
+            style.ScaledTracking(typeScale));
         var layout = Layout(content, format, maxWidth, 1_000_000f);
         try
         {
@@ -529,7 +586,8 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         if (content.Length == 0) return null;
         var size = style.ScaledSize(typeScale);
         var lineHeight = style.ScaledLineHeight(typeScale);
-        var format = FormatFor(size, lineHeight, style.Weight, style.Mono, style.Italic, style.Family);
+        var format = FormatFor(size, lineHeight, style.Weight, style.Mono, style.Italic, style.Family,
+            style.ScaledTracking(typeScale));
 
         var layout = Layout(content, format, maxWidth, 1_000_000f);
         void* cut = null;
@@ -577,16 +635,21 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
             // line's, and the bottom the last line's, the cut one's where there is one.
             var overhangTop = 0f;
             var overhangBottom = 0f;
+            // And past the right: a letter that leans over the next one, or a negative tracking, which takes the room after
+            // the last letter as after every other. Read from the layout's box, which Start leaves wider than the block.
+            var inkRight = blockDp;
             if (layout is not null)
             {
                 var overhang = Overhang(layout, above * lineHeight);
                 (overhangTop, overhangBottom) = (overhang.Top, overhang.Bottom);
+                inkRight = MathF.Max(inkRight, DWrite.GetMaxWidth(layout) + overhang.Right);
             }
             if (cut is not null)
             {
                 var overhang = Overhang(cut, lineHeight);
                 if (layout is null) overhangTop = overhang.Top;
                 overhangBottom = overhang.Bottom;
+                inkRight = MathF.Max(inkRight, DWrite.GetMaxWidth(cut) + overhang.Right);
             }
 
             // ONE DP of guard on each side, not one pixel: antialiasing spreads in device pixels and
@@ -596,14 +659,16 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
             var padDp = padTopPx / scale;
             var inkBottom = shown * lineHeight + MathF.Max(0, overhangBottom);
 
-            var pxWidth = Math.Max(1, (int)MathF.Ceiling(blockDp * scale));
+            var textPx = Math.Max(1, (int)MathF.Ceiling(blockDp * scale));
+            var padRightPx = inkRight > blockDp ? Math.Max(0, (int)MathF.Ceiling(inkRight * scale) - textPx) + guardPx : 0;
+            var pxWidth = textPx + padRightPx;
             var pxHeight = Math.Max(1,
                 (int)MathF.Ceiling(MathF.Max(padDp + inkBottom, shown * lineHeight) * scale)) + guardPx;
 
             var drawn = layout;
             var drawnCut = cut;
             var cutTop = padDp + above * lineHeight;
-            return CoverageCanvas.Draw(_d2d, _wic, pxWidth, pxHeight, padTopPx, (target, brush) =>
+            var raster = CoverageCanvas.Draw(_d2d, _wic, pxWidth, pxHeight, padTopPx, (target, brush) =>
             {
                 var t = (void*)target;
                 D2D.SetTextAntialiasMode(t, D2D.TextAntialiasModeGrayscale);
@@ -615,6 +680,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
                 if (drawnCut is not null)
                     D2D.DrawTextLayout(t, new D2D.Point2F(0, cutTop), drawnCut, (void*)brush, D2D.DrawTextOptionsNone);
             });
+            return raster is null ? null : raster with { PadRight = padRightPx };
         }
         finally
         {
@@ -660,6 +726,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
             DWrite.UnregisterFontFileLoader(_factory, _memoryLoader);
             Com.Release(ref _memoryLoader);
         }
+        if (_unjoined is not null) Com.Release(ref _unjoined);
         Com.Release(ref _factory5);
         Com.Release(_renderingParams);
         Com.Release(_collection);
