@@ -422,6 +422,7 @@ public sealed partial class PhotonHost
         // Taken and cleared as late as possible: whatever the drain, the frame ticker or an edit
         // asked for before this point is in this frame, and anything after it is in the next.
         var rebuildAll = Interlocked.Exchange(ref _rebuildAll, 0) == 1;
+        _iconCache.BeginFrame();
         _lastFrame = PhotonRealizer.Realize(_root, Width, height, _theme, settings, builder, _measurer, _pressed, _focusVisible ? _focused : null, _hovered, _owner, timeMs, _transitions, _presences, _drags, TextRasterizer, _textCache, RenderScale, IconRasterizer, _iconCache, ImageLoader, _imageCache, _patternCache, _opacityStopCache, safeArea, _pressedAt,
             _focusVisible ? _focusedId : 0, _textAt, caretIndex, CaretVisible,
             selection.Start, selection.End, density: Density,
@@ -555,6 +556,10 @@ public sealed partial class PhotonHost
     /// <summary>The id of the region the held press began on: its position's, or the shape's for an input
     /// shape of a drawing, since every shape of one drawing shares its position (#674).</summary>
     private int _pressedId;
+
+    /// <summary>The link the held press began on, where no control took it: its position, and the id that tells apart the
+    /// links of one paragraph, which share theirs. Only that link follows on the release (#2756).</summary>
+    private (Element At, int Id)? _pressedLink;
     private VisualNode? _hovered;
     /// <summary>The hover CHAIN — every region under the pointer, topmost first, tracked by position
     /// (the press's rebuild-surviving rule) with the node kept for the Hoverable callbacks. CSS
@@ -2099,7 +2104,7 @@ public sealed partial class PhotonHost
         }
 
         // A LINK is FOLLOWED, never landed on — a reader's double tap, Enter and Space through
-        // ActivateFocused, and a tap through ResolveLink are three routes to one seam. Resolved by
+        // ActivateFocused, and a tap through FollowLink are three routes to one seam. Resolved by
         // its REGION rather than by its focus stop, which is where the first version put it and got
         // two things wrong at once (#255, found by the review):
         //
@@ -2888,6 +2893,9 @@ public sealed partial class PhotonHost
         // A canvas under the press takes it alone, before any gesture of the host's is armed (Arm).
         var canvas = CanvasUnder(point) is not null;
         var armed = Arm(x, y, clickCount, modifiers, kind);
+        // No control inside the link took the press, so it is the link's. A field inside one takes the caret, and the link is
+        // followed all the same, as a browser does.
+        if (_pressed is null && !_pressSwallowed && LinkUnder(point) is { } link) _pressedLink = (link.Element, link.Id);
         var joined = OpenArena(point, kind, PointerButtons.Primary, modifiers, time, recognizersOnly: canvas);
         return armed || joined;
     }
@@ -3165,7 +3173,7 @@ public sealed partial class PhotonHost
 
         // Where a panel stands over the page and none of its own took the press, the press is the panel's, which is no
         // empty space: it ends no editing, and its release follows no link of the page under it. A link of the panel's
-        // own follows on the release (ResolveLink), as a link of the page does.
+        // own follows on the release (FollowLink), as a link of the page does.
         if (covered && LinkAt(point, above) < 0)
         {
             _pressSwallowed = true;
@@ -3279,6 +3287,7 @@ public sealed partial class PhotonHost
         // The press's position goes with it, or the paint walk, which asks by position, kept the
         // control drawn pressed after the system took the finger.
         _pressedAt = null;
+        _pressedLink = null;
     }
 
     /// <summary>
@@ -3520,7 +3529,7 @@ public sealed partial class PhotonHost
 
         var pressed = _pressed;
         var pressedAt = _pressedAt;
-        if (pressed is null) return ResolveLink(x, y);
+        if (pressed is null) return FollowLink(new Point(x, y));
         _pressed = null;
         _pressedAt = null;
         NeedsRender = true;
@@ -3554,23 +3563,24 @@ public sealed partial class PhotonHost
             ? ReferenceEquals(region.Element, pressedAt) && region.Id == pressedId
             : ReferenceEquals(region.Node, pressed);
 
-    /// <summary>A tap that no pressable claimed: the TOPMOST link region under the point navigates
-    /// through the host's seam (a Pressable INSIDE a link wins — checked before this).</summary>
-    private bool ResolveLink(float x, float y)
+    /// <summary>A tap that no pressable claimed: the link the press began on navigates through the host's seam, if the
+    /// release is on it still (a Pressable INSIDE a link wins — checked before this).</summary>
+    private bool FollowLink(Point point)
     {
-        var regions = _lastFrame?.LinkRegions;
-        if (regions is null) return false;
-        var point = new Point(x, y);
-        // Under an anchored panel the page's links are not the ones the release follows (#989).
-        CoveredByPanel(HitAt(_lastFrame!.HitRegions, point), point, out var above);
-        if (LinkAt(point, above) is var i and >= 0)
-        {
-            if (OpenedBeside(regions[i])) return true;
-            if (_navigationRequested is null) return false;
-            _navigationRequested(regions[i].Destination);
-            return true;
-        }
-        return false;
+        if (_pressedLink is not { } pressed || LinkUnder(point) is not { } link || link.Id != pressed.Id) return false;
+        if (OpenedBeside(link)) return true;
+        if (_navigationRequested is null) return false;
+        _navigationRequested(link.Destination);
+        return true;
+    }
+
+    /// <summary>The TOPMOST link at <paramref name="point"/>, or null. Under an anchored panel the page's links are not
+    /// the ones a press there is on (#989).</summary>
+    private LinkRegion? LinkUnder(Point point)
+    {
+        if (_lastFrame is not { } frame) return null;
+        CoveredByPanel(HitAt(frame.HitRegions, point), point, out var above);
+        return LinkAt(point, above) is var i and >= 0 ? frame.LinkRegions[i] : null;
     }
 
     /// <summary>The topmost link region at <paramref name="point"/> registered from <paramref name="above"/> on (the

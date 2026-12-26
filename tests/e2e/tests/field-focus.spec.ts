@@ -8,6 +8,7 @@ import { test, expect, type Page } from '@playwright/test';
  * What is held here is what only a browser answers: where the caret lands, what typing next writes, what the browser's own Tab
  * selects, and that the first field had the keyboard before any script ran.
  */
+// Firefox too: a script's focus and the browser's own Tab leave the caret where each engine puts it (#1900).
 
 const ROUTE = '/focus/fields';
 

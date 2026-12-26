@@ -23,7 +23,7 @@ internal sealed partial class EmitVisitor
         foreach (var link in RichTextRuns.LinksOf(s.Node, align))
         {
             foreach (var rect in link.Rects)
-                s.Input.Add(new LinkRegion(rect, link.Destination, link.Id));
+                s.Input.Add(new LinkRegion(rect, link.Destination, link.Id, PositionOf(s.Node)));
             s.Input.Add(new FocusStop(link.Id, PositionOf(s.Node), null, null, link.Bounds));
 
             // Focused by its id alone: a run is not a node, so nothing up the dispatch could have
@@ -256,17 +256,30 @@ internal sealed partial class EmitVisitor
                 if (editing && advance > node.Bounds.Width - CaretFollowMargin)
                     shift = advance - (node.Bounds.Width - CaretFollowMargin);
 
-                var rect = new Rect(node.Bounds.X - shift, node.Bounds.Y,
-                    width, raster.Texture.Height / motion.RenderScale);
+                // MEASURED at the device's scale and DRAWN at the scale around the field (#2430): the caret stands where it
+                // stands with no scale, whichever raster its measure comes from, and the glyphs are as sharp as a Text's.
+                // A line being edited has no width to wrap at, so past the longest raster the measured one is magnified.
+                var drawn = DrawnScale(builder, motion);
+                var glyphs = raster;
+                if (drawn != motion.RenderScale && (drawn < motion.RenderScale || width * drawn <= CurveRaster.LongestSide)
+                    && (motion.TextCache ?? TextRasterCache.Shared).Get(rasterizer, shown, style, motion.TypeScale,
+                        editing ? float.MaxValue : node.Bounds.Width, 1, drawn, TextAlignment.Start) is { } sharp)
+                    glyphs = sharp;
+                else
+                    drawn = motion.RenderScale;
+                // Risen by the ink above the line box, as a Text's raster is, so the words stand on the line the caret stands on.
+                var rect = new Rect(node.Bounds.X - shift, node.Bounds.Y - glyphs.PadTop / drawn,
+                    glyphs.Texture.Width / drawn, glyphs.Texture.Height / drawn);
                 if (shift > 0 || width > node.Bounds.Width)
                 {
-                    builder.PushClip(new RRect(node.Bounds, default));
-                    builder.Glyphs(rect, token.Resolve(mode, contrast), raster.Texture);
+                    // The field is a window along the line, not across it: the ink above and below the line box stays.
+                    builder.PushClip(new RRect(new Rect(node.Bounds.X, rect.Y, node.Bounds.Width, rect.Height), default));
+                    builder.Glyphs(rect, token.Resolve(mode, contrast), glyphs.Texture);
                     builder.PopClip();
                 }
                 else
                 {
-                    builder.Glyphs(rect, token.Resolve(mode, contrast), raster.Texture);
+                    builder.Glyphs(rect, token.Resolve(mode, contrast), glyphs.Texture);
                 }
             }
         }

@@ -540,6 +540,8 @@ internal sealed partial class WebLoweringVisitor
                     if (RenderChannels.Resolve(written, _channels?.LinkPolicy) is { } destination)
                     {
                         runElement.RawAttributes = new Dictionary<string, string> { ["href"] = destination };
+                        // The property is inherited, and a row or a column that paints nothing takes no pointer (#2825).
+                        runElement.Style.PointerEvents = "auto";
                         if (WarmsOnHover(destination)) runElement.RawAttributes["data-prefetch"] = "";
                     }
                 }

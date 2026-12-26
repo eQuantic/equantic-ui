@@ -90,8 +90,12 @@ public readonly record struct DragRegion(Rect Bounds, Element Element, VisualNod
 /// the focus stop and the semantic node all carry that same id (#255). A link that wraps registers
 /// one region per line under ONE id: the pointer needs both rectangles, the keyboard needs one stop.
 /// </para>
+/// <para>
+/// The <paramref name="Element"/> is the position it was drawn in, its paragraph's for a linked run: where its tap stands
+/// among the gestures of the nodes around it and inside it (#2756).
+/// </para>
 /// </summary>
-public readonly record struct LinkRegion(Rect Bounds, string Destination, int Id, bool OpensBeside = false);
+public readonly record struct LinkRegion(Rect Bounds, string Destination, int Id, Element Element, bool OpensBeside = false);
 
 /// <summary>Spec S8: a keyboard binding that is live because its subtree is on screen — the host
 /// dispatches a key press to the LAST registered match (the dialog on top wins the chord). A
