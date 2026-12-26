@@ -28,20 +28,20 @@ the check that proves it against the real thing.
 
 ## 2. The vocabulary (`eQuantic.UI.Primitives`, `eQuantic.UI.Components`)
 
-- [ ] 2.1 `ImageSource` (`Nodes/ImageSource.cs`), a sealed record: `Location`, `Width`, `Height`, `Aspect`;
+- [x] 2.1 `ImageSource` (`Nodes/ImageSource.cs`), a sealed record: `Location`, `Width`, `Height`, `Aspect`;
       a constructor that refuses a null location, a negative or non-finite size and one size without the
       other; the conversion from `string?`, marked `[ConversionPassesThrough]` and
       `[return: NotNullIfNotNull]`
-- [ ] 2.2 `Image`: the constructor of design.md's decision 1 (one constructor, `aspectRatio` last),
+- [x] 2.2 `Image`: the constructor of design.md's decision 1 (one constructor, `aspectRatio` last),
       `Width` and `Height` as `SizeValue`, `Source` and `DarkSource` as `ImageSource`, `AspectRatio`,
       `Aspect`, `HeightAt(float)` and `WidthAt(float)`, and the refusals of decisions 1, 4 and 5 with the
       words the twin will repeat. `ImageFit` moves to a file of its own, and `Image.cs` leaves the
       one-type-per-file list (a removal, `EQ_UPDATE_ONE_TYPE_BASELINE=1`)
-- [ ] 2.3 The `Image` factory (`UI.cs`) mirrors the constructor parameter for parameter; `Avatar`'s
+- [x] 2.3 The `Image` factory (`UI.cs`) mirrors the constructor parameter for parameter; `Avatar`'s
       `imageSource` takes an `ImageSource?`; `MarkdownParser`'s comment says why an image stays a link
-- [ ] 2.4 `./scripts/public-api.sh update`, read line by line: the `*REMOVED*` lines are the constructor,
+- [x] 2.4 `./scripts/public-api.sh update`, read line by line: the `*REMOVED*` lines are the constructor,
       `Width`, `Height`, `Source`, `DarkSource`, the factory and `Avatar`'s, and nothing else
-- [ ] 2.5 Verify: a theory over the four rows of the box table and the two rules under it; every refusal by
+- [x] 2.5 Verify: a theory over the four rows of the box table and the two rules under it; every refusal by
       its exception, its parameter and its words; `Image("/a.png", 320, 200, ImageFit.Contain, "label")`
       compiles and answers 320 by 200; `VocabularyConfigShapeTests`, `TextMediaAndStatusTakeEveryKnobTests`
       and `StyleCoverageTests`' enumeration name the new members. Each test fails with the height derived
@@ -49,29 +49,29 @@ the check that proves it against the real thing.
 
 ## 3. The twin of the vocabulary (`eQuantic.UI.Runtime`)
 
-- [ ] 3.1 `ImageSource` in `shared/value-types.ts` (`location`, `width`, `height`, `aspect`,
+- [x] 3.1 `ImageSource` in `shared/value-types.ts` (`location`, `width`, `height`, `aspect`,
       `static from(string | ImageSource | null)` for a twin's construction and `fromString` for the
       conversion written anywhere else, #2425), and `Image` in `shared/vocabulary.ts` with the C#
       constructor's order, its box helpers and its refusals word for word (`utils/guards.ts`; a new guard
       there for `ArgumentException` with a parameter if none is exported). `shared/nodes.ts`'s `ImageNode`
       follows
-- [ ] 3.2 The transpiled twins regenerate (`UI$image`, `Avatar`), their diff read: the factory gains
+- [x] 3.2 The transpiled twins regenerate (`UI$image`, `Avatar`), their diff read: the factory gains
       `aspectRatio` before `key` and nothing else moves
-- [ ] 3.3 Verify: `VocabularyRefusalConformanceTests` and `VocabularyTwinMembersConformanceTests` execute
+- [x] 3.3 Verify: `VocabularyRefusalConformanceTests` and `VocabularyTwinMembersConformanceTests` execute
       the box table and every refusal on both sides; a page built in the browser with
       `Image(url, SizeValue.Fill)` throws what the server throws; `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime`
 
 ## 4. The web realizer and its twin
 
-- [ ] 4.1 `WebLoweringVisitor.Graphics.cs`: one function answers an image's box declarations (design.md,
+- [x] 4.1 `WebLoweringVisitor.Graphics.cs`: one function answers an image's box declarations (design.md,
       decision 6's table), used by `LowerImage` and by `Framed`; every image a block; `min-width: 0` and
       `min-height: 0` on an axis that fills; `Rigid`; `fit-content` on the derived axis; `contain: size`
       where both sizes are given, one is not a number and no aspect is known; the frame a block; `Fills`
       answers an image's fill on each axis; `HtmlStyle` gains what it lacks to say it
-- [ ] 4.2 `shared/lowering/graphics.ts` (`lowerImage`) writes the same declarations in the same order, and
+- [x] 4.2 `shared/lowering/graphics.ts` (`lowerImage`) writes the same declarations in the same order, and
       the browser's `fills` answers an image as the C# does
       (`TheBrowsersFills_WalksEveryTransparentWrapper`)
-- [ ] 4.3 `ImageRealizerTests` and the component parity fixture: each row of the table, a dark pair, a
+- [x] 4.3 `ImageRealizerTests` and the component parity fixture: each row of the table, a dark pair, a
       zoomed filling image, an image of two numbers. The fixture and the transpiled pins regenerate
       (`EQ_UPDATE_TRANSPILED=1`), their diff read: `display: block` and `flex-shrink: 0` on images already
       there, and nothing else
@@ -82,9 +82,9 @@ the check that proves it against the real thing.
 
 ## 5. Photon (`eQuantic.UI.Native.Framework`, `eQuantic.UI.Native.Components`)
 
-- [ ] 5.1 `MeasureVisitor.Visit(Image)`, `MinContentWidth` and `DeclaredSizeKind` as design.md's decision 7
+- [x] 5.1 `MeasureVisitor.Visit(Image)`, `MinContentWidth` and `DeclaredSizeKind` as design.md's decision 7
       says; `EmitImage` reads `Source.Location` and `DarkSource?.Location`, and nothing else of the emit changes
-- [ ] 5.2 `ImageRenderTests`: the four rows of the box table, a fill in a column, in a row beside a fixed
+- [x] 5.2 `ImageRenderTests`: the four rows of the box table, a fill in a column, in a row beside a fixed
       sibling, in a scroll view on each axis, in a line that stretches, a filling image with no loader (the
       placeholder in the aspect's box), and that the measure asks no loader
 - [ ] 5.3 Verify: the boxes Photon lays out for the sample screen's tree are the rectangles the browsers
@@ -93,9 +93,9 @@ the check that proves it against the real thing.
 
 ## 6. The email realizer
 
-- [ ] 6.1 `EmailVisitor.Visit(Image)`: a size left out is derived and written in px; a fill or the window
+- [x] 6.1 `EmailVisitor.Visit(Image)`: a size left out is derived and written in px; a fill or the window
       is refused with `NotSupportedException` naming the source; two numbers write what they wrote
-- [ ] 6.2 Verify: `EmailRealizerTests` holds the three scenarios of the `email-realizer` delta, and the
+- [x] 6.2 Verify: `EmailRealizerTests` holds the three scenarios of the `email-realizer` delta, and the
       message of a logo at a width, opened as a file in a browser, lays the logo out at 132 by 35 before
       its picture arrives
 
