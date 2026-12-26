@@ -226,4 +226,26 @@ public class ABorderCutoutLoweringTests
         written.Where(declaration => declaration.StartsWith("hover "))
             .Should().Contain("hover --eq-cut-r:calc(12px + var(--eq-cut-o))", "hover border-radius:12px");
     }
+
+    /// <summary>A collapsed look's colour is blended into the properties the pieces read, and not into a border or an
+    /// outline the box does not draw; its corners are the line's too.</summary>
+    [Fact]
+    public void ACollapsedLook_IsBlendedWhereThePiecesReadIt()
+    {
+        var line = new Border(1, Edge) { Overlay = true, Cutout = true };
+        var style = new BoxStyle
+        {
+            CornerRadius = new CornerRadii(4),
+            Border = line,
+            Collapsed = new StyleDiff { Border = line.WithColor(Strong), CornerRadius = new CornerRadii(8) },
+        };
+
+        var written = Lowered(Marked(style)).Written.Where(declaration => declaration.StartsWith("collapsed ")).ToList();
+
+        written.Should().Contain(declaration => declaration.StartsWith("collapsed --eq-cut-cb:color-mix("));
+        written.Should().Contain(declaration => declaration.StartsWith("collapsed --eq-cut-ci:color-mix("));
+        written.Should().Contain("collapsed --eq-cut-r:calc(calc(4px + 4px * var(--eq-collapse, 0)) + var(--eq-cut-o))");
+        written.Should().NotContain(declaration => declaration.StartsWith("collapsed border-color:")
+            || declaration.StartsWith("collapsed outline-color:"));
+    }
 }

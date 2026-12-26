@@ -79,6 +79,18 @@ export function cutoutDeclarations(border: Border): Record<string, string> {
   };
 }
 
+/** C# `CssCutout.Blending`: the line's colours on their way to `to`'s, where the pieces read them (#1558). */
+export function cutoutBlending(resting: Border, to: Border, mix: (to: string, from: string) => string): Record<string, string> {
+  if (resting.isNone) return {};
+  const from = sidesOf(resting);
+  const target = sidesOf(to);
+  const mixed = (start: BorderSide, towards: BorderSide) => mix(tokenValue(towards.color), tokenValue(start.color));
+  return {
+    '--eq-cut-cb': pair(mixed(from.top, target.top), mixed(from.bottom, target.bottom)),
+    '--eq-cut-ci': pair(mixed(from.start, target.start), mixed(from.end, target.end)),
+  };
+}
+
 /** A round corner grown by how far the active border reaches outside the box, read where the line is drawn. */
 const grown = (radius: number): string => (radius > 0 ? `calc(${px(radius)} + var(--eq-cut-o))` : '0px');
 
@@ -93,6 +105,23 @@ const inOrder = (corners: CornerRadiiValue | null | undefined): number[] =>
 /** C# `CssCutout.Corners`: the line's corners, from the radii the box draws. */
 export function cutoutCorners(corners: CornerRadiiValue | null | undefined): Record<string, string> {
   return writtenCorners(inOrder(corners).map(grown));
+}
+
+/** C# `CssCutout.Corners` of a blend: each corner on its way from the box's radii to `to`, as `blend` writes it. */
+export function cutoutCornerBlend(
+  from: CornerRadiiValue,
+  to: CornerRadiiValue,
+  blend: (start: number, end: number) => string,
+): Record<string, string> {
+  const ends = inOrder(to);
+  return writtenCorners(inOrder(from).map((start, at) => {
+    const end = ends[at];
+    if (start === end) return grown(end);
+    const radius = blend(start, end);
+    // A corner that is square at one end stays square there.
+    const reach = start > 0 && end > 0 ? 'var(--eq-cut-o)' : `sign(${radius}) * var(--eq-cut-o)`;
+    return `calc(${radius} + ${reach})`;
+  }));
 }
 
 /** The five pieces that draw a cut-out box's line, each holding its own copy of it but the first (C# `CutoutPieces`). */

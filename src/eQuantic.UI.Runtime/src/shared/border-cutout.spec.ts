@@ -116,4 +116,20 @@ describe('the declarations of a cut-out box', () => {
       expect.arrayContaining(['--eq-cut-r: calc(12px + var(--eq-cut-o))', 'border-radius: 12px']),
     );
   });
+
+  it('blends a collapsed colour and corner where the pieces read them', () => {
+    const box = marked({
+      ...field,
+      collapsed: {
+        border: withPatch(new Border(1, strong), { overlay: true, cutout: true }),
+        cornerRadius: new CornerRadii(8),
+      },
+    });
+    const collapsed = stateStyle(box, HEADER_COLLAPSED);
+
+    expect(collapsed).toContain('--eq-cut-cb: color-mix(');
+    expect(collapsed).toContain('--eq-cut-ci: color-mix(');
+    expect(collapsed).toContain('--eq-cut-r: calc(calc(4px + 4px * var(--eq-collapse, 0)) + var(--eq-cut-o))');
+    expect(collapsed).not.toMatch(/(^|; )(border|outline)-color:/);
+  });
 });

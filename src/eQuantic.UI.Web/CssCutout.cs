@@ -56,9 +56,38 @@ internal readonly record struct CssCutout(Border Border)
         yield return ("--eq-cut-p", Border.Cutout ? "1" : "0");
     }
 
+    /// <summary>The line's colours on their way to <paramref name="to"/>'s, blended by <paramref name="mix"/> where the
+    /// pieces read them (#1558).</summary>
+    internal IEnumerable<(string Property, string Value)> Blending(Border to, Func<string, string, string> mix)
+    {
+        if (Border.IsNone) yield break;
+        var (start, top, end, bottom) = Sides(Border);
+        var target = Sides(to);
+        string Mixed(BorderSide from, BorderSide towards) => mix(TokenCss.Value(towards.Color), TokenCss.Value(from.Color));
+        yield return ("--eq-cut-cb", TokenCss.Pair(Mixed(top, target.Top), Mixed(bottom, target.Bottom)));
+        yield return ("--eq-cut-ci", TokenCss.Pair(Mixed(start, target.Start), Mixed(end, target.End)));
+    }
+
     /// <summary>The line's corners, from the radii the box draws.</summary>
     internal static IEnumerable<(string Property, string Value)> Corners(CornerRadii corners) =>
         Corners(Grown(corners.TopLeft), Grown(corners.TopRight), Grown(corners.BottomRight), Grown(corners.BottomLeft));
+
+    /// <summary>The line's corners on their way from the box's radii to <paramref name="to"/>, each as
+    /// <paramref name="blend"/> writes it.</summary>
+    internal static IEnumerable<(string Property, string Value)> Corners(CornerRadii from, CornerRadii to,
+        Func<float, float, string> blend)
+    {
+        string Blended(float start, float end)
+        {
+            if (start == end) return Grown(end);
+            var radius = blend(start, end);
+            // A corner that is square at one end stays square there.
+            var reach = start > 0 && end > 0 ? "var(--eq-cut-o)" : $"sign({radius}) * var(--eq-cut-o)";
+            return $"calc({radius} + {reach})";
+        }
+        return Corners(Blended(from.TopLeft, to.TopLeft), Blended(from.TopRight, to.TopRight),
+            Blended(from.BottomRight, to.BottomRight), Blended(from.BottomLeft, to.BottomLeft));
+    }
 
     /// <summary>A round corner grown by how far the line reaches outside the box, which is the active border's, so it is
     /// read from <c>--eq-cut-o</c> where the line is drawn; a square one stays square.</summary>
