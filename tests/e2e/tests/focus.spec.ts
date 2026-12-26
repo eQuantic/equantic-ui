@@ -17,6 +17,7 @@ import { test, expect, type Page } from '@playwright/test';
  * order `Traverse` answers. Any difference fails, and is cured by widening the driver's selector
  * (`dom/focusables.ts`), never the comparison.
  */
+// Firefox too: the order the walk is compared with is the engine's own, and the two stop at different scrollers (#2823).
 
 async function open(page: Page, route: string): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });

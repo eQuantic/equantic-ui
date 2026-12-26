@@ -30,7 +30,7 @@
              nothing. -->
         <NoWarn>$(NoWarn);RS2008</NoWarn>
         <IsRoslynComponent>true</IsRoslynComponent>
-        <Description>Writes the other half of an app's Program: the entry point on platforms that have one, and the registration that lets every shell reach the app's CreateApp without reflection.</Description>
+        <Description>Writes the other half of a Photon app's Program: the entry point on platforms that have one, and the registration that lets every shell reach the app's CreateApp without reflection. Writes the factories of the app's own components and the form of each [FormModel] class too, as eQuantic.UI.Generators does for a web app.</Description>
         <!-- A source generator ships as an ANALYZER, never a lib: in lib/ the consumer's compiler
              would never load it — dev-mode ProjectReference hid this, and the first app built from
              the packaged SDK had no entry point. -->
@@ -54,6 +54,15 @@
         <Compile Include="../Shared/BundleFactRule.cs" Link="Shared/BundleFactRule.cs" />
         <Compile Include="../Shared/OpenedSchemeRule.cs" Link="Shared/OpenedSchemeRule.cs" />
         <Compile Include="../Shared/PhoneFactRule.cs" Link="Shared/PhoneFactRule.cs" />
+        <!-- What an app's own types get on every target (#2744): the factory of each of its components, and the form
+             a model marked [FormModel] describes. Both name the vocabulary alone, so a tree and a form written once
+             compile in a web app and in a Photon one. One file each, linked here and there. -->
+        <Compile Include="../Shared/AppFactorySurfaceGenerator.cs" Link="Shared/AppFactorySurfaceGenerator.cs" />
+        <Compile Include="../Shared/FactorySurface.cs" Link="Shared/FactorySurface.cs" />
+        <Compile Include="../Shared/ComponentAliases.cs" Link="Shared/ComponentAliases.cs" />
+        <Compile Include="../Shared/FormModelGenerator.cs" Link="Shared/FormModelGenerator.cs" />
+        <!-- What a factory leaves out of its signature and fills from the scope, which the surface reads. -->
+        <Compile Include="../Shared/CapabilityRule.cs" Link="Shared/CapabilityRule.cs" />
         <!-- The analyzers both SDKs hand an app (EQ3106, EQ3107, EQ3108): an Icon refuses a size on Photon as on the
              web, a static keeps its first language on both, and a theme's record written for one target is data on
              the other. One file each, linked here and there. -->

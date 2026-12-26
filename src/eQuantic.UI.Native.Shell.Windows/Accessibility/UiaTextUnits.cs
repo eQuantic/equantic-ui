@@ -128,7 +128,8 @@ internal static class UiaTextUnits
     /// <summary>The grapheme that holds <paramref name="position"/>: where it starts and how long it is.</summary>
     private static (int Start, int Length) Grapheme(string text, int position)
     {
-        var start = 0;
+        // From the line's start: a break ends a grapheme whatever follows it, and the text can be a long document.
+        var start = position > 0 ? text.LastIndexOf('\n', position - 1) + 1 : 0;
         while (start < text.Length)
         {
             var length = StringInfo.GetNextTextElementLength(text, start);

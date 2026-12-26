@@ -19,11 +19,10 @@ namespace eQuantic.UI.Web.Tests;
 /// `dotnet new equantic-app` no longer compiles.
 /// </para>
 /// <para>
-/// WHICH usings those are is a question for the SDK, not a list kept here: the web SDK injects the
-/// factory surface and the two aliases, the native one injects neither, and so a native screen
-/// declares them itself and is right to. Reading the props is what keeps the guard honest the day
-/// that changes — a list written down here failed the native template for doing the only thing that
-/// compiles there.
+/// WHICH usings those are is a question for the SDK, not a list kept here: a template declares the
+/// ones its own SDK does not inject, and is right to. Reading the props is what keeps the guard honest
+/// the day that changes: when the native SDK injected none of them, a list written down here failed
+/// the native template for doing the only thing that compiled there.
 /// </para>
 /// </summary>
 public class TemplateSourceTests

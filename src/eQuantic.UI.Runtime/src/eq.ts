@@ -189,6 +189,7 @@ import {
   zip,
 } from './utils/collections';
 import { dictionary, pair } from './utils/dictionary';
+import { rectangular, rectangularOf } from './utils/rectangular-array';
 import { hashSet, hashSetOf } from './utils/hash-set';
 import {
   equalsOwn,
@@ -202,12 +203,14 @@ import {
 } from './utils/key-equality';
 import {
   addRange,
+  arrayClear,
   arrayFind,
   arrayFindIndex,
   arrayFindLast,
   arrayFindLastIndex,
   arrayIndexOf,
   arrayLastIndexOf,
+  arrayResize,
   arrayReverse,
   arraySort,
   arraySortBy,
@@ -278,6 +281,7 @@ import {
   throwIfLessThan,
   throwIfLessThanOrEqual,
   throwIfNegative,
+  throwIfNegativeCount,
   throwIfNegativeOrZero,
   throwIfNotEqual,
   throwIfNull,
@@ -303,6 +307,7 @@ import { lockGate, newObject } from './utils/net-object';
 import { provideService, resolveService } from './utils/services';
 import { StyleBuilder } from './utils/style-builder';
 import { ClassBuilder, joinClasses, whenClass } from './utils/class-builder';
+import type { Settled } from './utils/initializer';
 
 /**
  * `$eq` — the single runtime namespace the transpiler emits for .NET-compat helpers, organised by
@@ -320,8 +325,12 @@ import { ClassBuilder, joinClasses, whenClass } from './utils/class-builder';
  * plain object spread would drop the prototype, taking every method on it. This copies the
  * prototype, then the fields, then the patch.
  */
-export const withPatch = <T extends object>(value: T, patch: Partial<T>): T =>
-  Object.assign(closingLike(Object.create(Object.getPrototypeOf(value)) as T, value), value, patch);
+export const withPatch = <T extends object>(value: T, patch: Partial<T>): T => {
+  const copy = Object.assign(closingLike(Object.create(Object.getPrototypeOf(value)) as T, value), value, patch);
+  // The members the patch sets pass the type's init accessors, as an object initializer's do.
+  (copy as Partial<Settled>).$settle?.();
+  return copy;
+};
 
 /**
  * C# `value[range]` where an endpoint may count from the END and may be ZERO. The direct shapes
@@ -613,6 +622,9 @@ export const $eq = {
     dictionary,
     linkedList,
     linkedListNode,
+    /** `new T[a, b]`, and the form with its values: .NET's rectangular array (#2651). */
+    rectangular,
+    rectangularOf,
     sortedSet,
     sortedDictionary,
     sortedList,
@@ -683,6 +695,9 @@ export const $eq = {
     /** `List<T>.Reverse` and `Array.Reverse`, in place, a range of them too (#1076). */
     listReverse,
     arrayReverse,
+    /** `Array.Clear`, a range of it too, and `Array.Resize`, with the element type's default (#2666, #2693). */
+    arrayClear,
+    arrayResize,
     binarySearch,
     /** `new List<T>(collection)`'s copy, and its refusal of a null collection (#726). */
     listCopy,
@@ -790,6 +805,7 @@ export const $eq = {
     throwIfNullOrWhiteSpace,
     throwIfZero,
     throwIfNegative,
+    throwIfNegativeCount,
     throwIfNegativeOrZero,
     throwIfEqual,
     throwIfNotEqual,
