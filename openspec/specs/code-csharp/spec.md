@@ -33,6 +33,8 @@ A dot, and each character that can start an answer in C#, SHALL open a list. A p
 nothing, and an argument begun, by a parenthesis, a bracket or the space after one or after a comma, SHALL offer a list only
 where it expects a value the list can name. Where a new name may be declared, no character typed SHALL accept an entry. A tuple's
 type SHALL NOT be offered after `new`, where C# takes none, and a space after `new` SHALL open no list where a tuple is expected.
+A bracket and a brace SHALL NOT accept the type expected after `new`, since an array and an anonymous object have a type of their
+own.
 
 #### Scenario: A lambda's parameter
 
@@ -52,6 +54,16 @@ type SHALL NOT be offered after `new`, where C# takes none, and a space after `n
 #### Scenario: A tuple made where one is expected
 
 - **WHEN** `return new (1, "a");` is typed in a method that returns `(int, string)`
+- **THEN** the line reads as it was typed
+
+#### Scenario: An array made where an object is expected
+
+- **WHEN** `M(new [] { 1, 2 });` is typed for a method that takes an `object`
+- **THEN** the line reads as it was typed, and the array is one of `int`
+
+#### Scenario: An anonymous object for one of several overloads
+
+- **WHEN** `numbers.Aggregate(new { Sum = 0 }, ` is typed, whose first overload takes a function
 - **THEN** the line reads as it was typed
 
 #### Scenario: The second letter of a word

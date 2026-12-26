@@ -59,11 +59,13 @@ public sealed class CSharpAcceptedTests : IDisposable
     }
 
     /// <summary>A word cut short is finished by the character after it, beside a type that is not imported and has the same name, and
-    /// a snippet of Roslyn's that begins the word.</summary>
+    /// a snippet of Roslyn's that begins the word. The type expected after <c>new</c> is finished before its first letter.</summary>
     [Theory]
     [InlineData("Cons.", "Console.")]
     [InlineData("Stac<", "Stack<")]
     [InlineData("fore ", "foreach ")]
+    [InlineData("Cons[", "Console[]")]
+    [InlineData("P a = new (", "P a = new P()")]
     public void AWordCutShort_IsFinishedByACharacter(string typed, string written) =>
         Answered("class P { void M() { | } }", typed).Document.Text.Should().Be($"class P {{ void M() {{ {written} }} }}");
 
@@ -120,7 +122,8 @@ public sealed class CSharpAcceptedTests : IDisposable
         Answered($"class P {{ object S = {call}; }}", typed).Document.Text.Should().Be($"class P {{ object S = {call.Replace("|", typed, StringComparison.Ordinal)}; }}");
 
     /// <summary>Whoever types what they mean, whole, is left with it: a keyword a type's capitals spell too, a method whose name is
-    /// short, a discard where fields start with an underscore, and a tuple made where its type is expected.</summary>
+    /// short, a discard where fields start with an underscore, and a tuple, an array or an anonymous object made where another type is
+    /// expected.</summary>
     [Theory]
     [InlineData("class P { int M(bool a) { | } }", "if (a) return 1; else return -1;")]
     [InlineData("class P { | }", "private readonly int A = 1;")]
@@ -134,6 +137,10 @@ public sealed class CSharpAcceptedTests : IDisposable
     [InlineData("class P { (int A, string B)? M() { | } }", "return new (1, \"a\");")]
     [InlineData("class P { void M(List<(int, int)> l) { | } }", "l.Add(new (1, 2)); l.Add(new(1, 2));")]
     [InlineData("class P { (int, string)[] M() { | } }", "return new (int, string)[] { (1, \"a\") };")]
+    [InlineData("class P { void M(object o) { | } }", "M(new [] { 1, 2 }); M(new { A = 1 });")]
+    [InlineData("class P { List<object> All = [|]; }", "new [] { \"a\" }")]
+    [InlineData("class P { void M(P p) { } void M(object o) { | } }", "M(new { A = 1 }); M(new P { });")]
+    [InlineData("class P { void M(IEnumerable<int> s) { | } }", "s.Aggregate(new { Sum = 0 }, (a, b) => new { Sum = a.Sum + b });")]
     [InlineData("class P { void M(IEnumerable<int> s) { |\n var (a, b) = s; } }", "var x = from i in s select new { i };")]
     [InlineData("|\nclass P { public static P operator +(P a, P b) => a; }", "/// <see cref=\"P\"/>")]
     // Types the file does not import, and names it does not declare yet.

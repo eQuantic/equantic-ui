@@ -163,7 +163,11 @@ internal sealed class CompletionQuestions(CSharpFile file)
     private static bool IsSuggested(CompletionItem entry) =>
         IsExpected(entry) && entry.Rules.SelectionBehavior == CompletionItemSelectionBehavior.SoftSelection;
 
-    /// <summary>The characters that accept <paramref name="entry"/>: the list's, as the entry's own rules change them.</summary>
+    /// <summary>
+    /// The characters that accept <paramref name="entry"/>: the list's, as the entry's own rules change them. A bracket and a brace
+    /// take no type expected after <c>new</c>, whatever its rules say: <c>new [] { 1 }</c> and <c>new { A = 1 }</c> have a type of
+    /// their own, and written with the one expected they are another array, or the object of another overload.
+    /// </summary>
     private static IReadOnlyList<char> AcceptingOf(CompletionItem entry, IReadOnlyList<char> list)
     {
         var rules = entry.Rules.CommitCharacterRules;
@@ -178,7 +182,7 @@ internal sealed class CompletionQuestions(CSharpFile file)
                 _ => rule.Characters,
             };
         }
-        return accepting.ToList();
+        return (IsExpected(entry) ? accepting.Except(['[', '{']) : accepting).ToList();
     }
 
     /// <summary>The first line of a description, the signature, and what follows it, the documentation. An entry that names
