@@ -5,9 +5,12 @@
  * assignment to one runs nothing. A twin whose C# accessors refuse a value, or whose members take a number C# converts,
  * says so of itself in `$settle`: it turns each number into the value C#'s conversion makes and throws what the
  * accessors throw. No member of a C# type takes a name with a `$`.
+ *
+ * It is told what an initializer or a `with` sets, for an accessor that reads the members beside its own: C# runs it
+ * only where its member is set, so a style by a table refuses another table and lets a size through.
  */
 export interface Settled {
-  $settle(): void;
+  $settle(set?: object): void;
 }
 
 /**
@@ -19,5 +22,5 @@ export function initialize(twin: Settled, initializer?: object | null): void {
   twin.$settle();
   if (initializer == null) return;
   Object.assign(twin, initializer);
-  twin.$settle();
+  twin.$settle(initializer);
 }

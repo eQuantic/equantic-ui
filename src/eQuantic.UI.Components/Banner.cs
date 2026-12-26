@@ -78,7 +78,7 @@ public sealed class Banner : StatelessComponent
             Content = new ContentStyle
             {
                 Role = TypeRole.Caption,
-                Type = new TypeStyle(textSize, lineHeight, slot?.BannerTitleWeight ?? FontWeight.SemiBold, 0, 1.3f),
+                Type = new TypeStyle(textSize, lineHeight, slot?.BannerTitleWeight ?? FontWeight.SemiBold, 0, TypeScaling.Linear(1, 1.3f)),
                 MaxLines = 2,
             },
         }, Title));
@@ -90,7 +90,7 @@ public sealed class Banner : StatelessComponent
                 Content = new ContentStyle
                 {
                     Role = TypeRole.Caption,
-                    Type = new TypeStyle(textSize, lineHeight, slot?.BannerBodyWeight ?? FontWeight.Regular, 0, 1.3f),
+                    Type = new TypeStyle(textSize, lineHeight, slot?.BannerBodyWeight ?? FontWeight.Regular, 0, TypeScaling.Linear(1, 1.3f)),
                     MaxLines = 4,
                 },
             }, lead));

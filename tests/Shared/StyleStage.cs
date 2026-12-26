@@ -46,7 +46,7 @@ internal sealed class StyleStage
         [typeof(RadialGradient)] = new RadialGradient(Wash, Tide, 0.3f, 0.4f, 60, 40),
         [typeof(StyleDiff)] = new StyleDiff(),
         [typeof(ContentStyle)] = new ContentStyle(),
-        [typeof(TypeStyle)] = new TypeStyle(15, 20, FontWeight.Medium, 0.25f, 1.2f),
+        [typeof(TypeStyle)] = new TypeStyle(15, 20, FontWeight.Medium, 0.25f, TypeScaling.Linear(1, 1.2f)),
         // Five percent of a window a few hundred dp wide falls between its floor and its ceiling, so each of the three moves it.
         [typeof(FluidSize)] = new FluidSize(4, 5, 20),
         [typeof(TransitionSpec)] = new TransitionSpec(StyleChannels.Colors, 120),

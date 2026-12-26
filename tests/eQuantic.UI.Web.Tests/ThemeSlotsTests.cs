@@ -199,7 +199,7 @@ public class ThemeSlotsTests
                 _ when type == typeof(ColorToken) => new ColorToken(seed == 1 ? Color.Black : Color.FromRgb((byte)seed, 0, 0)),
                 _ when type == typeof(IReadOnlyList<ColorToken>) => new List<ColorToken> { new(Color.FromRgb((byte)seed, 1, 2)) },
                 _ when type == typeof(EdgeInsets) => new EdgeInsets(seed, 2, 3, 4),
-                _ when type == typeof(TypeStyle) => TypeStyle.OfSize(12 + seed, FontWeight.SemiBold),
+                _ when type == typeof(TypeStyle) => TypeStyle.OfSize(12 + seed, FontWeight.SemiBold, 0f, TypeScaling.Platform),
                 // A colour of a part look: a role, a different one for each seed, so a merge that keeps the wrong one shows.
                 _ when type == typeof(ThemeColor) => (ThemeColor)Enum.GetValues<ColorRole>()[seed - 1],
                 _ when type == typeof(CornerRadii) => new CornerRadii(seed, seed + 1, seed + 2, seed + 3),
@@ -550,9 +550,9 @@ public class ThemeSlotsTests
     }
 
     /// <summary>
-    /// An icon is drawn only at a size of the §07 ladder, and refuses any other: a slot that names an icon
-    /// size off it puts every button with an icon behind its boundary's fallback, which a gallery of
-    /// buttons without icons never shows. Every shipped theme, every size, with an icon.
+    /// An icon refuses what is no size, and a slot that named one would put every button with an icon behind its
+    /// boundary's fallback, which a gallery of buttons without icons never shows. Every shipped theme, every size, with
+    /// an icon.
     /// </summary>
     [Fact]
     public void AButtonWithAnIcon_BuildsUnderEveryShippedTheme()
@@ -661,14 +661,14 @@ public class ThemeSlotsTests
     private static string Lowered(VisualNode node, IAppTheme theme)
     {
         var sink = new StyleSink();
-        var html = HtmlRenderer.RenderNode(WebRealizer.Lower(node, theme, 1f, sink, Density.Comfortable).Render());
+        var html = HtmlRenderer.RenderNode(WebRealizer.Lower(node, theme, TypeScale.None, sink, Density.Comfortable).Render());
         return html + sink.Css;
     }
 
     private static string Css(VisualNode node, IAppTheme theme, Density density)
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(node, theme, 1f, sink, density).Render();
+        WebRealizer.Lower(node, theme, TypeScale.None, sink, density).Render();
         return sink.Css;
     }
 

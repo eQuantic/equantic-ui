@@ -265,16 +265,19 @@ public class ServerValueProjectionTests
             .Should().Contain("GC.KeepAlive(identity)").And.Contain("whose source the build does not have");
     }
 
-    [Fact]
-    public void AValueUsedOnlyOnTheServer_BuildsClean_AndNothingOfItCrosses()
+    // The contract says it is the server's, so the page need not (#2552).
+    [Theory]
+    [InlineData("[ServerOnly]")]
+    [InlineData("")]
+    public void AValueUsedOnlyOnTheServer_BuildsClean_AndNothingOfItCrosses(string mark)
     {
-        var generated = Run("""
+        var generated = Run($$"""
             [Page("/catalog")]
             public sealed class CatalogPage(ProductRepository repository) : StatelessComponent, IServerPrefetch
             {
                 private string _first = "";
 
-                [ServerOnly]
+                {{mark}}
                 public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
                 {
                     _first = repository.Find(1);

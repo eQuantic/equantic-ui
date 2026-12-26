@@ -33,7 +33,6 @@ src/eQuantic.UI.Compiler/CodeGen/Ir/JsModule.cs  3  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Ir/JsPrecedence.cs  2  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Ir/JsStatement.cs  20  closed hierarchy
 src/eQuantic.UI.Compiler/CodeGen/Ir/JsStatementWriter.cs  2  not looked at yet
-src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/AssignmentExpressionStrategy.cs  2  not looked at yet
 src/eQuantic.UI.Compiler/ComponentCompiler.cs  3  not looked at yet
 src/eQuantic.UI.Compiler/Models/ComponentDefinition.cs  7  not looked at yet
 src/eQuantic.UI.Compiler/Services/EmittedTwins.cs  2  not looked at yet

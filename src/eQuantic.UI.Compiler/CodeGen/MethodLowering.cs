@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
+using eQuantic.UI.Compiler.CodeGen.Strategies;
 
 namespace eQuantic.UI.Compiler.CodeGen;
 
@@ -346,11 +347,32 @@ internal sealed class MethodLowering
     /// arrow an <c>out</c> or <c>ref</c> parameter's body runs in (<see cref="OutParameters.Body"/>).
     /// Both wrapped the body's TEXT, so neither body mapped a single line (#487).
     /// </para>
+    /// <para>
+    /// An iterator's and an async method's of a struct that write <c>this</c> run on a copy of it, which C# makes when it is
+    /// called (<see cref="ValueCopies.StartsOnACopy"/>, #2857).
+    /// </para>
     /// </summary>
     public JsStatement Body(BlockSyntax? block, ExpressionSyntax? expressionBody, bool isIterator,
         IReadOnlyList<ParameterSyntax> byReference)
     {
         if (byReference.Count > 0) return OutParameters.Body(block, expressionBody, byReference, _converter);
+        var owner = block?.Parent ?? expressionBody?.Parent?.Parent;
+        if (owner is null || _modelFor(owner)?.GetDeclaredSymbol(owner) is not IMethodSymbol method
+            || !ValueCopies.StartsOnACopy(method, _converter.Compilation))
+            return Lowered(block, expressionBody, isIterator);
+        // The function stands one level into the body, and its block converts at the depth it is laid out at.
+        var depth = _converter.Depth + 1;
+        var body = _converter.InBlock(() => Lowered(block, expressionBody, isIterator));
+        return JsStatement.Block([
+            JsStatement.Return(JsExpr.Call(
+                JsExpr.Member(JsExpr.FunctionBlock(TypeAnnotations ? "this: any" : "", body with { Origin = owner }, _converter.Layout,
+                    depth, method.IsAsync), "call"),
+                ValueCopies.CopyOfThis(method.ContainingType))),
+        ]) with { Origin = owner };
+    }
+
+    private JsStatement Lowered(BlockSyntax? block, ExpressionSyntax? expressionBody, bool isIterator)
+    {
         if (block is null)
             return expressionBody is null ? JsStatement.Block([]) : ExpressionBody(expressionBody, returns: true);
         if (!isIterator) return _converter.ConvertBlockIr(block);

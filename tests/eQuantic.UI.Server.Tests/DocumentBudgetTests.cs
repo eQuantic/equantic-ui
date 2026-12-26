@@ -25,7 +25,7 @@ namespace eQuantic.UI.Server.Tests;
 /// </para>
 /// <para>
 /// The sample keeps the default, so every document carries the shell's stylesheet (#2298) and each record holds it. An app
-/// that links it (<c>UseLinkedShellStylesheet</c>) is sent a later page's document without it, which <c>FirstPaintTests</c>
+/// that links it (<c>LinkedShellStylesheet</c>) is sent a later page's document without it, which <c>FirstPaintTests</c>
 /// holds.
 /// </para>
 /// </summary>

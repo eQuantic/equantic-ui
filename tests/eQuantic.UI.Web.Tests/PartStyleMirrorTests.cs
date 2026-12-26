@@ -171,7 +171,7 @@ public class PartStyleMirrorTests
                 _ when underlying == typeof(int) => 3,
                 _ when underlying == typeof(EdgeInsets) => EdgeInsets.All(7),
                 _ when underlying == typeof(CornerRadii) => new CornerRadii(5),
-                _ when underlying == typeof(TypeStyle) => TypeStyle.OfSize(15, FontWeight.Bold),
+                _ when underlying == typeof(TypeStyle) => TypeStyle.OfSize(15, FontWeight.Bold, 0f, TypeScaling.Linear(1, 1.3f)),
                 _ when underlying == typeof(TransitionSpec) => TransitionSpec.Colors(),
                 { IsEnum: true } => Enum.GetValues(underlying).GetValue(1)!,
                 _ when underlying == typeof(PartDiff) => Distinct(typeof(PartDiff)),

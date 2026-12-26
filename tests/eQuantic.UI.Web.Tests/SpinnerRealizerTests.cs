@@ -29,7 +29,7 @@ public class SpinnerRealizerTests
     [Fact]
     public void TheAtomizedBars_CarryTheSameClassesTheTwinProduces()
     {
-        var rendered = WebRealizer.Lower(new Spinner(), Theme, 1f, new StyleSink()).Render();
+        var rendered = WebRealizer.Lower(new Spinner(), Theme, TypeScale.None, new StyleSink()).Render();
         var bars = rendered.Children.Where(child => child.Tag == "rect").ToList();
 
         bars.Select(bar => bar.Attributes.GetValueOrDefault("class")).Should().Equal(

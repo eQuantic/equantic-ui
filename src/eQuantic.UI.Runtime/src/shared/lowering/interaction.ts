@@ -19,6 +19,7 @@ import { atomicDeclaration, mergeAtomicDeclaration, replaceAtomicDeclaration } f
 import type { AdjustableNode, ContextTargetNode, DragDismissNode, DraggableNode, DropTargetNode, GroupNode, HoverableNode, InFlowNode, InViewNode, LinkNode, LiveRegionNode, LoopMotionNode, NavigableMoveValue, NavigableNode, OpacityMaskNode, PresenceNode, PressableNode, ProgressNode, ShortcutNode, SimulatedNode, VisualNodeValue } from '../nodes';
 import type { TextDirectionValue } from '../enums.generated';
 import { readsRightToLeft } from '../../dom/reading-direction';
+import { installPressKeys } from '../../dom/press-keys';
 import { declareShortcut, shortcutMark } from '../../dom/shortcuts';
 import { Motion } from '../design-system.generated';
 import { motionTime } from '../css-values';
@@ -26,7 +27,7 @@ import { writtenDestination } from '../../utils/link-scheme';
 import { positionOf } from '../node-states';
 import { reachedInto, writeByRule } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
+import { PRESSABLE_AROUND, PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
 import { containerSettle, semanticsHost } from './semantics';
 import { asksForAll, capsAt, drawsNoBox, fills, fixedSize, takesTheWidthItIsGiven } from './containers';
@@ -321,6 +322,15 @@ function liftThroughBoxlessWrappers(child: HtmlNode): void {
   }
 }
 
+/** Whether an element is a control as wide as what it holds, through what draws no box: a button, or a press that already
+ * hugs one. A button that asks for the whole width is not one: a press that hugged it would leave it no width to ask for.
+ * Each arm of an adaptive node has to be (C# twin: `IsControl`). */
+function isControl(node: HtmlNode): boolean {
+  if (node.tag === 'button') return atomicDeclaration(node, 'width') !== '100%';
+  if ((node.attributes['class'] ?? '').split(' ').includes(PRESSABLE_AROUND)) return true;
+  return drawsNoBox(node) && node.children.length > 0 && node.children.every(isControl);
+}
+
 export function lowerPressable(
   pressable: PressableNode,
   context: LoweringContext,
@@ -380,17 +390,23 @@ export function lowerPressable(
   // The user agent's button neutralized by the class every pressable carries, whose rule the theme's
   // stylesheet states once (C# ThemeStylesheet, #2283): padding, background, border, font, colour (#614),
   // alignment and pointer-events, the same on every control.
-  prependClass(node, PRESSABLE_RESET);
+  // A press around a control and nothing else hugs it, as a button hugs what it holds (#2763).
+  const around = wrapping && !treeItem && child != null && isControl(child);
+  prependClass(node, around ? `${PRESSABLE_RESET} ${PRESSABLE_AROUND}` : PRESSABLE_RESET);
 
   if (wrapping && !lent) {
     node.attributes['role'] = 'button';
     if (!disabled) node.attributes['tabindex'] = '0';
+    // The browser presses a `<button>` at Enter and Space, and no span.
+    installPressKeys();
   }
   // What a reader hears of the control: on the control the pressable lent itself to, or on the pressable.
   const said = lent ?? node;
   if (pressable.label) said.attributes['aria-label'] = pressable.label;
   // Disclosure stated, not merely painted — the C# realizer emits the same attribute.
-  if (pressable.expanded !== undefined && pressable.expanded !== null)
+  // A radio and an option have no such state in ARIA.
+  const role = lent ? lent.attributes['role'] : pressable.role;
+  if (pressable.expanded !== undefined && pressable.expanded !== null && role !== 'radio' && role !== 'option')
     said.attributes['aria-expanded'] = pressable.expanded ? 'true' : 'false';
   // Selection stated, not merely painted — a fill colour says nothing to a screen reader.
   if (pressable.role === 'radio') {
@@ -458,7 +474,8 @@ export function lowerPressable(
     // list of links), and only the current one carries the attribute — every destination
     // announcing "not current" is worse than silence.
     if (pressable.selected === true) node.attributes['aria-current'] = 'page';
-  } else if (pressable.selected !== undefined && pressable.selected !== null) {
+  } else if (pressable.selected !== undefined && pressable.selected !== null && (said.attributes['role'] ?? 'button') === 'button') {
+    // A button's word and no other role's: a checkbox the pressable lent itself to says what it is in aria-checked (#2803).
     said.attributes['aria-pressed'] = pressable.selected ? 'true' : 'false';
   }
   if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
@@ -495,7 +512,7 @@ export function lowerPressable(
 
 /** Whether a lowered subtree already carries an interactive ELEMENT — see {@link lowerPressable}. */
 function wrapsAnInteractive(node: HtmlNode): boolean {
-  if (node.tag === 'button' || node.tag === 'a') return true;
+  if (FOCUSABLE_TAGS.has(node.tag)) return true;
   // A control that is not a button element and says it is one (C# twin): an input shape of a
   // drawing (#674), or a pressable that already yielded.
   if (node.attributes?.['role'] === 'button') return true;
@@ -988,7 +1005,8 @@ export function lowerDropTarget(node: DropTargetNode, context: LoweringContext, 
   return host;
 }
 
-/** The elements that take the keyboard's focus of their own. */
+/** The elements that take the keyboard's focus of their own, which are the ones HTML lets no `<button>` hold: a pressable
+ * around one yields its element to it, by `wrapsAnInteractive`. */
 const FOCUSABLE_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea']);
 
 /** An item the keyboard picks up from its focus is a Tab stop, unless what it marks already takes the focus or says its own. */

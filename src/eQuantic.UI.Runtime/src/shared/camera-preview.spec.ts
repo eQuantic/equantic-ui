@@ -36,6 +36,9 @@ describe('cameraPreview lowering (C# cross-pin)', () => {
     expect(html.attributes['data-eq-camera']).toBe('cam-1');
     expect(html.attributes['autoplay']).toBe('');
     expect(html.attributes['muted']).toBe('');
+    expect(html.attributes, 'a preview nobody named has no empty name').not.toHaveProperty('aria-label');
+    const named: CameraPreviewNode = { ...node, label: 'Front camera' };
+    expect(lowerVisualNode(named, ctx).attributes['aria-label']).toBe('Front camera');
   });
 });
 

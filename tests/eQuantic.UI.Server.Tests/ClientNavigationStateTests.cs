@@ -71,7 +71,7 @@ public class ClientNavigationStateTests
         builder.Services.AddUI(options =>
         {
             options.ScanAssembly(Assembly.GetExecutingAssembly());
-            options.ConfigureHtmlShell(shell => shell.SetTitle("The App"));
+            options.ConfigureHtmlShell(shell => shell.Title = "The App");
         });
 
         var app = builder.Build();

@@ -32,7 +32,7 @@ import {
   type ScrollViewportDeclaration,
 } from './scroll-viewports';
 import { frameOf, positionsOf, specOwner } from './test-positions';
-import { Point, Size } from './value-types';
+import { Point, Size, TypeScale } from './value-types';
 import { Column, ScrollView, Text, type VisualNode } from './vocabulary';
 import { CodeSurface } from './code-surface-node';
 import type { Element as Position } from './components/Element';
@@ -387,7 +387,7 @@ describe('a code surface keeps its identity and its reveal on its position', () 
     try {
       return lowerVisualNode(node as never, {
         textPrimary: photonTheme.textPrimary,
-        componentContext: { theme: photonTheme, typeScale: 1 },
+        componentContext: { theme: photonTheme, typeScale: TypeScale.none },
       } as LoweringContext);
     } finally {
       exitPass();

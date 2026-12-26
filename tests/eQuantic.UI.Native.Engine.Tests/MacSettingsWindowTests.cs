@@ -23,7 +23,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class MacSettingsWindowTests
 {
     /// <summary>What the window held just before the change and two seconds after it.</summary>
-    private sealed record Moment(string Settings, string[] Modes, int Frames, bool[] Builds, int Reads);
+    private sealed record Moment(string Settings, string[] Modes, int Frames, bool[] Builds, int Reads, int Announced);
 
     /// <summary>The mode the host's settings read at <paramref name="moment"/>.</summary>
     private static string Mode(Moment moment) =>
@@ -59,7 +59,8 @@ public class MacSettingsWindowTests
             line.Should().NotBeNull($"the window drew and was changed; {said}");
             var parts = line![(when.Length + 2)..].Split(" | ").Select(part => part.Split('=', 2)).ToDictionary(kv => kv[0], kv => kv[1]);
             return new Moment(parts["settings"], parts["modes"].Split(','), int.Parse(parts["frames"]),
-                parts["builds"].Length == 0 ? [] : [.. parts["builds"].Split(',').Select(bool.Parse)], int.Parse(parts["reads"]));
+                parts["builds"].Length == 0 ? [] : [.. parts["builds"].Split(',').Select(bool.Parse)], int.Parse(parts["reads"]),
+                int.Parse(parts["announced"]));
         }
 
         return (Read, output, said);
@@ -145,11 +146,13 @@ public class MacSettingsWindowTests
     [MacFact]
     public void TheSameNotification_OnTheDefaultCentre_ReadsNothing_AndBuildsNothing()
     {
-        var (before, after, output, said) = Drive(MacSettingsWindowHost.DefaultCentre);
+        var (before, after, _, said) = Drive(MacSettingsWindowHost.DefaultCentre);
 
-        after.Reads.Should().Be(before.Reads, "the workspace's notification is delivered on the workspace's centre alone; " + said);
-        after.Builds.Should().Equal(before.Builds, said);
-        after.Settings.Should().Contain("ReducedMotion = False", said);
-        output.Should().NotContain("the system's settings reached the host", said);
+        // The Mac may announce its own display options meanwhile, and the window reads for each: never for the default
+        // centre's.
+        var announced = after.Announced - before.Announced;
+        after.Reads.Should().Be(before.Reads + announced, "the workspace's notification is delivered on the workspace's centre alone; " + said);
+        after.Settings.Should().Contain($"ReducedMotion = {announced > 0}", said);
+        after.Builds[before.Builds.Length..].Should().Equal(announced > 0 ? [true] : [], said);
     }
 }
