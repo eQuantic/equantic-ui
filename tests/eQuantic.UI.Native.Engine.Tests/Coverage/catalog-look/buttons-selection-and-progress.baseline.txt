@@ -1,15 +1,5 @@
 # The looks the catalog writes that no slot of the theme moves, in buttons-selection-and-progress (CatalogLookTests, #2567). The format is README.md's.
 # slots: ControlsTheme
-Checkbox  Box.Background  Colors(Primary).Base  #2572
-Checkbox  Box.Border.Bottom.Color  Colors(Destructive).Base  #2572
-Checkbox  Box.Border.End.Color  Colors(Destructive).Base  #2572
-Checkbox  Box.Border.Start.Color  Colors(Destructive).Base  #2572
-Checkbox  Box.Border.Top.Color  Colors(Destructive).Base  #2572
-Checkbox  Box.Content.Role  BodyM  #2572
-Checkbox  Box.Foreground  TextMuted  #2572
-Checkbox  Box.Foreground  TextPrimary  #2572
-Checkbox  Icon.Color  Colors(Primary).OnBase  #2572
-Checkbox  Icon.Size  16  #2572
 ButtonTheme.Controls.CompactContainer.All.Foreground  moves nothing  kept: a button's ink is its kind's, which the slot's `Container` states for every kind, and a kind's look is laid over a size's of the same layer
 ButtonTheme.Controls.CompactContainer.All.Type  moves nothing  kept: each size's look of this ladder states it, and a size's look is laid over `All`
 ButtonTheme.Controls.CompactContainer.Large.Foreground  moves nothing  kept: a button's ink is its kind's, which the slot's `Container` states for every kind, and a kind's look is laid over a size's of the same layer
@@ -271,22 +261,43 @@ ProgressBar  LoopMotion.To  1.05  #2572
 PullToRefresh  Box.Background  Background  #2572
 PullToRefresh  Row.Height  64  #2572
 PullToRefresh  Spinner.Color  Colors(Primary).Base  #2572
-RadioGroup  Box.Background  Colors(Primary).Base  #2572
-RadioGroup  Box.Border.Bottom.Color  Colors(Primary).Base  #2572
-RadioGroup  Box.Border.End.Color  Colors(Primary).Base  #2572
-RadioGroup  Box.Border.Start.Color  Colors(Primary).Base  #2572
-RadioGroup  Box.Border.Top.Color  Colors(Primary).Base  #2572
-RadioGroup  Box.Content.Role  Caption  #2572
-RadioGroup  Box.CornerRadius.BottomLeft  999  #2572
-RadioGroup  Box.CornerRadius.BottomRight  999  #2572
-RadioGroup  Box.CornerRadius.TopLeft  999  #2572
-RadioGroup  Box.CornerRadius.TopRight  999  #2572
-RadioGroup  Box.Foreground  TextMuted  #2572
-RadioGroup  Box.Foreground  TextPrimary  #2572
 RadioGroup  Column.Gap  4  #2572
-RadioGroup  Text.Color  TextMuted  #2572
-RadioGroup  Text.Color  TextPrimary  #2572
-RadioGroup  Text.Role  BodyM  #2572
+SelectionControlsTheme.Checkbox.Compact.Box.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Compact.Label.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Compact.Mark  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Compact.StateLayer.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Error.Box.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Error.Label.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Error.Mark  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Error.StateLayer.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Mixed.Box.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Mixed.Label.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Mixed.Mark.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Mixed.Mark.Role  moves nothing  kept: the mark is a glyph, which takes no label type
+SelectionControlsTheme.Checkbox.Mixed.Mark.Type  moves nothing  kept: the mark is a glyph, which takes no label type
+SelectionControlsTheme.Checkbox.Mixed.StateLayer.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Rest.Mark.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Rest.Mark.Role  moves nothing  kept: the mark is a glyph, which takes no label type
+SelectionControlsTheme.Checkbox.Rest.Mark.Type  moves nothing  kept: the mark is a glyph, which takes no label type
+SelectionControlsTheme.Checkbox.Selected.Box.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Selected.Label.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Selected.Mark.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.Selected.Mark.Role  moves nothing  kept: the mark is a glyph, which takes no label type
+SelectionControlsTheme.Checkbox.Selected.Mark.Type  moves nothing  kept: the mark is a glyph, which takes no label type
+SelectionControlsTheme.Checkbox.Selected.StateLayer.Disabled  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Checkbox.SelectedError  moves nothing  kept: read by Checkbox.cs, in no cell the census draws
+SelectionControlsTheme.Radio.Compact.Dot.Disabled  moves nothing  kept: read by RadioGroup.cs, in no cell the census draws
+SelectionControlsTheme.Radio.Compact.Label.Disabled  moves nothing  kept: read by RadioGroup.cs, in no cell the census draws
+SelectionControlsTheme.Radio.Compact.Ring.Disabled  moves nothing  kept: read by RadioGroup.cs, in no cell the census draws
+SelectionControlsTheme.Radio.Compact.StateLayer.Disabled  moves nothing  kept: read by RadioGroup.cs, in no cell the census draws
+SelectionControlsTheme.Radio.Compact.Title.Disabled  moves nothing  kept: read by RadioGroup.cs, in no cell the census draws
+SelectionControlsTheme.Radio.Selected.Title  moves nothing  kept: the heading is the group's, which is neither chosen nor not, and reads the sets at rest
+SelectionControlsTheme.Switch.Compact.Handle.Disabled  moves nothing  kept: read by Switch.cs, in no cell the census draws
+SelectionControlsTheme.Switch.Compact.StateLayer.Disabled  moves nothing  kept: read by Switch.cs, in no cell the census draws
+SelectionControlsTheme.Switch.Compact.Track.Disabled  moves nothing  kept: read by Switch.cs, in no cell the census draws
+SelectionControlsTheme.Switch.Selected.Handle.Disabled  moves nothing  kept: read by Switch.cs, in no cell the census draws
+SelectionControlsTheme.Switch.Selected.StateLayer.Disabled  moves nothing  kept: read by Switch.cs, in no cell the census draws
+SelectionControlsTheme.Switch.Selected.Track.Disabled  moves nothing  kept: read by Switch.cs, in no cell the census draws
 Skeleton  Box.Background.Line  ToRight  kept: the shimmer's glint sweeps along X (LoopMotion slideX), so its gradient runs the way it moves
 Skeleton  Box.CornerRadius.BottomLeft  999  #2572
 Skeleton  Box.CornerRadius.BottomRight  999  #2572
@@ -295,29 +306,5 @@ Skeleton  Box.CornerRadius.TopRight  999  #2572
 Skeleton  LoopMotion.DurationMs  1400  #2572
 Skeleton  LoopMotion.From  -1  #2572
 Skeleton  LoopMotion.To  1  #2572
-Slider  Box.Background  BorderStrong  #2572
-Slider  Box.Background  Colors(Destructive).Base  #2572
-Slider  Box.Background  Colors(Info).Base  #2572
-Slider  Box.Background  Colors(Primary).Base  #2572
-Slider  Box.Background  Colors(Secondary).Base  #2572
-Slider  Box.Background  Colors(Success).Base  #2572
-Slider  Box.Background  Colors(Tertiary).Base  #2572
-Slider  Box.Background  Colors(Warning).Base  #2572
-Slider  Box.Background  FocusRing  #2572
-Slider  Box.Background  Transparent  #2572
-Slider  Box.CornerRadius.BottomLeft  999  #2572
-Slider  Box.CornerRadius.BottomRight  999  #2572
-Slider  Box.CornerRadius.TopLeft  999  #2572
-Slider  Box.CornerRadius.TopRight  999  #2572
-Slider  Box.Height  48  #2572
-Slider  Box.Opacity  0.38  #2572
-Slider  Box.Opacity  1  #2572
-Slider  Box.Transition.Channels  Colors  #2572
-Slider  Box.Transition.DurationMs  100  #2572
 Slider  Box.Transition.Easing.X1  0.2  #2572
 Slider  Box.Transition.Easing.Y2  1  #2572
-Switch  Box.Background  Colors(Primary).Base  #2572
-Switch  Box.CornerRadius.BottomLeft  999  #2572
-Switch  Box.CornerRadius.BottomRight  999  #2572
-Switch  Box.CornerRadius.TopLeft  999  #2572
-Switch  Box.CornerRadius.TopRight  999  #2572
