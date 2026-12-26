@@ -142,6 +142,10 @@ public class HeldObjectsTests
         "_cart = new Cart(null);", "a Cart keeps '_name' to itself")]
     [InlineData("public class Named { public virtual string Name { get; set; } = \"p\"; } public sealed class Cart : Named { public override string Name => base.Name.ToUpperInvariant(); public string Said() => \"hi \" + Name; }",
         "_cart = new Cart(); _cart.Name = \"ada\";", "a Cart keeps 'Name' to itself")]
+    [InlineData("public class Named { public virtual string Name { get; set; } = \"p\"; } public sealed class Cart : Named { public override string Name => \"cart\"; public string Said() => base.Name; }",
+        "_cart = new Cart(); _cart.Name = \"ada\";", "a Cart keeps 'Name' to itself")]
+    [InlineData("public class Named { public virtual string Name { get; set; } = \"p\"; } public sealed class Cart : Named { [System.Text.Json.Serialization.JsonIgnore] public override string Name { get; set; } = \"q\"; public string Said() => \"hi \" + Name; }",
+        "_cart = new Cart(); _cart.Name = \"ada\";", "a Cart keeps 'Name' to itself")]
     [InlineData("public sealed class Cart { private int _times; private string _owner = \"\"; public string Owner { get => _owner; set { _owner = value; _times++; } } public string Said() => Owner + _times; }",
         "_cart = new Cart(); _cart.Owner = \"a\"; _cart.Owner = \"b\";", "a Cart keeps '_times' to itself")]
     public void WhatNoConstructionMakesAgain_IsRefused(string type, string work, string why)
@@ -149,6 +153,22 @@ public class HeldObjectsTests
         var page = Page("Cart? _cart;", work, "return new Text(_cart?.Said() ?? \"none\");", type);
 
         page.Errors.Where(error => error.Code == "EQ2021").Should().ContainSingle().Which.Message.Should().Contain(why);
+    }
+
+    /// <summary>What an override works out is its answer wherever it is asked for, through the base too: the store below it is
+    /// read by nobody, whether the wire carries the override or a <c>[JsonIgnore]</c> keeps it off.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("[System.Text.Json.Serialization.JsonIgnore] ")]
+    public void AStoreBelowAnAnswerWorkedOut_IsNoStateOfItsOwn(string attribute)
+    {
+        var page = Page("Memo? _memo; private static string Name(Doc doc) => doc.Title;", "_memo = new Memo { Sub = \"a\" }; _memo.Title = \"b\";",
+            "return new Text(_memo is null ? \"none\" : Name(_memo) + _memo.Told());",
+            "public class Doc { public virtual string Title { get; set; } = \"\"; } "
+            + $"public sealed class Memo : Doc {{ public string Sub {{ get; set; }} = \"\"; {attribute}public override string Title => Sub + \"!\"; public string Told() => Title; }}");
+
+        page.Errors.Should().BeEmpty();
+        page.TypeScript.Should().Contain("_memo: { of: Memo, own: true, with: ");
     }
 
     /// <summary>

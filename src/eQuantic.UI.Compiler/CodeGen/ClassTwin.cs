@@ -47,7 +47,7 @@ internal static class ClassTwin
         OwnState.Shown(type).Where(property => property.SetMethod is null && Overridden(property).Any(known => known.SetMethod is not null)).ToList();
 
     /// <summary>The properties <paramref name="property"/> overrides, the nearest first.</summary>
-    private static IEnumerable<IPropertySymbol> Overridden(IPropertySymbol property)
+    public static IEnumerable<IPropertySymbol> Overridden(IPropertySymbol property)
     {
         for (var at = property.OverriddenProperty; at is not null; at = at.OverriddenProperty) yield return at;
     }

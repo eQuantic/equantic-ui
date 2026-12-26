@@ -107,20 +107,26 @@ internal sealed class OwnState(Compilation compilation)
     };
 
     /// <summary>
-    /// The properties <c>System.Text.Json</c> writes for a value of <paramref name="type"/>, each as the most derived
-    /// type of the chain declares it. None for a collection of the app's own, which it writes as the list of its items.
+    /// The members the wire carries of a value of <paramref name="type"/>, each as the most derived type of the chain declares
+    /// it. One a derived type overrides or hides is none of them, even where a <c>[JsonIgnore]</c> keeps off the wire the one
+    /// that takes its name.
     /// </summary>
-    public static IReadOnlyList<IPropertySymbol> Shown(INamedTypeSymbol type) => IsACollection(type) ? [] :
-        (type.TypeKind == TypeKind.Interface ? type.AllInterfaces.Prepend(type) : ChainOf(type)).SelectMany(at => at.GetMembers()).OfType<IPropertySymbol>()
-            .Where(WireMember.IsWritten)
-            .GroupBy(property => property.Name, StringComparer.Ordinal)
+    public static IEnumerable<ISymbol> Written(INamedTypeSymbol type) =>
+        (type.TypeKind == TypeKind.Interface ? type.AllInterfaces.Prepend(type) : ChainOf(type)).SelectMany(at => at.GetMembers())
+            .Where(WireMember.HasItsName)
+            .GroupBy(member => member.Name, StringComparer.Ordinal)
             .Select(same => same.First())
-            .ToList();
+            .Where(WireMember.IsWritten);
+
+    /// <summary>
+    /// The properties among them. None for a collection of the app's own, which is written as the list of its items.
+    /// </summary>
+    public static IReadOnlyList<IPropertySymbol> Shown(INamedTypeSymbol type) =>
+        IsACollection(type) ? [] : Written(type).OfType<IPropertySymbol>().ToList();
 
     /// <summary>The fields <c>[JsonInclude]</c> adds to them.</summary>
     public static IReadOnlyList<IFieldSymbol> ShownFields(INamedTypeSymbol type) => type.TypeKind == TypeKind.Interface || IsACollection(type) ? [] :
-        ChainOf(type).SelectMany(at => at.GetMembers()).OfType<IFieldSymbol>().Where(WireMember.IsWritten)
-            .GroupBy(field => field.Name, StringComparer.Ordinal).Select(same => same.First()).ToList();
+        Written(type).OfType<IFieldSymbol>().ToList();
 
     /// <summary>The types of what a value of <paramref name="type"/> holds in a row: an array's element, a collection's arguments.</summary>
     public static IReadOnlyList<ITypeSymbol> ItemsOf(ITypeSymbol? type) => type switch
@@ -268,6 +274,7 @@ internal sealed class OwnState(Compilation compilation)
                 if (field.IsStatic || field.IsConst || IsALock(field)) continue;
                 if (field.AssociatedSymbol is IPropertySymbol property)
                 {
+                    if (IsWorkedOutNearer(type, property)) continue;
                     if (!WireMember.IsWritten(property)) AddUnlessShown(property);
                     else if (!IsShown(property)) hidden.Add(new HiddenMember(property));
                 }
@@ -293,6 +300,25 @@ internal sealed class OwnState(Compilation compilation)
             && (SymbolEqualityComparer.Default.Equals(answering, property)
                 || !alone.Contains(answering, SymbolEqualityComparer.Default) || FieldBehind(answering) is not null);
     }
+
+    /// <summary>
+    /// Whether a value of <paramref name="type"/> answers <paramref name="property"/>, one of a base's, with what a nearer
+    /// class works out. The store the property keeps is read by nobody then: the getter that answers has none of its own, and
+    /// no nearer class asks for the one below with <c>base</c>.
+    /// </summary>
+    private static bool IsWorkedOutNearer(INamedTypeSymbol type, IPropertySymbol property)
+    {
+        var nearer = ChainOf(type).TakeWhile(at => !SymbolEqualityComparer.Default.Equals(at, property.ContainingType)).ToList();
+        var answering = nearer.SelectMany(at => at.GetMembers(property.Name)).OfType<IPropertySymbol>()
+            .FirstOrDefault(own => own.GetMethod is not null && ClassTwin.Overridden(own).Contains(property, SymbolEqualityComparer.Default));
+        return answering is not null && HandedMembers.StoreOf(answering.OriginalDefinition) is null
+            && answering.OriginalDefinition.ReadDeclarations().Any() && !nearer.Any(at => AsksBelow(at, property.Name));
+    }
+
+    /// <summary>Whether the code of <paramref name="type"/> asks for <paramref name="name"/> as its base has it.</summary>
+    private static bool AsksBelow(INamedTypeSymbol type, string name) => type.OriginalDefinition.ReadDeclarations()
+        .SelectMany(reference => reference.GetSyntax().DescendantNodes()).OfType<MemberAccessExpressionSyntax>()
+        .Any(asked => asked.Expression is BaseExpressionSyntax && asked.Name.Identifier.ValueText == name);
 
     /// <summary>The primary constructor's parameters a member of the type reads, which the object then keeps.</summary>
     private static IEnumerable<ISymbol> CapturedBy(INamedTypeSymbol type) =>

@@ -25,9 +25,10 @@ import { adoptMember, declaresMember } from './adopt-member';
  *
  * What a twin that keeps a store answers `toJSON` with, so a type derived from it answers the same.
  *
- * A twin that holds more than the serializer writes hands `members`, each a twin name or a JSON name and a
- * twin name, which only its static type could say, and only those are written, each read through its member
- * (`JsonContract`, #745).
+ * A twin that holds more than the serializer writes hands `members`, each a twin name, or a twin name and the
+ * slot of a field that moved, which only its static type could say, and only those are written, each read
+ * through its member (`JsonContract`, #745). The wire has no other name for one, whatever .NET calls it in
+ * JSON of the app's own (#2988).
  */
 export function twinJson(value: object, members?: readonly (string | readonly [string, string])[]): Record<string, unknown> {
   const json: Record<string, unknown> = {};

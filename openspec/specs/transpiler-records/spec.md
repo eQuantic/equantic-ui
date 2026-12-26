@@ -957,7 +957,7 @@ A dictionary keyed by a record or a struct SHALL arrive with each key on its twi
 
 ### Requirement: A twin writes the JSON the server's serializer writes
 
-A twin that holds a field, private state or a parameter of a primary constructor SHALL write in JSON only what `System.Text.Json` writes under `EqJson.Options`: public instance properties with a public getter, what `[JsonInclude]` adds and `[JsonIgnore]` takes out, under the name `[JsonPropertyName]` gives, each read through its member.
+A twin that holds a field, private state or a parameter of a primary constructor SHALL write in JSON only what `System.Text.Json` writes under `EqJson.Options`: public instance properties with a public getter, what `[JsonInclude]` adds and `[JsonIgnore]` takes out, each under its twin's name, which is the wire's, and read through its member.
 
 #### Scenario: A public field
 
