@@ -77,11 +77,13 @@ the line a mix of the two, on every target.
 ### Requirement: A dashed and a dotted line follow one rule
 
 A side whose line is `BorderLine.Dashed` SHALL be drawn as square-ended dashes and one whose line is
-`BorderLine.Dotted` as round dots. Photon SHALL draw the lengths measured in the browser: for a dashed side below 3
-wide, dashes of three widths and gaps of two; from 3 up, dashes of two widths and gaps of one; for a dotted side,
-dots one width across and gaps of one width; a side beginning and ending on a whole dash at a square corner, the
-gaps taking up what the side's length leaves. The web SHALL write the side's line and leave its lengths to the
-browser.
+`BorderLine.Dotted` as dots one width across, square up to 3 wide and round above. Photon SHALL draw the lengths
+measured in the browser: for a dashed side below 3 wide, dashes of three widths and gaps of two; from 3 up, dashes of
+two widths and gaps of one; for a dotted side, gaps of one width. A side of a square-cornered box, and each side of
+a border whose sides differ, SHALL begin and end on a whole dash, the gaps taking up what its length leaves; a side
+too short for two dashes and the gap between them SHALL be drawn whole. A border with four sides alike on a rounded
+box SHALL carry one pattern around its centre line, closed on itself. The web SHALL write the side's line and leave
+its lengths to the browser.
 
 #### Scenario: A dashed side of 1
 
@@ -97,7 +99,12 @@ browser.
 #### Scenario: A dotted side of 3
 
 - **WHEN** the same box's border is `BorderLine.Dotted` and 3 wide
-- **THEN** Photon draws round dots 3 pixels across, 3 pixels apart
+- **THEN** Photon draws square dots 3 pixels across, 3 pixels apart
+
+#### Scenario: A dotted side of 6
+
+- **WHEN** the same box's border is `BorderLine.Dotted` and 6 wide
+- **THEN** Photon draws round dots 6 pixels across
 
 #### Scenario: Around a corner
 

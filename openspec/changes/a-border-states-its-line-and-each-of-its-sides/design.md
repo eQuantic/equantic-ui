@@ -96,7 +96,8 @@ Border = new Border(2, ring) { Align = BorderAlign.Outside }           // a hand
 - `public readonly record struct BorderSide(float Width, ColorToken Color, BorderLine Line = BorderLine.Solid)`.
   A width of zero is no side.
 - `public enum BorderLine { Solid, Dashed, Dotted }`, append-only as every enum of the vocabulary. A dashed line is
-  square-ended dashes and a dotted one round dots, the lengths D5's.
+  square-ended dashes and a dotted one dots one width across, square up to 3 wide and round above, the lengths and the
+  shapes D5's.
 - `public readonly record struct Border`: `Start`, `Top`, `End` and `Bottom`, in the order `EdgeInsets` takes its
   four, mirrored by the reading direction as `EdgeInsets` and `BorderSides` are; `Align` and `Overlay` (D2);
   `IsNone`, `IsUniform`, `Room` (D3) and `WithColor(ColorToken)`, the same border in another colour, which is what
@@ -159,18 +160,36 @@ whichever is written second.
 
 ### D5. Dashes and dots follow the rule the browser draws
 
-CSS states none, so the rule is measured, and Photon draws it. In Chrome 159, along the straight part of a side:
+CSS states none, so the rule is the measured browser's, and Photon draws it. Chrome's is Blink's
+`StyledStrokeData` (`DashEffectFromStrokeStyle` and `SelectBestDashGap`), and the engineer's measurement of
+2026-12-26 in Chromium 145 reads what that source says:
 
 | Line | Width | A dash | A gap |
 |---|---|---|---|
 | Dashed | below 3 | three widths | two widths |
 | Dashed | 3 and up | two widths | one width |
-| Dotted | any | a dot one width across | one width |
+| Dotted | 1 to 3 | a SQUARE dot one width across | one width |
+| Dotted | above 3 | a round dot one width across | one width |
 
-A side begins and ends on a whole dash at a square corner, and the gaps give a pixel here and there so that a whole
-number of periods fits its length. Photon states this in `Sdf.cs` and draws it along each side's centre line, from
-one corner's join to the next. The slice's first task measures the same in WebKit and around a rounded corner,
-where this design measured only the straight part, and writes what it finds beside the rule.
+This corrects "round dots" as first written: Chrome draws square dots up to 3 wide (it dashes a thin dotted line),
+and round ones above.
+
+- **The gaps give.** A line of length `L` takes `n` dashes of length `d` with `(L - n d) / (n - 1)` between them,
+  `n` the count whose gap is nearest the nominal one, so a side begins and ends on a whole dash. A line no longer
+  than two dashes is drawn whole, and one no longer than two dashes and a gap takes two, both scaled to fit.
+- **A square corner** belongs to both of its sides' dashes: a side's line runs the box's whole outer length, along
+  the middle of its width.
+- **A border with four sides alike on a rounded box** is one closed line around the middle of its width,
+  starting at the end of the top start corner's arc, with `n` dashes and `n` gaps, `(L - n d) / n` between them.
+- **A border whose sides differ, on a rounded box**, carries each side's pattern on its own line, from one corner's
+  join to the next, ending on whole dashes.
+
+Photon states this in `Sdf.cs`, and `Sdf.slang` transliterates it.
+
+**What other browsers do, measured or read on 2026-12-26.** Firefox 146 spaces dots apart with a different phase and
+rounds them from 3 wide. WebKit (`GraphicsContext::dashedLinePatternWidthForStrokeWidth`) draws dashes and gaps of
+three widths and fills each corner with a square, and strokes a rounded border's path with dashes of three widths.
+So the dashes of a browser other than Chrome differ from Photon's, which CSS allows.
 
 A dash array of the author's own (the tokens format's `dashArray`, Figma's dash and gap, MAUI's
 `StrokeDashArray`) is not in this change. No design language read states one, and the web cannot write one as a
@@ -212,7 +231,9 @@ the surface (#2482's design, D8). After this a border by side is one command whe
   Chrome 159: it follows the box's radius at each of the three, stays square on a square box, and takes no room.
   For `Center` that keeps room, the padding grows by half the width.
 - A state's rule writes the state's border and the padding that holds the content still (D3).
-- A shape's hover (`WebLoweringVisitor.Graphics.cs`) reads its stroke from the state's border, which is uniform.
+- A shape's hover (`WebLoweringVisitor.Graphics.cs`) reads its stroke from the state's border, its colour and width.
+  A path's stroke is one line, so `VectorShape.Hover` refuses a border whose sides differ, whose line is not solid or
+  that states an alignment or an overlay, where the shape is built, rather than drawing part of it.
 
 The twin writes the same declarations byte for byte.
 
@@ -236,12 +257,13 @@ convention #2482 set (`ThemeShadow`):
 
 ### D9. What does not arrive, and whose it is
 
-- **Where a fill stops**: under the border, as today and as CSS's default, or at its inner edge, as WinUI's
-  `InnerBorderEdge`. That is a placement of the fill, and it is #2528's, whose patterns already have one.
+- **Where a fill stops** is not here: #2528 is in the tree, and a brush's `ClipTo` says it, the padding box being
+  what CSS calls so, inside the border the web writes as a CSS border. A centred, outside or overlaid border is an
+  outline there, so the padding box is the box itself, on Photon too.
 - **A border painted with a brush**, as Compose's `border` ("a `width`, a `brush` and a `shape`"), SwiftUI's
-  stroke ("a color or gradient") and MAUI's `Stroke` take one. When #2528's brush exists it is one member of
-  `Border`, a brush over the whole band in place of its sides' colours, which is how those three state it. A side
-  keeps a colour.
+  stroke ("a color or gradient") and MAUI's `Stroke` take one. #2528's brush exists, and a border brush is still one
+  additive member of `Border`, a brush over the whole band in place of its sides' colours, which is how those three
+  state it. A side keeps a colour.
 - **A border that follows an outline that is not a rounded rectangle**: slice 14 (#2533).
 - **The focus ring's own geometry** against an outside border: #2531, whose rings state an offset.
 - **`double`, `groove`, `ridge`, `inset`, `outset`**: CSS's and the tokens format's; no design language read
@@ -300,9 +322,19 @@ of 280 by 220 take 1.09, 1.88 and 4.47 ms on Metal and 1.02, 1.79 and 4.04 on Vu
 
 Counted in the tree: `BorderWidth =` 142 times, `BorderColor =` 119, `BorderSides =` 9, under `src` and `samples`.
 
-Not measured: Safari and Firefox, so WebKit's dashes are the slice's first task, as the issue says; dashes around a
-rounded corner; an outline in an email client; the size of `BoxStyle` with a `Border`, which is the engineer's
-first measurement of group 2.
+**The engineer's measurements, 2026-12-26**, Chromium 145.0.7632.6 and Firefox 146.0.1 headless, one device pixel a
+unit:
+
+- **Dashes around a radius of 12** run one closed pattern around the middle of the width, at 1, 2, 3, 4 and 6 wide,
+  each with the straight part's lengths.
+- **The join** in four colours is the diagonal from the outer corner to the inner one in both engines, the pixel on
+  it their average, and a bottom side of 6 on a radius of 20 is black 10 pixels above the bottom edge in both.
+- **An outline** at offsets of -4, -2 and 0 on a radius of 12 follows the radius the same way in both, the diagonal
+  through the corner crossing it where a border's does at -4, and at 0 on a square box its corner is square.
+- **The size of `BoxStyle`** before this change: 296 bytes (`ColorToken` is 28).
+
+Not measured: Safari, and an outline in an email client. WebKit's rule above is read in its source and measured on
+the delivery's Linux runner, not on this Mac, which has no WebKit installed.
 
 ## Open
 
@@ -340,6 +372,11 @@ Settled on 2026-12-21 by the epic's session, unless the owner objects:
 - SwiftUI, from each page's data:
   <https://developer.apple.com/tutorials/data/documentation/swiftui/shape/stroke(_:linewidth:antialiased:).json>,
   <https://developer.apple.com/tutorials/data/documentation/swiftui/strokestyle.json>
+- Read on 2026-12-26, Blink's dashed and dotted strokes:
+  <https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/graphics/styled_stroke_data.cc>
+- Read on 2026-12-26, WebKit's:
+  <https://github.com/WebKit/WebKit/blob/main/Source/WebCore/platform/graphics/GraphicsContext.cpp> and
+  <https://github.com/WebKit/WebKit/blob/main/Source/WebCore/rendering/paint/BorderPainter.cpp>
 
 What those pages did not say, so this design does not claim it: the order in which Compose's border modifier
 draws the content and the border, beyond that it draws both; the values of Fluent's stroke tokens, which its
