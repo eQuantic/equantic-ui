@@ -306,12 +306,25 @@ internal sealed class BoundArguments
             : JsExpr.Opaque(DefaultValue.Of(omitted.Parameter!.Type, context));
 
     /// <summary>
-    /// Whether an omitted argument is the zero of a type parameter that may be a value's, which only the closed type says:
-    /// <c>IBox&lt;T&gt; b; b.Put()</c> over <c>Put(T v = default)</c> in a generic body. The browser carries no type
-    /// arguments, so the call leaves it to the method that runs, which wrote the zero of the type it closed.
+    /// Whether an omitted argument is a zero that only a closed type says: a type parameter's that may be a value's, or a
+    /// struct's or a tuple's with one inside. <c>IBox&lt;T&gt; b; b.Put()</c> over <c>Put(T v = default)</c> in a generic
+    /// body handed null, and a <c>Pair&lt;T&gt;</c> with null in it, over the <c>0n</c> the running method wrote for the
+    /// type it closed. The browser carries no type arguments, so the call leaves it to that method. What that cannot tell
+    /// is a method that closes the type as a reference's and declares a default other than null, which C# never hands.
     /// </summary>
     private static bool IsAnOpenZero(IArgumentOperation omitted) =>
-        omitted.Value is IDefaultValueOperation { ConstantValue.HasValue: false, Type: ITypeParameterSymbol };
+        omitted.Value is IDefaultValueOperation { ConstantValue.HasValue: false, Type: { } type } && IsOpenZero(type);
+
+    private static bool IsOpenZero(ITypeSymbol type)
+    {
+        if (type is ITypeParameterSymbol parameter) return !parameter.IsReferenceType;
+        // A reference's zero is null whatever it holds, and so is a nullable's.
+        if (type is not INamedTypeSymbol { IsValueType: true } || type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
+            return false;
+        for (var at = (INamedTypeSymbol)type; at is not null; at = at.ContainingType)
+            if (at.TypeArguments.Any(IsOpenZero)) return true;
+        return false;
+    }
 
     /// <summary>
     /// A call's arguments in parameter order, with the elements a call lists for a params parameter that

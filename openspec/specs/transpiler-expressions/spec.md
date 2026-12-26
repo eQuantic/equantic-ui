@@ -2100,8 +2100,10 @@ it leaves out, in the parameter's type, a struct's zero included, so the method 
 default it declares, or none. A call of a partial method SHALL hand the default of the half that defines it, and a call
 that leaves out a caller-info parameter what C# fills it with, save the path of the caller's file (`[CallerFilePath]`),
 which is the build machine's: that parameter SHALL take its own default, so no module a page serves names a folder of the
-machine that built it. The zero of a type parameter that may be a value's is known by the closed type alone, which
-the browser does not carry, so a call in a generic body SHALL leave it to the default of the method that runs. A call through `base`, and every other call, whose method
+machine that built it. The zero of a type parameter that may be a value's, alone or inside a struct or a tuple, is
+known by the closed type alone, which the browser does not carry, so a call in a generic body SHALL leave it to the
+default of the method that runs. A method that closes the type as a reference's and declares a default other than null MAY
+answer with that default. A call through `base`, and every other call, whose method
 is the one that runs, MAY leave the argument to the method's own default. A call of a member of a .NET type SHALL hand what
 it writes.
 
