@@ -390,9 +390,8 @@ public class AppKitAccessibilityTests
         }
     }
 
-    /// <summary>What describes a node reaches its element as AppKit's help, where WebKit puts <c>aria-describedby</c>
-    /// and VoiceOver reads it after the name, and goes when nothing describes the node any more (#1920): a field's
-    /// helper, or how to sort the item a stop stands in (#1596).</summary>
+    /// <summary>A field's placeholder reaches its element beside its name, as AppKit's placeholder value, and goes when
+    /// the field has none any more (#3010).</summary>
     [MacFact]
     public void AFieldsPlaceholderReachesAppKitAsItsPlaceholderValue_AndGoesWithIt()
     {
@@ -417,6 +416,9 @@ public class AppKitAccessibilityTests
         }
     }
 
+    /// <summary>What describes a node reaches its element as AppKit's help, where WebKit puts <c>aria-describedby</c>
+    /// and VoiceOver reads it after the name, and goes when nothing describes the node any more (#1920): a field's
+    /// helper, or how to sort the item a stop stands in (#1596).</summary>
     [MacFact]
     public void ANodesDescriptionReachesAppKitAsItsHelp_AndGoesWithIt()
     {
