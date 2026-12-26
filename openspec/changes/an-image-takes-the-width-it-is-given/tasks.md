@@ -147,11 +147,10 @@ the check that proves it against the real thing.
       photograph and a filling image in a row that stretches, each from `Images`; the desktop sample's
       Studio gains the same frames with their sizes stated in C#. `assets/readme/captures.json` is followed
       if a captured screen changed
-- [ ] 9.2 The wiki, on a branch named as the pull request's: the Image page gains "Sized by layout" under
+- [x] 9.2 The wiki, on a branch named as the pull request's: the Image page gains "Sized by layout" under
       the next release's version mark, in the five languages, the older sections left as they are; Upgrading
       gains its entry (reading `image.Width.Value` and `image.Source.Location`; an image is a block and a
-      fixed one is rigid); Diagnostics gains EQ3109 and EQ4016. Written; still to correct: the Image page
-      says `EqImagesFile` moves the catalog, in five languages, and no such property is the app's
+      fixed one is rigid); Diagnostics gains EQ3109 and EQ4016
 - [x] 9.3 One ledger entry under `docs/ledger/`, citing #682; the served runtime's delta under
       `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/`, with what it bought
 - [x] 9.4 `docs/PRIOR-ART.md` gains an "Images" area with the files design.md read, and
@@ -161,12 +160,13 @@ the check that proves it against the real thing.
       (`docs/design-systems/2451-the-style-primitives-a-design-system-needs.md`) says in slice 10's rows
       what was delivered, `ImageSource` and the catalog included, and `docs/design-systems/README.md` its
       state
-- [ ] 9.5 The company site (`../equantic-web`, `origin/main`, `src/`) is searched for `Image(`, "fixed
+- [x] 9.5 The company site (`../equantic-web`, `origin/main`, `src/`) is searched for `Image(`, "fixed
       width and height" and the Image page's claims, and the pull request's body says what was found. Its
       calls give two numbers and keep compiling
-- [ ] 9.6 The follow-ups design.md's Open names are proposed to the owner as issues under #2451, never
-      started here: a picture under `Assets/` on both SDKs, the optimizer's `srcset`, a decode at the box's
-      size, `Markdown`'s `imageBuilder`, and a module per member for a catalog (`Vectors` and `Images`)
+- [x] 9.6 The follow-ups are issues, never started here: a picture under `Assets/` on both SDKs (#3069),
+      `Markdown`'s `imageBuilder` (#3070), a decode at the box's size (#3071), a filling width in a parent
+      sized by its content (#3074) and a module per member for a catalog (#3075) under #2451, and two defects of Photon met on the way, the orientation a
+      photograph states (#3072) and the filter (#3073). The optimizer's `srcset` is #683's
 - [ ] 9.7 Verify: `./scripts/check-openspec.sh`; `WikiVersionMarkTests`, `DocsSnippetTests` and
       `WikiClaimsCompile` against the wiki branch (`EQ_WIKI_DIR`); the sample's screen opened in Chromium
       and Firefox at three widths, and the desktop sample's on macOS, each looked at; then
