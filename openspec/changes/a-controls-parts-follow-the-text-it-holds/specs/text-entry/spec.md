@@ -18,6 +18,18 @@ or the type SHALL change the entry's as it changes a text's.
 - **WHEN** the entry is `TextEntry("Ada", role: TypeRole.BodyM)` in the same box
 - **THEN** it is drawn in `BodyM`
 
+### Requirement: A field of the catalog says its ink and its type
+
+A component of the catalog that draws an entry on a surface of its own SHALL state the ink of that surface and the role
+of the entry, so the text typed in it is drawn in the theme's `TextPrimary` and at the field's own size wherever the app
+puts the component, on the web and on Photon.
+
+#### Scenario: A field in a section of another ink and another type
+
+- **WHEN** a `TextInput`, a `SearchField`, a field built on one of them, a node being renamed in a `TreeView`, or the
+  find bar or the go-to of a `CodeEditor` sits in a box with a `Foreground` and a `Content.Type` of its own
+- **THEN** the text typed in it is drawn as it is outside that box, in `TextPrimary` and in the field's role
+
 ### Requirement: A field may draw its entry's placeholder itself
 
 A `TextEntry` whose `DrawsPlaceholder` is false SHALL draw no placeholder and SHALL still announce its `Placeholder`
