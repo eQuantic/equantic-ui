@@ -145,6 +145,7 @@ public class StructWritesItsStorageConformanceTests
             public readonly void Bump() { Zero.Value += 10; }
             public int Mixed() { Bump(); Value++; return Value; }
             public void Local() { Value++; void Add() { Zero.Value += 10; } Add(); Value++; }
+            public void Handed() { Value++; void Add() { Zero.Value += 10; } Holder.Then = Add; Value++; }
             public void ByRef() { Value++; Add(ref Holder.Both.Left.Value); Value++; }
             public void ByRefWhole() { Value++; Give(ref Holder.Both.Left); Value++; }
             private static void Add(ref int value) { value += 10; }
@@ -170,7 +171,7 @@ public class StructWritesItsStorageConformanceTests
         }
         public static class Slots { public static Slot<int> Ints; }
         public struct Pair { public Cell Left; public Cell Right; }
-        public class Holder { public static Pair Both; public Cell Own; }
+        public class Holder { public static Pair Both; public static Action? Then; public Cell Own; }
         public static class Reads
         {
             public static int Outer(in Cell cell) => cell.Outer() * 1000 + Cell.Zero.Value;
@@ -192,6 +193,7 @@ public class StructWritesItsStorageConformanceTests
             ("a readonly member that calls one, of another value", "Cell.Zero = new Cell { Value = 1 }; var own = Cell.Zero; return own.Outer() * 1000 + own.Value * 100 + Cell.Zero.Value;"),
             ("a member that calls a readonly one", "Cell.Zero = new Cell { Value = 1 }; var own = Cell.Zero; return Cell.Zero.Mixed() * 1000 + own.Value * 100 + Cell.Zero.Value;"),
             ("a local function", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.Local(); return Cell.Zero.Value;"),
+            ("a local function handed on", "Cell.Zero = new Cell { Value = 1 }; Cell.Zero.Handed(); var kept = Cell.Zero; Holder.Then!(); return kept.Value * 100 + Cell.Zero.Value;"),
             ("a member handed by reference, of a value a value holds", "Holder.Both = new Pair { Left = new Cell { Value = 1 } }; Holder.Both.Left.ByRef(); return Holder.Both.Left.Value;"),
             ("a value a value holds, handed by reference", "Holder.Both = new Pair { Left = new Cell { Value = 1 } }; Holder.Both.Left.ByRefWhole(); return Holder.Both.Left.Value;"),
             ("a static of a generic type", "Slot<int>.At = new Slot<int> { Count = 1 }; Slot<int>.At.Up(7); return Slot<int>.At.Count * 10 + Slot<int>.At.Value;"),
