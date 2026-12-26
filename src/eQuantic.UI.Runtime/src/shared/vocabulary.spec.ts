@@ -7,6 +7,7 @@ import { WebFrame } from './web-frame-node';
 import { ColorToken, CornerRadii, EdgeInsets, SizeValue, WebContent } from './value-types';
 import { Avatar } from './components/Avatar';
 import { ComponentContext } from './photon-context';
+import { hydrate, type HydrationSpec } from '../utils/hydrate';
 
 describe('vocabulary value types', () => {
   it('normalizes raw numbers to fixed sizes (the C# implicit float→SizeValue)', () => {
@@ -170,6 +171,15 @@ describe('WebFrame content', () => {
   it('keeps the content it is given', () => {
     expect(new WebFrame(WebContent.url('/x'), 'X').content).toEqual(WebContent.url('/x'));
     expect(new WebFrame(WebContent.document('<p>a</p>'), 'A').content.isInline).toBe(true);
+  });
+
+  // The C# keeps the text in a private field, which the wire does not write: it writes `Value`, which the twin holds.
+  it('is made again from what the server writes of it', () => {
+    const wire = { value: '<p>a</p>', isInline: true };
+    const content = hydrate(wire, { of: WebContent, members: {} } as unknown as HydrationSpec);
+
+    expect(content).toBeInstanceOf(WebContent);
+    expect(content).toEqual(WebContent.document('<p>a</p>'));
   });
 
   // The factory hands every parameter over, the ones a page left out as undefined.

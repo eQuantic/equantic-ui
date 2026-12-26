@@ -497,6 +497,57 @@ public class HostHandTests
             .Reported.Should().BeEmpty();
 
     /// <summary>
+    /// A struct and a record are data whatever they keep, so nothing holds one back, and the browser makes it again from what
+    /// it shows. A <c>SheetValue</c> kept its text in a private field its <c>Text</c> was computed from, so the text a page
+    /// loaded arrived and nothing took it (#3001). So what one keeps is what it shows: each store is an automatic property's,
+    /// or a property's that a setter fills, which is the way the browser gives it back. The few that keep more are below, each
+    /// with what brings it back or why no page loads it.
+    /// </summary>
+    [Fact]
+    public void AValueOfTheContract_ShowsAllItKeeps()
+    {
+        var values = TypesOfTheContract().Where(type => type.TypeKind == TypeKind.Struct || type.IsRecord).ToList();
+        values.Should().HaveCountGreaterThan(80).And.Contain(type => type.Name == "SheetValue");
+
+        var kept = values.SelectMany(type => KeptFromTheWire(type).Select(name => $"{NameOf(type)}.{name}")).ToList();
+        var listed = KeepingMore.SelectMany(one => one.Stores).ToList();
+        kept.Except(listed).Should().BeEmpty("the browser makes a value again from what it shows, and gives nothing back to these");
+        listed.Except(kept).Should().BeEmpty("the list names what is there, and only shrinks");
+    }
+
+    private static readonly (string Why, string[] Stores)[] KeepingMore =
+    [
+        ("a public property answers it, and its setter fills it with what it was given once it has checked it",
+        [
+            "eQuantic.UI.Primitives.BoxStyle._collapsed", "eQuantic.UI.Primitives.BoxStyle._patterns",
+            "eQuantic.UI.Primitives.ContentStyle._iconSize", "eQuantic.UI.Primitives.VectorShape._hover",
+        ]),
+        ("the wire writes a token by its legs, and each side reads them back (EqJson)",
+        [
+            "eQuantic.UI.Primitives.ColorToken._mediumDark", "eQuantic.UI.Primitives.ColorToken._mediumLight",
+            "eQuantic.UI.Primitives.ColorToken._moreDark", "eQuantic.UI.Primitives.ColorToken._moreLight",
+        ]),
+        ("the stops are the constructor's, which Stops answers and the twin holds, and the rest is computed from them",
+        [
+            "eQuantic.UI.Primitives.OpacityGradient._resolved", "eQuantic.UI.Primitives.OpacityGradient._stops",
+        ]),
+        ("the twin holds the members the wire writes, which each of them shows",
+        [
+            "eQuantic.UI.Primitives.ThemeColor._node", "eQuantic.UI.Primitives.TileLength._given",
+            "eQuantic.UI.Primitives.WebContent._value",
+        ]),
+        ("a formula's function is the code that computes it, which no wire carries, so each side makes its own catalogue",
+        [
+            "eQuantic.UI.Sheet.Formulas.FormulaFunction.LocalName", "eQuantic.UI.Sheet.Formulas.FormulaFunction.MeasuresArrays",
+            "eQuantic.UI.Sheet.Formulas.FormulaFunction.Placed", "eQuantic.UI.Sheet.Formulas.FormulaFunction.ShapedLikeFirst",
+        ]),
+        ("a scope one build opens and closes, which no page keeps",
+        [
+            "eQuantic.UI.Primitives.ComponentBoundary.Expansion._entered", "eQuantic.UI.Primitives.ComponentBoundary.Expansion._restore",
+        ]),
+    ];
+
+    /// <summary>
     /// The rule reads what a type declares in public, since a compilation reads no more of a referenced assembly. What
     /// makes a class a hand is what it keeps in private, which the wire cannot say and the browser's copy would lack,
     /// so every class of the contract is read whole here, from what each project built: one that keeps something in
@@ -588,10 +639,12 @@ public class HostHandTests
         new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, metadataImportOptions: MetadataImportOptions.All)));
 
     private static IEnumerable<INamedTypeSymbol> ClassesOfTheContract() =>
+        TypesOfTheContract().Where(type => type is { TypeKind: TypeKind.Class, IsStatic: false, IsRecord: false });
+
+    private static IEnumerable<INamedTypeSymbol> TypesOfTheContract() =>
         ContractReferences.Value.Select(Contract.Value.GetAssemblyOrModuleSymbol).OfType<IAssemblySymbol>()
             .Where(assembly => ContractAssemblies.SurfaceOf(assembly) == SurfaceClass.Contract)
-            .SelectMany(assembly => TypesIn(assembly.GlobalNamespace))
-            .Where(type => type is { TypeKind: TypeKind.Class, IsStatic: false, IsRecord: false });
+            .SelectMany(assembly => TypesIn(assembly.GlobalNamespace));
 
     private static IEnumerable<INamedTypeSymbol> TypesIn(INamespaceOrTypeSymbol space) =>
         space.GetMembers().OfType<INamespaceOrTypeSymbol>().SelectMany(member => member switch
@@ -605,6 +658,19 @@ public class HostHandTests
         Bases(type).Where(at => at.ContainingAssembly.Name.StartsWith("eQuantic", StringComparison.Ordinal))
             .Any(at => at.GetMembers().OfType<IFieldSymbol>().Any(field => field is { IsStatic: false, IsConst: false, DeclaredAccessibility: not Accessibility.Public }
                 && !(StoreOf(field) is { } name && at.GetMembers(name).OfType<IPropertySymbol>().Any(property => property.GetMethod?.DeclaredAccessibility == Accessibility.Public))));
+
+    /// <summary>What a value declares and keeps that no name of the wire fills: a field that is no property's store, and the
+    /// store of a property no reader sees, or of one that answers what it makes of the store and has no setter.</summary>
+    private static IEnumerable<string> KeptFromTheWire(INamedTypeSymbol type) =>
+        from field in type.GetMembers().OfType<IFieldSymbol>()
+        where field is { IsStatic: false, IsConst: false, DeclaredAccessibility: not Accessibility.Public }
+        let name = StoreOf(field)
+        where name is null || !type.GetMembers(name).OfType<IPropertySymbol>().Any(property =>
+            property.GetMethod is { DeclaredAccessibility: Accessibility.Public } getter && (property.SetMethod is not null || IsAutomatic(getter)))
+        select name ?? field.Name;
+
+    private static bool IsAutomatic(IMethodSymbol getter) =>
+        getter.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == "CompilerGeneratedAttribute");
 
     private static IEnumerable<INamedTypeSymbol> Bases(INamedTypeSymbol type)
     {
