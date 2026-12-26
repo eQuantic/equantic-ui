@@ -120,7 +120,7 @@ public static class MaterialButtons
     {
         Foreground = ColorRole.TextSecondary,
         Border = Outline,
-        Hover = new PartDiff { Background = ColorRole.TextSecondary.WithOpacity(Hover) },
+        Hover = new PartDiff { Background = ColorRole.TextSecondary.WithOpacity(Hover), Transition = IntoHover },
         Focus = new PartDiff { Background = ColorRole.TextSecondary.WithOpacity(Focus), Transition = IntoFocus },
         Pressed = new PartDiff { Background = ColorRole.TextSecondary.WithOpacity(Pressed) },
         Disabled = new PartDiff
@@ -140,7 +140,7 @@ public static class MaterialButtons
     {
         Foreground = ThemeColor.Of(ColorRole.Base, Variant.Primary),
         Padding = EdgeInsets.Symmetric(12, 0),
-        Hover = new PartDiff { Background = ThemeColor.Of(ColorRole.Base, Variant.Primary).WithOpacity(Hover) },
+        Hover = new PartDiff { Background = ThemeColor.Of(ColorRole.Base, Variant.Primary).WithOpacity(Hover), Transition = IntoHover },
         Focus = new PartDiff { Background = ThemeColor.Of(ColorRole.Base, Variant.Primary).WithOpacity(Focus), Transition = IntoFocus },
         Pressed = new PartDiff { Background = ThemeColor.Of(ColorRole.Base, Variant.Primary).WithOpacity(Pressed) },
         Disabled = new PartDiff
