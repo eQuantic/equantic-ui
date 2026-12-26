@@ -27,7 +27,7 @@ public class ALongFilesPageTests
         (node.TextContent?.Contains("compute", StringComparison.Ordinal) == true ? 1 : 0) + node.Children.Sum(Lines);
 
     private static int Written(string kind, int lines) =>
-        Lines(WebRealizer.Lower(Page(kind, lines), PhotonTheme.Instance, 1f, new StyleSink()).Render());
+        Lines(WebRealizer.Lower(Page(kind, lines), PhotonTheme.Instance, TypeScale.None, new StyleSink()).Render());
 
     [Theory]
     [InlineData("fill", 280)]
