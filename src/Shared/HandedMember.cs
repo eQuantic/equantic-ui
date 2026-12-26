@@ -2,18 +2,14 @@ using Microsoft.CodeAnalysis;
 
 namespace eQuantic.UI;
 
-/// <summary>What the parent of a component hands it under one name of its twin (<see cref="HandedMembers"/>).</summary>
-/// <param name="name">The twin's name.</param>
+/// <summary>A member of a component its parent hands it (<see cref="HandedMembers"/>).</summary>
+/// <param name="member">The field, the property or the primary constructor's parameter.</param>
 /// <param name="isLoaded">Whether the component's code on the server writes it too, or may (<see cref="ServerWrites"/>).</param>
-/// <param name="members">The members that hold it: one, unless a type and its base each declare one of the name.</param>
-internal readonly struct HandedMember(string name, bool isLoaded, IReadOnlyList<ISymbol> members)
+internal readonly struct HandedMember(ISymbol member, bool isLoaded)
 {
-    /// <summary>The twin's name.</summary>
-    public string Name { get; } = name;
+    /// <summary>The field, the property or the primary constructor's parameter.</summary>
+    public ISymbol Member { get; } = member;
 
     /// <summary>Whether the component's code on the server writes it too, or may (<see cref="ServerWrites"/>).</summary>
     public bool IsLoaded { get; } = isLoaded;
-
-    /// <summary>The members that hold it: one, unless a type and its base each declare one of the name.</summary>
-    public IReadOnlyList<ISymbol> Members { get; } = members;
 }

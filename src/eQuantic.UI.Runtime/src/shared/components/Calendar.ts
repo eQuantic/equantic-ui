@@ -23,13 +23,6 @@ export class Calendar extends StatefulComponent {
 
     constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, style: any = null, firstDayOfWeek: any = null, label: any = null, props?: any) {
         super();
-        if (selected !== undefined) this.selected = selected;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (min !== undefined) this.min = min;
-        if (max !== undefined) this.max = max;
-        if (style !== undefined) this.style = style;
-        if (firstDayOfWeek !== undefined) this.firstDayOfWeek = firstDayOfWeek;
-        if (label !== undefined) this.label = label;
         this.selected = selected;
         this.onChanged = onChanged;
         this.min = min;

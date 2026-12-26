@@ -43,6 +43,7 @@
         <Compile Include="../Shared/HandedMembers.cs" Link="Shared/HandedMembers.cs" />
         <Compile Include="../Shared/MemberWrites.cs" Link="Shared/MemberWrites.cs" />
         <Compile Include="../Shared/ServerWrites.cs" Link="Shared/ServerWrites.cs" />
+        <Compile Include="../Shared/RuntimeAssemblyNames.cs" Link="Shared/RuntimeAssemblyNames.cs" />
         <Compile Include="../Shared/ResourceShape.cs" Link="Shared/ResourceShape.cs" />
         <!-- What a theme's record may hold and which calls read one (#2464): the analyzer both SDKs carry asks the
              same, so a record eqc lowers a read of is refused for the reason the build gave. -->

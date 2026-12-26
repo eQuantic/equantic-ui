@@ -175,17 +175,35 @@ public class HydrationMapManifestTests
     }
 
     /// <summary>The members the manifest of <paramref name="project"/> says <paramref name="component"/>'s parent hands it,
-    /// by the names of its twin.</summary>
+    /// by the slots of its twin: an override's store names its type, and so does a captured parameter a base has a member of
+    /// the name of (#2772).</summary>
     private static string[] HandedIn(Compilation project, string component)
     {
         var entries = project.Assembly.GetAttributes().Where(entry => Of(entry, 0).Split('.', '+')[^1] == component).ToList();
-        var stores = entries.Where(entry => entry.AttributeClass!.Name == nameof(HydratedMemberAttribute)
-                && entry.ConstructorArguments[3].Value is (int)HydratedMemberKind.BackingField)
-            .Select(entry => Of(entry, 2)).ToHashSet();
+        var kinds = entries.Where(entry => entry.AttributeClass!.Name == nameof(HydratedMemberAttribute))
+            .ToDictionary(entry => (Of(entry, 1), Of(entry, 2)), entry => (HydratedMemberKind)(int)entry.ConstructorArguments[3].Value!);
         return [.. entries.Where(entry => entry.AttributeClass!.Name == nameof(HandedMemberAttribute))
-            .Select(entry => Of(entry, 2))
-            .Select(member => (stores.Contains(member) ? "$" : "") + char.ToLowerInvariant(member[0]) + member[1..])
+            .Select(entry => Slot(Of(entry, 1), Of(entry, 2)))
             .Distinct().Order(StringComparer.Ordinal)];
+
+        string Slot(string declaring, string member)
+        {
+            var type = project.GetTypeByMetadataName(declaring)!;
+            var name = char.ToLowerInvariant(member[0]) + member[1..];
+            return kinds.TryGetValue((declaring, member), out var kind) ? kind switch
+            {
+                HydratedMemberKind.BackingField => "$" + name + (type.GetMembers(member).Single().IsOverride ? "$" + type.Name : ""),
+                HydratedMemberKind.CapturedParameter when IsInherited(type, member) => name + "$" + type.Name,
+                _ => name,
+            } : name;
+        }
+
+        static bool IsInherited(INamedTypeSymbol type, string member)
+        {
+            for (var holder = type.BaseType; holder is not null; holder = holder.BaseType)
+                if (holder.GetMembers().Any(held => held.Name.Equals(member, StringComparison.OrdinalIgnoreCase))) return true;
+            return false;
+        }
 
         static string Of(AttributeData entry, int at) => (string)entry.ConstructorArguments[at].Value!;
     }
@@ -478,7 +496,7 @@ public class HydrationMapManifestTests
 
     [Fact]
     public void AnAbstractPropertyItsBaseLoads_IsNamed() =>
-        Assert.Equal(["price"], Named("$loads", "public override decimal Price { get; set; } public string Symbol { get; set; } = \"\";", """
+        Assert.Equal(["$price$Quote"], Named("$loads", "public override decimal Price { get; set; } public string Symbol { get; set; } = \"\";", """
             public abstract class Row : StatelessComponent
             {
                 public abstract decimal Price { get; set; }
@@ -649,6 +667,51 @@ public class HydrationMapManifestTests
 
         Assert.Equal(["editor"], NamesOf(twin, "$handed"));
         Assert.Contains("return { _lines: 'declared' };", twin);
+    }
+
+    [Fact]
+    public void WhatAParentHands_IsNamedByTheSlotTheInstanceHoldsItIn()
+    {
+        // `title` is a member of the base, and `Kind` one it overrides, so each of the two is held in a slot of the
+        // type's own (#2772). Named by its C# name, the parameter was taken for the server's, and what the parent
+        // handed next was lost.
+        var twin = GeneratedTwin("""
+            using System;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace Shop;
+
+            public abstract class Shell(string title) : StatelessComponent
+            {
+                public string Title { get; } = title;
+                public virtual string Kind { get; set => field = value.Trim(); } = "";
+            }
+
+            public sealed class Home(string title) : Shell("Shop"), IServerPrefetch
+            {
+                public override string Kind { get; set => field = value.ToUpperInvariant(); } = "";
+                private int _visits;
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    _visits = 3;
+                    title = title.Trim();
+                    return Task.CompletedTask;
+                }
+
+                public override VisualNode Build(ComponentContext context) => new Text($"{title} {Title} {Kind} {_visits}", TypeRole.BodyM);
+            }
+            """, "Home");
+
+        Assert.Equal(["$kind", "$kind$Home", "title", "title$Home"], NamesOf(twin, "$handed"));
+        Assert.Equal(["title$Home"], NamesOf(twin, "$loads"));
+        // Each by the name its value crosses under.
+        var map = twin[twin.IndexOf("$hydration", StringComparison.Ordinal)..];
+        map = map[..map.IndexOf(';')];
+        Assert.All(NamesOf(twin, "$handed"), name => Assert.Contains($" {name}: ", map));
     }
 
     [Fact]

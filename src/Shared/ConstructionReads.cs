@@ -206,5 +206,5 @@ internal sealed class ConstructionReads
         && (value.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
             .Any(name => model.GetSymbolInfo(name).Symbol is ILocalSymbol
                 or IParameterSymbol { ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.PropertySet } })
-        || _chain.MembersIn(value, model).Any(member => IsFed(member) || member is IPropertySymbol property && _chain.StoreOf(property) is null));
+        || _chain.MembersIn(value, model).Any(member => IsFed(member) || member is IPropertySymbol property && !ComponentChain.KeepsAStore(property)));
 }

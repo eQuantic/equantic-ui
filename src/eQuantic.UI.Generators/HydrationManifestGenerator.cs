@@ -260,14 +260,13 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
     private static List<(string Declaring, string Member)> Handed(
         INamedTypeSymbol symbol, IReadOnlyCollection<ISymbol> unread, Compilation compilation, System.Threading.CancellationToken token)
     {
-        var captured = new HashSet<string>(System.StringComparer.Ordinal);
+        var captured = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         for (var type = symbol; type is not null && type.IsDeclaredIn(compilation); type = type.BaseType)
             foreach (var parameter in CapturedParameters(type, compilation, token))
-                if (!Excluded(parameter.Type) && !unread.Contains(parameter, SymbolEqualityComparer.Default)) captured.Add(TwinName.Of(parameter.Name));
+                if (!Excluded(parameter.Type) && !unread.Contains(parameter, SymbolEqualityComparer.Default)) captured.Add(parameter.OriginalDefinition);
 
-        return HandedMembers.Of(symbol, captured, compilation, declared => declared.SourceIn(compilation))
-            .SelectMany(handed => handed.Members)
-            .Select(member => (DeclaringName(member), member.Name))
+        return HandedMembers.Of(symbol, captured.Contains, compilation, declared => declared.SourceIn(compilation))
+            .Select(handed => (DeclaringName(handed.Member), handed.Member.Name))
             .ToList();
     }
 
@@ -283,8 +282,7 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
     private static string KindOf(ISymbol storage) => storage switch
     {
         IParameterSymbol => "CapturedParameter",
-        IPropertySymbol property when ComponentChain.KeepsAStore(property)
-            && ComponentChain.IsReadThroughField(property.DeclaringSyntaxReferences) => "BackingField",
+        IPropertySymbol property when ComponentChain.KeepsItsOwnStore(property, property.DeclaringSyntaxReferences) => "BackingField",
         IPropertySymbol => "Property",
         _ => "Field",
     };

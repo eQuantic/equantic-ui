@@ -31,29 +31,27 @@ internal sealed class ComponentChain
     /// <summary>The declarations of <paramref name="symbol"/>.</summary>
     public IEnumerable<SyntaxReference> DeclarationsOf(ISymbol symbol) => _declarationsOf(symbol);
 
-    /// <summary>
-    /// The slot the twin keeps an auto-property's value in, or null for a property that keeps none: the
-    /// property's name, or its store's where its accessors read it through <c>field</c>, which is what
-    /// the hydration manifest says of one (<c>HydratedMemberKind.BackingField</c>).
-    /// </summary>
-    public string? StoreOf(IPropertySymbol property)
-    {
-        if (!KeepsAStore(property)) return null;
-        return IsReadThroughField(DeclarationsOf(property)) ? TwinName.BackingSlot(property.Name) : TwinName.Of(property.Name);
-    }
-
     /// <summary>Whether the compiler declares a field that keeps <paramref name="property"/>'s value.</summary>
     public static bool KeepsAStore(IPropertySymbol property) =>
         property.ContainingType.GetMembers().OfType<IFieldSymbol>().Any(field =>
             field.IsImplicitlyDeclared && SymbolEqualityComparer.Default.Equals(field.AssociatedSymbol, property));
 
-    /// <summary>Whether a property that keeps a store, declared in <paramref name="declarations"/>, has accessors of its own,
-    /// which read or write it through C#'s <c>field</c>.</summary>
-    public static bool IsReadThroughField(IEnumerable<SyntaxReference> declarations) =>
-        declarations.Select(reference => reference.GetSyntax())
+    /// <summary>
+    /// Whether the twin keeps a property's value in a store of its own, beside its name (eqc's
+    /// <c>PropertyStore.KeepsAStore</c>), which the hydration manifest says of one with
+    /// <c>HydratedMemberKind.BackingField</c>: it has a field the compiler declares, and either accessors of its own that
+    /// read or write it, through C#'s <c>field</c>, or an auto-property's that a derived type can override. That one's
+    /// getter and setter are the most derived type's: carried through them, a base's title crossed as the title of the page
+    /// that overrides it, and was adopted through its setter a second time (#2772).
+    /// </summary>
+    /// <param name="property">The property.</param>
+    /// <param name="declarations">Where it is declared, as the caller reads a symbol's source.</param>
+    public static bool KeepsItsOwnStore(IPropertySymbol property, IEnumerable<SyntaxReference> declarations) =>
+        KeepsAStore(property)
+        && (property.IsVirtual || property.IsOverride || declarations.Select(reference => reference.GetSyntax())
             .OfType<PropertyDeclarationSyntax>()
             .Any(declaration => declaration.ExpressionBody is not null
-                || declaration.AccessorList?.Accessors.Any(a => a.Body is not null || a.ExpressionBody is not null) == true);
+                || declaration.AccessorList?.Accessors.Any(a => a.Body is not null || a.ExpressionBody is not null) == true));
 
     /// <summary>Where <paramref name="type"/> stands in the chain, or -1.</summary>
     public int IndexOf(INamedTypeSymbol? type)
