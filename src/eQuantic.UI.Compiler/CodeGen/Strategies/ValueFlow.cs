@@ -49,7 +49,7 @@ public static class ValueFlow
                 : StringConversion.ToDotNetString(node, translated, context);
         }
 
-        if (operation.Parent is not IConversionOperation { IsImplicit: true } conversion) return translated;
+        if (operation.Parent is not IConversionOperation { IsImplicit: true } conversion) return Tested(operation, translated, context);
         if (!ReferenceEquals(conversion.Operand, operation)) return translated;
 
         // TWO CHARS COMPARED stay characters. C# promotes both to int and compares the code units;
@@ -68,9 +68,30 @@ public static class ValueFlow
             conversion = outer;
             settled = Convert(conversion, node, settled, context);
         }
-        return conversion is { OperatorMethod: { ReturnType.SpecialType: SpecialType.System_String } toText } && FlowsIntoText(conversion)
+        var given = conversion is { OperatorMethod: { ReturnType.SpecialType: SpecialType.System_String } toText } && FlowsIntoText(conversion)
             ? StringConversion.OfConverted(toText, conversion.Operand.Type, settled)
             : settled;
+        return Tested(conversion, given, context);
+    }
+
+    /// <summary>
+    /// A value C# asks for its truth, a condition's, through its type's own <c>operator true</c> (#2898), which is the call of
+    /// that operator. The bound tree shows it around the condition of an <c>if</c>, a loop, a conditional and a
+    /// <c>when</c> alike, and the value was JavaScript's truth of an object: always true.
+    /// </summary>
+    private static JsExpr Tested(IOperation value, JsExpr translated, ConversionContext context) =>
+        TruthOf(value) is { OperatorMethod: { } method } test
+            ? UserDefinedOperators.Unary(method, "true", translated, test.IsLifted, context) ?? translated
+            : translated;
+
+    /// <summary>The test C# makes of <paramref name="value"/>'s truth through an operator its type declares, past the implicit
+    /// conversions around it, or null where nothing asks it. No syntax says it: a default member of a generic interface asks
+    /// here too, whose copy in a class cannot call the interface's operator (<see cref="DefaultInterfaceMembers"/>).</summary>
+    internal static IUnaryOperation? TruthOf(IOperation? value)
+    {
+        while (value?.Parent is IConversionOperation { IsImplicit: true } outer && ReferenceEquals(outer.Operand, value)) value = outer;
+        return value?.Parent is IUnaryOperation { OperatorKind: UnaryOperatorKind.True, OperatorMethod: not null } test
+            && ReferenceEquals(test.Operand, value) ? test : null;
     }
 
     /// <summary>Whether this conversion is one side of a comparison whose BOTH sides are chars.</summary>
