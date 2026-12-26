@@ -332,9 +332,9 @@ same parameter's name, an actual value where .NET's has one, and the same messag
 constructor, an object initializer, a `with` expression or a static method. An argument SHALL be refused though an object
 initializer sets the same member after it, since C# runs the constructor first.
 
-#### Scenario: A size off the scale
+#### Scenario: A size below zero
 
-- **WHEN** a component's browser-side code catches `ArgumentException` around `new Icon(Icons.Search, 18.5f)`
+- **WHEN** a component's browser-side code catches `ArgumentException` around `new Icon(Icons.Search, -0.5f)`
 - **THEN** the clause takes it, as in .NET, where a `RangeError` went past it
 
 #### Scenario: A value the exception states
@@ -360,5 +360,5 @@ initializer sets the same member after it, since C# runs the constructor first.
 
 #### Scenario: A type that refused nothing
 
-- **WHEN** it evaluates `new Spinner(18)`
-- **THEN** it throws the `ArgumentOutOfRangeException` .NET throws, where a spinner of 18 was drawn after hydration
+- **WHEN** it evaluates `new Spinner(-1)`
+- **THEN** it throws the `ArgumentOutOfRangeException` .NET throws, where a spinner was built

@@ -36,7 +36,8 @@ that draws them SHALL draw them at that size.
 
 An icon's size that is zero, negative, `NaN` or infinite SHALL be refused when the `Icon`, the `Spinner` or the
 `ContentStyle` is built, in C# and in the browser alike, with an `ArgumentOutOfRangeException` that names the argument
-and holds the size, and says `An icon's size is a finite number of dp above zero.`
+and holds the size, and says `An icon's size is a finite number of dp above zero.` A `Vector` SHALL refuse a size that is
+no size, and a height that is negative, `NaN` or infinite, the same way on both sides.
 
 #### Scenario: Zero
 
@@ -47,6 +48,11 @@ and holds the size, and says `An icon's size is a finite number of dp above zero
 
 - **WHEN** the runtime's `Spinner` is built with `-1`
 - **THEN** it throws the same message naming -1
+
+#### Scenario: A vector of no size
+
+- **WHEN** code builds `new Vector(Icons.Search, float.NaN)`
+- **THEN** it throws in C# and in the browser alike, where both built it
 
 ### Requirement: Material's icons are 18 dp where Material states 18
 

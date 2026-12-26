@@ -11,12 +11,12 @@ when it has one. A value known only when the code runs, a default the parameter 
 a `params` array SHALL NOT be reported. Every factory parameter that mirrors a constructor parameter
 SHALL carry the same mark and words. `Icon`'s `size` SHALL carry no mark: any size above zero is one.
 
-#### Scenario: An icon off the scale
+#### Scenario: An icon of any size
 
 - **WHEN** an app's code writes `Icon(Icons.Search, 18)` or `new Icon(Icons.Search, 22.5f)`
 - **THEN** nothing is reported: any size above zero is an icon's
 
-#### Scenario: A step of the scale, written any way
+#### Scenario: An icon of a named size, written any way
 
 - **WHEN** the size is `20`, `16`, `(float)32d`, `IconSize.Lg`, omitted, or a variable
 - **THEN** nothing is reported

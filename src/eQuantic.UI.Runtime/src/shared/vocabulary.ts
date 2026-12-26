@@ -2300,8 +2300,8 @@ export class Vector extends VisualNode {
     config?: EqConfig,
   ) {
     super();
-    if (size <= 0) throw refused('size', 'A vector needs a positive size.');
-    if (height < 0) throw refused('height', "A vector's height cannot be negative.");
+    if (!Number.isFinite(size) || size <= 0) throw refused('size', 'A vector needs a positive size.');
+    if (!Number.isFinite(height) || height < 0) throw refused('height', "A vector's height cannot be negative.");
     this.glyph = glyph;
     this.size = size;
     this.height = height > 0 ? height : size;

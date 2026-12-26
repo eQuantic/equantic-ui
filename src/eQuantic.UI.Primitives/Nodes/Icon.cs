@@ -84,9 +84,9 @@ public sealed class Vector : VisualNode
     public Vector(IconGlyph glyph, float size, ColorToken? color = null, string? label = null,
         float height = 0)
     {
-        if (size <= 0)
+        if (!float.IsFinite(size) || size <= 0)
             throw new ArgumentOutOfRangeException(nameof(size), "A vector needs a positive size.");
-        if (height < 0)
+        if (!float.IsFinite(height) || height < 0)
             throw new ArgumentOutOfRangeException(nameof(height), "A vector's height cannot be negative.");
         Glyph = glyph;
         Size = size;

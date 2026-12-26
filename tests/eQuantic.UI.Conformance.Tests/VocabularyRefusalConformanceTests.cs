@@ -55,7 +55,10 @@ public class VocabularyRefusalConformanceTests
     [InlineData("new ContentStyle { IconSize = 18 }")]
     [InlineData("new ContentStyle { IconSize = 0 }")]
     [InlineData("new Vector(Icons.Search, 0)")]
+    [InlineData("new Vector(Icons.Search, float.NaN)")]
+    [InlineData("new Vector(Icons.Search, float.PositiveInfinity)")]
     [InlineData("new Vector(Icons.Search, 13, height: -1)")]
+    [InlineData("new Vector(Icons.Search, 13, height: float.NaN)")]
     [InlineData("new Vector(Icons.Search, 13)")]
     // ---- the shares of a line ----
     [InlineData("new Flexible(new Text(\"a\"), -1)")]

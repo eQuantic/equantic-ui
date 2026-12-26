@@ -20,6 +20,6 @@
 
 ## 4. Proof and documentation
 
-- [x] 4.1 The suites on the Linux runner, both ways: the raster keyed without its size and the twin still refusing 18
-      each fail a named test
+- [x] 4.1 The classes the change reaches on this Mac, both ways: eight wrong versions, the raster keyed without its size and
+      the twin still refusing 18 among them, each fail a named test. The whole suites are the pull request's CI
 - [x] 4.2 The served runtime's delta, the ledger entry, this repository's Markdown, the plan's section
