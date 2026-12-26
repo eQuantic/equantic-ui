@@ -32,7 +32,8 @@ public sealed class SliverAppBar : Sliver
     private const float TitleBottom = 16;
 
     /// <param name="title">The bar's title, the screen's name: any node, set as <see cref="AppBar"/> sets its title, in the
-    /// slot's title look and as the screen's level-1 heading, a <see cref="MergeSemantics"/> around it.</param>
+    /// slot's title look and as one heading, the screen's level 1 unless <paramref name="headingLevel"/> says another, a
+    /// <see cref="MergeSemantics"/> around it.</param>
     /// <param name="leading">The slot before the title, a back button by convention.</param>
     /// <param name="actions">What stands at the end of the toolbar.</param>
     /// <param name="flexibleSpace">The background, and how the title and the background move as the bar collapses; with
@@ -43,9 +44,12 @@ public sealed class SliverAppBar : Sliver
     /// <param name="pinned">Whether the bar stays at the viewport's start once collapsed.</param>
     /// <param name="style">This bar's own look, laid over the theme's <see cref="IAppTheme.Navigation"/> slot with
     /// <see cref="NavigationTheme.Merge"/>.</param>
-    /// <exception cref="ArgumentOutOfRangeException">An <paramref name="expandedHeight"/> below zero, or not a number.</exception>
+    /// <param name="headingLevel">The level of the heading the title is, 1 to 6, as <see cref="AppBar"/> takes it.</param>
+    /// <exception cref="ArgumentOutOfRangeException">An <paramref name="expandedHeight"/> below zero, or not a number, or a
+    /// <paramref name="headingLevel"/> outside 1 to 6.</exception>
     public SliverAppBar(VisualNode? title = null, VisualNode? leading = null, IReadOnlyList<VisualNode>? actions = null,
-        FlexibleSpaceBar? flexibleSpace = null, float expandedHeight = 0, bool pinned = false, NavigationTheme? style = null)
+        FlexibleSpaceBar? flexibleSpace = null, float expandedHeight = 0, bool pinned = false, NavigationTheme? style = null,
+        int headingLevel = 1)
     {
         // Compared so that NaN, which is greater than nothing and less than nothing, is refused as well: it would make the
         // bar's height and the extent it collapses by NaN, and the view's arithmetic with them.
@@ -58,6 +62,7 @@ public sealed class SliverAppBar : Sliver
         ExpandedHeight = expandedHeight;
         Pinned = pinned;
         Style = style;
+        HeadingLevel = NavigationToolbar.Level(headingLevel);
     }
 
     public VisualNode? Title { get; }
@@ -77,6 +82,9 @@ public sealed class SliverAppBar : Sliver
     /// <summary>This bar's own look, laid over the theme's navigation slot.</summary>
     public NavigationTheme? Style { get; }
 
+    /// <summary>The level of the heading the title is, 1 to 6: 1, the screen's own, unless the bar was given another.</summary>
+    public int HeadingLevel { get; }
+
     public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context)
     {
         var toolbar = ToolbarHeight(Slot(context));
@@ -93,7 +101,7 @@ public sealed class SliverAppBar : Sliver
         if (geometry.LastBuilt < geometry.FirstBuilt) return SliverPersistentHeader.Gap(height);
 
         var theme = context.Theme;
-        var toolbar = new NavigationToolbar(theme, slot, Leading, Actions);
+        var toolbar = new NavigationToolbar(theme, slot, Leading, Actions, HeadingLevel);
         // A bar with nothing to collapse has collapsed already. Flutter's FlexibleSpaceBar takes the fraction
         // clampDouble(1 - (current - min) / delta, 0, 1), and clampDouble answers the maximum for the NaN a delta of zero makes
         // of the quotient: the bar is drawn fully collapsed. Its title is then the toolbar's, at its own size and as the
@@ -156,7 +164,7 @@ public sealed class SliverAppBar : Sliver
     private VisualNode ExpandedTitle(NavigationToolbar toolbar, VisualNode title, float scale)
     {
         var shift = (scale - 1) / 2;
-        // The title's look and its heading are the toolbar's, as in the bar that does not collapse: the one level-1
+        // The title's look and its heading are the toolbar's, as in the bar that does not collapse: the bar's one
         // heading is here when the toolbar holds none, at every fraction.
         var scaled = new Box(new BoxStyle
         {

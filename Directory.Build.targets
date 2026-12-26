@@ -337,7 +337,8 @@
       SDK is the runtime's (Sdk.targets). No MSBuild property is added, so no developer-facing setting is.
 
       THIS TARGET PACKS THE SOURCES TOO, every file the marker names at the path it names, files the project
-      links from elsewhere under `linked/` (or their Link). A project with a marker adds no Content of its own
+      links from elsewhere under `linked/` (or their Link), and with them the project's string files (.resx),
+      which the marker does not name: eqc looks for a class's strings beside the class. A project with a marker adds no Content of its own
       for them: the marker and the files it lists are one list, written by one question, and a second list of
       what to pack is how the two come apart.
 
@@ -358,6 +359,7 @@
             <Symbols ParameterType="System.String" Required="false" />
             <Own ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="false" />
             <CompiledOnly ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="false" />
+            <Strings ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="false" />
             <Marker ParameterType="System.String" Required="true" />
             <Packed ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
         </ParameterGroup>
@@ -392,7 +394,7 @@
                     }
                     relative = relative.Replace('\\', '/');
                     if (!listed.Add(relative)) return;
-                    lines.Add(prefix + relative);
+                    if (prefix != null) lines.Add(prefix + relative);
                     var at = relative.LastIndexOf('/');
                     var packedItem = new TaskItem(full);
                     packedItem.SetMetadata("Pack", "true");
@@ -402,6 +404,9 @@
 
                 foreach (var item in Own ?? new Microsoft.Build.Framework.ITaskItem[0]) Place(item, "");
                 foreach (var item in CompiledOnly ?? new Microsoft.Build.Framework.ITaskItem[0]) Place(item, "compiled: ");
+                // Packed and not listed: the marker names what is compiled, and eqc finds a string file beside the class
+                // that reads it, as it does in a project (#2213).
+                foreach (var item in Strings ?? new Microsoft.Build.Framework.ITaskItem[0]) Place(item, null);
 
                 var text = string.Join("\n", lines) + "\n";
                 if (!File.Exists(Marker) || File.ReadAllText(Marker) != text)
@@ -420,8 +425,12 @@
 
     <Target Name="EqPackSourceLibrary" BeforeTargets="_GetPackageFiles" DependsOnTargets="EqProjectSources"
             Condition="Exists('$(MSBuildProjectDirectory)/EqSourceLibrary.marker')">
+        <ItemGroup>
+            <_EqSourceLibraryStrings Include="@(EmbeddedResource)" Condition="'%(Extension)' == '.resx'" />
+        </ItemGroup>
         <WriteSourceLibraryMarker ProjectDirectory="$(MSBuildProjectDirectory)" Symbols="$(DefineConstants)"
-            Own="@(_EqProjectOwn)" CompiledOnly="@(_EqProjectCompiledOnly)" Marker="$(EqSourceLibraryMarker)">
+            Own="@(_EqProjectOwn)" CompiledOnly="@(_EqProjectCompiledOnly)"
+            Strings="@(_EqSourceLibraryStrings)" Marker="$(EqSourceLibraryMarker)">
             <Output TaskParameter="Packed" ItemName="_EqSourceLibraryFile" />
         </WriteSourceLibraryMarker>
         <ItemGroup>

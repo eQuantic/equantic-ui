@@ -3,8 +3,8 @@ namespace eQuantic.UI.Sheet;
 /// <summary>
 /// What a cell's input means (#987): a number, a text, a boolean, a date or an error, read once when the input is
 /// written and kept, as Excel keeps it, so a sheet holds the same values whatever culture reads it later. A date's
-/// <see cref="Number"/> is Excel's serial, the days since 30 December 1899, with the time of day as its fraction; a
-/// boolean's is 1 or 0.
+/// <see cref="Number"/> is Excel's serial, 1 for 1 January 1900 and the days since 30 December 1899 from 1 March 1900,
+/// with the time of day as its fraction; a boolean's is 1 or 0.
 /// </summary>
 public readonly record struct SheetValue
 {
@@ -16,8 +16,13 @@ public readonly record struct SheetValue
         Error = error;
     }
 
-    /// <summary>The day a serial counts from, Excel's and OLE Automation's day zero.</summary>
+    /// <summary>The day a serial counts from, from 1 March 1900 on, Excel's and OLE Automation's day zero.</summary>
     public static readonly DateTime Epoch = new(1899, 12, 30);
+
+    /// <summary>The first day whose serial is the days since <see cref="Epoch"/>. Excel's calendar holds a 29 February
+    /// 1900, serial 60, which no calendar had, so the serial of every day before this one is one less: 1 is 1 January
+    /// 1900 and 59 is 28 February.</summary>
+    private static readonly DateTime March1900 = new(1900, 3, 1);
 
     public SheetValueKind Kind { get; }
 
@@ -41,9 +46,12 @@ public readonly record struct SheetValue
 
     public static SheetValue FromBoolean(bool value) => new(SheetValueKind.Boolean, value ? 1 : 0, null, SheetError.None);
 
-    /// <summary>A date and its time of day, as their serial.</summary>
-    public static SheetValue FromDate(DateTime date) =>
-        new(SheetValueKind.Date, (date - Epoch).TotalDays, null, SheetError.None);
+    /// <summary>A date and its time of day, as their serial, Excel's.</summary>
+    public static SheetValue FromDate(DateTime date)
+    {
+        var days = (date - Epoch).TotalDays;
+        return new(SheetValueKind.Date, date < March1900 ? days - 1 : days, null, SheetError.None);
+    }
 
     /// <summary>A date's serial as it is, a time of day alone being its fraction of a day.</summary>
     public static SheetValue FromSerial(double serial) => new(SheetValueKind.Date, serial, null, SheetError.None);
@@ -57,8 +65,25 @@ public readonly record struct SheetValue
     public bool IsTrue => Kind == SheetValueKind.Boolean && Number != 0;
 
     /// <summary>A date's day and time, from its serial, to the millisecond, as Excel keeps a time: a serial a step of a
-    /// fraction of a day left a tick short of 15:30 is 15:30.</summary>
-    public DateTime Date => Epoch.AddMilliseconds(Math.Round(Number * 86_400_000));
+    /// fraction of a day left a tick short of 15:30 is 15:30. Serial 60, Excel's 29 February 1900, is no day of .NET's
+    /// and answers 28 February. A serial arithmetic took out of the calendar (<c>=DATE(9999,12,31)+1</c>) answers the
+    /// nearest moment in it, and a cell shows it as <c>####</c>.</summary>
+    public DateTime Date
+    {
+        get
+        {
+            var moment = Math.Round((Number < 60 ? Number + 1 : Number) * DayMilliseconds);
+            return Epoch.AddMilliseconds(Math.Min(Math.Max(moment, DayMilliseconds), AfterCalendar * DayMilliseconds - 1));
+        }
+    }
+
+    /// <summary>Whether the serial is in Excel's calendar, from 0 to the end of 31 December 9999.</summary>
+    internal bool IsInCalendar => Number >= 0 && Number < AfterCalendar;
+
+    private const double DayMilliseconds = 86_400_000;
+
+    /// <summary>The serial of 1 January 10000, the first past the calendar.</summary>
+    private const double AfterCalendar = 2_958_466;
 
     /// <summary>The code Excel writes for <paramref name="error"/>, in every culture.</summary>
     public static string CodeOf(SheetError error) =>

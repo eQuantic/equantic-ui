@@ -1,0 +1,4 @@
+{
+  "deltaBytes": -17,
+  "bought": "Compiled code reaches the guard Random.Shared.Next(maxValue) is written with, which refuses a negative one as .NET does (#2211, #989): 30 bytes more of text, which gzip writes in fewer, for the chunks' names moved with it"
+}

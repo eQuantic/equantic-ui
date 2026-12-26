@@ -20,12 +20,16 @@ import {
   SizeValue,
   SpaceScale,
   ThemeValues,
+  TypeScaling,
+  TypeStop,
   TypeStyle,
   type AppTheme,
 } from './value-types';
 import { hydrate, type HydratableConstructor, type HydrationSpec } from '../utils/hydrate';
 import { equals } from '../utils/equals';
 import { exception } from '../utils/exceptions';
+import { invalidArgument } from '../utils/guards';
+import { initialize, type Settled } from '../utils/initializer';
 import type { ColorValue, ContentStyleValue, TransitionSpecValue, TypeStyleValue } from './nodes';
 import { ContentStyle } from './content-style';
 import { SheetTheme } from './sheet-theme';
@@ -408,7 +412,7 @@ export class ThemeBrush {
         shape === null
           ? `A fill with no shape is a solid of one colour, and ${count} were given.`
           : `This brush paints with ${shape.colors.length} colour(s), and ${count} were given.`;
-      throw exception('System.ArgumentException', `${why} (Parameter 'colors')`);
+      throw invalidArgument(why, 'colors');
     }
     // A solid of no colour is no fill.
     const stated = count > 0 && !(shape === null && colors![0].isNone);
@@ -425,10 +429,7 @@ export class ThemeBrush {
   /** C# `ThemeBrush.Of(shape, colors)`: the shape, painted with these colours. */
   static of(shape: Brush, ...colors: ThemeColor[]): ThemeBrush {
     if (colors.length !== shape.colors.length) {
-      throw exception(
-        'System.ArgumentException',
-        `This brush paints with ${shape.colors.length} colour(s), and ${colors.length} were given. (Parameter 'colors')`,
-      );
+      throw invalidArgument(`This brush paints with ${shape.colors.length} colour(s), and ${colors.length} were given.`, 'colors');
     }
     return isPlainSolid(shape) ? new ThemeBrush(null, colors) : new ThemeBrush(shape, colors);
   }
@@ -556,7 +557,7 @@ const sayingSomething = (diff: Record<string, unknown>): boolean =>
   ].some(key => diff[key] != null);
 
 /** C# `PartStyle`: the whole look of one part of a component, at rest and in each state. */
-export class PartStyle {
+export class PartStyle implements Settled {
   padding: EdgeInsets | null = null;
   background: ThemeBrush | null = null;
   foreground: ThemeColor | null = null;
@@ -577,18 +578,20 @@ export class PartStyle {
   pressed: PartDiff | null = null;
   disabled: PartDiff | null = null;
 
-  /** A size arrives as a number where C# converted one (`[ConversionPassesThrough]`), and the twin makes it the size
-   * C# made (#2418). */
   constructor(
     config?: Partial<Omit<PartStyle, 'width' | 'height'>> & {
       width?: SizeValue | number | null;
       height?: SizeValue | number | null;
     },
   ) {
-    if (!config) return;
-    Object.assign(this, config);
-    this.width = SizeValue.from(config.width) ?? null;
-    this.height = SizeValue.from(config.height) ?? null;
+    initialize(this, config);
+  }
+
+  /** A size arrives as a number where C# converted one (`[ConversionPassesThrough]`), and the twin makes it the size C#
+   * made (#2418); a side the look does not state stays null, where a box's is the hug. */
+  $settle(): void {
+    if (this.width != null) this.width = SizeValue.from(this.width);
+    if (this.height != null) this.height = SizeValue.from(this.height);
   }
 
   /** C# `StatesNothing`: whether the look states no member at all. */
@@ -1377,7 +1380,7 @@ type FontFileData = readonly [string, string, number, number, boolean];
 export type FontFamilyData = string | readonly [string, ...FontFileData[]];
 /**
  * A type style on the wire, a role of the scale and a slot's member alike (C# `ThemeBridge.TypeStyleJson`):
- * `[size, lineHeight, weight, tracking, maxScale]`, then `mono, italic, family, fluid` when it carries any of them —
+ * `[size, lineHeight, weight, tracking, scaling]`, then `mono, italic, family, fluid` when it carries any of them —
  * the tail rides only when it says something.
  */
 export type TypeTuple = readonly [
@@ -1385,12 +1388,30 @@ export type TypeTuple = readonly [
   number,
   string,
   number,
-  number,
+  ScalingData,
   boolean?,
   boolean?,
   (FontFamilyData | null)?,
   (readonly [number, number, number])?,
 ];
+
+/**
+ * A type style's scaling on the wire (C# `ThemeBridge.Scaling`): `0` for the platform's own curve,
+ * `[growth, ceiling]` for a linear one (`null` for no ceiling), and the list of its stops, each
+ * `[scale, size, lineHeight]`, for a table.
+ */
+export type ScalingData = 0 | readonly [number, number | null] | readonly (readonly [number, number, number])[];
+
+/** The scaling `data` names. */
+export function typeScaling(data: ScalingData): TypeScaling {
+  if (data === 0) return TypeScaling.platform;
+  if (Array.isArray(data[0]))
+    return TypeScaling.stops(
+      ...(data as readonly (readonly [number, number, number])[]).map(([scale, size, lineHeight]) => new TypeStop(scale, size, lineHeight)),
+    );
+  const [growth, ceiling] = data as readonly [number, number | null];
+  return TypeScaling.linear(growth, ceiling);
+}
 
 /**
  * The family `data` names, with its files when it ships them (C# `ThemeBridge.Family`): the family a
@@ -1412,13 +1433,13 @@ export function fontFamily(data: FontFamilyData): FontFamily {
  * slot's alike; without it the server rendered the brand and the client re-rendered the system font.
  */
 export function typeStyle(tuple: TypeTuple): TypeStyle {
-  const [size, lineHeight, weight, tracking, maxScale, mono, italic, family, fluid] = tuple;
+  const [size, lineHeight, weight, tracking, scaling, mono, italic, family, fluid] = tuple;
   const style = new TypeStyle(
     size,
     lineHeight,
     weight,
     tracking,
-    maxScale,
+    typeScaling(scaling),
     mono ?? false,
     italic ?? false,
     family ? fontFamily(family) : undefined,

@@ -21,6 +21,7 @@ import { SortWords$fill } from '../shared/components/SortWords$fill';
 import { AppThemeExtensions, SortableTheme } from '../shared/theme-slots';
 import { num, tokenValue } from '../shared/css-values';
 import { keepDimmed } from './carry';
+import { SPOKEN_MS } from './spoken';
 import { resetSortableController } from './sortable';
 import { settledUnder } from '../utils/test-reduced-motion';
 import { forgetReducedMotion } from '../utils/reduced-motion';
@@ -462,6 +463,24 @@ describe('lists a pointer sorts', () => {
       expect([dropped[0].item, dropped[0].from, dropped[0].to, dropped[0].index]).toEqual(['a', 'todo', 'done', 1]);
       expect(said()).toBe('Dropped a at position 2 of 2 in Done.');
       expect(a.style.opacity).toBe('');
+    });
+
+    it('leaves nothing of a step for a reader to find on the page', () => {
+      // #1444: the region kept the last step, a line at the end of the page for whoever read it through.
+      const container = mount(new Board(false, null, 'board', ['d']));
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        item(container, 'a').focus();
+        press(' ');
+        vi.advanceTimersByTime(SPOKEN_MS - 100);
+        press('ArrowDown');
+        vi.advanceTimersByTime(SPOKEN_MS - 100);
+        expect(said(), 'the second step has its own time').toBe('a is at position 2 of 4 in To do.');
+        vi.advanceTimersByTime(100);
+        expect(said()).toBe('');
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('puts the card back on Escape, and on Tab', () => {

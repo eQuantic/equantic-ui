@@ -6,11 +6,11 @@
 import { StateCorners } from '../state-corners';
 import { assertNever } from '../../utils/assert-never';
 import type { HtmlNode } from '../../core/types';
-import { floatText, hex, motionTime, num, tokenValue } from '../css-values';
+import { floatText, hex, motionTime, num, px, tokenValue } from '../css-values';
 import { cssUrl, dataUrlText, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme } from '../photon-context';
 import type { Brush, DrawingPattern, GradientLine, GradientStop, GridPattern, ImagePattern, LayeredBrush, LinearGradient, RadialExtent, RadialGradient, SolidBrush } from '../vocabulary';
-import { ColorToken, Space, StyleChannels } from '../value-types';
+import { NO_COLOR, Space, StyleChannels } from '../value-types';
 import { CONTROL_FOCUS, CONTROL_PRESSED, HEADER_SCROLLED, atomizeEntries, atomizePseudo } from '../style-atomizer';
 import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, EdgeInsetsValue, KeyChordValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue, VectorDrawingValue } from '../nodes';
 import type { BoxAreaValue, TileRepeatValue } from '../enums.generated';
@@ -70,10 +70,7 @@ export function borderWidthEntries(width: number, sides: number): Record<string,
     : { 'border-width': sideWidths(width, sides) };
 }
 
-export function px(dp: number): string {
-  if (dp === 0) return '0';
-  return `${floatText(Math.fround(dp), 2)}px`;
-}
+export { px };
 
 /**
  * What a rung of a scale is declared as (C# `TokenCss.SpaceRung`): its px, a zero rung too. A step is written
@@ -443,9 +440,6 @@ export function appendEntries(node: HtmlNode, pseudo: string, entries: Record<st
     node.attributes['class'] = existing ? `${existing} ${classes}` : classes;
   }
 }
-
-/** C# `default(ColorToken)`: transparent black in both modes. */
-const NO_COLOR: ColorTokenValue = new ColorToken({ r: 0, g: 0, b: 0, a: 0 });
 
 /** The C# `DiffDeclarations`: the declarations a state's diff carries over the base it changes, in
  * the same order — one builder, so the pseudo path and the simulated path cannot drift apart. */

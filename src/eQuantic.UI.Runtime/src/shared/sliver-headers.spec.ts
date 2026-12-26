@@ -6,6 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { withPatch } from '../eq';
 import { SliverConstraints } from './components/SliverConstraints';
 import { SliverContext } from './components/SliverContext';
 import { SliverGeometry } from './components/SliverGeometry';
@@ -276,7 +277,7 @@ describe('the vocabulary of a collapse, refused where it is written', () => {
     // Where a fill is laid or clipped does not blend, so a colour saying either is refused too (#2528).
     for (const placed of [{ area: 'padding' }, { clipTo: 'content' }] as const) {
       expect(
-        () => new BoxStyle({ collapsed: new StyleDiff({ background: new SolidBrush(photonTheme.border, placed) }) }),
+        () => new BoxStyle({ collapsed: new StyleDiff({ background: withPatch(new SolidBrush(photonTheme.border), placed) }) }),
       ).toThrow(/Background/);
     }
   });

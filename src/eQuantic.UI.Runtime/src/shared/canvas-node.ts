@@ -7,7 +7,7 @@
 import type { ICanvasPainter } from './nodes';
 import { CanvasPointer } from './canvas-pointer';
 import { SizeValue } from './value-types';
-import { type EqConfig, VisualNode } from './vocabulary';
+import { assignSized, type EqConfig, VisualNode } from './vocabulary';
 import './lowering/canvas';
 
 /**
@@ -48,15 +48,10 @@ export class Canvas extends VisualNode {
     const across = SizeValue.from(width);
     const down = SizeValue.from(height);
     // Hug becomes Fill: a canvas with no stated size wants the room it is offered, which is what a
-    // visualization almost always means (the C# constructor makes the same substitution).
-    this.width = across && across.kind !== 'hug' ? across : SizeValue.fill;
-    this.height = down && down.kind !== 'hug' ? down : SizeValue.fill;
-    if (config) {
-      Object.assign(this, config);
-      // An initializer's size arrives as the number too (`{ Width = 96 }`), and is normalized the same way. C# sets it
-      // after its constructor, so a hug an initializer names stays a hug.
-      this.width = SizeValue.from(this.width as SizeValue | number) ?? SizeValue.fill;
-      this.height = SizeValue.from(this.height as SizeValue | number) ?? SizeValue.fill;
-    }
+    // visualization almost always means (the C# constructor makes the same substitution). C# sets what an initializer
+    // names after its constructor, so a hug an initializer names stays a hug.
+    this.width = across.kind === 'hug' ? SizeValue.fill : across;
+    this.height = down.kind === 'hug' ? SizeValue.fill : down;
+    assignSized(this, config);
   }
 }

@@ -17,7 +17,7 @@ import { setPhotonTheme } from './photon-context';
 import { effectiveStyle } from './style-atomizer';
 import { Positioned, Text, type VisualNode } from './vocabulary';
 import { CodeSurface } from './code-surface-node';
-import { Point, Size, SizeValue } from './value-types';
+import { Point, Size, SizeValue, TypeScale } from './value-types';
 import { CodeEditorController } from './components/CodeEditorController';
 import { CodeGrid } from './components/CodeGrid';
 import { CodePosition } from './components/CodePosition';
@@ -47,7 +47,7 @@ function surfaceFor(code: string) {
   });
   const lowered = lowerVisualNode(node as never, {
     textPrimary: photonTheme.textPrimary,
-    componentContext: { theme: photonTheme, typeScale: 1 },
+    componentContext: { theme: photonTheme, typeScale: TypeScale.none },
   });
   return { editor, lowered, changed: () => changes };
 }
@@ -125,7 +125,7 @@ describe('code surface (web)', () => {
     expect(editor.document.text).toBe('n = n + counter;');
     const node = lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), editor) as never, {
       textPrimary: photonTheme.textPrimary,
-      componentContext: { theme: photonTheme, typeScale: 1 },
+      componentContext: { theme: photonTheme, typeScale: TypeScale.none },
     });
     expect(node.children.filter((c) => c.attributes['class'] === 'eq-code-caret').length).toBe(2);
   });
@@ -141,7 +141,7 @@ describe('code surface (web)', () => {
       render(() =>
         lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), editor, { notes }) as never, {
           textPrimary: photonTheme.textPrimary,
-          componentContext: { theme: photonTheme, typeScale: 1 },
+          componentContext: { theme: photonTheme, typeScale: TypeScale.none },
         }),
       );
     const parent = document.createElement('div');
@@ -204,7 +204,7 @@ describe('code surface (web)', () => {
     editor.selection = new CodeRange(new CodePosition(1, 2));
     const redrawn = lowerVisualNode(
       new CodeSurface(new Text('', 'labelSmall'), editor) as never,
-      { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: 1 } },
+      { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: TypeScale.none } },
     );
 
     expect(inputOf(redrawn).attributes['style']).toContain(`left:${12 + 2 * COLUMN}px`);
@@ -219,7 +219,7 @@ describe('code surface (web)', () => {
     editor.selection = new CodeRange(new CodePosition(1, 2));
     const node = lowerVisualNode(
       new CodeSurface(new Text('', 'labelSmall'), editor) as never,
-      { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: 1 } },
+      { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: TypeScale.none } },
     );
 
     const caret = node.children.find((c) => c.attributes['class'] === 'eq-code-caret')!;
@@ -254,7 +254,7 @@ describe('code surface (web)', () => {
       new CodeSurface(new Text('', 'labelSmall'), redrawn.editor) as never,
       {
         textPrimary: photonTheme.textPrimary,
-        componentContext: { theme: photonTheme, typeScale: 1 },
+        componentContext: { theme: photonTheme, typeScale: TypeScale.none },
       },
     );
 
@@ -285,7 +285,7 @@ describe('code surface (web)', () => {
     editor.selectAll();
     const node = lowerVisualNode(
       new CodeSurface(new Text('', 'labelSmall'), editor) as never,
-      { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: 1 } },
+      { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: TypeScale.none } },
     );
 
     expect(node.children.some((c) => c.attributes['class'] === 'eq-code-selection')).toBe(false);
@@ -850,7 +850,7 @@ describe('code surface pointer (the SAME model the native host drives)', () => {
     });
     const lowered = lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), model) as never, {
       textPrimary: photonTheme.textPrimary,
-      componentContext: { theme: photonTheme, typeScale: 1 },
+      componentContext: { theme: photonTheme, typeScale: TypeScale.none },
     });
     const button = { tag: 'button' };
     const event = {
@@ -922,7 +922,7 @@ describe('the pointer across renders, and over what is drawn on the code (#2217)
     return { editor, model, phases };
   }
 
-  const context = { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: 1 } };
+  const context = { textPrimary: photonTheme.textPrimary, componentContext: { theme: photonTheme, typeScale: TypeScale.none } };
 
   it('a finger presses once, across the render its press causes and the mousedown that follows its release', () => {
     const { model, phases } = watched('one two three');
@@ -1162,6 +1162,7 @@ describe('code editor (the component, end to end)', () => {
     const editor = new CodeEditor('var x = 1;', 'csharp');
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1189,6 +1190,7 @@ describe('the block draws the cells the engine counts', () => {
     setPhotonTheme(theme);
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1238,6 +1240,7 @@ describe('a plain-text block', () => {
     setPhotonTheme(theme);
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1334,7 +1337,7 @@ describe('the marks are painted, not merely placed', () => {
       }) as never,
       {
         textPrimary: photonTheme.textPrimary,
-        componentContext: { theme: photonTheme, typeScale: 1 },
+        componentContext: { theme: photonTheme, typeScale: TypeScale.none },
       },
     );
   };
@@ -1399,6 +1402,7 @@ describe('the component draws the selection, under the text', () => {
     const component = new CodeEditor('one\ntwo\nthree', 'csharp');
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1429,6 +1433,7 @@ describe('the component draws the selection, under the text', () => {
     const component = new CodeEditor('one two', 'csharp');
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1460,6 +1465,7 @@ describe('the component draws the selection, under the text', () => {
     component.editor.selection = new CodeRange(new CodePosition(0, 4), new CodePosition(0, 7));
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1538,7 +1544,7 @@ describe('the app asks for the keyboard', () => {
   const lower = (editor: CodeEditorController) =>
     lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), editor) as never, {
       textPrimary: photonTheme.textPrimary,
-      componentContext: { theme: photonTheme, typeScale: 1 },
+      componentContext: { theme: photonTheme, typeScale: TypeScale.none },
     });
 
   it('gives the surface the keyboard after the render, once per request', async () => {
@@ -1601,6 +1607,7 @@ describe('the find bar', () => {
     setPhotonTheme(theme);
     const context = {
       theme,
+      typeScale: TypeScale.none,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
@@ -1634,6 +1641,7 @@ describe('the find bar', () => {
     setPhotonTheme(theme);
     const context = {
       theme,
+      typeScale: TypeScale.none,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
@@ -1706,7 +1714,7 @@ describe('a code editor at either end of a dialog', () => {
   const lowerEditor = (editor: CodeEditorController) =>
     lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), editor) as never, {
       textPrimary: photonTheme.textPrimary,
-      componentContext: { theme: photonTheme, typeScale: 1 },
+      componentContext: { theme: photonTheme, typeScale: TypeScale.none },
     });
 
   // The trap is the page's: a layer left marked would pull the focus into itself in every test that
@@ -1802,7 +1810,7 @@ describe('a code editor in a dialog, with its completion list open', () => {
       theme,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
-      typeScale: 1,
+      typeScale: TypeScale.none,
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
@@ -1891,7 +1899,7 @@ describe('the completion list', () => {
       theme,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
-      typeScale: 1,
+      typeScale: TypeScale.none,
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
@@ -2039,7 +2047,7 @@ describe('a press under the code', () => {
       theme,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
-      typeScale: 1,
+      typeScale: TypeScale.none,
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
@@ -2081,7 +2089,7 @@ describe('a press under the code', () => {
       theme,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
-      typeScale: 1,
+      typeScale: TypeScale.none,
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
@@ -2122,7 +2130,7 @@ describe('the problems and the card', () => {
       theme,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
-      typeScale: 1,
+      typeScale: TypeScale.none,
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
@@ -2351,7 +2359,7 @@ describe('the problems and the card', () => {
     });
     const lowered = lowerVisualNode(surface as never, {
       textPrimary: photonTheme.textPrimary,
-      componentContext: { theme: photonTheme, typeScale: 1 },
+      componentContext: { theme: photonTheme, typeScale: TypeScale.none },
     } as never);
     const holding = (text: string) => (node: HtmlNode) => node.textContent === text;
 
@@ -2381,7 +2389,7 @@ describe('the panel over a call', () => {
       theme,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
-      typeScale: 1,
+      typeScale: TypeScale.none,
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
@@ -2492,7 +2500,7 @@ describe('the keys an app binds', () => {
       theme,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
-      typeScale: 1,
+      typeScale: TypeScale.none,
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
@@ -2537,7 +2545,7 @@ describe('the keys an app binds', () => {
       theme,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
-      typeScale: 1,
+      typeScale: TypeScale.none,
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
     };
@@ -2759,7 +2767,7 @@ describe('a reader hears the field and its text as one thing', () => {
     render(() =>
       lowerVisualNode(new CodeSurface(new Text('', 'labelSmall'), editor) as never, {
         textPrimary: photonTheme.textPrimary,
-        componentContext: { theme: photonTheme, typeScale: 1 },
+        componentContext: { theme: photonTheme, typeScale: TypeScale.none },
       }),
     );
 
@@ -2870,7 +2878,7 @@ describe('a code surface says it is invalid, and why', () => {
     render(() =>
       lowerVisualNode(new CodeSurface(new Text('B0', 'labelSmall'), editor, { label: 'Name box', ...config }) as never, {
         textPrimary: photonTheme.textPrimary,
-        componentContext: { theme: photonTheme, typeScale: 1 },
+        componentContext: { theme: photonTheme, typeScale: TypeScale.none },
       }),
     );
 

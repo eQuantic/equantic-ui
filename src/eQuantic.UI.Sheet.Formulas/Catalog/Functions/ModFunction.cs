@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class ModFunction
 {
     public static FormulaFunction Create() =>
-        new("MOD", [new FormulaParameter("number"), new FormulaParameter("divisor")], Evaluate, FormulaCategory.Math);
+        new("MOD", [new FormulaParameter("number"), new FormulaParameter("divisor")], Evaluate, FormulaCategory.Math)
+        {
+            LocalName = () => FormulaNames.MOD,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         var number = args.Number(0);
         var divisor = args.Number(1);

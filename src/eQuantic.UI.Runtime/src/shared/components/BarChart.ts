@@ -176,7 +176,7 @@ export class BarChart extends StatefulComponent {
 
     valueLabelsBeside(context: BuildContext, ticks: ValueTicks, band: number) {
         let theme = context.theme;
-        let lineHeight = Math.fround(theme.type('caption').lineHeight * context.typeScale);
+        let lineHeight = theme.type('caption').scaledLineHeight(context.typeScale);
         let stack = new Stack('topStart', { width: SizeValue.fixed(band), height: SizeValue.fixed(this._plotHeight) });
         for (let i = 0; i < ticks.count; i = i + 1 | 0) {
             let y = Math.fround(this._plotHeight - BarChartLayout$tickOffset(ticks, i, this._plotHeight));
@@ -198,7 +198,7 @@ export class BarChart extends StatefulComponent {
         let theme = context.theme;
         let count = $eq.collections.count(this._categories.categories);
         let slot = count === 0 ? this._plotHeight : Math.fround(this._plotHeight / Math.fround(count));
-        let lineHeight = Math.fround(theme.type('caption').lineHeight * context.typeScale);
+        let lineHeight = theme.type('caption').scaledLineHeight(context.typeScale);
         let stack = new Stack('topStart', { width: SizeValue.fixed(BarChart.categoryAxisWidth), height: SizeValue.fixed(this._plotHeight) });
         for (let c = 0; c < count; c = c + 1 | 0) {
             let label = new Box(new BoxStyle({ width: SizeValue.fixed(Math.fround(BarChart.categoryAxisWidth - 8)) }), new Text($eq.collections.item(this._categories.categories, c), 'caption', theme.textMuted, 1, 'end'));

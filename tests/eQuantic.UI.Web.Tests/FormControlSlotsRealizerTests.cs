@@ -193,7 +193,7 @@ public class FormControlSlotsRealizerTests
     private static string Css(VisualNode node, IAppTheme theme, Density density)
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(node, theme, 1f, sink, density).Render();
+        WebRealizer.Lower(node, theme, TypeScale.None, sink, density).Render();
         return sink.Css;
     }
 }

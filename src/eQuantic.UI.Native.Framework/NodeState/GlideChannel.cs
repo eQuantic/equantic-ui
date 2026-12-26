@@ -57,6 +57,9 @@ public enum GlideChannel
     /// <summary>Where a table's mark stands in its grid down, glided in layout.</summary>
     Top,
 
+    /// <summary>How far a box blurs what it draws.</summary>
+    Blur,
+
     /// <summary>What a state adds to a box's width, glided in layout (#2569): a track of its own beside
     /// <see cref="Width"/>'s, which glides the width a rebuild changed.</summary>
     StateWidth,

@@ -15,7 +15,7 @@ public class ControlNodeRealizerTests
     private static (HtmlElement Root, string Css) Lowered(VisualNode node)
     {
         var sink = new StyleSink();
-        var root = WebRealizer.Lower(node, Theme, 1f, sink);
+        var root = WebRealizer.Lower(node, Theme, TypeScale.None, sink);
         return (root, sink.Css);
     }
 

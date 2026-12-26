@@ -12,6 +12,7 @@
  * emits it, the number as the argument or in the initializer's config, and holds what the twin keeps to what C# made.
  */
 import { describe, expect, it } from 'vitest';
+import { withPatch } from '../eq';
 import { Canvas } from './canvas-node';
 import { effectiveStyle } from './style-atomizer';
 import { TableViewport } from './table-nodes';
@@ -130,16 +131,16 @@ describe('a size handed as a number is the size C# made of it (#2418)', () => {
     refusesLikeCSharp((dp) => new ImagePattern('img/linen.png', 120, dp));
   });
 
-  // A part's look takes a box's own size (#2569), and `with` builds through the same config.
+  // A part's look takes a box's own size (#2569), and `with` settles it as the construction does.
   it('PartStyle.Width', () => {
     holdsFixed(new PartStyle({ width: 96 }).width, 96);
-    holdsFixed(new PartStyle({ ...new PartStyle({ height: 8 }), width: 96 }).width, 96);
+    holdsFixed(withPatch(new PartStyle({ height: 8 }), { width: 96 as never }).width, 96);
     expect(new PartStyle({}).width).toBeNull();
   });
 
   it('PartStyle.Height', () => {
     holdsFixed(new PartStyle({ height: 48 }).height, 48);
-    holdsFixed(new PartStyle({ ...new PartStyle({ width: 8 }), height: 48 }).height, 48);
+    holdsFixed(withPatch(new PartStyle({ width: 8 }), { height: 48 as never }).height, 48);
     expect(new PartStyle({}).height).toBeNull();
   });
 

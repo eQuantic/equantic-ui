@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class AbsFunction
 {
     public static FormulaFunction Create() =>
-        new("ABS", [new FormulaParameter("number")], Evaluate, FormulaCategory.Math);
+        new("ABS", [new FormulaParameter("number")], Evaluate, FormulaCategory.Math)
+        {
+            LocalName = () => FormulaNames.ABS,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         return SheetValue.FromNumber(Math.Abs(args.Number(0)));
     }

@@ -72,6 +72,6 @@
 [EQX0001]eQuantic.UI.Native.Framework.ControlStates.SurfaceScrolled.set -> void
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.States.get -> eQuantic.UI.Native.Framework.ControlStates?
 [EQX0001]eQuantic.UI.Native.Framework.LayoutContext.States.set -> void
-[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.StateWidth = 21 -> eQuantic.UI.Native.Framework.GlideChannel
-[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.StateHeight = 22 -> eQuantic.UI.Native.Framework.GlideChannel
-[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Corner = 23 -> eQuantic.UI.Native.Framework.GlideChannel
+[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.StateWidth = 22 -> eQuantic.UI.Native.Framework.GlideChannel
+[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.StateHeight = 23 -> eQuantic.UI.Native.Framework.GlideChannel
+[EQX0001]eQuantic.UI.Native.Framework.GlideChannel.Corner = 24 -> eQuantic.UI.Native.Framework.GlideChannel

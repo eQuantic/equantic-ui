@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class MidFunction
 {
     public static FormulaFunction Create() =>
-        new("MID", [new FormulaParameter("text"), new FormulaParameter("start_num"), new FormulaParameter("num_chars")], Evaluate, FormulaCategory.Text);
+        new("MID", [new FormulaParameter("text"), new FormulaParameter("start_num"), new FormulaParameter("num_chars")], Evaluate, FormulaCategory.Text)
+        {
+            LocalName = () => FormulaNames.MID,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         var text = args.Text(0);
         var start = args.Integer(1);

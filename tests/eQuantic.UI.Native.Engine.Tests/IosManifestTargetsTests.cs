@@ -54,7 +54,7 @@ public sealed class IosManifestTargetsTests : IDisposable
         ((string?)contributor.Attribute("BeforeTargets")).Should().Be("_WriteAppManifest");
         contributor.Descendants("_PostCompilePartialAppManifest")
             .Select(item => (string?)item.Attribute("Include"))
-            .Should().Equal("$(_EqCapabilityPlist)", "$(_EqCompiledAppManifest)");
+            .Should().Equal("$(_EqCapabilityPlist)", "$(_EqCompiledAppManifest)", "$(_EqListsPlist)");
         contributor.Descendants("PartialAppManifest").Should().BeEmpty(
             "the early list was compiled long before this runs");
     }
@@ -64,25 +64,45 @@ public sealed class IosManifestTargetsTests : IDisposable
     /// early, which always holds a name and a version, after every later one. Handed over among those, a name the app
     /// stated was in the SDK's file and not in the app, so the facts are merged last. The lists are not: merged last, one
     /// scheme declared in C# replaced every scheme the app's own Info.plist or a package had (both found by the reviews
-    /// of #878). Apple's steps after that one read the compiled manifest under the name it always had.
+    /// of #878). A list both sides hold is joined in a file of its own, which has to come after the one Apple compiled
+    /// (#2658). Apple's steps after that one read the compiled manifest under the name it always had.
     /// </summary>
     [Fact]
-    public void TheFactsAreMergedLast_AndTheListsBeforeTheManifestAppleCompiled()
+    public void TheFactsAreMergedLast_AfterTheJoinedLists_AndTheDeclaredOnesBeforeTheManifestAppleCompiled()
     {
-        var (lists, facts) = (Path.Combine(_dir, "Capabilities.plist"), Path.Combine(_dir, "Facts.plist"));
-        File.WriteAllText(lists, "");
-        File.WriteAllText(facts, "");
+        string[] all = [Path.Combine(_dir, "Capabilities.plist"), Path.Combine(_dir, "Lists.plist"), Path.Combine(_dir, "Facts.plist")];
+        var (declared, lists, facts) = (all[0], all[1], all[2]);
+        string[] Order(params string[] present)
+        {
+            foreach (var path in all) File.Delete(path);
+            foreach (var path in present) File.WriteAllText(path, "");
+            return Merged(declared, lists, facts);
+        }
 
-        Merged(lists, facts).Should().Equal($"merged: actool.plist;{lists};compiled.plist;{facts}", "read next: compiled.plist");
-        File.Delete(facts);
-        Merged(lists, facts).Should().Equal([$"merged: actool.plist;{lists};compiled.plist", "read next: compiled.plist"],
-            "an app that states no fact changes nothing of the order");
-        File.Delete(lists);
-        File.WriteAllText(facts, "");
-        Merged(lists, facts).Should().Equal($"merged: actool.plist;compiled.plist;{facts}", "read next: compiled.plist");
-        File.Delete(facts);
-        Merged(lists, facts).Should().Equal(["merged: actool.plist;compiled.plist", "read next: compiled.plist"],
+        Order(declared, lists, facts).Should().Equal(
+            $"merged: actool.plist;{declared};compiled.plist;{lists};{facts}", "read next: compiled.plist");
+        Order(declared, facts).Should().Equal(
+            $"merged: actool.plist;{declared};compiled.plist;{facts}", "read next: compiled.plist");
+        Order(declared, lists).Should().Equal(
+            $"merged: actool.plist;{declared};compiled.plist;{lists}", "read next: compiled.plist");
+        Order(declared).Should().Equal([$"merged: actool.plist;{declared};compiled.plist", "read next: compiled.plist"],
+            "an app that states no fact and fills no list twice changes nothing of the order");
+        Order(facts).Should().Equal($"merged: actool.plist;compiled.plist;{facts}", "read next: compiled.plist");
+        Order().Should().Equal(["merged: actool.plist;compiled.plist", "read next: compiled.plist"],
             "an app that declares nothing changes nothing");
+    }
+
+    /// <summary>
+    /// The lists are joined from the manifest Apple compiled, so after it, and before the hand-over reads whether there
+    /// is a file of them.
+    /// </summary>
+    [Fact]
+    public void TheListsAreJoined_BetweenTheManifestAppleCompiledAndTheHandOver()
+    {
+        var joiner = Target("EqJoinManifestLists");
+
+        ((string?)joiner.Attribute("BeforeTargets")).Should().Be("EqContributeCapabilityManifest");
+        ((string?)joiner.Attribute("Condition")).Should().Contain("Exists('$(_TemporaryAppManifest)')");
     }
 
     /// <summary>
@@ -119,12 +139,48 @@ public sealed class IosManifestTargetsTests : IDisposable
     }
 
     /// <summary>
+    /// What the app's own Info.plist says is in the manifest Apple compiles, and Apple's step does not watch that file:
+    /// it is told its path, and compiles again when another input is newer. A list both sides fill is joined from what it
+    /// compiled, so an entry that left the app's file stayed in the app (#2658). The stand-ins have the inputs and outputs
+    /// Apple's steps have.
+    /// </summary>
+    [Fact]
+    public void AnEditOfTheAppsInfoPlist_ReachesTheAppOnTheNextBuild()
+    {
+        var own = Path.Combine(_dir, "Info.plist");
+        var (inputs, compiled) = (Path.Combine(_dir, "inputs"), Path.Combine(_dir, "compiled.plist"));
+        File.WriteAllText(own, "<plist><dict></dict></plist>");
+        File.WriteAllText(inputs, $"AppManifest={own}");
+        string Compiled(string manifest) => Build("_CompileAppManifest", $"""
+            <Target Name="_DetectAppManifest">
+              <PropertyGroup><AppBundleManifest>{manifest}</AppBundleManifest></PropertyGroup>
+            </Target>
+            <Target Name="_CompileAppManifestInputs">
+              <ItemGroup><_CompileAppManifestInputFile Include="{inputs}" /></ItemGroup>
+            </Target>
+            <Target Name="_CompileAppManifest" DependsOnTargets="_CompileAppManifestInputs;_DetectAppManifest"
+                    Inputs="@(_CompileAppManifestInputFile)" Outputs="{compiled}">
+              <Message Importance="high" Text="compiled" />
+              <Touch Files="{compiled}" AlwaysCreate="true" />
+            </Target>
+            {Target("EqWatchAppManifest")}
+            """).Trim();
+
+        Compiled(own).Should().Be("compiled");
+        Compiled(own).Should().BeEmpty("nothing changed");
+        File.WriteAllText(own, "<plist><dict><key>CFBundleURLTypes</key><array /></dict></plist>");
+        Compiled(own).Should().Be("compiled", "the app's file says something else");
+        Compiled("").Should().BeEmpty("an app with no file of its own has none to watch");
+    }
+
+    /// <summary>
     /// The manifests in the order the packaging merges them, and the one a later step reads, with stand-ins for
     /// Apple's three steps.
     /// </summary>
-    private string[] Merged(string lists, string facts) => Build("_ALaterStep", $"""
+    private string[] Merged(string declared, string lists, string facts) => Build("_ALaterStep", $"""
         <PropertyGroup>
-          <_EqCapabilityPlist>{lists}</_EqCapabilityPlist>
+          <_EqCapabilityPlist>{declared}</_EqCapabilityPlist>
+          <_EqListsPlist>{lists}</_EqListsPlist>
           <_EqFactsPlist>{facts}</_EqFactsPlist>
         </PropertyGroup>
         <Target Name="_CompileAppManifest">

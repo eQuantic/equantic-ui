@@ -1,6 +1,8 @@
 import type { TextAlignmentValue, TypeRoleValue } from './enums.generated';
 import { hashesByValue } from '../utils/hash';
 import type { ContentStyleValue, TypeStyleValue } from './nodes';
+import { refusedSingle } from '../utils/guards';
+import { initialize, type Settled } from '../utils/initializer';
 
 /**
  * Mirror of the C# `ContentStyle` record (#1577): the look a box hands the text and icons inside it
@@ -10,7 +12,7 @@ import type { ContentStyleValue, TypeStyleValue } from './nodes';
  * Built from the transpiled initializer's config object (`new ContentStyle({ role: 'label' })`);
  * `merge` also takes the plain object a hydration payload carries.
  */
-export class ContentStyle implements ContentStyleValue {
+export class ContentStyle implements ContentStyleValue, Settled {
   /** The role a text that names none is set in. */
   role?: TypeRoleValue | null;
   /** The type style over the role's, which reaches only a text that took this look's role. */
@@ -23,11 +25,14 @@ export class ContentStyle implements ContentStyleValue {
   iconSize?: number | null;
 
   constructor(config?: ContentStyleValue) {
-    if (!config) return;
-    Object.assign(this, config);
+    if (config) initialize(this, config);
+  }
+
+  /** The C# `IconSize` init accessor's refusal. */
+  $settle(): void {
     const size = this.iconSize;
     if (size != null && size !== 16 && size !== 20 && size !== 24 && size !== 32) {
-      throw new RangeError(`An icon's size is on the §07 whitelist (16/20/24/32), here as on Icon itself; got ${size}.`);
+      throw refusedSingle('IconSize', size, "An icon's size is on the §07 whitelist (16/20/24/32), here as on Icon itself.");
     }
   }
 

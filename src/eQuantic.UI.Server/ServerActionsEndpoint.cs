@@ -265,7 +265,8 @@ internal sealed class ServerActionsEndpoint
             }
             catch (JsonException ex)
             {
-                _logger.LogWarning("Server Action {ActionId} refused its arguments: {Reason}", loggedId, ex.Message);
+                _logger.LogWarning("Server Action {ActionId} refused its arguments: {Reason}", loggedId,
+                    AllowedRequestOrigins.ForLog(ex.Message));
                 context.Response.StatusCode = StatusCodes.Status400BadRequest;
                 await WriteErrorResponse(context, "The action's arguments are not what it takes.");
                 return;
@@ -442,8 +443,9 @@ internal sealed class ServerActionsEndpoint
 
     /// <summary>
     /// One argument, read as the type its parameter declares. A value whose own type refuses to be built, such as a
-    /// gradient with no stop, is what the caller sent and so a malformed argument (#2528): its constructor throws an
-    /// <see cref="ArgumentException"/>, which would otherwise be answered as the action's failure.
+    /// gradient with no stop (#2528) or a type scaling whose growth is negative (#343), is what the caller sent and so a
+    /// malformed argument: its constructor throws an <see cref="ArgumentException"/>, and a number written as a word a
+    /// <see cref="FormatException"/>, which would otherwise be answered as the action's failure.
     /// </summary>
     internal static object? ReadArgument(JsonElement argument, Type type)
     {
@@ -451,7 +453,7 @@ internal sealed class ServerActionsEndpoint
         {
             return argument.Deserialize(type, ArgumentOptions);
         }
-        catch (ArgumentException refused)
+        catch (Exception refused) when (refused is ArgumentException or FormatException)
         {
             throw new JsonException(AllowedRequestOrigins.ForLog(refused.Message), refused);
         }

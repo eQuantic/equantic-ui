@@ -25,7 +25,7 @@ public class APatternSourceStaysInsideItsRuleTests
     private static string Sheet(Pattern pattern)
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(new Box(new BoxStyle { Background = pattern }), Theme, 1f, sink);
+        WebRealizer.Lower(new Box(new BoxStyle { Background = pattern }), Theme, TypeScale.None, sink);
         return sink.Css;
     }
 

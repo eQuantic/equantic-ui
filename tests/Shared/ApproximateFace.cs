@@ -27,11 +27,11 @@ internal static class ApproximateFace
     /// <summary>The em the advances are written in.</summary>
     private const int UnitsPerEm = 1000;
 
-    private static readonly TypeStyle OneEm = new(UnitsPerEm, UnitsPerEm, FontWeight.Regular, 0, 1);
+    private static readonly TypeStyle OneEm = new(UnitsPerEm, UnitsPerEm, FontWeight.Regular, 0, TypeScaling.Linear(1, 1));
 
     /// <summary>What the measurer says <paramref name="character"/> is wide, in units of the em.</summary>
     public static int AdvanceOf(char character) =>
-        (int)MathF.Round(ApproximateTextMeasurer.Instance.Measure(character.ToString(), OneEm, 1, float.PositiveInfinity, 0).Width);
+        (int)MathF.Round(ApproximateTextMeasurer.Instance.Measure(character.ToString(), OneEm, TypeScale.None, float.PositiveInfinity, 0).Width);
 
     /// <summary>The font file: the printable ASCII range at the measurer's advances.</summary>
     public static byte[] Build() => TestFont.Build(Family, advance: AdvanceOf('x'), advanceOf: AdvanceOf);

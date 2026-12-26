@@ -506,8 +506,8 @@ The base went from 426,283 to 180,487 bytes gzipped, every delta recorded since 
 set, after a build of `src/eQuantic.UI.Server`. For each area it prints the raw bytes and what the core would weigh
 less, compressed, without that area. Measured on 2026-12-14 at 1779a59f6:
 
-- The core is 579,133 bytes raw. The Server sends it at 207,876 bytes, compressed on the fly at Brotli's fastest level
-  (quality 1). At Brotli 11 it is 156,623 bytes (#2338).
+- The core is 579,133 bytes raw. The Server sent it at 207,876 bytes, compressed on the fly at Brotli's fastest level
+  (quality 1). At Brotli 11 it is 156,623 bytes, and since #2338 the Server sends that copy, compressed once by the build.
 - The .NET semantics (in `utils/`, with the culture and calendar data in `shared/`) are 41.1% of the core's module bytes
   (233,901): dates, numbers and culture 95,188, collections and LINQ 50,619, strings 18,911 and the rest 69,183. Every
   page downloads them because `$eq`, the runtime's exports and the hydration import them all (#2339).
