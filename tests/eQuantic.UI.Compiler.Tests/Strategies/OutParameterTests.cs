@@ -139,6 +139,16 @@ public class OutParameterTests
         js.Should().Contain("($o => (total = $o.count, $o.$))(this.bump(total))");
     }
 
+    /// <summary>A place is held before the call only where something could move it (#2672): over locals no other code writes,
+    /// the call reads as it is written.</summary>
+    [Theory]
+    [InlineData("Swap(ref cells[i], ref cells[j]);", "($o => (cells[i] = $o.a, cells[j] = $o.b, $o.$))(swap(cells[i], cells[j]))")]
+    [InlineData("Swap(ref i, ref cells[i]);", "($n0 = [cells, i], ($o => (i = $o.a, $n0[0][$n0[1]] = $o.b, $o.$))(swap(i, $n0[0][$n0[1]])))")]
+    public void AnElementIsHeldBeforeTheCall_WhereSomethingMovesIt(string call, string written) =>
+        TestHelper.ConvertCodeBlock($$"""
+            { void Swap(ref int a, ref int b) { var kept = a; a = b; b = kept; } var cells = new int[3]; var i = 0; var j = 1; {{call}} }
+            """).Should().Contain(written);
+
     /// <summary>Every `return` in the body still means what it meant: the body runs as a closure,
     /// so no return statement had to be rewritten and none could be missed.</summary>
     [Fact]

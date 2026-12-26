@@ -902,7 +902,7 @@ public sealed class AppBuild
                     new PageModuleGraph(bundler.Graph, _compiler.RuntimeModules, pageEntries).Write());
                 // What each twin of this bundle computes, which the server leaves out of a value the browser rebuilds (#2357).
                 OutputFile.Write(Path.Combine(outputDir, DerivedMembersFile.FileName),
-                    DerivedMembersFile.Write(writtenModules.Values.Select(module => module.Twin).OfType<TwinMembers>()));
+                    DerivedMembersFile.Write(writtenModules.Values.Select(module => module.Twin).OfType<TwinDerivation>()));
             }
 
             _output.WriteLine($"✅ Built at {DateTime.Now:HH:mm:ss}");

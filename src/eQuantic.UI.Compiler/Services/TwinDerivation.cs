@@ -10,15 +10,15 @@ namespace eQuantic.UI.Compiler.Services;
 /// <param name="Assembly">The simple name of the assembly that declares the type.</param>
 /// <param name="Type">The type's full name as .NET's <c>Type.FullName</c> writes it, a generic one's definition.</param>
 /// <param name="Derived">The members, by their C# names.</param>
-internal sealed record TwinMembers(string Assembly, string Type, IReadOnlyList<string> Derived)
+internal sealed record TwinDerivation(string Assembly, string Type, IReadOnlyList<string> Derived)
 {
     /// <summary>The twin of <paramref name="type"/>, a type of the source <see cref="RecordTypeEmitter"/> writes one for.</summary>
-    public static TwinMembers Of(INamedTypeSymbol type) =>
+    public static TwinDerivation Of(INamedTypeSymbol type) =>
         new(type.ContainingAssembly.Name, DefaultText.FullName(type.OriginalDefinition), DerivedBy(type).ToList());
 
     /// <summary>
-    /// What the twin computes, its bases' members included, each as the most derived type declares it. A name a derived type
-    /// declares anew is that type's member alone: it hides the base's on the twin as it does in C#.
+    /// What the twin computes, its bases' members included, each as the most derived type declares it: a record that stores
+    /// what its base computes overrides it, and its twin holds the value.
     /// </summary>
     private static IEnumerable<string> DerivedBy(INamedTypeSymbol type)
     {

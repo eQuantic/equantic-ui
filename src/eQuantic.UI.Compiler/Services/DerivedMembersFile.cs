@@ -19,7 +19,7 @@ internal static class DerivedMembersFile
 
     /// <summary>The file's text for <paramref name="twins"/>, in the order of their names, so a build writes it as the last
     /// one did when nothing in it changed.</summary>
-    public static string Write(IEnumerable<TwinMembers> twins) => JsonWriter.Document(json =>
+    public static string Write(IEnumerable<TwinDerivation> twins) => JsonWriter.Document(json =>
     {
         foreach (var assembly in twins.GroupBy(twin => twin.Assembly).OrderBy(assembly => assembly.Key, StringComparer.Ordinal))
             json.Object(assembly.Key, types =>
