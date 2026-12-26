@@ -160,6 +160,18 @@ public static class Sdf
     }
 
     /// <summary>
+    /// How much of a pixel's OUTER shadow is left to draw under its box (#2482), where the box covers
+    /// <paramref name="inside"/> of the pixel and then paints over it at the alpha <paramref name="covered"/>. The box is
+    /// composited over the shadow by that coverage, so the shadow keeps what the box leaves,
+    /// <c>(1 − inside) / (1 − inside × covered)</c>: the part of the pixel outside the box is shadow whole, and the page
+    /// does not show through between an opaque box and its shadow. With nothing painted over it that is
+    /// <c>1 − inside</c>, and a pixel wholly inside the box draws none, whatever its box paints. NORMATIVE.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static float OuterCut(float inside, float covered) =>
+        inside >= 1 ? 0 : (1 - inside) / (1 - inside * covered);
+
+    /// <summary>
     /// The coverage of one command of a border (#712) at the point <paramref name="p"/>, relative to the centre of its outer
     /// shape of half-size <paramref name="halfSize"/> and normalized radii <paramref name="radii"/>; everything is LOCAL but
     /// <paramref name="deviceScale"/>. NORMATIVE:

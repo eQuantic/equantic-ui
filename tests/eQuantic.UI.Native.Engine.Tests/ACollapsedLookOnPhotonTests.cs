@@ -412,6 +412,53 @@ public class ACollapsedLookOnPhotonTests
             .Should().Equal(expected.Select(c => (c.Shadow, c.Paint.Color)));
     }
 
+    /// <summary>As ACollapsedLookRealizerTests.ListsOfMixedKinds_ArePairedByKind_WhereverEachShadowStands: the outer shadow
+    /// travels to the collapsed list's outer one and the inner one to its inner one, wherever each stands in its list.</summary>
+    [Fact]
+    public void ListsOfMixedKinds_ArePairedByKind_WhereverEachShadowStands()
+    {
+        var resting = new[]
+        {
+            new ShadowSpec(0, 2, 4, 0, Shade(100)),
+            new ShadowSpec(0, 1, 2, 0, Shade(80)) { Inner = true },
+        };
+        var collapsed = new[]
+        {
+            new ShadowSpec(0, 3, 6, 2, Shade(200)) { Inner = true },
+            new ShadowSpec(0, 4, 8, 0, Shade(200)),
+        };
+
+        var drawn = Shadows(Frame(Page(Header(WithShadows(resting, collapsed)), 72)));
+        var expected = Shadows(Frame(Page(Header(WithShadows(
+            [new ShadowSpec(0, 3, 6, 0, Shade(150)), new ShadowSpec(0, 2, 4, 1, Shade(140)) { Inner = true }], null)), 72)));
+
+        drawn.Should().HaveCount(2, "one outer shadow and one inner one, halfway");
+        drawn.Select(c => (c.Shadow, c.Paint.Color))
+            .Should().Equal(expected.Select(c => (c.Shadow, c.Paint.Color)));
+    }
+
+    /// <summary>As ACollapsedLookRealizerTests.AnOuterShadowTheCollapsedLookAdds_GrowsFromNothing_BesideTheInnerOne: the
+    /// lists differ in how many of each kind they hold, so pairing them by position would travel an inner shadow to an outer
+    /// one.</summary>
+    [Fact]
+    public void AnOuterShadowTheCollapsedLookAdds_GrowsFromNothing_BesideTheInnerOne()
+    {
+        var resting = new[] { new ShadowSpec(0, 1, 2, 0, Shade(80)) { Inner = true } };
+        var collapsed = new[]
+        {
+            new ShadowSpec(0, 4, 8, 0, Shade(200)),
+            new ShadowSpec(0, 3, 6, 2, Shade(200)) { Inner = true },
+        };
+
+        var drawn = Shadows(Frame(Page(Header(WithShadows(resting, collapsed)), 72)));
+        var expected = Shadows(Frame(Page(Header(WithShadows(
+            [new ShadowSpec(0, 2, 4, 0, Shade(100)), new ShadowSpec(0, 2, 4, 1, Shade(140)) { Inner = true }], null)), 72)));
+
+        drawn.Should().HaveCount(2, "the outer one at half its size, and the inner one halfway");
+        drawn.Select(c => (c.Shadow, c.Paint.Color))
+            .Should().Equal(expected.Select(c => (c.Shadow, c.Paint.Color)));
+    }
+
     [Fact]
     public void AShadowThatGoes_FadesToNothing()
     {

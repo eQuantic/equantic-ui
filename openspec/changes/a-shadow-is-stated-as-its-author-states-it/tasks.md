@@ -53,8 +53,10 @@ numbers.
       each level's numbers to the file's, quoted beside it.
 - [ ] 3.3 `ThemeBridge`'s `elevations`, `DesignSystemTsGenerator` and the theme's twin carry a list a level. The
       bridge's pinned JSON is regenerated and read.
-- [ ] 3.4 Check: a page under each shipped theme, served and opened in a browser, shows the level's list in the
-      computed `box-shadow` of a card.
+- [x] 3.4 Check: a page under each shipped theme, served and opened in a browser, shows the level's list in the
+      computed `box-shadow` of a card. (Measured once, 2026-12-26, Chrome 159 on macOS: the sample's `/shadows` under
+      `PhotonTheme` and, with its theme swapped for the run, `MaterialTheme`, light and dark: cards at levels 1 to 5
+      mounted by the runtime and the server's card at level 3 compute each theme's list.)
 
 ## 4. The web and its twin (`src/eQuantic.UI.Web`, `src/eQuantic.UI.Runtime`)
 
@@ -106,8 +108,10 @@ numbers.
 
 - [ ] 8.1 Polaris's button at rest and hovered, Ant Design's right drawer, Fluent's `shadow16`, Material's level 3
       and Cura's stamp, each written from the values quoted in the design, on a screen of the samples.
-- [ ] 8.2 One golden a scene, which both targets are compared with, as the azulejo's is, and a pixel assertion
-      beside each: the rim of the button, the side the drawer casts to, the stamp's two rings.
+- [x] 8.2 One golden a scene, which both targets are compared with, as the azulejo's is, and a pixel assertion
+      beside each: the rim of the button, the side the drawer casts to, the stamp's two rings. (`ShadowSceneGoldenTests`
+      on Photon; `scripts/check-cross-target-goldens.cs` on macOS passes all six scenes, and refuses Photon with its
+      paint order, corner rule or horizontal offset broken.)
 - [ ] 8.3 Check: the scenes in a browser and in a Photon window, side by side, in the pull request.
 
 ## 9. Coverage, documentation and the archive

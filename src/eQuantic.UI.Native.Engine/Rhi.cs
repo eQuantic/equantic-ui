@@ -159,6 +159,8 @@ public struct DrawUniforms
         if (cast is not null)
         {
             var box = command.Shape;
+            // No stops to mix: the slot says how much an outer shadow's box covers its edge.
+            uniforms.Flags.W = cast.Value.Covered;
             uniforms.ColorB = new Float4(box.Rect.Center.X, box.Rect.Center.Y, box.Rect.Width / 2, box.Rect.Height / 2);
             uniforms.Gradient = new Float4(box.Radii.TopLeft, box.Radii.TopRight, box.Radii.BottomRight, box.Radii.BottomLeft);
         }

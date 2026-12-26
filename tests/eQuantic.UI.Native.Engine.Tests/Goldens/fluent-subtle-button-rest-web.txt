@@ -10,7 +10,7 @@
 </path>
 </svg>
 </div>
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1cb9own eq-1hwu9wq eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-y9mhin">Subtle</span>
+<span class="eq-type-label eq-1566de eq-1623s8h eq-16x7aca eq-1hwu9wq eq-epaxs4 eq-mbtjfn eq-qgp9o0 eq-y9mhin">Subtle</span>
 </div>
 </div>
 </button>
@@ -19,13 +19,13 @@
 ### css
 .eq-11yg588{align-items:stretch}
 .eq-1566de{white-space:pre}
+.eq-1623s8h{line-height:1.266667}
 .eq-16x7aca{display:block}
 .eq-18mx06j{justify-content:safe center}
 .eq-19dgm5h{gap:8px}
 .eq-19fn805{height:36px}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-1axncxn.eq-1axncxn:not(:where(.eq-pressable:not(:hover) .eq-1axncxn)){background-color:#f5f5f5}
 }
-.eq-1cb9own{line-height:19px}
 .eq-1dkbzcc{padding:8px 8px 8px 8px}
 .eq-1gudvpj{min-height:0}
 .eq-1hwu9wq{letter-spacing:0.1px}
@@ -45,11 +45,11 @@
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-i95eb9{width:20px}
-.eq-jsw0f2{font-size:15px}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
+.eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 @media (hover: hover){:where(.eq-pressable:hover) .eq-rxng53.eq-rxng53:not(:where(.eq-pressable:not(:hover) .eq-rxng53)){color:#242424}
 }
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-ux2jz3:not(:where(.eq-pressable:not(:active) .eq-ux2jz3)){color:#242424}

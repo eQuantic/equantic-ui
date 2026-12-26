@@ -383,6 +383,20 @@ public static class GoldenScenes
             b.Pop();
         },
 
+        // A box and its outer shadow share its rounded edge (#2482): the command carries what the box covers there, and
+        // each GPU backend divides the cut by it as the Reference does, or the page shows through along the arc.
+        ["shadow-under-its-box"] = b =>
+        {
+            var black = Color.FromRgb(0, 0, 0);
+            b.FillRect(new Rect(0, 0, Width, Height), Paint.Solid(Color.FromRgb(255, 255, 255)));
+            var opaque = new RRect(new Rect(12, 24, 60, 56), new CornerRadii(24));
+            b.ShadowRRect(opaque, 0, 0, 0, 6, black, covered: 1);
+            b.FillRRect(opaque, Paint.Solid(black));
+            var half = new RRect(new Rect(88, 24, 60, 56), new CornerRadii(24));
+            b.ShadowRRect(half, 0, 0, 0, 6, black, covered: 128 / 255f);
+            b.FillRRect(half, Paint.Solid(black.WithOpacity(128 / 255f)));
+        },
+
         ["shadow-rrect"] = b =>
         {
             var card = new RRect(new Rect(30, 20, 100, 70), new CornerRadii(14));
