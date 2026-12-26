@@ -120,10 +120,17 @@ public sealed class ATwinPassesTheStrictTscTests
     [InlineData("Node made; Make(out made); return made.Depth;", "let made: Node = null!;")]
     [InlineData("Node? found = null; Swap(ref found); return found is null ? 0 : found.Depth;", "Node.swap((found = found! as Node | null, { get v() {")]
     [InlineData("Node? found = null; Swap(ref found); return 0;", "Node.swap({ get v() {")]
+    // A null the parameter may leave is no value of a variable that admits none, and Array.Resize leaves none.
+    [InlineData("Swap(ref _own!); return _own.Depth;", "Node.swap((this._own = this._own! as Node, (($r0) => ({ get v() {")]
+    [InlineData("Array.Resize(ref _held, Depth * 2); return _held.Length;", "(this._held = this._held! as Node[], (($r0) => ({ get v() {")]
+    [InlineData("Array.Resize(ref _maybe, Depth * 2); return _maybe.Length;", "(this._maybe = this._maybe! as Node[], (($r0) => ({ get v() {")]
+    // An element of a rectangular array is reached through the elements and its place among them, in that order.
+    [InlineData("var grid = new Node[1, 2]; Make(out grid[0, 1]); return 0;", "([grid.items, grid.at(0, 1)] as const)")]
     public void AVariableACallWrites_IsOfItsOwnTypeAfterIt(string statements, string written) =>
         Compile($$"""
             public static void Make(out Node next) => next = new Node();
             public static void Swap(ref Node? next) => next = next is null ? new Node() : null;
+            private Node _own = new Node(); private Node[] _held = new Node[1]; private Node[]? _maybe;
             public int Find() { {{statements}} }
             """).Should().Contain(written);
 

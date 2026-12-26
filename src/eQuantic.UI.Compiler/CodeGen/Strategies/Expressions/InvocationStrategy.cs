@@ -101,6 +101,13 @@ public class InvocationStrategy : IExpressionIrStrategy
             taken.Select(part => part.Part).ToList());
     }
 
+    /// <summary>What stands for an optional parameter a call leaves out before one it names: its default, and a reference to
+    /// it where the parameter is one, which a struct's zero is written into as its twin's own default is.</summary>
+    private static JsExpr LeftOut(IParameterSymbol parameter, ConversionContext context) =>
+        VariableReference.Is(parameter) && parameter.ExplicitDefaultValue is null
+            ? VariableReference.Given(parameter, JsExpr.Opaque(DefaultValue.Of(parameter.Type, context)))
+            : VariableReference.Given(parameter, JsExpr.Opaque(ObjectCreationStrategy.DefaultLiteralFor(parameter, context)));
+
     /// <summary>Whether <paramref name="expression"/> names a variable that holds a mutable value, which a method called on
     /// it runs on, rather than a value a call or a property answers.</summary>
     private static bool IsAVariableOfAValue(ExpressionSyntax expression, ConversionContext context) =>
@@ -156,7 +163,7 @@ public class InvocationStrategy : IExpressionIrStrategy
             for (var i = 0; i <= lastSet; i++)
             {
                 if (places[i] is { } supplied) slots.AddRange(supplied.Select(index => (index, (JsExpr?)null)));
-                else slots.Add((-1, JsExpr.Opaque(ObjectCreationStrategy.DefaultLiteralFor(symbol.Parameters[i], context))));
+                else slots.Add((-1, LeftOut(symbol.Parameters[i], context)));
             }
             argsList = BoundArguments.PassedAsWritten(invocation.ArgumentList.Arguments, written, slots, context);
         }
@@ -231,6 +238,8 @@ public class InvocationStrategy : IExpressionIrStrategy
             // The binding's name is the one its declaration took, the JS-identifier rename
             // included: the source text called `Func<int> package` as `package()`, which a module
             // refuses as a reserved word, beside the `package$` it had declared.
+            // One that is a reference is read through it, as anywhere its name stands.
+            if (VariableReference.Is(delegateTarget)) return JsExpr.Call(context.Converter.ConvertIr(delegateIdentifier), argIrs);
             if (delegateTarget.IsInScopeBinding())
                 return JsExpr.Callish($"{delegateIdentifier.Identifier.ValueText.ToJsIdentifier()}({args})");
             // A STATIC one is on the class that declares it, as its bare read is written: `Twice(n)` in an instance

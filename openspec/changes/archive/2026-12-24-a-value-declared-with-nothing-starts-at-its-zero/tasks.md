@@ -21,6 +21,8 @@
 - [x] 2.10 The TypeScript of all of it passes the strict type check. Verify: the runtime's own `tsc` over the shapes `EmittedReferences` and `EmittedMeter` and over the transpiled engines
 
 - [x] 2.11 An `in` and a `ref readonly` parameter read the caller's variable (#2960). Verify: `InParameterConformanceTests` fails when the parameter takes the value, when an argument that names no variable is read again, when a generic body keeps the variable itself, and when a collection's `Add` is handed the bare element
+- [x] 2.12 A delegate held by reference is called, an argument left out before a named one is a reference, and a variable in a `checked` is the variable. Verify: the rows "a delegate it calls", "left out before one that is named" and "a variable in a checked" in `InParameterConformanceTests`
+- [x] 2.13 A method that writes a value inside one that is only read runs on a copy, and so does a generic body over what no variable holds. Verify: `AValueInsideWhatIsOnlyRead_IsWrittenOnACopy`, and the rows "generic, what no variable holds" and "a method that writes a value inside it, on a copy"
 
 ## 3. An empty nullable's default (#408)
 

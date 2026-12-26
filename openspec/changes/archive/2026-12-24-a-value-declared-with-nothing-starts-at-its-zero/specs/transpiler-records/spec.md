@@ -135,6 +135,54 @@ variables the constructor's own body reads and writes.
 
 ## MODIFIED Requirements
 
+### Requirement: A mutable struct and a value tuple are copied where C# copies them
+
+A value tuple, and a struct of the compilation that is not readonly, SHALL behave as values: a write of
+a member through one name, or a call of a method that writes the value's own state, SHALL NOT show
+through any other name the value was assigned, passed, returned or boxed to. The twin SHALL copy on
+write: before such a write, the variable, parameter, field or array element that holds the value is
+given a copy of it, each value along the path first. `this` SHALL be copied where it leaves its struct's
+member for a variable, an argument, a return or a boxing, and a mutating call on a property's or a
+call's result SHALL run on a copy. A capture SHALL read the variable, as a C# closure does. A write
+through a readonly field outside its constructor, a `foreach` or `using` variable, an `in` or `ref`
+parameter, or a path whose evaluation has effects is done in place.
+
+A method that writes the value's own state, called on a value C# only reads where it stands, SHALL run on a copy each time
+and leave that value as it was: a readonly field outside its constructor, a `using` variable, an `in` or `ref readonly`
+parameter, a field of a value inside one of these or inside a `foreach` variable, and, in a readonly member of a struct, a
+field of `this`. A field of an object one of these holds is that object's, and is written.
+
+#### Scenario: A tuple and a struct assigned to another variable
+
+- **WHEN** `var u = t; t.Item1 = 9;` over `var t = (1, 2);`, and `var b = a; a.X = 9;` over a mutable struct
+- **THEN** `u.Item1` stays `1` and `b.X` keeps its value, as in .NET
+
+#### Scenario: An argument and a mutating method
+
+- **WHEN** a method writes a field of the struct it is passed, and `c.Move(4)` writes `c` after `var d = c;`
+- **THEN** the caller's struct keeps its value, and `d` keeps the value `c` had
+
+#### Scenario: A value inside a value, an array element and a class's field
+
+- **WHEN** `l.A.X = 5` after `var m = l;`, `arr[0].X = 7` after `var p = arr[0];`, and `h.P.X = 3` after `var q = h.P;`
+- **THEN** `m.A.X`, `p.X` and `q.X` keep their values, as in .NET
+
+#### Scenario: this leaving its member
+
+- **WHEN** `public int Snap() { var copy = this; V = 5; return copy.V; }` runs on a value whose `V` is `1`
+- **THEN** it answers `1`, and the value holds `5`
+
+#### Scenario: A method that writes a value inside one that is only read
+
+- **WHEN** `line.A.Up()` runs twice over `foreach (var line in all)`, or over a readonly field `line`, `Up` being
+  `int Up() => ++V;` and `A.V` being 1
+- **THEN** both calls answer 2 and `A.V` is still 1, as in .NET; the browser answered 2 and 3
+
+#### Scenario: A method that writes a field of this, in a readonly member
+
+- **WHEN** `readonly int Peeked() => A.Up() + A.V;` runs over an `A.V` of 1
+- **THEN** it answers 3 and `A.V` is still 1, as in .NET
+
 ### Requirement: A record's and a struct's members lower as a class's do
 
 A record's and a struct's method, operator, conversion and computed property SHALL be lowered

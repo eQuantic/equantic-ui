@@ -236,12 +236,16 @@ internal static class ValueCopies
     }
 
     /// <summary>Storage C# never writes through, and calls a mutating method of on a defensive copy: a
-    /// foreach or using variable, an `in` parameter, and a readonly field outside its constructor.</summary>
+    /// foreach or using variable, an `in` parameter, a readonly field outside its constructor, <c>this</c> in a readonly
+    /// member, and a value that is a field of any of them (<c>box.In.Up()</c> over an <c>in</c>).</summary>
     private static bool ReadOnlyStorage(IOperation storage, SyntaxNode at, ConversionContext context) => storage switch
     {
         ILocalReferenceOperation local => local.Local.IsForEach || local.Local.IsUsing,
         IParameterReferenceOperation parameter => parameter.Parameter.RefKind is RefKind.In or RefKind.RefReadOnlyParameter,
-        IFieldReferenceOperation field => field.Field.IsReadOnly && (field.Field.IsStatic || !Writable(field, at, context)),
+        IFieldReferenceOperation field => field.Field.IsReadOnly && (field.Field.IsStatic || !Writable(field, at, context))
+            || field.Instance is { Type.IsValueType: true } holder && ReadOnlyStorage(holder, at, context),
+        IInstanceReferenceOperation { Type.IsValueType: true } self =>
+            self.SemanticModel?.GetEnclosingSymbol(self.Syntax.SpanStart) is IMethodSymbol { IsReadOnly: true },
         _ => false,
     };
 

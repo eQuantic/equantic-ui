@@ -36,9 +36,9 @@ export class EmittedReferences {
         return meter.v.value;
     }
 
-    static read(written: { v: EmittedMeter }, read: EmittedMeter) {
+    static read(written: { v: EmittedMeter }, read: { v: EmittedMeter }) {
         (written.v = written.v.$clone(), written.v.value = 9);
-        return read.value;
+        return read.v.value;
     }
 
     static swap<T>(one: { v: T }, other: { v: T }) {
@@ -106,7 +106,7 @@ export class EmittedReferences {
         (meter = meter.$clone(), meter.both((($r0) => ({ get v() { return meter; }, set v($v) { if (meter === $r0) Object.assign(meter, $v); else { meter = $v; } } }))(meter)));
         EmittedReferences.kept = meter;
         (EmittedReferences.kept = EmittedReferences.kept.$clone(), EmittedReferences.kept.both((($r0, $r1) => ({ get v() { return $r0.kept; }, set v($v) { if ($r0.kept === $r1) Object.assign($r0.kept, $v); else { $r0.kept = $v; } } }))(EmittedReferences, EmittedReferences.kept)));
-        return (meter = meter.$clone(), EmittedReferences.read((($r0) => ({ get v() { return meter; }, set v($v) { if (meter === $r0) Object.assign(meter, $v); else { meter = $v; } } }))(meter), meter)) + (meter = meter.$clone(), meter.raise()) | 0;
+        return EmittedReferences.read({ get v() { return meter; }, set v($v) { meter = $v; } }, { get v() { return meter; } }) + (meter = meter.$clone(), meter.raise()) | 0;
     }
 
     static told(reading: (text: string, number: { v: number }) => boolean) {

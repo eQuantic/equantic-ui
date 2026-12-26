@@ -1803,10 +1803,13 @@ An `in` and a `ref readonly` parameter of a method, a local function, a lambda a
 extension over `in`, a classic one's or an extension block's member's, SHALL read what the caller's variable holds when it
 is read, whoever wrote it since the call began: the body by a `ref` or by the variable's own name, a function it calls, or
 an argument written after it. The receiver and the index the variable is reached through SHALL be evaluated once, in the
-argument's place among the others. An argument that names no variable (a literal, a constant, a sum, a call's or a
-property's answer, one a conversion changes) and one left out SHALL be a value of the parameter's own, evaluated once,
-when the call is made. What the body keeps of a mutable value, or calls a method that writes on, SHALL be a copy. The `in`
-of a constructor, an operator, a conversion and an indexer SHALL take the value the variable holds when the call is made.
+argument's place among the others. A variable in parentheses or in a `checked` or `unchecked` expression is still the
+variable. An argument that names no variable (a literal, a constant, a sum, a call's or a property's answer, one a
+conversion changes) and one left out, before a named argument too, SHALL be a value of the parameter's own, evaluated once,
+when the call is made, and what a generic body writes on it SHALL NOT show in what it was read from. What the body keeps of
+a mutable value, or calls a method that writes on, SHALL be a copy, one of a value inside it included. A delegate it holds
+SHALL be called by the parameter's name as the one the variable holds then. The `in` of a constructor, an operator, a
+conversion and an indexer SHALL take the value the variable holds when the call is made.
 
 #### Scenario: A variable the call also writes
 
@@ -1834,6 +1837,28 @@ of a constructor, an operator, a conversion and an indexer SHALL take the value 
 
 - **WHEN** `int By(in int by = 5) => by * 2;` runs as `By()` and as `By(3)`
 - **THEN** they answer 10 and 6
+
+#### Scenario: Arguments left out before one that is named
+
+- **WHEN** `int Mixed(in int a = 1, int b = 2, in int c = 3) => a * 100 + b * 10 + c;` runs as `Mixed(b: 5)` and as
+  `Mixed(c: 9, b: 5)`
+- **THEN** they answer 153 and 159, as in .NET
+
+#### Scenario: A variable in a checked expression
+
+- **WHEN** `Later(checked(n), () => n = 5)` runs `int Later(in int a, Action change) { change(); return a; }` over an `n` of 1
+- **THEN** it answers 5, as in .NET
+
+#### Scenario: A delegate the body calls
+
+- **WHEN** `int Called(in Func<int, int> f, Action change)` calls `f(1)`, runs `change`, which gives the caller's variable
+  another function, and calls `f(1)` again
+- **THEN** the second call runs the other function, as in .NET
+
+#### Scenario: What a generic body answers of a value no variable holds
+
+- **WHEN** `var a = Same(all[0]); a.Up();` runs `T Same<T>(in T value) => value;` over a list of a mutable struct
+- **THEN** the list's element is what it was, as in .NET
 
 #### Scenario: A value kept by a generic body
 

@@ -1,4 +1,4 @@
 {
-  "deltaBytes": -31,
-  "bought": "a by-reference argument, a struct\u0027s own copy and a value declared with nothing as C# has them, in the library\u0027s own twins (#2652, #2653)"
+  "deltaBytes": -6,
+  "bought": "a by-reference argument, a struct\u0027s own copy and a value declared with nothing as C# has them, in the library\u0027s own twins (#2652, #2653, #2960)"
 }

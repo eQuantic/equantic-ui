@@ -754,6 +754,11 @@ call's result SHALL run on a copy. A capture SHALL read the variable, as a C# cl
 through a readonly field outside its constructor, a `foreach` or `using` variable, an `in` or `ref`
 parameter, or a path whose evaluation has effects is done in place.
 
+A method that writes the value's own state, called on a value C# only reads where it stands, SHALL run on a copy each time
+and leave that value as it was: a readonly field outside its constructor, a `using` variable, an `in` or `ref readonly`
+parameter, a field of a value inside one of these or inside a `foreach` variable, and, in a readonly member of a struct, a
+field of `this`. A field of an object one of these holds is that object's, and is written.
+
 #### Scenario: A tuple and a struct assigned to another variable
 
 - **WHEN** `var u = t; t.Item1 = 9;` over `var t = (1, 2);`, and `var b = a; a.X = 9;` over a mutable struct
@@ -773,6 +778,17 @@ parameter, or a path whose evaluation has effects is done in place.
 
 - **WHEN** `public int Snap() { var copy = this; V = 5; return copy.V; }` runs on a value whose `V` is `1`
 - **THEN** it answers `1`, and the value holds `5`
+
+#### Scenario: A method that writes a value inside one that is only read
+
+- **WHEN** `line.A.Up()` runs twice over `foreach (var line in all)`, or over a readonly field `line`, `Up` being
+  `int Up() => ++V;` and `A.V` being 1
+- **THEN** both calls answer 2 and `A.V` is still 1, as in .NET; the browser answered 2 and 3
+
+#### Scenario: A method that writes a field of this, in a readonly member
+
+- **WHEN** `readonly int Peeked() => A.Up() + A.V;` runs over an `A.V` of 1
+- **THEN** it answers 3 and `A.V` is still 1, as in .NET
 
 ### Requirement: A value tuple prints as .NET does
 

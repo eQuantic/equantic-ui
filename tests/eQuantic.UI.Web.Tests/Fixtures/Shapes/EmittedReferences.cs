@@ -5,8 +5,8 @@ using System.Diagnostics.CodeAnalysis;
 namespace eQuantic.UI.Web.Tests.Fixtures;
 
 /// <summary>What is handed by reference, as the runtime's <c>tsc</c> reads it: a local declared with nothing, a part a
-/// deconstruction discards, a null left in an <c>out</c> whose type admits none, a delegate's parameter and a value the call
-/// holds by another name (#2652).</summary>
+/// deconstruction discards, a null left in an <c>out</c> whose type admits none, a delegate's parameter, a value the call
+/// holds by another name (#2652), a delegate it is handed and calls, a default a call leaves out, and an array another replaces.</summary>
 public static class EmittedReferences
 {
     public static EmittedMeter Kept;
@@ -69,6 +69,21 @@ public static class EmittedReferences
         Kept.Both(ref Kept);
         return Read(ref meter, in meter) + meter.Raise();
     }
+
+    public static int Grown(int count)
+    {
+        var items = new int[1];
+        Array.Resize(ref items, count * 2);
+        var cells = new int[1, 2];
+        Step(ref cells[0, 1]);
+        return items.Length + cells[0, 1];
+    }
+
+    public static void Step(ref int number) => number++;
+
+    public static int Asked(in Func<int, int> ask, in int first = 1, in int then = 2) => ask(first) + then;
+
+    public static int Ask(int seed) => Asked(number => number * 2, then: unchecked(seed * 31));
 
     public static int Told(EmittedReading reading) => reading("4", out var number) ? number : 0;
 

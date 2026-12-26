@@ -44,18 +44,33 @@ public class InParameterConformanceTests
             public static string Named(in (int X, string Y) pair, Action change) { change(); return pair.X + pair.Y; }
             public static string Many(in Tone tone, in bool on, in long far, in decimal price, in int? maybe, Action change) { change(); return $"{tone}|{on}|{far}|{price}|{maybe}"; }
             public static Cell Copied(in Cell cell) => cell;
+            public static int Mixed(in int a = 1, int b = 2, in int c = 3) => a * 100 + b * 10 + c;
+            public static string Unsaid(in int? n = null, string text = "t", in string? s = null, in Cell cell = default, int last = 1) => $"{n is null}{text}{s is null}{cell.Value}{last}";
+            public static int Hash(in int a, in int b) => a ^ b;
+            public static int Later(in int a, Action change) { change(); return a; }
+            public static int Called(in Func<int, int> f, Action change) { var before = f(1); change(); return before * 10 + f(1); }
+            public static int Answered(ref readonly Reads f, in Cell cell) => f(in cell);
+            public static bool Any(int[] items, in Func<int, bool> stop, int at = 0) => at < items.Length && (stop(items[at]) || Any(items, stop, at + 1));
+            public static T Same<T>(in T value) => value;
+            public static int Inside(in Box box) => box.In.Up() * 10 + box.In.Value;
+            public static int InsideATuple(in (Cell One, int Two) pair) => pair.One.Up() * 10 + pair.One.Value;
+            public static int InsideAnObject(in Holder holder) => holder.Own.Up() * 10 + holder.Own.Value;
         }
         public static class Looks
         {
             public static int Asked(this in Cell cell, Action change) { change(); return cell.Value; }
             public static void Deconstruct(this in Cell cell, out int one, out int two) { one = cell.Value; two = cell.Value * 2; }
             public static void Add(this Bag bag, in string text) => bag.Items.Add(text.Length);
+            public static int Times(this in Cell cell, in int by = 5, int more = 1) => cell.Value * by + more;
             extension(in Box box) { public int Later(Action change) { change(); return box.Size; } public int Twofold => box.Size * 2; }
         }
         public class Bag : IEnumerable<int> { public List<int> Items = new(); public void Add(in int item) => Items.Add(item * 2); public IEnumerator<int> GetEnumerator() { foreach (var item in Items) yield return item; } IEnumerator IEnumerable.GetEnumerator() => GetEnumerator(); }
         public class Bagged { public Bag Held { get; } = new(); }
         public interface IReader { int Read(in Cell cell, Action change); int Plain(in int n = 4); }
         public abstract class Reader { public abstract int First(in int n, Action change); }
+        public interface IDraw { string Draw(in Cell cell, in int wide = 2, string text = "a"); }
+        public class Pen : IDraw { public virtual string Draw(in Cell cell, in int wide = 2, string text = "a") => $"{cell.Value}{wide}{text}"; }
+        public class Quill : Pen { public override string Draw(in Cell cell, in int wide = 2, string text = "a") => base.Draw(cell, text: text + "b"); }
         public class Mine : Reader, IReader { int IReader.Read(in Cell cell, Action change) { change(); return cell.Value; } public int Plain(in int n = 4) => n; public override int First(in int n, Action change) { change(); return n; } }
         public readonly struct Money { public readonly int Value; public Money(in int value) { Value = value; } public static Money operator +(in Money a, in Money b) => new(a.Value + b.Value); public static implicit operator int(in Money m) => m.Value; }
         public record struct Spot(in int X, in Cell At);
@@ -85,6 +100,8 @@ public class InParameterConformanceTests
         ("a variable a function captures", "var n = 1; int Read(in int v) { n = 8; return v; } return Read(in n);"),
         ("a text", "var s = \"a\"; return Refs.Texts(in s, () => s = \"b\");"),
         ("a tuple", "var p = (X: 1, Y: \"a\"); return Refs.Named(in p, () => p.Y = \"b\") + Refs.Named((3, \"c\"), () => { });"),
+        ("a variable in a checked", "var n = 1; return Refs.Later(checked(n), () => n = 5) * 10 + Refs.Later(unchecked((n)), () => n = 7);"),
+        ("a delegate it calls", "Func<int, int> f = n => n; return Refs.Called(in f, () => f = n => n + 5);"),
         ("each kind of value", "var t = Tone.Calm; var on = false; var far = 1L; var price = 1.5m; int? maybe = null; return Refs.Many(in t, in on, in far, in price, in maybe, () => { t = Tone.Loud; on = true; far = 9_007_199_254_740_993L; price = 2.25m; maybe = 4; });"));
 
     [SkippableTheory, InlineData(true), InlineData(false)]
@@ -109,6 +126,11 @@ public class InParameterConformanceTests
         ("left out", "return Refs.By() + \"|\" + Refs.By(3) + \"|\" + Refs.ByWhole() + \"|\" + Refs.ByWhole(new Cell { Value = 4 });"),
         ("left out of a local function's", "int By(in int by = 7) => by; return By() * 10 + By(1);"),
         ("left out of a text's", "string By(in string? by = null) => by ?? \"none\"; return By() + By(\"a\");"),
+        ("left out before one that is named", "return Refs.Mixed(b: 5) * 1000 + Refs.Mixed(c: 9, b: 5);"),
+        ("left out, no value and a struct's zero", "return Refs.Unsaid(text: \"x\") + Refs.Unsaid(s: \"y\") + Refs.Unsaid(last: 4);"),
+        ("left out of every kind of method", "IDraw one = new Pen(); return one.Draw(new Cell { Value = 1 }, text: \"z\") + new Quill().Draw(new Cell { Value = 1 }, text: \"z\") + new Cell { Value = 3 }.Times(more: 2);"),
+        ("in a checked or an unchecked", "var h = 17; h = Refs.Hash(unchecked(h * 31), 5); h = Refs.Hash((unchecked(h * 31)), checked(h + 1)); return h;"),
+        ("in a checked that overflows", "var top = int.MaxValue; try { return Refs.Hash(checked(top + 1), 0); } catch (OverflowException) { return -1; }"),
         ("a loop's variable", "var sum = 0; foreach (var n in new[] { 1, 2 }) sum += Refs.Both(in n, 1); return sum;"),
         ("a text that was found", "var h = new Holder { Name = \"abc\" }; string? s = h.Name; if (s is null || h.Name is null) return 0; return Refs.Length(in s) * 10 + Refs.Length(in h.Name);"));
 
@@ -121,6 +143,10 @@ public class InParameterConformanceTests
         ("generic, answered and written", "var c = new Cell { Value = 1 }; var other = Refs.After(in c, () => { }); other.Value = 8; return other.Value * 10 + c.Value;"),
         ("generic, a number", "var n = 1; return Refs.Kept(in n, () => n = 5) * 10 + Refs.After(in n, () => n = 7);"),
         ("answered whole", "var c = new Cell { Value = 1 }; var other = Refs.Copied(in c); other.Value = 8; return other.Value * 10 + c.Value;"),
+        ("generic, what no variable holds", "var all = new List<Cell> { new Cell { Value = 1 } }; var h = new Holder { Made = new Cell { Value = 1 } }; var a = Refs.Same(all[0]); var b = Refs.Same(h.Made); var c = Refs.Same(all.First()); a.Up(); b.Up(); c.Up(); return $\"{a.Value}{b.Value}{c.Value}|{all[0].Value}{h.Made.Value}\";"),
+        ("generic, what a choice answers", "var a = new Cell { Value = 1 }; var b = a; var c = Refs.Same(a.Value == 1 ? a : b); c.Up(); Cell? d = a; var e = Refs.Same(d.Value); e.Up(); var pairs = new List<(int A, int B)> { (1, 2) }; var g = Refs.Same(pairs[0]); g.A = 9; return $\"{c.Value}{e.Value}{g.A}|{a.Value}{b.Value}{d.Value.Value}{pairs[0].A}\";"),
+        ("a method that writes a value inside it, on a copy", "var b = new Box(); b.In.Value = 1; var p = (One: new Cell { Value = 1 }, Two: 2); return Refs.Inside(in b) * 1000 + b.In.Value * 100 + Refs.InsideATuple(in p) + p.One.Value;"),
+        ("a method that writes a value an object holds", "var h = new Holder(); h.Own.Value = 1; return Refs.InsideAnObject(in h) * 10 + h.Own.Value;"),
         ("a method that writes, on a copy", "var c = new Cell { Value = 1 }; return Refs.OnACopy(in c) * 10 + c.Value;"),
         ("matched and named", "return Refs.Matched(new Cell { Value = 1 }) + Refs.Matched(new Cell { Value = 2 });"));
 
@@ -130,6 +156,8 @@ public class InParameterConformanceTests
         ("a lambda", "var c = new Cell { Value = 1 }; Reads f = (in Cell x) => { c.Value = 4; return x.Value; }; return f(in c) * 10 + f(new Cell { Value = 6 });"),
         ("a method's delegate", "Reads f = Refs.OnACopy; var c = new Cell { Value = 1 }; return f(in c) * 10 + c.Value;"),
         ("a delegate over ref", "Lends f = Refs.OnACopy; var c = new Cell { Value = 1 }; return f(ref c) * 10 + c.Value;"),
+        ("a body that calls the delegate it was handed", "Reads f = (in Cell x) => x.Value * 2; return Refs.Answered(in f, new Cell { Value = 3 }) + \"|\" + Refs.Any(new[] { 1, 2, 3 }, n => n == 2) + Refs.Any(new[] { 1 }, n => n == 2);"),
+        ("a local function that calls one", "int Twice(in Func<int, int> f) => f(f(2)); return Twice(n => n + 3);"),
         ("a delegate read once", "Reads f = new Holder().Reading; return f(new Cell { Value = 3 });"),
         ("an extension", "var c = new Cell { Value = 1 }; return c.Asked(() => c.Value = 4) * 10 + new Cell { Value = 2 }.Asked(() => { });"),
         ("an extension over an element", "var i = 0; var a = new Cell[2]; return a[i].Asked(() => { i++; a[0].Value = 4; });"),

@@ -163,8 +163,10 @@ internal sealed class Place
     /// of them in that order, since it types an array of both by either.
     /// </summary>
     public IReadOnlyList<JsExpr> Evaluated => _computed
-        ? [Template(_context.TypeAnnotations ? $"([{Held}] as const)" : $"[{Held}]", _parts)]
+        ? [Template(Pair(Held), _parts)]
         : _parts.Take(_evaluated).ToList();
+
+    private string Pair(string held) => _context.TypeAnnotations ? $"([{held}] as const)" : $"[{held}]";
 
     private string Held => string.Join(", ", _keys.Prepend("{0}"));
 
@@ -188,7 +190,7 @@ internal sealed class Place
         target = target.Bare();
         if (target is ElementAccessExpressionSyntax cell && RectangularArrayStrategy.IsOne(context.SemanticHelper.GetType(cell.Expression)))
             return Rectangular(cell, cell.ArgumentList, context.Converter.ConvertIr(cell.Expression), context) is { } element
-                ? element.Template($"[{{0}}.items, {{0}}.at({string.Join(", ", element._keys)})]", element._parts)
+                ? element.Template(element.Pair($"{{0}}.items, {{0}}.at({string.Join(", ", element._keys)})"), element._parts)
                 : null;
         return target is ElementAccessExpressionSyntax access && IndexFromEndStrategy.HatOf(access, context) is not null
             && Of(access, context) is { _computed: true } place

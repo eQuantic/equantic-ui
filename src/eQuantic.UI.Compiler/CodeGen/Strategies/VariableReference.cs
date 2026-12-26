@@ -108,9 +108,7 @@ internal static class VariableReference
     public static JsExpr? To(ExpressionSyntax argument, ConversionContext context)
     {
         // The bound tree has no parentheses, so what it hands is the expression inside the argument's.
-        SyntaxNode written = argument;
-        while (written.Parent is ParenthesizedExpressionSyntax around) written = around;
-        if (written.Parent is not ArgumentSyntax handed
+        if (argument.Whole().Parent is not ArgumentSyntax handed
             || context.SemanticHelper.GetArgument(handed)?.Parameter is not { ContainingSymbol: IMethodSymbol taker } parameter
             || !Is(parameter) || !TakenBy(taker))
             return null;
@@ -143,13 +141,19 @@ internal static class VariableReference
         (member as IMethodSymbol)?.ReducedFrom?.Parameters.FirstOrDefault() ?? member?.ExtensionBlockReceiver();
 
     /// <summary>What a parameter that is only read is handed: the variable <paramref name="argument"/> names, or a value of its
-    /// own where it names none, a literal, a call's answer, a property and a variable of another type among them.</summary>
-    private static JsExpr Read(ExpressionSyntax argument, IParameterSymbol parameter, ConversionContext context) =>
-        context.SemanticHelper.GetOperation(argument.Bare()) is { ConstantValue.HasValue: false, Parent: not IConversionOperation } value
-            && value is ILocalReferenceOperation or IParameterReferenceOperation or IFieldReferenceOperation or IArrayElementReferenceOperation
-                or IInstanceReferenceOperation { Type.IsValueType: true }
-            ? Of(argument, parameter, zero: null, context)
-            : Given(parameter, context.Converter.ConvertIr(argument));
+    /// own where it names none, a literal, a call's answer, a property and a variable of another type among them. That one is
+    /// a copy where the body is generic over its type and cannot copy what it keeps, unless it was made here.</summary>
+    private static JsExpr Read(ExpressionSyntax argument, IParameterSymbol parameter, ConversionContext context)
+    {
+        var value = context.SemanticHelper.GetOperation(argument.Bare()) is { ConstantValue.HasValue: false, Parent: not IConversionOperation } handed ? handed : null;
+        if (value is ILocalReferenceOperation or IParameterReferenceOperation or IFieldReferenceOperation or IArrayElementReferenceOperation
+            or IInstanceReferenceOperation { Type.IsValueType: true })
+            return Of(argument, parameter, zero: null, context);
+        var given = context.Converter.ConvertIr(argument);
+        return Given(parameter, parameter.OriginalDefinition.Type is ITypeParameterSymbol && ValueCopies.IsMutableValue(value?.Type)
+            && value is not (IObjectCreationOperation or IDefaultValueOperation or ITupleOperation or IWithOperation)
+                ? ValueCopies.Copy(value!.Type!, given) : given);
+    }
 
     /// <summary>A reference to a variable of its own, which nothing else reads: a discard, and a part a deconstruction
     /// takes (<see cref="DeconstructionPattern"/>). It starts as <paramref name="zero"/> where the body may fill it a member
@@ -263,13 +267,19 @@ internal static class VariableReference
 
     /// <summary>Whether the variable <paramref name="target"/> names is declared to admit a null, or nothing says it does
     /// not.</summary>
-    private static bool MayHoldANull(ExpressionSyntax target, ConversionContext context) => context.SemanticHelper.GetSymbol(target) switch
+    private static bool MayHoldANull(ExpressionSyntax target, ConversionContext context) => Declared(target, context) != NullableAnnotation.NotAnnotated;
+
+    /// <summary>Whether the variable <paramref name="target"/> names is declared to admit a null, as its TypeScript then
+    /// says.</summary>
+    private static bool AdmitsANull(ExpressionSyntax target, ConversionContext context) => Declared(target, context) == NullableAnnotation.Annotated;
+
+    private static NullableAnnotation Declared(ExpressionSyntax target, ConversionContext context) => context.SemanticHelper.GetSymbol(target) switch
     {
         ILocalSymbol local => local.NullableAnnotation,
         IParameterSymbol declared => declared.NullableAnnotation,
         IFieldSymbol field => field.NullableAnnotation,
         _ => NullableAnnotation.None,
-    } != NullableAnnotation.NotAnnotated;
+    };
 
     /// <summary>
     /// The values the call's body holds by their object that this reference may write (<see cref="HeldValues"/>), <c>this</c>
@@ -295,7 +305,8 @@ internal static class VariableReference
     /// <paramref name="reference"/>, and in TypeScript what the call leaves the variable as. TypeScript narrows a variable to
     /// what it was last assigned and does not see a write made through an accessor, so <c>Token? found = null;
     /// Read(ref found);</c> left it a <c>null</c> to the checker and every read of it was refused. Assigned here as what the
-    /// parameter's type says of it, it is that after the call. A variable the call itself declares was never assigned, one
+    /// parameter's type says of it, it is that after the call, with the null the parameter leaves and the variable admits:
+    /// <c>Array.Resize</c> takes one and never leaves one. A variable the call itself declares was never assigned, one
     /// whose type is no union has nothing to narrow, and one its member only hands on is read nowhere the checker would
     /// refuse.
     /// </summary>
@@ -307,7 +318,10 @@ internal static class VariableReference
             || !IsRead(target, context))
             return reference;
         var name = context.Converter.ConvertExpression(target);
-        return JsExpr.Group(JsExpr.Binary(JsExpr.Opaque($"{name} = {name}! as {TypeOf(parameter.Type, context)}"), ",", reference));
+        var left = parameter.Type is { IsReferenceType: true, NullableAnnotation: NullableAnnotation.Annotated } type
+            && (!AdmitsANull(target, context) || parameter.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == "NotNullAttribute"))
+                ? type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) : parameter.Type;
+        return JsExpr.Group(JsExpr.Binary(JsExpr.Opaque($"{name} = {name}! as {TypeOf(left, context)}"), ",", reference));
     }
 
     /// <summary>Whether the member <paramref name="variable"/> stands in reads it: names it anywhere but as what an assignment
