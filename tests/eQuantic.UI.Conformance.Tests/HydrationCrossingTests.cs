@@ -357,10 +357,26 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     [Fact]
     public async Task ADrawingAServerActionAnswers_ComesBackWithEveryShapeWhole()
     {
-        var answer = await AnswerAsync(typeof(CrossingDrawingPage), nameof(CrossingDrawingPage.Redrawn));
+        var answer = await AnsweredAsync(typeof(CrossingDrawingPage), nameof(CrossingDrawingPage.Redrawn));
 
         twins.DrawAfter(nameof(CrossingDrawingPage), "redraw", answer).Should().Be(
             "same True | none False False 0 | inherit True False 0.2 | solid True False 1 | linear True True 1 | radial True True 1");
+    }
+
+    [Fact]
+    public async Task AValueOfASheet_IsInTheBrowserTheOneTheServerHad()
+    {
+        // A text arrived with its kind and without its characters, in a field, in a list, inside a step and from an
+        // action: the twin kept them where the wire's name does not reach (#3001).
+        var (html, drawn) = await CrossAsync("/crossing-sheet-values", nameof(CrossingSheetValuesPage));
+        var answer = await AnsweredAsync(typeof(CrossingSheetValuesPage), nameof(CrossingSheetValuesPage.AskAsync));
+
+        const string ofEachKind = "[/True][/True][/True][kept/True][/True][/True][/True][/True]";
+        string[] expected = ["field kept/True", "unset /True True", "step kept/True", $"loaded {ofEachKind}", "answered ."];
+        foreach (var line in expected) html.Should().Contain(line);
+        drawn[0].Split(" | ").Should().Equal(expected);
+        drawn[1].Should().Be(drawn[0]);
+        twins.DrawAfter(nameof(CrossingSheetValuesPage), "loadAsync", answer).Should().EndWith($"answered {ofEachKind}.");
     }
 
     /// <summary>What a Server Action answers has each member under the name the browser reads it by, whatever the member is
@@ -368,21 +384,9 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     [Fact]
     public async Task WhatAServerActionAnswers_HasEachMemberUnderItsTwinsName()
     {
-        var answer = await AnswerAsync(typeof(CrossingNamesPage), nameof(CrossingNamesPage.Billed));
+        var answer = await AnsweredAsync(typeof(CrossingNamesPage), nameof(CrossingNamesPage.Billed));
 
         twins.DrawAfter(nameof(CrossingNamesPage), "bill", answer).Should().Contain("bill 9007199254740996 8 1.2 tea due small");
-    }
-
-    /// <summary>What the actions' endpoint writes for an action of a page's that takes nothing.</summary>
-    private static async Task<string> AnswerAsync(Type page, string action)
-    {
-        await using var app = await StartedAsync();
-        using var request = new StringContent(
-            JsonSerializer.Serialize(new { actionId = $"{page.FullName}/{action}", arguments = Array.Empty<object>() }), Encoding.UTF8, "application/json");
-        var response = await app.GetTestClient().PostAsync("/api/_equantic/actions", request);
-        var answer = await response.Content.ReadAsStringAsync();
-        response.StatusCode.Should().Be(HttpStatusCode.OK, answer);
-        return answer;
     }
 
     /// <summary>
@@ -416,6 +420,19 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         using var state = JsonDocument.Parse(navigation);
 
         return (html, served.Groups[1].Value, state.RootElement.GetProperty("state").GetRawText());
+    }
+
+    /// <summary>The bytes the server answers a page's action with, called as the browser calls it.</summary>
+    private static async Task<string> AnsweredAsync(Type page, string action)
+    {
+        await using var app = await StartedAsync();
+        using var request = new StringContent(
+            JsonSerializer.Serialize(new { actionId = $"{page.FullName}/{action}", arguments = Array.Empty<object>() }),
+            Encoding.UTF8, "application/json");
+        var response = await app.GetTestClient().PostAsync("/api/_equantic/actions", request);
+        var answer = await response.Content.ReadAsStringAsync();
+        response.StatusCode.Should().Be(HttpStatusCode.OK, answer);
+        return answer;
     }
 
     /// <summary>The app of the fixtures, started.</summary>

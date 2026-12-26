@@ -40,9 +40,7 @@ class MenuHeader extends StatefulComponent {
     const bar = new Row(8);
     bar.add(
       new Hoverable(
-        new Pressable(new Text('Products', 'label'), () => this.toggle('products'), {
-          label: 'Products',
-        }),
+        new Pressable(new Text('Products', 'label'), () => this.toggle('products'), 'Products'),
         (entered: boolean) => this.hoverChanged('products', entered),
       ),
     );
