@@ -90,7 +90,7 @@ async function mount(page: Page, scene: Scene): Promise<void> {
       start: () => column('start', text(word), block(20)),
       heading: () => column('stretch', text(word, { headingLevel: 2 }), block(20)),
       linked: () => column('start', new Text('', 'display', null, 0, null, false, false, null, 0, false, false,
-        [new TextRun('See '), new TextRun(word, null, false, { destination: '/terms' }), new TextRun(' first')]), block(20)),
+        [new TextRun('See '), Object.assign(new TextRun(word), { destination: '/terms' }), new TextRun(' first')]), block(20)),
       clamped: () => column('start', text(`${word} and what comes after it, over several lines`, { maxLines: 2 }), block(20)),
       line: () => column('start', text(word, { maxLines: 1 }), block(20)),
       row: () => into(new Row(), text(word)),
