@@ -22,10 +22,15 @@ export const CUTOUT_MARK = 'eq-cut-mark';
 
 const f = Math.fround;
 
+/** The part of a box's style that states a border, at rest or in a state: the plain shape and the twin's alike. */
+type StatingBorders = Pick<BoxStyleValue, 'border' | 'hover' | 'focus' | 'pressed' | 'scrolled' | 'populated'>;
+
+const statedBorders = (style: StatingBorders) => [style.border, style.hover?.border, style.focus?.border,
+  style.pressed?.border, style.scrolled?.border, style.populated?.border];
+
 /** C# `BoxStyle.StatesCutout`: whether the border states one at rest or in any state. */
-export function statesCutout(style: BoxStyleValue): boolean {
-  return [style.border, style.hover?.border, style.focus?.border, style.pressed?.border, style.scrolled?.border,
-    style.populated?.border].some((border) => border?.cutout === true);
+export function statesCutout(style: StatingBorders): boolean {
+  return statedBorders(style).some((border) => border?.cutout === true);
 }
 
 const lineStyle = (line: BorderLineValue): string =>
@@ -44,9 +49,8 @@ const isUnder = (border: Border | null | undefined): boolean =>
   !!border && !border.isNone && !border.overlay && border.align === 'inside';
 
 /** C# `CssCutout.HoldsALineUnder`: whether the box draws a line inside its edge, at rest or in a state. */
-export function holdsALineUnder(style: BoxStyleValue): boolean {
-  return [style.border, style.hover?.border, style.focus?.border, style.pressed?.border, style.scrolled?.border,
-    style.populated?.border].some(isUnder);
+export function holdsALineUnder(style: StatingBorders): boolean {
+  return statedBorders(style).some(isUnder);
 }
 
 /** The four sides as they are written: one of no width takes a drawn side's line and colour (C# `Sides`). */

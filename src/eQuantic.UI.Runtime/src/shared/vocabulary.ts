@@ -64,6 +64,7 @@ import { initialize, type Settled } from '../utils/initializer';
 import { listAdd, listWalk } from '../utils/list-version';
 import { lowerVisualNode } from './lowering';
 import { requireCollapsedShape } from './lowering/borders';
+import { statesCutout } from './lowering/cutout';
 import { ambientLoweringContext, registerDirectionalityNode, registerThemeNode } from './photon-context';
 import {
   artworkAspect,
@@ -344,6 +345,11 @@ export class BoxStyle implements Settled {
 
   constructor(config?: BoxStyleConfig) {
     if (config) initialize(this, config);
+  }
+
+  /** C# `BoxStyle.StatesCutout`: whether the box's border states a cutout, at rest or in any state (#3011). */
+  get statesCutout(): boolean {
+    return statesCutout(this);
   }
 
   /** C# `BoxStyle.RequireCollapsedBorder`: a collapsed border of another shape than the box's own is refused. */
