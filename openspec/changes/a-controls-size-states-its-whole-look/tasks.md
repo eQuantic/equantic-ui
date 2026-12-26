@@ -147,13 +147,14 @@ delta's two modified requirements are written on #712's text. No realizer change
 
 ## 9. Documentation
 
-- [ ] 9.1 The wiki, in its five languages, on a branch named as this one: `DesignSystem`, a section for a
+- [x] 9.1 The wiki, in its five languages, on a branch named as this one: `DesignSystem`, a section for a
       control's sizes under the version mark of the release it ships in (what a size states, the default size,
       `MaterialButtons.Square`), and `Upgrading`'s entry with the three migration lines and the extra small's
       switch arm.
-- [ ] 9.2 `docs/design-systems/2452-every-component-takes-its-look-from-the-theme.md`: slice 4 as delivered, C5
+- [x] 9.2 `docs/design-systems/2452-every-component-takes-its-look-from-the-theme.md`: slice 4 as delivered, C5
       and R7 as this change settled them, the three gaps it found; `docs/design-systems/README.md`'s line.
-      `docs/FLUTTER-PARITY.md`: the row for `ButtonStyle`'s size members and `VisualDensity`.
+      `docs/FLUTTER-PARITY.md`: the row for `ButtonStyle`'s size members and `VisualDensity` (it has
+      none, so none changed).
 - [ ] 9.3 A ledger entry under `docs/ledger/`, citing #2570; the served runtime's delta under
       `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/`.
 - [ ] 9.4 Search `../equantic-web`'s `src/` on its `origin/main` for `SizeVariant`, `LabelSize` and a control's
