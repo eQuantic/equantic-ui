@@ -8,8 +8,8 @@ namespace eQuantic.UI.Web.Tests;
 /// A pinned header's <c>ScrolledStyle</c> on the web (#506). It wrote four members of seven and a
 /// border alone, so an <c>Elevation</c>, the member a developer reaches for first (Flutter's
 /// <c>scrolledUnderElevation</c>), a <c>Gradient</c>, a <c>Transform</c> and the <c>Shadows</c> did
-/// nothing. Every member goes through the builder a box's states use now, over
-/// <see cref="Pinned.ScrolledBase"/>, and the rules select on the header's own
+/// nothing. Every member goes through the builder a box's states use now, over a header
+/// that draws no chrome of its own (#712), and the rules select on the header's own
 /// <c>data-eq-scrolled</c>, which the runtime sets from the surface the header pins to.
 /// </summary>
 public class PinnedScrolledRealizerTests
@@ -51,15 +51,16 @@ public class PinnedScrolledRealizerTests
             .And.Contain(Css(TokenCss.Shadow(new ShadowSpec(0, 0, 12, 0, Theme.FocusRing))));
     }
 
+    /// <summary>A header has no chrome of its own and so no room for a scrolled border: the hairline is drawn inside
+    /// its edge with a shadow, and nothing in it moves (#712).</summary>
     [Fact]
     public void TheBorder_IsTheHairlineAlongTheBottomEdge()
     {
-        var css = ScrolledSheet(new StyleDiff { Border = new Border(1, Theme.Border), });
+        var css = ScrolledSheet(new StyleDiff { Border = Border.Only(BorderSides.Bottom, 1, Theme.Border) });
 
-        css.Should().Contain("[data-eq-scrolled]{border-width:0 0 1px 0}");
-        css.Should().Contain("[data-eq-scrolled]{border-style:solid}");
-        css.Should().Contain($"[data-eq-scrolled]{{border-color:{Css(TokenCss.Value(Theme.Border))}}}");
-        css.Should().NotContain("{border:", "the header's border is its bottom edge, never all four");
+        css.Should().Contain("[data-eq-scrolled]{box-shadow:")
+            .And.Contain($"inset 0 -1px 0 0 {Css(TokenCss.Value(Theme.Border))}");
+        css.Should().NotContain("{border-width:").And.NotContain("{border:");
     }
 
     [Fact]
@@ -71,33 +72,19 @@ public class PinnedScrolledRealizerTests
             "one class for the whole page cannot tell a header in a scrolling panel from one on the page");
     }
 
-    /// <summary>The same builder writes a box's states, and the fix reaches them: a hover border on a
-    /// box that draws one edge used to draw all four.</summary>
+    /// <summary>The same builder writes a box's states: a hover's border is drawn in place of the box's, side by
+    /// side, the padding taking the difference so the content stays (#712).</summary>
     [Fact]
-    public void AHoverBorder_FollowsTheEdgesTheBoxDraws()
+    public void AHoverBorder_IsDrawnInPlaceOfTheBoxs_TheContentStaying()
     {
         var sink = new StyleSink();
         WebRealizer.Lower(new Box(new BoxStyle
         {
-            Width = 40, Height = 40, Border = Border.Only(BorderSides.Bottom, 1, Theme.Border),
-            Hover = new StyleDiff { Border = new Border(2, Theme.FocusRing), },
+            Width = 40, Height = 40, Padding = EdgeInsets.All(4), Border = Border.Only(BorderSides.Bottom, 1, Theme.Border),
+            Hover = new StyleDiff { Border = new Border(2, Theme.FocusRing) },
         }), Theme, styles: sink).Render();
 
-        sink.Css.Should().Contain(":hover{border-width:0 0 2px 0}");
-        sink.Css.Should().NotContain(":hover{border:");
-    }
-
-    /// <summary>A width alone draws in the base's colour, as Photon draws it: it wrote nothing.</summary>
-    [Fact]
-    public void AHoverBorderWidthAlone_DrawsInTheBasesColour()
-    {
-        var sink = new StyleSink();
-        WebRealizer.Lower(new Box(new BoxStyle
-        {
-            Width = 40, Height = 40, Border = new Border(1, Theme.Border),
-            Hover = new StyleDiff { BorderWidth = 2 },
-        }), Theme, styles: sink).Render();
-
-        sink.Css.Should().Contain($":hover{{border:2px solid {Css(TokenCss.Value(Theme.Border))}}}");
+        sink.Css.Should().Contain($":hover{{border:2px solid {Css(TokenCss.Value(Theme.FocusRing))}}}");
+        sink.Css.Should().Contain(":hover{padding:2px 2px 3px 2px}");
     }
 }

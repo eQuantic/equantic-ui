@@ -103,9 +103,9 @@ public sealed class ControlStatesScreen : StatefulComponent
                 Padding = EdgeInsets.Symmetric(Space.S3, 0),
                 CornerRadius = new CornerRadii(Radius.Md),
                 Border = new Border(1, theme.Border),
-                Hover = new StyleDiff { BorderColor = theme.BorderStrong },
-                Focus = new StyleDiff { BorderColor = primary.Base },
-                Pressed = new StyleDiff { BorderColor = primary.Base },
+                Hover = new StyleDiff { Border = new Border(1, theme.BorderStrong) },
+                Focus = new StyleDiff { Border = new Border(1, primary.Base) },
+                Pressed = new StyleDiff { Border = new Border(1, primary.Base) },
             }, Row(gap: Space.S2, cross: CrossAlign.Center, width: SizeValue.Fill, height: SizeValue.Fill, children:
             [
                 Flexible(TextEntry(_email, value => SetState(() => _email = value), label: "Email", disabled: _locked)),

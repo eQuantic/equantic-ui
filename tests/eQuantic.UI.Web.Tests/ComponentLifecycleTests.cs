@@ -276,7 +276,7 @@ public class BorderSidesTests
     [Fact]
     public void TheDefault_IsEveryEdge()
     {
-        new BoxStyle().BorderSides.Should().Be(BorderSides.All);
+        new Border(1, default).Should().Be(Border.Only(BorderSides.All, 1, default), "a border stated whole draws every edge");
     }
 
     [Fact]

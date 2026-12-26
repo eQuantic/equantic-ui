@@ -68,12 +68,10 @@ import { ambientLoweringContext, registerDirectionalityNode, registerThemeNode }
 import {
   artworkAspect,
   Border,
-  BorderSide,
   ColorToken,
   Color,
   CornerRadii,
   EdgeInsets,
-  NO_COLOR,
   Point,
   ScrollRequest,
   ShadowSpec,

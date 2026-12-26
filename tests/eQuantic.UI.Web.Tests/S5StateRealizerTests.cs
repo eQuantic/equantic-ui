@@ -54,7 +54,8 @@ public class S5StateRealizerTests
         WebRealizer.Lower(new Primitives.Box(new BoxStyle
         {
             Focus = new StyleDiff { Border = new Border(2, Theme.FocusRing), },
-            Width = 10, Height = 10,
+            // Padding holds the ring's two pixels, so the state takes them from it and draws a CSS border (#712).
+            Width = 10, Height = 10, Padding = EdgeInsets.All(2),
         }), Theme, TypeScale.None, sink);
 
         sink.Css.Should().MatchRegex(

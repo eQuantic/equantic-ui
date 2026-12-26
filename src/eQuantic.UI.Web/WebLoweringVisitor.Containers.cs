@@ -738,9 +738,12 @@ internal sealed partial class WebLoweringVisitor
         // Gradient, a Transform and the Shadows did nothing. Each declaration lands in the scrolled
         // variant, which applies while the runtime marks the header scrolled.
         // A header's chrome is no box and states no size, so a scrolled style that sets one is refused (#2569).
-        StyleDiff.RequireStatedSize(new BoxStyle { Scrolled = pinned.ScrolledStyle });
+        // The header's chrome, as a box's: its scrolled state over no resting style, which is where its border finds
+        // no room and draws inside the header's edge (#712).
+        var chrome = new BoxStyle { Scrolled = pinned.ScrolledStyle };
+        StyleDiff.RequireStatedSize(chrome);
         if (pinned.ScrolledStyle is { IsEmpty: false } scrolled)
-            element.ScrolledDeclarations.AddRange(DiffDeclarations(scrolled, new BoxStyle()));
+            element.ScrolledDeclarations.AddRange(DiffDeclarations(scrolled, chrome));
 
         if (Lower(pinned.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);

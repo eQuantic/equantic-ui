@@ -84,14 +84,13 @@ public static class MaterialButtons
     /// <summary>Filled tonal: <c>SecondaryContainer</c> under <c>OnSecondaryContainer</c>, at the filled button's levels.</summary>
     internal static PartStyle FilledTonal { get; } = Contained(ColorRole.Subtle, ColorRole.OnSubtle, 0, 1, 0, 0);
 
-    // ButtonSmallTokens.OutlinedOutlineWidth of OutlineVariant, drawn as Compose draws it: its Modifier.border is painted
-    // over the container and takes no room, so the button's padding is Material's, measured from the edge (#712).
-    private static ThemeBorder Outline { get; } = new ThemeBorder(1, ColorRole.Border) with { Overlay = true };
+    // ButtonSmallTokens.OutlinedOutlineWidth of OutlineVariant.
+    private static ThemeBorder Outline { get; } = new ThemeBorder(1, ColorRole.Border);
 
     /// <summary>
     /// Outlined: no container, a label of <c>OnSurfaceVariant</c> and a 1dp outline of <c>OutlineVariant</c>
-    /// (<c>ButtonSmallTokens.OutlinedOutlineWidth</c>) over it, with the label's colour at 0.08, 0.1 and 0.1 as the state
-    /// layer. Disabled keeps the outline and dims the label to 0.38.
+    /// (<c>ButtonSmallTokens.OutlinedOutlineWidth</c>), with the label's colour at 0.08, 0.1 and 0.1 as the state layer.
+    /// Disabled keeps the outline and dims the label to 0.38.
     /// </summary>
     internal static PartStyle Outlined { get; } = new()
     {
@@ -147,6 +146,8 @@ public static class MaterialButtons
             {
                 Background = ColorRole.TextPrimary.WithOpacity(DisabledContainer),
                 Foreground = ColorRole.TextSecondary.WithOpacity(DisabledLabel),
+                // The outlined recipe's disabled state states its outline, so the elevated one states none.
+                Border = new ThemeBorder(0, ThemeColor.None),
                 Elevation = 0,
             },
         }),

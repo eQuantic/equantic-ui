@@ -29,9 +29,8 @@ public sealed class BordersScreen : StatelessComponent
                 new Box(new BoxStyle
                 {
                     Padding = EdgeInsets.All(4),
-                    BorderWidth = 1,
-                    BorderColor = theme.TextPrimary,
-                    Hover = new StyleDiff { BorderWidth = 3 },
+                    Border = new Border(1, theme.TextPrimary),
+                    Hover = new StyleDiff { Border = new Border(3, theme.TextPrimary) },
                 },
                 new Box(new BoxStyle { Width = 40, Height = 20, Background = theme.TextSecondary }) { Bookmark = "border-hover-content" })
                 {

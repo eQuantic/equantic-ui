@@ -52,6 +52,7 @@ public readonly record struct Border
     }
 
     /// <summary>A border of four sides, in the order <see cref="EdgeInsets"/> takes its four.</summary>
+    [System.Text.Json.Serialization.JsonConstructor]
     public Border(BorderSide start, BorderSide top, BorderSide end, BorderSide bottom)
     {
         _start = start;

@@ -1406,9 +1406,6 @@ export function takesTheWidthItIsGiven(node: HtmlNode): boolean {
   return node.tag === 'div' || display === 'block' || display === '-webkit-box';
 }
 
-/** What a header's scrolled diff is laid over: a header draws nothing of its own. */
-const PINNED_BASE: BoxStyleValue = {} as BoxStyleValue;
-
 /** Spec S7 mirror of the C# LowerPinned: CSS `position: sticky` at `offset` from the viewport start. */
 export function lowerPinned(node: PinnedNode, context: LoweringContext, path: string): HtmlNode {
   const float = node.float === true;
@@ -1434,9 +1431,12 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
   // use, over the header's own base. The variant applies while the runtime marks the header
   // scrolled, from the surface the header pins to (scrolled-pinned.ts).
   // A header's chrome is no box and states no size, so a scrolled style that sets one is refused (C# twin, #2569).
-  requireStatedSize({ ...PINNED_BASE, scrolled: node.scrolledStyle } as BoxStyleValue);
+  // The header's chrome, as a box's: its scrolled state over no resting style, which is where its border finds no
+  // room and draws inside the header's edge (C# twin, #712).
+  const chrome = { scrolled: node.scrolledStyle } as BoxStyleValue;
+  requireStatedSize(chrome);
   if (node.scrolledStyle) {
-    const classes = atomizeScrolled(diffEntries(node.scrolledStyle, PINNED_BASE));
+    const classes = atomizeScrolled(diffEntries(node.scrolledStyle, chrome));
     if (classes) mergeScrolledClasses(wrapper, classes);
     installScrolledController();
   }

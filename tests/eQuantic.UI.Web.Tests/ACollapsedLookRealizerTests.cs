@@ -94,7 +94,7 @@ public class ACollapsedLookRealizerTests
             $"color:{Mix(3, "currentcolor")}");
         Writes(Lowered(new BoxStyle
             {
-                Border = new Border(1, Solid(1)), Collapsed = new StyleDiff { BorderColor = Solid(2) },
+                Border = new Border(1, Solid(1)), Collapsed = new StyleDiff { Border = new Border(1, Solid(2)) },
             }),
             $"border-color:{Mix(2, Css(1))}");
     }

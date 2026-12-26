@@ -33,6 +33,7 @@ import { equals } from '../utils/equals';
 import { exception } from '../utils/exceptions';
 import { invalidArgument } from '../utils/guards';
 import { initialize, type Settled } from '../utils/initializer';
+import { FourSides, sameSide } from './border-sides';
 import type { BorderAlignValue, BorderLineValue } from './enums.generated';
 import type { ColorValue, ContentStyleValue, TransitionSpecValue, TypeStyleValue } from './nodes';
 import { ContentStyle } from './content-style';
@@ -595,66 +596,15 @@ export class ThemeBorderSide implements Settled {
 
   /** Value equality, as the record struct's in C#. */
   equals(other: unknown): boolean {
-    return (
-      other instanceof ThemeBorderSide &&
-      other.width === this.width &&
-      other.line === this.line &&
-      other.color.equals(this.color)
-    );
+    return sameSide(this, other);
   }
 }
 
 /** C# `ThemeBorder` (#712): a border a part of a component states, resolved where a component builds. */
-export class ThemeBorder implements Settled {
-  readonly start: ThemeBorderSide;
-  readonly top: ThemeBorderSide;
-  readonly end: ThemeBorderSide;
-  readonly bottom: ThemeBorderSide;
-  /** C# `Align`, set by an initializer or a `with`. */
-  readonly align: BorderAlignValue = 'inside';
-  /** C# `Overlay`, set by an initializer or a `with`. */
-  readonly overlay: boolean = false;
-
-  /** C#'s constructors: `(width, color, line?)` for four sides alike, `(start, top, end, bottom)` for four of their own. */
-  constructor(
-    first?: number | ThemeBorderSide,
-    second?: ThemeColor | ThemeBorderSide,
-    third?: BorderLineValue | ThemeBorderSide,
-    fourth?: ThemeBorderSide,
-  ) {
-    if (typeof first === 'number') {
-      const side = new ThemeBorderSide(first, second as ThemeColor, (third as BorderLineValue | undefined) ?? 'solid');
-      this.start = this.top = this.end = this.bottom = side;
-    } else {
-      this.start = first ?? new ThemeBorderSide();
-      this.top = (second as ThemeBorderSide | undefined) ?? new ThemeBorderSide();
-      this.end = (third as ThemeBorderSide | undefined) ?? new ThemeBorderSide();
-      this.bottom = fourth ?? new ThemeBorderSide();
-    }
-  }
+export class ThemeBorder extends FourSides<ThemeBorderSide, ThemeColor> {
+  static readonly $side = ThemeBorderSide;
 
   static readonly $zero = (): ThemeBorder => new ThemeBorder();
-
-  /** What the `Align` and `Overlay` init accessors refuse, `Border`'s words. */
-  $settle(): void {
-    if (this.align !== 'inside' && !this.isUniform) {
-      throw invalidArgument(
-        "A border centred on its box's edge or outside it has four sides alike: state one width, colour and line.",
-        'Align',
-      );
-    }
-    if (this.overlay && !this.isUniform) {
-      throw invalidArgument('A border drawn over its box has four sides alike: state one width, colour and line.', 'Overlay');
-    }
-  }
-
-  get isUniform(): boolean {
-    return this.top.equals(this.start) && this.end.equals(this.start) && this.bottom.equals(this.start);
-  }
-
-  get isNone(): boolean {
-    return this.start.isNone && this.top.isNone && this.end.isNone && this.bottom.isNone;
-  }
 
   /** C# `implicit operator ThemeBorder(Border)`: a literal. */
   static fromBorder(border: Border): ThemeBorder {
@@ -667,35 +617,12 @@ export class ThemeBorder implements Settled {
 
   /** C# `Resolve(theme, variant)`: each side resolved, where it sits as stated. */
   resolve(theme: AppTheme, variant: VariantValue = 'primary'): Border {
-    const side = (from: ThemeBorderSide) => from.resolve(theme, variant);
-    return Object.assign(new Border(side(this.start), side(this.top), side(this.end), side(this.bottom)), {
-      align: this.align,
-      overlay: this.overlay,
-    });
+    return this.mapped(Border, (side) => side.resolve(theme, variant));
   }
 
   /** C# `WithOpacity`, internal: how a disabled part with no look of its own is dimmed. */
   withOpacity(opacity: number): ThemeBorder {
-    return Object.assign(
-      new ThemeBorder(
-        this.start.withOpacity(opacity), this.top.withOpacity(opacity),
-        this.end.withOpacity(opacity), this.bottom.withOpacity(opacity),
-      ),
-      { align: this.align, overlay: this.overlay },
-    );
-  }
-
-  /** Value equality, as the record struct's in C#. */
-  equals(other: unknown): boolean {
-    return (
-      other instanceof ThemeBorder &&
-      other.align === this.align &&
-      other.overlay === this.overlay &&
-      other.start.equals(this.start) &&
-      other.top.equals(this.top) &&
-      other.end.equals(this.end) &&
-      other.bottom.equals(this.bottom)
-    );
+    return this.mapped(ThemeBorder, (side) => side.withOpacity(opacity));
   }
 }
 

@@ -111,3 +111,4 @@ eQuantic.UI.Primitives.ThemeBorderSide.Width.init -> void
 eQuantic.UI.Primitives.ThemeBorderSide.IsNone.get -> bool
 static eQuantic.UI.Primitives.ThemeBorderSide.implicit operator eQuantic.UI.Primitives.ThemeBorderSide(eQuantic.UI.Primitives.BorderSide side) -> eQuantic.UI.Primitives.ThemeBorderSide
 eQuantic.UI.Primitives.ThemeBorderSide.Resolve(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary) -> eQuantic.UI.Primitives.BorderSide
+eQuantic.UI.Primitives.ThemeBorder.Deconstruct(out eQuantic.UI.Primitives.ThemeBorderSide start, out eQuantic.UI.Primitives.ThemeBorderSide top, out eQuantic.UI.Primitives.ThemeBorderSide end, out eQuantic.UI.Primitives.ThemeBorderSide bottom) -> void

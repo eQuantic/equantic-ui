@@ -1,4 +1,4 @@
-import { $eq, Anchored, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, Group, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Anchored, Border, Box, BoxStyle, Brush, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, Group, Icon, IconGlyph, InputTheme, KeyChord, LabelPart, Pressable, Row, Shortcut, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNode } from "../runtime-exports";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { OptionGroup } from "./OptionGroup";
 import { SdkStrings } from "./SdkStrings";
@@ -70,7 +70,7 @@ export class Select extends StatefulComponent {
         fieldRow.add(hasValue ? new Text($eq.collections.item(choices, this.selectedIndex)) : this.hint ?? new Text(SdkStrings.selectHint));
         fieldRow.add(new Flexible(new Spacer()));
         fieldRow.add(new Icon(IconGlyph.fromIcons('chevronDown'), 16, theme.textSecondary));
-        let field = new Box(new BoxStyle({ height: height, width: SizeValue.fill, padding: EdgeInsets.symmetric(paddingX, 0), background: slot?.fill ?? theme.surface, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: slot?.borderColor ?? theme.borderStrong, opacity: this.disabled ? theme.disabledOpacity : null, hover: this.disabled ? null : new StyleDiff({ borderColor: theme.colors('primary').base }), foreground: hasValue ? theme.textPrimary : theme.textMuted, content: new ContentStyle({ role: 'bodyM', maxLines: 1 }) }), fieldRow);
+        let field = new Box(new BoxStyle({ height: height, width: SizeValue.fill, padding: EdgeInsets.symmetric(paddingX, 0), background: slot?.fill ?? theme.surface, cornerRadius: new CornerRadii(radius), border: new Border(borderWidth, slot?.borderColor ?? theme.borderStrong), opacity: this.disabled ? theme.disabledOpacity : null, hover: this.disabled ? null : new StyleDiff({ border: new Border(borderWidth, theme.colors('primary').base) }), foreground: hasValue ? theme.textPrimary : theme.textMuted, content: new ContentStyle({ role: 'bodyM', maxLines: 1 }) }), fieldRow);
         let list = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         let index = 0;
         for (const option of $eq.collections.sequenceWalk(this.options)) list.add(this.optionRow(theme, option, (($old) => (index = $old + 1 | 0, $old))(index), gap, paddingX, rowHeight));
@@ -84,7 +84,7 @@ export class Select extends StatefulComponent {
             }
             for (const option of $eq.collections.sequenceWalk(group.options)) rows.add(this.optionRow(theme, option, (($old) => (index = $old + 1 | 0, $old))(index), gap, paddingX, rowHeight));
         }
-        let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: slot?.panelBorderColor ?? theme.border, elevation: slot?.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), clip: true }), list);
+        let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: new CornerRadii(radius), border: new Border(borderWidth, slot?.panelBorderColor ?? theme.border), elevation: slot?.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), clip: true }), list);
         let trigger = new Pressable(field, this.disabled ? null : $eq.delegates.bound(this, this.toggle), { disabled: this.disabled, expanded: this._open && !this.disabled, label: named ? this.semanticLabel : null });
         let select: VisualNode = new Anchored(trigger, panel, 'bottomStart', null, 4, this._open && !this.disabled, () => this.setState(() => this._open = false), true, false, 'listbox', this._open && $eq.collections.count(this._choices) > 0 ? this._highlight : -1);
         if (!(title == null) && !this.titleHidden) {

@@ -9,6 +9,8 @@ namespace eQuantic.UI.Web.Tests;
 /// </summary>
 public class VariantStylesTests
 {
+    private static ThemeBorder Line(float width) => new(width, ColorRole.Border);
+
     [Fact]
     public void ThereIsOneMemberPerVariant_AndNoOtherButAll()
     {
@@ -26,17 +28,17 @@ public class VariantStylesTests
         {
             var table = new VariantStyles
             {
-                All = new PartStyle { Role = TypeRole.Label, BorderWidth = 1 },
+                All = new PartStyle { Role = TypeRole.Label, Border = Line(1) },
             };
             var member = typeof(VariantStyles).GetProperty(variant.ToString())!;
-            member.SetValue(table, new PartStyle { BorderWidth = 2 });
+            member.SetValue(table, new PartStyle { Border = Line(2) });
 
             var look = table.Of(variant);
 
-            look.BorderWidth.Should().Be(2, $"{variant}: its own member is laid over All");
+            look.Border!.Value.Start.Width.Should().Be(2, $"{variant}: its own member is laid over All");
             look.Role.Should().Be(TypeRole.Label, $"{variant}: what its member leaves is All's");
             foreach (var other in Enum.GetValues<Variant>().Where(other => other != variant))
-                table.Of(other).BorderWidth.Should().NotBe(2, $"{variant}'s member is not {other}'s");
+                table.Of(other).Border?.Start.Width.Should().NotBe(2, $"{variant}'s member is not {other}'s");
         }
     }
 
@@ -63,7 +65,7 @@ public class VariantStylesTests
         var under = new VariantStyles
         {
             All = new PartStyle { Role = TypeRole.Label },
-            Outline = new PartStyle { BorderWidth = 1, Hover = new PartDiff { Elevation = 1 } },
+            Outline = new PartStyle { Border = Line(1), Hover = new PartDiff { Elevation = 1 } },
         };
         var over = new VariantStyles
         {
@@ -74,7 +76,7 @@ public class VariantStylesTests
         var merged = VariantStyles.Merge(under, over)!;
 
         merged.All.Should().Be(under.All);
-        merged.Outline!.BorderWidth.Should().Be(1, "what the look laid over leaves is the one under's");
+        merged.Outline!.Border!.Value.Start.Width.Should().Be(1, "what the look laid over leaves is the one under's");
         merged.Outline.Hover.Should().Be(new PartDiff { Elevation = 2, Opacity = 0.5f });
         merged.Ghost!.Elevation.Should().Be(3);
         VariantStyles.Merge(null, null).Should().BeNull();
@@ -86,10 +88,10 @@ public class VariantStylesTests
 
     private static readonly VariantStyles Beneath = new()
     {
-        All = new PartStyle { Background = ColorRole.Border, BorderWidth = 9 },
+        All = new PartStyle { Background = ColorRole.Border, Border = Line(9) },
         Primary = new PartStyle { Background = ColorRole.Base },
         Link = new PartStyle { Padding = EdgeInsets.Symmetric(6, 0) },
-        Outline = new PartStyle { BorderWidth = 1 },
+        Outline = new PartStyle { Border = Line(1) },
     };
 
     [Theory]
@@ -100,7 +102,7 @@ public class VariantStylesTests
     {
         var all = new VariantStyles
         {
-            All = new PartStyle { Background = ColorRole.Surface, Padding = EdgeInsets.Symmetric(12, 0), BorderWidth = 3 },
+            All = new PartStyle { Background = ColorRole.Surface, Padding = EdgeInsets.Symmetric(12, 0), Border = Line(3) },
         };
 
         var look = VariantStyles.Merge(Beneath, all)!.Of(variant);
@@ -109,7 +111,7 @@ public class VariantStylesTests
         {
             case "background": look.Background.Should().Be((ThemeBrush)ColorRole.Surface, "the theme's 'every kind' is nearer than the SDK's primary"); break;
             case "padding": look.Padding.Should().Be(EdgeInsets.Symmetric(12, 0), "the theme's padding for every kind is nearer than the SDK's for the link"); break;
-            default: look.BorderWidth.Should().Be(3, "the theme's outline width for every kind is nearer than the SDK's for the outline"); break;
+            default: look.Border!.Value.Start.Width.Should().Be(3, "the theme's outline width for every kind is nearer than the SDK's for the outline"); break;
         }
     }
 
@@ -133,7 +135,7 @@ public class VariantStylesTests
     public void ThreeLayers_AreTheLayersLaidOneOverTheOtherForEveryVariant()
     {
         var middle = new VariantStyles { All = new PartStyle { Background = ColorRole.Surface, Elevation = 2 }, Link = new PartStyle { Elevation = 4 } };
-        var near = new VariantStyles { Primary = new PartStyle { Padding = EdgeInsets.All(5) }, All = new PartStyle { BorderWidth = 2 } };
+        var near = new VariantStyles { Primary = new PartStyle { Padding = EdgeInsets.All(5) }, All = new PartStyle { Border = Line(2) } };
 
         var merged = VariantStyles.Merge(VariantStyles.Merge(Beneath, middle), near)!;
         var other = VariantStyles.Merge(Beneath, VariantStyles.Merge(middle, near))!;
@@ -157,7 +159,7 @@ public class VariantStylesTests
         var near = new VariantStyles
         {
             All = new PartStyle { Background = ColorRole.Surface, Hover = new PartDiff { Elevation = 2 } },
-            Primary = new PartStyle { BorderWidth = 3 },
+            Primary = new PartStyle { Border = Line(3) },
             Link = new PartStyle { Role = TypeRole.Caption },
         };
         VariantStyles?[] tables = [null, Beneath, near, new VariantStyles()];

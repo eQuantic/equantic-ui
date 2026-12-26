@@ -23,9 +23,7 @@ public static class BorderScenes
             Width = 100,
             Height = 60,
             CornerRadius = new CornerRadii(20),
-            BorderWidth = 6,
-            BorderColor = Black,
-            BorderSides = BorderSides.Bottom,
+            Border = Border.Only(BorderSides.Bottom, 6, Black),
         })));
 
     /// <summary>A scene: its ground, clipped to its size, and each part placed on it.</summary>

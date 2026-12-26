@@ -45,12 +45,13 @@ public class PartStyleMirrorTests
             .Where(property => !(source == typeof(BoxStyle) && property.Name == nameof(BoxStyle.Content)));
 
     /// <summary>The type a source member has on the look: a colour as a <see cref="ThemeColor"/>, a fill as a
-    /// <see cref="ThemeBrush"/>, a diff as a <see cref="PartDiff"/>, nullable.</summary>
+    /// <see cref="ThemeBrush"/>, a border as a <see cref="ThemeBorder"/>, a diff as a <see cref="PartDiff"/>, nullable.</summary>
     private static Type Mirrored(Type source)
     {
         var type = Nullable.GetUnderlyingType(source) ?? source;
         var mirror = type == typeof(ColorToken) ? typeof(ThemeColor)
             : type == typeof(Brush) ? typeof(ThemeBrush)
+            : type == typeof(Border) ? typeof(ThemeBorder)
             : type == typeof(StyleDiff) ? typeof(PartDiff)
             : type == typeof(IReadOnlyList<ShadowSpec>) ? typeof(IReadOnlyList<ThemeShadow>)
             : type;
@@ -178,6 +179,7 @@ public class PartStyleMirrorTests
             {
                 _ when underlying == typeof(ThemeColor) => (ThemeColor)ColorRole.Surface,
                 _ when underlying == typeof(ThemeBrush) => (ThemeBrush)ColorRole.Surface,
+                _ when underlying == typeof(ThemeBorder) => new ThemeBorder(1, ColorRole.Surface),
                 _ when underlying == typeof(float) => property.Name == nameof(PartStyle.IconSize) ? 20f : 0.5f,
                 _ when underlying == typeof(int) => 3,
                 _ when underlying == typeof(EdgeInsets) => EdgeInsets.All(7),

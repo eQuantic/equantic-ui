@@ -9,8 +9,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// A pinned header's <c>ScrolledStyle</c> on Photon (#506). Nothing read it here, so a header that
 /// frosts and darkens on the web when the page scrolls under it stayed as it was on desktop and
 /// mobile. It draws now while the surface it pins to, the nearest <see cref="ScrollView"/>, has
-/// scrolled past <see cref="Pinned.ScrolledThreshold"/>: every member of the diff, over
-/// <see cref="Pinned.ScrolledBase"/>, whose border is the hairline along the header's bottom edge.
+/// scrolled past <see cref="Pinned.ScrolledThreshold"/>: every member of the diff, over a header
+/// that draws no chrome of its own, a border among them stated whole (#712).
 /// The web twin is the header's <c>data-eq-scrolled</c>, set from the same surface.
 /// </summary>
 public class PinnedScrolledNativeTests
@@ -19,7 +19,7 @@ public class PinnedScrolledNativeTests
     private static readonly ColorToken Veil = new(Color.FromRgb(0x10, 0x20, 0x30));
     private static readonly ColorToken Hairline = new(Color.FromRgb(0x40, 0x50, 0x60));
 
-    private static readonly StyleDiff Frosted = new() { Background = Veil, Border = new Border(1, Hairline), };
+    private static readonly StyleDiff Frosted = new() { Background = Veil, Border = Border.Only(BorderSides.Bottom, 1, Hairline) };
 
     private static Pinned Header(StyleDiff? scrolled = null, TransitionSpec? transition = null) =>
         new(new Box(new BoxStyle { Width = 200, Height = 40 }))
@@ -66,11 +66,11 @@ public class PinnedScrolledNativeTests
         var frame = Frame(Page(Header(), offset: 20));
 
         Fills(frame, Veil).Should().BeTrue("the surface under the header has scrolled");
-        var hairline = frame.Single(c => c.Kind == DrawCommandKind.StrokeRRect && c.Paint.Color == Hairline.Light);
-        hairline.Clip.Should().NotBeNull("one edge of the outline is drawn, clipped to its band");
-        var band = hairline.Clip!.Value.Rect;
-        band.Height.Should().Be(1);
-        band.Y.Should().Be(39, "the bottom edge of the 40dp header pinned at the top of the window");
+        var hairline = frame.Single(c => c.Kind == DrawCommandKind.Border && c.Paint.Color == Hairline.Light);
+        // A border command: the four widths in the gradient's points, start and top, end and bottom.
+        (hairline.Paint.GradientStart, hairline.Paint.GradientEnd).Should().Be((new Point(0, 0), new Point(0, 1)),
+            "the bottom side alone, 1dp of it");
+        hairline.Shape.Rect.Bottom.Should().Be(40, "the bottom edge of the 40dp header pinned at the top of the window");
     }
 
     [Theory]

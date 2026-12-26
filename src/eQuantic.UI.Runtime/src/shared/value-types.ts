@@ -11,10 +11,11 @@ import { Boxed } from '../utils/box';
 import { exception } from '../utils/exceptions';
 import { heldType } from '../utils/unboxing';
 import type { Settled } from '../utils/initializer';
+import { FourSides, sameSide } from './border-sides';
 import { invalidArgument, refused, refusedSingle, singleText, throwIfNull } from '../utils/guards';
 import type { SpaceStepValue } from './enums.generated';
 import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
-import type { BorderAlignValue, BorderLineValue, TypeScalingKindValue } from './enums.generated';
+import type { BorderLineValue, TypeScalingKindValue } from './enums.generated';
 import type { DataPalette } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
 import type {
@@ -1535,12 +1536,7 @@ export class BorderSide implements Settled {
 
   /** C#'s record equality. */
   equals(other: unknown): boolean {
-    return (
-      other instanceof BorderSide &&
-      other.width === this.width &&
-      other.line === this.line &&
-      other.color.equals(this.color)
-    );
+    return sameSide(this, other);
   }
 }
 
@@ -1548,34 +1544,8 @@ export class BorderSide implements Settled {
  * A box's border as its author states it (#712): the C# `Border` record struct, four sides, start, top, end and bottom,
  * where it sits against the box's edge and whether it is drawn over the box.
  */
-export class Border implements Settled {
-  readonly start: BorderSide;
-  readonly top: BorderSide;
-  readonly end: BorderSide;
-  readonly bottom: BorderSide;
-  /** C# `Align`, set by an initializer or a `with`: anything but `inside` asks for four sides alike. */
-  readonly align: BorderAlignValue = 'inside';
-  /** C# `Overlay`, set by an initializer or a `with`: asks for four sides alike. */
-  readonly overlay: boolean = false;
-
-  /** C#'s constructors: `(width, color, line?)` for four sides alike, `(start, top, end, bottom)` for four of their own,
-   * and none for C# `default(Border)`, which draws nothing. */
-  constructor(
-    first?: number | BorderSide,
-    second?: ColorToken | BorderSide,
-    third?: BorderLineValue | BorderSide,
-    fourth?: BorderSide,
-  ) {
-    if (typeof first === 'number') {
-      const side = new BorderSide(first, second as ColorToken, (third as BorderLineValue | undefined) ?? 'solid');
-      this.start = this.top = this.end = this.bottom = side;
-    } else {
-      this.start = first ?? new BorderSide();
-      this.top = (second as BorderSide | undefined) ?? new BorderSide();
-      this.end = (third as BorderSide | undefined) ?? new BorderSide();
-      this.bottom = fourth ?? new BorderSide();
-    }
-  }
+export class Border extends FourSides<BorderSide, ColorToken> {
+  static readonly $side = BorderSide;
 
   /** C# `default(Border)`. */
   static readonly $zero = (): Border => new Border();
@@ -1593,29 +1563,6 @@ export class Border implements Settled {
     );
   }
 
-  /** What the `Align` and `Overlay` init accessors refuse. */
-  $settle(): void {
-    if (this.align !== 'inside' && !this.isUniform) {
-      throw invalidArgument(
-        "A border centred on its box's edge or outside it has four sides alike: state one width, colour and line.",
-        'Align',
-      );
-    }
-    if (this.overlay && !this.isUniform) {
-      throw invalidArgument('A border drawn over its box has four sides alike: state one width, colour and line.', 'Overlay');
-    }
-  }
-
-  /** Whether the four sides are alike. */
-  get isUniform(): boolean {
-    return this.top.equals(this.start) && this.end.equals(this.start) && this.bottom.equals(this.start);
-  }
-
-  /** Whether no side has a width. */
-  get isNone(): boolean {
-    return this.start.isNone && this.top.isNone && this.end.isNone && this.bottom.isNone;
-  }
-
   /** C# `Room`: the part of each side inside the box's edge, which the box keeps out of its content. */
   get room(): EdgeInsets {
     const inside = this.overlay ? 0 : this.align === 'center' ? 0.5 : this.align === 'outside' ? 0 : 1;
@@ -1629,24 +1576,7 @@ export class Border implements Settled {
 
   /** C# `WithColor`: the same border in `color`, a side of no width left none. */
   withColor(color: ColorToken): Border {
-    const paint = (side: BorderSide) => (side.isNone ? side : new BorderSide(side.width, color, side.line));
-    return Object.assign(new Border(paint(this.start), paint(this.top), paint(this.end), paint(this.bottom)), {
-      align: this.align,
-      overlay: this.overlay,
-    });
-  }
-
-  /** C#'s record equality. */
-  equals(other: unknown): boolean {
-    return (
-      other instanceof Border &&
-      other.align === this.align &&
-      other.overlay === this.overlay &&
-      other.start.equals(this.start) &&
-      other.top.equals(this.top) &&
-      other.end.equals(this.end) &&
-      other.bottom.equals(this.bottom)
-    );
+    return this.mapped(Border, (side) => (side.isNone ? side : new BorderSide(side.width, color, side.line)));
   }
 }
 

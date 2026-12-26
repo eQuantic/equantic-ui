@@ -1,4 +1,4 @@
-import { $SizeVariantValue, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, IconButtonTheme, Pressable, StatelessComponent, StyleDiff, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $SizeVariantValue, Border, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, IconButtonTheme, Pressable, StatelessComponent, StyleDiff, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 import { ControlMetrics$atSize } from "./ControlMetrics$atSize";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 
@@ -58,7 +58,7 @@ export class IconButton extends StatelessComponent {
         let content = VisualNodeExtensions.centered(new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ iconSize: iconSize }) }), shown));
         let pressedFill = (() => { const $s = this.kind; if ($s === 'filled') return primary.pressed; if ($s === 'tonal') return tonalPress; return quietFill; })();
         let hoverFill = (() => { const $s = this.kind; if ($s === 'filled') return primary.hover; if ($s === 'tonal') return primary.subtle.midpointWith(tonalPress); return quietFill; })();
-        let box = new Box(new BoxStyle({ width: side, height: side, background: fill, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('full')), borderWidth: this.kind === 'outline' ? slot?.outlineWidth ?? 1 : 0, borderColor: slot?.outlineColor ?? theme.borderStrong, hover: this.disabled ? null : new StyleDiff({ background: hoverFill }), pressed: this.disabled ? null : new StyleDiff({ background: pressedFill }) }), content);
+        let box = new Box(new BoxStyle({ width: side, height: side, background: fill, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('full')), border: new Border(this.kind === 'outline' ? slot?.outlineWidth ?? 1 : 0, slot?.outlineColor ?? theme.borderStrong), hover: this.disabled ? null : new StyleDiff({ background: hoverFill }), pressed: this.disabled ? null : new StyleDiff({ background: pressedFill }) }), content);
         return new Pressable(box, this.disabled ? null : this.onPressed, { disabled: this.disabled, label: this.label, selected: this.selectedIcon == null && !this.selected ? null : this.selected });
     }
 }

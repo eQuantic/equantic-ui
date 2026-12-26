@@ -331,7 +331,10 @@ public class WikiClaimsCompile
             CollapseExtent = 144,
         };
 
-        Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { BorderWidth = 1 } });
+        Assert.Throws<ArgumentException>(() => new BoxStyle
+        {
+            Border = new Border(1, default), Collapsed = new StyleDiff { Border = new Border(2, default) },
+        });
         Assert.Throws<ArgumentException>(() => new BoxStyle { Collapsed = new StyleDiff { Background = Brush.Linear(GradientDirection.ToRight, default(ColorToken), default(ColorToken)) } });
         Assert.Throws<ArgumentOutOfRangeException>(() => new Pinned(cover) { CollapseExtent = -1 });
     }
@@ -565,13 +568,12 @@ public class WikiClaimsCompile
             {
                 Background = theme.Surface,
                 Elevation = 2,
-                Border = new Border(1, theme.Border),
+                Border = Border.Only(BorderSides.Bottom, 1, theme.Border),
                 BackdropBlur = 24,
             },
             Transition = new TransitionSpec(StyleChannels.Colors | StyleChannels.Shadow),
         };
         _ = Primitives.Pinned.ScrolledThreshold;
-        _ = Primitives.Pinned.ScrolledBase;
 
         // Styling, "What is inside a header that scrolls" (preview.70): a large badge that gives way to
         // a small mark with the name once the page scrolls, both inside the one link.
@@ -1148,7 +1150,7 @@ public class WikiClaimsCompile
     private static VisualNode OwnStylesAndOptionBuilder(bool accepted, Action onChanged, IReadOnlyList<string> plans,
         IReadOnlyList<string> prices, int selected, Action<int> onPicked, bool on, float value, Action<float> onSlid) =>
         Column(children: [
-            Button("Delete", Variant.Outline, style: new ButtonTheme { Container = new() { Outline = new() { BorderWidth = 2 } }, MinWidth = 120 }),
+            Button("Delete", Variant.Outline, style: new ButtonTheme { Container = new() { Outline = new() { Border = new ThemeBorder(2, ColorRole.BorderStrong) } }, MinWidth = 120 }),
             Checkbox(accepted, onChanged, "I agree",
                 style: new SelectionControlsTheme { Box = new DensityPair { Comfortable = 24 } }),
             RadioGroup(plans, selected, onPicked,

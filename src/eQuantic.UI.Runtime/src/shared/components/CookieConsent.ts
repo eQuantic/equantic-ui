@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Link, NoticeTheme, Row, SizeValue, Spacer, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, Border, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Link, NoticeTheme, Row, SizeValue, Spacer, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { SdkStrings } from "./SdkStrings";
 
@@ -50,7 +50,7 @@ export class CookieConsent extends StatefulComponent {
         column.add(new Box(new BoxStyle({ foreground: theme.textPrimary, content: new ContentStyle({ role: 'label', maxLines: 2 }) }), config.title ?? VisualNode.fromString(SdkStrings.cookieConsentTitle)));
         column.add(new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: 'bodyM', maxLines: 6 }) }), config.content ?? VisualNode.fromString(SdkStrings.cookieConsentBody)));
         column.add(actions);
-        return new Box(new BoxStyle({ width: SizeValue.fill, padding: slot?.consentPadding ?? EdgeInsets.all(16), background: theme.surface, borderWidth: slot?.consentBorderWidth ?? 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape(slot?.consentShape ?? 'large')), elevation: slot?.consentElevation ?? 2 }), column);
+        return new Box(new BoxStyle({ width: SizeValue.fill, padding: slot?.consentPadding ?? EdgeInsets.all(16), background: theme.surface, border: new Border(slot?.consentBorderWidth ?? 1, theme.border), cornerRadius: new CornerRadii(theme.shape(slot?.consentShape ?? 'large')), elevation: slot?.consentElevation ?? 2 }), column);
     }
 
     adoptConfig(next: UiComponent) {

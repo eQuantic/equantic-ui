@@ -701,7 +701,7 @@ the pill's 40 down.
   ```
   Slider.cs  private const float ThumbSize = 24;
   Slider.cs  private const float ThumbBorder = 1;
-  Slider.cs              BorderWidth = slot?.SliderThumbBorder ?? ThumbBorder,
+  Slider.cs              Border = new Border(slot?.SliderThumbBorder ?? ThumbBorder, slot?.SliderThumbBorderColor ?? theme.Border),
   ```
 
 ### C7 Slider · metric · **CONFIRMED**
@@ -2334,8 +2334,7 @@ the pill's 40 down.
 
   ```
   Slider.cs              Background = slot?.ThumbFill ?? theme.Surface,
-  Slider.cs              BorderWidth = slot?.SliderThumbBorder ?? ThumbBorder,
-  Slider.cs              BorderColor = slot?.SliderThumbBorderColor ?? theme.Border,
+  Slider.cs              Border = new Border(slot?.SliderThumbBorder ?? ThumbBorder, slot?.SliderThumbBorderColor ?? theme.Border),
   Slider.cs              Elevation = slot?.SliderThumbElevation ?? 2,
   ```
 
@@ -2615,9 +2614,9 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Select.cs  BorderColor = slot?.BorderColor ?? theme.BorderStrong,
+  Select.cs  Border = new Border(borderWidth, slot?.BorderColor ?? theme.BorderStrong),
               Opacity = Disabled ? theme.DisabledOpacity : null,
-              Hover = Disabled ? null : new StyleDiff { BorderColor = theme.Colors(Variant.Primary).Base },
+              Hover = Disabled ? null : new StyleDiff { Border = new Border(borderWidth, theme.Colors(Variant.Primary).Base) },
   ```
 
 ### C16 NavigationRail · missing-feature · **unverified**

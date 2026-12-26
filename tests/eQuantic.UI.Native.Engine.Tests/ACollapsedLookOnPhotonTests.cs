@@ -286,30 +286,24 @@ public class ACollapsedLookOnPhotonTests
         var box = new Box(new BoxStyle
         {
             Width = 80, Height = 32, Border = new Border(1, Black),
-            Collapsed = new StyleDiff { BorderColor = White },
+            Collapsed = new StyleDiff { Border = new Border(1, White) },
         });
 
         var frame = Frame(Page(Header(box), 72));
 
-        frame.Should().Contain(c => c.Kind == DrawCommandKind.StrokeRRect && c.Paint.Color == Color.FromRgb(128, 128, 128));
+        frame.Should().Contain(c => c.Kind == DrawCommandKind.Border && c.Paint.Color == Color.FromRgb(128, 128, 128));
     }
 
-    /// <summary>A box that draws no border of its own has only the text's colour to blend from: the web's
-    /// <c>currentcolor</c>. Here a hover gives it the width the diff cannot.</summary>
+    /// <summary>A collapsed look's border blends colours alone, so a box with no border of its own has nothing to blend,
+    /// and the look that gives it one is refused where it is blended (#712).</summary>
     [Fact]
-    public void ABorderTheBoxDoesNotDraw_BlendsFromTheForegroundItInherits()
+    public void ACollapsedBorderOnABoxWithNone_IsRefusedWhereItIsBlended()
     {
-        var box = new Simulated(SimulatedState.Hovered, new Box(new BoxStyle
-        {
-            Width = 80, Height = 32,
-            Hover = new StyleDiff { BorderWidth = 2 },
-            Collapsed = new StyleDiff { BorderColor = White },
-        }));
-        var inherited = new Box(new BoxStyle { Foreground = Black }, box);
+        var box = new Box(new BoxStyle { Width = 80, Height = 32, Collapsed = new StyleDiff { Border = new Border(2, White) } });
 
-        var frame = Frame(Page(Header(inherited), 72));
+        var render = () => Frame(Page(Header(box), 72));
 
-        frame.Should().Contain(c => c.Kind == DrawCommandKind.StrokeRRect && c.Paint.Color == Color.FromRgb(128, 128, 128));
+        render.Should().Throw<ArgumentException>().Which.ParamName.Should().Be("Border");
     }
 
     /// <summary>No foreground of its own is the one the box inherits: the text inside paints the blend of the two.</summary>

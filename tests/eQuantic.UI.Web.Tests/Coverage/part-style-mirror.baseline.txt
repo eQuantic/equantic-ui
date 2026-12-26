@@ -14,7 +14,6 @@
 BoxStyle.AspectRatio  anatomy: a proportion the component keeps
 BoxStyle.BackdropBlur  later #2528: a brush the fill is, with the veil behind it
 BoxStyle.Blur  later #2451: the filter vocabulary's reshape
-BoxStyle.BorderSides  later #712: a border states its line and each of its sides
 BoxStyle.Clip  anatomy: whether the box clips its children
 BoxStyle.Collapsed  anatomy: a collapsing header's own look, which its component states
 BoxStyle.Cursor  anatomy: the pointer the control shows

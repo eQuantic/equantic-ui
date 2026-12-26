@@ -35,6 +35,7 @@ public readonly record struct ThemeBorder
     }
 
     /// <summary>A border of four sides, in the order <see cref="Border"/> takes them.</summary>
+    [System.Text.Json.Serialization.JsonConstructor]
     public ThemeBorder(ThemeBorderSide start, ThemeBorderSide top, ThemeBorderSide end, ThemeBorderSide bottom)
     {
         Start = start;
@@ -56,6 +57,15 @@ public readonly record struct ThemeBorder
 
     /// <summary><see cref="Border.Bottom"/>.</summary>
     public ThemeBorderSide Bottom { get; }
+
+    /// <summary>The four sides, as <see cref="Border"/> deconstructs into its own.</summary>
+    public void Deconstruct(out ThemeBorderSide start, out ThemeBorderSide top, out ThemeBorderSide end, out ThemeBorderSide bottom)
+    {
+        start = Start;
+        top = Top;
+        end = End;
+        bottom = Bottom;
+    }
 
     /// <summary><see cref="Border.Align"/>.</summary>
     /// <exception cref="ArgumentException">Sides that differ, naming <c>Align</c>.</exception>

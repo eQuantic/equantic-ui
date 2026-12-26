@@ -140,8 +140,21 @@ padding where it is wider, and layout never moves under a state. That is what Ph
 reads the box's own style, and what the web does not: a hover that widens a CSS border moves the content. The web
 holds the content still by taking the difference from the padding in the state's own rule.
 
-A border that keeps room is drawn under the box's content, as today; an overlay, and any part of a border outside
-the box's edge, over it.
+A border inside the edge that keeps room is drawn under the box's content, as today; an overlay, and a centred or
+outside border, whole, over it, as CSS paints an outline (2026-12-26: D7 writes an outline for them, which covers the
+box's content on both halves).
+
+**Where the padding cannot hold a state's wider side** (2026-12-26). Padding and resting border take the difference only
+up to their sum: a pinned header's hairline under a header with no padding, or a ring around a box with none, has no
+room to give. On the web such a side keeps the resting CSS width and draws the rest as an INSET box-shadow, one layer a
+side (the start and the end mirrored by `--eq-inline`), composed with the box's own shadows. A box-shadow draws solid
+alone, so a dashed or dotted state side wider than the room is refused where the box lowers, naming what to add. On
+Photon the whole state border is drawn from the edge in the resting room, under the content.
+
+**Open** (2026-12-26): CSS writes `box-shadow` whole, so while two states hold at once, one drawing an inset side and
+another stating only its elevation, the later rule's list wins and the inset side is hidden (a focus ring on a box with
+no room, under a press that raises it). A uniform state border with no room could be written as an `outline` with a
+negative offset instead, which no shadow replaces, at the price of painting over the content.
 
 ### D4. A state's border is the whole border
 
@@ -215,6 +228,11 @@ The engine gains the border's own shape, in `Sdf.cs` first and transliterated in
 - **Sides that share a colour and a line are one command**, whatever their widths. A border of four colours is
   four. A command carries the four widths and which sides it paints in slots a solid paint leaves unused, and
   `Unsafe.SizeOf<DrawCommand>()` is asserted not to grow, or its growth is measured and said.
+- **Two commands on a seam** (2026-12-26): source-over of two half coverages leaves a quarter of the ground showing,
+  so the earlier command divides its coverage by `1 - band × alpha × share` of what a later one paints over it, and the
+  two composite to their mix. Each side's later alpha rides the solid paint's unused end colour.
+- **A rounded side's line** for dashes runs on a circle of the outer radius less a quarter of the two widths that meet
+  at the corner, from where the join line crosses it.
 - **Alignment** moves the band: its outer shape is the box's edge grown by the part outside it.
 - **An overlay** is emitted after the box's children.
 
@@ -230,7 +248,9 @@ the surface (#2482's design, D8). After this a border by side is one command whe
 - Aligned or overlaid: `outline`, with `outline-offset` at minus the width, minus half of it, or zero. Measured in
   Chrome 159: it follows the box's radius at each of the three, stays square on a square box, and takes no room.
   For `Center` that keeps room, the padding grows by half the width.
-- A state's rule writes the state's border and the padding that holds the content still (D3).
+- A state's rule writes the state's border and the padding that holds the content still, and D3's inset shadow for what
+  the padding cannot hold. A state over a resting outline writes its own outline, or `outline: none` for one inside; a
+  state outline over a resting CSS border makes that border's colour transparent.
 - A shape's hover (`WebLoweringVisitor.Graphics.cs`) reads its stroke from the state's border, its colour and width.
   A path's stroke is one line, so `VectorShape.Hover` refuses a border whose sides differ, whose line is not solid or
   that states an alignment or an overlay, where the shape is built, rather than drawing part of it.
@@ -332,6 +352,8 @@ unit:
 - **An outline** at offsets of -4, -2 and 0 on a radius of 12 follows the radius the same way in both, the diagonal
   through the corner crossing it where a border's does at -4, and at 0 on a square box its corner is square.
 - **The size of `BoxStyle`** before this change: 296 bytes (`ColorToken` is 28).
+  After it: 312 bytes. `Border` is 48 (one `BorderSide` of 36 inline, the reference to the other three, the alignment
+  and the overlay), `StyleDiff` stays 8. A border of four sides alike allocates nothing.
 
 Not measured: Safari, and an outline in an email client. WebKit's rule above is read in its source and measured on
 the delivery's Linux runner, not on this Mac, which has no WebKit installed.

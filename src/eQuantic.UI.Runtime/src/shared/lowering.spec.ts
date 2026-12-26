@@ -1,5 +1,5 @@
 import { effectiveStyle } from './style-atomizer';
-import { ColorToken } from './value-types';
+import { Border, ColorToken } from './value-types';
 import { describe, expect, it } from 'vitest';
 import type { ColorTokenValue, VisualNodeValue } from './nodes';
 import { num } from './css-values';
@@ -114,8 +114,7 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
         padding: { start: 16, top: 0, end: 16, bottom: 0 },
         background: primaryBase,
         cornerRadius: { topLeft: 10, topRight: 10, bottomRight: 10, bottomLeft: 10 },
-        borderWidth: 1,
-        borderColor: borderStrong,
+        border: new Border(1, borderStrong as unknown as ColorToken),
       }),
       ctx,
     );
