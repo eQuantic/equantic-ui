@@ -27,7 +27,7 @@ had one. `design.md` names each type and why.
       type in shaping, interpolated while it glides; the caret's colour; a read-only entry.
 - [x] 2.5 The order of the states in both realizers: populated over the collapsed look and under the hover.
 - [x] 2.6 `PublicAPI.Unshipped.<branch>.txt` through `./scripts/public-api.sh update`; read the diff.
-- [ ] 2.7 Proof: `StyleCoverageSuite` fails on each new member until both realizers draw it, and passes;
+- [x] 2.7 Proof: `StyleCoverageSuite` fails on each new member until both realizers draw it, and passes;
       `PartStyleMirrorTests` passes with the new members; the sample's `/control-states` gains a populated field, and
       `control-states.spec.ts` asks Chrome and Firefox for it with scripts off and after a keystroke; a Photon frame of
       the same field before and after a character. Each fails with the rule removed, and with the rule written on the

@@ -45,7 +45,8 @@ picture of a populated field is a field with a value.
 
 **The web.** A rule on the control's host, by CSS alone:
 `.eq-control:has(<an entry that shows a value>)`, where "shows a value" is
-`:is(input, textarea):is(:not(:placeholder-shown), :autofill)` (measured, 1.2), or the host's `eq-populated` class for a
+`.eq-entry:is(:not(:placeholder-shown), :autofill)` (measured, 1.2; the entry's own class, so the text area a code
+or a sheet surface types through and an input the app writes by hand are not read, as Photon reads `TextEntry` alone), or the host's `eq-populated` class for a
 control that says so. `:placeholder-shown` needs a placeholder to be present, so **every entry inside a `Control` writes
 one**, a single space when the app states none.
 
@@ -101,6 +102,28 @@ and the tracking interpolate, the weight interpolates as a number and is drawn a
   is not read, the native one wins). `theme.Placeholder` stays the ink of an entry that draws its own.
 - `TextEntry.ReadOnly`: the text can be selected and reached by the keyboard, every edit is refused, and a screen reader
   is told.
+
+### A field says its placeholder beside its name
+
+`SemanticNode.Placeholder` carries `TextEntry.Placeholder` to the shells. A field with a label is named by the label and
+says the placeholder beside it; a field with none is named by the placeholder, and the member is null, so it is said
+once; so it is where the label and the placeholder are the same words. Each shell says it with its platform's own:
+
+| Platform | Said as | When |
+|---|---|---|
+| macOS | [`accessibilityPlaceholderValue`](https://developer.apple.com/documentation/appkit/nsaccessibilityprotocol/accessibilityplaceholdervalue()), "the placeholder value for the accessibility element" | always: VoiceOver chooses when to read it |
+| Android | the node's [hint text](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeInfo#setHintText(java.lang.CharSequence)), after the label | while the field holds nothing, when Android shows a hint |
+| Windows | [`UIA_HelpTextPropertyId`](https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-automation-element-propids), which "can be supported with placeholder text appearing in edit or list controls", before what describes the field | while the field holds nothing, "prior to the user's actual input" |
+| iOS | the field's `accessibilityValue` | while the field holds nothing |
+
+**iOS has no placeholder property**, and [`UITextField`'s documentation](https://developer.apple.com/documentation/uikit/uitextfield)
+says only that text fields are accessible by default. That an empty `UITextField` answers its placeholder as its value is
+what XCTest is commonly seen to read from one; **it is not stated by Apple and was not measured here** (a bare simulator
+process computes no accessibility value, for a filled field either). It is owed a run of VoiceOver or of a UI test.
+
+**A field that draws its own placeholder** (`drawsPlaceholder: false`) draws the words in a `Text` it marks
+`ExcludeFromSemantics`, which the web writes as `aria-hidden` and Photon leaves out of its tree, so they are heard once,
+from the entry.
 
 ## Each target, and what holds it
 

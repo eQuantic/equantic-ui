@@ -1,4 +1,7 @@
+using System.Text.RegularExpressions;
+using eQuantic.UI.Code;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Sheet;
 using FluentAssertions;
 
 namespace eQuantic.UI.Web.Tests;
@@ -52,7 +55,7 @@ public class PopulatedStateRealizerTests
         var rule = Rules(box, css, "opacity:0.5").Should().ContainSingle().Subject;
         var cls = Classes(box).Single(c => rule.Contains("." + c));
         rule.Should().Be("html body :where(:is(.eq-control, .eq-control-disabled):is(.eq-populated, :not(.eq-unpopulated)"
-            + ":has(:is(input, textarea):is(:not(:placeholder-shown), :autofill):not("
+            + ":has(.eq-entry:is(:not(:placeholder-shown), :autofill):not("
             + ":is(.eq-control, .eq-control-disabled) :is(.eq-control, .eq-control-disabled) *)))) ."
             + $"{cls}:not(eq-none)");
     }
@@ -170,4 +173,34 @@ public class PopulatedStateRealizerTests
 
         collapsed.Should().Throw<ArgumentException>().WithParameterName("Collapsed");
     }
+
+    [Fact]
+    public void AnEntrysValue_IsReadAlone_AndNoOtherInputInsideTheControl()
+    {
+        var inside = new Column(gap: 0);
+        inside.Add(new Box(Label()));
+        inside.Add(new TextEntry(""));
+        inside.Add(new CodeSurface(new Box(), new CodeEditorController("var x")));
+        inside.Add(new SheetSurface(new Box(), new SheetController(20, 6)));
+        var (root, css) = Lowered(new Control(inside));
+        // An input an app writes by hand: it shows no placeholder, and it is no entry of the control's.
+        root.Children.Add(new DynamicElement
+        {
+            TagName = "input",
+            CustomAttributes = new Dictionary<string, string> { ["type"] = "checkbox" },
+        });
+
+        var all = Inputs(root).ToList();
+        all.Should().HaveCount(4);
+        // What the selector asks to show a value, less the pseudo-class that says it does.
+        var shown = Regex.Match(css, @":has\((.*?):is\(:not\(:placeholder-shown\)").Groups[1].Value;
+        all.Where(element => Matches(element, shown)).Should().ContainSingle()
+            .Which.ClassName.Should().Contain("eq-entry");
+    }
+
+    // The two forms the selector's subject takes: a class, or a list of tags.
+    private static bool Matches(HtmlElement element, string selector) => selector.StartsWith('.')
+        ? Classes(element).Contains(selector[1..])
+        : selector.StartsWith(":is(", StringComparison.Ordinal)
+          && selector[4..^1].Split(", ").Contains(element.Render().Tag);
 }

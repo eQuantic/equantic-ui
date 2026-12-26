@@ -357,6 +357,13 @@ public enum SemanticCheck : byte
 /// <param name="ReadOnly">A field whose text is read and not changed (<see cref="TextEntry.ReadOnly"/>, #3010): UIA's
 /// value pattern says it, and Android marks it not editable. AppKit and UIKit have no property for it, and refuse the
 /// edit.</param>
+/// <param name="Placeholder">
+/// A field's placeholder (<see cref="TextEntry.Placeholder"/>, #3010), said beside its name, never in its place. Null
+/// where the field has none, and where the placeholder is what names it, so it is said once. Each shell says it with its
+/// platform's own property: AppKit's <c>accessibilityPlaceholderValue</c>; Android's hint text and UI Automation's help
+/// text while the field holds nothing; and UIKit, which has no property for it, as the value of a field that holds
+/// nothing, as its own text field's reads.
+/// </param>
 [ServerOnly]
 public readonly record struct SemanticNode(
     SemanticRole Role,
@@ -380,4 +387,5 @@ public readonly record struct SemanticNode(
     TextSelection? Selection = null,
     bool Obscured = false,
     WholeReading? Whole = null,
-    bool ReadOnly = false);
+    bool ReadOnly = false,
+    string? Placeholder = null);

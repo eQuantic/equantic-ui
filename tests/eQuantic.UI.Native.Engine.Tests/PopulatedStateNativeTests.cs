@@ -184,4 +184,113 @@ public class PopulatedStateNativeTests
 
         heard.Should().BeEmpty();
     }
+
+    // One box for each state that lies over the populated look, each with that state's fill.
+    private static readonly ColorToken Under = Solid(0x40);
+
+    private static Box Over(Func<BoxStyle, BoxStyle> state) => new(state(Part().Style));
+
+    [Theory]
+    [InlineData("hover", 0)]
+    [InlineData("focus", 20)]
+    [InlineData("pressed", 40)]
+    public void ThePopulatedLook_LiesUnderHoverFocusAndPressed(string state, float box)
+    {
+        var host = Host(new ControlNode(Stacked(
+            Over(style => style with { Hover = new StyleDiff { Background = Under } }),
+            Over(style => style with { Focus = new StyleDiff { Background = Under } }),
+            Over(style => style with { Pressed = new StyleDiff { Background = Under } }),
+            new TextEntry("Ada", _ => { }))));
+        At(Frame(host), box).Should().Be(Of(Full));
+
+        if (state == "hover") host.PointerMove(10, 5);
+        else
+        {
+            host.PressDown(10, 70);
+            if (state == "focus")
+            {
+                host.PressUp(10, 70);
+                host.PointerMove(250, 150);
+            }
+        }
+
+        At(Frame(host), box).Should().Be(Of(Under));
+    }
+
+    [Fact]
+    public void ADisabledControl_ThatHoldsAValue_IsPopulated()
+    {
+        var host = Host(new ControlNode(Stacked(Part(), new TextEntry("Ada", disabled: true)), disabled: true));
+
+        At(Frame(host), 0).Should().Be(Of(Full));
+    }
+
+    [Fact]
+    public void ATextStillBeingComposed_PopulatesTheControl()
+    {
+        var host = Host(new ControlNode(Stacked(Part(), new TextEntry("", _ => { }))));
+        Frame(host);
+        host.PressDown(10, 25);
+        host.PressUp(10, 25);
+        Frame(host);
+
+        host.SetMarkedText("a").Should().BeTrue();
+
+        At(Frame(host), 0).Should().Be(Of(Full));
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void AReadOnlyEntry_TakesNoComposition(bool readOnly, bool taken)
+    {
+        var host = Host(new TextEntry("Ada", _ => { }, readOnly: readOnly));
+        Frame(host);
+        host.PressDown(10, 10);
+        host.PressUp(10, 10);
+        Frame(host);
+
+        host.SetMarkedText("x").Should().Be(taken);
+    }
+
+    [Fact]
+    public void TheCaret_IsDrawnInTheColourItsBoxHandsDown()
+    {
+        var caret = Solid(0x70);
+        var host = Host(new Box(new BoxStyle { Foreground = Ink, Content = new ContentStyle { Caret = caret } },
+            new TextEntry("Ada", _ => { })));
+        Frame(host);
+        host.PressDown(10, 10);
+        host.PressUp(10, 10);
+
+        Frame(host).Should().ContainSingle(c => c.Kind == DrawCommandKind.FillRRect && c.Shape.Rect.Width == 2)
+            .Which.Paint.Color.Should().Be(Of(caret));
+    }
+
+    [Theory]
+    [InlineData("Email", "name@example.com", "Email", "name@example.com")]
+    [InlineData(null, "name@example.com", "name@example.com", null)]
+    [InlineData("Search", "Search", "Search", null)]
+    public void AFieldSaysItsPlaceholder_BesideItsName_AndOnce(string? label, string placeholder, string name,
+        string? said)
+    {
+        var host = Host(new TextEntry("", label: label, placeholder: placeholder));
+        Frame(host);
+
+        var field = host.Semantics().Single(node => node.Role == SemanticRole.TextField);
+
+        (field.Label, field.Placeholder).Should().Be((name, said));
+    }
+
+    [Fact]
+    public void AFieldThatDrawsItsOwnPlaceholder_ExcludesThatText_AndItIsSaidOnce()
+    {
+        var drawn = new Text("name@example.com", excludeFromSemantics: true);
+        var host = Host(Stacked(drawn,
+            new TextEntry("", label: "Email", placeholder: "name@example.com", drawsPlaceholder: false)));
+        Frame(host);
+
+        host.Semantics().SelectMany(node => new[] { node.Label, node.Placeholder })
+            .Should().ContainSingle(words => words == "name@example.com");
+    }
 }
