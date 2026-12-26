@@ -235,4 +235,121 @@ public class MaterialIconButtonAndChipTests
         remove.Color.Should().BeNull("UnselectedTrailingIconColor is the label's, OnSurfaceVariant");
         box.Foreground.Should().Be(Roles.OnSurfaceVariant);
     }
+
+    // Chip.kt, InputChipDefaults.contentPadding (lines 2678 to 2688) and inputChipPadding (4292 to 4302):
+    //     val start = if (hasAvatar || !hasLeadingIcon) 4.dp else 8.dp
+    //     val end = if (hasTrailingIcon) 8.dp else 4.dp
+    // and ChipContent (3380 to 3415) lays a zero-wide Spacer where nothing leads or trails, with the arrangement's 8 around
+    // it, so the label stands 12 from an edge that holds nothing.
+    [Theory]
+    [InlineData(false, false, 12, 12)]
+    [InlineData(false, true, 12, 8)]
+    [InlineData(true, false, 4, 12)]
+    [InlineData(true, true, 4, 8)]
+    public void AnInputChipsSides_FollowWhatLeadsAndTrailsItsLabel(bool avatar, bool removes, float start, float end)
+    {
+        var (box, content) = Chip(ChipKind.Input, avatar: avatar ? new Icon(Icons.Person) : null,
+            onRemove: removes ? () => { } : null);
+
+        box.Padding.Should().Be(new EdgeInsets(start, 0, end, 0));
+        content.Gap.Should().Be(8);
+    }
+
+    [Fact]
+    public void AChipNobodyCanPress_HasNoStates_InWhatLeadsItsLabelEither()
+    {
+        // Material's input chip states a hover, a focus and a press for what leads it, and the chip is not pressed.
+        var (box, content) = Chip(ChipKind.Input, avatar: new Icon(Icons.Person));
+        var lead = ((Box)content.Children[0]).Style;
+
+        box.Hover.Should().BeNull();
+        lead.Foreground.Should().Be(Roles.OnSurfaceVariant, "what leads keeps its look at rest");
+        lead.Hover.Should().BeNull("the icon alone would change colour under the pointer");
+        lead.Focus.Should().BeNull();
+        lead.Pressed.Should().BeNull();
+
+        var lit = new ChipTheme
+        {
+            Icon = ChipStyles.Every(new PartStyle { Hover = new PartDiff { Foreground = ColorRole.Base } }),
+        };
+        var (_, pressed) = Chip(ChipKind.Filter, style: lit, avatar: new Icon(Icons.Person));
+        ((Box)pressed.Children[0]).Style.Hover.Should().NotBeNull("a chip that is pressed keeps them");
+    }
+
+    // IconButtonDefaults.kt, outlinedIconButtonVibrantBorder (lines 851 to 859): OutlinedIconButtonTokens.OutlineColor
+    // .copy(alpha = OutlinedIconButtonTokens.DisabledOpacity) while disabled.
+    [Theory]
+    [InlineData(SizeVariant.Small, 1)]
+    [InlineData(SizeVariant.Large, 2)]
+    public void ADisabledOutlinedIconButton_KeepsItsOutline_AtThirtyEight(SizeVariant size, float width)
+    {
+        foreach (var disabled in new[]
+        {
+            Button(IconButtonKind.Outline, size, disabled: true),
+            Button(IconButtonKind.Outline, size, toggle: false, disabled: true),
+        })
+        {
+            disabled.Container.Border.Start.Color.Should().Be(Roles.OutlineVariant.WithOpacity(0.38f));
+            disabled.Container.Border.Start.Width.Should().Be(width);
+            disabled.Container.Border.Overlay.Should().BeTrue();
+        }
+
+        Button(IconButtonKind.Outline, size, toggle: true, disabled: true).Container.Border.IsNone
+            .Should().BeTrue("a selected outlined icon button has no outline, disabled or not");
+    }
+
+    // The narrow and wide containers: each size's icon between its NarrowLeadingSpace and NarrowTrailingSpace, or its
+    // WideLeadingSpace and WideTrailingSpace (IconButtonXSmallTokens to IconButtonXLargeTokens).
+    [Theory]
+    [InlineData(SizeVariant.XSmall, 32, 28, 40)]
+    [InlineData(SizeVariant.Small, 40, 32, 52)]
+    [InlineData(SizeVariant.Medium, 56, 48, 72)]
+    [InlineData(SizeVariant.Large, 96, 64, 128)]
+    [InlineData(SizeVariant.XLarge, 136, 104, 184)]
+    public void ANarrowAndAWideIconButton_KeepTheirSizesHeight(SizeVariant size, float height, float narrow, float wide)
+    {
+        foreach (var (style, width) in new[] { (MaterialIconButtons.Narrow, narrow), (MaterialIconButtons.Wide, wide) })
+        {
+            var drawn = Button(IconButtonKind.Filled, size, style: style);
+
+            drawn.Container.Width.Should().Be((SizeValue)width);
+            drawn.Container.Height.Should().Be((SizeValue)height);
+        }
+    }
+
+    // AssistChipTokens: LabelTextColor OnSurface, IconColor Primary, FlatOutlineColor OutlineVariant,
+    // FlatFocusOutlineColor OnSurface. SuggestionChipTokens: OnSurfaceVariant for the label and the focused outline,
+    // Primary for what leads.
+    [Fact]
+    public void AnAssistChipAndASuggestionChip_DifferInTheirInk()
+    {
+        var primary = M.Colors(Variant.Primary);
+        foreach (var (style, ink) in new[]
+        {
+            (MaterialChips.Assist, Roles.OnSurface),
+            (MaterialChips.Suggestion, Roles.OnSurfaceVariant),
+        })
+        {
+            var (box, content) = Chip(ChipKind.Filter, style: style, avatar: new Icon(Icons.Info));
+
+            box.Foreground.Should().Be(ink);
+            box.Background.Should().BeNull("a flat chip has no container");
+            box.Border.Start.Color.Should().Be(Roles.OutlineVariant);
+            box.Focus!.Border!.Value.Start.Color.Should().Be(ink, "FlatFocusOutlineColor");
+            box.Hover!.Background.Should().Be(Brush.Solid(ink.WithOpacity(0.08f)));
+            ((Box)content.Children[0]).Style.Foreground.Should().Be(primary.Base);
+        }
+    }
+
+    [Fact]
+    public void ADisabledFilterChipThatIsOff_IsOnSurface_AtItsOpacities()
+    {
+        var chip = new Components.Chip("Income", onPressed: () => { }, disabled: true);
+        var box = ((Box)((Pressable)chip.BuildContainedAlone(new ComponentContext(M))).Child).Style;
+
+        box.Foreground.Should().Be(Roles.OnSurface.WithOpacity(0.38f), "DisabledLabelTextColor at its opacity");
+        box.Border.Start.Color.Should().Be(Roles.OnSurface.WithOpacity(0.12f), "FlatDisabledUnselectedOutlineColor");
+        box.Background.Should().BeNull();
+        box.Hover.Should().BeNull();
+    }
 }

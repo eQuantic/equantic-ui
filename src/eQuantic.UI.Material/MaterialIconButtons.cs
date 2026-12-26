@@ -19,6 +19,8 @@ public static class MaterialIconButtons
     private const float Pressed = 0.1f;
     private const float DisabledIcon = 0.38f;
     private const float DisabledContainer = 0.1f;
+    // OutlinedIconButtonTokens.DisabledOpacity, which outlinedIconButtonVibrantBorder gives the outline.
+    private const float DisabledOutline = 0.38f;
 
     /// <summary>The narrow container of each size: its icon and the narrow leading and trailing spaces.</summary>
     public static IconButtonTheme Narrow { get; } = Widths(28, 32, 48, 64, 104);
@@ -49,6 +51,7 @@ public static class MaterialIconButtons
         var onSecondary = ThemeColor.Of(ColorRole.OnBase, Variant.Secondary);
         var primary = ThemeColor.Of(ColorRole.Base, Variant.Primary);
         var outline = new ThemeBorder(1, ColorRole.Border) { Overlay = true };
+        var dimmed = new ThemeBorder(1, ColorRole.Border.WithOpacity(DisabledOutline)) { Overlay = true };
         var quiet = Plain(ColorRole.TextSecondary);
         return new IconButtonTheme
         {
@@ -83,7 +86,7 @@ public static class MaterialIconButtons
                 Outline = quiet with
                 {
                     Border = outline,
-                    Disabled = new PartDiff { Foreground = ColorRole.TextPrimary.WithOpacity(DisabledIcon), Border = outline },
+                    Disabled = new PartDiff { Foreground = ColorRole.TextPrimary.WithOpacity(DisabledIcon), Border = dimmed },
                 },
             },
             Unselected = new IconButtonStyles

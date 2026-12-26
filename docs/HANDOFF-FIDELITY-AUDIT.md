@@ -402,7 +402,7 @@ the pill's 40 down.
 
   ```
   Chip.cs  return new Pressable(glyph, Disabled ? null : OnRemove)
-  Chip.cs  return Kind == ChipKind.Filter && OnPressed != null
+  Chip.cs  var pressable = toggles && OnPressed != null;
   WebLoweringVisitor.Interaction.cs  var element = new RealizedElement(treeItem ? "div" : wrapping ? "span" : "button")
   ```
 
@@ -414,8 +414,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs  var box = new Box(new BoxStyle
-  Chip.cs      Background = fill,
+  Chip.cs  var drawn = (laid ?? new PartStyle()).ApplyTo(new BoxStyle
+  Chip.cs      if (!pressable) drawn = drawn with { Hover = null, Focus = null, Pressed = null };
   ButtonTheme.cs  Hover = new PartDiff { Background = ColorRole.Hover },
   ```
 
@@ -1738,7 +1738,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs  content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, theme.TextMuted), OnRemove)
+  Chip.cs  return new Pressable(glyph, Disabled ? null : OnRemove)
   WebLoweringVisitor.Interaction.cs  ClassName = PressableReset,
   EmitVisitor.Interaction.cs  var minimum = density == Density.Compact ? Touch.MinPointerTarget : Touch.MinTarget;
   ```
@@ -3146,8 +3146,8 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs  if (Kind == ChipKind.Filter && Selected)
-  Chip.cs      content.Add(new Icon(Icons.Check, iconSize, textColor));
+  Chip.cs  var leading = checks
+  Chip.cs      ? new Icon(Icons.Check, drawn.Content?.IconSize, looked.StatesNothing() ? drawn.Foreground : null)
   ```
 
 ### B8 Chip · missing-feature · **CONFIRMED**
@@ -3158,7 +3158,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs  content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, theme.TextMuted), OnRemove)
+  Chip.cs  return new Pressable(glyph, Disabled ? null : OnRemove)
   ```
 
 ### B8 Chip · metric · **REFUTED**

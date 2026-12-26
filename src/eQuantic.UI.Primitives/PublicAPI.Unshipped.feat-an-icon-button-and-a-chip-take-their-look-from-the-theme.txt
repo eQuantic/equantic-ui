@@ -118,3 +118,7 @@ static eQuantic.UI.Primitives.IconButtonTheme.Default.get -> eQuantic.UI.Primiti
 eQuantic.UI.Primitives.ThemeColor.Midpoint.get -> eQuantic.UI.Primitives.ThemeColor?
 eQuantic.UI.Primitives.ThemeColor.ThemeColor(eQuantic.UI.Primitives.ColorToken? token, eQuantic.UI.Primitives.ColorRole? role, eQuantic.UI.Primitives.Variant? roleVariant, eQuantic.UI.Primitives.ThemeColor? layer, float opacity = 1, eQuantic.UI.Primitives.ThemeColor? under = null, eQuantic.UI.Primitives.ThemeColor? midpoint = null) -> void
 eQuantic.UI.Primitives.ThemeColor.MidpointWith(eQuantic.UI.Primitives.ThemeColor other) -> eQuantic.UI.Primitives.ThemeColor
+eQuantic.UI.Primitives.ChipTheme.WithLeading.get -> eQuantic.UI.Primitives.ChipStyles?
+eQuantic.UI.Primitives.ChipTheme.WithLeading.init -> void
+eQuantic.UI.Primitives.ChipTheme.WithRemove.get -> eQuantic.UI.Primitives.ChipStyles?
+eQuantic.UI.Primitives.ChipTheme.WithRemove.init -> void

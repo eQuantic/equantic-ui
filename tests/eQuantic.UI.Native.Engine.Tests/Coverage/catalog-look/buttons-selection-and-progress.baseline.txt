@@ -29,9 +29,11 @@ ButtonTheme.Controls.Container.Small.Foreground  moves nothing  kept: a button's
 ButtonTheme.Controls.Container.XLarge.Foreground  moves nothing  kept: a button's ink is its kind's, which the slot's `Container` states for every kind, and a kind's look is laid over a size's of the same layer
 ButtonTheme.Controls.Container.XSmall.Foreground  moves nothing  kept: a button's ink is its kind's, which the slot's `Container` states for every kind, and a kind's look is laid over a size's of the same layer
 ButtonTheme.Controls.Selected  moves nothing  kept: the selected look of a control that toggles by its ladder, which is the icon button
+ChipTheme.CompactContainer.All.Disabled  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ChipTheme.CompactContainer.All.Focus  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ChipTheme.CompactContainer.All.Hover  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ChipTheme.CompactContainer.All.Pressed  moves nothing  kept: read by Chip.cs, in no cell the census draws
+ChipTheme.CompactContainer.Filter.Disabled  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ChipTheme.CompactContainer.Filter.Focus  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ChipTheme.CompactContainer.Filter.Hover  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ChipTheme.CompactContainer.Filter.Pressed  moves nothing  kept: read by Chip.cs, in no cell the census draws
@@ -47,6 +49,12 @@ ChipTheme.Container.Tag.Disabled  moves nothing  kept: read by Chip.cs, in no ce
 ChipTheme.Container.Tag.Focus  moves nothing  kept: only a filter chip is pressed, so no other kind draws a state
 ChipTheme.Container.Tag.Hover  moves nothing  kept: only a filter chip is pressed, so no other kind draws a state
 ChipTheme.Container.Tag.Pressed  moves nothing  kept: only a filter chip is pressed, so no other kind draws a state
+ChipTheme.Icon.Input.Focus  moves nothing  kept: only a filter chip is pressed, so no other kind draws a state
+ChipTheme.Icon.Input.Hover  moves nothing  kept: only a filter chip is pressed, so no other kind draws a state
+ChipTheme.Icon.Input.Pressed  moves nothing  kept: only a filter chip is pressed, so no other kind draws a state
+ChipTheme.Icon.Tag.Focus  moves nothing  kept: only a filter chip is pressed, so no other kind draws a state
+ChipTheme.Icon.Tag.Hover  moves nothing  kept: only a filter chip is pressed, so no other kind draws a state
+ChipTheme.Icon.Tag.Pressed  moves nothing  kept: only a filter chip is pressed, so no other kind draws a state
 ChipTheme.Remove  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ChipTheme.Selected.All.Background  moves nothing  kept: a selected kind states it, which is laid over All
 ChipTheme.Selected.All.Border  moves nothing  kept: a selected kind states it, which is laid over All
@@ -61,8 +69,23 @@ ChipTheme.Selected.Filter.Hover  moves nothing  kept: read by Chip.cs, in no cel
 ChipTheme.Selected.Filter.Pressed  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ChipTheme.Selected.Input  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ChipTheme.Selected.Tag  moves nothing  kept: read by Chip.cs, in no cell the census draws
+ChipTheme.SelectedIcon.All.Focus  moves nothing  kept: read by Chip.cs, in no cell the census draws
+ChipTheme.SelectedIcon.All.Hover  moves nothing  kept: read by Chip.cs, in no cell the census draws
+ChipTheme.SelectedIcon.All.Pressed  moves nothing  kept: read by Chip.cs, in no cell the census draws
+ChipTheme.SelectedIcon.Filter.Focus  moves nothing  kept: read by Chip.cs, in no cell the census draws
+ChipTheme.SelectedIcon.Filter.Hover  moves nothing  kept: read by Chip.cs, in no cell the census draws
+ChipTheme.SelectedIcon.Filter.Pressed  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ChipTheme.SelectedIcon.Input  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ChipTheme.SelectedIcon.Tag  moves nothing  kept: read by Chip.cs, in no cell the census draws
+ChipTheme.WithLeading.Input.Disabled  moves nothing  kept: read by Chip.cs, in no cell the census draws
+ChipTheme.WithLeading.Input.Focus  moves nothing  kept: only a filter chip is pressed, so no other kind draws a state
+ChipTheme.WithLeading.Input.Hover  moves nothing  kept: only a filter chip is pressed, so no other kind draws a state
+ChipTheme.WithLeading.Input.Pressed  moves nothing  kept: only a filter chip is pressed, so no other kind draws a state
+ChipTheme.WithLeading.Tag.Disabled  moves nothing  kept: read by Chip.cs, in no cell the census draws
+ChipTheme.WithLeading.Tag.Focus  moves nothing  kept: only a filter chip is pressed, so no other kind draws a state
+ChipTheme.WithLeading.Tag.Hover  moves nothing  kept: only a filter chip is pressed, so no other kind draws a state
+ChipTheme.WithLeading.Tag.Pressed  moves nothing  kept: only a filter chip is pressed, so no other kind draws a state
+ChipTheme.WithRemove  moves nothing  kept: read by Chip.cs, in no cell the census draws
 ControlsTheme.CompactContainer.All.Foreground  moves nothing  kept: a button's ink is its kind's, which the SDK's own slot states nearer than the control ladder, and the other sized controls read a size's type and corners alone
 ControlsTheme.CompactContainer.All.IconSize  moves nothing  kept: only a button reads a size's icon size, and the button's own ladder states it at the slot's place, nearer (`ButtonTheme.Default`)
 ControlsTheme.CompactContainer.All.Role  moves nothing  kept: a look's whole type wins over its role, and each size's look of this theme's ladder states a type

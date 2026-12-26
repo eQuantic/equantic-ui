@@ -1249,6 +1249,8 @@ export class ChipTheme {
   container: ChipStyles | null = null;
   compactContainer: ChipStyles | null = null;
   selected: ChipStyles | null = null;
+  withLeading: ChipStyles | null = null;
+  withRemove: ChipStyles | null = null;
   icon: ChipStyles | null = null;
   selectedIcon: ChipStyles | null = null;
   remove: PartStyle | null = null;

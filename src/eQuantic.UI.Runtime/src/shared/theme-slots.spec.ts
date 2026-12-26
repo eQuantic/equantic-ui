@@ -487,7 +487,8 @@ describe('theme slots: a shadow that names a role is read from the theme', () =>
 describe('the icon button and the chip slots', () => {
   it('a midpoint resolves as the tokens’ own, and crosses as `mid`', () => {
     const colors = photonTheme.colors('primary');
-    const written = slotThemeColor({ role: 'subtle', mid: { role: 'base' } })!;
+    // The bridge's form: a midpoint is a layer under what it is taken half way to, never a role beside it.
+    const written = slotThemeColor({ color: { role: 'subtle' }, mid: { role: 'base' } })!;
 
     expect(written.equals(ColorRoleExtensions.midpointWith('subtle', ThemeColor.fromColorRole('base')))).toBe(true);
     expect(written.resolve(photonTheme, 'primary')).toEqual(colors.subtle.midpointWith(colors.base));

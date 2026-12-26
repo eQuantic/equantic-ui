@@ -109,7 +109,7 @@ public class IconButtonAndChipSlotTests
     public void ADisabledChip_IsNeitherPressedNorRemoved_AndDims()
     {
         var removed = false;
-        var chip = new Chip("Tokyo", ChipKind.Input, onRemove: () => removed = true) { Disabled = true };
+        var chip = new Chip("Tokyo", ChipKind.Input, onRemove: () => removed = true, disabled: true);
         var box = (Box)chip.BuildContainedAlone(new ComponentContext(Photon));
         var remove = (Pressable)((Row)box.Child!).Children[^1];
 
@@ -119,10 +119,41 @@ public class IconButtonAndChipSlotTests
         box.Style.Foreground.Should().Be(Photon.TextPrimary.WithOpacity(Photon.DisabledOpacity), "a disabled chip's ink is dimmed");
         box.Style.Background.Should().Be(Brush.Solid(Photon.SurfaceSubtle.WithOpacity(Photon.DisabledOpacity)));
 
-        var filter = (Pressable)new Chip("Income", onPressed: () => { }) { Disabled = true }
+        var filter = (Pressable)new Chip("Income", onPressed: () => { }, disabled: true)
             .BuildContainedAlone(new ComponentContext(Photon));
         filter.Disabled.Should().BeTrue();
         filter.OnPressed.Should().BeNull();
+    }
+
+    [Fact]
+    public void AChipsSideLooks_GiveThePaddingTheirSideAlone()
+    {
+        var theme = Photon.With(chip: new ChipTheme
+        {
+            WithLeading = ChipStyles.Every(new PartStyle { Padding = new EdgeInsets(3, 99, 99, 99), Elevation = 2 }),
+            WithRemove = ChipStyles.Every(new PartStyle { Padding = new EdgeInsets(99, 99, 5, 99) }),
+        });
+        BoxStyle Drawn(Chip chip) => ((Box)chip.BuildContainedAlone(new ComponentContext(theme))).Style;
+        var avatar = new Icon(Icons.Person);
+
+        Drawn(new Chip("Tokyo", ChipKind.Tag)).Padding.Should().Be(EdgeInsets.Symmetric(Space.S3, 0));
+        var led = Drawn(new Chip("Tokyo", ChipKind.Tag, avatar: avatar));
+        led.Padding.Should().Be(new EdgeInsets(3, 0, Space.S3, 0));
+        led.Elevation.Should().Be(2, "the rest of the look is laid over whole");
+        Drawn(new Chip("Tokyo", ChipKind.Input, onRemove: () => { })).Padding
+            .Should().Be(new EdgeInsets(Space.S3, 0, 5, 0));
+        Drawn(new Chip("Tokyo", ChipKind.Input, onRemove: () => { }, avatar: avatar)).Padding
+            .Should().Be(new EdgeInsets(3, 0, 5, 0));
+    }
+
+    [Fact]
+    public void TheChipsFactory_PassesDisabled()
+    {
+        var chip = Components.UI.Chip("Income", onPressed: () => { }, disabled: true, key: "k");
+
+        chip.Disabled.Should().BeTrue();
+        chip.Key.Should().Be("k");
+        Components.UI.Chip("Income").Disabled.Should().BeFalse();
     }
 
     [Fact]

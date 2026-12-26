@@ -34,8 +34,8 @@ public class MaterialIconButtonAndChipGoldenTests
 
     private static readonly (string Name, Func<bool, VisualNode> Make)[] Chips =
     [
-        ("Off", disabled => new Chip("Off", onPressed: () => { }) { Disabled = disabled }),
-        ("On", disabled => new Chip("On", selected: true, onPressed: () => { }) { Disabled = disabled }),
+        ("Off", disabled => new Chip("Off", onPressed: () => { }, disabled: disabled)),
+        ("On", disabled => new Chip("On", selected: true, onPressed: () => { }, disabled: disabled)),
     ];
 
     /// <summary>The container each row is filled with at rest, or null for none.</summary>

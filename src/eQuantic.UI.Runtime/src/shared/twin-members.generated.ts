@@ -194,7 +194,7 @@ export type ChipStylesMembers = [
 ];
 
 export type ChipThemeMembers = [
-    MayRead<ChipTheme, 'compactContainer' | 'container' | 'gap' | 'icon' | 'remove' | 'selected' | 'selectedIcon'>,
+    MayRead<ChipTheme, 'compactContainer' | 'container' | 'gap' | 'icon' | 'remove' | 'selected' | 'selectedIcon' | 'withLeading' | 'withRemove'>,
     Reads<typeof ChipTheme, 'default'>,
     Calls<typeof ChipTheme, 'merge'>,
 ];

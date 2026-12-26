@@ -64,7 +64,7 @@ public static class MaterialChips
                     Padding = EdgeInsets.Symmetric(16, 0),
                 },
                 Filter = unselected,
-                Input = unselected with { Padding = new EdgeInsets(12, 0, 8, 0) },
+                Input = unselected with { Padding = EdgeInsets.Symmetric(12, 0) },
                 Tag = unselected,
             },
             Selected = new ChipStyles
@@ -73,6 +73,9 @@ public static class MaterialChips
                 Filter = OnSelection(1) with { Padding = new EdgeInsets(8, 0, 16, 0) },
                 Input = OnSelection(0),
             },
+            // Chip.kt's inputChipPadding: 4 before an avatar, and 8 after the remove glyph.
+            WithLeading = new ChipStyles { Input = new PartStyle { Padding = new EdgeInsets(4, 0, 0, 0) } },
+            WithRemove = new ChipStyles { Input = new PartStyle { Padding = new EdgeInsets(0, 0, 8, 0) } },
             Icon = new ChipStyles { Filter = Leading(primary), Input = inputLeading, Tag = Leading(primary) },
             SelectedIcon = new ChipStyles
             {

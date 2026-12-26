@@ -28,6 +28,14 @@ public sealed record ChipTheme
     /// <summary>What a selected chip lays over its kind's look.</summary>
     public ChipStyles? Selected { get; init; }
 
+    /// <summary>What a chip with something leading its label, the avatar or the check, lays over its kind's look. Of a
+    /// padding it states, the chip takes the start's: the side the condition is about.</summary>
+    public ChipStyles? WithLeading { get; init; }
+
+    /// <summary>What a chip with a remove glyph after its label lays over its kind's look. Of a padding it states, the
+    /// chip takes the end's.</summary>
+    public ChipStyles? WithRemove { get; init; }
+
     /// <summary>The look of what leads the label, the avatar or the check, in each kind, as
     /// <see cref="ButtonTheme.Icon"/>: where it states nothing, what leads takes the chip's ink.</summary>
     public ChipStyles? Icon { get; init; }
@@ -101,6 +109,8 @@ public sealed record ChipTheme
             Container = ChipStyles.Merge(under.Container, over.Container),
             CompactContainer = ChipStyles.Merge(under.CompactContainer, over.CompactContainer),
             Selected = ChipStyles.Merge(under.Selected, over.Selected),
+            WithLeading = ChipStyles.Merge(under.WithLeading, over.WithLeading),
+            WithRemove = ChipStyles.Merge(under.WithRemove, over.WithRemove),
             Icon = ChipStyles.Merge(under.Icon, over.Icon),
             SelectedIcon = ChipStyles.Merge(under.SelectedIcon, over.SelectedIcon),
             Remove = PartStyle.Merge(under.Remove, over.Remove),

@@ -85,8 +85,8 @@ public class VariantSwitchTests
     [Fact]
     public void Chip_NamesAKindOnlyWhereItIsBehaviour()
     {
-        Decisions<ChipKind>(Source("Chip.cs")).Should().BeEquivalentTo(["ChipKind.Filter", "ChipKind.Filter", "ChipKind.Input"],
-            "a filter chip is pressed and leads with a check while selected, and an input chip has a remove glyph");
+        Decisions<ChipKind>(Source("Chip.cs")).Should().BeEquivalentTo(["ChipKind.Filter", "ChipKind.Input"],
+            "a filter chip toggles (pressed, checked while selected, said as such), and an input chip has a remove glyph");
         Decisions<Variant>(Source("Chip.cs")).Should().Equal(["Variant.Secondary"], "the chip's own default variant");
         ThemeColourReads(Source("Chip.cs")).Should().BeEmpty("a chip writes no colour of the theme");
     }

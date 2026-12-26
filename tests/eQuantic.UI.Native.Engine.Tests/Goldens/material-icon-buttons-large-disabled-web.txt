@@ -128,7 +128,7 @@
 </div>
 <div class="eq-box eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <button disabled="" aria-label="Outline plain" class="eq-press">
-<div class="eq-box eq-17a2pwz eq-1a36kfj eq-1l13kua eq-1yxcnfo eq-bo3n4y eq-nx8qqp eq-z251y0">
+<div class="eq-box eq-17a2pwz eq-1a36kfj eq-1kfmrej eq-1yxcnfo eq-bo3n4y eq-nx8qqp eq-z251y0">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-p40tzu">
 <svg class="eq-16x7aca eq-1su9m49 eq-1xtjgfe" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -142,7 +142,7 @@
 </div>
 <div class="eq-box eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <button disabled="" aria-label="Outline off" aria-pressed="false" class="eq-press">
-<div class="eq-box eq-17a2pwz eq-1a36kfj eq-1l13kua eq-1yxcnfo eq-bo3n4y eq-nx8qqp eq-z251y0">
+<div class="eq-box eq-17a2pwz eq-1a36kfj eq-1kfmrej eq-1yxcnfo eq-bo3n4y eq-nx8qqp eq-z251y0">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu">
 <div class="eq-box eq-p40tzu">
 <svg class="eq-16x7aca eq-1su9m49 eq-1xtjgfe" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -181,7 +181,7 @@
 .eq-1gudvpj{min-height:0}
 .eq-1h6hsh9{background-color:light-dark(#1d1b201a, #e6e0e91a)}
 .eq-1jjc6f6{height:100%}
-.eq-1l13kua{outline:2px solid var(--eq-color-border, light-dark(#cac4d0, #49454f))}
+.eq-1kfmrej{outline:2px solid light-dark(#cac4d061, #49454f61)}
 .eq-1rpoy34{border-radius:28px}
 .eq-1su9m49{height:32px}
 .eq-1uhnwvg{flex-direction:row}

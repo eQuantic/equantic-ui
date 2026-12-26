@@ -11,7 +11,8 @@ namespace eQuantic.UI.Components;
 public sealed class Chip : StatelessComponent
 {
     public Chip(VisualNode child, ChipKind kind = ChipKind.Filter, bool selected = false,
-        Action? onPressed = null, Action? onRemove = null, VisualNode? avatar = null, ChipTheme? style = null)
+        Action? onPressed = null, Action? onRemove = null, VisualNode? avatar = null, ChipTheme? style = null,
+        bool disabled = false)
     {
         Child = child;
         Avatar = avatar;
@@ -20,6 +21,7 @@ public sealed class Chip : StatelessComponent
         OnPressed = onPressed;
         OnRemove = onRemove;
         Style = style;
+        Disabled = disabled;
     }
 
     /// <summary>
@@ -42,7 +44,7 @@ public sealed class Chip : StatelessComponent
     public Action? OnRemove { get; init; }
 
     /// <summary>A disabled chip is not pressed, nor its value removed, and takes its look's disabled state.</summary>
-    public bool Disabled { get; init; }
+    public bool Disabled { get; }
 
     /// <summary>Status tint for Tag chips (Subtle pair); ignored by Filter (Primary-driven).</summary>
     public Variant Variant { get; init; } = Variant.Secondary;
@@ -77,9 +79,18 @@ public sealed class Chip : StatelessComponent
             lead = PartStyle.Merge(lead, Style?.SelectedIcon?.Of(Kind));
         }
 
+        // A filter chip toggles: it is pressed, leads with the check while selected, and says which it is.
+        var toggles = Kind == ChipKind.Filter;
+        var checks = toggles && Selected;
+        // What leads the label and what follows it take room of their own, which a look states for its side.
+        var leads = checks || Avatar is not null;
+        var removable = Kind == ChipKind.Input && OnRemove != null;
+        if (leads) laid = Sided(laid, floor?.WithLeading, slot?.WithLeading, Style?.WithLeading, start: true);
+        if (removable) laid = Sided(laid, floor?.WithRemove, slot?.WithRemove, Style?.WithRemove, start: false);
+
         // The box states what a chip is (one line, as tall as its look says or else a small control); the look is laid
         // over it, and states the label's type and ink for whatever the child and the avatar are (#1607).
-        var pressable = Kind == ChipKind.Filter && OnPressed != null;
+        var pressable = toggles && OnPressed != null;
         var drawn = (laid ?? new PartStyle()).ApplyTo(new BoxStyle
         {
             Height = ControlMetrics.Height(context, SizeVariant.Small),
@@ -91,18 +102,22 @@ public sealed class Chip : StatelessComponent
         var content = new Row(gap: Style?.Gap ?? slot?.Gap ?? own.Gap ?? 0) { Main = MainAlign.Center, Height = SizeValue.Fill };
         // The check takes the avatar's place, as Flutter's FilterChip draws it.
         var looked = lead ?? new PartStyle();
-        var leading = Kind == ChipKind.Filter && Selected
+        if (!pressable) looked = looked with { Hover = null, Focus = null, Pressed = null };
+        var leading = checks
             ? new Icon(Icons.Check, drawn.Content?.IconSize, looked.StatesNothing() ? drawn.Foreground : null)
             : Avatar;
         if (leading is not null)
             content.Add(looked.StatesNothing() ? leading : new Box(looked.ApplyTo(new BoxStyle(), theme, Variant, Disabled), leading));
-        content.Add(Child);
-        if (Kind == ChipKind.Input && OnRemove != null) content.Add(Removal(theme, floor?.Remove, slot?.Remove));
+        // A chip nobody can press is a plain box: disabled, it is said so as a pressed one is, the whole of it, or its
+        // words where the box holds a control of its own.
+        var announced = Disabled && !pressable;
+        content.Add(announced && removable ? new Pressable(Child, null) { Disabled = true } : Child);
+        if (removable) content.Add(Removal(theme, floor?.Remove, slot?.Remove));
 
         var box = new Box(drawn, content);
 
         // Filter chips toggle; Tags are static annotations; Input chips act through the remove glyph.
-        return pressable
+        return pressable || announced && !removable
             ? new Pressable(box, Disabled ? null : OnPressed)
             {
                 // No Label: the chip is named by the words of its child, as both targets name a control that
@@ -110,7 +125,7 @@ public sealed class Chip : StatelessComponent
                 // B8: a filter chip is a TOGGLE button — "Income, filter, selected". A filter chip
                 // always carries selection (that is what makes it a filter), so false is the honest
                 // answer for an unselected one rather than silence.
-                Selected = Selected,
+                Selected = toggles ? Selected : null,
                 Disabled = Disabled,
             }
             : box;
@@ -122,6 +137,22 @@ public sealed class Chip : StatelessComponent
     {
         var look = PartStyle.Merge(under, layer?.Container?.Of(Kind));
         return compact ? PartStyle.Merge(look, layer?.CompactContainer?.Of(Kind)) : look;
+    }
+
+    /// <summary>What a condition about one side of the chip lays over <paramref name="under"/>, from the three layers: its
+    /// look whole, and of a padding it states that side alone, the start's or the end's.</summary>
+    private PartStyle? Sided(PartStyle? under, ChipStyles? floor, ChipStyles? slot, ChipStyles? own, bool start)
+    {
+        var look = PartStyle.Merge(PartStyle.Merge(floor?.Of(Kind), slot?.Of(Kind)), own?.Of(Kind));
+        if (look is null) return under;
+        var laid = PartStyle.Merge(under, look with { Padding = null }) ?? new PartStyle();
+        if (look.Padding is not { } inset) return laid;
+        var around = laid.Padding ?? EdgeInsets.Zero;
+        return laid with
+        {
+            Padding = new EdgeInsets(start ? inset.Start : around.Start, around.Top, start ? around.End : inset.End,
+                around.Bottom),
+        };
     }
 
     /// <summary>The input chip's remove glyph: B8's frame draws it a tier below the label, so the name reads first. A look
