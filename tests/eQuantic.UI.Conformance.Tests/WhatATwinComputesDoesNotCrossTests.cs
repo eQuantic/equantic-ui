@@ -48,6 +48,13 @@ public class WhatATwinComputesDoesNotCrossTests
         namespace Pack;
 
         public record Money(long Units) { public long Cents => Units * 100; }
+        """;
+
+    /// <summary>A package that carries its sources, whose types the app's build compiles as it compiles the app's own.</summary>
+    private const string PackageOfSources =
+        """
+        namespace Stamps;
+
         public record Stamped { public long At { get; init; } = 41; public int Half => 20; }
         """;
 
@@ -56,6 +63,7 @@ public class WhatATwinComputesDoesNotCrossTests
         using Domain;
         using eQuantic.UI.Primitives;
         using Pack;
+        using Stamps;
 
         namespace App;
 
@@ -91,8 +99,8 @@ public class WhatATwinComputesDoesNotCrossTests
             public int Both => Given + Made;
         }
 
-        // Its base is a package's, which has no twin: what the base holds is the derived one's to read back, and what the
-        // base computes is nothing the browser can.
+        // Its base is a package's, which carries its sources: the build writes the base a twin from another assembly, and
+        // what it computes stays on the server as what the app's own type does.
         public record Tagged(string Tag) : Stamped { public string Upper => Tag + "!"; }
 
         public class Outer { public record Inner(int A) { public int B => A + 1; } }
@@ -169,7 +177,7 @@ public class WhatATwinComputesDoesNotCrossTests
         ("Boxed", "kind total label"),
         ("Circle", "area sides label"),
         ("Kept", "both"),
-        ("Tagged", "upper"),
+        ("Tagged", "upper half"),
         ("Inner", "b"),
         // The box is a class's and the money a package's, which the browser reads as the JSON they arrive as.
         ("Holder", "sum total label"),
@@ -182,7 +190,8 @@ public class WhatATwinComputesDoesNotCrossTests
         using var solution = new Solution()
             .Library("Domain", files: [("Domain.cs", Domain)])
             .Package("Pack", files: [("Pack.cs", Package)])
-            .App("App", ["Domain", "Pack"], files: [("Pages/Board.cs", App)]);
+            .SourcePackage("Stamps", files: [("Stamps.cs", PackageOfSources)])
+            .App("App", ["Domain", "Pack", "Stamps"], files: [("Pages/Board.cs", App)]);
         var built = solution.Build(bun: bun);
         built.Failed.Should().BeFalse($"the app builds and bundles:\n{built.Errors}");
         built.Module("Plain").Should().NotContain("$hydration", "a record that adds nothing to read back has its base's one map");
@@ -206,7 +215,7 @@ public class WhatATwinComputesDoesNotCrossTests
     {
         var context = new System.Runtime.Loader.AssemblyLoadContext("TwinComputes");
         context.Resolving += (loading, name) =>
-            name.Name is "Domain" or "Pack" ? loading.LoadFromStream(new MemoryStream(File.ReadAllBytes(solution.AssemblyOf(name.Name)))) : null;
+            name.Name is "Domain" or "Pack" or "Stamps" ? loading.LoadFromStream(new MemoryStream(File.ReadAllBytes(solution.AssemblyOf(name.Name)))) : null;
         var page = context.LoadFromStream(new MemoryStream(File.ReadAllBytes(solution.AssemblyOf("App")))).GetType("App.Board")!;
         var board = Activator.CreateInstance(page)!;
         return Cases.Select(one =>
