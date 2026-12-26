@@ -11,6 +11,7 @@ namespace eQuantic.UI.Primitives;
 /// </para>
 /// </summary>
 [TwinIsTranspiled]
+[ToldByWhatItHolds]
 public sealed class FlightPath
 {
     /// <summary>Each of the box's four numbers goes straight from its start to its end.</summary>

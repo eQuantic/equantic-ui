@@ -68,8 +68,8 @@ export const Motion = {
   state: new MotionSpec(200, Curve.standard),
   enter: new MotionSpec(300, Curve.decelerate),
   exit: new MotionSpec(200, Curve.accelerate),
-  exitFor: (enterMs: number): number => (Math.imul(enterMs, 2) / 3) | 0,
   flight: new MotionSpec(300, Curve.standard),
+  exitFor: (enterMs: number): number => (Math.imul(enterMs, 2) / 3) | 0,
 } as const;
 
 /**

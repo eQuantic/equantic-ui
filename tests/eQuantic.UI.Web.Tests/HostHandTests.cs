@@ -588,6 +588,7 @@ public class HostHandTests
         [
             "eQuantic.UI.Components.FlexibleSpaceBar", "eQuantic.UI.Components.Sliver", "eQuantic.UI.Components.SliverAppBar",
             "eQuantic.UI.Components.SliverGrid", "eQuantic.UI.Components.SliverPersistentHeader", "eQuantic.UI.Primitives.GlobalKey",
+            "eQuantic.UI.Primitives.HeroSide",
         ]),
         ("answers what it is asked, so what it is made for is its methods and not what it holds",
         [

@@ -421,7 +421,7 @@ public class HeroPhotonTests
     public void DuringAFlight_TheArrivingHeroKeepsItsPlaceItsInputAndItsSemantics()
     {
         var presses = 0;
-        var (host, _) = Fly(() => Detail(child: new Pressable(Fill(Picture, 400, 240), () => presses++) { Label = "Open" }));
+        var (host, _) = Fly(() => Detail(child: new Pressable(Fill(Picture, 400, 240), () => presses++, label: "Open")));
         Frame(host, 1000);
         Frame(host, 1100);
 
@@ -623,7 +623,7 @@ public class HeroPhotonTests
         protected override void OnMount() => Mounted++;
         protected override void OnUnmount() => Left++;
         public override VisualNode Build(ComponentContext context) =>
-            new Pressable(Fill(color, width, height), () => Presses++) { Label = "Counter" };
+            new Pressable(Fill(color, width, height), () => Presses++, label: "Counter");
     }
 
     [Fact]
