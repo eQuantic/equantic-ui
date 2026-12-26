@@ -12,6 +12,7 @@ import { plainBag } from '../utils/dictionary';
 const hasOwn = (bag: object, key: string): boolean => Object.prototype.hasOwnProperty.call(bag, key);
 import { keepSectionValues } from './section-values';
 import { claimedByShortcut } from './shortcuts';
+import { inTheNextFrame } from './next-frame';
 
 /**
  * The MOUNT hook: a reserved `events` key that is not a DOM event — the reconciler calls it once,
@@ -45,25 +46,10 @@ export function clickWithEvent<T extends (event: MouseEvent) => void>(handler: T
  */
 export const UNMEASURED_MARK = 'data-eq-unmeasured';
 
+/** Runs an element's mount hook in the next frame: created, the element is not in the document yet, and `focus()` on an
+ * element that is not there silently does nothing. */
 function runMountHook(element: Element, handler: EventHandler): void {
-  const run = () => (handler as unknown as (el: Element) => void)(element);
-  // After the next FRAME, not just the next microtask: an element that appears inside a layer which
-  // is itself transitioning from `visibility:hidden` is not focusable until the style lands, and
-  // `focus()` on a hidden element silently does nothing. A timer backstop covers hidden tabs, where
-  // no frame is ever coming.
-  if (typeof requestAnimationFrame === 'function') {
-    let done = false;
-    const once = () => {
-      if (done) return;
-      done = true;
-      run();
-    };
-    requestAnimationFrame(once);
-    setTimeout(once, 50);
-    return;
-  }
-  if (typeof queueMicrotask === 'function') queueMicrotask(run);
-  else Promise.resolve().then(run);
+  inTheNextFrame(() => (handler as unknown as (el: Element) => void)(element));
 }
 
 /**
@@ -672,28 +658,17 @@ export class Reconciler {
       newEndNode = newCh[--newEndIdx];
     }
 
+    // What stands after the children this tree still has to place: the first of the tail synced above, or, with no
+    // tail, what someone else put after them, as a carry's live region is in a modal dialog (#2841).
+    const after: Node | null = childNodes[oldEndIdx + 1] ?? null;
+
     // 3. Mount new nodes if old list is exhausted
     if (oldStartIdx > oldEndIdx) {
       if (newStartIdx <= newEndIdx) {
-        // Anchor is the node *after* the new range we are inserting.
-        // Logic: newEndIdx has been decremented. So the node at `newEndIdx + 1` (in the new List)
-        // corresponds to a node that is already consistent in the DOM (the start of the suffix).
-        // BUT we need the DOM node anchor.
-        // We know `newEndIdx + 1` in `newCh` is `newCh[newEndIdx + 1]`.
-        // Where is it in the DOM?
-        // It's the node currently at `oldEndIdx + 1`?
-        // Since we processed the tail, `childNodes` at the end are sync'd.
-        // So `childNodes[newEndIdx + 1]` relative to current DOM state?
-        // Actually, `childNodes.length` is static so far.
-        // The anchor node is `childNodes[oldEndIdx + 1]`.
-        // Wait, `oldEndIdx` was decremented. So `oldEndIdx + 1` points to the first node of the suffix.
-        const anchorIndex = oldEndIdx + 1;
-        const anchor = anchorIndex < childNodes.length ? childNodes[anchorIndex] : null;
-
         while (newStartIdx <= newEndIdx) {
           const newNode = newCh[newStartIdx++];
           const dom = this.createDomElement(newNode, parentElement);
-          parentElement.insertBefore(dom, anchor);
+          parentElement.insertBefore(dom, after);
         }
       }
     }
@@ -778,56 +753,7 @@ export class Reconciler {
         const seq = this.getSequence(newIndexToOldIndexMap);
         let j = seq.length - 1;
 
-        // Find the initial anchor (start of Suffix)
-        // Since we removed unrelated nodes, Suffix is at childNodes[something].
-        // But simpler: just initialize nextAnchor from suffix.
-        // We know suffix moves backwards from oldEndIdx (original).
-        // If we look at childNodes, it is: [Prefix (stable), Middle (mixed), Suffix (stable)].
-        // oldStartIdx now points to start of middle (after prefix).
-        // Since we removed nodes, indices changed.
-
-        // Standard Vue 3 approach:
-        // iterate i from s2-1 to 0.
-        // next node index = newStartIdx + i + 1.
-        // If next node index < newCh.length, anchor = newIndexToNodeMap.get(next index)?
-        // OR we can just keep a `nextAnchor` var that we update every iteration.
-
-        let nextAnchor: Node | null = null;
-        if (newEndIdx + 1 < newCh.length) {
-          // Suffix exists.
-          // The first node of suffix is...
-          // We can't easily find it via map because it wasn't mapped (skipped in step 2).
-          // But we know it's at the end of the current DOM list?
-          // Actually, if we use `childNodes.item(childNodes.length - suffixLength)`, we can find it.
-          // OR simpler:
-          // Since we know Suffix is stable at the end.
-          // `childNodes[childNodes.length - (newCh.length - 1 - newEndIdx)]`
-          // Let's rely on `nextAnchor` updating in the loop.
-          // For the first iteration (last item in middle), anchor is first item of suffix.
-          // Which is `childNodes[end]`.
-          // Because we only removed items from middle.
-          // `childNodes` has: Prefix + RemainingMiddle + Suffix.
-          // We are inserting/moving Middle items before Suffix.
-          // So `nextAnchor` initially = `childNodes[childNodes.length - suffixCount]`?
-          // Or simpler: `nextAnchor = parentElement.childNodes[oldEndIdx + 1 - removedCount]`.
-          // Hard to calculate.
-
-          // Better: `nextAnchor` = parentElement.childNodes[parentElement.childNodes.length - (newCh.length - 1 - newEndIdx)] ? No.
-
-          // Let's rely on reference from `newIndexToNodeMap`? No, Suffix not in map.
-
-          // WAIT. If we assume Suffix optimization logic worked,
-          // `oldEndIdx` points to the last element of the Middle.
-          // `oldEndIdx + 1` is start of Suffix.
-          // But we removed nodes using `removeChild`.
-          // However, `childNodes` list shrinks. Suffix shifts left.
-          // But Suffix nodes are still effectively at the end.
-          // Can we just grab `childNodes[childNodes.length - countOfSuffix]`? YES.
-          const suffixCount = newCh.length - 1 - newEndIdx;
-          if (suffixCount > 0) {
-            nextAnchor = childNodes[childNodes.length - suffixCount];
-          }
-        }
+        let nextAnchor = after;
 
         // Iterate backwards
         for (let i = s2 - 1; i >= 0; i--) {
@@ -875,12 +801,7 @@ export class Reconciler {
         // We MUST verify insertions in `else` block.
         // Iterate backwards and insert missing ones.
 
-        let nextAnchor: Node | null = null;
-        // Same anchor logic as above
-        const suffixCount = newCh.length - 1 - newEndIdx;
-        if (suffixCount > 0) {
-          nextAnchor = childNodes[childNodes.length - suffixCount];
-        }
+        let nextAnchor = after;
 
         for (let i = s2 - 1; i >= 0; i--) {
           const currentNewIndex = newStartIdx + i;

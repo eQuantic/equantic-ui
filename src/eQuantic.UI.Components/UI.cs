@@ -201,7 +201,7 @@ public static class UI
         };
 
     /// <summary>
-    /// A glyph on the §07 size whitelist (16/20/24/32) — curated (<c>Icon(Icons.Close)</c>) or a
+    /// A glyph at any size — curated (<c>Icon(Icons.Close)</c>) or a
     /// pack's (<c>Icon(LucideIcons.Search)</c>), which is one factory because it is one constructor.
     /// <para>
     /// There was a second name, <c>Glyph</c>, and its own comment said why: <c>Icon</c> was the
@@ -211,15 +211,12 @@ public static class UI
     /// factory named after the type, which is the rule the extra name was working around.
     /// </para>
     /// </summary>
-    public static Icon Icon(IconGlyph glyph,
-        [System.ComponentModel.DataAnnotations.AllowedValues(null, IconSize.Sm, IconSize.Dense, IconSize.Md, IconSize.Lg,
-            ErrorMessage = "An icon of any other size throws when it is built, on the server and in the browser alike: the "
-                + "scale is for content, and a glyph in a box of another size is a Vector.")] float? size = null,
-        ColorToken? color = null, string? label = null, string? key = null) =>
+    public static Icon Icon(IconGlyph glyph, float? size = null, ColorToken? color = null, string? label = null,
+        string? key = null) =>
         new Icon(glyph, size, color, label) { Key = key };
 
-    /// <summary>A vector shape at any size — an icon freed of the size whitelist, and of the
-    /// square box when <paramref name="height"/> gives it an aspect of its own.</summary>
+    /// <summary>A vector shape — an icon freed of the square box, when <paramref name="height"/> gives it an
+    /// aspect of its own.</summary>
     public static Vector Vector(IconGlyph glyph, float size, ColorToken? color = null, string? label = null,
         float height = 0, string? key = null) =>
         new Vector(glyph, size, color, label, height) { Key = key };

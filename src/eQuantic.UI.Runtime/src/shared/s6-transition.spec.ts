@@ -220,8 +220,8 @@ describe('anchored motion (C# cross-pin)', () => {
     expect(classes).not.toContain(atomicClass(hashState('visibility:hidden'), 0));
     expect(classes).toContain(
       transitionClass(
-        'opacity calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), transform calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), ' +
-          'visibility calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)',
+        // Visible at once: a panel still hidden in the frame it opens in refuses the focus (#2913).
+        'opacity calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), transform calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)',
       ),
     );
   });

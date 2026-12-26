@@ -20,7 +20,8 @@ namespace eQuantic.UI.Server.Json;
 ///   double and lose digits beyond ~17 significant figures).</item>
 /// </list>
 /// A dictionary crosses as its <c>[key, value]</c> pairs, which keep the order a JSON object loses for
-/// integer-like keys (<see cref="DictionaryPairsConverter"/>).
+/// integer-like keys (<see cref="DictionaryPairsConverter"/>), and a rectangular array as its lengths and its
+/// elements (<see cref="RectangularArrayConverter"/>).
 /// Reads stay lenient (string <i>or</i> number). This keeps Server Action payloads and SSR state precise.
 /// </summary>
 public static partial class EqJson
@@ -49,6 +50,7 @@ public static partial class EqJson
         options.Converters.Add(new CamelCaseEnumConverter());
         options.Converters.Add(new FlagsEnumConverter());
         options.Converters.Add(new DictionaryPairsConverter());
+        options.Converters.Add(new RectangularArrayConverter());
         options.Converters.Add(new ColorTokenConverter());
         options.Converters.Add(new SolidBrushConverter());
         options.TypeInfoResolver = (options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver())
@@ -344,6 +346,83 @@ public static partial class EqJson
         }
 
         private static JsonException NotAPair() => new("A dictionary's pair is a [key, value] array.");
+    }
+
+    /// <summary>
+    /// A rectangular array, <c>T[,]</c> and every higher rank, crosses as the browser's class holds it: the length
+    /// of each dimension beside the elements in the order .NET enumerates them,
+    /// <c>{"lengths":[2,3],"items":[…]}</c> (#2651). System.Text.Json refuses one, so a page's field of that type
+    /// was left out of the document and a Server Action that took or answered one failed. Rows of arrays would
+    /// lose the columns of an array with no row. A read is a browser's input: lengths that are not the type's
+    /// rank, that .NET cannot create, or that do not count the elements sent are refused before anything is
+    /// created.
+    /// </summary>
+    private sealed class RectangularArrayConverter : JsonConverterFactory
+    {
+        public override bool CanConvert(Type typeToConvert) => typeToConvert.IsArray && typeToConvert.GetArrayRank() > 1;
+
+        public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options) =>
+            (JsonConverter)Activator.CreateInstance(
+                typeof(RectangularArrayConverter<,>).MakeGenericType(typeToConvert, typeToConvert.GetElementType()!))!;
+    }
+
+    private sealed class RectangularArrayConverter<TArray, TElement> : JsonConverter<TArray> where TArray : class
+    {
+        private const string Lengths = "lengths";
+        private const string Items = "items";
+
+        public override void Write(Utf8JsonWriter writer, TArray value, JsonSerializerOptions options)
+        {
+            var array = (Array)(object)value;
+            writer.WriteStartObject();
+            writer.WriteStartArray(Lengths);
+            for (var dimension = 0; dimension < array.Rank; dimension++) writer.WriteNumberValue(array.GetLength(dimension));
+            writer.WriteEndArray();
+            writer.WriteStartArray(Items);
+            foreach (TElement item in array) JsonSerializer.Serialize(writer, item, options);
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+        }
+
+        public override TArray Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType != JsonTokenType.StartObject)
+                throw new JsonException($"A rectangular array is read from an object of its lengths and its items, not from {reader.TokenType}.");
+            int[]? lengths = null;
+            List<TElement>? items = null;
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+            {
+                var name = reader.GetString();
+                reader.Read();
+                if (name == Lengths) lengths = JsonSerializer.Deserialize<int[]>(ref reader, options);
+                else if (name == Items) items = JsonSerializer.Deserialize<List<TElement>>(ref reader, options);
+                else reader.Skip();
+            }
+            if (lengths is null || items is null || lengths.Length != typeToConvert.GetArrayRank()
+                || lengths.Any(length => length < 0 || length > Array.MaxLength) || Count(lengths) != items.Count)
+                throw new JsonException("A rectangular array names the length of each dimension, and as many items as they hold.");
+
+            var array = Array.CreateInstance(typeof(TElement), lengths);
+            var index = new int[lengths.Length];
+            foreach (var item in items)
+            {
+                array.SetValue(item, index);
+                // The next place, the last dimension moving fastest.
+                for (var dimension = index.Length - 1; dimension >= 0 && ++index[dimension] == lengths[dimension]; dimension--)
+                    index[dimension] = 0;
+            }
+            return (TArray)(object)array;
+        }
+
+        /// <summary>The elements the lengths hold, or -1 where their count passes what .NET creates before a later
+        /// length is read, a 0 included, which would answer the request with an error of its own.</summary>
+        private static long Count(int[] lengths)
+        {
+            var count = 1L;
+            foreach (var length in lengths)
+                if ((count *= length) > uint.MaxValue) return -1;
+            return count;
+        }
     }
 
     /// <summary>

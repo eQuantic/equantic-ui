@@ -133,6 +133,8 @@ const requiredArguments: Record<string, unknown[]> = {
   LayoutBuilder: [() => leaf],
   CustomMultiChildLayout: [{}],
   CustomSingleChildLayout: [{}, leaf],
+  // A vector refuses a size that is no size, `undefined` included (#2571).
+  Vector: [undefined, 13, undefined, undefined, undefined],
 };
 
 /**

@@ -4,8 +4,9 @@
  *
  * - A pointer that goes down where a detector is hit (the browser's hit test, read by the `HitTestBehavior` rule the
  *   listeners use, `heardAt`) opens an arena. Its members, innermost first: each detector's recognizers, the SDK's
- *   own gestures under the point (the innermost `Pressable`, and each built-in that joins while the down is
- *   dispatched: a drag, a sort, a context hold, a table's pan), and, for a finger or a pen, the browser's own scroll.
+ *   own gestures under the point (the innermost press, a `Pressable`'s or a link's, and each built-in that joins while
+ *   the down is dispatched: a drag, a sort, a context hold, a table's pan), and, for a finger or a pen, the browser's
+ *   own scroll.
  * - The arena opens in a capture-phase `pointerdown` on the document, before every controller's own delegate, and
  *   closes in a bubble-phase `pointerdown` on the window, which runs after every listener of the document, so the
  *   built-ins join an open arena. Not a microtask: one is run after each listener of a user's event.
@@ -36,8 +37,10 @@ import { heardAt } from './pointer-listener';
 
 /** What the lowering marks a detector with. */
 const DETECTOR = '[data-eq-gestures]';
-/** What an enabled `Pressable` lowers to. */
-const PRESSABLE = '.eq-pressable';
+/** What takes a press: an enabled `Pressable`, a drawing's input shape, and a link, a `Link`'s anchor or a run's (#2756). */
+const PRESS = '.eq-pressable, .eq-shape, a[href]';
+/** A control that takes none. One inside a link keeps the tap from it, as a disabled `Pressable` does on Photon. */
+const DISABLED = '[disabled], [aria-disabled="true"]';
 /** How long after the up the click of a press that lost is still swallowed (`followPointer`'s window). */
 const CLICK_AFTER_UP_MS = 50;
 
@@ -118,6 +121,9 @@ interface Arena {
   readonly detectors: Element[];
   /** The innermost press under the down, or null. */
   readonly press: Element | null;
+  /** Whether the press is a link and the down is on a disabled control inside it. The control keeps the tap from the link
+   * and takes none itself: the press joins no arena, and the click the browser may still send the link is stopped. */
+  readonly inert: boolean;
   /** What the browser would pan for a finger or a pen, or null when it cannot pan there (`touch-action: none`). */
   readonly scroll: Element | null;
   /** The built-ins that joined while the down was dispatched. */
@@ -196,12 +202,16 @@ function onDown(event: PointerEvent): void {
   if (detectors.length === 0) return;
   const target = event.target instanceof Element ? event.target : null;
   const kind = kindOf(event);
+  // A secondary button's release clicks nothing: a press would only take the pointer from a recognizer that wants it.
+  const press = event.button === 2 ? null : target?.closest(PRESS) ?? null;
+  const disabled = press?.matches('a[href]') ? target!.closest(DISABLED) : null;
   const arena: Arena = {
     pointerId: event.pointerId,
     down: event,
     kind,
     detectors,
-    press: target?.closest(PRESSABLE) ?? null,
+    press,
+    inert: !!disabled && press!.contains(disabled),
     scroll: kind === 'mouse' ? null : pannedBy(target),
     builtIns: [],
     closed: false,
@@ -285,7 +295,7 @@ function close(arena: Arena): void {
     slots.push({ element: detector, members: kept });
   }
   const builtIns = [...arena.builtIns];
-  if (arena.press) builtIns.push(new BuiltIn(arena.press, () => swallowClick(arena), settle));
+  if (arena.press && !arena.inert) builtIns.push(new BuiltIn(arena.press, () => swallowClick(arena), settle));
   if (arena.scroll) builtIns.push(new BuiltIn(arena.scroll, () => undefined, settle));
   for (const builtIn of builtIns) place(slots, { element: builtIn.element, members: [builtIn] });
   const members = slots.flatMap((slot) => slot.members);
@@ -296,6 +306,7 @@ function close(arena: Arena): void {
   members.forEach((member, i) => {
     if (member instanceof BuiltIn) member.close(entries[i] ?? null, arena.contested);
   });
+  if (arena.inert && arena.contested) swallowClick(arena);
   // The press and the scroll took part in the arena; the press's loss is read at the up.
   arena.builtIns.splice(0, arena.builtIns.length, ...builtIns);
   settle();
@@ -427,14 +438,27 @@ function end(arena: Arena): void {
   }
 }
 
-/** The press lost: the click its release ends in presses nothing. */
+/** The press lost: the click its release ends in presses nothing. A release somewhere else is a click on what holds both
+ * ends, so a card's own press is stopped too when the pointer went down on a link inside it, or came up beside a button
+ * inside a link. A click the keyboard sends is a person's own, whatever is held meanwhile. */
 function swallowClick(arena: Arena): void {
   const press = arena.press;
   const host = press?.ownerDocument;
   if (!press || !host || arena.unswallow) return;
   // The guard's time starts at the arena's end (`end`): the press can lose before its up.
-  arena.unswallow = guards.arm(host, undefined, (event) => event.target instanceof Node && press.contains(event.target));
+  const { button } = arena.down;
+  arena.unswallow = guards.arm(host, undefined, (event) => {
+    const { target } = event;
+    return event.button === button && !isKeyboards(event) && target instanceof Node
+      && (press.contains(target) || target.contains(press));
+  }, button);
   // Lost after the pointer ended is not possible: the arena is decided at the latest at the up.
+}
+
+/** Whether the keyboard sent this click. It counts none, except that Firefox counts one for Enter on a link, and says, as
+ * every browser whose click is a `PointerEvent` does, that the pointer it came from is none. */
+function isKeyboards(click: MouseEvent): boolean {
+  return click.detail === 0 || (click as Partial<PointerEvent>).pointerId === -1;
 }
 
 /**
