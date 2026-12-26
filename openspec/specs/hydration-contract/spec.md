@@ -128,8 +128,9 @@ server in `PrefetchAsync` or a `[ServerOnly]` member and keeping the result in a
 
 ### Requirement: The payload carries only what the build described
 
-The server SHALL write a component's state only as the build described it. A component whose type the
-build did not describe SHALL carry no state, and a value the server's container hands out as a service,
+The server SHALL write a component's state only as the build described it, in the assembly's hydration manifest
+and in the file eqc writes beside the bundle ("What a base of another project loads crosses"). A component whose
+type neither describes SHALL carry no state, and a value the server's container hands out as a service,
 registered as its own type or as an interface or a base type it derives from outside `System`, SHALL never
 be written whole, whatever the description says.
 
@@ -203,7 +204,8 @@ SHALL be left out.
 The hydration manifest SHALL read only the declarations the app's compilation holds, so that a
 referenced project yields the same manifest and the same diagnostics whether it arrives as metadata,
 as a command-line build hands it over, or as another compilation, as the workspace of `dotnet watch`
-or of an IDE hands it over.
+or of an IDE hands it over. What such a project declares is eqc's to describe ("What a base of another
+project loads crosses").
 
 #### Scenario: A page on another project's base
 
@@ -489,19 +491,6 @@ and arguments, where the page carries one, and otherwise SHALL keep what its ele
 its instance in its place, and so what it loaded. A member its parent hands another value than it did when the data
 landed SHALL hold the parent's value.
 
-A member its parent hands an object SHALL stay that very object where what was loaded says what the object said when it
-was handed, so that what the page or the component does to it the other sees, as in .NET. Where what was loaded says
-something else, leaves out a member the object holds, or cannot be told from one that does, the member SHALL hold what
-was loaded until its parent hands it another value. An object of a class of the app's that the server's code worked on and
-gave no other in place of SHALL be given what was loaded itself, so the page shows it too, and only once the member is to
-hold it: asking what it says SHALL change nothing in it. The object SHALL be read by the members the page carries of it,
-against the page's own text, and against what the browser rebuilds from it by its C# type: a float, a record with a
-member no page carries, and one kept behind its base's type, are the parent's too. An object SHALL be the argument it
-was, whatever the page and the component have done to it since, for an element that stays, for one a navigation reaches
-and for a component that left and comes back, though it says what another component was loaded with, or what the one
-before it in its place was handed. What lands SHALL be the instance's own: a list, a dictionary, a set, a record and one
-inside another. What an instance does to it SHALL change neither what the page carries nor what another instance takes.
-
 The build SHALL say which members a parent hands a component: a captured parameter, a member other code can set, and one
 construction makes from an argument, but for a delegate and a dependency a constructor takes. Construction is an
 initializer, a constructor of the component or of its bases, and a setter other code can reach, followed through the
@@ -517,15 +506,9 @@ A client navigation that keeps an element SHALL hand it the new payload's entry 
 the page had moved it, or else the one loaded for what it was handed when its data landed, beside which an argument its
 parent changed since SHALL stay. An element the payload has neither for SHALL keep its own. An entry SHALL go to no
 other component while it still answers for the one its name was last loaded for, since it carries neither a key nor an
-argument that never crosses, and a component of the page SHALL take the entry of the place the server drew it at. The
-name an element's own data came by SHALL be asked first, for an object as it said when the data landed and as it says
-now. A member the server's code writes carries what was loaded, so it SHALL NOT refuse an entry by itself: among the
-entries that may answer, the one that says the most arguments as they were handed, or as the server last wrote them,
-SHALL be taken.
-
-A component that comes to the page with a navigation SHALL take what the server loaded for it then, whatever the page had
-done to its objects before, but for an object the payload says as it said when its data last landed, which SHALL stay the
-page's.
+argument that never crosses, and a component of the page SHALL take the entry of the place the server drew it at. A
+member the server's code writes carries what was loaded, so it SHALL NOT refuse an entry by itself: among the entries that
+may answer, the one that says the most arguments as they were handed, or as the server last wrote them, SHALL be taken.
 
 #### Scenario: A keyed list reorders
 
@@ -647,101 +630,18 @@ page's.
 - **THEN** it shows the next item beside what was loaded for the last one, as an argument the page changed does, until
   the navigation brings its own
 
-#### Scenario: A component adds to the list its page handed it
-
-- **WHEN** a component that loads on the server takes its page's list as an argument, its prefetch leaves the list
-  alone, and a press in the component adds to it
-- **THEN** the page and the component both show what was added, where the page showed the list as it had been
-
-#### Scenario: The prefetch adds to the list its page handed it
-
-- **WHEN** a component's prefetch writes `symbols.Add("beta")` over the list it was handed
-- **THEN** the component shows `beta` on every build, and the page's own list stays as the page made it
-
-#### Scenario: A known limit, a component with state that takes its page's configuration
-
-- **WHEN** a component with state overrides `AdoptConfig` to take the list of the next instance, its prefetch wrote
-  `symbols.Add("beta")` over the first one, and its page builds again
-- **THEN** it shows the page's own list, which the browser never ran a prefetch over
-
-#### Scenario: A component that packed into its page's list comes back
-
-- **WHEN** a component that loaded `Lisbon` adds to the list its page handed it, and the page removes the component and
-  draws it again with the same list
-- **THEN** it shows `Lisbon` beside the list as it is now
-
-#### Scenario: The prefetch works on a basket its page handed it
-
-- **WHEN** a component's prefetch calls `basket.Add("found")` on the `Basket` its page handed it, and the page adds `salt` to
-  that basket and builds again
-- **THEN** the page and the component both show `found` and `salt`, on the one basket
-
-#### Scenario: A page that makes the basket on each build
-
-- **WHEN** the same component is handed a `new Basket("tea")` on every build of its page
-- **THEN** every build shows `found`
-
-#### Scenario: The prefetch rounds a number
-
-- **WHEN** a page hands a component a list with the double `0.1 + 0.2`, and its prefetch rounds it to `0.3`
-- **THEN** the component shows `0.3` on every build
-
-#### Scenario: A component packs into its list what another one was loaded with
-
-- **WHEN** a component loaded `Lisbon` for `Bolts` and another `Porto` for `Bolts` and `Nuts`, and the first adds `Nuts`
-  to its page's list
-- **THEN** each shows its own destination, after a build of the page and after a navigation
-
-#### Scenario: The lists of two rows say the same, and the first row leaves
-
-- **WHEN** `Lisbon` was loaded for a list with `Bolts` and `Nuts` and `Porto` for one with `Bolts`, the rows carry no
-  `Key`, and the page adds `Nuts` to the second list and removes the first row, or has the two change places
-- **THEN** the row handed the second list shows `Porto`, where it showed `Lisbon`
-
-#### Scenario: A navigation says one of two lists as it is now
-
-- **WHEN** a layout keeps two rows, each handed an empty list of its own, one list gains `tea`, and a link brings each
-  row's data loaded for its list as it is now
-- **THEN** each row shows its own, where one showed the other's
-
-#### Scenario: A page is opened again over a list that outlives it
-
-- **WHEN** a page hands a component a list a service keeps, the component's prefetch adds `promo` to it, the reader adds
-  `tea`, and leaves the page and comes back
-- **THEN** the component shows what the server loaded this time, `promo` included, and the service's list says `tea`
-
-#### Scenario: A known limit, a member cleared behind its base's type
-
-- **WHEN** a page hands a component a list of a base record that holds a derived one, and the prefetch sets to null a
-  member of the base that is left out of the page when it is null
-- **THEN** the component shows the member as the page's object has it
-
-#### Scenario: A member of the page's object throws in the browser
-
-- **WHEN** a page hands a component an object with a member that throws when the browser reads it
-- **THEN** the component shows what was loaded, and the rest of the page is there
-
-#### Scenario: A loaded list is changed and its component comes back
-
-- **WHEN** the server loads `Bolts`, `Nuts` and `Washers` into a component's list, the reader crosses off the first, and
-  the page removes the component and draws it again
-- **THEN** it shows the three, where it showed the two the one before it left
-
-#### Scenario: Two components take one entry
-
-- **WHEN** two instances take the same loaded list, dictionary or set, or one inside another, and the first adds to its own
-- **THEN** the second shows what the server loaded
-
 ### Requirement: The manifest names what a component's parent hands it
 
 For each component whose members the hydration manifest carries, the manifest SHALL name every member its parent hands it,
 by the rule eqc writes the component's twin with ("What the server loaded stays with its component"). Each SHALL be named
 by the component, the type that declares the member and the member as C# declares it. A member that never crosses SHALL be
 named too, since its instance tells it, and the server SHALL send nothing for it. A member a base of another project
-declares SHALL be left out, however that project reaches the build, as it is left out of what crosses.
+declares SHALL be left out, however that project reaches the build, since the generator that writes the manifest reads
+the app's own source.
 
 An assembly with a component that prefetches SHALL say that its manifest was written, even where it names nothing, so that
-a component it names nothing of is told from one that no build described.
+a component it names nothing of is told from one that no build described. A component that loads over a base of another project SHALL have what it is handed
+named as well, where nothing of its own crosses, since that base may keep what it loaded.
 
 #### Scenario: A title kept in a field of the component's own
 
@@ -884,6 +784,74 @@ component is written: another method, an interface's member, a constructor, an i
 
 - **WHEN** a page keeps a record of nine cells of data, `Cell<int>` to `Cell<decimal>`, and a `Cell<VisualNode>`
 - **THEN** the data it sends holds nothing for it
+
+### Requirement: What a base of another project loads crosses
+
+What a component holds SHALL cross to the browser wherever its type or a base of it is declared: in the app, in a project
+the app references, directly or through another, or in a package that ships its sources. The developer SHALL write nothing
+for it. What the assembly's own manifest cannot say, because the source generator reads the source of its project alone,
+eqc SHALL say in `_equantic/hydration.json`, beside the modules whose names it speaks of: for each component a module of
+the bundle holds that its assembly does not say whole, the type that declares each member, the member as C# declares it,
+its kind and its projection. The component's twin SHALL adopt the same members, under the names it declares them by.
+
+A component with nothing to carry SHALL be listed with nothing, and one its assembly says whole SHALL NOT be listed. A build
+with no component to list SHALL write no file, and SHALL leave none that lists one. The same rule SHALL describe a component
+for the manifest and for the file, so what is a hand of the host stays, a server's value crosses as its projection, and what
+the build refuses with EQ2114 or EQ2117 in the app it SHALL refuse in the library, naming the library's file, once for each
+mistake however many components stand on it. A value the app's own code loses behind a member of the library's that answers
+it SHALL be refused at the app's file.
+
+The server SHALL read the file with the assembly's manifest, and again after it changes. A file caught halfway through a
+write SHALL leave the last reading in place. For a component the file is needed for and does not list, the server SHALL log
+once the component, the base whose members do not cross and the file's path.
+
+#### Scenario: A price a library's base loads
+
+- **WHEN** an app's row derives from a class of a referenced project whose `PrefetchAsync` sets the private `_rate` it
+  declares, and the page is served and hydrated
+- **THEN** the file lists `_rate` for the row under the library's type, the payload carries it, and the browser draws the
+  rate the server drew
+
+#### Scenario: A component of the library
+
+- **WHEN** a page places a component that a plain class library declares, which loads what it shows
+- **THEN** the browser draws what the server loaded for it
+
+#### Scenario: A client navigation
+
+- **WHEN** a link opens that page from another one
+- **THEN** the navigation's payload carries the same members as the document's
+
+#### Scenario: A page of the library that lets a service go
+
+- **WHEN** a page a plain class library declares takes a server value and hands it whole to `string.Concat` as it builds
+- **THEN** the build fails with EQ2114 at that line of the library's file
+
+#### Scenario: A server value behind a property of the library
+
+- **WHEN** a library's base answers a server value from its property `Current`, and a page of the app calls
+  `Current.Describe()` as it builds
+- **THEN** the build fails with EQ2114 at that line of the page
+
+#### Scenario: A base of the library that fills in a controller
+
+- **WHEN** the library's base validates its `FormController` in its `PrefetchAsync`, and two rows of the app stand on it
+- **THEN** the build fails with EQ2117 at the library's file, once
+
+#### Scenario: An app with no such component
+
+- **WHEN** every component of an app and every base of one is declared in the app
+- **THEN** the build writes no `hydration.json`
+
+#### Scenario: A save of the library's base
+
+- **WHEN** under hot reload a save adds a member the base's prefetch sets
+- **THEN** the file lists it, and the next document the server sends carries it
+
+#### Scenario: A deployment without the file
+
+- **WHEN** the app is served from a web root that lacks `_equantic/hydration.json`
+- **THEN** what the app's own types declare crosses, and the log names the row, the library's base and the path, once
 
 ### Requirement: A prefetch that puts in an app's object what cannot cross is refused
 

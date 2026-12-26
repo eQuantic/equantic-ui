@@ -343,7 +343,7 @@ internal sealed partial class MemberWrites
         foreach (var reference in _chain.DeclarationsOf(member.OriginalDefinition))
         {
             var declaration = reference.GetSyntax();
-            if (_chain.ModelOf(declaration.SyntaxTree, _compilation) is not { } model) continue;
+            if (_chain.ModelOf(declaration.SyntaxTree) is not { } model) continue;
             foreach (var answer in declaration.DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax or EqualsValueClauseSyntax)))
                 if (answer is ReturnStatementSyntax { Expression: { } returned }) yield return (returned, model);
                 else if (answer is ArrowExpressionClauseSyntax { Parent: not AccessorDeclarationSyntax { RawKind: not (int)SyntaxKind.GetAccessorDeclaration } } arrow)

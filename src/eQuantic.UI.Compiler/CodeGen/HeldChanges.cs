@@ -198,7 +198,7 @@ internal sealed class HeldChanges(Compilation compilation, OutsideReads outside)
     {
         if (!_readAs.TryGetValue(type, out var onType)) onType = _readAs[type] = new(SymbolEqualityComparer.Default);
         if (onType.TryGetValue(asked.OriginalDefinition, out var known)) return known;
-        var writes = onType[asked.OriginalDefinition] = new MemberWrites(type.Chain(compilation), compilation);
+        var writes = onType[asked.OriginalDefinition] = new MemberWrites(type.Chain(compilation));
         read(writes);
         return writes;
     }

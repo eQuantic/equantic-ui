@@ -46,26 +46,17 @@ internal sealed class HandedValues
                 _settled[field] = now;
     }
 
-    /// <summary>Whether <paramref name="other"/> is a component of the same type, handed the same key and the same
-    /// arguments: each says the same, or is the very object, whatever the page and the component have done to it since.</summary>
+    /// <summary>Whether <paramref name="other"/> is a component of the same type, handed the same key and the same arguments.</summary>
     public bool IsSame(HandedValues other) =>
-        _type == other._type && _key == other._key && _values.Keys.All(field => Says(other, field) || IsItself(other, field));
+        _type == other._type && _key == other._key && _values.Keys.All(field => IsSame(other, field));
 
-    /// <summary>How many objects <paramref name="other"/> was handed in place of the very ones here.</summary>
-    public int OthersIn(HandedValues other) =>
-        _values.Count(value => value.Value.Held is not (null or string or ValueType) && !IsItself(other, value.Key));
-
-    /// <summary>Whether <paramref name="field"/> is no argument, or says what the one <paramref name="other"/> was handed says.</summary>
-    public bool Says(HandedValues other, FieldInfo field) =>
+    /// <summary>Whether <paramref name="field"/> is no argument, or is the one <paramref name="other"/> was handed.</summary>
+    public bool IsSame(HandedValues other, FieldInfo field) =>
         !_values.TryGetValue(field, out var here) || (other._values.TryGetValue(field, out var there)
             && (AreSame(here.Told, there.Told) || (_settled.TryGetValue(field, out var settled) && AreSame(settled, there.Told))));
 
     /// <summary>Whether <paramref name="told"/> (<see cref="ContentText"/>) is what <paramref name="field"/> was handed.</summary>
     public bool Holds(FieldInfo field, object? told) => _values.TryGetValue(field, out var here) && AreSame(here.Told, told);
-
-    private bool IsItself(HandedValues other, FieldInfo field) =>
-        _values[field].Held is { } held and not (string or ValueType)
-        && other._values.TryGetValue(field, out var there) && ReferenceEquals(held, there.Held);
 
     /// <summary>Two texts, two values, or one instance.</summary>
     private static bool AreSame(object? one, object? other) =>

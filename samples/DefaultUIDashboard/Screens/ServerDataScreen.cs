@@ -49,7 +49,6 @@ public sealed class ServerDataScreen : StatelessComponent, IServerPrefetch
             Text($"Running on {Runtime}", TypeRole.BodyL, theme.TextPrimary),
             new ServerStamp("Rendered"),
             StockList(),
-            PackingBench(),
         ]));
     }
 }

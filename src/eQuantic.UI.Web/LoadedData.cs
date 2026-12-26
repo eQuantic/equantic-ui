@@ -9,8 +9,7 @@ namespace eQuantic.UI.Web;
 /// (<c>shared/lowering/server-data.ts</c>, #2677), so a test shows what the browser shows (#2726):
 /// <list type="bullet">
 /// <item>the element that holds a component's data keeps it, wherever its key moves it, and puts it on every
-/// fresh instance its parent makes, while the component is handed what it was handed when it loaded: the same values, or
-/// the very object, whatever has been done to it since (#2942);</item>
+/// fresh instance its parent makes, while the component is handed what it was handed when it loaded;</item>
 /// <item>a component handed what another one of the page was loaded with takes that one's data: a list with no
 /// keys, a section that closed and opened again;</item>
 /// <item>an element handed what nothing was loaded for keeps its data beside the parent's new argument, and one
@@ -49,10 +48,7 @@ internal sealed class LoadedData
         if (!_answered.TryAdd(component, this) || !ReferenceEquals(RootOf(position), _root)) return;
         var handed = HandedValues.Of(component);
         var held = _held.TryGetValue(position, out var own) ? own : null;
-        // Of those loaded for a component handed the same, the one with the very objects, then the element's own, and then
-        // the first on the page.
-        var claim = held?.IsFor(handed) == true && held.OthersIn(handed) == 0 ? held
-            : (held is null ? _claims : _claims.Prepend(held)).Where(loaded => loaded.IsFor(handed)).MinBy(loaded => loaded.OthersIn(handed)) ?? held;
+        var claim = held?.IsFor(handed) == true ? held : _claims.Find(loaded => loaded.IsFor(handed)) ?? held;
         if (claim is null) return;
         _held.AddOrUpdate(position, claim);
         claim.PutOn(component, handed);

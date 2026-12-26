@@ -828,6 +828,11 @@ public class ComponentCompiler
             // the build; warnings are surfaced but do not. Replaces silent verbatim fallbacks.
             CollectDiagnostics(result, component.SourcePath, _tsEmitter.GetLastDiagnostics());
 
+            // What a base of another project carries, which the server has from here alone, and what its code would lose
+            // on the way, which the source generator could not read (#2958).
+            result.Described = _tsEmitter.LastManifest?.Described;
+            result.Errors.AddRange(_tsEmitter.LastManifest?.Broken ?? []);
+
             CollectResourceUses(_tsEmitter.GetLastResourceUses(), result);
 
             if (result.Errors.Count > 0)
@@ -1022,6 +1027,10 @@ public class CompilationResult
     /// ships, and what a catalogue holds of the app's own resx.</summary>
     internal SortedSet<string> StringKeys { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>What eqc says the component carries to the browser that its assembly does not (#2958), or null where the
+    /// assembly says it all.</summary>
+    internal CodeGen.DescribedComponent? Described { get; set; }
+
     public List<CompilationError> Errors { get; set; } = new();
     public List<CompilationError> Warnings { get; set; } = new();
 }
@@ -1038,4 +1047,8 @@ public class CompilationError
 
     /// <summary>Stable diagnostic id (e.g. <c>EQ2001</c>), or empty for legacy errors.</summary>
     public string Code { get; set; } = string.Empty;
+
+    /// <summary>What is wrong, where several components can meet it: one mistake in a base is each derived component's, and
+    /// the build says it once (#2958). Null for an error that is its own component's.</summary>
+    internal string? Mistake { get; init; }
 }

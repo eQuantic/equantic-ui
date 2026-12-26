@@ -211,17 +211,10 @@ public class TypeScriptEmitter
 
         void Names(string getter, IEnumerable<HandedMember> members)
         {
-            var names = string.Join(", ", members.Select(member => $"'{SlotOf(member.Member)}'").Distinct());
+            var names = string.Join(", ", members.Select(member => $"'{member.Member.TwinSlot()}'").Distinct());
             if (names.Length > 0)
                 c.Member(JsClassMember.Getter("static ", getter, "", JsStatement.Raw($"return [{names}];")));
         }
-
-        static string SlotOf(ISymbol member) => member switch
-        {
-            IParameterSymbol parameter => parameter.HeldSlot(),
-            IPropertySymbol property => PropertyStore.SlotOf(property) ?? TwinName.Of(property.Name),
-            _ => TwinName.Of(member.Name),
-        };
     }
 
     /// <summary>
@@ -604,6 +597,10 @@ public class TypeScriptEmitter
     /// into the per-culture catalog set.</summary>
     public IReadOnlyList<Services.ResourceUse> GetLastResourceUses() => _converter.ResourceUses;
 
+    /// <summary>What the last component emitted carries to the browser, which its twin adopts; null for a module of any
+    /// other kind.</summary>
+    internal HydrationManifest? LastManifest { get; private set; }
+
     /// <summary>
     /// Where every module this emitter writes starts, a component's and a class's alike: from a
     /// converter that holds nothing of the module written before it (<see cref="ConversionContext.Reset"/>),
@@ -625,6 +622,7 @@ public class TypeScriptEmitter
         _semanticModel = semanticModel;
         _converter.SetSemanticModel(semanticModel);
         _converter.SetCurrentClass(className);
+        LastManifest = null;
         _hydrationReferences.Clear();
         _hydrationRuntimeReferences.Clear();
         _annotationReferences.Clear();
@@ -771,17 +769,16 @@ public class TypeScriptEmitter
                     && ModelFor(declaration) is { } classModel
                     && classModel.GetDeclaredSymbol(declaration) is INamedTypeSymbol componentSymbol)
                 {
-                    var carried = HydrationManifest.Of(componentSymbol, classModel.Compilation);
+                    LastManifest = HydrationManifest.Of(componentSymbol, classModel.Compilation, AppServices.IsPage(componentSymbol));
                     held = new HeldObjects(componentSymbol, classModel.Compilation,
                         (at, severity, message) => _converter.Report(at, severity, "EQ2021", message));
                     held.RefuseWhatIsLeftOut();
-                    EmitHydrationMap(c, component, carried, held);
-                    if (carried.Count > 0)
+                    EmitHydrationMap(c, component, LastManifest.Carried, held);
+                    if (LastManifest.Carried.Count > 0)
                     {
-                        var heldIn = carried.Select(value => value.Key).Concat(HydrationManifest.HandedTo(componentSymbol, classModel.Compilation))
-                            .ToHashSet(StringComparer.Ordinal);
+                        var heldIn = LastManifest.Carried.Select(value => value.Key).Concat(LastManifest.Handed).ToHashSet(StringComparer.Ordinal);
                         EmitHandedMembers(c, HandedMembers.Of(componentSymbol, parameter => heldIn.Contains(parameter.HeldSlot()),
-                            classModel.Compilation, static symbol => symbol.ReadDeclarations().AsEnumerable()));
+                            new BuildSource(classModel.Compilation)));
                     }
                 }
 

@@ -53,16 +53,13 @@ internal sealed class LoadedClaim
     /// <summary>Whether this was loaded for a component handed what <paramref name="handed"/> says.</summary>
     public bool IsFor(HandedValues handed) => _handed.IsSame(handed);
 
-    /// <summary>How many objects <paramref name="handed"/> has in place of the very ones this was loaded for.</summary>
-    public int OthersIn(HandedValues handed) => _handed.OthersIn(handed);
-
     /// <summary>
     /// Puts what was loaded on <paramref name="component"/>, a fresh instance handed <paramref name="handed"/>. An
-    /// argument its parent hands it another value for now, or has changed since, is the parent's.
+    /// argument its parent hands it another value for now is the parent's.
     /// </summary>
     public void PutOn(UiComponent component, HandedValues handed)
     {
         foreach (var (field, (value, isData)) in _loaded)
-            if (_handed.Says(handed, field)) field.SetValue(component, isData ? ContentCopy.Of(value, field.FieldType) : value);
+            if (_handed.IsSame(handed, field)) field.SetValue(component, isData ? ContentCopy.Of(value, field.FieldType) : value);
     }
 }

@@ -10,8 +10,10 @@ using HydrationSite.Sections;
 using Xunit;
 using static eQuantic.UI.Components.UI;
 
-// What the SDK's generator writes in an app for the row below, whose argument is declared by a base of another project.
+// What the SDK's generator writes in an app for the three rows below, whose bases are of another project.
 [assembly: HydratedMember("eQuantic.UI.Testing.Tests.LoadedDataTests+Listing", "eQuantic.UI.Testing.Tests.LoadedDataTests+Listing", "_price", HydratedMemberKind.Field)]
+[assembly: HydratedMember("eQuantic.UI.Testing.Tests.LoadedDataTests+Shelf", "eQuantic.UI.Testing.Tests.LoadedDataTests+Shelf", "_shelf", HydratedMemberKind.Field)]
+[assembly: HydratedMember("eQuantic.UI.Testing.Tests.LoadedDataTests+Tagged", "HydrationSite.Sections.Listed", "Symbol", HydratedMemberKind.Property)]
 
 namespace eQuantic.UI.Testing.Tests;
 
@@ -770,6 +772,42 @@ public class LoadedDataTests
         shown.Should().Equal("acme=10 beta=20", "beta=20 acme=10");
     }
 
+    /// <summary>A row whose base, of another project, loads and keeps what it loaded: the build says it beside the bundle, and
+    /// the manifest of this one names the row's own member alone.</summary>
+    private sealed class Shelf : Weighed
+    {
+        private readonly int _shelf = 3;
+
+        public override VisualNode Build(ComponentContext context) => Text($"{Symbol}={Weight}@{_shelf}");
+    }
+
+    [Fact]
+    public async Task WhatABaseOfAnotherProjectLoaded_StaysWithItsRow()
+    {
+        var shown = await Shown(1, tap => tap == 0
+            ? [new Shelf { Symbol = "a" }, new Shelf { Symbol = "bb" }]
+            : [new Shelf { Symbol = "bb" }, new Shelf { Symbol = "a" }]);
+
+        shown.Should().Equal("a=10@3 bb=20@3", "bb=20@3 a=10@3");
+    }
+
+    /// <summary>A row the manifest names a property of its base for, which the base's project declares: what a page keeps a
+    /// server value in is named so, with what the page reads of it.</summary>
+    private sealed class Tagged : Weighed
+    {
+        public override VisualNode Build(ComponentContext context) => Text($"{Symbol}={Weight}");
+    }
+
+    [Fact]
+    public async Task AMemberOfAnotherProjectsBaseThatTheManifestNames_IsOneMemberOfTheRow()
+    {
+        var shown = await Shown(1, tap => tap == 0
+            ? [new Tagged { Symbol = "a" }, new Tagged { Symbol = "bb" }]
+            : [new Tagged { Symbol = "bb" }, new Tagged { Symbol = "a" }]);
+
+        shown.Should().Equal("a=10 bb=20", "bb=20 a=10");
+    }
+
     /// <summary>A price in a format the server chose, an object with no text.</summary>
     private sealed class Formatted : StatelessComponent, IServerPrefetch
     {
@@ -1221,99 +1259,6 @@ public class LoadedDataTests
         }
 
         static (Market, List<int>) Made(string name) => (new Market { Name = name }, []);
-    }
-
-    /// <summary>A crate the page packs into, whose number the server draws, and which the server may pack into first.</summary>
-    private sealed class Crate(List<string> packed, Func<int> next, bool isPackedThere = false) : StatelessComponent, IServerPrefetch
-    {
-        private int _number;
-
-        [ServerOnly]
-        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
-        {
-            _number = next();
-            if (isPackedThere) packed.Add("Nuts");
-            return Task.CompletedTask;
-        }
-
-        public override VisualNode Build(ComponentContext context) => Text($"#{_number}:{string.Join("+", packed)}");
-    }
-
-    /// <summary>What a board of crates shows, one for each list a tap leaves, after what the tap does to the lists.</summary>
-    private static Task<List<string>> Crates(int taps, List<string>[] lists, Action<int> pack, Func<int, IEnumerable<int>> shown, bool isPackedThere = false)
-    {
-        var number = 0;
-        var done = 0;
-        return Shown(taps, tap =>
-        {
-            for (; done < tap; done++) pack(done + 1);
-            return shown(tap).Select(at => new Crate(lists[at], () => ++number, isPackedThere));
-        });
-    }
-
-    [Fact]
-    public async Task AListThePageKeeps_IsTheSameArgument_WhateverIsPackedIntoIt()
-    {
-        List<string>[] lists = [["Bolts"], ["Bolts", "Nuts"]];
-
-        // The first list says what the second one did, and is still the first one's.
-        var shown = await Crates(1, lists, _ => lists[0].Add("Nuts"), _ => [0, 1]);
-
-        shown.Should().Equal("#1:Bolts #2:Bolts+Nuts", "#1:Bolts+Nuts #2:Bolts+Nuts");
-    }
-
-    [Fact]
-    public async Task AComponentThatLeftAndComesBack_IsToldByTheListItIsHanded()
-    {
-        List<string>[] lists = [["Bolts"], ["Bolts"]];
-
-        // The last tap hands the place of the second list the first one, which says what the second did when it loaded.
-        var shown = await Crates(3, lists, tap => { if (tap == 1) lists[1].Add("Nuts"); },
-            tap => tap switch { 0 => [0, 1], 1 => [], 2 => [1], _ => [0] });
-
-        shown.Should().Equal("#1:Bolts #2:Bolts", "", "#2:Bolts+Nuts", "#1:Bolts");
-    }
-
-    [Theory]
-    [InlineData(false, "#2:Bolts+Nuts")]
-    [InlineData(true, "#2:Bolts+Nuts #1:Bolts+Nuts")]
-    public async Task AnElementHandedTheListBesideIt_TakesWhatWasLoadedForThatList(bool bothStay, string after)
-    {
-        List<string>[] lists = [["Bolts", "Nuts"], ["Bolts"]];
-
-        var shown = await Crates(1, lists, _ => lists[1].Add("Nuts"), tap => tap == 0 ? [0, 1] : bothStay ? [1, 0] : [1]);
-
-        shown.Should().Equal("#1:Bolts+Nuts #2:Bolts", after);
-    }
-
-    [Fact]
-    public async Task OfTwoThatSayTheSame_TheOneWithTheVeryList_IsTheOne()
-    {
-        List<string>[] lists = [["Bolts"], ["Bolts"]];
-
-        var shown = await Crates(2, lists, _ => { }, tap => tap switch { 0 => [0, 1], 1 => [], _ => [1, 0] });
-
-        shown.Should().Equal("#1:Bolts #2:Bolts", "", "#2:Bolts #1:Bolts");
-    }
-
-    [Fact]
-    public async Task OfTwoHandedListsMadeAnewThatSayTheSame_EachKeepsItsOwn()
-    {
-        var number = 0;
-
-        var shown = await Shown(1, _ => [new Crate(["Bolts"], () => ++number), new Crate(["Bolts"], () => ++number)]);
-
-        shown.Should().Equal("#1:Bolts #2:Bolts", "#1:Bolts #2:Bolts");
-    }
-
-    [Fact]
-    public async Task AListTheServerPackedInto_IsThePagesOwn_OnceThePagePacksIntoItToo()
-    {
-        List<string>[] lists = [["Bolts"]];
-
-        var shown = await Crates(2, lists, tap => { if (tap == 2) lists[0].Add("Glue"); }, _ => [0], isPackedThere: true);
-
-        shown.Should().Equal("#1:Bolts+Nuts", "#1:Bolts+Nuts", "#1:Bolts+Nuts+Glue");
     }
 
     private interface IRates

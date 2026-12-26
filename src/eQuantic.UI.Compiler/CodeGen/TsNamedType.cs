@@ -37,10 +37,10 @@ internal static class TsNamedType
 
     private static string Argument(ITypeSymbol argument, ConversionContext context)
     {
-        // A type the build keeps on the server has no twin to name, and a type argument is a position the
-        // module writes as nothing, which client code may hold freely: `any`, never EQ2010.
+        // A type the build keeps on the server has no twin to name, and one over a package's has a twin nothing may load.
+        // A type argument is a position the module writes as nothing, which client code may hold freely: `any`, never EQ2010.
         if (argument is ITypeParameterSymbol || argument is INamedTypeSymbol { } kept
-            && kept.Locations.Any(location => location.IsInSource) && kept.IsKeptOut())
+            && kept.Locations.Any(location => location.IsInSource) && (kept.IsKeptOut() || TwinBase.RefusalOf(kept) is not null))
             return "any";
         var ts = For(argument, context) ?? Mapped(argument) ?? "any";
         return ts != "any" && argument is { IsReferenceType: true, NullableAnnotation: NullableAnnotation.Annotated }

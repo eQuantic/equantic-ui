@@ -12,11 +12,11 @@ namespace eQuantic.UI.Web;
 /// <para>
 /// A component of an assembly the SDK's generator does not run in, a stand-in declared in a test project, has no
 /// manifest, and all it holds crosses then, but a delegate and a service. One the generator read, which the assembly
-/// says, and named nothing of has nothing that crosses. A base from another project is described by
-/// none either, and what it declares does not cross. What no manifest describes counts as handed, as eqc counts what it
-/// cannot read: what a parent hands wins over what was loaded, never the reverse. One exception is certain: an object
-/// that only its instance tells, a focus node, that no code outside can set and no constructor takes, was made by the
-/// component.
+/// says, and named nothing of has nothing that crosses. What a base from another project declares is described by none
+/// either: the build says it beside the app's bundle (#2958), which a component test does not read, and it crosses by the
+/// same measure. What no manifest describes counts as handed, as eqc counts what it cannot read: what a parent hands wins
+/// over what was loaded, never the reverse. One exception is certain: an object that only its instance tells, a focus
+/// node, that no code outside can set and no constructor takes, was made by the component.
 /// </para>
 /// </summary>
 internal sealed class ComponentFields
@@ -73,9 +73,10 @@ internal sealed class ComponentFields
         var undescribed = fields.Where(field => !isDescribed || field.DeclaringType!.Assembly != component.Assembly).ToHashSet();
         var taken = ConstructorsOf(component).SelectMany(constructor => constructor.GetParameters())
             .Select(parameter => parameter.ParameterType).Distinct().ToList();
+        // A library's property a page keeps a server value in is named by the page's own manifest too, with what the page reads.
         return new(
-            isDescribed ? manifest.Crossing.Among(fields, component) : fields.Where(field => !IsCapability(field.FieldType)).ToList(),
-            [.. manifest.Handed.Among(fields, component), .. undescribed.Where(field => !IsCapability(field.FieldType) || IsSettable(field))],
+            [.. manifest.Crossing.Among(fields, component).Union(undescribed.Where(field => !IsCapability(field.FieldType)))],
+            [.. manifest.Handed.Among(fields, component).Union(undescribed.Where(field => !IsCapability(field.FieldType) || IsSettable(field)))],
             undescribed, taken);
     }
 

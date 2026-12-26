@@ -1,3 +1,4 @@
+using eQuantic.UI.Compiler.CodeGen;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -690,6 +691,10 @@ public sealed class AppBuild
                 if (_referenced?.ProjectOf(declaration.File) is not null) reached.Enqueue(declaration);
             }
 
+            // The mistakes told already: every component that stands on a base meets the ones in it, and each is one thing to
+            // mend (#2958).
+            var toldMistakes = new HashSet<string>(StringComparer.Ordinal);
+
             // One module from one compiled type: its warnings, its name's claim, its file and map,
             // and whether the bundle starts from it. `claimedAs` is what makes two claims of a name
             // ONE type, and `describe` reads a file back for the message of a clash.
@@ -708,6 +713,7 @@ public sealed class AppBuild
                     hasErrors = true;
                     foreach (var error in result.Errors)
                     {
+                        if (error.Mistake is { } mistake && !toldMistakes.Add(mistake)) continue;
                         _errors.WriteLine(FormatDiagnostic(error, "error"));
                     }
                     return;
@@ -858,6 +864,12 @@ public sealed class AppBuild
             StringCatalogs.Write(_compiler, outputDir, libraryStrings, _output, _errors,
                 writtenModules.Values.SelectMany(module => module.StringKeys).ToHashSet(StringComparer.Ordinal),
                 PageStrings.Of(writtenModules, pageEntries));
+
+            // What the written components carry that their assemblies do not say, which the server reads as it renders
+            // (#2958). One the build before wrote is written again with nothing, or the server would read it still.
+            var described = writtenModules.Values.Select(module => module.Described).OfType<DescribedComponent>().ToList();
+            var hydration = Path.Combine(outputDir, HydrationFile.FileName);
+            if (described.Count > 0 || File.Exists(hydration)) OutputFile.Write(hydration, HydrationFile.Write(described));
 
             if (!hasBun && entryPoints.Count > 0)
             {

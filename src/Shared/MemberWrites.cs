@@ -17,17 +17,11 @@ namespace eQuantic.UI;
 internal sealed partial class MemberWrites
 {
     private readonly ComponentChain _chain;
-    private readonly Compilation _compilation;
     private readonly HashSet<ISymbol> _written = new(SymbolEqualityComparer.Default);
     private readonly HashSet<ISymbol> _read = new(SymbolEqualityComparer.Default);
 
     /// <param name="chain">The component and its app-declared bases.</param>
-    /// <param name="compilation">The compilation the component is declared in.</param>
-    public MemberWrites(ComponentChain chain, Compilation compilation)
-    {
-        _chain = chain;
-        _compilation = compilation;
-    }
+    public MemberWrites(ComponentChain chain) => _chain = chain;
 
     /// <summary>Whether something that was read hands the work to code that is not.</summary>
     public bool MayWriteAny { get; set; }
@@ -53,7 +47,7 @@ internal sealed partial class MemberWrites
         foreach (var reference in _chain.DeclarationsOf(method.OriginalDefinition))
         {
             var declaration = reference.GetSyntax();
-            if (_chain.ModelOf(declaration.SyntaxTree, _compilation) is not { } model)
+            if (_chain.ModelOf(declaration.SyntaxTree) is not { } model)
             {
                 MayWriteAny = true;
                 continue;

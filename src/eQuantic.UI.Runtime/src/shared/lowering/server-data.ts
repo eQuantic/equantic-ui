@@ -11,9 +11,7 @@
  * those say whose the data is from then on, in this order:
  *
  * - the element that took a component's data KEEPS it, wherever its key moves it, as Flutter's holds its
- *   `State`, while the component is handed what it was handed then: the same values, or the very object it was,
- *   whatever the page and the component have done to it since. An object another component was handed is that
- *   one's, though it says what this one was handed;
+ *   `State`, while the component is handed what it was handed then;
  * - a component handed what another one of the page was loaded with takes THAT one's data. A list with no
  *   keys keeps its elements in place and moves the arguments through them, and a component that left and
  *   comes back is a new element: the browser cannot load again, where Flutter's new `State` would;
@@ -21,17 +19,12 @@
  *   parent's: a row marked as chosen keeps its price. An element that holds none has its defaults.
  *
  * What a component is handed is what the build says its parent hands it (`static $handed`): a member of
- * its own is always the server's, whatever a fresh instance starts it from. An object it was handed stays
- * the parent's own, as in .NET, where what either does to it the other sees (#2942): the document's copy of
- * it lands only where it says something else, which is what the server's code made of it, or where nothing
- * tells whether it does.
+ * its own is always the server's, whatever a fresh instance starts it from.
  *
  * A navigation brings a new answer for a tree the layout keeps, drawn by the server as it first stood. An
- * element takes from it the data loaded for what it is handed, an object as it said then or as it says now,
- * looked for first under the name its own data came by. Where the answer has none it takes the data loaded for
- * what it was handed when its own landed, and keeps what it held where the answer has neither. A component that
- * comes to the page then takes what the server loads for it, whatever the page has done to its objects before.
- * An entry does not say everything its component was handed (a key and an
+ * element takes from it the data loaded for what it is handed, looked for first under the name its own
+ * data came by, then the data loaded for what it was handed when its own landed, and keeps what it held
+ * where the answer has neither. An entry does not say everything its component was handed (a key and an
  * argument that never crosses are not in it), so one that still answers for the component its name was
  * last loaded for is that one's, and no other row takes it by looking like it. Nor does it always say an
  * argument as the parent handed it: a member the server's own code writes (`static $loads`) carries what
@@ -48,8 +41,6 @@ type Fields = Record<string, unknown>;
 interface Handed {
   readonly key: string | null;
   readonly members: ReadonlyMap<string, unknown>;
-  /** The values themselves, by member: an object the page keeps is the same one, whatever it says since. */
-  readonly held: ReadonlyMap<string, unknown>;
   /** Those of them the server's own code writes, whatever the parent handed. */
   readonly loads: readonly string[];
 }
@@ -62,8 +53,6 @@ interface Claim {
   readonly name: string;
   /** What its component had been handed when the data landed, before it did. */
   readonly handed: Handed;
-  /** Whether the server left each object of those as it was handed, by the member, once it has been asked. */
-  readonly untouched: Map<string, boolean>;
 }
 
 /** What an element took. The element is the key, so a list that reorders moves its rows' data. */
@@ -71,9 +60,6 @@ const claimOfElement = new WeakMap<Element, Claim>();
 
 /** Whom an entry of the document was loaded for, once it has been taken. */
 const claimOfEntry = new WeakMap<Fields, Claim>();
-
-/** Every object a component had been handed when its data landed. What another element is handed may be one of them. */
-const handedObjects = new WeakSet<object>();
 
 /** Whom each name of a tree was last loaded for, whichever document its data came with. */
 const lastClaims = new WeakMap<BuildOwner, Map<string, Claim>>();
@@ -102,15 +88,12 @@ export function takeServerData(component: object, element: Element, name: string
     return;
   }
   claimOfElement.set(element, claim);
-  takeServerFields(component, claim.loaded, (member, land) => {
-    if (!handed.members.has(member)) return true;
-    // What the parent hands NOW wins: a member it changed since the data was taken is not the server's, and
-    // neither is an object the server left as it was handed.
-    if (!Object.is(handed.members.get(member), claim.handed.members.get(member))) return false;
-    let untouched = claim.untouched.get(member);
-    if (untouched === undefined) claim.untouched.set(member, (untouched = isLeftAs(handed.held.get(member), claim.loaded[member], land)));
-    return !untouched;
-  });
+  // What the parent hands NOW wins: a member it changed since the data was taken is not the server's.
+  takeServerFields(
+    component,
+    claim.loaded,
+    (member) => !handed.members.has(member) || Object.is(handed.members.get(member), claim.handed.members.get(member)),
+  );
 }
 
 /** Whether `element` holds data still, which it keeps where a navigation brought the document none. */
@@ -137,57 +120,45 @@ function claimFor(
   byPlace: boolean,
   last: Map<string, Claim>,
 ): Claim | undefined {
-  const names = serverNamesOf(componentIdentity(component));
-  const kept = claimOfElement.get(element);
-  // An object another component was loaded with goes on being that one's, though it says what this one was handed.
-  const held =
-    kept !== undefined && holdsAnothers(handed, kept.handed) ? (nearest([kept, ...names.map((at) => last.get(at))], handed) ?? kept) : kept;
+  const held = claimOfElement.get(element);
   if (held !== undefined && serverFieldsOf(held.name) === held.loaded) {
     return isSame(held.handed, handed) ? held : (loadedWith(component, handed) ?? held);
   }
   // Where the server drew it, the entry is its own, though a row of the layout that looks like it built first.
-  if (held === undefined && byPlace && (isFree(name) || missedBy(name, handed) < Infinity))
-    return claimEntry(name, asEntrySays(name, handed, asItWas(handed, last.get(name))), last);
-  // An element that holds nothing asks under its place, and under a name it was loaded by before it left.
-  const before = held === undefined ? names.filter((at) => last.has(at) && isSame(last.get(at)!.handed, handed)) : [];
-  const own = held === undefined ? [name, ...before] : [held.name];
-  const others = held === undefined ? [] : [name, ...names];
-  const entryFor = (...asked: readonly Handed[]): Claim | undefined => {
-    let found: { readonly at: string; readonly wanted: Handed } | undefined;
+  if (held === undefined && byPlace && (isFree(name) || missedBy(name, handed) < Infinity)) return claimEntry(name, handed, last);
+  const names = serverNamesOf(componentIdentity(component));
+  const entryFor = (wanted: Handed, among: readonly string[]): Claim | undefined => {
+    let own: string | undefined;
     let least = Infinity;
-    for (const among of [own, others]) {
-      for (const wanted of asked) {
-        for (const at of among) {
-          if (!isFree(at)) continue;
-          const before = last.get(at);
-          const isItsOwn = before !== undefined && isSame(before.handed, wanted);
-          const missed = missedBy(at, wanted, isItsOwn ? before : held);
-          // One that answers as well for the component its name was last loaded for is that one's.
-          const isAnothers = before !== undefined && !isItsOwn && missedBy(at, before.handed, before) <= missed;
-          if (missed < least && !isAnothers) {
-            found = { at, wanted };
-            least = missed;
-          }
-        }
+    for (const at of among) {
+      if (!isFree(at)) continue;
+      const before = last.get(at);
+      const isItsOwn = before !== undefined && isSame(before.handed, wanted);
+      const missed = missedBy(at, wanted, isItsOwn ? before : held);
+      // One that answers as well for the component its name was last loaded for is that one's.
+      const isAnothers = before !== undefined && !isItsOwn && missedBy(at, before.handed, before) <= missed;
+      if (missed < least && !isAnothers) {
+        own = at;
+        least = missed;
       }
     }
-    if (found === undefined) return undefined;
-    return claimEntry(found.at, held === undefined ? asEntrySays(found.at, handed, found.wanted) : found.wanted, last);
+    return own === undefined ? undefined : claimEntry(own, wanted, last);
   };
-  // The document is of the page as it first stood, so an object changed since is looked for as it was then, and as it
-  // is now. Last comes what an element was handed when its data landed, beside which the parent's new argument stays:
-  // a navigation has brought another answer.
-  const was = asItWas(handed, held ?? nearest(before.map((at) => last.get(at)), handed));
+  // An element that holds nothing asks under its place, and under a name it was loaded by before it left.
+  if (held === undefined) {
+    const before = names.filter((at) => last.has(at) && isSame(last.get(at)!.handed, handed));
+    return entryFor(handed, [name, ...before]) ?? loadedWith(component, handed);
+  }
+  // Its data came with an earlier document: a navigation has brought another answer, for what it is
+  // handed now, or else for what it was handed then, beside which the parent's new argument stays.
+  const all = [held.name, name, ...names];
   return (
-    entryFor(was, handed) ??
+    entryFor(handed, all) ??
     loadedWith(component, handed) ??
-    (held && (entryFor(held.handed) ?? loadedWith(component, held.handed) ?? held))
+    entryFor(held.handed, all) ??
+    loadedWith(component, held.handed) ??
+    held
   );
-}
-
-/** Whether `handed` holds an object that another component had been handed when its data landed, and `then` does not. */
-function holdsAnothers(handed: Handed, then: Handed): boolean {
-  return [...handed.held].some(([member, value]) => isObject(value) && value !== then.held.get(member) && handedObjects.has(value));
 }
 
 function lastClaimsOf(owner: BuildOwner): Map<string, Claim> {
@@ -199,8 +170,7 @@ function lastClaimsOf(owner: BuildOwner): Map<string, Claim> {
 /** Takes the document's entry under `name`, which it carries, for a component handed `handed`. */
 function claimEntry(name: string, handed: Handed, last: Map<string, Claim>): Claim {
   const loaded = serverFieldsOf(name)!;
-  const claim: Claim = { loaded, name, handed, untouched: new Map() };
-  for (const value of handed.held.values()) if (isObject(value)) handedObjects.add(value);
+  const claim: Claim = { loaded, name, handed };
   claimOfEntry.set(loaded, claim);
   last.set(name, claim);
   return claim;
@@ -213,51 +183,15 @@ function isFree(name: string): boolean {
 
 /** The data of a component of this type handed the same, wherever the server drew it. */
 function loadedWith(component: object, handed: Handed): Claim | undefined {
-  return nearest(
-    serverNamesOf(componentIdentity(component)).map((name) => claimOfEntry.get(serverFieldsOf(name)!)),
-    handed,
-  );
-}
-
-/** The one of `claims` whose component was handed what `handed` holds: the very values first, and then what says the same. */
-function nearest(claims: readonly (Claim | undefined)[], handed: Handed): Claim | undefined {
-  let near: Claim | undefined;
-  let least = Infinity;
-  for (const claim of claims) {
-    if (claim === undefined || !isSame(claim.handed, handed)) continue;
-    let others = 0;
-    for (const [member, value] of handed.held) if (!Object.is(claim.handed.held.get(member), value)) others++;
-    if (others < least) {
-      near = claim;
-      least = others;
-    }
-    if (others === 0) break;
+  for (const name of serverNamesOf(componentIdentity(component))) {
+    const claim = claimOfEntry.get(serverFieldsOf(name)!);
+    if (claim !== undefined && isSame(claim.handed, handed)) return claim;
   }
-  return near;
+  return undefined;
 }
 
-/** Whether `a` and `b` are the same arguments: each says the same, or is the very object, whatever it says now. */
 function isSame(a: Handed, b: Handed): boolean {
-  const isItself = (member: string) => isObject(a.held.get(member)) && a.held.get(member) === b.held.get(member);
-  return a.key === b.key && [...a.members].every(([member, witness]) => Object.is(b.members.get(member), witness) || isItself(member));
-}
-
-/** `handed` as it said when the data of `claim` landed, where that component was handed the same. */
-function asItWas(handed: Handed, claim: Claim | undefined): Handed {
-  if (claim === undefined || !isSame(claim.handed, handed)) return handed;
-  const { members } = claim.handed;
-  return [...members].every(([member, witness]) => Object.is(handed.members.get(member), witness)) ? handed : { ...handed, members };
-}
-
-/**
- * `handed` as the entry under `name` was loaded for it, for a component that comes to the page now: a member it says as it
- * said in `was` is the page's since, and any other is what the server has just made of it.
- */
-function asEntrySays(name: string, handed: Handed, was: Handed): Handed {
-  if (was === handed) return handed;
-  const entry = serverFieldsOf(name)!;
-  const saysWas = (member: string) => has(entry, member) && witnessOf(entry[member]) === was.members.get(member);
-  return { ...handed, members: new Map([...handed.members].map(([member, now]) => [member, saysWas(member) ? was.members.get(member) : now] as const)) };
+  return a.key === b.key && [...a.members].every(([member, witness]) => Object.is(b.members.get(member), witness));
 }
 
 /**
@@ -287,9 +221,11 @@ function handedTo(component: object): Handed {
     $loads?: readonly string[];
     $hydration?: object;
   };
-  const held = new Map(names.map((name) => [name, (component as Fields)[name]] as const));
-  const members = new Map([...held].map(([name, value]) => [name, has(crossing, name) ? witnessOf(value) : value] as const));
-  return { key: (component as { readonly key?: string | null }).key ?? null, members, held, loads };
+  const held = component as Fields;
+  const members = new Map(
+    names.map((name) => [name, has(crossing, name) ? witnessOf(held[name]) : held[name]] as const),
+  );
+  return { key: (component as { readonly key?: string | null }).key ?? null, members, loads };
 }
 
 /**
@@ -309,77 +245,6 @@ function witnessOf(value: unknown): unknown {
 /** JSON writes a NaN and both infinities as null, and the server writes them by their names. */
 function named(_: string, value: unknown): unknown {
   return typeof value === 'number' && !Number.isFinite(value) ? String(value) : value;
-}
-
-/** Whether the server left `handed` as it was: an object that says still what the document says of it, `said`. */
-function isLeftAs(handed: unknown, said: unknown, land: () => unknown): boolean {
-  if (!isObject(handed) || !isObject(said)) return false;
-  try {
-    return says(handed, said, land);
-  } catch {
-    // A member of the app's own that throws here says nothing.
-    return false;
-  }
-}
-
-/**
- * Whether `held` says `said`, the document's own text, and nothing that text leaves out. `land` answers what the text is
- * rebuilt as: its C# type tells a float from a double of the same digits, and a record kept behind its base's type from
- * one that lost a member. Where nothing tells, the answer is no: what was loaded lands, and the page's object is
- * replaced, where one kept by mistake would hide what was loaded. One thing alone is taken for the page's own that may
- * not be: behind its base's type, a record of another type and a member that is null now, which its class leaves out
- * then, are written as a record left alone is.
- */
-function says(held: unknown, said: unknown, land: () => unknown): boolean {
-  if (!isObject(said)) {
-    const witness = witnessOf(held);
-    // A float, an enum's value no member names and what a record computes from the time cross as another text, and
-    // say what the rebuilt one says: landing it would change nothing.
-    return witness === witnessOf(said) || (held != null && witness === witnessOf(rebuiltBy(land)));
-  }
-  if (!isObject(held)) return false;
-  const own = writtenBy(held);
-  const landed = rebuiltBy(land);
-  const rebuilt = isObject(landed) ? (landed as Fields) : {};
-  if (Array.isArray(own)) {
-    const items = writtenBy(rebuilt);
-    return Array.isArray(said) && own.length === said.length && said.every((item, at) => says(own[at], item, () => items[at]));
-  }
-  if (Array.isArray(said)) return false;
-  return (
-    // The server writes the members it computes too, which `held` answers itself. `$type` is a name of the wire's own.
-    Object.entries(said).every(([name, member]) =>
-      has(own, name) || name in held
-        ? says((has(own, name) ? own : (held as Fields))[name], member, () => rebuilt[name])
-        : name.startsWith('$'),
-    ) &&
-    // What it leaves out says null now, or is no member of the base `held` is kept behind.
-    Object.entries(own).every(([name, member]) => has(said, name) || member == null || (derives(held, rebuilt) && !(name in rebuilt)))
-  );
-}
-
-/** What `land` answers, or nothing: a member rebuilt without what no wire carries may throw. */
-function rebuiltBy(land: () => unknown): unknown {
-  try {
-    return land();
-  } catch {
-    return undefined;
-  }
-}
-
-/** What JSON is made of `value` from: itself, or what its class says. A list is an array, and any other object its members. */
-function writtenBy(value: object): Fields {
-  return ((value as { toJSON?: () => unknown }).toJSON?.() ?? value) as Fields;
-}
-
-/** Whether the class of `held` derives from the class of `rebuilt`, which a plain object has none of. */
-function derives(held: object, rebuilt: object): boolean {
-  const base = Object.getPrototypeOf(rebuilt) as object;
-  return base !== Object.prototype && base !== Object.getPrototypeOf(held) && Object.prototype.isPrototypeOf.call(base, held);
-}
-
-function isObject(value: unknown): value is object {
-  return typeof value === 'object' && value !== null;
 }
 
 function has(target: object, member: string): boolean {

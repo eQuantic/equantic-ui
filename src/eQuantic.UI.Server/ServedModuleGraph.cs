@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.Extensions.FileProviders;
 
@@ -26,8 +25,9 @@ internal sealed class ServedModuleGraph
 
     private static readonly ServedModuleGraph None = new(null, new Dictionary<string, (IReadOnlyList<string>, IReadOnlyList<string>)>());
 
-    /// <summary>The graph each web root holds, read again when its file changes: a save under hot reload writes it.</summary>
-    private static readonly ConditionalWeakTable<IFileProvider, Kept> Read = new();
+    /// <summary>The graph each web root holds. Read halfway, as eqc writes it, it is none: that document preloads the core,
+    /// and the next reads it whole.</summary>
+    private static readonly BundleFile<ServedModuleGraph> File = new(Path, Parse);
 
     private readonly string? _set;
     private readonly IReadOnlyDictionary<string, (IReadOnlyList<string> App, IReadOnlyList<string> Runtime)> _modules;
@@ -39,25 +39,7 @@ internal sealed class ServedModuleGraph
     }
 
     /// <summary>The graph <paramref name="files"/> holds, or one that holds nothing where there is none.</summary>
-    public static ServedModuleGraph Of(IFileProvider? files)
-    {
-        if (files is null) return None;
-        var file = files.GetFileInfo(Path);
-        if (!file.Exists || file.IsDirectory) return None;
-        var kept = Read.GetValue(files, _ => new Kept());
-        if (kept.Current is { } current && current.Modified == file.LastModified && current.Length == file.Length) return current.Graph;
-        try
-        {
-            var graph = Parse(file);
-            kept.Current = new Snapshot(file.LastModified, file.Length, graph);
-            return graph;
-        }
-        catch (Exception ex) when (ex is JsonException or IOException or KeyNotFoundException or InvalidOperationException)
-        {
-            // A file eqc is writing as a save lands, read halfway: this document preloads the core, and the next reads it whole.
-            return None;
-        }
-    }
+    public static ServedModuleGraph Of(IFileProvider? files) => File.In(files) ?? None;
 
     /// <summary>
     /// The URLs a document preloads, in the order the browser meets them and each once: the core's closure, the layout's
@@ -88,11 +70,8 @@ internal sealed class ServedModuleGraph
         return urls;
     }
 
-    private static ServedModuleGraph Parse(IFileInfo file)
+    private static ServedModuleGraph Parse(JsonElement root)
     {
-        using var stream = file.CreateReadStream();
-        using var document = JsonDocument.Parse(stream);
-        var root = document.RootElement;
         var modules = root.GetProperty("modules").EnumerateObject().ToDictionary(
             module => module.Name,
             module => ((IReadOnlyList<string>)Files(module.Value.GetProperty("app")), (IReadOnlyList<string>)Files(module.Value.GetProperty("runtime"))),
@@ -101,13 +80,4 @@ internal sealed class ServedModuleGraph
     }
 
     private static List<string> Files(JsonElement array) => array.EnumerateArray().Select(file => file.GetString()!).ToList();
-
-    /// <summary>The last graph read of one web root.</summary>
-    private sealed class Kept
-    {
-        public volatile Snapshot? Current;
-    }
-
-    /// <summary>A graph, with the time and the length of the file it was read from.</summary>
-    private sealed record Snapshot(DateTimeOffset Modified, long Length, ServedModuleGraph Graph);
 }

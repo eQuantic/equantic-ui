@@ -413,15 +413,16 @@ internal class ServerRenderingService : IServerRenderingService
                 // crosses as what the browser reads of it, or the browser draws the branch the server
                 // did not.
                 string? serializedState = null;
+                var bundle = BundleOf(context);
                 var payload = new Dictionary<string, IReadOnlyDictionary<string, object?>>(StringComparer.Ordinal);
 
                 // A Core root is in no scope's Expanded — it never passes through the realizer's
                 // component visit — but it IS the instance that drew: the pipeline renders that object
                 // and never rebuilds it. Read here rather than beside the load, so what ships is the
                 // state the markup left. Its ordinal is 0 by construction.
-                if (metadataSource is not Primitives.UiComponent && (coreRoot is not null || CarriesProjection(metadataSource)))
+                if (metadataSource is not Primitives.UiComponent && (coreRoot is not null || CarriesProjection(metadataSource, bundle)))
                 {
-                    payload[coreRootKey ?? Web.ComponentIdentity.Key(metadataSource.GetType(), 0)] = Snapshot(metadataSource);
+                    payload[coreRootKey ?? Web.ComponentIdentity.Key(metadataSource.GetType(), 0)] = Snapshot(metadataSource, bundle);
                 }
 
                 if (renderScope is not null)
@@ -433,7 +434,7 @@ internal class ServerRenderingService : IServerRenderingService
                     // reached past the bound and drew its defaults, which then travel with it.
                     foreach (var (key, drew) in renderScope.Expanded)
                     {
-                        if (drew is Primitives.IServerPrefetch || CarriesProjection(drew)) payload[key] = Snapshot(drew);
+                        if (drew is Primitives.IServerPrefetch || CarriesProjection(drew, bundle)) payload[key] = Snapshot(drew, bundle);
                     }
                 }
                 else if (navigationPayload is not null)
@@ -524,6 +525,7 @@ internal class ServerRenderingService : IServerRenderingService
         ThemeMode appMode,
         Primitives.RouteValues route)
     {
+        var bundle = BundleOf(context);
         var wire = new Dictionary<string, IReadOnlyDictionary<string, object?>>(StringComparer.Ordinal);
 
         // The LAST round's tree, which is the one the client will build — the filter below reads it.
@@ -565,7 +567,7 @@ internal class ServerRenderingService : IServerRenderingService
                 // the response. A navigation draws nothing, so there is no rendered instance to read
                 // the payload from later.
                 loaded[pair.Key] = Web.ComponentExpansionScope.WhatLoaded(pair.Value, asBuilt);
-                wire[pair.Key] = Snapshot(pair.Value);
+                wire[pair.Key] = Snapshot(pair.Value, bundle);
             }
         }
 
@@ -586,7 +588,7 @@ internal class ServerRenderingService : IServerRenderingService
             // browser reads of it travels with the navigation as it does with the page.
             foreach (var (key, instance) in settled.Expanded)
             {
-                if (!wire.ContainsKey(key) && CarriesProjection(instance)) wire[key] = Snapshot(instance);
+                if (!wire.ContainsKey(key) && CarriesProjection(instance, bundle)) wire[key] = Snapshot(instance, bundle);
             }
         }
 
@@ -604,6 +606,7 @@ internal class ServerRenderingService : IServerRenderingService
     private async Task<Dictionary<string, IReadOnlyDictionary<string, object?>>> PrefetchPageAsync(
         Web.VisualNodeComponent page, HttpContext context, Density density, ThemeMode appMode, Primitives.RouteValues route)
     {
+        var bundle = BundleOf(context);
         var wire = new Dictionary<string, IReadOnlyDictionary<string, object?>>(StringComparer.Ordinal);
         var host = PageHost(density, appMode, route);
         // The tree the browser builds for the navigation: under a layout, the page in the layout's slot,
@@ -626,7 +629,7 @@ internal class ServerRenderingService : IServerRenderingService
             foreach (var (key, named) in settled.Expanded)
             {
                 if (!ReferenceEquals(named, loader)) continue;
-                wire[key] = Snapshot(loader);
+                wire[key] = Snapshot(loader, bundle);
                 break;
             }
         }
@@ -645,7 +648,7 @@ internal class ServerRenderingService : IServerRenderingService
 
         foreach (var (key, instance) in settled.Expanded)
         {
-            if (!wire.ContainsKey(key) && CarriesProjection(instance)) wire[key] = Snapshot(instance);
+            if (!wire.ContainsKey(key) && CarriesProjection(instance, bundle)) wire[key] = Snapshot(instance, bundle);
         }
 
         return wire;
@@ -872,38 +875,51 @@ internal class ServerRenderingService : IServerRenderingService
     /// Whether a component's state crosses although it asked for no data: a page holding a value from the
     /// container, which crosses as what the browser reads of it.
     /// </summary>
-    private static bool CarriesProjection(object component) =>
-        Rendering.HydrationContract.For(component.GetType()) is { HasProjection: true };
+    private static bool CarriesProjection(object component, BundleHydration bundle) =>
+        Rendering.HydrationContract.For(component.GetType(), bundle) is { HasProjection: true };
+
+    /// <summary>What the bundle in the app's web root says components carry, read once for a request.</summary>
+    private static BundleHydration BundleOf(HttpContext context) => BundleHydration.Of(
+        context.RequestServices.GetService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>()?.WebRootFileProvider);
 
     /// <summary>
     /// ONE component's state as the wire carries it: in the page's payload and in the navigation payload.
     /// <para>
     /// WHAT THE BUILD DESCRIBED, AND NOTHING ELSE. The hydration manifest the source generator writes
-    /// into the component's assembly says which members cross (<see cref="Rendering.HydrationContract"/>),
+    /// into the component's assembly, and what eqc writes beside the bundle of a base another project
+    /// declares, say which members cross (<see cref="Rendering.HydrationContract"/>),
     /// and each goes out under the name the twin reads it by. This used to be decided here, by walking
     /// the fields: a member was named after the field the C# compiler synthesized and kept unless its
     /// type was an interface, so an auto-property and a public field in Pascal case crossed under a name
     /// the twin does not declare, and never landed.
     /// </para>
     /// </summary>
-    private IReadOnlyDictionary<string, object?> Snapshot(object state)
+    private IReadOnlyDictionary<string, object?> Snapshot(object state, BundleHydration bundle)
     {
         try
         {
             var stateDict = new Dictionary<string, object?>();
 
             var type = state.GetType();
-            var contract = Rendering.HydrationContract.For(type);
+            var contract = Rendering.HydrationContract.For(type, bundle);
             if (contract is null)
             {
                 if (_reportedContracts.TryAdd(type, 0))
                     _logger.LogWarning(
-                        "[SSR Hydration] {Component} carries no state to the browser: its assembly's hydration "
-                        + "manifest describes nothing of it. The SDK's source generator describes every component "
-                        + "that prefetches and every page holding a value from the container, so either it holds "
-                        + "nothing that crosses, or its assembly was built without the generator.", type.FullName);
+                        "[SSR Hydration] {Component} carries no state to the browser: neither its assembly's hydration "
+                        + "manifest nor {File}, under the app's web root, describes it. The build describes every "
+                        + "component that prefetches and every page holding a value from the container, so either it "
+                        + "holds nothing that crosses, or the web root is not the one the app was built with.",
+                        type.FullName, BundleHydration.Path);
                 return stateDict;
             }
+
+            if (contract.Undescribed is { } undescribed && _reportedContracts.TryAdd(type, 0))
+                _logger.LogWarning(
+                    "[SSR Hydration] {Component} stands on {Base}, which another project declares, and nothing says what "
+                    + "that base carries, so what it loaded does not reach the browser. The build says it in {File}, "
+                    + "under the app's web root: deploy the app's wwwroot/_equantic with the app it was built with.",
+                    type.FullName, undescribed.FullName, BundleHydration.Path);
 
             if (contract.Unresolved.Count > 0 && _reportedContracts.TryAdd(type, 0))
                 _logger.LogWarning(

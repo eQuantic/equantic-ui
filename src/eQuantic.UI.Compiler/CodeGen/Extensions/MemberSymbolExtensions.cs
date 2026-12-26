@@ -25,10 +25,18 @@ internal static class MemberSymbolExtensions
         _ => null,
     };
 
+    /// <summary>The slot the twin keeps what a field, a property or a captured parameter holds in.</summary>
+    internal static string TwinSlot(this ISymbol holder) => holder switch
+    {
+        IParameterSymbol parameter => parameter.HeldSlot(),
+        IPropertySymbol property => PropertyStore.SlotOf(property) ?? TwinName.Of(property.Name),
+        _ => TwinName.Of(holder.Name),
+    };
+
     /// <summary>The class and the app-declared bases it stands on, read as eqc reads source: a referenced project's too, each
     /// file noted.</summary>
     internal static ComponentChain Chain(this INamedTypeSymbol type, Compilation compilation) =>
-        new(type, static symbol => symbol.ReadDeclarations().AsEnumerable(), compilation.ModelOf);
+        new(type, new BuildSource(compilation));
 
     /// <summary>The primary constructor's parameters.</summary>
     internal static IEnumerable<IParameterSymbol> PrimaryParameters(this INamedTypeSymbol type) =>

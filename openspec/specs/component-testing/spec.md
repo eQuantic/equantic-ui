@@ -436,8 +436,9 @@ was and as that code left it.
 
 For a component no manifest describes, one a test project declares, every member that would cross and every one a parent
 can set SHALL count as handed, since nothing says where a value of it came from, and what its parent hands it SHALL win.
-So SHALL every such member a base of another project declares, which no manifest describes either. A component whose
-assembly has a manifest that names nothing of it SHALL carry nothing, as in the browser. An object only its
+So SHALL every such member a base of another project declares: the build says it beside the bundle
+(`hydration-contract`, "What a base of another project loads crosses"), which a component test does not read. Beyond those,
+a component whose assembly has a manifest that names nothing of it SHALL carry nothing, as in the browser. An object only its
 instance tells SHALL be the component's own there when no code outside can set it and no constructor takes it.
 
 Each instance SHALL take a copy of what was loaded, and of what the pairs, the tuples and the collections in it hold,
@@ -532,3 +533,9 @@ before.
 
 - **WHEN** a test calls `PumpPageAsync` again with another page of the same components
 - **THEN** each one loads again, over nothing of the first page
+
+#### Scenario: A row whose base of another project loads
+
+- **WHEN** a base of another project loads a weight into a private field of its own, and a tap reverses two rows of a class
+  that derives from it, with no `Key`
+- **THEN** each row still draws the weight loaded for its own symbol

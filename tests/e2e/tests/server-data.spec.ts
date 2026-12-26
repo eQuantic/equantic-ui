@@ -4,8 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
  * What the server loaded stays with the component it was loaded for (#2677). The dashboard's /server-data serves one
  * list twice, with a key on every row and with none, and each row counts its stock on the server, which the browser
  * cannot do again. The browser asked for a row's count by the place it stood in, so a list that changed showed the
- * wrong rows: a removed first row stayed on the page, and a reversed list did not move. The page's bench hands a list
- * to a component that loads (#2942) and draws another the server loaded, which the reader changes (#2943).
+ * wrong rows: a removed first row stayed on the page, and a reversed list did not move.
  */
 async function lists(page: Page): Promise<{ keyed: string[]; plain: string[] }> {
   const rows = (await page.getByText(/ in stock/).allTextContents()).map((text) => text.trim());
@@ -92,38 +91,4 @@ test('the rows arrive the same by a link from another screen (#2677)', async ({ 
 
   await press(page, 'Remove the first');
   await expect.poll(() => lists(page)).toEqual(both(['Nuts: 80 in stock', 'Washers: 45 in stock']));
-});
-
-const line = (page: Page, start: string) =>
-  page
-    .getByText(new RegExp(`^${start}`))
-    .first()
-    .textContent();
-
-test('what a component adds to the list its page handed it reaches the page (#2942)', async ({ page }) => {
-  await open(page, '/server-data');
-  expect(await line(page, 'A crate to')).toBe('A crate to Lisbon: Bolts');
-
-  await press(page, 'Pack nuts');
-  await expect.poll(() => line(page, 'A crate to')).toBe('A crate to Lisbon: Bolts, Nuts');
-  expect(await line(page, 'On the bench')).toBe('On the bench: Bolts, Nuts');
-
-  // Put away and taken out again, it finds where it goes by the list it was handed, which has changed since.
-  await press(page, 'Put the crate and the pick list away');
-  await expect(page.getByText(/^A crate to/)).toHaveCount(0);
-  await press(page, 'Take the crate and the pick list out');
-  await expect.poll(() => line(page, 'A crate to')).toBe('A crate to Lisbon: Bolts, Nuts');
-});
-
-test('a list the server loaded comes back as it was loaded, whatever was done to it (#2943)', async ({ page }) => {
-  await open(page, '/server-data');
-  expect(await line(page, 'Left to pick')).toBe('Left to pick: Bolts, Nuts, Washers');
-
-  await press(page, 'Cross off the first');
-  await expect.poll(() => line(page, 'Left to pick')).toBe('Left to pick: Nuts, Washers');
-
-  await press(page, 'Put the crate and the pick list away');
-  await expect(page.getByText(/^Left to pick/)).toHaveCount(0);
-  await press(page, 'Take the crate and the pick list out');
-  await expect.poll(() => line(page, 'Left to pick')).toBe('Left to pick: Bolts, Nuts, Washers');
 });

@@ -104,6 +104,27 @@ public class ServerValueProjectionTests
     private static string Projected(string component, string member, string kind, string projection) =>
         $"[assembly: {Attribute}(\"Shop.{component}\", \"Shop.{component}\", \"{member}\", {Kind}.{kind}, Projection = \"{projection}\")]";
 
+    /// <summary>Two pages lose a server value each in one method they share: each is told, since mending one leaves the
+    /// other.</summary>
+    [Fact]
+    public void OnePlaceThatLosesTwoServerValues_IsToldOfBoth()
+    {
+        static string Page(string name, string given, string type) => $$"""
+
+            [Page("/{{given}}")]
+            public sealed class {{name}}({{type}} {{given}}) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(Say.One({{given}}), TypeRole.BodyM);
+            }
+            """;
+        var generated = Run("public static class Say { public static string One(object given) => \"\" + given; }"
+            + Page("AboutPage", "options", "SiteOptions") + Page("AccountPage", "identity", "SiteIdentity"));
+
+        generated.Escapes.Should().HaveCount(2);
+        generated.Escapes.Select(escape => escape.GetMessage()).Should()
+            .ContainSingle(message => message.Contains("'options'")).And.ContainSingle(message => message.Contains("'identity'"));
+    }
+
     [Fact]
     public void ANullTest_CrossesOnlyWhetherItIsNull()
     {
