@@ -35,7 +35,7 @@ internal sealed class ScrollState : IDisposable
     /// <summary>
     /// Where <paramref name="scroll"/> stands, as asked: where its request says while the view has not honoured it, where
     /// the view stood on this axis, or the node's own <c>Offset</c> for a view that opens. Clamped by whoever measures it,
-    /// who alone knows the range, and written by nobody until <see cref="Settle"/>.
+    /// who alone knows the range, and written by nobody until <see cref="Settle(ScrollView, float, float)"/>.
     /// </summary>
     public float Standing(ScrollView scroll) =>
         Pending(scroll) is { } request ? Asked(request.Offset)
@@ -54,6 +54,13 @@ internal sealed class ScrollState : IDisposable
         if (asked is not null || Horizontal != Across(scroll)) Target = null;
         if (asked is { } request) Requested = request.Version;
         Horizontal = Across(scroll);
+        Settle(standing, range);
+    }
+
+    /// <summary>Writes where the frame's layout put what scrolls here and is no <see cref="ScrollView"/>, which nothing
+    /// asks to go anywhere: a panel cut to its room.</summary>
+    public void Settle(float standing, float range)
+    {
         Offset = standing;
         if (Target is { } target) Target = Math.Clamp(target, 0, MathF.Max(0, range));
     }

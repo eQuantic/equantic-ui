@@ -86,11 +86,11 @@ public sealed class ATwinPassesTheStrictTscTests
         twin.Should().Contain("mark(depth: number) {").And.Contain("visit(node: Node): void {");
     }
 
-    /// <summary>What the twin returns, said where it is not the C# return: a method with an <c>out</c> answers the object
-    /// that carries it back, which no annotation here names, and one that returns its task, unmarked, a promise.</summary>
+    /// <summary>What the twin returns: a method with an <c>out</c> what its C# returns, since the <c>out</c> is a reference it
+    /// is handed (#2653), and one that returns its task, unmarked, a promise.</summary>
     [Theory]
     [InlineData("public bool TryDepth(int n, out int depth) { if (n <= 0) { depth = 0; return true; } var ok = TryDepth(n - 1, out var d); depth = d + 1; return ok; }",
-        "tryDepth(n: number): any {")]
+        "tryDepth(n: number, depth: { v: number }): boolean {")]
     [InlineData("public Task Walk(Node? n) => n is null ? Task.CompletedTask : Walk(null);", "): Promise<void> {")]
     // The task itself may be the null, which the promise of its argument does not say.
     [InlineData("public Task<int>? TryFetch(bool ok) => ok ? TryFetch(false) : null;", "tryFetch(ok: boolean): Promise<number> | null {")]
@@ -98,6 +98,47 @@ public sealed class ATwinPassesTheStrictTscTests
         "const step = (k: number): Promise<void> =>")]
     public void AReturnTheTwinShapesItself_IsSaidAsTheTwinReturnsIt(string members, string head) =>
         Compile(members).Should().Contain(head);
+
+    /// <summary>A constructor's <c>ref</c> and <c>out</c> is a reference to the caller's variable, whose one member is of the
+    /// parameter's type, and one the call discards is of any (#2653).</summary>
+    [Fact]
+    public void AConstructorsReference_IsOfItsParametersType()
+    {
+        var twin = Compile("""
+            public Node(ref int depth, out string name, out Node? next) { depth++; name = ""; next = null; }
+            public static Node Make() { var at = 1; return new Node(ref at, out _, out var next); }
+            """);
+
+        twin.Should().Contain("constructor(depth: { v: number }, name: { v: string }, next: { v: Node | null }) {")
+            .And.Contain("new Node({ get v() { return at; }, set v($v) { at = $v; } }, { v: undefined! as any }, { get v() { return next; }, set v($v) { next = $v; } })");
+    }
+
+    /// <summary>A variable a call is handed by reference is written through an accessor, which TypeScript does not see: one
+    /// declared with no value says its type, and one it narrowed to its last value is that type again, where the member reads
+    /// it (#2653).</summary>
+    [Theory]
+    [InlineData("Node made; Make(out made); return made.Depth;", "let made: Node = null!;")]
+    [InlineData("Node? found = null; Swap(ref found); return found is null ? 0 : found.Depth;", "Node.swap((found = found! as Node | null, { get v() {")]
+    [InlineData("Node? found = null; Swap(ref found); return 0;", "Node.swap({ get v() {")]
+    // A null the parameter may leave is no value of a variable that admits none, and Array.Resize leaves none.
+    [InlineData("Swap(ref _own!); return _own.Depth;", "Node.swap((this._own = this._own! as Node, (($r0) => ({ get v() {")]
+    [InlineData("Array.Resize(ref _held, Depth * 2); return _held.Length;", "(this._held = this._held! as Node[], (($r0) => ({ get v() {")]
+    [InlineData("Array.Resize(ref _maybe, Depth * 2); return _maybe.Length;", "(this._maybe = this._maybe! as Node[], (($r0) => ({ get v() {")]
+    // An element of a rectangular array is reached through the elements and its place among them, in that order.
+    [InlineData("var grid = new Node[1, 2]; Make(out grid[0, 1]); return 0;", "([grid.items, grid.at(0, 1)] as const)")]
+    public void AVariableACallWrites_IsOfItsOwnTypeAfterIt(string statements, string written) =>
+        Compile($$"""
+            public static void Make(out Node next) => next = new Node();
+            public static void Swap(ref Node? next) => next = next is null ? new Node() : null;
+            private Node _own = new Node(); private Node[] _held = new Node[1]; private Node[]? _maybe;
+            public int Find() { {{statements}} }
+            """).Should().Contain(written);
+
+    /// <summary>A local two sections of a <c>switch</c> share is declared once, with the zero that says its type (#2653).</summary>
+    [Fact]
+    public void ALocalTheSectionsOfASwitchShare_IsDeclaredOnceAheadOfIt() =>
+        Compile("public int Pick(int n) { switch (n) { case 1: int c = 1; return c; case 2: c = 5; return c; default: return 0; } }")
+            .Should().Contain("let c: any = 0;").And.NotContain("let c = 1").And.Contain("c = 1;");
 
     /// <summary>A null C# lets through only where it is returned, a cast of one included: one handed to a call is not, and a value type's
     /// default is never one.</summary>
@@ -134,12 +175,12 @@ public sealed class ATwinPassesTheStrictTscTests
         Compile(members).Should().Contain(head);
 
     /// <summary>A read is a name that binds to the parameter: a named argument and an initialized member of the same
-    /// name are not one, and a <c>ref</c> parameter is always read, since the object its function answers carries it
-    /// back.</summary>
+    /// name are not one, and a <c>ref</c> parameter is read where the body names it, as any other (#2653).</summary>
     [Theory]
     [InlineData("static void Rewind(int count) { } public Action<int> Reset() => count => Rewind(count: 0);", "(_count: number) =>")]
     [InlineData("public Func<int, Node> Make() => Depth => new Node { Depth = 1 };", "(_Depth: number) =>")]
-    [InlineData("public int Peek(ref int state) => 1;", "peek(state: number)")]
+    [InlineData("public int Peek(ref int state) => 1;", "peek(_state: { v: number })")]
+    [InlineData("public void Fill(out int state) { state = 1; }", "fill(state: { v: number })")]
     // A named argument's label is no read, even in a call the method makes to itself.
     [InlineData("public void Reset(int count, bool again) { if (again) Reset(count: 0, again: false); }", "reset(_count: number, again: boolean)")]
     public void AReadIsWhatBindsToTheParameter(string members, string head) =>

@@ -1036,7 +1036,7 @@ export class CodeEditorController {
         let removed = this._document.textIn(ordered);
         let before = this._selection;
         let caret!: CodePosition; 
-        let next = ($o => (caret = $o.caret, $o.$))(this._document.replace(ordered, text));
+        let next = this._document.replace(ordered, text, { get v() { return caret; }, set v($v) { caret = $v; } });
         this._document = next;
         this._selection = new CodeRange(caret);
         this._revealVersion = this._revealVersion + 1 | 0;
@@ -1166,7 +1166,7 @@ export class CodeEditorController {
         let before = this._selection;
         let found = this._step == null ? this.selections : [];
         let caret!: CodePosition; 
-        let next = ($o => (caret = $o.caret, $o.$))(this._document.replace(ordered, text));
+        let next = this._document.replace(ordered, text, { get v() { return caret; }, set v($v) { caret = $v; } });
         this._document = next;
         let left: any; 
         this._selection = (left = after) != null ? this.onElementEdges(left) : new CodeRange(caret);
@@ -1208,7 +1208,7 @@ export class CodeEditorController {
     atEveryCaret(command: () => boolean) {
         if (this._others.length === 0) return command();
         let primary: any; 
-        let carets = ($o => (primary = $o.primary, $o.$))(this.caretsInOrder());
+        let carets = this.caretsInOrder({ get v() { return primary; }, set v($v) { primary = $v; } });
         let units: CodeCaret[][] = [];
         for (const caret of $eq.collections.listWalk(carets)) $eq.collections.listAdd(units, [caret]);
         return this.atEvery(units, primary, 0, (unit: number) => {
@@ -1221,7 +1221,7 @@ export class CodeEditorController {
 
     atEveryBlock(lines: (value: CodeRange) => [number, number], touching: boolean, command: (value: CodeCaret[]) => CodeCaret[] | null) {
         let primary: any; 
-        let carets = ($o => (primary = $o.primary, $o.$))(this.caretsInOrder());
+        let carets = this.caretsInOrder({ get v() { return primary; }, set v($v) { primary = $v; } });
         let units: CodeCaret[][] = [];
         let last = -1;
         let primaryUnit = 0;
@@ -1252,16 +1252,12 @@ export class CodeEditorController {
         return [first, last];
     }
 
-    caretsInOrder() {
-        let primary: any;
-        const $r = (() => {
-            let carets: CodeCaret[] = $eq.collections.listCopy(this._others);
-            primary = 0;
-            while (primary < carets.length && CodePosition.opLessThan(carets[primary].selection.start, this._selection.start)) primary = primary + 1 | 0;
-            $eq.collections.listInsert(carets, primary, new CodeCaret(this._selection, this._desiredAdvance));
-            return carets;
-        })();
-        return { $: $r, primary };
+    caretsInOrder(primary: { v: number }) {
+        let carets: CodeCaret[] = $eq.collections.listCopy(this._others);
+        primary.v = 0;
+        while (primary.v < carets.length && CodePosition.opLessThan(carets[primary.v].selection.start, this._selection.start)) primary.v = primary.v + 1 | 0;
+        $eq.collections.listInsert(carets, primary.v, new CodeCaret(this._selection, this._desiredAdvance));
+        return carets;
     }
 
     atEvery(units: CodeCaret[][], primaryUnit: number, primaryIndex: number, run: (value: number) => [boolean, CodeCaret[]]) {
@@ -1744,7 +1740,7 @@ export class CodeEditorController {
     }
 
     copyEvery() {
-        let carets = ($o => ($o.$))(this.caretsInOrder());
+        let carets = this.caretsInOrder({ v: undefined! as any });
         let lines = true;
         for (const caret of $eq.collections.listWalk(carets)) if (!caret.selection.isEmpty) lines = false;
         let pieces: string[] = [];
@@ -1797,7 +1793,7 @@ export class CodeEditorController {
 
     pasteEvery(text: string) {
         let primary: any; 
-        let carets = ($o => (primary = $o.primary, $o.$))(this.caretsInOrder());
+        let carets = this.caretsInOrder({ get v() { return primary; }, set v($v) { primary = $v; } });
         let normalized = CodeDocument.fromText(text).text;
         let pieces: string[] | null = null;
         let copied: any; 
@@ -1857,7 +1853,7 @@ export class CodeEditorController {
         if (this.readOnly) return false;
         let ranges: any = $eq.collections.dictionary<CodeRange, CodeRange>(null, true);
         let planned: any = $eq.collections.dictionary<CodeRange, CodeSnippetExpansion>(null, true);
-        for (const caret of $eq.collections.listWalk(($o => ($o.$))(this.caretsInOrder()))) {
+        for (const caret of $eq.collections.listWalk(this.caretsInOrder({ v: undefined! as any }))) {
             let selection = caret.selection;
             let range = at(selection);
             $eq.mapSet(ranges, selection, range);
@@ -1880,7 +1876,7 @@ export class CodeEditorController {
             });
             $eq.collections.listReverse(copies);
             let primary: any; 
-            let carets = ($o => (primary = $o.primary, $o.$))(this.caretsInOrder());
+            let carets = this.caretsInOrder({ get v() { return primary; }, set v($v) { primary = $v; } });
             if (carets.length !== copies.length) return false;
             $eq.collections.addRange(stops, CodeEditorController.stopsOf(copies, carets, primary));
             this.placeSelections(stops[0].ranges);
@@ -1939,7 +1935,7 @@ export class CodeEditorController {
     }
 
     addCursor(direction: $CodeDirectionValue) {
-        let carets = ($o => ($o.$))(this.caretsInOrder());
+        let carets = this.caretsInOrder({ v: undefined! as any });
         let up = direction === 'backward';
         let added: CodeCaret[] = [];
         for (const caret of $eq.collections.listWalk(carets)) {
@@ -1961,7 +1957,7 @@ export class CodeEditorController {
     addNextOccurrence() {
         if (this._selection.isEmpty) {
             let at: any; 
-            let carets = ($o => (at = $o.primary, $o.$))(this.caretsInOrder());
+            let carets = this.caretsInOrder({ get v() { return at; }, set v($v) { at = $v; } });
             let words: CodeCaret[] = [];
             for (const caret of $eq.collections.listWalk(carets)) $eq.collections.listAdd(words, caret.selection.isEmpty ? new CodeCaret(this.wordRange(caret.selection.focus), -1) : caret);
             let primary = words[at];
@@ -2042,7 +2038,7 @@ export class CodeEditorController {
 
     toggleCaret(at: CodePosition) {
         let primary: any; 
-        let carets = ($o => (primary = $o.primary, $o.$))(this.caretsInOrder());
+        let carets = this.caretsInOrder({ get v() { return primary; }, set v($v) { primary = $v; } });
         if (carets.length > 1) {
             for (let i = 0; i < carets.length; i = i + 1 | 0) {
                 let selection = carets[i].selection;
@@ -2300,7 +2296,7 @@ export class CodeEditorController {
         if (this.readOnly) return false;
         this.endComposition();
         let selections!: CodeRange[]; let made!: CodeEdit[]; 
-        if (($o => (selections = $o.selections, made = $o.made, $o.$))(this.history.undo(this._document)) == null) return false;
+        if (this.history.undo(this._document, { get v() { return selections; }, set v($v) { selections = $v; } }, { get v() { return made; }, set v($v) { made = $v; } }) == null) return false;
         this.snippet.end();
         this.replay(made, selections);
         return true;
@@ -2310,7 +2306,7 @@ export class CodeEditorController {
         if (this.readOnly) return false;
         this.endComposition();
         let selections!: CodeRange[]; let made!: CodeEdit[]; 
-        if (($o => (selections = $o.selections, made = $o.made, $o.$))(this.history.redo(this._document)) == null) return false;
+        if (this.history.redo(this._document, { get v() { return selections; }, set v($v) { selections = $v; } }, { get v() { return made; }, set v($v) { made = $v; } }) == null) return false;
         this.snippet.end();
         this.replay(made, selections);
         return true;
@@ -2319,7 +2315,7 @@ export class CodeEditorController {
     replay(made: CodeEdit[], selections: CodeRange[]) {
         let before = this._selection;
         for (const edit of $eq.collections.sequenceWalk(made)) {
-            this._document = ($o => ($o.$))(this._document.replace(edit.range, edit.insertedText));
+            this._document = this._document.replace(edit.range, edit.insertedText, { v: undefined! as any });
             this.took(edit);
         }
         this._selection = this.onElementEdges($eq.collections.item(selections, 0));

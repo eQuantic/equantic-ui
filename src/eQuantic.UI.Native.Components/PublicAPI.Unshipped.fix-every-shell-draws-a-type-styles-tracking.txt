@@ -1,0 +1,7 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextRasterCache.Entry.Deconstruct(out eQuantic.UI.Native.Engine.TextureData! Texture, out int PadTop) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextRasterCache.Entry.Entry(eQuantic.UI.Native.Engine.TextureData! Texture, int PadTop = 0) -> void
+[EQX0001]eQuantic.UI.Native.Components.TextRasterCache.Entry.Deconstruct(out eQuantic.UI.Native.Engine.TextureData! Texture, out int PadTop, out int PadRight) -> void
+[EQX0001]eQuantic.UI.Native.Components.TextRasterCache.Entry.Entry(eQuantic.UI.Native.Engine.TextureData! Texture, int PadTop = 0, int PadRight = 0) -> void
+[EQX0001]eQuantic.UI.Native.Components.TextRasterCache.Entry.PadRight.get -> int
+[EQX0001]eQuantic.UI.Native.Components.TextRasterCache.Entry.PadRight.init -> void
