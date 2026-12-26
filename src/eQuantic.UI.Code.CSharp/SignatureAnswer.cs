@@ -232,7 +232,8 @@ internal sealed class SignatureAnswer
 
     /// <summary>Whether <paramref name="name"/> names an attribute, and not what holds it.</summary>
     private static bool IsAttributes(SimpleNameSyntax name) =>
-        name.Parent is AttributeSyntax || name.Parent is QualifiedNameSyntax { Parent: AttributeSyntax } whole && whole.Right == name;
+        name.Parent is AttributeSyntax or AliasQualifiedNameSyntax { Parent: AttributeSyntax }
+        || name.Parent is QualifiedNameSyntax { Parent: AttributeSyntax } whole && whole.Right == name;
 
     private static ImmutableArray<IParameterSymbol> ParametersOf(ISymbol symbol) => symbol switch
     {

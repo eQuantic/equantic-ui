@@ -287,6 +287,8 @@ public class CSharpSignatureTests
     [InlineData("[Named<|", "NamedAttribute<«T»>")]
     [InlineData("[NamedAttribute<|>(1)] class P { }", "NamedAttribute<«T»>")]
     [InlineData("[Names.Named<|>] class P { }", "NamedAttribute<«U»>")]
+    [InlineData("[global::Named<|>(1)] class P { }", "NamedAttribute<«T»>")]
+    [InlineData("[global::Names.Named<|>] class P { }", "NamedAttribute<«U»>")]
     [InlineData("[Named<Named<|>>(1)] class P { }", "Named<«NotOne»>")]
     [InlineData("[Named<int>(|)] class P { }", "NamedAttribute<int>(«int a»)")]
     public async Task AGenericAttribute_IsFoundByItsShortName(string code, string shown) =>
