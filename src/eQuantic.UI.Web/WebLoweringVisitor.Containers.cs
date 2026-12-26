@@ -1125,7 +1125,7 @@ internal sealed partial class WebLoweringVisitor
         new BackgroundLayers(style.Background, _context.Theme, DrawsBorder(style)).WriteInto(element.Style!);
         // The border: CSS's own where it keeps room inside, an outline where it takes none (CssBorder).
         foreach (var (property, value) in cut is { } line
-                     ? line.Declarations().Concat(CssCutout.Corners(corners))
+                     ? line.Declarations().Concat(CssCutout.Corners(corners)).Concat(CssCutout.Glide(collapsed?.Properties))
                      : border.Declarations())
             Declare(element.Style!, property, value);
         if (cut is null) DeclareBorderSlot(element.Style!, style);

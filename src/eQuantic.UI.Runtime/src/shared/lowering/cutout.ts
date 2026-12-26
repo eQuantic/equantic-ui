@@ -22,6 +22,19 @@ export const CUTOUT_MARK = 'eq-cut-mark';
 
 const f = Math.fround;
 
+const GLIDING = ['border-color', 'border-width', 'border-radius'];
+
+/**
+ * The pieces' list where the box's collapsed look moves one of them (C# `CssCutout.Glide`, #1558), which follows the
+ * scroll: they leave it out as the box leaves it out of its own transition. Nothing otherwise, and the sheet's list
+ * stands.
+ */
+export function cutoutGlide(moved: ReadonlySet<string> | undefined): Record<string, string> {
+  return moved && GLIDING.some((property) => moved.has(property))
+    ? { '--eq-cut-glide': GLIDING.filter((property) => !moved.has(property)).join(', ') }
+    : {};
+}
+
 /** The part of a box's style that states a border, at rest or in a state: the plain shape and the twin's alike. */
 type StatingBorders = Pick<BoxStyleValue, 'border' | 'hover' | 'focus' | 'pressed' | 'scrolled' | 'populated'>;
 

@@ -21,7 +21,7 @@ export const BORDER_INSET_VARIABLE = '--eq-border-inset';
 
 /** The properties a cut-out box draws its border from (C# `TokenCss.CutoutVariables`, #3011), rest and states alike. */
 export const CUTOUT_VARIABLES: readonly string[] = [
-  't', 'b', 's', 'e', 'yb', 'yi', 'cb', 'ci', 'o', 'r', 'x', 'z', 'p', 'pad',
+  't', 'b', 's', 'e', 'yb', 'yi', 'cb', 'ci', 'o', 'r', 'x', 'z', 'p', 'pad', 'glide',
 ].map((name) => `--eq-cut-${name}`);
 
 /**

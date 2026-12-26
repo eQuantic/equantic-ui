@@ -12,6 +12,19 @@ namespace eQuantic.UI.Web;
 /// </summary>
 internal readonly record struct CssCutout(Border Border)
 {
+    private static readonly string[] Gliding = ["border-color", "border-width", "border-radius"];
+
+    /// <summary>What a piece of the line glides under the box's own transition.</summary>
+    internal static readonly string Glided = string.Join(", ", Gliding);
+
+    /// <summary>The pieces' list where the box's collapsed look moves one of them (#1558), which follows the scroll: they
+    /// leave it out as the box leaves it out of its own transition. Nothing otherwise, and the sheet's list stands.</summary>
+    internal static IEnumerable<(string Property, string Value)> Glide(IReadOnlySet<string>? moved)
+    {
+        if (moved is not null && Gliding.Any(moved.Contains))
+            yield return ("--eq-cut-glide", string.Join(", ", Gliding.Where(property => !moved.Contains(property))));
+    }
+
     /// <summary>The padding a box of <paramref name="own"/> padding writes: its own, and the room the border keeps.</summary>
     internal EdgeInsets Padding(EdgeInsets own)
     {

@@ -5,7 +5,7 @@ import { photonTheme } from './design-system.generated';
 import type { HtmlNode } from '../core/types';
 import type { VisualNodeValue } from './nodes';
 import { withPatch } from '../eq';
-import { Border, CornerRadii, StyleChannels } from './value-types';
+import { Border, BorderSide, CornerRadii, StyleChannels } from './value-types';
 import { effectiveStyle, stateStyle, CONTROL_FOCUS, CONTROL_PRESSED, HEADER_COLLAPSED } from './style-atomizer';
 
 const ctx: LoweringContext = { textPrimary: photonTheme.textPrimary };
@@ -131,5 +131,65 @@ describe('the declarations of a cut-out box', () => {
     expect(collapsed).toContain('--eq-cut-ci: color-mix(');
     expect(collapsed).toContain('--eq-cut-r: calc(calc(4px + 4px * var(--eq-collapse, 0)) + var(--eq-cut-o))');
     expect(collapsed).not.toMatch(/(^|; )(border|outline)-color:/);
+    // And the pieces leave out of their transition what the box's collapse moves, as the box itself does.
+    expect(written(effectiveStyle(box))).toContain('--eq-cut-glide: border-width');
+    const colours = marked({ ...field, collapsed: { border: withPatch(new Border(1, strong), { overlay: true, cutout: true }) } });
+    expect(written(effectiveStyle(colours))).toContain('--eq-cut-glide: border-width, border-radius');
+    expect(effectiveStyle(marked(field))).not.toContain('--eq-cut-glide');
+  });
+});
+
+/** What the pieces draw is what the box declares, and whose mark is whose. */
+describe('the line a cut-out box declares', () => {
+  const sized = (padding: number, style: unknown = { height: { kind: 'fixed', value: 16 } }) =>
+    ({ nodeKind: 'borderCutout', padding, child: { nodeKind: 'box', style } });
+  const both = (first: unknown, second: unknown) => ({ nodeKind: 'column', children: [first, second] });
+  const cutBoxes = (node: unknown) => having(lower(node), 'eq-cut').map((box) => written(effectiveStyle(box)));
+  const stated = (border: unknown) => written(effectiveStyle(marked({ border })));
+
+  it('is by side, a side of no width taking a drawn one’s colour', () => {
+    const sides = withPatch(
+      new Border(new BorderSide(4, strong), new BorderSide(2, edge, 'dashed'), new BorderSide(6, edge), new BorderSide(3, strong)),
+      { cutout: true },
+    );
+    const bottomAlone = withPatch(Border.only(4, 2, strong), { cutout: true });
+    const line = (declarations: string[], name: string) =>
+      declarations.find((declaration) => declaration.startsWith(`${name}: `))?.slice(name.length + 2);
+
+    const all = stated(sides);
+    expect(['s', 't', 'e', 'b'].map((side) => line(all, `--eq-cut-${side}`))).toEqual(['4px', '2px', '6px', '3px']);
+    expect(line(all, '--eq-cut-yb')).toBe('dashed solid');
+    expect(line(all, '--eq-cut-yi')).toBe('solid');
+    const [top, bottom] = [line(all, '--eq-cut-cb'), line(all, '--eq-cut-ci')];
+    const one = stated(bottomAlone);
+    expect(['s', 't', 'e', 'b'].map((side) => line(one, `--eq-cut-${side}`))).toEqual(['0px', '0px', '0px', '2px']);
+    // The block pair is the top's and the bottom's, the inline pair the start's and the end's, mirrored here.
+    const colour = line(one, '--eq-cut-cb')!;
+    expect(line(one, '--eq-cut-ci')).toBe(colour);
+    expect(bottom).toBe(`${colour} ${top!.slice(0, top!.length - colour.length - 1)}`);
+  });
+
+  it('is its own for a cut box inside a cut box, each claiming its own mark', () => {
+    const inner = { nodeKind: 'box', style: { border: withPatch(new Border(2, strong), { overlay: true, cutout: true }) }, child: sized(2) };
+
+    const boxes = cutBoxes({ nodeKind: 'box', style: field, child: both(sized(6), inner) });
+
+    expect(boxes).toHaveLength(2);
+    expect(boxes[0]).toEqual(expect.arrayContaining(['--eq-cut-t: 1px', '--eq-cut-pad: 6px']));
+    expect(boxes[1]).toEqual(expect.arrayContaining(['--eq-cut-t: 2px', '--eq-cut-pad: 2px']));
+  });
+
+  it('takes the padding of the last of two marked children', () => {
+    const box = lower({ nodeKind: 'box', style: field, child: both(sized(2), sized(6)) });
+
+    expect(having(box, 'eq-cut-mark')).toHaveLength(2);
+    expect(written(effectiveStyle(box))).toContain('--eq-cut-pad: 6px');
+  });
+
+  it('claims a child of no size with no padding all the same', () => {
+    const box = lower({ nodeKind: 'box', style: field, child: sized(0, {}) });
+
+    expect(having(box, 'eq-cut-mark')).toHaveLength(1);
+    expect(written(effectiveStyle(box))).toContain('--eq-cut-pad: 0px');
   });
 });

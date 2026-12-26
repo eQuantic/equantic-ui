@@ -392,7 +392,7 @@ public static class TokenCss
     /// <summary>The properties a cut-out box draws its border from, at rest and in every state (#3011). The TypeScript twin
     /// is <c>CUTOUT_VARIABLES</c>.</summary>
     internal static readonly IReadOnlyList<string> CutoutVariables =
-        [.. new[] { "t", "b", "s", "e", "yb", "yi", "cb", "ci", "o", "r", "x", "z", "p", "pad" }.Select(name => $"--eq-cut-{name}")];
+        [.. new[] { "t", "b", "s", "e", "yb", "yi", "cb", "ci", "o", "r", "x", "z", "p", "pad", "glide" }.Select(name => $"--eq-cut-{name}")];
 
     /// <summary>The entry for a gap's progress, or null where the spec does not name <see cref="StyleChannels.Size"/>: what a
     /// cut-out box glides beside its sizes (#3011). The TypeScript twin is <c>cutoutTransition</c>.</summary>

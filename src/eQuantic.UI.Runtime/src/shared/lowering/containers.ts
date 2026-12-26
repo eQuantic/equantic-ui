@@ -26,7 +26,7 @@ import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, changesType, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, motionTransition, outlineColorTransition, paddingEntries, prependClass, px, radiusValue, rigid, shadowList, shift, sizeValue, solidColor, stateFills, textControlOf, borderSlotEntry, lentControlOf, transformValue, sizeTransition, transitionValue, typeEntries, typeTransition, cutoutTransition, type StyleEntries } from './styles';
-import { CUTOUT_BOX, CUTOUT_UNDER, cutLength, cutoutCorners, cutoutDeclarations, cutoutPadding, cutoutPieces, holdsALineUnder, requireClaim, statesCutout } from './cutout';
+import { CUTOUT_BOX, CUTOUT_UNDER, cutLength, cutoutCorners, cutoutDeclarations, cutoutGlide, cutoutPadding, cutoutPieces, holdsALineUnder, requireClaim, statesCutout } from './cutout';
 import type { CutoutClaim } from './registry';
 import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
@@ -552,7 +552,9 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     'box-shadow': shadowList(style),
     // The slot a state's inset border is drawn in, blank at rest so that a box around this one does not hand it down.
     ...(claim ? {} : borderSlotEntry(style)),
-    ...(claim ? { ...cutoutDeclarations(style.border ?? NO_BORDER), ...cutoutCorners(corners) } : border.entries()),
+    ...(claim
+      ? { ...cutoutDeclarations(style.border ?? NO_BORDER), ...cutoutCorners(corners), ...cutoutGlide(style.collapsed ? collapsedProperties(style.collapsed) : undefined) }
+      : border.entries()),
     // The container side of loop motion: children clip to the rrect (native PushClip twin).
     overflow: style.clip ? 'hidden' : undefined,
     // Spec S1 — group opacity, center-anchored static transform, one-axis-derives aspect ratio.

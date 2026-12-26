@@ -34,6 +34,12 @@ public class ABorderCutoutLoweringTests
         var element = (RealizedElement)WebRealizer.Lower(node, Theme, TypeScale.None, sink);
         // A box a state resizes stands in a slot: the box is what draws.
         if (Has(element, "eq-slot")) element = (RealizedElement)element.Children[0];
+        return (element, WrittenOn(element, sink));
+    }
+
+    /// <summary>Every declaration an element's classes write, each after its family of state.</summary>
+    private static List<string> WrittenOn(HtmlElement element, StyleSink sink)
+    {
         var written = new List<string>();
         foreach (var cls in (element.ClassName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
             foreach (Match rule in Regex.Matches(sink.Css, $@"([^{{}}]*\.{Regex.Escape(cls)}(?![\w-])[^{{}}]*)\{{([^{{}}]*)\}}"))
@@ -44,7 +50,16 @@ public class ABorderCutoutLoweringTests
                     : selector.Contains(StyleSink.CollapseMarker) ? "collapsed " : "";
                 written.Add(family + rule.Groups[2].Value);
             }
-        return (element, written);
+        return written;
+    }
+
+    /// <summary>What each cut box under <paramref name="node"/> declares of its line, outermost first.</summary>
+    private static List<List<string>> CutBoxes(VisualNode node)
+    {
+        var sink = new StyleSink();
+        return All(WebRealizer.Lower(node, Theme, TypeScale.None, sink)).Where(element => Has(element, "eq-cut"))
+            .Select(element => WrittenOn(element, sink).Where(declaration => declaration.StartsWith("--eq-cut-")).ToList())
+            .ToList();
     }
 
     private static IEnumerable<HtmlElement> All(HtmlElement element) =>
@@ -62,7 +77,7 @@ public class ABorderCutoutLoweringTests
             "eq-cut-rest", "eq-cut-start", "eq-cut-end", "eq-cut-top", "eq-cut-bottom");
         written.Should().NotContain(declaration => declaration.StartsWith("border:") || declaration.StartsWith("outline:")
             || declaration.StartsWith("focus border:") || declaration.StartsWith("focus outline:"));
-        written.Should().Contain("--eq-cut-t:1px", "--eq-cut-pad:4px", "--eq-cut-p:0", "focus --eq-cut-t:2px", "focus --eq-cut-p:1");
+        written.Should().Contain(new[] { "--eq-cut-t:1px", "--eq-cut-pad:4px", "--eq-cut-p:0", "focus --eq-cut-t:2px", "focus --eq-cut-p:1" });
         written.Should().Contain(declaration => declaration.StartsWith("transition:") && declaration.Contains("--eq-cut-p "),
             "the gap glides on the geometry channel");
         All(element).Count(node => Has(node, "eq-cut-mark")).Should().Be(1);
@@ -130,7 +145,7 @@ public class ABorderCutoutLoweringTests
         var style = new BoxStyle { Border = new Border(1, Edge) { Overlay = true, Cutout = true } };
 
         Lowered(Marked(style, new BorderCutout(new Primitives.Box(new BoxStyle { Width = 60, Height = 16 }))))
-            .Written.Should().Contain("--eq-cut-o:0px", "--eq-cut-x:0px", "--eq-cut-pad:0px");
+            .Written.Should().Contain(new[] { "--eq-cut-o:0px", "--eq-cut-x:0px", "--eq-cut-pad:0px" });
     }
 
     /// <summary>A cut box draws its states' borders by its pieces, so none of its shadow lists reads the slot a plain box
@@ -201,7 +216,7 @@ public class ABorderCutoutLoweringTests
         written.Where(declaration => declaration.StartsWith("pressed ")).Should().BeEquivalentTo(
             "pressed --eq-cut-r:calc(12px + var(--eq-cut-o))", "pressed --eq-cut-x:calc(12px + var(--eq-cut-o))",
             "pressed border-radius:12px");
-        written.Should().Contain("--eq-cut-r:calc(4px + var(--eq-cut-o))", "focus --eq-cut-o:2px");
+        written.Should().Contain(new[] { "--eq-cut-r:calc(4px + var(--eq-cut-o))", "focus --eq-cut-o:2px" });
         written.Should().NotContain(declaration => declaration.StartsWith("focus --eq-cut-r:"),
             "a state of a border alone leaves the corners to whatever states them");
     }
@@ -224,7 +239,7 @@ public class ABorderCutoutLoweringTests
 
         written.Should().Contain("--eq-cut-r:calc(28px + var(--eq-cut-o))");
         written.Where(declaration => declaration.StartsWith("hover "))
-            .Should().Contain("hover --eq-cut-r:calc(12px + var(--eq-cut-o))", "hover border-radius:12px");
+            .Should().Contain(new[] { "hover --eq-cut-r:calc(12px + var(--eq-cut-o))", "hover border-radius:12px" });
     }
 
     /// <summary>A collapsed look's colour is blended into the properties the pieces read, and not into a border or an
@@ -247,5 +262,94 @@ public class ABorderCutoutLoweringTests
         written.Should().Contain("collapsed --eq-cut-r:calc(calc(4px + 4px * var(--eq-collapse, 0)) + var(--eq-cut-o))");
         written.Should().NotContain(declaration => declaration.StartsWith("collapsed border-color:")
             || declaration.StartsWith("collapsed outline-color:"));
+        // And the pieces leave out of their transition what the box's collapse moves, as the box itself does.
+        Lowered(Marked(style)).Written.Should().Contain("--eq-cut-glide:border-width");
+        Lowered(Marked(style with { Collapsed = new StyleDiff { Border = line.WithColor(Strong) } })).Written
+            .Should().Contain("--eq-cut-glide:border-width, border-radius");
+        Lowered(Marked(style with { Collapsed = null })).Written
+            .Should().NotContain(declaration => declaration.StartsWith("--eq-cut-glide"));
+        ThemeStylesheet.Generate(Theme).Should()
+            .Contain(":where(.eq-cut) { --eq-cut-glide: border-color, border-width, border-radius; }")
+            .And.Contain("transition-property: var(--eq-cut-glide);");
+    }
+
+    private static BorderCutout Mark(float padding, BoxStyle? size = null) =>
+        new(new Primitives.Box(size ?? new BoxStyle { Width = 60, Height = 16 }), padding);
+
+    private static Column Both(VisualNode first, VisualNode second)
+    {
+        var column = new Column(gap: 0);
+        column.Add(first);
+        column.Add(second);
+        return column;
+    }
+
+    /// <summary>What the pieces draw is what the box declares: each side's width, line and colour of its own, the block
+    /// pair the top and the bottom, the inline pair the start and the end, and a side of no width none of its own.</summary>
+    [Fact]
+    public void TheLineIsDeclaredBySide_AndASideOfNoWidthTakesADrawnOnesColour()
+    {
+        var sides = new Border(new(4, Strong), new(2, Edge, BorderLine.Dashed), new(6, Edge), new(3, Strong)) { Cutout = true };
+        var bottomAlone = Border.Only(BorderSides.Bottom, 2, Strong) with { Cutout = true };
+        // What a colour is written as, read from a line of that colour alone.
+        string Drawn(ColorToken colour) => Lowered(Marked(new BoxStyle
+        {
+            Border = Border.Only(BorderSides.Bottom, 2, colour) with { Cutout = true },
+        })).Written.Single(declaration => declaration.StartsWith("--eq-cut-cb:"))["--eq-cut-cb:".Length..];
+        var (strong, edge) = (Drawn(Strong), Drawn(Edge));
+        strong.Should().NotBe(edge);
+
+        Lowered(Marked(new BoxStyle { Border = sides })).Written.Should().Contain(new[]
+        {
+            "--eq-cut-s:4px", "--eq-cut-t:2px", "--eq-cut-e:6px", "--eq-cut-b:3px", "--eq-cut-yb:dashed solid",
+            "--eq-cut-yi:solid", $"--eq-cut-cb:{edge} {strong}", $"--eq-cut-ci:{strong} {edge}",
+            "padding-block:2px 3px", "padding-inline:4px 6px",
+        });
+        Lowered(Marked(new BoxStyle { Border = bottomAlone })).Written.Should().Contain(new[]
+        {
+            "--eq-cut-s:0px", "--eq-cut-t:0px", "--eq-cut-e:0px", "--eq-cut-b:2px", $"--eq-cut-ci:{strong}",
+        });
+    }
+
+    /// <summary>Which side a child sits on is the browser's to answer, by the mark's anchor: a bottom gap is the sheet's
+    /// bottom piece, placed by where the child ends.</summary>
+    [Fact]
+    public void TheSheet_DrawsTheBottomSideAcrossTheGap_WhereTheChildDoesNotLieAcrossIt()
+    {
+        ThemeStylesheet.Generate(Theme).Should().Contain(".eq-cut > .eq-cut-bottom { top: calc(100% - round(down, "
+            + "max(0px, 100% - anchor(--eq-cut bottom) + var(--eq-cut-o)), var(--eq-cut-b)) + var(--eq-cut-o)); }");
+    }
+
+    /// <summary>A cut box inside a cut box keeps its own claim: the mark under it is its own, and the one beside it is the
+    /// outer box's.</summary>
+    [Fact]
+    public void ACutBoxInsideACutBox_ClaimsItsOwnMark_AndEachDeclaresItsOwnLine()
+    {
+        var inner = new Primitives.Box(new BoxStyle { Border = new Border(2, Strong) { Overlay = true, Cutout = true } },
+            Mark(padding: 2));
+
+        var boxes = CutBoxes(new Primitives.Box(Field, Both(Mark(padding: 6), inner)));
+
+        boxes.Should().HaveCount(2);
+        boxes[0].Should().Contain(new[] { "--eq-cut-t:1px", "--eq-cut-pad:6px" });
+        boxes[1].Should().Contain(new[] { "--eq-cut-t:2px", "--eq-cut-pad:2px" });
+    }
+
+    [Fact]
+    public void OfTwoMarkedChildren_TheLastOneStatesTheGap()
+    {
+        var (element, written) = Lowered(new Primitives.Box(Field, Both(Mark(padding: 2), Mark(padding: 6))));
+
+        All(element).Count(node => Has(node, "eq-cut-mark")).Should().Be(2);
+        written.Should().Contain("--eq-cut-pad:6px").And.NotContain("--eq-cut-pad:2px");
+    }
+
+    [Fact]
+    public void AMarkOfNoPadding_AndAChildOfNoSize_AreClaimedAllTheSame()
+    {
+        var (element, written) = Lowered(Marked(Field, Mark(padding: 0, size: default(BoxStyle))));
+
+        written.Should().Contain("--eq-cut-pad:0px");
+        All(element).Count(node => Has(node, "eq-cut-mark")).Should().Be(1);
     }
 }
