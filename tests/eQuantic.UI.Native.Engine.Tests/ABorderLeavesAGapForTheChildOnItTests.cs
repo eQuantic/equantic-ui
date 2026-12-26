@@ -131,7 +131,7 @@ public class ABorderLeavesAGapForTheChildOnItTests
     {
         var frame = Draw(Host(On(Field(radius: 12), 2, -8), 240, 96), 240, 96);
 
-        frame.Gap(20.25f, 32, 215).Should().Be(34, "from the corner's end at 32 to the child's end and its padding at 86");
+        frame.Gap(20.25f, 32, 208).Should().Be(54, "from the corner's end at 32 to the child's end and its padding at 86");
         frame.Inked(30, 20.6f).Should().BeTrue("the corner is drawn whole");
     }
 

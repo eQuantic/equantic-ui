@@ -51,6 +51,16 @@ public sealed class BordersScreen : StatelessComponent
                 new Box(new BoxStyle(), BorderScenes.Nested()) { Bookmark = "border-nested" }),
             Section(theme, "A border that glides", "The side arrives, and the box's own inner shadow stays.",
                 new Box(new BoxStyle(), BorderScenes.Glide()) { Bookmark = "border-glide" }),
+            Section(theme, "A gap for a child on the side", "The top side is left undrawn along the child that sits on "
+                + "it, as an outlined field's label asks, and the ground shows through.",
+                new Box(new BoxStyle(), BorderScenes.Cutout()) { Bookmark = "border-cutout" }),
+            Section(theme, "The same, the child at the end", "The gap follows the child.",
+                new Box(new BoxStyle(), BorderScenes.Cutout(124)) { Bookmark = "border-cutout-end" }),
+            Section(theme, "The same, right to left", "The start is the right: the child, and its gap, are mirrored.",
+                new Box(new BoxStyle(), Directionality(TextDirection.RightToLeft, BorderScenes.Cutout()))
+                {
+                    Bookmark = "border-cutout-rtl",
+                }),
         ]);
     }
 
