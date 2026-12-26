@@ -354,6 +354,9 @@ public enum SemanticCheck : byte
 /// UIKit read the value aloud whole, so they keep the lines around the caret. Appended, as every parameter before
 /// it.</para>
 /// </param>
+/// <param name="ReadOnly">A field whose text is read and not changed (<see cref="TextEntry.ReadOnly"/>, #3010): UIA's
+/// value pattern says it, and Android marks it not editable. AppKit and UIKit have no property for it, and refuse the
+/// edit.</param>
 [ServerOnly]
 public readonly record struct SemanticNode(
     SemanticRole Role,
@@ -376,4 +379,5 @@ public readonly record struct SemanticNode(
     string? Description = null,
     TextSelection? Selection = null,
     bool Obscured = false,
-    WholeReading? Whole = null);
+    WholeReading? Whole = null,
+    bool ReadOnly = false);

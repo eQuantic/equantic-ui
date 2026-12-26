@@ -194,6 +194,10 @@ public sealed class LayoutNode
     }
 
     public VisualNode Source { get; private set; }
+
+    /// <summary>The look a box whose states change the type handed down when it was measured (#3010), which the paint hands
+    /// down too, a type that is gliding included. Null where no state of the box's changes it.</summary>
+    internal ContentStyle? Handed { get; set; }
     public Rect Bounds { get; internal set; }
 
     /// <summary>
@@ -362,6 +366,7 @@ public sealed class LayoutNode
         ScrollRange = 0f;
         ScrollOffset = 0f;
         CollapseFraction = null;
+        Handed = null;
         Element = null;
         Drawn = null;
     }

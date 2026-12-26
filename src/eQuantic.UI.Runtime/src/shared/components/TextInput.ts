@@ -113,7 +113,7 @@ export class TextInput extends StatefulComponent {
         }, named ? this.accessibleName(this.semanticLabel!) : null, this.placeholder, this.disabled, this.obscure, null, hasError, null, (focused: boolean) => {
             this.setState(() => this._focused = focused);
             this.onFocusChanged?.(focused);
-        }, this.kind, this.formatter, 'bodyL', this.autofocus), 1));
+        }, this.kind, this.formatter, null, this.autofocus), 1));
         let suffix: any; 
         if ((($0) => (($0 != null && $0.length > 0) && (suffix = $0, true)))(this.suffix)) row.add(TextInput.affix(suffix, theme));
         let trailing: any; 

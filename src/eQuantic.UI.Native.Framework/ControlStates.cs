@@ -52,6 +52,16 @@ public class ControlStates
     /// however the field came to be edited.</summary>
     public Element? EditingAt { get; init; }
 
+    /// <summary>Whether the entry under edit is composing: text the platform has not committed yet, which the field shows.
+    /// Its control is populated by it (#3010), as a browser's <c>:placeholder-shown</c> is false during a composition.</summary>
+    public bool EditingComposes { get; init; }
+
+    /// <summary>True while the subtree of a POPULATED <see cref="Primitives.Control"/> is walked: one that says so
+    /// (<see cref="Primitives.Control.Populated"/>), or one that says nothing and holds an entry with text, in no control
+    /// nested in it (#3010). Its boxes show their <c>Populated</c> diff. A <see cref="Pressable"/> inside is part of
+    /// it.</summary>
+    public bool InPopulatedControl { get; private set; }
+
     /// <summary>The position of the innermost <see cref="Primitives.Control"/> under a held pointer, the one a press on any
     /// part of it presses (#2602), or null while none is held.</summary>
     public Element? HeldControlAt { get; init; }
@@ -149,6 +159,8 @@ public class ControlStates
         InFocusedControl = !disabled && (node is Control ? at is not null && HoldsFocus(at) : IsFocused(at, node));
         // The hover is the control's too (#614): its own place in the host's hover chain.
         ControlHovered = !disabled && IsHovered(at, node);
+        // Whether its entries hold text, a disabled control's too: its theme dims what it shows (#3010).
+        if (node is Control several) InPopulatedControl = several.Populated ?? (at is not null && HoldsText(at));
         return before;
     }
 
@@ -172,6 +184,7 @@ public class ControlStates
         ControlHovered = before.ControlHovered;
         InControl = before.InControl;
         InDisabledControl = before.InDisabledControl;
+        InPopulatedControl = before.InPopulatedControl;
     }
 
     /// <summary>
@@ -185,6 +198,7 @@ public class ControlStates
     /// <param name="at">The box's position, what the host's hover chain names.</param>
     public ActiveStates Of(in BoxStyle style, VisualNode box, Element? at) => new(
         InScrolledHeader && style.Scrolled is { IsEmpty: false } scrolled ? scrolled : null,
+        InPopulatedControl && style.Populated is { IsEmpty: false } populated ? populated : null,
         style.Hover is { IsEmpty: false } hover
             && ((ControlHovered ?? IsHovered(at, box)) || (Simulated & SimulatedState.Hovered) != 0) ? hover : null,
         style.Focus is { IsEmpty: false } focus && !InDisabledControl
@@ -205,6 +219,21 @@ public class ControlStates
         return held;
     }
 
+    // Whether an entry inside this control's position, and in no control nested in it, shows text: what its position keeps,
+    // or the composition in flight in the one under edit (#3010).
+    private bool HoldsText(Element control)
+    {
+        var held = false;
+        control.VisitChildren(child =>
+        {
+            if (held || child.Configuration is Control) return;
+            held = child.Configuration is TextEntry entry
+                ? FieldText.Of(child, entry).Length > 0 || (EditingComposes && ReferenceEquals(child, EditingAt))
+                : HoldsText(child);
+        });
+        return held;
+    }
+
     private ControlScope Scope =>
-        new(Simulated, InPressedControl, InFocusedControl, ControlHovered, InControl, InDisabledControl);
+        new(Simulated, InPressedControl, InFocusedControl, ControlHovered, InControl, InDisabledControl, InPopulatedControl);
 }

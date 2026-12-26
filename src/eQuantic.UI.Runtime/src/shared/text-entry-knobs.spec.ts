@@ -65,10 +65,12 @@ describe('a text entry takes every knob as an argument', () => {
       onFocusChanged: null,
       kind: 'text',
       formatter: null,
-      role: 'bodyL',
+      role: null,
       autofocus: false,
       selectOnFocus: false,
       lines: 1,
+      drawsPlaceholder: true,
+      readOnly: false,
     });
   });
 
@@ -115,6 +117,8 @@ describe('a text entry takes every knob as an argument', () => {
       false,
       false,
       1,
+      true,
+      false,
       { key: 'search' },
     );
     expect(entry.key).toBe('search');

@@ -371,7 +371,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         // (#614); a box that states none hands down the one it was given. Its look descends beside
         // it, laid over the look around it (#1577), and is not a state's: a diff changes no look.
         var inner = style.Foreground is { } foreground ? s with { Foreground = foreground } : s;
-        var content = ContentStyle.Merge(s.Content, node.Style.Content);
+        var content = s.Node.Handed ?? ContentStyle.Merge(s.Content, node.Style.Content);
         if (!ReferenceEquals(content, s.Content)) inner = inner with { Content = content };
         if (node.Style.Clip) EmitClippedBox(style.CornerRadius, inner); else Descend(inner);
         // A border over the box, or centred on its edge or outside it, is drawn after its content and past its clip, as CSS

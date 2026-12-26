@@ -225,7 +225,7 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         if (node.Obscured) info.Password = true;
         // A field is edited, and where its caret stands is said (#2180): TalkBack reads the caret from the selection,
         // and moves it by character, word and line only in a field that says it is editable.
-        if (typedInto && !node.Disabled) info.Editable = true;
+        if (typedInto && !node.Disabled && !node.ReadOnly) info.Editable = true;
         if (stands is { } caret) info.SetTextSelection(caret.Anchor, caret.Focus);
         if (!typedInto && OperatingSystem.IsAndroidVersionAtLeast(28)) info.TooltipText = described;
 

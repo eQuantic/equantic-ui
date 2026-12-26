@@ -140,7 +140,7 @@ export type BoxConstraintsMembers = [
 
 export type BoxStyleMembers = [
     Reads<BoxStyle, 'aspectRatio' | 'backdropBlur' | 'blur' | 'border' | 'clip' | 'cornerRadius' | 'cursor' | 'elevation' | 'height' | 'maxHeight' | 'maxWidth' | 'minHeight' | 'minWidth' | 'padding' | 'width'>,
-    MayRead<BoxStyle, 'background' | 'collapsed' | 'content' | 'focus' | 'foreground' | 'hover' | 'opacity' | 'pressed' | 'scrolled' | 'shadows' | 'transform' | 'transition'>,
+    MayRead<BoxStyle, 'background' | 'collapsed' | 'content' | 'focus' | 'foreground' | 'hover' | 'opacity' | 'populated' | 'pressed' | 'scrolled' | 'shadows' | 'transform' | 'transition'>,
     Calls<BoxStyle, 'requireCollapsedBorder'>,
 ];
 
@@ -224,7 +224,7 @@ export type ComponentContextMembers = [
 ];
 
 export type ContentStyleMembers = [
-    MayRead<ContentStyle, 'align' | 'iconSize' | 'maxLines' | 'role' | 'type'>,
+    MayRead<ContentStyle, 'align' | 'caret' | 'iconSize' | 'maxLines' | 'role' | 'type'>,
     Calls<typeof ContentStyle, 'merge'>,
 ];
 
@@ -240,7 +240,7 @@ export type ContextTargetMembers = [
 
 export type ControlMembers = [
     Reads<Control, 'child' | 'disabled' | 'gridSpan' | 'nodeKind'>,
-    MayRead<Control, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
+    MayRead<Control, 'alignSelf' | 'bookmark' | 'globalKey' | 'key' | 'populated'>,
 ];
 
 export type ControlsThemeMembers = [
@@ -674,13 +674,13 @@ export type OverlayMembers = [
 ];
 
 export type PartDiffMembers = [
-    MayRead<PartDiff, 'background' | 'border' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'shadows' | 'shape' | 'width'>,
+    MayRead<PartDiff, 'background' | 'border' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'role' | 'shadows' | 'shape' | 'type' | 'width'>,
     Calls<PartDiff, 'resolve'>,
     Calls<typeof PartDiff, 'merge'>,
 ];
 
 export type PartStyleMembers = [
-    MayRead<PartStyle, 'background' | 'border' | 'cornerRadius' | 'disabled' | 'elevation' | 'focus' | 'foreground' | 'height' | 'hover' | 'iconSize' | 'opacity' | 'padding' | 'pressed' | 'role' | 'shadows' | 'shape' | 'transition' | 'type' | 'width'>,
+    MayRead<PartStyle, 'background' | 'border' | 'caret' | 'cornerRadius' | 'disabled' | 'elevation' | 'focus' | 'foreground' | 'height' | 'hover' | 'iconSize' | 'opacity' | 'padding' | 'populated' | 'pressed' | 'role' | 'shadows' | 'shape' | 'transition' | 'type' | 'width'>,
     Calls<PartStyle, 'applyTo' | 'statesNothing'>,
     Calls<typeof PartStyle, 'merge'>,
 ];
@@ -977,8 +977,8 @@ export type StatusScaleMembers = [
 
 export type StyleDiffMembers = [
     Reads<StyleDiff, 'isEmpty'>,
-    MayRead<StyleDiff, 'backdropBlur' | 'background' | 'border' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'shadows' | 'transform' | 'width'>,
-    Calls<typeof StyleDiff, 'requireStatedSize'>,
+    MayRead<StyleDiff, 'backdropBlur' | 'background' | 'border' | 'cornerRadius' | 'elevation' | 'foreground' | 'height' | 'opacity' | 'shadows' | 'transform' | 'type' | 'width'>,
+    Calls<typeof StyleDiff, 'changesType' | 'requireStatedSize'>,
 ];
 
 export type TableOffsetMembers = [
@@ -1032,8 +1032,8 @@ export type TextEditingValueMembers = [
 ];
 
 export type TextEntryMembers = [
-    Reads<TextEntry, 'autofocus' | 'disabled' | 'gridSpan' | 'invalid' | 'kind' | 'lines' | 'nodeKind' | 'obscure' | 'role' | 'selectOnFocus' | 'value'>,
-    MayRead<TextEntry, 'alignSelf' | 'bookmark' | 'description' | 'formatter' | 'globalKey' | 'key' | 'label' | 'placeholder'>,
+    Reads<TextEntry, 'autofocus' | 'disabled' | 'drawsPlaceholder' | 'gridSpan' | 'invalid' | 'kind' | 'lines' | 'nodeKind' | 'obscure' | 'readOnly' | 'selectOnFocus' | 'value'>,
+    MayRead<TextEntry, 'alignSelf' | 'bookmark' | 'description' | 'formatter' | 'globalKey' | 'key' | 'label' | 'placeholder' | 'role'>,
     MayHold<TextEntry, 'onChanged' | 'onFocusChanged' | 'onSubmit'>,
 ];
 

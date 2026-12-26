@@ -63,4 +63,14 @@ public enum GlideChannel
 
     /// <summary>A box's corner radius, at its index: top left, top right, bottom right, bottom left (#2569).</summary>
     Corner,
+
+    /// <summary>The type a box hands down, gliding between its states' (#3010): the size, the line box, the tracking and
+    /// the weight, each on a track of its own.</summary>
+    TypeSize,
+
+    TypeLineHeight,
+
+    TypeTracking,
+
+    TypeWeight,
 }

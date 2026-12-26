@@ -23,6 +23,8 @@ export class ContentStyle implements ContentStyleValue, Settled {
   align?: TextAlignmentValue | null;
   /** The size an icon that names none takes, on the §07 whitelist (16, 20, 24 or 32). */
   iconSize?: number | null;
+  /** The colour of the caret of an entry inside (C# `ContentStyle.Caret`, #3010). */
+  caret?: ContentStyleValue['caret'];
 
   constructor(config?: ContentStyleValue) {
     if (config) initialize(this, config);
@@ -53,6 +55,7 @@ export class ContentStyle implements ContentStyleValue, Settled {
       maxLines: over.maxLines ?? under.maxLines,
       align: over.align ?? under.align,
       iconSize: over.iconSize ?? under.iconSize,
+      caret: over.caret ?? under.caret,
     });
   }
 }

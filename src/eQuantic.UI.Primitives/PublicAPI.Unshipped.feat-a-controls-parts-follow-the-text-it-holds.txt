@@ -1,0 +1,32 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.TextEntry.Role.get -> eQuantic.UI.Primitives.TypeRole
+*REMOVED*eQuantic.UI.Primitives.TextEntry.TextEntry(string! value, System.Action<string!>? onChanged = null, string? label = null, string? placeholder = null, bool disabled = false, bool obscure = false, string? description = null, bool invalid = false, System.Action? onSubmit = null, System.Action<bool>? onFocusChanged = null, eQuantic.UI.Primitives.TextEntryKind kind = eQuantic.UI.Primitives.TextEntryKind.Text, eQuantic.UI.Primitives.ITextInputFormatter? formatter = null, eQuantic.UI.Primitives.TypeRole role = eQuantic.UI.Primitives.TypeRole.BodyL, bool autofocus = false, bool selectOnFocus = false, int lines = 1) -> void
+*REMOVED*static eQuantic.UI.Primitives.EffectiveTypeStyle.Resolve(this eQuantic.UI.Primitives.TextEntry! entry, eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.IAppTheme! faces) -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Primitives.BoxStyle.Populated.get -> eQuantic.UI.Primitives.StyleDiff?
+eQuantic.UI.Primitives.BoxStyle.Populated.init -> void
+eQuantic.UI.Primitives.ContentStyle.Caret.get -> eQuantic.UI.Primitives.ColorToken?
+eQuantic.UI.Primitives.ContentStyle.Caret.init -> void
+eQuantic.UI.Primitives.Control.Control(eQuantic.UI.Primitives.VisualNode! child, bool disabled = false, bool? populated = null) -> void
+eQuantic.UI.Primitives.Control.Populated.get -> bool?
+eQuantic.UI.Primitives.Control.Populated.init -> void
+eQuantic.UI.Primitives.StyleDiff.Type.get -> eQuantic.UI.Primitives.TypeStyle?
+eQuantic.UI.Primitives.StyleDiff.Type.init -> void
+eQuantic.UI.Primitives.TextEntry.DrawsPlaceholder.get -> bool
+eQuantic.UI.Primitives.TextEntry.ReadOnly.get -> bool
+eQuantic.UI.Primitives.TextEntry.Under(eQuantic.UI.Primitives.ContentStyle? around) -> eQuantic.UI.Primitives.TextLook
+eQuantic.UI.Primitives.TextEntry.TextEntry(string! value, System.Action<string!>? onChanged = null, string? label = null, string? placeholder = null, bool disabled = false, bool obscure = false, string? description = null, bool invalid = false, System.Action? onSubmit = null, System.Action<bool>? onFocusChanged = null, eQuantic.UI.Primitives.TextEntryKind kind = eQuantic.UI.Primitives.TextEntryKind.Text, eQuantic.UI.Primitives.ITextInputFormatter? formatter = null, eQuantic.UI.Primitives.TypeRole? role = null, bool autofocus = false, bool selectOnFocus = false, int lines = 1, bool drawsPlaceholder = true, bool readOnly = false) -> void
+eQuantic.UI.Primitives.TextEntry.Role.get -> eQuantic.UI.Primitives.TypeRole?
+static eQuantic.UI.Primitives.EffectiveTypeStyle.Resolve(this eQuantic.UI.Primitives.TextEntry! entry, eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.IAppTheme! faces, eQuantic.UI.Primitives.ContentStyle? around) -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Primitives.PartDiff.Role.get -> eQuantic.UI.Primitives.TypeRole?
+eQuantic.UI.Primitives.PartDiff.Role.init -> void
+eQuantic.UI.Primitives.PartDiff.Type.get -> eQuantic.UI.Primitives.TypeStyle?
+eQuantic.UI.Primitives.PartDiff.Type.init -> void
+eQuantic.UI.Primitives.PartStyle.Populated.get -> eQuantic.UI.Primitives.PartDiff?
+eQuantic.UI.Primitives.PartStyle.Populated.init -> void
+eQuantic.UI.Primitives.PartStyle.Caret.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.PartStyle.Caret.init -> void
+static eQuantic.UI.Primitives.StyleDiff.ChangesType(in eQuantic.UI.Primitives.BoxStyle style) -> bool
+eQuantic.UI.Primitives.SemanticNode.Deconstruct(out eQuantic.UI.Primitives.SemanticRole Role, out int Id, out eQuantic.UI.Primitives.Rect Bounds, out string! Label, out string? Value, out bool Disabled, out eQuantic.UI.Primitives.SemanticCheck? Checked, out bool? Expanded, out bool Current, out bool? Selected, out int HeadingLevel, out eQuantic.UI.Primitives.LiveRegionUrgency? Live, out eQuantic.UI.Primitives.RangeValue? Range, out eQuantic.UI.Primitives.TableRange? Place, out eQuantic.UI.Primitives.TableRange? Extent, out eQuantic.UI.Primitives.TreePlace? TreePlace, out bool Invalid, out string? Description, out eQuantic.UI.Primitives.TextSelection? Selection, out bool Obscured, out eQuantic.UI.Primitives.WholeReading? Whole, out bool ReadOnly) -> void
+eQuantic.UI.Primitives.SemanticNode.SemanticNode(eQuantic.UI.Primitives.SemanticRole Role, int Id, eQuantic.UI.Primitives.Rect Bounds, string! Label, string? Value, bool Disabled, eQuantic.UI.Primitives.SemanticCheck? Checked = null, bool? Expanded = null, bool Current = false, bool? Selected = null, int HeadingLevel = 0, eQuantic.UI.Primitives.LiveRegionUrgency? Live = null, eQuantic.UI.Primitives.RangeValue? Range = null, eQuantic.UI.Primitives.TableRange? Place = null, eQuantic.UI.Primitives.TableRange? Extent = null, eQuantic.UI.Primitives.TreePlace? TreePlace = null, bool Invalid = false, string? Description = null, eQuantic.UI.Primitives.TextSelection? Selection = null, bool Obscured = false, eQuantic.UI.Primitives.WholeReading? Whole = null, bool ReadOnly = false) -> void
+eQuantic.UI.Primitives.SemanticNode.ReadOnly.get -> bool
+eQuantic.UI.Primitives.SemanticNode.ReadOnly.init -> void

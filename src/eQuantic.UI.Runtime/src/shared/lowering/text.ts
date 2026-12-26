@@ -15,8 +15,9 @@ import { writtenDestination } from '../../utils/link-scheme';
 import { declareFamily } from '../face-declarations';
 import { MONO_STACK, SANS_STACK } from '../face-stacks';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { backgroundEntries, element, prependClass, textControlOf, transitionValue, type StyleEntries } from './styles';
+import { backgroundEntries, element, prependClass, textControlOf, transitionValue, typeEntries, type StyleEntries } from './styles';
 import { warmsOnHover } from './interaction';
+import { walkState } from './walk';
 
 /**
  * The paragraph as PLAIN text: its content, or the runs joined — the C# `Text.PlainContent` twin.
@@ -64,6 +65,12 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
   // C# twin: >1 line IS a textarea — its value is CONTENT, not an attribute.
   const lines = node.lines ?? 1;
   const multiline = lines > 1;
+  // What it names, else what the boxes above hand down, as a text's (C# `TextEntry.Under`, #3010). Under a box whose
+  // states change the type, it inherits it.
+  const inherits = walkState.typeInherited && node.role == null;
+  const role = node.role ?? context.content?.role ?? 'bodyL';
+  const handed = !inherits && node.role == null ? context.content?.type : null;
+  const quiet = node.drawsPlaceholder === false && node.placeholder != null;
   const input = element(multiline ? 'textarea' : 'input', {
     // A field takes the keyboard and the pointer, and says so: `none` inherits, and any row above
     // it may now be transparent.
@@ -72,10 +79,14 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
     padding: '0',
     background: 'none',
     border: 'none',
-    color: tokenValue(context.textPrimary),
+    // The ink handed down, as a text takes it (C# twin, #3010).
+    color: 'inherit',
     ...(multiline ? { resize: 'vertical' } : {}),
+    ...(handed ? typeEntries(handed) : {}),
+    ...(handed && isWellFormedFace(handed.family?.name) ? { 'font-family': faceStack(handed.family!.name, handed.mono === true) } : {}),
   });
-  prependClass(input, `eq-entry eq-type-${node.role.toLowerCase()}`);
+  const type = `eq-entry eq-type-${inherits ? 'inherit' : role.toLowerCase()}`;
+  prependClass(input, quiet ? `${type} eq-quiet-placeholder` : type);
   if (multiline) {
     input.attributes['rows'] = String(lines);
     if (node.value.length > 0) input.children = [textLeaf(node.value)];
@@ -85,7 +96,11 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
     input.attributes['value'] = node.value;
     writeKind(input, kind, node.obscure === true);
   }
+  // Inside a Control every entry writes a placeholder, a space where it has none, which the control's populated rule
+  // reads (C# twin, #3010).
   if (node.placeholder != null) input.attributes['placeholder'] = node.placeholder;
+  else if (walkState.controlDepth > 0) input.attributes['placeholder'] = ' ';
+  if (node.readOnly === true) input.attributes['readonly'] = '';
   // The accessible NAME — a placeholder vanishes under text, so it never substitutes for one.
   if (node.label) input.attributes['aria-label'] = node.label;
   // C# twin: the attribute marks intent; the client also FOCUSES on mount — a dialog opened later
@@ -105,7 +120,7 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
   if (node.disabled === true) {
     input.attributes['disabled'] = '';
   } else {
-    const onChanged = node.onChanged;
+    const onChanged = node.readOnly === true ? null : node.onChanged;
     if (onChanged) {
       // The reconciler's input/change convention: the wrapper extracts the element value and calls
       // the handler with it — exactly the C# Action<string> shape.
@@ -213,6 +228,8 @@ function underContent(text: TextNode, around: ContentStyleValue | null | undefin
 export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
   // From here on `text` is the paragraph as drawn, and `held` the one the tree holds.
   const text = underContent(held, context.content);
+  // Under a box whose states change the type, a text that states none inherits it (C# twin, #3010).
+  const inherits = walkState.typeInherited && held.role == null && held.styleOverride == null;
   // A family the node names that ships files is declared in the document the first time text is set
   // in it (#1056), as the server declares it in the head of a page it renders.
   if (isWellFormedFace(text.styleOverride?.family?.name)) declareFamily(text.styleOverride!.family);
@@ -289,7 +306,7 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
   }
 
   // System table override (e.g. Button labels) — inline styles beat the role class.
-  if (text.styleOverride) {
+  if (!inherits && text.styleOverride) {
     const override = text.styleOverride;
     // A size that follows the window is a `clamp()` and its line box a ratio (#652, C# twin).
     style['font-size'] = fontSize(override);
@@ -348,7 +365,7 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
   const level = text.headingLevel;
   const heading = typeof level === 'number' && Number.isInteger(level) && level >= 1 && level <= 6;
   const node = element(heading ? `h${level}` : 'span', style, children);
-  prependClass(node, `eq-type-${text.role.toLowerCase()}`);
+  prependClass(node, inherits ? 'eq-type-inherit' : `eq-type-${text.role.toLowerCase()}`);
   // Drawn and never read, unless a run of it links somewhere (C# twin).
   if (text.excludeFromSemantics && !text.spans?.some((run) => run.destination))
     node.attributes['aria-hidden'] = 'true';

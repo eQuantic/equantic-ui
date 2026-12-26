@@ -66,7 +66,7 @@ internal sealed partial class SemanticsVisitor
             IdOf(laidOut), laidOut.Bounds, NameOf(laidOut, node.Label) ?? node.Placeholder ?? "",
             node.Obscure ? new string('\u2022', text.Length) : text, node.Disabled, Expanded: listbox?.Open,
             Invalid: node.Invalid,
-            Description: DescriptionOf(laidOut, node.Description), Obscured: node.Obscure));
+            Description: DescriptionOf(laidOut, node.Description), Obscured: node.Obscure, ReadOnly: node.ReadOnly));
     }
 
     /// <summary>The <see cref="Anchored"/> whose listbox this text control is the field of, or null: the nearest

@@ -389,6 +389,14 @@ public static class TokenCss
             ? TransitionExcept(spec with { Channels = StyleChannels.Size }, Corners)
             : null;
 
+    /// <summary>The type's four properties, or null where the spec does not name <see cref="StyleChannels.Size"/>: what a
+    /// box whose states change the type it hands down glides beside its sizes (#3010). The TypeScript twin is
+    /// <c>typeTransition</c>.</summary>
+    internal static string? TypeTransition(TransitionSpec spec) =>
+        spec.Channels.HasFlag(StyleChannels.Size)
+            ? string.Join(", ", new[] { "font-size", "line-height", "letter-spacing", "font-weight" }.Select(p => $"{p} {Timing(spec)}"))
+            : null;
+
     private static readonly FrozenSet<string> Corners = FrozenSet.ToFrozenSet(["border-radius"], StringComparer.Ordinal);
 
     private static string Timing(TransitionSpec spec) =>

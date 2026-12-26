@@ -15,7 +15,7 @@ export function CodeGoToView$build(context: BuildContext, editor: CodeEditorCont
     let listed = (goTo.mode === 'symbol' || places) && $eq.collections.count(goTo.entries) > 0;
     let field = new TextEntry(goTo.query, typed, places ? CodeGoToView$title(goTo, $eq.collections.count(goTo.places)) : SdkStrings.goTo, places ? SdkStrings.filterPlaces : SdkStrings.goToStart, false, false, null, false, accept, (focused: boolean) => {
         if (!focused) dismiss();
-    }, 'text', null, 'bodyL', true);
+    }, 'text', null, null, true);
     let panel = listed ? CodeGoToView$list(theme, metrics, goTo, width, top, pick) : CodeGoToView$said(theme, metrics, CodeGoToView$saying(editor));
     let coated = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, border: new Border(1, theme.border), cornerRadius: new CornerRadii(theme.shape('medium')), padding: EdgeInsets.symmetric(8, 4), elevation: 2 }), field);
     return new Box(new BoxStyle({ width: width }), new Anchored(coated, panel, 'bottomStart', null, 4, true, null, true, false, listed ? 'listbox' : 'none', listed ? goTo.selected - top | 0 : -1));

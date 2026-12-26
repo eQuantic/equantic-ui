@@ -80,6 +80,13 @@ public sealed record PartStyle
     /// <summary>What a press on the part's control changes.</summary>
     public PartDiff? Pressed { get; init; }
 
+    /// <summary>What a populated control changes (<see cref="BoxStyle.Populated"/>): a label that rises once its field
+    /// holds text (#3010). A disabled control still shows it, in the disabled condition's colours.</summary>
+    public PartDiff? Populated { get; init; }
+
+    /// <summary>The colour of the caret of an entry inside the part (<see cref="ContentStyle.Caret"/>).</summary>
+    public ThemeColor? Caret { get; init; }
+
     /// <summary>
     /// What the disabled condition changes. A condition, not a state the part is in: a disabled control has no hover, no
     /// focus and no press, so this is laid over the look at rest and the three are left out. A look that states none is
@@ -120,10 +127,12 @@ public sealed record PartStyle
             // style cut for the role under it.
             Type = over.Type ?? (over.Role is null ? under.Type : null),
             IconSize = over.IconSize ?? under.IconSize,
+            Caret = over.Caret ?? under.Caret,
             Transition = over.Transition ?? under.Transition,
             Hover = PartDiff.Merge(under.Hover, over.Hover),
             Focus = PartDiff.Merge(under.Focus, over.Focus),
             Pressed = PartDiff.Merge(under.Pressed, over.Pressed),
+            Populated = PartDiff.Merge(under.Populated, over.Populated),
             Disabled = PartDiff.Merge(under.Disabled, over.Disabled),
         };
 
@@ -178,9 +187,12 @@ public sealed record PartStyle
         }
 
         var corners = cornerRadius ?? (shape is { } step ? new CornerRadii(theme.Shape(step)) : box.CornerRadius);
-        var content = Role is null && Type is null && IconSize is null
+        var content = Role is null && Type is null && IconSize is null && Caret is null
             ? box.Content
-            : ContentStyle.Merge(box.Content, new ContentStyle { Role = Role, Type = Type, IconSize = IconSize });
+            : ContentStyle.Merge(box.Content, new ContentStyle
+            {
+                Role = Role, Type = Type, IconSize = IconSize, Caret = Caret?.Resolve(theme, variant),
+            });
         return box with
         {
             Padding = Padding ?? box.Padding,
@@ -198,6 +210,35 @@ public sealed record PartStyle
             Hover = disabled ? box.Hover : Applied(Hover, box.Hover, theme, variant),
             Focus = disabled ? box.Focus : Applied(Focus, box.Focus, theme, variant),
             Pressed = disabled ? box.Pressed : Applied(Pressed, box.Pressed, theme, variant),
+            // A condition of the field's text and not an interaction, so a disabled control shows it too.
+            Populated = Applied(disabled ? Dimmed(Populated, theme) : Populated, box.Populated, theme, variant),
+        };
+    }
+
+    /// <summary>
+    /// The populated diff as a disabled control shows it: the diff lies over the resting look, so a colour it states would
+    /// undo the disabled one. A member the disabled condition states is the condition's; where the look states no condition,
+    /// its colours are dimmed as the look's are.
+    /// </summary>
+    private PartDiff? Dimmed(PartDiff? populated, IAppTheme theme)
+    {
+        if (populated is null) return null;
+        if (Disabled is { } stated)
+            return populated with
+            {
+                Background = populated.Background is null ? null : stated.Background ?? populated.Background,
+                Foreground = populated.Foreground is null ? null : stated.Foreground ?? populated.Foreground,
+                Border = populated.Border is null ? null : stated.Border ?? populated.Border,
+                Elevation = populated.Elevation is null ? null : stated.Elevation ?? populated.Elevation,
+                Opacity = populated.Opacity is null ? null : stated.Opacity ?? populated.Opacity,
+                Shadows = populated.Shadows is null ? null : stated.Shadows ?? populated.Shadows,
+            };
+        var dim = theme.DisabledOpacity;
+        return populated with
+        {
+            Background = populated.Background?.WithOpacity(dim),
+            Foreground = populated.Foreground?.WithOpacity(dim),
+            Border = populated.Border?.WithOpacity(dim),
         };
     }
 

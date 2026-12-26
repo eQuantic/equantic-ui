@@ -332,7 +332,7 @@ internal sealed partial class MeasureVisitor
     private LayoutNode MeasureTextEntry(TextEntry entry, float maxW, LayoutContext ctx, Element? at)
     {
         var result = ctx.Node(entry);
-        var style = entry.Resolve(ctx.Theme, _faces).AtWindow(ctx.WindowWidth, ctx.TypeScale);
+        var style = entry.Resolve(ctx.Theme, _faces, _content).AtWindow(ctx.WindowWidth, ctx.TypeScale);
         var text = FieldText.Of(at, entry);
         var shown = text.Length > 0 ? text : entry.Placeholder ?? string.Empty;
         var lines = Math.Max(1, entry.Lines);

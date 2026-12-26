@@ -11,7 +11,7 @@ import type { ComponentPosition } from '../element-frame';
 import type { Element as Position } from '../components/Element';
 import { noteThreshold } from '../adaptive-window';
 import { beginParts, boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
-import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_COLLAPSED, HEADER_SCROLLED, atomicDeclaration, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration, NODE_FOCUS, NODE_HOVER, NODE_PRESSED } from '../style-atomizer';
+import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_COLLAPSED, HEADER_SCROLLED, NODE_POPULATED, atomicDeclaration, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration, NODE_FOCUS, NODE_HOVER, NODE_PRESSED } from '../style-atomizer';
 import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue, ControlNode } from '../nodes';
 import { declareShortcut } from '../../dom/shortcuts';
 import { requireStatedSize } from '../stated-size';
@@ -25,7 +25,7 @@ import { LAYOUT_BOX } from '../layout-box';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, motionTransition, outlineColorTransition, paddingEntries, prependClass, px, radiusValue, rigid, shadowList, shift, sizeValue, solidColor, stateFills, textControlOf, borderSlotEntry, lentControlOf, transformValue, sizeTransition, transitionValue, type StyleEntries } from './styles';
+import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, changesType, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, motionTransition, outlineColorTransition, paddingEntries, prependClass, px, radiusValue, rigid, shadowList, shift, sizeValue, solidColor, stateFills, textControlOf, borderSlotEntry, lentControlOf, transformValue, sizeTransition, transitionValue, typeEntries, typeTransition, type StyleEntries } from './styles';
 import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
@@ -465,8 +465,11 @@ function boxTransition(style: BoxStyleValue): string | undefined {
       && !(style.collapsed && collapsedProperties(style.collapsed).has('outline-color'))
       ? outlineColorTransition(style.transition)
       : undefined;
+  // The type a state changes glides with the geometry (#3010), where the spec names it (C# twin).
+  const glided = style.transition && changesType(style) ? typeTransition(style.transition) : undefined;
+  const extra = [outline, glided].filter((list): list is string => !!list).join(', ') || undefined;
   const joined = (list: string | undefined): string | undefined =>
-    list && outline ? `${list}, ${outline}` : (list ?? outline);
+    list && extra ? `${list}, ${extra}` : (list ?? extra);
   if (!layered && !style.collapsed) return style.transition ? joined(transitionValue(style.transition)) : undefined;
 
   const left = style.collapsed ? collapsedProperties(style.collapsed) : new Set<string>();
@@ -578,6 +581,17 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     if (entries['position'] === undefined) entries['position'] = 'relative';
   }
 
+  // The colour of the caret of an entry inside, which CSS hands down (C# twin, #3010).
+  if (style.content?.caret) entries['caret-color'] = tokenValue(style.content.caret);
+  // A box whose states change the type it hands down says its resting one on itself (C# `StateRestingType`, #3010).
+  const typed = changesType(style);
+  let restingClass: string | undefined;
+  if (typed && (!walkState.typeInherited || style.content?.role != null || style.content?.type != null)) {
+    const handed = style.content ? ContentStyle.merge(context.content, style.content) : context.content;
+    if (handed?.type) Object.assign(entries, typeEntries(handed.type));
+    else restingClass = `eq-type-${(handed?.role ?? 'bodyL').toLowerCase()}`;
+  }
+
   // A SIMULATED state REPLACES the base declarations, before they are atomized. Adding a second
   // class for the same property instead would leave the winner to stylesheet insertion order —
   // every atomic class has equal specificity — and would emit a class set the C# side does not.
@@ -594,7 +608,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   if (extra) Object.assign(entries, extra);
   const result = element('div', entries);
   // border-box and a target, by the class every layout box carries (C# twin, WebLoweringVisitor.LayoutBox, #2283).
-  prependClass(result, LAYOUT_BOX);
+  prependClass(result, restingClass ? `${LAYOUT_BOX} ${restingClass}` : LAYOUT_BOX);
 
   // Inside a control the hover is the control's (C# twin, #614); a control of several nodes has families of its
   // own for all three (#2602).
@@ -605,6 +619,15 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     appendDiff(result, severalNodes ? NODE_FOCUS : CONTROL_FOCUS, focus, style);
   if (pressed && !(walkState.simulatedState & SIMULATED_PRESSED))
     appendDiff(result, severalNodes ? NODE_PRESSED : CONTROL_PRESSED, pressed, style);
+  // The control's POPULATED state (C# twin, #3010): a rule on the control, outside every one of which it never
+  // applies. A simulated state is laid over it, as over the header's scroll below.
+  if (style.populated && walkState.controlDepth > 0) {
+    let populated: StyleDiffValue = style.populated;
+    if (style.hover && walkState.simulatedState & SIMULATED_HOVERED) populated = laidOver(populated, style.hover);
+    if (focus && walkState.simulatedState & SIMULATED_FOCUSED) populated = laidOver(populated, focus);
+    if (pressed && walkState.simulatedState & SIMULATED_PRESSED) populated = laidOver(populated, pressed);
+    appendDiff(result, NODE_POPULATED + walkState.controlDepth, populated, style);
+  }
   // The HEADER's scroll (C# twin, #1769): a rule on the nearest header's attribute, which the
   // controller sets, so a header with no scrolled style of its own is tracked as soon as a box asks.
   // A simulated state was written into the resting declarations, which the scrolled rule outweighs,
@@ -634,7 +657,15 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   if (box.child) {
     // This box's look laid over the one around it, for what it holds (C# twin, #1577).
     const inside = style.content ? { ...context, content: ContentStyle.merge(context.content, style.content) } : context;
-    const child = lowerNode(box.child, inside, null, path + '/0');
+    const inherited = walkState.typeInherited;
+    if (typed) walkState.typeInherited = true;
+    else if (style.content?.role != null || style.content?.type != null) walkState.typeInherited = false;
+    let child: HtmlNode | null;
+    try {
+      child = lowerNode(box.child, inside, null, path + '/0');
+    } finally {
+      walkState.typeInherited = inherited;
+    }
     if (child) {
       // A box with a DECIDED height hands it to an auto-sized CONTAINER child — the C# twin, and
       // the web half of the layout engine's block stretch. `100%` rather than a number so CSS

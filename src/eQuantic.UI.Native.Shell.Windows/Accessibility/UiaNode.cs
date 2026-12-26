@@ -90,7 +90,7 @@ internal readonly record struct UiaNode(SemanticNode Node)
     /// a separate question, and not offered yet (<c>SetValue</c> answers that it is not supported): a reader
     /// types into a field as a person does, through the keyboard, once <c>SetFocus</c> has landed in it.
     /// </summary>
-    public bool ValueIsReadOnly => !IsField || Node.Disabled;
+    public bool ValueIsReadOnly => !IsField || Node.Disabled || Node.ReadOnly;
 
     /// <summary>Whether <see cref="UiaPattern.RangeValue"/> refuses a new value: a range nothing adjusts (a
     /// progress bar), or one that is disabled.</summary>

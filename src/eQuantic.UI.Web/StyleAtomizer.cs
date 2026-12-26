@@ -385,6 +385,48 @@ public sealed class StyleSink
     /// TypeScript twin is <c>DISABLED_CONTROL_MARKER</c>.</summary>
     internal const string DisabledControlMarker = "eq-control-disabled";
 
+    /// <summary>
+    /// The family of the POPULATED diff of a box whose control is a <see cref="Primitives.Control"/> (#3010), written with
+    /// the control's depth, the count of <c>Control</c>s above the box: <c>node-populated-1</c> in a field, a two in a
+    /// control nested in another.
+    /// </summary>
+    internal const string NodePopulated = "node-populated-";
+
+    /// <summary>The class of a control that says it is populated (<see cref="Primitives.Control.Populated"/>). Hyphenated
+    /// and longer than any hash. The TypeScript twin is <c>POPULATED_MARKER</c>.</summary>
+    internal const string PopulatedMarker = "eq-populated";
+
+    /// <summary>The class of a control that says it is NOT populated, whatever its entries hold.</summary>
+    internal const string UnpopulatedMarker = "eq-unpopulated";
+
+    /// <summary>What an entry that shows a value matches: it shows no placeholder, or the browser filled it in (measured,
+    /// #3010). Every entry inside a control writes a placeholder, a space when it has none, or an empty one would
+    /// match.</summary>
+    private const string ShownValue = ":is(input, textarea):is(:not(:placeholder-shown), :autofill)";
+
+    /// <summary>The classes of a <see cref="Primitives.Control"/>'s host: its marker, its depth where it is nested in
+    /// another, and what it says about being populated. The TypeScript twin is <c>controlClasses</c>.</summary>
+    internal static string ControlClasses(bool disabled, int depth, bool? populated)
+    {
+        var classes = disabled ? DisabledControlMarker : ControlMarker;
+        if (depth > 1) classes += $" {ControlMarker}-{depth.ToString(CultureInfo.InvariantCulture)}";
+        if (populated is { } stated) classes += stated ? $" {PopulatedMarker}" : $" {UnpopulatedMarker}";
+        return classes;
+    }
+
+    /// <summary>
+    /// The control at <paramref name="depth"/> that is populated: one that says so, or that holds an entry showing a value
+    /// and says nothing. An entry is the control's own when no control nested in it holds it, which is an entry that
+    /// <paramref name="depth"/> + 1 controls do not stand above: CSS has no "not inside a nearer control" of its anchor, so
+    /// the depth is said. A nested control carries it as a class; a control that is not nested needs none.
+    /// </summary>
+    internal static string PopulatedControl(int depth)
+    {
+        var host = depth == 1 ? AnyControl : $".{ControlMarker}-{depth.ToString(CultureInfo.InvariantCulture)}";
+        var deeper = string.Join(' ', Enumerable.Repeat(AnyControl, depth + 1));
+        return $"{host}:is(.{PopulatedMarker}, :not(.{UnpopulatedMarker}):has({ShownValue}:not({deeper} *)))";
+    }
+
     /// <summary>A <see cref="Primitives.Control"/>'s host, enabled or not: where the control around it stops.</summary>
     private const string AnyControl = $":is(.{ControlMarker}, .{DisabledControlMarker})";
 
@@ -440,6 +482,11 @@ public sealed class StyleSink
     /// </summary>
     internal static string StateSelector(string family, string className) => family switch
     {
+        // (0,1,3): over the header's scroll (0,1,1) and collapse (0,1,2), under the control's hover (0,2,0), focus and
+        // press. The control rides in a :where(); the :not() names no element and gives the third type's weight.
+        _ when family.StartsWith(NodePopulated, StringComparison.Ordinal) =>
+            $"html body :where({PopulatedControl(int.Parse(family.AsSpan(NodePopulated.Length), CultureInfo.InvariantCulture))}) "
+            + $".{className}:not(eq-none)",
         // (0,2,0), the weight of the box's own :hover it stands for: the control's part rides in a
         // :where(), which weighs nothing, and the class written twice gives the second class. A
         // pointer over a nested control is over this one too, as :hover rises through ancestors,
