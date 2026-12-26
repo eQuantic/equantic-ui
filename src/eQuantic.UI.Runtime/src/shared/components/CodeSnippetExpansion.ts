@@ -117,21 +117,17 @@ export class CodeSnippetExpansion {
                 continue;
             }
             let index = this.indexOf(part);
-            if (index >= 0) text.append(this.defaultOf(index)); else { let value: any; let nested!: CodeSnippetPart[] | null; if ((value = ($o => (nested = $o.nested, $o.$))(this.variableText(part))) != null) text.append(value); else if (!(nested == null)) text.append(this.plain(nested)); }
+            if (index >= 0) text.append(this.defaultOf(index)); else { let value: any; let nested!: CodeSnippetPart[] | null; if ((value = this.variableText(part, { get v() { return nested; }, set v($v) { nested = $v; } })) != null) text.append(value); else if (!(nested == null)) text.append(this.plain(nested)); }
         }
         return text.toString();
     }
 
-    variableText(part: CodeSnippetPart) {
-        let nested!: CodeSnippetPart[] | null;
-        const $r = (() => {
-            nested = null;
-            let value = this._variable(part.text) ?? '';
-            if (value.length > 0) return value;
-            nested = part.children;
-            return null;
-        })();
-        return { $: $r, nested };
+    variableText(part: CodeSnippetPart, nested: { v: CodeSnippetPart[] | null }) {
+        nested.v = null;
+        let value = this._variable(part.text) ?? '';
+        if (value.length > 0) return value;
+        nested.v = part.children;
+        return null;
     }
 
     write(parts: CodeSnippetPart[]) {
@@ -143,7 +139,7 @@ export class CodeSnippetExpansion {
             let index = this.indexOf(part);
             if (index < 0) {
                 let value: any; let nested!: CodeSnippetPart[] | null; 
-                if ((value = ($o => (nested = $o.nested, $o.$))(this.variableText(part))) != null) this.append(value); else if (!(nested == null)) this.write(nested);
+                if ((value = this.variableText(part, { get v() { return nested; }, set v($v) { nested = $v; } })) != null) this.append(value); else if (!(nested == null)) this.write(nested);
                 continue;
             }
             let start = this.end;

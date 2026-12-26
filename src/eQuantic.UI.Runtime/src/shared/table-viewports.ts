@@ -16,7 +16,7 @@
  * from where the viewport starts.
  */
 
-import { placePanelsIn } from '../dom/anchor-inset';
+import { placePanelsIn } from '../dom/anchor-panels';
 import { joinGestureArena, type ArenaMembership } from '../dom/arena-membership';
 import { clickGuards, type ClickGuards } from '../dom/click-guard';
 import { pointIn } from '../dom/point-in';

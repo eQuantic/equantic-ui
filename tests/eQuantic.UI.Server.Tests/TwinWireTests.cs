@@ -194,8 +194,8 @@ public sealed class TwinWireTests : IDisposable
         Of("things").Should().Be($"[{Full}]");
         Of("named").Should().Be($"""[["a",{Full}]]""");
         Of("inside").Should().Be(Full, "eqc describes no member the serializer only writes because it is told to");
-        Of("other").Should().Be(Full, "the browser finds a member by its own name, and takes this one for none of the twin's");
-        Of("sum").Should().Be("7", "it is no member of the twin's under this name either, so nothing says it is not read");
+        Of("renamed").Should().Be(Lean, "a name for JSON of the app's own is no name on the wire, so the browser finds the member by its own");
+        written.RootElement.EnumerateObject().Select(member => member.Name).Should().NotContain(["other", "sum", "computed"], "the twin computes it, whatever JSON calls it");
         Of("table").Should().Be("null");
     }
 
@@ -219,10 +219,18 @@ public sealed class TwinWireTests : IDisposable
     public void AValueWrittenAnotherWay_CrossesAsItDid()
     {
         Declared<Animal>(new Cat("tom")).Should().Be("""{"$type":"cat","name":"tom","length":3}""", "it is written by the type it is at run time");
-        Declared(new Open(2)).Should().Be("""{"qty":2,"twice":4}""");
         Declared(new Written(2)).Should().Be("""{"qty":"2","twice":"4"}""");
         Declared(new Basket("b")).Should().Be($"[{Lean}]", "a record that enumerates is the array of its rows, and those are rebuilt");
         Declared(new Unlisted(2)).Should().Be("""{"qty":2,"twice":4}""");
+    }
+
+    [Fact]
+    public void AValueWithExtensionData_IsRebuiltLikeAnyOther()
+    {
+        using var one = JsonDocument.Parse("1");
+
+        Declared(new Open(2) { More = new() { ["twice"] = one.RootElement } }).Should().Be("""{"qty":2,"more":[["twice",1]]}""");
+        Declared(new Open(2)).Should().Be("""{"qty":2,"more":null}""");
     }
 
     [Fact]

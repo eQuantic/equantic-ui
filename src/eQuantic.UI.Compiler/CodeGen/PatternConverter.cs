@@ -299,8 +299,7 @@ public static class PatternConverter
     /// How a positional pattern reads its part <c>i</c>, and, for a pattern that goes through a
     /// <c>Deconstruct</c> the app wrote, the test that calls it. Such a <c>Deconstruct</c> is CALLED, as
     /// a deconstruction calls it (<see cref="Strategies.DeconstructionPattern"/>), the one the bound
-    /// tree names: its outs come back as the object every method with outs returns, each under its
-    /// parameter's name. Read off the value by those names instead, one that computes a part read
+    /// tree names, and answers an object that holds each part under its parameter's name. Read off the value by those names instead, one that computes a part read
     /// nothing, and one whose out is named after a field that moved a case apart from a property
     /// (#396) read the property: <c>new Point(1, 2) is (1, 2)</c> was false where .NET says true. What
     /// it hands back is held where the pattern-matching operation keeps it (<see cref="MatchParts"/>),

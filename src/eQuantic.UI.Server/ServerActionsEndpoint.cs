@@ -51,8 +51,10 @@ internal sealed class ServerActionsEndpoint
     public const string Path = "/api/_equantic/actions";
 
     /// <summary>
-    /// How an action's arguments are read: as the wire writes them, an <see cref="Primitives.UploadedFile"/>
-    /// refused anywhere but as an action's own parameter (<see cref="UploadedFileArgumentConverter"/>).
+    /// How an action's arguments are read: as the wire writes them, in whatever case a client of the app's own writes a
+    /// name, unless the case is what tells two members apart (<see cref="Json.CaseApartArgumentConverter"/>), and an
+    /// <see cref="Primitives.UploadedFile"/> refused anywhere but as an action's own parameter
+    /// (<see cref="UploadedFileArgumentConverter"/>).
     /// </summary>
     internal static readonly JsonSerializerOptions ArgumentOptions = ReadingArguments();
 
@@ -62,10 +64,15 @@ internal sealed class ServerActionsEndpoint
     {
         var options = new JsonSerializerOptions(Json.EqJson.Options)
         {
+            PropertyNameCaseInsensitive = true,
             Converters = { new UploadedFileArgumentConverter() },
-            TypeInfoResolver = Json.EqJson.Options.TypeInfoResolver!.WithAddedModifier(Json.EqJson.RefuseATileWithNoSize),
+            TypeInfoResolver = Json.EqJson.Options.TypeInfoResolver!
+                .WithAddedModifier(Json.EqJson.RefuseATileWithNoSize)
+                .WithAddedModifier(Json.CaseApartArgumentConverter.TakeDiscriminators),
         };
+        // The first converter that takes a type reads it, and a fill has readers of its own.
         foreach (var reader in Json.EqJson.ArgumentReaders()) options.Converters.Add(reader);
+        options.Converters.Add(new Json.CaseApartArgumentConverter());
         return options;
     }
 
