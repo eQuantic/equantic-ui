@@ -4,7 +4,7 @@
 <button role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-label="Choose a time" class="eq-pressable eq-press eq-akjizx">
 <div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-cl6mtg eq-hw1jqi eq-st8mxi">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<svg class="eq-16x7aca eq-96qelu eq-i95eb9 eq-lgp7n6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-96qelu eq-i95eb9 eq-lgp7n6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8m.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z">
 </path>
 </svg>
@@ -13,7 +13,7 @@
 <div aria-hidden="true" class="eq-168ghzj">
 </div>
 </div>
-<svg class="eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
@@ -75,7 +75,7 @@ TimePicker 0 0 480x40
 <button role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-label="Choose a time" class="eq-pressable eq-press eq-akjizx">
 <div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-1su9m49 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-hw1jqi eq-st8mxi">
 <div class="eq-box eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<svg class="eq-16x7aca eq-96qelu eq-i95eb9 eq-lgp7n6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-16x7aca eq-96qelu eq-i95eb9 eq-lgp7n6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8m.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z">
 </path>
 </svg>
@@ -84,7 +84,7 @@ TimePicker 0 0 480x40
 <div aria-hidden="true" class="eq-168ghzj">
 </div>
 </div>
-<svg class="eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<svg class="eq-ink eq-115fhry eq-16x7aca eq-19vml7g eq-1or4gpz" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="m16.59 8.59-4.59 4.58-4.59-4.58L6 10l6 6 6-6z">
 </path>
 </svg>
