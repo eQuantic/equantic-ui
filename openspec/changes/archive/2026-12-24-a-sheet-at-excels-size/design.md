@@ -30,6 +30,11 @@ not shrink by its undo, so the size is recorded and never derived. It is recorde
 last line makes the sheet longer too: with the inserts' alone, undoing a paste and the insert before it and doing both
 again put the pasted cells outside the sheet.
 
+**What a step keeps is public.** A step is data a page may load (`HostHandRule`, #2948), and what crosses is what is public,
+so a member only the engine sees is lost on the way and the browser undoes to another sheet. The sizes say nothing an app
+should not know: `Changed` hands it the step. They are null where nobody said them, since an app pushes steps of its own
+(`SheetHistory.Push`), and a size of zero there undid to a sheet of one cell.
+
 **The copy keeps the held cells and the size of the selection.** The text says less than the copy knows: whole columns
 end at the last cell in use, so the text of `A:A` is three lines where the paste has to empty a million cells. The
 sheet's own paste reads what it remembers (the held cells, then `HeldIn` of the destination for what has to be emptied),

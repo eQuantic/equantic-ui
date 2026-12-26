@@ -2466,8 +2466,8 @@ public sealed class SheetController : ISheetSurfaceModel
         using (Document.BeginStep())
         {
             Apply(edit, forward: false);
-            Document.Rows = edit.RowsBefore;
-            Document.Cols = edit.ColsBefore;
+            Document.Rows = edit.RowsBefore ?? Document.Rows;
+            Document.Cols = edit.ColsBefore ?? Document.Cols;
         }
         Restore(edit.SelectionBefore);
         Reveal();
@@ -2483,8 +2483,8 @@ public sealed class SheetController : ISheetSurfaceModel
         using (Document.BeginStep())
         {
             Apply(edit, forward: true);
-            Document.Rows = edit.RowsAfter;
-            Document.Cols = edit.ColsAfter;
+            Document.Rows = edit.RowsAfter ?? Document.Rows;
+            Document.Cols = edit.ColsAfter ?? Document.Cols;
         }
         Restore(edit.SelectionAfter);
         Reveal();

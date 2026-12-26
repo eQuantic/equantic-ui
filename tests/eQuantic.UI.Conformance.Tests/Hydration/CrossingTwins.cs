@@ -36,6 +36,7 @@ public sealed class CrossingTwins : IDisposable
             sources.Concat(generated).Concat(material.Sources).Concat(material.Usings),
             [
                 typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location, typeof(eQuantic.UI.Code.CodeEditorController).Assembly.Location,
+                typeof(eQuantic.UI.Sheet.SheetController).Assembly.Location,
                 .. material.Assembly,
             ],
             "Crossing"));

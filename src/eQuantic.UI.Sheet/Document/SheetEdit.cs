@@ -21,15 +21,16 @@ public sealed class SheetEdit
 
     /// <summary>Structure edits: the sizes that went with a deleted band or past the last line, by the line each stood at,
     /// for restore.</summary>
-    internal Dictionary<int, float> RemovedSizes { get; init; } = new();
+    public Dictionary<int, float> RemovedSizes { get; init; } = new();
 
     /// <summary>The rows and columns the sheet had before the edit and has after it, whatever its kind: an insert, a delete
     /// and a paste past the last line change them, and an undo and a redo put them back, so that a redo never writes a cell
-    /// outside the sheet.</summary>
-    internal int RowsBefore { get; init; }
-    internal int ColsBefore { get; init; }
-    internal int RowsAfter { get; set; }
-    internal int ColsAfter { get; set; }
+    /// outside the sheet. The controller fills them in for each of its own edits; null, as in one an app pushes onto the
+    /// history without them, leaves the sheet the size the step makes it.</summary>
+    public int? RowsBefore { get; init; }
+    public int? ColsBefore { get; init; }
+    public int? RowsAfter { get; set; }
+    public int? ColsAfter { get; set; }
 
     /// <summary>Resize edits: the size the line had and the size it has.</summary>
     public float OldSize { get; init; }

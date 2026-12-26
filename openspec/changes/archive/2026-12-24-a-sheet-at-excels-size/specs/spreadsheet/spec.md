@@ -11,6 +11,8 @@ sheet remembers SHALL stay, and the command SHALL answer that it did nothing. A 
 delete SHALL take the lines the sheet has from the one it names, and SHALL answer that it did nothing where there is
 none. The undo of an insert or a delete SHALL give back the sheet's lines and the sizes its lines had, the undo of a paste
 that made the sheet longer or wider SHALL give back the size it had, and a redo SHALL write no cell outside the sheet.
+What an undo step keeps for this SHALL cross with it to the browser, and the undo or the redo of a step that says no size
+of the sheet, as one an app pushes onto the history may, SHALL leave the sheet the size the step makes it.
 
 #### Scenario: A column inserted with XFD in use
 
@@ -36,6 +38,16 @@ that made the sheet longer or wider SHALL give back the size it had, and a redo 
 
 - **WHEN** a sheet of 100 rows takes an inserted row and then 50 lines pasted in row 100, both are undone and both done again
 - **THEN** the sheet has 100 rows after the undos and 149 after the redos, and holds every pasted line
+
+#### Scenario: A step the server loaded, undone in the browser
+
+- **WHEN** a page loads the step of a column deleted with its width of 150, and the browser undoes it
+- **THEN** the sheet has the column back, 150 wide
+
+#### Scenario: A step an app pushed with no size
+
+- **WHEN** an app pushes a step that changes a cell of a sheet of 100 rows by 26 columns, and it is undone and done again
+- **THEN** the sheet has 100 rows and 26 columns after each
 
 ### Requirement: A copy costs what the selection holds
 

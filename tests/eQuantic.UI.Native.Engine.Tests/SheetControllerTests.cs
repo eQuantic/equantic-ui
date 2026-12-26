@@ -279,6 +279,34 @@ public class SheetControllerTests
     }
 
     [Fact]
+    public void AnEditAnAppPushes_WithNoSizeOfTheSheet_LeavesItTheSizeTheStepMakesIt()
+    {
+        // An app's own command writes the cells and pushes its step. With a size of nothing read as a size of zero, its
+        // undo left a sheet of one cell.
+        var sheet = Sheet();
+        var cell = new CellRef(40, 3);
+        sheet.Document.SetCell(cell, "7");
+        sheet.History.Push(new SheetEdit
+        {
+            Before = [new SheetCellSnapshot(cell, "", SheetValue.Empty)],
+            After = [new SheetCellSnapshot(cell, "7", SheetValue.FromNumber(7))],
+        });
+        sheet.History.Push(new SheetEdit { Kind = SheetEditKind.InsertRows, At = 90, Count = 2 });
+
+        sheet.Undo();
+        (sheet.Document.Rows, sheet.Document.Cols).Should().Be((98, 26), "the step undone takes two rows back");
+        sheet.Undo();
+        (sheet.Document.Rows, sheet.Document.Cols).Should().Be((98, 26));
+        sheet.Document.GetCell(cell).Should().BeEmpty();
+
+        sheet.Redo();
+        (sheet.Document.Rows, sheet.Document.Cols).Should().Be((98, 26));
+        sheet.Document.GetCell(cell).Should().Be("7");
+        sheet.Redo();
+        (sheet.Document.Rows, sheet.Document.Cols).Should().Be((100, 26));
+    }
+
+    [Fact]
     public void ADelete_AndItsUndo_GiveBackTheSizesOfTheBand()
     {
         var sheet = Sheet();

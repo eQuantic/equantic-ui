@@ -1682,8 +1682,8 @@ export class SheetController {
             const $disposable = this.document.beginStep();
             try {
                 this.apply(edit, false);
-                this.document.rows = edit.rowsBefore;
-                this.document.cols = edit.colsBefore;
+                this.document.rows = edit.rowsBefore ?? this.document.rows;
+                this.document.cols = edit.colsBefore ?? this.document.cols;
             } finally {
                 if ($disposable && typeof $disposable.dispose === 'function') {
                     $disposable.dispose();
@@ -1704,8 +1704,8 @@ export class SheetController {
             const $disposable = this.document.beginStep();
             try {
                 this.apply(edit, true);
-                this.document.rows = edit.rowsAfter;
-                this.document.cols = edit.colsAfter;
+                this.document.rows = edit.rowsAfter ?? this.document.rows;
+                this.document.cols = edit.colsAfter ?? this.document.cols;
             } finally {
                 if ($disposable && typeof $disposable.dispose === 'function') {
                     $disposable.dispose();
