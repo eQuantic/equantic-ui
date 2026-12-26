@@ -82,10 +82,6 @@ public class MemberAccessStrategy : IExpressionIrStrategy
         if (symbol != null)
         {
             var containingType = symbol.ContainingType.ToDisplayString();
-            if (containingType == "System.DateTime" && (symbol.Name == "Now" || symbol.Name == "Today"))
-            {
-                return JsExpr.Callish("new Date()");
-            }
             if (containingType == "System.Guid" && symbol.Name == "Empty")
             {
                 return JsExpr.Literal("''");
@@ -93,7 +89,6 @@ public class MemberAccessStrategy : IExpressionIrStrategy
         }
 
         // Heuristic fallback
-        if (expr == "DateTime" && (name == "Now" || name == "Today")) return JsExpr.Callish("new Date()");
         if (expr == "Guid" && name == "Empty") return JsExpr.Literal("''");
         if ((expr == "string" || expr == "String") && name == "Empty") return JsExpr.Literal("''");
 

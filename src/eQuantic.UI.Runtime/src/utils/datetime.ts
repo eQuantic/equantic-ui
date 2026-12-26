@@ -21,9 +21,11 @@ import { activeFormatData, INVARIANT_FORMAT, type DateTimeFormatData } from './c
 import { calendarOf, civilFromDays, DAYS_0001_TO_1970, daysFromCivil, daysInMonth, isLeapYear, LAST_DAY } from './calendar';
 import { readMoment, type Moment, type Refusal } from './date-reading';
 import { hash } from './hash';
-import { Decimal } from './decimal';
+import { dateText, type DateToWrite } from './date-text';
 import { exception, is } from './exceptions';
 import { round } from './dotnet-math';
+import { symbols } from './format-culture';
+import { RESTORE, TEXT, TYPE, typeOf } from './protocols';
 import { timeSpanText } from './timespan-text';
 import { readTimeSpan } from './timespan-reading';
 
@@ -111,8 +113,7 @@ function localOffsetAt(utcTicks: bigint): bigint {
  * `TimeZoneInfo.GetUtcOffset` reads a local time: the one offset that names that clock time, or, for
  * a clock time a transition skips or repeats, the standard one, the smaller of the two around it.
  * A repeated clock time marked as its daylight occurrence (`daylight`, see {@link localOf}) takes
- * the daylight one, the larger. The formatter reads a clock time's offset through it, by
- * {@link utcOffsetOf} and {@link wallOffsetMs} (#472).
+ * the daylight one, the larger. A date's text reads its offset through it, by {@link utcOffsetOf} (#472).
  */
 function localOffsetFor(localTicks: bigint, daylight = false): bigint {
   const before = localOffsetAt(localTicks - TICKS_PER_DAY);
@@ -129,14 +130,18 @@ function localOffsetFor(localTicks: bigint, daylight = false): bigint {
  * clock time of no kind is read as local, as .NET's `ToUniversalTime` and its `z` read it. The
  * formatter's `o`, `K`, `z` and `U` write from it.
  */
-export function utcOffsetOf(value: DateTime): bigint {
+function utcOffsetOf(value: DateTime): bigint {
   return value.kind === 'utc' ? 0n : localOffsetFor(value.ticks, value.ambiguousDaylight);
 }
 
-/** The same offset, in milliseconds, for a clock time held as a native Date's UTC fields (`wall` is
- * their time value), which the formatter reads a native Date as. */
-export function wallOffsetMs(wall: number): number {
-  return Number(localOffsetFor(UNIX_EPOCH_TICKS + BigInt(wall) * TICKS_PER_MILLISECOND) / TICKS_PER_MILLISECOND);
+/** What a type the server writes as text restores itself from: that text, read by `read`; anything else passes through. */
+function fromText(incoming: unknown, read: (text: string) => unknown): unknown {
+  return typeof incoming === 'string' ? read(incoming) : incoming;
+}
+
+/** A DateOnly or a TimeOnly as its text is drawn from: a clock time of no kind, read as local where its offset is asked. */
+function ofNoKind(type: 'dateOnly' | 'timeOnly', ticks: bigint): DateToWrite {
+  return { type, ticks, kind: 'unspecified', offset: () => localOffsetFor(ticks) };
 }
 
 /**
@@ -297,6 +302,18 @@ export class TimeSpan {
   /** System.Text.Json serializes TimeSpan in the "c" format — same as toString. */
   toJSON(): string {
     return this.toString();
+  }
+
+  get [TYPE](): string {
+    return 'System.TimeSpan';
+  }
+  /** Its format is its own, the general forms with the culture's decimal separator: .NET reads its date-time
+   * one, which equals the number one in every culture .NET ships (#837). */
+  [TEXT](format: string | null): string {
+    return format === null ? this.toString() : timeSpanText(this.ticks, format, symbols().decimal);
+  }
+  [RESTORE](incoming: unknown): unknown {
+    return fromText(incoming, timeSpan.parse);
   }
 }
 
@@ -730,6 +747,17 @@ export class DateTime {
     if (this.kind === 'local') return s + offsetString(localOffsetFor(this.ticks, this.ambiguousDaylight));
     return s;
   }
+
+  get [TYPE](): string {
+    return 'System.DateTime';
+  }
+  [TEXT](format: string | null): string {
+    return dateText({ type: 'dateTime', ticks: this.ticks, kind: this.kind, offset: () => utcOffsetOf(this) }, format);
+  }
+  /** Read as System.Text.Json reads it, its zone included. */
+  [RESTORE](incoming: unknown): unknown {
+    return fromText(incoming, dateTime.fromJson);
+  }
 }
 
 /**
@@ -839,14 +867,6 @@ function calendarTicksOf(ticks: bigint | number): bigint {
   return value;
 }
 
-/** The .NET name of a time this side holds as its own class and that converts to nothing, or null for any other value. */
-export function timeTypeOf(value: unknown): string | null {
-  if (value instanceof DateOnly) return 'System.DateOnly';
-  if (value instanceof TimeOnly) return 'System.TimeOnly';
-  if (value instanceof TimeSpan) return 'System.TimeSpan';
-  return value instanceof DateTimeOffset ? 'System.DateTimeOffset' : null;
-}
-
 export const dateTime: DateTimeFactory = {
   // In the order .NET checks them: the millisecond, the kind, the date, the time, and the
   // microsecond, which its constructor adds to what the shorter one built.
@@ -883,16 +903,16 @@ export const dateTime: DateTimeFactory = {
     if (value === null || value === undefined) return dateTime.minValue();
     if (typeof value === 'string') return parseDateTime(value, invariant);
     if (value instanceof DateTime) return value;
-    const time = timeTypeOf(value);
-    if (time !== null) {
-      throw exception('System.InvalidCastException', `Unable to cast object of type '${time}' to type 'System.IConvertible'.`);
+    const type = typeOf(value);
+    if (type !== undefined && type !== 'System.Decimal') {
+      throw exception('System.InvalidCastException', `Unable to cast object of type '${type}' to type 'System.IConvertible'.`);
     }
     const held =
       typeof value === 'boolean'
         ? 'Boolean'
         : typeof value === 'bigint'
           ? 'Int64'
-          : value instanceof Decimal
+          : type === 'System.Decimal'
             ? 'Decimal'
             : typeof value === 'number' && Number.isInteger(value)
               ? 'Int32'
@@ -1128,6 +1148,16 @@ export class DateOnly {
     const c = this.civil();
     return `${pad(c.year, 4)}-${pad(c.month, 2)}-${pad(c.day, 2)}`;
   }
+
+  [RESTORE](incoming: unknown): unknown {
+    return fromText(incoming, dateOnly.parse);
+  }
+  get [TYPE](): string {
+    return 'System.DateOnly';
+  }
+  [TEXT](format: string | null): string {
+    return dateText(ofNoKind('dateOnly', BigInt(this.dayNumber) * TICKS_PER_DAY), format);
+  }
 }
 
 export interface DateOnlyFactory {
@@ -1252,6 +1282,16 @@ export class TimeOnly {
     const frac = this.ticks % TICKS_PER_SECOND;
     if (frac > 0n) s += '.' + frac.toString().padStart(7, '0').replace(/0+$/, '');
     return s;
+  }
+
+  [RESTORE](incoming: unknown): unknown {
+    return fromText(incoming, timeOnly.parse);
+  }
+  get [TYPE](): string {
+    return 'System.TimeOnly';
+  }
+  [TEXT](format: string | null): string {
+    return dateText(ofNoKind('timeOnly', this.ticks), format);
   }
 }
 
@@ -1526,6 +1566,16 @@ export class DateTimeOffset {
   /** ISO-8601 with offset, e.g. `2024-01-15T13:30:00-03:00`. */
   toJSON(): string {
     return `${new DateTime(this.localTicks).toJSON()}${offsetString(this.offsetTicks)}`;
+  }
+
+  get [TYPE](): string {
+    return 'System.DateTimeOffset';
+  }
+  [TEXT](format: string | null): string {
+    return dateText({ type: 'dateTimeOffset', ticks: this.localTicks, kind: 'unspecified', offset: () => this.offsetTicks }, format);
+  }
+  [RESTORE](incoming: unknown): unknown {
+    return fromText(incoming, dateTimeOffset.parse);
   }
 }
 
