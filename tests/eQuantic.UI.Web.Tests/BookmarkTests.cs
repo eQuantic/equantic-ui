@@ -80,7 +80,7 @@ public class BookmarkTests
         // the first version of this did, by writing the declaration inline on the client.
         var sink = new StyleSink();
         var html = WebRealizer.Lower(new Box(new BoxStyle()) { Bookmark = "features" },
-            Theme, 1f, sink).Render();
+            Theme, TypeScale.None, sink).Render();
         var bookmarked = Walk(html).First(n => n.Attributes.GetValueOrDefault("id") == "features");
 
         bookmarked.Attributes.Should().ContainKey("class");

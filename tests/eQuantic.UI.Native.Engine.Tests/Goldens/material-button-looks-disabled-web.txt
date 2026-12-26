@@ -4,7 +4,7 @@
 <button disabled="" class="eq-press">
 <div class="eq-box eq-17a2pwz eq-18qb60o eq-1h6hsh9 eq-1skipv9 eq-69mqlp eq-bo3n4y eq-cl6mtg">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ehjvh5 eq-1hwu9wq eq-1xqhk2i eq-5yd6w8 eq-epaxs4 eq-mbtjfn">Filled</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Filled</span>
 </div>
 </div>
 </button>
@@ -13,7 +13,7 @@
 <button disabled="" class="eq-press">
 <div class="eq-box eq-17a2pwz eq-18qb60o eq-1h6hsh9 eq-1skipv9 eq-69mqlp eq-bo3n4y eq-cl6mtg">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ehjvh5 eq-1hwu9wq eq-1xqhk2i eq-5yd6w8 eq-epaxs4 eq-mbtjfn">Tonal</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Tonal</span>
 </div>
 </div>
 </button>
@@ -22,7 +22,7 @@
 <button disabled="" class="eq-press">
 <div class="eq-box eq-17a2pwz eq-18qb60o eq-1o6atz3 eq-1skipv9 eq-69mqlp eq-bo3n4y eq-cl6mtg">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ehjvh5 eq-1hwu9wq eq-1xqhk2i eq-5yd6w8 eq-epaxs4 eq-mbtjfn">Outlined</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Outlined</span>
 </div>
 </div>
 </button>
@@ -31,7 +31,7 @@
 <button disabled="" class="eq-press">
 <div class="eq-box eq-17a2pwz eq-1skipv9 eq-69mqlp eq-bo3n4y eq-cl6mtg eq-hw1jqi">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ehjvh5 eq-1hwu9wq eq-1xqhk2i eq-5yd6w8 eq-epaxs4 eq-mbtjfn">Text</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Text</span>
 </div>
 </div>
 </button>
@@ -40,7 +40,7 @@
 <button disabled="" class="eq-press">
 <div class="eq-box eq-17a2pwz eq-18qb60o eq-1h6hsh9 eq-1skipv9 eq-69mqlp eq-bo3n4y eq-cl6mtg">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1ehjvh5 eq-1hwu9wq eq-1xqhk2i eq-5yd6w8 eq-epaxs4 eq-mbtjfn">Elevated</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1kc94rn eq-1xqhk2i eq-epaxs4 eq-mbtjfn">Elevated</span>
 </div>
 </div>
 </button>
@@ -56,17 +56,17 @@
 .eq-19dgm5h{gap:8px}
 .eq-19fn805{height:36px}
 .eq-1dkbzcc{padding:8px 8px 8px 8px}
-.eq-1ehjvh5{font-size:14px}
+.eq-1fk3e4g{letter-spacing:0.007143em}
 .eq-1gudvpj{min-height:0}
 .eq-1h6hsh9{background-color:light-dark(#1d1b201a, #e6e0e91a)}
-.eq-1hwu9wq{letter-spacing:0.1px}
+.eq-1i8ai6f{font-size:calc(0.875 * var(--eq-rem))}
 .eq-1jjc6f6{height:100%}
+.eq-1kc94rn{line-height:1.25}
 .eq-1o6atz3{border:1px solid var(--eq-color-border, light-dark(#cac4d0, #49454f))}
 .eq-1skipv9{min-width:58px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1xqhk2i{font-weight:500}
 .eq-5ew4ww{min-width:0}
-.eq-5yd6w8{line-height:17.5px}
 .eq-69mqlp{color:light-dark(#49454f61, #cac4d061)}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}

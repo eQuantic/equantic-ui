@@ -56,7 +56,7 @@ public class WindowsSettingsTests
     [InlineData(double.NaN, 1f)]
     [InlineData(0.5, 1f)]           // below the documented range: no setting Windows offers
     public void TheTypeScaleIsTheTextScaleFactor_AndAFailedReadIsThePlatformsSize(double factor, float scale) =>
-        Read(scale: factor).TypeScale.Should().Be(scale);
+        Read(scale: factor).TypeScale.Factor.Should().Be(scale);
 
     /// <summary>
     /// The handler's interface id is written in the shell as a constant, since a parameterized interface has none in a
@@ -99,7 +99,7 @@ public class WindowsSettingsTests
 
         settings.ReadsTextScale.Should().BeTrue("UISettings activates and answers IUISettings2");
         settings.FollowsTextScale.Should().BeTrue("TextScaleFactorChanged takes the handler");
-        settings.Read().TypeScale.Should().BeInRange(1f, 2.25f);
+        settings.Read().TypeScale.Factor.Should().BeInRange(1f, 2.25f);
     });
 
     [WindowsFact]

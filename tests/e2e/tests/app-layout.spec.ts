@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { parsable } from '../support/markup';
 
 /**
  * The dashboard declares its frame once, as the app's layout (`UseLayout<ConsoleLayout>()` in its
@@ -106,7 +107,7 @@ test.describe('An app layout', () => {
         breadcrumbBeforePage: before(crumb),
         current: [...app.querySelectorAll('a[aria-current="page"]')].map((link) => link.getAttribute('href')),
       };
-    }, html);
+    }, parsable(html));
 
     expect(frame, 'the served document has the SSR root').not.toBeNull();
     expect(frame!.heading, 'the page\'s content is in the SSR root').toBe(true);

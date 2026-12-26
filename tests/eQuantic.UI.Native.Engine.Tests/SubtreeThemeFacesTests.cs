@@ -23,13 +23,13 @@ public class SubtreeThemeFacesTests
         public List<(string Content, string? Family)> Measured { get; } = [];
         public List<(string Content, string? Family)> Drawn { get; } = [];
 
-        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
         {
             Measured.Add((content, style.Family?.Name));
             return ApproximateTextMeasurer.Instance.Measure(content, style, typeScale, maxWidth, maxLines);
         }
 
-        public TextRaster? Rasterize(string content, TypeStyle style, float typeScale,
+        public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale,
             float maxWidth, int maxLines, float scale, TextAlignment align)
         {
             Drawn.Add((content, style.Family?.Name));

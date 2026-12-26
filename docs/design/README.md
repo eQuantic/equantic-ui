@@ -34,6 +34,15 @@ A sixth, `DesignTokenApcaTests`, is the second contrast gate beside the WCAG 2 r
 | `samples/` | The designs the sample apps are built against — Wallet (iOS), Studio (macOS), Console (web admin). |
 | `frames/` | The device/window frames those pages present inside. |
 
+## Where the SDK departs from the handoff
+
+- **A scaled size is not held to a half-dp step.** The handoff's engine note snaps scaled sizes to
+  0.5dp to bound glyph memory in an atlas of sizes. The engine has no such atlas, a size that
+  follows the window was already set off the step, and the step would draw the platform's own 18.8dp
+  at 19 and make the web and Photon disagree, so a style is set at the size its growth answers
+  (#343). Each role's `growth` and `clamp` in `tokens.json` are the handoff's, and
+  `HandoffTokenPinTests` holds them.
+
 ## `Tokens.handoff.cs`, retired
 
 The design system's C# view of the tokens was not compiled and nothing compared it, so it drifted

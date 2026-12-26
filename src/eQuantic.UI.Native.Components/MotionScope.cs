@@ -51,7 +51,7 @@ internal sealed class MotionScope
     public Matrix2D Root { get; init; } = Matrix2D.Identity;
 
     public float RenderScale { get; init; } = 1f;
-    public float TypeScale { get; init; } = 1f;
+    public TypeScale TypeScale { get; init; } = TypeScale.None;
     public bool Active { get; set; }
 
     /// <summary>The host's presence clock — the emit pass snapshots each live presence subtree's

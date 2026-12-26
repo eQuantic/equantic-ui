@@ -41,7 +41,7 @@ import type { Sortable, SortableItem } from './sortable-nodes';
 import type { TableViewCell, TableViewport } from './table-nodes';
 import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, DensityPair, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SortableTheme, TableTheme, ThemeColor, VariantStyles } from './theme-slots';
 import type { Upload } from './upload';
-import type { BoxConstraints, Color, ColorToken, ContextRequest, CornerRadii, EdgeInsets, FaceName, FluidSize, FontFamily, FontFile, FrameMessage, FramePost, LayoutMetrics, Point, PointerEvent, Rect, ResolvedInsets, ScrollRequest, ShadowSpec, Size, SizeValue, SortAnnouncements, SortDrop, Space, SpaceScale, TableOffset, TableRange, TableScrollRequest, TextEdit, TextEditingValue, TextReading, ThemeValues, Transform2D, TreePlace, TypeStyle, VariantColors, WebContent, ZoneAnnouncements, ZoneDrop } from './value-types';
+import type { BoxConstraints, Color, ColorToken, ContextRequest, CornerRadii, EdgeInsets, FaceName, FluidSize, FontFamily, FontFile, FrameMessage, FramePost, LayoutMetrics, Point, PointerEvent, Rect, ResolvedInsets, ScrollRequest, ShadowSpec, Size, SizeValue, SortAnnouncements, SortDrop, Space, SpaceScale, TableOffset, TableRange, TableScrollRequest, TextEdit, TextEditingValue, TextReading, ThemeValues, Transform2D, TreePlace, TypeScale, TypeScaling, TypeStop, TypeStyle, VariantColors, WebContent, ZoneAnnouncements, ZoneDrop } from './value-types';
 import type { VisualNodeExtensions } from './visual-node-extensions';
 import type { AdaptiveNode, Adjustable, Anchored, ArtworkPattern, Box, BoxStyle, Column, ContextTarget, CuratedIcons, DescriptionPart, Directionality, DragDismiss, Draggable, Drawing, DrawingPattern, DropTarget, ExcludeSemantics, Flexible, GlobalKey, Grid, GridPattern, GridTrack, Group, Hoverable, Icon, IconGlyph, Image, ImagePattern, InFlow, InView, InheritedComponent, KeyChord, LabelPart, LayoutId, LinearGradient, LinearOpacityGradient, Link, LiveRegion, LoopMotion, MergeSemantics, Navigable, OpacityGradient, OpacityMask, OpacityStop, Pattern, Pinned, Positioned, Presence, Pressable, Progress, RadialExtent, RadialGradient, RadialOpacityGradient, RangeValue, Row, SafeArea, ScrollView, Semantics, Shortcut, Simulated, Spacer, Spinner, Stack, StyleDiff, TableSpans, Text, TextEntry, TextRun, Theme, TileLength, TransitionSpec, Vector, VectorDrawing, VectorGradient, VectorPaint, VectorShape, VectorStop, VisualNode } from './vocabulary';
 import type { WebFrame } from './web-frame-node';
@@ -1023,10 +1023,28 @@ export type TreePlaceMembers = [
     Reads<TreePlace, 'level' | 'positionInSet' | 'sizeOfSet'>,
 ];
 
+export type TypeScaleMembers = [
+    Reads<TypeScale, 'factor'>,
+    Calls<TypeScale, 'sizeOf'>,
+    Reads<typeof TypeScale, 'none'>,
+    Calls<typeof TypeScale, 'ofPlatform' | 'proportional'>,
+];
+
+export type TypeScalingMembers = [
+    Reads<TypeScaling, 'growth' | 'kind'>,
+    MayRead<TypeScaling, 'ceiling' | 'table'>,
+    Reads<typeof TypeScaling, 'fixed' | 'platform'>,
+    Calls<typeof TypeScaling, 'linear' | 'stops'>,
+];
+
+export type TypeStopMembers = [
+    Reads<TypeStop, 'lineHeight' | 'scale' | 'size'>,
+];
+
 export type TypeStyleMembers = [
-    Reads<TypeStyle, 'italic' | 'lineHeight' | 'maxScale' | 'mono' | 'size' | 'tracking' | 'weight'>,
+    Reads<TypeStyle, 'italic' | 'lineHeight' | 'mono' | 'scaling' | 'size' | 'tracking' | 'weight'>,
     MayRead<TypeStyle, 'family' | 'fluid'>,
-    Calls<TypeStyle, 'atWindow' | 'scaledLineHeight' | 'scaledSize' | 'withFluidSize' | 'withSize'>,
+    Calls<TypeStyle, 'atWindow' | 'scaledLineHeight' | 'scaledSize' | 'scaledTracking' | 'withFluidSize' | 'withSize' | 'withStops'>,
     Calls<typeof TypeStyle, 'ofSize'>,
 ];
 
