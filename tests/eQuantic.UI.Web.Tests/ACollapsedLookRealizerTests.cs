@@ -182,6 +182,59 @@ public class ACollapsedLookRealizerTests
             + $"0 calc(0px + 1px * {F}) calc(0px + 2px * {F}) calc(0px + 3px * {F}) {Mix(4, "transparent")}");
     }
 
+    /// <summary>
+    /// Two lists of mixed kinds are paired by kind first, then by position: an outer shadow travels to the collapsed list's
+    /// outer one and an inner one to its inner one, wherever each stands in its list. Paired by position alone, the outer
+    /// shadow at the head of the box's own list would travel to the inner one at the head of the collapsed one.
+    /// </summary>
+    [Fact]
+    public void ListsOfMixedKinds_ArePairedByKind_WhereverEachShadowStands()
+    {
+        var lowered = Lowered(new BoxStyle
+        {
+            Shadows =
+            [
+                new ShadowSpec(0, 2, 4, 0, Solid(1)),
+                new ShadowSpec(0, 1, 2, 0, Solid(2)) { Inner = true },
+            ],
+            Collapsed = new StyleDiff
+            {
+                Shadows =
+                [
+                    new ShadowSpec(0, 3, 6, 2, Solid(3)) { Inner = true },
+                    new ShadowSpec(0, 4, 8, 0, Solid(4)),
+                ],
+            },
+        });
+
+        Writes(lowered,
+            $"box-shadow:var(--eq-ring, 0 0 #0000, 0 0 #0000), "
+            + $"0 calc(2px + 2px * {F}) calc(4px + 4px * {F}) 0 {Mix(4, Css(1))}, "
+            + $"inset 0 calc(1px + 2px * {F}) calc(2px + 4px * {F}) calc(0px + 2px * {F}) {Mix(3, Css(2))}");
+    }
+
+    [Fact]
+    public void AnOuterShadowTheCollapsedLookAdds_GrowsFromNothing_BesideTheInnerOne()
+    {
+        var lowered = Lowered(new BoxStyle
+        {
+            Shadows = [new ShadowSpec(0, 1, 2, 0, Solid(2)) { Inner = true }],
+            Collapsed = new StyleDiff
+            {
+                Shadows =
+                [
+                    new ShadowSpec(0, 4, 8, 0, Solid(4)),
+                    new ShadowSpec(0, 3, 6, 2, Solid(3)) { Inner = true },
+                ],
+            },
+        });
+
+        Writes(lowered,
+            $"box-shadow:var(--eq-ring, 0 0 #0000, 0 0 #0000), "
+            + $"0 calc(0px + 4px * {F}) calc(0px + 8px * {F}) 0 {Mix(4, "transparent")}, "
+            + $"inset 0 calc(1px + 2px * {F}) calc(2px + 4px * {F}) calc(0px + 2px * {F}) {Mix(3, Css(2))}");
+    }
+
     [Fact]
     public void AShadowThatGoes_FadesToNothing()
     {
