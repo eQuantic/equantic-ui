@@ -128,7 +128,7 @@ internal sealed partial class WebLoweringVisitor(
     /// <summary>This node's place in the tree, as the browser's lowering spells it (<see cref="LoweringPath"/>): a
     /// table scopes its cells' ids by it (#1115). Each container steps down by the browser's segment for the same
     /// child, through <see cref="Lower(VisualNode, bool?, string)"/> or <see cref="At{T}"/>.</summary>
-    private string _path = LoweringPath.Root;
+    private string _path = LoweringPath.RootOf(frame?.Tree ?? 0);
 
     /// <summary><paramref name="node"/> lowered one step down the tree, at <paramref name="segment"/>.</summary>
     private HtmlElement? Lower(VisualNode node, bool? horizontalAxis, string segment) =>

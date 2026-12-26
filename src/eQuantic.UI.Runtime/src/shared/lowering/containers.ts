@@ -18,6 +18,7 @@ import { collapsedDeclarations, collapsedProperties } from '../collapsed-look';
 import { installScrolledController } from '../scrolled-pinned';
 import { declareScrollViewport, scrollOffsetOf } from '../scroll-viewports';
 import { ContentStyle } from '../content-style';
+import { NO_COLOR } from '../value-types';
 import { LAYOUT_BOX } from '../layout-box';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
@@ -510,8 +511,8 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     // The shorthand for a full border; per-side widths when the box draws only some edges —
     // a section rule, an accent bar, a table cell sharing its neighbour's line (C# twin).
     border:
-      style.borderWidth && style.borderWidth > 0 && style.borderColor && sidesAreAll(style)
-        ? `${px(style.borderWidth)} solid ${tokenValue(style.borderColor)}`
+      style.borderWidth && style.borderWidth > 0 && sidesAreAll(style)
+        ? `${px(style.borderWidth)} solid ${tokenValue(style.borderColor ?? NO_COLOR)}`
         : undefined,
     // KEBAB, quoted, like every other multi-word property in this object: the key IS the CSS
     // property name. camelCase here made the browser drop the rule AND made the class hash differ
@@ -521,8 +522,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
       ? borderWidthEntries(style.borderWidth, style.borderSides ?? BORDER_ALL)
       : {}),
     'border-style': partialBorder(style) ? 'solid' : undefined,
-    'border-color':
-      partialBorder(style) && style.borderColor ? tokenValue(style.borderColor) : undefined,
+    'border-color': partialBorder(style) ? tokenValue(style.borderColor ?? NO_COLOR) : undefined,
     // The container side of loop motion: children clip to the rrect (native PushClip twin).
     overflow: style.clip ? 'hidden' : undefined,
     // Spec S1 — group opacity, center-anchored static transform, one-axis-derives aspect ratio.
@@ -1036,17 +1036,15 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
     describedBy = words.length > 0 ? `eq-tip-${hashDeclaration(words)}` : `eq-tip-at-${pathScope(path)}`;
   }
 
-  // The menu/listbox contract: the id is the POSITION's, not a hash of the text — an adaptive shell
+  // The menu/listbox contract: the id is the panel's place in the tree, not a hash of its text — an adaptive shell
   // mounts the same menu twice (desktop and compact layouts), and two open clones hashing their
-  // text would collide, sending aria-activedescendant to whichever came first in the document. A
-  // position's id is given to no other node in the document. It NEED not match the C# producer's
-  // spelling: an open panel never comes from SSR (it opens by interaction), so hydration never
-  // compares these ids — the one place both spellings could meet.
+  // text would collide, sending aria-activedescendant to whichever came first in the document. The C# producer writes
+  // the same one: a panel with a motion is in the server's page while it is closed, so hydration compares it (#2913).
   const panelRole =
     node.panelRole === 'menu' || node.panelRole === 'listbox' || node.panelRole === 'dialog'
       ? node.panelRole
       : null;
-  const panelId = panelRole ? `eq-panel-${positionOf(context.frame, node).id}` : null;
+  const panelId = panelRole ? `eq-panel-${pathScope(path)}` : null;
 
   // The name a listbox takes from the textarea it completes (C# twin): a combobox names the list it controls, and a
   // textbox does not, so the list is named after the field, as a web autocomplete labels its listbox by its input.
@@ -1140,9 +1138,10 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
       scrim.attributes['class'] = existing ? `${existing} eq-anchor-scrim` : 'eq-anchor-scrim';
       if (node.motion) {
         // C# twin: the scrim cross-fades with the panel and, closed, is hidden — out of
-        // hit-testing and the focus order.
+        // hit-testing and the focus order — and inert.
+        if (node.open !== true) scrim.attributes['inert'] = '';
         appendDeclarations(scrim, {
-          transition: motionTransition(node.motion, false),
+          transition: motionTransition(node.motion, false, node.open === true),
           ...(node.open === true
             ? {}
             : { opacity: '0', visibility: 'hidden', 'pointer-events': 'none' }),
@@ -1243,7 +1242,7 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
     left: at ? px(at.x) : undefined,
     'margin-left': at && node.openOnHover !== true ? px(gap) : undefined,
     ...(top ? { [`${gapProp}-bottom`]: px(gap) } : { [`${gapProp}-top`]: px(gap) }),
-    transition: motion ? motionTransition(motion, true) : undefined,
+    transition: motion ? motionTransition(motion, true, node.open === true) : undefined,
     opacity: closed ? '0' : undefined,
     transform: closed
       ? `translateY(${px(top ? ANCHOR_MOTION_LIFT : -ANCHOR_MOTION_LIFT)})`
@@ -1253,6 +1252,9 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
     visibility: closed || node.openOnHover === true ? 'hidden' : undefined,
     'pointer-events': closed ? 'none' : undefined,
   });
+  // C# twin: a closed panel kept mounted is inert, as a closed overlay is, so an autofocus in it asks each time the
+  // panel opens (#2913).
+  if (closed) panel.attributes['inert'] = '';
   // A press on an open panel that lands on no control of it is the panel's, as on Photon, and moves no keyboard (C# twin:
   // the declared OnMouseDown). The browser would move it to nothing, ending the editing of the field behind the panel: a
   // formula bar holding `=SUM(` loses its caret, and with it the hint standing under it, to a press on the hint's text.

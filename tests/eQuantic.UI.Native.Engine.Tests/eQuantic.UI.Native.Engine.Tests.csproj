@@ -107,6 +107,8 @@
     <!-- The dashboard's Focus screen (#1897), compiled in rather than copied: the screen the browser runs transpiled is
          the screen FocusNodeHostTests drives through the Photon host, with the same keys. -->
     <Compile Include="..\..\samples\DefaultUIDashboard\Screens\FocusScreen.cs" Link="Samples\FocusScreen.cs" />
+    <!-- Its layers with a motion (#2913), for LayerMotionHostTests. -->
+    <Compile Include="..\..\samples\DefaultUIDashboard\Screens\LayerFocusScreen.cs" Link="Samples\LayerFocusScreen.cs" />
     <!-- The sheet's formula scenes (#989, 7.2), written once in the dashboard: the page the browser opens builds them from
          these files, and SpreadsheetGoldenTests draws the same ones through the Reference backend into the goldens the
          browser is held to. Compiled in rather than copied, as the two above are. -->
