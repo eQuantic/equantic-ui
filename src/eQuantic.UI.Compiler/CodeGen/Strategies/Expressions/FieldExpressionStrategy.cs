@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 
@@ -25,9 +26,11 @@ public class FieldExpressionStrategy : IConversionStrategy
         return property is null ? "undefined" : $"this.{BackingSlot(property)}";
     }
 
-    /// <summary>The name of the emitted backing slot for a property that uses <c>field</c>.</summary>
+    /// <summary>The slot a property keeps its store in: <c>$name</c>, and for an override one that names the type
+    /// that declares it, since C# gives each level of the chain a store of its own.</summary>
     public static string BackingSlot(PropertyDeclarationSyntax property) =>
-        eQuantic.UI.TwinName.BackingSlot(property.Identifier.ValueText);
+        eQuantic.UI.TwinName.BackingSlot(property.Identifier.ValueText,
+            property.Modifiers.Any(SyntaxKind.OverrideKeyword) ? (property.Parent as BaseTypeDeclarationSyntax)?.TwinTypeName() : null);
 
     /// <summary>Whether this property's accessors read or write the compiler-provided store — the
     /// emitter needs the slot declared before the accessors that name it.</summary>

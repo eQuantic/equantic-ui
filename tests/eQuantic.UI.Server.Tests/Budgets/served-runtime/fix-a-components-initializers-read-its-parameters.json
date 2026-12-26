@@ -1,0 +1,4 @@
+{
+  "deltaBytes": 122,
+  "bought": "#2772: a derived type's first values reach its base's constructor before that constructor's body runs, and a value the server sends is written through a parameter an instance shares with a function its constructor made; the library's constructors no longer store a parameter their body writes, which gives part of it back"
+}

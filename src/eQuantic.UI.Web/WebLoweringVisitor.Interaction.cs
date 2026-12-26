@@ -581,6 +581,11 @@ internal sealed partial class WebLoweringVisitor
         InheritedComponent inherited => CapsAt(inherited.Child),
         _ => SizeValue.Hug,
     };
+
+    /// <summary>The accessible name <paramref name="label"/> gives, or null: an empty label names nothing, and an empty
+    /// <c>aria-label</c> in the page would be a name the browser's side does not write.</summary>
+    private static string? Name(string? label) => string.IsNullOrEmpty(label) ? null : label;
+
     /// <summary>
     /// Whether a lowered subtree already carries an interactive ELEMENT, in which case a Pressable
     /// around it must not become a second one. HTML forbids a button inside a button (and an anchor
@@ -589,8 +594,8 @@ internal sealed partial class WebLoweringVisitor
     /// whole subtree.
     /// <para>
     /// FORM CONTROLS count for the same reason, and it is not a style preference: the content model
-    /// forbids interactive content inside a <c>button</c>, and a browser handed
-    /// <c>button &gt; input</c> resolves it by taking the typing away.
+    /// forbids interactive content inside a <c>button</c>, and Chromium presses the button at every
+    /// space typed in a field it holds (#2819).
     /// </para>
     /// </summary>
     private bool WrapsAnInteractive(IComponent node) =>
@@ -617,8 +622,10 @@ internal sealed partial class WebLoweringVisitor
         {
             if (at.Tag is "button" || YieldedPressable(at))
                 return at.Disabled == true || at.AriaDisabled == true ? null : at;
-            if (at.Tag is "a" || !string.IsNullOrEmpty(at.InnerHtml) || at.Role is not null || at.AriaLabel is not null
-                || at.AriaLabelledBy is not null || at.Children.Count != 1)
+            // A group, a live region or a set of radios says its role and its name in the attributes it writes verbatim.
+            if (at.Tag is "a" || !string.IsNullOrEmpty(at.InnerHtml) || at.AriaLabelledBy is not null || at.Children.Count != 1
+                || MergedReading.Attribute(at, "role") is not null || MergedReading.Attribute(at, "aria-label") is not null
+                || MergedReading.Attribute(at, "aria-labelledby") is not null)
                 return null;
             at = at.Children[0] as RealizedElement;
         }
@@ -712,11 +719,12 @@ internal sealed partial class WebLoweringVisitor
             },
             Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,
             // What a reader hears of the control, on the control the pressable lent itself to when it did (below).
-            AriaLabel = lent is null ? pressable.Label : null,
+            AriaLabel = lent is null ? Name(pressable.Label) : null,
             // Selection stated, not merely painted — a fill colour says nothing to a screen reader.
             AriaPressed = lent is null && pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
             // Disclosure stated the same way: a rotated chevron is paint, aria-expanded is the answer.
-            AriaExpanded = lent is null ? pressable.Expanded : null,
+            // A radio and an option have no such state in ARIA.
+            AriaExpanded = lent is null && pressable.Role is not (PressableRole.Radio or PressableRole.Option) ? pressable.Expanded : null,
             OnClick = pressable.Disabled ? null : pressable.OnPressed,
         };
 
@@ -741,10 +749,11 @@ internal sealed partial class WebLoweringVisitor
 
         if (lent is not null)
         {
-            // A label with no words names nothing, and the control keeps its own (the TS twin's truthiness).
-            if (pressable.Label is { Length: > 0 } label) lent.AriaLabel = label;
-            if (pressable.Selected is { } pressed) lent.AriaPressed = pressed ? "true" : "false";
-            if (pressable.Expanded is { } expanded) lent.AriaExpanded = expanded;
+            // With no words of the pressable's, the control keeps its own name.
+            lent.AriaLabel = Name(pressable.Label) ?? lent.AriaLabel;
+            // A button's word and no other role's: a checkbox says what it is in aria-checked (#2803).
+            if (pressable.Selected is { } pressed && lent.Role is null or "button") lent.AriaPressed = pressed ? "true" : "false";
+            if (pressable.Expanded is { } expanded && lent.Role is not ("radio" or "option")) lent.AriaExpanded = expanded;
         }
 
         // A span that acts as a button says so, and takes the keyboard the same way, unless it lent itself to its control.
@@ -930,7 +939,7 @@ internal sealed partial class WebLoweringVisitor
                 PointerEvents = "auto",
                 Height = fills.Height ? "100%" : null,
             },
-            AriaLabel = link.Label,
+            AriaLabel = Name(link.Label),
             // A destination whose scheme an href never carries is no href (#1286).
             RawAttributes = destination is null ? new Dictionary<string, string>() : new Dictionary<string, string> { ["href"] = destination },
         };
