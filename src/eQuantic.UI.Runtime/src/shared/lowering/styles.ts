@@ -8,7 +8,7 @@ import type { HtmlNode } from '../../core/types';
 import { floatText, hex, motionTime, num, tokenValue } from '../css-values';
 import { cssUrl, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme } from '../photon-context';
-import { ColorToken, Space, StyleChannels } from '../value-types';
+import { NO_COLOR, Space, StyleChannels } from '../value-types';
 import { atomizeEntries, atomizePseudo } from '../style-atomizer';
 import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, DrawingPatternValue, EdgeInsetsValue, ImagePatternValue, KeyChordValue, LinearGradientValue, PatternValue, RadialGradientValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue } from '../nodes';
 import type { BoxAreaValue, TileRepeatValue } from '../enums.generated';
@@ -431,9 +431,6 @@ export function appendEntries(node: HtmlNode, pseudo: string, entries: Record<st
     node.attributes['class'] = existing ? `${existing} ${classes}` : classes;
   }
 }
-
-/** C# `default(ColorToken)`: transparent black in both modes. */
-const NO_COLOR: ColorTokenValue = new ColorToken({ r: 0, g: 0, b: 0, a: 0 });
 
 /** The C# `DiffDeclarations`: the declarations a state's diff carries over the base it changes, in
  * the same order — one builder, so the pseudo path and the simulated path cannot drift apart. */

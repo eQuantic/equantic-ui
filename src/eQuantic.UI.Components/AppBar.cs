@@ -20,29 +20,34 @@ namespace eQuantic.UI.Components;
 /// what it was handed.
 /// </para>
 /// <para>
-/// The title is the screen's LEVEL-1 HEADING (spec B3 a11y), whatever it holds: the bar puts it inside a
-/// <see cref="MergeSemantics"/> with a heading level, so the whole title is ONE heading named by what it
+/// The title is the screen's LEVEL-1 HEADING (spec B3 a11y) unless the bar says another level, whatever it
+/// holds: the bar puts it inside a <see cref="MergeSemantics"/> with a heading level, so the whole title is ONE heading named by what it
 /// says (a row of two texts, or a logo's label) and no <see cref="Text"/> of it is a heading of its own.
-/// Nothing checks that a screen has only one — that assert is the handoff's and is still missing — but the
-/// bar is the screen's name, so a second level-1 beside it is the mistake, not this. The leading and the
-/// actions stay outside the heading.
+/// Nothing checks that a screen has only one — that assert is the handoff's and is still missing. A bar that
+/// stands beside the one naming the screen, over a second pane, takes its own <see cref="HeadingLevel"/>, a 2.
+/// The leading and the actions stay outside the heading.
 /// </para>
 /// </summary>
 public sealed class AppBar : StatelessComponent
 {
-    /// <param name="title">The screen's name, drawn in the title's look and heard as the screen's one level-1 heading.</param>
+    /// <param name="title">The screen's name, drawn in the title's look and heard as one heading, the screen's level 1 unless
+    /// <paramref name="headingLevel"/> says another.</param>
     /// <param name="leading">Leading slot — a back IconButton by convention (48×48).</param>
     /// <param name="actions">The trailing actions, in order. Spec B3 says three, more overflowing to an
     /// ActionSheet, as Material's guidance does: it is guidance and the bar caps nothing.</param>
     /// <param name="style">This component's own look, laid over the theme's <see cref="IAppTheme.Navigation"/> slot with
     /// <see cref="NavigationTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</param>
+    /// <param name="headingLevel">The level of the heading the title is, 1 to 6: 1 for the bar that names the screen, and
+    /// the next one down for a bar over a part of it. It changes nothing that is drawn.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException">A <paramref name="headingLevel"/> outside 1 to 6.</exception>
     public AppBar(VisualNode title, VisualNode? leading = null, IReadOnlyList<VisualNode>? actions = null,
-        NavigationTheme? style = null)
+        NavigationTheme? style = null, int headingLevel = 1)
     {
         Title = title;
         Leading = leading;
         Actions = actions;
         Style = style;
+        HeadingLevel = NavigationToolbar.Level(headingLevel);
     }
 
     public VisualNode Title { get; init; }
@@ -59,12 +64,15 @@ public sealed class AppBar : StatelessComponent
     /// caps nothing.</summary>
     public IReadOnlyList<VisualNode>? Actions { get; }
 
+    /// <summary>The level of the heading the title is, 1 to 6: 1, the screen's own, unless the bar was given another.</summary>
+    public int HeadingLevel { get; }
+
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
         // The instance's style over the theme's Navigation slot, then the component's own (§3.10).
         var slot = NavigationTheme.Merge(theme.Navigation, Style);
-        var toolbar = new NavigationToolbar(theme, slot, Leading, Actions);
+        var toolbar = new NavigationToolbar(theme, slot, Leading, Actions, HeadingLevel);
         var row = toolbar.Build(Title);
 
         return new Box(new BoxStyle

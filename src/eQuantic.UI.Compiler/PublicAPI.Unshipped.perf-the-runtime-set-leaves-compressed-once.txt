@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Compiler.Services.CompressedRuntimeSet
+static eQuantic.UI.Compiler.Services.CompressedRuntimeSet.Write(string! served, string! compressed) -> int
