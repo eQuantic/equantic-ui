@@ -25,7 +25,7 @@ and 133 px after it, where Photon keeps both.
 For a developer, an image is sized like every other box, and the picture's own size comes with its name:
 
 ```csharp
-Image(Images.ImagesCaregiverAtHome, SizeValue.Fill, aspectRatio: 4f / 5, label: Strings.Families_Photo,
+Image(Images.CaregiverAtHome, SizeValue.Fill, aspectRatio: 4f / 5, label: Strings.Families_Photo,
     cornerRadius: new CornerRadii(24))      // the column's width, the design's 4:5, the photograph covering it
 Image(Images.BrandLogo, height: 28, label: "eQuantic")          // the width follows from the file's own aspect
 Image(photo.Url, SizeValue.Fill, aspectRatio: 4f / 3)           // a source known when the code runs

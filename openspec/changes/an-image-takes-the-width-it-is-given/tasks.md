@@ -118,7 +118,8 @@ the check that proves it against the real thing.
       orientation, WebP (`VP8`, `VP8L`, `VP8X`), AVIF (`pitm`, `ipma`, `ispe`, `irot`; a `clap` is not
       read) and SVG (absolute `width` and `height`, else the `viewBox`); 16 MB at most per header
 - [ ] 8.2 `ImageCatalog`, written with `CodeWriter` as `VectorCatalog` is, and the member-name rule
-      extracted so that both catalogs call one (`NoRepeatedCodeTests`); the `images` command; EQ4014, a
+      extracted so that both catalogs call one (`NoRepeatedCodeTests`), a first folder that says the catalog's own
+      name left out, with the requirement of `openspec/specs/vector-catalog` restated in a delta of this change; the `images` command; EQ4014, a
       warning in MSBuild's canonical form, for a file with no size it can read, with its row in
       `docs/DIAGNOSTICS.md` and the wiki
 - [ ] 8.3 `Sdk.targets`: `EqImagesFile`, `EqImagesNamespace`, `_EqImageInputs` and `EqImages`, beside and

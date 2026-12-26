@@ -266,8 +266,10 @@ and this SDK's own `Vectors` chose.
   root, `wwwroot`, outside `_equantic/`. It is the folder the server answers from, where every measured
   app keeps its pictures (`/images`, `/brand`, `/assets`, `/desk`), and a member's location is the address
   the file is served at, which is what `Image.Source` holds today. A member is
-  `public static readonly ImageSource ImagesCaregiverAtHome = new("/images/caregiver-at-home.webp", 1080, 1447);`,
-  named from its path by the rule `Vectors` uses, extracted so that the two catalogs share it. Two files
+  `public static readonly ImageSource CaregiverAtHome = new("/images/caregiver-at-home.webp", 1080, 1447);`,
+  named from its path by the rule `Vectors` uses, extracted so that the two catalogs share it, with one addition
+  for both: a first folder that says the catalog's own name (`images/`, `vectors/`, in any case) is left out, since
+  `Images.ImagesCaregiverAtHome` says it twice. Two files
   that would take one name (`logo.svg`, `logo.png`) give the second no member, said in the build.
 - **Which headers, in plain C#, no decoder.** PNG: `IHDR`. GIF: the logical screen. JPEG: the first frame
   header (`SOFn`), turned by the EXIF orientation of its `APP1` when that is 5 to 8. WebP: the `VP8`,
@@ -503,8 +505,9 @@ turned photograph in a box the catalog sized as displayed; the filter Photon sam
   Upgrading page says so.
 - **The header reader is ours to keep right** → six formats, each a few dozen lines, each fixture held to
   the browser's own answer; a format it cannot read fails loudly (no member), never quietly.
-- **`Images.ImagesCaregiverAtHome`** repeats the folder's name → the rule is `Vectors`' own, one rule for
-  both catalogs; the name is Open 2.
+- **A folder named as its catalog is left out of a member's name** → `images/logo.png` and `logo.png` would both be
+  `Images.Logo`: the second gets no member, and the build names both files. A drawing under `Assets/vectors/`
+  changes its name with this, which the Upgrading page says.
 - **The served runtime grows** by `ImageSource`'s twin and the image's box function → its delta is written
   with what it bought.
 - **The catalog crosses whole** to a page that names one member → 60 bytes a picture, cached with the

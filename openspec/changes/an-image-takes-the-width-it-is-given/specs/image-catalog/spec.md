@@ -10,18 +10,19 @@ compiler's generated folder) under the namespace another names (`EqImagesNamespa
 namespace by default), SHALL put its namespace in scope, and SHALL be compiled into the app and read by eqc
 as any generated source, so a screen that names `Images.<Name>` compiles without a line of the developer's
 and the member's size reaches the server's render and the browser's module alike. A member SHALL be named from its file's path by the rule
-`Vectors` names a drawing, and of two files that would take one name the second SHALL get none, said in the
+`Vectors` names a drawing, which leaves out a first folder that says the catalog's own name (`images/` here, `vectors/`
+there, in any case), and of two files that would take one name the second SHALL get none, said in the
 build. No image library SHALL be referenced to read a header.
 
 #### Scenario: A photograph under the web root
 
 - **WHEN** an app has `wwwroot/images/caregiver-at-home.webp`, 1080 by 1447 pixels
 - **THEN** its build writes `Images.g.cs` with
-  `public static readonly ImageSource ImagesCaregiverAtHome = new("/images/caregiver-at-home.webp", 1080, 1447);`
+  `public static readonly ImageSource CaregiverAtHome = new("/images/caregiver-at-home.webp", 1080, 1447);`
 
 #### Scenario: The member reaches the browser
 
-- **WHEN** a page writes `Image(Images.ImagesCaregiverAtHome, SizeValue.Fill)`
+- **WHEN** a page writes `Image(Images.CaregiverAtHome, SizeValue.Fill)`
 - **THEN** the server renders an `aspect-ratio` of 1080 over 1447, the page's module reads the same member
   from the catalog's module, and hydration writes the same classes
 
@@ -75,7 +76,7 @@ and the reason. The build SHALL NOT fail for it: a web root may hold a file no s
 
 #### Scenario: A screen that names it
 
-- **WHEN** a screen writes `Images.ImagesBroken`
+- **WHEN** a screen writes `Images.Broken`
 - **THEN** the compile fails on the missing member, beside the warning that says why
 
 ### Requirement: The catalog is written again only when its pictures change
