@@ -9,6 +9,7 @@
   "ArtworkPattern",
   "BadgeTheme",
   "Border",
+  "BorderCutout",
   "BorderSide",
   "Box",
   "BoxConstraints",
