@@ -1033,7 +1033,7 @@ through `IAppTheme.Colors(variant)`.
 ```csharp
 builder.Services.AddUI(options => {
     options.ScanAssembly(typeof(Program).Assembly)
-           .ConfigureHtmlShell(shell => shell.SetTitle("App"));
+           .ConfigureHtmlShell(shell => shell.Title = "App");
 });
 
 app.UseStaticFiles();

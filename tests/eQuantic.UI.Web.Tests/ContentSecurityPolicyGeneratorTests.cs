@@ -61,7 +61,7 @@ public class ContentSecurityPolicyGeneratorTests
 
             public static class Startup
             {
-                public static void Configure(UIOptions ui) => ui.WithoutPoweredByHeader();
+                public static void Configure(UIOptions ui) => ui.PoweredByHeader = false;
 
                 // A method of the same name that is not the SDK's says nothing either.
                 public static void UseContentSecurityPolicy() { }

@@ -29,12 +29,19 @@ internal sealed class ServerWrites
         _writes.MayWriteAny |= !onTheServer.Any(IsPrefetch);
     }
 
+    /// <summary>What the code that was read does to the objects the component's members hold.</summary>
+    public IReadOnlyList<HeldWork> Work => _writes.Work;
+
+    /// <summary>Whether the component is handed on to code that was not read, which may do anything to what it holds.</summary>
+    public bool MayWriteAny => _writes.MayWriteAny;
+
     /// <summary>Whether the code that was read writes <paramref name="member"/>.</summary>
     public bool Writes(ISymbol member) => _writes.Writes(member);
 
     /// <summary>Whether <paramref name="member"/> is written, or may be by code that was not read.</summary>
     public bool MayWrite(ISymbol member) => _writes.MayWrite(member);
 
-    private static bool IsPrefetch(IMethodSymbol method) =>
+    /// <summary>Whether <paramref name="method"/> is the prefetch, which the server alone runs.</summary>
+    internal static bool IsPrefetch(IMethodSymbol method) =>
         method.Name == Prefetch || method.ExplicitInterfaceImplementations.Any(contract => contract.Name == Prefetch);
 }

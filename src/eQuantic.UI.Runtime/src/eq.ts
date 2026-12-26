@@ -17,7 +17,7 @@ import {
 } from './utils/delegates';
 import { listAdd, listClear, listForEach, listSet, listWalk, sequenceWalk } from './utils/list-version';
 import * as query from './utils/query';
-import { hydrate } from './utils/hydrate';
+import { hydrate, nestedSpec } from './utils/hydrate';
 import { twinJson } from './utils/twin-json';
 import { long } from './utils/long';
 import {
@@ -443,6 +443,7 @@ export const $eq = {
   origin,
   /** The typed boundary: a server value coerced ONCE to its runtime type — see utils/hydrate. */
   hydrate,
+  nestedSpec,
   /** Numeric compat: exact decimal and 64-bit integer, every numeric type read from text as .NET
    * reads it, and an integer read or written in a base. */
   num: {
