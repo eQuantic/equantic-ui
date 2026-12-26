@@ -8,7 +8,7 @@
  * that needs a decision at run time — the checked context, where going out of range is an
  * OverflowException.
  */
-import { keyText } from './dictionary';
+import { keyText, type PairParts } from './dictionary';
 import { exception } from './exceptions';
 
 const RANGES: Record<number, [min: number, max: number]> = {
@@ -282,7 +282,10 @@ export function substring(value: string, start: number, length?: number): string
  * every read in a transpiled twin. A typed map still infers its value type. The C# compiler is the
  * type layer for what a dictionary holds.
  */
-export function mapGet<K, V = any>(map: { has(key: K): boolean; get(key: K): V | undefined }, key: K): V {
+export function mapGet<K, V = any>(
+  map: { has(key: K): boolean; get(key: K): V | undefined; readonly parts?: PairParts },
+  key: K,
+): V {
   if (key === null || key === undefined) throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'key')");
   // One lookup where the key is there: `has` is asked only when `get` answers undefined, which is
   // either a missing key or a stored undefined, and a value-keyed map finds a key by a linear scan.
@@ -290,7 +293,7 @@ export function mapGet<K, V = any>(map: { has(key: K): boolean; get(key: K): V |
   if (value === undefined && !map.has(key)) {
     throw exception(
       'System.Collections.Generic.KeyNotFoundException',
-      `The given key '${keyText(key)}' was not present in the dictionary.`,
+      `The given key '${keyText(key, map.parts?.[0])}' was not present in the dictionary.`,
     );
   }
   return value as V;

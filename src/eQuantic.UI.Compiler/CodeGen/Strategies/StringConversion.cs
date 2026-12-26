@@ -328,6 +328,29 @@ public static class StringConversion
     }
 
     /// <summary>
+    /// What a dictionary of <paramref name="type"/> is told of the text of its key (the runtime's
+    /// <c>PairParts</c>), and a <c>SortedDictionary</c> of its value after it, which .NET writes in the words
+    /// they refuse a key with: <c>Key: Red</c> and <c>Key: (1, 2)</c>, where the value alone wrote an enum's key
+    /// and JavaScript's <c>1,2</c>. Each half as a pair's own text takes it (<see cref="Printed"/>), but for a
+    /// number: an integer, the common key, says nothing, and a double says so, whose zero keeps its sign.
+    /// Null where neither half says anything.
+    /// </summary>
+    internal static JsExpr? PairParts(ITypeSymbol? type, ConversionContext context)
+    {
+        if (type is not INamedTypeSymbol { TypeArguments: [var key, var value] }) return null;
+        var halves = new[] { Half(key), type.DictionaryFactory() == Eq.SortedDictionary ? Half(value) : null };
+        var said = System.Array.FindLastIndex(halves, half => half is not null) + 1;
+        return said == 0 ? null : JsExpr.Array(halves.Take(said).Select(half => half ?? JsExpr.Literal("null")).ToList());
+
+        JsExpr? Half(ITypeSymbol half) => FormatKind.Of(half) switch
+        {
+            null or "single" => Printed(half, context),
+            "double" => JsExpr.Literal("'double'"),
+            _ => null,
+        };
+    }
+
+    /// <summary>
     /// Whether a value of the type reaches a formatter as its TEXT: one whose type writes its text
     /// (<see cref="OwnText"/>), an enum's excepted, which formats itself: a value tuple, an anonymous object,
     /// a value the browser holds as data (<c>[TwinIsData]</c>, <c>Color</c>, <c>Curve</c>) and a type whose

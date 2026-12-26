@@ -314,6 +314,8 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     [InlineData("/crossing-told", nameof(CrossingToldPage), "format cart ada | concat cart ada | built cart ada")]
     [InlineData("/crossing-weighed", nameof(CrossingWeighedPage), "same True")]
     [InlineData("/crossing-crate", nameof(CrossingCratePage), "crate ada 9007199254740994")]
+    [InlineData("/crossing-names", nameof(CrossingNamesPage),
+        "article 9007199254740994 tea 5.0 t-1 | bin 9007199254740994 b2 | bill 9007199254740994 7 1.1 tea paid small | open 2 2 True | bare 3   | empty 6 0 False | values 4 1 5 | nodes 8")]
     public async Task WhatAPageHoldsAndWorksWith_WorksInTheBrowserAsOnTheServer(string path, string page, string expected)
     {
         var (html, drawn) = await CrossAsync(path, page);
@@ -375,6 +377,16 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         drawn[0].Split(" | ").Should().Equal(expected);
         drawn[1].Should().Be(drawn[0]);
         twins.DrawAfter(nameof(CrossingSheetValuesPage), "loadAsync", answer).Should().EndWith($"answered {ofEachKind}.");
+    }
+
+    /// <summary>What a Server Action answers has each member under the name the browser reads it by, whatever the member is
+    /// called and whatever <c>[JsonPropertyName]</c> says of the app's own JSON (#2988).</summary>
+    [Fact]
+    public async Task WhatAServerActionAnswers_HasEachMemberUnderItsTwinsName()
+    {
+        var answer = await AnsweredAsync(typeof(CrossingNamesPage), nameof(CrossingNamesPage.Billed));
+
+        twins.DrawAfter(nameof(CrossingNamesPage), "bill", answer).Should().Contain("bill 9007199254740996 8 1.2 tea due small");
     }
 
     /// <summary>
