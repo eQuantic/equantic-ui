@@ -430,7 +430,7 @@ the upper transition whole.
 
 `eQuantic.UI.Primitives`, declared in `PublicAPI.Unshipped.<branch>.txt` by `./scripts/public-api.sh update`:
 
-- arrive: `TransitionSpec.Others` (get, init), `TransitionSpec.And(TransitionSpec)`,
+- arrive: `TransitionSpec.Others` (read alone: `And` writes it), `TransitionSpec.And(TransitionSpec)`,
   `static TransitionSpec.Merge(TransitionSpec?, TransitionSpec?)`, `TransitionSpec.MotionOf(StyleChannels)`,
   `static TransitionSpec.Snap(StyleChannels)`, `StyleChannels.Corners = 64`, `StyleDiff.Transition` (get, init),
   `PartDiff.Transition` (get, init);
