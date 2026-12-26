@@ -74,7 +74,8 @@ internal static class ValueCopies
         // A body generic over the type of what it is handed by value cannot tell a value from an object, so what it runs of the
         // type's interface would write the caller's variable: it is handed a copy, as C# hands every one.
         if (IsMutableValue(operation.Type) && operation is ILocalReferenceOperation or IParameterReferenceOperation or IFieldReferenceOperation or IArrayElementReferenceOperation
-            && operation.Parent is IArgumentOperation { Parameter: { RefKind: RefKind.None, OriginalDefinition: { Type: ITypeParameterSymbol { ConstraintTypes.IsEmpty: false }, Locations: [{ IsInSource: true }, ..] } } })
+            && operation.Parent is IArgumentOperation { Parameter: { RefKind: RefKind.None, OriginalDefinition: { Type: ITypeParameterSymbol { ConstraintTypes.IsEmpty: false } } taken } }
+            && taken.Locations.Any(location => location.IsInSource))
             return Copy(operation.Type!, translated);
 
         // A pattern reads what it matches off a value of its own: `cell is { Next: 2 }` leaves the cell as it was.
