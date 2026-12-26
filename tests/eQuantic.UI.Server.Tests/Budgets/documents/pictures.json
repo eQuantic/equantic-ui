@@ -1,6 +1,6 @@
 {
   "route": "/pictures",
-  "bytes": 73244,
+  "bytes": 74238,
   "holds": [
     "feat-an-image-takes-the-width-it-is-given"
   ]

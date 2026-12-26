@@ -1,25 +1,7 @@
 {
-  "deltaBytes": 100,
+  "deltaBytes": 109,
   "routes": {
-    "/": 109,
-    "/azulejo": 109,
-    "/clock": 109,
-    "/code": 109,
-    "/diff": 109,
-    "/form": 109,
-    "/frames": 109,
-    "/frames/inside": 109,
-    "/i18n": 109,
-    "/layout": 395,
-    "/live": 109,
-    "/markdown": 109,
-    "/passkeys": 109,
-    "/recovery-codes": 109,
-    "/sheet": 109,
-    "/sheet-goldens": 109,
-    "/table": 109,
-    "/ticker": 109,
-    "/uploads": 109
+    "/layout": 395
   },
   "bought": "#682: a page's pictures say their size and their widths, and the image page of the dashboard"
 }
