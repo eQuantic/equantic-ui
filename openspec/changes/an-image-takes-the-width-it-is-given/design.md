@@ -286,7 +286,7 @@ and this SDK's own `Vectors` chose.
   file. The engine already writes its own PNG (`PngCodec`).
 - **A file whose size cannot be read gets no member**, as an SVG the subset cannot carry gets none in
   `Vectors` ("a member that draws nothing would be a compile-time promise the screen does not keep"): the
-  build warns, EQ4014, naming the file and why (not a format read, a header past the bound, an AVIF with a
+  build warns, EQ4016, naming the file and why (not a format read, a header past the bound, an AVIF with a
   clean aperture, an SVG with neither a size nor a `viewBox`), and a screen that names it fails to compile.
   It is a warning because a web root may hold any file an app never draws with `Image`.
 - **Incremental.** `_EqImageInputs` records the set of files, the namespace and the SDK's version, and
@@ -324,7 +324,7 @@ An image NEEDS an aspect when an axis is left out, and a SIZE when both are.
   constant carries no size, so the call can only throw. A source of type `ImageSource`, a variable, and a
   call that gives both axes are not reported, and the constructor's own check holds them. EQ3109 is the
   next free id of the analyzers' family (EQ3101 to EQ3108, `docs/DIAGNOSTICS.md`).
-- **A file with no size**: no member, EQ4014 (decision 3), so the use is a compile error.
+- **A file with no size**: no member, EQ4016 (decision 3), so the use is a compile error.
 
 ### 5. The dark source, and every caller
 
@@ -457,7 +457,7 @@ Each fails without the change and with the most plausible wrong one (`docs/PROVI
 | Photon's measure | `ImageRenderTests`: the four rows, a fill in a column, in a row beside a fixed sibling, in a scroller, a stretching line | measuring the fill as hug |
 | The two targets agree | the same tree's boxes on the web (the e2e's rectangles) and on Photon (the layout's), compared case by case | either realizer stretching the derived axis |
 | The headers | fixtures per format, among them a JPEG with orientation 6, an animated WebP, an AVIF with `irot`, an SVG with a `viewBox` alone; each answer compared with the browser's `naturalWidth` and `naturalHeight` | reading a JPEG's size without its orientation |
-| The catalog | the SDK's build tests: written, incremental (an unchanged set starts no tool), removed with its last file, EQ4014 for an unreadable file | a catalog that keeps a deleted file's member |
+| The catalog | the SDK's build tests: written, incremental (an unchanged set starts no tool), removed with its last file, EQ4016 for an unreadable file | a catalog that keeps a deleted file's member |
 | The style probe | `StyleCoverageTests` enumerates the style members of `Image`: `Width`, `Height` and `AspectRatio` at a sample differ from the default on every realizer | a realizer that ignores `AspectRatio` |
 
 ## Measured

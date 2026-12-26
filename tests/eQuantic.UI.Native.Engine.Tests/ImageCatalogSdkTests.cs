@@ -47,7 +47,7 @@ public sealed class ImageCatalogSdkTests : IDisposable
                 "a picture's extension is read whatever its case")
             .And.Contain("public static readonly ImageSource BrandMark = new(\"/brand/mark.svg\", 132f, 35f);")
             .And.NotContain("icon-192").And.NotContain("Broken");
-        said.Should().Contain("warning EQ4014: no member of Images for 'images/broken.png'");
+        said.Should().Contain("warning EQ4016: no member of Images for 'images/broken.png'");
         Items(output, "Compile").Should().Contain(Path.GetFullPath(CatalogFile));
         Items(output, "FileWrites").Should().Contain(Path.GetFullPath(CatalogFile), "a clean removes the catalog");
     }

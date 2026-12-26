@@ -101,7 +101,7 @@ image in an overflowing row is no longer squeezed. Both become what Photon alrea
 - **Analyzers** (`eQuantic.UI.Generators` and the native generator): EQ3109, with its row in
   `docs/DIAGNOSTICS.md` and the wiki's Diagnostics page.
 - **SDK** (`eQuantic.UI.Sdk`): the `_EqImageInputs` and `EqImages` targets, beside `EqVectors`; eqicon
-  (`eQuantic.UI.Native.Build`) gains the `images` command and the header reader; EQ4014, a warning, for a
+  (`eQuantic.UI.Native.Build`) gains the `images` command and the header reader; EQ4016, a warning, for a
   picture that states no size.
 - **Developer surface**: `EqImagesFile` and `EqImagesNamespace` join
   `tests/eQuantic.UI.Web.Tests/developer-surface.baseline.txt`.

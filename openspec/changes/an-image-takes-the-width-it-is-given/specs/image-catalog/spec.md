@@ -13,7 +13,7 @@ as any generated source, so a screen that names `Images.<Name>` compiles without
 and the member's size reaches the server's render and the browser's module alike. A member SHALL be named from its file's path by the rule
 `Vectors` names a drawing, which leaves out a first folder that says the catalog's own name (`images/` here, `vectors/`
 there, in any case). Of two files that would take one name the second SHALL get none, and so SHALL a file
-whose name would be the class's own or a member every class inherits; the build SHALL warn with EQ4014,
+whose name would be the class's own or a member every class inherits; the build SHALL warn with EQ4016,
 naming the file and what holds the name. A file whose path the catalog cannot write (a control character,
 U+2028, U+2029, or a backslash that is not the system's separator) SHALL get no member, with the same
 warning, its name written safely. No link under the web root SHALL be followed. No image library SHALL be
@@ -34,7 +34,7 @@ referenced to read a header.
 #### Scenario: Two pictures of one name
 
 - **WHEN** an app has `wwwroot/images/logo.png` and `wwwroot/logo.gif`
-- **THEN** `Images.Logo` is the first, and the build warns EQ4014 naming both files
+- **THEN** `Images.Logo` is the first, and the build warns EQ4016 naming both files
 
 #### Scenario: A project whose name is no identifier
 
@@ -89,14 +89,14 @@ where neither is. The size SHALL be the one a browser reports for the file. A he
 A file under the web root that carries a picture's extension and whose size eqicon cannot read (its bytes
 are not that format's, its header runs past the bound, an AVIF with a clean aperture, an SVG with neither an
 absolute size nor a `viewBox`, a side below 0.0001 or above 4294967296, a file that cannot be opened) SHALL
-get no member, and the build SHALL warn with EQ4014, naming the file and the reason. For an SVG that is not
+get no member, and the build SHALL warn with EQ4016, naming the file and the reason. For an SVG that is not
 XML the reason SHALL give the line and position, and quote nothing of the file. The build SHALL NOT fail for
 it: a web root may hold a file no screen draws.
 
 #### Scenario: Text under a picture's name
 
 - **WHEN** `wwwroot/images/broken.png` holds text
-- **THEN** the build warns EQ4014 naming `images/broken.png`, and `Images` has no member for it
+- **THEN** the build warns EQ4016 naming `images/broken.png`, and `Images` has no member for it
 
 #### Scenario: A screen that names it
 

@@ -132,7 +132,7 @@ public sealed class ImageCatalogTests : IDisposable
 
         count.Should().Be(1);
         catalog.Should().NotContain("Broken");
-        _warnings.ToString().Trim().Should().Be($"{Path.Combine(_root, "images", "broken.png")}: warning EQ4014: "
+        _warnings.ToString().Trim().Should().Be($"{Path.Combine(_root, "images", "broken.png")}: warning EQ4016: "
             + "no member of Images for 'images/broken.png', since it is not a PNG.", "MSBuild reads a warning in this form");
     }
 
@@ -157,11 +157,11 @@ public sealed class ImageCatalogTests : IDisposable
         var said = _warnings.ToString().ReplaceLineEndings("\n").TrimEnd('\n').Split('\n');
         said.Should().BeEquivalentTo(
         [
-            $"{Path.Combine(_root, "logo.gif")}: warning EQ4014: no member of Images for 'logo.gif', since 'Logo' is already images/logo.png.",
-            $"{Path.Combine(_root, "images.png")}: warning EQ4014: no member of Images for 'images.png', since 'Images' is a name the class keeps.",
-            $"{Path.Combine(_root, "equals.png")}: warning EQ4014: no member of Images for 'equals.png', since 'Equals' is a name the class keeps.",
-            $"{Path.Combine(_root, "to-string.gif")}: warning EQ4014: no member of Images for 'to-string.gif', since 'ToString' is a name the class keeps.",
-            $"{Path.Combine(_root, "get_type.png")}: warning EQ4014: no member of Images for 'get_type.png', since 'GetType' is a name the class keeps.",
+            $"{Path.Combine(_root, "logo.gif")}: warning EQ4016: no member of Images for 'logo.gif', since 'Logo' is already images/logo.png.",
+            $"{Path.Combine(_root, "images.png")}: warning EQ4016: no member of Images for 'images.png', since 'Images' is a name the class keeps.",
+            $"{Path.Combine(_root, "equals.png")}: warning EQ4016: no member of Images for 'equals.png', since 'Equals' is a name the class keeps.",
+            $"{Path.Combine(_root, "to-string.gif")}: warning EQ4016: no member of Images for 'to-string.gif', since 'ToString' is a name the class keeps.",
+            $"{Path.Combine(_root, "get_type.png")}: warning EQ4016: no member of Images for 'get_type.png', since 'GetType' is a name the class keeps.",
         ]);
     }
 
@@ -181,7 +181,7 @@ public sealed class ImageCatalogTests : IDisposable
         WrittenNames.MembersOf(catalog, "Images").Should().Equal("Good");
         count.Should().Be(1);
         WrittenNames.OneLine(_warnings);
-        _warnings.ToString().Should().Contain("warning EQ4014: no member of Images for '")
+        _warnings.ToString().Should().Contain("warning EQ4016: no member of Images for '")
             .And.Contain("since the catalog cannot write its name.");
     }
 
@@ -250,7 +250,7 @@ public sealed class ImageCatalogTests : IDisposable
 
             count.Should().Be(1);
             WrittenNames.MembersOf(catalog, "Images").Should().Equal("Hero");
-            _warnings.ToString().Trim().Should().Be($"{locked}: warning EQ4014: no member of Images for 'locked.png', "
+            _warnings.ToString().Trim().Should().Be($"{locked}: warning EQ4016: no member of Images for 'locked.png', "
                 + "since it cannot be read.");
         }
         finally

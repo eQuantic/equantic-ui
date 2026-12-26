@@ -119,7 +119,7 @@ the check that proves it against the real thing.
       read) and SVG (absolute `width` and `height`, else the `viewBox`); 16 MB at most per header
 - [ ] 8.2 `ImageCatalog`, written with `CodeWriter` as `VectorCatalog` is, and the member-name rule
       extracted so that both catalogs call one (`NoRepeatedCodeTests`), a first folder that says the catalog's own
-      name left out, with the requirement of `openspec/specs/vector-catalog` restated in a delta of this change; the `images` command; EQ4014, a
+      name left out, with the requirement of `openspec/specs/vector-catalog` restated in a delta of this change; the `images` command; EQ4016, a
       warning in MSBuild's canonical form, for a file with no size it can read, with its row in
       `docs/DIAGNOSTICS.md` and the wiki
 - [x] 8.3 `Sdk.targets`: `EqImagesFile`, `EqImagesNamespace`, `_EqImageInputs` and `EqImages`, beside and
@@ -147,7 +147,7 @@ the check that proves it against the real thing.
 - [ ] 9.2 The wiki, on a branch named as the pull request's: the Image page gains "Sized by layout" under
       the next release's version mark, in the five languages, the older sections left as they are; Upgrading
       gains its entry (reading `image.Width.Value` and `image.Source.Location`; an image is a block and a
-      fixed one is rigid); Diagnostics gains EQ3109 and EQ4014
+      fixed one is rigid); Diagnostics gains EQ3109 and EQ4016
 - [ ] 9.3 One ledger entry under `docs/ledger/`, citing #682; the served runtime's delta under
       `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/`, with what it bought
 - [x] 9.4 `docs/PRIOR-ART.md` gains an "Images" area with the files design.md read, and

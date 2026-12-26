@@ -16,7 +16,7 @@ public static class ImageCatalog
     /// Writes the catalog for every picture under <paramref name="webRoot"/>, outside <c>_equantic/</c>, the SDK's own
     /// output. Returns how many it carried: zero writes nothing and removes the catalog an earlier build wrote, so a member
     /// whose file is gone is a compile error again. A picture whose size cannot be read, whose name the catalog cannot
-    /// write, or whose member's name is taken, gets no member and a warning, EQ4014, said to <paramref name="log"/>.
+    /// write, or whose member's name is taken, gets no member and a warning, EQ4016, said to <paramref name="log"/>.
     /// </summary>
     /// <param name="webRoot">The folder the server answers files from.</param>
     /// <param name="outputPath">The C# file the catalog is written to.</param>
@@ -32,7 +32,7 @@ public static class ImageCatalog
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (file, relative) in Pictures(webRoot))
         {
-            void Unlisted(string why) => log.WriteLine($"{WrittenPath.OnALine(file)}: warning EQ4014: "
+            void Unlisted(string why) => log.WriteLine($"{WrittenPath.OnALine(file)}: warning EQ4016: "
                 + $"no member of Images for '{WrittenPath.OnALine(relative)}', since {why}.");
 
             if (WrittenPath.From(prefix.Length == 0 ? relative : $"{prefix}/{relative}") is not { } source)
