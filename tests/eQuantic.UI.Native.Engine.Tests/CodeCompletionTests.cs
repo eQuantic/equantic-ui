@@ -912,7 +912,7 @@ public class CodeCompletionTests : IDisposable
     /// <summary>A list a dot opened, with <paramref name="typed"/> after it: the first entry is selected because it is first.</summary>
     [Theory]
     [InlineData("", "a..")] // a range
-    [InlineData("L", "a.Length.")]
+    [InlineData("Le", "a.Length.")]
     public void ACommitCharacter_WithNoWordTyped_IsTypedAlone(string typed, string text)
     {
         var editor = Members(preselected: false);
@@ -921,6 +921,55 @@ public class CodeCompletionTests : IDisposable
         Type(editor, ".");
 
         editor.Document.Text.Should().Be(text);
+    }
+
+    /// <summary>A character is typed for the text, and takes an entry only where the word before it is short for that entry. A word
+    /// whose characters are somewhere in it is another word, one with a capital is in the case it is meant in, and one character
+    /// alone is a discard or a parameter.</summary>
+    [Theory]
+    [InlineData("Console", "Cons", true)]
+    [InlineData("Console", "console", true)]
+    [InlineData("Console", "Console", true)]
+    [InlineData("BarChart", "bc", true)]
+    [InlineData("BarChart", "BaCh", true)]
+    [InlineData("ConsoleColor", "Color", false)] // begins a part, and not the entry
+    [InlineData("DefaultHandler", "Detail", false)]
+    [InlineData("DefaultHandler", "Dadl", false)]
+    [InlineData("CancellationToken", "cancellationToken", false)]
+    [InlineData("named", "Named", false)]
+    [InlineData("uint", "u", false)]
+    [InlineData("_known", "_", false)]
+    [InlineData("__known", "__", false)]
+    [InlineData("_known", "_k", true)]
+    public void ACommitCharacter_AcceptsWhatTheWordIsShortFor(string label, string typed, bool accepted)
+    {
+        var provider = new Provider();
+        provider.Items.Add(new CodeCompletionItem(label) { CommitCharacters = ['.'] });
+        var editor = Editor("", provider);
+        Type(editor, typed);
+        var listed = editor.Completion.IsOpen;
+
+        Type(editor, ".");
+
+        editor.Document.Text.Should().Be((accepted ? label : typed) + ".");
+        listed.Should().Be(CodeFuzzyMatch.Of(typed, label) is not null, "Enter and Tab still take whatever matches");
+    }
+
+    /// <summary>What is short for an entry is what is typed over the text it replaces, read against the text it is found by.</summary>
+    [Fact]
+    public void ACommitCharacter_ReadsAllThatTheEntryReplaces()
+    {
+        var provider = new Provider();
+        provider.Items.Add(new CodeCompletionItem("<summary>") { CommitCharacters = ['.'], Replacing = new CodeRange(default, new CodePosition(0, 2)) });
+        provider.Items.Add(new CodeCompletionItem("(byte)") { FilterText = "byte", CommitCharacters = ['.'] });
+        var tag = Editor("<", provider);
+        var conversion = Editor("", provider);
+
+        Type(tag, "su.");
+        Type(conversion, "by.");
+
+        tag.Document.Text.Should().Be("<summary>.");
+        conversion.Document.Text.Should().Be("(byte).");
     }
 
     /// <summary>What a provider expects next is accepted with no word typed, and so is what an arrow moved to.</summary>

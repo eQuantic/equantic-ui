@@ -22,6 +22,12 @@ internal sealed class CodeCompletionOffer
     /// <summary>The item, replaced by what its provider resolves it to.</summary>
     public CodeCompletionItem Item { get; set; }
 
+    /// <summary>What the word is matched against: the text it is filtered by, or its label.</summary>
+    public string Filter => Answered.FilterText ?? Answered.Label;
+
+    /// <summary>What is typed over it so far.</summary>
+    public string Typed { get; set; } = "";
+
     /// <summary>Whether its provider has been asked to resolve it, so it is asked once.</summary>
     public bool Resolving { get; set; }
 

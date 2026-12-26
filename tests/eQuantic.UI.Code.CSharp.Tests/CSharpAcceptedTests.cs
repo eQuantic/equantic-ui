@@ -43,6 +43,7 @@ public sealed class CSharpAcceptedTests : IDisposable
     [Theory]
     [InlineData("class P { void M(int[] a, int s) { a = a[s|]; } }", ".", "class P { void M(int[] a, int s) { a = a[s..]; } }")]
     [InlineData("class P { DayOfWeek Day =|; }", " ", "class P { DayOfWeek Day = DayOfWeek.; }")]
+    [InlineData("class P { FileAttributes Kept =|; }", " ", "class P { FileAttributes Kept = FileAttributes.; }")] // and `FileAttribute`, not imported, begins it
     public void ADotOverNoWord_TakesWhatIsExpected_AndNothingElse(string marked, string opening, string written)
     {
         var (document, caret) = Asked.At(marked);
@@ -56,6 +57,15 @@ public sealed class CSharpAcceptedTests : IDisposable
 
         editor.Document.Text.Should().Be(written);
     }
+
+    /// <summary>A word cut short is finished by the character after it, beside a type that is not imported and has the same name, and
+    /// a snippet of Roslyn's that begins the word.</summary>
+    [Theory]
+    [InlineData("Cons.", "Console.")]
+    [InlineData("Stac<", "Stack<")]
+    [InlineData("fore ", "foreach ")]
+    public void AWordCutShort_IsFinishedByACharacter(string typed, string written) =>
+        Answered("class P { void M() { | } }", typed).Document.Text.Should().Be($"class P {{ void M() {{ {written} }} }}");
 
     /// <summary>An enum expected is taken by the dot of its value, and by nothing else: closing the call leaves it empty.</summary>
     [Fact]
@@ -108,6 +118,30 @@ public sealed class CSharpAcceptedTests : IDisposable
     [InlineData("new System.Text.RegularExpressions.Regex(|)", "\"^\\\\d+(\\\\s|\\\\\\\\)[^a]{2,3}\\t$\"")]
     public void APattern_IsWrittenAsItIsTyped(string call, string typed) =>
         Answered($"class P {{ object S = {call}; }}", typed).Document.Text.Should().Be($"class P {{ object S = {call.Replace("|", typed, StringComparison.Ordinal)}; }}");
+
+    /// <summary>Whoever types what they mean, whole, is left with it: a keyword a type's capitals spell too, a method whose name is
+    /// short, a discard where fields start with an underscore, and a tuple made where its type is expected.</summary>
+    [Theory]
+    [InlineData("class P { int M(bool a) { | } }", "if (a) return 1; else return -1;")]
+    [InlineData("class P { | }", "private readonly int A = 1;")]
+    [InlineData("class P { | }", "private static readonly object? Gate = null;")]
+    [InlineData("class P { bool Is(int a) => true; bool M() { | } }", "return Is(1) && !Is(2);")]
+    [InlineData("class P { int Io() => 1; int M() { | } }", "var a = Io() + Io(); return a;")]
+    [InlineData("class P { int _known; bool M(object o) => o switch { | }; }", "int => true, _ => false")]
+    [InlineData("class P { int _known; void M() { | } }", "_ = 1; _ = M;")]
+    [InlineData("class P { int _known; void M(Dictionary<int, int> d) { | } }", "d.TryGetValue(1, out _); var (_, b) = (1, 2);")]
+    [InlineData("class P { (int, string) M() { | } }", "return new (1, \"a\");")]
+    [InlineData("class P { (int A, string B)? M() { | } }", "return new (1, \"a\");")]
+    [InlineData("class P { void M(List<(int, int)> l) { | } }", "l.Add(new (1, 2)); l.Add(new(1, 2));")]
+    [InlineData("class P { (int, string)[] M() { | } }", "return new (int, string)[] { (1, \"a\") };")]
+    [InlineData("class P { void M(IEnumerable<int> s) { |\n var (a, b) = s; } }", "var x = from i in s select new { i };")]
+    [InlineData("|\nclass P { public static P operator +(P a, P b) => a; }", "/// <see cref=\"P\"/>")]
+    // Types the file does not import, and names it does not declare yet.
+    [InlineData("class P { void M() { | } }", "var a = Encoding.UTF8; var b = Process.GetCurrentProcess(); Color c = Color.Red;")]
+    [InlineData("class P { void M() { | } }", "Socket a = null; var b = Assembly.GetExecutingAssembly(); Marshal.SizeOf(1); ImmutableArray<int> c = [];")]
+    [InlineData("class P { void M() { | } }", "var a = users.First(u => u.Name == customer.Name); M(cancellationToken);")]
+    public void CodeTypedWhole_IsWrittenAsItIsTyped(string marked, string typed) =>
+        Answered(marked, typed).Document.Text.Should().Be(marked.Replace("|", typed, StringComparison.Ordinal));
 
     [Fact]
     public void ADatesFormat_OpensOnTheGeneralOne()

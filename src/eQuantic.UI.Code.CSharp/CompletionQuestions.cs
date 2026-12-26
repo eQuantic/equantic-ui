@@ -32,24 +32,28 @@ internal sealed class CompletionQuestions(CSharpFile file)
         var list = await service.GetCompletionsAsync(read, at, TriggerOf(document, position, context), cancellationToken: cancellation)
             .ConfigureAwait(false);
         if (list.ItemsList.Count == 0) return CodeCompletionList.Empty;
+        // After `new` the type expected is a tuple's too, which C# makes with parentheses alone. A space opened the list for it.
+        var entries = list.ItemsList.Where(entry => !IsTuple(entry)).ToList();
+        if (entries.Count < list.ItemsList.Count && context.Character is ' ') return CodeCompletionList.Empty;
         // Roslyn opens a list at every argument, of everything the place can name, and Visual Studio shows it selecting nothing. An
         // editor's selects its first, and a call written over several lines breaks there: only one that expects something opens.
-        if (!list.ItemsList.Any(IsExpected) && await BeginsAnArgumentAsync(read, at, context.Character, cancellation).ConfigureAwait(false))
+        if (!entries.Any(IsExpected) && await BeginsAnArgumentAsync(read, at, context.Character, cancellation).ConfigureAwait(false))
             return CodeCompletionList.Empty;
 
         var replacing = DocumentChange.RangeOf(document, list.Span);
         // Where a name may be declared, a lambda's parameter, a character typed ends the name and takes no entry.
         IReadOnlyList<char>? accepting = list.SuggestionModeItem is null ? list.Rules.DefaultCommitCharacters : null;
+        // What is not offered is still typed: `Socket`, whole, is the type nobody imported, and not the entry it begins. So a
+        // character takes such an entry only where the place wants it.
+        var unlisted = entries.Where(entry => IsUnlisted(entry) && !entry.Tags.Contains(WellKnownTags.Snippet)).Select(entry => entry.DisplayText)
+            .ToHashSet(StringComparer.Ordinal).GetAlternateLookup<ReadOnlySpan<char>>();
         var items = new List<CodeCompletionItem>();
-        foreach (var entry in list.ItemsList)
+        foreach (var entry in entries)
         {
+            if (IsUnlisted(entry)) continue;
             // What is inside a string, a regular expression or a date's format, names nothing and carries no tag.
             var isEmbedded = entry.Tags.IsEmpty;
             var isOperator = entry.Tags.Contains(WellKnownTags.Operator);
-            // A type whose namespace is not imported says the namespace beside it, and accepting it writes a `using` at the top
-            // of the file, where an editor's entry cannot write. Roslyn's snippets say what they write there, and an editor has
-            // its own.
-            if (entry.IsComplexTextEdit && entry.InlineDescription.Length > 0 && !isEmbedded && !isOperator) continue;
             // What is more than a name is made for the entry selected alone: a class has a hundred members to override.
             var whole = entry.IsComplexTextEdit && !isEmbedded;
             CompletionChange? change = null;
@@ -66,15 +70,17 @@ internal sealed class CompletionQuestions(CSharpFile file)
             var label = entry.DisplayTextPrefix + entry.DisplayText + entry.DisplayTextSuffix;
             var item = new CodeCompletionItem(label, KindOf(entry))
             {
-                // `+` is an operator and a sign, two entries of one label that what they write tells apart.
-                InsertText = isOperator ? change!.TextChange.NewText : label == entry.DisplayText ? null : entry.DisplayText,
+                // `+` is an operator and a sign, two entries of one label that what they write tells apart. One a documentation
+                // comment names is its own label.
+                InsertText = isOperator && change is not null ? change.TextChange.NewText : label == entry.DisplayText ? null : entry.DisplayText,
                 FilterText = entry.FilterText == label ? null : entry.FilterText,
                 SortText = entry.SortText,
                 Detail = entry.InlineDescription.Length == 0 ? null : entry.InlineDescription,
                 Replacing = replacing,
                 Preselect = IsExpected(entry),
                 // A character typed after more than a name would go where the caret was left inside it.
-                CommitCharacters = accepting is null || whole || IsSuggested(entry) ? null : AcceptingOf(entry, accepting),
+                CommitCharacters = accepting is null || whole || IsSuggested(entry) || (!IsExpected(entry) && BeginsWithOneOf(unlisted, entry.DisplayText))
+                    ? null : AcceptingOf(entry, accepting),
                 WrittenOnceResolved = whole,
             };
             // Its label is the pattern as it is read, and what is typed is the pattern as the string writes it, with its escapes.
@@ -129,6 +135,28 @@ internal sealed class CompletionQuestions(CSharpFile file)
     /// <summary>Whether the place wants <paramref name="entry"/>: the type of the argument, of the value compared, of what is
     /// returned.</summary>
     private static bool IsExpected(CompletionItem entry) => entry.Rules.MatchPriority >= MatchPriority.Preselect;
+
+    /// <summary>
+    /// Whether <paramref name="entry"/> is left out. A type whose namespace is not imported says the namespace beside it, and
+    /// accepting it writes a <c>using</c> at the top of the file, where an editor's entry cannot write. Roslyn's snippets say what
+    /// they write there, and an editor has its own.
+    /// </summary>
+    private static bool IsUnlisted(CompletionItem entry) =>
+        entry.IsComplexTextEdit && entry.InlineDescription.Length > 0 && !entry.Tags.IsEmpty && !entry.Tags.Contains(WellKnownTags.Operator);
+
+    /// <summary>Whether one of <paramref name="names"/> is the beginning of <paramref name="label"/>, and not all of it.</summary>
+    private static bool BeginsWithOneOf(HashSet<string>.AlternateLookup<ReadOnlySpan<char>> names, string label)
+    {
+        for (var length = 2; length < label.Length; length++)
+        {
+            if (names.Contains(label.AsSpan(0, length))) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Whether <paramref name="entry"/> is a tuple's type, <c>(int, string)</c>.</summary>
+    private static bool IsTuple(CompletionItem entry) =>
+        entry.DisplayText.StartsWith('(') && entry.Tags.Contains(WellKnownTags.Structure);
 
     /// <summary>Whether <paramref name="entry"/> is preferred and no more, as a date's format is: Roslyn says of one that it
     /// must not get in the way of what is typed, so no character takes it.</summary>

@@ -127,9 +127,12 @@ snippet SHALL insert it there, and start its session (see `code-snippets`).
 
 ### Requirement: A commit character accepts first
 
-A character the selected entry commits on SHALL accept it and then be typed after it. With no word typed, only an entry its
-provider preselected, or one a key or the pointer moved to, SHALL be accepted by a character: the list's first is selected because it is
-first. An input method's composition SHALL come out of the document before the entry is accepted.
+A character the selected entry commits on SHALL accept it and then be typed after it, where the entry was asked for or the word
+typed is short for it. An entry is asked for by moving to it, with a key or the pointer, or by its provider, which preselected it.
+A word of two characters or more, one of them a letter or a digit, is short for an entry when it begins it and goes on character by
+character, or at the start of another of its parts, in the entry's own case where the word has a capital. Any other character SHALL
+be typed alone, and the word left as it is: the list may have nothing of it. An input method's composition SHALL come out of the
+document before the entry is accepted.
 
 #### Scenario: A dot after a class
 
@@ -140,6 +143,26 @@ first. An input method's composition SHALL come out of the document before the e
 
 - **WHEN** `Con` is typed, an input method composes `s` after it and commits `.`
 - **THEN** the text reads `Console.`
+
+#### Scenario: A word the list has nothing of
+
+- **WHEN** `Detail` is typed, the list's nearest entry is `DefaultHandler`, which commits on `.`, and `.` is typed
+- **THEN** the text reads `Detail.`, where Tab in place of the dot accepts the entry
+
+#### Scenario: The start of its parts
+
+- **WHEN** `bc` is typed, the list selects `BarChart`, which commits on `.`, and `.` is typed
+- **THEN** the text reads `BarChart.`
+
+#### Scenario: Another case
+
+- **WHEN** `Named` is typed over a list whose `named` commits on `(`, and `(` is typed
+- **THEN** the text reads `Named(`
+
+#### Scenario: A discard
+
+- **WHEN** `_` is typed over a list whose `_known` commits on a space, and a space is typed
+- **THEN** the text reads `_ `
 
 #### Scenario: A range
 
@@ -250,7 +273,8 @@ is added.
 
 The filter SHALL match a pattern's characters in order, case aside, the first where a part of the
 word starts, and SHALL score the best way to lay one over the other by the rule its documentation
-states, a run of characters above the same characters apart.
+states, a run of characters above the same characters apart. A word typed whole SHALL score above every
+longer one, and of two that differ in case alone, the one in the case typed SHALL score above the other.
 
 #### Scenario: Parts and runs
 
@@ -258,6 +282,11 @@ states, a run of characters above the same characters apart.
   `ConsoleOutput`
 - **THEN** `Column` scores above `CopyLine`, `lum` matches nothing, and `cou` marks the `C`, the `O`
   and the `u` of `ConsoleOutput`
+
+#### Scenario: A keyword a type's capitals spell too
+
+- **WHEN** `if` is typed over a list with `if` and `IFormattable`
+- **THEN** `if` is the entry selected
 
 ### Requirement: An editor with no language service still completes
 

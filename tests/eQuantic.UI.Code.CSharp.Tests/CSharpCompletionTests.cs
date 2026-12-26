@@ -92,6 +92,26 @@ public class CSharpCompletionTests
         list.Items.Where(item => item.Preselect).Select(item => item.Label).Should().Equal(expected);
     }
 
+    /// <summary>C# makes no tuple with <c>new</c> and its type, so the type expected there is not one to offer.</summary>
+    [Fact]
+    public async Task AfterNew_ATuplesType_IsNotOffered()
+    {
+        const string code = "class P { (int, string) M() { return new | } }";
+
+        (await _file.TypedAsync(code)).Items.Should().BeEmpty("the space opens a list for the type expected, and there is none to write");
+        (await _file.InvokedAsync(code)).Labels().Should().Contain("DateTime").And.NotContain(label => label.StartsWith('('));
+    }
+
+    /// <summary>A documentation comment names an operator by its signature, and accepting it writes that.</summary>
+    [Fact]
+    public async Task ACref_NamesAnOperatorToo()
+    {
+        var list = await _file.InvokedAsync("/// <see cref=\"|\"/>\nclass P { public static P operator +(P a, P b) => a; }");
+
+        list.Labels().Should().Contain("DateTime");
+        list.Items.Single(item => item.Label == "operator +(P, P)").InsertText.Should().BeNull();
+    }
+
     [Theory]
     [InlineData("/// <|\nclass P { }", "example")]
     [InlineData("class P\n{\n    /// <param |\n    void M(int count) { }\n}", "name")]

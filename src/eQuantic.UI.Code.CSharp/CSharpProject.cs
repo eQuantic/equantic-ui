@@ -131,7 +131,10 @@ public sealed class CSharpProject
             metadataReferences: references.Select(Reference));
         var usings = (settings.ImplicitUsings ? Implicit : []).Concat(settings.Usings).Distinct(StringComparer.Ordinal);
         return workspace.CurrentSolution.AddProject(project).AddDocument(DocumentId.CreateNewId(_id), "GlobalUsings.g.cs",
-            SourceText.From(string.Concat(usings.Select(space => $"global using {space};\n"))));
+            SourceText.From(string.Concat(usings.Select(space => $"global using {space};\n"))))
+            // An editor's lines end with \n on every system, and what Roslyn writes ends as the system's do unless it is told.
+            .AddAnalyzerConfigDocument(DocumentId.CreateNewId(_id), ".globalconfig", SourceText.From("is_global = true\nend_of_line = lf\n"),
+                filePath: "/.globalconfig");
     }
 
     private static MetadataReference Reference(string path)
