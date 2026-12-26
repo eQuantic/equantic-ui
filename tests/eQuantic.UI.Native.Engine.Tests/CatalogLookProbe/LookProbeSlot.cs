@@ -23,11 +23,11 @@ internal sealed record LookProbeSlot
     /// <summary>The colour of a separator: read by <see cref="ReadsFromTheSecondItem"/>, between two items and never before the first.</summary>
     public ColorToken? SeparatorColor { get; init; }
 
-    /// <summary>A size a component adds half a point to before it hands it to an <see cref="Icon"/>: no value it could be moved to is on
-    /// the icon's whitelist, so a component refuses every one of them.</summary>
+    /// <summary>A size a component adds half a point to before it hands it to an <see cref="Icon"/>: no value it could be moved to is one
+    /// of the four the component draws, so it refuses every one of them.</summary>
     public float? StrictSize { get; init; }
 
-    /// <summary>The size of an icon: a component hands it to an <see cref="Icon"/>, which refuses every size but four.</summary>
+    /// <summary>The size of an icon: a component that draws four sizes hands it to an <see cref="Icon"/> and refuses every other.</summary>
     public float? IconSize { get; init; }
 
     /// <summary>The padding of a row of one line: read by <see cref="ReadsAtAnIntegersDefault"/>, only while an integer it may go

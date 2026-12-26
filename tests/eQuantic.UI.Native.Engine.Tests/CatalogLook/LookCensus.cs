@@ -12,7 +12,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// built tree in any cell is named.
 /// <para>
 /// A moved theme is one per RANK: a leaf has several second values (a component may clamp one away), and a look is
-/// unmoved only when no rank moved it. A value a component REFUSES (an icon is on a whitelist of four sizes, a field has
+/// unmoved only when no rank moved it. A value a component REFUSES (a size that is no size, a field with
 /// no small size) is no verdict on any look: the census finds which leaf's value it was, by halving the set of leaves
 /// moved at that rank until one is left, drops that value for that leaf, and draws the rank again. A cell no rank could
 /// draw is <see cref="Unmeasured"/>, and the census's test fails on it, so a refusal never passes as "unmoved".

@@ -945,8 +945,8 @@ read alike is added BY HAND with its reason, the way the one-type-per-file list 
 
 Trees are written with FACTORIES, never `new`: `Column(gap: Space.S3, children: [ Text(…),
 Button(…) ])`. The SDK puts `eQuantic.UI.Components.UI` in scope in every file, and a source
-generator (`eQuantic.UI.Generators`) writes the same surface for the APP's own components, so a
-screen composes both identically.
+generator (`eQuantic.UI.Generators`, or `eQuantic.UI.Native.Generators` in a Photon app) writes the
+same surface for the APP's own components, so a screen composes both identically.
 
 - A factory is named EXACTLY like its type and mirrors a constructor parameter-for-parameter; no
   overloads (the twin is JavaScript). Containers take a trailing `children`.
@@ -1033,7 +1033,7 @@ through `IAppTheme.Colors(variant)`.
 ```csharp
 builder.Services.AddUI(options => {
     options.ScanAssembly(typeof(Program).Assembly)
-           .ConfigureHtmlShell(shell => shell.SetTitle("App"));
+           .ConfigureHtmlShell(shell => shell.Title = "App");
 });
 
 app.UseStaticFiles();

@@ -19,7 +19,7 @@ public class OverriddenThemeTests
     private sealed record Spacing(float Gutter);
 
     private static readonly Inks AppInks = new(new ColorToken(Color.White, Color.Black));
-    private static readonly Type AppType = new(new TypeStyle(21, 30, FontWeight.Regular, 0, 1.3f));
+    private static readonly Type AppType = new(new TypeStyle(21, 30, FontWeight.Regular, 0, TypeScaling.Linear(1, 1.3f)));
 
     /// <summary>A theme with values of its own, as an app's theme declares them.</summary>
     private static IAppTheme App() => new ValuedTheme(MaterialTheme.Instance, ThemeValues.Of(AppInks, AppType));

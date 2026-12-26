@@ -80,7 +80,7 @@ internal sealed class ServerActionsEndpoint
         // Complex Server Action parameter types are only deserialized when declared in the
         // application's own (scanned) assemblies or an explicitly opted-in assembly.
         _allowedAssemblies = new HashSet<Assembly>(options.AssembliesToScan);
-        _allowedAssemblies.UnionWith(options.AllowedDeserializationAssemblies);
+        _allowedAssemblies.UnionWith(options.ServerActionTypeAssemblies);
         // A reloaded appsettings.json changes the allowed origins without a restart.
         _origins = new AllowedRequestOrigins(actions);
         _actions = actions;
@@ -265,7 +265,8 @@ internal sealed class ServerActionsEndpoint
             }
             catch (JsonException ex)
             {
-                _logger.LogWarning("Server Action {ActionId} refused its arguments: {Reason}", loggedId, ex.Message);
+                _logger.LogWarning("Server Action {ActionId} refused its arguments: {Reason}", loggedId,
+                    AllowedRequestOrigins.ForLog(ex.Message));
                 context.Response.StatusCode = StatusCodes.Status400BadRequest;
                 await WriteErrorResponse(context, "The action's arguments are not what it takes.");
                 return;
@@ -368,7 +369,8 @@ internal sealed class ServerActionsEndpoint
             : returned;
     }
 
-    /// <summary>The answer <c>{ success, result }</c>, the result serialized once, as <paramref name="declared"/>.</summary>
+    /// <summary>The answer <c>{ success, result }</c>, the result serialized once, as <paramref name="declared"/>, without
+    /// what the browser's twin of it computes (<see cref="Json.TwinWire"/>).</summary>
     private static async Task WriteResultAsync(HttpContext context, object? result, Type? declared)
     {
         var buffer = new System.Buffers.ArrayBufferWriter<byte>();
@@ -378,7 +380,7 @@ internal sealed class ServerActionsEndpoint
             writer.WriteBoolean("success", true);
             writer.WritePropertyName("result");
             if (result is null || declared is null) writer.WriteNullValue();
-            else JsonSerializer.Serialize(writer, result, declared, Json.EqJson.Options);
+            else JsonSerializer.Serialize(writer, result, declared, Json.TwinWire.Of(WebRoot(context)).For(declared));
             writer.WriteEndObject();
         }
         context.Response.ContentType = "application/json; charset=utf-8";
@@ -389,6 +391,9 @@ internal sealed class ServerActionsEndpoint
     {
         await context.Response.WriteAsJsonAsync(new { success = false, error }, Json.EqJson.Options);
     }
+
+    private static Microsoft.Extensions.FileProviders.IFileProvider? WebRoot(HttpContext context) =>
+        context.RequestServices?.GetService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>()?.WebRootFileProvider;
 
     private static bool IsDevelopment(HttpContext context)
     {
@@ -442,8 +447,9 @@ internal sealed class ServerActionsEndpoint
 
     /// <summary>
     /// One argument, read as the type its parameter declares. A value whose own type refuses to be built, such as a
-    /// gradient with no stop, is what the caller sent and so a malformed argument (#2528): its constructor throws an
-    /// <see cref="ArgumentException"/>, which would otherwise be answered as the action's failure.
+    /// gradient with no stop (#2528) or a type scaling whose growth is negative (#343), is what the caller sent and so a
+    /// malformed argument: its constructor throws an <see cref="ArgumentException"/>, and a number written as a word a
+    /// <see cref="FormatException"/>, which would otherwise be answered as the action's failure.
     /// </summary>
     internal static object? ReadArgument(JsonElement argument, Type type)
     {
@@ -451,7 +457,7 @@ internal sealed class ServerActionsEndpoint
         {
             return argument.Deserialize(type, ArgumentOptions);
         }
-        catch (ArgumentException refused)
+        catch (Exception refused) when (refused is ArgumentException or FormatException)
         {
             throw new JsonException(AllowedRequestOrigins.ForLog(refused.Message), refused);
         }
@@ -517,7 +523,7 @@ internal sealed class ServerActionsEndpoint
 
         // Complex types (DTOs/models) are allowed only when declared in the application's own
         // scanned assemblies, or an assembly explicitly opted in via
-        // UIOptions.AllowedDeserializationAssemblies. This is an allow-list (secure by default):
+        // UIOptions.AllowServerActionTypesFrom. This is an allow-list (secure by default):
         // framework, system and third-party types are rejected unless opted in.
         if (type.IsClass || type.IsValueType)
         {

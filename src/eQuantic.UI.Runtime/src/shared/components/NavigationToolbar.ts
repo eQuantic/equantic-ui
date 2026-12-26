@@ -1,4 +1,4 @@
-import { $eq, Box, BoxStyle, ColorToken, ContentStyle, EdgeInsets, Flexible, MergeSemantics, NavigationTheme, Row, SizeValue, Spacer, TypeStyle, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, ColorToken, ContentStyle, EdgeInsets, Flexible, MergeSemantics, NavigationTheme, Row, SizeValue, Spacer, TypeScaling, TypeStyle, VisualNode } from "../runtime-exports";
 
 export class NavigationToolbar {
     constructor(theme: any, slot: NavigationTheme | null, leading: VisualNode | null, actions: VisualNode[] | null, headingLevel: number) {
@@ -29,7 +29,7 @@ export class NavigationToolbar {
     }
 
     get titleLook(): ContentStyle {
-        return new ContentStyle({ role: 'title', type: new TypeStyle(this._slot?.titleSize ?? 20, this._slot?.titleLineHeight ?? 26, this._slot?.titleWeight ?? 'semiBold', 0, Math.fround(1.3)), maxLines: 1 });
+        return new ContentStyle({ role: 'title', type: new TypeStyle(this._slot?.titleSize ?? 20, this._slot?.titleLineHeight ?? 26, this._slot?.titleWeight ?? 'semiBold', 0, TypeScaling.linear(1, Math.fround(1.3))), maxLines: 1 });
     }
 
     static level(headingLevel: number) {

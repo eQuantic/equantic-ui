@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -67,6 +68,7 @@ public class AddUITwiceTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         return services;
     }
 
@@ -326,7 +328,7 @@ public class AddUITwiceTests
     {
         var scanned = AssemblyWithAProvider();
         var services = Services();
-        Action<UIOptions> explicitCall = options => options.WithAssetProvider<ExplicitProvider>();
+        Action<UIOptions> explicitCall = options => options.AddAssetProvider<ExplicitProvider>();
         Action<UIOptions> scanCall = options => options.ScanAssembly(scanned);
         services.AddUI(explicitFirst ? explicitCall : scanCall);
         services.AddUI(explicitFirst ? scanCall : explicitCall);
@@ -354,7 +356,7 @@ public class AddUITwiceTests
         var own = new OwnProvider();
         var services = Services();
         services.AddSingleton<IComponentAssetProvider<DynamicElement>>(own);
-        services.AddUI(options => options.ScanAssembly(AssemblyWithAProvider()).WithAssetProvider<ExplicitProvider>());
+        services.AddUI(options => options.ScanAssembly(AssemblyWithAProvider()).AddAssetProvider<ExplicitProvider>());
 
         using var provider = services.BuildServiceProvider();
 
@@ -388,7 +390,7 @@ public class AddUITwiceTests
         await using var app = await StartAsync(services =>
         {
             services.AddUI(options => options.ScanAssembly(typeof(AddUITwiceTests).Assembly));
-            services.AddUI(options => options.WithoutPoweredByHeader());
+            services.AddUI(options => options.PoweredByHeader = false);
         });
 
         (await app.GetTestClient().GetAsync("/add-ui-twice")).Headers.Contains("x-powered-by").Should().BeFalse();

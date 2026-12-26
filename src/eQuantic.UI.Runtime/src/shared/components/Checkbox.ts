@@ -14,10 +14,6 @@ export class Checkbox extends StatelessComponent {
 
     constructor(checked?: any, onChanged: any = null, title: any = null, style: any = null, props?: any) {
         super();
-        if (checked !== undefined) this.checked = checked;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (title !== undefined) this.title = title;
-        if (style !== undefined) this.style = style;
         if (this.checked === undefined) this.checked = false;
         if (this.disabled === undefined) this.disabled = false;
         if (this.error === undefined) this.error = false;

@@ -343,7 +343,7 @@ public class GradientShimmerRealizerTests
         {
             Background = tile,
             Hover = new StyleDiff { Background = Brush.Layered(tile, Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent))) },
-        }), Theme, 1f, sink);
+        }), Theme, TypeScale.None, sink);
         sink.Css.Should().Contain(":hover{background-repeat:repeat, no-repeat repeat}",
             "under the hover the gradient is the first layer, so the tile's entry is the second");
     }
@@ -357,7 +357,7 @@ public class GradientShimmerRealizerTests
         {
             Background = new DrawingPattern(Square, 40) { HorizontalRepeat = TileRepeat.Once },
             Hover = new StyleDiff { Background = Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent)) },
-        }), Theme, 1f, sink);
+        }), Theme, TypeScale.None, sink);
         sink.Css.Should().Contain($":hover{{background-image:linear-gradient(to right, {Written(Theme.Scrim)}, #00000000)}}")
             .And.Contain(":hover{background-repeat:repeat}").And.Contain(":hover{background-size:auto}")
             .And.Contain(":hover{background-color:transparent}");
@@ -371,7 +371,7 @@ public class GradientShimmerRealizerTests
         {
             Background = Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent)),
             Hover = new StyleDiff { Background = Theme.Surface },
-        }), Theme, 1f, sink);
+        }), Theme, TypeScale.None, sink);
         sink.Css.Should().Contain(":hover{background-image:none}", "or the gradient at rest would paint over the colour")
             .And.Contain($":hover{{background-color:{Written(Theme.Surface)}}}");
     }
@@ -415,7 +415,7 @@ public class GradientShimmerRealizerTests
             {
                 Background = fill, BorderWidth = resting, BorderColor = Theme.Border,
                 Hover = new StyleDiff { BorderWidth = 8 },
-            }), Theme, 1f, sink);
+            }), Theme, TypeScale.None, sink);
             return sink.Css;
         }
 
@@ -486,7 +486,7 @@ public class GradientShimmerRealizerTests
         {
             Background = Theme.Surface,
             Hover = new StyleDiff { Background = new ImagePattern("img/linen.png", 120) },
-        }), Theme, 1f, sink);
+        }), Theme, TypeScale.None, sink);
 
         sink.Css.Should().Contain(":hover{background-image:url(\"img/linen.png\")}")
             .And.Contain(":hover{background-size:120px auto}");

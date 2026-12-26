@@ -8,10 +8,10 @@ builder.Services.AddUI(options =>
 {
     // The form's record lives in the data library every implementation shares, so the server is told it
     // may bind a Server Action's argument to it.
-    options.AllowedDeserializationAssemblies.Add(typeof(FormEntry).Assembly);
+    options.AllowServerActionTypesFrom(typeof(FormEntry).Assembly);
     options.ScanAssembly(typeof(Program).Assembly)
            .UseTheme(PhotonTheme.Instance)
-           .ConfigureHtmlShell(shell => shell.SetTitle("BenchBoard"));
+           .ConfigureHtmlShell(shell => shell.Title = "BenchBoard");
 });
 
 var app = builder.Build();

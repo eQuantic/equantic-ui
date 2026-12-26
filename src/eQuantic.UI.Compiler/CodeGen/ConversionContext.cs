@@ -161,6 +161,15 @@ public class ConversionContext
     /// the statement or the concise body that holds it (#539).</summary>
     internal Temporaries Temporaries { get; } = new();
 
+    /// <summary>What the write or the <c>?.</c> tail being converted evaluated already.</summary>
+    internal HeldNodes Held => _held ??= new HeldNodes(this);
+
+    private HeldNodes? _held;
+
+    /// <summary>What the write the dispatcher is converting evaluates before it copies the value it writes into, or null
+    /// where it writes into none, or evaluates nothing first.</summary>
+    internal Strategies.StorageWrite? Writing { get; set; }
+
     /// <summary>What each pattern-matching operation holds the parts of a <c>Deconstruct</c> the app
     /// wrote in, once per value, declared by the operation itself.</summary>
     internal MatchParts MatchParts { get; } = new();
@@ -173,14 +182,9 @@ public class ConversionContext
     /// </summary>
     public string? IteratorBuffer { get; set; }
 
-    /// <summary>
-    /// Set while converting a twin constructor's parameter defaults, where a record's
-    /// primary-constructor parameter IS the constructor's own JavaScript parameter: a field
-    /// initializer that reads it (<c>public string Tag = "#" + Id;</c>) runs there, before any
-    /// member is assigned. Everywhere else such a parameter reads as captured state,
-    /// <c>this.id</c>, which in that position was still undefined (#385).
-    /// </summary>
-    public bool ConstructorParametersInScope { get; set; }
+    /// <summary>Where the code being converted runs, as a read of a primary constructor's parameter needs to
+    /// know (<see cref="ConstructorPhase"/>): in a member's body, or in the constructor (#385, #2772).</summary>
+    internal ConstructorPhase Constructing { get; set; }
     public HashSet<string> UsedHelpers { get; } = new();
 
     /// <summary>APP types the conversion itself introduced into the OUTPUT — names that never
@@ -327,6 +331,8 @@ public class ConversionContext
         UsedRuntimeTypes.Clear();
         _cache.Clear();
         Temporaries.Reset();
+        _held?.Reset();
+        Writing = null;
         ExpectedType = null;
         IteratorBuffer = null;
         Depth = 0;

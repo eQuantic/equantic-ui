@@ -272,7 +272,7 @@ public sealed class BarChart : StatefulComponent
     private VisualNode ValueLabelsBeside(ComponentContext context, ValueTicks ticks, float band)
     {
         var theme = context.Theme;
-        var lineHeight = theme.Type(TypeRole.Caption).LineHeight * context.TypeScale;
+        var lineHeight = theme.Type(TypeRole.Caption).ScaledLineHeight(context.TypeScale);
         var stack = new Stack { Width = SizeValue.Fixed(band), Height = SizeValue.Fixed(_plotHeight) };
         for (var i = 0; i < ticks.Count; i++)
         {
@@ -307,7 +307,7 @@ public sealed class BarChart : StatefulComponent
         var theme = context.Theme;
         var count = _categories.Categories.Count;
         var slot = count == 0 ? _plotHeight : _plotHeight / count;
-        var lineHeight = theme.Type(TypeRole.Caption).LineHeight * context.TypeScale;
+        var lineHeight = theme.Type(TypeRole.Caption).ScaledLineHeight(context.TypeScale);
         var stack = new Stack { Width = SizeValue.Fixed(CategoryAxisWidth), Height = SizeValue.Fixed(_plotHeight) };
         for (var c = 0; c < count; c++)
         {

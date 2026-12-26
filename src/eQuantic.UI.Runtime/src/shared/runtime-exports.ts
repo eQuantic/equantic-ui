@@ -110,6 +110,9 @@ export {
   FontFamily,
   FontFile,
   ThemeValues,
+  TypeScale,
+  TypeScaling,
+  TypeStop,
   TypeStyle,
   VariantColors,
 } from './value-types';
