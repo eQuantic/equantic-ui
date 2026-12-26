@@ -457,12 +457,15 @@ public class ComponentParser
                     TimeoutSeconds = timeout is null ? null : SecondsOf(timeout.Expression, model),
                 };
                 
+                var defaults = DefaultsOf(method, model).ParameterList.Parameters;
                 foreach (var param in method.ParameterList.Parameters)
                 {
                     actionInfo.Parameters.Add(new ParameterDefinition
                     {
                         Name = param.Identifier.ValueText,
-                        Type = param.Type?.ValueText() ?? "object"
+                        Type = param.Type?.ValueText() ?? "object",
+                        DefaultValueNode = defaults[actionInfo.Parameters.Count].Default?.Value,
+                        Node = param,
                     });
                 }
                 
@@ -709,6 +712,14 @@ public class ComponentParser
             : PartsOf(method).SelectMany(part => part.AttributeLists).SelectMany(list => list.Attributes)
                 .FirstOrDefault(attribute => attribute.IsNamed("ServerAction"));
     }
+
+    /// <summary>The declaration whose defaults a call of <paramref name="method"/> takes: a partial one's definition, since C#
+    /// reads none the half with the body states.</summary>
+    private static MethodDeclarationSyntax DefaultsOf(MethodDeclarationSyntax method, SemanticModel? model) =>
+        (SymbolOf(method, model) is { } symbol
+            ? symbol.PartialDefinitionPart?.ReadDeclarations().Select(part => part.GetSyntax()).OfType<MethodDeclarationSyntax>().FirstOrDefault()
+            : PartsOf(method).FirstOrDefault(part => part is { Body: null, ExpressionBody: null }))
+        ?? method;
 
     /// <summary>
     /// The declarations of <paramref name="method"/> as they are written, where no model answers: a partial

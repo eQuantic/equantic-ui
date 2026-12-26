@@ -106,6 +106,15 @@ each case asks first that the runtime adopted the page and that it left no error
 
 `HydrationAssertTests` serves the same four pages in CI, with no real focus and no layout.
 
+### `customer-search.spec.ts`
+
+A page that cancels the token it handed a Server Action (#3013), read on the hydration site's `/customer-search` and run with
+the same config as the spacing scale's, `npm run test:space`:
+
+1. **The next key stops the search before it, in the browser and on the server**: the first key's request is aborted, the
+   second's answer is the one drawn, the arguments hold the action's own default and no token, and the server counts the
+   search its token stopped.
+
 ### `contrast.spec.ts`
 
 Contrast levels (#340): the browser reads the system's setting as `prefers-contrast: more`, emulated
@@ -294,12 +303,13 @@ What the `/sheet` screen's copy puts on the browser's own clipboard, and what a 
 ```
 tests/e2e/
 ├── playwright.config.ts    # Configuração do Playwright
-├── playwright.space.config.ts # The cases served by tests/HydrationSite: the spacing scale's and the kept objects'
+├── playwright.space.config.ts # The cases served by tests/HydrationSite: the spacing scale's, the cancelled search and the kept objects'
 ├── support/
 │   └── pages.ts               # The sample's routes, and the bounded waits for a page to load and hydrate
 ├── tests/
 │   ├── accessibility.spec.ts  # Every route read by axe (#2319)
 │   ├── app-layout.spec.ts     # The app's layout stays mounted (#1129)
+│   ├── customer-search.spec.ts # A page cancels a Server Action (#3013; playwright.space.config.ts)
 │   ├── contrast.spec.ts       # Contrast levels in a real browser (#340)
 │   ├── sliver-grid.spec.ts    # A grid is a sliver of a scroll view (#2066)
 │   ├── frame-messages.spec.ts # A page and the page it frames talk (#2078)
