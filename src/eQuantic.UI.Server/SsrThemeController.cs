@@ -13,7 +13,7 @@ namespace eQuantic.UI.Server;
 /// <see cref="ComponentContext.AppMode"/>.
 /// </para>
 /// </summary>
-public sealed class SsrThemeController : IThemeController
+internal sealed class SsrThemeController : IThemeController
 {
     /// <summary>Intentionally does nothing — see the type's remarks.</summary>
     public void Apply(ThemeMode? mode)

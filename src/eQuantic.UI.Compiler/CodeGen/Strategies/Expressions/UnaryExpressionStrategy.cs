@@ -51,6 +51,12 @@ public class UnaryExpressionStrategy : IExpressionIrStrategy
                 }, context);
             }
 
+            // `!` over a `bool?` answers null for one that is absent, as C#'s lifted operator does, where JavaScript's own
+            // answered true (#2907).
+            if (prefix.OperatorToken.Text == "!" && context.SemanticHelper.GetOperation(prefix)
+                    is Microsoft.CodeAnalysis.Operations.IUnaryOperation { IsLifted: true, OperatorMethod: null })
+                return NullableLift.Unary(context.Converter.ConvertIr(prefix.Operand), value => JsExpr.Prefix("!", value), context);
+
             // A DECIMAL is a runtime Decimal object: JavaScript's `-` coerces it through its text
             // into a plain NUMBER, silently shedding the type (`-3.99m` computed on as a double).
             // A constant folds to the negated literal; anything else negates on the type.
@@ -119,7 +125,7 @@ public class UnaryExpressionStrategy : IExpressionIrStrategy
     /// Null leaves the native `++`, which is what every loop counter wants.
     /// <para>
     /// A PLACE (a dictionary's entry, an entry of an indexer a twin carries, #427) has no target
-    /// JavaScript's own step can write, so every step of one is a read-modify-write, the step being
+    /// JavaScript's own step can write as .NET does, so every step of one is a read-modify-write, the step being
     /// the one a local of its type gets: an indexer's enum went to the native `++`, which wrote
     /// <c>m.item(0)++</c>, and the module did not parse. A dictionary's entry is read first, and .NET
     /// throws for a key that is not there, so it steps through the guard whatever its type computes.
@@ -134,7 +140,7 @@ public class UnaryExpressionStrategy : IExpressionIrStrategy
         var type = context.SemanticHelper.GetType(operandSyntax);
         var delta = op == "++" ? "+" : "-";
         var answerOld = node is PostfixUnaryExpressionSyntax && ValueUsed(node, context);
-        var place = Place.Of(operandSyntax, context);
+        var place = Place.Written(operandSyntax, context);
         JsExpr Stepped(Func<JsExpr, JsExpr> next) => place is not null
             ? place.Modify([], (current, _) => next(current), answerOld)
             : ReadModifyWrite.Assign(context.Converter.ConvertIr(operandSyntax), [], (current, _) => next(current),

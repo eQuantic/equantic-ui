@@ -32,7 +32,7 @@ public static class UIExtensions
     // Deterministic Build ID based on Assembly Timestamp
     // This allows browser caching to work across server restarts, 
     // invalidating only when the code actually changes.
-    public static readonly string BuildId = GetDeterministicBuildId();
+    internal static readonly string BuildId = GetDeterministicBuildId();
 
     /// <summary>
     /// Whether a page of this server runs the dev loop, the error overlay and the hot-reload client: in
@@ -106,13 +106,16 @@ public static class UIExtensions
         {
             options = new UIOptions();
             services.AddSingleton(new AddUIRegistration(options));
-            services.AddSingleton(options);
+            // The one object every call writes to, read for what only the built app knows (its configuration, and the shell
+            // a package writes from an option of its own) when it is first resolved, which the start does.
+            services.AddSingleton(provider => options.Read(provider));
         }
 
-        configure?.Invoke(options!);
+        options!.Reopen();
+        configure?.Invoke(options);
 
         // Execute package service registrations: the ones this call's lambda added, and none an earlier call ran.
-        options!.RunServiceRegistrations(services);
+        options.RunServiceRegistrations(services);
 
         // What is registered once, by the call that made the options: the registrations that cannot be TryAdd, a chain
         // of options, and the services that read the options only when they are resolved.
@@ -137,7 +140,7 @@ public static class UIExtensions
     {
         // Provenance on every response — a startup filter, so no Program.cs has to remember a
         // middleware call and even the static bundles carry it. See PoweredByHeader for why the
-        // value is the name alone. It reads DisablePoweredByHeader when the app starts.
+        // value is the name alone. It reads UIOptions.PoweredByHeader when the app starts.
         services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, PoweredByHeader>());
 
         // The faces the app serves (#1055, #1056), one set the render and the font routes share: read at
@@ -147,12 +150,25 @@ public static class UIExtensions
             provider.GetService<ILoggerFactory>()?.CreateLogger("eQuantic.UI.Fonts")));
         // What every page links and no request changes (#2283): the stylesheet a page is drawn from, and the data of a
         // theme the runtime does not carry, answered from /_equantic/shell by the hash of their text.
-        services.TryAddSingleton(provider => new ShellResources(options, provider.GetRequiredService<ServedFonts>()));
+        services.TryAddSingleton(provider => new ShellResources(provider.GetRequiredService<UIOptions>(), provider.GetRequiredService<ServedFonts>()));
         // The root the sections lived under before #2375, refused at start by name, so an app that kept it is told
         // where its settings went instead of losing them in silence.
         services.AddOptions<RetiredConfigurationRootOptions>().ValidateOnStart();
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidateOptions<RetiredConfigurationRootOptions>, RetiredConfigurationRootValidator>());
+        // The switches, which configuration says too (#2367), and the cookie the visitor's theme choice is kept in: the code's
+        // word stands over the configuration's, in the options for the first and here for the second. A value the setting
+        // cannot take stops the app at start, naming its key.
+        services.AddOptions<UISwitches>().BindConfiguration(UIOptions.SectionName).ValidateOnStart();
+        services.AddOptions<ThemeCookieOptions>()
+            .BindConfiguration(ThemeCookieOptions.SectionName)
+            .Configure(cookie =>
+            {
+                foreach (var configure in options.ThemeCookieConfigurations) configure(cookie);
+            })
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<ThemeCookieOptions>, ThemeCookieOptionsValidator>());
         // The origins whose pages may call the app's actions besides its own host (#678): read from
         // configuration, added to in Program.cs, and checked at start, so a malformed one stops the app
         // instead of refusing the page it was written for.
@@ -285,6 +301,8 @@ public static class UIExtensions
                 services.RemoveAt(i);
         }
         services.TryAddSingleton<IResponseCompressionProvider, AnonymousAnswerCompression>();
+        // The copies a publish compressed once, beside each of the app's modules (#2338).
+        services.TryAddSingleton<PublishedCopies>();
         // The compression has to be applied as well as registered, and the developer writes nothing for it:
         // it stands in front of the pipeline, so what the runtime's endpoint, the static files and a page
         // answer all pass through it (#1002). TryAddEnumerable, so a second AddUI adds nothing.
@@ -304,7 +322,7 @@ public static class UIExtensions
     /// </summary>
     private static void RegisterAssetProviders(IServiceCollection services, UIOptions options)
     {
-        // Explicit asset providers (WithAssetProvider<T>) take priority, whichever call named them: one replaces the
+        // Explicit asset providers (AddAssetProvider<T>) take priority, whichever call named them: one replaces the
         // provider an earlier call's scan registered for the same service, and leaves one the app registered itself.
         foreach (var (serviceType, implType) in options.AssetProviders)
         {
@@ -571,7 +589,9 @@ public static class UIExtensions
         // The runtime's set (#2196): the core, the dev runtime and the modules the core does not carry, each under ONE
         // URL, a folder named by the hash of the set's files. The hash comes from the build that wrote the set and
         // changes with the SDK, never with an app's build, so a module has the same URL before and after a hot reload and
-        // its lowering registers once per document. Immutable, and compressed as the rest of what every user receives alike.
+        // its lowering registers once per document. Immutable, and answered with the copy the build that wrote the set
+        // compressed once, at the best level of the encoding the browser prefers (#2338): the core leaves in about 165 KB of
+        // Brotli, where compressing it as each request is answered sent 194 KB.
         // The folder is a literal route, as the old runtime's were: a pattern would match as broadly as
         // /_equantic/{name}.js below, and the two would be ambiguous.
         endpoints.MapGetAndHead(ServedRuntimeSet.Route + "/{set}/{**file}", async context =>
@@ -585,7 +605,9 @@ public static class UIExtensions
                 context.Response.StatusCode = 404;
                 return;
             }
-            using var stream = set.Open(file);
+            var encodings = set.EncodingsOf(file);
+            var encoding = CompressedCopies.Preferred(context.Request, encodings);
+            using var stream = set.Open(file, encoding);
             if (stream is null)
             {
                 context.Response.StatusCode = 404;
@@ -595,6 +617,11 @@ public static class UIExtensions
             context.Response.Headers["Cache-Control"] = file.EndsWith(".map", StringComparison.Ordinal)
                 ? "no-cache"
                 : "public, max-age=31536000, immutable";
+            if (encodings.Count > 0)
+            {
+                CompressedCopies.Describe(context.Response, encoding);
+                context.Response.ContentLength = stream.Length;
+            }
             await stream.CopyToAsync(context.Response.Body);
         })
         // The SDK's own code is public: a sign-in page under an app's fallback policy has to load it
@@ -629,7 +656,12 @@ public static class UIExtensions
                 context.Response.Headers["Cache-Control"] = hotReloads
                     ? "no-cache"
                     : "public, max-age=31536000, immutable";
-                await context.Response.SendFileAsync(found);
+                // A publish leaves each module compressed at the best level beside it, and the module is answered with that
+                // copy (#2338). A build that is not published has none, and is compressed as it is answered.
+                var encodings = context.RequestServices.GetRequiredService<PublishedCopies>().Of(found);
+                var encoding = CompressedCopies.Preferred(context.Request, encodings);
+                if (encodings.Count > 0) CompressedCopies.Describe(context.Response, encoding);
+                await context.Response.SendFileAsync(encoding is null ? found : PublishedCopies.Path(found, encoding));
             }
             else
             {
@@ -785,12 +817,10 @@ public static class UIExtensions
     /// </summary>
     private static async Task SendFont(HttpContext context, ServedFont font)
     {
-        var brotli = context.Request.GetTypedHeaders().AcceptEncoding
-            .Any(encoding => encoding.Value.Equals("br", StringComparison.OrdinalIgnoreCase) && encoding.Quality is not 0);
-        var body = brotli ? font.Brotli : font.Bytes;
+        var encoding = CompressedCopies.Preferred(context.Request, [CompressedCopies.Brotli]);
+        var body = encoding is null ? font.Bytes : font.Brotli;
         context.Response.ContentType = font.ContentType;
-        if (brotli) context.Response.Headers.ContentEncoding = "br";
-        context.Response.Headers.Vary = "Accept-Encoding";
+        CompressedCopies.Describe(context.Response, encoding);
         context.Response.ContentLength = body.Length;
         context.Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
         await context.Response.Body.WriteAsync(body);
@@ -957,7 +987,7 @@ public static class UIExtensions
     /// </summary>
     private static async Task<ServerRenderResult?> PreparedOrNull(HttpContext context, UIOptions options, Type? page)
     {
-        var rendering = page is null || !options.EnableSsr
+        var rendering = page is null || !options.ServerRendering
             ? null
             : context.RequestServices.GetService<IServerRenderingService>();
         if (rendering is null) return null;
@@ -1131,7 +1161,7 @@ public static class UIExtensions
             }
         }
 
-        if (page != null && options.EnableSsr)
+        if (page != null && options.ServerRendering)
         {
             var renderingService = context.RequestServices.GetService<IServerRenderingService>();
             if (renderingService != null)
@@ -1175,7 +1205,7 @@ public static class UIExtensions
                 page = options.NotFoundPageType;
                 
                 // Try to render the 404 page via SSR
-                if (options.EnableSsr)
+                if (options.ServerRendering)
                 {
                     try 
                     {
@@ -1211,7 +1241,7 @@ public static class UIExtensions
         // the branch above exists to hold, that a 404 page failing must not fail the 404.
         var alreadyNotFound = context.Response.StatusCode == StatusCodes.Status404NotFound;
 
-        if (!ssrEnabled && page != null && options.EnableSsr && !alreadyNotFound)
+        if (!ssrEnabled && page != null && options.ServerRendering && !alreadyNotFound)
         {
             // The page was not rendered here: either it opted out of server rendering, and shows its
             // placeholder until its module mounts, or its render BROKE, and in production the app's

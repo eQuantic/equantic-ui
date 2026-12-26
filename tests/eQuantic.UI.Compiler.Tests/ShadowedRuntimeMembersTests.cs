@@ -50,13 +50,28 @@ public class ShadowedRuntimeMembersTests
     public void APrimaryConstructorParameter_MayNotTakeAMemberTheRuntimeUses(string @base, string member)
     {
         var result = Compile($"public class C(string {member}) : {@base} {{ "
-                             + "  public override IComponent Build(RenderContext c) => new Text(\"hi\"); }");
+                             + $"  public override IComponent Build(RenderContext c) => new Text({member}); }}");
 
         result.Success.Should().BeFalse();
         result.Errors.Should().ContainSingle().Which.Code.Should().Be("EQ2011");
         result.Errors[0].Message.Should().Contain($"this.{member}",
             "a diagnostic that names only the C# side leaves the reader to work out what it hit — "
             + "the emission is the half they cannot see");
+    }
+
+    /// <summary>
+    /// One only an initializer reads is the constructor's own: the instance holds nothing under its name (#2772), and
+    /// refusing it named a <c>this.key</c> the module does not write.
+    /// </summary>
+    [Fact]
+    public void AParameterOnlyAnInitializerReads_TakesNoMembersName()
+    {
+        var result = Compile("public class C(string key) : StatelessComponent { "
+                             + "  private readonly string _held = key + \"!\"; "
+                             + "  public override IComponent Build(RenderContext c) => new Text(_held); }");
+
+        result.Success.Should().BeTrue(string.Join("\n", result.Errors.Select(error => error.Message)));
+        result.TypeScript.Should().NotContain("this.key");
     }
 
     /// <summary>
@@ -92,7 +107,7 @@ public class ShadowedRuntimeMembersTests
     public void AStatelessComponentKeepsTheNamesItsBaseDoesNotHave(string member)
     {
         Compile($"public class C(string {member}) : StatelessComponent {{ "
-                + "  public override IComponent Build(RenderContext c) => new Text(\"hi\"); }")
+                + $"  public override IComponent Build(RenderContext c) => new Text({member}); }}")
             .Errors.Should().NotContain(error => error.Code == "EQ2011");
     }
 
@@ -112,7 +127,7 @@ public class ShadowedRuntimeMembersTests
     public void AStatelessComponentRefusesTheNodesMembers(string member)
     {
         Compile($"public class C(string {member}) : StatelessComponent {{ "
-                + "  public override IComponent Build(RenderContext c) => new Text(\"hi\"); }")
+                + $"  public override IComponent Build(RenderContext c) => new Text({member}); }}")
             .Errors.Should().Contain(error => error.Code == "EQ2011");
     }
 

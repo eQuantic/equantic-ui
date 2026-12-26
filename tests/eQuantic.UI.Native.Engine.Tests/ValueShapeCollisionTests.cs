@@ -103,7 +103,7 @@ public class ValueShapeCollisionTests
             + "whether it is a fraction of the area rather than dp. One is a measurement the text engine answers, "
             + "the other a request a pattern makes; neither is ever read as the other."),
         ["Single,Single,Single"] = (
-            ["FluidSize", "MotionVector", "RangeValue", "SpringSpec"],
+            ["FluidSize", "MotionVector", "RangeValue", "SpringSpec", "TypeStop"],
             "a device's three axes of acceleration, a spring's stiffness, damping and mass, and "
             + "where a value sits between two ends. RangeValue JOINED this group when #243 moved "
             + "the WORDS off it onto the nodes — it was (Single,Single,Single,String) and is now "
@@ -112,7 +112,9 @@ public class ValueShapeCollisionTests
             + "are independent and a spring's three are unrelated units. None of them adds to, "
             + "converts to, or is ever passed as another. FluidSize joined with #652, asked its own "
             + "reason too: a type size's floor, share of the window and ceiling, a clamp that "
-            + "resolves to ONE number in dp and is read nowhere but a TypeStyle."),
+            + "resolves to ONE number in dp and is read nowhere but a TypeStyle. TypeStop joined with #343, asked "
+            + "its own reason: a factor of the person's text size and the size and the line box a style has at it, "
+            + "a row of a table that is read nowhere but a TypeScaling."),
     };
 
     /// <summary>

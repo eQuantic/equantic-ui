@@ -11,7 +11,6 @@
 #
 # path  reason
 BoxStyle.Patterns.*  fence #2558: a pattern does not reach the browser whole: the wire writes a list of patterns as the base Pattern, its kind and placement and none of the kind's members (TwinForm), so the twin has nothing to lower
-BoxStyle.Content.Type.MaxScale  fence #343: the server lowers text at no text scale (WebRealizer.Lower's typeScale reaches the components alone), so a style's cap on that scale is never written
 Text.spans[].StyleOverride.Family  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
 Text.spans[].StyleOverride.Fluid.*  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
 Text.spans[].StyleOverride.Italic  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
@@ -19,9 +18,9 @@ Text.spans[].StyleOverride.LineHeight  fence #2555: a run's override hands on it
 Text.spans[].StyleOverride.Mono  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
 Text.spans[].StyleOverride.Tracking  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
 Text.spans[].StyleOverride.Weight.*  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
-Text.styleOverride.MaxScale  fence #343: the server lowers text at no text scale (WebRealizer.Lower's typeScale reaches the components alone), so a style's cap on that scale is never written
 CameraPreview.*  unprobed: not looked at yet
 Canvas.*  unprobed: not looked at yet
 Spacer.*  unprobed: not looked at yet
 TextEntry.*  unprobed: not looked at yet
 WebFrame.*  unprobed: not looked at yet
+Text.spans[].StyleOverride.Scaling  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), and the size grows as the PARAGRAPH around it grows, so the scaling the override states reaches no realizer

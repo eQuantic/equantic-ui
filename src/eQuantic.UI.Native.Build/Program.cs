@@ -38,6 +38,10 @@ if (args.Length > 0 && args[0] == "entitlements") return Entitlements(args);
 // opened with builder.Workspace.Opens…, as the manifest fragment the Android build merges.
 if (args.Length > 0 && args[0] == "queries") return Queries(args);
 
+// `lists` — the lists of an iPhone's manifest that the app declares in C# and its own Info.plist holds
+// too, put together: Apple's packaging takes each whole from the last manifest it merges.
+if (args.Length > 0 && args[0] == "lists") return Lists(args);
+
 // `fetch-fonts` — the families the app declares from Google Fonts with `[assembly: GoogleFont(…)]`,
 // fetched, pinned in fonts.lock.json and kept in the folder the SDK embeds them from, BEFORE the app
 // compiles, so the catalog `fonts` writes next carries them as it carries a face under Assets.
@@ -203,6 +207,20 @@ static int Queries(string[] args)
     return 0;
 }
 
+static int Lists(string[] args)
+{
+    string[] Given(string flag) => [.. args.Zip(args.Skip(1)).Where(pair => pair.First == flag).Select(pair => pair.Second.Trim())];
+
+    if (Given("--compiled") is not [var compiled] || Given("--plist") is not [var plist])
+    {
+        Console.Error.WriteLine("Usage: eqicon lists --compiled <manifest.xml> --declared <in.plist> [--declared <in.plist>…] --plist <out.plist>");
+        return 1;
+    }
+
+    if (ManifestLists.Write(compiled, Given("--declared"), plist)) Console.WriteLine($"eqicon: wrote {plist}");
+    return 0;
+}
+
 // `vectors` — the app's `Assets/**/*.svg`, as one C# class of drawing data. A browser cannot read
 // a file and a phone should not carry its artwork twice, so the reading happens HERE and what the
 // app compiles against is a typed member per file.
@@ -278,10 +296,12 @@ if (args.Length > 0 && args[0] == "bundle")
 
     var bundle = Arg("--app");
     var executable = Arg("--exec");
-    if (bundle is null || executable is null)
+    // The id is the SDK's to choose (EqAppId.targets): one made here would be a second default.
+    var id = Arg("--id");
+    if (bundle is null || executable is null || string.IsNullOrEmpty(id))
     {
-        Console.Error.WriteLine("Usage: eqicon bundle --app <Name.app> --exec <executable> "
-            + "[--name <display>] [--id <bundle id>] [--version <x.y.z>] [--icns <file>] "
+        Console.Error.WriteLine("Usage: eqicon bundle --app <Name.app> --exec <executable> --id <bundle id> "
+            + "[--name <display>] [--version <x.y.z>] [--icns <file>] "
             + "[--payload <dir> [--exclude <dir>]]");
         return 1;
     }
@@ -289,7 +309,7 @@ if (args.Length > 0 && args[0] == "bundle")
     var declaredVersion = Arg("--version") ?? "1.0.0";
     MacAppBundle.Write(bundle, executable,
         Arg("--name") ?? executable,
-        Arg("--id") ?? $"com.equantic.{executable.ToLowerInvariant()}",
+        id,
         declaredVersion,
         Arg("--icns"),
         Arg("--capabilities"));
@@ -470,7 +490,7 @@ byte[] Rasterize(VisualNode root, int pixels, bool transparent = false)
     // at the type's own size, and with its motion at rest, which is the one picture an icon is.
     var settings = new SystemSettings
     {
-        Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = true, TypeScale = 1,
+        Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = true, TypeScale = TypeScale.None,
     };
     var host = new PhotonHost(root, theme, settings, canvas, canvas, measurer)
     {

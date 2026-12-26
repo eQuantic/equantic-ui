@@ -5,10 +5,10 @@
 
 import { assertNever } from '../../utils/assert-never';
 import type { HtmlNode } from '../../core/types';
-import { floatText, hex, motionTime, num, tokenValue } from '../css-values';
+import { floatText, hex, motionTime, num, px, tokenValue } from '../css-values';
 import { cssUrl, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme } from '../photon-context';
-import { ColorToken, Space, StyleChannels } from '../value-types';
+import { NO_COLOR, Space, StyleChannels } from '../value-types';
 import { atomizeEntries, atomizePseudo } from '../style-atomizer';
 import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, DrawingPatternValue, EdgeInsetsValue, ImagePatternValue, KeyChordValue, LinearGradientValue, PatternValue, RadialGradientValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue } from '../nodes';
 import type { BoxAreaValue, TileRepeatValue } from '../enums.generated';
@@ -68,10 +68,7 @@ export function borderWidthEntries(width: number, sides: number): Record<string,
     : { 'border-width': sideWidths(width, sides) };
 }
 
-export function px(dp: number): string {
-  if (dp === 0) return '0';
-  return `${floatText(Math.fround(dp), 2)}px`;
-}
+export { px };
 
 /**
  * What a rung of a scale is declared as (C# `TokenCss.SpaceRung`): its px, a zero rung too. A step is written
@@ -280,14 +277,13 @@ export function transitionValue(spec: TransitionSpecValue, left?: ReadonlySet<st
     .join(', ');
 }
 
-/** The C# MotionTransition twin: the Anchored open/close list. `visibility` always rides along —
- * it flips at the fade's end on exit and its start on enter, which is what parks a closed panel
- * outside hit-testing and the focus order without any JS. */
-export function motionTransition(motion: TransitionSpecValue, withTransform: boolean): string {
+/** The C# MotionTransition twin: the transition list of a layer kept mounted while closed. `visibility` rides it on the
+ * way OUT alone, where it flips at the fade's end, which is what parks a closed layer outside hit-testing and the focus
+ * order without any JS. An opening layer is visible at once, so the browser takes the focus of what is in it (#2913). */
+export function motionTransition(motion: TransitionSpecValue, withTransform: boolean, open: boolean): string {
   const timing = `${motionTime(motion.durationMs ?? Motion.baseMs)} ${bezier(motion.easing)}`;
-  return withTransform
-    ? `opacity ${timing}, transform ${timing}, visibility ${timing}`
-    : `opacity ${timing}, visibility ${timing}`;
+  const list = withTransform ? `opacity ${timing}, transform ${timing}` : `opacity ${timing}`;
+  return open ? list : `${list}, visibility ${timing}`;
 }
 
 /** Mirror of C# TokenCss.Glow: the elliptical spotlight as a CSS radial-gradient(). */
@@ -431,9 +427,6 @@ export function appendEntries(node: HtmlNode, pseudo: string, entries: Record<st
     node.attributes['class'] = existing ? `${existing} ${classes}` : classes;
   }
 }
-
-/** C# `default(ColorToken)`: transparent black in both modes. */
-const NO_COLOR: ColorTokenValue = new ColorToken({ r: 0, g: 0, b: 0, a: 0 });
 
 /** The C# `DiffDeclarations`: the declarations a state's diff carries over the base it changes, in
  * the same order — one builder, so the pseudo path and the simulated path cannot drift apart. */
@@ -723,6 +716,10 @@ export function textControlOf(node: HtmlNode): HtmlNode | null {
 /** The class every pressable carries, enabled or not, whose rule in the theme's stylesheet neutralizes the
  * user agent's button (#2283); the C# twin is `WebLoweringVisitor.PressableReset`. */
 export const PRESSABLE_RESET = 'eq-press';
+
+/** The class of a press that holds one control and nothing else, whose rule makes it as wide as that control (#2763); the
+ * C# twin is `WebLoweringVisitor.PressableAround`. */
+export const PRESSABLE_AROUND = 'eq-press-around';
 
 /**
  * The one control a pressable's content IS (C# twin: `ControlAtRoot`, #2319): the element another pressable lowers to at

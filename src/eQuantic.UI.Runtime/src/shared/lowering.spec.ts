@@ -208,9 +208,9 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
 
     const style = effectiveStyle(lowerVisualNode(text, ctx));
     expect(style).not.toContain('color:');
-    expect(style).toContain('font-size: 15px');
+    expect(style).toContain('font-size: calc(0.9375 * var(--eq-rem))');
     expect(style).toContain('font-weight: 600');
-    expect(style).toContain('letter-spacing: 0.1px');
+    expect(style).toContain('letter-spacing: 0.006667em');
   });
 
   it('Text slants when the node asks for it', () => {
@@ -251,10 +251,29 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
 
     const runs = lowerVisualNode(text, ctx).children;
     expect(effectiveStyle(runs[1])).toContain('font-style: italic');
-    expect(effectiveStyle(runs[3])).toContain('font-size: 13.5px');
+    expect(effectiveStyle(runs[3])).toContain('font-size: clamp(6.75px, calc(0.84375 * var(--eq-rem)), 27px)');
     // An unemphasised run states nothing: a declaration nobody asked for is a class nobody shares.
     expect(effectiveStyle(runs[0])).not.toContain('font-style');
     expect(effectiveStyle(runs[0])).not.toContain('font-size');
+  });
+
+  /** #2825 (C# twin: InlineLinkTests): the paragraph inherits the `none` of a row or a column that paints nothing. */
+  it('a run that links takes the pointer, and one that links nowhere takes none', () => {
+    const text: VisualNodeValue = {
+      nodeKind: 'text',
+      content: '',
+      role: 'bodyM',
+      maxLines: 0,
+      spans: [
+        { content: 'Read the ' },
+        { content: 'terms', destination: '/terms' },
+        { content: ', not ' },
+        { content: 'this', destination: 'javascript:alert(1)' },
+      ],
+    } as VisualNodeValue;
+
+    const runs = lowerVisualNode(text, ctx).children;
+    expect(runs.map((run) => effectiveStyle(run).includes('pointer-events: auto'))).toEqual([false, true, false, false]);
   });
 
   it('Pressable lowers to a neutralized button wiring onPressed to click', () => {

@@ -13,6 +13,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Xunit.SkippableFact" Version="1.5.23" />
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="FluentAssertions" Version="7.2.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
@@ -49,6 +50,10 @@
     <!-- Referenced as a LIBRARY, not an analyzer: these tests RUN the generator through a driver
          and read what it produced, rather than letting it rewrite this project. -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Generators\eQuantic.UI.Generators.csproj" />
+    <!-- The assembly a Photon app gets the same generators from, built and copied so a case can hand it to a real
+         build. Under an alias: the two hold the shared files' types under one name each (#2744). -->
+    <ProjectReference Include="..\..\src\eQuantic.UI.Native.Generators\eQuantic.UI.Native.Generators.csproj"
+                      Aliases="PhotonGenerators" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Material\eQuantic.UI.Material.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Sdk.Tasks\eQuantic.UI.Sdk.Tasks.csproj" />
     <!-- The server's contracts (IRequireAssets, IHandleMetadata, IServerEventHandler…), which the

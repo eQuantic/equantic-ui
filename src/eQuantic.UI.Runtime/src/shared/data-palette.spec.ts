@@ -4,6 +4,7 @@ import { photonTheme } from './design-system.generated';
 import { materializeTheme } from './theme-bridge';
 import type { ThemeData } from './theme-bridge';
 import fixture from './theme-bridge.photon.json';
+import { thrownType } from '../utils/test-thrown-type';
 
 /**
  * The data palette reaches the client twin for twin: the generated design system carries the
@@ -35,7 +36,7 @@ describe('DataPalette', () => {
   it('refuses a ninth series by name, like the C# twin', () => {
     expect(photonTheme.data.seriesColor(7)).toBe(photonTheme.data.series[7]);
     expect(() => photonTheme.data.seriesColor(8)).toThrow(/fold the tail into Other/i);
-    expect(() => photonTheme.data.seriesColor(-1)).toThrow(RangeError);
+    expect(thrownType(() => photonTheme.data.seriesColor(-1))).toBe('System.ArgumentOutOfRangeException');
   });
 
   it('refuses a palette with the wrong number of slots at construction', () => {

@@ -2,19 +2,20 @@
  * The lowering of text and of the entry that edits it (C# twin: `WebLoweringVisitor.Text.cs`).
  */
 
-import { round as dotnetRound } from '../../utils/dotnet-math';
 import type { EventHandler, HtmlNode } from '../../core/types';
-import { num, tokenValue } from '../css-values';
+import { tokenValue } from '../css-values';
 import { controlLowered } from '../naming-parts';
-import { cssFontWeight, isWellFormedFace } from '../value-types';
+import { cssFontWeight, isWellFormedFace, TypeStyle } from '../value-types';
+import { getPhotonTheme } from '../photon-context';
+import { fontSize, letterSpacing, lineHeight } from '../type-css';
 import { hashDeclaration } from '../style-atomizer';
-import type { ContentStyleValue, TextEntryNode, TextNode, TypeStyleValue } from '../nodes';
+import type { ContentStyleValue, TextEntryNode, TextNode } from '../nodes';
 import type { TextEntryKindValue } from '../enums.generated';
 import { writtenDestination } from '../../utils/link-scheme';
 import { declareFamily } from '../face-declarations';
 import { MONO_STACK, SANS_STACK } from '../face-stacks';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { element, gradientValue, prependClass, px, textControlOf, transitionValue, type StyleEntries } from './styles';
+import { element, gradientValue, prependClass, textControlOf, transitionValue, type StyleEntries } from './styles';
 import { warmsOnHover } from './interaction';
 
 /**
@@ -77,7 +78,7 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
   prependClass(input, `eq-entry eq-type-${node.role.toLowerCase()}`);
   if (multiline) {
     input.attributes['rows'] = String(lines);
-    if (node.value.length > 0) input.children = [textLeaf(node.value)];
+    input.children = textLeaves(node.value);
   } else {
     const kind = node.kind ?? 'text';
     input.attributes['type'] = node.obscure === true ? 'password' : kind === 'phone' ? 'tel' : 'text';
@@ -149,7 +150,7 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
   if (node.description) {
     const descriptionId = `eq-desc-${hashDeclaration(node.description)}`;
     description.attributes['id'] = descriptionId;
-    description.children.push(textLeaf(node.description));
+    description.children.push(...textLeaves(node.description));
     input.attributes['aria-describedby'] = descriptionId;
   }
   const host = element('div', {});
@@ -158,24 +159,10 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
   return host;
 }
 
-/** A style's font size: px, or `clamp(min, Nvw, max)` when it follows the window (C# TokenCss.FontSize twin). */
-function fontSize(style: TypeStyleValue): string {
-  const fluid = style.fluid;
-  return fluid ? `clamp(${px(fluid.min)}, ${num(fluid.percentOfWindow)}vw, ${px(fluid.max)})` : px(style.size);
-}
-
-/** A style's letter spacing: px, or `em` at its ratio when the size follows the window (C# TokenCss.LetterSpacing twin). */
-function letterSpacing(style: TypeStyleValue): string {
-  return style.fluid && style.size > 0 ? `${num(style.tracking / style.size)}em` : px(style.tracking);
-}
-
-/** A style's line height: px, or its ratio unitless when the size follows the window (C# TokenCss.LineHeight twin). */
-function lineHeight(style: TypeStyleValue): string {
-  return style.fluid && style.size > 0 ? num(style.lineHeight / style.size) : px(style.lineHeight);
-}
-
-export function textLeaf(content: string): HtmlNode {
-  return { tag: '#text', attributes: {}, events: {}, children: [], textContent: content };
+/** What an element holds when it says `content`: the words, or nothing when there are none, as the server's markup, which
+ * has no node for a text with no words (C# `RealizedElement.Render`). */
+export function textLeaves(content: string): HtmlNode[] {
+  return content ? [{ tag: '#text', attributes: {}, events: {}, children: [], textContent: content }] : [];
 }
 
 /**
@@ -231,6 +218,11 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
   // A family the node names that ships files is declared in the document the first time text is set
   // in it (#1056), as the server declares it in the head of a page it renders.
   if (isWellFormedFace(text.styleOverride?.family?.name)) declareFamily(text.styleOverride!.family);
+  // The style the paragraph is set in, whose scaling a run's size grows by (C#: its override, else the theme's role).
+  const paragraphStyle = (): TypeStyle => {
+    const own = text.styleOverride;
+    return own ? TypeStyle.from(own) : (getPhotonTheme().type(text.role) as TypeStyle);
+  };
   const style: StyleEntries = {
     // A BLOCK, wherever it sits (C# twin, #495): a Text is never inline in the vocabulary, and as an
     // inline span inside a block parent it sat on the parent's line box and its body-font strut. The
@@ -317,38 +309,37 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
           // An <a> when the run links, a <span> otherwise — both inline, so the paragraph still
           // wraps between WORDS. Mirrors the C# realizer exactly: a server emitting an anchor and a
           // client emitting a span is a hydration mismatch on every linked sentence.
+          // One whose scheme an href never carries is no href, and the run stays a run (#1286).
+          const destination = run.destination ? writtenDestination(run.destination) : null;
           const runNode = element(
             run.destination ? 'a' : 'span',
             {
+              // The property is inherited, and a row or a column that paints nothing takes no pointer (#2825).
+              'pointer-events': destination !== null ? 'auto' : undefined,
               color: run.color ? tokenValue(run.color) : undefined,
               'font-family': run.mono === true ? MONO_STACK : undefined,
               'font-weight': run.weight ? String(cssFontWeight(run.weight)) : undefined,
               'font-style': run.italic === true ? 'italic' : undefined,
-              // SIZE only — no line-height: a run keeps the paragraph's line box (C# twin).
-              // The browser has no Dynamic Type factor, so the C# `ScaledSize(typeScale)` reduces
-              // to the 0.5dp snap it ends with; snapping here keeps the two class strings equal.
+              // SIZE only — no line-height: a run keeps the paragraph's line box (C# twin). The size
+              // grows as the paragraph around it grows, so it is the paragraph's style at the run's size,
+              // written as that style is: the same string the server writes, which is what an atomic
+              // class is named from.
               // Missing on THIS side until the slant axis landed, and it showed: the server sized
               // inline code at 13.5 and hydration re-sized it to the paragraph's own size, so
               // every `code` span on a documentation page grew the moment the page booted.
-              'font-size': run.styleOverride
-                ? px(dotnetRound(run.styleOverride.size * 2) / 2)
-                : undefined,
+              'font-size': run.styleOverride ? fontSize(paragraphStyle().withSize(run.styleOverride.size)) : undefined,
             },
-            [textLeaf(run.content)],
+            textLeaves(run.content),
           );
-          if (run.destination) {
+          if (destination !== null) {
             // A run that links is a link (C# twin): the language rides its href and an
             // app-internal one warms on hover, as a Link's does (#505).
-            // One whose scheme an href never carries is no href, and the run stays a run (#1286).
-            const destination = writtenDestination(run.destination);
-            if (destination !== null) {
-              runNode.attributes = { ...runNode.attributes, href: destination };
-              if (warmsOnHover(destination)) runNode.attributes['data-prefetch'] = '';
-            }
+            runNode.attributes = { ...runNode.attributes, href: destination };
+            if (warmsOnHover(destination)) runNode.attributes['data-prefetch'] = '';
           }
           return runNode;
         })
-      : [textLeaf(text.content)];
+      : textLeaves(text.content);
   // The OUTLINE, not the type scale — the C# WebRealizer's twin. `h1`–`h6` when the author placed
   // this text in the document's structure, a span when they did not, and the token sheet cancels
   // the UA margin and size so the choice moves nothing on screen.

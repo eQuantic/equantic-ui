@@ -53,7 +53,7 @@ describe('a text that names no look takes its box’s', () => {
   it('takes the box’s type style as an override when it took the box’s role', () => {
     const type = new TypeStyle(15, 20, 'semiBold');
     const text = textNode(lower(boxOf(new ContentStyle({ role: 'label', type }), new Text('Save'))));
-    expect(effectiveStyle(text)).toContain('font-size: 15px');
+    expect(effectiveStyle(text)).toContain('font-size: calc(0.9375 * var(--eq-rem))');
   });
 
   it('keeps a role it names whole: the box’s type does not reach it', () => {
@@ -132,8 +132,9 @@ describe('an icon that names no size takes its box’s', () => {
     expect(effectiveStyle(svgOf(lower(boxOf(new ContentStyle({ iconSize: 16 }), new Icon(glyph(), 32)))))).toContain('width: 32px');
   });
 
-  it('refuses a size off the whitelist, as the C# record does', () => {
-    expect(() => new ContentStyle({ iconSize: 18 })).toThrow(RangeError);
+  it('hands down any size above zero, as the C# record does', () => {
+    const svg = svgOf(lower(boxOf(new ContentStyle({ iconSize: 18 }), new Icon(glyph()))));
+    expect(effectiveStyle(svg)).toContain('width: 18px');
   });
 });
 

@@ -18,18 +18,17 @@ import { SortPlacement$tilt } from '../shared/components/SortPlacement$tilt';
 import { SortPlacement$tiltMax } from '../shared/components/SortPlacement$tiltMax';
 import { SortPlacement$tiltRestMs } from '../shared/components/SortPlacement$tiltRestMs';
 import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
-import { afterWrite } from '../shared/after-write';
+import { afterWrite, cancelAfterWrite } from '../shared/after-write';
+import { speak } from './spoken';
 import { num, tokenValue } from '../shared/css-values';
 import { getPhotonTheme } from '../shared/photon-context';
 import type { SortableTheme } from '../shared/theme-slots';
 import type { ClickGuards } from './click-guard';
+import { FIELD } from './field';
 import { followPointer, pointerDownDelegate } from './pointer-gesture';
 import { holdShortcuts } from './shortcuts';
 import { keepSectionValues } from './section-values';
 import { reducedMotion } from '../utils/reduced-motion';
-
-/** What can hold a field the item's own pointer belongs to. */
-export const FIELD = 'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
 
 /** The copy's shadow: the theme's for the look's elevation level, in the C# `TokenCss.Shadow` spelling. */
 function shadowOf(level: number): string {
@@ -151,28 +150,42 @@ export function scrollerOf(list: HTMLElement): HTMLElement | null {
 }
 
 
-let announcer: HTMLElement | null = null;
+/** The mark of the live region a carry speaks through. */
+const ANNOUNCER = 'data-eq-sort-announcer';
 
-/** Said once through the one live region, visually hidden (`eq-announcement`, as a spreadsheet's). Words left
- * empty say nothing. A zone's carry (#2117) speaks through the same region. */
-export function announce(text: string): void {
-  if (text === '') return;
-  if (!announcer || !announcer.isConnected) {
-    announcer = document.createElement('div');
-    announcer.className = 'eq-announcement';
-    announcer.setAttribute('role', 'status');
-    announcer.setAttribute('aria-live', 'polite');
-    announcer.setAttribute('aria-atomic', 'true');
-    announcer.setAttribute('data-eq-sort-announcer', '');
-    document.body.appendChild(announcer);
-  }
-  announcer.textContent = text;
+/**
+ * The one live region of the page `within` is read in, visually hidden (`eq-announcement`, as a spreadsheet's), made on
+ * the first use: a sortable list's and a zone's carry (#2117) speak through the same one. A modal dialog is a page of its
+ * own to a reader, and VoiceOver says nothing that stands outside it, so the region of what is in one is in it (#2841).
+ */
+function regionFor(within: Element): HTMLElement {
+  const page = within.closest('[aria-modal="true"]') ?? document.body;
+  const there = Array.from(page.children).find((child) => child.hasAttribute(ANNOUNCER));
+  if (there) return there as HTMLElement;
+  const region = document.createElement('div');
+  region.className = 'eq-announcement';
+  region.setAttribute('role', 'status');
+  region.setAttribute('aria-live', 'polite');
+  region.setAttribute('aria-atomic', 'true');
+  region.setAttribute(ANNOUNCER, '');
+  page.appendChild(region);
+  return region;
 }
 
-/** Puts the live region away: the next carry makes its own. */
-export function resetAnnouncer(): void {
-  announcer?.remove();
-  announcer = null;
+/**
+ * How a carry of `item` speaks: each step is said through the region of the page the item was picked up in, which holds
+ * the words only while they are said (`speak`). Words left empty say nothing.
+ */
+export function voiceOf(item: Element): (text: string) => void {
+  const region = regionFor(item);
+  return (text) => {
+    if (text !== '') speak(region.isConnected ? region : regionFor(document.body), text);
+  };
+}
+
+/** Puts the live regions away: the next focus on an item makes its own. */
+export function resetVoices(): void {
+  for (const region of document.querySelectorAll(`[${ANNOUNCER}]`)) region.remove();
 }
 
 // ---- The controller ----------------------------------------------------------------------------------------------------
@@ -183,8 +196,8 @@ export interface CarryControllerRules {
   onPointerDown(down: PointerEvent): void;
   /** A key that may pick the focused item up. */
   onKeyDown(ev: KeyboardEvent): void;
-  /** The focus moved: a focused item says, through its description, how to carry it. */
-  describe(ev: FocusEvent): void;
+  /** The focus is on `focused`: an item says, through its description, how to carry it. */
+  describe(focused: HTMLElement | null): void;
   /** What a reset puts away beyond the listeners: the descriptions, the live region. */
   release(): void;
 }
@@ -196,6 +209,7 @@ export interface CarryControllerRules {
 export class CarryController {
   private readonly delegate: ReturnType<typeof pointerDownDelegate>;
   private keyboardInstalled = false;
+  private readonly onFocus = (): void => this.rules.describe(document.activeElement as HTMLElement | null);
 
   /** The keyboard carry under way, which a reset puts back. */
   carrying: KeyboardCarry | null = null;
@@ -214,7 +228,9 @@ export class CarryController {
     if (this.keyboardInstalled || typeof document === 'undefined') return;
     this.keyboardInstalled = true;
     document.addEventListener('keydown', this.rules.onKeyDown);
-    document.addEventListener('focusin', this.rules.describe);
+    document.addEventListener('focusin', this.onFocus);
+    // A person can stand on an item the server drew before the page's code runs: that focus came before the listener.
+    afterWrite(this.onFocus);
   }
 
   reset(): void {
@@ -222,7 +238,8 @@ export class CarryController {
     if (typeof document === 'undefined') return;
     this.keyboardInstalled = false;
     document.removeEventListener('keydown', this.rules.onKeyDown);
-    document.removeEventListener('focusin', this.rules.describe);
+    document.removeEventListener('focusin', this.onFocus);
+    cancelAfterWrite(this.onFocus);
     this.carrying?.cancel();
     this.rules.release();
   }
@@ -243,8 +260,13 @@ export class Instructions {
 
   constructor(private readonly id: string) {}
 
-  /** The focused control is described by `said`, in its holder's words. */
+  /**
+   * The focused control is described by `said`, in its holder's words, and the region its steps are said through is in
+   * the page: a reader follows only a region it already knows, so one that came with its first words said none (#2841).
+   */
   describe(focused: HTMLElement, said: string): void {
+    regionFor(focused);
+    if (said === '') return;
     if (!this.element || !this.element.isConnected) {
       this.element = document.createElement('div');
       this.element.id = this.id;
@@ -428,8 +450,8 @@ export interface KeyboardCarryRules {
   step(ev: KeyboardEvent): boolean;
   /** Space or Enter: the item lands where it stands. The carry ends first (`carry.end()`), then the app is told. */
   drop(carry: KeyboardCarry): void;
-  /** What a reader hears when the item is put back. */
-  putBack(): string;
+  /** Says that the item is put back. */
+  putBack(): void;
 }
 
 /**
@@ -487,7 +509,7 @@ export class KeyboardCarry {
 
   cancel(): void {
     this.end();
-    announce(this.rules.putBack());
+    this.rules.putBack();
   }
 }
 

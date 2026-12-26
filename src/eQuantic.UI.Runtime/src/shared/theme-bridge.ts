@@ -6,8 +6,8 @@
  * markup. The wire shape mirrors the generated `photonTheme`; the round-trip is pinned in vitest.
  */
 
-import { ColorToken, SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
-import type { AppTheme, ShadowSpec } from './value-types';
+import { ColorToken, ShadowSpec, SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
+import type { AppTheme } from './value-types';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
 import {
@@ -28,7 +28,7 @@ export interface ThemeData {
   surfaces: Record<string, TokenTuple>;
   disabledOpacity: number;
   variants: Record<string, readonly TokenTuple[]>; // [base, onBase, pressed, subtle, onSubtle]
-  /** `[size, lineHeight, weight, tracking, maxScale]`, plus `mono, italic, family` when a role
+  /** `[size, lineHeight, weight, tracking, scaling]`, plus `mono, italic, family` when a role
    *  carries any of them — the tail rides only when it says something. */
   type: Record<string, TypeTuple>;
   /** The theme's code face, present only when it names one — same rule as the type tail. */
@@ -102,12 +102,7 @@ export function materializeTheme(data: ThemeData): AppTheme {
   const typeScale: Record<string, TypeStyle> = {};
   for (const key of Object.keys(data.type)) typeScale[key] = typeStyle(data.type[key]);
 
-  const elevations: ShadowSpec[] = data.elevations.map(([offsetY, blur, spread, c]) => ({
-    offsetY,
-    blur,
-    spread,
-    color: token(c),
-  }));
+  const elevations = data.elevations.map(([offsetY, blur, spread, c]) => new ShadowSpec(offsetY, blur, spread, token(c)));
 
   const palette = new DataPalette(
     data.data.series.map(token),

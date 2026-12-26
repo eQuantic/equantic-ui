@@ -33,7 +33,7 @@ public class SurfaceSsrTests
     /// passed while the server's atomised output diverged from the client's. Found in review.
     /// </summary>
     private static string Render(VisualNode node) =>
-        HtmlRenderer.RenderNode(WebRealizer.Lower(node, Theme, 1f, new StyleSink())!.Render());
+        HtmlRenderer.RenderNode(WebRealizer.Lower(node, Theme, TypeScale.None, new StyleSink())!.Render());
 
     private static SheetSurface Sheet(string text) =>
         new(new Text(text, TypeRole.BodyM), new SheetController(rows: 3, cols: 3));
@@ -93,7 +93,7 @@ public class SurfaceSsrTests
     public void ItsInputHoldsTheReading_AndItsDrawingIsHidden()
     {
         var root = WebRealizer.Lower(Code("if (a < b)\n  go();", new eQuantic.UI.Code.CodePosition(1, 2)),
-            Theme, 1f, new StyleSink())!.Render();
+            Theme, TypeScale.None, new StyleSink())!.Render();
         IEnumerable<HtmlNode> Walk(HtmlNode node) => new[] { node }.Concat(node.Children.SelectMany(Walk));
 
         var door = Walk(root).Single(node => node.Tag == "textarea");
@@ -118,9 +118,9 @@ public class SurfaceSsrTests
             Label = "Name box",
             Invalid = true,
             Description = "Reference isn't valid",
-        }, Theme, 1f, new StyleSink())!.Render();
+        }, Theme, TypeScale.None, new StyleSink())!.Render();
         var plain = WebRealizer.Lower(new CodeSurface(code.Child, code.Model) { Label = "Name box" },
-            Theme, 1f, new StyleSink())!.Render();
+            Theme, TypeScale.None, new StyleSink())!.Render();
 
         var door = Walk(said).Single(node => node.Tag == "textarea");
         door.Attributes.Should().Contain("aria-invalid", "true").And.Contain("aria-label", "Name box");
@@ -211,7 +211,7 @@ public class SurfaceSsrTests
     public void ItsCodeKeepsItsLayersUnderTheCaret()
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(Code("x", eQuantic.UI.Code.CodePosition.Start), Theme, 1f, sink)!.Render();
+        WebRealizer.Lower(Code("x", eQuantic.UI.Code.CodePosition.Start), Theme, TypeScale.None, sink)!.Render();
 
         sink.Css.Should().Contain("isolation:isolate");
         sink.Css.Should().Contain("cursor:text");
@@ -242,7 +242,13 @@ public class SurfaceSsrTests
         html.Should().NotContain("role=\"grid\"");
         html.Should().Contain("aria-label=\"Budget\"");
         html.Should().Contain("tabindex=\"0\"");
-        html.Should().Contain("role=\"status\"").And.Contain("aria-live=\"polite\"").And.Contain("B3, 14,02");
+        // The field holds what the grid says, once: the status a reader speaks the moves from is there and empty, since
+        // nothing moved, so a reader who walks the page meets the words in the field alone (#1444).
+        html.Should().Contain("role=\"status\"").And.Contain("aria-live=\"polite\"");
+        html.Split("B3, 14,02").Should().HaveCount(2, "the field's value is the one place that says it");
+        html.IndexOf("B3, 14,02", StringComparison.Ordinal).Should()
+            .BeLessThan(html.IndexOf("</textarea>", StringComparison.Ordinal))
+            .And.BeGreaterThan(html.IndexOf("<textarea", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -258,6 +264,9 @@ public class SurfaceSsrTests
             .And.Contain("role=\"columnheader\"").And.Contain("role=\"rowheader\"")
             .And.Contain("role=\"gridcell\"").And.Contain("role=\"row\"")
             .And.Contain("aria-current=\"true\"").And.Contain("A1, blank");
+        html.IndexOf("<textarea", StringComparison.Ordinal).Should().BeLessThan(
+            html.IndexOf("role=\"grid\"", StringComparison.Ordinal),
+            "a reader meets the field that says where the sheet is before its cells, as on Photon (#1444)");
     }
 
 

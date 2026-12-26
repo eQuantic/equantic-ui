@@ -5,7 +5,20 @@ namespace eQuantic.UI.Primitives;
 public readonly record struct GridTrack(SizeKind Kind, float Value)
 {
     public static GridTrack Fixed(float dp) => new(SizeKind.Fixed, dp);
-    public static GridTrack Flex(float weight = 1) => new(SizeKind.Fill, weight);
+
+    /// <summary>
+    /// A share of the width the fixed and auto tracks and the gaps leave, by <paramref name="weight"/>, whatever its
+    /// items ask for, and never narrower than <paramref name="min"/> dp: CSS's <c>minmax(min, 1fr)</c>. A track whose
+    /// share is under its minimum takes the minimum, and the other flexible tracks share what is then left. With no
+    /// minimum it shrinks to nothing.
+    /// </summary>
+    public static GridTrack Flex(float weight = 1, float min = 0)
+    {
+        if (!(min >= 0) || !float.IsFinite(min))
+            throw new ArgumentOutOfRangeException(nameof(min), "A flexible track needs a finite minimum of at least 0dp.");
+        return new(SizeKind.Fill, weight) { Min = min };
+    }
+
     public static GridTrack Auto => new(SizeKind.Hug, 0);
 
     /// <summary>
@@ -29,7 +42,7 @@ public readonly record struct GridTrack(SizeKind Kind, float Value)
         return new(SizeKind.Fill, weight) { Min = min, Repeats = true };
     }
 
-    /// <summary>The narrowest an auto-fill track may be, in dp; 0 for every other track.</summary>
+    /// <summary>The narrowest a flexible or an auto-fill track may be, in dp; 0 for every other track.</summary>
     public float Min { get; init; }
 
     /// <summary>Whether this track repeats as often as it fits (<see cref="AutoFill"/>).</summary>

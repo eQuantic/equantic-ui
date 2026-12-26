@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*static eQuantic.UI.Primitives.GridTrack.Flex(float weight = 1) -> eQuantic.UI.Primitives.GridTrack
+static eQuantic.UI.Primitives.GridTrack.Flex(float weight = 1, float min = 0) -> eQuantic.UI.Primitives.GridTrack

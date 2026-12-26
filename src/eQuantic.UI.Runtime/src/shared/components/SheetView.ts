@@ -10,7 +10,6 @@ export abstract class SheetView extends StatefulComponent {
 
     constructor(controller?: any, joined: any = null, left: any = null, props?: any) {
         super();
-        if (controller !== undefined) this.controller = controller;
         this.controller = controller;
         this.rebuild = () => this.setState(() => {});
         this._subscription = new SheetSubscription(this.rebuild, joined, left);

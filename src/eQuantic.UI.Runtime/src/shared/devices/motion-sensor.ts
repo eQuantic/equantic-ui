@@ -12,17 +12,7 @@
  * the ONE axis where the web disagrees with CoreMotion — and converts to radians.
  */
 
-export interface MotionVectorValue {
-  x: number;
-  y: number;
-  z: number;
-}
-
-export interface MotionReadingValue {
-  acceleration: MotionVectorValue;
-  gravity: MotionVectorValue;
-  rotationRate: MotionVectorValue;
-}
+import { MotionReading, MotionVector } from '../primitive-values';
 
 interface Subscription {
   dispose(): void;
@@ -32,7 +22,7 @@ const G = 9.80665;
 const RADIANS = Math.PI / 180;
 
 export class WebMotionSensor {
-  private listeners = new Set<(reading: MotionReadingValue) => void>();
+  private listeners = new Set<(reading: MotionReading) => void>();
   private handler: ((e: DeviceMotionEvent) => void) | null = null;
 
   get isAvailable(): boolean {
@@ -43,7 +33,7 @@ export class WebMotionSensor {
     );
   }
 
-  subscribe(onReading: (reading: MotionReadingValue) => void): Subscription {
+  subscribe(onReading: (reading: MotionReading) => void): Subscription {
     this.listeners.add(onReading);
     if (this.listeners.size === 1) this.start();
     return {
@@ -90,27 +80,20 @@ export class WebMotionSensor {
     const total = e.accelerationIncludingGravity;
     const rate = e.rotationRate;
 
-    const acceleration = vector(user, G);
-    // Gravity is what remains when the user's own hand is removed.
-    const gravity: MotionVectorValue = {
-      x: ((total?.x ?? 0) - (user?.x ?? 0)) / G,
-      y: ((total?.y ?? 0) - (user?.y ?? 0)) / G,
-      z: ((total?.z ?? 0) - (user?.z ?? 0)) / G,
-    };
-    const rotationRate: MotionVectorValue = {
-      x: (rate?.beta ?? 0) * RADIANS,
-      y: (rate?.gamma ?? 0) * RADIANS,
-      z: (rate?.alpha ?? 0) * RADIANS,
-    };
-
-    const reading: MotionReadingValue = { acceleration, gravity, rotationRate };
+    const reading = new MotionReading(
+      new MotionVector((user?.x ?? 0) / G, (user?.y ?? 0) / G, (user?.z ?? 0) / G),
+      // Gravity is what remains when the user's own hand is removed.
+      new MotionVector(
+        ((total?.x ?? 0) - (user?.x ?? 0)) / G,
+        ((total?.y ?? 0) - (user?.y ?? 0)) / G,
+        ((total?.z ?? 0) - (user?.z ?? 0)) / G,
+      ),
+      new MotionVector(
+        (rate?.beta ?? 0) * RADIANS,
+        (rate?.gamma ?? 0) * RADIANS,
+        (rate?.alpha ?? 0) * RADIANS,
+      ),
+    );
     for (const listener of this.listeners) listener(reading);
   }
-}
-
-function vector(
-  v: DeviceMotionEventAcceleration | null | undefined,
-  divisor: number,
-): MotionVectorValue {
-  return { x: (v?.x ?? 0) / divisor, y: (v?.y ?? 0) / divisor, z: (v?.z ?? 0) / divisor };
 }

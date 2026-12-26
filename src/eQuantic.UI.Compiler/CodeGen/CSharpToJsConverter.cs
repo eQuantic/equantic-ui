@@ -136,29 +136,26 @@ public class CSharpToJsConverter
         _context.FallbackRuntimeTypes = runtimeTypes;
     }
 
-    /// <summary>Names the array an ITERATOR method is filling — null outside one.</summary>
-    /// <summary>See <see cref="ConversionContext.ConstructorParametersInScope"/>.</summary>
     /// <summary>
-    /// Converts with a constructor's parameters in scope as bare names (see
-    /// <see cref="ConversionContext.ConstructorParametersInScope"/>), and puts back the scope in
-    /// force before: a record's member defaults and its base clause both run where no member of the
-    /// instance is set yet, and a base clause runs before <c>super()</c>, where reading
-    /// <c>this</c> throws.
+    /// Converts what a constructor runs besides its body, an initializer or a base clause's argument, with a
+    /// primary constructor's parameters read as <paramref name="phase"/> reads them, and puts back the phase in
+    /// force before.
     /// </summary>
-    public T WithConstructorParametersInScope<T>(Func<T> convert)
+    internal T InConstructor<T>(ConstructorPhase phase, Func<T> convert)
     {
-        var previous = _context.ConstructorParametersInScope;
-        _context.ConstructorParametersInScope = true;
+        var previous = _context.Constructing;
+        _context.Constructing = phase;
         try
         {
             return convert();
         }
         finally
         {
-            _context.ConstructorParametersInScope = previous;
+            _context.Constructing = previous;
         }
     }
 
+    /// <summary>Names the array an ITERATOR method is filling — null outside one.</summary>
     public void SetIteratorBuffer(string? buffer)
     {
         _context.IteratorBuffer = buffer;
@@ -328,6 +325,7 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<TupleMemberAccessStrategy>();
         _strategyRegistry.Register<CheckedExpressionStrategy>();
         _strategyRegistry.Register<GuidTypeStrategy>();
+        _strategyRegistry.Register<RandomStrategy>(); // a draw from Random.Shared, the browser's own (#989)
         _strategyRegistry.Register<TimeParseStrategy>(); // Priority 16
         _strategyRegistry.Register<NamespaceRemovalStrategy>();
         _strategyRegistry.Register<NameofStrategy>(); // Priority 15
@@ -427,6 +425,7 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<ArgumentGuardStrategy>(); // the ThrowIf guards of the argument exceptions (#1202)
         _strategyRegistry.Register<RuntimeTypeEqualityStrategy>(); // GetType() == GetType() and typeof (#1202)
         _strategyRegistry.Register<QueueStackStrategy>();
+        _strategyRegistry.Register<RectangularArrayStrategy>();
         _strategyRegistry.Register<DictionaryStrategy>(); // Priority 25 - every dictionary, a runtime class
         _strategyRegistry.Register<RegexStrategy>();
         _strategyRegistry.Register<HashSetStrategy>();
@@ -551,7 +550,7 @@ public class CSharpToJsConverter
         var (converted, bound) = _context.Temporaries.In(convert);
         var declared = ExpressionVariables(expression, typeAnnotations)
             + _context.Temporaries.Declarations(bound, typeAnnotations);
-        return declared.Length == 0 ? converted : $"(() => {{ {declared}return {converted}; }})()";
+        return Temporaries.Around(declared, converted);
     }
 
     /// <summary>
@@ -612,9 +611,14 @@ public class CSharpToJsConverter
     public JsExpr ConvertIr(ExpressionSyntax expression, string? expectedType = null)
     {
         _context.ExpectedType = expectedType;
+        // What the write around it evaluated already is read from its temporary, and what a `?.` tail names is read off the
+        // receiver its guard took (HeldNodes).
+        if (_context.Held.Of(expression) is { } held) return held;
+        if (_context.Held.Guarded(expression) is { } guarded) return ConvertIr(guarded, expectedType);
+        var readsHeld = _context.Held.IsReadBy(expression);
         // A translation naming a temporary another statement declares is converted again where it
         // stands now, so the statement it lands in declares its own (#539).
-        var cached = _context.GetCached(expression);
+        var cached = readsHeld ? _context.Held.Translated(expression) : _context.GetCached(expression);
         if (cached != null && _context.Temporaries.Serves(expression)) return cached;
 
         // A comparer handed to a collection has no translation WHICHEVER strategy builds the
@@ -635,25 +639,33 @@ public class CSharpToJsConverter
             // The node every fence reports at, the settling included: an implicit conversion C# applied
             // around this expression is written below, and the twin it calls is named there.
             var outer = _context.Converting;
+            var writing = _context.Writing;
             _context.Converting = expression;
             JsExpr result;
+            // What a write into a value evaluates before the value is given its copy (#2846, #2886).
+            using var write = StorageWrite.Open(expression, _context);
+            _context.Writing = write;
             try
             {
                 result = strategy is IExpressionIrStrategy ir
                     ? StampIr(expression, ir.ConvertIr(expression, _context))
                     : JsExpr.Opaque(Stamp(expression, strategy.Convert(expression, _context)));
+                // A method C# runs on a copy of a value runs on one here, whichever strategy writes the call (#2672, #2857).
+                result = ValueCopies.OnACopy(expression, result, _context);
                 // The bound tree has the last word: the implicit conversion C# applied around this
                 // expression, the string it flows into — settled once here, for every site.
                 result = ValueFlow.Settle(expression, result, _context);
                 // A write of a mutable struct or tuple copies the value first, as C# copies it (#560).
-                result = ValueCopies.Settle(expression, result, _context);
+                result = ValueCopies.Settle(expression, result, write, _context);
             }
             finally
             {
                 _context.Converting = outer;
+                _context.Writing = writing;
             }
             _context.Temporaries.Remember(expression, mark);
-            _context.SetCached(expression, result);
+            if (readsHeld) _context.Held.Keep(expression, result);
+            else _context.SetCached(expression, result);
             return result;
         }
 

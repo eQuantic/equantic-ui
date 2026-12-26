@@ -425,9 +425,9 @@ export class CodeEditorController {
         if (top == null && left == null) return;
         this._scrollVersion = this._scrollVersion + 1 | 0;
         let down: any; 
-        if ((down = top) != null) this.verticalScroll = new ScrollRequest(this._scrollVersion, { offset: down });
+        if ((down = top) != null) this.verticalScroll = $eq.withPatch(new ScrollRequest(this._scrollVersion), { offset: down });
         let across: any; 
-        if ((across = left) != null) this.horizontalScroll = new ScrollRequest(this._scrollVersion, { offset: across });
+        if ((across = left) != null) this.horizontalScroll = $eq.withPatch(new ScrollRequest(this._scrollVersion), { offset: across });
         this.scrollRequested?.();
     }
 
@@ -1788,7 +1788,7 @@ export class CodeEditorController {
         return this.insertCopies(snippet, (selection) => selection);
     }
 
-    insertSnippetAround(snippet: CodeSnippet, before: number, after: number) {
+    insertSnippetAround(snippet: CodeSnippet, before: number, after: number): boolean {
         return this.insertCopies(snippet, (selection) => this.aroundCaret(selection.focus, before, after));
     }
 
@@ -1797,7 +1797,7 @@ export class CodeEditorController {
         return new CodeRange($eq.withPatch(caret, { column: Math.max(0, caret.column - before | 0) }), $eq.withPatch(caret, { column: Math.min(line.length, caret.column + after | 0) }));
     }
 
-    insertCopies(snippet: CodeSnippet, at: (value: CodeRange) => CodeRange) {
+    insertCopies(snippet: CodeSnippet, at: (value: CodeRange) => CodeRange): boolean {
         if (this.readOnly) return false;
         let ranges: any = $eq.collections.dictionary<CodeRange, CodeRange>(null, true);
         let planned: any = $eq.collections.dictionary<CodeRange, CodeSnippetExpansion>(null, true);

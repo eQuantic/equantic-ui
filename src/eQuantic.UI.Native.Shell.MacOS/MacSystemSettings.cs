@@ -31,6 +31,6 @@ internal static class MacSystemSettings
         ReducedMotion = AppleAppearance.ReducedMotion(),
         // No public read of the person's text size exists on macOS (the summary says why), so the
         // body text is drawn at the size the app gave it.
-        TypeScale = 1,
+        TypeScale = TypeScale.Proportional(1),
     };
 }

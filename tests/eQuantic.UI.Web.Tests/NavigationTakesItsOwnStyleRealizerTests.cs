@@ -55,7 +55,7 @@ public class NavigationTakesItsOwnStyleRealizerTests
     private static string Lowered(VisualNode node, IAppTheme theme)
     {
         var sink = new StyleSink();
-        var html = HtmlRenderer.RenderNode(WebRealizer.Lower(node, theme, 1f, sink).Render());
+        var html = HtmlRenderer.RenderNode(WebRealizer.Lower(node, theme, TypeScale.None, sink).Render());
         return html + sink.Css;
     }
 

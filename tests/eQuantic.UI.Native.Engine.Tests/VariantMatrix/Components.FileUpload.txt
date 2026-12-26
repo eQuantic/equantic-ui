@@ -13,7 +13,7 @@
 <button disabled="" class="eq-press">
 <div class="eq-box eq-17x308w eq-1o1uad7 eq-1su9m49 eq-1vzw3dm eq-bo3n4y eq-hw1jqi eq-l4ygpn">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1x60j26 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-y9mhin">Choose files</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1xashoc eq-epaxs4 eq-m9fsu5 eq-mbtjfn eq-y9mhin">Choose files</span>
 </div>
 </div>
 </button>
@@ -49,10 +49,9 @@
 .eq-1txto41{text-align:center}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1vzw3dm{min-width:64px}
-.eq-1x60j26{line-height:16px}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-5ew4ww{min-width:0}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
-.eq-a53ok4{font-size:13px}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
@@ -64,6 +63,7 @@
 .eq-kngwsg{pointer-events:none}
 .eq-l4ygpn{color:light-dark(#3a435061, #d7dde561)}
 .eq-m92pvu{display:flex}
+.eq-m9fsu5{line-height:1.23077}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-v9un6z{gap:6px}
@@ -107,7 +107,7 @@ FileUpload 0 0 480x158
 <button disabled="" class="eq-press">
 <div class="eq-box eq-11kg7e8 eq-17x308w eq-1o1uad7 eq-1vzw3dm eq-1yf2q3w eq-bo3n4y eq-l4ygpn">
 <div class="eq-box eq-18mx06j eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-v9un6z">
-<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-eo53tp eq-epaxs4 eq-mbtjfn eq-quo2cj eq-y9mhin">Choose files</span>
+<span class="eq-type-label eq-1566de eq-16x7aca eq-1hwu9wq eq-1vnmujv eq-ed23o7 eq-epaxs4 eq-mbtjfn eq-y9mhin">Choose files</span>
 </div>
 </div>
 </button>
@@ -142,6 +142,7 @@ FileUpload 0 0 480x158
 .eq-1to62bo{padding:24px 24px 24px 24px}
 .eq-1txto41{text-align:center}
 .eq-1uhnwvg{flex-direction:row}
+.eq-1vnmujv{line-height:1.26087}
 .eq-1vzw3dm{min-width:64px}
 .eq-1yf2q3w{padding:0 8px 0 8px}
 .eq-5ew4ww{min-width:0}
@@ -149,7 +150,7 @@ FileUpload 0 0 480x158
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-eo53tp{line-height:14.5px}
+.eq-ed23o7{font-size:clamp(5.75px, calc(0.71875 * var(--eq-rem)), 14.95px)}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
@@ -159,7 +160,6 @@ FileUpload 0 0 480x158
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-quo2cj{font-size:11.5px}
 .eq-v9un6z{gap:6px}
 .eq-xkrzsg{-webkit-box-orient:vertical}
 .eq-y9mhin{font-weight:600}

@@ -148,9 +148,9 @@ a{color:var(--pri);text-decoration:none}a:hover{text-decoration:underline}
       </div>
 
       <div style="background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:18px 20px">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--tx3)">2.5</span><span style="font-size:15.5px;font-weight:700">Type that scales like Dynamic Type</span><span style="height:20px;padding:0 8px;border-radius:999px;background:var(--infs);color:var(--oninfs);font-size:10.5px;font-weight:800;display:inline-flex;align-items:center">SPECIFIED · REQUEST</span></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--tx3)">2.5</span><span style="font-size:15.5px;font-weight:700">Type that scales like Dynamic Type</span><span style="height:20px;padding:0 8px;border-radius:999px;background:var(--sucs);color:var(--onsucs);font-size:10.5px;font-weight:800;display:inline-flex;align-items:center">SHIPPED</span></div>
         <div style="font-size:13px;line-height:1.55;color:var(--tx3);margin-top:8px"><strong style="color:var(--tx2)">Today:</strong> Dynamic Type has twelve steps, including accessibility sizes, and large styles grow less than body text.</div>
-        <div style="font-size:13.5px;line-height:1.55;color:var(--tx2);margin-top:6px"><strong style="color:var(--tx1)">Add:</strong> a scale curve per role in place of one MaxScale clamp. Display stops early, Body keeps growing into the accessibility sizes. Layouts that cannot fit switch mode at those sizes: rows stack and trailing values move under the title.</div>
+        <div style="font-size:13.5px;line-height:1.55;color:var(--tx2);margin-top:6px"><strong style="color:var(--tx1)">Added:</strong> each role states how it grows, by a rate and a clamp, by the platform's own curve or by a table of sizes. Display stops early, Body keeps growing into the accessibility sizes. Still asked for: layouts that cannot fit switch mode at those sizes, so rows stack and trailing values move under the title.</div>
         <div style="font-size:12.5px;color:var(--oninfs);margin-top:10px;font-weight:600">Pinned by: goldens at 100%, 130% and the largest accessibility size.</div>
         <a href="Photon%20DS%20-%20Foundations.dc.html#f-type-scaling" style="display:inline-block;margin-top:8px;font-size:12.5px;font-weight:700">Spec · Foundations §02 · Type scaling →</a>
       </div>
@@ -255,7 +255,7 @@ class Component extends DCLogic {
         R('Motion', 'Springs by default in SwiftUI', 'Spring motion physics in M3 Expressive', 'Named bezier roles; SpringSpec ships as a type nothing reads', 'gap'),
         R('Adaptive layout', 'Size classes', 'Five window size classes and three canonical layouts', 'Three window classes (600 / 840), AdaptiveNode and ListDetail; no Large or Extra-large class yet', 'gap'),
         R('Contrast modes', 'Increase Contrast, Reduce Transparency, Bold Text', 'Standard, medium and high contrast schemes', 'One contrast level, pinned at AA and AAA for text', 'gap'),
-        R('Type scaling', 'Dynamic Type, 12 steps, per-style curves', '15 roles, scaled by the OS', '10 roles with one MaxScale clamp each', 'gap'),
+        R('Type scaling', 'Dynamic Type, 12 steps, per-style curves', '15 roles, scaled by the OS', '10 roles, each with a growth and a clamp, or the platform\'s own curve, or a table of sizes; no layout switches mode at a large size yet', 'gap'),
         R('Surfaces in dark', 'Elevated system backgrounds', 'Tonal surface containers, lowest to highest', 'Shadow plus a 1dp border on levels 1–2', 'gap'),
         R('Haptics', 'Impact, notification and selection feedback', 'Haptic guidance per interaction', 'Mentioned per component, no tokens', 'gap')
       ]

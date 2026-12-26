@@ -27,7 +27,7 @@ namespace eQuantic.UI.Server;
 /// The stylesheet is written into every document by default (#2298). A link in the head blocks the first paint until the
 /// file arrives, which costs a round trip after the document's first byte, and on a slow link its bytes cross beside every
 /// module the head preloads: linked on every page, the first paint of a cold load came twice as late. An app that would
-/// rather save the sheet's bytes on every page after the first opts in (<see cref="UIOptions.UseLinkedShellStylesheet"/>):
+/// rather save the sheet's bytes on every page after the first opts in (<see cref="UIOptions.LinkedShellStylesheet"/>):
 /// the document of a browser that does not have the file carries its text and fetches the file after its content without
 /// waiting for it, the response's cookie names the file, and a browser whose cookie names the file the page paints from
 /// is sent the link. The cookie names one file and nothing about the visitor, and an app's consent policy decides whether
@@ -88,7 +88,7 @@ internal sealed class ShellResources
     public ShellResources(UIOptions options, ServedFonts fonts)
     {
         _theme = options.Theme ?? PhotonTheme.Instance;
-        _linksStylesheet = options.LinksShellStylesheet;
+        _linksStylesheet = options.LinkedShellStylesheet;
         _fonts = fonts;
         _sheets = [Sheet(null), Sheet(ThemeMode.Light), Sheet(ThemeMode.Dark)];
         _themeData = new Lazy<Resource?>(() => ThemeData(_theme));

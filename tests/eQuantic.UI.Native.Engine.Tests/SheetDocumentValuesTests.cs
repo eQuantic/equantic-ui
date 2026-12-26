@@ -119,6 +119,29 @@ public class SheetDocumentValuesTests
     }
 
     [Fact]
+    public void TheFirstDaysOf1900_HoldExcelsSerials_AndShowWhatWasTyped()
+    {
+        var before = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+            var document = new SheetDocument();
+            string[] typed = ["1/1/1900", "2/28/1900", "3/1/1900", "12/31/1899"];
+            for (var row = 0; row < typed.Length; row++) document.SetCell(new CellRef(row, 0), typed[row]);
+
+            var values = typed.Select((_, row) => document.GetValue(new CellRef(row, 0))).ToList();
+            values.Should().Equal(SheetValue.FromSerial(1), SheetValue.FromSerial(59), SheetValue.FromSerial(61),
+                SheetValue.FromText("12/31/1899"));
+            typed.Select((_, row) => document.Shown(new CellRef(row, 0))).Should().Equal(typed);
+            values.Take(3).Select(value => document.Reader.Write(value)).Should().Equal(typed.Take(3));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
+    }
+
+    [Fact]
     public void AnEmptyWriteOverAnEmptyCell_ChangesNothing()
     {
         var calculator = new SummingCalculator();

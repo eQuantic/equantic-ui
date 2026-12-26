@@ -9,6 +9,7 @@ import type {
   Size,
   TextEdit,
   TextEditingValue,
+  TypeScaling,
 } from './value-types';
 import type { PickedFile } from './picked-file';
 import type { OpacityGradient } from './vocabulary';
@@ -126,7 +127,8 @@ export interface TypeStyleValue {
   lineHeight: number;
   weight: string | number;
   tracking: number;
-  maxScale?: number;
+  /** How the style grows with the person's text size (C# `TypeStyle.Scaling`). */
+  scaling?: TypeScaling;
   /** The MONOSPACED face (C# `TypeStyle.Mono`) — code, keys, versions. */
   mono?: boolean;
   /** The SLANTED cut (C# `TypeStyle.Italic`) — an axis, so it composes with weight and mono. */
@@ -1071,7 +1073,7 @@ export interface TableScrollModelLike {
   readonly offset: { across: number; down: number };
   readonly viewport: { width: number; height: number };
   arrange(
-    window: { width: number; height: number },
+    window: Size,
     gridAcross: number,
     gridDown: number,
     pinnedAcross: number,
@@ -1079,14 +1081,14 @@ export interface TableScrollModelLike {
     reduceMotion: boolean,
   ): { width: number; height: number };
   wheel(across: number, down: number, stepped: boolean, modifiers: number): { across: number; down: number };
-  pointer(phase: PointerPhaseValue, position: { x: number; y: number }, kind: string, time: number): boolean;
+  pointer(phase: PointerPhaseValue, position: Point, kind: string, time: number): boolean;
   advance(time: number): boolean;
   trackOf(axis: string): TableRectValue | null;
   thumbOf(axis: string): TableRectValue | null;
   apply(request: unknown, rows: TableSpansLike, columns: TableSpansLike, pinnedRows: number, pinnedColumns: number): boolean;
-  reveal(area: TableRectValue, across: boolean, down: boolean): boolean;
+  reveal(area: Rect, across: boolean, down: boolean): boolean;
   key(key: string, modifiers: number): boolean;
-  autoScroll(pointer: { x: number; y: number } | null): void;
+  autoScroll(pointer: Point | null): void;
 }
 
 export interface TableViewCellNode extends VisualNodeValue {
@@ -1178,13 +1180,13 @@ export interface SheetSurfaceModelLike extends TextDoorModelLike {
   pressBegins(): void;
   handlePointer(
     phase: PointerPhaseValue,
-    position: { x: number; y: number },
+    position: Point,
     modifiers: number,
     clicks: number,
     kind: string,
   ): boolean;
   /** What the pointer looks like resting at a point: a PointerCursor member name ('crosshair'). */
-  cursorAt(position: { x: number; y: number }): string;
+  cursorAt(position: Point): string;
 }
 
 /** Arrow-key adjustment semantics — one Tab stop wrapping a slider-like control. */
@@ -1399,12 +1401,12 @@ export interface CodeSurfaceModelLike extends TextDoorModelLike {
   readonly reading: TextReadingLike;
   handlePointer(
     phase: PointerPhaseValue,
-    position: { x: number; y: number },
+    position: Point,
     modifiers: number,
     clicks: number,
   ): boolean;
   /** What the pointer looks like resting at a point: a PointerCursor member name ('text', 'pointer'). */
-  cursorAt(position: { x: number; y: number }): string;
+  cursorAt(position: Point): string;
 }
 
 /** A live camera surface — the session id names the MediaStream the runtime attaches. */

@@ -18,12 +18,11 @@ export class CanvasPointer {
   // silently dropped a config would fail the day one is added, in the browser rather than the build.
   // X and Y are floats in C#, and the runtime builds this from `clientX - left`, a double: they
   // are stored as singles, so what C# code reads is what .NET would hold.
-  constructor(x: number, y: number, pressed: boolean, modifiers = 0, config?: Record<string, unknown>) {
+  constructor(x: number, y: number, pressed: boolean, modifiers = 0) {
     this.x = Math.fround(x);
     this.y = Math.fround(y);
     this.pressed = pressed;
     this.modifiers = modifiers;
-    if (config) Object.assign(this, config);
   }
 
   /** Radians clockwise from three o'clock — the convention `fillAnnularSector` uses, so a

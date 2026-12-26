@@ -94,7 +94,7 @@ public class WikiClaimsCompile
     [Fact]
     public void AFluidSize_Compiles()
     {
-        var display = TypeStyle.OfSize(40, FontWeight.Bold).WithFluidSize(34, 4.2f, 54);
+        var display = TypeStyle.OfSize(40, FontWeight.Bold, 0f, TypeScaling.Platform).WithFluidSize(34, 4.2f, 54);
         _ = Text("Escolha o seu distrito.", styleOverride: display, headingLevel: 1);
     }
 
@@ -345,6 +345,18 @@ public class WikiClaimsCompile
         _ = new SliverAppBar(title: Text("Inbox"), pinned: true);
     }
 
+    /// <summary>Components, "One title names the screen" (#2675): the level a list-detail starts at, and the one a bar
+    /// beside the bar that names the screen takes.</summary>
+    [Fact]
+    public void TheLevelOfABarsTitle_Compiles()
+    {
+        string? subject = null;
+        _ = ListDetail(() => Text("The list"), () => Text("The message"), listTitle: () => "Inbox", title: () => subject, headingLevel: 2);
+        _ = AppBar("Message", headingLevel: 2);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => AppBar("Message", headingLevel: 7));
+    }
+
     // Components, "Talking to the framed page" (#2078): an editor that frames the site it edits hears
     // which text was tapped there, and tells the frame to read its texts again after a save.
     private sealed class SiteEditor : Primitives.StatefulComponent
@@ -487,7 +499,7 @@ public class WikiClaimsCompile
         };
 
         // The claims added for preview.15–18.
-        _ = new TextRun("Build()", Mono: true) { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular) };
+        _ = new TextRun("Build()", Mono: true) { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular, 0f, TypeScaling.Platform) };
         _ = Simulated(SimulatedState.Hovered | SimulatedState.Pressed, Text("x", TypeRole.BodyM));
         _ = InFlow(Text("x", TypeRole.BodyM));
         _ = InView(Text("Heading", TypeRole.Heading), visible => { _ = visible; });
