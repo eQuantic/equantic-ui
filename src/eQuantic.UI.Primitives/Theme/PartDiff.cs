@@ -76,8 +76,8 @@ public sealed record PartDiff
     /// <summary>
     /// The diff the realizers draw: each colour read from <paramref name="theme"/> for <paramref name="variant"/>
     /// (<see cref="ThemeColor.Resolve"/>), the shape's step read from the theme's scale where the diff states no corners of
-    /// its own, every other member as it is. A colour that resolves to nothing keeps the look's, as a member left null
-    /// does.
+    /// its own, every other member as it is. A fill or an ink that resolves to nothing keeps the look's, as a member
+    /// left null does. A border replaces the look's whole, so one whose colour is nothing takes the outline away.
     /// </summary>
     public StyleDiff Resolve(IAppTheme theme, Variant variant = Variant.Primary) => new()
     {

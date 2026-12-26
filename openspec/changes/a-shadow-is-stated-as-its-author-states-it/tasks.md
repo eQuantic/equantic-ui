@@ -118,11 +118,11 @@ numbers.
 
 - [ ] 9.1 `StyleCoverageTests` on the three realizers: `OffsetX` and `Inner` drawn on the web and on Photon, the
       removed members' lines gone from the three baselines, and no new line but the email's fence.
-- [ ] 9.2 `docs/FLUTTER-PARITY.md` gains the row of a box's shadow list; `docs/design-systems/README.md` records
+- [x] 9.2 `docs/FLUTTER-PARITY.md` gains the row of a box's shadow list; `docs/design-systems/README.md` records
       the slice; the plan's H2 and H20 are marked closed.
 - [ ] 9.3 The wiki, on a branch named like this one: every page that names `ShadowSpec`, `Shadow`, `InsetHighlight`
       or `Elevation`, in each of the five languages it is written in, and the Upgrading page's four lines.
-- [ ] 9.4 One ledger entry under `docs/ledger/`, citing #2482.
+- [x] 9.4 One ledger entry under `docs/ledger/`, citing #2482.
 - [ ] 9.5 `equantic.tech` (`../equantic-web`) searched for what this alters; its own pull request if a sentence
       there no longer holds.
 - [ ] 9.6 `openspec archive a-shadow-is-stated-as-its-author-states-it --yes`, then `./scripts/check-openspec.sh`.
