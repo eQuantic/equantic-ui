@@ -104,7 +104,7 @@ than sampling it once at a moment that may come too early. Of three things the r
 a pass, the two built on observers held for years and the one built on a sample broke twice.
 
 A browser spec waits the same way. What is on screen when a page has loaded is the server's markup, with no handler behind it, so
-one that presses, types or moves the pointer calls `await hydration(page)`, from `tests/e2e/support/pages.ts`, right after it opens
+one that presses, types, focuses or moves the pointer calls `await hydration(page)`, from `tests/e2e/support/pages.ts`, right after it opens
 the page. `ABrowserSpecActsOnAHydratedPageTests` reads the specs and names the line that does not.
 
 ## 12. Real cases find what tests do not

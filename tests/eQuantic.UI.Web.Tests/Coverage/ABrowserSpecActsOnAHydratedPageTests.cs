@@ -5,7 +5,7 @@ using FluentAssertions;
 namespace eQuantic.UI.Web.Tests.Coverage;
 
 /// <summary>
-/// A browser spec that presses, types or moves the pointer waits for the page to hydrate first, each time it opens one (#2968).
+/// A browser spec that presses, types, focuses or moves the pointer waits for the page to hydrate first, each time it opens one (#2968).
 /// Before that the server's markup is on screen with no handler behind it, so what the spec does reaches nothing and the case
 /// fails on a busy machine with nothing wrong in the SDK, or passes one that says nothing happened. The network going quiet is
 /// not that moment, only usually after it. CI runs no browser spec, so this reads them.
@@ -34,6 +34,9 @@ public partial class ABrowserSpecActsOnAHydratedPageTests
     [InlineData("async function start(page) {\n  await page.goto('/form');\n}\ntest('a', async ({ page }) => {\n  await page.keyboard.press('a');\n});", 2)]
     [InlineData("import { open } from '../support/pages';\nawait open(page, '/form');\nawait page.keyboard.press('a');", 2)]
     [InlineData("await page.goto('/a');\nawait hydration(page);\nawait page.reload();\nawait page.keyboard.press('a');", 3)]
+    [InlineData("import { open } from '../support/pages';\nawait open(fresh, '/form');\nawait fresh.keyboard.press('a');", 2)]
+    [InlineData("await page.locator('xpath=./*').click();\nawait page.goto('/form');\nawait page.keyboard.press('a'); /* a */", 2)]
+    [InlineData("await page.goto('/form');\nawait page.getByRole('link').focus();\nawait hydration(page);", 1)]
     public void ASpecThatDoesNot_IsNamedByTheLineThatOpensThePage(string spec, int line) => Unwaited(spec).Should().Equal(line);
 
     [Theory]
@@ -68,11 +71,11 @@ public partial class ABrowserSpecActsOnAHydratedPageTests
         return found;
     }
 
-    [GeneratedRegex(@"/\*.*?\*/|(?<=^|\s)//[^\n]*", RegexOptions.Singleline)]
+    [GeneratedRegex(@"(?<=^|\s)(/\*.*?\*/|//[^\n]*)", RegexOptions.Singleline)]
     private static partial Regex Comment();
 
     private const string Acts =
-        @"\.(click|dblclick|fill|press|pressSequentially|type|tap|hover|check|uncheck|selectOption|setInputFiles|dragTo)\(|\.(keyboard|mouse|touchscreen)\.";
+        @"\.(click|dblclick|fill|press|pressSequentially|type|tap|hover|check|uncheck|selectOption|setInputFiles|dragTo|focus|dispatchEvent)\(|\.(keyboard|mouse|touchscreen)\.";
 
     [GeneratedRegex(Acts)]
     private static partial Regex Act();
@@ -80,7 +83,7 @@ public partial class ABrowserSpecActsOnAHydratedPageTests
     [GeneratedRegex(@"import \{[^}]*\bopen\b[^}]*\} from '\.\./support/pages'")]
     private static partial Regex SupportsOpen();
 
-    [GeneratedRegex(@"(?<goto>\.(goto|reload)\()|(?<open>\bopen\(\w*[pP]age\b)|(?<wait>\bhydrat(ion|ed)\(|__EQ_HYDRATION__)|(?<act>" + Acts
+    [GeneratedRegex(@"(?<goto>\.(goto|reload)\()|(?<open>\bopen\(\s*\w+\s*,)|(?<wait>\bhydrat(ion|ed)\(|__EQ_HYDRATION__)|(?<act>" + Acts
         + @")|(?<edge>^\s*(test(\.\w+)*\(|(async )?function\b|(export )?const \w+ = (async )?\())", RegexOptions.Multiline)]
     private static partial Regex Step();
 }

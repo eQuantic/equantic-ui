@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { hydration } from '../support/pages';
+import { hydration, nextFrames } from '../support/pages';
 
 /**
  * Write-once smoke suite against samples/DefaultUIDashboard — the THREE product guarantees
@@ -88,6 +88,8 @@ test.describe('Write-once SSR + hydration', () => {
     await page.goto('/');
     await page.waitForSelector('#app[data-ssr="true"]');
     await hydration(page);
+    // The document holds one arm of each adaptive node from the frame after it hydrated.
+    await nextFrames(page);
 
     const csrClasses = await page.evaluate(() => {
       const out: string[] = [];
@@ -152,6 +154,8 @@ test.describe('Write-once SSR + hydration', () => {
 
     await page.goto('/declarative');
     await hydration(page);
+    // The document holds one arm of each adaptive node from the frame after it hydrated.
+    await nextFrames(page);
 
     const csrClasses = await page.evaluate(() => {
       const out: string[] = [];
@@ -192,6 +196,7 @@ test.describe('Write-once SSR + hydration', () => {
 
     await page.goto('/sheet');
     await hydration(page);
+    await nextFrames(page);
     await expect(page.getByRole('grid', { name: 'Spreadsheet' })).toBeVisible();
     const ids = await page.evaluate(() =>
       [...document.querySelectorAll('[id^="eq-tcell-"]')].map((element) => element.id),

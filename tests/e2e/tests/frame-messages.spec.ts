@@ -117,7 +117,7 @@ test.describe('Frame messages', () => {
     // The server renders it unframed, and the browser's first frame is that one.
     expect(await response!.text()).toContain('Not in a frame');
     await expect(page.getByText('Not in a frame', { exact: true })).toBeVisible({ timeout: 20_000 });
-    await hydration(page);
+    expect((await hydration(page)).hydrated, 'something listens to the press, so its post is what goes nowhere').toBe(true);
     await page.getByRole('button', { name: 'Select the title', exact: true }).click();
     await page.waitForTimeout(300);
 
