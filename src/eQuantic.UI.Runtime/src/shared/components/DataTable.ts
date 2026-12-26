@@ -96,8 +96,8 @@ export class DataTable extends StatefulComponent {
     tracks(slot: any, order: number[]) {
         let tracks = new Array(order.length + (this.selectable ? 1 : 0) | 0).fill(undefined);
         let offset = 0;
-        if (this.selectable) tracks[(($old) => (offset = $old + 1 | 0, $old))(offset)] = GridTrack.fixed(slot?.selectionColumnWidth ?? 44);
-        for (let i = 0; i < order.length; i = i + 1 | 0) tracks[offset + i | 0] = $eq.collections.item(this._config.columns, order[i]).track;
+        if (this.selectable) $eq.collections.arraySet(tracks, (($old) => (offset = $old + 1 | 0, $old))(offset), GridTrack.fixed(slot?.selectionColumnWidth ?? 44));
+        for (let i = 0; i < order.length; i = i + 1 | 0) $eq.collections.arraySet(tracks, offset + i | 0, $eq.collections.item(this._config.columns, order[i]).track);
         return tracks;
     }
 

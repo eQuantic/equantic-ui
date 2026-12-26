@@ -15,6 +15,7 @@ import {
   removeDelegate,
   removeFromEvent,
 } from './utils/delegates';
+import { arrayIndex, arraySet } from './utils/array-element';
 import { listAdd, listClear, listForEach, listSet, listWalk, sequenceWalk } from './utils/list-version';
 import * as query from './utils/query';
 import { hydrate } from './utils/hydrate';
@@ -680,6 +681,9 @@ export const $eq = {
     listAdd,
     listClear,
     listSet,
+    /** An element of a `T[]` written, and the place of one a write names first: outside the array both refuse (#2886). */
+    arraySet,
+    arrayIndex,
     listForEach,
     listInsert,
     listRemoveAt,
