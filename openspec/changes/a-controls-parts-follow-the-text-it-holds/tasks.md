@@ -33,6 +33,12 @@ had one. `design.md` names each type and why.
       the same field before and after a character. Each fails with the rule removed, and with the rule written on the
       focus's selector.
 
+- [x] 2.8 A field of the catalog says its ink and its type, found by reading the `VariantMatrix` pins of the six inputs:
+      `TextInput`, `SearchField`, the find bar, the go-to and the rename field stated a fill and no ink, and three of
+      them no role, so in a section with a look of its own their text took that section's. `AFieldKeepsItsInkTests` puts
+      every control of the matrix that holds an entry in such a section, and the three that open one, and each is
+      written there as it is outside.
+
 ## 10. Documentation
 
 - [ ] 10.1 The wiki in its five languages, a ledger entry, the company site searched: the delivery's, not this slice's
