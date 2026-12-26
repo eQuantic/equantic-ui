@@ -5,6 +5,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { StatefulComponent } from '../core/component';
+import { withPatch } from '../eq';
 import { photonTheme } from '../shared/design-system.generated';
 import { setPhotonTheme } from '../shared/photon-context';
 import { Column, Drawing, Link, Pressable, Row, Text, TextEntry, VectorDrawing, VectorPaint, VectorShape } from '../shared/vocabulary';
@@ -149,7 +150,7 @@ describe('Enter and Space on a pressable that yielded its element', () => {
 
 describe('Enter and Space on a shape of a drawing (#674)', () => {
   const map = (pressed: string[]) => new Drawing(new VectorDrawing(0, 0, 100, 100, [
-    new VectorShape('M0 0 L100 0 L0 100 Z', VectorPaint.solid({ r: 0, g: 0, b: 0, a: 255 }), undefined, undefined, undefined, undefined,
+    withPatch(new VectorShape('M0 0 L100 0 L0 100 Z', VectorPaint.solid({ r: 0, g: 0, b: 0, a: 255 })),
       { label: 'Porto', onPressed: () => pressed.push('Porto') }),
   ]), 200);
 

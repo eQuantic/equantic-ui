@@ -13,6 +13,7 @@ import {
   type HydrationTag,
 } from '../utils/hydrate';
 import type { Equality, KeyEquality } from '../utils/key-equality';
+import { RectangularArray } from '../utils/rectangular-array';
 
 /**
  * What a hot reload carries across for a page: the fields its C# declares. A write-once page keeps
@@ -59,6 +60,7 @@ export type CarriedSpec =
       readonly key?: HydrationKey;
       readonly byValue?: Exclude<KeyEquality, false | Equality>;
     }
+  | { readonly rectangular: CarriedSpec | null }
   | {
       readonly members: Readonly<Record<string, CarriedSpec>>;
       readonly twin?: string;
@@ -115,6 +117,8 @@ function isPlain(value: unknown): value is Record<string, unknown> {
  * - An array of data, element by element. One that holds anything but its elements (a pair's `key`
  *   and `value`) is not, since JSON writes the elements alone, and neither is one with a hole or an
  *   undefined element, which JSON writes as null.
+ * - A rectangular array (`int[,]`) of data, its lengths beside its elements, the form its hydration reads
+ *   on any wire, where one spec revives every element.
  * - A dictionary of data whose keys share one type a key spec revives, found as it found them, written
  *   by its own `toJSON`, the form its hydration reads on any wire. A key that is a negative zero, and a
  *   value that is undefined, which an object drops, are not data.
@@ -163,6 +167,7 @@ function carry(value: unknown, placed: boolean, depth: number): Carried | typeof
   if (depth > 64) return NOT_DATA;
   if (Array.isArray(value)) return list(value, depth);
   if (value instanceof Dictionary) return dictionary(value, depth);
+  if (value instanceof RectangularArray) return rectangular(value, depth);
   if (isPlain(value)) return members(value, {}, depth);
   const twin = valueTwinOf(value);
   if (twin !== undefined) return members(value, { twin: twin.name }, depth);
@@ -178,8 +183,8 @@ function list(items: unknown[], depth: number): Carried | typeof NOT_DATA {
   const specs: (CarriedSpec | null)[] = [];
   const json: unknown[] = [];
   for (let at = 0; at < items.length; at++) {
-    // JSON writes a hole and an undefined element as null, which reads back as neither: eqc writes
-    // the first for `Array.Resize` and the second for a vocabulary struct's `default`.
+    // JSON writes a hole and an undefined element as null, which reads back as neither: an array made
+    // longer by its `length` holds the first, and eqc writes the second for a vocabulary struct's `default`.
     if (!(at in items) || items[at] === undefined) return NOT_DATA;
     const carried = carry(items[at], false, depth + 1);
     if (carried === NOT_DATA) return NOT_DATA;
@@ -189,6 +194,19 @@ function list(items: unknown[], depth: number): Carried | typeof NOT_DATA {
   if (Object.keys(items).length !== items.length) return NOT_DATA;
   const one = oneSpec(items, specs);
   return { spec: one === null ? null : one === undefined ? { tuple: specs } : [one], json };
+}
+
+/**
+ * A rectangular array: its elements as a list's are carried, by the one spec `hydrate` takes for all of
+ * them, and the length of each dimension as it is.
+ */
+function rectangular(grid: RectangularArray<unknown>, depth: number): Carried | typeof NOT_DATA {
+  const elements = list(grid.items, depth);
+  if (elements === NOT_DATA || (elements.spec !== null && !isList(elements.spec))) return NOT_DATA;
+  return {
+    spec: { rectangular: elements.spec === null ? null : elements.spec[0] },
+    json: { lengths: grid.lengths, items: elements.json },
+  };
 }
 
 /**
@@ -405,6 +423,11 @@ function resolve(
       ...(spec.byValue !== undefined ? { byValue: spec.byValue } : {}),
     };
   }
+  if ('rectangular' in spec) {
+    const element =
+      spec.rectangular === null ? null : resolve(spec.rectangular, undefined, undefined, undefined);
+    return element === UNRESOLVED ? UNRESOLVED : { rectangular: element };
+  }
   const owner =
     spec.twin !== undefined
       ? valueTwinNamed(spec.twin)
@@ -540,6 +563,11 @@ function fits(value: unknown, declared: HydrationSpec, held: unknown): boolean {
   }
   if ('dict' in declared)
     return value instanceof Dictionary && dictionaryAgrees(value, declared, held);
+  if ('rectangular' in declared)
+    return (
+      value instanceof RectangularArray &&
+      gridAgrees(value, declared.rectangular ?? undefined, held)
+    );
   if ('members' in declared) {
     const of = (declared as { of?: { readonly prototype: object } }).of;
     const typed = of !== undefined ? Object.getPrototypeOf(value) === of.prototype : isPlain(value);
@@ -549,10 +577,25 @@ function fits(value: unknown, declared: HydrationSpec, held: unknown): boolean {
   return false;
 }
 
+/** A rebuilt rectangular array, of as many dimensions as the initializer's, element by element. */
+function gridAgrees(value: RectangularArray<unknown>, element: Declared, held: unknown): boolean {
+  const there = held instanceof RectangularArray ? held : undefined;
+  return (
+    (there === undefined || there.rank === value.rank) &&
+    value.items.every((item, at) => agrees(item, element, sample(there?.items, at)))
+  );
+}
+
 /** A rebuilt value against the initializer's value at the same place, with no declaration. */
 function sameShape(value: unknown, held: unknown): boolean {
   if (typeof value !== typeof held) return false;
   if (typeof value !== 'object' || value === null) return true;
+  if (value instanceof RectangularArray || held instanceof RectangularArray)
+    return (
+      value instanceof RectangularArray &&
+      held instanceof RectangularArray &&
+      gridAgrees(value, undefined, held)
+    );
   if (Array.isArray(value) || Array.isArray(held))
     return (
       Array.isArray(value) &&
