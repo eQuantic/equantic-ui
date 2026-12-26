@@ -173,7 +173,8 @@ layer draws SHALL reach what is under the layer, whether the layer stands by its
 layer holds SHALL take the pointer where it stands: a box that paints, a control, a field, a canvas, a listener that is hit there and
 a scroll view. So SHALL a modal `Overlay`, over the whole window, the open panel of an `Anchored`, over all of it, and a `Pinned`
 header from the moment its scrolled look paints. The copy of an item that is carried and a layer that is leaving SHALL be no target,
-nor SHALL what they hold. On the web a `Box` that paints nothing and holds something still takes the pointer over the whole of it, as do
+nor SHALL what they hold. What a `Tooltip`, or an `Anchored` that opens under the pointer, stands on SHALL take it over the whole of its
+box, so what it shows stays while the pointer goes from one part of it to another. On the web a `Box` that paints nothing and holds something still takes the pointer over the whole of it, as do
 a `Hoverable` and a `Listener` that defers around a row that paints nothing (#3004).
 
 On the web a text, an icon, a picture, a drawing and a canvas SHALL take the pointer over the box they are laid out in, whatever they
@@ -243,3 +244,9 @@ be selected as any other, and a selection that began in it SHALL NOT leave it fo
 
 - **WHEN** a selection is dragged from a word or an icon of a layer to a point beside its last word, over a text of the page
 - **THEN** what is selected is the layer's
+
+#### Scenario: A hint about an icon and a word
+
+- **WHEN** a `Tooltip` around a `Row` with an icon, a gap and a word is in a layer, and the pointer goes from the icon to the word and rests
+  between the two
+- **THEN** the hint is shown all along

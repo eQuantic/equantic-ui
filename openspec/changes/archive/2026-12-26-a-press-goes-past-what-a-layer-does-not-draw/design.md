@@ -34,6 +34,21 @@ or a shadow, in the variant that paints it, so the page is in reach under the he
 over all of it by the sheet's rule, where it took it before only as long as what holds its anchor did: between its words a press is
 the panel's, which leaves the keyboard in the field behind it, and its scrollbar is held.
 
+### What is around what draws
+
+Three things had been answered by the element around a picture or a row, which was what the pointer met. Now it meets what is drawn.
+
+- A mouse that presses a picture and moves starts the browser's own drag of it, which cancels the pointer. A gesture of the SDK holds
+  that off while it follows a press (#2757), and a raw listener followed one with nothing to hold it. An opaque listener does now, and
+  so does one that holds the pointer. One that defers or lets the pointer through does not: it only overhears, and an app may stand one
+  around its whole page, whose links and pictures are the browser's to drag. Writing `draggable="false"` on every picture would have
+  taken that from a page with no listener at all.
+- A drawing takes the pointer over its box, and its paths inherit it, so a stroke drawn over a region of a map took the region's
+  press. The paths of a drawing with input shapes are no target, but for those shapes, which is what Photon hits.
+- The host of a hint takes the pointer over its box. Flutter's `Tooltip` is an opaque `Listener` around its child for the same reason: a
+  row it is about paints nothing between an icon and a word, and the hint closed on the way across. A host that is stretched takes the
+  press across its width with it, as a `Hoverable` does (#3004).
+
 ### What is only pixels is inert
 
 Two things are drawn and are not there to press: the copy that follows the pointer while an item is carried, and a layer that is
@@ -66,6 +81,6 @@ and the next press beside it is its own. No selector tells that drag from a sele
 
 ## What it costs
 
-Four rules in the theme's sheet and a class on each layer, icon, picture and canvas: 619 bytes on most pages of the sample, 1.5%
+Six rules in the theme's sheet and a class on each layer, icon, picture and canvas: 619 bytes on most pages of the sample, 1.5%
 of one at most, and 222 bytes at most compressed. The walk it replaces was longer than all of it, so the served runtime is 56 bytes
 smaller.

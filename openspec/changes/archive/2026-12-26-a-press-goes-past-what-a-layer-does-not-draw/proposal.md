@@ -33,6 +33,9 @@ Flutter's is the one where an app writes nothing, and Photon's stack already ans
   listener and a scroll view.
 - **Words, an icon, a picture, a drawing and a canvas take the pointer where they are drawn**, whatever they stand in. The words of a
   control are the control's still, and those of a disabled one give the press to what is around it.
+- **What is around what draws answers as it did.** An opaque `Listener` hears a press on a picture it holds to its up, where the browser
+  would drag the picture and cancel the pointer. A shape that only decorates a drawing takes no press from the input shape under it.
+  What a hint is about is one thing under the pointer, the room between its parts included.
 - **BREAKING**: a `Row` or a `Column` that paints nothing, stacked over a page only to stop its presses, stops them no more. An
   opaque `Listener` does, or a box with a fill.
 

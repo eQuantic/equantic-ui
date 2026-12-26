@@ -17,7 +17,9 @@ public enum HitTestBehavior : byte
     /// hear what lands on its empty space. The default, as in Flutter.</summary>
     DeferToChild = 0,
 
-    /// <summary>Hears anywhere in its box, its empty space included, and hides the listeners behind it.</summary>
+    /// <summary>Hears anywhere in its box, its empty space included, and hides the listeners behind it. On the web a press
+    /// it hears on a picture or a link stays its own to the up, where the browser would drag either away and cancel
+    /// the pointer.</summary>
     Opaque = 1,
 
     /// <summary>Hears anywhere in its box, and lets the listeners behind it hear what lands where its child is

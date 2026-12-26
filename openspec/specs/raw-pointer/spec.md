@@ -15,7 +15,9 @@ buttons held (none on an up and on a hover), and whose `Modifiers` are the keys 
 on a listener SHALL be reported to it until its up or its cancel, wherever it moves. Hover SHALL be reported
 for a mouse or a pen moving with nothing pressed, and never for a finger. A scroll SHALL carry its
 `ScrollDelta` in dp toward the content's end. A listener SHALL take nothing from what it wraps: a control
-inside it still presses and a scroll view inside it still scrolls.
+inside it still presses and a scroll view inside it still scrolls. On the web the browser drags a picture or a
+link by itself, which cancels the pointer: an `Opaque` listener, and one that holds the pointer, SHALL keep it
+from a press they hear, and any other SHALL leave it to the browser.
 
 #### Scenario: A press, a drag outside and a release
 
@@ -34,6 +36,11 @@ inside it still presses and a scroll view inside it still scrolls.
 - **WHEN** a finger moves over a listener without touching it first, which no touch screen reports, and a
   mouse then moves over it with nothing pressed
 - **THEN** the listener hears one hover, the mouse's
+
+#### Scenario: A picture under an opaque listener
+
+- **WHEN** on the web a mouse presses a picture that an `Opaque` listener wraps, moves 60 px and releases
+- **THEN** the listener hears the down, the moves and the up, and no cancel
 
 ### Requirement: An app chooses how a listener is hit
 
