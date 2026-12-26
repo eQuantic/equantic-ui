@@ -46,7 +46,7 @@ public class ElementAccessStrategy : IExpressionIrStrategy
         // same syntax on the left of an assignment is how a key is ADDED. Both are a Place's read.
         if ((Indexer.LoweredAt(elementAccess, context) is not null
                 || !IsAssignmentTarget(elementAccess) && DictionaryEntry.Of(elementAccess, context) is not null)
-            && Place.Of(elementAccess, context) is { } place)
+            && Place.Of(elementAccess, context, ValueCopies.CopiedReceiver(elementAccess, context)) is { } place)
             return place.Read();
 
         // More than one key: a rectangular array's element (#2651), and what no model can bind, which is that or an

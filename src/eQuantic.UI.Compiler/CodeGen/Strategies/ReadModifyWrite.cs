@@ -32,10 +32,10 @@ public static class ReadModifyWrite
     /// <paramref name="operands"/>, each handed to it as a placeholder to use exactly once.
     /// <paramref name="answerOld"/> makes the expression answer the value BEFORE the write — a
     /// postfix step whose value is read — which no inverse recovers once the step has wrapped or
-    /// rounded, so it is bound once.
+    /// rounded, so it is bound once. <paramref name="variable"/> is the target as C# names it.
     /// </summary>
     public static JsExpr Assign(JsExpr target, IReadOnlyList<JsExpr> operands,
-        Func<JsExpr, IReadOnlyList<JsExpr>, JsExpr> next, bool answerOld, ConversionContext context)
+        Func<JsExpr, IReadOnlyList<JsExpr>, JsExpr> next, bool answerOld, ConversionContext context, ExpressionSyntax variable)
     {
         // `(a[i++]) += "x"` writes the element, whatever stands around it.
         while (target is JsGroup group) target = group.Inner;
@@ -68,7 +68,9 @@ public static class ReadModifyWrite
         if (!answerOld && parts.All(IsPlainRead))
             return JsExpr.Binary(target, "=", next(target, operands));
 
-        var (text, all) = Spelled(parts, value => $"{place} = {value}", place, operands, next, answerOld, context);
+        // The old value of a variable that may be `this` is read as a copy, since the write may go to that very object.
+        var (text, all) = Spelled(parts, value => ValueCopies.Assigned(variable, place, value, context),
+            answerOld && HeldValues.MayBeThis(variable, context) ? $"{place}.$clone()" : place, operands, next, answerOld, context);
         return JsExpr.Template(text, all);
     }
 

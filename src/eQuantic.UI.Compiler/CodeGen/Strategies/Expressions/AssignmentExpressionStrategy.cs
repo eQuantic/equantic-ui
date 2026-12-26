@@ -126,7 +126,7 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         JsExpr Compound(Func<JsExpr, JsExpr, JsExpr> next) => place is not null
             ? place.Modify([rightIr], (current, operands) => next(current, operands[0]), answerOld: false)
             : ReadModifyWrite.Assign(
-                leftIr!, [rightIr], (current, operands) => next(current, operands[0]), answerOld: false, context);
+                leftIr!, [rightIr], (current, operands) => next(current, operands[0]), answerOld: false, context, assignment.Left);
 
         if (Next(assignment, context) is { } computed) return Compound(computed);
 
@@ -390,7 +390,8 @@ internal static class NullConditionalAssignment
 
         var once = ValueCopies.ReadOnce(assignment, context);
         if (Bound(assignment.Left, t, once, context) is not { } target) return null;
-        var write = ValueCopies.BehindAGuard(assignment, Written(assignment, target, context), part => Held(part, t, once, context), context);
+        var write = ValueCopies.BehindAGuard(assignment, ValueCopies.WholeBehindAGuard(assignment, Written(assignment, target, context), context),
+            part => Held(part, t, once, context), context);
         if (once is null) return Guard(parameter, t, $"({JsExprWriter.Write(write)})", receiver);
         var read = JsExpr.Binary(JsExpr.Identifier(Once), "=", Bound(once, t, null, context) ?? Position(once, t, context));
         return Guard(context.TypeAnnotations ? $"({t}: any, {Once}?: any)" : $"({t}, {Once})", t,
@@ -505,7 +506,7 @@ internal static class NullConditionalAssignment
     {
         var value = context.Converter.ConvertIr(assignment.Right);
         return AssignmentExpressionStrategy.Next(assignment, context) is { } next
-            ? ReadModifyWrite.Assign(target, [value], (current, operands) => next(current, operands[0]), answerOld: false, context)
+            ? ReadModifyWrite.Assign(target, [value], (current, operands) => next(current, operands[0]), answerOld: false, context, assignment.Left)
             : JsExpr.Binary(target, assignment.OperatorToken.Text, value);
     }
 }

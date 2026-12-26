@@ -97,7 +97,7 @@ public class InvocationStrategy : IExpressionIrStrategy
             var read = $"{record}.{part.Name.ToCamelCase()}";
             if (target.Length == 0) return read;
             var copied = copies.Before(part.Type, ValueCopies.WritesACopy(argument.Expression, context) ? holders : []);
-            return copied + ValueCopies.Assigned(argument.Expression, target, read);
+            return copied + ValueCopies.Assigned(argument.Expression, target, read, context);
         }).ToList();
         return JsExpr.Call(JsExpr.Arrow(string.Join(", ", taken.Select(part => part.Name)), JsExpr.Opaque($"({string.Join(", ", assigned)})")),
             taken.Select(part => part.Part).ToList());

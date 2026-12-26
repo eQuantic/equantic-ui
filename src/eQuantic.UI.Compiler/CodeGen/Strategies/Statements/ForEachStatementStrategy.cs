@@ -48,16 +48,18 @@ public class ForEachStatementStrategy : IStatementStrategy
         // `foreach (Money m in ints)` calls the type's conversion. The syntax shows none of it; the
         // bound tree reports the conversion (ForEachStatementInfo), and ValueFlow's table applies
         // it. A conversion that changes nothing on this side keeps the plain loop.
+        // One its own member writes is a variable, which that member gives a copy.
+        var keyword = ValueCopies.IsWrittenIn(foreachStmt.Statement, context.SemanticHelper.GetDeclaredSymbol(foreachStmt), context) ? "let" : "const";
         JsStatement loop;
         if (ElementConversion(foreachStmt, item, context) is { } converted)
         {
-            var statements = new List<JsStatement> { JsStatement.Const(item, converted) };
+            var statements = new List<JsStatement> { keyword == "let" ? JsStatement.Let(item, "", converted) : JsStatement.Const(item, converted) };
             statements.AddRange(body is JsBlock block ? block.Statements : new[] { body });
             loop = JsStatement.Headed($"{loopType} (const ${item} of {collection})", JsStatement.Block(statements));
         }
         else
         {
-            loop = JsStatement.Headed($"{loopType} (const {item} of {collection})", body);
+            loop = JsStatement.Headed($"{loopType} ({keyword} {item} of {collection})", body);
         }
 
         // What the collection expression declares (`foreach (var c in Parse(s, out var n) …)`) is

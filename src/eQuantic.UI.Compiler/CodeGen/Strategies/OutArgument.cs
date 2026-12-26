@@ -103,7 +103,7 @@ internal static class OutArgument
             {
                 var holder = Place(variable, context, hole, holders, self);
                 if (ValueCopies.IsMutableValue(type) && !ValueCopies.IsThis(variable))
-                    holders?.Add(new ValueCopies.Holder(type, JsExpr.Opaque(holder)));
+                    holders?.Add(new ValueCopies.Holder(type, JsExpr.Opaque(holder), MayBeThis: self is null && HeldValues.MayBeThis(variable, context)));
                 return element >= 0 ? $"{holder}[{element}]" : $"{holder}.{((JsMember)place).Name}";
             }
         }
@@ -146,7 +146,7 @@ internal static class OutArgument
         });
         var found = placeFirst ? $"{{{parts.Count}}}" : "{0}";
         if (placeFirst) parts.Add(read);
-        string Assigned(string value) => ValueCopies.Assigned(result.Expression, place, value);
+        string Assigned(string value) => ValueCopies.Assigned(result.Expression, place, value, context);
         return Answer($"({found} !== undefined ? (({Assigned(found)}), true) : (({Assigned(failed)}), false))", parts);
     }
 }

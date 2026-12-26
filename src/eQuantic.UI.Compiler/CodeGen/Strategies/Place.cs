@@ -69,6 +69,9 @@ internal sealed class Place
     private readonly (string Get, string Set) _names;
     private readonly ConversionContext _context;
 
+    // An element of a rectangular array the member around it may be running on (HeldValues.MayBeThis).
+    private bool _mayBeThis;
+
     /// <param name="kind">What the place is an entry of.</param>
     /// <param name="parts">The receiver, the keys C# evaluates, then the constants the call passes.</param>
     /// <param name="evaluated">How many of the parts C# evaluates; the rest are constants.</param>
@@ -92,14 +95,15 @@ internal sealed class Place
 
     /// <summary>The place <paramref name="target"/> names, through its parentheses and its <c>!</c>: a dictionary's
     /// entry, an entry of an indexer a twin carries, or a list face's; null for any other target, whose
-    /// writers keep JavaScript's own assignment.</summary>
-    public static Place? Of(ExpressionSyntax target, ConversionContext context)
+    /// writers keep JavaScript's own assignment. <paramref name="receiver"/> stands for what an indexer is read of, where that is
+    /// not what the target names (<see cref="ValueCopies.CopiedReceiver"/>).</summary>
+    public static Place? Of(ExpressionSyntax target, ConversionContext context, JsExpr? receiver = null)
     {
         if (target.Bare() is not ElementAccessExpressionSyntax access) return null;
         if (DictionaryEntry.Of(access, context) is not null)
             return Entry(context.Converter.ConvertIr(access.Expression), access.ArgumentList.Arguments[0].Expression, context);
         if (Indexer.LoweredAt(access, context) is not null)
-            return Indexed(access, access.ArgumentList, context.Converter.ConvertIr(access.Expression), context);
+            return Indexed(access, access.ArgumentList, receiver ?? context.Converter.ConvertIr(access.Expression), context);
         if (IsRectangular(access, access.Expression, context))
             return Rectangular(access, access.ArgumentList, context.Converter.ConvertIr(access.Expression), context);
         if (IndexFromEndStrategy.FromTheEnd(access) is { } hat)
@@ -129,8 +133,10 @@ internal sealed class Place
         ConversionContext context)
     {
         List<JsExpr> parts = [receiver, .. arguments.Arguments.Select(argument => context.Converter.ConvertIr(argument.Expression))];
-        return Made(Kind.Indexer, parts, parts.Count, [.. Enumerable.Range(1, parts.Count - 1).Select(Hole)], computed: false,
+        var place = Made(Kind.Indexer, parts, parts.Count, [.. Enumerable.Range(1, parts.Count - 1).Select(Hole)], computed: false,
             (Indexer.Get, Indexer.Set), access, context);
+        if (place is not null) place._mayBeThis = HeldValues.MayBeThis(access, context);
+        return place;
     }
 
     /// <summary>The place an element named without its receiver is, the writer holding the
@@ -174,7 +180,7 @@ internal sealed class Place
     /// kept: where the keys were computed, the receiver and the keys are read back from the one value.</summary>
     public Place Over(IReadOnlyList<JsExpr> evaluated)
     {
-        if (!_computed) return new(_kind, [.. evaluated, .. _parts.Skip(_evaluated)], _evaluated, _keys, false, _names, _context);
+        if (!_computed) return new(_kind, [.. evaluated, .. _parts.Skip(_evaluated)], _evaluated, _keys, false, _names, _context) { _mayBeThis = _mayBeThis };
         List<JsExpr> held = [.. Enumerable.Range(0, _keys.Count + 1).Select(i => JsExpr.Index(evaluated[0], JsExpr.Literal(i.ToString())))];
         return new(_kind, held, held.Count, [.. _keys.Select((_, i) => Hole(i + 1))], false, _names, _context);
     }
@@ -214,7 +220,7 @@ internal sealed class Place
     /// </summary>
     public JsExpr Modify(IReadOnlyList<JsExpr> operands, Func<JsExpr, IReadOnlyList<JsExpr>, JsExpr> next, bool answerOld)
     {
-        var (text, parts) = ReadModifyWrite.Spelled([.. _parts], value => WriteText(_keys, value), ReadText(_keys),
+        var (text, parts) = ReadModifyWrite.Spelled([.. _parts], value => WriteText(_keys, value), answerOld && _mayBeThis ? $"{ReadText(_keys)}.$clone()" : ReadText(_keys),
             operands, next, answerOld, _context);
         return Template(text, parts);
     }
@@ -242,6 +248,7 @@ internal sealed class Place
         Kind.Face => $"{Eq.ListSetItem}({string.Join(", ", keys.Prepend("{0}").Append(value))})",
         Kind.Subscript => $"({{0}}[{keys[0]}] = {value})",
         Kind.ListElement => $"{Eq.ListSet}({{0}}, {keys[0]}, {value})",
+        _ when _mayBeThis => $"({ReadText(keys)} === this ? Object.assign(this, {value}) : {{0}}.{_names.Set}({string.Join(", ", keys.Append(value))}))",
         _ => $"{{0}}.{_names.Set}({string.Join(", ", keys.Append(value))})",
     };
 

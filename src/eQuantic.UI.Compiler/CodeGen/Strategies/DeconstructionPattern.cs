@@ -454,7 +454,7 @@ internal static class DeconstructionPattern
             if (temporaries)
             {
                 var placed = Fresh();
-                Assignments.Add((placed, $"{Copies(written, targetType, holders)}{ValueCopies.Assigned(written, place, InPlace(placed))}"));
+                Assignments.Add((placed, $"{Copies(written, targetType, holders)}{ValueCopies.Assigned(written, place, InPlace(placed), context)}"));
                 return (placed, placed);
             }
             return (place, place);

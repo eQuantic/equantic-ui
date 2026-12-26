@@ -26,6 +26,11 @@ public static class UsingLowering
             sync);
     }
 
+    /// <summary>What declares a using's variable: a const, but for a struct one of its own members writes in
+    /// <paramref name="scope"/>, which is given a copy there.</summary>
+    internal static string Keyword(VariableDeclaratorSyntax variable, SyntaxNode? scope, ConversionContext context) =>
+        scope is not null && ValueCopies.IsWrittenIn(scope, context.SemanticHelper.GetDeclaredSymbol(variable), context) ? "let" : "const";
+
     internal static void Fence(VariableDeclaratorSyntax variable, TypeSyntax? declaredType, bool isAsync,
         ConversionContext context)
     {

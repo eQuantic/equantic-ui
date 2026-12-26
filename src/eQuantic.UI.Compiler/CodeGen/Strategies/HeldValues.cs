@@ -1,5 +1,7 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 using eQuantic.UI.Compiler.Services;
 
@@ -68,6 +70,37 @@ internal static class HeldValues
                 or IParameterReferenceOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out })
             ? self
             : null;
+
+    /// <summary>
+    /// Whether <paramref name="variable"/>, which a struct's own member names, may be the one that member runs on:
+    /// <c>Shared.Cell</c> in a method called on it. What the member writes there is written to its <c>this</c>, and what it
+    /// reads there and keeps is a copy. A static, a field of an object, an element of an array, or a value one of them holds:
+    /// a variable of its own is not, nor one nothing writes. A lambda may run once the member is done, so it asks nothing.
+    /// </summary>
+    public static bool MayBeThis(IOperation variable, ConversionContext context) =>
+        NamesThis(variable) && Around(variable.Syntax, variable.SemanticModel) is { } member && ValueCopies.Mutates(member, context);
+
+    /// <summary><see cref="MayBeThis(IOperation, ConversionContext)"/>, of the variable <paramref name="target"/> names.</summary>
+    public static bool MayBeThis(ExpressionSyntax target, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(target.Bare()) is { } variable && MayBeThis(variable, context);
+
+    /// <summary>Whether <paramref name="variable"/> is one of those a member of its own type names and may run on, whatever
+    /// the member writes.</summary>
+    public static bool NamesThis(IOperation variable)
+    {
+        if (variable is not (IFieldReferenceOperation { Field.IsReadOnly: false } or IArrayElementReferenceOperation)
+            || !ValueCopies.IsMutableValue(variable.Type)) return false;
+        var root = variable;
+        while (root is IFieldReferenceOperation { Instance: { Type.IsValueType: true } around }) root = around;
+        return root is IFieldReferenceOperation or IArrayElementReferenceOperation
+            && Around(variable.Syntax, variable.SemanticModel) is { ContainingType: var self } && Same(variable.Type!, self);
+    }
+
+    /// <summary>The member of a struct whose <c>this</c> is a variable <paramref name="node"/> may name too, or null: a
+    /// constructor's is a value of its own, and a lambda and a local function of a struct have none.</summary>
+    private static IMethodSymbol? Around(SyntaxNode node, SemanticModel? model) =>
+        model?.GetEnclosingSymbol(node.SpanStart) is IMethodSymbol
+            { IsStatic: false, MethodKind: not (MethodKind.AnonymousFunction or MethodKind.LocalFunction or MethodKind.Constructor) } member ? member : null;
 
     private static IEnumerable<IOperation> ReachedBy(IOperation variable, IOperation call, ConversionContext context) =>
         Held(call, context).Where(held => Path(variable).Any(at =>

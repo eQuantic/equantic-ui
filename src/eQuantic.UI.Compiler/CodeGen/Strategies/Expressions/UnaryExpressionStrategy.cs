@@ -144,7 +144,7 @@ public class UnaryExpressionStrategy : IExpressionIrStrategy
         JsExpr Stepped(Func<JsExpr, JsExpr> next) => place is not null
             ? place.Modify([], (current, _) => next(current), answerOld)
             : ReadModifyWrite.Assign(context.Converter.ConvertIr(operandSyntax), [], (current, _) => next(current),
-                answerOld, context);
+                answerOld, context, operandSyntax);
         JsExpr Plain(ITypeSymbol number, JsExpr current) =>
             JsExpr.Binary(current, delta, JsExpr.Literal(number.IsLong() ? "1n" : "1"));
 

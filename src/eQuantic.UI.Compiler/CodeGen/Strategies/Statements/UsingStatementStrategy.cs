@@ -21,6 +21,7 @@ public class UsingStatementStrategy : IStatementStrategy
     {
         var usingStmt = (UsingStatementSyntax)node;
         string resourceVar;
+        var keyword = "const";
         JsExpr init;
         // What the resource's expression declares (`using (var r = Open(out var size))`) is the
         // statement's own — Roslyn scopes it there — and the block this lowering opens is exactly
@@ -33,6 +34,7 @@ public class UsingStatementStrategy : IStatementStrategy
             // using (var x = new X()) { ... }
             var variable = usingStmt.Declaration.Variables.First();
             resourceVar = variable.Identifier.ValueText.ToJsIdentifier();
+            keyword = UsingLowering.Keyword(variable, usingStmt.Statement, context);
             init = variable.Initializer != null
                 ? context.Converter.ConvertIr(variable.Initializer.Value)
                 : JsExpr.Literal("null");
@@ -55,7 +57,7 @@ public class UsingStatementStrategy : IStatementStrategy
 
         var statements = new List<JsStatement>();
         if (declared.Length > 0) statements.Add(JsStatement.Raw(declared.TrimEnd()));
-        statements.Add(JsStatement.Const(resourceVar, init));
+        statements.Add(keyword == "let" ? JsStatement.Let(resourceVar, "", init) : JsStatement.Const(resourceVar, init));
         statements.Add(JsStatement.Try(body is JsBlock ? body : JsStatement.Block(new[] { body }),
             null,
             JsStatement.Block(new[] { dispose })));
