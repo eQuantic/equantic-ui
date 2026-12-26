@@ -1,5 +1,7 @@
-import { Border, Box, BoxStyle, Brush, BuildContext, ContentStyle, CornerRadii, Icon, IconGlyph, LabelPart, Pressable, Row, SelectionControlsTheme, Sizing, StatelessComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
-import { ControlMetrics$atDensity } from "./ControlMetrics$atDensity";
+import { $eq, Box, BoxStyle, BuildContext, CheckboxParts, ContentStyle, Icon, IconGlyph, LabelPart, PartStyle, Pressable, Row, SelectionControlsTheme, StatelessComponent, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { SelectionParts$around } from "./SelectionParts$around";
+import { SelectionParts$lay } from "./SelectionParts$lay";
+import { SelectionParts$layers } from "./SelectionParts$layers";
 
 export class Checkbox extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Checkbox';
@@ -31,21 +33,28 @@ export class Checkbox extends StatelessComponent {
 
     build(context: BuildContext) {
         let theme = context.theme;
-        let primary = theme.colors('primary');
-        let slot = SelectionControlsTheme.merge(theme.selectionControls, this.style);
-        let side = ControlMetrics$atDensity((slot?.box ?? null), context.density) ?? Sizing.selectionBox(context.density);
-        let borderColor = this.error ? theme.colors('destructive').base : slot?.borderColor ?? theme.borderStrong;
-        let filled = this.checked || this.indeterminate;
-        let glyph: VisualNode | null = this.indeterminate ? new Icon(IconGlyph.fromIcons('minus'), 16, primary.onBase) : this.checked ? new Icon(IconGlyph.fromIcons('check'), 16, primary.onBase) : null;
-        let boxContent = (glyph == null ? null : VisualNodeExtensions.centered(glyph));
-        let box = new Box(new BoxStyle({ width: side, height: side, background: filled ? Brush.fromColorToken(primary.base) : null, cornerRadius: new CornerRadii(slot?.checkboxRadius ?? theme.shape('extraSmall')), border: new Border(filled ? 0 : slot?.borderWidth ?? 2, borderColor) }), boxContent);
-        let row = new Row(slot?.labelGap ?? 12, 'start', 'center', false, null, null, { cross: 'center' });
+        let layers = SelectionParts$layers(theme, this.style, (slot) => slot.checkbox);
+        let mixed = this.indeterminate;
+        let selected = this.checked && !mixed;
+        let parts = SelectionParts$lay(layers, context.density === 'compact', (set) => set.rest, (set) => set.compact, $eq.delegates.bound(CheckboxParts, CheckboxParts.merge), selected ? (set) => set.selected : null, mixed ? (set) => set.mixed : null, this.error ? (set) => set.error : null, this.error && (selected || mixed) ? (set) => set.selectedError : null);
+        let gap = this.style?.checkbox?.gap ?? (theme.selectionControls?.checkbox?.gap ?? (SelectionControlsTheme.default.checkbox?.gap ?? 0));
+        let look = (parts?.box ?? new PartStyle()).applyTo(new BoxStyle(), theme, 'primary', this.disabled);
+        let boxContent: VisualNode | null = null;
+        if (selected || mixed) {
+            let stated = parts?.mark ?? new PartStyle();
+            let mark = stated.applyTo(new BoxStyle(), theme, 'primary', this.disabled);
+            let boxed = !(new PartStyle({ ...stated, iconSize: null, foreground: null, disabled: null })).statesNothing();
+            let glyph = new Icon(IconGlyph.fromIcons(mixed ? 'minus' : 'check'), mark.content?.iconSize ?? 16, boxed ? null : mark.foreground);
+            boxContent = VisualNodeExtensions.centered((boxed ? new Box(mark, glyph) : glyph));
+        }
+        let box = SelectionParts$around(new Box(look, boxContent), look.width.value, look.height.value, (parts?.stateLayer ?? null), theme, this.disabled);
+        let row = new Row(gap, 'start', 'center', false, null, null, { cross: 'center' });
         row.add(box);
         let content: VisualNode = row;
         let title: any; 
         if ((title = this.title) != null) {
             row.add(new LabelPart(title));
-            content = new Box(new BoxStyle({ foreground: this.disabled ? theme.textMuted : theme.textPrimary, content: new ContentStyle({ role: 'bodyM', maxLines: 2 }) }), row);
+            content = new Box((parts?.label ?? new PartStyle()).applyTo(new BoxStyle({ content: new ContentStyle({ maxLines: 2 }) }), theme, 'primary', this.disabled), row);
         }
         return new Pressable(content, this.disabled ? null : this.onChanged, { disabled: this.disabled, role: 'checkbox', selected: this.checked, mixed: this.indeterminate, label: this.label });
     }

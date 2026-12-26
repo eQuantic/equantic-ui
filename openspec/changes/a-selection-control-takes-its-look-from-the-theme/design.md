@@ -104,8 +104,9 @@ on a dense layout, so no `Compact` is stated, and the SDK's own compact numbers 
   run. So Material's slider handle narrows under a press and a focus, and on Photon not through a drag, which is
   #2481's.
 - **1.5, the theme's JSON before the change.** `PhotonTheme` 11915 bytes (3508 gzip), `MaterialTheme` 25313 (3646
-  gzip), from `ThemeBridge.SerializeJson` with each record a theme carries written as `{}`.
-  The size after the change is not measured.
+  gzip), from `ThemeBridge.SerializeJson` with each record a theme carries written as `{}`. After it: `PhotonTheme`
+  11483 (3390), smaller because the slot crosses as `default`, and `MaterialTheme` 36663 (4190), 11350 bytes more
+  for the four controls' parts (544 gzip).
 - Not measured: the frame of a gallery of the controls in `PerfHarnessTests`.
 
 ## Sources, read on 2026-12-26
