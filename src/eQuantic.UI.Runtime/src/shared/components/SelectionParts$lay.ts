@@ -1,4 +1,4 @@
-export function SelectionParts$lay<TRecord, TParts>(layers: (TRecord | null)[], compact: boolean, rest: (value: TRecord) => TParts | null, dense: (value: TRecord) => TParts | null, merge: (arg1: TParts | null, arg2: TParts | null) => TParts | null, conditions: (((value: TRecord) => TParts | null) | null)[]) {
+export function SelectionParts$lay<TRecord, TParts>(layers: (TRecord | null)[], compact: boolean, rest: (value: TRecord) => TParts | null, dense: (value: TRecord) => TParts | null, merge: (arg1: TParts | null, arg2: TParts | null) => TParts | null, ...conditions: (((value: TRecord) => TParts | null) | null)[]) {
     let laid = null;
     for (const layer of layers) {
         if (layer == null) continue;
