@@ -68,6 +68,7 @@ const known: Record<string, Record<string, string>> = {
   '/recovery-codes': layout,
   '/rows': layout,
   '/server-data': layout,
+  '/shadows': layout,
   '/sheet': { ...layout, 'aria-required-children': reason.rows },
   '/sheet-goldens': { ...layout, 'aria-required-children': reason.rows },
   '/specimen-wall': { 'landmark-one-main': reason.main, region: reason.region, 'label-content-name-mismatch': reason.railName },
