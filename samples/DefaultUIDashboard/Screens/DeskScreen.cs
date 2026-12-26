@@ -53,6 +53,9 @@ public sealed class DeskScreen : StatelessComponent
             // And the design languages' shadows (#2482), by the same way.
             Link("/shadows", Text("Open the shadows: each design language's lists", TypeRole.Label, theme.TextPrimary),
                 label: "Open the shadows"),
+            // And the borders (#712).
+            Link("/borders", Text("Open the borders: each side, line and alignment", TypeRole.Label, theme.TextPrimary),
+                label: "Open the borders"),
         ]);
     }
 

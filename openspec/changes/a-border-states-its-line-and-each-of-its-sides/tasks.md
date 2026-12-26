@@ -15,11 +15,11 @@ paint.
 - [ ] 1.2 The join of two colours and the taper of a side that meets none, in WebKit, as the design measured them
       in Chrome.
 - [ ] 1.3 An outline at offsets of minus the width, minus half and zero, on a radius, in WebKit and in Firefox.
-- [ ] 1.4 A test on each target of the corner the fence on `BoxStyle.BorderSides` describes: a box with a radius of
+- [x] 1.4 A test on each target of the corner the fence on `BoxStyle.BorderSides` describes: a box with a radius of
       20 and a bottom side of 6, the pixel 10 above its bottom edge and 4 in from its left. The browser answers the
       border and Photon the page, today.
-- [ ] 1.5 A test that a state's border width moves the content on the web and not on Photon, today.
-- [ ] 1.6 Check: 1.4 and 1.5 fail on this commit for the reason each names.
+- [x] 1.5 A test that a state's border width moves the content on the web and not on Photon, today.
+- [x] 1.6 Check: 1.4 and 1.5 fail on this commit for the reason each names.
 
 ## 2. The vocabulary and layout (`src/eQuantic.UI.Primitives`, `src/eQuantic.UI.Native.Framework`)
 
