@@ -396,8 +396,9 @@ export function slotsOf(style: BoxStyleValue): ShadowSlots {
     if (diff && (diff.elevation != null || diff.shadows != null))
       count(shadowLayers(diff.elevation ?? style.elevation ?? 0, diff.shadows ?? style.shadows));
   // A box whose states draw part of their border with an inset shadow holds the slot in every list, inner layers a
-  // custom property carries (C# twin, #712).
-  const borderSlot = new StateBorders(style).slotLayers > 0;
+  // custom property carries (C# twin, #712). A cut-out box draws its states' borders by its pieces and declares no
+  // slot, and a list reading a property nothing declares is dropped whole (#3011).
+  const borderSlot = !statesCutout(style) && new StateBorders(style).slotLayers > 0;
   return { hasInner: hasInner || borderSlot, outer, borderSlot };
 }
 

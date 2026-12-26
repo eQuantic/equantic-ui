@@ -32,11 +32,16 @@ public class ABorderCutoutLoweringTests
     {
         var sink = new StyleSink();
         var element = (RealizedElement)WebRealizer.Lower(node, Theme, TypeScale.None, sink);
+        // A box a state resizes stands in a slot: the box is what draws.
+        if (Has(element, "eq-slot")) element = (RealizedElement)element.Children[0];
         var written = new List<string>();
         foreach (var cls in (element.ClassName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
             foreach (Match rule in Regex.Matches(sink.Css, $@"([^{{}}]*\.{Regex.Escape(cls)}(?![\w-])[^{{}}]*)\{{([^{{}}]*)\}}"))
             {
-                var family = rule.Groups[1].Value.Contains(":focus") ? "focus " : "";
+                var selector = rule.Groups[1].Value;
+                var family = selector.Contains(":active") ? "pressed " : selector.Contains(":focus") ? "focus "
+                    : selector.Contains(":hover") ? "hover "
+                    : selector.Contains(StyleSink.CollapseMarker) ? "collapsed " : "";
                 written.Add(family + rule.Groups[2].Value);
             }
         return (element, written);
@@ -126,5 +131,21 @@ public class ABorderCutoutLoweringTests
 
         Lowered(Marked(style, new BorderCutout(new Primitives.Box(new BoxStyle { Width = 60, Height = 16 }))))
             .Written.Should().Contain("--eq-cut-o:0px", "--eq-cut-x:0px", "--eq-cut-pad:0px");
+    }
+
+    /// <summary>A cut box draws its states' borders by its pieces, so none of its shadow lists reads the slot a plain box
+    /// draws a state's inset side in: no rule of its declares that property, and a list that reads it is dropped.</summary>
+    [Fact]
+    public void AStatesWiderSide_LeavesACutBoxsShadowListsWithNoBorderSlot()
+    {
+        var style = new BoxStyle
+        {
+            Elevation = 1,
+            Border = new Border(1, Edge),
+            Focus = new StyleDiff { Border = new Border(2, Strong) { Cutout = true } },
+        };
+
+        Lowered(Marked(style)).Written.Should().Contain(declaration => declaration.StartsWith("box-shadow:"))
+            .And.NotContain(declaration => declaration.Contains("--eq-border-inset"));
     }
 }

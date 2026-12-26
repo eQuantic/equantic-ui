@@ -5,7 +5,8 @@ import { photonTheme } from './design-system.generated';
 import type { HtmlNode } from '../core/types';
 import type { VisualNodeValue } from './nodes';
 import { withPatch } from '../eq';
-import { Border, CornerRadii } from './value-types';
+import { Border, CornerRadii, StyleChannels } from './value-types';
+import { effectiveStyle, stateStyle, CONTROL_FOCUS, CONTROL_PRESSED, HEADER_COLLAPSED } from './style-atomizer';
 
 const ctx: LoweringContext = { textPrimary: photonTheme.textPrimary };
 
@@ -45,5 +46,25 @@ describe('a border that states a cutout', () => {
     ['a mark behind a layer', { nodeKind: 'overlay', open: true, child: mark }],
   ])('refuses a box with %s, naming the member', (_, child) => {
     expect(() => lower({ nodeKind: 'box', style: field, child })).toThrow(/Border\.Cutout.*BorderCutout/);
+  });
+});
+
+const edge = photonTheme.border;
+const strong = photonTheme.borderStrong;
+const marked = (style: unknown) => lower({ nodeKind: 'box', style, child: mark });
+const written = (style: string): string[] => style.split('; ').filter((declaration) => !!declaration);
+
+/** What the box of a cut border declares, at rest and in its states (C# twin: `ABorderCutoutLoweringTests`). */
+describe('the declarations of a cut-out box', () => {
+  it('reads no border slot in any shadow list, whatever its states state', () => {
+    const box = marked({
+      elevation: 1,
+      border: new Border(1, edge),
+      focus: { border: withPatch(new Border(2, strong), { cutout: true }) },
+    });
+    const all = [effectiveStyle(box), stateStyle(box, CONTROL_FOCUS)].join('; ');
+
+    expect(all).toContain('box-shadow:');
+    expect(all).not.toContain('--eq-border-inset');
   });
 });
