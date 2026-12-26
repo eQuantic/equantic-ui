@@ -113,6 +113,15 @@ public class TypeScriptEmitter
     private string DefaultOf(TypeSyntax type) =>
         BindType(type) is { } symbol ? _converter.DefaultAt(symbol, type) : TypeDeclarationExtensions.DefaultFor(type);
 
+    /// <summary>Whether an action's parameter is the request's cancellation token, which never crosses: a
+    /// <c>CancellationToken</c> or a nullable one, the rule the server reads by
+    /// (<c>ServerActionsEndpoint</c>).</summary>
+    private bool IsCancellationToken(ParameterDefinition parameter) => BindType(parameter.Node?.Type) switch
+    {
+        null or IErrorTypeSymbol => parameter.Type.TrimEnd('?') is "CancellationToken" or "System.Threading.CancellationToken",
+        var type => type.IsNamed("System.Threading.CancellationToken"),
+    };
+
     /// <summary>The VALUE a [ServerAction] resolves to on the client: its return type with the
     /// task unwrapped — <c>Task&lt;List&lt;Todo&gt;&gt;</c> is <c>List&lt;Todo&gt;</c>; void and a
     /// bare Task carry nothing.</summary>
@@ -1123,13 +1132,20 @@ public class TypeScriptEmitter
                 {
                     ClassBuilder = c;
                     // Each parameter under a legal JS name, the same one the invocation passes on:
-                    // `Run(int @class)` wrote `run(class)` and `[class]`, a module that did not parse.
-                    var paramsList = string.Join(", ", action.Parameters.Select(p => Lowering.Param(p.Name.ToJsIdentifier(), Annotate(p.Type))));
+                    // `Run(int @class)` wrote `run(class)` and `[class]`, a module that did not parse. With its C#
+                    // default, which a call that leaves it out is sent with: written without one, `Find("tea")` over
+                    // `int page = 1` posted null for the page, and the server refused it.
+                    var paramsList = string.Join(", ", action.Parameters.Select(p => Lowering.ParamWithDefault(p.Name.ToJsIdentifier(), Annotate(p.Type),
+                        p.DefaultValueNode is { } value ? _converter.ConvertExpression(value, p.Type) : null,
+                        p.Node is { } written && Strategies.BoundArguments.IsRest(written, _converter.Compilation))));
                     // The stub annotates each parameter with its type's name, so one the build writes no
                     // module for names a twin nothing declares, where the module writes it (#823).
                     foreach (var parameter in action.SyntaxNode?.ParameterList.Parameters ?? default)
                         if (parameter.Type is { } typed) _converter.RefuseKeptOutIn(BindType(typed), typed);
-                    var argsList = string.Join(", ", action.Parameters.Select(p => p.Name.ToJsIdentifier()));
+                    // A cancellation token is the request's, which the server hands the action itself: the caller's
+                    // stays in the browser, where cancelling it ends the request (#3013).
+                    var tokens = action.Parameters.ToLookup(IsCancellationToken, p => p.Name.ToJsIdentifier());
+                    var argsList = string.Join(", ", tokens[false]);
                     var returnType = Annotate(action.ReturnType);
 
                     // The action's RESULT crosses the typed boundary too: a Task<decimal> arrives
@@ -1137,9 +1153,10 @@ public class TypeScriptEmitter
                     // the spec of the C# return type, so the caller computes with runtime types.
                     // An action that states how long the browser waits for it hands the runtime its
                     // own timeout; one that states none keeps the runtime's default, and its old shape.
-                    var options = action.TimeoutSeconds is > 0 and var seconds
-                        ? $", {{ timeoutMs: {seconds * 1000} }}"
-                        : "";
+                    var stated = new List<string>();
+                    if (action.TimeoutSeconds is > 0 and var seconds) stated.Add($"timeoutMs: {seconds * 1000}");
+                    if (tokens.Contains(true)) stated.Add($"cancellationTokens: [{string.Join(", ", tokens[true])}]");
+                    var options = stated.Count > 0 ? $", {{ {string.Join(", ", stated)} }}" : "";
                     var invoke = $"getServerActionsClient().invoke('{action.ActionId}', [{argsList}]{options})";
                     var result = ActionValueType(action.SyntaxNode);
                     if (action.SyntaxNode is { } declaredAction) held?.RefuseWhatIsLost(declaredAction, result);
