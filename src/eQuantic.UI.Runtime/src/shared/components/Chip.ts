@@ -71,7 +71,7 @@ export class Chip extends StatelessComponent {
         if (!pressable) looked = new PartStyle({ ...looked, hover: null, focus: null, pressed: null });
         let leading = checks ? new Icon(IconGlyph.fromIcons('check'), (drawn.content?.iconSize ?? null), looked.statesNothing() ? drawn.foreground : null) : this.avatar;
         if (!(leading == null)) content.add(looked.statesNothing() ? leading : new Box(looked.applyTo(new BoxStyle(), theme, this.variant, this.disabled), leading));
-        let announced = this.disabled && !pressable;
+        let announced = this.disabled && !pressable && this.kind !== 'tag';
         content.add(announced && removable ? new Pressable(this.child, null, { disabled: true }) : this.child);
         if (removable) content.add(this.removal(theme, (floor?.remove ?? null), (slot?.remove ?? null)));
         let box = new Box(drawn, content);

@@ -8,7 +8,8 @@ using Xunit;
 namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
-/// A disabled chip SAYS it is disabled, the one nobody can press included (#2997). The web's half is
+/// A disabled chip that is a control SAYS it is disabled, the one with no press of its own included, and a tag, which is
+/// no control, says neither, as Flutter's <c>Chip</c> (#2997). The web's half is
 /// <c>DisabledChipSemanticsTests</c> of the web's tests.
 /// </summary>
 public class DisabledChipSemanticsTests
@@ -21,7 +22,6 @@ public class DisabledChipSemanticsTests
     }
 
     [Theory]
-    [InlineData(ChipKind.Tag)]
     [InlineData(ChipKind.Input)]
     [InlineData(ChipKind.Filter)]
     public void AChipNobodyCanPress_IsSaidDisabled_OnlyWhileItIs(ChipKind kind)
@@ -32,6 +32,10 @@ public class DisabledChipSemanticsTests
 
         Stops(new Chip("Tokyo", kind)).Should().NotContain(stop => stop.Disabled || stop.Role == SemanticRole.Button);
     }
+
+    [Fact]
+    public void ADisabledTag_IsNoControl() =>
+        Stops(new Chip("Tokyo", ChipKind.Tag, disabled: true)).Should().NotContain(stop => stop.Disabled || stop.Role == SemanticRole.Button);
 
     [Fact]
     public void ADisabledInputChipWithARemoveGlyph_SaysBothDisabled()

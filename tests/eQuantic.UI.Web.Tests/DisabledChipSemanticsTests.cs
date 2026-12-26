@@ -6,8 +6,9 @@ using FluentAssertions;
 namespace eQuantic.UI.Web.Tests;
 
 /// <summary>
-/// A disabled chip SAYS it is disabled, the one nobody can press included (#2997): a tag, an input chip and a filter chip
-/// with no press are plain boxes while enabled, and dimming alone told a reader nothing. Photon's half is
+/// A disabled chip that is a control SAYS it is disabled, the one with no press of its own included (#2997): an input chip
+/// and a filter chip with no press are plain boxes while enabled, and dimming alone told a reader nothing. A tag is no
+/// control, so it says neither, as Flutter's <c>Chip</c>: ARIA has no disabled state for plain text. Photon's half is
 /// <c>DisabledChipSemanticsTests</c> of the engine's tests.
 /// </summary>
 public class DisabledChipSemanticsTests
@@ -52,14 +53,14 @@ public class DisabledChipSemanticsTests
 
     [Theory]
     [MemberData(nameof(Chips))]
-    public void AChipNobodyCanPress_IsSaidDisabled_OnlyWhileItIs(string which, bool disabled)
+    public void AChipNobodyCanPress_IsSaidDisabled_OnlyWhereItIsAControl(string which, bool disabled)
     {
         var tree = Render(Built(which, disabled));
 
-        if (!disabled)
+        if (!disabled || which == "tag")
         {
             SaidDisabled(tree).Should().BeEmpty();
-            Walk(tree).Should().NotContain(node => IsControl(node), "an enabled chip nobody can press is no control");
+            Walk(tree).Should().NotContain(node => IsControl(node), "a tag, and an enabled chip nobody can press, is no control");
             return;
         }
 

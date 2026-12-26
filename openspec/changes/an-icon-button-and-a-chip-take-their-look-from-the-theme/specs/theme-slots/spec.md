@@ -105,7 +105,8 @@ each condition and state the files state. `MaterialIconButtons.Narrow` and `.Wid
 ### Requirement: A disabled chip takes its recipe's disabled look
 
 A chip that is disabled SHALL be drawn by its look's `Disabled` diff, or where it states none, at the theme's disabled
-opacity, SHALL not be pressed, and SHALL be announced disabled, on both targets.
+opacity, and SHALL not be pressed, on both targets. An input chip and a filter chip SHALL be announced disabled, with a
+press of their own or not. A tag, which is no control, SHALL be announced as its words alone, as Flutter's `Chip` is.
 
 #### Scenario: A disabled filter chip under Material
 
@@ -115,7 +116,7 @@ opacity, SHALL not be pressed, and SHALL be announced disabled, on both targets.
 #### Scenario: A disabled tag
 
 - **WHEN** a disabled tag is drawn, and read by a screen reader
-- **THEN** it is announced disabled on both targets, and an enabled tag is no control
+- **THEN** it is drawn by its look's `Disabled` diff and is no control on both targets, as an enabled tag is
 
 ## MODIFIED Requirements
 

@@ -108,9 +108,9 @@ public sealed class Chip : StatelessComponent
             : Avatar;
         if (leading is not null)
             content.Add(looked.StatesNothing() ? leading : new Box(looked.ApplyTo(new BoxStyle(), theme, Variant, Disabled), leading));
-        // A chip nobody can press is a plain box: disabled, it is said so as a pressed one is, the whole of it, or its
-        // words where the box holds a control of its own.
-        var announced = Disabled && !pressable;
+        // An input or a filter chip nobody can press is a plain box: disabled, it is said so as a pressed one is, the whole
+        // of it, or its words where the box holds a control of its own. A tag is text, which nothing says is disabled.
+        var announced = Disabled && !pressable && Kind != ChipKind.Tag;
         content.Add(announced && removable ? new Pressable(Child, null) { Disabled = true } : Child);
         if (removable) content.Add(Removal(theme, floor?.Remove, slot?.Remove));
 
