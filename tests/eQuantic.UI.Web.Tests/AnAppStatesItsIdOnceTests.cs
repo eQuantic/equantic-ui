@@ -14,7 +14,6 @@ namespace eQuantic.UI.Web.Tests;
 public class AnAppStatesItsIdOnceTests
 {
     private const string Native = "eQuantic.UI.Sdk.Native";
-    private const string NoApplicationId = "<ApplicationId></ApplicationId>";
 
     /// <summary>The words of Java, none of which can be a part of a package's name.</summary>
     private static readonly HashSet<string> JavaWords =
@@ -41,7 +40,7 @@ public class AnAppStatesItsIdOnceTests
     public void TheIdTheAppStates_IsTheOneEveryPlatformReads(string framework)
     {
         using var app = new SdkConsumer(Native, $"""
-            <TargetFramework>{framework}</TargetFramework><OutputType>Exe</OutputType>{NoApplicationId}
+            <TargetFramework>{framework}</TargetFramework><OutputType>Exe</OutputType>
             <EqBundleId>com.acme.cash</EqBundleId>
             """);
 
@@ -58,7 +57,7 @@ public class AnAppStatesItsIdOnceTests
     public void AnAppThatStatesNone_HasOneOnEveryPlatform(string framework)
     {
         using var app = new SdkConsumer(Native, $"""
-            <TargetFramework>{framework}</TargetFramework><OutputType>Exe</OutputType>{NoApplicationId}
+            <TargetFramework>{framework}</TargetFramework><OutputType>Exe</OutputType>
             <AssemblyName>Cash_Flow</AssemblyName>
             """);
 
@@ -75,7 +74,7 @@ public class AnAppStatesItsIdOnceTests
     {
         using var app = new SdkConsumer(Native, $"""
             <TargetFramework>net10.0-android</TargetFramework><OutputType>Library</OutputType><AndroidApplication>true</AndroidApplication>
-            {NoApplicationId}<AssemblyName>Cash</AssemblyName>
+            <AssemblyName>Cash</AssemblyName>
             """);
 
         Ids(app)["ApplicationId"].Should().Be("com.equantic.cash");
@@ -98,7 +97,7 @@ public class AnAppStatesItsIdOnceTests
     [InlineData("App.csproj.user", "ApplicationId")]
     public void AnIdStatedInAFileMSBuildReadsAfterTheProject_IsTheAppsToo(string file, string name)
     {
-        using var app = new SdkConsumer(Native, $"<OutputType>Exe</OutputType>{NoApplicationId}",
+        using var app = new SdkConsumer(Native, "<OutputType>Exe</OutputType>",
             beside: [(file, $"<Project><PropertyGroup><{name}>com.acme.cash</{name}></PropertyGroup></Project>")]);
 
         var ids = Ids(app);
@@ -111,7 +110,7 @@ public class AnAppStatesItsIdOnceTests
     [Fact]
     public void AnAppMadeExecutableInAFileMSBuildReadsAfterTheProject_HasAnIdToo()
     {
-        using var app = new SdkConsumer(Native, $"{NoApplicationId}<AssemblyName>Cash</AssemblyName>",
+        using var app = new SdkConsumer(Native, "<AssemblyName>Cash</AssemblyName>",
             beside: [("Directory.Build.targets", "<Project><PropertyGroup><OutputType>Exe</OutputType></PropertyGroup></Project>")]);
 
         Ids(app)["_EqBundleId"].Should().Be("com.equantic.cash");
@@ -122,7 +121,7 @@ public class AnAppStatesItsIdOnceTests
     [Fact]
     public void AnAndroidApp_IsNoConsoleProgram()
     {
-        using var app = new SdkConsumer(Native, $"<TargetFramework>net10.0-android</TargetFramework><OutputType>Exe</OutputType>{NoApplicationId}");
+        using var app = new SdkConsumer(Native, "<TargetFramework>net10.0-android</TargetFramework><OutputType>Exe</OutputType>");
 
         var (exitCode, output) = app.Msbuild(null, "-getProperty:AndroidConsoleApplication");
 
@@ -134,12 +133,13 @@ public class AnAppStatesItsIdOnceTests
     [Fact]
     public void ALibrary_IsGivenNone()
     {
-        using var library = new SdkConsumer(Native, $"<OutputType>Library</OutputType>{NoApplicationId}");
+        using var library = new SdkConsumer(Native, "<OutputType>Library</OutputType>");
 
         Ids(library).Values.Should().OnlyContain(value => value == "");
     }
 
-    /// <summary>Every row in one MSBuild, which evaluates the file for each name.</summary>
+    /// <summary>Every row in one MSBuild, which evaluates the file for each name and says it by its number: a Windows
+    /// console writes a name in its own code page, which has no letter of some.</summary>
     [Fact]
     public void TheIdOfAnAppThatStatesNone_IsValidOnBothSystems()
     {
@@ -156,6 +156,7 @@ public class AnAppStatesItsIdOnceTests
             ["_"] = "com.equantic.app",
             ["Погода"] = "com.equantic.app",
         };
+        var names = expected.Keys.ToList();
         var folder = Directory.CreateTempSubdirectory("eq-app-id-").FullName;
         try
         {
@@ -163,17 +164,18 @@ public class AnAppStatesItsIdOnceTests
             new XDocument(new XElement("Project",
                 new XElement("Import", new XAttribute("Project",
                     Path.Combine(SdkProbe.RepoRoot(), "src", Native, "Sdk", "EqAppId.targets"))),
-                new XElement("ItemGroup", expected.Keys.Select(name => new XElement("Case", new XAttribute("Include", name)))),
+                new XElement("ItemGroup", names.Select((name, row) => new XElement("Case", new XAttribute("Include", row), new XAttribute("Name", name)))),
                 new XElement("Target", new XAttribute("Name", "Each"),
                     new XElement("MSBuild", new XAttribute("Projects", "$(MSBuildProjectFullPath)"), new XAttribute("Targets", "Say"),
-                        new XAttribute("Properties", "OutputType=Exe;AssemblyName=%(Case.Identity)"))),
+                        new XAttribute("Properties", "OutputType=Exe;Row=%(Case.Identity);AssemblyName=%(Case.Name)"))),
                 new XElement("Target", new XAttribute("Name", "Say"),
-                    new XElement("Message", new XAttribute("Importance", "high"), new XAttribute("Text", "[$(AssemblyName)]=[$(ApplicationId)]")))))
+                    new XElement("Message", new XAttribute("Importance", "high"), new XAttribute("Text", "[$(Row)]=[$(ApplicationId)]")))))
                 .Save(probe);
 
             var output = SdkProbe.Dotnet(null, null, "msbuild", probe, "-nologo", "-t:Each");
 
-            var given = Regex.Matches(output, @"\[(.*?)\]=\[(.*?)\]").ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value);
+            var given = Regex.Matches(output, @"\[(.*?)\]=\[(.*?)\]")
+                .ToDictionary(match => names[int.Parse(match.Groups[1].Value)], match => match.Groups[2].Value);
             given.Should().BeEquivalentTo(expected);
             given.Values.Should().OnlyContain(id => Regex.IsMatch(id, @"^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$"));
             given.Values.SelectMany(id => id.Split('.')).Should().NotContain(part => JavaWords.Contains(part));
@@ -219,7 +221,7 @@ public class AnAppStatesItsIdOnceTests
     public void AnIdTheSdkChose_IsAWarningInABuildThatMayBeShipped(string configuration, string stated, bool warned)
     {
         using var app = new SdkConsumer(Native,
-            $"<OutputType>Exe</OutputType><AssemblyName>Cash</AssemblyName>{NoApplicationId}{stated}");
+            $"<OutputType>Exe</OutputType><AssemblyName>Cash</AssemblyName>{stated}");
 
         var (exitCode, output) = app.Msbuild(null, "-t:PrepareForBuild", $"-p:Configuration={configuration}", "-p:_EqMacHead=true");
 
@@ -241,7 +243,7 @@ public class AnAppStatesItsIdOnceTests
     public void ADefaultId_IsWarnedOfWhereItIsTheAppsId(string framework, string file, string text, bool warned)
     {
         using var app = new SdkConsumer(Native, $"""
-            <TargetFramework>{framework}</TargetFramework><OutputType>Exe</OutputType>{NoApplicationId}
+            <TargetFramework>{framework}</TargetFramework><OutputType>Exe</OutputType>
             <AndroidManifest Condition="'{file}' == 'AndroidManifest.xml'">{file}</AndroidManifest>
             """, beside: file.Length > 0 ? [(file, text)] : []);
 
