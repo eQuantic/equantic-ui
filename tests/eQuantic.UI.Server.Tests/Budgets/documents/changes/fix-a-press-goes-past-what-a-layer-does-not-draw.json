@@ -1,0 +1,25 @@
+{
+  "deltaBytes": 859,
+  "routes": {
+    "/": 1660,
+    "/azulejo": 193,
+    "/charts": 1021,
+    "/code": 1168,
+    "/diff": 1067,
+    "/field-guide": 900,
+    "/files": 929,
+    "/focus": 875,
+    "/focus/layers": 886,
+    "/form": 866,
+    "/header": 877,
+    "/i18n": 946,
+    "/layout": 871,
+    "/map": 866,
+    "/markdown": 884,
+    "/server-data": 857,
+    "/sheet": 1659,
+    "/sheet-goldens": 4826,
+    "/week": 1390
+  },
+  "bought": "#2865, #2871: a press goes past what a layer over the page does not draw, and reaches the words, the picture and the control under it"
+}
