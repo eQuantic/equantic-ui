@@ -33,8 +33,17 @@ and a class before each of its bases. An enum's member is held as a string or a 
 the one that no test tells is the answer when no other matched, since the C# compiled only for one of them. Two such are left out, and the call is answered by
 `Equals(object)`, as before.
 
-A class derived from the one asked is one nobody tests. Its module imports this one's to extend it, and a test would make this one's import it back,
-which stops a page that enters by the base (#2915).
+Types whose values the browser holds alike are such too: two forms of one generic type, or an array and a list. JavaScript erases what
+tells them apart, so the first would take every value of the other.
+
+A class or a struct of the same assembly is asked by its .NET name, which its twin declares in `static $interfaces`, where a type test
+against an interface already looks (#1464). Its bases' names come with it, so a derived class is its base there too. Only a type that another one asks for
+declares its name, so no other class of a page grows.
+
+*Rejected: `instanceof` for those as well.* C# names such a class as a parameter's type alone, so the module imported nothing. The test
+made it import the class, and an import that comes back through a class's `extends` stops a page that enters by the base (#2915). A base that
+answers for the classes derived from it always would. A type of another assembly keeps `instanceof`: references between assemblies go one way, so its module never
+comes back.
 
 What stays unknowable is a double that holds a whole number: `Same(ranked, 1.0)` is taken for an `int` where the class answers both, as one JavaScript number.
 

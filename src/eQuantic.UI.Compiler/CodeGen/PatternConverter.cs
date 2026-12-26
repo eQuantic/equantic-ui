@@ -567,8 +567,9 @@ public static class PatternConverter
     /// The test that <paramref name="access"/> is a <paramref name="type"/> no syntax names, the type an interface's typed
     /// <c>Equals</c> is over, or null where nothing the browser holds says a value is one: an enum's member, a package's type,
     /// one whose value is its data alone. It asks what <c>x is T</c> asks and refuses nothing, since the C# tested nothing.
+    /// <paramref name="byName"/> asks a class for the name its twin declares, with no import (<see cref="TypesAskedByName"/>).
     /// </summary>
-    internal static string? TypeTest(ITypeSymbol type, string access, ConversionContext context)
+    internal static string? TypeTest(ITypeSymbol type, string access, ConversionContext context, bool byName = false)
     {
         switch (type.UnwrapNullable())
         {
@@ -583,7 +584,7 @@ public static class PatternConverter
                 if (ExceptionTypes.Is(named)) return ExceptionTypes.Test(access, named, context);
                 return IsAJsClass(named) && !named.IsPackages() && !named.IsKeptOut() && !named.IsHostOnly()
                     && !named.IsAShape() && !named.TwinIsData() && TwinBase.RefusalOf(named) is null
-                    ? $"{access} instanceof {named.IntroduceTwin(context)}"
+                    ? byName ? InterfaceTests.Declares(access, TypesAskedByName.NameOf(named), context) : $"{access} instanceof {named.IntroduceTwin(context)}"
                     : null;
             default:
                 return null;

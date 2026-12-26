@@ -77,6 +77,27 @@ public class AnAppsEqualityConformanceTests
         {
             public bool Equals(string o) => o == "label";
         }
+        public class Figure : IEquatable<Figure>, IEquatable<Round>, IEquatable<Boxy>
+        {
+            public static string Asked = "";
+            public bool Equals(Figure o) { Asked += "figure "; return true; }
+            public bool Equals(Round o) { Asked += "round "; return true; }
+            public bool Equals(Boxy o) { Asked += "boxy "; return true; }
+            public override bool Equals(object o) { Asked += "object "; return true; }
+            public override int GetHashCode() => 1;
+        }
+        public class Round : Figure { }
+        public class Rounder : Round, IShape { }
+        public class Boxy : Figure { }
+        public abstract record Aspect(int V) { public Badge Mark() => new Badge(); public static int Made = 2; }
+        public record Disc(int V) : Aspect(V);
+        public class Badge : IEquatable<Disc>, IEquatable<int>
+        {
+            public bool Equals(Disc o) => o.V == 1;
+            public bool Equals(int o) => o == 2;
+            public override bool Equals(object o) => false;
+            public override int GetHashCode() => 1;
+        }
         public static class Gen { public static bool Same<T, U>(T a, U b) where T : IEquatable<U> => a.Equals(b); }
         public record struct Own(int V) { public static int Calls; public bool Equals(Own o) { Calls++; return V == o.V; } public override int GetHashCode() => V; }
         """;
@@ -128,4 +149,15 @@ public class AnAppsEqualityConformanceTests
     [InlineData("var a = new Below(); return a.Equals(a) + \"|\" + a.Equals(new Below()) + \"|\" + Counted.Calls;")]
     public void AnEqualsOfTheApps_IsAskedAsDotNetAsksIt(string statements) =>
         ModuleGraph.AssertSameAsDotNet(Source, false, ("case", "Counted.Calls = 0; Typed.Calls = 0; Own.Calls = 0; " + statements));
+
+    /// <summary>
+    /// Classes that answer for others whose modules come back to theirs: a base for the classes derived from it, each asked by the
+    /// narrower of what it is, and one for a class whose base's own module reaches it, on a page that enters by that base. A test that
+    /// imported the class to ask <c>instanceof</c> evaluated it before there was a base to extend, and the page did not load (#2915). The
+    /// modules are written as an app's are, with their types, since what a type alone names is no import there.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("Figure.Asked = \"\"; var f = new Figure(); Gen.Same(f, new Figure()); Gen.Same(f, new Round()); Gen.Same(f, new Boxy()); Gen.Same<Figure, Round>(f, new Rounder()); Gen.Same<Figure, Round>(new Boxy(), new Round()); return Figure.Asked;")]
+    [InlineData("return Aspect.Made + \"|\" + Gen.Same(new Disc(1).Mark(), new Disc(1)) + \"|\" + Gen.Same(new Badge(), new Disc(2)) + \"|\" + Gen.Same(new Badge(), 2);")]
+    public void AClassAskedFor_IsNoImportOfTheOneThatAsks(string statements) => ModuleGraph.AssertSameAsDotNet(Source, true, ("case", statements));
 }

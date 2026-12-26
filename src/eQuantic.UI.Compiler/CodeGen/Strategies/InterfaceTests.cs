@@ -25,11 +25,12 @@ internal static class InterfaceTests
 {
     /// <summary>
     /// The array a twin's <c>static $interfaces</c> holds: the name .NET gives each interface of
-    /// <paramref name="type"/> a test can ask for, its bases' included, or null when it has none.
+    /// <paramref name="type"/> a test can ask for, its bases' included, and its own and its bases' where another type tells
+    /// a value by it (<see cref="TypesAskedByName"/>), or null when it has none.
     /// </summary>
     public static JsExpr? DeclaredBy(INamedTypeSymbol type)
     {
-        var names = type.AllInterfaces.Where(Testable).Select(ExceptionTypes.NameOf).Distinct().OrderBy(name => name, StringComparer.Ordinal).ToList();
+        var names = type.AllInterfaces.Where(Testable).Select(ExceptionTypes.NameOf).Concat(TypesAskedByName.DeclaredBy(type)).Distinct().OrderBy(name => name, StringComparer.Ordinal).ToList();
         return names.Count == 0 ? null : JsExpr.Array(names.Select(name => JsExpr.Literal(JsStringLiteral.Quote(name))).ToList());
     }
 
@@ -52,9 +53,14 @@ internal static class InterfaceTests
     /// <summary>The same test, or null where the browser cannot answer it: for one the C# does not write.</summary>
     internal static string? TestOf(INamedTypeSymbol contract, string access, ConversionContext context)
     {
-        if (!Testable(contract)) return null;
+        return Testable(contract) ? Declares(access, ExceptionTypes.NameOf(contract), context) : null;
+    }
+
+    /// <summary>The test that the class of the value at <paramref name="access"/> declares <paramref name="name"/>.</summary>
+    internal static string Declares(string access, string name, ConversionContext context)
+    {
         context.UsedHelpers.Add(Eq.Import);
-        return $"{Eq.TypesImplements}({access}, {JsStringLiteral.Quote(ExceptionTypes.NameOf(contract))})";
+        return $"{Eq.TypesImplements}({access}, {JsStringLiteral.Quote(name)})";
     }
 
     /// <summary>Whether a test against <paramref name="contract"/> reads what a class declares.</summary>

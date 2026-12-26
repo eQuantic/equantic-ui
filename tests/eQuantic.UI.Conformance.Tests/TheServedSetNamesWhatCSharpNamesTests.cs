@@ -15,11 +15,9 @@ public class TheServedSetNamesWhatCSharpNamesTests
     {
         JsExecutor.RequireBun();
         var runtime = ConformanceRunner.RuntimeJsUrl() ?? throw new InvalidOperationException("No served runtime.js.");
-        var accordion = new Uri(new Uri(runtime), "Accordion.js");
 
         var said = JsExecutor.Run($$"""
-            import { StatelessComponent } from '{{runtime}}';
-            import { Accordion } from '{{accordion}}';
+            import { Accordion, StatelessComponent } from '{{runtime}}';
             const said = [];
             console.error = (first) => said.push(String(first));
             const fails = () => { throw new Error('no'); };

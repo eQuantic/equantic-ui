@@ -137,24 +137,31 @@ internal static class ElementEquality
     /// the served set does not keep, and a <c>decimal</c> was never found (#3065).
     /// <para>
     /// The narrower test goes first, a whole number's before a real's and a class's before its base's. One type nothing in the
-    /// browser tells is the one left when no other matched, and two such are left out. A class derived from this one is one
-    /// of them, since its module would be reached back from this one's (#2915).
+    /// browser tells is the one left when no other matched, and two such are left out. Two forms of one generic type are such, since
+    /// JavaScript erases what tells them apart. A class or a struct of this assembly is asked by the name its twin declares, with no
+    /// import of its module (<see cref="TypesAskedByName"/>).
     /// </para>
     /// </summary>
     internal static string? ContractTests(INamedTypeSymbol type, ConversionContext context)
     {
-        var tests = Contracts(type)
-            .Where(entry => IsSelf(entry.Contract) || !SymbolEqualityComparer.Default.Equals(entry.Over, type))
-            .Select(entry => (entry.Contract, entry.Over))
-            .Concat(SynthesizedSelf(type))
-            .DistinctBy(entry => entry.Contract)
-            .GroupBy(entry => entry.Contract[..entry.Contract.IndexOf('|')], StringComparer.Ordinal)
-            .Where(face => face.Count() > 1)
+        var tests = ToldApart(type)
             .SelectMany(face => TestsOf(face, type, context))
             .Select(entry => $"{JsStringLiteral.Quote(entry.Contract)}: ({TestedValue}{(context.TypeAnnotations ? ": any" : "")}) => {entry.Test}")
             .ToList();
         return tests.Count == 0 ? null : "{ " + string.Join(", ", tests) + " }";
     }
+
+    /// <summary>The contracts of each interface a type answers for several types, its own among them: those a value is read to
+    /// choose between.</summary>
+    internal static IEnumerable<IGrouping<string, (string Contract, ITypeSymbol Over)>> ToldApart(INamedTypeSymbol type) =>
+        Contracts(type)
+            .Where(entry => IsSelf(entry.Contract) || !SymbolEqualityComparer.Default.Equals(entry.Over, type))
+            .Select(entry => (entry.Contract, entry.Over))
+            .Concat(SynthesizedSelf(type))
+            .GroupBy(entry => entry.Contract, StringComparer.Ordinal)
+            .SelectMany(contract => contract.DistinctBy(entry => entry.Over, SymbolEqualityComparer.Default))
+            .GroupBy(entry => entry.Contract[..entry.Contract.IndexOf('|')], StringComparer.Ordinal)
+            .Where(face => face.Count() > 1);
 
     private const string TestedValue = "$value";
 
@@ -175,12 +182,28 @@ internal static class ElementEquality
     {
         var asked = face
             .Select(entry => (entry.Contract, entry.Over,
-                Test: DerivesFrom(entry.Over, type) ? null : PatternConverter.TypeTest(entry.Over, TestedValue, context)))
+                Test: PatternConverter.TypeTest(entry.Over, TestedValue, context, byName: TypesAskedByName.Asks(type, entry.Over))))
+            .GroupBy(entry => HeldAlike(entry.Over, entry.Test))
+            .SelectMany(alike => alike.Key is null || alike.Count() == 1 ? alike : alike.Select(entry => (entry.Contract, entry.Over, Test: (string?)null)))
             .ToList();
         foreach (var (contract, _, test) in asked.Where(entry => entry.Test is not null).OrderBy(entry => Breadth(entry.Over)))
             yield return (contract, test!);
-        if (asked.Where(entry => entry.Test is null).ToList() is [var left]) yield return (left.Contract, "true");
+        var untold = asked.Where(entry => entry.Test is null).ToList();
+        if (untold is [var left]) yield return (left.Contract, "true");
+        // Two forms of one generic type share a key, so the map names one of their methods for both: no value is taken to it.
+        foreach (var shared in untold.GroupBy(entry => entry.Contract, StringComparer.Ordinal).Where(shared => shared.Count() > 1))
+            yield return (shared.Key, "false");
     }
+
+    /// <summary>What two types share where their values are held alike and only their type arguments or elements differ, which the
+    /// browser does not hold: an array and a list, or two forms of one generic type. Null for a type whose test is its own.</summary>
+    private static string? HeldAlike(ITypeSymbol type, string? test) => type switch
+    {
+        IArrayTypeSymbol => "array",
+        INamedTypeSymbol { IsGenericType: true } named when named.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>" => "array",
+        INamedTypeSymbol { IsGenericType: true } named when named.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T => test,
+        _ => null,
+    };
 
     /// <summary>How much a test of <paramref name="type"/> takes, to ask the narrower one first: what tells a whole number or a
     /// char, then any number or text, then a class before each of its bases, then an interface.</summary>
@@ -193,13 +216,6 @@ internal static class ElementEquality
         var depth = 0;
         for (var at = type.BaseType; at is not null; at = at.BaseType) depth++;
         return anyClass - depth;
-    }
-
-    private static bool DerivesFrom(ITypeSymbol type, INamedTypeSymbol from)
-    {
-        for (var at = type.BaseType; at is not null; at = at.BaseType)
-            if (SymbolEqualityComparer.Default.Equals(at.OriginalDefinition, from.OriginalDefinition)) return true;
-        return false;
     }
 
     /// <summary>The object literal a twin's <c>static $equatable</c> holds (<see cref="Contracts"/>), or null for a

@@ -7,3 +7,4 @@
 - [x] 5. The flag goes, with what the comments said of it
 - [x] 6. A test reads the served set: what it exports, a failure's words and a decimal through a type parameter
 - [x] 7. The served runtime's delta and the ledger
+- [x] 8. A class of the same assembly is asked by the name it declares, and types held alike are left to `Equals(object)`
