@@ -96,7 +96,7 @@ internal static class VariableReference
     /// whoever declares its type.</summary>
     public static bool TakenBy(IMethodSymbol method) =>
         method.MethodKind is MethodKind.DelegateInvoke or MethodKind.Constructor
-        || method.Locations.Any(location => location.IsInSource) || method.ContainingType.IsFramework();
+        || method.Locations.Any(location => location.IsInSource) || method.ContainingType.HasARuntimeTwin();
 
     /// <summary>
     /// The reference <paramref name="argument"/> hands, or null where it hands a value. What the variable is reached through

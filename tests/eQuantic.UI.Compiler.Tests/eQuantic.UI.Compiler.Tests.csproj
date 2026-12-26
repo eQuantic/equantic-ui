@@ -37,6 +37,8 @@
     <ProjectReference Include="..\..\src\eQuantic.UI.Sheet\eQuantic.UI.Sheet.csproj" />
     <!-- The mask engine an app's page names as it names the vocabulary (#1970). -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Masking\eQuantic.UI.Masking.csproj" />
+    <!-- The C# service of the code editor, which only .NET can run: a page that names it is refused (#2933). -->
+    <ProjectReference Include="..\..\src\eQuantic.UI.Code.CSharp\eQuantic.UI.Code.CSharp.csproj" />
     <!-- Referenced to RUN it: a twin's hydration map comes from the manifest this generator writes,
          so a test of the map compiles the way an app's build does, generator first (GeneratedProject). -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Generators\eQuantic.UI.Generators.csproj" />

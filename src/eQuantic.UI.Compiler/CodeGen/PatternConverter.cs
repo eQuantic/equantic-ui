@@ -398,6 +398,15 @@ public static class PatternConverter
         && context.SemanticModel?.Compilation is CSharpCompilation compilation
         && compilation.ClassifyConversion(held, type) is { IsIdentity: true } or { IsReference: true, IsImplicit: true };
 
+    /// <summary>Whether what a value is held as, <paramref name="input"/>, is <paramref name="type"/> or a class that derives
+    /// from it, a nullable read as its value: a test of it is then a test for null.</summary>
+    private static bool IsHeldAs(ITypeSymbol? input, ITypeSymbol type)
+    {
+        for (var at = input.UnwrapNullable(); at is not null; at = at.BaseType)
+            if (SymbolEqualityComparer.Default.Equals(at, type)) return true;
+        return false;
+    }
+
     /// <summary>The test that <paramref name="access"/> is a <paramref name="typeSyntax"/>: a type's name, or the
     /// expression a type pattern's label parsed as when the name is qualified.</summary>
     public static string TypeCheck(ExpressionSyntax typeSyntax, string access, ConversionContext context) =>
@@ -415,8 +424,14 @@ public static class PatternConverter
         // An enum or a float tested over a value held as object is asked of its box (Boxing): its key was a string
         // and its number a double, so `o is Tone` was any value and `o is string` a member (#552, #954). A package's
         // enum is not: the package's fence below refuses its test (EQ2004), as it refuses every other type of a
-        // package, since a value of it the server hands over arrives with no box to ask.
-        if (type is null || !type.IsPackages())
+        // package, since a value of it the server hands over arrives with no box to ask. One of the SDK's own is written
+        // in a box as an app's is, wherever it is declared.
+        var ofAPackage = type is not null && type.IsPackages()
+            && !(type.TypeKind == TypeKind.Enum && type.ContainingAssembly?.IsSdk() == true);
+        // A value held as the type already is one unless it is null, which is all C# asks: `upload is StoredUpload u`
+        // over a `StoredUpload?`. The browser answers that of any type, one it has nothing of included.
+        var held = type is not null && IsHeldAs(input, type);
+        if (!ofAPackage)
             if (Strategies.Boxing.TestsABox(typeSyntax, input, context))
                 return Strategies.Boxing.IsBox(context.SemanticHelper.GetType(typeSyntax)!, access, context);
         if (type is INamedTypeSymbol known && ScalarCheck(known, access, context) is { } scalar)
@@ -462,17 +477,30 @@ public static class PatternConverter
             // tests `Host$Page`, #584), and it reaches the import list, or the module references a
             // free variable.
             if (named.ReportIfKeptOut(typeSyntax, context)) return "false";
+            // A type of an assembly that only a host uses, `node is FlexNode`: the test named a class the runtime
+            // does not export, and the page stopped at a ReferenceError (#2552).
+            if (!held && named.ReportIfHostOnlyType(typeSyntax, context)) return "false";
             if (IsAJsClass(named))
                 return $"{access} instanceof {named.IntroduceTwin(context)}";
         }
 
         // A package's type has no module and no twin, so nothing in the browser can say a value is one:
         // the test below answered true for any value, and `as` handed the value back (#951).
-        if (type is not null && type.IsPackages())
+        if (ofAPackage && !held)
         {
             context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
-                $"A type test of '{type.ToDisplayString()}' has no JavaScript translation: {type.PackageReason()}. "
-                + TwinlessTypeExtensions.PackageRemedy);
+                $"A type test of '{type!.ToDisplayString()}' has no JavaScript translation: {type.PackageReason()}. "
+                + type.PackageRemedy());
+            return "false";
+        }
+
+        // A type the runtime has the shape of alone, or whose value is its data alone, is an object like any other, and no
+        // value of it says it is one.
+        if (!held && (type?.IsAShape() == true || type.TwinIsData()))
+        {
+            context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
+                $"A type test of '{type!.ToDisplayString()}' has no JavaScript translation: the browser holds it as the object its "
+                + "members make, with no class to ask. Test for the other types the value may be, or hold it in a member of its own type.");
             return "false";
         }
 
@@ -632,11 +660,12 @@ public static class PatternConverter
     /// so does every class and record of the code engine, the component library and the charts,
     /// which the compiler transpiles whole. That is what makes <c>instanceof</c> the honest test for
     /// them; anywhere else the vocabulary's twins may be written by hand, and a type test there stays
-    /// the presence check below.
+    /// the presence check below. A class that says the runtime provides it (<c>HtmlStyle</c>, <c>DynamicElement</c>) is
+    /// one it exports, unless it says it is a shape alone.
     /// </summary>
     private static bool LowersToAJsClass(INamedTypeSymbol type)
     {
-        if (type.IsTranspiledRuntime() || type.TwinIsTranspiled())
+        if (type.IsTranspiledRuntime() || type.TwinIsTranspiled() || type.IsAnExportedClass())
             return true;
         for (var baseType = type.BaseType; baseType != null; baseType = baseType.BaseType)
         {
