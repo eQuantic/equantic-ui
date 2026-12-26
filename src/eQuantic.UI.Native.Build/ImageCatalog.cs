@@ -15,8 +15,8 @@ public static class ImageCatalog
     /// <summary>
     /// Writes the catalog for every picture under <paramref name="webRoot"/>, outside <c>_equantic/</c>, the SDK's own
     /// output. Returns how many it carried: zero writes nothing and removes the catalog an earlier build wrote, so a member
-    /// whose file is gone is a compile error again. A picture whose size cannot be read gets no member and a warning,
-    /// EQ4014, said to <paramref name="log"/>.
+    /// whose file is gone is a compile error again. A picture whose size cannot be read, whose name the catalog cannot
+    /// write, or whose member's name is taken, gets no member and a warning, EQ4014, said to <paramref name="log"/>.
     /// </summary>
     /// <param name="webRoot">The folder the server answers files from.</param>
     /// <param name="outputPath">The C# file the catalog is written to.</param>
@@ -27,26 +27,34 @@ public static class ImageCatalog
     public static int Write(string webRoot, string outputPath, string @namespace, string basePath, TextWriter log)
     {
         var prefix = basePath.Replace('\\', '/').Trim('/');
-        var pictures = new List<(string Member, string Source, ImageRead Size)>();
-        // Which file a name is taken by. The class's own is taken before any: a member of it would not compile.
-        var names = new Dictionary<string, string>(StringComparer.Ordinal) { [Class] = "the class itself" };
+        var pictures = new List<(string Member, WrittenPath Source, ImageRead Size)>();
+        // Which file holds a member's name.
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (file, relative) in Pictures(webRoot))
         {
-            var header = PictureHeader.For(Path.GetExtension(file))!;
-            var size = header.Read(file);
+            void Unlisted(string why) => log.WriteLine($"{WrittenPath.OnALine(file)}: warning EQ4014: "
+                + $"no member of Images for '{WrittenPath.OnALine(relative)}', since {why}.");
+
+            if (WrittenPath.From(prefix.Length == 0 ? relative : $"{prefix}/{relative}") is not { } source)
+            {
+                Unlisted("the catalog cannot write its name");
+                continue;
+            }
+
+            var size = Size(file);
             if (size.Refusal is { } why)
             {
-                log.WriteLine($"{file}: warning EQ4014: no member of Images for '{relative}', since {why}.");
+                Unlisted(why);
                 continue;
             }
 
             var member = CatalogMemberName.From(relative, Class, "Image");
-            if (!names.TryAdd(member, relative))
-            {
-                log.WriteLine($"eqicon: '{member}' is {names[member]}, so {relative} has no member of its own.");
-                continue;
-            }
-            pictures.Add((member, prefix.Length == 0 ? relative : $"{prefix}/{relative}", size));
+            if (CatalogMemberName.IsKept(member, Class))
+                Unlisted($"'{member}' is a name the class keeps");
+            else if (!names.TryAdd(member, relative))
+                Unlisted($"'{member}' is already {names[member]}");
+            else
+                pictures.Add((member, source, size));
         }
 
         if (pictures.Count == 0)
@@ -62,17 +70,41 @@ public static class ImageCatalog
         return pictures.Count;
     }
 
+    /// <summary>How the web root is walked: every folder and file, hidden ones too, and no link, since what a link points
+    /// at may stand outside the web root and a folder of links can point back at itself. A folder that cannot be read
+    /// stops the build.</summary>
+    private static readonly EnumerationOptions Walk = new()
+    {
+        RecurseSubdirectories = true,
+        AttributesToSkip = FileAttributes.ReparsePoint,
+        IgnoreInaccessible = false,
+    };
+
     /// <summary>Every picture under the web root, in the order of its path, with that path written with <c>/</c>.</summary>
     private static IEnumerable<(string File, string Relative)> Pictures(string webRoot) =>
         !Directory.Exists(webRoot)
             ? []
-            : Directory.EnumerateFiles(webRoot, "*", SearchOption.AllDirectories)
+            : Directory.EnumerateFiles(webRoot, "*", Walk)
                 .Where(file => PictureHeader.For(Path.GetExtension(file)) is not null)
-                .Select(file => (File: file, Relative: Path.GetRelativePath(webRoot, file).Replace('\\', '/')))
+                .Select(file => (File: file, Relative: Path.GetRelativePath(webRoot, file).Replace(Path.DirectorySeparatorChar, '/')))
                 .Where(picture => !picture.Relative.StartsWith("_equantic/", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(picture => picture.Relative, StringComparer.Ordinal);
 
-    private static string Catalog(string @namespace, IReadOnlyList<(string Member, string Source, ImageRead Size)> pictures)
+    /// <summary>What the picture at <paramref name="file"/> states, or that it cannot be read: one file's trouble is that
+    /// file's warning.</summary>
+    private static ImageRead Size(string file)
+    {
+        try
+        {
+            return PictureHeader.For(Path.GetExtension(file))!.Read(file);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return ImageRead.Refused("it cannot be read");
+        }
+    }
+
+    private static string Catalog(string @namespace, IReadOnlyList<(string Member, WrittenPath Source, ImageRead Size)> pictures)
     {
         var code = new CodeWriter();
         code.AppendLine("// <auto-generated/>");
@@ -91,9 +123,9 @@ public static class ImageCatalog
         {
             foreach (var (member, source, size) in pictures)
             {
-                code.AppendLine($"/// <summary><c>/{Documented(source)}</c>, {Number(size.Width)} by {Number(size.Height)}.</summary>");
-                code.AppendLine($"public static readonly ImageSource {member} = new(\"{Address(source)}\", "
-                    + $"{Literal(size.Width)}, {Literal(size.Height)});");
+                code.AppendLine($"/// <summary><c>/{source.Documentation}</c>, {Number(size.Width)} by {Number(size.Height)}.</summary>");
+                code.AppendLine($"public static readonly ImageSource {member} = new({WrittenPath.Literal(Address(source.Relative))}, "
+                    + $"{Number(size.Width)}f, {Number(size.Height)}f);");
             }
         }
 
@@ -103,13 +135,7 @@ public static class ImageCatalog
     /// <summary>The address the file is served at. The three characters an address reads as its own syntax are escaped;
     /// a browser escapes what else needs it, and a source written by hand is written the same way.</summary>
     private static string Address(string relative) =>
-        ("/" + relative.Replace("%", "%25").Replace("#", "%23").Replace("?", "%3F"))
-        .Replace("\\", "\\\\").Replace("\"", "\\\"");
-
-    private static string Documented(string text) => text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+        "/" + relative.Replace("%", "%25").Replace("#", "%23").Replace("?", "%3F");
 
     private static string Number(float value) => value.ToString("0.####", CultureInfo.InvariantCulture);
-
-    /// <summary>A size as C# writes it: a whole number as one, a fraction as a <c>float</c>.</summary>
-    private static string Literal(float value) => value == MathF.Floor(value) ? Number(value) : Number(value) + "f";
 }

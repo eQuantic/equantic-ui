@@ -6,25 +6,40 @@ The build of an app built with `eQuantic.UI.Sdk` SHALL write every picture under
 outside `_equantic/`: `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.avif` and `.svg`) into one C# class,
 `Images`, with an `ImageSource` per file that holds the address the file is served at and the size its
 header states. The class SHALL be written by eqicon to the file one property names (`EqImagesFile`, in the
-compiler's generated folder) under the namespace another names (`EqImagesNamespace`, the app's root
-namespace by default), SHALL put its namespace in scope, and SHALL be compiled into the app and read by eqc
+compiler's generated folder) under the namespace another names (`EqImagesNamespace`, by default the app's
+root namespace as an identifier: every other character `_`, and `_` before a segment that starts with a
+digit), SHALL put its namespace in scope, and SHALL be compiled into the app and read by eqc
 as any generated source, so a screen that names `Images.<Name>` compiles without a line of the developer's
 and the member's size reaches the server's render and the browser's module alike. A member SHALL be named from its file's path by the rule
 `Vectors` names a drawing, which leaves out a first folder that says the catalog's own name (`images/` here, `vectors/`
-there, in any case), and of two files that would take one name the second SHALL get none, said in the
-build. No image library SHALL be referenced to read a header.
+there, in any case). Of two files that would take one name the second SHALL get none, and so SHALL a file
+whose name would be the class's own or a member every class inherits; the build SHALL warn with EQ4014,
+naming the file and what holds the name. A file whose path the catalog cannot write (a control character,
+U+2028, U+2029, or a backslash that is not the system's separator) SHALL get no member, with the same
+warning, its name written safely. No link under the web root SHALL be followed. No image library SHALL be
+referenced to read a header.
 
 #### Scenario: A photograph under the web root
 
 - **WHEN** an app has `wwwroot/images/caregiver-at-home.webp`, 1080 by 1447 pixels
 - **THEN** its build writes `Images.g.cs` with
-  `public static readonly ImageSource CaregiverAtHome = new("/images/caregiver-at-home.webp", 1080, 1447);`
+  `public static readonly ImageSource CaregiverAtHome = new("/images/caregiver-at-home.webp", 1080f, 1447f);`
 
 #### Scenario: The member reaches the browser
 
 - **WHEN** a page writes `Image(Images.CaregiverAtHome, SizeValue.Fill)`
 - **THEN** the server renders an `aspect-ratio` of 1080 over 1447, the page's module reads the same member
   from the catalog's module, and hydration writes the same classes
+
+#### Scenario: Two pictures of one name
+
+- **WHEN** an app has `wwwroot/images/logo.png` and `wwwroot/logo.gif`
+- **THEN** `Images.Logo` is the first, and the build warns EQ4014 naming both files
+
+#### Scenario: A project whose name is no identifier
+
+- **WHEN** a project named `my-app` sets no namespace
+- **THEN** its catalog is written in `my_app`
 
 #### Scenario: The SDK's own output is not a picture of the app
 
@@ -38,11 +53,13 @@ build. No image library SHALL be referenced to read a header.
 
 ### Requirement: A picture's size is read from its header, as it is displayed
 
-eqicon SHALL read a picture's size from its header alone, decoding nothing: a PNG's `IHDR`; a GIF's logical
+eqicon SHALL read a picture's size from its header alone, decoding nothing: a PNG's `IHDR`, its two numbers
+swapped when an `eXIf` chunk before the picture's data states an orientation of 5 to 8; a GIF's logical
 screen; a JPEG's first frame header, its two numbers swapped when its EXIF orientation is 5 to 8; a WebP's
 `VP8`, `VP8L` or `VP8X` chunk; an AVIF's `ispe` for its primary item, swapped when its `irot` turns it a
-quarter; an SVG's root `width` and `height` when both are absolute lengths, in CSS pixels, and its
-`viewBox`'s otherwise. The size SHALL be the one a browser reports for the file. A header SHALL be read to
+quarter; an SVG's root `width` and `height` when both are absolute lengths, in CSS pixels; where one of them
+is and the root has a `viewBox`, that one and the other from the `viewBox`'s aspect; and the `viewBox`'s size
+where neither is. The size SHALL be the one a browser reports for the file. A header SHALL be read to
 16 MB at most.
 
 #### Scenario: A photograph taken with the camera held upright
@@ -57,6 +74,11 @@ quarter; an SVG's root `width` and `height` when both are absolute lengths, in C
   WebP, an AVIF and one with a quarter turn, an SVG with a size and one with a `viewBox` alone) is read
 - **THEN** each size is the one the two browsers report for the same file
 
+#### Scenario: An SVG with one absolute side
+
+- **WHEN** an SVG's root states `width="240"` and `viewBox="0 0 120 40"`, and no height
+- **THEN** its member states 240 by 80
+
 #### Scenario: An SVG with a fractional size
 
 - **WHEN** an SVG's root states `viewBox="0 0 348.82 432"` and no size
@@ -66,8 +88,10 @@ quarter; an SVG's root `width` and `height` when both are absolute lengths, in C
 
 A file under the web root that carries a picture's extension and whose size eqicon cannot read (its bytes
 are not that format's, its header runs past the bound, an AVIF with a clean aperture, an SVG with neither an
-absolute size nor a `viewBox`) SHALL get no member, and the build SHALL warn with EQ4014, naming the file
-and the reason. The build SHALL NOT fail for it: a web root may hold a file no screen draws.
+absolute size nor a `viewBox`, a side below 0.0001 or above 4294967296, a file that cannot be opened) SHALL
+get no member, and the build SHALL warn with EQ4014, naming the file and the reason. For an SVG that is not
+XML the reason SHALL give the line and position, and quote nothing of the file. The build SHALL NOT fail for
+it: a web root may hold a file no screen draws.
 
 #### Scenario: Text under a picture's name
 

@@ -43,9 +43,9 @@ public sealed class ImageCatalogSdkTests : IDisposable
         var output = ImageStep("-getItem:Compile", "-getItem:FileWrites");
 
         File.ReadAllText(CatalogFile).Should().Contain("global using Acme.Probe;")
-            .And.Contain("public static readonly ImageSource Hero = new(\"/images/hero.PNG\", 31, 17);",
+            .And.Contain("public static readonly ImageSource Hero = new(\"/images/hero.PNG\", 31f, 17f);",
                 "a picture's extension is read whatever its case")
-            .And.Contain("public static readonly ImageSource BrandMark = new(\"/brand/mark.svg\", 132, 35);")
+            .And.Contain("public static readonly ImageSource BrandMark = new(\"/brand/mark.svg\", 132f, 35f);")
             .And.NotContain("icon-192").And.NotContain("Broken");
         said.Should().Contain("warning EQ4014: no member of Images for 'images/broken.png'");
         Items(output, "Compile").Should().Contain(Path.GetFullPath(CatalogFile));
@@ -70,13 +70,13 @@ public sealed class ImageCatalogSdkTests : IDisposable
         Put("hero.png", "turned-17x31.png");
         File.SetLastWriteTimeUtc(Path.Combine(_dir, "wwwroot", "hero.png"), DateTime.UtcNow);
         ImageStep();
-        File.ReadAllText(CatalogFile).Should().Contain("new(\"/hero.png\", 17, 31);");
+        File.ReadAllText(CatalogFile).Should().Contain("new(\"/hero.png\", 17f, 31f);");
 
         // Added with an old time: only the record of the set sees it.
         Put("old.gif", "gif-33x19.gif");
         File.SetLastWriteTimeUtc(Path.Combine(_dir, "wwwroot", "old.gif"), DateTime.UtcNow.AddDays(-30));
         ImageStep();
-        File.ReadAllText(CatalogFile).Should().Contain("Old = new(\"/old.gif\", 33, 19);");
+        File.ReadAllText(CatalogFile).Should().Contain("Old = new(\"/old.gif\", 33f, 19f);");
 
         File.Delete(Path.Combine(_dir, "wwwroot", "hero.png"));
         File.Delete(Path.Combine(_dir, "wwwroot", "old.gif"));
@@ -107,7 +107,19 @@ public sealed class ImageCatalogSdkTests : IDisposable
 
         ImageStep("-p:StaticWebAssetBasePath=_content/Acme.Probe");
 
-        File.ReadAllText(CatalogFile).Should().Contain("new(\"/_content/Acme.Probe/hero.png\", 31, 17);");
+        File.ReadAllText(CatalogFile).Should().Contain("new(\"/_content/Acme.Probe/hero.png\", 31f, 17f);");
+    }
+
+    [Theory]
+    [InlineData("my-app", "my_app")]
+    [InlineData("shop.2-go", "shop._2_go")]
+    public void TheCatalogsNamespace_IsTheRootNamespaceAsAnIdentifier(string name, string @namespace)
+    {
+        Put("hero.png", "png-31x17.png");
+
+        ImageStepOf(name);
+
+        File.ReadAllText(CatalogFile).Should().Contain($"global using {@namespace};").And.Contain($"namespace {@namespace};");
     }
 
     private void Put(string path, string fixture)
@@ -126,10 +138,12 @@ public sealed class ImageCatalogSdkTests : IDisposable
             : [];
     }
 
-    private string ImageStep(params string[] more)
+    private string ImageStep(params string[] more) => ImageStepOf("Acme.Probe", more);
+
+    private string ImageStepOf(string name, params string[] more)
     {
         var sdkDir = Path.Combine(RepoRoot(), "src", "eQuantic.UI.Sdk", "Sdk");
-        var project = Path.Combine(_dir, "Acme.Probe.csproj");
+        var project = Path.Combine(_dir, $"{name}.csproj");
         File.WriteAllText(project, $"""
             <Project>
                 <Import Project="{Path.Combine(sdkDir, "Sdk.props")}" />

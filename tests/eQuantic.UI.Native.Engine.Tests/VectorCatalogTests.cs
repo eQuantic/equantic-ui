@@ -204,4 +204,31 @@ public class VectorCatalogTests
 
         source.Should().Contain("<c>a&lt;b&gt;&amp;c.svg</c>");
     }
+
+    /// <summary>A name the class keeps, its own and each of object's: a member of it would hide one, or not compile.</summary>
+    [Fact]
+    public void ADrawingNamedLikeAMemberEveryClassHas_GetsNoMember()
+    {
+        var assets = Directory.CreateTempSubdirectory("eq-vectors-").FullName;
+        var output = Path.Combine(assets, "obj", "Vectors.g.cs");
+        var log = new StringWriter();
+        try
+        {
+            foreach (var name in new[] { "good.svg", "equals.svg", "to-string.svg", "get-type.svg", "vectors.svg" })
+                File.WriteAllText(Path.Combine(assets, name), Mark);
+
+            var count = VectorCatalog.Write(assets, output, "Sample.App", log);
+
+            WrittenNames.MembersOf(File.ReadAllText(output), "Vectors").Should().Equal("Good");
+            count.Should().Be(1);
+            log.ToString().Should().Contain("equals.svg would be 'Equals', a name the class keeps")
+                .And.Contain("to-string.svg would be 'ToString', a name the class keeps")
+                .And.Contain("get-type.svg would be 'GetType', a name the class keeps")
+                .And.Contain("vectors.svg would be 'Vectors', a name the class keeps");
+        }
+        finally
+        {
+            Directory.Delete(assets, recursive: true);
+        }
+    }
 }

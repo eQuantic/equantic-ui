@@ -4,18 +4,24 @@
 
 The analyzer the web SDK's generator and the native SDK's generator both carry SHALL report EQ3109, an
 error, where a call to `Image`'s constructor, or to a factory that mirrors it, hands `source` a `string`
-constant, leaves `width` or `height` out or writes `SizeValue.Hug` for it, and leaves `aspectRatio` out or
-writes a constant 0: a string states no size, so the image could only throw where it is built. The message
+constant, and either leaves `width` or `height` out (or writes `SizeValue.Hug` for it) with `aspectRatio`
+left out or a constant 0, or leaves both out, whatever `aspectRatio` says: a string states no size, and a
+ratio states a side only from the other one, so the image could only throw where it is built. The message
 SHALL name the source, the axis left out and what to write: an `aspectRatio`, the other size, or a source
 that states its size, a member of `Images` or an `ImageSource` built with one. A source that is not a
-`string` constant, a call that gives both sizes, and a call whose `aspectRatio` is not a constant SHALL NOT
-be reported: the constructor's own check holds them.
+`string` constant, a call that gives both sizes, and a call that gives one size and an `aspectRatio` that is
+not a constant SHALL NOT be reported: the constructor's own check holds them.
 
 #### Scenario: A constant address that fills
 
 - **WHEN** an app's code writes `Image("/images/hero.jpg", SizeValue.Fill)` or
   `new Image("/images/hero.jpg", height: 200)`
 - **THEN** the build fails with EQ3109, naming `/images/hero.jpg` and the axis left out
+
+#### Scenario: A ratio and no size
+
+- **WHEN** an app's code writes `Image("/images/hero.jpg", aspectRatio: 1.5f)`
+- **THEN** the build fails with EQ3109, naming both sides
 
 #### Scenario: What is not reported
 

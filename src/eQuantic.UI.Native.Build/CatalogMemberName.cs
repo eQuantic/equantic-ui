@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text;
 
 namespace eQuantic.UI.Build;
@@ -10,6 +11,17 @@ namespace eQuantic.UI.Build;
 /// </summary>
 public static class CatalogMemberName
 {
+    /// <summary>The members every class inherits, read from <see cref="object"/> rather than listed.</summary>
+    private static readonly HashSet<string> Inherited =
+    [
+        .. typeof(object).GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static)
+            .Select(member => member.Name),
+    ];
+
+    /// <summary>Whether <paramref name="member"/> is a name the class <paramref name="catalog"/> keeps: its own, which
+    /// would not compile as a member, or one it inherits, which a member would hide.</summary>
+    public static bool IsKept(string member, string catalog) => member == catalog || Inherited.Contains(member);
+
     /// <summary>The member for <paramref name="relativePath"/> in the class <paramref name="catalog"/>, or
     /// <paramref name="unnamed"/> for a file whose name has nothing a member can carry.</summary>
     public static string From(string relativePath, string catalog, string unnamed)

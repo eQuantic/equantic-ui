@@ -954,8 +954,12 @@
     -->
     <PropertyGroup>
         <EqVectorsFile Condition="'$(EqVectorsFile)' == ''">$(_EqGeneratedDir)eQuantic.UI.Vectors/Vectors.g.cs</EqVectorsFile>
-        <EqVectorsNamespace Condition="'$(EqVectorsNamespace)' == ''">$(RootNamespace)</EqVectorsNamespace>
-        <EqVectorsNamespace Condition="'$(EqVectorsNamespace)' == ''">$(AssemblyName)</EqVectorsNamespace>
+        <!-- The root namespace as an identifier, as the resx step writes one: a project named my-app is my_app, and a
+             segment that starts with a digit takes `_` before it. -->
+        <_EqCatalogNamespace>$(RootNamespace)</_EqCatalogNamespace>
+        <_EqCatalogNamespace Condition="'$(_EqCatalogNamespace)' == ''">$(AssemblyName)</_EqCatalogNamespace>
+        <_EqCatalogNamespace>$([System.Text.RegularExpressions.Regex]::Replace($([System.Text.RegularExpressions.Regex]::Replace('$(_EqCatalogNamespace)', '[^\w.]', '_')), '(^|\.)(\d)', '$1_$2'))</_EqCatalogNamespace>
+        <EqVectorsNamespace Condition="'$(EqVectorsNamespace)' == ''">$(_EqCatalogNamespace)</EqVectorsNamespace>
     </PropertyGroup>
 
     <!--
@@ -1033,8 +1037,7 @@
     -->
     <PropertyGroup>
         <EqImagesFile Condition="'$(EqImagesFile)' == ''">$(_EqGeneratedDir)eQuantic.UI.Images/Images.g.cs</EqImagesFile>
-        <EqImagesNamespace Condition="'$(EqImagesNamespace)' == ''">$(RootNamespace)</EqImagesNamespace>
-        <EqImagesNamespace Condition="'$(EqImagesNamespace)' == ''">$(AssemblyName)</EqImagesNamespace>
+        <EqImagesNamespace Condition="'$(EqImagesNamespace)' == ''">$(_EqCatalogNamespace)</EqImagesNamespace>
     </PropertyGroup>
 
     <!--
@@ -1097,8 +1100,7 @@
     -->
     <PropertyGroup>
         <EqFontsFile Condition="'$(EqFontsFile)' == ''">$(_EqGeneratedDir)eQuantic.UI.Fonts/Fonts.g.cs</EqFontsFile>
-        <EqFontsNamespace Condition="'$(EqFontsNamespace)' == ''">$(RootNamespace)</EqFontsNamespace>
-        <EqFontsNamespace Condition="'$(EqFontsNamespace)' == ''">$(AssemblyName)</EqFontsNamespace>
+        <EqFontsNamespace Condition="'$(EqFontsNamespace)' == ''">$(_EqCatalogNamespace)</EqFontsNamespace>
     </PropertyGroup>
     <ItemGroup Condition="Exists('$(EqAssetsDir)')">
         <EmbeddedResource Include="$(EqAssetsDir)/**/*.ttf;$(EqAssetsDir)/**/*.otf" EqFont="true"

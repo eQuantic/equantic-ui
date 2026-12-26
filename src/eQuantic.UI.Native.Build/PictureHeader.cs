@@ -10,17 +10,22 @@ public abstract class PictureHeader
     /// <summary>A header is read this far and no further, the optimizer's own bound (<c>SourceImage.MaxHeaderBytes</c>).</summary>
     public const int MaxBytes = 16 * 1024 * 1024;
 
-    /// <summary>The reader of the format <paramref name="extension"/> names, or null for a file that is no picture.</summary>
-    public static PictureHeader? For(string extension) => extension.ToLowerInvariant() switch
+    private static readonly Dictionary<string, Func<PictureHeader>> Readers = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".png" => new PngHeader(),
-        ".jpg" or ".jpeg" => new JpegHeader(),
-        ".gif" => new GifHeader(),
-        ".webp" => new WebpHeader(),
-        ".avif" => new AvifHeader(),
-        ".svg" => new SvgHeader(),
-        _ => null,
+        [".png"] = () => new PngHeader(),
+        [".jpg"] = () => new JpegHeader(),
+        [".jpeg"] = () => new JpegHeader(),
+        [".gif"] = () => new GifHeader(),
+        [".webp"] = () => new WebpHeader(),
+        [".avif"] = () => new AvifHeader(),
+        [".svg"] = () => new SvgHeader(),
     };
+
+    /// <summary>The extensions of the files that are pictures, which the web SDK's targets list too.</summary>
+    public static IReadOnlyCollection<string> Extensions => Readers.Keys;
+
+    /// <summary>The reader of the format <paramref name="extension"/> names, or null for a file that is no picture.</summary>
+    public static PictureHeader? For(string extension) => Readers.TryGetValue(extension, out var reader) ? reader() : null;
 
     /// <summary>What the file at <paramref name="path"/> states.</summary>
     public ImageRead Read(string path)

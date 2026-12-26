@@ -270,11 +270,13 @@ and this SDK's own `Vectors` chose.
   named from its path by the rule `Vectors` uses, extracted so that the two catalogs share it, with one addition
   for both: a first folder that says the catalog's own name (`images/`, `vectors/`, in any case) is left out, since
   `Images.ImagesCaregiverAtHome` says it twice. Two files
-  that would take one name (`logo.svg`, `logo.png`) give the second no member, said in the build.
-- **Which headers, in plain C#, no decoder.** PNG: `IHDR`. GIF: the logical screen. JPEG: the first frame
+  that would take one name (`logo.svg`, `logo.png`) give the second no member, and so does a name the class keeps
+  (its own, or one every class inherits), said in the build.
+- **Which headers, in plain C#, no decoder.** PNG: `IHDR`, turned by an `eXIf` chunk before the data. GIF: the logical screen. JPEG: the first frame
   header (`SOFn`), turned by the EXIF orientation of its `APP1` when that is 5 to 8. WebP: the `VP8`,
   `VP8L` or `VP8X` chunk. AVIF: the `ispe` of the primary item (`pitm`, `ipma`), turned by `irot`. SVG: the
-  root's `width` and `height` when both are absolute lengths, else its `viewBox`. The size is the one a
+  root's `width` and `height` when both are absolute lengths; with one of them and a `viewBox`, the other from its
+  aspect; else its `viewBox`. The size is the one a
   browser DISPLAYS, and the suite holds each fixture's answer to `naturalWidth` and `naturalHeight` in
   Chromium and Firefox. A header is read to 16 MB at most, the optimizer's own bound
   (`SourceImage.MaxHeaderBytes`).

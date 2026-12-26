@@ -36,7 +36,8 @@ public sealed class SvgHeader : PictureHeader
         }
         catch (XmlException broken)
         {
-            return ImageRead.Refused($"it is not XML ({broken.Message})");
+            // Where the reading stopped, never the parser's text, which quotes what the file holds.
+            return ImageRead.Refused($"it is not XML (line {broken.LineNumber}, position {broken.LinePosition})");
         }
     }
 

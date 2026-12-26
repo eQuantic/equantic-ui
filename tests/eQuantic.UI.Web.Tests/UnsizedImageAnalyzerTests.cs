@@ -47,6 +47,8 @@ public class UnsizedImageAnalyzerTests
     [InlineData("Image(\"/images/hero.jpg\", width: default, height: 200)", "width", "an aspectRatio, the width")]
     [InlineData("Image(\"/images/hero.jpg\", SizeValue.Fill, aspectRatio: 0)", "height", "an aspectRatio, the height")]
     [InlineData("Image(label: \"Team\", width: SizeValue.Fill, source: \"/images/hero.jpg\")", "height", "an aspectRatio, the height")]
+    [InlineData("Image(\"/images/hero.jpg\", aspectRatio: 1.5f)", "width and height", "one size and an aspectRatio, both sizes")]
+    [InlineData("new Image(\"/images/hero.jpg\", aspectRatio: ratio)", "width and height", "one size and an aspectRatio, both sizes")]
     public async Task AConstantAddressWithASizeLeftOut_IsABuildError(string construction, string left, string write)
     {
         var error = (await AnalyzeAsync(construction)).Should().ContainSingle().Which;

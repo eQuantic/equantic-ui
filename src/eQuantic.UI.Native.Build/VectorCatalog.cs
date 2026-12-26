@@ -39,8 +39,7 @@ public static class VectorCatalog
         if (files.Count == 0) return Nothing(outputPath);
 
         var drawings = new List<(string Member, WrittenPath Source, VectorDrawing Drawing)>();
-        // The class's own name is taken: a member of it would not compile.
-        var names = new HashSet<string>(StringComparer.Ordinal) { "Vectors" };
+        var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var file in files)
         {
             var relative = Path.GetRelativePath(assetsDir, file);
@@ -61,6 +60,11 @@ public static class VectorCatalog
             }
 
             var member = CatalogMemberName.From(source.Relative, "Vectors", "Drawing");
+            if (CatalogMemberName.IsKept(member, "Vectors"))
+            {
+                log.WriteLine($"eqicon: {WrittenPath.OnALine(Path.GetFileName(file))} would be '{member}', a name the class keeps — skipped.");
+                continue;
+            }
             // Two files that reduce to the same member name would generate the same property twice
             // and fail to compile far from the cause.
             if (!names.Add(member))

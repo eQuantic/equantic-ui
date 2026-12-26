@@ -7,9 +7,10 @@ using Microsoft.CodeAnalysis.Operations;
 namespace eQuantic.UI;
 
 /// <summary>
-/// An image built from a constant address with a size left out and no <c>aspectRatio</c> (EQ3109, #682). A string states
-/// no size, so no layout could know the image's box before its file is read, and the constructor refuses it where it is
-/// built: on the server and in the browser alike, a page nothing in the build looked at.
+/// An image built from a constant address with a size left out and no <c>aspectRatio</c>, or with both sizes left out
+/// whatever the ratio says (EQ3109, #682). A string states no size, so no layout could know the image's box before its
+/// file is read, and the constructor refuses it where it is built: on the server and in the browser alike, a page nothing
+/// in the build looked at.
 /// <para>
 /// Read from the bound call, so named arguments, a constant declared elsewhere and a factory are all seen. The call is
 /// the constructor of <c>Image</c>, or a method that mirrors it: one that answers an <c>Image</c> and takes every
@@ -22,7 +23,7 @@ namespace eQuantic.UI;
 public sealed class UnsizedImageAnalyzer : DiagnosticAnalyzer
 {
     internal static readonly DiagnosticDescriptor NoBox = new(
-        "EQ3109", "An image from a constant address states neither a size nor an aspect",
+        "EQ3109", "An image from a constant address states no box",
         "\"{0}\" states no size, and this image leaves its {1} out: write {2}, or a source that states its size "
         + "(a member of Images, or new ImageSource(location, width, height))",
         "eQuantic.UI", DiagnosticSeverity.Error, isEnabledByDefault: true);
@@ -78,11 +79,11 @@ public sealed class UnsizedImageAnalyzer : DiagnosticAnalyzer
             }
             || !Same(conversion.ContainingType, source))
             return;
-        if (Handed("aspectRatio") is not { } ratio || !IsNone(ratio)) return;
-
         var noWidth = LeftOut(Handed("width"), hug);
         var noHeight = LeftOut(Handed("height"), hug);
         if (!noWidth && !noHeight) return;
+        // With one size given, a declared ratio states the other. With neither, a ratio has nothing to start from.
+        if (!(noWidth && noHeight) && (Handed("aspectRatio") is not { } ratio || !IsNone(ratio))) return;
 
         var (left, write) = (noWidth, noHeight) switch
         {
