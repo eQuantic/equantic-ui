@@ -1,7 +1,8 @@
 {
   "route": "/focus/fields",
-  "bytes": 87868,
+  "bytes": 88083,
   "holds": [
+    "feat-a-described-field-takes-several-lines",
     "feat-a-field-takes-its-focus-from-a-node",
     "feat-a-fill-is-a-brush",
     "feat-the-code-editor-highlights-and-renames",
