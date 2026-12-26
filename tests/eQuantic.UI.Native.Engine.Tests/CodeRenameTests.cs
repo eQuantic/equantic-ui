@@ -224,6 +224,57 @@ public class CodeRenameTests : IDisposable
         editor.Rename.IsOpen.Should().BeTrue();
 
         editor.FocusChanged(false);
+        editor.Rename.FieldFocusChanged(true);
+        editor.Rename.FieldFocusChanged(false);
+        editor.FocusChanged(true);
+        editor.Rename.IsOpen.Should().BeFalse();
+    }
+
+    /// <summary>A button outside the code asks for the rename, so the code is without the keyboard before the field
+    /// opens, and loses nothing as it does.</summary>
+    [Fact]
+    public void ARenameAskedForWithTheKeyboardElsewhere_EndsAsTheCodeTakesIt()
+    {
+        var editor = Editor(new Provider());
+        editor.FocusChanged(false);
+        editor.Execute(CodeCommand.Rename);
+        editor.Rename.FieldFocusChanged(true);
+        editor.Rename.FieldFocusChanged(false);
+        editor.FocusChanged(true);
+        editor.Rename.IsOpen.Should().BeFalse();
+    }
+
+    /// <summary>The caret moving under the field gives the code the keyboard the field had, and takes none from the find
+    /// bar the person went to, whose own step moved it.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACaretThatLeavesTheName_GivesTheCodeTheKeyboard_OnlyWhenTheFieldHadIt(bool inField)
+    {
+        var editor = Editor(new Provider());
+        F2(editor);
+        editor.FocusChanged(false);
+        editor.Rename.FieldFocusChanged(true);
+        if (!inField) editor.Rename.FieldFocusChanged(false);
+        var asked = ((ICodeSurfaceModel)editor).FocusVersion;
+
+        Caret(editor, 2, 0);
+
+        editor.Rename.IsOpen.Should().BeFalse();
+        ((ICodeSurfaceModel)editor).FocusVersion.Should().Be(inField ? asked + 1 : asked);
+    }
+
+    /// <summary>A rename asked for again from its own field opens on a field that has the keyboard already, and hears no
+    /// more of it.</summary>
+    [Fact]
+    public void ARenameAskedForAgainFromItsField_StillEndsAsTheCodeTakesTheKeyboard()
+    {
+        var editor = Editor(new Provider());
+        F2(editor);
+        editor.FocusChanged(false);
+        editor.Rename.FieldFocusChanged(true);
+        editor.Execute(CodeCommand.Rename);
+        editor.Rename.IsOpen.Should().BeTrue();
         editor.FocusChanged(true);
         editor.Rename.IsOpen.Should().BeFalse();
     }
@@ -317,7 +368,9 @@ public class CodeRenameTests : IDisposable
         var editor = Editor(new Provider());
         F2(editor);
         editor.FocusChanged(false);
+        editor.Rename.FieldFocusChanged(true);
         editor.Rename.IsOpen.Should().BeTrue();
+        editor.Rename.FieldFocusChanged(false);
         editor.FocusChanged(true);
         editor.Rename.IsOpen.Should().BeFalse();
     }

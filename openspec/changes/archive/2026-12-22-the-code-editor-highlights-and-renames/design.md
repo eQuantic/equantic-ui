@@ -64,7 +64,9 @@ field.
   VS Code ends it. A rename applied to a text that changed under it writes in the wrong places. The code taking
   the keyboard back closes the field too, since a press on the name itself moves no caret; the keyboard going to
   another window does not, or a person who looks a name up elsewhere would come back to nothing. The code taking it
-  before the field had it is a closing palette giving it back, and closes nothing: the field asks for it after.
+  before the field had it is a closing palette giving it back, and closes nothing: the field asks for it after. The
+  field itself says when it has the keyboard (`FieldFocusChanged`), since the code may be without it already, as when a
+  button asked for the rename. It is also why a caret the find bar moved closes the field and leaves the keyboard there.
 - **An answer whose edits overlap, or leave the document, writes nothing** and is told as a failure. Half a
   rename is worse than none, and the person cannot see which half.
 - **`CodeTextEdit` is one type for every edit a service answers.** The find's internal rewrite becomes it, and

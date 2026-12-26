@@ -16,6 +16,7 @@ export class CodeRename {
         this._range = null;
         this._by = 0;
         this._text = '';
+        this._focused = false;
         this._held = false;
         this._question = null!;
         this._refused = null;
@@ -38,6 +39,7 @@ export class CodeRename {
     _range!: CodeRange | null;
     _by!: number;
     _text!: string;
+    _focused!: boolean;
     _held!: boolean;
     _question!: ProviderQuestion;
     _refused!: string | null;
@@ -103,10 +105,13 @@ export class CodeRename {
         if (this.isOpen || this._range == null && this._question.isOut) this.end();
     }
 
+    fieldFocusChanged(focused: boolean) {
+        this._focused = focused;
+        if (focused) this._held = true;
+    }
+
     codeFocusChanged(focused: boolean) {
-        if (!this.isOpen) {
-            if (!focused) this.dismiss();
-        } else if (!focused) this._held = true; else if (this._held) this.dismiss();
+        if (focused ? this.isOpen && this._held : !this.isOpen) this.dismiss();
     }
 
     unsay() {
@@ -122,7 +127,7 @@ export class CodeRename {
         let selection = this._editor.selection;
         let name: any; 
         if (!edited && (name = this._range) != null && CodePosition.opLessOrEqual(name.start, selection.start) && CodePosition.opLessOrEqual(selection.end, name.end)) return;
-        if (!this.close()) this.end();
+        if (!this._focused || !this.close()) this.end();
     }
 
     end() {
@@ -166,7 +171,7 @@ export class CodeRename {
         this._by = by;
         this.name = name ?? document.textIn(held);
         this._text = this.name;
-        this._held = false;
+        this._held = this._focused;
         this.isOpen = true;
         this.changed?.();
         this.opened?.();
