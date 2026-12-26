@@ -60,6 +60,7 @@ public class WhatATwinComputesDoesNotCrossTests
 
     private const string App =
         """
+        using System.Text.Json.Serialization;
         using Domain;
         using eQuantic.UI.Primitives;
         using Pack;
@@ -102,6 +103,13 @@ public class WhatATwinComputesDoesNotCrossTests
         // Its base is a package's, which carries its sources: the build writes the base a twin from another assembly, and
         // what it computes stays on the server as what the app's own type does.
         public record Tagged(string Tag) : Stamped { public string Upper => Tag + "!"; }
+
+        // What an attribute says of the app's own JSON says nothing here: each is a member under its own name (#2988, #2990).
+        public record Named([property: JsonPropertyName("sku_code")] long ID, [property: JsonPropertyName("line")] Row Row)
+        {
+            [JsonPropertyName("sum")] public int Total => Row.Total + 1;
+            [JsonExtensionData] public Dictionary<string, object>? More { get; init; }
+        }
 
         public class Outer { public record Inner(int A) { public int B => A + 1; } }
 
@@ -153,6 +161,9 @@ public class WhatATwinComputesDoesNotCrossTests
             [ServerAction] public Task<Tagged> LoadTagged() => Task.FromResult(new Tagged("t"));
             public string SayTagged(Tagged v) => $"{v.Tag} {v.At + 1} {v.Half + 1} {v.Upper}";
 
+            [ServerAction] public Task<Named> LoadNamed() => Task.FromResult(new Named(41, new(2, 3)) { More = new() { ["iD"] = "x" } });
+            public string SayNamed(Named v) => $"{v.ID + 1} {v.Row.Total} {v.Total} {v.More!.Count} {v.More["iD"]}";
+
             [ServerAction] public Task<Outer.Inner> LoadInner() => Task.FromResult(new Outer.Inner(1));
             public string SayInner(Outer.Inner v) => $"{v.A} {v.B}";
 
@@ -178,6 +189,7 @@ public class WhatATwinComputesDoesNotCrossTests
         ("Circle", "area sides label"),
         ("Kept", "both"),
         ("Tagged", "upper half"),
+        ("Named", "total total label"),
         ("Inner", "b"),
         // The box is a class's and the money a package's, which the browser reads as the JSON they arrive as.
         ("Holder", "sum total label"),

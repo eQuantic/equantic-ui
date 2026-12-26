@@ -12,7 +12,7 @@
  */
 
 import { renderPending } from '../core/render-scheduler';
-import { commitAnchoredPanels } from '../dom/anchor-inset';
+import { commitAnchoredPanels } from '../dom/anchor-panels';
 import { scheduleCutBoxReturn } from '../dom/cut-boxes';
 import { commitFocus } from '../dom/focus-commit';
 import { installHoverRevealSuppression } from '../dom/hover-reveal';
@@ -44,8 +44,8 @@ export function settleAfterWrite(writer: 'render' | 'frame'): void {
   afterWrite(writer === 'render' ? commitFocus : commitFocusOfAFrame);
   installHoverRevealSuppression();
   scheduleCutBoxReturn();
-  // An anchored panel past the viewport's start or end edge moves back inside once the pass is written and its box
-  // can be measured (#1933), as Photon's realizer moves it once its layer is laid out.
+  // An anchored panel goes where it has room once the pass is written and its box can be measured (#1933, #2696), as
+  // Photon's realizer puts it once its layer is laid out.
   afterWrite(placeAnchoredPanels);
   // Scroll views measure their viewport (and adopt an initial offset) once the pass is WRITTEN —
   // a windowed list is (offset, viewport), and neither is knowable before the pass has mounted.

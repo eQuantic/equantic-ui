@@ -138,6 +138,8 @@ internal sealed class TwinConstructor
 
         var statements = new List<JsStatement>();
         if (first is not null) statements.Add(first);
+        if (constructors.Alternates.Any(alternate => SharesVariables(alternate.Constructor)))
+            statements.Add(JsStatement.Raw($"let {OwnBody}{Annotation};"));
         string parameters;
         if (single is not null)
         {
@@ -150,9 +152,10 @@ internal sealed class TwinConstructor
             var optional = constructors.Alternates.Any(alternate => alternate.Arity.Low < single.Arity.Low);
             parameters = string.Join(", ", single.Parameters.Select(parameter =>
             {
+                var byReference = VariableReference.Is(parameter);
                 var defaulted = parameter.Default is { } given
                     ? _converter.ConvertExpression(given.Value, parameter.Type?.ValueText())
-                    : single.Primary && parameter.Type is { } typed ? DefaultOf(typed)
+                    : single.Primary && !byReference && parameter.Type is { } typed ? DefaultOf(typed)
                     : optional ? (_annotations ? "undefined!" : "undefined") : null;
                 // Its declared type where the emitter names one.
                 var type = _parameterType?.Invoke(parameter.Type) ?? "any";
@@ -160,7 +163,7 @@ internal sealed class TwinConstructor
                 // TypeScript reads as never null is C#'s null all the same: said to be one, as a member
                 // that starts at it is (StartOf), where `name: string = null` was refused (#1347).
                 if (defaulted is "null" && _annotations && !Nullable(type)) defaulted += "!";
-                return _lowering.ParamWithDefault(ParameterName(parameter, single.Primary), type, defaulted,
+                return _lowering.ParamWithDefault(ParameterName(parameter, single.Primary), VariableReference.Type(parameter, type), defaulted,
                     IsRest(parameter));
             }));
             foreach (var alternate in constructors.Alternates)
@@ -513,6 +516,9 @@ internal sealed class TwinConstructor
             foreach (var argument in chain.ArgumentList.Arguments)
                 if (Declarations(argument.Expression) is { } declarations) scoped.Add(declarations);
             for (var i = 0; i < evaluated.Count; i++) scoped.Add(Assign($"$c{i}", evaluated[i]));
+            if (SharesVariables(alternate.Constructor))
+                // Two blocks inside the constructor's own.
+                scoped.Add(Assign(OwnBody, JsExpr.ArrowBlock("", JsStatement.Block(Body(alternate.Constructor)), _layout, _converter.Depth + 3)));
             body.Add(JsStatement.Block(scoped));
         }
         foreach (var (parameter, value) in landed) body.Add(Assign(parameter, value));
@@ -540,7 +546,7 @@ internal sealed class TwinConstructor
         bool IsParams(int i) => parameters[i].Modifiers.Any(SyntaxKind.ParamsKeyword);
         JsExpr Temporary(int index) => JsExpr.Identifier(temporary(index));
 
-        if (BoundArguments.Of(_modelFor(chain)?.GetOperation(chain), argument => JsExpr.Opaque(_converter.ConvertExpression(argument)))
+        if (BoundArguments.Of(_modelFor(chain)?.GetOperation(chain), _converter.ConvertConstructorArgument)
                 is { } bound && bound.ByParameter.Count == parameters.Count)
         {
             var landed = parameters.Select((_, i) => (Parameter: Name(i), Value: bound.ByParameter[i] switch
@@ -587,10 +593,40 @@ internal sealed class TwinConstructor
     }
 
     /// <summary>
+    /// Whether an alternate's <c>: this(…)</c> and its body have a variable between them: a parameter the chain writes, one
+    /// it hands by reference among them, or one a lambda in it holds, and a variable it declares, which the body names.
+    /// <c>Rooted(Cell c) : this(ref c, 5) { Seen = c.Value; }</c> and <c>Read(string s) : this(out var n) { Seen = n; }</c>:
+    /// C# has one variable for both. The body is then a function of the block that evaluates the chain
+    /// (<see cref="OwnBody"/>), called once the root's body has run. Any other body stands at the end of the constructor,
+    /// with the parameters bound there again.
+    /// </summary>
+    private bool SharesVariables(ConstructorDeclarationSyntax constructor)
+    {
+        if (constructor.Initializer is not { ArgumentList.Arguments.Count: > 0 } chain || _modelFor(chain) is not { } model
+            || model.GetOperation(chain) is not { } evaluated)
+            return false;
+        SyntaxNode? body = (SyntaxNode?)constructor.Body ?? constructor.ExpressionBody;
+        var named = body?.DescendantNodes().OfType<IdentifierNameSyntax>().Select(name => name.Identifier.ValueText).ToHashSet();
+        if (named is not { Count: > 0 }) return false;
+        var held = chain.DescendantNodes().OfType<AnonymousFunctionExpressionSyntax>()
+            .SelectMany(function => function.DescendantNodes().OfType<IdentifierNameSyntax>())
+            .Select(name => model.GetSymbolInfo(name).Symbol).ToHashSet<ISymbol?>(SymbolEqualityComparer.Default);
+        return constructor.ParameterList.Parameters.Any(parameter => named.Contains(parameter.Identifier.ValueText)
+                && model.GetDeclaredSymbol(parameter) is { } declared
+                && (held.Contains(declared) || declared.RefKind == RefKind.None && ValueCopies.Writes(evaluated, declared, model.Compilation)))
+            || chain.ArgumentList.Arguments.SelectMany(argument => ExpressionVariableScanner.Names(argument.Expression)).Any(named.Contains);
+    }
+
+    /// <summary>The body of the alternate that ran, where it is a function of the block its chain was evaluated in.</summary>
+    private const string OwnBody = "$b";
+
+    /// <summary>
     /// A constructor's own parameters, declared with <c>let</c> in the block that reads them, each bound to
     /// its place among what arrived (<see cref="Bindings"/>). A <c>const</c> refused a body that assigns its
     /// own parameter (`raw = raw.Trim();` threw), which C# allows.
     /// </summary>
+    /// <param name="constructor">The constructor.</param>
+    /// <param name="arrived">What names the arguments that arrived.</param>
     private IEnumerable<JsStatement> Bound(ConstructorDeclarationSyntax constructor, string arrived)
     {
         var bindings = Bindings(constructor.ParameterList.Parameters.ToList(), arrived);
@@ -623,12 +659,19 @@ internal sealed class TwinConstructor
         }).ToList();
 
     /// <summary>The body each alternate runs after its root's, as C# runs a constructor that chains with
-    /// `: this(…)`, with its own parameters bound to what arrived. It is the constructor's last
+    /// `: this(…)`, with its own parameters bound to what arrived, or in the block that evaluated its
+    /// chain where the two share a variable (<see cref="SharesVariables"/>). It is the constructor's last
     /// statement, so its `return` ends it as it ends that constructor in C#.</summary>
     private IEnumerable<JsStatement> AlternateBodies(IReadOnlyList<Alternate> alternates, string arrived)
     {
         foreach (var alternate in alternates)
         {
+            if (SharesVariables(alternate.Constructor))
+            {
+                yield return JsStatement.If(alternate.Arity.Test(arrived),
+                    JsStatement.Block([JsStatement.Expression(JsExpr.Call(JsExpr.Identifier(OwnBody)))]), null);
+                continue;
+            }
             if (Body(alternate.Constructor) is not { Count: > 0 } body) continue;
             yield return JsStatement.If(alternate.Arity.Test(arrived),
                 JsStatement.Block([.. Bound(alternate.Constructor, arrived), .. body]), null);
@@ -721,15 +764,14 @@ internal sealed class TwinConstructor
         {
             RefuseSerializationCall(chain);
             var called = _modelFor(chain)?.GetOperation(chain);
-            return Super(chain.ArgumentList, BoundArguments.Of(called, argument => JsExpr.Opaque(_converter.ConvertExpression(argument))),
-                argument => _converter.ConvertExpression(argument), ExceptionBase(called));
+            return Super(chain.ArgumentList, BoundArguments.Of(called, _converter.ConvertConstructorArgument),
+                _converter.ConvertConstructorArgument, ExceptionBase(called));
         }
         if (clause?.ArgumentList is { } list)
         {
             RefuseSerializationCall(clause);
             var called = _modelFor(clause)?.GetOperation(clause);
-            return Super(list, BoundArguments.Of(called, argument => JsExpr.Opaque(InPrimaryScope(argument))),
-                InPrimaryScope, ExceptionBase(called));
+            return Super(list, BoundArguments.Of(called, InPrimaryScope), InPrimaryScope, ExceptionBase(called));
         }
         // The implicit call of the base's parameterless constructor, which over an exception of .NET's
         // writes that constructor's own text (#611).
@@ -760,16 +802,16 @@ internal sealed class TwinConstructor
 
     /// <summary>An argument of the base clause, which runs before `super()`, where the parameters are
     /// the constructor's own and `this` cannot be read: `: Base(X + 1)` wrote `super(this.x + 1)`.</summary>
-    private string InPrimaryScope(ExpressionSyntax argument) =>
-        _converter.InConstructor(ConstructorPhase.BeforeTheBase, () => _converter.ConvertExpression(argument));
+    private JsExpr InPrimaryScope(ExpressionSyntax argument) =>
+        _converter.InConstructor(ConstructorPhase.BeforeTheBase, () => _converter.ConvertConstructorArgument(argument));
 
-    private IReadOnlyList<JsStatement> Super(ArgumentListSyntax list, BoundArguments? bound, Func<ExpressionSyntax, string> convert,
+    private IReadOnlyList<JsStatement> Super(ArgumentListSyntax list, BoundArguments? bound, Func<ExpressionSyntax, JsExpr> convert,
         IMethodSymbol? exceptionBase = null)
     {
         var statements = list.Arguments.Select(argument => Declarations(argument.Expression)).OfType<JsStatement>().ToList();
         // No model: the arguments in the order they are written.
         if (bound is null)
-            statements.Add(CallSuper(list.Arguments.Select(argument => JsExpr.Opaque(convert(argument.Expression))).ToList()));
+            statements.Add(CallSuper(list.Arguments.Select(argument => convert(argument.Expression)).ToList()));
         else if (exceptionBase is not null)
             statements.AddRange(ExceptionSuper(exceptionBase, bound));
         else if (bound.InWrittenOrder)

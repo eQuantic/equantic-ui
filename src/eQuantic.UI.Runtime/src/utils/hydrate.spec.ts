@@ -93,6 +93,23 @@ describe('typed hydration', () => {
     expect(() => index.add(2, 'c')).toThrow('An item with the same key has already been added. Key: [2, c]');
   });
 
+  it("keeps how a key and a sorted one's value are written, so what crossed refuses as what was built here", () => {
+    const upper = (value: unknown): string => String(value).toUpperCase();
+    const plain = hydrate([['red', 1]], { dict: null, parts: [upper] }) as Dictionary<
+      string,
+      number
+    >;
+    expect(() => plain.add('red', 2)).toThrow('Key: RED');
+    const sorted = hydrate([['red', 'low']], {
+      dict: null,
+      sorted: 'dictionary',
+      parts: [null, upper],
+    }) as SortedMap<string, string>;
+    expect(() => sorted.add('red', 'high')).toThrow('Key: [red, HIGH]');
+    const rebuilt = hydrateValue(plain, { red: 1 }) as Dictionary<string, number>;
+    expect(() => rebuilt.add('red', 2)).toThrow('Key: RED');
+  });
+
   it('rebuilds a dictionary the witness path meets as its class, never on its prototype', () => {
     const rebuilt = hydrateValue(dictionary<string, number>(), { b: 2, a: 1 }) as Dictionary<string, number>;
     expect(rebuilt).toBeInstanceOf(Dictionary);
