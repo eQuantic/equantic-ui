@@ -167,7 +167,7 @@ the check that proves it against the real thing.
       `Markdown`'s `imageBuilder` (#3070), a decode at the box's size (#3071), a filling width in a parent
       sized by its content (#3074) and a module per member for a catalog (#3075) under #2451, and two defects of Photon met on the way, the orientation a
       photograph states (#3072) and the filter (#3073). The optimizer's `srcset` is #683's
-- [ ] 9.7 Verify: `./scripts/check-openspec.sh`; `WikiVersionMarkTests`, `DocsSnippetTests` and
+- [x] 9.7 Verify: `./scripts/check-openspec.sh`; `WikiVersionMarkTests`, `DocsSnippetTests` and
       `WikiClaimsCompile` against the wiki branch (`EQ_WIKI_DIR`); the sample's screen opened in Chromium
       and Firefox at three widths, and the desktop sample's on macOS, each looked at; then
       `openspec archive an-image-takes-the-width-it-is-given --yes` before the merge. Cura's three rules go
