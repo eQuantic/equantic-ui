@@ -247,7 +247,7 @@ public class ConsoleComponentTests
     [Fact]
     public void Checkbox_Indeterminate_ShowsTheDashAndWinsOverChecked()
     {
-        var row = (Row)((Pressable)new Checkbox(true) { Indeterminate = true }.Build(Ctx)).Child;
+        var row = (Row)((Pressable)new Checkbox(true, indeterminate: true).Build(Ctx)).Child;
         var glyph = (Icon)((Row)((Box)row.Children[0]).Child!).Children[0];
         glyph.Glyph.Name.Should().Be("minus");
     }
@@ -257,7 +257,7 @@ public class ConsoleComponentTests
     {
         // The state used to BE the label ("Partly selected") — a name that changed on every toggle.
         // It rides the role's own attribute now, and the name is only what the control is for.
-        var press = (Pressable)new Checkbox(false) { Indeterminate = true }.Build(Ctx);
+        var press = (Pressable)new Checkbox(false, indeterminate: true).Build(Ctx);
         press.Role.Should().Be(PressableRole.Checkbox);
         press.Mixed.Should().BeTrue();
         press.Label.Should().BeNull();
@@ -266,7 +266,7 @@ public class ConsoleComponentTests
     [Fact]
     public void Checkbox_Indeterminate_FillsLikeACheckedBox()
     {
-        var row = (Row)((Pressable)new Checkbox(false) { Indeterminate = true }.Build(Ctx)).Child;
+        var row = (Row)((Pressable)new Checkbox(false, indeterminate: true).Build(Ctx)).Child;
         var box = (Box)row.Children[0];
         box.Style.Background.Should().Be(PhotonTheme.Instance.Colors(Variant.Primary).Base);
         box.Style.BorderWidth.Should().Be(0);

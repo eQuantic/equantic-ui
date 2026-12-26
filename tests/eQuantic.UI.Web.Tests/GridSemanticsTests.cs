@@ -36,12 +36,10 @@ public class GridSemanticsTests
     }
 
     private static VisualNode Cell(string day, bool selected) =>
-        new Pressable(new Text(day), () => { })
-        {
-            Role = PressableRole.GridCell,
-            Selected = selected,
-            Label = $"July {day}",
-        };
+        new Pressable(new Text(day), () => { },
+            role: PressableRole.GridCell,
+            selected: selected,
+            label: $"July {day}");
 
     private static Navigable Month(Action<NavigableMove>? onMove = null, string label = "July 2026") =>
         new(

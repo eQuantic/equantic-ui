@@ -18,7 +18,8 @@ export function MenuPanel$build(context: BuildContext, items: MenuItem[], open: 
             row.add(new Text(item.label, 'bodyM', tone, 1));
         }
         let surface = new Box(new BoxStyle({ height: ControlMetrics$height(context, 'medium'), padding: slot?.itemPadding ?? EdgeInsets.symmetric(12, 0), width: SizeValue.fill, opacity: item.disabled ? theme.disabledOpacity : null, background: open && index === highlight && !item.disabled ? theme.surfaceSubtle : null, foreground: itemBuilder == null ? null : tone, hover: item.disabled ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row);
-        list.add(new Pressable(surface, item.disabled ? null : () => choose(index), { disabled: item.disabled, role: 'menuItem', canRequestFocus: false, label: itemBuilder == null ? null : item.label }));
+        let $n0: any; let $n1: any; let $n2: any; let $n3: any; 
+        list.add(new Pressable(($n0 = surface, $n1 = item.disabled ? null : () => choose(index), $n2 = item.disabled, $n3 = itemBuilder == null ? null : item.label, $n0), $n1, $n3, null, $n2, null, 'menuItem', false));
     }
     return new Box(new BoxStyle({ minWidth: slot?.menuMinWidth ?? 180, background: theme.surface, cornerRadius: new CornerRadii(theme.shape(slot?.panelShape ?? 'medium')), borderWidth: slot?.panelBorderWidth ?? 1, borderColor: theme.border, elevation: slot?.panelElevation ?? 2, padding: slot?.menuPadding ?? EdgeInsets.symmetric(0, 4), clip: true }), list);
 }

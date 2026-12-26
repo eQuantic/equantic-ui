@@ -101,7 +101,7 @@ public class LinkTests
         string destination, bool goesToTheSystem, bool byActivation)
     {
         var column = new Column(gap: 0) { Width = SizeValue.Fill };
-        column.Add(new Link(destination, new Text("Terms", TypeRole.Label)) { OpensBeside = true });
+        column.Add(new Link(destination, new Text("Terms", TypeRole.Label), opensBeside: true));
         var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 360, 300);
         var frame = host.RenderFrame(new DisplayListBuilder());
         string? navigated = null;

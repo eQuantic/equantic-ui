@@ -60,12 +60,14 @@ public sealed class RecoveryCodesScreen : StatefulComponent
                 TypeRole.BodyM, theme.TextSecondary),
             codes,
             Row(gap: Space.S3, children: [
-                new Button("Download .txt", onPressed: () => _ = Download()) { Disabled = _saver is not { IsAvailable: true } },
+                new Button("Download .txt", onPressed: () => _ = Download(),
+                    disabled: _saver is not { IsAvailable: true }),
                 new Button("Copy all", Variant.Outline, onPressed: () => SetState(() =>
                 {
                     _clipboard?.Write(AllCodes());
                     _said = "Copied.";
-                })) { Disabled = _clipboard is null },
+                }),
+                    disabled: _clipboard is null),
             ]),
             Text(_said, TypeRole.BodyM, theme.TextSecondary),
         ]));

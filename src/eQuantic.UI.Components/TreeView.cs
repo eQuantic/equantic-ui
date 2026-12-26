@@ -499,16 +499,16 @@ public sealed class TreeView : StatefulComponent
         // Each row is keyed by what it shows, at every layer around it, so a row is the same element on every target
         // while rows open above it: a carried node, a pressed one and a hovered one stay with their node (#1533).
         var key = node is null ? $"status/{row.Key}" : node.Key;
-        VisualNode item = new Pressable(surface, busy || renaming ? null : () => Press(row, fromKeyboard: false))
+        VisualNode item = new Pressable(surface, busy || renaming ? null : () => Press(row, fromKeyboard: false),
+            role: PressableRole.TreeItem,
+            label: label,
+            // A status item is not a node: it is neither picked nor opened.
+            selected: node is null ? null : selected,
+            expanded: chevron ? open : null,
+            treePlace: new TreePlace(row.Level, row.Position, row.Count),
+            disabled: busy)
         {
             Key = key,
-            Role = PressableRole.TreeItem,
-            Label = label,
-            // A status item is not a node: it is neither picked nor opened.
-            Selected = node is null ? null : selected,
-            Expanded = chevron ? open : null,
-            TreePlace = new TreePlace(row.Level, row.Position, row.Count),
-            Disabled = busy,
         };
         if (node is null) return item;
         // A node row is what a tree that moves its nodes carries; the creation field and the status rows are not.
@@ -542,12 +542,12 @@ public sealed class TreeView : StatefulComponent
         if (_editIcon is { } glyph) content.Add(new Icon(glyph, IconSize.Dense, slot?.TreeIconColor ?? context.Theme.TextSecondary));
         content.Add(new Flexible(Field(context)));
         var surface = RowSurface(context, slot, row.Level, content, null, false, false, null);
-        return new Pressable(surface, null)
+        return new Pressable(surface, null,
+            role: PressableRole.TreeItem,
+            label: SdkStrings.TreeItemName,
+            treePlace: new TreePlace(row.Level, row.Position, row.Count))
         {
             Key = $"field/{row.Key}",
-            Role = PressableRole.TreeItem,
-            Label = SdkStrings.TreeItemName,
-            TreePlace = new TreePlace(row.Level, row.Position, row.Count),
         };
     }
 

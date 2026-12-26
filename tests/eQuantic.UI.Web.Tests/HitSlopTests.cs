@@ -181,7 +181,7 @@ public class HitSlopTests
     [Fact]
     public void ADisabledControl_LiftsNothing()
     {
-        Lifted(new Pressable(new InView(Card(), _ => { }), () => { }) { Disabled = true }).Should().BeEmpty();
+        Lifted(new Pressable(new InView(Card(), _ => { }), () => { }, disabled: true)).Should().BeEmpty();
     }
 
     /// <summary>

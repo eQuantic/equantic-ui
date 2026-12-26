@@ -40,7 +40,7 @@ export class Accordion extends StatefulComponent {
             header.add(new Box(new BoxStyle({ content: new ContentStyle({ role: 'label' }) }), item.title));
             header.add(new Flexible(new Spacer()));
             header.add(new Icon(IconGlyph.fromIcons(open ? 'chevronUp' : 'chevronDown'), slot?.chevronSize ?? 16, slot?.chevronColor ?? theme.textSecondary));
-            column.add(new Pressable(new Box(new BoxStyle({ height: slot?.headerHeight ?? Sizing.height('large'), width: SizeValue.fill, padding: EdgeInsets.symmetric(paddingX, 0), hover: new StyleDiff({ background: slot?.quietFill ?? theme.surfaceSubtle }) }), header), () => this.toggle(index), { expanded: open }));
+            column.add(new Pressable(new Box(new BoxStyle({ height: slot?.headerHeight ?? Sizing.height('large'), width: SizeValue.fill, padding: EdgeInsets.symmetric(paddingX, 0), hover: new StyleDiff({ background: slot?.quietFill ?? theme.surfaceSubtle }) }), header), () => this.toggle(index), null, null, false, open));
             let content: any; 
             if (open && (content = item.content) != null) {
                 column.add(new Box(new BoxStyle({ width: SizeValue.fill, padding: new EdgeInsets(paddingX, 0, paddingX, slot?.sectionPaddingBottom ?? 12) }), content));

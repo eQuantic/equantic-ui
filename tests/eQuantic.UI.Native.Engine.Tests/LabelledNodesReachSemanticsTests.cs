@@ -80,8 +80,8 @@ public class LabelledNodesReachSemanticsTests
             Label = label,
             Cells = { new TableViewCell(0, 0, new Text("cell", TypeRole.BodyM)) },
         },
-        ["Pressable"] = label => new Pressable(new Text("press", TypeRole.BodyM), () => { }) { Label = label },
-        ["Link"] = label => new Link("https://example.test", new Text("link", TypeRole.BodyM)) { Label = label },
+        ["Pressable"] = label => new Pressable(new Text("press", TypeRole.BodyM), () => { }, label: label),
+        ["Link"] = label => new Link("https://example.test", new Text("link", TypeRole.BodyM), label: label),
     };
 
     /// <summary>

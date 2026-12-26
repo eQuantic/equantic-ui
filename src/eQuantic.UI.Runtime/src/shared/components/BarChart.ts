@@ -119,7 +119,7 @@ export class BarChart extends StatefulComponent {
             let entry = new Row(4, 'start', 'center');
             entry.add(swatch);
             entry.add(new Text($eq.collections.item(this._series, i).name, 'labelSmall', hidden ? theme.textMuted : theme.textSecondary, 1));
-            row.add(new Pressable(entry, () => this.setState(() => this.isolate(index)), { label: $eq.collections.item(this._series, i).name }));
+            row.add(new Pressable(entry, () => this.setState(() => this.isolate(index)), $eq.collections.item(this._series, i).name));
         }
         return row;
     }

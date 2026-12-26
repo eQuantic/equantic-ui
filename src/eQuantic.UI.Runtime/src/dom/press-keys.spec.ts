@@ -38,8 +38,8 @@ afterEach(() => {
 });
 
 describe('Enter and Space on a pressable that yielded its element', () => {
-  const row = (pressed: string[], rest: object = {}) =>
-    new Pressable(new Row(8).with(new Text('Report.pdf')).with(new Link('/help', new Text('Help'))), () => pressed.push('row'), rest as never);
+  const row = (pressed: string[], disabled = false, role = 'button') =>
+    new Pressable(new Row(8).with(new Text('Report.pdf')).with(new Link('/help', new Text('Help'))), () => pressed.push('row'), null, null, disabled, null, role);
   const yielded = () => host.querySelector('span.eq-press') as HTMLElement;
 
   it('presses it at Enter going down, again while it is held, and takes the key', () => {
@@ -125,12 +125,12 @@ describe('Enter and Space on a pressable that yielded its element', () => {
 
   it('presses no disabled one, and no item of a tree', () => {
     const pressed: string[] = [];
-    mount(row(pressed, { disabled: true }));
+    mount(row(pressed, true));
     expect(yielded().getAttribute('aria-disabled')).toBe('true');
     key(yielded(), 'keydown', 'Enter');
     host.remove();
 
-    mount(row(pressed, { role: 'treeItem' }));
+    mount(row(pressed, false, 'treeItem'));
     const item = host.querySelector('[role="treeitem"]') as HTMLElement;
     expect(key(item, 'keydown', 'Enter')).toBe(false);
 

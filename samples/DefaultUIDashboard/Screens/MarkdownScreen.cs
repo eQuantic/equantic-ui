@@ -120,8 +120,9 @@ public sealed class MarkdownScreen : StatefulComponent
         column.Add(new Text("A document, a chat answer — same component, the app's theme.",
             TypeRole.BodyM, theme.TextMuted, maxLines: 2));
         column.Add(new SegmentedControl(["Document", "Chat answer", "Diagrams"], _document,
-            i => SetState(() => _document = i))
-        { Size = SizeVariant.Small, Stretch = false });
+            i => SetState(() => _document = i),
+            size: SizeVariant.Small,
+            stretch: false));
 
         column.Add(new Card(new Box(new BoxStyle
         {

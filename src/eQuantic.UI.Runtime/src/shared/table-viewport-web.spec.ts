@@ -534,7 +534,7 @@ describe('TableViewport on the web', () => {
     });
     for (let row = 0; row < 2; row++)
       for (let column = 0; column < 2; column++)
-        node.add(new TableViewCell(row, column, new Pressable(new Text(`${row}:${column}`), () => {}, { label: `${row}:${column}` })));
+        node.add(new TableViewCell(row, column, new Pressable(new Text(`${row}:${column}`), () => {}, `${row}:${column}`)));
     const view = toDom(lowerVisualNode(node as never, context)) as HTMLElement;
     Object.defineProperty(view, 'clientWidth', { value: 400, configurable: true });
     Object.defineProperty(view, 'clientHeight', { value: 200, configurable: true });
@@ -580,7 +580,7 @@ describe('TableViewport on the web', () => {
     });
     for (let row = 0; row < 2; row++)
       for (let column = 0; column < 2; column++)
-        node.add(new TableViewCell(row, column, new Pressable(new Text(`${row}:${column}`), () => {}, { label: `${row}:${column}` })));
+        node.add(new TableViewCell(row, column, new Pressable(new Text(`${row}:${column}`), () => {}, `${row}:${column}`)));
     const view = toDom(lowerVisualNode(node as never, context)) as HTMLElement;
     Object.defineProperty(view, 'clientWidth', { value: 400, configurable: true });
     Object.defineProperty(view, 'clientHeight', { value: 200, configurable: true });

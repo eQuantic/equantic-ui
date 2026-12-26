@@ -54,7 +54,8 @@ public class DropZoneHostTests
                         Width = DayWidth,
                         Height = 48,
                         Background = context.Theme.Colors(Variant.Primary).Base,
-                    }), () => Pressed.Add(name)) { Label = name }, id), top: top, start: 0));
+                    }), () => Pressed.Add(name),
+                        label: name), id), top: top, start: 0));
                 }
                 var guard = Guard;
                 var zone = day;

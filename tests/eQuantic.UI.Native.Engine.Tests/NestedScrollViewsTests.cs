@@ -307,8 +307,8 @@ public class NestedScrollViewsTests
         for (var i = 0; i < 20; i++)
         {
             var row = new Row(gap: 0, main: MainAlign.SpaceBetween) { Width = width, Height = 48 };
-            row.Add(new Pressable(Sized(80, 48), () => { }) { Label = $"{i} first" });
-            row.Add(new Pressable(Sized(80, 48), () => { }) { Label = $"{i} last" });
+            row.Add(new Pressable(Sized(80, 48), () => { }, label: $"{i} first"));
+            row.Add(new Pressable(Sized(80, 48), () => { }, label: $"{i} last"));
             rows.Add(row);
         }
         return rows;

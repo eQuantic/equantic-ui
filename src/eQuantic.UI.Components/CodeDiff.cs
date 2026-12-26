@@ -469,16 +469,14 @@ public sealed class CodeDiff : StatefulComponent
         bar.Add(new Text($"+{addedLines}", TypeRole.LabelSmall, theme.Colors(Variant.Success).Base, maxLines: 1) { Tabular = true });
         bar.Add(new Text($"−{removedLines}", TypeRole.LabelSmall, theme.Colors(Variant.Destructive).Base, maxLines: 1) { Tabular = true });
         var none = source.Changes.Count == 0;
-        bar.Add(new IconButton(new Icon(Icons.ChevronUp), SdkStrings.PreviousChange)
+        bar.Add(new IconButton(new Icon(Icons.ChevronUp), SdkStrings.PreviousChange, disabled: none)
         {
             Size = SizeVariant.Small,
-            Disabled = none,
             OnPressed = () => StepTo(false),
         });
-        bar.Add(new IconButton(new Icon(Icons.ChevronDown), SdkStrings.NextChange)
+        bar.Add(new IconButton(new Icon(Icons.ChevronDown), SdkStrings.NextChange, disabled: none)
         {
             Size = SizeVariant.Small,
-            Disabled = none,
             OnPressed = () => StepTo(true),
         });
         bar.Add(new Button(inline ? SdkStrings.ShowSideBySide : SdkStrings.ShowInline, Variant.Ghost, SizeVariant.Small)

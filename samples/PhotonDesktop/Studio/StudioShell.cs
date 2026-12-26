@@ -319,10 +319,9 @@ public sealed class StudioShell : StatefulComponent
         // of its own — is kept clear by the SafeArea below, on whichever side the platform put the
         // controls: the start on a Mac, the end on Windows. The navigation arrows sit immediately
         // beside them, per the handoff, and this file never learns which corner that was.
-        row.Add(new IconButton(new Icon(Icons.ChevronLeft), "Back")
+        row.Add(new IconButton(new Icon(Icons.ChevronLeft), "Back", disabled: _past.Count == 0)
         {
             Size = SizeVariant.Small,
-            Disabled = _past.Count == 0,
             OnPressed = _past.Count == 0 ? null : () => SetState(() =>
             {
                 _ahead.Add(_section);
@@ -330,10 +329,9 @@ public sealed class StudioShell : StatefulComponent
                 _past.RemoveAt(_past.Count - 1);
             }),
         });
-        row.Add(new IconButton(new Icon(Icons.ChevronRight), "Forward")
+        row.Add(new IconButton(new Icon(Icons.ChevronRight), "Forward", disabled: _ahead.Count == 0)
         {
             Size = SizeVariant.Small,
-            Disabled = _ahead.Count == 0,
             OnPressed = _ahead.Count == 0 ? null : () => SetState(() =>
             {
                 _past.Add(_section);
@@ -379,11 +377,9 @@ public sealed class StudioShell : StatefulComponent
         // The switch is the HOST's: the window repaints this same tree against the other palette, and builds the shell
         // again because it reads the mode here, whoever moved it, the switch or the system.
         row.Add(new SegmentedControl(["Light", "Dark"], mode == ThemeMode.Dark ? 1 : 0,
-            i => _themeSwitch?.Apply(i == 1 ? ThemeMode.Dark : ThemeMode.Light))
-        {
-            Size = SizeVariant.Small,
-            Stretch = false,
-        });
+            i => _themeSwitch?.Apply(i == 1 ? ThemeMode.Dark : ThemeMode.Light),
+            size: SizeVariant.Small,
+            stretch: false));
         row.Add(new Button("Copy C#", Variant.Outline, SizeVariant.Small, leading: new Icon(Icons.Copy))
         {
             OnPressed = _clipboard is null ? null : () => SetState(() =>
@@ -446,11 +442,9 @@ public sealed class StudioShell : StatefulComponent
             }, row);
 
             var captured = section;
-            sections.Add(new Pressable(item, () => Navigate(captured))
-            {
-                Label = Gallery.NameOf(section),
-                Selected = current,
-            });
+            sections.Add(new Pressable(item, () => Navigate(captured),
+                label: Gallery.NameOf(section),
+                selected: current));
         }
 
         column.Add(new Flexible(new ScrollView(sections), 1));
@@ -495,10 +489,8 @@ public sealed class StudioShell : StatefulComponent
         {
             Width = SizeValue.Fill,
             Padding = new EdgeInsets(0, 0, 0, Space.S2),
-        }, new Pressable(pill, () => SetState(() => { _searchOpen = true; _searchQuery = ""; }))
-        {
-            Label = "Search components",
-        });
+        }, new Pressable(pill, () => SetState(() => { _searchOpen = true; _searchQuery = ""; }),
+            label: "Search components"));
     }
 
     /// <summary>⌘K: a dialog listing the sections that match, Enter-or-click to jump.</summary>
@@ -524,10 +516,8 @@ public sealed class StudioShell : StatefulComponent
                 Padding = EdgeInsets.Symmetric(Space.S3, 0),
                 CornerRadius = new CornerRadii(Radius.Sm),
                 Pressed = new StyleDiff { Background = theme.SurfaceSubtle },
-            }, row), () => { SetState(() => _searchOpen = false); Navigate(captured); })
-            {
-                Label = Gallery.NameOf(section),
-            });
+            }, row), () => { SetState(() => _searchOpen = false); Navigate(captured); },
+                label: Gallery.NameOf(section)));
         }
 
         var body = new Column(gap: Space.S3) { Width = SizeValue.Fill };
@@ -546,7 +536,8 @@ public sealed class StudioShell : StatefulComponent
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Background = theme.Scrim,
-        }), Close) { Label = "dismiss" };
+        }), Close,
+            label: "dismiss");
 
         var card = new Box(new BoxStyle
         {
@@ -665,10 +656,10 @@ public sealed class StudioShell : StatefulComponent
 
     /// <summary>The inspector's live subject — the one Button every control on the right describes.</summary>
     private VisualNode Specimen(IAppTheme theme) =>
-        new Button("Continue", _variant, _size, leading: _leadingIcon ? new Icon(Icons.Play) : null)
+        new Button("Continue", _variant, _size, leading: _leadingIcon ? new Icon(Icons.Play) : null,
+            loading: _loading,
+            disabled: _disabled)
         {
-            Loading = _loading,
-            Disabled = _disabled,
             OnPressed = () => SetState(() => _demo.Presses++),
         };
 
@@ -679,13 +670,9 @@ public sealed class StudioShell : StatefulComponent
         var arguments = $"\"Continue\", Variant.{_variant}, SizeVariant.{_size}";
         // On a line of its own: the code card is as wide as the gallery's column, and one line of all four ran past it.
         if (_leadingIcon) arguments += ",\n    leading: new Icon(Icons.Play)";
-        var inits = "";
-        if (_loading) inits += "\n    Loading = true,";
-        if (_disabled) inits += "\n    Disabled = true,";
-        var body = inits.Length == 0
-            ? $"new Button({arguments});"
-            : $"new Button({arguments})\n{{{inits}\n}};";
-        return body
+        if (_loading) arguments += ",\n    loading: true";
+        if (_disabled) arguments += ",\n    disabled: true";
+        return $"new Button({arguments});"
             + "\n\n// resolved through Sizing \u2014 never inlined:"
             + $"\n// Sizing.Height({_size}) = {Sizing.Height(_size, _density):0.#}"
             + $"   Sizing.PaddingX = {Sizing.PaddingX(_size, _density):0.#}   ({_density})"
@@ -749,10 +736,8 @@ public sealed class StudioShell : StatefulComponent
         var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         column.Add(Eyebrow("Size", theme));
         column.Add(new SegmentedControl(["S", "M", "L", "XL"], (int)_size,
-            i => SetState(() => _size = (SizeVariant)i))
-        {
-            Size = SizeVariant.Small,
-        });
+            i => SetState(() => _size = (SizeVariant)i),
+            size: SizeVariant.Small));
         return Panel(theme, column);
     }
 

@@ -57,11 +57,9 @@ public sealed class BottomSheet : StatelessComponent
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
             Background = theme.Scrim,
-        }), Dismissible ? OnDismiss : null)
-        {
-            Disabled = !Dismissible,
-            Label = SdkStrings.Dismiss,
-        };
+        }), Dismissible ? OnDismiss : null,
+            disabled: !Dismissible,
+            label: SdkStrings.Dismiss);
 
         var body = new Column(gap: slot?.BottomSheetGap ?? Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Stretch };
         // The drag handle — an affordance today, the drag-to-dismiss grip when gestures land.

@@ -40,11 +40,9 @@ public class EditableComboBoxTests
             var list = new Column(gap: 0);
             for (var i = 0; i < Places.Length; i++)
             {
-                list.Add(new Pressable(new Text(Places[i], TypeRole.BodyM), () => { })
-                {
-                    Role = PressableRole.Option,
-                    Selected = i == (chosen ?? _active),
-                });
+                list.Add(new Pressable(new Text(Places[i], TypeRole.BodyM), () => { },
+                    role: PressableRole.Option,
+                    selected: i == (chosen ?? _active)));
             }
 
             return new Anchored(new Box(new BoxStyle { Width = 240 }, field), list,
@@ -171,7 +169,7 @@ public class EditableComboBoxTests
         {
             var list = new Column(gap: 0);
             foreach (var place in new[] { "Alpha", "Beta" })
-                list.Add(new Pressable(new Text(place, TypeRole.BodyM), () => { }) { Role = PressableRole.Option });
+                list.Add(new Pressable(new Text(place, TypeRole.BodyM), () => { }, role: PressableRole.Option));
             var anchor = new Row(gap: 8);
             anchor.Add(new Text("Find", TypeRole.BodyM));
             anchor.Add(new TextEntry("al", _ => { }, label: "Place"));

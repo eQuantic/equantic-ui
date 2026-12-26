@@ -240,7 +240,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Button.cs  var inert = Disabled || Loading;  → Button.cs  Disabled = inert,  → WebLoweringVisitor.Interaction.cs  Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,  /  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
+  Button.cs  var inert = Disabled || Loading;  → Button.cs  disabled: inert);  → WebLoweringVisitor.Interaction.cs  Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,  /  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
   ```
 
 ### A13 IconButton · semantics · **CONFIRMED**
@@ -288,7 +288,7 @@ the pill's 40 down.
 
   ```
   ListItem.cs  if (Trailing is { } trailing) row.Add(trailing);
-  ListItem.cs  return OnPressed is null ? body : new Pressable(body, Disabled ? null : OnPressed)
+  ListItem.cs  : new Pressable(body, Disabled ? null : OnPressed,
   reconciler.ts  if (eventName === 'click') { if ((handler as unknown as Record<symbol, boolean>)[WANTS_THE_EVENT]) handler(e); else (handler as () => void)(); return; }
   ```
 
@@ -385,8 +385,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs  ? new Pressable(box, OnPressed)
-  Chip.cs    {
+  Chip.cs  ? new Pressable(box, OnPressed,
   Chip.cs                // No Label: the chip is named by the words of its child, as both targets name a control that
   Chip.cs  Pressed = pressedFill is null ? null : new StyleDiff { Background = pressedFill },   // the pressed fill is the box's own Pressed diff since #616
   WebLoweringVisitor.Interaction.cs  AriaPressed = lent is null && pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
@@ -451,10 +450,8 @@ the pill's 40 down.
   ```
   row.Add(new Pressable(
       new Icon(Icons.Close, IconSize.Dense, theme.TextMuted),
-      () => OnChanged?.Invoke(""))
-  {
-      Label = SdkStrings.ClearSearch,
-  });  // SearchField.cs:49-54
+      () => OnChanged?.Invoke(""),
+      label: SdkStrings.ClearSearch));  // SearchField.cs
   ```
 
 ### B11 Checkbox · metric · **unverified**
@@ -649,7 +646,8 @@ the pill's 40 down.
               Width = SizeValue.Fill,
               Height = SizeValue.Fill,
               Background = theme.Scrim,
-          }), OnDismiss) { Label = SdkStrings.Dismiss });
+          }), OnDismiss,
+              label: SdkStrings.Dismiss));
   ```
 
 ### C6 SegmentedControl · metric · **unverified**
@@ -801,7 +799,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs  return new Pressable(box, enabled ? onPressed : null) { Disabled = !enabled, Label = label };
+  Stepper.cs  return new Pressable(box, enabled ? onPressed : null, disabled: !enabled, label: label);
   Stepper.cs  row.Add(Arm(theme, Icons.Minus, height, canDecrement, () => OnChanged?.Invoke(Value - Step), $"Decrease {Label}"));
   ```
 
@@ -1027,12 +1025,9 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  IconButton.cs  return new Pressable(box, Disabled ? null : OnPressed)
-          {
-              Disabled = Disabled,
-              Label = Label,
-              PressedBackground = Disabled ? null : pressedFill,
-          };
+  IconButton.cs  return new Pressable(box, Disabled ? null : OnPressed,
+              disabled: Disabled,
+              label: Label,
   ```
 
 ### C13 Tooltip · missing-feature · **unverified**
@@ -1089,7 +1084,7 @@ the pill's 40 down.
   ```
   Select.cs  public Select(IReadOnlyList<string>? options = null, int selectedIndex = -1,
           Action<int>? onChanged = null, string? placeholder = null)
-  Select.cs  var trigger = new Pressable(field, Disabled ? null : Toggle) { Disabled = Disabled, Expanded = _open && !Disabled };
+  Select.cs  var trigger = new Pressable(field, Disabled ? null : Toggle,\n            disabled: Disabled,\n            expanded: _open && !Disabled,
   ```
 
 ### C14 Select · missing-feature · **unverified**
@@ -1370,22 +1365,23 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Button.cs`
 - **Handoff**: new Button("Continue", variant: Variant.Primary, size: SizeVariant.Medium, icon: Icons.ArrowRight?, loading: false, onPressed: fn)
-- **Code**: The constructor takes only (child, variant, size, onPressed, style) and the mandated factory surface mirrors it exactly (UI.cs UI.Button), so the handoff's call does not compile. `icon` and `loading` exist only as init-only properties reachable through `new Button(…) { Leading = …, Loading = true }` — i.e. unreachable from the `using static UI` factory form the SDK prescribes. The icon slot is also typed IconGlyph, not Icons: callers must write `CuratedIcons.Resolve(Icons.Plus)` (samples/WalletMobile/WalletApp.cs:617).
+- **Code**: Met since #2143 but for the icon's shape. `loading` is a constructor parameter the factory mirrors, beside `disabled` and `expand`, and the icon is the `leading` slot, a parameter too, which takes any node: `Button("Continue", loading: true, leading: new Icon(Icons.ArrowRight))` compiles. An `Icons` value does not convert to one by itself.
 - **Evidence**:
 
   ```
-  Button.cs  public Button(VisualNode child, Variant variant = Variant.Primary, SizeVariant size = SizeVariant.Medium,\n        Action? onPressed = null, ButtonTheme? style = null)   /  UI.cs  public static Button Button(VisualNode child, Variant variant = Variant.Primary,\n        SizeVariant size = SizeVariant.Medium, Action? onPressed = null, ButtonTheme? style = null) =>\n        new Button(child, variant, size, onPressed, style);
+  Button.cs  Action? onPressed = null, ButtonTheme? style = null, VisualNode? leading = null, bool disabled = false,\n        bool expand = false, bool loading = false)
   ```
 
 ### A13 IconButton · missing-feature · **CONFIRMED**
 
 - **Component**: `src/eQuantic.UI.Components/IconButton.cs`
 - **Handoff**: new IconButton(Icons.Heart, label: "Favorite", kind: IconButtonKind.Standard, selected: bool?, onPressed: fn)
-- **Code**: `selected` is not a constructor parameter and is absent from the factory (UI.cs UI.Chip), so the handoff's call does not compile; the toggle state is only settable through an object initializer on `new`. It is also `bool`, not `bool?` — the component cannot distinguish "not a toggle at all" from "a toggle currently off", which is precisely the distinction Pressable.Selected (bool?) exists to carry (src/eQuantic.UI.Primitives/Nodes/Pressable.cs).
+- **Code**: The call compiles since #2143: `selected` is a constructor parameter the factory mirrors. What is left is its type, `bool` and not `bool?`. The component reads "not a toggle at all" as no `selectedIcon` and `selected` false, so a toggle that keeps one glyph in both states says it is a toggle only while it is on.
 - **Evidence**:
 
   ```
-  IconButton.cs  public IconButton(VisualNode icon, string label, IconButtonKind kind = IconButtonKind.Standard,   /  IconButton.cs  public bool Selected { get; init; }
+  IconButton.cs  VisualNode? selectedIcon = null, bool disabled = false, bool selected = false)
+  IconButton.cs  selected: SelectedIcon is null && !Selected ? null : Selected
   ```
 
 ### A13 IconButton · missing-feature · **CONFIRMED**
@@ -1574,7 +1570,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomNavigation.cs  Label = item.Label,
+  BottomNavigation.cs  label: item.Label,
   ```
 
 ### B4 BottomNavigation · behaviour · **unverified**
@@ -1713,7 +1709,7 @@ the pill's 40 down.
 
   ```
   BottomNavigation.cs  var iconNode = item.BadgeCount > 0 ? Badge.Over(icon, item.BadgeCount) : (VisualNode)icon;
-  BottomNavigation.cs  Label = item.Label,
+  BottomNavigation.cs  label: item.Label,
   WebLoweringVisitor.Interaction.cs  AriaLabel = lent is null ? Name(pressable.Label) : null,
   ```
 
@@ -1725,7 +1721,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Chip.cs  Label = SdkStrings.Remove,
+  Chip.cs  label: SdkStrings.Remove));
   SdkResources.resx:16  <value>Remove</value>
   ```
 
@@ -1860,7 +1856,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Checkbox.cs:68-75 — `return new Pressable(row, Disabled ? null : OnChanged) { Disabled = Disabled, Role = PressableRole.Checkbox, Selected = Checked, Mixed = Indeterminate, Label = Label, };` (no PressedBackground)
+  Checkbox.cs — `return new Pressable(content, Disabled ? null : OnChanged, disabled: Disabled, role: PressableRole.Checkbox, selected: Checked, mixed: Indeterminate, label: Label);` (no pressed fill)
   ```
 
 ### B11 Checkbox · semantics · **unverified**
@@ -2028,7 +2024,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Banner.cs  content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, tint.OnSubtle), OnDismiss)
+  Banner.cs  content.Add(new Pressable(new Icon(Icons.Close, IconSize.Dense, tint.OnSubtle), OnDismiss,
   Banner.cs  /// <summary>Dismiss affordance (spec: 20dp close, 48dp hit) ...
   ```
 
@@ -2281,8 +2277,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs  var press = new Pressable(segment, Disabled || selected ? null : () => OnChanged?.Invoke(index))
-  SegmentedControl.cs  { Disabled = Disabled, Label = Segments[index], Role = PressableRole.Radio, Selected = selected, }   // no pressed fill
+  SegmentedControl.cs  var press = new Pressable(segment, Disabled || selected ? null : () => OnChanged?.Invoke(index),\n                disabled: Disabled,\n                label: Segments[index],\n                role: PressableRole.Radio,   // no pressed fill
   Tabs.cs  Pressed = new StyleDiff { Background = slot?.QuietFill ?? theme.SurfaceSubtle },
   ```
 
@@ -2394,7 +2389,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Stepper.cs  return new Pressable(box, enabled ? onPressed : null) { Disabled = !enabled, Label = label };
+  Stepper.cs  return new Pressable(box, enabled ? onPressed : null, disabled: !enabled, label: label);
   Stepper.cs  reading.Add(new Text($"{Value}{Suffix}", TypeRole.Label, ...) { Align = ..., Tabular = true, StyleOverride = ... });   // no Transition
   ```
 
@@ -3080,7 +3075,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ListItem.cs  Role = Selected ? PressableRole.Destination : PressableRole.Button,
+  ListItem.cs  role: Selected ? PressableRole.Destination : PressableRole.Button,
   ListItem.cs  /// FENCE — the handoff's B2 draws a line this does not yet cross. … a SELECTABLE list is a listbox of option rows stating aria-selected, and one tab stop for the whole thing
   ```
 
@@ -3103,7 +3098,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomNavigation.cs  Role = PressableRole.Destination,
+  BottomNavigation.cs  role: PressableRole.Destination,
   ```
 
 ### B5 Tabs · missing-feature · **unverified**
@@ -3260,13 +3255,13 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Checkbox.cs`
 - **Handoff**: `new Checkbox(checked, onChanged, label: "…", tristate: false)`
-- **Code**: There is no `tristate` slot. The third state is modelled as an explicit `Indeterminate` init property that states the current mixed value rather than enabling a mode, and the cycle "mixed → checked → unchecked" is left entirely to the caller (OnChanged is a bare `Action`, and the doc says "Pressing it is the caller's call") (Checkbox.cs Checkbox.Checkbox, Checkbox.Indeterminate).
+- **Code**: There is no `tristate` slot. The third state is modelled as an explicit `Indeterminate`, a constructor parameter since #2143, that states the current mixed value rather than enabling a mode, and the cycle "mixed → checked → unchecked" is left entirely to the caller (OnChanged is a bare `Action`, and the doc says "Pressing it is the caller's call") (Checkbox.cs Checkbox.Checkbox, Checkbox.Indeterminate).
 - **Evidence**:
 
   ```
-  Checkbox.cs  public Checkbox(bool @checked, Action? onChanged = null, string? label = null,
-  Checkbox.cs      SelectionControlsTheme? style = null)
-  Checkbox.cs  public bool Indeterminate { get; init; }
+  Checkbox.cs  public Checkbox(bool @checked, Action? onChanged = null, VisualNode? title = null,
+  Checkbox.cs      SelectionControlsTheme? style = null, bool disabled = false, string? label = null, bool error = false,
+  Checkbox.cs  public bool Indeterminate { get; }
   ```
 
 ### B12 Switch · documented-deviation · **unverified**

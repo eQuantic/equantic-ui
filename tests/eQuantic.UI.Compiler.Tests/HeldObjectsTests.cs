@@ -190,7 +190,7 @@ public class HeldObjectsTests
     [InlineData("Cart? _cart;", "_cart = new Cart { Alias = \"a\" };", "public string Alias { get => Owner; set { Owner = value; _seen++; } }", true)]
     public void AnObjectMadeWhereItIsGiven_IsAsItsConstructionLeavesIt(string field, string work, string member, bool isRefused)
     {
-        var page = Page(field, work, "return new Pressable(new Text(_cart?.Said() ?? \"none\")) { OnPressed = () => SetState(() => _cart?.See()) };",
+        var page = Page(field, work, "return new Pressable(new Text(_cart?.Said() ?? \"none\"), () => SetState(() => _cart?.See()));",
             "public sealed class Shelf { public Cart? First { get; set; } } "
             + $"public sealed class Cart {{ private int _seen; public string Owner {{ get; set; }} = \"\"; public void See() => _seen++; public string Said() => Owner + _seen; {member} }}");
 
@@ -457,7 +457,7 @@ public class HeldObjectsTests
     public void WhatAServerActionAnswersWith_IsMadeOnItsClass(string body, string members, string? why)
     {
         var page = Page("async void Show() { var cart = await Load(); SetState(() => _team = cart.Said()); } [ServerAction] public Task<Cart> Load() " + body,
-            "_team = \"a\";", "return new Pressable(new Text(_team)) { OnPressed = Show };",
+            "_team = \"a\";", "return new Pressable(new Text(_team), Show);",
             $"public sealed class Cart {{ public string Owner {{ get; set; }} = \"\"; {members} }}");
 
         var refused = page.Errors.Where(error => error.Code == "EQ2021").ToList();

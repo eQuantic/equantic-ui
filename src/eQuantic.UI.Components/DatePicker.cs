@@ -173,11 +173,7 @@ public sealed class DatePicker : StatefulComponent
     /// <summary>The calendar glyph that opens and closes the calendar, in either arm.</summary>
     private Pressable OpenerGlyph(IAppTheme theme, CalendarTheme? slot) =>
         new(new Icon(Icons.Calendar, slot?.OpenerIconSize ?? IconSize.Dense, slot?.OpenerColor ?? theme.TextSecondary),
-            Toggle)
-        {
-            Label = SdkStrings.ChooseDate,
-            Expanded = _open,
-        };
+            Toggle, label: SdkStrings.ChooseDate, expanded: _open);
 
     /// <summary>A medium window and up: the calendar in a panel anchored under the end of the field.</summary>
     private VisualNode DockedOpener(IAppTheme theme, CalendarTheme? slot, VisualNode panel)

@@ -21,9 +21,9 @@ public sealed class AppFrame : StatelessComponent
 
         VisualNode Entry(string href, string label, string id) =>
             new Link(href, Text(label, TypeRole.Label, href == Route ? theme.Colors(Variant.Primary).Base : theme.TextSecondary,
-                maxLines: 1))
+                maxLines: 1),
+                current: href == Route)
             {
-                Current = href == Route,
                 Bookmark = id,
             };
 

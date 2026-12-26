@@ -23,12 +23,12 @@ public class MaterialButtonLooksGoldenTests
 
     private static readonly (string Name, Func<bool, Button> Make)[] Kinds =
     [
-        ("Filled", disabled => new Button("Filled", Variant.Primary) { Disabled = disabled }),
-        ("Tonal", disabled => new Button("Tonal", Variant.Secondary) { Disabled = disabled }),
-        ("Outlined", disabled => new Button("Outlined", Variant.Outline) { Disabled = disabled }),
-        ("Text", disabled => new Button("Text", Variant.Ghost) { Disabled = disabled }),
+        ("Filled", disabled => new Button("Filled", Variant.Primary, disabled: disabled)),
+        ("Tonal", disabled => new Button("Tonal", Variant.Secondary, disabled: disabled)),
+        ("Outlined", disabled => new Button("Outlined", Variant.Outline, disabled: disabled)),
+        ("Text", disabled => new Button("Text", Variant.Ghost, disabled: disabled)),
         // The elevated button is no variant: it is a style, and draws the same whatever variant the button names.
-        ("Elevated", disabled => new Button("Elevated", Variant.Link, style: MaterialButtons.Elevated) { Disabled = disabled }),
+        ("Elevated", disabled => new Button("Elevated", Variant.Link, style: MaterialButtons.Elevated, disabled: disabled)),
     ];
 
     public static TheoryData<ButtonLook> Looks() => new(Enum.GetValues<ButtonLook>());

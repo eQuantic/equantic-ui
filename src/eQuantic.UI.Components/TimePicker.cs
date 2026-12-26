@@ -159,12 +159,10 @@ public sealed class TimePicker : StatefulComponent
                 Background = picked ? theme.Colors(Variant.Primary).Subtle
                     : highlighted ? theme.SurfaceSubtle : null,
                 Hover = picked ? null : new StyleDiff { Background = theme.SurfaceSubtle },
-            }, row), () => Pick(slot))
-            {
+            }, row), () => Pick(slot),
                 // One of a list, PICKED — the same word a Select's rows use, because this is one.
-                Role = PressableRole.Option,
-                Selected = picked,
-            });
+                role: PressableRole.Option,
+                selected: picked));
         }
 
         var panel = new Box(new BoxStyle
@@ -182,13 +180,11 @@ public sealed class TimePicker : StatefulComponent
 
         VisualNode picker = new Anchored(
             // Disabled, still the combobox, saying so, as the Select's field is.
-            new Pressable(box, Disabled ? null : Toggle)
-            {
-                Disabled = Disabled,
+            new Pressable(box, Disabled ? null : Toggle,
+                disabled: Disabled,
                 // Its semantic label names it, or else its drawn title through its part, or else the SDK's word (#2061).
-                Label = named ? SemanticLabel : title is null ? SdkStrings.ChooseTime : null,
-                Expanded = _open && !Disabled,
-            },
+                label: named ? SemanticLabel : title is null ? SdkStrings.ChooseTime : null,
+                expanded: _open && !Disabled),
             panel,
             open: open,
             onDismiss: Close,

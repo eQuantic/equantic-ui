@@ -494,7 +494,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'control-states-disabled-simulated': still(
       new Simulated(
         2 | 4,
-        new Pressable(controlStates().child, () => {}, { disabled: true }),
+        new Pressable(controlStates().child, () => {}, null, null, true),
       ),
     ),
     'nested-control-simulated': still(new Simulated(2 | 4, nestedControlStates())),
@@ -733,15 +733,13 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       ),
     ),
     'pressable-with-an-empty-label-around-a-button': still(
-      new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {}, { label: '' }),
+      new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {}, ''),
     ),
     'pressable-around-a-link': still(
-      new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, { label: 'Help' }),
+      new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, 'Help'),
     ),
     'pressable-around-a-pressable-around-a-link': still(
-      new Pressable(new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}), () => {}, {
-        label: 'Open',
-      }),
+      new Pressable(new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}), () => {}, 'Open'),
     ),
     'pressable-around-a-button-in-view': still(
       new Pressable(new InView(new Button(VisualNode.fromString('Save')), () => {}), () => {}),
@@ -757,14 +755,14 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     ),
     'pressable-around-a-full-width-button': still(
       new Pressable(
-        new InView(new Button(VisualNode.fromString('Save'), 'primary', 'medium', null, null, null, { expand: true }), () => {}),
+        new InView(new Button(VisualNode.fromString('Save'), 'primary', 'medium', null, null, null, false, true), () => {}),
         () => {},
       ),
     ),
     'pressable-around-a-button-that-fills-in-one-arm': still(
       new Pressable(
         new AdaptiveNode(
-          new Button(VisualNode.fromString('Save'), 'primary', 'medium', null, null, null, { expand: true }),
+          new Button(VisualNode.fromString('Save'), 'primary', 'medium', null, null, null, false, true),
           new Button(VisualNode.fromString('Save')),
         ),
         () => {},
@@ -777,57 +775,50 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       ),
     ),
     'pressable-disabled-around-a-button': still(
-      new Pressable(new Button(VisualNode.fromString('Save')), () => {}, { disabled: true }),
+      new Pressable(new Button(VisualNode.fromString('Save')), () => {}, null, null, true),
     ),
     'pressable-around-a-box-around-a-button': still(
       new Pressable(new Box(new BoxStyle({ padding: EdgeInsets.all(8) }), new Button(VisualNode.fromString('Save'))), () => {}),
     ),
     'pressable-around-a-yielded-checkbox': still(
       new Pressable(
-        new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, { role: 'checkbox' }),
-        () => {},
-        { label: 'Open' },
-      ),
+        new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, null, null, false, null, 'checkbox'),
+        () => {}, 'Open'),
     ),
     'pressable-that-takes-no-keyboard-around-a-button': still(
-      new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {}, {
-        label: 'Open',
-        canRequestFocus: false,
-      }),
+      new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {}, 'Open', null, false, null, 'button', false),
     ),
     'pressable-around-a-disabled-yielded-pressable': still(
       new Pressable(
-        new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, { disabled: true }),
-        () => {},
-        { label: 'Open' },
-      ),
+        new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, null, null, true),
+        () => {}, 'Open'),
     ),
     'selected-pressable-around-a-control': still(
       column(
         8,
-        new Pressable(new Pressable(new Text('Income'), () => {}), () => {}, { selected: true }),
-        new Pressable(new Pressable(new Text('Income'), () => {}, { role: 'checkbox' }), () => {}, { selected: true }),
-        new Pressable(new Pressable(new Text('Income'), () => {}, { role: 'switch' }), () => {}, { selected: true }),
-        new Pressable(new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}), () => {}, { selected: true }),
+        new Pressable(new Pressable(new Text('Income'), () => {}), () => {}, null, true),
+        new Pressable(new Pressable(new Text('Income'), () => {}, null, null, false, null, 'checkbox'), () => {}, null, true),
+        new Pressable(new Pressable(new Text('Income'), () => {}, null, null, false, null, 'switch'), () => {}, null, true),
+        new Pressable(new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}), () => {}, null, true),
       ),
     ),
     'expanded-choices': still(
       column(
         8,
-        new Pressable(new Text('Daily'), () => {}, { role: 'radio', expanded: true }),
-        new Pressable(new Text('Lisbon'), () => {}, { role: 'option', expanded: true }),
-        new Pressable(new Pressable(new Text('Lisbon'), () => {}, { role: 'option' }), () => {}, { expanded: true }),
-        new Pressable(new Pressable(new Text('Income'), () => {}, { role: 'checkbox' }), () => {}, { expanded: true }),
+        new Pressable(new Text('Daily'), () => {}, null, null, false, true, 'radio'),
+        new Pressable(new Text('Lisbon'), () => {}, null, null, false, true, 'option'),
+        new Pressable(new Pressable(new Text('Lisbon'), () => {}, null, null, false, null, 'option'), () => {}, null, null, false, true),
+        new Pressable(new Pressable(new Text('Income'), () => {}, null, null, false, null, 'checkbox'), () => {}, null, null, false, true),
       ),
     ),
     'pressable-around-a-host-around-a-control': still(
       column(
         8,
-        new Pressable(new Group(new Pressable(new Text('Go'), () => {}), { label: 'Trip' }), () => {}, { label: 'Open', selected: true }),
-        new Pressable(new Group(new Pressable(new Text('Go'), () => {})), () => {}, { label: 'Open' }),
-        new Pressable(new LiveRegion(new Pressable(new Text('Go'), () => {})), () => {}, { label: 'Open' }),
-        new Pressable(new Semantics(new Pressable(new Text('Go'), () => {}), { label: 'Trip' }), () => {}, { label: 'Open' }),
-        new Pressable(new Adjustable(new Pressable(new Text('Go'), () => {}, { role: 'radio' }), () => {}, null, 'radiogroup'), () => {}, { label: 'Open' }),
+        new Pressable(new Group(new Pressable(new Text('Go'), () => {}), { label: 'Trip' }), () => {}, 'Open', true),
+        new Pressable(new Group(new Pressable(new Text('Go'), () => {})), () => {}, 'Open'),
+        new Pressable(new LiveRegion(new Pressable(new Text('Go'), () => {})), () => {}, 'Open'),
+        new Pressable(new Semantics(new Pressable(new Text('Go'), () => {}), { label: 'Trip' }), () => {}, 'Open'),
+        new Pressable(new Adjustable(new Pressable(new Text('Go'), () => {}, null, null, false, null, 'radio'), () => {}, null, 'radiogroup'), () => {}, 'Open'),
       ),
     ),
     'pressable-around-a-field': still(
@@ -854,9 +845,9 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'names-with-no-words': still(
       column(
         8,
-        new Pressable(new Text('Income'), () => {}, { label: '' }),
-        new Pressable(new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, { label: '' }), () => {}, { label: 'Open' }),
-        new Link('/help', new Text('Help'), { label: '' }),
+        new Pressable(new Text('Income'), () => {}, ''),
+        new Pressable(new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, ''), () => {}, 'Open'),
+        new Link('/help', new Text('Help'), ''),
         new Icon(IconGlyph.fromIcons('info'), null, null, ''),
         new Drawing(
           new VectorDrawing(0, 0, 10, 10, [new VectorShape('M0 0 L10 0 L0 10 Z', VectorPaint.solid({ r: 17, g: 24, b: 39, a: 255 }))]),
@@ -1254,7 +1245,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'checkbox-named-by-the-part-beside-it': still(
       line(
         false,
-        new Pressable(new Box(new BoxStyle({ width: 22, height: 22 })), () => {}, { role: 'checkbox', selected: true }),
+        new Pressable(new Box(new BoxStyle({ width: 22, height: 22 })), () => {}, null, true, false, null, 'checkbox'),
         new LabelPart(new Text('I accept', 'bodyM', photonTheme.textPrimary)),
       ),
     ),

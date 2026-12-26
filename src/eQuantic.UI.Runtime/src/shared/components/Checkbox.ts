@@ -12,7 +12,7 @@ export class Checkbox extends StatelessComponent {
     declare indeterminate: boolean;
     declare style: any;
 
-    constructor(checked?: any, onChanged: any = null, title: any = null, style: any = null, props?: any) {
+    constructor(checked?: any, onChanged: any = null, title: any = null, style: any = null, disabled: any = false, label: any = null, error: any = false, indeterminate: any = false, props?: any) {
         super();
         if (this.checked === undefined) this.checked = false;
         if (this.disabled === undefined) this.disabled = false;
@@ -22,6 +22,10 @@ export class Checkbox extends StatelessComponent {
         this.onChanged = onChanged;
         this.title = title;
         this.style = style;
+        this.disabled = disabled;
+        this.label = label;
+        this.error = error;
+        this.indeterminate = indeterminate;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -43,7 +47,8 @@ export class Checkbox extends StatelessComponent {
             row.add(new LabelPart(title));
             content = new Box(new BoxStyle({ foreground: this.disabled ? theme.textMuted : theme.textPrimary, content: new ContentStyle({ role: 'bodyM', maxLines: 2 }) }), row);
         }
-        return new Pressable(content, this.disabled ? null : this.onChanged, { disabled: this.disabled, role: 'checkbox', selected: this.checked, mixed: this.indeterminate, label: this.label });
+        let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; let $n5: any; 
+        return new Pressable(($n0 = content, $n1 = this.disabled ? null : this.onChanged, $n2 = this.disabled, $n3 = this.checked, $n4 = this.indeterminate, $n5 = this.label, $n0), $n1, $n5, $n3, $n2, null, 'checkbox', true, $n4);
     }
 }
 

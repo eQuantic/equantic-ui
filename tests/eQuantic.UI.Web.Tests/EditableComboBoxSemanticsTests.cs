@@ -15,8 +15,8 @@ public class EditableComboBoxSemanticsTests
     private static VisualNode GoTo(bool open, Action<string>? typed = null)
     {
         var list = new Column(gap: 0);
-        list.Add(new Pressable(new Text("Alpha", TypeRole.BodyM), () => { }) { Role = PressableRole.Option });
-        list.Add(new Pressable(new Text("Beta", TypeRole.BodyM), () => { }) { Role = PressableRole.Option });
+        list.Add(new Pressable(new Text("Alpha", TypeRole.BodyM), () => { }, role: PressableRole.Option));
+        list.Add(new Pressable(new Text("Beta", TypeRole.BodyM), () => { }, role: PressableRole.Option));
         return new Anchored(new TextEntry("al", typed ?? (_ => { }), label: "Go to"), list,
             open: open,
             panelRole: AnchorPanelRole.Listbox,

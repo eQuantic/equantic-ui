@@ -30,7 +30,7 @@ export class Drawer extends StatelessComponent {
         let slot = ModalTheme.merge(theme.modal, this.style);
         if (!this.open && !context.inFlow) return new Box();
         let layer = new Stack();
-        layer.add(new Pressable(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: theme.scrim })), this.onDismiss, { label: SdkStrings.dismiss }));
+        layer.add(new Pressable(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: theme.scrim })), this.onDismiss, SdkStrings.dismiss));
         let panel = new Box(new BoxStyle({ width: this.width, height: context.inFlow ? undefined : SizeValue.fill, background: theme.surface, elevation: slot?.drawerElevation ?? 3, padding: slot?.drawerPadding ?? EdgeInsets.all(16) }), this.content);
         if (context.inFlow) return panel;
         layer.add(this.edge === 'start' ? new Positioned(new Presence(panel), 0, null, 0, 0) : new Positioned(new Presence(panel), 0, 0, 0));

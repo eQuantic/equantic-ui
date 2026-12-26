@@ -144,10 +144,8 @@ public class APressableThatLentItselfIsOneStopTests
     public void APressableWithNoPressOfItsOwn_IsTheStopOfTheButtonItHolds()
     {
         var pressed = new List<string>();
-        var named = new Pressable(new IconButton(new Icon(Icons.Info), "Info", onPressed: () => pressed.Add("button")), null)
-        {
-            Label = "Help",
-        };
+        var named = new Pressable(new IconButton(new Icon(Icons.Info), "Info", onPressed: () => pressed.Add("button")), null,
+            label: "Help");
         var host = new PhotonHost(named, Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
 
@@ -174,11 +172,9 @@ public class APressableThatLentItselfIsOneStopTests
         var pressed = new List<string>();
         VisualNode Tree()
         {
-            var control = new Pressable(new Box(new BoxStyle { Width = 40, Height = 40 }), () => pressed.Add("control"))
-            {
-                CanRequestFocus = false,
-            };
-            var around = new Pressable(control, wrapperPresses ? () => pressed.Add("wrapper") : null) { Label = "Help" };
+            var control = new Pressable(new Box(new BoxStyle { Width = 40, Height = 40 }), () => pressed.Add("control"),
+                canRequestFocus: false);
+            var around = new Pressable(control, wrapperPresses ? () => pressed.Add("wrapper") : null, label: "Help");
             return twice ? new Pressable(around, () => pressed.Add("outer")) : around;
         }
 
@@ -207,12 +203,10 @@ public class APressableThatLentItselfIsOneStopTests
         var pressed = new List<string>();
         VisualNode Tree()
         {
-            var control = new Pressable(new Box(new BoxStyle { Width = 40, Height = 40 }), () => pressed.Add("control"))
-            {
-                CanRequestFocus = controlTakesIt,
-            };
-            var between = new Pressable(control, () => pressed.Add("between")) { CanRequestFocus = false };
-            return new Pressable(between, () => pressed.Add("outer")) { Label = "Help" };
+            var control = new Pressable(new Box(new BoxStyle { Width = 40, Height = 40 }), () => pressed.Add("control"),
+                canRequestFocus: controlTakesIt);
+            var between = new Pressable(control, () => pressed.Add("between"), canRequestFocus: false);
+            return new Pressable(between, () => pressed.Add("outer"), label: "Help");
         }
 
         var host = new PhotonHost(Tree(), Theme, TestSettings.Light, 800, 600);
@@ -238,13 +232,11 @@ public class APressableThatLentItselfIsOneStopTests
         var pressed = new List<string>();
         VisualNode Tree()
         {
-            var button = new Pressable(new Box(new BoxStyle { Width = 60, Height = 60 }), () => pressed.Add("button")) { Label = "Help" };
+            var button = new Pressable(new Box(new BoxStyle { Width = 60, Height = 60 }), () => pressed.Add("button"), label: "Help");
             var row = new Row(gap: 20);
             row.Add(new Button("Before", onPressed: () => { }));
-            row.Add(new Pressable(new Box(new BoxStyle { Padding = EdgeInsets.All(70) }, button), () => pressed.Add("card"))
-            {
-                CanRequestFocus = false,
-            });
+            row.Add(new Pressable(new Box(new BoxStyle { Padding = EdgeInsets.All(70) }, button), () => pressed.Add("card"),
+                canRequestFocus: false));
             row.Add(new Button("After", onPressed: () => { }));
             return row;
         }
@@ -289,11 +281,9 @@ public class APressableThatLentItselfIsOneStopTests
     public void AWrapperThatMayNotTakeTheKeyboard_LeavesItToAButtonWithNoPressOfItsOwn()
     {
         var pressed = new List<string>();
-        var button = new Pressable(new Box(new BoxStyle { Width = 60, Height = 60 }), null) { Label = "Help" };
-        var card = new Pressable(new Box(new BoxStyle { Padding = EdgeInsets.All(70) }, button), () => pressed.Add("card"))
-        {
-            CanRequestFocus = false,
-        };
+        var button = new Pressable(new Box(new BoxStyle { Width = 60, Height = 60 }), null, label: "Help");
+        var card = new Pressable(new Box(new BoxStyle { Padding = EdgeInsets.All(70) }, button), () => pressed.Add("card"),
+            canRequestFocus: false);
         var host = new PhotonHost(card, Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         var drawn = host.LastFrame!.HitRegions.Single(region => region.Node == card).Drawn;
@@ -318,12 +308,12 @@ public class APressableThatLentItselfIsOneStopTests
     public void ThePaddingOfAWrapperInBetween_AsksTheOneAroundItToo(bool betweenPresses)
     {
         var pressed = new List<string>();
-        var button = new Pressable(new Box(new BoxStyle { Width = 60, Height = 60 }), () => pressed.Add("button")) { Label = "Help" };
+        var button = new Pressable(new Box(new BoxStyle { Width = 60, Height = 60 }), () => pressed.Add("button"), label: "Help");
         var between = new Pressable(new Box(new BoxStyle { Padding = EdgeInsets.All(70) }, button),
             betweenPresses ? () => pressed.Add("between") : null);
         var row = new Row(gap: 20);
         row.Add(new Button("Before", onPressed: () => { }));
-        row.Add(new Pressable(between, () => pressed.Add("outer")) { CanRequestFocus = false });
+        row.Add(new Pressable(between, () => pressed.Add("outer"), canRequestFocus: false));
         var host = new PhotonHost(row, Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         host.FocusNext().Should().BeTrue();
@@ -349,8 +339,8 @@ public class APressableThatLentItselfIsOneStopTests
     {
         var pressed = new List<string>();
         var button = new Pressable(new Box(new BoxStyle { Width = 40, Height = 40 }), () => pressed.Add("button"));
-        var between = new Pressable(button, () => pressed.Add("between")) { CanRequestFocus = false };
-        var host = new PhotonHost(new Pressable(between, () => pressed.Add("outer")) { Label = "Help" }, Theme, TestSettings.Light, 800, 600);
+        var between = new Pressable(button, () => pressed.Add("between"), canRequestFocus: false);
+        var host = new PhotonHost(new Pressable(between, () => pressed.Add("outer"), label: "Help"), Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
 
         host.FocusNext().Should().BeTrue();
@@ -364,10 +354,8 @@ public class APressableThatLentItselfIsOneStopTests
     public void APointerOnTheWrapperOfAControlThatMayNotTakeTheKeyboard_LeavesTheFocusWhereItIs()
     {
         var pressed = new List<string>();
-        var control = new Pressable(new Box(new BoxStyle { Width = 60, Height = 60 }), () => pressed.Add("control"))
-        {
-            CanRequestFocus = false,
-        };
+        var control = new Pressable(new Box(new BoxStyle { Width = 60, Height = 60 }), () => pressed.Add("control"),
+            canRequestFocus: false);
         var card = new Pressable(new Box(new BoxStyle { Padding = EdgeInsets.All(70) }, control), () => pressed.Add("card"));
         var row = new Row(gap: 20);
         row.Add(new Button("Before", onPressed: () => { }));
@@ -411,8 +399,8 @@ public class APressableThatLentItselfIsOneStopTests
         var pressed = new List<string>();
         var shared = new Pressable(new Box(new BoxStyle { Width = 40, Height = 40 }), () => pressed.Add("control"));
         var row = new Row(gap: 20);
-        row.Add(new Pressable(shared, () => pressed.Add("first")) { Label = "First" });
-        row.Add(new Pressable(shared, () => pressed.Add("second")) { Label = "Second" });
+        row.Add(new Pressable(shared, () => pressed.Add("first"), label: "First"));
+        row.Add(new Pressable(shared, () => pressed.Add("second"), label: "Second"));
         var host = new PhotonHost(row, Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         var second = host.Semantics().Single(node => node.Label == "Second").Bounds;

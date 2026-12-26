@@ -27,13 +27,11 @@ public class SheetSurfaceOffersTests
             foreach (var name in new[] { "SUM", "SUMIF" })
             {
                 list.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fixed(120), Height = SizeValue.Fixed(24) },
-                    new Text(name, TypeRole.BodyM)), () => picked.Add(name))
-                {
-                    Role = PressableRole.Option,
-                    Label = name,
-                    Selected = name == "SUM",
-                    CanRequestFocus = false,
-                });
+                    new Text(name, TypeRole.BodyM)), () => picked.Add(name),
+                    role: PressableRole.Option,
+                    label: name,
+                    selected: name == "SUM",
+                    canRequestFocus: false));
             }
             var note = new Box(new BoxStyle { Width = SizeValue.Fixed(160), Height = SizeValue.Fixed(24) },
                 new Text("SUM(number1, ...)", TypeRole.BodyM));
@@ -153,13 +151,11 @@ public class SheetSurfaceOffersTests
             var list = new Column(gap: 0);
             for (var i = 0; i < Names.Length; i++)
             {
-                list.Add(new Pressable(new Text(Names[i], TypeRole.BodyM), () => { })
-                {
-                    Role = PressableRole.Option,
-                    Label = Names[i],
-                    Selected = i == _active,
-                    CanRequestFocus = false,
-                });
+                list.Add(new Pressable(new Text(Names[i], TypeRole.BodyM), () => { },
+                    role: PressableRole.Option,
+                    label: Names[i],
+                    selected: i == _active,
+                    canRequestFocus: false));
             }
             var field = new CodeSurface(new Box(new BoxStyle { Width = SizeValue.Fixed(240), Height = SizeValue.Fixed(28) }), _entry)
             {

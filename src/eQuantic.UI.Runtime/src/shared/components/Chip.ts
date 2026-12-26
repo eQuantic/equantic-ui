@@ -13,11 +13,11 @@ export class Chip extends StatelessComponent {
     declare variant: $VariantValue;
     declare style: any;
 
-    constructor(child?: any, kind: any = 'filter', selected: any = false, onPressed: any = null, onRemove: any = null, avatar: any = null, style: any = null, props?: any) {
+    constructor(child?: any, kind: any = 'filter', selected: any = false, onPressed: any = null, onRemove: any = null, avatar: any = null, style: any = null, variant: any = 'secondary', props?: any) {
         super();
         if (this.kind === undefined) this.kind = 'filter';
         if (this.selected === undefined) this.selected = false;
-        if (this.variant === undefined) this.variant = 'secondary';
+        if (this.variant === undefined) this.variant = 'primary';
         this.child = child;
         this.avatar = avatar;
         this.kind = kind;
@@ -25,6 +25,7 @@ export class Chip extends StatelessComponent {
         this.onPressed = onPressed;
         this.onRemove = onRemove;
         this.style = style;
+        this.variant = variant;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -46,12 +47,12 @@ export class Chip extends StatelessComponent {
         } }
         content.add(this.child);
         if (this.kind === 'input' && this.onRemove != null) {
-            content.add(new Pressable(new Icon(IconGlyph.fromIcons('close'), slot?.removeIconSize ?? 20, theme.textMuted), this.onRemove, { label: SdkStrings.remove }));
+            content.add(new Pressable(new Icon(IconGlyph.fromIcons('close'), slot?.removeIconSize ?? 20, theme.textMuted), this.onRemove, SdkStrings.remove));
         }
         let hoverFill = this.kind === 'filter' && this.onPressed != null ? this.selected ? primary.subtle.midpointWith(primary.base) : quietFill : null;
         let pressedFill = this.kind === 'filter' && this.onPressed != null ? this.selected ? primary.pressed.withOpacity(slot?.pressOpacity ?? Math.fround(0.24)) : quietFill : null;
         let box = new Box(new BoxStyle({ height: ControlMetrics$height(context, 'small', (slot?.controls ?? null)), padding: EdgeInsets.symmetric(slot?.paddingX ?? 12, 0), background: fill, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('full')), borderWidth: this.kind === 'filter' ? this.selected ? slot?.selectedBorderWidth ?? 1 : slot?.outlineWidth ?? 1 : 0, borderColor: this.selected ? primary.base : slot?.outlineColor ?? theme.borderStrong, foreground: textColor, content: look, hover: hoverFill == null ? null : new StyleDiff({ background: hoverFill }), pressed: pressedFill == null ? null : new StyleDiff({ background: pressedFill }) }), content);
-        return this.kind === 'filter' && this.onPressed != null ? new Pressable(box, this.onPressed, { selected: this.selected }) : box;
+        return this.kind === 'filter' && this.onPressed != null ? new Pressable(box, this.onPressed, null, this.selected) : box;
     }
 }
 

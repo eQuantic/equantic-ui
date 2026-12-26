@@ -252,8 +252,8 @@ public class ASecondPressEndsWhatTheFirstArmedTests
             Width = 200, Height = 100, Background = Theme.Surface,
             Pressed = new StyleDiff { Background = Theme.Colors(Variant.Primary).Pressed },
         };
-        var row = new Pressable(new Box(look), () => { }) { CanRequestFocus = false };
-        var host = Open(row, new Pressable(Filled(200, 100), () => { }) { Disabled = true });
+        var row = new Pressable(new Box(look), () => { }, canRequestFocus: false);
+        var host = Open(row, new Pressable(Filled(200, 100), () => { }, disabled: true));
         var before = Shown(host, 16);
         host.PressDown(100, 50);
         Shown(host, 32).Should().NotEqual(before, "the row is drawn pressed");
@@ -275,7 +275,7 @@ public class ASecondPressEndsWhatTheFirstArmedTests
         VisualNode edited = inCode
             ? new CodeEditor("one two three", "csharp") { ShowLineNumbers = false, Height = SizeValue.Fixed(100) }
             : new Box(new BoxStyle { Width = 200, Height = 100 }, new TextInput("hello world", _ => { }));
-        var host = Open(edited, new Pressable(Filled(200, 100), () => { }) { Disabled = true });
+        var host = Open(edited, new Pressable(Filled(200, 100), () => { }, disabled: true));
         var frame = host.RenderFrame(new DisplayListBuilder(), 16);
         var at = inCode ? frame.CodeRegions.Single().Bounds : frame.TextRegions.Single().Bounds;
         host.PressDown(at.X + 20, at.Y + 10);

@@ -130,7 +130,7 @@ public class ControlStateNativeTests
         public void Start() => SetState(() => Busy = true);
 
         public override VisualNode Build(ComponentContext context) =>
-            new Pressable(Surface(focus: new StyleDiff { Opacity = 0.5f }), () => { }) { Disabled = Busy };
+            new Pressable(Surface(focus: new StyleDiff { Opacity = 0.5f }), () => { }, disabled: Busy);
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public class ControlStateNativeTests
         public void Disable() => SetState(() => Off = true);
 
         public override VisualNode Build(ComponentContext context) =>
-            new Pressable(Surface(pressed: new StyleDiff { Background = PressedFill }), () => { }) { Disabled = Off };
+            new Pressable(Surface(pressed: new StyleDiff { Background = PressedFill }), () => { }, disabled: Off);
     }
 
     private static bool Paints(DisplayList list, ColorToken token) =>
@@ -199,8 +199,8 @@ public class ControlStateNativeTests
         var host = Host(new Simulated(SimulatedState.Pressed | SimulatedState.Focused,
             new Pressable(Surface(
                 focus: new StyleDiff { Opacity = 0.5f },
-                pressed: new StyleDiff { Transform = Transform2D.Scale(0.5f), Background = PressedFill }), () => { })
-            { Disabled = true }));
+                pressed: new StyleDiff { Transform = Transform2D.Scale(0.5f), Background = PressedFill }), () => { },
+                disabled: true)));
         var frame = Frame(host);
 
         Paints(frame, PressedFill).Should().BeFalse("the web writes no pressed rule for a disabled control's boxes");
@@ -217,7 +217,8 @@ public class ControlStateNativeTests
     {
         var row = new Row(gap: 0)
         {
-            new Pressable(Surface(pressed: new StyleDiff { Transform = Transform2D.Scale(0.5f) }), () => { }) { Disabled = true },
+            new Pressable(Surface(pressed: new StyleDiff { Transform = Transform2D.Scale(0.5f) }), () => { },
+                disabled: true),
             Surface(pressed: new StyleDiff { Transform = Transform2D.Scale(0.5f) }),
         };
         var host = Host(new Pressable(row, () => { }), width: 80);

@@ -136,7 +136,7 @@ public class ALinksTapIsAPressTests
     {
         var recognizer = new AcrossRecognizer();
         var (host, followed) = Open(Detecting(recognizer,
-            new Link("/orders", new Pressable(Filled(60), () => { }) { Disabled = true })));
+            new Link("/orders", new Pressable(Filled(60), () => { }, disabled: true))));
 
         Drag(host, PointerKind.Touch, (40, 30), (42, 30));
 

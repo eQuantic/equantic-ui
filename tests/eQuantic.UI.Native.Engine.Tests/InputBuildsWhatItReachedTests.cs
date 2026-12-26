@@ -41,7 +41,7 @@ public class InputBuildsWhatItReachedTests
         public override VisualNode Build(ComponentContext context)
         {
             builds.Add(Name);
-            return new Pressable(new Text($"{Name}: {_presses}", TypeRole.BodyM), Bump) { Label = Name };
+            return new Pressable(new Text($"{Name}: {_presses}", TypeRole.BodyM), Bump, label: Name);
         }
     }
 

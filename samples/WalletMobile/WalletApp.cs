@@ -196,7 +196,7 @@ public sealed class WalletApp : StatefulComponent
             CornerRadius = new CornerRadii(Radius.Md),
         }, row);
 
-        return new Pressable(box, null) { Label = label };
+        return new Pressable(box, null, label: label);
     }
 
     /// <summary>A grouped card of ledger rows, hairline-separated — the iOS list idiom.</summary>
@@ -466,10 +466,8 @@ public sealed class WalletApp : StatefulComponent
         body.Add(new TextInput("R$ 640,00", null, "Amount"));
         body.Add(amounts);
         body.Add(new Banner(Variant.Info, "Instant transfers settle in up to 10 seconds."));
-        body.Add(new Button("Confirm R$ 640,00", Variant.Primary, SizeVariant.XLarge, leading: new Icon(Icons.Check))
-        {
-            Expand = true,
-        });
+        body.Add(new Button("Confirm R$ 640,00", Variant.Primary, SizeVariant.XLarge, leading: new Icon(Icons.Check),
+            expand: true));
 
         var sheet = new Column(gap: Space.S4) { Width = SizeValue.Fill };
         sheet.Add(new Text("Repeat this transfer", TypeRole.Title, theme.TextPrimary, maxLines: 1));
@@ -546,11 +544,9 @@ public sealed class WalletApp : StatefulComponent
         var appearance = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
         appearance.Add(new Flexible(new Text("Theme", TypeRole.BodyM, theme.TextPrimary, maxLines: 1), 1));
         appearance.Add(new SegmentedControl(["Light", "Dark"], _theme,
-            i => SetState(() => _theme = i))
-        {
-            Size = SizeVariant.Small,
-            Stretch = false,
-        });
+            i => SetState(() => _theme = i),
+            size: SizeVariant.Small,
+            stretch: false));
 
         var content = new Column(gap: Space.S5) { Width = SizeValue.Fill };
         content.Add(new Text("Settings", TypeRole.Heading, theme.TextPrimary, maxLines: 1));
@@ -570,7 +566,7 @@ public sealed class WalletApp : StatefulComponent
             Width = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S4),
         }, appearance))));
-        content.Add(new Button("Sign out", Variant.Outline) { Expand = true });
+        content.Add(new Button("Sign out", Variant.Outline, expand: true));
 
         return new SafeArea(new ScrollView(new Box(new BoxStyle
         {
@@ -664,7 +660,7 @@ public sealed class WalletApp : StatefulComponent
         content.Add(new Text("RECENT", TypeRole.Caption, theme.TextMuted, maxLines: 1));
         content.Add(people);
         content.Add(new Spacer(1));
-        content.Add(new Button("Continue", Variant.Primary, SizeVariant.XLarge) { Expand = true });
+        content.Add(new Button("Continue", Variant.Primary, SizeVariant.XLarge, expand: true));
 
         return new SafeArea(new Box(new BoxStyle
         {

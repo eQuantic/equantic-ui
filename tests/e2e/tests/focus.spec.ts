@@ -737,9 +737,8 @@ test('a wrapper that takes no keyboard leaves it to the button it holds, by Tab 
       build() {
         const row = new Row(20);
         row.add(button('Before'));
-        row.add(new Pressable(new Box(new BoxStyle({ padding: EdgeInsets.all(30) }), button('Help')), () => heard.push('card'), {
-          canRequestFocus: false,
-        }));
+        row.add(new Pressable(new Box(new BoxStyle({ padding: EdgeInsets.all(30) }), button('Help')), () => heard.push('card'),
+          null, null, false, null, 'button', false));
         row.add(button('After'));
         return row;
       }
@@ -786,12 +785,12 @@ test('a press inside a row, or on the padding of a wrapper in between, leaves th
         item.add(button('Pin'));
         const row = new Row(20);
         row.add(button('Before'));
-        row.add(new Pressable(item, () => heard.push('item'), { role: 'menuItem', canRequestFocus: false }));
+        row.add(new Pressable(item, () => heard.push('item'), null, null, false, null, 'menuItem', false));
         row.add(
           new Pressable(
             new Pressable(new Box(new BoxStyle({ padding: EdgeInsets.all(30) }), button('Help')), () => heard.push('between')),
             () => heard.push('outer'),
-            { canRequestFocus: false },
+            null, null, false, null, 'button', false,
           ),
         );
         return row;

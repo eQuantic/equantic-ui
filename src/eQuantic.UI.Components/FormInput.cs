@@ -150,10 +150,8 @@ public sealed class FormSubmit : StatelessComponent
     public ButtonTheme? Style { get; init; }
 
     public override VisualNode Build(ComponentContext context) =>
-        new Button(Child, Variant, Size, style: Style)
+        new Button(Child, Variant, Size, style: Style, loading: Form.Submitting, expand: Wide)
         {
-            Loading = Form.Submitting,
-            Expand = Wide,
             OnPressed = () => _ = Form.SubmitAsync(OnSubmit),
         };
 }

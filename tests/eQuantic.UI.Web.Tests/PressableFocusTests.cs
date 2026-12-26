@@ -30,7 +30,7 @@ public class PressableFocusTests
     [Fact]
     public void APressableThatMayNotTakeTheKeyboard_LeavesTheTabOrder()
     {
-        var bold = ButtonOf(new Pressable(new Text("Bold", TypeRole.Label), () => { }) { CanRequestFocus = false });
+        var bold = ButtonOf(new Pressable(new Text("Bold", TypeRole.Label), () => { }, canRequestFocus: false));
 
         bold.Attributes["tabindex"].Should().Be("-1");
     }

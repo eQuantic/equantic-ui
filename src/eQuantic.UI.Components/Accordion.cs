@@ -97,11 +97,9 @@ public sealed class Accordion : StatefulComponent
                 Width = SizeValue.Fill,
                 Padding = EdgeInsets.Symmetric(paddingX, 0),
                 Hover = new StyleDiff { Background = slot?.QuietFill ?? theme.SurfaceSubtle },
-            }, header), () => Toggle(index))
-            {
+            }, header), () => Toggle(index),
                 // The chevron is paint; this is the answer a screen reader gets.
-                Expanded = open,
-            });
+                expanded: open));
 
             if (open && item.Content is { } content)
             {

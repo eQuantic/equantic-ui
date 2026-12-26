@@ -51,7 +51,7 @@ public sealed class CrossingGivenPage : StatefulComponent, IServerPrefetch
         CrossingRates.Current = 1;
         page.Add(new Text($"line {_line.Total} {tripled}", TypeRole.BodyM));
         page.Add(new Text($"profile {_profile.Said()}", TypeRole.BodyM));
-        page.Add(new Pressable(new Text(_made?.Said() ?? "none", TypeRole.BodyM)) { OnPressed = Click });
+        page.Add(new Pressable(new Text(_made?.Said() ?? "none", TypeRole.BodyM), Click));
         return page;
     }
 

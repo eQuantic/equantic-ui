@@ -14,7 +14,7 @@ export class IconButton extends StatelessComponent {
     declare selected: boolean;
     declare selectedIcon: any;
 
-    constructor(icon?: any, label?: any, kind: any = 'standard', size: any = 'medium', onPressed: any = null, style: any = null, selectedIcon: any = null, props?: any) {
+    constructor(icon?: any, label?: any, kind: any = 'standard', size: any = 'medium', onPressed: any = null, style: any = null, selectedIcon: any = null, disabled: any = false, selected: any = false, props?: any) {
         super();
         if (this.kind === undefined) this.kind = 'standard';
         if (this.size === undefined) this.size = 'small';
@@ -27,6 +27,8 @@ export class IconButton extends StatelessComponent {
         this.size = size;
         this.onPressed = onPressed;
         this.style = style;
+        this.disabled = disabled;
+        this.selected = selected;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -52,7 +54,8 @@ export class IconButton extends StatelessComponent {
         let pressedFill = (() => { const $s = this.kind; if ($s === 'filled') return primary.pressed; if ($s === 'tonal') return tonalPress; return quietFill; })();
         let hoverFill = (() => { const $s = this.kind; if ($s === 'filled') return primary.hover; if ($s === 'tonal') return primary.subtle.midpointWith(tonalPress); return quietFill; })();
         let box = new Box(new BoxStyle({ width: side, height: side, background: fill, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('full')), borderWidth: this.kind === 'outline' ? slot?.outlineWidth ?? 1 : 0, borderColor: slot?.outlineColor ?? theme.borderStrong, hover: this.disabled ? null : new StyleDiff({ background: hoverFill }), pressed: this.disabled ? null : new StyleDiff({ background: pressedFill }) }), content);
-        return new Pressable(box, this.disabled ? null : this.onPressed, { disabled: this.disabled, label: this.label, selected: this.selectedIcon == null && !this.selected ? null : this.selected });
+        let $n0: any; let $n1: any; let $n2: any; let $n3: any; let $n4: any; 
+        return new Pressable(($n0 = box, $n1 = this.disabled ? null : this.onPressed, $n2 = this.disabled, $n3 = this.label, $n4 = this.selectedIcon == null && !this.selected ? null : this.selected, $n0), $n1, $n3, $n4, $n2);
     }
 }
 

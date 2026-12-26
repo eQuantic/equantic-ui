@@ -67,18 +67,16 @@ internal static class MenuPanel
             // A disabled item is still a MENU ITEM — perceivable and announced dimmed, exactly
             // like every disabled row in a native menu. A bare Box would make it invisible to
             // assistive tech, which reads as the menu having fewer commands than the screen shows.
-            list.Add(new Pressable(surface, item.Disabled ? null : () => choose(index))
-            {
-                Disabled = item.Disabled,
-                Role = PressableRole.MenuItem,
+            list.Add(new Pressable(surface, item.Disabled ? null : () => choose(index),
+                disabled: item.Disabled,
+                role: PressableRole.MenuItem,
                 // The keyboard stays on the trigger while the menu shows (the arrows walk the items as
                 // its aria-activedescendant), and a press on an item leaves it there too. An item that
                 // took the focus left with its menu in the pass its press ran, so a dialog the item
                 // opened recorded nothing to give the focus back to (#1812).
-                CanRequestFocus = false,
+                canRequestFocus: false,
                 // The content a builder drew carries no text to name the item by, so its label is said.
-                Label = itemBuilder is null ? null : item.Label,
-            });
+                label: itemBuilder is null ? null : item.Label));
         }
 
         return new Box(new BoxStyle

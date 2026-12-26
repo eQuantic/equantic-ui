@@ -264,13 +264,11 @@ internal static class CodeCompletionView
             // Select's list.
             Background = selected ? theme.Colors(Variant.Primary).Subtle : null,
             Hover = selected ? null : new StyleDiff { Background = theme.SurfaceSubtle },
-        }, row), pressed)
-        {
-            Role = PressableRole.Option,
-            Selected = selected,
-            CanRequestFocus = false,
-            Label = item.Detail is { Length: > 0 } whole ? item.Label + ", " + whole : item.Label,
-        };
+        }, row), pressed,
+            role: PressableRole.Option,
+            selected: selected,
+            canRequestFocus: false,
+            label: item.Detail is { Length: > 0 } whole ? item.Label + ", " + whole : item.Label);
     }
 
     /// <summary>How many columns of the code face <paramref name="text"/> takes, counted as the code's
