@@ -339,7 +339,7 @@ public sealed class CodeActions
     /// one it was chosen in.</summary>
     private void Complete(CodeActionOffer chosen) => _completing.Start(TimeSpan.Zero, number =>
         _completing.First<ICodeActionProvider, CodeAction>(number, [chosen.Provider],
-            (provider, cancellation) => provider.ResolveAsync(chosen.Action, cancellation)!, (action, _) =>
+            (provider, cancellation) => provider.ResolveActionAsync(chosen.Action, cancellation)!, (action, _) =>
             {
                 _completing.Over();
                 if (action is not null) Apply(action);

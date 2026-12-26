@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Primitives.NotAServiceAttribute
+eQuantic.UI.Primitives.NotAServiceAttribute.NotAServiceAttribute() -> void

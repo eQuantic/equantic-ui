@@ -1,0 +1,8 @@
+#nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.EnumCompareTo = "$eq.enums.compareTo" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.EnumHasFlag = "$eq.enums.hasFlag" -> string!
+*REMOVED*eQuantic.UI.Compiler.CodeGen.Strategies.Linq.CastStrategy.Convert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> string!
+eQuantic.UI.Compiler.CodeGen.Strategies.Linq.CastStrategy.ConvertIr(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
+*REMOVED*eQuantic.UI.Compiler.CodeGen.Strategies.Linq.OfTypeStrategy.Convert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> string!
+eQuantic.UI.Compiler.CodeGen.Strategies.Linq.OfTypeStrategy.ConvertIr(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
+static eQuantic.UI.Compiler.CodeGen.PatternConverter.TypeCheck(Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax! typeSyntax, Microsoft.CodeAnalysis.ITypeSymbol? input, string! access, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> string!

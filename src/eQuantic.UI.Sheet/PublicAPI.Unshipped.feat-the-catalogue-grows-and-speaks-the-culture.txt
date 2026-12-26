@@ -1,0 +1,14 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Sheet.ISheetCalculator.Dependents(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.CellRef>! changed) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.CellRef>!
+*REMOVED*eQuantic.UI.Sheet.ISheetCalculator.Evaluate(eQuantic.UI.Sheet.CellRef cell, eQuantic.UI.Sheet.SheetDocument! document) -> eQuantic.UI.Sheet.SheetValue
+*REMOVED*eQuantic.UI.Sheet.SheetController.Now.get -> System.Func<System.DateTime>!
+*REMOVED*eQuantic.UI.Sheet.SheetController.Now.set -> void
+eQuantic.UI.Sheet.ISheetCalculator.Recalculate(eQuantic.UI.Sheet.SheetRecalculation! step) -> void
+eQuantic.UI.Sheet.SheetDocument.Now.get -> System.Func<System.DateTime>!
+eQuantic.UI.Sheet.SheetDocument.Now.set -> void
+eQuantic.UI.Sheet.SheetRecalculation
+eQuantic.UI.Sheet.SheetRecalculation.Document.get -> eQuantic.UI.Sheet.SheetDocument!
+eQuantic.UI.Sheet.SheetRecalculation.Hold(eQuantic.UI.Sheet.CellRef cell, eQuantic.UI.Sheet.SheetValue value) -> void
+eQuantic.UI.Sheet.SheetRecalculation.Now.get -> System.DateTime
+eQuantic.UI.Sheet.SheetRecalculation.Owed(eQuantic.UI.Sheet.CellRef cell) -> bool
+eQuantic.UI.Sheet.SheetRecalculation.Written.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.CellRef>!

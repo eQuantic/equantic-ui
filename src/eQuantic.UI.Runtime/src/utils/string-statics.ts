@@ -19,6 +19,7 @@
 import { invariantUpper } from './casing';
 import { formatLocale } from './culture';
 import { exception } from './exceptions';
+import { int32Text, refusedInt32, throwIfNegativeCount } from './guards';
 
 /** `StringComparison`, as its members cross: by name. */
 export type StringComparison =
@@ -54,10 +55,10 @@ export function isStringComparison(comparison: string): comparison is StringComp
   return COMPARISONS.has(comparison);
 }
 
-/** An `ArgumentOutOfRangeException`'s words; .NET writes the actual value on a line of its own. */
-export function outOfRange(parameter: string, message: string, actual?: number): Error {
-  const value = actual === undefined ? '' : `\nActual value was ${actual}.`;
-  return exception('System.ArgumentOutOfRangeException', `${message} (Parameter '${parameter}')${value}`);
+/** An `ArgumentOutOfRangeException`'s words, for the ones .NET hands no actual value. One it hands a value
+ *  is the guards' `refusedInt32`, whose `ActualValue` answers it. */
+export function outOfRange(parameter: string, message: string): Error {
+  return exception('System.ArgumentOutOfRangeException', `${message} (Parameter '${parameter}')`);
 }
 
 /** .NET's text for a start and a length that reach past the end of the text they read. */
@@ -66,12 +67,6 @@ export const INDEX_AND_LENGTH = 'Index and length must refer to a location withi
 /** .NET's text for an index or a range that reaches past the end of what it reads. */
 export const INDEX_AT_MOST_LENGTH =
   'Index was out of range. Must be non-negative and less than or equal to the size of the collection.';
-
-/** `ArgumentOutOfRangeException.ThrowIfNegative`, in .NET's words. */
-export function requireNonNegative(parameter: string, value: number): void {
-  if (value < 0)
-    throw outOfRange(parameter, `${parameter} ('${value}') must be a non-negative value.`, value);
-}
 
 // ---- culture ---------------------------------------------------------------------------------
 
@@ -264,10 +259,10 @@ export function compareRange(
   const fitsA = a == null ? indexA === 0 && lengthA === 0 : fits(a, indexA, lengthA);
   const fitsB = b == null ? indexB === 0 && lengthB === 0 : fits(b, indexB, lengthB);
   if (!fitsA || !fitsB) {
-    requireNonNegative('length1', lengthA);
-    requireNonNegative('length2', lengthB);
-    requireNonNegative('offset1', indexA);
-    requireNonNegative('offset2', indexB);
+    throwIfNegativeCount(lengthA, 'length1');
+    throwIfNegativeCount(lengthB, 'length2');
+    throwIfNegativeCount(indexA, 'offset1');
+    throwIfNegativeCount(indexB, 'offset2');
     throw outOfRange(
       a == null ? 'string1' : 'string2',
       'Offset and length must refer to a position in the string.',
@@ -307,9 +302,9 @@ export function compareRangeBy(
 ): number {
   requireComparison(comparison);
   if (a == null || b == null) return a == null ? (b == null ? 0 : -1) : 1;
-  requireNonNegative('length', length);
-  requireNonNegative('indexA', indexA);
-  requireNonNegative('indexB', indexB);
+  throwIfNegativeCount(length, 'length');
+  throwIfNegativeCount(indexA, 'indexA');
+  throwIfNegativeCount(indexB, 'indexB');
   if (a.length - indexA < 0) throw outOfRange('indexA', INDEX_AT_MOST_LENGTH);
   if (b.length - indexB < 0) throw outOfRange('indexB', INDEX_AT_MOST_LENGTH);
   if (length === 0) return 0;
@@ -343,13 +338,13 @@ export function joinRange(
   count: number,
 ): string {
   if (value == null) throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'value')");
-  requireNonNegative('startIndex', startIndex);
-  requireNonNegative('count', count);
+  throwIfNegativeCount(startIndex, 'startIndex');
+  throwIfNegativeCount(count, 'count');
   if (startIndex > value.length - count) {
-    throw outOfRange(
+    throw refusedInt32(
       'startIndex',
-      `startIndex ('${startIndex}') must be less than or equal to '${value.length - count}'.`,
       startIndex,
+      `startIndex ('${int32Text(startIndex)}') must be less than or equal to '${int32Text(value.length - count)}'.`,
     );
   }
   return value.slice(startIndex, startIndex + count).join(separator ?? '');

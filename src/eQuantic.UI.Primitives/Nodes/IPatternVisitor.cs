@@ -7,6 +7,7 @@ namespace eQuantic.UI.Primitives;
 /// </summary>
 /// <typeparam name="TState">What travels into the visit: the box the pattern paints, say.</typeparam>
 /// <typeparam name="TResult">What comes back: a layer, or <see cref="Nothing"/>.</typeparam>
+[NotAService]
 public interface IPatternVisitor<in TState, out TResult>
 {
     TResult Visit(GridPattern pattern, TState state);

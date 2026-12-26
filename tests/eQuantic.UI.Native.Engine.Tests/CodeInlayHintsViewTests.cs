@@ -26,7 +26,7 @@ public class CodeInlayHintsViewTests : IDisposable
     /// room.</summary>
     private sealed class Scaled : ITextMeasurer
     {
-        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
         {
             var natural = content.Length * style.Size * 0.6f;
             var cut = natural > maxWidth;

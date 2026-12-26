@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Code;
 
 /// <summary>
@@ -5,11 +7,12 @@ namespace eQuantic.UI.Code;
 /// Implemented by the APP over its language service, and handed to the editor as its <c>ActionProviders</c>, or to an
 /// editor of its own through <see cref="CodeActions.Providers"/>.
 /// </summary>
+[NotAService]
 public interface ICodeActionProvider
 {
     /// <summary>
     /// What it offers for <paramref name="request"/>, and nothing when it has nothing. Asked each time the caret rests,
-    /// so what is costly is left for <see cref="ResolveAsync"/>. <paramref name="cancellation"/> is cancelled once the
+    /// so what is costly is left for <see cref="ResolveActionAsync"/>. <paramref name="cancellation"/> is cancelled once the
     /// answer can no longer be used, and an answer that arrives anyway is dropped.
     /// </summary>
     Task<IReadOnlyList<CodeAction>> ActionsAsync(CodeActionRequest request, CancellationToken cancellation);
@@ -19,5 +22,5 @@ public interface ICodeActionProvider
     /// <c>codeAction/resolve</c>. Asked only of an action with no edits and nothing to run. The default has nothing to
     /// add.
     /// </summary>
-    Task<CodeAction> ResolveAsync(CodeAction action, CancellationToken cancellation) => Task.FromResult(action);
+    Task<CodeAction> ResolveActionAsync(CodeAction action, CancellationToken cancellation) => Task.FromResult(action);
 }

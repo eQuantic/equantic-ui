@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Code;
 
 /// <summary>
@@ -5,6 +7,7 @@ namespace eQuantic.UI.Code;
 /// editor asks once the caret has rested on a name, and washes what it answers. An answer that comes after the caret
 /// left the name, or after the text changed, is dropped.
 /// </summary>
+[NotAService]
 public interface ICodeOccurrenceProvider
 {
     /// <summary>

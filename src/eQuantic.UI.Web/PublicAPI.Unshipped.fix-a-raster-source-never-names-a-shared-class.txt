@@ -1,0 +1,4 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Web.GradientSink.Add(string! id, eQuantic.UI.Primitives.VectorPaint paint) -> void
+*REMOVED*static eQuantic.UI.Web.WebRealizer.GradientId(eQuantic.UI.Primitives.VectorGradient run) -> string!
+eQuantic.UI.Web.GradientSink.Add(eQuantic.UI.Primitives.VectorPaint paint) -> string!

@@ -6,6 +6,7 @@
         <TargetFramework>net10.0</TargetFramework>
         <OutputType>Exe</OutputType>
         <ApplicationTitle>eQuantic Studio</ApplicationTitle>
+        <EqBundleId>com.equantic.photondesktop</EqBundleId>
 
         <!-- Published TRIMMED, deliberately: this sample is the repository's proving ground, and a
              shipped app is a published one. Trimming is where the framework's reflection seams show
@@ -31,6 +32,9 @@
         <!-- The field guide (#1558), written once the same way: the dashboard serves it at /field-guide and the Studio's
              gallery draws the same component, an app bar that collapses into its toolbar over sections whose headers pin. -->
         <Compile Include="../DefaultUIDashboard/Screens/FieldGuide.cs" Link="Studio/FieldGuide.cs" />
+        <!-- The samples' ledger (#989), written once the same way: the sheet the dashboard serves at /sheet and the Studio's
+             spreadsheet section draws, its formulas computed on both. -->
+        <Compile Include="../DefaultUIDashboard/Screens/LedgerSheet.cs" Link="Studio/LedgerSheet.cs" />
         <!-- The specimen wall (#2066), written once the same way: the dashboard serves it at /specimen-wall and the Studio's
              gallery draws the same component, a list and then a wall of six hundred plates that builds only the rows in view. -->
         <Compile Include="../DefaultUIDashboard/Screens/SpecimenWall.cs" Link="Studio/SpecimenWall.cs" />

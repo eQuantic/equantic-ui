@@ -210,7 +210,7 @@ public sealed class ModuleBundler : IDisposable
         };
         startInfo.ArgumentList.Add("-e");
         startInfo.ArgumentList.Add(WorkerScript.Value);
-        var worker = Process.Start(startInfo) ?? throw new InvalidOperationException("bun did not start");
+        var worker = BusyProgram.StartedOnceLetGo(() => Process.Start(startInfo)) ?? throw new InvalidOperationException("bun did not start");
         // Standard error drains on its own, so a warning bun prints never fills its pipe and stalls it,
         // and is thrown away as it comes: a worker kept for a served eqc's life would otherwise hold every
         // line it ever printed. A bundle's errors reach eqc in its answer, never on this stream.

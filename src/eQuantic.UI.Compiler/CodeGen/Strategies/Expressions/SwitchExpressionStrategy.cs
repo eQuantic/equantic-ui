@@ -51,7 +51,8 @@ public class SwitchExpressionStrategy : IConversionStrategy
 
                 if (bindings.Count > 0)
                 {
-                    var declare = string.Concat(bindings.Select(b => $"const {b.Name} = {b.Access}; "));
+                    // C# lets the arm and its guard write what a pattern binds, as it does any local.
+                    var declare = string.Concat(bindings.Select(b => $"let {b.Name} = {b.Access}; "));
                     var inner = $"return {armResult};";
                     if (arm.WhenClause != null)
                         inner = $"if ({context.Converter.ConvertExpression(arm.WhenClause.Condition)}) return {armResult};";

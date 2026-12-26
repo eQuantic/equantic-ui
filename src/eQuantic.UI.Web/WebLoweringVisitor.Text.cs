@@ -180,16 +180,12 @@ internal sealed partial class WebLoweringVisitor
         // The inherited axis travels THROUGH, as it does in the client twin: a Spacer inside a
         // sheet inside a Row needs to know which way the row runs, and `null` makes it lower to
         // nothing on the server while the browser renders it. Found in review.
-        if (Lower(sheet.Child, horizontalAxis, LoweringPath.Child) is { } child) element.Children.Add(child);
-
-        // The entry's carets, in the cell text's ink, hidden by the generated sheet until the surface
-        // holds the keyboard; a server never draws a cell being edited, so there are none in practice.
-        var ink = TokenCss.Value(sheet.CaretColor ?? _context.Theme.TextPrimary);
-        foreach (var caret in sheet.Model.Carets)
-            element.Children.Add(CaretMark(caret, ink));
+        var child = Lower(sheet.Child, horizontalAxis, LoweringPath.Child);
 
         // THE DOOR (TS twin: lowerSheetSurface and openTextDoor): the textarea the keyboard types
-        // through, at the model's input bounds, holding the sheet's stop of the Tab order and its name.
+        // through, at the model's input bounds, holding the sheet's stop of the Tab order and its name. It comes
+        // before the grid, as Photon announces the two: a reader meets the field that says where the sheet is, and
+        // takes its keys, before thousands of cells (#1444).
         var at = sheet.Model.InputBounds;
         var door = new Dictionary<string, string>
         {
@@ -214,9 +210,12 @@ internal sealed partial class WebLoweringVisitor
         foreach (var text in (ReadOnlySpan<string>)["beforeinput", "compositionupdate", "compositionend"])
             input.CustomEvents[text] = ClientDispatches;
         element.Children.Add(input);
+        if (child is not null) element.Children.Add(child);
 
-        // What the grid says now (TS twin: lowerSheetSurface, #1081): a visually hidden polite status, which
-        // a reader speaks each time its words change, wherever its focus is.
+        // What the grid says each time it changes (TS twin: lowerSheetSurface, #1081): a visually hidden polite status,
+        // which a reader speaks wherever its focus is. It is drawn empty: the client writes the words when they change
+        // and takes them out once they are said, so a reader who walks the page never finds it (#1444).
+        // It stands before the carets, so its element is the same one while an entry opens and closes.
         element.Children.Add(new RealizedElement("div")
         {
             ClassName = "eq-announcement",
@@ -226,8 +225,14 @@ internal sealed partial class WebLoweringVisitor
                 ["aria-live"] = "polite",
                 ["aria-atomic"] = "true",
             },
-            InnerHtml = sheet.Announcement.Length > 0 ? sheet.Announcement : null,
         });
+
+        // The entry's carets, in the cell text's ink, hidden by the generated sheet until the surface
+        // holds the keyboard; a server never draws a cell being edited, so there are none in practice.
+        var ink = TokenCss.Value(sheet.CaretColor ?? _context.Theme.TextPrimary);
+        foreach (var caret in sheet.Model.Carets)
+            element.Children.Add(CaretMark(caret, ink));
+
         // What the surface OFFERS and EXPLAINS while a formula is typed (TS twin: lowerSheetSurface, #989), lowered as
         // the code surface lowers its own; a server never draws a cell being edited, so there are none in practice.
         LowerOffers(element, door, sheet.Options, sheet.OptionsOrigin, sheet.HighlightedOption, sheet.Notes);
@@ -458,7 +463,8 @@ internal sealed partial class WebLoweringVisitor
         var element = new RealizedElement(text.HeadingLevel > 0 ? $"h{text.HeadingLevel}" : "span")
         {
             ClassName = $"eq-type-{look.Role.ToString().ToLowerInvariant()}",
-            InnerHtml = text.Spans is null ? text.Content : null,
+            // No runs is no rich text, as `PlainContent`, an email and Photon read it: the words are its Content's.
+            InnerHtml = text.Spans is { Count: > 0 } ? null : text.Content,
             Style = new HtmlStyle
             {
                 // A BLOCK, wherever it sits: a Text is never inline in the vocabulary (inline runs
@@ -500,7 +506,7 @@ internal sealed partial class WebLoweringVisitor
 
         // RICH runs: each run flows inline with its own color/mono face; wrapping stays
         // paragraph-level because the children are inline spans.
-        if (text.Spans is { } spans)
+        if (text.Spans is { Count: > 0 } spans)
         {
             foreach (var run in spans)
             {
@@ -517,9 +523,11 @@ internal sealed partial class WebLoweringVisitor
                         FontWeight = run.Weight is { } runWeight ? ((int)runWeight).ToString() : null,
                         FontStyle = run.Italic ? "italic" : null,
                         // SIZE only — no line-height. A run keeps the paragraph's line box, which
-                        // is what makes it a run rather than a line of its own.
+                        // is what makes it a run rather than a line of its own. The size grows as the
+                        // paragraph around it grows (EffectiveTypeStyle.Resolve(run, …) on Photon), so it is
+                        // the paragraph's style at the run's size, written as that style is.
                         FontSize = run.StyleOverride is { } runStyle
-                            ? TokenCss.Px(runStyle.ScaledSize(_context.TypeScale))
+                            ? TokenCss.FontSize((look.StyleOverride ?? _context.Theme.Type(look.Role)).WithSize(runStyle.Size))
                             : null,
                     },
                 };
@@ -532,6 +540,8 @@ internal sealed partial class WebLoweringVisitor
                     if (RenderChannels.Resolve(written, _channels?.LinkPolicy) is { } destination)
                     {
                         runElement.RawAttributes = new Dictionary<string, string> { ["href"] = destination };
+                        // The property is inherited, and a row or a column that paints nothing takes no pointer (#2825).
+                        runElement.Style.PointerEvents = "auto";
                         if (WarmsOnHover(destination)) runElement.RawAttributes["data-prefetch"] = "";
                     }
                 }

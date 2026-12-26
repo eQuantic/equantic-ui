@@ -34,6 +34,13 @@ public static class ParameterSymbolExtensions
         && constructor.ReadDeclarations().Any(
             reference => reference.GetSyntax() is TypeDeclarationSyntax);
 
+    /// <summary>Whether a primary constructor's parameter is state its instance holds under the parameter's name. A
+    /// record's is not: the property it makes of it is another member, and an initializer reads the parameter.</summary>
+    internal static bool IsHeldByItsInstance(this IParameterSymbol parameter, SemanticModel? model) =>
+        parameter.ReadDeclarations().Select(reference => reference.GetSyntax()).OfType<ParameterSyntax>().FirstOrDefault() is { } declared
+        && declared.Parent?.Parent is TypeDeclarationSyntax type and not RecordDeclarationSyntax
+        && type.HoldsParameter(declared, model);
+
     /// <summary>A parameter or local that really IS in scope — a plain callable, emitted verbatim.</summary>
     public static bool IsInScopeBinding(this ISymbol? symbol) =>
         symbol is IParameterSymbol or ILocalSymbol && !symbol.IsPrimaryConstructorParameter();

@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class TrueFunction
 {
     public static FormulaFunction Create() =>
-        new("TRUE", [], Evaluate, FormulaCategory.Logic);
+        new("TRUE", [], Evaluate, FormulaCategory.Logic)
+        {
+            LocalName = () => FormulaNames.TRUE,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         return SheetValue.FromBoolean(true);
     }

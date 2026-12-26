@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Code;
 
 /// <summary>
@@ -6,6 +8,7 @@ namespace eQuantic.UI.Code;
 /// and again after it is edited, and what it answers is drawn over the grammar's colours, which every place it says
 /// nothing about keeps.
 /// </summary>
+[NotAService]
 public interface ICodeSemanticTokenProvider
 {
     /// <summary>

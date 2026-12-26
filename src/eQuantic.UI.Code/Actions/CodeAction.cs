@@ -19,7 +19,7 @@ public sealed record CodeAction(string Title)
     /// <summary>
     /// What it writes, by document. Those of the editor's are one undo step, and those of others go to the app
     /// (<see cref="CodeEditorController.EditRequested"/>). A provider may leave them for
-    /// <see cref="ICodeActionProvider.ResolveAsync"/>, which is asked when the action is chosen.
+    /// <see cref="ICodeActionProvider.ResolveActionAsync"/>, which is asked when the action is chosen.
     /// </summary>
     public IReadOnlyList<CodeDocumentEdit> Edits { get; init; } = [];
 

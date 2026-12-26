@@ -19,6 +19,29 @@
     <NoDefaultExcludes>true</NoDefaultExcludes>
   </PropertyGroup>
 
+  <!-- Writes the framework's version over the placeholder of a template's global.json, and nothing else of the file.
+       WriteLinesToFile ends a file with the machine's own newline, so a package built on Windows gave every new app a
+       global.json of two kinds of line ending (#2678). -->
+  <UsingTask TaskName="StampVersion" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Version ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        const string Placeholder = "STAMPED-AT-PACK";
+        foreach (var file in Files)
+        {
+          var path = file.GetMetadata("FullPath");
+          var text = File.ReadAllText(path);
+          if (!text.Contains(Placeholder)) { Log.LogError(path + " does not say " + Placeholder + ", so no version is written in it"); continue; }
+          File.WriteAllText(path, text.Replace(Placeholder, Version));
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
   <!-- Stamp the CURRENT framework version into the template's global.json, then pack the stamped
        copy. The template source keeps a placeholder, so there is no per-release hand edit. -->
   <Target Name="StampTemplateVersion" BeforeTargets="_GetPackageFiles;GenerateNuspec">
@@ -34,14 +57,9 @@
       <_TemplateFile Include="templates/**/*" />
     </ItemGroup>
     <Copy SourceFiles="@(_TemplateFile)" DestinationFiles="@(_TemplateFile->'$(IntermediateOutputPath)stamped/%(RecursiveDir)%(Filename)%(Extension)')" />
-    <WriteLinesToFile
-      File="$(IntermediateOutputPath)stamped/equantic-app/global.json"
-      Lines='{&#10;  "msbuild-sdks": {&#10;    "eQuantic.UI.Sdk": "$(Version)"&#10;  }&#10;}'
-      Overwrite="true" />
-    <WriteLinesToFile
-      File="$(IntermediateOutputPath)stamped/equantic-native/global.json"
-      Lines='{&#10;  "msbuild-sdks": {&#10;    "eQuantic.UI.Sdk.Native": "$(Version)"&#10;  }&#10;}'
-      Overwrite="true" />
+    <StampVersion
+      Files="$(IntermediateOutputPath)stamped/equantic-app/global.json;$(IntermediateOutputPath)stamped/equantic-native/global.json"
+      Version="$(Version)" />
     <ItemGroup>
       <Content Include="$(IntermediateOutputPath)stamped/**/*" PackagePath="content/templates" />
     </ItemGroup>

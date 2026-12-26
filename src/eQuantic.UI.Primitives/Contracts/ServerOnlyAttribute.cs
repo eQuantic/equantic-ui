@@ -22,6 +22,8 @@ namespace eQuantic.UI.Primitives;
 /// ignores it, because a component always ships. And a class the client's code instantiates or
 /// calls must not carry it, for the same reason as the method: no module is written for it, so the
 /// build refuses every reference client code makes to it (EQ2010), a class derived from it included.
+/// Its constants are the exception, as C# has it: one that client code or a Server Action's default
+/// names is written as its value, so a secret is never a <c>const</c>.
 /// </para>
 /// <para>
 /// On a STRUCT it says the same, and the compiler calls the whole rule the HOST-ONLY fence — which
@@ -29,6 +31,11 @@ namespace eQuantic.UI.Primitives;
 /// consumes (<c>Matrix2D</c>, <c>RRect</c>) is host-only in exactly this sense: eqc routes the
 /// namespace to the runtime by NAMESPACE, so naming one from a page compiles, emits an import, and
 /// dies at hydration. Marking it moves that to the build.
+/// </para>
+/// <para>
+/// On an INTERFACE's method it says the same of every method that implements it: a contract the server
+/// calls (<c>IHandleMetadata.ConfigureMetadata</c>, <c>IServerPrefetch.PrefetchAsync</c>) says it once, and a page
+/// that fulfils it writes no attribute of its own.
 /// </para>
 /// <para>
 /// On an OPERATOR it fences the operator alone, which is a shape worth stating because the failure

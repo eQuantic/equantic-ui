@@ -167,7 +167,8 @@ public class SheetEntryTwinTests
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
-            var sheet = new SheetController(20, 5) { Now = () => moment };
+            var sheet = new SheetController(20, 5);
+            sheet.Document.Now = () => moment;
             ISheetSurfaceModel model = sheet;
             model.HandleKey(";", KeyModifiers.Command, KeyboardConvention.Standard, null);
             model.HandleText(" ");
@@ -183,7 +184,7 @@ public class SheetEntryTwinTests
             {{ConformanceRunner.CultureInstall(culture)}}
             import { DateTime, SheetController } from '{{Runtime()}}';
             const sheet = new SheetController(20, 5);
-            sheet.now = () => new DateTime({{moment.Ticks}}n);
+            sheet.document.now = () => new DateTime({{moment.Ticks}}n);
             sheet.handleKey(';', 4, 'standard', null);
             sheet.handleText(' ');
             sheet.handleKey(':', 5, 'standard', null);

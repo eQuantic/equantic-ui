@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Compiler.CodeGen.TypeScriptEmitter.EmitStaticHelperModule(Microsoft.CodeAnalysis.CSharp.Syntax.ClassDeclarationSyntax! cls, Microsoft.CodeAnalysis.SemanticModel? semanticModel) -> string!
+eQuantic.UI.Compiler.CodeGen.TypeScriptEmitter.EmitStaticHelperModule(Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax! cls, Microsoft.CodeAnalysis.SemanticModel? semanticModel) -> string!

@@ -61,6 +61,8 @@ public class APackagesTypeTests
         public enum Level { Low, High }
 
         public class Box<T> { public static string Empty => "empty"; }
+
+        public class Refused(string message) : System.Exception(message);
         """;
 
     private static string Home(string expression, string usings = "using Vendor;", string members = "") =>
@@ -168,6 +170,192 @@ public class APackagesTypeTests
         built.Failed.Should().BeTrue("nothing in the browser can say a value is a package's type");
         built.ErrorsIn("App").Should().ContainSingle()
             .Which.Should().Contain("error EQ2004").And.Contain(type).And.Contain("'Vendor'");
+    }
+
+    /// <summary>A class or a record of the app's that derives from a package's (#2958): its module extended a name nothing
+    /// defines, or imported a module nobody writes.</summary>
+    [Theory]
+    [InlineData("public class Dial : Gauge;", "'Vendor.Gauge'")]
+    [InlineData("public record Price(string Shown) : Money(1m, \"EUR\");", "'Vendor.Money'")]
+    [InlineData("public class Dial : Vendor.Box<int>;", "'Vendor.Box<int>'")]
+    public void AClassOverAPackages_FailsTheBuild_NamingTheBaseAndTheAssembly(string declaration, string named)
+    {
+        var name = declaration.Split(' ', '(')[2];
+        using var solution = With(Home($"new {name}({(name == "Price" ? "\"x\"" : "")}).ToString()") + "\n" + declaration + "\n");
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("App").Should().ContainSingle()
+            .Which.Should().Contain($"error EQ2004: {named} has no JavaScript translation").And.Contain("'Vendor'").And.Contain($"`{name}` would extend");
+    }
+
+    /// <summary>Each way the code that crosses reaches the class: its construction, one of a class over it, its static, and a
+    /// type test, which names the class it asks for.</summary>
+    [Theory]
+    [InlineData("new Knob().ToString()")]
+    [InlineData("Dial.Made().ToString()")]
+    [InlineData("(Value is Dial).ToString()")]
+    public void AClassOverAPackages_IsRefusedWhereTheBrowsersCodeNamesIt(string expression)
+    {
+        const string classes = "\npublic class Dial : Gauge { public static int Made() => 1; }\n\npublic class Knob : Dial;\n";
+        using var solution = With(Home(expression, members: "    private static object Value => \"x\";") + classes);
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("App").Should().ContainSingle()
+            .Which.Should().Contain("Home.cs(8,").And.Contain("error EQ2004: 'Vendor.Gauge'").And.Contain("`Dial` would extend");
+    }
+
+    /// <summary>A record is refused where it is declared, since its class rebuilds every value of it that crosses, and so is a
+    /// component, which is there to be drawn: the code that makes one is not refused beside it.</summary>
+    [Theory]
+    [InlineData("private Price _price = new(\"x\");", "_price.Shown", "public record Price(string Shown) : Money(1m, \"EUR\");", "'Vendor.Money'", "`Price` would extend")]
+    [InlineData("private readonly Lamp _lamp = new();", "_lamp.Key ?? \"\"", "public class Lamp : Lit;", "'Vendor.Lit'", "`Lamp` would extend")]
+    public void ARecordOrAComponentOverAPackages_IsRefusedOnce_WhereItIsDeclared(string field, string shown, string declaration, string named, string refused)
+    {
+        using var solution = new Solution()
+            .Package("Vendor", ("Vendor.cs", Vendor + "\n\npublic class Lit : eQuantic.UI.Primitives.StatelessComponent\n{\n"
+                + "    public override eQuantic.UI.Primitives.VisualNode Build(eQuantic.UI.Primitives.ComponentContext context) => null!;\n}\n"))
+            .App("App", references: ["Vendor"], globalUsings: SharedLibrary.Factories, files:
+                [("Screens/Home.cs", Home(shown, members: "    " + field)), ("Screens/Declared.cs", $"using Vendor;\n\nnamespace App.Screens;\n\n{declaration}\n")]);
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("App").Should().ContainSingle().Which.Should().Contain("Declared.cs(5,").And.Contain($"error EQ2004: {named}").And.Contain(refused);
+    }
+
+    /// <summary>A service the browser builds for a page is a construction of its class too, though no code of the page's
+    /// names it.</summary>
+    [Fact]
+    public void AServiceOverAPackages_IsRefusedWhereTheBrowserWouldBuildIt()
+    {
+        const string page =
+            """
+            using eQuantic.UI.Primitives;
+
+            namespace App.Screens;
+
+            public interface IDial { string Read(); }
+
+            public sealed class Dial : Vendor.Gauge, IDial { public string Read() => Name; }
+
+            [Page("/dial")]
+            public sealed class DialPage(IDial dial) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(dial.Read(), TypeRole.BodyM);
+            }
+            """;
+        const string program =
+            """
+            using Microsoft.Extensions.DependencyInjection;
+
+            new ServiceCollection().AddSingleton<App.Screens.IDial, App.Screens.Dial>();
+            """;
+        using var solution = new Solution().Package("Vendor", ("Vendor.cs", Vendor))
+            .App("App", references: ["Vendor"], globalUsings: SharedLibrary.Factories, files: [("Program.cs", program), ("Screens/DialPage.cs", page)]);
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("App").Should().ContainSingle()
+            .Which.Should().Contain("DialPage.cs(").And.Contain("error EQ2004: 'Vendor.Gauge'").And.Contain("`Dial` would extend");
+    }
+
+    /// <summary>A class of the server's over a package's, as a database context is, which the page keeps for its server
+    /// action, and one a server action answers: the browser's code annotates with them and loads neither, so the build has
+    /// nothing to refuse.</summary>
+    [Fact]
+    public void AClassOverAPackagesThatOnlyTheServerUses_Builds()
+    {
+        const string members =
+            """
+                private readonly Store _store;
+                public Home(Store store) { _store = store; }
+
+                [eQuantic.UI.Primitives.ServerAction]
+                public System.Threading.Tasks.Task<System.Collections.Generic.List<Row>> Load() => System.Threading.Tasks.Task.FromResult(_store.Rows());
+            """;
+        const string classes = "\npublic class Store : Gauge { public System.Collections.Generic.List<Row> Rows() => new(); }\n\npublic class Row : Gauge { public int Id { get; set; } }\n";
+        using var solution = With(Home("\"x\"", members: members) + classes);
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Module("Home").Should().NotContain("new Store").And.NotContain("new Row");
+    }
+
+    /// <summary>Where the page's code only annotates with such a class, a server action's parameter, a collection's argument and a
+    /// cast, the JavaScript holds no trace of it: a page may load one, keep it and send it back.</summary>
+    [Theory]
+    [InlineData("[eQuantic.UI.Primitives.ServerAction] public System.Threading.Tasks.Task Save(Dial dial) => System.Threading.Tasks.Task.CompletedTask;", "\"x\"")]
+    [InlineData("[eQuantic.UI.Primitives.ServerAction] public System.Threading.Tasks.Task Save(Dial? dial, Dial[] dials, System.Collections.Generic.List<Dial> all) => System.Threading.Tasks.Task.CompletedTask;", "\"x\"")]
+    [InlineData("private readonly System.Collections.Generic.Dictionary<string, Dial> _by = new();", "_by.Count.ToString()")]
+    [InlineData("private readonly System.Collections.Generic.HashSet<Dial> _by = new();", "_by.Count.ToString()")]
+    [InlineData("private readonly System.Collections.Generic.Queue<Dial> _by = new();", "_by.Count.ToString()")]
+    [InlineData("private static int Of(System.Collections.Generic.Dictionary<string, Dial> by) => by.Count;", "Of(new()).ToString()")]
+    [InlineData("private readonly object _value = \"x\";", "((Dial)_value).Name")]
+    public void AClassOverAPackages_ThatTheBrowsersCodeOnlyAnnotatesWith_Builds(string member, string shown)
+    {
+        using var solution = With(Home(shown, members: "    " + member) + "\npublic class Dial : Gauge { public new string Name { get; set; } = \"\"; }\n");
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Module("Home").Should().NotContain("instanceof Dial").And.NotContain("new Dial");
+    }
+
+    /// <summary>A class only the server uses may name itself, or another over a package's, in its own body: its module is written
+    /// where a page's field is annotated with it, and nothing loads that module.</summary>
+    [Theory]
+    [InlineData("public static Store Open() => new();")]
+    [InlineData("public override bool Equals(object? other) => other is Store; public override int GetHashCode() => 1;")]
+    [InlineData("private static int s_opened = 1; public int Opened => s_opened + Store.s_opened;")]
+    [InlineData("public Orders Orders => new Orders();")]
+    public void AClassOnlyTheServerUses_MayNameOneOverAPackagesInItsOwnBody(string body)
+    {
+        const string members =
+            """
+                private readonly Store _store;
+                public Home(Store store) { _store = store; }
+
+                [eQuantic.UI.Primitives.ServerAction]
+                public System.Threading.Tasks.Task<int> Load() => System.Threading.Tasks.Task.FromResult(_store.GetHashCode());
+            """;
+        using var solution = With(Home("\"x\"", members: members) + $"\npublic sealed class Store : Gauge {{ {body} }}\n\npublic sealed class Orders : Gauge;\n");
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+    }
+
+    /// <summary>A type nested in such a class is a module of its own, which the page can load, so what its body names is asked of
+    /// it.</summary>
+    [Fact]
+    public void ATypeNestedInAClassOverAPackages_IsRefusedWhereItNamesIt()
+    {
+        const string store = "\npublic class Store : Gauge { public int Rows = 1; public class Reader { public static int Read() => new Store().Rows; } }\n";
+        using var solution = With(Home("Store.Reader.Read().ToString()") + store);
+        var built = solution.Build();
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("App").Should().ContainSingle()
+            .Which.Should().Contain("error EQ2004: 'Vendor.Gauge'").And.Contain("`Store` would extend");
+    }
+
+    /// <summary>An exception of the app's over a package's stands on the runtime's own exception, which carries the .NET types
+    /// it is, the package's among them, so a typed <c>catch</c> asks for either.</summary>
+    [Fact]
+    public void AnExceptionOverAPackages_Builds()
+    {
+        const string members =
+            """
+                private static string Tried()
+                {
+                    try { throw new QuotaExceeded("over"); }
+                    catch (QuotaExceeded e) { return e.Message; }
+                }
+            """;
+        using var solution = With(Home("Tried()", members: members) + "\npublic sealed class QuotaExceeded(string message) : Refused(message);\n");
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Module("QuotaExceeded").Should().Contain("extends $eq.exceptions.Exception").And.Contain("'Vendor.Refused'");
     }
 
     /// <summary>A target-typed construction names the class as surely as one that spells it.</summary>

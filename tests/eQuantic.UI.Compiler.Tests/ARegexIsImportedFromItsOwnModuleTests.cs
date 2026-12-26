@@ -73,7 +73,8 @@ public class ARegexIsImportedFromItsOwnModuleTests
           "entries": { "Regex": "regex", "RegexMatch": "regex", "RegexGroup": "regex" },
           "closure": ["runtime.js"],
           "devClosure": ["runtime.dev.js"],
-          "imports": {}
+          "imports": {},
+          "capabilities": {}
         }
         """;
 

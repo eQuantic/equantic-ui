@@ -7,7 +7,8 @@ namespace eQuantic.UI.Server;
 /// <see cref="BadHttpRequestException"/> Kestrel throws for its own limit, with 413. The Server Action
 /// endpoint set Kestrel's limit only where the feature that carries it was still writable, and a
 /// middleware that had started reading the body first left it read-only: the cap was skipped, and no
-/// line said so (#1291). It is read through this one in every case now.
+/// line said so (#1291). It is read through this one in every case now, and so is the body that binds or
+/// releases a topic of a page's events.
 /// </summary>
 internal sealed class BoundedReadStream(Stream inner, long cap) : Stream
 {

@@ -187,7 +187,7 @@ public class CodeRenameFieldTests : IDisposable
                     {
                         _shown = false;
                         editor.Editor.Execute(CodeCommand.Rename);
-                    })) { Label = "Rename symbol" }, label: "Commands"));
+                    }), label: "Rename symbol"), label: "Commands"));
             return page;
         }
     }

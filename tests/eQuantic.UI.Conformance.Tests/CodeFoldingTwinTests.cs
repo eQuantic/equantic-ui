@@ -93,7 +93,8 @@ public class CodeFoldingTwinTests
 
     private static bool Run(CodeEditorController editor, Step step, KeyboardConvention convention) => step.Op switch
     {
-        "key" => editor.HandleKey(step.Text!, (KeyModifiers)step.A, convention, null),
+        "key" => editor.HandleKey(step.Text!, (KeyModifiers)step.A, convention, null,
+            step.B == 0 ? null : ((char)step.B).ToString()),
         "toggle" => editor.Folding.Toggle(step.A),
         "caret" => Caret(editor, step.A, step.B),
         "type" => editor.HandleText(step.Text!),
@@ -129,7 +130,7 @@ public class CodeFoldingTwinTests
     // ---- the sessions -----------------------------------------------------------------------------------
 
     /// <summary>A folding key of the session's convention: the seven commands, a bracket typed with ⌥ on a Mac or
-    /// with ⇧ elsewhere, and the arrows that step over what is folded.</summary>
+    /// with ⇧ elsewhere, a bracket's key by the quotation mark ⌥ makes it type, and the arrows that step over what is folded.</summary>
     private static Step Key(Random random, bool apple)
     {
         string[] chords = ["[", "]", "l", "0", "j"];
@@ -137,7 +138,10 @@ public class CodeFoldingTwinTests
         {
             < 2 => new Step("key", apple ? "[" : random.Next(2) == 0 ? "[" : "{", apple ? Alt | Command : Shift | Command, 0),
             < 4 => new Step("key", apple ? "]" : random.Next(2) == 0 ? "]" : "}", apple ? Alt | Command : Shift | Command, 0),
-            < 5 => new Step("key", apple ? (random.Next(2) == 0 ? "“" : "‘") : "[", apple ? Alt | Command : Shift | Command, 0),
+            < 5 when apple => random.Next(2) == 0
+                ? new Step("key", "“", Alt | Command, '[')
+                : new Step("key", "‘", Alt | Command, ']'),
+            < 5 => new Step("key", "[", Shift | Command, 0),
             < 6 => new Step("key", "k", Command, 0),
             < 9 => new Step("key", chords[random.Next(chords.Length)], Command, 0),
             < 11 => new Step("key", random.Next(2) == 0 ? "ArrowDown" : "ArrowUp", random.Next(4) == 0 ? Shift : 0, 0),
@@ -228,7 +232,7 @@ public class CodeFoldingTwinTests
               for (const [op, typed, a, b] of session.steps) {
                 let claimed;
                 switch (op) {
-                  case 'key': claimed = editor.handleKey(typed, a, convention, null); break;
+                  case 'key': claimed = editor.handleKey(typed, a, convention, null, b ? String.fromCharCode(b) : null); break;
                   case 'toggle': claimed = editor.folding.toggle(a); break;
                   case 'caret': editor.selection = new CodeRange(new CodePosition(a, b), new CodePosition(a, b)); claimed = true; break;
                   case 'type': claimed = editor.handleText(typed); break;

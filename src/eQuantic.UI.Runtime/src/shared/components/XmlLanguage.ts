@@ -31,7 +31,7 @@ export class XmlLanguage {
         }
         while (i < line.length) {
             let c = line[i];
-            if ($eq.text.isWhiteSpace(c)) {
+            if (XmlLanguage.isXmlWhiteSpace(c)) {
                 i = i + 1 | 0;
                 continue;
             }
@@ -77,8 +77,12 @@ export class XmlLanguage {
         return XmlLanguage.normal;
     }
 
+    static isXmlWhiteSpace(c: string) {
+        return (((c === ' ' || c === '\t') || c === '\n') || c === '\r');
+    }
+
     static nextNonSpace(line: string, from: number) {
-        for (let i = from; i < line.length; i = i + 1 | 0) if (!$eq.text.isWhiteSpace(line[i])) return line[i];
+        for (let i = from; i < line.length; i = i + 1 | 0) if (!XmlLanguage.isXmlWhiteSpace(line[i])) return line[i];
         return '\u0000';
     }
 

@@ -12,9 +12,16 @@
  * interfaces, which are resolved by name and never imported.
  */
 
-import { exception } from '../utils/exceptions';
+import { toBase64String } from '../utils/convert-encoding';
+import {
+  int64Text,
+  throwIfNegative,
+  throwIfNegativeOrZero,
+  throwIfNull,
+  throwIfNullOrEmpty,
+  throwIfNullOrWhiteSpace,
+} from '../utils/guards';
 import { hashesByValue } from '../utils/hash';
-import { isWhiteSpace } from '../utils/white-space';
 import { endsWith } from '../utils/string-search';
 import type { HydrationSpec } from '../utils/hydrate';
 import type { CurveValue } from './nodes';
@@ -33,6 +40,11 @@ export class ImageData {
   /** How big the file is. Useful before deciding to upload it. */
   get byteCount(): number {
     return this.bytes.length;
+  }
+
+  /** The bytes as an `Image` source (C# `ImageData.ToDataUri`). */
+  toDataUri(): string {
+    return `data:${this.mimeType};base64,${toBase64String(this.bytes)}`;
   }
 }
 
@@ -61,13 +73,17 @@ export class GeoLocation {
   ) {}
 }
 
-/** The C# `MotionVector` — one axis triple. */
+/** The C# `MotionVector` — one axis triple, of singles: a sensor's double is rounded here, as `Point` rounds a DOM's. */
 export class MotionVector {
-  constructor(
-    readonly x: number,
-    readonly y: number,
-    readonly z: number,
-  ) {}
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+
+  constructor(x: number, y: number, z: number) {
+    this.x = Math.fround(x);
+    this.y = Math.fround(y);
+    this.z = Math.fround(z);
+  }
 }
 
 /** The C# `MotionReading` — the accelerometer and gyroscope, fused by the platform. */
@@ -154,13 +170,7 @@ export class ServerTopic {
     readonly spec: HydrationSpec | null = null,
   ) {
     // `ArgumentException.ThrowIfNullOrEmpty(name)`, as the C# constructor refuses it.
-    if (name == null)
-      throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'name')");
-    if (name.length === 0)
-      throw exception(
-        'System.ArgumentException',
-        "The value cannot be an empty string. (Parameter 'name')",
-      );
+    throwIfNullOrEmpty(name, 'name');
   }
 
   toString(): string {
@@ -199,12 +209,6 @@ export class ServerTopicRefusal {
   }
 }
 
-/** `ArgumentNullException.ThrowIfNull`, as a C# constructor refuses a null. */
-function refuseNull(value: unknown, parameter: string): void {
-  if (value == null)
-    throw exception('System.ArgumentNullException', `Value cannot be null. (Parameter '${parameter}')`);
-}
-
 /**
  * The C# `UploadPolicy` — a kind of file the app takes from a person: its name, the formats it
  * accepts (empty for any file) and the largest file it takes, a `long` and so a BigInt here. The page
@@ -219,18 +223,9 @@ export class UploadPolicy {
     readonly requireSignedIn = false,
   ) {
     // As the C# constructor refuses them, in its order.
-    refuseNull(name, 'name');
-    if ([...name].every(isWhiteSpace))
-      throw exception(
-        'System.ArgumentException',
-        "The value cannot be an empty string or composed entirely of whitespace. (Parameter 'name')",
-      );
-    refuseNull(filters, 'filters');
-    if (maxSize <= 0n)
-      throw exception(
-        'System.ArgumentOutOfRangeException',
-        `maxSize ('${maxSize}') must be a non-negative and non-zero value. (Parameter 'maxSize')\nActual value was ${maxSize}.`,
-      );
+    throwIfNullOrWhiteSpace(name, 'name');
+    throwIfNull(filters, 'filters');
+    throwIfNegativeOrZero(maxSize, 'maxSize', int64Text);
   }
 
   /**
@@ -239,7 +234,7 @@ export class UploadPolicy {
    * C# `Accepts`, which the server asks too.
    */
   accepts(fileName: string): boolean {
-    refuseNull(fileName, 'fileName');
+    throwIfNull(fileName, 'fileName');
     if (this.filters.length === 0) return true;
     for (const filter of this.filters)
       for (const extension of filter.extensions) {
@@ -283,20 +278,11 @@ export class UploadedFile {
     readonly policy: string,
   ) {
     // As the C# constructor refuses them, in its order.
-    refuseNull(id, 'id');
-    if ([...id].every(isWhiteSpace))
-      throw exception(
-        'System.ArgumentException',
-        "The value cannot be an empty string or composed entirely of whitespace. (Parameter 'id')",
-      );
-    refuseNull(name, 'name');
-    refuseNull(mimeType, 'mimeType');
-    if (size < 0n)
-      throw exception(
-        'System.ArgumentOutOfRangeException',
-        `size ('${size}') must be a non-negative value. (Parameter 'size')\nActual value was ${size}.`,
-      );
-    refuseNull(policy, 'policy');
+    throwIfNullOrWhiteSpace(id, 'id');
+    throwIfNull(name, 'name');
+    throwIfNull(mimeType, 'mimeType');
+    throwIfNegative(size, 'size', int64Text);
+    throwIfNull(policy, 'policy');
   }
 }
 

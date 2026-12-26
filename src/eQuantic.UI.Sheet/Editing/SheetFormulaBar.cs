@@ -53,6 +53,10 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
         ? _sheet.Entry.Reading
         : new TextReading(_sheet.Document.Entered(_sheet.ActiveCell), 0, 0);
 
+    /// <inheritdoc />
+    [ServerOnly]
+    public WholeReading ReadWhole() => _sheet.Editing ? _sheet.Entry.ReadWhole() : WholeReading.Of(Reading);
+
     /// <summary>Asks for the keyboard: the bar's surface takes it on its next frame.</summary>
     public void RequestFocus() => _focusVersion++;
 
@@ -68,7 +72,9 @@ public sealed class SheetFormulaBar : ICodeSurfaceModel
     }
 
     /// <inheritdoc />
-    public bool HandleKey(string key, KeyModifiers modifiers, KeyboardConvention convention, ITextClipboard? clipboard)
+    /// <remarks>The sheet's keymap has no chord of Option and a character, so it reads the key by its character alone.</remarks>
+    public bool HandleKey(string key, KeyModifiers modifiers, KeyboardConvention convention, ITextClipboard? clipboard,
+        string? unmodified = null)
     {
         // At rest the bar's Tab and Escape are the host's: nothing is being edited from here.
         if (!_sheet.Editing && key is "Tab" or "Escape") return false;

@@ -149,7 +149,7 @@ var boundary = new eQuantic.UI.Primitives.ComponentBoundary
 // made: parked animations, not a frame captured mid-flight.
 var settings = new SystemSettings
 {
-    Mode = mode, Contrast = ContrastLevel.Standard, ReducedMotion = true, TypeScale = 1,
+    Mode = mode, Contrast = ContrastLevel.Standard, ReducedMotion = true, TypeScale = TypeScale.None,
 };
 var host = new PhotonHost(root, PhotonTheme.Instance, settings, width, height, measurer, boundary: boundary)
 {

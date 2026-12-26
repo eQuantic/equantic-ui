@@ -1,3 +1,4 @@
+import { TypeScale } from './value-types';
 /**
  * Icon packs on the write-once architecture (client half): an IconGlyph rides the node whole —
  * stroke glyphs lower with the outline attribute set, foreign grids keep their viewBox. Byte
@@ -17,7 +18,7 @@ setPhotonTheme(photonTheme);
 const lower = (node: unknown) =>
   lowerVisualNode(node as never, {
     textPrimary: photonTheme.textPrimary,
-    componentContext: { theme: photonTheme, typeScale: 1 },
+    componentContext: { theme: photonTheme, typeScale: TypeScale.none },
   });
 
 describe('icon pack glyphs (C# cross-pin)', () => {

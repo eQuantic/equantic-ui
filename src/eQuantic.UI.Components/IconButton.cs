@@ -19,7 +19,7 @@ public enum IconButtonKind : byte
 /// <summary>
 /// The design system's IconButton (spec A13): a square icon control with a REQUIRED accessibility
 /// label ("an unlabeled icon button does not compile" — the constructor demands it). Sizes
-/// 32/40/48/56 with icons 16/20/24/24 (§07 whitelist); hit ≥ 48 always (the Pressable contract).
+/// 32/40/48/56 with icons 16/20/24/24 under Photon; hit ≥ 48 always (the Pressable contract).
 /// Toggle semantics via <see cref="Selected"/>: the icon swaps to <see cref="SelectedIcon"/>
 /// (outline → filled pairs are DISTINCT glyphs, spec A10). Press physics identical to Button.
 /// </summary>
@@ -46,7 +46,7 @@ public sealed class IconButton : StatelessComponent
     /// </summary>
     public IconButton(VisualNode icon, string label, IconButtonKind kind = IconButtonKind.Standard,
         SizeVariant size = SizeVariant.Medium, Action? onPressed = null, IconButtonTheme? style = null,
-        VisualNode? selectedIcon = null)
+        VisualNode? selectedIcon = null, bool disabled = false, bool selected = false)
     {
         Icon = icon;
         SelectedIcon = selectedIcon;
@@ -55,12 +55,14 @@ public sealed class IconButton : StatelessComponent
         Size = size;
         OnPressed = onPressed;
         Style = style;
+        Disabled = disabled;
+        Selected = selected;
     }
 
     /// <summary>
     /// What the button shows: <c>Icon(Icons.Close)</c>, <c>Icon(LucideIcons.Power)</c>, or a node of the developer's
     /// own (#2091). It is drawn whole, centred, in a box that states the size step and the tint by kind, selection and
-    /// disabled state, so an icon that names neither is drawn at the §07 whitelist's size in the kind's tint, and one
+    /// disabled state, so an icon that names neither is drawn at the theme's size in the kind's tint, and one
     /// that names its own keeps it. The button is named by its <see cref="Label"/>, whatever this draws.
     /// </summary>
     public VisualNode Icon { get; }
@@ -68,7 +70,7 @@ public sealed class IconButton : StatelessComponent
     public IconButtonKind Kind { get; init; }
     public SizeVariant Size { get; init; }
     public Action? OnPressed { get; init; }
-    public bool Disabled { get; init; }
+    public bool Disabled { get; }
 
     /// <summary>
     /// This button's own style, member by member ahead of the theme's <see cref="IAppTheme.IconButton"/>
@@ -77,7 +79,7 @@ public sealed class IconButton : StatelessComponent
     public IconButtonTheme? Style { get; init; }
 
     /// <summary>Toggle state — swaps the icon to <see cref="SelectedIcon"/> and tints Primary.</summary>
-    public bool Selected { get; init; }
+    public bool Selected { get; }
 
     /// <summary>What the button shows while selected, drawn as <see cref="Icon"/> is: the filled counterpart of an
     /// outlined glyph, as outline and filled are distinct glyphs, or a node of the developer's own.</summary>
@@ -156,16 +158,14 @@ public sealed class IconButton : StatelessComponent
             Pressed = Disabled ? null : new StyleDiff { Background = pressedFill },
         }, content);
 
-        return new Pressable(box, Disabled ? null : OnPressed)
-        {
-            Disabled = Disabled,
-            Label = Label,
+        return new Pressable(box, Disabled ? null : OnPressed,
+            disabled: Disabled,
+            label: Label,
             // A TOGGLE says so (handoff A13: "role toggle button, announces selected"). The glyph
             // swap and the Primary tint are the whole story for anyone who can see them, and nothing
             // at all for anyone who cannot — `Selected` reached the paint and stopped there.
             // Null when the button does not toggle: "not pressed" on every plain IconButton in an
             // app is noise, and it is a different claim from "toggles, currently off".
-            Selected = SelectedIcon is null && !Selected ? null : Selected,
-        };
+            selected: SelectedIcon is null && !Selected ? null : Selected);
     }
 }

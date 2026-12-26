@@ -8,40 +8,51 @@ The settings a person sets on their device, the mode, the contrast level, less m
 ### Requirement: One record states the person's settings, and none can be left out
 
 The vocabulary SHALL provide `SystemSettings`, a record of the mode a frame draws in, the contrast
-level, whether the person asked for less motion, and the type scale, the factor the platform's body
-text grows by at the person's text size, 1 at the platform's default. Every member SHALL be
-`required`, so code that builds one without stating all four does not compile, and the vocabulary
-SHALL offer no default record and no factory that states them for a caller. A type scale that is not
-a finite number above 0 SHALL be refused. `PhotonHost` and `PhotonRealizer.Realize` SHALL take the record, and
+level, whether the person asked for less motion, and the type scale, the person's text size as their
+platform states it. Every member SHALL be `required`, so code that builds one without stating all
+four does not compile, and the vocabulary SHALL offer no default record and no factory that states
+them for a caller. The type scale SHALL be a `TypeScale`: the factor the platform's body text grows
+by at the person's text size, 1 at the platform's default, and the size the platform itself sets a
+text of a given size at it, which is the size times the factor where the platform has no function of
+its own. `TypeScale.Proportional(factor)` and `TypeScale.OfPlatform(factor, size)` SHALL be the two
+ways to state one, `TypeScale.None` SHALL be the factor 1, and a factor that is not a finite number
+above 0 SHALL be refused. Two type scales SHALL be equal when their factors are and they answer
+through the same function. `PhotonHost` and `PhotonRealizer.Realize` SHALL take the record, and
 neither SHALL take a mode, a contrast, a type scale or a motion setting apart from it.
 
 #### Scenario: A shell that leaves one out
 
-- **WHEN** a shell builds `new SystemSettings { Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, TypeScale = 1 }`
+- **WHEN** a shell builds `new SystemSettings { Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, TypeScale = TypeScale.None }`
 - **THEN** its build fails with CS9035, naming `ReducedMotion`
 
 #### Scenario: A host built by hand
 
-- **WHEN** a test builds `new PhotonHost(root, theme, new SystemSettings { Mode = ThemeMode.Dark, Contrast = ContrastLevel.More, ReducedMotion = true, TypeScale = 1.3f }, 400, 300)` and draws a frame
-- **THEN** every token paints its dark leg at `ContrastLevel.More`, a text of a role whose ceiling allows it is laid out 1.3 times its size, and a transition draws its target at once
+- **WHEN** a test builds `new PhotonHost(root, theme, new SystemSettings { Mode = ThemeMode.Dark, Contrast = ContrastLevel.More, ReducedMotion = true, TypeScale = TypeScale.Proportional(1.3f) }, 400, 300)` and draws a frame
+- **THEN** every token paints its dark leg at `ContrastLevel.More`, a text of a role that grows with the factor is laid out 1.3 times its size, and a transition draws its target at once
 
 #### Scenario: A type scale of zero
 
-- **WHEN** code builds a `SystemSettings` whose `TypeScale` is 0
-- **THEN** it throws an `ArgumentOutOfRangeException` naming the member
+- **WHEN** code calls `TypeScale.Proportional(0)`, or `TypeScale.OfPlatform(float.NaN, size => size)`
+- **THEN** each throws an `ArgumentOutOfRangeException` naming the factor
+
+#### Scenario: A read that states the same text size again
+
+- **WHEN** a shell reads its system twice at a font scale of 1.3 and states `TypeScale.OfPlatform(1.3f, platformSize)` both times, with the function it holds
+- **THEN** the two records are equal, and the host does not want a frame
 
 ### Requirement: A host draws at its settings, and a change asks for what it needs
 
 `PhotonHost.Settings` SHALL be what every frame resolves its tokens, grows its type and runs its
 motion at. Assigning a record equal to the one it holds SHALL ask for nothing. Assigning a different
-one SHALL ask for a frame. In that frame a change of the mode or the contrast SHALL build no
-component, and a change of the motion setting or the type scale SHALL build again the components
+one SHALL ask for a frame. In that frame a change of the contrast SHALL build no component, a change
+of the mode SHALL build again the components that read the app's mode and no other, and a change of the motion setting or the type scale SHALL build again the components
 that read a value of the frame and no other.
 
 #### Scenario: The mode changes
 
 - **WHEN** a host that has drawn a frame is assigned its settings with the other mode
-- **THEN** it wants a frame, that frame paints the other legs, and no component builds in it
+- **THEN** it wants a frame, that frame paints the other legs, and no component builds in it but one
+  that read `context.AppMode`
 
 #### Scenario: The same settings again
 
@@ -57,8 +68,10 @@ that read a value of the frame and no other.
 
 A Photon shell SHALL hand each fresh read of its system's settings to a `SystemSettingsFollower`,
 which SHALL lay over the host's settings only the members whose value in the system changed since
-the read before. It SHALL never lay the system's mode over a mode the app fixed. A read in which
-nothing changed SHALL leave the host as it is.
+the read before. The mode the host draws in SHALL be the app's choice while it has one, and the
+system's otherwise: `PhotonOptions.Mode` is the choice an app starts with, and `IThemeController.Apply`
+replaces it. A change of the system's mode SHALL never replace a choice. A read in which nothing
+changed SHALL leave the host as it is.
 
 #### Scenario: The app switched the mode, then the person changed their text size
 
@@ -74,6 +87,26 @@ nothing changed SHALL leave the host as it is.
 
 - **WHEN** the shell reads the system again and every member is what it was
 - **THEN** the host does not want a frame
+
+#### Scenario: The app chose dark, then the system went dark and light again
+
+- **WHEN** the system is light, the app applies dark through `IThemeController`, and the system then goes dark and back to light
+- **THEN** the host draws dark throughout
+
+#### Scenario: The app hands the mode back
+
+- **WHEN** an app that fixed or applied dark applies null while the system is light
+- **THEN** the host draws light, and follows the system's next change
+
+#### Scenario: Applied before the window exists
+
+- **WHEN** an app applies dark before its shell has a window
+- **THEN** the window's first frame is dark
+
+#### Scenario: Applied as a component mounts
+
+- **WHEN** a component applies dark in its `OnMount`, which runs at the end of the frame that drew it light
+- **THEN** the host wants a frame, that frame is dark, and it wants no other
 
 ### Requirement: Every shell states all four settings from its platform when it starts
 
@@ -198,7 +231,7 @@ hydrates and the browser's own answer after it. A position SHALL read it from it
 a frame that hands another answer SHALL build again the components that read a value of the frame.
 A context a realizer makes for a subtree SHALL answer what the context it stands in answers. A
 context made with no host behind it, and an email's, SHALL answer false. No member of the context
-SHALL answer the mode or the contrast.
+SHALL answer the contrast.
 
 #### Scenario: A screen that advances on a clock
 
@@ -220,9 +253,9 @@ SHALL answer the mode or the contrast.
 The runtime SHALL ask the browser whether the person prefers reduced motion in one module, once,
 and SHALL follow that query's change event. Everything of the runtime that rests under the setting
 (a carried item's lean, an animated value, a table's glides) and every component's context SHALL
-read that module's answer. When the answer changes, the page SHALL build again. The mode and the
-contrast SHALL stay the browser's own to resolve from the stylesheet, and the runtime SHALL keep no
-copy of either.
+read that module's answer. When the answer changes, the page SHALL build again. Every color's
+mode and contrast SHALL stay the browser's own to resolve from the stylesheet. The runtime SHALL keep
+no copy of the contrast, and one answer for the app's mode, which only what shows the mode reads.
 
 #### Scenario: The setting changes while a page is open
 
@@ -266,3 +299,192 @@ mapping SHALL be one function a test reaches without a device.
 
 - **WHEN** an app starts on an Android 14 or later device whose contrast is set to medium, and the setting is then moved to high
 - **THEN** its host is built at `ContrastLevel.Medium`, and at `ContrastLevel.More` after the change
+
+### Requirement: A shell hands the function its platform sizes type by
+
+A Photon shell whose platform sizes a text by a function of its own SHALL state it in the type scale
+it hands its host, so a style that grows by `TypeScaling.Platform` is set at the size the platform
+itself would set it:
+
+- Android: the size `TypedValue.applyDimension` answers for that many scaled pixels against the
+  activity's display metrics, over the display's density, which is Android's converter from
+  Android 14 and the font scale below it.
+- iOS: the size `UIFontMetrics.default` scales that value to at the screen's traits.
+- Windows and macOS, whose systems state a factor and no function for an app's own type: the size
+  times the factor.
+
+The factor SHALL stay what each shell stated before: Body's size at the screen's traits over Body's
+size at the default text size on iOS, computed in single precision, the configuration's font scale on
+Android, the text size setting on Windows, and 1 on macOS. A change of the person's text size SHALL
+reach the frame as a new type scale, with no restart of the app.
+
+#### Scenario: Android 14 at a font scale of 2
+
+- **WHEN** an app starts on an Android 14 or later device whose font size is at its largest, and shows a text of 14dp and a text of 45dp, both `TypeScaling.Platform`
+- **THEN** each is laid out at the size `TypedValue.applyDimension` answers for it on that device, which on a stock image is 26dp and 51.285713dp (measured on an API 36 emulator), and not the 28dp and 90dp twice their size would be
+
+#### Scenario: Android below 14
+
+- **WHEN** the same app starts on Android 13 at a font scale of 1.3
+- **THEN** the 14dp text is laid out at 18.199999dp, the size times the scale, which is what the platform answers there (measured on an API 28 emulator)
+
+#### Scenario: An iPhone at the largest accessibility size
+
+- **WHEN** an app starts on an iOS simulator whose content size is `accessibility-extra-extra-extra-large`, and shows a text of 17dp that grows by `TypeScaling.Platform`
+- **THEN** it is laid out at the size `UIFontMetrics.default` answers for 17 at that content size, which is 48 on an iPhone simulator (Body's own size there is 53)
+
+#### Scenario: The text size changes while the app runs
+
+- **WHEN** the font scale goes from 1 to 1.5 on Android, or the content size changes on iOS, while the app is in front
+- **THEN** the next frame lays every text out at its new size, and the app's state is as it was
+
+### Requirement: A component reads the person's text size as its frame states it
+
+`ComponentContext.TypeScale` SHALL answer the frame's `TypeScale`: the system's on Photon,
+`TypeScale.None` on the server and in an email, and in the browser `TypeScale.None` while a served
+page hydrates and the browser's own answer after it. A position SHALL read it from its owner's
+frame, and a frame that hands another answer SHALL build again the components that read a value of
+the frame. A size a component computes from a style SHALL come from `TypeStyle.ScaledSize` or
+`ScaledLineHeight` at that type scale, so it is the size the text is drawn at.
+A tree a `VisualNodeComponent` draws at a type scale its host stated SHALL be built at that scale on
+the server and in the browser, with a theme of its own or without one, and a stated factor of 1 SHALL
+be read as none stated, since its text follows the size around it.
+
+#### Scenario: A component that computes a line's height
+
+- **WHEN** a `CodeBlock` stands in a frame whose type scale is 1.5, on Photon and in a browser whose default font size is 24px
+- **THEN** each of its rows is as tall as its code text's line box at that text size, and a click on a line's lower half places the caret on that line
+
+#### Scenario: A component that asks for the factor
+
+- **WHEN** a component reads `context.TypeScale.Factor` in a frame built at a type scale of 1.3
+- **THEN** it reads 1.3, on Photon, and in the browser once the page settled at a default font size of 20.8px
+
+#### Scenario: The server
+
+- **WHEN** the server renders a page whose component writes `context.TypeScale.Factor` as text
+- **THEN** the markup reads 1, whatever the browser that asked for it is set to
+
+#### Scenario: A bridge that states a text size and no theme
+
+- **WHEN** a page draws `new VisualNodeComponent(codeBlock, typeScale: TypeScale.Proportional(1.25f))` and hydrates
+- **THEN** its text and its rows are both at 1.25, as the server wrote them
+
+### Requirement: The browser's text size is read once, and followed
+
+The runtime SHALL read the person's text size in one module, as the length `var(--eq-rem)` computes
+to on the page over 16px, and SHALL follow it while the page is open, with no timer. Every
+component's context SHALL read that module's answer. The page SHALL hydrate at a type scale of 1, as
+the server built it, and SHALL then settle to the browser's answer in one render when the two
+differ, and render again whenever the answer changes. The type itself SHALL need none of this: a
+page whose script never runs SHALL still set every text at the person's size.
+
+#### Scenario: A browser set to a larger font
+
+- **WHEN** a page is served to a browser whose default font size is 24px, and hydrates
+- **THEN** hydration finds no subtree that diverges, and after it a component that reads `context.typeScale.factor` reads 1.5
+
+#### Scenario: The font size changes while the page is open
+
+- **WHEN** the root's font size goes from 16px to 21px while a page is open
+- **THEN** the page renders again, and its components read a factor of 1.3125
+
+#### Scenario: A second read in the runtime's source
+
+- **WHEN** a file of the runtime other than the frame's module reads the root's font size or the `--eq-rem` property
+- **THEN** the guard that reads the runtime's source fails, naming the file
+
+#### Scenario: No script
+
+- **WHEN** a served page is opened with scripting off, in a browser whose default font size is 24px
+- **THEN** a Body text under Photon's theme computes to 25.5px
+
+### Requirement: A component asks which mode the app draws in
+
+`ComponentContext.AppMode` SHALL answer the mode the app draws in: the one the app chose, or the
+system's when it chose none. It SHALL answer for the app wherever the component stands, so a part of the
+tree that states a mode of its own SHALL NOT change the answer. Reading it SHALL register the
+component's position apart from the readers of the frame's other values, and a frame that hands another
+mode SHALL build again those positions and no other. A context a realizer makes for a subtree SHALL
+answer what the context it stands in answers. A context made with no host behind it, and an email's,
+SHALL answer light.
+
+#### Scenario: A switch in a window the system draws dark
+
+- **WHEN** an app that chose no mode opens on a system in dark mode, and its switch builds from `context.AppMode`
+- **THEN** the switch marks dark in the window's first frame
+
+#### Scenario: The system changes the mode while the app runs
+
+- **WHEN** a page shows a component that reads `context.AppMode`, one that reads `context.Theme` and one that reads neither, and the system goes dark
+- **THEN** the first builds once and reads dark, and neither of the others builds, on the web and on Photon
+
+#### Scenario: Another part of the app changes it
+
+- **WHEN** a component other than the switch applies dark through `IThemeController`
+- **THEN** the switch builds again and marks dark
+
+#### Scenario: Nothing reads it
+
+- **WHEN** the mode changes on a page where no component reads `context.AppMode`
+- **THEN** the page builds and lowers nothing
+
+### Requirement: The app chooses its mode, and null follows the system
+
+`IThemeController` SHALL have one member, `Apply(ThemeMode? mode)`. A mode SHALL be the app's choice until
+the app applies another, on every target, whatever the system does meanwhile. Null SHALL end the choice, so
+the app draws in the system's mode and follows it. The controller SHALL answer no mode.
+
+#### Scenario: A choice in the browser outlives the system's change
+
+- **WHEN** a page applies dark, and `prefers-color-scheme` then reports dark and light again
+- **THEN** the page stays dark, its themed images included, and a component that reads `context.AppMode` reads dark
+
+#### Scenario: Null in the browser, over a mode the app declared
+
+- **WHEN** a page whose app declared dark applies null under a system in light mode, and the system then goes dark
+- **THEN** its colors, its themed images and `context.AppMode` are light, and then dark
+
+#### Scenario: Null is remembered
+
+- **WHEN** a visitor's page applied null, its app declares dark, and the visitor loads another page
+- **THEN** the server draws that page to follow the system
+
+### Requirement: The server answers the mode from one place
+
+The mode a served page paints in and the mode its components read SHALL come from one answer per request: the
+visitor's remembered choice, under the cookie name the app gave it, and only when the app remembers one;
+else the mode the app declared, for the request when it declared a function of the request; else none,
+which the page's colors follow the system by and `context.AppMode` reads as light. A function that throws SHALL
+be reported to the app's log and SHALL count as none declared, so it never costs the app a page.
+
+#### Scenario: A renamed cookie
+
+- **WHEN** an app names its theme cookie `acme-theme` and a request carries `acme-theme=dark`
+- **THEN** the page's `color-scheme` is dark and its components read dark
+
+#### Scenario: An app that remembers nothing
+
+- **WHEN** an app turned the theme cookie off and a request carries an old `eq-theme=dark`
+- **THEN** the page follows the mode the app declared, or the system
+
+#### Scenario: The mode a request asks for
+
+- **WHEN** an app declares `UseInitialThemeMode(http => ModeOf(http.User))` and the request's person keeps dark
+- **THEN** the page's `color-scheme` is dark and its components read dark
+
+#### Scenario: The app's function throws
+
+- **WHEN** that function throws because the store it reads is down
+- **THEN** every page is served, the app's error page included, following the system or the visitor's remembered choice, and the app's log is told once for each request
+
+### Requirement: A color is never chosen by the mode
+
+The component libraries the SDK ships SHALL NOT read `ComponentContext.AppMode`: a color is a token that
+carries its legs, and each target resolves it where it paints. A test SHALL read their source and fail on a
+read, naming the file and the line.
+
+#### Scenario: A component of the SDK that reads the mode
+
+- **WHEN** a component of a library the SDK ships reads `context.AppMode`
+- **THEN** the guard fails, naming its file and line

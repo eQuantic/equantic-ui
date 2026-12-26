@@ -65,11 +65,11 @@ public class MissingStrategiesTests
     }
     
     [Fact]
-    public void YieldReturn_ConvertsToYield()
+    public void AYieldInNoIteratorsBody_FailsTheBuild()
     {
-        var code = "yield return 1;";
-        var js = ConvertStatement(code);
-        Assert.Equal("yield 1;", js);
+        var converter = new CSharpToJsConverter();
+        converter.ConvertStatement(SyntaxFactory.ParseStatement("yield return 1;"));
+        Assert.Contains(converter.Diagnostics, diagnostic => diagnostic is { Code: "EQ1004", Severity: ConversionSeverity.Error });
     }
 
     private string ConvertExpression(string code)

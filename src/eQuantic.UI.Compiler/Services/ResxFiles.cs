@@ -88,10 +88,14 @@ public static class ResxFiles
 
     /// <summary>Every culture the resx family declares: <c>("", neutral)</c> first, then each
     /// <c>Base.{culture}.resx</c> variant found beside it. Only families that exist on disk.</summary>
-    public static IEnumerable<(string Culture, string Path)> VariantsFor(string designerPath)
+    public static IEnumerable<(string Culture, string Path)> VariantsFor(string designerPath) =>
+        NeutralPathFor(designerPath) is { } neutral ? VariantsOf(neutral) : [];
+
+    /// <summary>The cultures of the family whose neutral file is <paramref name="neutral"/>, as
+    /// <see cref="VariantsFor"/> answers for a Designer.</summary>
+    internal static IEnumerable<(string Culture, string Path)> VariantsOf(string neutral)
     {
-        var neutral = NeutralPathFor(designerPath);
-        if (neutral is null || !File.Exists(neutral)) yield break;
+        if (!File.Exists(neutral)) yield break;
         yield return ("", neutral);
 
         var directory = Path.GetDirectoryName(neutral);
@@ -102,6 +106,21 @@ public static class ResxFiles
             var middle = Path.GetFileNameWithoutExtension(candidate)[(baseName.Length + 1)..];
             if (middle.Length > 0) yield return (middle, candidate);
         }
+    }
+
+    /// <summary>
+    /// The neutral file of each resx family a folder holds, by the family's name: <c>Strings</c> for
+    /// <c>Strings.resx</c> and its cultures (<c>Strings.pt-BR.resx</c>). The name is the class the Designer
+    /// declares, so it is the catalogue id its readers were written with (<see cref="ResourceClasses.IdFor"/>).
+    /// </summary>
+    internal static IReadOnlyDictionary<string, string> NeutralIn(string directory)
+    {
+        var files = Directory.GetFiles(directory, "*.resx")
+            .ToDictionary(path => Path.GetFileNameWithoutExtension(path), StringComparer.Ordinal);
+        // A file is a culture of another when what stands before its last dot is a file of the folder too.
+        return files
+            .Where(file => file.Key.LastIndexOf('.') is var dot && (dot < 0 || !files.ContainsKey(file.Key[..dot])))
+            .ToDictionary(StringComparer.Ordinal);
     }
 
     /// <summary>The string entries of one resx — <c>data</c> elements without a <c>type</c> or

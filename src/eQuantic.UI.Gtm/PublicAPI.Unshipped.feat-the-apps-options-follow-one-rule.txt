@@ -1,0 +1,7 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Gtm.GtmOptions.WithConsentGrants(eQuantic.UI.Gtm.GtmConsentSignals grants) -> eQuantic.UI.Gtm.GtmOptions!
+*REMOVED*eQuantic.UI.Gtm.GtmOptions.WithDataLayerName(string! name) -> eQuantic.UI.Gtm.GtmOptions!
+*REMOVED*eQuantic.UI.Gtm.GtmOptions.WithEnvironment(string! auth, string! preview) -> eQuantic.UI.Gtm.GtmOptions!
+*REMOVED*eQuantic.UI.Gtm.GtmOptions.WithoutConsent() -> eQuantic.UI.Gtm.GtmOptions!
+*REMOVED*eQuantic.UI.Gtm.GtmOptions.WithoutSpaPageViews() -> eQuantic.UI.Gtm.GtmOptions!
+const eQuantic.UI.Gtm.GtmOptions.SectionName = "Eq:Gtm" -> string!
