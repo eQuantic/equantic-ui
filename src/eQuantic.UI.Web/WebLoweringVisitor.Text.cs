@@ -43,6 +43,9 @@ internal sealed partial class WebLoweringVisitor
                 Border = "none",
                 Color = TokenCss.Value(_context.Theme.TextPrimary),
                 Resize = multiline ? "vertical" : null,
+                // Firefox gives a textarea a margin of its own above and below, which made a field of several
+                // lines 2px taller than its lines (#2836).
+                Margin = multiline ? "0" : null,
             },
             RawAttributes = multiline
                 ? new Dictionary<string, string> { ["rows"] = entry.Lines.ToString(System.Globalization.CultureInfo.InvariantCulture) }
