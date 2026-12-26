@@ -658,3 +658,43 @@ and id SHALL stand, an inner one filling only what those around it left unsaid (
   press of its own, and the button is activated by a key, by a reader or by a tap on Photon
 - **THEN** the button's press runs, then the inner pressable's, then the outer one's, and both targets name the one
   button `Outer`
+
+### Requirement: What a page says once is not left on it
+
+On the web, a move of a spreadsheet and a step of a keyboard's carry SHALL be said through a polite live region that holds
+the words only while they are said: half a second after the last words are written the region SHALL be empty, so a reader
+who walks the page meets none of them.
+
+#### Scenario: A step of a carry
+
+- **WHEN** the reader hears that a carried item is at position 2 of 4, and half a second passes
+- **THEN** the page's live region is empty
+
+#### Scenario: Two steps in a row
+
+- **WHEN** a second step is said 400 milliseconds after the first
+- **THEN** the region holds the second step for its own half second
+
+### Requirement: The steps of a keyboard's carry are heard from the first one
+
+On the web, the polite live region the steps of a keyboard's carry are said through SHALL be in the page, empty, from the
+moment the focus is on an item the keyboard can carry, before the key that picks the item up. It SHALL stand inside the
+modal dialog the item is in, and at the page's root for an item that is in none. An item that had the focus before the
+page's code ran SHALL have its region, and the description that names its keys, once the page is alive.
+
+#### Scenario: The first step
+
+- **WHEN** the focus comes to card `a` of a sortable list, and the person presses Space
+- **THEN** an empty region with `aria-live="polite"` was in the page before the key, and the same element says that `a` was
+  picked up
+
+#### Scenario: A list in a modal dialog
+
+- **WHEN** a sortable list stands in an element with `aria-modal="true"`, the focus comes to its card `a`, and the person
+  presses Space and ArrowDown
+- **THEN** the steps are said through a region that is a child of that element, and the page's own region says nothing
+
+#### Scenario: A card focused before the page is alive
+
+- **WHEN** the person stands on a card the server drew, and the page's code runs after
+- **THEN** the region is in the page, empty, and the card is described by its list's instructions

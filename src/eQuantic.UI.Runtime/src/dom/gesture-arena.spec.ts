@@ -128,9 +128,20 @@ function pointer(on: EventTarget, type: string, x: number, y: number, init: Poin
   return event;
 }
 
-/** What the browser fires after an up that pressed `on`. */
+/** The click a release sends, or Enter's on the focused control, which counts no click. */
 function click(on: Element): void {
-  on.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  on.dispatchEvent(new PointerEvent('click', { bubbles: true, cancelable: true, detail: 1, pointerId: 1 }));
+}
+
+/** Enter on `on`, as each browser sends its click: Firefox counts one on a link, and none on a button. */
+function enter(on: Element, browser: 'Chromium' | 'Firefox'): void {
+  const detail = browser === 'Firefox' && on.matches('a[href]') ? 1 : 0;
+  on.dispatchEvent(new PointerEvent('click', { bubbles: true, cancelable: true, detail, pointerId: -1 }));
+}
+
+/** What the release of a middle button sends, in place of a `click`. */
+function middleClick(on: Element): void {
+  on.dispatchEvent(new PointerEvent('auxclick', { bubbles: true, cancelable: true, detail: 1, pointerId: 1, button: 1 }));
 }
 
 /** A finger's `touchmove` beside its pointer events: whether the page kept the browser from panning. */
@@ -301,6 +312,189 @@ describe('the gesture arena, in the browser', () => {
     expect(clicks).toEqual([]);
   });
 
+  // #2756: a link is a press like a button. Its click is the browser's own, so what is read is whether it was let through.
+  describe.each([
+    ['a Link', 'eq-link'],
+    ['a linked run, or an anchor of the app\'s markup', ''],
+  ])('%s', (_what, className) => {
+    let router: ((e: Event) => void) | null = null;
+    afterEach(() => {
+      if (router) document.removeEventListener('click', router, true);
+      router = null;
+    });
+
+    /** detector > link > span, the pointer on the span, and the clicks that reached the app's router, which listens on
+     * the document since the page's boot, or the link, whose own the browser follows. */
+    function linkUnderADetector(rules: ConstructorParameters<typeof Probe>[1]) {
+      const link = document.createElement('a');
+      link.setAttribute('href', '/orders');
+      if (className) link.className = className;
+      const words = document.createElement('span');
+      link.appendChild(words);
+      const followed: string[] = [];
+      router = (e) => followed.push(`the router: ${(e.target as Element).closest('a')!.getAttribute('href')}`);
+      document.addEventListener('click', router, true);
+      link.addEventListener('click', (e) => {
+        followed.push('the browser');
+        e.preventDefault();
+      });
+      const d = detector([factoryOf(() => new Probe(log, rules))], link);
+      document.body.appendChild(d);
+      placeAt(d, 0, 0);
+      under(words, link, d);
+      return { words, followed };
+    }
+
+    it('follows nothing once a recognizer won the pointer', () => {
+      const { words, followed } = linkUnderADetector({ acceptOnMove: true });
+
+      pointer(words, 'pointerdown', 10, 10);
+      pointer(document, 'pointermove', 30, 10);
+      pointer(document, 'pointerup', 30, 10);
+      click(words);
+
+      expect(log).toEqual(['add 10,10', 'move 30,10', 'accept', 'up 30,10']);
+      expect(followed).toEqual([]);
+    });
+
+    it('follows at a tap, and the recognizer hears its rejection', () => {
+      const { words, followed } = linkUnderADetector({});
+
+      pointer(words, 'pointerdown', 10, 10);
+      pointer(document, 'pointerup', 10, 10);
+      click(words);
+
+      expect(log).toEqual(['add 10,10', 'up 10,10', 'reject']);
+      expect(followed).toEqual(['the router: /orders', 'the browser']);
+    });
+
+    it("leaves a secondary button to the recognizer, since its release clicks no link", () => {
+      const { words } = linkUnderADetector({});
+
+      pointer(words, 'pointerdown', 10, 10, { buttons: 2, button: 2 });
+      pointer(document, 'pointerup', 10, 10, { button: 2 });
+
+      expect(log).toEqual(['add 10,10', 'accept', 'up 10,10']);
+    });
+
+    it('takes a middle button as a press, whose loss opens no tab', () => {
+      const { words, followed } = linkUnderADetector({ acceptOnMove: true });
+      words.parentElement!.addEventListener('auxclick', (e) => {
+        if (!e.defaultPrevented) followed.push('a tab');
+      });
+
+      pointer(words, 'pointerdown', 10, 10, { buttons: 4, button: 1 });
+      pointer(document, 'pointermove', 30, 10, { buttons: 4 });
+      pointer(document, 'pointerup', 30, 10, { button: 1 });
+      middleClick(words);
+      expect(log).toEqual(['add 10,10', 'move 30,10', 'accept', 'up 30,10']);
+      expect(followed).toEqual([]);
+
+      pointer(words, 'pointerdown', 10, 10, { buttons: 4, button: 1 });
+      pointer(document, 'pointerup', 10, 10, { button: 1 });
+      middleClick(words);
+      expect(log.slice(4)).toEqual(['add 10,10', 'up 10,10', 'reject']);
+      expect(followed).toEqual(['a tab']);
+    });
+
+    it.each([
+      ['disabled', ''],
+      ['aria-disabled', 'true'],
+    ])('follows nothing from a disabled control inside it, whose tap is the recognizer\'s (%s)', (attribute, value) => {
+      const { words, followed } = linkUnderADetector({});
+      const link = words.parentElement!;
+      const control = document.createElement('button');
+      control.setAttribute(attribute, value);
+      words.replaceWith(control);
+      control.appendChild(words);
+
+      pointer(words, 'pointerdown', 10, 10);
+      pointer(document, 'pointerup', 10, 10);
+      // Chromium and Firefox click an `aria-disabled` control as any other, and the link where the release is beside a
+      // `disabled` one.
+      click(attribute === 'disabled' ? link : words);
+
+      expect(log).toEqual(['add 10,10', 'accept', 'up 10,10']);
+      expect(followed).toEqual([]);
+    });
+  });
+
+  it("gives a secondary button over a button to the recognizer, since its release presses nothing", () => {
+    const press = button(clicks);
+    const d = detector([factoryOf(() => new Probe(log, {}))], press);
+    document.body.appendChild(d);
+    placeAt(d, 0, 0);
+    under(press, d);
+
+    pointer(press, 'pointerdown', 10, 10, { buttons: 2, button: 2 });
+    pointer(document, 'pointerup', 10, 10, { button: 2 });
+
+    expect(log).toEqual(['add 10,10', 'accept', 'up 10,10']);
+  });
+
+  it("takes a drawing's shape from its press, as it does a button", () => {
+    const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    shape.setAttribute('class', 'eq-shape');
+    shape.addEventListener('click', () => clicks.push('the shape'));
+    const drawing = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    drawing.appendChild(shape);
+    const d = detector([factoryOf(() => new Probe(log, { acceptOnMove: true }))], drawing as unknown as HTMLElement);
+    document.body.appendChild(d);
+    placeAt(d, 0, 0);
+    under(shape as unknown as HTMLElement, d);
+
+    pointer(shape, 'pointerdown', 10, 10);
+    pointer(document, 'pointermove', 30, 10);
+    pointer(document, 'pointerup', 30, 10);
+    click(shape as unknown as HTMLElement);
+
+    expect(log).toEqual(['add 10,10', 'move 30,10', 'accept', 'up 30,10']);
+    expect(clicks).toEqual([]);
+  });
+
+  // The browser clicks the nearest element that holds the down and the up.
+  it.each([
+    ['a card that is pressed, from a link inside it', 'Chromium', 'pressable', 'link'],
+    ['a card that is pressed, from a link inside it', 'Firefox', 'pressable', 'link'],
+    ['a link, from a button inside it', 'Chromium', 'link', 'pressable'],
+    ['a link, from a button inside it', 'Firefox', 'link', 'pressable'],
+  ] as const)("a lost press that comes up beside itself presses nothing of %s, and Enter as %s sends it does", (_what, browser, outer, inner) => {
+    const make = (kind: string): HTMLElement => {
+      if (kind === 'pressable') return button(clicks);
+      const link = document.createElement('a');
+      link.setAttribute('href', '/orders');
+      link.addEventListener('click', (e) => {
+        clicks.push('the link');
+        e.preventDefault();
+      });
+      return link;
+    };
+    const holder = make(outer);
+    const press = make(inner);
+    const beside = document.createElement('span');
+    holder.append(press, beside);
+    const d = detector([factoryOf(() => new Probe(log, { acceptOnMove: true }))], holder);
+    document.body.appendChild(d);
+    placeAt(d, 0, 0);
+    under(press, holder, d);
+
+    pointer(press, 'pointerdown', 10, 10);
+    pointer(document, 'pointermove', 60, 10);
+    // Enter on the focused holder, while the pointer is held, is a person's own.
+    const own = outer === 'link' ? 'the link' : 'click';
+    enter(holder, browser);
+    expect(clicks).toEqual([own]);
+
+    pointer(document, 'pointerup', 60, 10);
+    click(holder);
+    expect(log).toEqual(['add 10,10', 'move 60,10', 'accept', 'up 60,10']);
+    expect(clicks).toEqual([own]);
+
+    // The guard went with that click: the next one is a person's own.
+    click(holder);
+    expect(clicks).toEqual([own, own]);
+  });
+
   it('keeps the browser from panning, selecting and opening a menu only once a recognizer has won the finger', () => {
     vi.useFakeTimers();
     const card = document.createElement('div');
@@ -325,6 +519,31 @@ describe('the gesture arena, in the browser', () => {
     expect(log.slice(3)).toEqual(['move 70,90', 'up 70,90']);
     expect(touchmove()).toBe(false);
     expect(document.documentElement.style.userSelect).toBe('');
+  });
+
+  it('keeps the browser from dragging a picture while a recognizer competes for the pointer, and only then', () => {
+    const picture = document.createElement('img');
+    const d = detector([factoryOf(() => new Probe(log, { primaryOnly: true }))], picture);
+    document.body.appendChild(d);
+    placeAt(d, 0, 0);
+    under(picture, d);
+    const dragged = (): boolean => {
+      const event = new Event('dragstart', { bubbles: true, cancelable: true });
+      picture.dispatchEvent(event);
+      return !event.defaultPrevented;
+    };
+
+    expect(dragged()).toBe(true);
+    pointer(picture, 'pointerdown', 20, 20);
+    pointer(document, 'pointermove', 24, 20);
+    expect(dragged()).toBe(false);
+    pointer(document, 'pointerup', 24, 20);
+    expect(dragged()).toBe(true);
+
+    // A pointer its recognizer does not allow is not its to keep.
+    pointer(picture, 'pointerdown', 20, 20, { buttons: 2, button: 2 });
+    expect(dragged()).toBe(true);
+    pointer(document, 'pointerup', 20, 20);
   });
 
   // The arena closes in the window's bubble phase, after every listener of the document. "Not a microtask" cannot be pinned here: jsdom runs no microtask between the listeners of a dispatched event.

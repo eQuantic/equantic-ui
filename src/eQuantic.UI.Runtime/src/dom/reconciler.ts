@@ -10,7 +10,9 @@ import { plainBag } from '../utils/dictionary';
 
 /** Whether a bag holds `key` itself, never through its prototype. */
 const hasOwn = (bag: object, key: string): boolean => Object.prototype.hasOwnProperty.call(bag, key);
+import { keepSectionValues } from './section-values';
 import { claimedByShortcut } from './shortcuts';
+import { inTheNextFrame } from './next-frame';
 
 /**
  * The MOUNT hook: a reserved `events` key that is not a DOM event — the reconciler calls it once,
@@ -44,25 +46,10 @@ export function clickWithEvent<T extends (event: MouseEvent) => void>(handler: T
  */
 export const UNMEASURED_MARK = 'data-eq-unmeasured';
 
+/** Runs an element's mount hook in the next frame: created, the element is not in the document yet, and `focus()` on an
+ * element that is not there silently does nothing. */
 function runMountHook(element: Element, handler: EventHandler): void {
-  const run = () => (handler as unknown as (el: Element) => void)(element);
-  // After the next FRAME, not just the next microtask: an element that appears inside a layer which
-  // is itself transitioning from `visibility:hidden` is not focusable until the style lands, and
-  // `focus()` on a hidden element silently does nothing. A timer backstop covers hidden tabs, where
-  // no frame is ever coming.
-  if (typeof requestAnimationFrame === 'function') {
-    let done = false;
-    const once = () => {
-      if (done) return;
-      done = true;
-      run();
-    };
-    requestAnimationFrame(once);
-    setTimeout(once, 50);
-    return;
-  }
-  if (typeof queueMicrotask === 'function') queueMicrotask(run);
-  else Promise.resolve().then(run);
+  inTheNextFrame(() => (handler as unknown as (el: Element) => void)(element));
 }
 
 /**
@@ -116,9 +103,31 @@ function pathOf(element: Element | null): string {
   return steps.join(' > ');
 }
 
+/** What an element with words of its own holds, once asked. */
+const heldWithItsWords = new WeakMap<HtmlNode, HtmlNode[]>();
+
 /**
- * Reconciler manages efficient DOM updates
+ * What an element holds in the document. Words of its own (C# `HtmlNode.TextContent`), which the server writes before its
+ * children, are a text before them, and one with a text that follows, as the browser reads the two. The node stays as the
+ * app made it, and the app may read it again.
  */
+export function childrenOf(node: HtmlNode): HtmlNode[] {
+  const children = node.children ?? [];
+  if (!node.textContent || node.tag === '#text') return children;
+  let held = heldWithItsWords.get(node);
+  if (!held) {
+    const next = children[0]?.tag === '#text' ? children[0] : null;
+    const words = node.textContent + (next?.textContent ?? '');
+    held = [{ tag: '#text', attributes: {}, events: {}, children: [], textContent: words }, ...children.slice(next ? 1 : 0)];
+    heldWithItsWords.set(node, held);
+  }
+  return held;
+}
+
+/** Whether what `element` holds is its own to say: a custom element's script wrote it, or a person writes in it. */
+const saysItself = (element: Element): boolean =>
+  element.localName.includes('-') || (element as Partial<HTMLElement>).isContentEditable === true;
+
 /**
  * Moves an element the reconciler keeps to its new place among its siblings, keeping what a move would take from it
  * (#2500). `insertBefore` takes a node out and puts it back, and the browser drops the focus of what it takes out
@@ -136,12 +145,18 @@ function moveKept(parent: Node, node: Node, anchor: Node | null): void {
       // A node `moveBefore` refuses (another document, a parent it cannot hold) moves the old way.
     }
   }
-  const document = node.ownerDocument;
-  const active = document?.activeElement as HTMLElement | null | undefined;
-  const held = active && active !== document?.body && node.contains(active) ? active : null;
+  const held = focusedIn(node);
   parent.insertBefore(node, anchor);
-  if (held && document?.activeElement !== held) held.focus({ preventScroll: true });
+  if (held && node.ownerDocument?.activeElement !== held) held.focus({ preventScroll: true });
 }
+
+/** The element that holds the focus where it is `node` or inside it, else null. */
+function focusedIn(node: Node): HTMLElement | null {
+  const active = node.ownerDocument?.activeElement as HTMLElement | null | undefined;
+  return active && active !== node.ownerDocument?.body && node.contains(active) ? active : null;
+}
+
+const HEADING = /^h[1-6]$/;
 
 export class Reconciler {
   private eventListeners: WeakMap<Element, Map<string, EventHandler>> = new WeakMap();
@@ -242,12 +257,10 @@ export class Reconciler {
       return; // This should never happen, but satisfies TypeScript
     }
 
-    // Case 2b: the DOM is MISSING a node the tree says is there. Hydration assumes the SSR markup
-    // and the client tree are isomorphic, and for one node they never are: an EMPTY text node
-    // writes nothing into HTML, so a caption rendered blank arrives as `<span></span>` with zero
-    // children while the tree holds a `#text ''`. Every later patch then landed on `undefined` and
-    // returned in silence — a field whose helper was null never showed its error again, though
-    // assistive tech read it correctly from the description. Create what is missing instead.
+    // Case 2b: the DOM is MISSING a node the tree says is there. An EMPTY text node writes nothing into
+    // HTML, so one the tree holds is not in the served page. The lowerings write none (`textLeaves`, #2100),
+    // and an escape hatch's tree still may: every later patch then landed on `undefined` and returned in
+    // silence, so a text that began empty never showed the words it was given. Create what is missing instead.
     if (!currentElement) {
       parentElement.appendChild(this.createDomElement(newNode, parentElement));
       return;
@@ -255,6 +268,10 @@ export class Reconciler {
 
     // Case 3: Different node types - replace
     if (this.isDifferentNodeType(oldNode, newNode)) {
+      if (oldNode.key === newNode.key && HEADING.test(oldNode.tag) && HEADING.test(newNode.tag)) {
+        this.writeAtLevel(parentElement, currentElement as Element, oldNode, newNode);
+        return;
+      }
       const newElement = this.createDomElement(newNode, parentElement);
       if (currentElement) {
         this.cleanupEventListeners(currentElement);
@@ -292,10 +309,27 @@ export class Reconciler {
         // `plainBag`: a node a consumer's C# built carries the runtime's Dictionary (types.ts).
         this.updateAttributes(currentElement, plainBag(oldNode.attributes), plainBag(newNode.attributes));
         this.updateEventListeners(currentElement, plainBag(oldNode.events), plainBag(newNode.events));
-        this.reconcileChildren(currentElement, oldNode.children || [], newNode.children || []);
+        this.reconcileChildren(currentElement, childrenOf(oldNode), childrenOf(newNode));
         this.showWhatThePageHolds(currentElement, newNode);
       }
     }
+  }
+
+  /**
+   * Writes a heading at its new level (#2675). A level is the element's tag, so a title that goes from level 1 to 2
+   * needs another element, and it alone is new: what the heading held moves into it and is updated there, as in a
+   * heading that kept its level. So a link in the title is still the element a dialog opened from it gives the focus
+   * back to, and it keeps the focus a person had on it, given back without scrolling because the browser drops the
+   * focus of what it moves.
+   */
+  private writeAtLevel(parentElement: Element, heading: Element, oldNode: HtmlNode, newNode: HtmlNode): void {
+    const held = focusedIn(heading);
+    const written = this.createDomElement({ ...newNode, children: [] }, parentElement) as HTMLElement;
+    written.append(...Array.from(heading.childNodes));
+    this.cleanupEventListeners(heading);
+    parentElement.replaceChild(written, heading);
+    (held === heading ? written : held)?.focus({ preventScroll: true });
+    this.reconcileChildren(written, oldNode.children || [], newNode.children || []);
   }
 
   /**
@@ -312,7 +346,7 @@ export class Reconciler {
     if (!hasOwn(plainBag(node.events), 'input')) return;
     const held =
       element instanceof HTMLTextAreaElement
-        ? (node.children ?? []).map((child) => child.textContent ?? '').join('')
+        ? childrenOf(node).map((child) => child.textContent ?? '').join('')
         : plainBag(node.attributes)['value'];
     if (held !== undefined && element.value !== held) element.value = held;
   }
@@ -359,7 +393,7 @@ export class Reconciler {
     }
 
     // Render children (pass this element as parent to propagate SVG context)
-    for (const child of node.children || []) {
+    for (const child of childrenOf(node)) {
       element.appendChild(this.createDomElement(child, element));
     }
 
@@ -644,28 +678,17 @@ export class Reconciler {
       newEndNode = newCh[--newEndIdx];
     }
 
+    // What stands after the children this tree still has to place: the first of the tail synced above, or, with no
+    // tail, what someone else put after them, as a carry's live region is in a modal dialog (#2841).
+    const after: Node | null = childNodes[oldEndIdx + 1] ?? null;
+
     // 3. Mount new nodes if old list is exhausted
     if (oldStartIdx > oldEndIdx) {
       if (newStartIdx <= newEndIdx) {
-        // Anchor is the node *after* the new range we are inserting.
-        // Logic: newEndIdx has been decremented. So the node at `newEndIdx + 1` (in the new List)
-        // corresponds to a node that is already consistent in the DOM (the start of the suffix).
-        // BUT we need the DOM node anchor.
-        // We know `newEndIdx + 1` in `newCh` is `newCh[newEndIdx + 1]`.
-        // Where is it in the DOM?
-        // It's the node currently at `oldEndIdx + 1`?
-        // Since we processed the tail, `childNodes` at the end are sync'd.
-        // So `childNodes[newEndIdx + 1]` relative to current DOM state?
-        // Actually, `childNodes.length` is static so far.
-        // The anchor node is `childNodes[oldEndIdx + 1]`.
-        // Wait, `oldEndIdx` was decremented. So `oldEndIdx + 1` points to the first node of the suffix.
-        const anchorIndex = oldEndIdx + 1;
-        const anchor = anchorIndex < childNodes.length ? childNodes[anchorIndex] : null;
-
         while (newStartIdx <= newEndIdx) {
           const newNode = newCh[newStartIdx++];
           const dom = this.createDomElement(newNode, parentElement);
-          parentElement.insertBefore(dom, anchor);
+          parentElement.insertBefore(dom, after);
         }
       }
     }
@@ -729,10 +752,9 @@ export class Reconciler {
           }
           // Patch using the current DOM index (i)
           // Store DOM node for logic later (i corresponds to childNodes index before removals)
-          const domNode = childNodes[i];
-          newIndexToNodeMap.set(newIndex, domNode);
-
           this.reconcile(parentElement, oldNode, newCh[newIndex], i);
+          // Asked after the patch: a node of another tag took its place, and what stood there anchors nothing.
+          newIndexToNodeMap.set(newIndex, childNodes[i]);
         } else {
           // No match, mark for removal
           const node = childNodes[i];
@@ -750,56 +772,7 @@ export class Reconciler {
         const seq = this.getSequence(newIndexToOldIndexMap);
         let j = seq.length - 1;
 
-        // Find the initial anchor (start of Suffix)
-        // Since we removed unrelated nodes, Suffix is at childNodes[something].
-        // But simpler: just initialize nextAnchor from suffix.
-        // We know suffix moves backwards from oldEndIdx (original).
-        // If we look at childNodes, it is: [Prefix (stable), Middle (mixed), Suffix (stable)].
-        // oldStartIdx now points to start of middle (after prefix).
-        // Since we removed nodes, indices changed.
-
-        // Standard Vue 3 approach:
-        // iterate i from s2-1 to 0.
-        // next node index = newStartIdx + i + 1.
-        // If next node index < newCh.length, anchor = newIndexToNodeMap.get(next index)?
-        // OR we can just keep a `nextAnchor` var that we update every iteration.
-
-        let nextAnchor: Node | null = null;
-        if (newEndIdx + 1 < newCh.length) {
-          // Suffix exists.
-          // The first node of suffix is...
-          // We can't easily find it via map because it wasn't mapped (skipped in step 2).
-          // But we know it's at the end of the current DOM list?
-          // Actually, if we use `childNodes.item(childNodes.length - suffixLength)`, we can find it.
-          // OR simpler:
-          // Since we know Suffix is stable at the end.
-          // `childNodes[childNodes.length - (newCh.length - 1 - newEndIdx)]`
-          // Let's rely on `nextAnchor` updating in the loop.
-          // For the first iteration (last item in middle), anchor is first item of suffix.
-          // Which is `childNodes[end]`.
-          // Because we only removed items from middle.
-          // `childNodes` has: Prefix + RemainingMiddle + Suffix.
-          // We are inserting/moving Middle items before Suffix.
-          // So `nextAnchor` initially = `childNodes[childNodes.length - suffixCount]`?
-          // Or simpler: `nextAnchor = parentElement.childNodes[oldEndIdx + 1 - removedCount]`.
-          // Hard to calculate.
-
-          // Better: `nextAnchor` = parentElement.childNodes[parentElement.childNodes.length - (newCh.length - 1 - newEndIdx)] ? No.
-
-          // Let's rely on reference from `newIndexToNodeMap`? No, Suffix not in map.
-
-          // WAIT. If we assume Suffix optimization logic worked,
-          // `oldEndIdx` points to the last element of the Middle.
-          // `oldEndIdx + 1` is start of Suffix.
-          // But we removed nodes using `removeChild`.
-          // However, `childNodes` list shrinks. Suffix shifts left.
-          // But Suffix nodes are still effectively at the end.
-          // Can we just grab `childNodes[childNodes.length - countOfSuffix]`? YES.
-          const suffixCount = newCh.length - 1 - newEndIdx;
-          if (suffixCount > 0) {
-            nextAnchor = childNodes[childNodes.length - suffixCount];
-          }
-        }
+        let nextAnchor = after;
 
         // Iterate backwards
         for (let i = s2 - 1; i >= 0; i--) {
@@ -847,12 +820,7 @@ export class Reconciler {
         // We MUST verify insertions in `else` block.
         // Iterate backwards and insert missing ones.
 
-        let nextAnchor: Node | null = null;
-        // Same anchor logic as above
-        const suffixCount = newCh.length - 1 - newEndIdx;
-        if (suffixCount > 0) {
-          nextAnchor = childNodes[childNodes.length - suffixCount];
-        }
+        let nextAnchor = after;
 
         for (let i = s2 - 1; i >= 0; i--) {
           const currentNewIndex = newStartIdx + i;
@@ -941,6 +909,9 @@ export class Reconciler {
     if (node instanceof HTMLElement && node.classList.contains('eq-overlay')) {
       const exits = node.querySelectorAll('[data-eq-exit]');
       if (exits.length > 0) {
+        // Asked in its place, before it leaves it: the direction, the faces, the ink and the spacing of the section
+        // the layer was opened in stand on elements above it, and under the body it would read the page's.
+        keepSectionValues(node, node);
         parentElement.removeChild(node);
         node.setAttribute('data-eq-exiting', '');
         node.style.pointerEvents = 'none';
@@ -1102,7 +1073,7 @@ export class Reconciler {
     // a virtual text node the server collapsed/omitted shifts the index alignment and the
     // following elements fail to hydrate. The DOM side drops whitespace-only text and
     // comments; mirror that on the virtual side.
-    const virtualChildren = (virtualNode.children || []).filter(
+    const virtualChildren = childrenOf(virtualNode).filter(
       (node) =>
         (node.tag !== '#text' && node.tag !== '#comment') ||
         (node.tag === '#text' && !!node.textContent?.trim()),
@@ -1126,9 +1097,9 @@ export class Reconciler {
       this.hydrate(existingChild, virtualChild, result);
     }
 
-    // What the server wrote past the client's children stays in the document, as it always did; it is
-    // recorded, because a label the client draws empty is exactly this: the empty text is no child of
-    // the client's, and the server's text is left where it was (#1775).
+    // What the server wrote past the client's children is recorded (#1775). Words of its own leave the document: a
+    // text the client draws with none is no node of its tree, so nothing would ever write over them, and the next words
+    // would stand beside them (#2100). A custom element's and an editable one's are not the server's to begin with.
     for (let i = virtualChildren.length; i < existingChildren.length; i++) {
       const extra = existingChildren[i];
       result.differences.push(
@@ -1136,6 +1107,7 @@ export class Reconciler {
           ? { kind: 'text', where: pathOf(existingElement), server: extra.textContent, client: '' }
           : { kind: 'element', where: pathOf(existingElement), server: (extra as Element).tagName.toLowerCase(), client: null },
       );
+      if (extra.nodeType === Node.TEXT_NODE && !saysItself(existingElement)) existingElement.removeChild(extra);
     }
 
     return result;

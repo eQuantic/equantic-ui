@@ -15,23 +15,15 @@ export class Button extends StatelessComponent {
     declare style: any;
     declare disabled: boolean;
     declare expand: boolean;
-    declare initialFocus: boolean;
     declare leading: any;
     declare loading: boolean;
 
     constructor(child?: any, variant: any = 'primary', size: any = 'medium', onPressed: any = null, style: any = null, leading: any = null, props?: any) {
         super();
-        if (child !== undefined) this.child = child;
-        if (variant !== undefined) this.variant = variant;
-        if (size !== undefined) this.size = size;
-        if (onPressed !== undefined) this.onPressed = onPressed;
-        if (style !== undefined) this.style = style;
-        if (leading !== undefined) this.leading = leading;
         if (this.variant === undefined) this.variant = 'primary';
         if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
         if (this.expand === undefined) this.expand = false;
-        if (this.initialFocus === undefined) this.initialFocus = false;
         if (this.loading === undefined) this.loading = false;
         this.child = child;
         this.leading = leading;
@@ -66,7 +58,7 @@ export class Button extends StatelessComponent {
         content.add(this.child);
         let inert = this.disabled || this.loading;
         let container = new Box(look.applyTo(new BoxStyle({ height: height, width: this.expand ? SizeValue.fill : SizeValue.hug, minWidth: this.style?.minWidth ?? (slot?.minWidth ?? (own.minWidth ?? 64)), padding: EdgeInsets.symmetric(padX, 0), cornerRadius: new CornerRadii(radius), content: new ContentStyle({ maxLines: 1, iconSize: iconSize }) }), theme, this.variant, inert), content);
-        return new Pressable(container, inert ? null : this.onPressed, { disabled: inert, initialFocus: this.initialFocus });
+        return new Pressable(container, inert ? null : this.onPressed, { disabled: inert });
     }
 }
 

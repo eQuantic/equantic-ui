@@ -23,13 +23,6 @@ export class Calendar extends StatefulComponent {
 
     constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, style: any = null, firstDayOfWeek: any = null, label: any = null, props?: any) {
         super();
-        if (selected !== undefined) this.selected = selected;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (min !== undefined) this.min = min;
-        if (max !== undefined) this.max = max;
-        if (style !== undefined) this.style = style;
-        if (firstDayOfWeek !== undefined) this.firstDayOfWeek = firstDayOfWeek;
-        if (label !== undefined) this.label = label;
         this.selected = selected;
         this.onChanged = onChanged;
         this.min = min;
@@ -66,7 +59,7 @@ export class Calendar extends StatefulComponent {
         }
         let month = new Column(slot?.gap ?? 8);
         month.add(header);
-        month.add(new Navigable($eq.delegates.bound(this, this.move), rows, { label: this.label ?? monthTitle, hasHeaderRow: true, activeCell: this.cursorCell(start), role: 'grid' }));
+        month.add(new Navigable($eq.delegates.bound(this, this.move), rows, this.label ?? monthTitle, 'grid', true, this.cursorCell(start)));
         return month;
     }
 

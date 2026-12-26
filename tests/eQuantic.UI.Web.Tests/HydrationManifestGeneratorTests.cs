@@ -193,6 +193,44 @@ public class HydrationManifestGeneratorTests
     }
 
     [Fact]
+    public void AnAutoPropertyADerivedTypeCanOverride_IsDescribedAsTheStore()
+    {
+        // Its accessors are the most derived type's: read through them, the base's value crossed as the override's.
+        var (source, errors) = Run("""
+            using System;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace App;
+
+            public abstract class Heading : StatelessComponent
+            {
+                public virtual int Level { get; set; }
+                public abstract int Rank { get; set; }
+                public virtual int Computed => 1;
+            }
+
+            public sealed class Title : Heading, IServerPrefetch
+            {
+                public override int Level { get; set; }
+                public override int Rank { get; set; }
+
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                { Level = 2; base.Level = 1; Rank = 3; return Task.CompletedTask; }
+
+                public override VisualNode Build(ComponentContext context) => null!;
+            }
+            """);
+
+        errors.Should().BeEmpty();
+        source.Should().Contain(Entry("Title", "Heading", "Level", "BackingField"))
+            .And.Contain(Entry("Title", "Title", "Level", "BackingField"))
+            .And.Contain(Entry("Title", "Title", "Rank", "BackingField"));
+        source.Should().NotContain(Entry("Title", "Heading", "Rank", "BackingField")).And.NotContain("Computed");
+    }
+
+    [Fact]
     public void AnythingThatPrefetches_IsDescribed_WhateverItDerivesFrom()
     {
         // An escape-hatch page prefetches without being a write-once component; its state crosses all

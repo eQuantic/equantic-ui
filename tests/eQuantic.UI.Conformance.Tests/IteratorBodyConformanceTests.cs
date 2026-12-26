@@ -84,7 +84,7 @@ public class IteratorBodyConformanceTests
         "IEnumerable<int> Odd() { bool Is(int n) { if (n % 2 == 0) return false; return true; } for (var i = 0; i < 6; i++) if (Is(i)) yield return i; } return string.Join(\",\", Odd());",
         // One that disposes what it uses, and one that catches.
         "var log = \"\"; IEnumerable<int> Safe() { try { yield return 1; yield return 2; } finally { log += \"f\"; } } var sum = Safe().ToList().Sum(); return sum + log;",
-        // A variable the app gives the buffer's own name, captured and as a parameter.
+        // A variable named as the buffer once was, captured and as a parameter.
         "var _seq = 5; IEnumerable<int> Parts() { yield return _seq; yield return _seq + 1; } return string.Join(\",\", Parts());",
         "IEnumerable<int> Parts(int _seq) { yield return 1; yield return _seq; } return string.Join(\",\", Parts(7));",
         // A local function of that name, beside the yield, in a loop's block, around the iterator and the iterator itself.

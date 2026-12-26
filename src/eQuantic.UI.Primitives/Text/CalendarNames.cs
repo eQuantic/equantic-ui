@@ -80,6 +80,7 @@ public static class CalendarNames
     /// are the app's choice, not the host's.
     /// </para>
     /// </summary>
+    [ServerOnly]
     public static IReadOnlyList<string> DayNamesShortFor(CultureInfo culture)
     {
         var own = culture.DateTimeFormat.ShortestDayNames;

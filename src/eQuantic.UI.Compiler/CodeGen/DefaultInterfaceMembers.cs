@@ -31,7 +31,8 @@ internal static class DefaultInterfaceMembers
     /// over the base's: skipping every interface the base implements dropped it, and the class
     /// answered with its base's default (found in review, #418).
     /// <para>
-    /// A default or a helper marked <c>[ServerOnly]</c> is none of them: no twin holds it, so it is left
+    /// A default or a helper marked <c>[ServerOnly]</c>, or one that fulfils a contract the server calls, is none of them: no
+    /// twin holds it, so it is left
     /// out here, before the helpers the defaults reach are collected, and every reader of the list (the
     /// emitters, the import scan, the EQ1007 guard) reads the same set. Left out by the emitters alone,
     /// a private helper only such a default calls still crossed with its server code, and a record whose
@@ -155,12 +156,15 @@ internal static class DefaultInterfaceMembers
     /// has of its own.</summary>
     private static bool EachTypesOwn(ISymbol member) => member.IsAbstract || member.IsVirtual;
 
-    /// <summary>The operators a declaration applies that a twin calls as statics, which no name in it says.</summary>
+    /// <summary>The operators a declaration applies that a twin calls as statics, which no name in it says, the one a condition
+    /// asks a value's truth of among them, which no syntax of its own says either.</summary>
     private static IEnumerable<ISymbol> OperatorsCalled(MemberDeclarationSyntax declaration, SemanticModel model) =>
         declaration.DescendantNodes(node => node is not AttributeListSyntax)
             .Where(node => node is BinaryExpressionSyntax or PrefixUnaryExpressionSyntax or PostfixUnaryExpressionSyntax
                 or AssignmentExpressionSyntax)
             .Select(node => model.GetSymbolInfo(node).Symbol).OfType<IMethodSymbol>()
+            .Concat(declaration.DescendantNodes(node => node is not AttributeListSyntax).OfType<ExpressionSyntax>()
+                .Select(tested => ValueFlow.TruthOf(model.GetOperation(tested))?.OperatorMethod).OfType<IMethodSymbol>())
             .Where(method => method.MethodKind == MethodKind.UserDefinedOperator && UserDefinedOperators.OperatorCrosses(method));
 
     /// <summary>The error for a default that reaches a static member of an interface.</summary>

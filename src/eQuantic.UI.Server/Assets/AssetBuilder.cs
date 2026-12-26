@@ -3,6 +3,7 @@ namespace eQuantic.UI.Server.Assets;
 /// <summary>
 /// Fluent builder for declaring asset dependencies within a component.
 /// </summary>
+[Primitives.ServerOnly]
 public class AssetBuilder
 {
     private readonly AssetCollection _collection;

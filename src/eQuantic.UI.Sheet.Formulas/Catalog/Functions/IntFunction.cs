@@ -7,9 +7,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class IntFunction
 {
     public static FormulaFunction Create() =>
-        new("INT", [new FormulaParameter("number")], Evaluate, FormulaCategory.Math);
+        new("INT", [new FormulaParameter("number")], Evaluate, FormulaCategory.Math)
+        {
+            LocalName = () => FormulaNames.INT,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         return SheetValue.FromNumber(new FormulaDecimal(args.Number(0)).Floor());
     }

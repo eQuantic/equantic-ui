@@ -1,7 +1,9 @@
-import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, KeyChord, LabelPart, ModalTheme, Overlay, Presence, Pressable, Row, Shortcut, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
+import { $eq, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, KeyChord, LabelPart, ModalTheme, Presence, Pressable, Row, Shortcut, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { DialogAction } from "./DialogAction";
 import { SdkStrings } from "./SdkStrings";
+import { Focus } from "../focus-nodes";
+import { Overlay } from "../overlay-nodes";
 
 export class Dialog extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Dialog';
@@ -14,12 +16,6 @@ export class Dialog extends StatelessComponent {
 
     constructor(title?: any, content?: any, actions?: any, dismissible: any = false, onDismiss: any = null, style: any = null, props?: any) {
         super();
-        if (title !== undefined) this.title = title;
-        if (content !== undefined) this.content = content;
-        if (actions !== undefined) this.actions = actions;
-        if (dismissible !== undefined) this.dismissible = dismissible;
-        if (onDismiss !== undefined) this.onDismiss = onDismiss;
-        if (style !== undefined) this.style = style;
         if (this.dismissible === undefined) this.dismissible = false;
         if ((($0) => ($0 === 0 || $0 > 2))(actions.length)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A Dialog carries 1-2 actions — a third means an ActionSheet or a screen (spec C2).', { paramName: 'actions' });
         this.title = title;
@@ -40,9 +36,10 @@ export class Dialog extends StatelessComponent {
         texts.add(title);
         texts.add(new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: 'bodyM', maxLines: 6 }) }), this.content));
         let actions = new Row(slot?.dialogActionGap ?? 8, 'start', 'center', false, null, null, { main: 'end' });
-        let safe = (this.actions.find((action) => action.variant === 'ghost') ?? null);
+        let safe = context.inFlow ? null : (this.actions.find((action) => action.variant === 'ghost') ?? null);
         for (const action of this.actions) {
-            actions.add(new Button(action.child, action.variant, 'medium', action.onPressed, null, null, { initialFocus: (action === safe) }));
+            let button = new Button(action.child, action.variant, 'medium', action.onPressed);
+            actions.add((action === safe) ? new Focus(button, null, true) : button);
         }
         let body = new Column(slot?.dialogGap ?? 20, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         body.add(texts);

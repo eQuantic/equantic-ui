@@ -482,6 +482,49 @@ public class TableViewportTests
         Region(host).Bounds.Y.Should().Be(top);
     }
 
+    [Fact]
+    public void ADragSurfaceInACell_LeavesThePageStillToo_AlongTheOtherAxis()
+    {
+        // The table is the nearest thing that scrolls and it let go of the press (#1007), so nothing past it moves.
+        var tally = new Tally();
+        var moved = new List<float>();
+        var table = new TableView(new UniformTableSpans(20, 28), new UniformTableSpans(6, 96), (row, column) =>
+            row == 2 && column == 2
+                ? new Draggable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }),
+                    axis: DragAxis.Horizontal, max: 50, onMoved: moved.Add)
+                : new Text($"{row}:{column}", TypeRole.BodyM))
+        {
+            Height = SizeValue.Fixed(300),
+        };
+        var (host, _) = TableInAPage(tally, table);
+        var cell = Cells(host).Single(c => c.Cell.Row == 2 && c.Cell.Column == 2).Bounds;
+        var top = Region(host).Bounds.Y;
+
+        Pan(host, cell.X + cell.Width / 2, cell.Y + cell.Height / 2, cell.Y + cell.Height / 2 - 60);
+
+        Region(host).Viewport.Scroll.Offset.Down.Should().Be(0);
+        Region(host).Bounds.Y.Should().Be(top);
+        moved.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ATableInARowThatSwipes_StillPassesThePageWhatItCannotFollow()
+    {
+        var tally = new Tally();
+        var released = new List<float>();
+        var (host, end) = TableInAPage(tally, new Draggable(Table(tally, rows: 20, height: SizeValue.Fixed(300)),
+            released.Add, DragAxis.Horizontal, min: -80));
+        host.ScrollBy(300, 150, 0, (float)end - 56, stepped: false);
+        Settle(host);
+        var top = Region(host).Bounds.Y;
+
+        Pan(host, 300, 200, 100);
+
+        Region(host).Viewport.Scroll.Offset.Down.Should().Be(end, "the two rows it had left");
+        Region(host).Bounds.Y.Should().Be(top - 44, "and the page the 44 points past them");
+        released.Should().BeEmpty();
+    }
+
     // ---- the scrollbars --------------------------------------------------------------------------
 
     [Fact]
@@ -534,10 +577,7 @@ public class TableViewportTests
     public void AMarkAcrossThePinnedRow_IsDrawnInEachBandItReaches()
     {
         var tally = new Tally();
-        var outline = new TableViewCell(0, 1, new Box(new BoxStyle { BorderWidth = 2 }), mark: true)
-        {
-            Rows = 6,
-        };
+        var outline = new TableViewCell(0, 1, new Box(new BoxStyle { BorderWidth = 2 }), mark: true, rows: 6);
         var host = Host(Table(tally, marks: [outline]), 900, 600, tally);
         host.ScrollBy(450, 300, 0, 84, stepped: false);
         Settle(host);
@@ -557,9 +597,8 @@ public class TableViewportTests
         // A gliding mark keeps the same band's piece from build to build however many bands it crosses, so
         // a piece never glides from another band's rectangle (#984).
         var tally = new Tally();
-        var cursor = new TableViewCell(0, 1, new Box(new BoxStyle { BorderWidth = 2 }), mark: true)
+        var cursor = new TableViewCell(0, 1, new Box(new BoxStyle { BorderWidth = 2 }), mark: true, rows: 6)
         {
-            Rows = 6,
             Key = "cursor",
         };
         var host = Host(Table(tally, marks: [cursor]), 900, 600, tally);

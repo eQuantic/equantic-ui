@@ -7,22 +7,75 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace eQuantic.UI.Server;
 
 /// <summary>
-/// Configuration options for UI services.
+/// What an app says about its UI in <c>AddUI</c>, under one rule for every member, so a developer who learned one of them
+/// can guess the next (#2367):
+/// <list type="bullet">
+/// <item><b>A switch is a property</b>, and configuration says it as well: <c>options.ServerRendering = false</c>, or
+/// <c>"Eq": { "UI": { "ServerRendering": false } }</c>. What the code says stands over what configuration said.</item>
+/// <item><b>A feature is chosen with <c>Use…</c></b>, which takes what the feature is: <see cref="UseTheme"/>,
+/// <see cref="UseLayout{TLayout}"/>, <see cref="UseUploads"/>.</item>
+/// <item><b>A list is added to with <c>Add…</c> or <c>Allow…</c></b>, and is never handed out:
+/// <see cref="AllowServerActionOrigins"/>.</item>
+/// <item><b>An object of settings is configured with <c>Configure…</c></b>, which hands it to a lambda, and has no property
+/// beside it: <see cref="ConfigureHtmlShell(Action{HtmlShellOptions})"/>.</item>
+/// </list>
+/// <para>
+/// <see cref="ScanAssembly"/> reads an assembly, and <c>Register…</c> hands a package the host's own builders. What the
+/// server reads back of all this is its own business, and internal.
+/// </para>
 /// </summary>
 public class UIOptions
 {
+    /// <summary>The configuration section the switches are read from.</summary>
+    public const string SectionName = "Eq:UI";
+
+    /// <summary>What configuration said of the switches: nothing, until the app's services are built and it is read.</summary>
+    private UISwitches _configured = new();
+
+    /// <summary>The app's services once these options were read from them, which is when configuration is known.</summary>
+    private IServiceProvider? _services;
+
+    /// <summary>
+    /// Reads what only the app's services know, when these options are first resolved: the switches and the theme's cookie
+    /// as configuration says them, and the shell, whose lambdas run here in the order the app and its packages added them,
+    /// since one may read an option of its own.
+    /// </summary>
+    internal UIOptions Read(IServiceProvider services)
+    {
+        _configured = services.GetRequiredService<IOptions<UISwitches>>().Value;
+        var cookie = services.GetRequiredService<IOptions<ThemeCookieOptions>>().Value;
+        ThemeCookie = cookie.Enabled ? cookie : null;
+        var shell = new HtmlShellOptions();
+        foreach (var configure in _shellConfigurations) configure(services, shell);
+        _htmlShell = shell;
+        _services = services;
+        return this;
+    }
+
+    /// <summary>An <c>AddUI</c> call is about to say more: services are being registered again, whatever provider was built
+    /// from them so far.</summary>
+    internal void Reopen() => _services = null;
+
     internal List<Assembly> AssembliesToScan { get; } = new();
 
     /// <summary>
-    /// Additional assemblies whose complex types are permitted as Server Action parameters,
-    /// beyond the scanned application assemblies. Use this to opt in DTOs declared in shared
-    /// libraries. Framework/system/third-party types are otherwise rejected by default.
+    /// Lets a Server Action take, as a parameter, the types <paramref name="assemblies"/> declare, besides those of the
+    /// assemblies the app scans: a DTO of a library its apps share. A type of any other assembly, the framework's own and a
+    /// third party's among them, is refused.
     /// </summary>
-    public HashSet<Assembly> AllowedDeserializationAssemblies { get; } = new();
+    public UIOptions AllowServerActionTypesFrom(params Assembly[] assemblies)
+    {
+        ArgumentNullException.ThrowIfNull(assemblies);
+        ServerActionTypeAssemblies.UnionWith(assemblies);
+        return this;
+    }
+
+    internal HashSet<Assembly> ServerActionTypeAssemblies { get; } = new();
 
     /// <summary>
     /// Lets pages served from <paramref name="origins"/> call the app's Server Actions besides its own
@@ -60,7 +113,7 @@ public class UIOptions
     internal List<(Type ServiceType, Type ImplementationType)> AssetProviders { get; } = new();
 
     /// <summary>The services an asset provider found by scanning an assembly was registered for: an explicit
-    /// <see cref="WithAssetProvider{TProvider}"/> of any call replaces one of them, whichever call came first.</summary>
+    /// <see cref="AddAssetProvider{TProvider}"/> of any call replaces one of them, whichever call came first.</summary>
     internal HashSet<Type> ScannedAssetProviders { get; } = new();
     internal List<Action<IServiceCollection>> ServiceRegistrations { get; } = new();
 
@@ -81,32 +134,42 @@ public class UIOptions
     internal List<Action<IEndpointRouteBuilder>> EndpointConfigurations { get; } = new();
 
     /// <summary>
-    /// Configuration for the HTML shell (index.html).
+    /// The shell every page is written into, once these options were read (<see cref="Read"/>). Asked for before, it
+    /// throws: an answer then would be a shell without what the app and its packages say of it.
     /// </summary>
-    public HtmlShellOptions HtmlShell { get; } = new();
+    internal HtmlShellOptions HtmlShell => _htmlShell
+        ?? throw new InvalidOperationException("The HTML shell is configured when the app's UIOptions are first resolved from its services.");
+
+    private HtmlShellOptions? _htmlShell;
+    private readonly List<Action<IServiceProvider, HtmlShellOptions>> _shellConfigurations = [];
 
     /// <summary>
-    /// Enables Server-Side Rendering (SSR) for SEO optimization.
-    /// When enabled, pages will be pre-rendered on the server and sent as HTML.
-    /// Default is true.
+    /// Whether a page is rendered on the server and sent as HTML, which the browser then takes over: a search engine reads
+    /// it, a shared link has its preview, and the first paint waits for no module. On by default, and
+    /// <c>Eq:UI:ServerRendering</c> in configuration. One page opts out with <c>[Page("/route", ServerRendering = false)]</c>.
     /// </summary>
-    /// <remarks>
-    /// SSR provides:
-    /// - Better SEO (search engines can index the content)
-    /// - Faster First Contentful Paint (FCP)
-    /// - Social media preview cards (Open Graph)
-    ///
-    /// Individual pages can opt-out using [Page(DisableSsr = true)].
-    /// </remarks>
-    public bool EnableSsr { get; set; } = true;
+    public bool ServerRendering
+    {
+        get => _serverRendering ?? _configured.ServerRendering ?? true;
+        set => _serverRendering = value;
+    }
+
+    private bool? _serverRendering;
 
     /// <summary>
-    /// Phase 3 hot reload (SSE + eqc rebuild on save). Null = auto: on in Development, and under
-    /// <c>dotnet watch</c> in any environment but Production, whose app serves the relay only when this
-    /// says <c>true</c> (#1297). A run under <c>dotnet watch</c> with no launch profile is a Production
-    /// one, so a developer who runs that way sets <c>ASPNETCORE_ENVIRONMENT=Development</c> or says it here.
+    /// Whether the app rebuilds its modules on a save and reloads the browsers watching it. Null, the default, follows the
+    /// environment: on in Development, and under <c>dotnet watch</c> in any environment but Production, whose app serves the
+    /// relay only when this says <c>true</c> (#1297). A run under <c>dotnet watch</c> with no launch profile is a Production
+    /// one, so a developer who runs that way sets <c>ASPNETCORE_ENVIRONMENT=Development</c>, or says it here or in
+    /// configuration (<c>Eq:UI:HotReload</c>).
     /// </summary>
-    public bool? HotReload { get; set; }
+    public bool? HotReload
+    {
+        get => _hotReload ?? _configured.HotReload;
+        set => _hotReload = value;
+    }
+
+    private bool? _hotReload;
 
     /// <summary>
     /// Whether this app rebuilds its modules on a save and reloads the browsers watching it:
@@ -127,12 +190,6 @@ public class UIOptions
     internal bool HotReloads(IHostEnvironment environment, string? dotnetWatch) =>
         HotReload ?? (environment.IsDevelopment() || (dotnetWatch == "1" && !environment.IsProduction()));
 
-    public UIOptions WithSsr(bool enabled = true)
-    {
-        EnableSsr = enabled;
-        return this;
-    }
-
     /// <summary>
     /// The write-once design-system theme (an <see cref="eQuantic.UI.Primitives.IAppTheme"/>) this app
     /// renders with — <c>PhotonTheme.Instance</c>, <c>MaterialTheme.Instance</c>,
@@ -149,38 +206,18 @@ public class UIOptions
     internal ThemeCookieOptions? ThemeCookie { get; private set; } = new();
 
     /// <summary>
-    /// Name and lifetime of the cookie the visitor's theme choice is remembered in.
-    /// <para>
-    /// It is ONE setting because both halves must agree: the browser's controller writes this
-    /// cookie and the server reads it. Configure them separately and they drift, at which point the
-    /// server reads a name nobody writes — persistence stops working while every part of it still
-    /// looks correct.
-    /// </para>
-    /// <para>
-    /// Worth naming when two eQuantic apps share a domain and should not inherit each other's
-    /// theme, or when an existing site already has a cookie convention.
-    /// </para>
+    /// States how the visitor's theme choice is remembered, over what <c>Eq:ThemeCookie</c> says: the cookie's name, how
+    /// long it is kept, and whether there is one at all, <c>cookie.Enabled = false</c> for a site that sets no cookie. See
+    /// <see cref="ThemeCookieOptions"/>.
     /// </summary>
-    public UIOptions UseThemeCookie(string name = "eq-theme", int days = 365)
+    public UIOptions ConfigureThemeCookie(Action<ThemeCookieOptions> configure)
     {
-        ThemeCookie = new ThemeCookieOptions { Name = name, Days = days };
+        ArgumentNullException.ThrowIfNull(configure);
+        ThemeCookieConfigurations.Add(configure);
         return this;
     }
 
-    /// <summary>
-    /// Do not remember the theme at all — no cookie is written, and every visit starts from
-    /// <see cref="UseInitialThemeMode(eQuantic.UI.Primitives.ThemeMode)"/> or the operating system.
-    /// <para>
-    /// For a site that must not set a cookie before consent. It is a build-time switch, so an app
-    /// that wants to start persisting the moment a visitor accepts a banner needs its own hand on
-    /// the writing rather than this.
-    /// </para>
-    /// </summary>
-    public UIOptions WithoutThemeCookie()
-    {
-        ThemeCookie = null;
-        return this;
-    }
+    internal List<Action<ThemeCookieOptions>> ThemeCookieConfigurations { get; } = [];
 
     /// <summary>
     /// How this page is reached in each of the app's other languages. Set it and every rendered
@@ -269,15 +306,15 @@ public class UIOptions
     private bool _registersCultureRoutes;
 
     /// <summary>The language-prefix policy, or null when the app never asked for one.</summary>
-    public CultureRouteMap? CultureRoutes { get; private set; }
+    internal CultureRouteMap? CultureRoutes { get; private set; }
 
     /// <summary>The alternate-URL policy, or null when the app never set one. See
     /// <see cref="UseAlternateLinks"/>.</summary>
-    public Func<AlternateRequest, string?>? AlternateUrl { get; private set; }
+    internal Func<AlternateRequest, string?>? AlternateUrl { get; private set; }
 
     /// <summary>The languages the group advertises, when the app named them here. Null means
     /// "ask the app's RequestLocalization" — see <see cref="UseAlternateLinks"/>.</summary>
-    public IReadOnlyList<string>? AlternateCultures { get; private set; }
+    internal IReadOnlyList<string>? AlternateCultures { get; private set; }
 
     /// <summary>
     /// Pin the app to one light/dark mode instead of following the operating system.
@@ -302,7 +339,7 @@ public class UIOptions
     /// <para>
     /// The page's colors and its components read this one answer. The visitor's choice in the browser still
     /// outranks it while the app remembers one; an app that remembers it itself turns the cookie off
-    /// (<see cref="WithoutThemeCookie"/>).
+    /// (<see cref="ConfigureThemeCookie"/>).
     /// </para>
     /// <para>
     /// A function that throws is reported to the app's log, and its page is served as if it had answered null.
@@ -364,7 +401,7 @@ public class UIOptions
     /// Registers an asset provider for a specific component type.
     /// The provider will supply additional or overriding assets for the component.
     /// </summary>
-    public UIOptions WithAssetProvider<TProvider>() where TProvider : class
+    public UIOptions AddAssetProvider<TProvider>() where TProvider : class
     {
         var providerType = typeof(TProvider);
         foreach (var iface in providerType.GetInterfaces())
@@ -387,13 +424,18 @@ public class UIOptions
     /// <c>AddUI</c> call that follows the lambda it was added in, however many calls an app and its libraries make
     /// (they all configure one <see cref="UIOptions"/>). It reads the options, and what it registers
     /// should read them when the service is first resolved, so that a later call's setting is honoured.
+    /// Once the app is built there is no collection left to add to, and the call is refused.
     /// </summary>
     public UIOptions RegisterServices(Action<IServiceCollection> registration)
     {
         ArgumentNullException.ThrowIfNull(registration);
         // Once: a package's Use… method called by an app and by a library writes into one UIOptions twice, and a method
         // group is the same delegate both times, so its registration runs once (#2366).
-        if (!ServiceRegistrations.Contains(registration)) ServiceRegistrations.Add(registration);
+        if (ServiceRegistrations.Contains(registration)) return this;
+        if (_services is not null)
+            throw new InvalidOperationException("The app is already built, so nothing can be added to its services, and what this says "
+                + "of them would be dropped: call it in AddUI(options => …).");
+        ServiceRegistrations.Add(registration);
         return this;
     }
 
@@ -473,7 +515,7 @@ public class UIOptions
     /// the whole document for no visible reason.
     /// </para>
     /// </summary>
-    public IReadOnlyList<(string Pattern, Type Page, string? Title)> DeclaredRoutes => _declaredRoutes;
+    internal IReadOnlyList<(string Pattern, Type Page, string? Title)> DeclaredRoutes => _declaredRoutes;
 
     private readonly List<(string Pattern, Type Page, string? Title)> _declaredRoutes = new();
 
@@ -483,19 +525,47 @@ public class UIOptions
         _declaredRoutes.Add((pattern, page, title));
     }
 
+    /// <summary>
+    /// States what every page's document carries beside the page: its title when the page names none, its metadata, and the
+    /// elements of its head. The lambda runs once, when the app starts, in the order it was added among the app's and its
+    /// packages'.
+    /// </summary>
     public UIOptions ConfigureHtmlShell(Action<HtmlShellOptions> configure)
     {
-        configure(HtmlShell);
+        ArgumentNullException.ThrowIfNull(configure);
+        return ConfigureHtmlShell((_, shell) => configure(shell));
+    }
+
+    /// <summary>
+    /// <see cref="ConfigureHtmlShell(Action{HtmlShellOptions})"/> for a shell that depends on a service of the app's, an
+    /// option read from configuration among them.
+    /// </summary>
+    public UIOptions ConfigureHtmlShell(Action<IServiceProvider, HtmlShellOptions> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        _shellConfigurations.Add(configure);
+        // After the app was built (a chart package's Use method on the WebApplication), the shell is there to be added to.
+        if (_services is not null) configure(_services, HtmlShell);
         return this;
     }
 
     /// <summary>
     /// The app's Content-Security-Policy, as C#: what the app's own code needs, beside what its
-    /// features need. An integration declares here what its feature connects to whether or not the app
-    /// turned the policy on, and the header is written only once the app calls
-    /// <see cref="UseContentSecurityPolicy"/>.
+    /// features need. The header is written only once the app calls <see cref="UseContentSecurityPolicy"/>.
     /// </summary>
-    public ContentSecurityPolicyBuilder ContentSecurity { get; } = new();
+    internal ContentSecurityPolicyBuilder ContentSecurity { get; } = new();
+
+    /// <summary>
+    /// States what a feature connects to or is framed by, for the policy an app may turn on, and turns nothing on itself:
+    /// a package calls it (<c>csp =&gt; csp.AllowConnectionsTo("https://api.example.com")</c>), so an app that calls
+    /// <see cref="UseContentSecurityPolicy"/>, before it or after it, states nothing about the package.
+    /// </summary>
+    public UIOptions ConfigureContentSecurityPolicy(Action<ContentSecurityPolicyBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        configure(ContentSecurity);
+        return this;
+    }
 
     /// <summary>
     /// Writes a strict Content-Security-Policy on every page (#1267), with
@@ -526,7 +596,7 @@ public class UIOptions
                     })
                     .ValidateOnStart();
                 services.TryAddEnumerable(ServiceDescriptor.Singleton<
-                    Microsoft.Extensions.Options.IValidateOptions<ContentSecurityPolicyOptions>,
+                    IValidateOptions<ContentSecurityPolicyOptions>,
                     ContentSecurityPolicyOptionsValidator>());
                 services.TryAddSingleton<ContentSecurityPolicy>();
                 services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, SecurityHeaders>());
@@ -538,15 +608,16 @@ public class UIOptions
 
     /// <summary>
     /// What the app's responses leave compressed (#2333): what every visitor receives alike always, and what answers one
-    /// visitor (a page, a JSON answer) when its request carries no credential. An integration declares here the cookies
-    /// it writes that hold no secret, as <c>UseGtm</c> does for Google Analytics'. See <see cref="CompressionBuilder"/>.
+    /// visitor (a page, a JSON answer) when its request carries no credential. See <see cref="CompressionBuilder"/>.
     /// </summary>
-    public CompressionBuilder Compression { get; } = new();
+    internal CompressionBuilder Compression { get; } = new();
 
     /// <summary>
-    /// States what the SDK cannot know about the app's responses, for <see cref="Compression"/>: the cookies that hold
-    /// no secret of the visitor's (<c>compression.AllowCookies("ab-variant")</c>), or that answers are never
-    /// compressed (<c>compression.AssetsOnly()</c>). The default needs neither.
+    /// States what the SDK cannot know about the app's responses, which leave compressed when every visitor receives them
+    /// alike or their request carries no credential: the cookies that hold no secret of the visitor's
+    /// (<c>compression.AllowCookies("ab-variant")</c>), or that answers are never compressed
+    /// (<c>compression.AssetsOnly()</c>). The default needs neither. A package declares here the cookies it writes that hold
+    /// no secret, as <c>UseGtm</c> does for Google Analytics'.
     /// </summary>
     public UIOptions ConfigureCompression(Action<CompressionBuilder> configure)
     {
@@ -555,12 +626,10 @@ public class UIOptions
         return this;
     }
 
-    /// <summary>Whether a page links the shell's stylesheet once the browser has it, rather than carrying it (#2298).</summary>
-    internal bool LinksShellStylesheet { get; private set; }
-
     /// <summary>
-    /// Links the shell's stylesheet (the frame, the theme's faces and its tokens and classes) from every page after the
-    /// first one a browser opens, instead of writing it into every document, which is the default.
+    /// Whether the shell's stylesheet (the frame, the theme's faces and its tokens and classes) is linked from every page
+    /// after the first one a browser opens, instead of being written into every document (#2298). Off by default, and
+    /// <c>Eq:UI:LinkedShellStylesheet</c> in configuration, since what it costs depends on what stands in front of the app.
     /// <para>
     /// The first page a browser opens still carries the sheet, so its first paint waits for nothing. That page fetches the
     /// file once its content is read, without waiting for it, and the response sets the <c>eq-shell</c> cookie to the
@@ -571,7 +640,7 @@ public class UIOptions
     /// </para>
     /// <list type="bullet">
     /// <item>It saves the sheet's bytes, about 15 KB with Photon's theme, on every document after the first. A document is
-    /// compressed only for a request that carries no credential (<see cref="Compression"/>), so a signed-in visitor's
+    /// compressed only for a request that carries no credential (<see cref="ConfigureCompression"/>), so a signed-in visitor's
     /// crosses as it is.</item>
     /// <item>It sets a functional cookie, which an app may have to declare in its privacy notice. Under a cookie consent
     /// policy (<c>UseCookiePolicy</c>) that has not been given, nothing is written and every page carries the sheet, as by
@@ -580,25 +649,26 @@ public class UIOptions
     /// them by it, or one visitor is sent another's choice of link.</item>
     /// </list>
     /// </summary>
-    public UIOptions UseLinkedShellStylesheet()
+    public bool LinkedShellStylesheet
     {
-        LinksShellStylesheet = true;
-        return this;
+        get => _linkedShellStylesheet ?? _configured.LinkedShellStylesheet ?? false;
+        set => _linkedShellStylesheet = value;
     }
+
+    private bool? _linkedShellStylesheet;
 
     /// <summary>
-    /// Turns off the <c>x-powered-by: eQuantic.UI</c> response header. It is ON by default —
-    /// provenance, name only, no version — and this exists for the app whose hardening checklist
-    /// flags any x-powered-by at all. Read when the app starts, so any <c>AddUI</c> call may set it.
+    /// Whether every response says <c>x-powered-by: eQuantic.UI</c>: the name alone, with no version. On by default, and
+    /// <c>Eq:UI:PoweredByHeader</c> in configuration, for the app whose hardening checklist flags any x-powered-by at all.
+    /// Read when the app starts, so any <c>AddUI</c> call may set it.
     /// </summary>
-    public bool DisablePoweredByHeader { get; set; }
-
-    /// <summary>Fluent spelling of <see cref="DisablePoweredByHeader"/>.</summary>
-    public UIOptions WithoutPoweredByHeader()
+    public bool PoweredByHeader
     {
-        DisablePoweredByHeader = true;
-        return this;
+        get => _poweredByHeader ?? _configured.PoweredByHeader ?? true;
+        set => _poweredByHeader = value;
     }
+
+    private bool? _poweredByHeader;
 
     /// <summary>
     /// Scan an assembly for components with [Page] and [ServerAction] attributes.

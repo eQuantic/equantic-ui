@@ -6,6 +6,7 @@ namespace eQuantic.UI.Web;
 /// <summary>
 /// Inline CSS styles with type-safe properties
 /// </summary>
+[Primitives.RuntimeProvided]
 public class HtmlStyle
 {
     #region Layout

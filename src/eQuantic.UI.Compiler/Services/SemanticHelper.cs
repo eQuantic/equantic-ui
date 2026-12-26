@@ -298,6 +298,29 @@ public class SemanticHelper
         return value != null;
     }
 
+    /// <summary>What the variables of <paramref name="code"/>, an expression or a statement of the file, are read and written
+    /// by, or null where the model cannot say. Kept: each write into a value asks it of the whole member it is in.</summary>
+    internal DataFlowAnalysis? FlowOf(SyntaxNode code)
+    {
+        code = Original(code);
+        if (_semanticModel is null || !ReferenceEquals(code.SyntaxTree, _semanticModel.SyntaxTree)) return null;
+        if (_flows.TryGetValue(code, out var known)) return known;
+        return _flows[code] = Analyzed(code);
+    }
+
+    private readonly Dictionary<SyntaxNode, DataFlowAnalysis?> _flows = new(ReferenceEqualityComparer.Instance);
+
+    private DataFlowAnalysis? Analyzed(SyntaxNode code)
+    {
+        var flow = code switch
+        {
+            ExpressionSyntax expression => _semanticModel!.AnalyzeDataFlow(expression),
+            StatementSyntax statement => _semanticModel!.AnalyzeDataFlow(statement),
+            _ => null,
+        };
+        return flow is { Succeeded: true } ? flow : null;
+    }
+
     /// <summary>Whether the expression is the constant null — <c>null</c>, or a reference type's
     /// <c>default</c>, cast or not — which <see cref="TryGetConstantValue"/> answers as no constant.</summary>
     public bool IsNullConstant(SyntaxNode node)

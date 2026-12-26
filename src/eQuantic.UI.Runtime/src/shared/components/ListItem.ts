@@ -14,20 +14,22 @@ export class ListItem extends StatelessComponent {
     declare subtitleLines: number;
     declare style: any;
 
-    constructor(title?: any, subtitle: any = null, onPressed: any = null, style: any = null, props?: any) {
+    constructor(title?: any, subtitle: any = null, onPressed: any = null, style: any = null, leading: any = null, trailing: any = null, leadingWidth: any = 24, subtitleLines: any = 1, selected: any = false, disabled: any = false, props?: any) {
         super();
-        if (title !== undefined) this.title = title;
-        if (subtitle !== undefined) this.subtitle = subtitle;
-        if (onPressed !== undefined) this.onPressed = onPressed;
-        if (style !== undefined) this.style = style;
         if (this.disabled === undefined) this.disabled = false;
-        if (this.leadingWidth === undefined) this.leadingWidth = 24;
+        if (this.leadingWidth === undefined) this.leadingWidth = 0;
         if (this.selected === undefined) this.selected = false;
-        if (this.subtitleLines === undefined) this.subtitleLines = 1;
+        if (this.subtitleLines === undefined) this.subtitleLines = 0;
         this.title = title;
         this.subtitle = subtitle;
         this.onPressed = onPressed;
         this.style = style;
+        this.leading = leading;
+        this.trailing = trailing;
+        this.leadingWidth = leadingWidth;
+        this.subtitleLines = subtitleLines;
+        this.selected = selected;
+        this.disabled = disabled;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -62,7 +64,7 @@ export class ListItem extends StatelessComponent {
     }
 
     static slotWidth(leading: VisualNode, declared: number, theme: any) {
-        return (() => { const $s = leading; if ($s instanceof Icon) { const icon = $s; return icon.size ?? 24; } if ($s instanceof Avatar) { const avatar = $s; return avatar.sideIn(theme); } return declared; })();
+        return (() => { const $s = leading; if ($s instanceof Icon) { let icon = $s; return icon.size ?? 24; } if ($s instanceof Avatar) { let avatar = $s; return avatar.sideIn(theme); } return declared; })();
     }
 }
 

@@ -47,7 +47,7 @@ public class StaticFieldSlotTests
         },
         {
             "Tally", "public class Tally { protected static int total; } public sealed class Ledger : Tally { public static int Total() => ++total; }",
-            ["static total$: number = 0"]
+            ["$slots.total$ = 0", "static get total$()"]
         },
         {
             "Ledger", "public class Tally { protected static int total; } public sealed class Ledger : Tally { public static int Total() => ++total; }",

@@ -78,7 +78,7 @@ components, of an assembly the app references that came from a project the build
 (not the SDK's own projects, not an icon pack), and to none of an assembly that came from a package. Every
 such project SHALL get its factories wherever it comes in the app's references and whatever characters its
 assembly's name holds. The surface SHALL stay in the namespace the app's own components share, or, for an
-app with none, in the namespace its assembly is named by. A component of the app and one of a referenced
+app with none or whose components share none, in the one its assembly's name gives, written as an identifier. A component of the app and one of a referenced
 project with one name SHALL leave the factory to the app's, with EQ3102 naming the other.
 
 #### Scenario: A library's component composed by a page
@@ -104,6 +104,11 @@ project with one name SHALL leave the factory to the app's, with EQ3102 naming t
 - **WHEN** a design-time build of the app's `Compile` alone runs
 - **THEN** the compiler is handed `equantic.factory-projects.txt` among its additional files, naming
   `Domain` and `Lib`
+
+#### Scenario: Components that share no namespace
+
+- **WHEN** an app whose assembly is `my-shop` declares `Brand.Seal` and `Till.Screens.Desk`, and `Desk` composes `Seal(24)`
+- **THEN** it compiles, and its surface is `my_shop.AppUI`
 
 #### Scenario: A package's component
 
@@ -166,6 +171,15 @@ shrink, each with its reason, and a knob not on it SHALL fail the factory contra
   and `DatePicker(day, disabled: true)`, and so for every knob of `Draggable`, `Adjustable`, `Stepper`, `Calendar`,
   `DatePicker`, `DateTimePicker`, `TimePicker` and `Select`, and an initializer that sets one does not compile
 
+#### Scenario: A list's row, a list-detail, a table's cell and a tree
+
+- **WHEN** a screen puts an avatar before a row's title and marks it as the one open, keeps five rows built beyond each
+  edge of a list, fills a list-detail's empty pane, or gives a tree a width
+- **THEN** it writes `ListItem(name, address, leading: Avatar(name), selected: isOpen)`,
+  `ListView(count, 44, RowFor, overscan: 5)`, `ListDetail(list, detail, placeholder: nothing)` and
+  `TreeView(roots, width: SizeValue.Fixed(240))`, and so for every knob of `ListItem`, `ListView`, `ListDetail`,
+  `TableViewCell`, `TreeView` and `Navigable`, and an initializer that sets one does not compile
+
 ### Requirement: A text field takes every knob as an argument
 
 `TextEntry`, `TextInput`, `NumberInput` and `MoneyInput` SHALL take every knob as a constructor parameter that their
@@ -222,3 +236,155 @@ reorders it, on the web and on Photon, and on the web the element that held the 
 
 - **WHEN** the same list is realized through `PhotonHost` and rebuilt in a rotated order
 - **THEN** each item keeps its element, and unkeyed none does
+
+### Requirement: An interface that says it is a value is the caller's to pass
+
+A component's constructor parameter whose type is an interface marked `[NotAService]` SHALL be a value its caller
+passes: the generated factory SHALL offer it in its place, the component's twin SHALL take it in its constructor, and
+every site that builds the component, a class derived from it included, SHALL hand it over. Any other interface outside
+`System` SHALL stay a service the container fills, one that extends a marked interface included. The container is the
+caller of a page the browser's router builds, whether an attribute, its own or one it inherits, or `MapPage<T>` routes it,
+named in the app's sources or reached from them through a type parameter, of a method or of a type, a base list, an
+interface, an override and the name of a method included: it SHALL hand the page the class the app registers for each
+marked interface its constructor takes, the app's own or one of the SDK's with a twin, as .NET's container does, and a
+required one nobody registers SHALL fail the build with EQ2116. A page written as DOM SHALL be handed the services its
+browser code reads too, a guard of its constructor included, and one only server code reads SHALL stay on the server.
+Where neither the app nor the SDK declares the service, such a page SHALL be built without it. Every public interface of a contract assembly SHALL carry the mark
+unless a host registers it or an app does.
+
+#### Scenario: A rule of the vocabulary's
+
+- **WHEN** a component declares `Field(ITextInputFormatter? rule = null)` and a screen writes `new Field(new Upper())`
+- **THEN** the browser's field reads `Upper`, as .NET's does, and the factory is `Field(ITextInputFormatter? rule = null)`
+
+#### Scenario: An interface of the app's, beside a service
+
+- **WHEN** `[NotAService] interface IMark` is declared and a component takes `(string label, IClock? clock, IMark mark)`
+- **THEN** the twin takes `label` and `mark`, and resolves the clock
+
+#### Scenario: A page the router builds
+
+- **WHEN** a page takes `IMark mark` in its constructor, and `Program.cs` registers `AddSingleton<IMark, Stars>()`
+- **THEN** the browser's router builds it with a `Stars`, whether `[Page]` or `MapPage<T>` routes it
+
+#### Scenario: A class of the SDK
+
+- **WHEN** a page takes `ICodeLanguage? language = null`, and `Program.cs` registers `AddSingleton<ICodeLanguage, JsonLanguage>()`
+- **THEN** the browser's page has the `JsonLanguage`, as .NET's does
+
+#### Scenario: A page routed through a method of the app's
+
+- **WHEN** `Program.cs` calls `Section<Marked>("/m")`, whose body is `app.MapPage<TPage>(route)`
+- **THEN** the browser's router builds `Marked` as one `MapPage<Marked>` routes
+
+#### Scenario: A page routed through a type of the app's
+
+- **WHEN** `class Area<TPage>` maps `app.MapPage<TPage>(route)`, and a class says `: Area<Marked>`
+- **THEN** the browser's router builds `Marked` as one `MapPage<Marked>` routes
+
+#### Scenario: The default theme, registered
+
+- **WHEN** a page takes `IAppTheme theme`, and `Program.cs` registers `AddSingleton<IAppTheme, PhotonTheme>()`
+- **THEN** the browser's page has a `PhotonTheme`, as .NET's does
+
+#### Scenario: A service a DOM page's prefetch alone reads
+
+- **WHEN** `class Blog(IPosts posts) : HtmlElement, IServerPrefetch` reads `posts` in its `[ServerOnly]` prefetch alone, and
+  the class registered for `IPosts` reads a file
+- **THEN** the app builds, and the browser's page asks for no `IPosts`
+
+#### Scenario: A service a DOM page's constructor guards
+
+- **WHEN** that page's constructor writes `_posts = posts ?? throw new ArgumentNullException(nameof(posts))`
+- **THEN** the browser's page asks for the `IPosts`, and one whose class only the server can run fails the build
+
+#### Scenario: A page another component draws
+
+- **WHEN** a component draws that page as `new Marked(new Dots())`
+- **THEN** the page has the `Dots`, on the server and in the browser
+
+### Requirement: An app's surface is the same on every target
+
+An app built with the native SDK SHALL get the factories an app built with the web SDK gets, for its own components and for
+those of the projects it references, by the same rules, and the form of each of its `[FormModel]` classes. Each SDK SHALL
+hand its generator the same input. `EqGenerateFactorySurface=false` in the project SHALL leave out the factories and nothing
+else either SDK's generators write or check.
+
+#### Scenario: A component both apps compile
+
+- **WHEN** a web app and a Photon app compile the same file, which declares `BrandSpecimen` and is composed elsewhere as
+  `BrandSpecimen()`
+- **THEN** both build, and each has the factory in its own `AppUI`
+
+#### Scenario: A device head, from the packages
+
+- **WHEN** `dotnet new equantic-native --shell tabs` is built for `net10.0` and for `net10.0-android` against the packages alone
+- **THEN** it builds, and its profile screen composes the app's own `SettingRow("Notifications", …)`
+
+#### Scenario: A component that needs a device
+
+- **WHEN** a Photon app declares `Place(string label, ILocation? location = null)` and composes `Place("Here")`
+- **THEN** the factory takes the label alone and resolves the location from the scope, as on the web
+
+#### Scenario: The factories switched off
+
+- **WHEN** an app says `<EqGenerateFactorySurface>false</EqGenerateFactorySurface>`, composes its own components with `new`
+  and marks a model `[FormModel]`
+- **THEN** no `AppUI` is written, and the model's form is
+
+### Requirement: A member the caller sets keeps its component out of the surface
+
+A component with a `required` member, its own or a base's, that the constructor its factory would mirror does not say it sets
+SHALL get no factory, and SHALL be composed with `new` and its initializer.
+
+#### Scenario: A required member
+
+- **WHEN** an app declares `Tile` with `public required string Title { get; init; }` and composes `new Tile { Title = "a" }`
+- **THEN** the app compiles, and its surface holds no `Tile`
+
+#### Scenario: A constructor that sets it
+
+- **WHEN** `Seal(string maker)` sets its `required` member and is marked `[SetsRequiredMembers]`
+- **THEN** the surface holds `Seal(string maker)`
+
+#### Scenario: Two constructors elected
+
+- **WHEN** a component with a `required` member marks two constructors `[UiFactory]`
+- **THEN** the build says so with EQ3101, as it does for any component
+
+### Requirement: A factory takes what the constructor takes
+
+The surface SHALL compile in every app that compiles without it, one that treats warnings as errors included, and a call that
+leaves a parameter out SHALL build, in .NET and in the browser, what the constructor builds without it. A component whose
+constructor takes a parameter by `ref` or `out`, or a pointer, SHALL get no factory. A parameter whose name is a word of C#'s own SHALL keep its sign. A default SHALL be written as
+the value it is: a text or a character escaped, a number no literal writes by its name, an enum's value cast to its type where
+no member has it, and the same under a nullable type. A `params` collection SHALL be a parameter the caller may leave out,
+which hands the constructor an empty one. A component or a constructor marked `[Obsolete]` or `[Experimental]` SHALL have a
+factory marked the same, so a call of it is told what `new` would tell.
+
+#### Scenario: A parameter named by a keyword
+
+- **WHEN** a component's constructor takes `string @event`
+- **THEN** the app compiles, and its factory takes `string @event`
+
+#### Scenario: Flags with no member of their own
+
+- **WHEN** a component's constructor takes `SafeEdges edges = SafeEdges.Top | SafeEdges.Start`, and a screen composes it with no
+  argument
+- **THEN** the component gets the top and the start, and not `None`
+
+#### Scenario: A collection after a default
+
+- **WHEN** a component's constructor is `Tally(string tag, int size = 2, params int[] items)`
+- **THEN** the app compiles, and `Tally("a")` builds one of size 2 with no items
+
+#### Scenario: A collection on the stack
+
+- **WHEN** a component's constructor is `Marks(string tag, params ReadOnlySpan<int> items)` and reads `items.Length`, and a page
+  composes `Marks("a")`
+- **THEN** the page draws one with no items, as `new Marks("a")` does
+
+#### Scenario: An obsolete component in an app whose warnings are errors
+
+- **WHEN** an app with `TreatWarningsAsErrors` declares `Old`, marked `[Obsolete("Use Tile.")]`, and composes it nowhere
+- **THEN** the app builds, and a screen that composes `Old()` gets the warning `new Old()` would

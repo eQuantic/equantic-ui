@@ -12,12 +12,14 @@ import type { Element as Position } from '../components/Element';
 import { noteThreshold } from '../adaptive-window';
 import { beginParts, boundaryLowered, containerLowered, controlLowered, otherLowered } from '../naming-parts';
 import { CONTROL_FOCUS, CONTROL_HOVER, CONTROL_PRESSED, HEADER_COLLAPSED, HEADER_SCROLLED, atomicDeclaration, atomizeScrolled, ensureAdaptiveGate, gateCompactUntil, gateExpandedFrom, gateMediumFrom, hashDeclaration, isAdaptiveGate, mergeAtomicDeclaration, replaceAtomicDeclaration } from '../style-atomizer';
-import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, OverlayNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
+import type { AdaptiveNodeValue, AdjustableNode, AnchoredNode, AnimatedBuilderValue, BoxNode, BoxStyleValue, CodeSurfaceNode, ContextTargetNode, DragDismissNode, DragItemNode, DraggableNode, DrawingNode, DropTargetNode, DropZoneNode, ExcludeSemanticsNode, FlexNodeValue, FlexibleNode, FocusWrapperNode, GridNode, GroupNode, HoverableNode, InFlowNode, InViewNode, InheritedNode, LabelPartNode, LayoutIdValue, LinkNode, ListenerNode, LiveRegionNode, LoopMotionNode, MergeSemanticsNode, OpacityMaskNode, PinnedNode, PositionedNode, PresenceNode, PressableNode, ProgressNode, RawGestureDetectorNode, SafeAreaNode, ScrollViewNode, SheetSurfaceNode, ShortcutNode, SimulatedNode, SizeValueValue, SortableItemNode, SortableNode, SpacerNode, StackNode, StyleDiffValue, TableViewportNode, VisualNodeValue } from '../nodes';
 import { declareShortcut } from '../../dom/shortcuts';
 import { collapsedDeclarations, collapsedProperties } from '../collapsed-look';
 import { installScrolledController } from '../scrolled-pinned';
 import { declareScrollViewport, scrollOffsetOf } from '../scroll-viewports';
 import { ContentStyle } from '../content-style';
+import { NO_COLOR } from '../value-types';
+import { LAYOUT_BOX } from '../layout-box';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
@@ -41,47 +43,6 @@ const ANCHOR_MOTION_LIFT = 8;
 const PINNED_LAYER = '100';
 
 const FLOATING_CHROME_LAYER = '110';
-
-/** Phase C mirror: the generated fixed inset-0 stacking layer (.eq-overlay). */
-export function lowerOverlay(node: OverlayNode, context: LoweringContext, path: string): HtmlNode {
-  const layer: HtmlNode = {
-    tag: 'div',
-    attributes: {
-      class: node.modal === false ? 'eq-overlay eq-overlay-passthrough' : 'eq-overlay',
-    },
-    events: {},
-    children: [],
-  };
-  // §10 dialog semantics + the trap marker (C# twin: LowerOverlay). A modal layer that is OPEN is
-  // a dialog: aria-modal is what tells assistive tech the page behind is inert, tabindex=-1 makes
-  // the container itself the initial-focus fallback, and data-eq-trap is what the client's
-  // focus-trap controller discovers after each pass. A non-modal layer (toasts) is none of this,
-  // and a closed one is not a dialog RIGHT NOW — it is hidden, out of hit-testing and focus.
-  const modalAndOpen = node.modal !== false && node.open !== false;
-  if (modalAndOpen) {
-    // C# twin: alertdialog is the assertive sibling; the label is the dialog's NAME.
-    layer.attributes['role'] = node.alert === true ? 'alertdialog' : 'dialog';
-    layer.attributes['aria-modal'] = 'true';
-    if (node.label) layer.attributes['aria-label'] = node.label;
-    layer.attributes['tabindex'] = '-1';
-    layer.attributes['data-eq-trap'] = '';
-  }
-  if (node.motion) {
-    // Keep-mounted open/close (C# twin): the layer fades both ways; closed is hidden, so it leaves
-    // hit-testing and the focus order.
-    appendDeclarations(layer, {
-      transition: motionTransition(node.motion, false),
-      ...(node.open === false
-        ? { opacity: '0', visibility: 'hidden', 'pointer-events': 'none' }
-        : {}),
-    });
-  }
-  // A layer of a live tree is SHOWN before it lowers, so its components build in the slot that keeps
-  // them (C# twin); a frame that lowers no layer leaves the slot to be taken out at its end.
-  const child = lowerNode(showLayer(node, node.child, context), context, null, path + '/0');
-  if (child) layer.children.push(child);
-  return layer;
-}
 
 /**
  * An item of a scroller's line that fills its viewport (C# twin: FillsViewport): it never shrinks under its
@@ -164,8 +125,8 @@ export function lowerScrollView(
   if (reachable) view.attributes['tabindex'] = '0';
   // The out-channels a WINDOWED LIST lives on (the native realizer has carried them all along):
   // the scroll event reports where the view is; the after-pass sweep reports how tall the
-  // viewport turned out to be (and applies the initial offset once, on adoption — the browser
-  // owns the position after that).
+  // viewport turned out to be, and applies the offset the view is opened at — the browser
+  // owns the position after that.
   if (node.onScrolled) {
     const onScrolled = node.onScrolled;
     view.events['scroll'] = ((event: Event) => {
@@ -177,14 +138,12 @@ export function lowerScrollView(
       onScrolled(Math.fround(scrollOffsetOf(target, horizontal)));
     }) as EventHandler;
   }
-  if (node.onViewportChanged || node.offset || node.request) {
-    view.attributes['data-eq-scroll'] = declareScrollViewport(positionOf(context.frame, node), {
-      horizontal,
-      offset: node.offset,
-      request: node.request ?? undefined,
-      onViewportChanged: node.onViewportChanged ?? undefined,
-    });
-  }
+  view.attributes['data-eq-scroll'] = declareScrollViewport(positionOf(context.frame, node), {
+    horizontal,
+    offset: node.offset,
+    request: node.request ?? undefined,
+    onViewportChanged: node.onViewportChanged ?? undefined,
+  });
   return view;
 }
 
@@ -504,10 +463,6 @@ function paintsNothing(box: BoxNode): boolean {
 /** A builder's box: one that fills on both axes and holds nothing else (C# `UnbuiltBuilder`). */
 export const BUILDER_BOX_STYLE = { width: { kind: 'fill', value: 0 }, height: { kind: 'fill', value: 0 } } as BoxStyleValue;
 
-/** The class every layout box carries, a Box and a Row or Column alike, whose rule in the theme's stylesheet says
- * `box-sizing: border-box` and `pointer-events: auto` (#2283); the C# twin is `WebLoweringVisitor.LayoutBox`. */
-export const LAYOUT_BOX = 'eq-box';
-
 export function lowerBox(box: BoxNode, context: LoweringContext, path: string, extra?: StyleEntries): HtmlNode {
   const style = box.style ?? ({} as BoxStyleValue);
   // A CAP with no decided height bounds the child (the C# twin, CapsItsChild): as a flex column, a
@@ -556,8 +511,8 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     // The shorthand for a full border; per-side widths when the box draws only some edges —
     // a section rule, an accent bar, a table cell sharing its neighbour's line (C# twin).
     border:
-      style.borderWidth && style.borderWidth > 0 && style.borderColor && sidesAreAll(style)
-        ? `${px(style.borderWidth)} solid ${tokenValue(style.borderColor)}`
+      style.borderWidth && style.borderWidth > 0 && sidesAreAll(style)
+        ? `${px(style.borderWidth)} solid ${tokenValue(style.borderColor ?? NO_COLOR)}`
         : undefined,
     // KEBAB, quoted, like every other multi-word property in this object: the key IS the CSS
     // property name. camelCase here made the browser drop the rule AND made the class hash differ
@@ -567,8 +522,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
       ? borderWidthEntries(style.borderWidth, style.borderSides ?? BORDER_ALL)
       : {}),
     'border-style': partialBorder(style) ? 'solid' : undefined,
-    'border-color':
-      partialBorder(style) && style.borderColor ? tokenValue(style.borderColor) : undefined,
+    'border-color': partialBorder(style) ? tokenValue(style.borderColor ?? NO_COLOR) : undefined,
     // The container side of loop motion: children clip to the rrect (native PushClip twin).
     overflow: style.clip ? 'hidden' : undefined,
     // Spec S1 — group opacity, center-anchored static transform, one-axis-derives aspect ratio.
@@ -1055,7 +1009,8 @@ function wordsOf(node: HtmlNode): string {
 /**
  * Wave 3 mirror of the C# LowerAnchored: position:relative host (generated .eq-anchorhost),
  * invisible fixed scrim as a REAL pressable while dismissible, and the absolute panel positioned
- * ENTIRELY by the generated placement classes — the gap rides the margin as an atomic declaration.
+ * by the generated placement classes — the gap rides the margin as an atomic declaration — and moved
+ * by `dom/anchor-inset.ts` only where CSS cannot know the page.
  */
 export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path: string): HtmlNode {
   const host: HtmlNode = {
@@ -1077,17 +1032,15 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
     describedBy = words.length > 0 ? `eq-tip-${hashDeclaration(words)}` : `eq-tip-at-${pathScope(path)}`;
   }
 
-  // The menu/listbox contract: the id is the POSITION's, not a hash of the text — an adaptive shell
+  // The menu/listbox contract: the id is the panel's place in the tree, not a hash of its text — an adaptive shell
   // mounts the same menu twice (desktop and compact layouts), and two open clones hashing their
-  // text would collide, sending aria-activedescendant to whichever came first in the document. A
-  // position's id is given to no other node in the document. It NEED not match the C# producer's
-  // spelling: an open panel never comes from SSR (it opens by interaction), so hydration never
-  // compares these ids — the one place both spellings could meet.
+  // text would collide, sending aria-activedescendant to whichever came first in the document. The C# producer writes
+  // the same one: a panel with a motion is in the server's page while it is closed, so hydration compares it (#2913).
   const panelRole =
     node.panelRole === 'menu' || node.panelRole === 'listbox' || node.panelRole === 'dialog'
       ? node.panelRole
       : null;
-  const panelId = panelRole ? `eq-panel-${positionOf(context.frame, node).id}` : null;
+  const panelId = panelRole ? `eq-panel-${pathScope(path)}` : null;
 
   // The name a listbox takes from the textarea it completes (C# twin): a combobox names the list it controls, and a
   // textbox does not, so the list is named after the field, as a web autocomplete labels its listbox by its input.
@@ -1181,9 +1134,10 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
       scrim.attributes['class'] = existing ? `${existing} eq-anchor-scrim` : 'eq-anchor-scrim';
       if (node.motion) {
         // C# twin: the scrim cross-fades with the panel and, closed, is hidden — out of
-        // hit-testing and the focus order.
+        // hit-testing and the focus order — and inert.
+        if (node.open !== true) scrim.attributes['inert'] = '';
         appendDeclarations(scrim, {
-          transition: motionTransition(node.motion, false),
+          transition: motionTransition(node.motion, false, node.open === true),
           ...(node.open === true
             ? {}
             : { opacity: '0', visibility: 'hidden', 'pointer-events': 'none' }),
@@ -1221,7 +1175,7 @@ export function numberItemRows(node: HtmlNode, panelId: string, counter: { next:
 
 /** Atomizes extra declarations onto an ALREADY-lowered node (the C# realizer's equivalent of
  * assigning more members on `element.Style` before the atomizer runs). */
-function appendDeclarations(node: HtmlNode, entries: Record<string, string | undefined>): void {
+export function appendDeclarations(node: HtmlNode, entries: Record<string, string | undefined>): void {
   const extra = atomicAttrs(entries);
   if (extra['class']) {
     const existing = node.attributes['class'];
@@ -1284,7 +1238,7 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
     left: at ? px(at.x) : undefined,
     'margin-left': at && node.openOnHover !== true ? px(gap) : undefined,
     ...(top ? { [`${gapProp}-bottom`]: px(gap) } : { [`${gapProp}-top`]: px(gap) }),
-    transition: motion ? motionTransition(motion, true) : undefined,
+    transition: motion ? motionTransition(motion, true, node.open === true) : undefined,
     opacity: closed ? '0' : undefined,
     transform: closed
       ? `translateY(${px(top ? ANCHOR_MOTION_LIFT : -ANCHOR_MOTION_LIFT)})`
@@ -1294,6 +1248,9 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
     visibility: closed || node.openOnHover === true ? 'hidden' : undefined,
     'pointer-events': closed ? 'none' : undefined,
   });
+  // C# twin: a closed panel kept mounted is inert, as a closed overlay is, so an autofocus in it asks each time the
+  // panel opens (#2913).
+  if (closed) panel.attributes['inert'] = '';
   // A press on an open panel that lands on no control of it is the panel's, as on Photon, and moves no keyboard (C# twin:
   // the declared OnMouseDown). The browser would move it to nothing, ending the editing of the field behind the panel: a
   // formula bar holding `=SUM(` loses its caret, and with it the hint standing under it, to a press on the hint's text.
@@ -1545,8 +1502,18 @@ export function lowerAdaptive(
   return wrapper;
 }
 
+/**
+ * What a grid's weights are divided by, so that the least of them is written as `1fr` at least (C# twin: WeightUnit): CSS
+ * counts weights that add up to less than 1 as 1, and once a track is held at its minimum the ones left can, so a part of
+ * the width went to no column, where Photon shares it all (#2722).
+ */
+function weightUnit(tracks: GridNode['columns']): number {
+  return tracks.reduce((unit, t) => (t.kind === 'fill' && t.value > 0 ? Math.min(unit, Math.fround(t.value)) : unit), 1);
+}
+
 /** Spec S4 mirror: CSS Grid — identical track/gap/span strings to the C# LowerGrid. */
 export function lowerGrid(grid: GridNode, context: LoweringContext, path: string): HtmlNode {
+  const unit = weightUnit(grid.columns);
   const tracks = grid.columns
     .map((t) =>
       t.repeats
@@ -1554,7 +1521,7 @@ export function lowerGrid(grid: GridNode, context: LoweringContext, path: string
         : t.kind === 'fixed'
           ? px(t.value)
           : t.kind === 'fill'
-            ? `minmax(0, ${num(t.value)}fr)` // C# twin: a bare fr widens for a wide child, Photon holds the share (#2554)
+            ? `minmax(${t.min ? px(t.min) : 0}, ${num(Math.fround(Math.fround(t.value) / unit))}fr)` // C# twin: a bare fr widens for a wide child, Photon holds the share (#2554)
             : 'auto',
     )
     .join(' ');
@@ -1681,17 +1648,6 @@ export const anchoredStrategy: LoweringStrategy<'anchored'> = {
  * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerScrollView`.
  */
 export const scrollViewStrategy: LoweringStrategy<'scrollView'> = { lower: (node, context, horizontalAxis, path) => lowerScrollView(node, context, horizontalAxis, path) };
-
-/**
- * C# twin: `WebLoweringVisitor.Containers.cs`, `LowerOverlay`.
- */
-export const overlayStrategy: LoweringStrategy<'overlay'> = {
-  lower: (node, context, _horizontalAxis, path) => lowerOverlay(node, context, path),
-  settle: (node, lowered, mark) => {
-    if (node.modal !== false && node.open !== false) containerLowered(mark, lowered);
-    else boundaryLowered(mark);
-  },
-};
 
 /**
  * Outside a Stack there is no anchor frame — degrade to the child (parity with the realizers).

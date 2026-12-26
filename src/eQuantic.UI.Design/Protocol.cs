@@ -22,7 +22,8 @@ public sealed record DesignParams
     /// <summary>The MSBuild-resolved reference list, <c>obj/&lt;cfg&gt;/&lt;tfm&gt;/equantic.refs.txt</c>.</summary>
     [JsonPropertyName("refsFile")] public string? RefsFile { get; init; }
 
-    /// <summary>Where the source generators wrote, for the configuration being previewed.</summary>
+    /// <summary>Where the source generators wrote, for the configuration being previewed: <c>obj/&lt;cfg&gt;/&lt;tfm&gt;/generated</c>.
+    /// What the Photon SDK writes beside it on Android is read too (#2762).</summary>
     [JsonPropertyName("generatedDir")] public string? GeneratedDir { get; init; }
 
     /// <summary>The runtime's manifest, <c>runtime.modules.json</c> beside the runtime the preview mounts with (initialize):
@@ -236,7 +237,10 @@ public sealed record NodeList(
 /// they have to search rather than read.
 /// </param>
 /// <param name="Name">The component's type name, as the palette lists it.</param>
-/// <param name="Snippet">The smallest call that compiles, which is what an insert writes.</param>
+/// <param name="Snippet">
+/// The smallest call that compiles, which is what an insert writes. A list of components it takes is written empty,
+/// <c>Column(children: [])</c>, so a container that was just added takes a child.
+/// </param>
 /// <param name="Summary">Its doc comment's summary, when it has one.</param>
 public sealed record PaletteEntry(
     [property: JsonPropertyName("name")] string Name,

@@ -244,13 +244,21 @@ public static class ThemeStylesheet
         // the control's: it is the Pressed diff of the box it fills, written as an atomic rule in the
         // pressed family (#616), and nothing here may outrank it.
         // The user agent's button neutralized on every pressable, enabled or not, so the child carries all
-        // its visuals: the same seven declarations on every control, stated here once rather than as seven
-        // atomic classes on each (#2283). At a class's specificity, as the atomic classes were, so an app's
+        // its visuals: the same declarations on every control, stated here once rather than as an atomic
+        // class for each of them (#2283). At a class's specificity, as the atomic classes were, so an app's
         // `button { … }` does not outrank it. Its buttontext would stand between the text and icons inside
         // and the foreground they inherit (#614), and `none` inherits from any transparent row above it,
         // which a control, a target by definition, refuses.
-        css.AppendLine($".{WebLoweringVisitor.PressableReset} {{ padding: 0; background: none; border: none; font-family: inherit; "
-            + "color: inherit; text-align: start; pointer-events: auto; }");
+        // A press is a BOX, never a letter: a button is inline to the browser, which laid it on a line of text in every
+        // parent that is a plain block, a box or the cell of a Positioned, so the parent was as tall as that line and the
+        // press stood on its baseline (#2763). As a block it keeps the width of what it holds, as a button does, and in a
+        // flex or a grid parent nothing changes, since each makes a block of its item.
+        css.AppendLine($".{WebLoweringVisitor.PressableReset} {{ display: block; padding: 0; background: none; border: none; "
+            + "font-family: inherit; color: inherit; text-align: start; pointer-events: auto; }");
+        // One that holds a control and nothing else, a Button of the catalog, yields the button to it and is a span, and a
+        // span that is a block is as wide as its parent: the room beside the control pressed too. So it is an inline
+        // block, at the top of its line, which hugs the control. After the reset and at its weight.
+        css.AppendLine($".{WebLoweringVisitor.PressableAround} {{ display: inline-block; vertical-align: top; }}");
         // A pressable that IS a section's own element (#2300): its reset's `inherit` took the face from outside
         // the section, for the button and every label in it. At the reset's own weight and after it, so the scope's
         // face wins there, and a text's own face and an atomic class, both later, still outrank it.
@@ -323,8 +331,8 @@ public static class ThemeStylesheet
         // Non-modal layers (toasts): input passes through except on the layer's own pressables.
         css.AppendLine(".eq-overlay-passthrough { pointer-events: none; }");
         css.AppendLine(".eq-overlay-passthrough .eq-pressable { pointer-events: auto; }");
-        // Wave 3 anchored overlays: relative host, absolute panel (pure CSS positioning — the
-        // placement classes are the whole mechanism), invisible fixed scrim for tap-outside.
+        // Wave 3 anchored overlays: relative host, absolute panel (the placement classes place it, and
+        // dom/anchor-inset.ts moves it where CSS cannot know the page), invisible fixed scrim for tap-outside.
         css.AppendLine(".eq-anchorhost { position: relative; display: flex; flex-direction: column; }");
         css.AppendLine(".eq-anchor-scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1040; background: transparent; border: none; padding: 0; margin: 0; appearance: none; }");
         // `max-content`, and it is not a nicety: an absolutely positioned panel sizes shrink-to-fit
@@ -365,15 +373,18 @@ public static class ThemeStylesheet
         // (#1329); these rules outrank that class, and visibility rides the fade so it flips at its
         // start on the way in and at its end on the way out.
         css.AppendLine($".eq-hoverreveal > .eq-anchor-panel {{ opacity: 0; pointer-events: none; transition: opacity {TokenCss.MotionTime(120)} ease-out, visibility {TokenCss.MotionTime(120)} ease-out; }}");
-        css.AppendLine(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; visibility: visible; }");
+        // The runtime places the panel as it shows, and an animation that moves nothing is how it hears of it, whatever
+        // reveals the panel: the fade says nothing under Reduce Motion, where it takes no time (#2681).
+        css.AppendLine("@keyframes eq-revealed { from { outline-offset: 0; } }");
+        css.AppendLine(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; visibility: visible; animation: eq-revealed 1ms; }");
         // Keyboard FOCUS reveals the same panel — :focus-visible, not :focus-within, because a
         // tooltip popping on every mouse click sits in the way; keyboard users are the ones who
         // cannot hover. Still zero JS.
-        css.AppendLine(".eq-hoverreveal:has(:focus-visible) > .eq-anchor-panel { opacity: 1; visibility: visible; }");
+        css.AppendLine(".eq-hoverreveal:has(:focus-visible) > .eq-anchor-panel { opacity: 1; visibility: visible; animation: eq-revealed 1ms; }");
         // WCAG 1.4.13: Escape hides a revealed panel WITHOUT moving pointer or focus. The class is
         // set by the runtime's suppression controller and cleared when the trigger condition ends
         // (mouseleave/focusout) — !important because it must beat both reveal rules above.
-        css.AppendLine(".eq-hoverreveal.eq-reveal-suppressed > .eq-anchor-panel { opacity: 0 !important; visibility: hidden !important; }");
+        css.AppendLine(".eq-hoverreveal.eq-reveal-suppressed > .eq-anchor-panel { opacity: 0 !important; visibility: hidden !important; animation: none !important; }");
 
         // Link mechanics: the anchor is pure semantics — the child owns every visual (the Pressable
         // contract). display:block keeps flex/stack sizing natural.

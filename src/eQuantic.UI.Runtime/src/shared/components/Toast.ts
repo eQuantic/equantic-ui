@@ -1,4 +1,5 @@
-import { $VariantValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, LiveRegion, NoticeTheme, Overlay, Presence, Pressable, Row, SizeValue, StatelessComponent, VisualNode } from "../runtime-exports";
+import { $VariantValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, LiveRegion, NoticeTheme, Presence, Pressable, Row, SizeValue, StatelessComponent, VisualNode } from "../runtime-exports";
+import { Overlay } from "../overlay-nodes";
 
 export class Toast extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Toast';
@@ -10,11 +11,6 @@ export class Toast extends StatelessComponent {
 
     constructor(content?: any, status: any = 'info', action: any = null, onAction: any = null, style: any = null, props?: any) {
         super();
-        if (content !== undefined) this.content = content;
-        if (status !== undefined) this.status = status;
-        if (action !== undefined) this.action = action;
-        if (onAction !== undefined) this.onAction = onAction;
-        if (style !== undefined) this.style = style;
         if (this.status === undefined) this.status = 'primary';
         this.content = content;
         this.status = status;

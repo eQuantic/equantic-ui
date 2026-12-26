@@ -40,9 +40,9 @@ library is composition above it, in shared code.
 
 ## Why this fits what already exists
 
-1. **"One assembly, two compilers" already ships.** `eQuantic.UI.Components` today embeds
-   `tools/source/*.cs` for the eqc transpiler alongside the compiled assembly. The shared library uses
-   the same packaging: assembly → native (AOT) + SSR; sources → transpiler. No new build technology.
+1. **"One assembly, two compilers" already ships.** One library, authored once: its assembly
+   serves native (AOT) and SSR, and this repository's own build transpiles its sources into the runtime's
+   set. No source of it ships: an app's build reads its types from the assembly (#2758).
 2. **The web realizer lowers to `HtmlElement`** — so shared components compose naturally with the
    legacy web component set (contain / be contained), making migration genuinely incremental.
    `HtmlElement` keeps its 1:1 DOM-mirror rule; it stops being the authoring surface and becomes the
@@ -110,7 +110,7 @@ rejected.)
 |---|---|---|
 | `eQuantic.UI.Primitives` | Color & layout value types, design tokens, typed styles, abstract nodes | — (zero) |
 | `eQuantic.UI.Core` | Component model (`StatefulComponent`, `SetState`, `RenderContext`) | Primitives |
-| `eQuantic.UI.Components` | The shared component library (assembly + `tools/source` for eqc) | Core, Primitives |
+| `eQuantic.UI.Components` | The shared component library (assembly, and its own strings at `tools/strings` for an app's catalogues) | Core, Primitives |
 | `eQuantic.UI.Web` (realizer) | abstract → `HtmlElement`/DOM + CSS; SSR | Core, Components |
 | `eQuantic.UI.Native.Engine(.…)` | Photon engine + backends (unchanged) | Primitives |
 | `eQuantic.UI.Native.Components` | Native realizer: abstract → Photon (+ component renderers) | Primitives, Engine |
@@ -379,7 +379,7 @@ rejected.)
    Animation slice 3 ✅ (2026-07-05, spec B15 + B14 — SPINNER + VALUE TRANSITIONS): the spec
    resolved the "arcs gate" itself — B15 is 8 rrect bars (2×5 in the 16dp em-box), opacity
    phase-staggered, 800ms/rev linear, "no arcs exist in the engine". `Spinner` is a leaf node
-   (icon em-box sizes, §07 whitelist; color inherits like Icon). NATIVE: a pure f(t) — bar i
+   (any size an icon takes; color inherits like Icon). NATIVE: a pure f(t) — bar i
    rides the 1→0.3 sawtooth at k=((i−phase·8) mod 8)/8, rotated i·45° about the center; Reduce
    Motion drops the STAGGER only (all bars pulse in place, spec B15) and the spinner always
    reports active motion (functional indicator). WEB: an 8-rect SVG whose rotation phase IS the

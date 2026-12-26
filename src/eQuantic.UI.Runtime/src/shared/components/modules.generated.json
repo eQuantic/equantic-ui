@@ -286,6 +286,7 @@
     "IndentationFoldProvider": "eQuantic.UI.Code",
     "InheritedElement": "InheritedElement",
     "JsonLanguage": "eQuantic.UI.Code",
+    "LayerFocus": "LayerFocus",
     "LayoutBuilder": "layout-builder-node",
     "LeadingSpans": "LeadingSpans",
     "List": "List",
@@ -366,6 +367,7 @@
     "MermaidPlacedNode": "MermaidPlacedNode",
     "MermaidScene": "MermaidScene",
     "MermaidSegment": "MermaidSegment",
+    "ModalLayer": "ModalLayer",
     "MoneyInput": "MoneyInput",
     "NameBox": "NameBox",
     "NavItem": "NavItem",
@@ -376,6 +378,7 @@
     "NumberEntry": "NumberEntry",
     "NumberInput": "NumberInput",
     "OptionGroup": "OptionGroup",
+    "Overlay": "overlay-nodes",
     "PageIndicator": "PageIndicator",
     "Pagination": "Pagination",
     "PlainTextLanguage": "eQuantic.UI.Code",
@@ -399,10 +402,13 @@
     "SegmentedControl": "SegmentedControl",
     "Select": "Select",
     "ServerValidationException": "ServerValidationException",
+    "SheetCalendarNames": "eQuantic.UI.Sheet",
     "SheetCellInput": "eQuantic.UI.Sheet",
     "SheetCellSnapshot": "eQuantic.UI.Sheet",
+    "SheetClock": "eQuantic.UI.Sheet",
     "SheetController": "eQuantic.UI.Sheet",
     "SheetCopy": "eQuantic.UI.Sheet",
+    "SheetDateParts": "eQuantic.UI.Sheet",
     "SheetDocument": "eQuantic.UI.Sheet",
     "SheetEdit": "eQuantic.UI.Sheet",
     "SheetEntryCompletion": "eQuantic.UI.Sheet",
@@ -423,9 +429,11 @@
     "SheetKeymap$isModifierKey": "eQuantic.UI.Sheet",
     "SheetKeymap$isUndoChord": "eQuantic.UI.Sheet",
     "SheetKeymap$listCommand": "eQuantic.UI.Sheet",
+    "SheetMomentReader": "eQuantic.UI.Sheet",
     "SheetNameBox": "eQuantic.UI.Sheet",
     "SheetPalette": "SheetPalette",
     "SheetRange": "eQuantic.UI.Sheet",
+    "SheetRecalculation": "eQuantic.UI.Sheet",
     "SheetReference$digits": "eQuantic.UI.Sheet",
     "SheetReference$inside": "eQuantic.UI.Sheet",
     "SheetReference$letters": "eQuantic.UI.Sheet",
@@ -523,8 +531,10 @@
     "TreeView": "TreeView",
     "TreeViewRow": "TreeViewRow",
     "TsvCodec$escape": "eQuantic.UI.Sheet",
+    "TsvCodec$maxLength": "eQuantic.UI.Sheet",
     "TsvCodec$parse": "eQuantic.UI.Sheet",
     "TsvCodec$serialize": "eQuantic.UI.Sheet",
+    "TsvCodec$written": "eQuantic.UI.Sheet",
     "TypeScriptLanguage": "eQuantic.UI.Code",
     "UI$adaptiveNode": "UI",
     "UI$adjustable": "UI",
@@ -603,7 +613,7 @@
     "UI$navigationRail": "NavigationRail",
     "UI$numberInput": "NumberInput",
     "UI$opacityMask": "UI",
-    "UI$overlay": "UI",
+    "UI$overlay": "overlay-nodes",
     "UI$pageIndicator": "PageIndicator",
     "UI$pagination": "Pagination",
     "UI$pinned": "UI",
@@ -736,6 +746,13 @@
       "entry": "listener-node",
       "exports": [
         "Listener"
+      ]
+    },
+    {
+      "module": "shared/overlay-nodes",
+      "entry": "overlay-nodes",
+      "exports": [
+        "Overlay"
       ]
     },
     {

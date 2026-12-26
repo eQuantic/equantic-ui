@@ -198,7 +198,7 @@ public sealed class PhotonTheme : IAppTheme
     // the role (a decorator, or a spread of this theme in the browser) recolours the control, which a
     // copy of the role taken here would not. Cached on first read.
 
-    /// <summary>The IconButton (spec A13): the §07 glyph ladder, a circle, a 1dp outline, and the tonal
+    /// <summary>The IconButton (spec A13): the four sizes of <see cref="IconSize"/>, a circle, a 1dp outline, and the tonal
     /// press at 24%.</summary>
     public IconButtonTheme? IconButton => field ??= new IconButtonTheme
     {

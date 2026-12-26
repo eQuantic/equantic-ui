@@ -181,6 +181,44 @@ public class HostOnlyFrameworkTypeTests
     }
 
     /// <summary>
+    /// A type TEST, which the fence did not count either (#2552): <c>node is FlexNode</c> was written
+    /// <c>node instanceof FlexNode</c>, a class the runtime does not export, and the page stopped at a
+    /// ReferenceError. And a type declared inside a host-only one, which is host-only with it, a struct's zero, which was
+    /// written undefined, and the host's own scope of capabilities, of which a page reads <c>GetService</c>.
+    /// </summary>
+    [Theory]
+    [InlineData("var flex = (object)new Text(\"a\") is FlexNode;", "FlexNode")]
+    [InlineData("var one = (object)new Text(\"a\") as SingleChildNode;", "SingleChildNode")]
+    [InlineData("var kind = (object)new Text(\"a\") switch { FlexNode => 1, Text => 2, _ => 3 };", "FlexNode")]
+    [InlineData("if ((object)new Text(\"a\") is SingleChildNode { Child: Text }) return;", "SingleChildNode")]
+    [InlineData("var settings = (object)1 is SystemSettings;", "SystemSettings")]
+    [InlineData("var walk = new ComponentBoundary.Expansion();", "ComponentBoundary.Expansion")]
+    [InlineData("var walk = (object)1 is ComponentBoundary.Expansion;", "ComponentBoundary.Expansion")]
+    [InlineData("var stamped = VisualNode.DesignOrigin.Stamp(new Text(\"a\"), \"here\");", "VisualNode.DesignOrigin")]
+    [InlineData("var none = default(VectorSegment);", "VectorSegment")]
+    [InlineData("VectorSegment none = default;", "VectorSegment")]
+    [InlineData("var none = new VectorSegment[2];", "VectorSegment")]
+    [InlineData("var none = default(ComponentBoundary.Expansion);", "ComponentBoundary.Expansion")]
+    [InlineData("var scope = CapabilityScope.Current;", "CapabilityScope")]
+    [InlineData("using var held = CapabilityScope.With<IClock>(null!);", "CapabilityScope")]
+    [InlineData("var clock = CapabilityScope.Require<IClock>(\"Card\");", "CapabilityScope")]
+    public void TestingForAHostOnlyType_IsNamingItToo(string statement, string named)
+    {
+        Diagnostics(statement).Should().Contain(d => d.Code == "EQ2010" && d.Message.Contains("HOST ONLY")
+            && d.Message.Contains($"eQuantic.UI.Primitives.{named}"));
+    }
+
+    /// <summary>A test for a node the runtime has is its <c>instanceof</c>, whatever its base is.</summary>
+    [Theory]
+    [InlineData("var row = (object)new Text(\"a\") is Row;")]
+    [InlineData("var any = (object)new Text(\"a\") is VisualNode;")]
+    [InlineData("var held = new Pressable(new Text(\"a\"), () => { }).Child is Text;")]
+    public void TestingForANodeThatCrosses_Builds(string statement)
+    {
+        Diagnostics(statement).Should().BeEmpty("the runtime exports the class the test names");
+    }
+
+    /// <summary>
     /// An EXTENSION on a host-only home, which the fence did not count: the reduced call and its
     /// method group. Both name the HOME in C# (<c>style.WithThemeFace(theme)</c> is
     /// <c>EffectiveTypeStyle.WithThemeFace(style, theme)</c>), and the receiver is only its first

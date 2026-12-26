@@ -48,9 +48,19 @@
         <!-- The dependency rule, shared with the other assembly rather than written twice: these two
              cannot reference each other, and a rule that drifts here moves constructor arguments. -->
         <Compile Include="../Shared/BoundaryShape.cs" Link="Shared/BoundaryShape.cs" />
+        <Compile Include="../Shared/ServerContract.cs" Link="Shared/ServerContract.cs" />
+        <Compile Include="../Shared/WireMember.cs" Link="Shared/WireMember.cs" />
+        <Compile Include="../Shared/StoredPropertyExtensions.cs" Link="Shared/StoredPropertyExtensions.cs" />
         <Compile Include="../Shared/CapabilityRule.cs" Link="Shared/CapabilityRule.cs" />
         <Compile Include="../Shared/TwinName.cs" Link="Shared/TwinName.cs" />
         <Compile Include="../Shared/JsNames.cs" Link="Shared/JsNames.cs" />
+        <!-- What an app's own types get on every target (#2744): the factory of each of its components, and the form
+             a model marked [FormModel] describes. Both name the vocabulary alone, so a tree and a form written once
+             compile in a web app and in a Photon one. One file each, linked here and there. -->
+        <Compile Include="../Shared/AppFactorySurfaceGenerator.cs" Link="Shared/AppFactorySurfaceGenerator.cs" />
+        <Compile Include="../Shared/FactorySurface.cs" Link="Shared/FactorySurface.cs" />
+        <Compile Include="../Shared/ComponentAliases.cs" Link="Shared/ComponentAliases.cs" />
+        <Compile Include="../Shared/FormModelGenerator.cs" Link="Shared/FormModelGenerator.cs" />
         <!-- The analyzers both SDKs hand an app (EQ3106, EQ3107, EQ3108): an Icon refuses a size on Photon as on the
              web, a static keeps its first language on both, and a theme's record written for one target is data on
              the other. One file each, linked here and there. -->

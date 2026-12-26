@@ -46,8 +46,9 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
     {
         var failure = await Fails(() => HydrationAssert.PageAsync(site, "/icon"));
 
-        failure.Report.Errors.Should().Contain(error => error.Contains("Icon size 22", StringComparison.Ordinal));
-        failure.Message.Should().Contain("the page reported an error").And.Contain("Icon size 22");
+        const string refusal = "An icon's size is a finite number of dp above zero.";
+        failure.Report.Errors.Should().Contain(error => error.Contains(refusal, StringComparison.Ordinal));
+        failure.Message.Should().Contain("the page reported an error").And.Contain(refusal);
     }
 
     [Fact]
@@ -272,6 +273,60 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
 
         report.Passed.Should().BeTrue(report.ToString());
         report.Errors.Should().BeEmpty("a browser keeps a Secure __Host- cookie on the loopback and sends it to the server actions");
+    }
+
+    /// <summary>
+    /// A page that keeps the navigator in a field starts, and its navigator is the browser's own: it is in no data the
+    /// page sends, where the server's arrived and the page was replaced with the message of one that failed (#2771).
+    /// </summary>
+    [Fact]
+    public async Task APageThatKeepsItsNavigator_Hydrates()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/hands");
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Page.Should().Be("HandsPage");
+        report.Errors.Should().BeEmpty("the navigator the page kept stands at the page");
+    }
+
+    /// <summary>The example the wiki gives: what the prefetch loaded is in the form's field in the HTML and once the page
+    /// started, though the form itself is each side's own.</summary>
+    [Fact]
+    public async Task AFormFilledFromWhatThePageLoaded_HoldsItOnBothSides()
+    {
+        using var client = site.CreateClient();
+        var served = await client.GetStringAsync("/profile");
+
+        var report = await HydrationAssert.PageAsync(site, "/profile");
+
+        served.Should().Contain("value=\"Ada\"");
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Html.Should().Contain("value=\"Ada\"");
+    }
+
+    /// <summary>
+    /// A page that holds a focus node, a sheet, an editor, a form with a rule or an object of the app's beside what its
+    /// prefetch loads starts, and what it holds works: each page uses its own once mounted, and throws when it is not whole
+    /// (#2922). An object of the app's crosses, and the browser draws the owner the server loaded.
+    /// </summary>
+    [Theory]
+    [InlineData("/search", "SearchPage", "The keyboard is on Lisbon.", "_field", "_scope", "_results")]
+    [InlineData("/ledger", "LedgerPage", "Ledger", "_sheet")]
+    [InlineData("/snippet", "SnippetPage", "2 lines", "_code")]
+    [InlineData("/sign-in", "SignInPage", "Email", "_form")]
+    [InlineData("/basket", "BasketPage", "Ada has 0, 0 added here.")]
+    public async Task WhatAPageWorksWith_IsTheBrowsersOwnAndWorks(string path, string page, string shown, params string[] held)
+    {
+        using var client = site.CreateClient();
+        var served = await client.GetStringAsync(path);
+
+        var report = await HydrationAssert.PageAsync(site, path);
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Page.Should().Be(page);
+        report.Errors.Should().BeEmpty("the page uses what it holds once it is mounted");
+        report.Html.Should().Contain(shown);
+        foreach (var member in held) served.Should().NotContain($"\"{member}\"", "the server's own says nothing to the browser");
     }
 
     /// <summary>The same page without its cookie fails, so a row of a page drawn for a cookie cannot pass vacuously.</summary>

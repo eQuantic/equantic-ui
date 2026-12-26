@@ -5,7 +5,7 @@
  */
 
 import { HtmlNode } from '../core/types';
-import { getReconciler, HydrationResult } from './reconciler';
+import { childrenOf, getReconciler, HydrationResult } from './reconciler';
 import { releaseDetachedScrollViewports } from '../shared/scroll-viewports';
 import { releaseDetachedTableViewports } from '../shared/table-viewports';
 
@@ -32,9 +32,10 @@ export class RenderManager {
   /**
    * SPA-navigation mount: take over an existing root by reconciling against the outgoing page's tree
    * (`previousNode`) instead of wiping it. When the two pages share a layout shell, the reconciler keeps
-   * the shell's DOM (and its listeners/scroll/focus) and only patches the changed content — the M2
-   * "persistent layout" without any explicit layout/outlet concept. With no previous tree it falls back
-   * to a clean {@link mount}.
+   * the shell's DOM (and its focus) and only patches the changed content. What the outgoing page's
+   * positions kept leaves with them, a scroll view's place included: the next page's own view starts at its
+   * own offset in the element it takes over (#2641), and a shell that keeps its place is a layout's
+   * (`UseLayout`). With no previous tree it falls back to a clean {@link mount}.
    */
   adopt(node: HtmlNode, container: HTMLElement, previousNode: HtmlNode | null): void {
     if (!previousNode) {
@@ -93,13 +94,13 @@ export class RenderManager {
       return true;
     }
     // Each step is CHECKED against the node the tree says stands there: hydration adopts markup in
-    // which an empty text the tree holds was never written, and from there on a child index points at
+    // which an empty text an escape hatch's tree holds was never written, and from there on a child index points at
     // the next sibling. A whole render tolerates that; a patch would rewrite the wrong element.
     let parent = tree;
     let parentDom: Node | null = this.container.childNodes[0] ?? null;
     if (!drew(parentDom, tree)) return false;
     for (const index of path.slice(0, -1)) {
-      parent = parent.children[index];
+      parent = childrenOf(parent)[index];
       parentDom = parentDom?.childNodes[index] ?? null;
       if (!drew(parentDom, parent)) return false;
     }
@@ -107,8 +108,8 @@ export class RenderManager {
     const index = path[path.length - 1];
     if (!drew(parentDom.childNodes[index] ?? null, drawn)) return false;
     reconciler.reconcile(parentDom, drawn, next, index);
-    if (next) parent.children[index] = next;
-    else parent.children.splice(index, 1);
+    if (next) childrenOf(parent)[index] = next;
+    else childrenOf(parent).splice(index, 1);
     return true;
   }
 
@@ -184,7 +185,7 @@ function pathTo(tree: HtmlNode, target: HtmlNode): number[] | null {
   const path: number[] = [];
   const find = (node: HtmlNode): boolean => {
     if (node === target) return true;
-    const children = node.children ?? [];
+    const children = childrenOf(node);
     for (let index = 0; index < children.length; index++) {
       path.push(index);
       if (find(children[index])) return true;

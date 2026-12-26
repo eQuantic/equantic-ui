@@ -345,6 +345,18 @@ public class WikiClaimsCompile
         _ = new SliverAppBar(title: Text("Inbox"), pinned: true);
     }
 
+    /// <summary>Components, "One title names the screen" (#2675): the level a list-detail starts at, and the one a bar
+    /// beside the bar that names the screen takes.</summary>
+    [Fact]
+    public void TheLevelOfABarsTitle_Compiles()
+    {
+        string? subject = null;
+        _ = ListDetail(() => Text("The list"), () => Text("The message"), listTitle: () => "Inbox", title: () => subject, headingLevel: 2);
+        _ = AppBar("Message", headingLevel: 2);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => AppBar("Message", headingLevel: 7));
+    }
+
     // Components, "Talking to the framed page" (#2078): an editor that frames the site it edits hears
     // which text was tapped there, and tells the frame to read its texts again after a save.
     private sealed class SiteEditor : Primitives.StatefulComponent
@@ -845,11 +857,7 @@ public class WikiClaimsCompile
                     Expanded = false,
                     TreePlace = new TreePlace(Level: 1, PositionInSet: 1, SizeOfSet: 1),
                 },
-            ])
-            {
-                Role = NavigableRole.Tree,
-                OnTextSearch = _ => { },
-            };
+            ], role: NavigableRole.Tree, onTextSearch: _ => { });
     }
 
     /// <summary>

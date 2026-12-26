@@ -281,9 +281,10 @@ internal sealed partial class WebLoweringVisitor
     /// <summary>
     /// Wave 3 anchored overlay: a position:relative host wrapping the anchor; while Open, an
     /// invisible fixed scrim (a real Pressable — tap-outside dismisses through the ordinary event
-    /// pipeline) and the absolute panel, positioned ENTIRELY by the generated placement classes
-    /// (no JS). The gap rides the margin on the placement axis as an atomic declaration. Keep
-    /// anchors out of overflow-hidden scrollers and transformed subtrees (the documented fences).
+    /// pipeline) and the absolute panel, positioned by the generated placement classes. The gap rides
+    /// the margin on the placement axis as an atomic declaration. The runtime moves a panel only where
+    /// the classes cannot know the page: past the viewport's edge (#1933) or inside a box that cuts it
+    /// (#2681), in <c>dom/anchor-inset.ts</c>.
     /// </summary>
     private HtmlElement LowerAnchored(Anchored anchored)
     {
@@ -308,13 +309,11 @@ internal sealed partial class WebLoweringVisitor
                 : $"eq-tip-at-{LoweringPath.Scope(_path)}";
         }
 
-        // The menu/listbox panel id: FNV of the panel's text. The TS producer hashes its PATH
-        // instead (unique when an adaptive shell mounts the same menu twice) — the spellings may
-        // differ because an OPEN panel never comes from SSR, so hydration never compares them.
-        // An app that does SSR an open listbox gets a benign id patch on hydration, nothing more.
-        var panelId = anchored.PanelRole != AnchorPanelRole.None
-            ? $"eq-panel-{StyleAtomizer.Hash(TextContentOf(anchored.Panel))}"
-            : null;
+        // The menu/listbox panel's id is its place in the tree, as a label's and a cell's are, and the client writes the
+        // same one: a panel with a motion is in the server's page while it is closed, so hydration compares it (#2913). Not
+        // a hash of its words: an adaptive shell draws the same menu twice, and two panels of one id would send
+        // aria-activedescendant to whichever stands first.
+        var panelId = anchored.PanelRole != AnchorPanelRole.None ? $"eq-panel-{LoweringPath.Scope(_path)}" : null;
 
         // The name a listbox takes from the textarea it completes (TS twin): a combobox names the list it controls,
         // and a textbox does not, so the list is named after the field, as a web autocomplete labels its listbox by
@@ -408,15 +407,15 @@ internal sealed partial class WebLoweringVisitor
             if (anchored.Motion is { } scrimMotion)
             {
                 // The scrim cross-fades with the panel; closed it is hidden — invisible, out of
-                // hit-testing AND the focus order (visibility rides the same transition, flipping
-                // at the fade's end on exit / start on enter, the CSS-native contract).
+                // hit-testing AND the focus order (visibility rides the transition on the way out).
                 scrim.Style ??= new HtmlStyle();
-                scrim.Style.Transition = MotionTransition(scrimMotion, withTransform: false);
+                scrim.Style.Transition = MotionTransition(scrimMotion, withTransform: false, anchored.Open);
                 if (!anchored.Open)
                 {
                     scrim.Style.Opacity = "0";
                     scrim.Style.Visibility = "hidden";
                     scrim.Style.PointerEvents = "none";
+                    if (scrim is RealizedElement realized) (realized.RawAttributes ??= [])["inert"] = "";
                 }
             }
             host.Children.Add(scrim);
@@ -529,14 +528,17 @@ internal sealed partial class WebLoweringVisitor
         {
             // Open/close glide: fade + a MotionLiftDp nudge toward the anchor (up for bottom
             // placements, down for top). Closed ends visibility:hidden — gone from hit-testing
-            // and the Tab order once the exit completes.
-            panel.Style.Transition = MotionTransition(motion, withTransform: true);
+            // and the Tab order once the exit completes. It is inert too, as a closed overlay is: its controls are no
+            // stops of the focus manager's, so an autofocus in it asks each time the panel opens, as on Photon, which
+            // draws no closed panel (#2913).
+            panel.Style.Transition = MotionTransition(motion, withTransform: true, anchored.Open);
             if (!anchored.Open)
             {
                 panel.Style.Opacity = "0";
                 panel.Style.Transform = $"translateY({TokenCss.Px(top ? Anchored.MotionLiftDp : -Anchored.MotionLiftDp)})";
                 panel.Style.Visibility = "hidden";
                 panel.Style.PointerEvents = "none";
+                panel.RawAttributes = new Dictionary<string, string> { ["inert"] = "" };
             }
         }
         // A layer of a live tree is SHOWN before it lowers, so its components build in the slot
@@ -553,17 +555,18 @@ internal sealed partial class WebLoweringVisitor
     }
 
     /// <summary>
-    /// The Anchored open/close transition list: opacity (+ transform for the panel) riding the
-    /// spec's duration/easing, and ALWAYS visibility — it flips at the fade's end on exit and its
-    /// start on enter (the CSS discrete-interpolation rule), which is what parks a closed panel
-    /// outside hit-testing and the focus order without JS.
+    /// The transition list of a layer kept mounted while it is closed (an overlay, an anchored panel, its scrim): opacity
+    /// (+ transform for the panel) riding the spec's duration/easing, and visibility on the way OUT alone, where it flips
+    /// at the fade's end, which is what parks a closed layer outside hit-testing and the focus order without JS. A browser
+    /// takes the transition of the style it changes to, so an opening layer is visible at once. With visibility in that
+    /// list too it was still hidden in the frame it opened in, at the transition's start, and the browser refused the
+    /// focus of everything in it (#2913).
     /// </summary>
-    private string MotionTransition(TransitionSpec motion, bool withTransform)
+    private string MotionTransition(TransitionSpec motion, bool withTransform, bool open)
     {
         var timing = $"{TokenCss.MotionTime(motion.DurationMs)} {TokenCss.Bezier(motion.Easing)}";
-        return withTransform
-            ? $"opacity {timing}, transform {timing}, visibility {timing}"
-            : $"opacity {timing}, visibility {timing}";
+        var list = withTransform ? $"opacity {timing}, transform {timing}" : $"opacity {timing}";
+        return open ? list : $"{list}, visibility {timing}";
     }
 
     private string PlacementClass(AnchorPlacement placement) => placement switch
@@ -752,8 +755,8 @@ internal sealed partial class WebLoweringVisitor
 
     /// <summary>Spec A6 lowering: native browser scrolling — <c>overflow-y/x: auto</c> on the axis
     /// (the browser owns physics, momentum and the scrollbar); the cross axis stays hidden so content
-    /// never leaks. The programmatic Offset is a native-side concept (browser scroll state lives in
-    /// the DOM).</summary>
+    /// never leaks. The offset the view starts at is not written here: a page is sent at the top, and the
+    /// runtime scrolls the element once it is there (scroll-viewports.ts).</summary>
     private HtmlElement LowerScrollView(ScrollView scroll, bool? horizontalAxis)
     {
         var element = new RealizedElement("div")
@@ -867,7 +870,7 @@ internal sealed partial class WebLoweringVisitor
         };
         // §10 dialog semantics + the trap marker (TS twin: lowerOverlay). A modal, OPEN layer is a
         // dialog: aria-modal is what tells assistive tech the page behind is inert, tabindex=-1
-        // makes the container the initial-focus fallback, and data-eq-trap is the marker the
+        // makes the container able to hold the focus when it has no control, and data-eq-trap is the marker the
         // client's controller discovers after each pass — SSR emits no listeners, exactly as
         // Pressable's click and Shortcut's chord don't. A toast layer is none of this, and a
         // closed one is not a dialog right now.
@@ -878,20 +881,22 @@ internal sealed partial class WebLoweringVisitor
             // screen reader says a wall appeared but not which.
             element.Role = overlay.Alert ? "alertdialog" : "dialog";
             element.AriaModal = true;
-            element.AriaLabel = overlay.Label;
+            element.AriaLabel = Name(overlay.Label);
             element.TabIndex = -1;
             element.RawAttributes = new Dictionary<string, string> { ["data-eq-trap"] = "" };
         }
         if (overlay.Motion is { } motion)
         {
             // Keep-mounted open/close (the Anchored.Motion twin): the layer fades both ways, and a
-            // closed one is hidden — gone from hit-testing and the focus order.
-            element.Style = new HtmlStyle { Transition = MotionTransition(motion, withTransform: false) };
+            // closed one is hidden — gone from hit-testing and the focus order. It is inert too, which is how the focus
+            // manager's driver knows its controls are no stops: visibility is a style, and reading one costs a layout.
+            element.Style = new HtmlStyle { Transition = MotionTransition(motion, withTransform: false, overlay.Open) };
             if (!overlay.Open)
             {
                 element.Style.Opacity = "0";
                 element.Style.Visibility = "hidden";
                 element.Style.PointerEvents = "none";
+                element.RawAttributes = new Dictionary<string, string> { ["inert"] = "" };
             }
         }
         var layer = _frame?.Show(overlay, overlay.Child) ?? overlay.Child;
@@ -1553,10 +1558,11 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement? Arm(VisualNode arm, Func<VisualNode, HtmlElement?> place, int index) =>
         At(LoweringPath.Item(index), () => place(arm));
 
-    /// <summary>Spec S4: CSS Grid — tracks as "px | minmax(0, Nfr) | auto" or one auto-fill repeat, the gap pair, spans
+    /// <summary>Spec S4: CSS Grid — tracks as "px | minmax(min, Nfr) | auto" or one auto-fill repeat, the gap pair, spans
     /// per child.</summary>
     private HtmlElement LowerGrid(Grid grid)
     {
+        var unit = WeightUnit(grid.Columns);
         var tracks = string.Join(" ", grid.Columns.Select(t => t.Kind switch
         {
             // An auto-fill track is the whole list: as many columns as fit the minimum, sharing the rest.
@@ -1564,9 +1570,9 @@ internal sealed partial class WebLoweringVisitor
             // Photon draws it, rather than the minimum overflowing it.
             _ when t.Repeats => $"repeat(auto-fill, minmax(min({TokenCss.Px(t.Min)}, 100%), {TokenCss.Number(t.Value)}fr))",
             SizeKind.Fixed => TokenCss.Px(t.Value),
-            // `minmax(0, …)`: a bare `fr` is `minmax(auto, fr)`, and a child wider than its share widened the track and
-            // shrank the others, where Photon holds every flexible track to its share (#2554).
-            SizeKind.Fill => $"minmax(0, {TokenCss.Number(t.Value)}fr)",
+            // `minmax(0, …)`, or the track's own minimum: a bare `fr` is `minmax(auto, fr)`, and a child wider than its
+            // share widened the track and shrank the others, where Photon holds every flexible track to its share (#2554).
+            SizeKind.Fill => $"minmax({(t.Min > 0 ? TokenCss.Px(t.Min) : "0")}, {TokenCss.Number(t.Value / unit)}fr)",
             _ => "auto",
         }));
         var rowGap = grid.RowGap ?? grid.Gap;
@@ -1594,6 +1600,19 @@ internal sealed partial class WebLoweringVisitor
             if (At(LoweringPath.Item(index), () => Place(child, LowerGridItem)) is { } lowered) element.Children.Add(lowered);
         }
         return element;
+    }
+
+    /// <summary>
+    /// What a grid's weights are divided by, so that the least of them is written as <c>1fr</c> at least: CSS counts weights
+    /// that add up to less than 1 as 1, and once a track is held at its minimum the ones left can, so a part of the width
+    /// went to no column, where Photon shares it all (#2722, TS twin: <c>weightUnit</c>).
+    /// </summary>
+    private static float WeightUnit(IReadOnlyList<GridTrack> tracks)
+    {
+        var unit = 1f;
+        foreach (var track in tracks)
+            if (track is { Kind: SizeKind.Fill, Value: > 0 }) unit = MathF.Min(unit, track.Value);
+        return unit;
     }
 
     /// <summary>One cell of a grid: the child, spanning as many columns as it asks for (spec S4).</summary>

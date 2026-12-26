@@ -55,6 +55,7 @@
     <!-- The bun the SDK unpacks (ProgramArchive), which the budget builds a change's base with (#1922). -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Sdk.Tasks\eQuantic.UI.Sdk.Tasks.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Gtm\eQuantic.UI.Gtm.csproj" />
+    <ProjectReference Include="..\..\src\eQuantic.UI.Images\eQuantic.UI.Images.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Charts.ApexCharts\eQuantic.UI.Charts.ApexCharts.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Material\eQuantic.UI.Material.csproj" />
     <!-- The dashboard sample, so DashboardDocumentTests reads the documents it SERVES rather than an

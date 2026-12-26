@@ -356,6 +356,20 @@ public class HydrationMapManifestTests
             "public abstract class Row : StatelessComponent { protected string _symbol = \"\"; protected DateTime _seenAt = DateTime.UtcNow; }",
             "Row"));
 
+    /// <summary>
+    /// A value of an interface is behaviour, which no payload carries and a parent makes anew on every build, so it says
+    /// nothing of whose the server's data is: a service, and one the author passes (<c>[NotAService]</c>, #2070) alike.
+    /// </summary>
+    [Theory]
+    [InlineData("ITextInputFormatter")]
+    [InlineData("IRank")]
+    [InlineData("IClock")]
+    public void AReadOnlyMemberOfAnInterface_IsNotHanded_WhateverTheInterfaceSays(string type) =>
+        Assert.Equal(["_symbol"], Handed(
+            $"private readonly string _symbol; private readonly {type} _rule; public {type} Rule {{ get; }} "
+            + $"public Quote(string symbol, {type} rule) {{ _symbol = symbol; _rule = rule; Rule = rule; }}" + LoadsNothing,
+            "[NotAService] public interface IRank { int Of(string symbol); }"));
+
     [Fact]
     public void ASettablePropertyTheServerLoadsOverTheTimeOfTheBuild_IsTheComponentsOwn() =>
         Assert.Equal(["price", "symbol"], Handed("""
@@ -370,6 +384,15 @@ public class HydrationMapManifestTests
                 return Task.CompletedTask;
             }
             """));
+
+    /// <summary>A method an interface marks <c>[ServerOnly]</c> is the server's in whoever implements it, marked there or not (#2552).</summary>
+    [Theory]
+    [InlineData("[ServerOnly] ")]
+    [InlineData("")]
+    public void AMemberAServerOnlyContractWrites_IsTheComponentsOwn(string marked) =>
+        Assert.Equal(["symbol"], Handed(
+            LoadedAt + "public string Symbol { get; set; } = \"\"; " + marked + "public void Stamp() => LoadedAt = DateTime.UtcNow; " + LoadsNothing,
+            "public interface IStamped { [ServerOnly] void Stamp(); }", "StatelessComponent, IStamped"));
 
     private const string LoadsTheTime = "[ServerOnly] public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) { LoadedAt = DateTime.UtcNow; return Task.CompletedTask; }";
     private const string LoadedAt = "public DateTime LoadedAt { get; set; } = DateTime.UtcNow; ";
@@ -442,7 +465,7 @@ public class HydrationMapManifestTests
 
     [Fact]
     public void AnAbstractPropertyItsBaseLoads_IsNamed() =>
-        Assert.Equal(["price"], Named("$loads", "public override decimal Price { get; set; } public string Symbol { get; set; } = \"\";", """
+        Assert.Equal(["$price$Quote"], Named("$loads", "public override decimal Price { get; set; } public string Symbol { get; set; } = \"\";", """
             public abstract class Row : StatelessComponent
             {
                 public abstract decimal Price { get; set; }
@@ -539,6 +562,51 @@ public class HydrationMapManifestTests
 
         Assert.Equal(["chosen", "symbol"], NamesOf(twin, "$handed"));
         Assert.Equal(["symbol"], NamesOf(twin, "$loads"));
+    }
+
+    [Fact]
+    public void WhatAParentHands_IsNamedByTheSlotTheInstanceHoldsItIn()
+    {
+        // `title` is a member of the base, and `Kind` one it overrides, so each of the two is held in a slot of the
+        // type's own (#2772). Named by its C# name, the parameter was taken for the server's, and what the parent
+        // handed next was lost.
+        var twin = GeneratedTwin("""
+            using System;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace Shop;
+
+            public abstract class Shell(string title) : StatelessComponent
+            {
+                public string Title { get; } = title;
+                public virtual string Kind { get; set => field = value.Trim(); } = "";
+            }
+
+            public sealed class Home(string title) : Shell("Shop"), IServerPrefetch
+            {
+                public override string Kind { get; set => field = value.ToUpperInvariant(); } = "";
+                private int _visits;
+
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    _visits = 3;
+                    title = title.Trim();
+                    return Task.CompletedTask;
+                }
+
+                public override VisualNode Build(ComponentContext context) => new Text($"{title} {Title} {Kind} {_visits}", TypeRole.BodyM);
+            }
+            """, "Home");
+
+        Assert.Equal(["$kind", "$kind$Home", "title", "title$Home"], NamesOf(twin, "$handed"));
+        Assert.Equal(["title$Home"], NamesOf(twin, "$loads"));
+        // Each by the name its value crosses under.
+        var map = twin[twin.IndexOf("$hydration", StringComparison.Ordinal)..];
+        map = map[..map.IndexOf(';')];
+        Assert.All(NamesOf(twin, "$handed"), name => Assert.Contains($" {name}: ", map));
     }
 
     [Fact]

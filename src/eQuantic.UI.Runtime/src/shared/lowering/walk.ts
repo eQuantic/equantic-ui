@@ -10,7 +10,7 @@ import { assertNever } from '../../utils/assert-never';
 import { Dictionary, plainBag } from '../../utils/dictionary';
 import type { HtmlNode, RenderContext } from '../../core/types';
 import { describeComponentFailure, reportComponentFailure, setFailureRenderer } from '../component-boundary';
-import { getActivePass, setRootLowering, setRootRelowering, type Relowered, type SubtreePatch } from '../element-roots';
+import { getActivePass, setRootLowering, setRootRelowering, type ElementRoots, type Relowered, type SubtreePatch } from '../element-roots';
 import { ElementFrame } from '../element-frame';
 import type { BuildOwner } from '../components/BuildOwner';
 import type { Element as Position } from '../components/Element';
@@ -18,10 +18,11 @@ import { liveOwner as makeLiveOwner, structuralOwner as makeStructuralOwner } fr
 import { adaptiveWindowWidth, documentHoldsEveryArm } from '../adaptive-window';
 import type { VisualNode } from '../vocabulary';
 import { ambientLoweringContext, getPhotonTheme, photonComponentContext } from '../photon-context';
-import { beginParts, inPartsWalk, otherLowered } from '../naming-parts';
+import { beginParts, inPartsWalk, leftOpen, otherLowered } from '../naming-parts';
+import { passInvalidator, setPassInvalidator } from '../pass-invalidator';
 import { adaptiveGateOpen, atomizeEntries, hashDeclaration } from '../style-atomizer';
 import type { VisualNodeValue } from '../nodes';
-import { collectBuilds, declarerAmong, lowerRecorded, patchableAt, replay, type LoweredRecord } from '../lowered-records';
+import { collectBuilds, declarerAmong, lowerRecorded, lowerWithin, patchableAt, recordOf, replay, writeByRule, type LoweredRecord } from '../lowered-records';
 import { strategyOf, type LoweringContext } from './registry';
 import { holdsServerData, takeServerData } from './server-data';
 
@@ -74,6 +75,9 @@ export function showLayer(holder: VisualNodeValue, layer: VisualNodeValue, conte
  * deepest thing anybody composes.
  */
 const MAX_COMPONENT_DEPTH = 64;
+
+/** The path the first tree of a render starts at (C# twin: `LoweringPath.Root`). */
+const FIRST_TREE = 'r0';
 
 /**
  * The tree each owner builds, as the walk in flight counted it (`r0`, `r1`, …, `nextTree`): the order
@@ -189,10 +193,8 @@ function buildTree(owner: BuildOwner, node: VisualNodeValue, context: LoweringCo
  */
 export function lowerVisualNode(node: VisualNodeValue, context: LoweringContext): HtmlNode {
   const pass = getActivePass();
-  // Each root of a pass takes a unique, order-stable prefix so several bridges on one page cannot
-  // collide on identity paths, and the owner of that slot; outside a pass paths are inert.
-  const root = pass ? pass.roots.nextRoot(liveOwner) : null;
-  const rootPath = root?.path ?? 'r';
+  // Each root of a pass takes the owner of the next slot, so a bridge keeps its own across renders.
+  const kept = pass ? pass.roots.nextRoot(liveOwner) : null;
   // THE SERVER-DATA WALK, around the whole tree: inside a page render this joins the one the root
   // opened, and standing alone — a Core page's bridge to a write-once subtree reaches here with no
   // root render of its own — it opens one, so the components below are named from `#0` on every
@@ -201,16 +203,17 @@ export function lowerVisualNode(node: VisualNodeValue, context: LoweringContext)
     // A web component handed in as the root renders itself (the mixing seam): there is no tree of
     // the vocabulary to build, and the engine holds none of it, as in C#.
     // Which tree of the walk this is, counted as the server counts its trees: after the walk's
-    // restart, so a page's own tree and an escape-hatch page's first bridge are both `r0`.
+    // restart, so a page's own tree and an escape-hatch page's first bridge are both `r0`. Its paths start
+    // there, so what is scoped by one is told from the same place of another tree of the page (`pathScope`).
     const tree = nextTree();
     let framed: LoweringContext = context;
     if ((node as { nodeKind?: string }).nodeKind !== undefined) {
-      const owner = root?.owner ?? structuralOwner();
+      const owner = kept ?? structuralOwner();
       treeOfOwner.set(owner, tree);
       framed = { ...context, frame: new ElementFrame(buildTree(owner, node, context)) };
     }
     return (
-      lowerNode(node, framed, null, rootPath) ?? {
+      lowerNode(node, framed, null, tree) ?? {
         tag: 'span',
         attributes: {},
         events: {},
@@ -225,30 +228,32 @@ export function lowerVisualNode(node: VisualNodeValue, context: LoweringContext)
  * the page built last, is built again through its owner, which builds the marked positions and
  * nothing else, and each component that built is lowered alone, with what it was lowered with and
  * what its parents did to its root done again (lowered-records.ts). What the page drew elsewhere is
- * not lowered.
+ * not lowered. A position that asked to be lowered with what stands above it (`lowerFromAbove`) counts
+ * among what built, though nothing did.
  *
  * Null when the render cannot be answered so: no pass, a component no record can stand for alone
- * (one a parent read or walked into, up to the page), or a parent's change the replay cannot say.
+ * (one a parent read or walked into, up to the page), a parent's change the replay cannot say, or a
+ * component that now leaves another label or another control to the nodes above it.
  * The page then lowers whole, as before, and its owner builds nothing twice.
  */
 export function relowerBuilt(node: VisualNodeValue, context: LoweringContext): Relowered | null {
   const pass = getActivePass();
   if (!pass) return null;
-  const root = pass.roots.nextRoot(liveOwner);
+  const owner = pass.roots.nextRoot(liveOwner);
   // The frame this render ends draws only the components lowered again, and the owner judges only the
   // layers among them (`DrewOnly`): an open overlay elsewhere on the page stays as the page shows it.
   // A render that falls back drew nothing here, and the whole render that follows draws the rest
   // (#1575).
   const drewNothing = (): null => {
-    root.owner.drewOnly([]);
+    owner.drewOnly([]);
     return null;
   };
   return runLoweringWalk(() => inPartsWalk(() => {
     const tree = nextTree();
-    treeOfOwner.set(root.owner, tree);
-    const { result: built, positions } = collectBuilds(() => buildTree(root.owner, node, context));
+    treeOfOwner.set(owner, tree);
+    const { result: built, positions } = collectBuilds(() => buildTree(owner, node, context));
     const records: LoweredRecord[] = [];
-    for (const position of positions) {
+    for (const position of [...positions, ...pass.roots.askedFromAbove]) {
       const record = patchableAt(position);
       if (!record) return drewNothing();
       if (!records.includes(record)) records.push(record);
@@ -259,13 +264,13 @@ export function relowerBuilt(node: VisualNodeValue, context: LoweringContext): R
     for (const record of topmost) {
       const drawn = record.root!;
       const next = relowerRecord(record, frame);
-      if (next === undefined) return drewNothing();
+      if (next === undefined || recordOf(record.position)?.leaves !== record.leaves) return drewNothing();
       patches.push({ drawn, next });
     }
     // A position marked inside a layer this render did not draw builds only when its layer is shown,
     // which a whole render does.
-    if (root.owner.waitsForALayer) return drewNothing();
-    root.owner.drewOnly(topmost.map((record) => record.position));
+    if (owner.waitsForALayer) return drewNothing();
+    owner.drewOnly(topmost.map((record) => record.position));
     return { patches, declaredBy: (binding) => declarerAmong(topmost, binding.within) };
   }));
 }
@@ -283,7 +288,7 @@ function isBelow(record: LoweredRecord, above: LoweredRecord): boolean {
 function relowerRecord(record: LoweredRecord, frame: ElementFrame): HtmlNode | null | undefined {
   const inputs = record.inputs as LoweringInputs;
   const node = record.position.configuration as unknown as VisualNodeValue;
-  const drawn = { root: record.root, snapshot: record.snapshot };
+  const drawn = { root: record.root, snapshot: record.snapshot, rules: record.rules };
   const outer = walkAmbients();
   setWalkAmbients(inputs.ambients);
   try {
@@ -291,7 +296,7 @@ function relowerRecord(record: LoweredRecord, frame: ElementFrame): HtmlNode | n
     // From the component position above the record's, where a lowering from the root stands when it
     // reaches it, so the record's own position is the one found (#1544).
     const fresh = frame.withinParentOf(record.position, () =>
-      lowerRecorded(
+      lowerAtPosition(
         record.position,
         inputs,
         () => decorate(node, lowerNodeKind(node, context, inputs.horizontalAxis, inputs.path)),
@@ -304,26 +309,62 @@ function relowerRecord(record: LoweredRecord, frame: ElementFrame): HtmlNode | n
   }
 }
 
-/** What a node was lowered with, kept by a node that lowers something of its own again between renders. */
-export type LoweringStand = LoweringInputs;
+/**
+ * What a node was lowered with, kept by a node that lowers something of its own again between renders, and the page it
+ * was lowered for, which no pass says then: how it builds again (`passInvalidator`), and the trees it renders.
+ */
+export interface LoweringStand extends LoweringInputs {
+  readonly renderPage: (() => void) | null;
+  readonly roots: ElementRoots | null;
+}
 
-/** The stand the walk is at now, for `lowerAgain`: the context (without its frame), the axis, the path and the ambients. */
+/** The stand the walk is at now, for `lowerAgain`: the context (without its frame), the axis, the path, the ambients and
+ * the page. */
 export function standAt(context: LoweringContext, horizontalAxis: boolean | null, path: string): LoweringStand {
-  return inputsOf(context, horizontalAxis, path);
+  const roots = getActivePass()?.roots ?? rootsOfStand;
+  return { ...inputsOf(context, horizontalAxis, path), renderPage: passInvalidator(), roots };
+}
+
+/** The trees of the page `lowerAgain` is lowering for, with no pass in flight: what a node inside it that stands for
+ * frames of its own, a builder in a builder, asks the page through. */
+let rootsOfStand: ElementRoots | null = null;
+
+/** What a node lowered to alone, and what it leaves to the nodes above it (`LoweredRecord.leaves`). */
+export interface LoweredAgain {
+  readonly node: HtmlNode | null;
+  readonly leaves: string;
 }
 
 /**
  * Lowers `node` again where `stand` was, in `frame`, outside any render: a node that moves a subtree of its own on a
- * frame of the browser's, without a build of the component above it, lowers what it built so, and the caller
- * reconciles the result (the C# twin has no such door: the server draws once).
+ * frame of the browser's, without a build of the component above it, lowers what it built so, inside its own `record`,
+ * and the caller reconciles the result (the C# twin has no such door: the server draws once).
  */
-export function lowerAgain(stand: LoweringStand, frame: ElementFrame, node: VisualNodeValue, path: string): HtmlNode | null {
+export function lowerAgain(
+  stand: LoweringStand,
+  record: LoweredRecord,
+  frame: ElementFrame,
+  node: VisualNodeValue,
+  path: string,
+): LoweredAgain {
   const outer = walkAmbients();
+  const outerPage = passInvalidator();
+  const outerRoots = rootsOfStand;
   setWalkAmbients(stand.ambients);
+  setPassInvalidator(stand.renderPage);
+  rootsOfStand = stand.roots;
   try {
     const context: LoweringContext = { ...stand.context, frame };
-    return runLoweringWalk(() => inPartsWalk(() => lowerNode(node, context, stand.horizontalAxis, path)));
+    return runLoweringWalk(() =>
+      inPartsWalk(() => {
+        const mark = beginParts();
+        const lowered = lowerWithin(record, () => lowerNode(node, context, stand.horizontalAxis, path));
+        return { node: lowered, leaves: leftOpen(mark) };
+      }),
+    );
   } finally {
+    rootsOfStand = outerRoots;
+    setPassInvalidator(outerPage);
     setWalkAmbients(outer);
   }
 }
@@ -351,12 +392,13 @@ export function lowerNode(
   path: string,
 ): HtmlNode | null {
   // A component's position keeps what it lowered to, and with what (lowered-records.ts), so a render
-  // its owner asks for can lower it alone (#1455).
-  const position = node.nodeKind === 'component' ? context.frame?.elementAt(node) : null;
+  // its owner asks for can lower it alone (#1455). So does an animated builder's, which draws its own frames (#2751).
+  const recorded = node.nodeKind === 'component' || node.nodeKind === 'animatedBuilder';
+  const position = recorded ? context.frame?.elementAt(node) : null;
   const mark = beginParts();
   const lowered = !position
     ? decorate(node, lowerNodeKind(node, context, horizontalAxis, path))
-    : lowerRecorded(position, inputsOf(context, horizontalAxis, path), () =>
+    : lowerAtPosition(position, inputsOf(context, horizontalAxis, path), () =>
         decorate(node, lowerNodeKind(node, context, horizontalAxis, path)),
       );
   if (lowered) {
@@ -366,6 +408,19 @@ export function lowerNode(
     if (settle) settle(node as never, lowered, mark, path);
     else otherLowered(mark, node.nodeKind);
   }
+  return lowered;
+}
+
+/** Lowers what stands at `position` in a record of its own, which keeps what it leaves to the nodes above it too. */
+function lowerAtPosition(
+  position: Position,
+  inputs: LoweringInputs,
+  lower: () => HtmlNode | null,
+  parent?: LoweredRecord | null,
+): HtmlNode | null {
+  const mark = beginParts();
+  const lowered = lowerRecorded(position, inputs, lower, parent);
+  recordOf(position)!.leaves = leftOpen(mark);
   return lowered;
 }
 
@@ -387,6 +442,7 @@ interface WalkAmbients {
   readonly simulatedState: number;
   readonly inDisabledControl: boolean;
   readonly inControl: boolean;
+  readonly inEnabledControl: boolean;
   readonly enclosingGates: readonly string[];
 }
 
@@ -394,8 +450,7 @@ interface WalkAmbients {
  * Everything the walk carries down to what it lowers, in ONE object: a parent sets a field around its
  * children and puts it back after (a module `let` could not be assigned from another module, and the
  * strategies of one family are not in the module of the walk). `walkAmbients`/`setWalkAmbients` read and
- * write the five a component's re-lowering has to restore; `inEnabledControl` is set and read inside one
- * control's subtree only.
+ * write all of it, for what is lowered again alone.
  */
 interface WalkState {
   /** The rule of the container a component stands in, while it builds (C# `_placing`). */
@@ -430,8 +485,8 @@ function inputsOf(context: LoweringContext, horizontalAxis: boolean | null, path
 }
 
 function walkAmbients(): WalkAmbients {
-  const { placing, simulatedState, inDisabledControl, inControl, enclosingGates } = walkState;
-  return { placing, simulatedState, inDisabledControl, inControl, enclosingGates };
+  const { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, enclosingGates } = walkState;
+  return { placing, simulatedState, inDisabledControl, inControl, inEnabledControl, enclosingGates };
 }
 
 function setWalkAmbients(ambients: WalkAmbients): void {
@@ -439,6 +494,7 @@ function setWalkAmbients(ambients: WalkAmbients): void {
   walkState.simulatedState = ambients.simulatedState;
   walkState.inDisabledControl = ambients.inDisabledControl;
   walkState.inControl = ambients.inControl;
+  walkState.inEnabledControl = ambients.inEnabledControl;
   walkState.enclosingGates = ambients.enclosingGates;
 }
 
@@ -471,9 +527,13 @@ export function decorate(node: VisualNodeValue, lowered: HtmlNode | null): HtmlN
     // and the reconciler would patch it on every hydrate. The hash is the same on both sides
     // (that cross-pin is what the atomiser exists for), so the class list stays byte-identical.
     const room = atomizeEntries({ 'scroll-margin-top': 'var(--eq-anchor-offset, 0px)' });
+    // Behind whatever classes the element has, so a rule for a component whose root it is: the difference alone does
+    // not say whether the class was appended or sorted among them.
     if (room.class) {
-      const existing = lowered.attributes['class'];
-      lowered.attributes['class'] = existing ? `${existing} ${room.class}` : room.class;
+      writeByRule(lowered, (root) => {
+        const existing = root.attributes['class'];
+        root.attributes['class'] = existing ? `${existing} ${room.class}` : room.class;
+      });
     }
   }
 
@@ -530,16 +590,16 @@ function lowerNodeKind(
 }
 
 /**
- * The scope a grid's or a table's cells' ids are unique in: its path below its root, past the steps into what a
- * component builds (`~`), hashed with the atomizer's FNV, the same on both sides whichever root this pass gave it
- * and whether a component was mounted as a root or met inside the tree (C# twin: LoweringPath.Scope). The label was the
- * scope, so two grids of one label, two spreadsheets or two unlabelled tables shared their cells' ids (#1115).
+ * The scope an element's ids are unique in (a table's cells', a panel's): its path, past the steps into what a
+ * component builds (`~`), hashed with the atomizer's FNV, the same on both sides whether a component was mounted as a
+ * root or met inside the tree (C# twin: LoweringPath.Scope). The label was the scope, so two grids of one label, two
+ * spreadsheets or two unlabelled tables shared their cells' ids (#1115). A page's first tree is hashed by its steps
+ * alone, and any other with its root before them: the bridges of an escape-hatch page hold the same places (#2913).
  */
 export function pathScope(path: string): string {
-  const below = path.indexOf('/');
-  const steps = below < 0 ? [] : path.slice(below + 1).split('/');
+  const [root, ...steps] = path.split('/');
   return hashDeclaration(
-    steps
+    (root === FIRST_TREE ? '' : root) + steps
       .filter((step) => step !== '~')
       .map((step) => '/' + step)
       .join(''),

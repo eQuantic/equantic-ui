@@ -67,7 +67,7 @@ public class BugHuntFixesTests
     [Theory]
     [InlineData("MathF.Max(Total, 16777217)", "Math.max(Math.fround(this.total), Math.fround(16777217))")]
     [InlineData("MathF.Max(Total, 2.5f)", "Math.max(Math.fround(this.total), 2.5)")]
-    [InlineData("MathF.ScaleB(Total, 3)", "Math.fround((Math.fround(this.total) * Math.pow(2, 3)))")]
+    [InlineData("MathF.ScaleB(Total, 3)", "Math.fround($eq.math.scaleB(Math.fround(this.total), 3))")]
     [InlineData("MathF.Round(Total, 2, MidpointRounding.AwayFromZero)", "$eq.math.roundSingle(Math.fround(this.total), 2, 'awayFromZero')")]
     [InlineData("Math.Max(Total, 16777217)", "Math.max(this.total, 16777217)")]
     public void WithoutAModel_MathF_TakesSingles(string call, string expected)
@@ -193,7 +193,7 @@ public class BugHuntFixesTests
     public void SwitchExpression_VarPattern_BindsCapturedVariable()
     {
         var result = TestHelper.ConvertCodeBlock("var r = x switch { var v => v + 1 };");
-        result.Should().Contain("const v = $s");
+        result.Should().Contain("let v = $s");
         result.Should().Contain("return v + 1");
     }
 

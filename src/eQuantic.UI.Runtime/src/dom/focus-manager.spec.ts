@@ -14,11 +14,11 @@ import { FocusScopeNode } from '../shared/components/FocusScopeNode';
 import { photonTheme } from '../shared/design-system.generated';
 import { setPhotonTheme } from '../shared/photon-context';
 import type { TraversalEdgeBehaviorValue } from '../shared/enums.generated';
-import { Box, BoxStyle, Column, Overlay, Pressable, Stack, Text, TextEntry } from '../shared/vocabulary';
+import { Overlay } from '../shared/overlay-nodes';
+import { Box, BoxStyle, Column, Pressable, Stack, Text, TextEntry } from '../shared/vocabulary';
 import { Focus, FocusScope } from '../shared/focus-nodes';
 import { installFocusManager, resetFocusManager } from './focus-manager';
 import { declarationFor, gateExpandedFrom, hashDeclaration } from '../shared/style-atomizer';
-import { resetFocusTraps } from './focus-trap';
 import { resetShortcuts } from './shortcuts';
 
 setPhotonTheme(photonTheme);
@@ -110,12 +110,10 @@ describe('the focus manager on the web', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
     resetFocusManager();
-    resetFocusTraps();
   });
 
   afterEach(() => {
     resetShortcuts();
-    resetFocusTraps();
     resetFocusManager();
   });
 
@@ -861,8 +859,160 @@ describe('content the manager does not own', () => {
       tab();
       walked.push(focusedName() ?? 'nothing');
     }
-    // A roving cell's tabindex="-1" still takes the keyboard instead, as measured in Chromium.
-    expect(walked).toEqual(['Hidden', 'Inert', 'Leaving', 'Arm', 'B']);
+    // A control Tab does not reach leaves the scroller a stop too, as measured in Chromium 145 (#2823).
+    expect(walked).toEqual(['Hidden', 'Inert', 'Leaving', 'Arm', 'Roving']);
+    tab();
+    expect(focusedName()).toBe('B');
+  });
+
+  it('stops at the inner of two scrollers alone, as Chromium’s own Tab does (#2823)', () => {
+    document.body.innerHTML = `
+      <button aria-label="A">A</button>
+      <div aria-label="Outer" class="${SCROLLS_DOWN}"><div aria-label="Inner" class="${SCROLLS_DOWN}">rows</div></div>
+      <button aria-label="B">B</button>`;
+    for (const name of ['Outer', 'Inner']) {
+      Object.defineProperty(named(name), 'scrollHeight', { configurable: true, get: () => 4000 });
+      Object.defineProperty(named(name), 'clientHeight', { configurable: true, get: () => 100 });
+    }
+    named('A').focus();
+    tab();
+    expect(focusedName()).toBe('Inner');
+    tab();
+    expect(focusedName()).toBe('B');
+    tab(true);
+    tab(true);
+    expect(focusedName(), 'and back').toBe('A');
+  });
+
+  it('stops in Firefox at every box that scrolls, whatever it holds, as Firefox’s own Tab does (#2823)', () => {
+    // Measured in Firefox 146: a box that scrolls on an axis and holds more than it shows on any axis is a stop before
+    // what it holds, unless it says tabindex="-1" itself.
+    vi.stubGlobal('mozInnerScreenX', 0);
+    document.body.innerHTML = `
+      <button aria-label="A">A</button>
+      <div aria-label="Outer" class="${SCROLLS_DOWN}"><div aria-label="Inner" class="${SCROLLS_DOWN}"><button aria-label="Inside">Inside</button></div></div>
+      <div aria-label="Own" class="${SCROLLS_DOWN}" tabindex="-1"><button aria-label="Held">Held</button></div>
+      <div aria-label="Across" style="overflow-x: scroll; overflow-y: hidden">tall</div>
+      <div aria-label="Short" class="${SCROLLS_DOWN}"><button aria-label="Fits">Fits</button></div>
+      <button aria-label="B">B</button>`;
+    for (const name of ['Outer', 'Inner', 'Own', 'Across']) {
+      Object.defineProperty(named(name), 'scrollHeight', { configurable: true, get: () => 4000 });
+      Object.defineProperty(named(name), 'clientHeight', { configurable: true, get: () => 100 });
+    }
+    named('A').focus();
+    const walked: string[] = [];
+    for (let i = 0; i < 7; i++) {
+      expect(tab().defaultPrevented).toBe(true);
+      walked.push(focusedName() ?? 'nothing');
+    }
+    expect(walked).toEqual(['Outer', 'Inner', 'Inside', 'Held', 'Across', 'Fits', 'B']);
+    const back: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      tab(true);
+      back.push(focusedName() ?? 'nothing');
+    }
+    expect(back, 'and back').toEqual(['Fits', 'Across', 'Held', 'Inside', 'Inner', 'Outer']);
+  });
+
+  it('holds out of the browser’s Tab the scroller whose only control the walk skips (#2823)', async () => {
+    // Measured in Chromium 145: with its only control out of Tab's way for the key, the box itself becomes a stop.
+    class Edge extends StatefulComponent {
+      build(): never {
+        const column = new Column(4);
+        column.add(control('Last') as never);
+        column.add(new Focus(control('Skipped'), null, false, null, null, true) as never);
+        return column as never;
+      }
+    }
+    mount(new Edge());
+    await nextFrame();
+    const box = document.createElement('div');
+    box.setAttribute('aria-label', 'Box');
+    box.className = SCROLLS_DOWN;
+    Object.defineProperty(box, 'scrollHeight', { configurable: true, get: () => 4000 });
+    Object.defineProperty(box, 'clientHeight', { configurable: true, get: () => 100 });
+    const skipped = named('Skipped').closest('[data-eq-focus]') as HTMLElement;
+    skipped.replaceWith(box);
+    box.append(skipped);
+    named('Last').focus();
+
+    expect(tab().defaultPrevented, 'the page’s last stop leaves to the browser').toBe(false);
+
+    expect(named('Skipped').getAttribute('tabindex')).toBe('-1');
+    expect(box.getAttribute('tabindex'), 'the box goes with the control it holds').toBe('-1');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(box.hasAttribute('tabindex'), 'and is the page’s again after the key').toBe(false);
+  });
+
+  it('leaves the way into a frame to the browser when the walk skips a control before it (#2823)', async () => {
+    // Focused by a script, a frame goes on from where a press last left it, past its first controls (measured in
+    // Chromium 145). The browser's own Tab enters it at its first control, or at its last going back.
+    class Around extends StatefulComponent {
+      constructor(private readonly drawn: () => unknown[]) {
+        super();
+      }
+      build(): never {
+        const column = new Column(4);
+        for (const child of this.drawn()) column.add(child as never);
+        return column as never;
+      }
+    }
+    const skipped = (name: string) => new Focus(control(name), null, false, null, null, true);
+    mount(new Around(() => [control('A'), skipped('Skipped')]));
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-label', 'Frame');
+    frame.setAttribute('srcdoc', '<button>Inside</button>');
+    document.body.append(frame);
+    mount(new Around(() => [skipped('Passed'), control('B')]));
+    await nextFrame();
+    const focused = vi.spyOn(frame, 'focus');
+    const held = () => ['A', 'Skipped', 'Frame', 'Passed', 'B'].filter((name) => named(name).getAttribute('tabindex') === '-1');
+    const written = () => ['Skipped', 'Passed'].map((name) => named(name).getAttribute('tabindex'));
+    const before = written();
+
+    // What stands past the frame is held out too: a browser that cannot say whether it draws the frame may pass it.
+    for (const [from, back] of [['A', false], ['B', true]] as const) {
+      named(from).focus();
+      const event = tab(back);
+
+      expect(event.defaultPrevented, `the browser's own Tab goes on from ${from}`).toBe(false);
+      expect(focusedName(), 'and the driver moves nothing').toBe(from);
+      expect(held(), 'only what the walk skips is out of that one Tab').toEqual(['Skipped', 'Passed']);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(written(), 'and back in the page after it').toEqual(before);
+    }
+    expect(focused).not.toHaveBeenCalled();
+  });
+
+  it('keeps Tab in a closed loop whose next stop is a frame a stylesheet hides (#2823)', async () => {
+    // The browser's own Tab passes a hidden frame, and would go on past the scope, or out of the dialog.
+    const skipped = new FocusNode();
+    class Loop extends StatefulComponent {
+      build(): never {
+        const column = new Column(4);
+        const inner = new Column(4);
+        for (const child of [control('First'), control('A'), new Focus(control('Skipped'), skipped, false, null, null, true)])
+          inner.add(child as never);
+        column.add(new FocusScope(inner, null, false, null, 'closedLoop') as never);
+        column.add(control('D') as never);
+        return column as never;
+      }
+    }
+    mount(new Loop());
+    await nextFrame();
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-label', 'Frame');
+    document.querySelector('[data-eq-focus="scope"]')!.append(frame);
+    frame.checkVisibility = () => false;
+    // As the browser does with a frame it does not draw.
+    const refused = vi.spyOn(frame, 'focus').mockImplementation(() => {});
+
+    named('A').focus();
+    expect(tab().defaultPrevented, 'the walk keeps the key').toBe(true);
+    expect(refused).toHaveBeenCalled();
+    expect(focusedName(), 'and wraps').toBe('First');
+    tab(true);
+    expect(focusedName(), 'going back too').toBe('A');
   });
 
   it('focuses a frame reached by a closed loop as an element', () => {

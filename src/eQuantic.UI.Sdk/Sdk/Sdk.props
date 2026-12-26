@@ -49,18 +49,18 @@
     </PropertyGroup>
 
     <!-- Core eQuantic.UI packages (automatically included by SDK).
-         GeneratePathProperty="true" is REQUIRED on the packages whose content (tools/source,
+         GeneratePathProperty="true" is REQUIRED on the packages whose content (tools/strings,
          tools/runtime, tools/bun) the SDK targets resolve via $(Pkg<Id>) — NuGet does NOT create
-         those properties otherwise. Without it the consumer (NuGet) build can't locate the standard
-         components, runtime.js or the embedded bun, and the targets fail. -->
+         those properties otherwise. Without it the consumer (NuGet) build can't locate the component
+         library's strings, the runtime's set or the embedded bun, and the targets fail. -->
     <ItemGroup Condition="'$(_EqSourceTree)' != 'true'">
         <PackageReference Include="eQuantic.UI.Primitives" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
         <PackageReference Include="eQuantic.UI.Code" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
         <PackageReference Include="eQuantic.UI.Sheet" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
         <PackageReference Include="eQuantic.UI.Masking" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
         <PackageReference Include="eQuantic.UI.Components" Version="$(_EqVersion)" IsImplicitlyDefined="true" GeneratePathProperty="true" />
-        <PackageReference Include="eQuantic.UI.Charts" Version="$(_EqVersion)" IsImplicitlyDefined="true" GeneratePathProperty="true" />
-        <PackageReference Include="eQuantic.UI.Spreadsheets" Version="$(_EqVersion)" IsImplicitlyDefined="true" GeneratePathProperty="true" />
+        <PackageReference Include="eQuantic.UI.Charts" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
+        <PackageReference Include="eQuantic.UI.Spreadsheets" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
         <PackageReference Include="eQuantic.UI.Web" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
         <!-- The Server carries the runtime it serves as a file too (tools/runtime/runtime.js). -->
         <PackageReference Include="eQuantic.UI.Server" Version="$(_EqVersion)" IsImplicitlyDefined="true" GeneratePathProperty="true" />
@@ -162,15 +162,23 @@
         EmitCompilerGeneratedFiles is not a debugging nicety here, it is load-bearing: eqc reads
         FILES, not the csc compilation, so the generated surface reaches the transpiler only by
         being written to disk. Without it the page compiles in C# and eqc emits `this.panel(…)`.
+
+        An app that composes its own components with `new` says <EqGenerateFactorySurface>false</…>, and
+        the generator reads it, so it silences the factories alone. It left the whole analyzer out, and with
+        it what the same package writes and checks for every app: the values a page hydrates, the forms of
+        its [FormModel] classes, the content policy eqc reads, and EQ3106 to EQ3108 (#2744).
     -->
-    <PropertyGroup Condition="'$(EqGenerateFactorySurface)' != 'false'">
+    <PropertyGroup>
         <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     </PropertyGroup>
-    <ItemGroup Condition="'$(EqGenerateFactorySurface)' != 'false' And '$(_EqSourceTree)' == 'true'">
+    <ItemGroup>
+        <CompilerVisibleProperty Include="EqGenerateFactorySurface" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(_EqSourceTree)' == 'true'">
         <ProjectReference Include="$(_DevRootDir)eQuantic.UI.Generators\eQuantic.UI.Generators.csproj"
                           OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     </ItemGroup>
-    <ItemGroup Condition="'$(EqGenerateFactorySurface)' != 'false' And '$(_EqSourceTree)' != 'true'">
+    <ItemGroup Condition="'$(_EqSourceTree)' != 'true'">
         <PackageReference Include="eQuantic.UI.Generators" Version="$(_EqVersion)" IsImplicitlyDefined="true"
                           PrivateAssets="all" />
     </ItemGroup>

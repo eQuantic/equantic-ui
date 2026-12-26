@@ -16,10 +16,10 @@ internal static class FunctionBody
 {
     /// <summary>
     /// The array an iterator's body fills, under a name nothing else in the module has. A <c>$</c> in front keeps it from
-    /// every name C# writes (#397), and the one behind from the names eqc makes of those: a <c>foreach</c> that converts
-    /// its element holds it as <c>$</c> and the variable's name, so <c>foreach (long seq in ints)</c> hid a buffer named
-    /// <c>$seq</c>. A function inside another has a buffer of its own, which hides the outer one's for as long as its
-    /// body lasts.
+    /// every name C# writes (#397), and the one behind from the element of a <c>foreach</c> that converts it, which is
+    /// held as <c>$</c> and the variable's name: <c>foreach (long seq in ints)</c> hid a buffer named <c>$seq</c>. That
+    /// element ends in a <c>$</c> only where the variable's name is one JavaScript reserves, and <c>seq</c> is not. A
+    /// function inside another has a buffer of its own, which hides the outer one's for as long as its body lasts.
     /// </summary>
     private const string Buffer = "$seq$";
 

@@ -16,33 +16,6 @@ public class ComponentParser
     private SemanticModelProvider? _semanticModelProvider;
 
     /// <summary>
-    /// Every resource class the parse SAW, by catalog id → Designer path (Track L D2/D14). These
-    /// are skipped as modules, but the catalog emitter needs them: a LIBRARY's resource class is
-    /// read only by components already transpiled into <c>runtime.js</c>, so no reachable use in
-    /// this compilation would ever mention it, and the SDK's own strings would silently miss every
-    /// app's catalogs.
-    /// </summary>
-    public Dictionary<string, string> DiscoveredResources { get; } = new(StringComparer.Ordinal);
-
-    /// <summary>The resource classes the file a recorded compile parses discovers, in order; null
-    /// outside one (#1281).</summary>
-    internal List<KeyValuePair<string, string>>? DiscoveriesSeen { get; set; }
-
-    /// <summary>A resource class found by its catalog id, with its Designer: the first one of an id is kept.</summary>
-    internal void Discover(string id, string designerPath)
-    {
-        DiscoveriesSeen?.Add(new(id, designerPath));
-        DiscoveredResources.TryAdd(id, designerPath);
-    }
-
-    /// <summary>The catalogue ids of the build, where it has more than one compilation; null where a
-    /// class's own compilation answers (<see cref="Services.ResourceCatalogIds"/>).</summary>
-    internal Services.ResourceCatalogIds? ResourceIds { get; set; }
-
-    private string CatalogIdOf(SemanticModel model, INamedTypeSymbol resourceClass) =>
-        ResourceIds?.IdFor(resourceClass) ?? Services.ResourceClasses.IdFor(model.Compilation, resourceClass);
-
-    /// <summary>
     /// Supplies a semantic model provider so component detection can walk the base-type chain (via the
     /// project compilation, which resolves library bases) instead of matching base-type name strings.
     /// </summary>
@@ -71,11 +44,12 @@ public class ComponentParser
     /// </summary>
     public IEnumerable<ComponentDefinition> ParseSource(string sourceCode, string sourcePath = "")
     {
-        // The provider knows which language version the surrounding compilation speaks — a tree
-        // that will JOIN it must speak the same one (mixed versions are an ArgumentException) — and
-        // which symbols the project the file belongs to defined (#828).
-        var options = _semanticModelProvider?.OptionsFor(sourcePath) ?? Services.ParseDefaults.Options;
-        var tree = CSharpSyntaxTree.ParseText(sourceCode, options, path: sourcePath);
+        // The provider holds the build's own tree of the file, which every module of the build is bound with
+        // (#2729). Where it has to parse one, it knows which language version the surrounding compilation
+        // speaks, since a tree that joins it must speak the same one (mixed versions are an
+        // ArgumentException), and which symbols the project the file belongs to defined (#828).
+        var tree = _semanticModelProvider?.TreeOf(sourcePath, sourceCode)
+            ?? CSharpSyntaxTree.ParseText(sourceCode, Services.ParseDefaults.Options, path: sourcePath);
         var root = tree.GetCompilationUnitRoot();
         var results = new List<ComponentDefinition>();
         
@@ -185,16 +159,7 @@ public class ComponentParser
             // variant marked static must not slip through either.
             if (helperModel?.GetDeclaredSymbol(classDecl) is INamedTypeSymbol declared
                 && Services.ResourceClasses.IsResourceClass(declared))
-            {
-                // Skipped as a module, RECORDED as a resource class. A library's resource class is
-                // seen here and used nowhere the app compiles (its components are transpiled into
-                // runtime.js at the SDK's own build), so the catalog emitter has no reachable use
-                // to learn it from — and D14 promises the SDK's strings ride every app's catalogs.
-                Discover(
-                    CatalogIdOf(helperModel, declared),
-                    Services.ResourceClasses.DesignerPathFor(declared));
                 continue;
-            }
             // [ServerOnly] on the class: it never crosses, so no module — the class-level twin of the
             // method rule below, for the Roslyn service or hosted warm-up that lives in the web project.
             if (IsServerOnly(classDecl)) continue;
@@ -245,7 +210,10 @@ public class ComponentParser
             // the static-helper emission path instead.
             if (c.Modifiers.Any(SyntaxKind.StaticKeyword)) continue;
 
-            bool direct = ComponentRule.Is(c, model?.GetDeclaredSymbol(c) as INamedTypeSymbol);
+            var symbol = model?.GetDeclaredSymbol(c) as INamedTypeSymbol;
+            // One marked [ServerOnly] over a class the browser has nothing of: no module of it could load.
+            if (symbol is not null && CodeGen.TwinBase.KeepsOnTheServer(symbol)) continue;
+            bool direct = ComponentRule.Is(c, symbol);
             // A component is known by its twin's name, a nested one by its owner's too, so a top-level
             // component and a nested plain class of the same simple name are never taken for each
             // other (#584); and a nested one crosses where its owner does, as a nested class does.
@@ -316,14 +284,8 @@ public class ComponentParser
             // [ServerOnly] class never crosses, whichever of its declarations says so.
             // Track L D2: a resx Designer is a plain non-static class by shape, and a module of
             // ResourceManager.GetString calls cannot run in a browser — its accessors rewrite to
-            // $eq.str at every use site instead. Recorded on the way past (see the static-helper
-            // loop for why the catalog emitter needs to know it exists), and kept out by the one rule
-            // below, which the resolver reads too (#824).
-            if (helperModel?.GetDeclaredSymbol(classDecl) is INamedTypeSymbol declaredPlain
-                && Services.ResourceClasses.IsResourceClass(declaredPlain))
-                Discover(
-                    CatalogIdOf(helperModel, declaredPlain),
-                    Services.ResourceClasses.DesignerPathFor(declaredPlain));
+            // $eq.str at every use site instead. The one rule below, which the resolver reads too,
+            // keeps it out (#824).
             if (!PlainClassModule.Is(classDecl, ProjectSymbol(classDecl, model), chains)) continue;
 
             results.Add(new ComponentDefinition
@@ -701,17 +663,24 @@ public class ComponentParser
     /// <para>
     /// The minimal model of a standalone compile answers too: with no reference the attribute binds to an
     /// error type, which still carries its name, the alias target's for an alias. A member that writes no
-    /// attribute and is no partial method can carry none, so it is answered without binding anything,
-    /// which keeps the scans that ask the rule of every node of a declaration as cheap as they were.
+    /// attribute, is no partial method and can implement no interface's can carry none, so it is answered without
+    /// binding anything, which keeps the scans that ask the rule of every node of a declaration cheap.
     /// </para>
     /// </summary>
     private static bool IsServerOnlyMethod(BaseMethodDeclarationSyntax method, SemanticModel? model)
     {
-        if (method.AttributeLists.Count == 0 && !method.Modifiers.Any(SyntaxKind.PartialKeyword)) return false;
+        if (method.AttributeLists.Count == 0 && !method.Modifiers.Any(SyntaxKind.PartialKeyword) && !MayImplementAContract(method)) return false;
         return SymbolOf(method, model) is { } symbol
             ? PlainClassModule.IsServerOnly(symbol)
             : PlainClassModule.IsServerOnlyDeclaration(method);
     }
+
+    /// <summary>Whether a method can implement an interface's as it is written: an instance method that is public or
+    /// names the interface. Its type need name none, since one that derives from it may.</summary>
+    private static bool MayImplementAContract(BaseMethodDeclarationSyntax method) =>
+        method is MethodDeclarationSyntax { Parent: TypeDeclarationSyntax } declared
+        && (declared.ExplicitInterfaceSpecifier is not null || declared.Modifiers.Any(SyntaxKind.PublicKeyword))
+        && !declared.Modifiers.Any(SyntaxKind.StaticKeyword);
 
     /// <summary>The method's symbol, an accessor's included, from a model of its own tree, or null where none holds it.</summary>
     private static IMethodSymbol? SymbolOf(SyntaxNode method, SemanticModel? model)
@@ -870,7 +839,11 @@ public class ComponentParser
         // instance state when referenced in members (Build, helpers), so model them as a constructor whose
         // params the emitter assigns to fields (`this.id = id`); IdentifierStrategy prefixes references with
         // `this.`. (Records route through RecordTypeEmitter, not here.)
-        if (classDecl.ParameterList is { Parameters.Count: > 0 } primary)
+        // One of no parameters is a constructor too where it hands its base something: `class Wide() : Sized(3)`
+        // called `super()` with nothing (#2772).
+        if (classDecl.ParameterList is { } primary
+            && (primary.Parameters.Count > 0
+                || classDecl.BaseList?.Types.FirstOrDefault() is PrimaryConstructorBaseTypeSyntax { ArgumentList.Arguments.Count: > 0 }))
         {
             var primaryDef = new MethodDefinition
             {
@@ -901,18 +874,15 @@ public class ComponentParser
                 Node = param,
             };
 
-            if (param.Type is not null
-                && TryGetSemanticModel(param.SyntaxTree) is { } model
-                && model.GetTypeInfo(param.Type).Type is { } service
-                && CapabilityRule.IsDependency(service))
+            if (TryGetSemanticModel(param.SyntaxTree)?.GetDeclaredSymbol(param) is IParameterSymbol parameter
+                && CapabilityRule.IsCapability(parameter.Type))
             {
-                described.IsService = true;
-                described.ServiceKey = service.Name;
-                described.ServiceType = service;
+                described.IsService = CapabilityRule.IsDependency(parameter);
+                described.ServiceKey = parameter.Type.Name;
+                described.ServiceType = parameter.Type;
                 // Whether the component can work without it, which decides what an ABSENT capability
                 // does: hand over null as the author allowed, or say which one is missing.
-                if (model.GetDeclaredSymbol(param) is { } parameter)
-                    described.IsRequiredService = CapabilityRule.IsRequired(parameter);
+                described.IsRequiredService = CapabilityRule.IsRequired(parameter);
             }
 
             return described;

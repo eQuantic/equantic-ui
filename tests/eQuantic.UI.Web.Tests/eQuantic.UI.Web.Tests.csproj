@@ -28,6 +28,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- What starts a program that was just written, internal to each assembly that compiles it (#2805). -->
+    <Compile Include="..\..\src\Shared\BusyProgram.cs" Link="Shared\BusyProgram.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\eQuantic.UI.Web\eQuantic.UI.Web.csproj" />
     <!-- What a screen reader announces, read through the package an app's own tests use: the web
          suite's semantics tests are its first consumer (#1245). -->
@@ -44,6 +49,10 @@
     <!-- Referenced as a LIBRARY, not an analyzer: these tests RUN the generator through a driver
          and read what it produced, rather than letting it rewrite this project. -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Generators\eQuantic.UI.Generators.csproj" />
+    <!-- The assembly a Photon app gets the same generators from, built and copied so a case can hand it to a real
+         build. Under an alias: the two hold the shared files' types under one name each (#2744). -->
+    <ProjectReference Include="..\..\src\eQuantic.UI.Native.Generators\eQuantic.UI.Native.Generators.csproj"
+                      Aliases="PhotonGenerators" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Material\eQuantic.UI.Material.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Sdk.Tasks\eQuantic.UI.Sdk.Tasks.csproj" />
     <!-- The server's contracts (IRequireAssets, IHandleMetadata, IServerEventHandler…), which the

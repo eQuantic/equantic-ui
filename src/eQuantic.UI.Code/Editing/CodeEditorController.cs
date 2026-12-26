@@ -856,6 +856,14 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         }
     }
 
+    /// <inheritdoc />
+    [ServerOnly]
+    public WholeReading ReadWhole()
+    {
+        var (text, hidden) = CodeEditorWholeText.Of(this);
+        return new(text, _document.OffsetOf(_selection.Anchor), _document.OffsetOf(_selection.Focus), hidden);
+    }
+
     /// <summary>
     /// Asks for the keyboard: whichever host draws this editor gives it to the surface, as a click
     /// would, on its next frame (or its first, if it has not drawn it yet). What an IDE calls when a
@@ -911,7 +919,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
 
     /// <inheritdoc />
     public bool HandleKey(string key, KeyModifiers modifiers, KeyboardConvention convention,
-        ITextClipboard? clipboard)
+        ITextClipboard? clipboard, string? unmodified = null)
     {
         // A key that is not a modifier takes the link down, as VS Code's does when another key joins ⌘, and what
         // was said about nothing found; Escape that took that down is claimed for it, as VS Code's message closes
@@ -921,7 +929,9 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             Definitions.ClearLink();
             if (GoTo.Unsay() && key == "Escape" && modifiers == KeyModifiers.None) return true;
         }
-        return GoTo.IsOpen ? GoTo.Key(key, modifiers) : CodeKeymap.Handle(this, key, modifiers, convention, clipboard);
+        return GoTo.IsOpen
+            ? GoTo.Key(key, modifiers)
+            : CodeKeymap.Handle(this, key, modifiers, convention, clipboard, unmodified);
     }
 
     /// <inheritdoc />

@@ -454,6 +454,17 @@ describe('items carried over a zone', () => {
       expect(dentist.style.opacity).toBe('');
     });
 
+    it('speaks through a region the page holds, empty, before the event is picked up', () => {
+      // #2841: the region came with its first words, and a reader says none of a region it did not know.
+      const container = mount(new Week());
+      block(container, 'dentist').focus();
+      const region = document.querySelector('[data-eq-sort-announcer]');
+      expect(region?.textContent, 'in the page and empty').toBe('');
+      press(' ');
+      expect(said()).toBe('Picked up dentist, mon 48.');
+      expect(document.querySelector('[data-eq-sort-announcer]')).toBe(region);
+    });
+
     it('puts the event back on Escape, and on Tab, which goes on', () => {
       const container = mount(new Week());
       block(container, 'dentist').focus();

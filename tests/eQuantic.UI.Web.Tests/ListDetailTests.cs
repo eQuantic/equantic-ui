@@ -33,8 +33,8 @@ public class ListDetailTests
 
     private static VisualNode Inbox() => new ScrollView(new Column(gap: 0)
     {
-        new ListItem("First message", "Someone") { OnPressed = () => { } },
-        new ListItem("Second message", "Someone else") { OnPressed = () => { } },
+        new ListItem("First message", "Someone", onPressed: () => { }),
+        new ListItem("Second message", "Someone else", onPressed: () => { }),
     });
 
     /// <summary>
@@ -44,12 +44,8 @@ public class ListDetailTests
     [Fact]
     public void TheWebEmitsBothShapes()
     {
-        var html = Render(new ListDetail(Inbox, () => new Text("The message body"))
-        {
-            Title = () => "Message detail",
-            ListTitle = () => "Inbox",
-            OnBack = () => { },
-        });
+        var html = Render(new ListDetail(Inbox, () => new Text("The message body"),
+            title: () => "Message detail", listTitle: () => "Inbox", onBack: () => { }));
 
         var texts = TextsIn(html);
         // The detail's title appears in BOTH variants' bars — the compact one beside the back
@@ -63,7 +59,7 @@ public class ListDetailTests
         // browser picks the shape with no JavaScript and no measurement.
         var sink = new StyleSink();
         var element = WebRealizer.Lower(
-            new ListDetail(Inbox, () => new Text("The message body")) { Title = () => "Message detail" },
+            new ListDetail(Inbox, () => new Text("The message body"), title: () => "Message detail"),
             Theme, 1f, sink);
 
         element.Children.Should().HaveCount(2);
@@ -88,8 +84,7 @@ public class ListDetailTests
         {
             built++;
             return Inbox();
-        })
-        { ListTitle = () => "Inbox" });
+        }, listTitle: () => "Inbox"));
 
         built.Should().Be(2, "one list per shape that shows it");
         var texts = TextsIn(html);
@@ -107,13 +102,9 @@ public class ListDetailTests
     [InlineData(true)]
     public void NoNodeIsReachableByTwoPaths(bool chosen)
     {
-        var built = new ListDetail(Inbox, chosen ? () => new Text("The message body") : null)
-        {
-            Title = () => "Message detail",
-            ListTitle = () => "Inbox",
-            OnBack = () => { },
-            Placeholder = new Text("Pick a message"),
-        }.BuildContainedAlone(Context());
+        var built = new ListDetail(Inbox, chosen ? () => new Text("The message body") : null,
+            title: () => "Message detail", listTitle: () => "Inbox", onBack: () => { },
+            placeholder: new Text("Pick a message")).BuildContainedAlone(Context());
 
         NodePlacements.Shared(built).Should().BeEmpty("a node belongs to ONE tree, so each shape builds its own");
     }
@@ -199,6 +190,31 @@ public class ListDetailTests
     }
 
     /// <summary>
+    /// In each shape a pane is built before its title, so a title may say what its pane's builder just found (#2675):
+    /// here the list counts its rows, and the bar over it reads that count and not the one of the build before.
+    /// </summary>
+    [Theory]
+    [InlineData(false, "list 1, over list 1, list 2, over list 2, over nothing")]
+    [InlineData(true, "detail 1, over detail 1, list 1, over list 1, detail 2, over detail 2")]
+    public void InEachShape_APaneIsBuiltBeforeItsTitle(bool chosen, string expected)
+    {
+        var order = new List<string>();
+        var (lists, details) = (0, 0);
+
+        VisualNode Built(string name)
+        {
+            order.Add(name);
+            return new Text(name);
+        }
+
+        new ListDetail(() => Built($"list {++lists}"), chosen ? () => Built($"detail {++details}") : null,
+            listTitle: () => Built($"over list {lists}"),
+            title: () => Built(details == 0 ? "over nothing" : $"over detail {details}")).BuildContainedAlone(Context());
+
+        string.Join(", ", order).Should().Be(expected);
+    }
+
+    /// <summary>
     /// A title of the app's own, a glyph beside the words, is the bar's title in each shape, and the bar makes it
     /// the screen's one heading, named by its words: a row is a box, so the heading is a <c>div</c> with
     /// <c>role="heading"</c> at level 1 holding the glyph and the words.
@@ -245,6 +261,45 @@ public class ListDetailTests
         TextsIn(html).Should().Contain("First message", "the list itself is still drawn");
     }
 
+    /// <summary>
+    /// A screen has ONE level-1 heading, and the wide shape has both bars on screen (#2675): each was an <c>h1</c>, so a
+    /// reader and a crawler met two names for one page. The list's names it and the detail's is one level under. The compact
+    /// shape shows one pane, so its title is the name; so is the detail's where the list has none, a builder that returns
+    /// nothing included, or one that returns a text with no words, which is no heading on either target.
+    /// </summary>
+    [Theory]
+    [InlineData("Inbox", 1, "h1 Message detail", "h1 Inbox, h2 Message detail")]
+    [InlineData(null, 1, "h1 Message detail", "h1 Message detail")]
+    [InlineData("", 1, "h1 Message detail", "h1 Message detail")]
+    [InlineData(" ", 1, "h1 Message detail", "h1 Message detail")]
+    [InlineData("Inbox", 2, "h2 Message detail", "h2 Inbox, h3 Message detail")]
+    [InlineData(null, 2, "h2 Message detail", "h2 Message detail")]
+    [InlineData("Inbox", 6, "h6 Message detail", "h6 Inbox, h6 Message detail")]
+    public void InEachShape_OneTitleNamesTheScreen_AndTheOtherIsUnderIt(string? listTitle, int level, string compact, string wide)
+    {
+        var shape = (AdaptiveNode)new ListDetail(Inbox, () => new Text("The message body"), onBack: () => { },
+            listTitle: () => listTitle, title: () => "Message detail", headingLevel: level).BuildContainedAlone(Context());
+
+        static string Headings(HtmlNode html) => string.Join(", ", Walk(html)
+            .Where(node => node.Tag is ['h', >= '1' and <= '6'])
+            .Select(node => $"{node.Tag} {string.Concat(TextsIn(node))}"));
+
+        Headings(Render(shape.Compact)).Should().Be(compact);
+        Headings(Render(shape.Expanded!)).Should().Be(wide);
+    }
+
+    /// <summary>With no detail title the list's stays the name, and with nothing chosen the detail's bar over the
+    /// placeholder is under it as well.</summary>
+    [Fact]
+    public void TheWideDetailBarIsUnderTheListsTitle_WithNothingChosenToo()
+    {
+        var wide = ((AdaptiveNode)new ListDetail(Inbox, listTitle: () => "Inbox", title: () => "Nothing open")
+            .BuildContainedAlone(Context())).Expanded!;
+
+        Walk(Render(wide)).Where(node => node.Tag is "h1" or "h2").Select(node => $"{node.Tag} {string.Concat(TextsIn(node))}")
+            .Should().Equal("h1 Inbox", "h2 Nothing open");
+    }
+
     /// <summary>An <c>onBack</c> passed by position stays the way back. A lambda whose value is a string, such as
     /// <c>() =&gt; _openId = null</c>, also converts to a title's builder, so with the titles before <c>onBack</c> it
     /// became the list's title without an error, and un-chose the item while the list was being built.</summary>
@@ -267,12 +322,9 @@ public class ListDetailTests
     [Fact]
     public void WithNothingChosen_TheCompactShapeIsTheListAlone()
     {
-        var compact = ((AdaptiveNode)new ListDetail(Inbox)
-        {
-            Title = () => "Message detail",
-            ListTitle = () => "Inbox",
-            OnBack = () => { },
-        }.BuildContainedAlone(Context())).Compact;
+        var compact = ((AdaptiveNode)new ListDetail(Inbox,
+            title: () => "Message detail", listTitle: () => "Inbox", onBack: () => { })
+            .BuildContainedAlone(Context())).Compact;
 
         var texts = TextsIn(Render(compact));
         texts.Should().Contain("Inbox");
@@ -284,12 +336,9 @@ public class ListDetailTests
     [Fact]
     public void WithSomethingChosen_TheCompactShapeIsTheDetail()
     {
-        var compact = ((AdaptiveNode)new ListDetail(Inbox, () => new Text("The message body"))
-        {
-            Title = () => "Message detail",
-            ListTitle = () => "Inbox",
-            OnBack = () => { },
-        }.BuildContainedAlone(Context())).Compact;
+        var compact = ((AdaptiveNode)new ListDetail(Inbox, () => new Text("The message body"),
+            title: () => "Message detail", listTitle: () => "Inbox", onBack: () => { })
+            .BuildContainedAlone(Context())).Compact;
 
         var texts = TextsIn(Render(compact));
         texts.Should().Contain("The message body");
@@ -303,10 +352,8 @@ public class ListDetailTests
     [Fact]
     public void TheWideShapeHasNoBackAffordance()
     {
-        var shape = (AdaptiveNode)new ListDetail(Inbox, () => new Text("Body"), onBack: () => { })
-        {
-            Title = () => "Message detail",
-        }.BuildContainedAlone(Context());
+        var shape = (AdaptiveNode)new ListDetail(Inbox, () => new Text("Body"), onBack: () => { },
+            title: () => "Message detail").BuildContainedAlone(Context());
 
         static int BackButtons(HtmlNode html) =>
             Walk(html).Count(node => node.Attributes.GetValueOrDefault("aria-label", "") == SdkStrings.Back);
@@ -327,10 +374,8 @@ public class ListDetailTests
             Walk(html).Count(node => (node.Attributes.GetValueOrDefault("data-eq-shortcut") ?? "")
                 .Split(' ').Contains("escape"));
 
-        var chosen = (AdaptiveNode)new ListDetail(Inbox, () => new Text("Body"), onBack: () => { })
-        {
-            Title = () => "Message detail",
-        }.BuildContainedAlone(Context());
+        var chosen = (AdaptiveNode)new ListDetail(Inbox, () => new Text("Body"), onBack: () => { },
+            title: () => "Message detail").BuildContainedAlone(Context());
         var nothingChosen = (AdaptiveNode)new ListDetail(Inbox, onBack: () => { })
             .BuildContainedAlone(Context());
         var noWayBack = (AdaptiveNode)new ListDetail(Inbox, () => new Text("Body"))
@@ -348,10 +393,8 @@ public class ListDetailTests
     [Fact]
     public void AWideWindowWithNothingChosen_ShowsTheEmptyState()
     {
-        var own = (AdaptiveNode)new ListDetail(Inbox)
-        {
-            Placeholder = new Text("Pick a message"),
-        }.BuildContainedAlone(Context());
+        var own = (AdaptiveNode)new ListDetail(Inbox,
+            placeholder: new Text("Pick a message")).BuildContainedAlone(Context());
         var none = (AdaptiveNode)new ListDetail(Inbox).BuildContainedAlone(Context());
 
         TextsIn(Render(own.Expanded!)).Should().Contain("Pick a message");
@@ -364,7 +407,7 @@ public class ListDetailTests
     [Fact]
     public void TheThresholdIsTheAppsToMove()
     {
-        var shape = (AdaptiveNode)new ListDetail(Inbox) { TwoPaneFrom = 1024 }
+        var shape = (AdaptiveNode)new ListDetail(Inbox, twoPaneFrom: 1024)
             .BuildContainedAlone(Context());
 
         shape.ExpandedFrom.Should().Be(1024);

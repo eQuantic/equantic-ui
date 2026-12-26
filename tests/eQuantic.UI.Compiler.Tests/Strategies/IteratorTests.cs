@@ -66,8 +66,8 @@ public class IteratorTests
                     "  IEnumerable<int> inner() { yield return 1; } " +
                     "  return inner().ToList(); }");
 
-        ts.Should().NotContain("const $seq$ = []; return inner",
-            "the method itself yields nothing");
+        // Local functions are written first, so a buffer of the method's own would stand before the inner one's.
+        ts.Split("const $seq$ = []").Should().HaveCount(2, "the local function fills a buffer, and the method itself yields nothing");
     }
 
     // ---- EQ2005: the one shape materialisation cannot serve --------------------------------------
@@ -116,6 +116,7 @@ public class IteratorTests
     [InlineData("private int First() { IEnumerable<int> Naturals() { var i = 0; while (true) yield return i++; } return Naturals().First(); }")]
     [InlineData("private IEnumerable<int> Naturals { get { var i = 0; while (true) yield return i++; } }")]
     [InlineData("private int First() { Func<int> f = () => { IEnumerable<int> Of() { for (;;) yield return 1; } return Of().First(); }; return f(); }")]
+    [InlineData("public static IEnumerable<int> operator +(C from, int n) { while (true) yield return n++; } private int First() => (this + 1).First();")]
     public void AnIteratorThatNeverEnds_IsAnErrorWhateverDeclaresIt(string members) =>
         Endless(members).Should().BeTrue();
 

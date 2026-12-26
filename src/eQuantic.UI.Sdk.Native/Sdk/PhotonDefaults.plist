@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	    What every Photon app says until it says otherwise, merged like PhotonApp.plist but never over
+	    a key the app's own Info.plist holds: Apple's packaging takes a list whole from the last
+	    manifest that holds it, and an app that listed the landscape orientations was built upright
+	    only (#2658).
+
+	    An app's orientations replace this one: a list of its own says which it does NOT turn to. What
+	    the device must have is joined with the app's when the final manifest is written (ManifestLists).
+	-->
+	<key>UIRequiredDeviceCapabilities</key>
+	<array>
+		<string>metal</string>
+	</array>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>

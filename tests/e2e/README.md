@@ -91,6 +91,21 @@ drew (scripts off) and once after the runtime has adopted the page:
 CI does not run Playwright (no job serves a site to it); `HydrationAssertTests` in `eQuantic.UI.Testing.Tests` serves
 the same page in-process and holds its hydration and its two scopes.
 
+### `held-objects.spec.ts`
+
+What a page keeps beside what its prefetch loads (#2922), read on five pages of the hydration site and run with the same config
+as the spacing scale's, `npm run test:space`. Each page uses what it keeps once it is mounted and throws when it is not whole, and
+each case asks first that the runtime adopted the page and that it left no error:
+
+1. **A focus node takes the keyboard where the page asks, and hands it on** (`/search`): the first result holds the real focus,
+   the pointer moves it, and the result whose node says so is no stop of Tab's.
+2. **A sheet takes an entry from the keyboard and undoes it** (`/ledger`).
+3. **An editor takes text from the keyboard and undoes it** (`/snippet`).
+4. **An object of the app goes on from what the server loaded** (`/basket`): each press counts in what its class keeps to itself.
+5. **A form refuses what its rule refuses, and takes the rest** (`/sign-in`).
+
+`HydrationAssertTests` serves the same four pages in CI, with no real focus and no layout.
+
 ### `contrast.spec.ts`
 
 Contrast levels (#340): the browser reads the system's setting as `prefers-contrast: more`, emulated
@@ -182,6 +197,11 @@ The keyboard focus moved from code, and one walk for Tab (#1897):
 4. **The same over content the manager does not own**: raw markup with an input and a link, a frame with
    controls of its own, a native `select`, an editable region and a `summary`, written into the page around
    the app. The frame's controls are walked by the browser, and the walk takes the focus back past them.
+5. **A dialog starts on its safe action and gives the focus back to what opened it** (#1899): opened from the
+   `/focus` screen's files by a click, by Enter and by a shortcut, and the key that opened it presses nothing in it.
+   A file the dialog deleted gives the focus to the button now in its place, two dialogs that close together give it
+   to what opened the first, and a focus the page behind asks for comes back into the dialog. Photon drives the same
+   dialogs with the same keys (`FocusNodeHostTests`).
 
 ### `frame-messages.spec.ts`
 
@@ -260,12 +280,21 @@ window would, and each case waits for the plates the table names to be built:
 6. **A plate holding a child wider than its column keeps the layout's width, and so does every other**: a child of 300
    put in the first plate moves no column, at each width.
 
+### `sheet-clipboard.spec.ts`
+
+What the `/sheet` screen's copy puts on the browser's own clipboard, and what a paste takes from it (#2269):
+
+1. **A copy of the whole sheet ends at the last row that holds something**: ⌘A twice and ⌘C on 200 rows put the ledger's
+   43 on the clipboard.
+2. **An empty cell pasted over a full one clears it**, through an empty line on the clipboard, and an undo gives it back.
+3. **A cell copied from the sheet lands where it is pasted.**
+
 ## Estrutura
 
 ```
 tests/e2e/
 ├── playwright.config.ts    # Configuração do Playwright
-├── playwright.space.config.ts # The spacing case, served by tests/HydrationSite
+├── playwright.space.config.ts # The cases served by tests/HydrationSite: the spacing scale's and the kept objects'
 ├── support/
 │   └── pages.ts               # The sample's routes, and the bounded waits for a page to load and hydrate
 ├── tests/
@@ -279,6 +308,8 @@ tests/e2e/
 │   ├── focus.spec.ts          # The focus moved from code, and one Tab walk (#1897)
 │   ├── content-security.spec.ts # The strict policy in a real browser (#1270)
 │   ├── passkeys.spec.ts       # Passkeys through IPasskeys (#1017)
+│   ├── held-objects.spec.ts   # What a page keeps beside its server's data (#2922; playwright.space.config.ts)
+│   ├── sheet-clipboard.spec.ts # A sheet's copy and paste on the browser's clipboard (#2269)
 │   ├── space-scope.spec.ts    # A theme's spacing scale, nearest wins (#2448; playwright.space.config.ts)
 │   ├── uploads.spec.ts        # Uploads through FileUpload (#1215)
 │   └── ssr-hydration.spec.ts  # Testes de SSR/hidratação

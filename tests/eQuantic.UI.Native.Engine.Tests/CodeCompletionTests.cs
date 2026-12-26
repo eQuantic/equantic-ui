@@ -909,6 +909,408 @@ public class CodeCompletionTests : IDisposable
         provider.Asked[^1].Context.Trigger.Should().Be(CodeCompletionTrigger.Character, "the dot then opened the members");
     }
 
+    /// <summary>A list a dot opened, with <paramref name="typed"/> after it: the first entry is selected because it is first.</summary>
+    [Theory]
+    [InlineData("", "a..")] // a range
+    [InlineData("Le", "a.Length.")]
+    public void ACommitCharacter_WithNoWordTyped_IsTypedAlone(string typed, string text)
+    {
+        var editor = Members(preselected: false);
+        Type(editor, typed);
+
+        Type(editor, ".");
+
+        editor.Document.Text.Should().Be(text);
+    }
+
+    /// <summary>A character is typed for the text, and takes an entry only where the word before it is short for that entry. A word
+    /// whose characters are somewhere in it is another word, one with a capital is in the case it is meant in, and one character
+    /// alone is a discard or a parameter.</summary>
+    [Theory]
+    [InlineData("Console", "Cons", true)]
+    [InlineData("Console", "console", true)]
+    [InlineData("Console", "Console", true)]
+    [InlineData("BarChart", "bc", true)]
+    [InlineData("BarChart", "BaCh", true)]
+    [InlineData("ConsoleColor", "Color", false)] // begins a part, and not the entry
+    [InlineData("DefaultHandler", "Detail", false)]
+    [InlineData("DefaultHandler", "Dadl", false)]
+    [InlineData("CancellationToken", "cancellationToken", false)]
+    [InlineData("named", "Named", false)]
+    [InlineData("uint", "u", false)]
+    [InlineData("_known", "_", false)]
+    [InlineData("__known", "__", false)]
+    [InlineData("_known", "_k", true)]
+    public void ACommitCharacter_AcceptsWhatTheWordIsShortFor(string label, string typed, bool accepted)
+    {
+        var provider = new Provider();
+        provider.Items.Add(new CodeCompletionItem(label) { CommitCharacters = ['.'] });
+        var editor = Editor("", provider);
+        Type(editor, typed);
+        var listed = editor.Completion.IsOpen;
+
+        Type(editor, ".");
+
+        editor.Document.Text.Should().Be((accepted ? label : typed) + ".");
+        listed.Should().Be(CodeFuzzyMatch.Of(typed, label) is not null, "Enter and Tab still take whatever matches");
+    }
+
+    /// <summary>What is short for an entry is what is typed over the text it replaces, read against the text it is found by.</summary>
+    [Fact]
+    public void ACommitCharacter_ReadsAllThatTheEntryReplaces()
+    {
+        var provider = new Provider();
+        provider.Items.Add(new CodeCompletionItem("<summary>") { CommitCharacters = ['.'], Replacing = new CodeRange(default, new CodePosition(0, 2)) });
+        provider.Items.Add(new CodeCompletionItem("(byte)") { FilterText = "byte", CommitCharacters = ['.'] });
+        var tag = Editor("<", provider);
+        var conversion = Editor("", provider);
+
+        Type(tag, "su.");
+        Type(conversion, "by.");
+
+        tag.Document.Text.Should().Be("<summary>.");
+        conversion.Document.Text.Should().Be("(byte).");
+    }
+
+    /// <summary>What a provider expects next is accepted with no word typed, and so is what an arrow moved to.</summary>
+    [Fact]
+    public void ACommitCharacter_WithNoWordTyped_AcceptsWhatWasAskedFor()
+    {
+        var expected = Members(preselected: true);
+        Type(expected, ".");
+        expected.Document.Text.Should().Be("a.Rank.");
+
+        var moved = Members(preselected: false);
+        moved.Completion.Move(1);
+        Type(moved, ".");
+        moved.Document.Text.Should().Be("a.Rank.");
+
+        var paged = Members(preselected: false);
+        Key(paged, "PageDown");
+        Type(paged, ".");
+        paged.Document.Text.Should().Be("a.Rank.");
+
+        var pointed = Members(preselected: false);
+        pointed.Completion.Select(1);
+        Type(pointed, ".");
+        pointed.Document.Text.Should().Be("a.Rank.");
+
+        // The word typed and taken back leaves the list's first selected again, and nobody asked for it.
+        var left = Members(preselected: false);
+        left.Completion.Move(1);
+        Type(left, "R");
+        Key(left, "Backspace");
+        left.Completion.IsOpen.Should().BeTrue();
+        Type(left, ".");
+        left.Document.Text.Should().Be("a..");
+
+        // And so does the list left and opened again.
+        var again = Members(preselected: false);
+        again.Completion.Move(1);
+        Key(again, "Escape");
+        Key(again, " ", KeyModifiers.Control);
+        SelectedLabel(again).Should().Be("Length");
+        Type(again, ".");
+        again.Document.Text.Should().Be("a..");
+    }
+
+    /// <summary>An answer of another provider that lands keeps the entry moved to, and that somebody moved to it.</summary>
+    [Fact]
+    public void ACommitCharacter_AfterALateAnswer_AcceptsTheEntryMovedTo()
+    {
+        var members = new Provider { TriggerCharacters = ['.'] };
+        members.Items.Add(new CodeCompletionItem("Length") { CommitCharacters = ['.'] });
+        members.Items.Add(new CodeCompletionItem("Rank") { CommitCharacters = ['.'] });
+        var late = new LateProvider { TriggerCharacters = ['.'] };
+        var editor = Editor("a", members, late);
+        Type(editor, ".");
+        editor.Completion.Move(1);
+
+        late.AnswerItems(0, new CodeCompletionItem("Clone") { CommitCharacters = ['.'] });
+        Labels(editor).Should().Equal("Clone", "Length", "Rank");
+        Type(editor, ".");
+
+        editor.Document.Text.Should().Be("a.Rank.");
+    }
+
+    /// <summary>A provider asked again whose answer no longer has the entry moved to leaves the list's first, which nobody asked for.</summary>
+    [Fact]
+    public void ACommitCharacter_AfterAnAnswerWithoutTheEntryMovedTo_IsTypedAlone()
+    {
+        var late = new LateProvider { TriggerCharacters = ['.'] };
+        var editor = Editor("a", late);
+        Type(editor, ".");
+        late.AnswerIncomplete(0, "Length", "Rank");
+        Type(editor, "R");
+        Key(editor, "Backspace");
+        editor.Completion.Move(1);
+        SelectedLabel(editor).Should().Be("Rank");
+
+        late.AnswerItems(late.Count - 1, new CodeCompletionItem("Clone") { CommitCharacters = ['.'] });
+        Labels(editor).Should().Equal("Clone");
+        Type(editor, ".");
+
+        editor.Document.Text.Should().Be("a..");
+    }
+
+    /// <summary>A space is typed for the layout as much as for the list it opens, so Enter after one breaks the line as it would
+    /// with no list, and Tab, or a word, takes the entry.</summary>
+    [Theory]
+    [InlineData("", "Enter", "x = \n")]
+    [InlineData("", "Tab", "x = Length")]
+    [InlineData("L", "Enter", "x = Length")]
+    public void AListASpaceOpened_LeavesEnterToTheLine_UntilAWordIsTyped(string typed, string key, string text)
+    {
+        var editor = Members(preselected: false, after: ' ');
+        Type(editor, typed);
+        editor.Completion.IsOpen.Should().BeTrue();
+
+        Key(editor, key);
+
+        editor.Document.Text.Should().Be(text);
+        editor.Completion.IsOpen.Should().BeFalse();
+    }
+
+    /// <summary>And what was asked for is taken: what the provider expects there, and what a key moved to. A dot is typed for its
+    /// list, whose first Enter takes.</summary>
+    [Fact]
+    public void EnterAfterASpace_TakesWhatWasAskedFor()
+    {
+        var expected = Members(preselected: true, after: ' ');
+        Key(expected, "Enter");
+        expected.Document.Text.Should().Be("x = Rank");
+
+        var moved = Members(preselected: false, after: ' ');
+        Key(moved, "ArrowDown");
+        Key(moved, "Enter");
+        moved.Document.Text.Should().Be("x = Rank");
+
+        var member = Members(preselected: false);
+        Key(member, "Enter");
+        member.Document.Text.Should().Be("a.Length");
+    }
+
+    /// <summary>The space's question is still out when the next word begins, and its answer has nothing to say: the word is asked
+    /// about then, and not from its next letter on.</summary>
+    [Fact]
+    public void AWordBegunBeforeAnEmptyAnswer_IsAskedAboutOnceItLands()
+    {
+        var late = new LateProvider { TriggerCharacters = [' '] };
+        var editor = Editor("x =", late);
+        Type(editor, " va");
+        late.Count.Should().Be(1, "the case is a word typed before the answer");
+
+        late.Answer(0);
+        late.Count.Should().Be(2);
+        late.Answer(1, "value", "volume");
+
+        Labels(editor).Should().Equal("value");
+        Key(editor, "Enter");
+        editor.Document.Text.Should().Be("x = value");
+    }
+
+    /// <summary>Nothing begun, a number, and a word in a string open no list, as they open none after the answer.</summary>
+    [Theory]
+    [InlineData("x =", " ")]
+    [InlineData("x =", " 1")]
+    [InlineData("x = \"a", " v")]
+    public void AnEmptyAnswer_AsksForNothingElse(string text, string typed)
+    {
+        var late = new LateProvider { TriggerCharacters = [' '] };
+        var editor = Editor(text, late);
+        Type(editor, typed);
+
+        late.Answer(0);
+
+        late.Count.Should().Be(1);
+        editor.Completion.IsOpen.Should().BeFalse();
+    }
+
+    /// <summary>What a resolve says of an entry makes it no other: another provider's copy that lands after it is the same entry,
+    /// listed once, and still the one moved to.</summary>
+    [Fact]
+    public void AnEntryResolved_IsTheEntryItWasAnsweredAs()
+    {
+        var other = new LateProvider();
+        var (editor, provider) = Unwritten(other);
+        Key(editor, "ArrowDown");
+        provider.Resolves[1].SetResult(provider.Items[1] with { InsertText = "Total()" });
+
+        other.AnswerItems(0, new CodeCompletionItem("Total") { SortText = "b" }, new CodeCompletionItem("Toast") { SortText = "0" });
+
+        Labels(editor).Should().Equal("Toast", "ToString()", "Total");
+        SelectedLabel(editor).Should().Be("Total");
+        Key(editor, "Enter");
+        editor.Document.Text.Should().Be("Total()");
+    }
+
+    /// <summary>What an entry writes may be its provider's to say once it is selected. Enter before that waits, writes it whole,
+    /// in one step, and says so: the key that asked has returned.</summary>
+    [Fact]
+    public void AnEntryAcceptedBeforeItIsResolved_IsWrittenOnceItIs()
+    {
+        var (editor, provider) = Unwritten();
+        var late = new List<string>();
+        editor.Completion.AcceptedLate += () => late.Add(editor.Document.Text);
+        editor.Completion.AcceptChangesText.Should().BeTrue();
+
+        Key(editor, "Enter");
+        Key(editor, "Enter");
+        editor.Document.Text.Should().Be("To", "neither Enter ends the line nor writes the name");
+        editor.Completion.IsOpen.Should().BeTrue();
+
+        provider.Resolves[0].SetResult(provider.Items[0] with { InsertText = "ToString() => base" });
+
+        editor.Document.Text.Should().Be("ToString() => base");
+        late.Should().Equal("ToString() => base");
+        editor.Completion.IsOpen.Should().BeFalse();
+        editor.Undo();
+        editor.Document.Text.Should().Be("To");
+    }
+
+    /// <summary>Resolved already, it is written at once, as every entry is, and nothing is said to be late.</summary>
+    [Fact]
+    public void AnEntryResolved_IsWrittenAtOnce()
+    {
+        var (editor, provider) = Unwritten();
+        var late = 0;
+        editor.Completion.AcceptedLate += () => late++;
+        provider.Resolves[0].SetResult(provider.Items[0] with { InsertText = "ToString() => base" });
+        editor.Document.Text.Should().Be("To", "nobody accepted it");
+
+        Key(editor, "Enter");
+
+        editor.Document.Text.Should().Be("ToString() => base");
+        late.Should().Be(0);
+    }
+
+    /// <summary>Its name typed whole is not all it writes, as <c>await</c> after a call, so Enter waits and ends no line.</summary>
+    [Fact]
+    public void AnEntryTypedWhole_IsStillWritten()
+    {
+        var (editor, provider) = Unwritten();
+        Type(editor, "tal");
+        SelectedLabel(editor).Should().Be("Total");
+
+        Key(editor, "Enter");
+        editor.Document.Text.Should().Be("Total");
+        provider.Resolves[1].SetResult(provider.Items[1] with { InsertText = "Total()" });
+
+        editor.Document.Text.Should().Be("Total()");
+    }
+
+    /// <summary>Whatever the person does next is what they want now: an answer that lands after it writes nothing.</summary>
+    [Theory]
+    [InlineData("type", "Tos")]
+    [InlineData("arrow", "To")]
+    [InlineData("point", "To")]
+    [InlineData("escape", "To")]
+    public void AnEntryAcceptedAndLeft_IsNotWritten(string then, string text)
+    {
+        var (editor, provider) = Unwritten();
+        Key(editor, "Enter");
+
+        if (then == "type") Type(editor, "s");
+        else if (then == "arrow") Key(editor, "ArrowDown");
+        else if (then == "point") editor.Completion.Select(1);
+        else Key(editor, "Escape");
+        provider.Resolves[0].SetResult(provider.Items[0] with { InsertText = "ToString() => base" });
+
+        editor.Document.Text.Should().Be(text);
+    }
+
+    /// <summary>An entry whose answer fails is not written as its name, and accepting it again asks again.</summary>
+    [Fact]
+    public void AnEntryWhoseAnswerFails_IsAskedAgain()
+    {
+        var (editor, provider) = Unwritten();
+        var failed = 0;
+        editor.Completion.Failed += _ => failed++;
+        Key(editor, "Enter");
+        provider.Resolves[0].SetException(new InvalidOperationException("no"));
+        failed.Should().Be(1);
+        editor.Document.Text.Should().Be("To");
+
+        Key(editor, "Enter");
+        provider.Resolves[1].SetResult(provider.Items[0] with { InsertText = "ToString() => base" });
+
+        editor.Document.Text.Should().Be("ToString() => base");
+    }
+
+    /// <summary>Another provider's answer that lands meanwhile lists again, and the entry accepted is still that entry.</summary>
+    [Fact]
+    public void AnEntryAccepted_IsWritten_ThoughAnotherAnswerLandsFirst()
+    {
+        var other = new LateProvider();
+        var (editor, provider) = Unwritten(other);
+        Key(editor, "Enter");
+
+        other.AnswerItems(0, new CodeCompletionItem("Toast"));
+        provider.Resolves[0].SetResult(provider.Items[0] with { InsertText = "ToString() => base" });
+
+        editor.Document.Text.Should().Be("ToString() => base");
+    }
+
+    /// <summary>What is written may take the place of more than the word, <c>override</c> before it, and the word goes on being
+    /// typed: the entry matches as it did.</summary>
+    [Fact]
+    public void AnEntryResolvedToAWiderRange_StaysAsItsWordGrows()
+    {
+        var provider = new SlowlyWritten();
+        var editor = Editor("override ", provider);
+        editor.Selection = new CodeRange(new CodePosition(0, 9));
+        Type(editor, "To");
+        provider.Resolves[0].SetResult(provider.Items[0] with { InsertText = "whole", Replacing = new CodeRange(new CodePosition(0, 0), new CodePosition(0, 10)) });
+
+        Type(editor, "S");
+        Labels(editor).Should().Equal("ToString()");
+        Key(editor, "Enter");
+
+        editor.Document.Text.Should().Be("whole");
+    }
+
+    /// <summary>"To" typed, and the list on ToString, which its provider has not said what it writes, and Total.</summary>
+    private static (CodeEditorController Editor, SlowlyWritten Provider) Unwritten(params ICodeCompletionProvider[] others)
+    {
+        var provider = new SlowlyWritten();
+        var editor = Editor("", [provider, .. others]);
+        Type(editor, "To");
+        SelectedLabel(editor).Should().Be("ToString()");
+        return (editor, provider);
+    }
+
+    private sealed class SlowlyWritten : ICodeCompletionProvider
+    {
+        public IReadOnlyList<CodeCompletionItem> Items { get; } =
+        [
+            new("ToString()") { FilterText = "ToString", SortText = "a", WrittenOnceResolved = true },
+            new("Total") { SortText = "b", WrittenOnceResolved = true },
+        ];
+
+        public List<TaskCompletionSource<CodeCompletionItem>> Resolves { get; } = [];
+
+        public Task<CodeCompletionList> CompleteAsync(CodeDocument document, CodePosition position, CodeCompletionContext context,
+            CancellationToken cancellation) => Task.FromResult(new CodeCompletionList(Items));
+
+        public Task<CodeCompletionItem> ResolveAsync(CodeCompletionItem item, CancellationToken cancellation)
+        {
+            var resolve = new TaskCompletionSource<CodeCompletionItem>();
+            Resolves.Add(resolve);
+            return resolve.Task;
+        }
+    }
+
+    /// <summary>The list <paramref name="after"/> opens, of a member and of another its provider may expect.</summary>
+    private static CodeEditorController Members(bool preselected, char after = '.')
+    {
+        var provider = new Provider { TriggerCharacters = [after] };
+        provider.Items.Add(new CodeCompletionItem("Length") { CommitCharacters = ['.'] });
+        provider.Items.Add(new CodeCompletionItem("Rank") { CommitCharacters = ['.'], Preselect = preselected });
+        var editor = Editor(after == ' ' ? "x =" : "a", provider);
+        Type(editor, after.ToString());
+        return editor;
+    }
+
     [Fact]
     public void ACommitCharacter_AnInputMethodCommits_AcceptsOverTheWordAsItWasBeforeTheComposition()
     {

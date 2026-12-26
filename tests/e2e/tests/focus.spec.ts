@@ -17,6 +17,7 @@ import { test, expect, type Page } from '@playwright/test';
  * order `Traverse` answers. Any difference fails, and is cured by widening the driver's selector
  * (`dom/focusables.ts`), never the comparison.
  */
+// Firefox too: the order the walk is compared with is the engine's own, and the two stop at different scrollers (#2823).
 
 async function open(page: Page, route: string): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -286,8 +287,10 @@ async function walk(page: Page, start: () => Promise<void>, key: 'Tab' | 'Shift+
     await page.keyboard.press(key);
     const at = await focusedStop(page);
     landed.push(at);
-    if (at === origin) break;
-    held = at === landed[landed.length - 2] ? held + 1 : 0;
+    const stayed = at === landed[landed.length - 2];
+    // The controls of a frame of another origin all read as the frame, so a walk that starts in one has not come back yet.
+    if (at === origin && !stayed) break;
+    held = stayed ? held + 1 : 0;
     if (held >= 2) break;
   }
   return landed;
@@ -310,6 +313,10 @@ async function nextCrossingLeaves(page: Page, first: () => Promise<void>): Promi
     if (await page.evaluate(() => document.hasFocus())) return;
   }
 }
+
+/** The screens with a control that takes Tab for itself, where a walk ends: a code editor indents with it, and a sheet
+ * moves to the next cell. */
+const SCREENS_THAT_KEEP_TAB = ['/code', '/diff', '/sheet'];
 
 /** The dashboard's own routes, read from the navigation the home page draws, as `content-security.spec.ts` reads them. */
 async function routesOf(page: Page): Promise<string[]> {
@@ -353,23 +360,25 @@ async function tabsIn(page: Page, dialog: string, key: 'Tab' | 'Shift+Tab', pres
   return landed;
 }
 
-/** Whether the page fetched the focus walk's driver, the module the core asks for when the first modal layer opens. */
-function fetchedTheWalk(page: Page): Promise<boolean> {
+/** Every module the page has fetched, by its path. */
+function modulesOf(page: Page): Promise<string[]> {
   return page.evaluate(() => performance.getEntriesByType('resource')
-    .some((entry) => /\/focus-manager-[0-9a-z]+\.js$/.test(new URL(entry.name).pathname)));
+    .map((entry) => new URL(entry.name).pathname).filter((path) => path.endsWith('.js')).sort());
 }
 
 test.describe('The dashboard\'s dialogs walked by Tab', () => {
   test('a dialog keeps Tab and Shift+Tab inside, in a loop, and gives the focus back when it closes', async ({ page }) => {
     await open(page, '/');
-    // The home page builds no Focus: it has not downloaded the walk, and its dialog asks for it when it opens (#1897).
-    expect(await fetchedTheWalk(page), 'a page that builds no Focus downloads no focus walk').toBe(false);
+    // The home page builds an overlay, whose lowering brings the walk's driver (#1899): it is in the graph the document
+    // preloads, so the dialog asks for no module as it opens and has not to wait for one.
+    const modules = await modulesOf(page);
+    expect(modules.length, 'the page is made of modules').toBeGreaterThan(0);
     const invoker = page.getByRole('button', { name: 'New payment' }).filter({ visible: true });
     await invoker.click();
     const dialog = page.getByRole('dialog', { name: 'New payment' });
     await expect(dialog).toBeVisible();
-    await expect.poll(() => fetchedTheWalk(page), 'the dialog asked for the walk when it opened').toBe(true);
     await expect.poll(() => dialog.evaluate((layer) => layer.contains(document.activeElement)), 'the focus went into the dialog').toBe(true);
+    expect(await modulesOf(page), 'the dialog opened with what the page had').toEqual(modules);
 
     const forward = await tabsIn(page, 'New payment', 'Tab', 6);
     expect(forward.filter((stop) => stop.startsWith('OUTSIDE')), 'Tab never leaves the dialog').toEqual([]);
@@ -414,8 +423,76 @@ test.describe('The dashboard\'s dialogs walked by Tab', () => {
   });
 });
 
+test.describe('A dialog of the dashboard\'s Focus screen', () => {
+  // Photon runs the same screen with the same keys (`FocusNodeHostTests`).
+  const file = (page: Page, name: string) => page.getByRole('button', { name: `Delete ${name}`, exact: true });
+  const deleteAll = (page: Page) => page.getByRole('button', { name: 'Delete them all', exact: true });
+  const action = (page: Page, title: string, name: string) =>
+    page.getByRole('alertdialog', { name: title, exact: true }).getByRole('button', { name, exact: true });
+
+  for (const opened of ['a click', 'Enter', 'Backspace'] as const) {
+    test(`opened by ${opened} starts on its safe action, and gives the focus back to what opened it`, async ({ page }) => {
+      await open(page, '/focus');
+      if (opened === 'a click') await file(page, 'Invoice').click();
+      else {
+        await file(page, 'Invoice').focus();
+        await page.keyboard.press(opened);
+      }
+      await expect(action(page, 'Delete Invoice?', 'Keep')).toBeFocused();
+      // The key that opened the dialog has not pressed what it landed on.
+      await expect(page.getByRole('alertdialog')).toHaveCount(1);
+      await page.keyboard.press('Tab');
+      await expect(action(page, 'Delete Invoice?', 'Delete')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(action(page, 'Delete Invoice?', 'Keep')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('alertdialog')).toHaveCount(0);
+      await expect(file(page, 'Invoice')).toBeFocused();
+    });
+  }
+
+  test('that deletes the file it was opened from gives the focus to the button in its place', async ({ page }) => {
+    await open(page, '/focus');
+    await file(page, 'Invoice').focus();
+    await page.keyboard.press('Enter');
+    await expect(action(page, 'Delete Invoice?', 'Keep')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(file(page, 'Invoice')).toHaveCount(0);
+    await expect(file(page, 'Receipt')).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(action(page, 'Delete Receipt?', 'Keep')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(file(page, 'Receipt')).toHaveCount(0);
+    await expect(deleteAll(page)).toBeFocused();
+  });
+
+  test('two dialogs closing together give the focus back to what opened the first', async ({ page }) => {
+    await open(page, '/focus');
+    await deleteAll(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(action(page, 'Delete them all?', 'Keep them')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(action(page, 'Are you sure?', 'Leave')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(deleteAll(page)).toBeFocused();
+  });
+
+  test('takes back a focus the page behind it asks for', async ({ page }) => {
+    await open(page, '/focus');
+    await file(page, 'Invoice').click();
+    await expect(action(page, 'Delete Invoice?', 'Keep')).toBeFocused();
+    await deleteAll(page).evaluate((button) => (button as HTMLElement).focus());
+    await expect(action(page, 'Delete Invoice?', 'Keep')).toBeFocused();
+  });
+});
+
 test.describe('The manager\'s Tab order is the browser\'s', () => {
-  test('on every screen of the dashboard, forward and back', async ({ page }) => {
+  test('on every screen of the dashboard, forward and back', async ({ page, browserName }) => {
     test.setTimeout(600_000);
     const routes = await routesOf(page);
     expect(routes.length, 'the home page links the dashboard\'s screens').toBeGreaterThan(5);
@@ -424,18 +501,26 @@ test.describe('The manager\'s Tab order is the browser\'s', () => {
     // The Focus screen lowers focus nodes, which installs the driver; client navigations keep it for every screen.
     await open(page, '/focus');
     const differences: string[] = [];
+    const keepTheKey: string[] = [];
     for (const route of routes) {
       const orders: Record<string, string[]> = {};
       for (const by of ['browser', 'driver'] as const) {
         for (const key of ['Tab', 'Shift+Tab'] as const) {
-          await nextCrossingLeaves(page, () => page.locator('a[href="/"]').first().focus());
-          // From the screen's own link, which the click that navigated left focused: a start both walks share.
-          await navigate(page, route === '/focus' ? '/gestures' : '/focus');
-          await navigate(page, route);
-          await tabBy(page, by === 'browser');
+          // Firefox holds the focus at the page's edge, so a walk back from the screen's link would leave the page's
+          // start and see none of the screen: it goes back from the page's end, where the walk forward was held.
+          if (browserName !== 'firefox' || key === 'Tab') {
+            if (browserName !== 'firefox') {
+              await nextCrossingLeaves(page, () => page.locator('a[href="/"]').first().focus());
+            }
+            // From the screen's own link, which the click that navigated left focused: a start both walks share.
+            await navigate(page, route === '/focus' ? '/gestures' : '/focus');
+            await navigate(page, route);
+            await tabBy(page, by === 'browser');
+          }
           orders[`${by} ${key}`] = await walk(page, async () => {}, key, 300);
         }
       }
+      if (orders['browser Shift+Tab'].length < orders['browser Tab'].length) keepTheKey.push(route);
       for (const key of ['Tab', 'Shift+Tab']) {
         const browser = orders[`browser ${key}`];
         const driver = orders[`driver ${key}`];
@@ -446,44 +531,199 @@ test.describe('The manager\'s Tab order is the browser\'s', () => {
     }
     expect(await driverTabs(page), 'the driver took the Tabs of its walks: the instrument measured the manager').toBeGreaterThan(0);
     expect(differences, 'the manager walks the browser\'s order').toEqual([]);
+    // Every other walk back went over the whole screen, so the comparison is not of two walks that saw none of it.
+    expect(keepTheKey.sort(), 'the screens where a control keeps Tab for itself').toEqual(SCREENS_THAT_KEEP_TAB);
   });
 
-  test('over content the manager does not own: raw markup, a frame and a native select', async ({ page }) => {
-    await open(page, '/focus');
-    // What an escape hatch writes and the SDK never lowers, around the app: raw markup with an input and a link
-    // before it, a frame with two controls of its own and a native select after it.
-    await page.evaluate(() => {
-      const before = document.createElement('div');
-      before.innerHTML = '<input aria-label="Raw field"><a href="#raw" aria-label="Raw link">raw</a>';
-      document.body.insertBefore(before, document.body.firstChild);
-      const after = document.createElement('div');
-      after.innerHTML =
-        '<iframe title="Frame" srcdoc="<button>Inside one</button><button>Inside two</button>"></iframe>' +
-        '<select aria-label="Raw choice"><option>one</option><option>two</option></select>' +
-        '<div contenteditable="true" aria-label="Raw notes">notes</div>' +
-        '<details><summary>Raw details</summary>more</details>';
-      document.body.appendChild(after);
-    });
-    // The frame's own document, not the about:blank it starts as: its last control is drawn.
-    await expect(page.frameLocator('iframe[title="Frame"]').getByRole('button', { name: 'Inside two' })).toBeVisible();
-
+  test('over content the manager does not own: raw markup, a frame, a native select and boxes that scroll', async ({ page, browserName }) => {
     const orders: Record<string, string[]> = {};
     for (const by of ['browser', 'driver'] as const) {
       for (const key of ['Tab', 'Shift+Tab'] as const) {
-        await nextCrossingLeaves(page, () => page.getByLabel('Raw field').focus());
+        // A page of its own for each walk, from one end to the other: Firefox goes on in a frame from where the last Tab
+        // left it, and past the page's edge it leaves a frame for the page's start, with no runtime on the page (#2823).
+        await open(page, '/focus');
+        await writeRawContent(page);
         await tabBy(page, by === 'browser');
-        orders[`${by} ${key}`] = await walk(page, () => page.getByLabel('Raw field').focus(), key, 300);
+        const ends = [page.getByLabel('Raw field'), page.getByRole('button', { name: 'Held in the box' })];
+        const [from, to] = key === 'Tab' ? ends : ends.reverse();
+        await from.focus();
+        const landed: string[] = [];
+        while (landed.length < 200 && !(await to.evaluate((end) => end === document.activeElement))) {
+          await page.keyboard.press(key);
+          landed.push(await focusedStop(page));
+        }
+        await expect(to, `${key} of the ${by} reaches the other end`).toBeFocused();
+        orders[`${by} ${key}`] = landed;
+        if (by === 'driver') expect(await driverTabs(page), 'the driver took the Tabs of its walk').toBeGreaterThan(0);
       }
     }
-    expect(await driverTabs(page), 'the driver took the Tabs of its walk').toBeGreaterThan(0);
-    expect(orders['driver Tab'], 'forward').toEqual(orders['browser Tab']);
-    expect(orders['driver Shift+Tab'], 'back').toEqual(orders['browser Shift+Tab']);
-    // The foreign controls are on the walk, the frame's own controls included.
-    for (const stop of ['input "Raw field"', 'a "Raw link"', 'iframe "Frame" > button "Inside one"', 'iframe "Frame" > button "Inside two"', 'select "Raw choice"']) {
-      expect(orders['driver Tab'], `${stop} is reached`).toContain(stop);
+    for (const key of ['Tab', 'Shift+Tab']) {
+      expect(orders[`driver ${key}`].join('\n'), key).toBe(orders[`browser ${key}`].join('\n'));
+      // The foreign controls are on the walk, the frame's own controls included.
+      for (const stop of ['a "Raw link"', 'iframe "Frame" > button "Inside one"', 'iframe "Frame" > button "Inside two"', 'select "Raw choice"']) {
+        expect(orders[`driver ${key}`], `${stop} is reached by ${key}`).toContain(stop);
+      }
+    }
+    // Which boxes each engine stops at, so the comparison above is known to have met every rule of `scrollersUnder`.
+    const boxes = ['Box with a button', 'Box with a cell', 'Outer box', 'Inner box', 'Box out of Tab'];
+    expect(boxes.filter((box) => orders['browser Tab'].includes(`div "${box}"`))).toEqual(
+      browserName === 'firefox' ? ['Box with a button', 'Box with a cell', 'Outer box', 'Inner box'] : ['Box with a cell', 'Inner box'],
+    );
+  });
+
+  test('into a frame past controls the walk skips: at its first control, wherever a press left it (#2823)', async ({ page, browserName }) => {
+    const inside = (name: string) => page.frameLocator('iframe[title="Skipping frame"]').getByRole('button', { name });
+    for (const [from, key, first] of [
+      ['Before the frame', 'Tab', 'Inside one'],
+      ['After the frame', 'Shift+Tab', 'Inside three'],
+    ] as const) {
+      await open(page, '/focus');
+      await writeSkippingFrame(page);
+      await expect(inside('Inside three')).toBeVisible();
+      await inside('Inside two').click();
+      await page.getByRole('button', { name: from, exact: true }).focus();
+      const control = `iframe "Skipping frame" > button "${first}"`;
+      const landed: string[] = [];
+      while (landed.length < 4 && landed.at(-1) !== control) {
+        await page.keyboard.press(key);
+        landed.push(await focusedStop(page));
+      }
+      // Firefox stops at the box, which scrolls, and at the frame's page. Neither stops at a control the walk skips.
+      const before = browserName === 'firefox' ? [expect.stringMatching(/^div "/), 'iframe "Skipping frame" > (the page)'] : [];
+      expect(landed, `${key} from "${from}"`).toEqual([...before, control]);
     }
   });
 });
+
+test('a frame a stylesheet hides is passed, and so are the controls the walk skips on both sides of it (#2823)', async ({ page, browserName }) => {
+  for (const [from, key, to] of [
+    ['Before the frame', 'Tab', 'After the frame'],
+    ['After the frame', 'Shift+Tab', 'Before the frame'],
+  ] as const) {
+    await open(page, '/focus');
+    await writeSkippingFrame(page);
+    await page.locator('iframe[title="Skipping frame"]').evaluate((frame) => {
+      (frame as HTMLElement).style.display = 'none';
+    });
+    await page.getByRole('button', { name: from, exact: true }).focus();
+    const landed: string[] = [];
+    while (landed.length < 4 && !landed.at(-1)?.endsWith(`"${to}"`)) {
+      await page.keyboard.press(key);
+      landed.push(await focusedStop(page));
+    }
+    // Firefox stops at the two boxes, which scroll. Neither stops at a control the walk skips.
+    const boxes = browserName === 'firefox' ? [expect.stringMatching(/^div "/), expect.stringMatching(/^div "/)] : [];
+    expect(landed, `${key} from "${from}"`).toEqual([...boxes, expect.stringContaining(`"${to}"`)]);
+  }
+});
+
+test('a frame a stylesheet hides does not let Tab out of a closed loop (#2823)', async ({ page }) => {
+  await open(page, '/focus');
+  await page.evaluate(async () => {
+    const { StatelessComponent, Column, Pressable, Text } = (await import('@equantic/runtime')) as Record<string, any>;
+    const { Focus, FocusScope } = (await import('@equantic/runtime/focus-nodes.js' as string)) as Record<string, any>;
+    const button = (name: string) => new Pressable(new Text(name), () => {});
+    class Probe extends StatelessComponent {
+      build() {
+        const inner = new Column(4);
+        for (const child of [button('Loop first'), button('Loop last'), new Focus(button('Loop skipped'), null, false, null, null, true)])
+          inner.add(child);
+        const column = new Column(4);
+        column.add(new FocusScope(inner, null, false, null, 'closedLoop'));
+        column.add(button('Past the loop'));
+        return column;
+      }
+    }
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    new Probe().mount(host);
+    const frame = document.createElement('iframe');
+    frame.srcdoc = '<button>Inside</button>';
+    frame.style.display = 'none';
+    host.querySelector('[data-eq-focus="scope"]')!.append(frame);
+  });
+  const named = (name: string) => page.getByRole('button', { name, exact: true });
+  await named('Loop last').focus();
+  await page.keyboard.press('Tab');
+  await expect(named('Loop first')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(named('Loop last')).toBeFocused();
+});
+
+/** A frame between two controls the walk skips on each side, one of them alone in a box that scrolls, and a button at each end. */
+async function writeSkippingFrame(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const { StatelessComponent, Box, BoxStyle, Column, Pressable, Row, ScrollView, Text } =
+      (await import('@equantic/runtime')) as Record<string, any>;
+    const { Focus } = (await import('@equantic/runtime/focus-nodes.js' as string)) as Record<string, any>;
+    const button = (name: string) => new Pressable(new Text(name), () => {});
+    class Probe extends StatelessComponent {
+      constructor(private readonly drawn: () => unknown[]) {
+        super();
+      }
+      build() {
+        const row = new Row(20);
+        for (const child of this.drawn()) row.add(child);
+        return row;
+      }
+    }
+    // A node that skips traversal: Tab passes the control, and the browser's own would stop at it.
+    const skipped = (name: string) => new Focus(button(name), null, false, null, null, true);
+    // Alone in a box that scrolls: with the control out of Tab's way, Chromium's own Tab would stop at the box.
+    const boxed = (name: string) => {
+      const tall = new Column(0);
+      tall.add(skipped(name));
+      tall.add(new Box(new BoxStyle({ width: 60, height: 300 })));
+      return new Box(new BoxStyle({ width: 160, height: 40 }), new ScrollView(tall));
+    };
+    const part = (drawn: () => unknown[]) => {
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      new Probe(drawn).mount(host);
+    };
+    part(() => [button('Before the frame'), skipped('Skipped before'), boxed('Boxed before')]);
+    const frame = document.createElement('iframe');
+    frame.title = 'Skipping frame';
+    frame.srcdoc = '<button>Inside one</button><button>Inside two</button><button>Inside three</button>';
+    document.body.appendChild(frame);
+    part(() => [boxed('Boxed after'), skipped('Skipped after'), button('After the frame')]);
+  });
+}
+
+/**
+ * What an escape hatch writes and the SDK never lowers, around the app: raw markup with an input and a link before it, a
+ * frame with two controls of its own, a native select, an editable region, a summary and boxes that scroll after it.
+ */
+async function writeRawContent(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const part = (html: string): HTMLElement => {
+      const written = document.createElement('div');
+      written.innerHTML = html;
+      return written;
+    };
+    // A box that scrolls, around `inner`: each engine stops at some of them, and by a rule of its own.
+    const scrolls = (name: string, inner: string, more = '') =>
+      `<div aria-label="${name}"${more} style="width: 120px; height: 40px; overflow: auto">${inner}<p style="height: 300px">tall</p></div>`;
+    document.body.insertBefore(
+      part('<input aria-label="Raw field"><a href="#raw" aria-label="Raw link">raw</a>'),
+      document.body.firstChild,
+    );
+    document.body.appendChild(
+      part(
+        '<iframe title="Frame" srcdoc="<button>Inside one</button><button>Inside two</button>"></iframe>' +
+          '<select aria-label="Raw choice"><option>one</option><option>two</option></select>' +
+          '<div contenteditable="true" aria-label="Raw notes">notes</div>' +
+          '<details><summary>Raw details</summary>more</details>' +
+          scrolls('Box with a button', '<button>In the box</button>') +
+          scrolls('Box with a cell', '<div tabindex="-1">cell</div>') +
+          scrolls('Outer box', scrolls('Inner box', '')) +
+          scrolls('Box out of Tab', '<button>Held in the box</button>', ' tabindex="-1"'),
+      ),
+    );
+  });
+  // The frame's own document, not the about:blank it starts as: its last control is drawn.
+  await expect(page.frameLocator('iframe[title="Frame"]').getByRole('button', { name: 'Inside two' })).toBeVisible();
+}
 
 /** A pressable that may not take the keyboard, around a button that may: the pair is the button, on the web as on Photon. */
 test('a wrapper that takes no keyboard leaves it to the button it holds, by Tab and by a press (#2646)', async ({ page }) => {

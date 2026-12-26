@@ -1,9 +1,10 @@
-import { $eq, $SheetAxisValue } from "../runtime-exports";
+import { $eq, $SheetAxisValue, DateTime } from "../runtime-exports";
 import { CellRef } from "./CellRef";
 import { SheetCellInput } from "./SheetCellInput";
 import { SheetCellSnapshot } from "./SheetCellSnapshot";
 import { SheetEdit } from "./SheetEdit";
 import { SheetRange } from "./SheetRange";
+import { SheetRecalculation } from "./SheetRecalculation";
 import { SheetShift } from "./SheetShift";
 import { SheetSpans } from "./SheetSpans";
 import { SheetStep } from "./SheetStep";
@@ -23,12 +24,13 @@ export class SheetDocument {
         this.columnSpans = null!;
         this.sizeVersion = 0;
         this.version = 0;
-        this.rows = 0;
-        this.cols = 0;
+        this.$rows = 0;
+        this.$cols = 0;
         this._reader = SheetValueReader.default;
+        this.now = () => $eq.time.dateTime.now();
         this._calculator = null;
-        this.rows = Math.max(1, rows);
-        this.cols = Math.max(1, Math.min(cols, 16384));
+        this.rows = rows;
+        this.cols = cols;
         this.rowSpans = new SheetSpans(this, 'rows');
         this.columnSpans = new SheetSpans(this, 'cols');
     }
@@ -44,9 +46,10 @@ export class SheetDocument {
     columnSpans!: SheetSpans;
     sizeVersion!: number;
     version!: number;
-    rows!: number;
-    cols!: number;
+    $rows!: number;
+    $cols!: number;
     _reader!: SheetValueReader;
+    now!: () => DateTime;
     _calculator!: any;
     static defaultRowHeight: number = 28;
     static defaultColWidth: number = 96;
@@ -57,6 +60,22 @@ export class SheetDocument {
 
     get colWidths(): any {
         return this._colWidths;
+    }
+
+    set rows(value: number) {
+        this.$rows = $eq.num.clamp(value, 1, 1048576, 'int32');
+    }
+
+    get rows(): number {
+        return this.$rows;
+    }
+
+    set cols(value: number) {
+        this.$cols = $eq.num.clamp(value, 1, 16384, 'int32');
+    }
+
+    get cols(): number {
+        return this.$cols;
     }
 
     get cells(): any {
@@ -265,25 +284,11 @@ export class SheetDocument {
         this._stepOpen = $eq.collections.dictionary<bigint, boolean>();
         let calculator: any; 
         if (cells.length === 0 || !((calculator = this._calculator) != null)) return;
-        let follows = calculator.dependents(cells);
-        let circular = calculator.circular;
-        let ordered: any = $eq.collections.dictionary<bigint, boolean>();
-        for (const cell of $eq.collections.sequenceWalk(follows)) $eq.mapSet(ordered, cell.key, true);
-        for (const cell of $eq.collections.sequenceWalk(circular)) $eq.mapSet(ordered, cell.key, true);
-        for (const cell of $eq.collections.sequenceWalk(circular)) this.put(cell, SheetValue.fromNumber(0), open.has(cell.key) && $eq.mapGet(open, cell.key));
-        for (const cell of $eq.collections.listWalk(cells)) {
-            if (!$eq.mapGet(open, cell.key) || ordered.has(cell.key)) continue;
-            this.compute(calculator, cell, true);
-        }
-        for (const cell of $eq.collections.sequenceWalk(follows)) this.compute(calculator, cell, open.has(cell.key) && $eq.mapGet(open, cell.key));
+        calculator.recalculate(new SheetRecalculation(this, cells, open));
     }
 
-    compute(calculator: any, cell: CellRef, open: boolean) {
+    hold(cell: CellRef, value: SheetValue, open: boolean) {
         if (this.getCell(cell).length === 0) return;
-        this.put(cell, calculator.evaluate(cell, this), open);
-    }
-
-    put(cell: CellRef, value: SheetValue, open: boolean) {
         if (!open && $eq.equals(value, this.getValue(cell))) return;
         $eq.mapSet(this._values, cell.key, value);
         this.version = this.version + 1 | 0;
@@ -317,6 +322,17 @@ export class SheetDocument {
         return this._cells.has(cell.key);
     }
 
+    hasRoom(axis: $SheetAxisValue, at: number, count: number) {
+        let rows = axis === 'rows';
+        let last = (rows ? 1048576 : 16384) - count | 0;
+        if (at > last) return false;
+        for (const key of this._cells.keys()) {
+            let cell = CellRef.fromKey(key);
+            if ((rows ? cell.row : cell.col) >= last) return false;
+        }
+        return true;
+    }
+
     shift(axis: $SheetAxisValue, at: number, delta: number, followed: SheetEdit | null) {
         let rows = axis === 'rows';
         const step = this.beginStep();
@@ -337,17 +353,13 @@ export class SheetDocument {
                 $eq.collections.listAdd(moved, this.snapshot(cell));
             }
             this.move(removed, moved, rows ? delta : 0, rows ? 0 : delta);
-            if (rows) {
-                SheetDocument.shiftSizes(this._rowHeights, at, delta);
-                this.rows = Math.max(1, this.rows + delta | 0);
-            } else {
-                SheetDocument.shiftSizes(this._colWidths, at, delta);
-                this.cols = Math.max(1, Math.min(this.cols + delta | 0, 16384));
-            }
+            let gone = rows ? SheetDocument.shiftSizes(this._rowHeights, at, delta, 1048576) : SheetDocument.shiftSizes(this._colWidths, at, delta, 16384);
+            if (rows) this.rows = this.rows + delta | 0; else this.cols = this.cols + delta | 0;
             this.sizeVersion = this.sizeVersion + 1 | 0;
             this.version = this.version + 1 | 0;
             if (followed == null) return;
             $eq.collections.addRange(followed.removed, removed);
+            for (const size of gone) $eq.mapSet(followed.removedSizes, size.key, size.value);
             for (const formula of $eq.collections.sequenceWalk(rewritten)) {
                 $eq.collections.listAdd(followed.before, this.snapshot(formula.cell));
                 this.setCell(formula.cell, formula.input);
@@ -380,8 +392,8 @@ export class SheetDocument {
         this.touch(cell, false);
     }
 
-    static shiftSizes(sizes: any, at: number, delta: number) {
-        if (sizes.size === 0) return;
+    static shiftSizes(sizes: any, at: number, delta: number, limit: number) {
+        let gone: any = $eq.collections.dictionary<number, number>();
         let entries: any[] = $eq.collections.listCopy(sizes);
         for (const entry of $eq.collections.listWalk(entries)) {
             if (entry.key < at) continue;
@@ -389,9 +401,19 @@ export class SheetDocument {
         }
         for (const entry of $eq.collections.listWalk(entries)) {
             if (entry.key < at) continue;
-            if (delta < 0 && entry.key < (at - delta | 0)) continue;
-            $eq.mapSet(sizes, entry.key + delta | 0, entry.value);
+            if (entry.key < (at - delta | 0) || (entry.key + delta | 0) >= limit) $eq.mapSet(gone, entry.key, entry.value); else $eq.mapSet(sizes, entry.key + delta | 0, entry.value);
         }
+        return gone;
+    }
+
+    restoreSizes(axis: $SheetAxisValue, sizes: any) {
+        let held = axis === 'rows' ? this._rowHeights : this._colWidths;
+        for (const size of sizes) $eq.mapSet(held, size.key, size.value);
+        this.sizeVersion = this.sizeVersion + 1 | 0;
+    }
+
+    toJSON() {
+        return $eq.json(this);
     }
 
     toString(): string {

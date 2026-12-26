@@ -280,8 +280,9 @@ jobs:
   # run: each group's ref is its own, so the concurrency above never groups it with the run that replaced
   # it, and its macOS jobs waited for the plan's five runners beside the live groups' (#1446: eleven
   # discarded runs on 2026-11-11, and #1378 timed out of the queue twice). Every merge group's run, every
-  # push to main and a run by hand cancel the merge-group runs whose ref the queue deleted, the sweeping
-  # run's own included, last. A group the queue still holds keeps its ref, a group that merged is on main,
+  # push to main and a run by hand cancel the merge-group runs whose ref the queue deleted or whose pull
+  # request is closed (#2715), the sweeping run's own included, last. A group the queue still holds keeps
+  # its ref and its pull request open, a group that merged is on main,
   # and a lookup that fails any other way cancels nothing. On a pull request or a tag only the self-test
   # runs. Not a required check, so nothing in the ruleset names it, and a sweep the API failed marks its
   # step rather than turning main red: housekeeping nothing waits on.
@@ -290,6 +291,7 @@ jobs:
     permissions:
       actions: write
       contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
 
@@ -341,6 +343,11 @@ jobs:
 
       - name: Only a job no runner took runs again
         run: ./scripts/rerun-starved-jobs.sh --self-test
+
+      # A stable major is published only with no open bug that a label does not explain (#2811). The
+      # question is asked on the day of the tag, so its answers are proven here against a stub of gh.
+      - name: A known defect still holds a stable major
+        run: ./scripts/check-known-defects.sh --self-test
 
       # The README's phone pictures are taken on a developer's Mac and never here, so this is where the
       # script's refusals are proven: a picture that cannot be taken says why at once (#1198). Run
@@ -637,6 +644,16 @@ jobs:
       - name: An app builds against a read-only package cache
         shell: bash
         run: ./scripts/check-read-only-package-cache.sh nupkgs
+
+      # The one app the samples build for Android has no .resx, and an app with one never built there (#2762):
+      # what the SDK writes for it went to the folder .NET for Android empties before the compile. So the native
+      # template's app, which has one, is built for Android from these packages, with and without Java to bind.
+      - name: Install the Android workload (the app below is built for Android)
+        run: dotnet workload install android --version "$EQ_WORKLOAD_SET"
+
+      - name: An app with a .resx builds for Android
+        shell: bash
+        run: ./scripts/check-android-app.sh nupkgs
 
       # README.md names a picture by its path in the repository, which GitHub draws on every branch
       # and nuget.org does not draw at all. So a package's readme is written when it packs, with
@@ -1325,6 +1342,13 @@ jobs:
         shell: bash
         run: ./scripts/check-ios-launch.sh
 
+      # The Wallet states its id. The app the native template writes states none, and .NET for iOS stops a build
+      # whose bundle has no identifier (#2798). So that app is built for the iPhone too, against this source tree,
+      # and the id the SDK gave it is read from the bundle. Android's half is check-android-app.sh's.
+      - name: The native template's app builds for the iPhone
+        shell: bash
+        run: ./scripts/check-iphone-app.sh
+
       # The roadmap's bar is an edit on screen in under a second (#900), timed as a developer meets it:
       # each sample under dotnet watch, a component's file changed on disk, the clock stopped when a
       # window or a browser DRAWS the change, each part of the path timed on its own. LAST in the job,
@@ -1490,7 +1514,7 @@ jobs:
   # compiles none of, and its workflow (benchmarks.yml) measures without testing, so this is the one place they
   # run. Among them is the guard that holds benchmarks/REPORT.md and the root README's `eq:bench-summary`
   # section to the report writer's output: a hand edit to either fails here. It runs whenever a change touches
-  # benchmarks/, README.md, global.json or this file (scripts/ci-changes.sh's `benchmarks` switch), and on every
+  # benchmarks/, README.md, global.json, benchmarks.yml or this file (scripts/ci-changes.sh's `benchmarks` switch), and on every
   # push to main and manual run, where the classifier reads no paths. It is not a required check.
   benchmark-harness:
     needs: [changes]
@@ -1508,6 +1532,12 @@ jobs:
       - name: Test the benchmark harness
         shell: bash
         run: dotnet test benchmarks/harness/BenchBoard.Harness.Tests --configuration Release --blame-hang-timeout 15m --blame-hang-dump-type none
+
+      # A full run opens its own pull request (#2314) from a workflow no pull request runs, so what it does is
+      # held here: which run is published, what the commit holds, and that a quick run never opens one.
+      - name: A benchmark run still publishes itself, and only a whole one
+        if: ${{ !cancelled() }}
+        run: ./benchmarks/publish-run.sh --self-test
 
   # What main's next pushes read before they run everything (#2679, the changes job): that a whole run at
   # these packages and this pipeline ended, every job that saves a package cache included. Its name says
@@ -1540,13 +1570,42 @@ jobs:
           path: .main-ran-whole
           key: ${{ needs.changes.outputs.whole }}
 
+  # A release that opens a stable major line goes out with no known defect on what it promises (#2811).
+  # Every open bug holds it, unless a label says why it does not, and any other version passes at once.
+  # A job of its own, which both jobs that publish wait for: GitHub Packages takes a version before
+  # nuget.org does. It waits for nothing itself, so a tag pushed too early is told within a minute. The
+  # version is the one build-packages packs, read from the environment as text.
+  known-defects:
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: No known defect holds a stable major
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EQ_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          case "$GITHUB_REF" in
+            refs/tags/v*) version=${GITHUB_REF#refs/tags/v} ;;
+            *) version=${EQ_VERSION:-$(grep -o '<Version>[^<]*</Version>' Directory.Build.props | sed 's/<[^>]*>//g')} ;;
+          esac
+          ./scripts/check-known-defects.sh "$version"
+
   # GitHub Packages is a convenience feed that holds each release beside nuget.org: a light ubuntu job so
   # the heavy packing job never dies on the upload (exit 137). It runs on a release's tag and by hand,
   # never on a push to main (#2679): a version is published once, so between releases every push was
   # refused all its packages, and the one push that was not, the version's bump, put a release here
   # before its gate had run.
   publish-github:
-    needs: [build-packages, gate-templates, test, test-macos, samples]
+    needs: [build-packages, gate-templates, test, test-macos, samples, known-defects]
     # The cross-OS suite is a GATE, not a report: `needs.test` below. Without it a red Linux or
     # Windows leg sat beside a green packing job and the packages published anyway — coverage that
     # cannot stop anything is a comment with a check's authority.
@@ -1585,6 +1644,7 @@ jobs:
       && needs.test.result == 'success'
       && needs.test-macos.result == 'success'
       && needs.samples.result == 'success'
+      && needs.known-defects.result == 'success'
       && (needs.gate-templates.result == 'success' || !startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     permissions:
@@ -1811,10 +1871,11 @@ jobs:
         run: extensions/vscode/node_modules/.bin/vsce publish --packagePath equantic-ui.vsix --oidc
 
   publish-nuget:
-    needs: gate-templates
+    needs: [gate-templates, known-defects]
     # `refs/tags/v` matches by PREFIX, so any tag beginning with v enters here — the extension's
-    # releases are tagged `ext-v*` for exactly that reason. The gate is named, as the gate names its own.
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.gate-templates.result == 'success' }}
+    # releases are tagged `ext-v*` for exactly that reason. The gate is named, as the gate names its own, and
+    # so is the check of the known defects.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.known-defects.result == 'success' && needs.gate-templates.result == 'success' }}
     # Linux, as `Publish a release` runs the same script (#2184): this job downloads the packages, logs
     # in and pushes, and none of it needs a Mac. On macOS it was one more job, at the very end of every
     # release, that GitHub's arm64 pool could fail to place. nuget.org's policy names the workflow file

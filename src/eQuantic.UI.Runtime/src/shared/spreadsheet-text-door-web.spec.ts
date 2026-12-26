@@ -18,7 +18,7 @@ import { NameBox } from './components/NameBox';
 import { SizeValue } from './value-types';
 import { $eq } from './runtime-exports';
 import { Reconciler } from '../dom/reconciler';
-import { commitFocusTraps, resetFocusTraps } from '../dom/focus-trap';
+import { commitFocus } from '../dom/focus-commit';
 import { installFocusManager, resetFocusManager } from '../dom/focus-manager';
 import { commitShortcuts, resetShortcuts } from '../dom/shortcuts';
 import type { HtmlNode } from '../core/types';
@@ -157,6 +157,35 @@ describe("the spreadsheet's text door", () => {
     on(node)['paste'](paste);
     expect(sheet.entry.document.text).toBe('hello world!\t?');
     expect(sheet.document.getCell(new CellRef(1, 2)), 'no other cell changed').toBe('');
+  });
+
+  it('copies an empty cell as an empty line, and pasting it clears the cell it lands on (#2269)', () => {
+    const { sheet, node } = sheetAtB2();
+    const written: Record<string, string> = { 'text/plain': 'the copy before' };
+    const clipboardData = {
+      setData: (type: string, value: string) => (written[type] = value),
+      getData: (type: string) => written[type],
+    };
+    const send = (type: string) => {
+      const event = new Event(type, { cancelable: true }) as ClipboardEvent;
+      Object.defineProperty(event, 'clipboardData', { value: clipboardData });
+      on(node)[type](event);
+    };
+
+    send('copy');
+    expect(written['text/plain']).toBe('\n');
+
+    sheet.document.setCell(new CellRef(3, 3), 'goes');
+    sheet.selection = new SheetRange(new CellRef(3, 3));
+    send('paste');
+    expect(sheet.document.getCell(new CellRef(3, 3))).toBe('');
+
+    // The whole sheet, whose last row and column hold nothing: the text ends at the last cell that does.
+    sheet.document.setCell(B2, 'x');
+    sheet.selection = new SheetRange(new CellRef(0, 0), new CellRef(49, 7));
+    send('cut');
+    expect(written['text/plain']).toBe('\t\n\tx\n');
+    expect(sheet.document.getCell(B2)).toBe('');
   });
 
   it('leaves the browser its reload key, and takes the Go To chord for a name box', () => {
@@ -329,13 +358,11 @@ describe('a formula written with help, through the door', () => {
 describe('a sheet at either end of a dialog', () => {
   afterEach(() => {
     document.body.innerHTML = '';
-    resetFocusTraps();
     resetFocusManager();
   });
 
   function inDialog(sheetFirst: boolean) {
     document.body.innerHTML = '';
-    resetFocusTraps();
     // The layer's Tab walk is the focus manager's closed-loop scope (#1897): its driver takes the Tab the trap took.
     resetFocusManager();
     installFocusManager();
@@ -353,7 +380,7 @@ describe('a sheet at either end of a dialog', () => {
     else layer.append(button, host);
     document.body.appendChild(layer);
     new Reconciler().reconcile(host, null, surfaceFor(sheet));
-    commitFocusTraps();
+    commitFocus();
     const textarea = host.querySelector('textarea')!;
     textarea.focus();
     return { sheet, textarea, button };

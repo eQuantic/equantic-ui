@@ -36,8 +36,8 @@ public static class DesignSystemTsGenerator
             .Where(face => face is { Name.Length: > 0 } && FaceName.IsWellFormed(face.Name)).ToList();
         var named = written.Count > 0;
         var shipped = written.Any(face => face!.Files.Count > 0);
-        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
-        ts.AppendLine("import type { AppTheme, ShadowSpec } from './value-types';");
+        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}ShadowSpec, SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
+        ts.AppendLine("import type { AppTheme } from './value-types';");
         ts.AppendLine("import type { ColorValue, CurveValue } from './nodes';");
         ts.AppendLine("import { DataPalette, DivergingScale, StatusScale } from './data-palette';");
         ts.AppendLine("import { MotionSpec } from './primitive-values';");
@@ -122,6 +122,9 @@ public static class DesignSystemTsGenerator
             var role = (MotionSpec)field.GetValue(null)!;
             ts.AppendLine($"  {Camel(field.Name)}: new MotionSpec({Num(role.DurationMs)}, Curve.{Camel(CurveName(role.Curve))}),");
         }
+
+        // The exit's rule, `enterMs * 2 / 3` in C#'s int arithmetic: the product wraps and the quotient drops its fraction.
+        if (scale == typeof(Motion)) ts.AppendLine($"  {Camel(nameof(Motion.ExitFor))}: (enterMs: number): number => (Math.imul(enterMs, 2) / 3) | 0,");
 
         ts.AppendLine("} as const;");
     }
@@ -253,8 +256,7 @@ public static class DesignSystemTsGenerator
         {
             var spec = theme.Elevation(level);
             ts.AppendLine(
-                $"  {{ offsetY: {Num(spec.OffsetY)}, blur: {Num(spec.Blur)}, spread: {Num(spec.Spread)}, " +
-                $"color: {Token(spec.Color)} }},");
+                $"  new ShadowSpec({Num(spec.OffsetY)}, {Num(spec.Blur)}, {Num(spec.Spread)}, {Token(spec.Color)}),");
         }
         ts.AppendLine("];");
     }
@@ -341,8 +343,16 @@ public static class DesignSystemTsGenerator
         ts.AppendLine("  },");
         ts.AppendLine("};");
         ts.AppendLine();
-        ts.AppendLine("/** The transpiled shape of `PhotonTheme.Instance` references. */");
-        ts.AppendLine("export const PhotonTheme = { instance: photonTheme };");
+        // A class, as in C#: an app may register it (`AddSingleton<IAppTheme, PhotonTheme>()`), and what the container builds is
+        // written `new PhotonTheme()`. The interface of its name says what one holds, which `Object.assign` tells no type of.
+        ts.AppendLine("export interface PhotonTheme extends AppTheme {}");
+        ts.AppendLine("/** The default theme by its name in C#: `PhotonTheme.Instance`, and `new PhotonTheme()` for another of it. */");
+        ts.AppendLine("export class PhotonTheme {");
+        ts.AppendLine("  static readonly instance: AppTheme = Object.setPrototypeOf(photonTheme, PhotonTheme.prototype);");
+        ts.AppendLine("  constructor() {");
+        ts.AppendLine("    Object.assign(this, photonTheme);");
+        ts.AppendLine("  }");
+        ts.AppendLine("}");
     }
 
     /// <summary>The data palette (C# <c>IAppTheme.Data</c>), emitted from the values the theme holds and

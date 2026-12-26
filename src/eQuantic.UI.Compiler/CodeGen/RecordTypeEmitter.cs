@@ -304,9 +304,7 @@ public class RecordTypeEmitter
     {
         if (!_annotations || value != "null") return "";
         var ts = TsTypeOf(type);
-        return ts == "any" || ts.EndsWith(" | null", StringComparison.Ordinal)
-            ? $": {ts}"
-            : $": {TypeScriptEmitter.OrNull(ts)}";
+        return $": {TypeScriptEmitter.OrNullOf(ts)}";
     }
 
     /// <summary>The type a member's declaration declares: a positional parameter's, a property's or a field's.</summary>
@@ -348,6 +346,7 @@ public class RecordTypeEmitter
         var printedName = type.Identifier.ValueText;
         _startsInitialization = TypeInitializer.HasStaticConstructor(type) ? name : null;
         TwinOwnMembers.RefuseKeptOnTheServer(type, ModelFor(type), _converter);
+        TwinBase.RefuseOneWithNoTwin(type, ModelFor(type), _converter);
         var members = type.ValueMembers(ModelFor(type));
         var (baseName, clause) = BaseInfo(type);
 
@@ -384,7 +383,7 @@ public class RecordTypeEmitter
         // class's constructor comes from, so the two reach, chain and base alike.
         var twin = new TwinConstructor(_converter, _lowering, ModelFor, _annotations, JsLayout.Compact);
         sb.Append(Written(twin.Build(type,
-            members.Select(member => twin.StartOf(member.Store, member.Declaration, member.TsType)).ToList(),
+            members.Select(member => twin.StartOf(member.Store, member.Declaration, member.TsType, hasBase: baseName is not null)).ToList(),
             hasBase: baseName is not null, clause,
             TypeInitializer.HasStaticConstructor(type) ? TypeInitializer.Start(name) : null)));
 
@@ -489,12 +488,16 @@ public class RecordTypeEmitter
             // reload carries a value's twin as its data while it leaves a class's object to its
             // initializer (dev/hot-reload-state.ts).
             sb.Append("static $record = true; ");
-            // A value from the wire is built through its primary constructor where it holds what the wire does not
-            // carry, a private field above all: its initializer may read the parameters, and equality compares it
-            // (hydrate.ts, #590).
-            if (type is RecordDeclarationSyntax { ParameterList.Parameters: { Count: > 0 } primary }
-                && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol held && HoldsAField(held))
-                sb.Append($"static $primary = [{string.Join(", ", primary.Select(parameter => $"'{parameter.Identifier.ValueText.ToCamelCase()}'"))}]; ");
+            // A value from the wire is built through its constructor where it holds what the wire does not carry, a
+            // private field or the store of a property a derived record overrides: its initializer may read the
+            // parameters, and equality compares it (hydrate.ts, #590, #2772, #2902).
+            if (type is RecordDeclarationSyntax revived
+                && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol held && HoldsWhatTheWireLeavesOut(held)
+                && BuiltFromTheWireWith(revived, held) is { } parameters)
+                sb.Append($"static $primary = [{string.Join(", ", parameters.Select(parameter => $"'{parameter.ToCamelCase()}'"))}]; ");
+            if (type is RecordDeclarationSyntax && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol answering
+                && ClassTwin.AnsweredAlone(answering) is { Count: > 0 } answered)
+                sb.Append($"static $stores = {{ {string.Join(", ", answered.Select(property => $"{property.Name.ToCamelCase()}: null"))} }}; ");
             // Each interface typed Equals the type answers, to the method answering it: what a call through the
             // interface, a collection of the type and generic code ask, by the contract.
             if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol equatable
@@ -566,9 +569,12 @@ public class RecordTypeEmitter
             // `$eq.hydrate` rebuilds a payload object on this prototype and coerces by this map.
             if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol symbol
                 && HydrationSpec.Members(symbol, new HashSet<string>(), new HashSet<string>(), _converter.WrittenTwins.Wrote) is { } hydration)
+            {
+                if (HydrationSpec.NamesItself(hydration)) _converter.UsedHelpers.Add(Eq.Import);
                 // A getter, for the reason TypeScriptEmitter's map is one: a static initializer
                 // naming another class runs before an import cycle has defined it.
                 sb.Append($"static get $hydration() {{ return {hydration}; }} ");
+            }
 
             // A member kept in a store (PropertyStore, #591, #615) is written in JSON under its
             // property's name, read through the property, as System.Text.Json writes the property:
@@ -692,6 +698,7 @@ public class RecordTypeEmitter
             foreach (var member in TypeInitializer.Members(type, name, TypeInitializer.Collect(type, ModelFor, TsTypeOf, typeSyntax => DefaultOf(typeSyntax), StaticValue),
                          _converter, _lowering, _annotations, JsLayout.Compact))
                 sb.Append(Written(member));
+        foreach (var member in StaticsAClassHides.HandedOn(type, ModelFor(type), _annotations)) sb.Append(Written(member));
 
         // PROPERTIES with a body — computed, on the instance (`Start => Anchor <= Focus ? … : …`)
         // or static (`static Foo Empty => …`, the factory idiom). A record is a value with
@@ -782,15 +789,44 @@ public class RecordTypeEmitter
         }
     }
 
-    /// <summary>A struct, or a record struct, whose declaration is a record's.</summary>
-    /// <summary>Whether a value of <paramref name="type"/> holds a field, its own or a base record's.</summary>
-    private static bool HoldsAField(INamedTypeSymbol type)
+    /// <summary>
+    /// Whether a value of <paramref name="type"/> holds what the wire, which carries each public property once, says nothing
+    /// of, its own or a base record's: a field, and the compiler's field behind a property that is not public or that a more
+    /// derived record overrides, each of which C#'s equality compares.
+    /// </summary>
+    private static bool HoldsWhatTheWireLeavesOut(INamedTypeSymbol type)
     {
+        var overridden = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         for (var at = type; at is not null && at.Locations.Any(location => location.IsInSource); at = at.BaseType)
-            if (at.GetMembers().OfType<IFieldSymbol>().Any(field => field is { IsStatic: false, IsImplicitlyDeclared: false })) return true;
+        {
+            if (at.GetMembers().OfType<IFieldSymbol>().Any(field => !field.IsStatic && (!field.IsImplicitlyDeclared
+                    || field.AssociatedSymbol is IPropertySymbol property
+                        && (property.DeclaredAccessibility != Accessibility.Public || overridden.Contains(property.OriginalDefinition)))))
+                return true;
+            foreach (var property in at.GetMembers().OfType<IPropertySymbol>())
+                if (property.OverriddenProperty is { } below) overridden.Add(below.OriginalDefinition);
+        }
         return false;
     }
 
+    /// <summary>
+    /// The parameters of the constructor a record from the wire is built through, by name: its primary constructor's, or
+    /// the one <c>System.Text.Json</c> would call, its public one that takes nothing or else its only one. Null for a record
+    /// with several and none that takes nothing, which that serializer refuses, and for a record struct with no primary
+    /// one, which starts at its zero.
+    /// </summary>
+    private static IEnumerable<string>? BuiltFromTheWireWith(RecordDeclarationSyntax type, INamedTypeSymbol symbol)
+    {
+        if (type.ParameterList is { Parameters: { Count: > 0 } primary }) return primary.Select(parameter => parameter.Identifier.ValueText);
+        if (IsStruct(type)) return null;
+        var constructors = symbol.InstanceConstructors
+            .Where(constructor => constructor.DeclaredAccessibility == Accessibility.Public && !IsCopyConstructor(constructor)).ToList();
+        var chosen = constructors.FirstOrDefault(constructor => constructor.Parameters.IsEmpty)
+            ?? (constructors.Count == 1 ? constructors[0] : null);
+        return chosen?.Parameters.Select(parameter => parameter.Name);
+    }
+
+    /// <summary>A struct, or a record struct, whose declaration is a record's.</summary>
     internal static bool IsStruct(TypeDeclarationSyntax type) =>
         type is StructDeclarationSyntax
         || type is RecordDeclarationSyntax record && record.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword);
@@ -1043,13 +1079,20 @@ public class RecordTypeEmitter
         ">" => "opGreaterThan",
         "<=" => "opLessOrEqual",
         ">=" => "opGreaterOrEqual",
+        "&" => "opAnd",
+        "|" => "opOr",
+        "^" => "opXor",
+        "<<" => "opLeftShift",
+        ">>" => "opRightShift",
+        ">>>" => "opUnsignedRightShift",
         _ => null,
     };
 
     /// <summary>A UNARY operator's method, named by what it does so it cannot collide with the
     /// binary operator spelled with the same token (`-m` is opNegate, `a - b` is opSubtract). A step's
     /// (`++`, `--`) is a unary operator too, which every step of its type calls, a local's and an
-    /// indexer's alike: it was written into no twin, and `c++` stepped an object into NaN.</summary>
+    /// indexer's alike: it was written into no twin, and `c++` stepped an object into NaN. `true` and `false`, which
+    /// a condition and `&amp;&amp;` and `||` over the type call, are too (#2898).</summary>
     internal static string? UnaryOperatorMethodName(string token) => token switch
     {
         "-" => "opNegate",
@@ -1058,6 +1101,8 @@ public class RecordTypeEmitter
         "~" => "opComplement",
         "++" => "opIncrement",
         "--" => "opDecrement",
+        "true" => "opTrue",
+        "false" => "opFalse",
         _ => null,
     };
 

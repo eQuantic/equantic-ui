@@ -417,9 +417,9 @@ export class CodeEditorController {
         if (top == null && left == null) return;
         this._scrollVersion = this._scrollVersion + 1 | 0;
         let down: any; 
-        if ((down = top) != null) this.verticalScroll = new ScrollRequest(this._scrollVersion, { offset: down });
+        if ((down = top) != null) this.verticalScroll = $eq.withPatch(new ScrollRequest(this._scrollVersion), { offset: down });
         let across: any; 
-        if ((across = left) != null) this.horizontalScroll = new ScrollRequest(this._scrollVersion, { offset: across });
+        if ((across = left) != null) this.horizontalScroll = $eq.withPatch(new ScrollRequest(this._scrollVersion), { offset: across });
         this.scrollRequested?.();
     }
 
@@ -630,12 +630,12 @@ export class CodeEditorController {
         return column < 0 ? null : new CodePosition(line, column);
     }
 
-    handleKey(key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any) {
+    handleKey(key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any, unmodified: string | null = null) {
         if (!CodeKeymap.isModifierKey(key)) {
             this.definitions.clearLink();
             if (this.goTo.unsay() && key === 'Escape' && modifiers === 0) return true;
         }
-        return this.goTo.isOpen ? this.goTo.key(key, modifiers) : CodeKeymap.handle(this, key, modifiers, convention, clipboard);
+        return this.goTo.isOpen ? this.goTo.key(key, modifiers) : CodeKeymap.handle(this, key, modifiers, convention, clipboard, unmodified);
     }
 
     claimsEscape(convention: $KeyboardConventionValue) {
@@ -1741,7 +1741,7 @@ export class CodeEditorController {
         return this.insertCopies(snippet, (selection) => selection);
     }
 
-    insertSnippetAround(snippet: CodeSnippet, before: number, after: number) {
+    insertSnippetAround(snippet: CodeSnippet, before: number, after: number): boolean {
         return this.insertCopies(snippet, (selection) => this.aroundCaret(selection.focus, before, after));
     }
 
@@ -1750,7 +1750,7 @@ export class CodeEditorController {
         return new CodeRange($eq.withPatch(caret, { column: Math.max(0, caret.column - before | 0) }), $eq.withPatch(caret, { column: Math.min(line.length, caret.column + after | 0) }));
     }
 
-    insertCopies(snippet: CodeSnippet, at: (value: CodeRange) => CodeRange) {
+    insertCopies(snippet: CodeSnippet, at: (value: CodeRange) => CodeRange): boolean {
         if (this.readOnly) return false;
         let ranges: any = $eq.collections.dictionary<CodeRange, CodeRange>(null, true);
         let planned: any = $eq.collections.dictionary<CodeRange, CodeSnippetExpansion>(null, true);

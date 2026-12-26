@@ -35,13 +35,19 @@ var n`) SHALL be one for the whole loop too, declared before the code that assig
 
 ### Requirement: A delegate value is called as the value its expression gives
 
-A delegate invoked through any expression but a name or a member (`fs[0]()`, `Make()()`) SHALL call
-the value the expression gives.
+A delegate invoked through any expression but a bare name (`fs[0]()`, `Make()()`, `box.Done()`, `pair.Item1()`) SHALL call
+the value the expression gives. One a member holds SHALL be read as that member is, a tuple's item included, by its name
+and by `ItemN`.
 
 #### Scenario: A delegate from a list
 
 - **WHEN** browser-side code calls `ops[1](ops[0](3))` over a local array of two lambdas
 - **THEN** it answers what .NET answers
+
+#### Scenario: A delegate in a tuple's item
+
+- **WHEN** browser-side code calls `t.F(4)` and `t.Item1(4)` over `(Func<int, int> F, int N) t`
+- **THEN** both answer what .NET answers, where the call was `t.f(4)` over an array and threw
 
 ### Requirement: A new object is a value of its own
 
@@ -117,7 +123,8 @@ in order, up to its end or its `yield break`. The body SHALL run when it is call
 lambda or a local function inside it yields or returns SHALL be that function's, and the outer body SHALL go on filling
 its own sequence after it. A variable of the app's own SHALL keep its value whatever it is named: a parameter of the
 function, read or not, one it captures, and the variable of a loop, whether or not the loop converts its element. A body
-whose loop never ends SHALL be refused with EQ2005, whatever declares it.
+that yields in a loop with no condition, or with the literal `true` for one, and nothing that leaves it SHALL be refused
+with EQ2005, whatever declares it.
 
 #### Scenario: A local function that yields
 
@@ -144,7 +151,7 @@ whose loop never ends SHALL be refused with EQ2005, whatever declares it.
   and `string.Join(",", new Pair(1, 2) * 2)` runs
 - **THEN** it answers `1,2,1,2`, as .NET does
 
-#### Scenario: A variable that has the buffer's name
+#### Scenario: A variable named `_seq`
 
 - **WHEN** `IEnumerable<int> Parts(int _seq) { yield return 1; yield return _seq; }` is read as `string.Join(",", Parts(7))`
 - **THEN** it answers `1,7`, as .NET does
