@@ -1,4 +1,4 @@
-import { $eq, $VariantValue, Adjustable, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Draggable, Flexible, Motion, Pressable, RangeValue, Row, SelectionControlsTheme, SizeValue, StatelessComponent, TransitionSpec } from "../runtime-exports";
+import { $eq, $VariantValue, Adjustable, Border, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Draggable, Flexible, Motion, Pressable, RangeValue, Row, SelectionControlsTheme, SizeValue, StatelessComponent, TransitionSpec } from "../runtime-exports";
 
 export class Slider extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Slider';
@@ -45,7 +45,7 @@ export class Slider extends StatelessComponent {
         let slot = SelectionControlsTheme.merge(theme.selectionControls, this.style);
         let thumbSize = slot?.sliderThumbSize ?? Slider.thumbSize;
         let trackHeight = slot?.sliderTrackHeight ?? Slider.trackHeight;
-        let thumb = new Box(new BoxStyle({ width: thumbSize, height: thumbSize, background: slot?.thumbFill ?? theme.surface, cornerRadius: new CornerRadii(theme.shape('full')), borderWidth: slot?.sliderThumbBorder ?? Slider.thumbBorder, borderColor: slot?.sliderThumbBorderColor ?? theme.border, elevation: slot?.sliderThumbElevation ?? 2, transition: TransitionSpec.of(1, Motion.press) }));
+        let thumb = new Box(new BoxStyle({ width: thumbSize, height: thumbSize, background: slot?.thumbFill ?? theme.surface, cornerRadius: new CornerRadii(theme.shape('full')), border: new Border(slot?.sliderThumbBorder ?? Slider.thumbBorder, slot?.sliderThumbBorderColor ?? theme.border), elevation: slot?.sliderThumbElevation ?? 2, transition: TransitionSpec.of(1, Motion.press) }));
         let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'center' });
         row.add(new Flexible(Slider.trackHalf(fill, trackHeight, true, !this.disabled, () => this.onChanged?.(Math.max(this.min, Math.fround(this.value - step)))), Slider.weight(fraction)));
         row.add(thumb);

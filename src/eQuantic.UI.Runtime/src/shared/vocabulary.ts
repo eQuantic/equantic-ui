@@ -63,14 +63,15 @@ import { floatText } from './css-values';
 import { initialize, type Settled } from '../utils/initializer';
 import { listAdd, listWalk } from '../utils/list-version';
 import { lowerVisualNode } from './lowering';
+import { requireCollapsedShape } from './lowering/borders';
 import { ambientLoweringContext, registerDirectionalityNode, registerThemeNode } from './photon-context';
 import {
   artworkAspect,
+  Border,
   ColorToken,
   Color,
   CornerRadii,
   EdgeInsets,
-  NO_COLOR,
   Point,
   ScrollRequest,
   ShadowSpec,
@@ -86,7 +87,7 @@ import { hashesByValue } from '../utils/hash';
 import { hydrate, type HydrationSpec } from '../utils/hydrate';
 import { twinJson } from '../utils/twin-json';
 
-export { ShadowSpec, StyleChannels } from './value-types';
+export { Border, BorderSide, ShadowSpec, StyleChannels } from './value-types';
 
 /** Base of every abstract node: the wire discriminator + self-lowering into the web pipeline. */
 /**
@@ -172,8 +173,8 @@ export class StyleDiff implements Settled {
   background?: Brush | null;
   /** The foreground while active (C# `StyleDiff.Foreground`, #614). */
   foreground?: StyleDiffValue['foreground'];
-  borderColor?: StyleDiffValue['borderColor'];
-  borderWidth?: StyleDiffValue['borderWidth'];
+  /** The border while active, replacing the box's (C# `StyleDiff.Border`, #712). */
+  border?: Border | null;
   elevation?: StyleDiffValue['elevation'];
   opacity?: StyleDiffValue['opacity'];
   backdropBlur?: StyleDiffValue['backdropBlur'];
@@ -302,10 +303,8 @@ export class BoxStyle implements Settled {
   /** What the text and icons inside that name no role, line limit, alignment or size take (C# `BoxStyle.Content`, #1577). */
   content?: ContentStyle | null;
   cornerRadius: CornerRadii = new CornerRadii();
-  borderWidth = 0;
-  borderColor: ColorTokenValue = NO_COLOR;
-  /** Every edge (C# `BorderSides.All` = 15) — so nothing written before this changes. */
-  borderSides = 15;
+  /** The box's border (C# `BoxStyle.Border`, #712). */
+  border: Border = new Border();
   elevation = 0;
   clip = false;
   /** Spec S1 group opacity (null = opaque). */
@@ -337,7 +336,12 @@ export class BoxStyle implements Settled {
     if (config) initialize(this, config);
   }
 
-  $settle(): void {
+  /** C# `BoxStyle.RequireCollapsedBorder`: a collapsed border of another shape than the box's own is refused. */
+  requireCollapsedBorder(): void {
+    if (this.collapsed?.border != null) requireCollapsedShape(this.border, this.collapsed.border);
+  }
+
+  $settle(set?: object): void {
     // A number arrives raw: C#'s float to SizeValue conversion passes through, and the twin makes it the size C#
     // made (SizeSeamsTests holds every member a number reaches this way, #2418).
     this.width = SizeValue.from(this.width);
@@ -355,12 +359,8 @@ export class BoxStyle implements Settled {
         'Background',
       );
     }
-    if (this.collapsed?.borderWidth != null) {
-      throw invalidArgument(
-        "A collapsed look cannot set BorderWidth: a border's width moves layout, and a collapse moves only paint.",
-        'Collapsed',
-      );
-    }
+    // A collapsed border blends colours alone, so whichever of the two is written second is checked against the other.
+    if (!this.border.isNone || (set != null && 'border' in set && !('collapsed' in set))) this.requireCollapsedBorder();
     if (this.collapsed?.width != null || this.collapsed?.height != null) {
       throw exception(
         'System.ArgumentException',
@@ -590,9 +590,6 @@ export class SafeArea extends VisualNode {
 export class Pinned extends VisualNode implements Settled {
   /** C# `Pinned.ScrolledThreshold`: how far, in dp, a header's surface scrolls before its scrolled style applies. */
   static readonly scrolledThreshold = 8;
-  /** C# `Pinned.ScrolledBase`: what the scrolled style is laid over, the hairline along the bottom edge
-   * (BorderSides.Bottom = 4). */
-  static readonly scrolledBase = new BoxStyle({ borderSides: 4 });
   readonly nodeKind = 'pinned';
   float = false;
   /** C# `Pinned.CollapseExtent`: how much of the header scrolls away before it pins (dp). */
@@ -2940,10 +2937,16 @@ export class VectorShape implements Settled {
     // on both targets.
     const diff = this.hover;
     const hoverFill = Brush.from(diff?.background);
+    const border = diff?.border;
+    if (border != null && !(border.isUniform && border.start.line === 'solid' && border.align === 'inside' && !border.overlay))
+      throw invalidArgument(
+        "A shape's hover strokes its path with one solid line: its Border has four sides alike, solid, with no "
+          + 'alignment and no overlay.',
+        'Border');
     if (diff && (diff.elevation != null || (hoverFill != null && hoverFill.brushKind !== 'solid') || diff.backdropBlur != null
       || diff.transform != null || diff.shadows != null))
       throw invalidArgument(
-        "A shape's hover can change its fill (Background, one colour), its stroke (BorderColor, BorderWidth) "
+        "A shape's hover can change its fill (Background, one colour), its stroke (Border) "
           + 'and its opacity, and nothing else: a path has no elevation, gradient fill, backdrop, '
           + 'transform or shadow list.',
         'Hover');

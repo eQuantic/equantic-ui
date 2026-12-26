@@ -51,8 +51,7 @@ public class StateShapeNativeTests
         Height = 40,
         CornerRadius = new CornerRadii(999),
         Background = Surface,
-        BorderColor = Line,
-        BorderWidth = 1,
+        Border = new Border(1, Line),
         Elevation = 1,
         Transition = transition,
         Pressed = pressed ?? new StyleDiff { CornerRadius = new CornerRadii(8) },
@@ -90,7 +89,7 @@ public class StateShapeNativeTests
         var stated = Frame(Control(new Box(new BoxStyle
         {
             Width = 80, Height = 40, CornerRadius = new CornerRadii(8), Background = Surface,
-            BorderColor = Line, BorderWidth = 1, Elevation = 1,
+            Border = new Border(1, Line), Elevation = 1,
         })));
 
         Fill(pressed, Surface).Shape.Radii.Should().Be(new CornerRadii(8));

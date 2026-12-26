@@ -11,10 +11,11 @@ import { Boxed } from '../utils/box';
 import { exception } from '../utils/exceptions';
 import { heldType } from '../utils/unboxing';
 import type { Settled } from '../utils/initializer';
+import { FourSides, sameSide } from './border-sides';
 import { invalidArgument, refused, refusedSingle, singleText, throwIfNull } from '../utils/guards';
 import type { SpaceStepValue } from './enums.generated';
 import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
-import type { TypeScalingKindValue } from './enums.generated';
+import type { BorderLineValue, TypeScalingKindValue } from './enums.generated';
 import type { DataPalette } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
 import type {
@@ -1505,6 +1506,77 @@ export class VariantColors {
    * a sixth slot — mirrors C# `VariantColors.Hover`. */
   get hover(): ColorToken {
     return this.base.midpointWith(this.pressed);
+  }
+}
+
+/** One side of a border (#712): the C# `BorderSide` record struct. */
+export class BorderSide implements Settled {
+  constructor(
+    readonly width = 0,
+    readonly color: ColorToken = NO_COLOR,
+    readonly line: BorderLineValue = 'solid',
+  ) {
+    this.$settle();
+  }
+
+  /** C# `default(BorderSide)`. */
+  static readonly $zero = (): BorderSide => new BorderSide();
+
+  /** C# `BorderSide.Width`'s init accessor: zero or more. */
+  $settle(): void {
+    if (!Number.isFinite(this.width) || this.width < 0) {
+      throw refusedSingle('Width', this.width, "A border's width is zero or more.");
+    }
+  }
+
+  /** Whether it has no width, so there is nothing to draw. */
+  get isNone(): boolean {
+    return this.width === 0;
+  }
+
+  /** C#'s record equality. */
+  equals(other: unknown): boolean {
+    return sameSide(this, other);
+  }
+}
+
+/**
+ * A box's border as its author states it (#712): the C# `Border` record struct, four sides, start, top, end and bottom,
+ * where it sits against the box's edge and whether it is drawn over the box.
+ */
+export class Border extends FourSides<BorderSide, ColorToken> {
+  static readonly $side = BorderSide;
+
+  /** C# `default(Border)`. */
+  static readonly $zero = (): Border => new Border();
+
+  /** C# `Border.Only(sides, width, color, line)`: `sides` alone, a number of the `BorderSides` flags. */
+  static only(sides: number, width: number, color: ColorToken, line: BorderLineValue = 'solid'): Border {
+    const side = width === 0 ? new BorderSide() : new BorderSide(width, color, line);
+    const none = new BorderSide();
+    // BorderSides: Top 1, End 2, Bottom 4, Start 8.
+    return new Border(
+      (sides & 8) !== 0 ? side : none,
+      (sides & 1) !== 0 ? side : none,
+      (sides & 2) !== 0 ? side : none,
+      (sides & 4) !== 0 ? side : none,
+    );
+  }
+
+  /** C# `Room`: the part of each side inside the box's edge, which the box keeps out of its content. */
+  get room(): EdgeInsets {
+    const inside = this.overlay ? 0 : this.align === 'center' ? 0.5 : this.align === 'outside' ? 0 : 1;
+    return new EdgeInsets(
+      Math.fround(this.start.width * inside),
+      Math.fround(this.top.width * inside),
+      Math.fround(this.end.width * inside),
+      Math.fround(this.bottom.width * inside),
+    );
+  }
+
+  /** C# `WithColor`: the same border in `color`, a side of no width left none. */
+  withColor(color: ColorToken): Border {
+    return this.mapped(Border, (side) => (side.isNone ? side : new BorderSide(side.width, color, side.line)));
   }
 }
 

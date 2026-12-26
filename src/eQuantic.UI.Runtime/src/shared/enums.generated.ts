@@ -30,6 +30,10 @@ export type AppLifecycleStateValue = 'detached' | 'resumed' | 'inactive' | 'hidd
 export type BiometricResultValue =
   'succeeded' | 'failed' | 'cancelled' | 'fallbackRequested' | 'notEnrolled' | 'unavailable';
 
+export type BorderAlignValue = 'inside' | 'center' | 'outside';
+
+export type BorderLineValue = 'solid' | 'dashed' | 'dotted';
+
 export type BoxAreaValue = 'border' | 'padding' | 'content';
 
 export type BrushKindValue =
@@ -309,6 +313,8 @@ export type {
     AppIconUseValue as $AppIconUseValue,
     AppLifecycleStateValue as $AppLifecycleStateValue,
     BiometricResultValue as $BiometricResultValue,
+    BorderAlignValue as $BorderAlignValue,
+    BorderLineValue as $BorderLineValue,
     BoxAreaValue as $BoxAreaValue,
     BrushKindValue as $BrushKindValue,
     CodeCommandValue as $CodeCommandValue,

@@ -59,8 +59,7 @@ public sealed class StatusBar : SheetView
             Height = SizeValue.Fixed(type.LineHeight + padding.Top + padding.Bottom + 2),
             Padding = padding,
             Background = palette.HeaderBackground,
-            BorderColor = palette.Gridline,
-            BorderWidth = 1f,
+            Border = new Border(1f, palette.Gridline),
         }, line);
     }
 

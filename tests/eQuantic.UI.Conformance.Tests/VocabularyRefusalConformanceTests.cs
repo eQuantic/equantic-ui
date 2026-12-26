@@ -112,7 +112,15 @@ public class VocabularyRefusalConformanceTests
     [InlineData("DataPalette.Default.SeriesColor(8)")]
     [InlineData("DataPalette.Default.SeriesColor(-1)")]
     // ---- a box's look ----
-    [InlineData("new BoxStyle { Collapsed = new StyleDiff { BorderWidth = 1 } }")]
+    [InlineData("new BoxStyle { Border = new Border(1, default), Collapsed = new StyleDiff { Border = new Border(2, default) } }")]
+    // ---- a border (#712) ----
+    [InlineData("new Border(-1, default)")]
+    [InlineData("new BorderSide(float.NaN, default)")]
+    [InlineData("new ThemeBorderSide(-1, ColorRole.Border)")]
+    [InlineData("new Border(default, new BorderSide(1, default), default, default) { Align = BorderAlign.Center }")]
+    [InlineData("new Border(default, new BorderSide(1, default), default, default) { Overlay = true }")]
+    [InlineData("new ThemeBorder(default, new ThemeBorderSide(1, ColorRole.Border), default, default) { Overlay = true }")]
+    [InlineData("new VectorShape(\"M0 0\", VectorPaint.Inherit) { Hover = new StyleDiff { Border = new Border(1, default, BorderLine.Dashed) } }")]
     [InlineData("new Pinned(new Text(\"a\")) { CollapseExtent = -0.5f }")]
     [InlineData("new Image(\"a.png\", 10, 10, focalPoint: new Point(1.5f, 0.25f))")]
     [InlineData("new Image(\"a.png\", 10, 10, zoom: 0.5f)")]

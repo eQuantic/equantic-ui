@@ -91,8 +91,7 @@ public sealed class WalletApp : StatefulComponent
             Height = 44,
             Background = theme.Surface,
             CornerRadius = new CornerRadii(Radius.Md),
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
         }, new Icon(Icons.Notifications, IconSize.Md, theme.TextPrimary).Centered()));
 
         var filters = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
@@ -214,8 +213,7 @@ public sealed class WalletApp : StatefulComponent
             Width = SizeValue.Fill,
             Background = theme.Surface,
             CornerRadius = new CornerRadii(Radius.Lg),
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
             Clip = true,
         }, column);
     }
@@ -289,8 +287,7 @@ public sealed class WalletApp : StatefulComponent
         {
             Width = SizeValue.Fill,
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
         }, new SafeArea(bar, SafeEdges.Bottom));
     }
 
@@ -483,8 +480,7 @@ public sealed class WalletApp : StatefulComponent
             Width = SizeValue.Fill,
             Background = theme.Surface,
             CornerRadius = new CornerRadii(Radius.Lg),
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
             Clip = true,
         }, child);
 

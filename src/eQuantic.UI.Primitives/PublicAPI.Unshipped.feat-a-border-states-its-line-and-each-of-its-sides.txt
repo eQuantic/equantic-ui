@@ -1,0 +1,114 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.BoxStyle.BorderColor.get -> eQuantic.UI.Primitives.ColorToken
+*REMOVED*eQuantic.UI.Primitives.BoxStyle.BorderColor.init -> void
+*REMOVED*eQuantic.UI.Primitives.BoxStyle.BorderSides.get -> eQuantic.UI.Primitives.BorderSides
+*REMOVED*eQuantic.UI.Primitives.BoxStyle.BorderSides.init -> void
+*REMOVED*eQuantic.UI.Primitives.BoxStyle.BorderWidth.get -> float
+*REMOVED*eQuantic.UI.Primitives.BoxStyle.BorderWidth.init -> void
+*REMOVED*eQuantic.UI.Primitives.StyleDiff.BorderColor.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.StyleDiff.BorderColor.init -> void
+*REMOVED*eQuantic.UI.Primitives.StyleDiff.BorderWidth.get -> float?
+*REMOVED*eQuantic.UI.Primitives.StyleDiff.BorderWidth.init -> void
+*REMOVED*static eQuantic.UI.Primitives.Pinned.ScrolledBase.get -> eQuantic.UI.Primitives.BoxStyle
+eQuantic.UI.Primitives.Border.Overlay.get -> bool
+eQuantic.UI.Primitives.Border.Overlay.init -> void
+eQuantic.UI.Primitives.Border.IsUniform.get -> bool
+eQuantic.UI.Primitives.Border.IsNone.get -> bool
+eQuantic.UI.Primitives.Border.Room.get -> eQuantic.UI.Primitives.EdgeInsets
+eQuantic.UI.Primitives.Border.WithColor(eQuantic.UI.Primitives.ColorToken color) -> eQuantic.UI.Primitives.Border
+eQuantic.UI.Primitives.Border.Deconstruct(out eQuantic.UI.Primitives.BorderSide start, out eQuantic.UI.Primitives.BorderSide top, out eQuantic.UI.Primitives.BorderSide end, out eQuantic.UI.Primitives.BorderSide bottom) -> void
+eQuantic.UI.Primitives.Border
+eQuantic.UI.Primitives.Border.Border() -> void
+eQuantic.UI.Primitives.Border.Equals(eQuantic.UI.Primitives.Border other) -> bool
+override eQuantic.UI.Primitives.Border.GetHashCode() -> int
+static eQuantic.UI.Primitives.Border.operator !=(eQuantic.UI.Primitives.Border left, eQuantic.UI.Primitives.Border right) -> bool
+static eQuantic.UI.Primitives.Border.operator ==(eQuantic.UI.Primitives.Border left, eQuantic.UI.Primitives.Border right) -> bool
+~override eQuantic.UI.Primitives.Border.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.Border.ToString() -> string
+eQuantic.UI.Primitives.Border.Border(float width, eQuantic.UI.Primitives.ColorToken color) -> void
+eQuantic.UI.Primitives.Border.Border(float width, eQuantic.UI.Primitives.ColorToken color, eQuantic.UI.Primitives.BorderLine line) -> void
+eQuantic.UI.Primitives.Border.Border(eQuantic.UI.Primitives.BorderSide start, eQuantic.UI.Primitives.BorderSide top, eQuantic.UI.Primitives.BorderSide end, eQuantic.UI.Primitives.BorderSide bottom) -> void
+static eQuantic.UI.Primitives.Border.Only(eQuantic.UI.Primitives.BorderSides sides, float width, eQuantic.UI.Primitives.ColorToken color, eQuantic.UI.Primitives.BorderLine line = eQuantic.UI.Primitives.BorderLine.Solid) -> eQuantic.UI.Primitives.Border
+eQuantic.UI.Primitives.Border.Start.get -> eQuantic.UI.Primitives.BorderSide
+eQuantic.UI.Primitives.Border.Top.get -> eQuantic.UI.Primitives.BorderSide
+eQuantic.UI.Primitives.Border.End.get -> eQuantic.UI.Primitives.BorderSide
+eQuantic.UI.Primitives.Border.Bottom.get -> eQuantic.UI.Primitives.BorderSide
+eQuantic.UI.Primitives.Border.Align.get -> eQuantic.UI.Primitives.BorderAlign
+eQuantic.UI.Primitives.Border.Align.init -> void
+eQuantic.UI.Primitives.BorderAlign.Inside = 0 -> eQuantic.UI.Primitives.BorderAlign
+eQuantic.UI.Primitives.BorderAlign.Center = 1 -> eQuantic.UI.Primitives.BorderAlign
+eQuantic.UI.Primitives.BorderAlign.Outside = 2 -> eQuantic.UI.Primitives.BorderAlign
+eQuantic.UI.Primitives.BorderAlign
+eQuantic.UI.Primitives.BorderLine
+eQuantic.UI.Primitives.BorderLine.Solid = 0 -> eQuantic.UI.Primitives.BorderLine
+eQuantic.UI.Primitives.BorderLine.Dashed = 1 -> eQuantic.UI.Primitives.BorderLine
+eQuantic.UI.Primitives.BorderLine.Dotted = 2 -> eQuantic.UI.Primitives.BorderLine
+eQuantic.UI.Primitives.BorderSide
+eQuantic.UI.Primitives.BorderSide.BorderSide() -> void
+eQuantic.UI.Primitives.BorderSide.BorderSide(float Width, eQuantic.UI.Primitives.ColorToken Color, eQuantic.UI.Primitives.BorderLine Line = eQuantic.UI.Primitives.BorderLine.Solid) -> void
+eQuantic.UI.Primitives.BorderSide.Deconstruct(out float Width, out eQuantic.UI.Primitives.ColorToken Color, out eQuantic.UI.Primitives.BorderLine Line) -> void
+eQuantic.UI.Primitives.BorderSide.Equals(eQuantic.UI.Primitives.BorderSide other) -> bool
+override eQuantic.UI.Primitives.BorderSide.GetHashCode() -> int
+static eQuantic.UI.Primitives.BorderSide.operator !=(eQuantic.UI.Primitives.BorderSide left, eQuantic.UI.Primitives.BorderSide right) -> bool
+static eQuantic.UI.Primitives.BorderSide.operator ==(eQuantic.UI.Primitives.BorderSide left, eQuantic.UI.Primitives.BorderSide right) -> bool
+~override eQuantic.UI.Primitives.BorderSide.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.BorderSide.ToString() -> string
+eQuantic.UI.Primitives.BorderSide.Color.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Primitives.BorderSide.Color.init -> void
+eQuantic.UI.Primitives.BorderSide.Line.get -> eQuantic.UI.Primitives.BorderLine
+eQuantic.UI.Primitives.BorderSide.Line.init -> void
+eQuantic.UI.Primitives.BorderSide.Width.get -> float
+eQuantic.UI.Primitives.BorderSide.Width.init -> void
+eQuantic.UI.Primitives.BorderSide.IsNone.get -> bool
+eQuantic.UI.Primitives.BoxStyle.RequireCollapsedBorder() -> void
+eQuantic.UI.Primitives.BoxStyle.Border.get -> eQuantic.UI.Primitives.Border
+eQuantic.UI.Primitives.BoxStyle.Border.init -> void
+eQuantic.UI.Primitives.StyleDiff.Border.get -> eQuantic.UI.Primitives.Border?
+eQuantic.UI.Primitives.StyleDiff.Border.init -> void
+eQuantic.UI.Primitives.PartDiff.Border.get -> eQuantic.UI.Primitives.ThemeBorder?
+eQuantic.UI.Primitives.PartDiff.Border.init -> void
+eQuantic.UI.Primitives.PartStyle.Border.get -> eQuantic.UI.Primitives.ThemeBorder?
+eQuantic.UI.Primitives.PartStyle.Border.init -> void
+eQuantic.UI.Primitives.ThemeBorder.Resolve(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary) -> eQuantic.UI.Primitives.Border
+eQuantic.UI.Primitives.ThemeBorder
+eQuantic.UI.Primitives.ThemeBorder.Equals(eQuantic.UI.Primitives.ThemeBorder other) -> bool
+eQuantic.UI.Primitives.ThemeBorder.ThemeBorder() -> void
+override eQuantic.UI.Primitives.ThemeBorder.GetHashCode() -> int
+static eQuantic.UI.Primitives.ThemeBorder.operator !=(eQuantic.UI.Primitives.ThemeBorder left, eQuantic.UI.Primitives.ThemeBorder right) -> bool
+static eQuantic.UI.Primitives.ThemeBorder.operator ==(eQuantic.UI.Primitives.ThemeBorder left, eQuantic.UI.Primitives.ThemeBorder right) -> bool
+~override eQuantic.UI.Primitives.ThemeBorder.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.ThemeBorder.ToString() -> string
+eQuantic.UI.Primitives.ThemeBorder.ThemeBorder(float width, eQuantic.UI.Primitives.ThemeColor color) -> void
+eQuantic.UI.Primitives.ThemeBorder.ThemeBorder(float width, eQuantic.UI.Primitives.ThemeColor color, eQuantic.UI.Primitives.BorderLine line) -> void
+eQuantic.UI.Primitives.ThemeBorder.ThemeBorder(eQuantic.UI.Primitives.ThemeBorderSide start, eQuantic.UI.Primitives.ThemeBorderSide top, eQuantic.UI.Primitives.ThemeBorderSide end, eQuantic.UI.Primitives.ThemeBorderSide bottom) -> void
+eQuantic.UI.Primitives.ThemeBorder.Start.get -> eQuantic.UI.Primitives.ThemeBorderSide
+eQuantic.UI.Primitives.ThemeBorder.Top.get -> eQuantic.UI.Primitives.ThemeBorderSide
+eQuantic.UI.Primitives.ThemeBorder.End.get -> eQuantic.UI.Primitives.ThemeBorderSide
+eQuantic.UI.Primitives.ThemeBorder.Bottom.get -> eQuantic.UI.Primitives.ThemeBorderSide
+eQuantic.UI.Primitives.ThemeBorder.Align.get -> eQuantic.UI.Primitives.BorderAlign
+eQuantic.UI.Primitives.ThemeBorder.Align.init -> void
+eQuantic.UI.Primitives.ThemeBorder.Overlay.get -> bool
+eQuantic.UI.Primitives.ThemeBorder.Overlay.init -> void
+eQuantic.UI.Primitives.ThemeBorder.IsUniform.get -> bool
+eQuantic.UI.Primitives.ThemeBorder.IsNone.get -> bool
+static eQuantic.UI.Primitives.ThemeBorder.implicit operator eQuantic.UI.Primitives.ThemeBorder(eQuantic.UI.Primitives.Border border) -> eQuantic.UI.Primitives.ThemeBorder
+eQuantic.UI.Primitives.ThemeBorderSide
+eQuantic.UI.Primitives.ThemeBorderSide.Deconstruct(out float Width, out eQuantic.UI.Primitives.ThemeColor Color, out eQuantic.UI.Primitives.BorderLine Line) -> void
+eQuantic.UI.Primitives.ThemeBorderSide.Equals(eQuantic.UI.Primitives.ThemeBorderSide other) -> bool
+eQuantic.UI.Primitives.ThemeBorderSide.ThemeBorderSide() -> void
+eQuantic.UI.Primitives.ThemeBorderSide.ThemeBorderSide(float Width, eQuantic.UI.Primitives.ThemeColor Color, eQuantic.UI.Primitives.BorderLine Line = eQuantic.UI.Primitives.BorderLine.Solid) -> void
+override eQuantic.UI.Primitives.ThemeBorderSide.GetHashCode() -> int
+static eQuantic.UI.Primitives.ThemeBorderSide.operator !=(eQuantic.UI.Primitives.ThemeBorderSide left, eQuantic.UI.Primitives.ThemeBorderSide right) -> bool
+static eQuantic.UI.Primitives.ThemeBorderSide.operator ==(eQuantic.UI.Primitives.ThemeBorderSide left, eQuantic.UI.Primitives.ThemeBorderSide right) -> bool
+~override eQuantic.UI.Primitives.ThemeBorderSide.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.ThemeBorderSide.ToString() -> string
+eQuantic.UI.Primitives.ThemeBorderSide.Color.get -> eQuantic.UI.Primitives.ThemeColor
+eQuantic.UI.Primitives.ThemeBorderSide.Color.init -> void
+eQuantic.UI.Primitives.ThemeBorderSide.Line.get -> eQuantic.UI.Primitives.BorderLine
+eQuantic.UI.Primitives.ThemeBorderSide.Line.init -> void
+eQuantic.UI.Primitives.ThemeBorderSide.Width.get -> float
+eQuantic.UI.Primitives.ThemeBorderSide.Width.init -> void
+eQuantic.UI.Primitives.ThemeBorderSide.IsNone.get -> bool
+static eQuantic.UI.Primitives.ThemeBorderSide.implicit operator eQuantic.UI.Primitives.ThemeBorderSide(eQuantic.UI.Primitives.BorderSide side) -> eQuantic.UI.Primitives.ThemeBorderSide
+eQuantic.UI.Primitives.ThemeBorderSide.Resolve(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary) -> eQuantic.UI.Primitives.BorderSide
+eQuantic.UI.Primitives.ThemeBorder.Deconstruct(out eQuantic.UI.Primitives.ThemeBorderSide start, out eQuantic.UI.Primitives.ThemeBorderSide top, out eQuantic.UI.Primitives.ThemeBorderSide end, out eQuantic.UI.Primitives.ThemeBorderSide bottom) -> void

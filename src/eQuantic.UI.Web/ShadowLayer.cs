@@ -8,7 +8,8 @@ namespace eQuantic.UI.Web;
 /// ones, which changes no pixel (an inner layer is inside the box over its fill, an outer one outside it under it) and lets
 /// CSS glide a change of the list layer by layer. The TypeScript twin is <c>layersOf</c>.
 /// </summary>
-internal readonly record struct ShadowLayer(bool Inner, float OffsetX, float OffsetY, float Blur, float Spread, string Color)
+internal readonly record struct ShadowLayer(
+    bool Inner, float OffsetX, float OffsetY, float Blur, float Spread, string Color, bool Mirrors = false)
 {
     /// <summary>The layers of a box's list, the outer ones first and each kind in the list's order, a shadow with nothing
     /// to draw left out.</summary>
@@ -28,9 +29,11 @@ internal readonly record struct ShadowLayer(bool Inner, float OffsetX, float Off
     /// <summary>A layer of no size and no colour, outer or inner.</summary>
     internal static ShadowLayer Blank(bool inner) => new(inner, 0, 0, 0, 0, "transparent");
 
-    /// <summary>The layer as CSS writes it: <c>x y blur spread colour</c>, after <c>inset</c> for an inner one.</summary>
+    /// <summary>The layer as CSS writes it: <c>x y blur spread colour</c>, after <c>inset</c> for an inner one, an offset
+    /// that <see cref="Mirrors"/> (a border's start or end side, #712) read toward the end under either direction.</summary>
     internal string Css() =>
-        $"{(Inner ? "inset " : "")}{TokenCss.Px(OffsetX)} {TokenCss.Px(OffsetY)} {TokenCss.Px(Blur)} {TokenCss.Px(Spread)} {Color}";
+        $"{(Inner ? "inset " : "")}{(Mirrors && OffsetX != 0 ? TokenCss.TowardEnd(TokenCss.Px(OffsetX)) : TokenCss.Px(OffsetX))} "
+        + $"{TokenCss.Px(OffsetY)} {TokenCss.Px(Blur)} {TokenCss.Px(Spread)} {Color}";
 
     private static void Add(IReadOnlyList<ShadowSpec>? shadows, List<ShadowLayer> outer, List<ShadowLayer> inner)
     {

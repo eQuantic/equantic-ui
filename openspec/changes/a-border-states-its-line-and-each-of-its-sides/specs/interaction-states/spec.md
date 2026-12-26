@@ -8,8 +8,8 @@
 ### Requirement: A hover applies every member of its diff on every target
 
 While a box is hovered, every member its `Hover` diff sets SHALL apply, on the web and on Photon:
-background, border, elevation, opacity, gradient, backdrop blur, transform and
-custom shadows. A member the diff leaves unset SHALL keep the base value.
+background, border, elevation, opacity, backdrop blur, transform and custom
+shadows. A member the diff leaves unset SHALL keep the base value.
 
 #### Scenario: A hover that lifts a box
 
@@ -49,14 +49,27 @@ web as on Photon, in the room the box's resting border keeps. A diff that sets n
 
 ### Requirement: A collapsed look interpolates or is refused
 
-`BoxStyle.Collapsed` SHALL refuse, where it is written, a diff that sets `Gradient`, or a `Border` whose widths,
-lines, alignment or overlay differ from the box's own, naming the member: a gradient does not interpolate, and of a
-border only the colours blend. A collapsed border of the box's own shape SHALL blend each side's colour.
+`BoxStyle.Collapsed` SHALL refuse, where it is written, a diff whose `Background` is not one plain colour (a solid
+brush laid and clipped at the border box), or a `Border` whose widths, lines, alignment or overlay differ from the
+box's own, naming the member: only a colour blends between two looks, where a fill is laid or clipped does not, and of
+a border only the colours blend. The box's `Border` and its `Collapsed` SHALL be checked against each other by
+whichever is written second. A collapsed border of the box's own shape SHALL blend each side's colour.
 
 #### Scenario: A gradient in a collapsed look
 
-- **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Gradient = … }`
-- **THEN** the construction throws an `ArgumentException` naming `Gradient`
+- **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Background = Brush.Linear(…) }`
+- **THEN** the construction throws an `ArgumentException` naming `Background`
+
+#### Scenario: A colour clipped to the padding box in a collapsed look
+
+- **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Background = new SolidBrush(theme.Surface) {
+  ClipTo = BoxArea.Padding } }`
+- **THEN** the construction throws an `ArgumentException` naming `Background`
+
+#### Scenario: A colour in a collapsed look
+
+- **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Background = theme.Surface }`
+- **THEN** it is built, and the fill blends toward that colour as the header collapses
 
 #### Scenario: A wider border in a collapsed look
 
@@ -69,3 +82,22 @@ border only the colours blend. A collapsed border of the box's own shape SHALL b
 - **WHEN** a box with `Border = Border.Only(BorderSides.Bottom, 1, transparent)` and
   `Collapsed = new StyleDiff { Border = Border.Only(BorderSides.Bottom, 1, line) }` is in a header half collapsed
 - **THEN** both targets draw its bottom side at half of `line`'s alpha
+
+### Requirement: A control's focus shows on every box inside it
+
+While a `Pressable` has keyboard focus, every box inside it that declares a `Focus` diff SHALL apply
+it, on the web and on Photon, up to a control nested in it, whose boxes SHALL apply their `Focus` diff
+only while that control is the one focused.
+
+#### Scenario: A focused control
+
+- **WHEN** a `Pressable` over a box with `Focus = new StyleDiff { Border = new Border(2, theme.FocusRing) }`
+  takes keyboard focus
+- **THEN** the web writes the border under the focus family's selector for the box's class, and
+  Photon draws the box with that border
+
+#### Scenario: A row focused around a control
+
+- **WHEN** a pressable row holding a pressable control takes keyboard focus
+- **THEN** both targets draw the row's box focused and the control's box unfocused, the web through a
+  focus family that leaves out a box under a control inside the focused one

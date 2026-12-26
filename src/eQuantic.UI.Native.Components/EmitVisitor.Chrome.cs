@@ -15,11 +15,11 @@ internal sealed partial class EmitVisitor
 
     /// <summary>
     /// The chrome a style draws, at the node's bounds: a box's, and a pinned header's while its
-    /// surface is scrolled (<paramref name="box"/> null), which is its scrolled diff over
-    /// <see cref="Pinned.ScrolledBase"/> (#506). A control's pending fill and ring are a BOX's to
+    /// surface is scrolled (<paramref name="box"/> null), which is its scrolled diff over a header
+    /// that draws nothing of its own (#506). A control's pending fill and ring are a BOX's to
     /// take, the first one under the control, so a header leaves them where they are.
     /// </summary>
-    private void EmitStyledChrome(BoxStyle style, Box? box, EmitState s)
+    private Border? EmitStyledChrome(BoxStyle style, Box? box, EmitState s)
     {
         if (style.Cursor != PointerCursor.Default)
             s.Input.Add(new CursorRegion(s.Node.Bounds, style.Cursor));
@@ -48,8 +48,7 @@ internal sealed partial class EmitVisitor
         // is laid over its hover and its focus, so the fill drawn is the state's (#616). A state's fill
         // replaces the whole of the box's (#2528).
         var fill = style.Background;
-        var borderColor = style.BorderColor;
-        var borderWidth = style.BorderWidth;
+        var border = style.Border;
         // Spec S5: hover-reactive boxes register for the host's pointer tracking. Inside an enabled
         // control the hover is the control's, which registers its own region, so a box there adds
         // none: it would be tracked and never read (#614).
@@ -73,12 +72,12 @@ internal sealed partial class EmitVisitor
                 { Area = solid.Area, ClipTo = solid.ClipTo };
             else if (fill is not (null or SolidBrush))
                 colorClock.ResolveColor(at, GlideChannel.Background, default, s.Motion.TimeMs, null, s.Motion.Reduced);
-            if (collapsed?.BorderColor is null)
-                borderColor = new ColorToken(colorClock.ResolveColor(at, GlideChannel.Border, borderColor.Resolve(s.Mode, s.Contrast), s.Motion.TimeMs, colorSpec, s.Motion.Reduced));
+            if (collapsed?.Border is null)
+                border = Glided(border, colorClock, at, colorSpec, s);
         }
 
-        var inner = EmitChrome(s, s.Node.Bounds, fill, style.CornerRadius, borderColor, borderWidth,
-            style.Padding, style.BorderSides, shadows, glide, drawn?.Inner);
+        var inner = EmitChrome(s, s.Node.Bounds, fill, style.CornerRadius, border,
+            style.Padding, shadows, glide, drawn?.Inner);
         // How many positions of each kind the next frame draws: an inner one not painted this frame keeps its count.
         if (glide is not null)
             s.Motion.Transitions!.RememberShadowsDrawn(s.Node.Element, outer, inner ?? drawn?.Inner ?? shadows.CountOf(true));
@@ -91,11 +90,60 @@ internal sealed partial class EmitVisitor
             s.Press.PendingFocusRing = false;
             FocusRing(s, s.Node.Bounds, style.CornerRadius);
         }
+
+        return IsDrawnOver(border) && !border.IsNone ? border : null;
+    }
+
+    /// <summary>Whether <paramref name="border"/> is drawn over the box and its content: one over it, or centred or outside
+    /// its edge, which CSS draws as an outline, painted over what the box holds (#712).</summary>
+    private static bool IsDrawnOver(in Border border) => border.Overlay || border.Align != BorderAlign.Inside;
+
+    /// <summary>
+    /// The border with each side's colour on its way under <paramref name="spec"/>, a side a track of its own. One drawn
+    /// over its box keeps its four sides alike, as it is built, so it glides as one.
+    /// </summary>
+    private static Border Glided(in Border border, TransitionClock clock, Element? at, TransitionSpec spec, in EmitState s)
+    {
+        ColorToken Track(ColorToken color, int side, in EmitState state) =>
+            new(clock.ResolveColor(at, new TrackKey(GlideChannel.Border, side), color.Resolve(state.Mode, state.Contrast),
+                state.Motion.TimeMs, spec, state.Motion.Reduced));
+
+        if (IsDrawnOver(border)) return border.WithColor(Track(border.Start.Color, 0, s));
+        var gliding = new Border(
+            border.Start with { Color = Track(border.Start.Color, 0, s) },
+            border.Top with { Color = Track(border.Top.Color, 1, s) },
+            border.End with { Color = Track(border.End.Color, 2, s) },
+            border.Bottom with { Color = Track(border.Bottom.Color, 3, s) });
+        return gliding;
+    }
+
+    /// <summary>
+    /// The band of <paramref name="border"/> on the box at <paramref name="bounds"/> (#712): inside its edge, or moved half
+    /// its width out where it is centred on the edge and its whole width where it is outside, the corners the box's and the
+    /// distance moved, a square one staying square. The engine draws it, each colour and line a command of its own.
+    /// </summary>
+    private static void PaintBorder(in EmitState s, Rect bounds, CornerRadii radius, in Border border)
+    {
+        if (bounds.IsEmpty || border.IsNone) return;
+        var outside = border.Align switch
+        {
+            BorderAlign.Center => border.Start.Width / 2,
+            BorderAlign.Outside => border.Start.Width,
+            _ => 0f,
+        };
+        var outer = new RRect(bounds.Inflate(outside), new CornerRadii(
+            Grown(radius.TopLeft, outside), Grown(radius.TopRight, outside),
+            Grown(radius.BottomRight, outside), Grown(radius.BottomLeft, outside)));
+        var (mode, contrast) = (s.Mode, s.Contrast);
+        BorderEdge Edge(BorderSide side) => new(side.Width, side.Color.Resolve(mode, contrast), side.Line);
+        s.Builder.Border(outer, Edge(border.Start), Edge(border.Top), Edge(border.End), Edge(border.Bottom));
+
+        static float Grown(float radius, float by) => radius > 0 ? radius + by : 0;
     }
 
     /// <summary>
     /// The style a pinned header draws its chrome with (#506), or null when it draws none: its
-    /// <c>ScrolledStyle</c> over <see cref="Pinned.ScrolledBase"/> while the surface it pins to has
+    /// <c>ScrolledStyle</c> over no chrome of its own while the surface it pins to has
     /// scrolled past the threshold. Under a <c>Transition</c> it draws the base at rest too, with the
     /// diff's own fill at alpha 0 where it has one, so the veil glides in AND out, as the web's
     /// <c>background-color</c> glides to its initial transparent when the rule stops applying. Its own
@@ -106,7 +154,7 @@ internal sealed partial class EmitVisitor
     {
         if (pinned.ScrolledStyle is not { IsEmpty: false } diff) return null;
         if (!scrolled && pinned.Transition is null) return null;
-        var resting = Pinned.ScrolledBase with
+        var resting = new BoxStyle
         {
             // A colour fades in from itself at alpha 0; any other fill swaps in when the surface scrolls (#2528).
             Background = diff.Background is SolidBrush veil ? veil.WithOpacity(0) : null,
@@ -135,76 +183,30 @@ internal sealed partial class EmitVisitor
 
     private void EmitFlexBackground(FlexNode flex, EmitState s)
     {
-        EmitChrome(s, s.Node.Bounds, flex.Background, flex.CornerRadius, default, 0);
+        EmitChrome(s, s.Node.Bounds, flex.Background, flex.CornerRadius, default);
     }
 
-    /// <summary>The fill, the inner shadows and the border of a box. Answers how many inner positions the next frame draws,
-    /// or null when this one painted none.</summary>
-    private static int? EmitChrome(in EmitState s, Rect bounds, Brush? fill, CornerRadii radius,
-        ColorToken borderColor, float borderWidth,
-        EdgeInsets padding = default, BorderSides sides = BorderSides.All, BoxShadows shadows = default,
-        TransitionSpec? glide = null, int? glided = null)
+    /// <summary>The fill, the inner shadows and the border of a box, a border drawn over it left to the box to draw after
+    /// its content. Answers how many inner positions the next frame draws, or null when this one painted none.</summary>
+    private static int? EmitChrome(in EmitState s, Rect bounds, Brush? fill, CornerRadii radius, in Border border,
+        EdgeInsets padding = default, BoxShadows shadows = default, TransitionSpec? glide = null, int? glided = null)
     {
         if (bounds.IsEmpty) return null;
-        var (mode, contrast, builder) = (s.Mode, s.Contrast, s.Builder);
 
         // The fill, each kind of it placed in the box's areas and clipped to them (BrushPainter): a colour and
         // gradients over the whole box, a layered brush from its first layer to its last, as the web lays the last
         // of them first (#2528).
-        fill?.Accept(BrushPainter.Shared, new BrushLayer(s, PatternPlacement.Of(bounds, radius, borderWidth, sides, padding)));
+        fill?.Accept(BrushPainter.Shared, new BrushLayer(s, PatternPlacement.Of(bounds, radius, border, padding)));
 
         // The inner shadows draw over every background layer and under the border, inside the padding box, where CSS
         // paints an inset shadow (#1036, #2482).
         int? inner = null;
-        var padded = PatternPlacement.Of(bounds, radius, borderWidth, sides, default).Padding;
+        var padded = PatternPlacement.Of(bounds, radius, border, default).Padding;
         if (!padded.Rect.IsEmpty) inner = PaintShadows(s, shadows, glide, glided, padded, inner: true);
 
-        if (borderWidth > 0 && sides != BorderSides.None)
-        {
-            var color = borderColor.Resolve(mode, contrast);
-            if (color.A > 0)
-            {
-                // Borders draw INSIDE the bounds (spec fence). The engine stroke is centered, so a
-                // centered stroke on the half-width-deflated shape covers exactly [0, w] inward.
-                var stroke = new RRect(bounds.Inflate(-borderWidth / 2), radius.Deflate(borderWidth / 2));
-
-                if (sides == BorderSides.All)
-                {
-                    builder.StrokeRRect(stroke, borderWidth, Paint.Solid(color));
-                }
-                else
-                {
-                    // Only SOME edges: stroke the whole outline, clipped to the band each present
-                    // edge occupies. Clipping rather than filling rectangles is what keeps a rounded
-                    // box's partial border curving with its corners instead of cutting across them.
-                    //
-                    // FENCE (stated on BoxStyle.BorderSides): where a present edge meets an absent
-                    // one this squares the corner and CSS mitres it. At radius 0 — a section rule,
-                    // an accent bar, a table cell, which is what partial borders are for — the two
-                    // are identical.
-                    EmitBorderEdge(sides, BorderSides.Top, bounds, borderWidth, stroke, color, builder,
-                        b => new Rect(b.X, b.Y, b.Width, borderWidth));
-                    EmitBorderEdge(sides, BorderSides.Bottom, bounds, borderWidth, stroke, color, builder,
-                        b => new Rect(b.X, b.Y + b.Height - borderWidth, b.Width, borderWidth));
-                    EmitBorderEdge(sides, BorderSides.Start, bounds, borderWidth, stroke, color, builder,
-                        b => new Rect(b.X, b.Y, borderWidth, b.Height));
-                    EmitBorderEdge(sides, BorderSides.End, bounds, borderWidth, stroke, color, builder,
-                        b => new Rect(b.X + b.Width - borderWidth, b.Y, borderWidth, b.Height));
-                }
-            }
-        }
+        if (!IsDrawnOver(border)) PaintBorder(s, bounds, radius, border);
 
         return inner;
-    }
-
-    private static void EmitBorderEdge(BorderSides sides, BorderSides edge, Rect bounds, float width,
-        RRect stroke, Color color, DisplayListBuilder builder, Func<Rect, Rect> band)
-    {
-        if (!sides.HasFlag(edge)) return;
-
-        builder.PushClip(new RRect(band(bounds)));
-        builder.StrokeRRect(stroke, width, Paint.Solid(color));
-        builder.PopClip();
     }
 
     /// <summary>
@@ -356,8 +358,7 @@ internal sealed partial class EmitVisitor
         Background = diff.Background ?? style.Background,
         CornerRadius = diff.CornerRadius ?? style.CornerRadius,
         Foreground = diff.Foreground ?? style.Foreground,
-        BorderColor = diff.BorderColor ?? style.BorderColor,
-        BorderWidth = diff.BorderWidth ?? style.BorderWidth,
+        Border = diff.Border ?? style.Border,
         Elevation = diff.Elevation ?? style.Elevation,
         Opacity = diff.Opacity ?? style.Opacity,
         BackdropBlur = diff.BackdropBlur ?? style.BackdropBlur,

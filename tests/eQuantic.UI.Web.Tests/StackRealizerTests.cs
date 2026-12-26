@@ -47,11 +47,11 @@ public class StackRealizerTests
         var empty = () => new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill });
         var mask = new LinearOpacityGradient(90, [new(0, 1), new(1, 0)]);
         var stack = new Stack();
-        stack.Add(new Primitives.Box(new BoxStyle { Width = 40, Height = 40, BorderWidth = 1 }));
+        stack.Add(new Primitives.Box(new BoxStyle { Width = 40, Height = 40, Border = new Border(1, default) }));
         stack.Add(new OpacityMask(mask, empty()));
         stack.Add(new OpacityMask(mask, new Hoverable(empty(), _ => { })));
         stack.Add(new Pressable(empty(), () => { }));
-        stack.Add(new OpacityMask(mask, new Primitives.Box(new BoxStyle { Width = 10, Height = 10, BorderWidth = 1 })));
+        stack.Add(new OpacityMask(mask, new Primitives.Box(new BoxStyle { Width = 10, Height = 10, Border = new Border(1, default) })));
 
         var cells = Render(stack).Children;
 

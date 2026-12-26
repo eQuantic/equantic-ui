@@ -59,11 +59,11 @@ public class VocabularyValueConformanceTests
     /// (<c>ThemeColor.fromColorToken</c>, <c>fromColorRole</c>), as <c>IconGlyph.fromIcons</c> is.
     /// </summary>
     [SkippableTheory]
-    [InlineData("var brand = new ColorToken(Color.FromRgb(0x12, 0xAB, 0x34)); var box = new PartStyle { Background = brand, BorderColor = ColorRole.BorderStrong, BorderWidth = 1 }.ApplyTo(new BoxStyle(), PhotonTheme.Instance); return ((SolidBrush)box.Background!).Color.Light.G + \" \" + box.BorderColor.Light.B + \" \" + box.BorderWidth;")]
+    [InlineData("var brand = new ColorToken(Color.FromRgb(0x12, 0xAB, 0x34)); var box = new PartStyle { Background = brand, Border = new ThemeBorder(1, ColorRole.BorderStrong) }.ApplyTo(new BoxStyle(), PhotonTheme.Instance); return ((SolidBrush)box.Background!).Color.Light.G + \" \" + box.Border.Start.Color.Light.B + \" \" + box.Border.Start.Width;")]
     [InlineData("var look = new PartStyle { Background = ColorRole.Base, Hover = new PartDiff { Background = ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base) } }; var box = look.ApplyTo(new BoxStyle(), PhotonTheme.Instance, Variant.Success); return ((SolidBrush)box.Background!).Color.Dark.R + \" \" + ((SolidBrush)box.Hover!.Background!).Color.Dark.R + \" \" + ((SolidBrush)box.Hover.Background!).Color.Light.A;")]
     // The theme's own Button slot is the SDK's default, in the browser as on the server (#2568's review).
     [InlineData("return PhotonTheme.Instance.Button!.MinWidth;")]
-    [InlineData("return PhotonTheme.Instance.Button!.Container!.Of(Variant.Outline).BorderWidth;")]
+    [InlineData("return PhotonTheme.Instance.Button!.Container!.Of(Variant.Outline).Border!.Value.Start.Width;")]
     [InlineData("ThemeColor none = ThemeColor.None; var box = new PartStyle { Background = none }.ApplyTo(new BoxStyle { Background = new ColorToken(Color.White) }, PhotonTheme.Instance); return box.Background is null;")]
     // The constructor, by position, as a page writes it: the twin took one object of parts, and the colour was none (#2568's review).
     [InlineData("var brand = new ColorToken(Color.FromRgb(0x12, 0xAB, 0x34)); var box = new PartStyle { Background = new ThemeColor(brand, null, null, null) }.ApplyTo(new BoxStyle(), PhotonTheme.Instance); return box.Background is null ? -1 : ((SolidBrush)box.Background!).Color.Light.G;")]

@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, $VariantValue, BadgeTheme, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, Icon, IconGlyph, Image, Positioned, Sizing, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $SizeVariantValue, $VariantValue, BadgeTheme, Border, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, Icon, IconGlyph, Image, Positioned, Sizing, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 import { ControlMetrics$atSize } from "./ControlMetrics$atSize";
 
 export class Avatar extends StatelessComponent {
@@ -85,7 +85,7 @@ export class Avatar extends StatelessComponent {
         let slot = BadgeTheme.merge(theme.badge, this.style);
         let dotSide = $eq.math.roundSingle(Math.fround(side / Math.fround(3.3)));
         let dotFill = this.status === 'online' ? theme.colors('success').base : slot?.offlineColor ?? theme.textMuted;
-        let dot = new Box(new BoxStyle({ width: dotSide, height: dotSide, background: dotFill, cornerRadius: new CornerRadii(theme.shape('full')), borderWidth: slot?.ringWidth ?? 2, borderColor: slot?.ringColor ?? theme.surface }));
+        let dot = new Box(new BoxStyle({ width: dotSide, height: dotSide, background: dotFill, cornerRadius: new CornerRadii(theme.shape('full')), border: new Border(slot?.ringWidth ?? 2, slot?.ringColor ?? theme.surface) }));
         let stack = new Stack();
         stack.add(face);
         stack.add(new Positioned(dot, null, 0, 0));

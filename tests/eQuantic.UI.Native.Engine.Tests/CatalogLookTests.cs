@@ -297,7 +297,7 @@ public class CatalogLookTests(ITestOutputHelper output)
         var entries = Probe.Value.Unmoved;
         entries.Where(entry => entry.StartsWith("BuildsAnother  ", StringComparison.Ordinal)).Should().BeEmpty(
             "the border and the role are the inner component's, which draws them wherever it is placed");
-        entries.Should().Contain("WritesBesideItsSlot  Box.BorderWidth  1");
+        entries.Should().Contain("WritesBesideItsSlot  Box.Border.Top.Width  1");
     }
 
     /// <summary>A colour of the foundation read directly is named by its role, a state's diff is read, and a fill, an alignment, a

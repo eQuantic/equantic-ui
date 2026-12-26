@@ -1,4 +1,4 @@
-import { $eq, Anchored, Box, BoxStyle, BuildContext, CornerRadii, EdgeInsets, SizeValue, TextEntry } from "../runtime-exports";
+import { $eq, Anchored, Border, Box, BoxStyle, BuildContext, CornerRadii, EdgeInsets, SizeValue, TextEntry } from "../runtime-exports";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeGoToView$list } from "./CodeGoToView$list";
@@ -17,7 +17,7 @@ export function CodeGoToView$build(context: BuildContext, editor: CodeEditorCont
         if (!focused) dismiss();
     }, 'text', null, 'bodyL', true);
     let panel = listed ? CodeGoToView$list(theme, metrics, goTo, width, top, pick) : CodeGoToView$said(theme, metrics, CodeGoToView$saying(editor));
-    let coated = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('medium')), padding: EdgeInsets.symmetric(8, 4), elevation: 2 }), field);
+    let coated = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, border: new Border(1, theme.border), cornerRadius: new CornerRadii(theme.shape('medium')), padding: EdgeInsets.symmetric(8, 4), elevation: 2 }), field);
     return new Box(new BoxStyle({ width: width }), new Anchored(coated, panel, 'bottomStart', null, 4, true, null, true, false, listed ? 'listbox' : 'none', listed ? goTo.selected - top | 0 : -1));
 }
 

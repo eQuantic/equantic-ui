@@ -34,7 +34,7 @@ public class InsetHighlightParityTests
         Shadows = [new ShadowSpec(0, 1, 0, 0, new ColorToken(Gloss)) { Inner = true }],
     };
 
-    private static BoxStyle Bordered() => Plain() with { BorderWidth = 2, BorderColor = new ColorToken(Rule) };
+    private static BoxStyle Bordered() => Plain() with { Border = new Border(2, new ColorToken(Rule)), };
 
     private static VisualNode Scene()
     {

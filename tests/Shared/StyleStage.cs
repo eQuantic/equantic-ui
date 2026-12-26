@@ -48,6 +48,9 @@ internal sealed class StyleStage
         [typeof(RadialGradient)] = Brush.Radial(new Point(0.3f, 0.4f), RadialExtent.Dp(60, 40), Wash, Tide),
         [typeof(LayeredBrush)] = Brush.Layered(Fill, Brush.Linear(GradientDirection.ToBottom, Wash, Tide)),
         [typeof(StyleDiff)] = new StyleDiff(),
+        // A state's border of the stage's own width, four sides alike: a collapsed look keeps the box's shape, and a
+        // member that asks for alike sides takes its sample (#712).
+        [typeof(Border)] = new Border(2, Tide),
         // A state's corners, unlike the box's own, and round enough at the top that a header half collapsed, which has
         // scrolled the box's top 32 off, still shows them (#2569).
         [typeof(CornerRadii)] = new CornerRadii(40, 44, 6, 3),
@@ -88,8 +91,7 @@ internal sealed class StyleStage
         Padding = new EdgeInsets(8, 6, 10, 4),
         Background = Fill,
         CornerRadius = new CornerRadii(8, 10, 12, 6),
-        BorderWidth = 2,
-        BorderColor = Rule,
+        Border = new Border(2, Rule),
         Elevation = 1,
         Clip = true,
     }, new[]
@@ -170,7 +172,7 @@ internal sealed class StyleStage
         var moved = _box with
         {
             Background = Wash,
-            BorderColor = Tide,
+            Border = _box.Border.WithColor(Tide),
             Opacity = 0.6f,
             Transform = Transform2D.Translate(12, 4),
             Elevation = 4,
@@ -205,10 +207,12 @@ internal sealed class StyleStage
                 Height = 200,
                 Offset = 40,
             }),
-            // Half collapsed: a header that collapses by 80, scrolled by 40, publishes 0.5 to the boxes in it (#2426).
+            // Half collapsed: a header that collapses by 80, scrolled by 40, publishes 0.5 to the boxes in it (#2426). The
+            // box stands 40 down the header, the part the collapse takes above the viewport, so its top edge is seen (#712).
             ("collapsed", new ScrollView(new Column(gap: 0)
             {
-                new Pinned(OverStripes(Staged(medium))) { CollapseExtent = 80 },
+                new Pinned(new Column(gap: 0) { new Box(new BoxStyle { Height = 40 }), OverStripes(Staged(medium)) })
+                    { CollapseExtent = 80 },
                 new Box(new BoxStyle { Width = 200, Height = 600 }),
             })
             {
@@ -284,7 +288,13 @@ internal sealed class StyleStage
     private StyleStage Set(Type root, IReadOnlyList<StyleStep> steps, object? value, bool each)
     {
         if (root == typeof(BoxStyle))
-            return new StyleStage((BoxStyle)SetIn(_box, steps, 0, value, each)!, _nodes);
+        {
+            var box = (BoxStyle)SetIn(_box, steps, 0, value, each)!;
+            // A value built again (WithMember) may have left the box's border out to take the collapsed look's, which
+            // no app can write: that refusal is the collapsed look's (#712).
+            Refusing(nameof(BoxStyle.Collapsed), () => { box.RequireCollapsedBorder(); return box; });
+            return new StyleStage(box, _nodes);
+        }
         var recipe = _nodes[root];
         var first = steps[0];
         var held = recipe.Get(first.Member);

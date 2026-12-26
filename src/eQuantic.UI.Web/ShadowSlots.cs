@@ -21,6 +21,8 @@ internal readonly record struct ShadowSlots(bool HasInner, int Outer)
         foreach (var diff in (ReadOnlySpan<StyleDiff?>)[style.Hover, style.Focus, style.Pressed, style.Scrolled, style.Collapsed])
             if (diff is not null && (diff.Elevation is not null || diff.Shadows is not null))
                 slots = slots.With(ShadowLayer.Of(theme, diff.Elevation ?? style.Elevation, diff.Shadows ?? style.Shadows));
+        // A state that draws part of its border with an inset shadow adds an inner layer to its list (#712).
+        if (new StateBorders(style).UsesInsetShadow) slots = slots with { HasInner = true };
         return slots;
     }
 

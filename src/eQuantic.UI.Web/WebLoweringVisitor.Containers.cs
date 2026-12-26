@@ -738,9 +738,12 @@ internal sealed partial class WebLoweringVisitor
         // Gradient, a Transform and the Shadows did nothing. Each declaration lands in the scrolled
         // variant, which applies while the runtime marks the header scrolled.
         // A header's chrome is no box and states no size, so a scrolled style that sets one is refused (#2569).
-        StyleDiff.RequireStatedSize(Pinned.ScrolledBase with { Scrolled = pinned.ScrolledStyle });
+        // The header's chrome, as a box's: its scrolled state over no resting style, which is where its border finds
+        // no room and draws inside the header's edge (#712).
+        var chrome = new BoxStyle { Scrolled = pinned.ScrolledStyle };
+        StyleDiff.RequireStatedSize(chrome);
         if (pinned.ScrolledStyle is { IsEmpty: false } scrolled)
-            element.ScrolledDeclarations.AddRange(DiffDeclarations(scrolled, Pinned.ScrolledBase));
+            element.ScrolledDeclarations.AddRange(DiffDeclarations(scrolled, chrome));
 
         if (Lower(pinned.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);
@@ -924,7 +927,7 @@ internal sealed partial class WebLoweringVisitor
     private bool PaintsNothing(Box box) =>
         box.Child is null
         && box.Style.Background is null
-        && box.Style.BorderWidth == 0
+        && box.Style.Border.IsNone
         && box.Style.Elevation == 0;
 
     /// <summary>
@@ -939,15 +942,23 @@ internal sealed partial class WebLoweringVisitor
     {
         var states = StateFills(style);
         var layered = !IsOneColor(style.Background) || states.Any(fill => !IsOneColor(fill));
+        // A border drawn with an outline has its colour glide with the colours too.
+        var outline = style.Transition is { } glide && new StateBorders(style).HasOutline
+            && collapsed?.Properties.Contains("outline-color") != true
+            ? TokenCss.OutlineColorTransition(glide)
+            : null;
         if (!layered && collapsed is null)
-            return style.Transition is { } whole ? TokenCss.Transition(whole) : null;
+            return style.Transition is { } whole ? Joined(TokenCss.Transition(whole), outline) : null;
 
         var left = new HashSet<string>(collapsed?.Properties ?? (IEnumerable<string>)[], StringComparer.Ordinal);
         if (layered) left.Add("background-color");
         var kept = style.Transition is { } transition ? TokenCss.TransitionExcept(transition, left) : null;
         var swaps = layered && (style.Transition is not null || states.Any(fill => fill is not null));
-        return kept ?? (swaps ? "background-color 0s" : null);
+        return Joined(kept, outline) ?? (swaps ? "background-color 0s" : null);
     }
+
+    private static string? Joined(string? list, string? more) =>
+        list is null ? more : more is null ? list : $"{list}, {more}";
 
     /// <summary>The fill each state of a box states, or null where it states none.</summary>
     private static Brush?[] StateFills(in BoxStyle style) =>
@@ -1016,6 +1027,8 @@ internal sealed partial class WebLoweringVisitor
         var sized = StyleDiff.RequireStatedSize(style);
         var corners = new StateCorners(style).Resting;
         var collapsed = CollapsedLookOf(style);
+        var border = new CssBorder(style.Border);
+        var padding = border.Padding(style.Padding);
         var element = new RealizedElement("div")
         {
             // Photon borders draw INSIDE the bounds, so border-box is the CSS-parity contract, and a box
@@ -1052,39 +1065,16 @@ internal sealed partial class WebLoweringVisitor
                 MaxWidth = sized && style.MaxWidth.Kind == SizeKind.Fill ? null : Size(style.MaxWidth),
                 MaxHeight = sized && style.MaxHeight.Kind == SizeKind.Fill ? null : Size(style.MaxHeight, vertical: true),
                 // Physical when the start and the end are equal, logical when they differ, so it mirrors (#1568).
-                Padding = TokenCss.Padding(style.Padding),
-                PaddingBlock = TokenCss.PaddingBlock(style.Padding),
-                PaddingInline = TokenCss.PaddingInline(style.Padding),
+                // The room a border keeps that CSS's border does not take is padding too (#712).
+                Padding = TokenCss.Padding(padding),
+                PaddingBlock = TokenCss.PaddingBlock(padding),
+                PaddingInline = TokenCss.PaddingInline(padding),
                 // The foreground the text and icons inside inherit when they name none (#614): CSS's
                 // own inheritance is DefaultTextStyle's, so it is one declaration here.
                 Color = style.Foreground is { } fg ? TokenCss.Value(fg) : null,
                 BorderRadius = corners.IsZero ? null : TokenCss.Radius(corners),
                 // The box's own shadows over its elevation's, as one box-shadow list (#2482).
                 BoxShadow = ShadowList(style),
-                // The shorthand for a full border (one declaration, one atomic class); per-side
-                // widths when the box draws only some edges — a section rule, an accent bar, a
-                // table cell sharing its neighbour's line.
-                Border = style.BorderWidth > 0 && style.BorderSides == BorderSides.All
-                    ? $"{TokenCss.Px(style.BorderWidth)} solid {TokenCss.Value(style.BorderColor)}"
-                    : null,
-                // Physical when the start and the end draw alike, logical when one of them draws alone,
-                // so an accent bar at the start stands at the right under rtl (#1568).
-                BorderWidth = style.BorderWidth > 0 && style.BorderSides != BorderSides.All
-                    && !DrawsOneInlineSide(style.BorderSides)
-                    ? SideWidths(style.BorderWidth, style.BorderSides)
-                    : null,
-                BorderBlockWidth = style.BorderWidth > 0 && DrawsOneInlineSide(style.BorderSides)
-                    ? BlockWidths(style.BorderWidth, style.BorderSides)
-                    : null,
-                BorderInlineWidth = style.BorderWidth > 0 && DrawsOneInlineSide(style.BorderSides)
-                    ? InlineWidths(style.BorderWidth, style.BorderSides)
-                    : null,
-                BorderStyle = style.BorderWidth > 0 && style.BorderSides is not (BorderSides.All or BorderSides.None)
-                    ? "solid"
-                    : null,
-                BorderColor = style.BorderWidth > 0 && style.BorderSides is not (BorderSides.All or BorderSides.None)
-                    ? TokenCss.Value(style.BorderColor)
-                    : null,
                 // The container side of loop motion: children clip to the rrect (native PushClip twin).
                 Overflow = style.Clip ? "hidden" : null,
                 // Spec S1 — group opacity (native PushLayer twin), the center-anchored static
@@ -1112,6 +1102,9 @@ internal sealed partial class WebLoweringVisitor
         // The fill: its bottom colour as background-color and the layers over it as background images, the
         // first on top as CSS composes them (#1937, #2528).
         new BackgroundLayers(style.Background, _context.Theme, DrawsBorder(style)).WriteInto(element.Style!);
+        // The border: CSS's own where it keeps room inside, an outline where it takes none (CssBorder).
+        foreach (var (property, value) in border.Declarations())
+            Declare(element.Style!, property, value);
 
         // ELEVATION DECIDES WHAT IS ON TOP, not just how deep the shadow is.
         //
@@ -1271,32 +1264,6 @@ internal sealed partial class WebLoweringVisitor
     }
 
     /// <summary>
-    /// Whether a box draws its start or its end and not both: then its widths are written as
-    /// <c>border-block-width</c> and <c>border-inline-width</c>, which mirror under <c>rtl</c>, and
-    /// otherwise as the physical <c>border-width</c>, which reads the same either way (#1568). The
-    /// TypeScript twin is <c>drawsOneInlineSide</c>.
-    /// </summary>
-    private static bool DrawsOneInlineSide(BorderSides sides) =>
-        sides.HasFlag(BorderSides.Start) != sides.HasFlag(BorderSides.End);
-
-    /// <summary><c>border-width</c> in CSS's own order — top, right, bottom, left — from the logical
-    /// sides, for a box whose start and end draw alike (<see cref="DrawsOneInlineSide"/>).</summary>
-    private static string SideWidths(float width, BorderSides sides) =>
-        $"{SideWidth(width, sides, BorderSides.Top)} {SideWidth(width, sides, BorderSides.End)} "
-        + $"{SideWidth(width, sides, BorderSides.Bottom)} {SideWidth(width, sides, BorderSides.Start)}";
-
-    /// <summary><c>border-block-width</c>: the top's and the bottom's widths.</summary>
-    private static string BlockWidths(float width, BorderSides sides) =>
-        TokenCss.Pair(SideWidth(width, sides, BorderSides.Top), SideWidth(width, sides, BorderSides.Bottom));
-
-    /// <summary><c>border-inline-width</c>: the start's and the end's widths.</summary>
-    private static string InlineWidths(float width, BorderSides sides) =>
-        TokenCss.Pair(SideWidth(width, sides, BorderSides.Start), SideWidth(width, sides, BorderSides.End));
-
-    private static string SideWidth(float width, BorderSides sides, BorderSides side) =>
-        sides.HasFlag(side) ? TokenCss.Px(width) : "0";
-
-    /// <summary>
     /// The ONE box-shadow list of a box (#2482): the focus ring's slot, then the outer layers and the inner ones, each the
     /// box's own before its elevation's (null when it has none). A shadow with nothing to draw is left out. The TypeScript
     /// twin is <c>shadowList</c>, and the two must write the same string, because the class a declaration hashes to is how
@@ -1322,13 +1289,22 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private string? StateShadowList(in BoxStyle style, StyleDiff diff)
     {
-        if (diff.Elevation is null && diff.Shadows is null) return null;
+        var borders = new StateBorders(style);
+        var inset = diff.Border is not null && borders.UsesInsetShadow;
+        if (diff.Elevation is null && diff.Shadows is null && !inset) return null;
         var layers = ShadowLayer.Of(_context.Theme, diff.Elevation ?? style.Elevation, diff.Shadows ?? style.Shadows);
+        // What the state's border draws with a shadow sits over the box's own inner shadows, as a border does.
+        if (inset)
+        {
+            var first = layers.FindIndex(layer => layer.Inner);
+            layers.InsertRange(first < 0 ? layers.Count : first, borders.InsetShadows(diff.Border!.Value));
+        }
         return ShadowSlots.Of(_context.Theme, style).Css(layers);
     }
 
-    /// <summary>Whether the box draws a border, under which CSS starts a gradient laid in the padding box again.</summary>
-    private static bool DrawsBorder(in BoxStyle style) => style.BorderWidth > 0 && style.BorderSides != BorderSides.None;
+    /// <summary>Whether the box draws a CSS border, under which CSS starts a gradient laid in the padding box again. An
+    /// outline is no border of CSS's, so the padding box is the box itself under one.</summary>
+    private static bool DrawsBorder(in BoxStyle style) => new CssBorder(style.Border).Widths != EdgeInsets.Zero;
 
     /// <summary>
     /// The declarations a state's diff carries, over the base it changes — ONE builder for the
@@ -1340,42 +1316,24 @@ internal sealed partial class WebLoweringVisitor
     {
         var declarations = new List<(string, string)>();
         if (diff.Foreground is { } fg) declarations.Add(("color", TokenCss.Value(fg)));
-        // The border along the edges the BASE draws, in the base's own shape: the shorthand for every
-        // edge, per-side widths for some. The shorthand put a hover's border on all four edges of a
-        // box that draws one, and a width alone wrote nothing, where Photon draws it in the base's
-        // colour (#506).
-        if (diff.BorderWidth is { } bw)
-        {
-            var color = TokenCss.Value(diff.BorderColor ?? style.BorderColor);
-            if (style.BorderSides == BorderSides.All)
-                declarations.Add(("border", $"{TokenCss.Px(bw)} solid {color}"));
-            else
-            {
-                if (DrawsOneInlineSide(style.BorderSides))
-                {
-                    declarations.Add(("border-block-width", BlockWidths(bw, style.BorderSides)));
-                    declarations.Add(("border-inline-width", InlineWidths(bw, style.BorderSides)));
-                }
-                else declarations.Add(("border-width", SideWidths(bw, style.BorderSides)));
-                declarations.Add(("border-style", "solid"));
-                declarations.Add(("border-color", color));
-            }
-        }
-        else if (diff.BorderColor is { } onlyColor) declarations.Add(("border-color", TokenCss.Value(onlyColor)));
+        // The state's border in place of the box's, in the room the resting one keeps (#712, StateBorders).
+        var borders = new StateBorders(style);
+        var stateWidths = diff.Border is { } stated ? borders.WidthsUnder(stated) : (EdgeInsets?)null;
+        if (diff.Border is { } border) declarations.AddRange(borders.Declarations(border));
         if (StateShadowList(style, diff) is { } shadows) declarations.Add(("box-shadow", shadows));
         if (diff.Opacity is { } alpha) declarations.Add(("opacity", TokenCss.Number(alpha)));
         // A state's fill replaces the base's whole: CSS replaces each background property on its own, so every
         // list it writes, the base's included, is written again for the state's layers (#2528).
         if (diff.Background is { } fill)
         {
-            var bordered = DrawsBorder(style) || diff.BorderWidth > 0;
+            var bordered = DrawsBorder(style) || (stateWidths is { } widths && widths != EdgeInsets.Zero);
             Brush?[] fills = [style.Background, .. StateFills(style)];
             var others = fills.Select(other => new BackgroundLayers(other, _context.Theme, bordered)).ToList();
             declarations.AddRange(new BackgroundLayers(fill, _context.Theme, bordered, variants).Replacing(others));
         }
         // A border only the state draws: the resting gradient runs under it, as under one the box always has. CSS starts
         // it again inside a border unless its origin says otherwise, which a box with no border at rest does not say.
-        else if (diff.BorderWidth > 0 && !DrawsBorder(style)
+        else if (stateWidths is { } only && only != EdgeInsets.Zero && !DrawsBorder(style)
             && new BackgroundLayers(style.Background, _context.Theme, bordered: true).Origins is { } origins)
             declarations.Add(("background-origin", origins));
         if (diff.BackdropBlur is { } blur)
@@ -1412,42 +1370,55 @@ internal sealed partial class WebLoweringVisitor
     {
         if (style is null) return;
         foreach (var (property, value) in DiffDeclarations(diff, boxStyle))
+            Declare(style, property, value);
+    }
+
+    /// <summary>One declaration written into the element's own style, by its CSS name.</summary>
+    private static void Declare(HtmlStyle style, string property, string value)
+    {
+        switch (property)
         {
-            switch (property)
-            {
-                case "background-color": style.BackgroundColor = value; break;
-                case "color": style.Color = value; break;
-                case "border": style.Border = value; break;
-                case "border-width": style.BorderWidth = value; break;
-                case "border-block-width": style.BorderBlockWidth = value; break;
-                case "border-inline-width": style.BorderInlineWidth = value; break;
-                case "border-style": style.BorderStyle = value; break;
-                case "border-color": style.BorderColor = value; break;
-                case "box-shadow": style.BoxShadow = value; break;
-                case "opacity": style.Opacity = value; break;
-                case "background-image": style.BackgroundImage = value; break;
-                case "background-size": style.BackgroundSize = value; break;
-                case "background-repeat": style.BackgroundRepeat = value; break;
-                case "background-position": style.BackgroundPosition = value; break;
-                case "background-origin": style.BackgroundOrigin = value; break;
-                // HtmlStyle writes both spellings from the one property.
-                case "background-clip": style.BackgroundClip = value; break;
-                case "-webkit-background-clip": break;
-                case "background-attachment": style.BackgroundAttachment = value; break;
-                // A varying image's custom property, which the state's image reads.
-                case var custom when custom.StartsWith("--", StringComparison.Ordinal):
-                    style.CustomProperties ??= new Dictionary<string, string>(StringComparer.Ordinal);
-                    style.CustomProperties[custom] = value;
-                    break;
-                // HtmlStyle writes both spellings from the one property.
-                case "backdrop-filter": style.BackdropFilter = value; break;
-                case "-webkit-backdrop-filter": break;
-                case "transform": style.Transform = value; break;
-                case "border-radius": style.BorderRadius = value; break;
-                case "width": style.Width = value; break;
-                case "height": style.Height = value; break;
-                default: throw new InvalidOperationException($"A state declaration with no HtmlStyle property: {property}.");
-            }
+            case "background-color": style.BackgroundColor = value; break;
+            case "color": style.Color = value; break;
+            case "border": style.Border = value; break;
+            case "border-block-style": style.BorderBlockStyle = value; break;
+            case "border-inline-style": style.BorderInlineStyle = value; break;
+            case "border-block-color": style.BorderBlockColor = value; break;
+            case "border-inline-color": style.BorderInlineColor = value; break;
+            case "outline": style.Outline = value; break;
+            case "outline-offset": style.OutlineOffset = value; break;
+            case "padding": style.Padding = value; break;
+            case "padding-block": style.PaddingBlock = value; break;
+            case "padding-inline": style.PaddingInline = value; break;
+            case "border-width": style.BorderWidth = value; break;
+            case "border-block-width": style.BorderBlockWidth = value; break;
+            case "border-inline-width": style.BorderInlineWidth = value; break;
+            case "border-style": style.BorderStyle = value; break;
+            case "border-color": style.BorderColor = value; break;
+            case "box-shadow": style.BoxShadow = value; break;
+            case "opacity": style.Opacity = value; break;
+            case "background-image": style.BackgroundImage = value; break;
+            case "background-size": style.BackgroundSize = value; break;
+            case "background-repeat": style.BackgroundRepeat = value; break;
+            case "background-position": style.BackgroundPosition = value; break;
+            case "background-origin": style.BackgroundOrigin = value; break;
+            // HtmlStyle writes both spellings from the one property.
+            case "background-clip": style.BackgroundClip = value; break;
+            case "-webkit-background-clip": break;
+            case "background-attachment": style.BackgroundAttachment = value; break;
+            // A varying image's custom property, which the state's image reads.
+            case var custom when custom.StartsWith("--", StringComparison.Ordinal):
+                style.CustomProperties ??= new Dictionary<string, string>(StringComparer.Ordinal);
+                style.CustomProperties[custom] = value;
+                break;
+            // HtmlStyle writes both spellings from the one property.
+            case "backdrop-filter": style.BackdropFilter = value; break;
+            case "-webkit-backdrop-filter": break;
+            case "transform": style.Transform = value; break;
+            case "border-radius": style.BorderRadius = value; break;
+            case "width": style.Width = value; break;
+            case "height": style.Height = value; break;
+            default: throw new InvalidOperationException($"A state declaration with no HtmlStyle property: {property}.");
         }
     }
 
@@ -1460,8 +1431,7 @@ internal sealed partial class WebLoweringVisitor
     {
         Background = over.Background ?? under.Background,
         Foreground = over.Foreground ?? under.Foreground,
-        BorderColor = over.BorderColor ?? under.BorderColor,
-        BorderWidth = over.BorderWidth ?? under.BorderWidth,
+        Border = over.Border ?? under.Border,
         Elevation = over.Elevation ?? under.Elevation,
         Opacity = over.Opacity ?? under.Opacity,
         BackdropBlur = over.BackdropBlur ?? under.BackdropBlur,

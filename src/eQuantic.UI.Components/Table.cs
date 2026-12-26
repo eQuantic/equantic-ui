@@ -80,7 +80,6 @@ public sealed class Table : StatelessComponent
         {
             Width = SizeValue.Fill,
             Padding = padding,
-            BorderWidth = 0,
         }, header));
         table.Add(new Divider());
 

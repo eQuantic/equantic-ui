@@ -73,8 +73,7 @@ public sealed record ButtonTheme
                 Tertiary = filled,
                 Outline = new PartStyle
                 {
-                    BorderWidth = 1,
-                    BorderColor = ColorRole.BorderStrong,
+                    Border = new ThemeBorder(1, ColorRole.BorderStrong),
                     Hover = quiet,
                     Pressed = quiet,
                 },

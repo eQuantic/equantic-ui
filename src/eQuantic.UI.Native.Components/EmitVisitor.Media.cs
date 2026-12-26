@@ -190,8 +190,9 @@ internal sealed partial class EmitVisitor
     {
         // A shape's fill is one colour: a hover with another kind of fill is refused where the vector is built.
         Fill = hover.Background is SolidBrush fill ? VectorPaint.Solid(fill.Color.Resolve(s.Mode, s.Contrast)) : shape.Fill,
-        Stroke = hover.BorderColor is { } stroke ? VectorPaint.Solid(stroke.Resolve(s.Mode, s.Contrast)) : shape.Stroke,
-        StrokeWidth = hover.BorderWidth ?? shape.StrokeWidth,
+        // A path has one stroke: its hover's border has four sides alike, refused otherwise where the shape is built.
+        Stroke = hover.Border is { } border ? VectorPaint.Solid(border.Start.Color.Resolve(s.Mode, s.Contrast)) : shape.Stroke,
+        StrokeWidth = hover.Border?.Start.Width ?? shape.StrokeWidth,
         Opacity = hover.Opacity ?? shape.Opacity,
     };
 

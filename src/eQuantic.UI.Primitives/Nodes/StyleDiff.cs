@@ -35,9 +35,13 @@ public sealed record StyleDiff
     /// the base (#614).</summary>
     public ColorToken? Foreground { get; init; }
 
-    public ColorToken? BorderColor { get; init; }
-    /// <summary><c>null</c> = keep the base border width.</summary>
-    public float? BorderWidth { get; init; }
+    /// <summary>
+    /// The border while active, REPLACING the base's <see cref="BoxStyle.Border"/> whole, every side of it: a state that
+    /// recolours one says it again in the new colour (<see cref="Primitives.Border.WithColor"/>). It is drawn from the
+    /// box's edge in the room the RESTING border keeps and over the padding where it is wider, so no state moves the box's
+    /// content. <c>null</c> = keep the base.
+    /// </summary>
+    public Border? Border { get; init; }
     /// <summary><c>null</c> = keep the base elevation.</summary>
     public int? Elevation { get; init; }
     /// <summary><c>null</c> = keep the base opacity.</summary>
@@ -83,7 +87,7 @@ public sealed record StyleDiff
     public float? Height { get; init; }
 
     public bool IsEmpty =>
-        Background is null && Foreground is null && BorderColor is null && BorderWidth is null
+        Background is null && Foreground is null && Border is null
         && Elevation is null && Opacity is null && BackdropBlur is null
         && Transform is null && Shadows is null && CornerRadius is null && Width is null && Height is null;
 

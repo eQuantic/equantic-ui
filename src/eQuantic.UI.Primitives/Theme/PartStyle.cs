@@ -2,7 +2,7 @@ namespace eQuantic.UI.Primitives;
 
 /// <summary>
 /// The whole look of one part of a component, at rest and in each state, as one value (#2568): its padding, fill, ink,
-/// outline, shape, size, elevation, opacity, shadows, the type and the icon size of what it holds, its transition, and what a hover, a
+/// border, shape, size, elevation, opacity, shadows, the type and the icon size of what it holds, its transition, and what a hover, a
 /// focus, a press and the disabled condition change, each of those four a <see cref="PartDiff"/>. Every member is optional:
 /// a member left null is the next step of the slot order, <see cref="Merge"/> lays one look over another member by member,
 /// and <see cref="ApplyTo"/> lays a look over the box a component built.
@@ -31,11 +31,9 @@ public sealed record PartStyle
     /// <summary>The ink of the text and icons inside the part that name none.</summary>
     public ThemeColor? Foreground { get; init; }
 
-    /// <summary>The colour of the part's outline.</summary>
-    public ThemeColor? BorderColor { get; init; }
-
-    /// <summary>The width of the part's outline: 0 is none.</summary>
-    public float? BorderWidth { get; init; }
+    /// <summary>The part's border, its sides' colours by role (<see cref="BoxStyle.Border"/>). A look that states one
+    /// replaces the one beneath it whole.</summary>
+    public ThemeBorder? Border { get; init; }
 
     /// <summary>The part's corners, of its own. Wins over <see cref="Shape"/>.</summary>
     public CornerRadii? CornerRadius { get; init; }
@@ -85,7 +83,7 @@ public sealed record PartStyle
     /// <summary>
     /// What the disabled condition changes. A condition, not a state the part is in: a disabled control has no hover, no
     /// focus and no press, so this is laid over the look at rest and the three are left out. A look that states none is
-    /// dimmed as every control is, its fill, ink and outline at <see cref="IAppTheme.DisabledOpacity"/>.
+    /// dimmed as every control is, its fill, ink and border colours at <see cref="IAppTheme.DisabledOpacity"/>.
     /// </summary>
     public PartDiff? Disabled { get; init; }
 
@@ -107,8 +105,7 @@ public sealed record PartStyle
             Padding = over.Padding ?? under.Padding,
             Background = over.Background ?? under.Background,
             Foreground = over.Foreground ?? under.Foreground,
-            BorderColor = over.BorderColor ?? under.BorderColor,
-            BorderWidth = over.BorderWidth ?? under.BorderWidth,
+            Border = over.Border ?? under.Border,
             // Corners of its own win over a step of the scale WITHIN a look, so a nearer look that names a step must not
             // inherit the corners a look beneath it states: the farther layer would draw the shape.
             CornerRadius = PartDiff.NearerCorners(under.CornerRadius, over.CornerRadius, over.Shape),
@@ -139,7 +136,7 @@ public sealed record PartStyle
     /// web and Photon draw the same box.
     /// <para>
     /// With <paramref name="disabled"/>, the look's <see cref="Disabled"/> diff is laid over the look at rest, or, where it
-    /// states none, the fill, ink and outline are taken at <see cref="IAppTheme.DisabledOpacity"/>; and no hover, focus or
+    /// states none, the fill, ink and border colours are taken at <see cref="IAppTheme.DisabledOpacity"/>; and no hover, focus or
     /// pressed look is applied either way.
     /// </para>
     /// </summary>
@@ -147,8 +144,7 @@ public sealed record PartStyle
     {
         var background = Background;
         var foreground = Foreground;
-        var borderColor = BorderColor;
-        var borderWidth = BorderWidth;
+        var border = Border;
         var elevation = Elevation;
         var opacity = Opacity;
         var shadows = Shadows;
@@ -162,8 +158,7 @@ public sealed record PartStyle
             {
                 background = dimmed.Background ?? background;
                 foreground = dimmed.Foreground ?? foreground;
-                borderColor = dimmed.BorderColor ?? borderColor;
-                borderWidth = dimmed.BorderWidth ?? borderWidth;
+                border = dimmed.Border ?? border;
                 elevation = dimmed.Elevation ?? elevation;
                 opacity = dimmed.Opacity ?? opacity;
                 shadows = dimmed.Shadows ?? shadows;
@@ -178,13 +173,10 @@ public sealed record PartStyle
                 var dim = theme.DisabledOpacity;
                 background = background?.WithOpacity(dim);
                 foreground = foreground?.WithOpacity(dim);
-                borderColor = borderColor?.WithOpacity(dim);
+                border = border?.WithOpacity(dim);
             }
         }
 
-        // An outline stated as none has no line to draw, whatever width the look or the box holds: a width beside no colour was
-        // a transparent line on the server and no line on the web, where a border is written only with its colour.
-        var noOutline = borderColor is { } stated && stated.Resolve(theme, variant) is null;
         var corners = cornerRadius ?? (shape is { } step ? new CornerRadii(theme.Shape(step)) : box.CornerRadius);
         var content = Role is null && Type is null && IconSize is null
             ? box.Content
@@ -194,8 +186,7 @@ public sealed record PartStyle
             Padding = Padding ?? box.Padding,
             Background = background is { } fill ? fill.Resolve(theme, variant) : box.Background,
             Foreground = foreground is { } ink ? ink.Resolve(theme, variant) : box.Foreground,
-            BorderColor = borderColor is { } outline ? outline.Resolve(theme, variant) ?? default : box.BorderColor,
-            BorderWidth = noOutline ? 0 : borderWidth ?? box.BorderWidth,
+            Border = border is { } outline ? outline.Resolve(theme, variant) : box.Border,
             CornerRadius = corners,
             Width = width ?? box.Width,
             Height = height ?? box.Height,

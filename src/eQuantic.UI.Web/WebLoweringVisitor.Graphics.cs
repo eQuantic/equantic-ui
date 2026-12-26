@@ -281,8 +281,12 @@ internal sealed partial class WebLoweringVisitor
     private static IEnumerable<(string Property, string Value)> ShapeHoverDeclarations(StyleDiff hover)
     {
         if (hover.Background is SolidBrush fill) yield return ("fill", TokenCss.Value(fill.Color));
-        if (hover.BorderColor is { } stroke) yield return ("stroke", TokenCss.Value(stroke));
-        if (hover.BorderWidth is { } width) yield return ("stroke-width", TokenCss.Number(width));
+        // A shape's stroke is one line, so its border is one side for all (VectorShape.Hover refuses any other).
+        if (hover.Border is { Start: var side })
+        {
+            yield return ("stroke", TokenCss.Value(side.Color));
+            yield return ("stroke-width", TokenCss.Number(side.Width));
+        }
         if (hover.Opacity is { } opacity) yield return ("opacity", TokenCss.Number(opacity));
     }
 

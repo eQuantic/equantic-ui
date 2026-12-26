@@ -15,33 +15,33 @@ paint.
 - [ ] 1.2 The join of two colours and the taper of a side that meets none, in WebKit, as the design measured them
       in Chrome.
 - [ ] 1.3 An outline at offsets of minus the width, minus half and zero, on a radius, in WebKit and in Firefox.
-- [ ] 1.4 A test on each target of the corner the fence on `BoxStyle.BorderSides` describes: a box with a radius of
+- [x] 1.4 A test on each target of the corner the fence on `BoxStyle.BorderSides` describes: a box with a radius of
       20 and a bottom side of 6, the pixel 10 above its bottom edge and 4 in from its left. The browser answers the
       border and Photon the page, today.
-- [ ] 1.5 A test that a state's border width moves the content on the web and not on Photon, today.
-- [ ] 1.6 Check: 1.4 and 1.5 fail on this commit for the reason each names.
+- [x] 1.5 A test that a state's border width moves the content on the web and not on Photon, today.
+- [x] 1.6 Check: 1.4 and 1.5 fail on this commit for the reason each names.
 
 ## 2. The vocabulary and layout (`src/eQuantic.UI.Primitives`, `src/eQuantic.UI.Native.Framework`)
 
-- [ ] 2.1 `Unsafe.SizeOf<BoxStyle>()` measured before anything moves, and written in the pull request.
-- [ ] 2.2 `BorderLine`, `BorderAlign`, `BorderSide` and `Border` (design D1 and D2): the constructors, `Only`,
+- [x] 2.1 `Unsafe.SizeOf<BoxStyle>()` measured before anything moves, and written in the pull request.
+- [x] 2.2 `BorderLine`, `BorderAlign`, `BorderSide` and `Border` (design D1 and D2): the constructors, `Only`,
       `WithColor`, `IsNone`, `IsUniform`, `Room`, and the two refusals (a negative width; sides that differ under
       an alignment or an overlay), each naming its member. A border on every side allocates nothing; the size is
       measured again and both numbers stand in the pull request.
-- [ ] 2.3 `BoxStyle.Border` and `StyleDiff.Border`; the five members go. `BoxStyle.Collapsed` and `BoxStyle.Border`
+- [x] 2.3 `BoxStyle.Border` and `StyleDiff.Border`; the five members go. `BoxStyle.Collapsed` and `BoxStyle.Border`
       check each other (design D4). `StyleDiff.IsEmpty` reads the border.
-- [ ] 2.4 `MeasureVisitor.InsetsOf` adds `Border.Room`, the resting border's.
-- [ ] 2.5 The runtime's twins of the four types and of the two style records, and the TypeScript the generators
+- [x] 2.4 `MeasureVisitor.InsetsOf` adds `Border.Room`, the resting border's.
+- [x] 2.5 The runtime's twins of the four types and of the two style records, and the TypeScript the generators
       write.
-- [ ] 2.6 Check: `BorderInsetTests` whole, and its two cases again for a centred border (half the width of room)
+- [x] 2.6 Check: `BorderInsetTests` whole, and its two cases again for a centred border (half the width of room)
       and an overlay (none), on Photon's measure.
 
 ## 3. Every call site
 
-- [ ] 3.1 `rg "BorderWidth|BorderColor|BorderSides"` under `src`, `samples` and `tests`, by the migration lines of
+- [x] 3.1 `rg "BorderWidth|BorderColor|BorderSides"` under `src`, `samples` and `tests`, by the migration lines of
       the proposal: 142, 119 and 9 sites under `src` and `samples` when this was written. `Pinned.ScrolledBase` is
       `Border.Only(BorderSides.Bottom, …)`. A state that set `BorderColor` sets `Border = rest.WithColor(…)`.
-- [ ] 3.2 `EQ_UPDATE_TRANSPILED=1` and the component parity fixture regenerated, each diff read: it holds the
+- [x] 3.2 `EQ_UPDATE_TRANSPILED=1` and the component parity fixture regenerated, each diff read: it holds the
       members that moved and nothing else. `PublicAPI.Unshipped.txt` by `./scripts/public-api.sh update`.
 - [ ] 3.3 Check: `dotnet build` of the solution and `dotnet test tests/eQuantic.UI.Compiler.Tests` whole, through
       the host's lock; the variant matrix and the component goldens do not move, since no border of the catalog
