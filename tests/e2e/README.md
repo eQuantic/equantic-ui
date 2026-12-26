@@ -28,6 +28,13 @@ npm run test:ui
 npm run report
 ```
 
+## A spec acts on a page that has hydrated
+
+`await page.goto(…)` returns with the server's markup on screen and no handler behind it, so a press there reaches nothing, and a
+case that says nothing happens passes for the wrong reason. A spec that acts on a page opens it and waits, with
+`await hydration(page)` from `support/pages.ts`, before anything else. `ABrowserSpecActsOnAHydratedPageTests` names the line that
+opens a page and does not wait (#2968).
+
 ## Testes Implementados
 
 ### `ssr-hydration.spec.ts`

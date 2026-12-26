@@ -21,8 +21,11 @@ public partial class ABrowserSpecActsOnAHydratedPageTests
         var specs = Directory.GetFiles(Specs(), "*.spec.ts");
         specs.Should().HaveCountGreaterThan(20, "the browser specs are read from {0}", Specs());
 
-        specs.SelectMany(path => Unwaited(File.ReadAllText(path)).Select(line => $"{Path.GetFileName(path)}:{line}"))
-            .Should().BeEmpty("`await hydration(page)`, from support/pages.ts, comes right after the page is opened, before anything is done to it");
+        var unwaited = specs.Order(StringComparer.Ordinal)
+            .SelectMany(path => Unwaited(File.ReadAllText(path)).Select(line => $"{Path.GetFileName(path)}:{line}"));
+
+        string.Join(", ", unwaited).Should().BeEmpty(
+            "`await hydration(page)`, from support/pages.ts, comes right after the page is opened, before anything is done to it");
     }
 
     [Theory]
