@@ -1,4 +1,0 @@
-{
-  "deltaBytes": -18088,
-  "bought": "Saved: a page downloads the table\u0027s viewport and the other surfaces only when it draws one (#2341), and a camera, a passkey, an upload or the server\u0027s stream of events only when it asks for it (#2340)"
-}
