@@ -1,3 +1,4 @@
+import { TypeScale } from './value-types';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -47,7 +48,7 @@ describe('Pagination in the browser speaks the UI culture (#1874)', () => {
     setPhotonTheme(photonTheme);
     const tree = lowerVisualNode(new Pagination(5, 2) as never, {
       textPrimary: photonTheme.textPrimary,
-      componentContext: { theme: photonTheme, typeScale: 1, measureText: measurePhotonText },
+      componentContext: { theme: photonTheme, typeScale: TypeScale.none, measureText: measurePhotonText },
     });
 
     const steps = walk(tree)

@@ -541,6 +541,10 @@ public class HostHandTests
             "eQuantic.UI.Sheet.Formulas.FormulaFunction.LocalName", "eQuantic.UI.Sheet.Formulas.FormulaFunction.MeasuresArrays",
             "eQuantic.UI.Sheet.Formulas.FormulaFunction.Placed", "eQuantic.UI.Sheet.Formulas.FormulaFunction.ShapedLikeFirst",
         ]),
+        ("a phone's own function for a text size, which its shell hands; on the web a text size is the factor alone",
+        [
+            "eQuantic.UI.Primitives.TypeScale._size",
+        ]),
         ("a scope one build opens and closes, which no page keeps",
         [
             "eQuantic.UI.Primitives.ComponentBoundary.Expansion._entered", "eQuantic.UI.Primitives.ComponentBoundary.Expansion._restore",

@@ -32,7 +32,7 @@ public static class WebRealizer
     /// </para>
     /// </summary>
     public static HtmlElement Lower(
-        VisualNode node, IAppTheme theme, float typeScale = 1f, StyleSink? styles = null,
+        VisualNode node, IAppTheme theme, TypeScale? typeScale = null, StyleSink? styles = null,
         Density density = Density.Comfortable, ComponentBoundary? boundary = null)
     {
         // No font here to measure with: a component that asks is answered 0 and remembered, so the
@@ -43,20 +43,14 @@ public static class WebRealizer
         // Motion as written: a lowering of the server's cannot know the browser's answer for less motion, and the
         // browser's page settles to it once it hydrates (#499).
         var context = new ComponentContext(theme, typeScale, density, measurer.Measure, reducedMotion: false);
-        var root = LowerRoot(node, context, measurer)
+        var visitor = new WebLoweringVisitor(context, measurer);
+        var root = visitor.Lower(node, horizontalAxis: null)
                ?? new RealizedElement("span"); // layout-only nodes outside a flex row lower to nothing
+        visitor.ScopeTypeScale(root);
         if (styles != null)
             StyleAtomizer.AtomizeTree(root, ThemeVarMap.For(theme), styles);
         return root;
     }
-
-    /// <summary>
-    /// The pass's visitor, built once per lowering: what each word of the vocabulary becomes is
-    /// <see cref="WebLoweringVisitor"/>'s, and this class is the entry point plus the atomizing
-    /// step that wraps it.
-    /// </summary>
-    private static HtmlElement? LowerRoot(VisualNode node, ComponentContext context, FontlessMeasurer measurer) =>
-        new WebLoweringVisitor(context, measurer).Lower(node, horizontalAxis: null);
 
     /// <summary>
     /// A paint as an SVG paint. A gradient names the id <paramref name="gradients"/> owns for its run, which is the one

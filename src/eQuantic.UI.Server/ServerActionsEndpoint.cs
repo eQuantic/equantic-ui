@@ -252,9 +252,13 @@ internal sealed class ServerActionsEndpoint
             {
                 args = await DeserializeArgumentsAsync(context, request.Arguments, descriptor.ParameterTypes);
             }
-            catch (JsonException ex)
+            // A value refuses what it cannot hold in its own words too: a type scaling whose growth is negative, and any
+            // argument's own constructor, answer an ArgumentException, which the serializer passes on as it is (#343).
+            // Its message can quote what the caller wrote, so it is logged on one line.
+            catch (Exception ex) when (ex is JsonException or ArgumentException or FormatException)
             {
-                _logger.LogWarning("Server Action {ActionId} refused its arguments: {Reason}", loggedId, ex.Message);
+                _logger.LogWarning("Server Action {ActionId} refused its arguments: {Reason}", loggedId,
+                    AllowedRequestOrigins.ForLog(ex.Message));
                 context.Response.StatusCode = StatusCodes.Status400BadRequest;
                 await WriteErrorResponse(context, "The action's arguments are not what it takes.");
                 return;
@@ -357,7 +361,8 @@ internal sealed class ServerActionsEndpoint
             : returned;
     }
 
-    /// <summary>The answer <c>{ success, result }</c>, the result serialized once, as <paramref name="declared"/>.</summary>
+    /// <summary>The answer <c>{ success, result }</c>, the result serialized once, as <paramref name="declared"/>, without
+    /// what the browser's twin of it computes (<see cref="Json.TwinWire"/>).</summary>
     private static async Task WriteResultAsync(HttpContext context, object? result, Type? declared)
     {
         var buffer = new System.Buffers.ArrayBufferWriter<byte>();
@@ -367,7 +372,7 @@ internal sealed class ServerActionsEndpoint
             writer.WriteBoolean("success", true);
             writer.WritePropertyName("result");
             if (result is null || declared is null) writer.WriteNullValue();
-            else JsonSerializer.Serialize(writer, result, declared, Json.EqJson.Options);
+            else JsonSerializer.Serialize(writer, result, declared, Json.TwinWire.Of(WebRoot(context)).For(declared));
             writer.WriteEndObject();
         }
         context.Response.ContentType = "application/json; charset=utf-8";
@@ -378,6 +383,9 @@ internal sealed class ServerActionsEndpoint
     {
         await context.Response.WriteAsJsonAsync(new { success = false, error }, Json.EqJson.Options);
     }
+
+    private static Microsoft.Extensions.FileProviders.IFileProvider? WebRoot(HttpContext context) =>
+        context.RequestServices?.GetService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>()?.WebRootFileProvider;
 
     private static bool IsDevelopment(HttpContext context)
     {

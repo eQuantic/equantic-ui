@@ -22,7 +22,7 @@ import { measurePhotonText, setPhotonTheme } from './photon-context';
 import * as runtime from './runtime-exports';
 import { hydrate, type HydrationSpec } from '../utils/hydrate';
 import type { HtmlNode } from '../core/types';
-import { ColorToken } from './value-types';
+import { ColorToken, TypeScale } from './value-types';
 import { Box, BoxStyle, Column, Icon, IconGlyph, Row, Text, type VisualNode } from './vocabulary';
 
 setPhotonTheme(photonTheme);
@@ -129,7 +129,7 @@ function subject(probe: Probe): VisualNode {
 const lower = (node: VisualNode): HtmlNode =>
   lowerVisualNode(node as never, {
     textPrimary: photonTheme.textPrimary,
-    componentContext: { theme: photonTheme, typeScale: 1, measureText: measurePhotonText },
+    componentContext: { theme: photonTheme, typeScale: TypeScale.none, measureText: measurePhotonText },
   });
 
 /** A lowered node as the C# half writes it: attributes and event names sorted, the class list a sorted set. */

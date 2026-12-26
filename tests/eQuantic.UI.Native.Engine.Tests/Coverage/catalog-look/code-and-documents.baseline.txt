@@ -22,7 +22,7 @@ CodeBlock  Text.Color  TextPrimary  #2576
 CodeBlock  Text.Color  TextPrimary.Dark|TextPrimary.Dark  #2576
 CodeBlock  Text.Mono  True  #2576
 CodeBlock  Text.Role  LabelSmall  #2576
-CodeBlock  Text.StyleOverride.MaxScale  1.3  #2576
+CodeBlock  Text.StyleOverride.Scaling  Linear(1,1.3)  #2576
 CodeBlock  Text.StyleOverride.Mono  True  #2576
 CodeBlock  Text.StyleOverride.Weight  Regular  #2576
 CodeBlock  Text.Tabular  True  #2576
@@ -51,7 +51,7 @@ CodeDiff  Text.Color  TextSecondary  #2576
 CodeDiff  Text.Mono  True  #2576
 CodeDiff  Text.Role  Label  #2576
 CodeDiff  Text.Role  LabelSmall  #2576
-CodeDiff  Text.StyleOverride.MaxScale  1.3  #2576
+CodeDiff  Text.StyleOverride.Scaling  Linear(1,1.3)  #2576
 CodeDiff  Text.StyleOverride.Mono  True  #2576
 CodeDiff  Text.StyleOverride.Weight  Regular  #2576
 CodeDiff  Text.Tabular  True  #2576
@@ -85,7 +85,7 @@ CodeEditor  Text.Color  #7C8A99  #2576
 CodeEditor  Text.Color  TextMuted  #2576
 CodeEditor  Text.Mono  True  #2576
 CodeEditor  Text.Role  LabelSmall  #2576
-CodeEditor  Text.StyleOverride.MaxScale  1.3  #2576
+CodeEditor  Text.StyleOverride.Scaling  Linear(1,1.3)  #2576
 CodeEditor  Text.StyleOverride.Mono  True  #2576
 CodeEditor  Text.StyleOverride.Weight  Regular  #2576
 CodeEditor  Text.Tabular  True  #2576

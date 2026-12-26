@@ -735,6 +735,8 @@ public class ComponentCompiler
                 result.TypeScript = new RecordTypeEmitter(recordConverter, modules) { Referenced = referenced, RuntimeModules = RuntimeModules }
                     .EmitModule(component.ValueTypeSyntax, TypeAnnotations);
                 result.Written = recordConverter.WrittenTwins;
+                if (recordModel?.GetDeclaredSymbol(component.ValueTypeSyntax) is INamedTypeSymbol recordType)
+                    result.Twin = TwinDerivation.Of(recordType);
                 CollectResourceUses(recordConverter.ResourceUses, result);
                 result.Success = true;
                 CollectDiagnostics(result, component.SourcePath, recordConverter.Diagnostics);
@@ -1006,6 +1008,10 @@ public class CompilationResult
     /// <summary>Each twin a record's writers wrote, by its symbol (#830), handed from the record's own converter to the
     /// compile that reads it, which clears it: a module read after it holds none.</summary>
     internal CodeGen.WrittenTwins? Written { get; set; }
+
+    /// <summary>What the server needs to know of a record's or a struct's twin to write a value of it (#2357), and null for
+    /// every other module: the browser rebuilds no value of a class.</summary>
+    internal Services.TwinDerivation? Twin { get; set; }
 
     /// <summary>An interface's twin (#1878), whose only use is a constraint's type: a barrel re-exports it with
     /// <c>export type</c>, so no value of it is reachable from the runtime's entry and the bundle carries none of it.</summary>

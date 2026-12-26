@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { parsable } from '../support/markup';
 
 /**
  * Write-once smoke suite against samples/DefaultUIDashboard — the THREE product guarantees
@@ -47,7 +48,7 @@ async function heldFingerprint(page: Page, html: string): Promise<string[]> {
       if (classes) out.push(classes.split(/\s+/).filter(Boolean).sort().join(' '));
     }
     return out;
-  }, html);
+  }, parsable(html));
 }
 
 /**
