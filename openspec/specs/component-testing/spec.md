@@ -421,18 +421,22 @@ After `PumpPageAsync`, a frame that builds a component anew SHALL draw it with w
 (`hydration-contract`, "What the server loaded stays with its component"). The element that holds a component's data
 SHALL put it on every fresh instance built there, wherever the element's key moves it, while the component is handed what
 it was handed when it loaded. A fresh instance handed anything else SHALL take the data loaded for a component of its type
-handed the same key and arguments, where the page loaded one, the first of them on the page whichever finished loading
-first, and otherwise SHALL keep what its element holds, with the arguments its parent hands it. An element that holds none SHALL draw the component's defaults, since nothing loads again.
+handed the same key and arguments, where the page loaded one, and otherwise SHALL keep what its element holds, with the
+arguments its parent hands it. Of several loaded for the same key and arguments it SHALL take the one handed the very
+objects it is handed, then its element's own, and then the first of them on the page, whichever finished loading first.
+An element that holds none SHALL draw the component's defaults, since nothing loads again.
 
 What a component is handed SHALL be what the build named in the hydration manifest (`hydration-contract`, "The manifest
 names what a component's parent hands it"), read as the parent made the component, before its first build. A component
 with state stays the first instance while its page loads, and SHALL count as handed what its parent handed it last. Two
-values SHALL be the same when they hold the same, whatever handlers are inside them, and one with nothing to compare, or
-that cannot be read, SHALL be told by its instance. Content SHALL be told by what it holds too, since a page makes it
+values SHALL be the same when they hold the same, whatever handlers are inside them, or when they are one object, whatever
+the page or the component has done to it since, and one with nothing to compare, or that cannot be read, SHALL be told by
+its instance alone. Content SHALL be told by what it holds too, since a page makes it
 anew on every build: a component in it by what it was handed, a class of the SDK's that is what it holds, a sliver or a
 code document, by that, and a key or a controller in it by its instance. A query SHALL be told by the items it answers,
 which are what the browser is handed. An argument the server's code changed in place SHALL be the same argument both as it
-was and as that code left it.
+was and as that code left it. An argument the page or the component has changed since what it was loaded with SHALL stay
+the page's object, beside what was loaded.
 
 For a component no manifest describes, one a test project declares, every member that would cross and every one a parent
 can set SHALL count as handed, since nothing says where a value of it came from, and what its parent hands it SHALL win.
@@ -505,6 +509,12 @@ before.
 - **WHEN** two loaders handed the same were loaded apart, the first on the page a round after the second, and the page
   closes them and opens one
 - **THEN** it shows what was loaded for the first on the page
+
+#### Scenario: A list the page packs into
+
+- **WHEN** a page hands two crates that load a number each a list it keeps, one of bolts and one of bolts and nuts, and a
+  tap adds nuts to the first list
+- **THEN** each crate reads its own number, beside what its list holds now
 
 #### Scenario: A panel handed what its page loads
 

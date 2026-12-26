@@ -292,7 +292,7 @@ public class WebRealizerTests
     public void Pressable_LowersToNeutralizedButton()
     {
         var fired = false;
-        var pressable = new Pressable(new Primitives.Text("Go"), onPressed: () => fired = true) { Label = "Go" };
+        var pressable = new Pressable(new Primitives.Text("Go"), onPressed: () => fired = true, label: "Go");
         var element = WebRealizer.Lower(pressable, Theme);
         var node = element.Render();
 
@@ -315,7 +315,7 @@ public class WebRealizerTests
     [Fact]
     public void PressableDisabled_SetsDisabledAndDropsHandler()
     {
-        var pressable = new Pressable(new Primitives.Text("X"), onPressed: () => { }) { Disabled = true };
+        var pressable = new Pressable(new Primitives.Text("X"), onPressed: () => { }, disabled: true);
         var element = WebRealizer.Lower(pressable, Theme);
 
         element.OnClick.Should().BeNull();

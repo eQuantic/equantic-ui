@@ -187,7 +187,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
 
   it('names a checkbox by the part beside it', () => {
     const tree = lower(
-      line(new Pressable(text(''), () => {}, { role: 'checkbox', selected: true }), new LabelPart(text('I accept'))),
+      line(new Pressable(text(''), () => {}, null, true, false, null, 'checkbox'), new LabelPart(text('I accept'))),
     );
     expect(referenced(withRole(tree, 'checkbox'), tree, 'aria-labelledby')).toBe('I accept');
   });
@@ -196,7 +196,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
     const tree = lower(
       column(
         column(new LabelPart(text('Contact')), new TextEntry('', null, 'Name')),
-        new Pressable(text('Remember me'), () => {}, { role: 'checkbox', selected: false }),
+        new Pressable(text('Remember me'), () => {}, null, false, false, null, 'checkbox'),
       ),
     );
     expect(withRole(tree, 'checkbox').attributes['aria-labelledby']).toBeUndefined();
@@ -207,7 +207,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
       new Overlay(
         column(
           column(new LabelPart(text('Contact')), new TextEntry('', null, 'Name')),
-          new Pressable(text('Remember me'), () => {}, { role: 'checkbox', selected: false }),
+          new Pressable(text('Remember me'), () => {}, null, false, false, null, 'checkbox'),
         ),
       ),
     );
@@ -217,7 +217,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
 
   // A combobox is a nameable control (#2061; C# twin: NamingPartsNameAComboboxTests).
   const combobox = (label?: string) =>
-    new Anchored(new Pressable(text('Lisbon'), () => {}, label ? { label } : undefined), column(), 'bottomStart', null, 4, false, null, false, false, 'listbox');
+    new Anchored(new Pressable(text('Lisbon'), () => {}, label ?? null), column(), 'bottomStart', null, 4, false, null, false, false, 'listbox');
 
   it('names a combobox by the part beside it', () => {
     const tree = lower(column(new LabelPart(line(text('City'))), combobox()));

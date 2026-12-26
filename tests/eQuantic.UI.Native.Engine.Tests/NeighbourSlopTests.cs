@@ -83,7 +83,8 @@ public class NeighbourSlopTests
         column.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }),
             () => pressed.Add("enabled")));
         column.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }),
-            () => pressed.Add("disabled")) { Disabled = true });
+            () => pressed.Add("disabled"),
+            disabled: true));
         var host = new PhotonHost(new Box(new BoxStyle { Padding = EdgeInsets.All(60) }, column),
             PhotonTheme.Instance, TestSettings.Light, 400, 400);
         var rows = host.RenderFrame(new DisplayListBuilder()).HitRegions;
