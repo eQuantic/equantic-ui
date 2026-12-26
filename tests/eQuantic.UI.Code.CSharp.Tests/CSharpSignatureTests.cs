@@ -56,6 +56,8 @@ public class CSharpSignatureTests
     [InlineData("class P { void M() { Circle.Of(1, 2, | } }", "Circle Circle.Of(«params int[] radii»)")]
     [InlineData("class P { void M() { var c = new Circle(1, | } }", "Circle(int radius, «string name»)")]
     [InlineData("class P { void M() { Circle c = new(|); } }", "Circle(«int radius»)")]
+    [InlineData("class P { void M() { TimeSpan? c = new(1, 2, |); } }", "TimeSpan(int hours, int minutes, «int seconds»)")]
+    [InlineData("class P { void M() { var c = new Nullable<int>(1|); } }", "int?(«int value»)")]
     [InlineData("class P : Circle { P() : base(| }", "Circle()")]
     [InlineData("class P : Circle { P() : base(1|) { } }", "Circle(«int radius»)")]
     [InlineData("class P : Circle { P(int a) : this(|) { } P() { } }", "P()")]
@@ -252,6 +254,49 @@ public class CSharpSignatureTests
             struct Pair { public int this[bool first] => 1; public V Of<V>() => default!; }
             """))!).Should().Be(shown);
 
+    /// <summary>What an initializer writes between brackets is an index of what is being made.</summary>
+    [Theory]
+    [InlineData("var a = new Pairs { [|", "int Pairs.this[«string key»]")]
+    [InlineData("var a = new Pairs { [|] = 1 };", "int Pairs.this[«string key»]")]
+    [InlineData("var a = new Pairs { [\"a\"] = 1, [|] = 2 };", "int Pairs.this[«string key»]")]
+    [InlineData("var a = new Pairs { [1, |] = 1 };", "int Pairs.this[int row, «int column»]")]
+    [InlineData("Pairs a = new() { [|] = 1 };", "int Pairs.this[«string key»]")]
+    [InlineData("N(new Pairs { [|] = 1 });", "int Pairs.this[«string key»]")]
+    [InlineData("N(new Pairs { [\"a\"] = | });", "void P.N(«object a»)")]
+    [InlineData("var a = new Holder { Held = { [|] = 1 } };", "int Pairs.this[«string key»]")]
+    [InlineData("var a = new Holder { [0] = { [|] = 1 } };", "int Pairs.this[«string key»]")]
+    [InlineData("var a = new Holder { [|] = { [\"a\"] = 1 } };", "Pairs Holder.this[«int at»]")]
+    public async Task AnIndexInAnInitializer_IsOfWhatIsMade(string statement, string shown) =>
+        Shown((await InAsync($$"""
+            class P { void N(object a) { } void M() { {{statement}} } }
+            class Pairs { public int this[string key] { set { } } public int this[int row, int column] { set { } } }
+            class Holder { public Pairs Held = new(); public Pairs this[int at] => Held; }
+            """))!).Should().Be(shown);
+
+    [Theory]
+    [InlineData("a(|)", "int delegate*(«int», string)")]
+    [InlineData("a(1, |)", "int delegate*(int, «string»)")]
+    [InlineData("N(a(|))", "int delegate*(«int», string)")]
+    [InlineData("b[0](|)", "void delegate*(«Circle»)")]
+    public async Task AFunctionPointer_SaysWhatItTakes(string call, string shown) =>
+        Shown((await InAsync($"unsafe class P {{ void N(object a) {{ }} void M(delegate*<int, string, int> a, delegate*<Circle, void>* b) {{ {call}; }} }}"))!).Should().Be(shown);
+
+    /// <summary>An attribute is written without the ending of its name.</summary>
+    [Theory]
+    [InlineData("[Named<|>(1)] class P { }", "NamedAttribute<«T»>")]
+    [InlineData("[Named<|", "NamedAttribute<«T»>")]
+    [InlineData("[NamedAttribute<|>(1)] class P { }", "NamedAttribute<«T»>")]
+    [InlineData("[Names.Named<|>] class P { }", "NamedAttribute<«U»>")]
+    [InlineData("[Named<Named<|>>(1)] class P { }", "Named<«NotOne»>")]
+    [InlineData("[Named<int>(|)] class P { }", "NamedAttribute<int>(«int a»)")]
+    public async Task AGenericAttribute_IsFoundByItsShortName(string code, string shown) =>
+        Shown((await InAsync($$"""
+            class Named<NotOne> { }
+            class NamedAttribute<T> : Attribute { public NamedAttribute(T a) { } }
+            namespace Names { class NamedAttribute<U> : Attribute { } }
+            {{code}}
+            """))!).Should().Be(shown);
+
     [Theory]
     [InlineData("class P { List<|> A; }", "List<«T»>")]
     [InlineData("class P { Dictionary<int, |> A; }", "Dictionary<TKey, «TValue»>")]
@@ -308,6 +353,14 @@ public class CSharpSignatureTests
     [InlineData("class P : Q { /// <inheritdoc/>\npublic override void N<T>(T a) { } void Z() { N<int>(|); } }")]
     [InlineData("class P : IQ { /// <inheritdoc/>\npublic void N<T>(T a) { } void Z() { N<int>(|); } }")]
     [InlineData("class O : Q { /// <inheritdoc/>\npublic override void N(int a) { } }\nclass P : O { /// <inheritdoc/>\npublic override void N(int a) { } void Z() { N(|); } }")]
+    // With no comment of its own, what it overrides or implements says it, as the hover does.
+    [InlineData("class P : Q { public override void N(int a) { } void Z() { N(|); } }")]
+    [InlineData("class P : IQ { public void N(int a) { } void Z() { N(|); } }")]
+    [InlineData("class P : IQ { public void N<T>(T a) { } void Z() { N<int>(|); } }")]
+    [InlineData("class O : Q { public override void N(int a) { } }\nclass P : O { /// <inheritdoc/>\npublic override void N(int a) { } void Z() { N(|); } }")]
+    [InlineData("class P : Q { public override int this[int a] => a; int Z() => this[|]; }")]
+    // What makes a P is not what makes a Q, unless it says so.
+    [InlineData("class P : Q { /// <inheritdoc/>\npublic P(int a) : base(a) { } object Z() => new P(|); }")]
     public async Task AMemberThatInheritsItsWords_SaysItsBases(string code)
     {
         var said = (await InAsync(code + """
@@ -317,7 +370,16 @@ public class CSharpSignatureTests
             public virtual void N(int a) { }
             /// <summary>N's.</summary>
             /// <param name="a">The one.</param>
-            public virtual void N<T>(T a) { } }
+            public virtual void N<T>(T a) { }
+            public Q() { }
+            /// <summary>Not N's.</summary>
+            public Q(string a) { }
+            /// <summary>N's.</summary>
+            /// <param name="a">The one.</param>
+            public Q(int a) { }
+            /// <summary>N's.</summary>
+            /// <param name="a">The one.</param>
+            public virtual int this[int a] => a; }
             interface IQ { /// <summary>N's.</summary>
             /// <param name="a">The one.</param>
             void N(int a);
@@ -328,5 +390,37 @@ public class CSharpSignatureTests
 
         said.Documentation.Should().Be("N's.");
         said.Parameters[0].Documentation.Should().Be("The one.");
+    }
+
+    [Theory]
+    [InlineData("class P : Q { public P(int a) : base(a) { } object Z() => new P(|); }")]
+    [InlineData("class P : Q { public new void N(int a) { } void Z() { N(|); } }")]
+    public async Task WhatInheritsNothing_SaysNothing(string code) =>
+        (await InAsync(code + "\nclass Q { /// <summary>Q's.</summary>\npublic Q(int a) { }\n/// <summary>N's.</summary>\npublic void N(int a) { } }"))!.Signatures[0].Documentation.Should().BeNull();
+
+    [Theory]
+    [InlineData("class P { Child<|> A; }", "Holds.", "What it holds.")]
+    [InlineData("class P { IChild<|> A; }", "Gives.", "What it gives.")]
+    [InlineData("class P { Only<|> A; }", "Gives.", "What it gives.")]
+    public async Task ATypeThatInheritsItsWords_SaysItsBases(string code, string words, string one)
+    {
+        var said = (await InAsync(code + """
+
+            /// <summary>Holds.</summary>
+            /// <typeparam name="T">What it holds.</typeparam>
+            class Parent<T> { }
+            /// <summary>Gives.</summary>
+            /// <typeparam name="T">What it gives.</typeparam>
+            interface IParent<T> { }
+            /// <inheritdoc/>
+            class Child<T> : Parent<T>, IParent<T> { }
+            /// <inheritdoc/>
+            interface IChild<T> : IParent<T> { }
+            /// <inheritdoc/>
+            class Only<T> : IParent<T> { }
+            """))!.Signatures[0];
+
+        said.Documentation.Should().Be(words);
+        said.Parameters[0].Documentation.Should().Be(one);
     }
 }

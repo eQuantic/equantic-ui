@@ -62,7 +62,7 @@ public sealed class CSharpFile : ICodeCompletionProvider, ICodeHoverProvider, IC
 
     /// <inheritdoc />
     public Task<CodeHover?> HoverAsync(CodeDocument document, CodePosition position, CancellationToken cancellation) =>
-        AskAsync(document, read => HoverAnswer.OfAsync(read, document, position, cancellation), cancellation);
+        AskAsync(document, read => HoverAnswer.OfAsync(read, document, DocumentChange.Touched(document, position), cancellation), cancellation);
 
     /// <summary>The characters that open a list of arguments, or of type arguments.</summary>
     public IReadOnlyList<char> SignatureTriggerCharacters => ['(', '[', '<'];
@@ -78,11 +78,11 @@ public sealed class CSharpFile : ICodeCompletionProvider, ICodeHoverProvider, IC
     /// <inheritdoc />
     public Task<IReadOnlyList<CodeLocation>> DefinitionsAsync(CodeDocument document, CodePosition position, CodeDefinitionKind kind,
         CancellationToken cancellation) =>
-        AskAsync(document, read => SymbolPlaces.DefinitionsAsync(read, document.OffsetOf(position), kind, cancellation), cancellation);
+        AskAsync(document, read => SymbolPlaces.DefinitionsAsync(read, DocumentChange.Touched(document, position), kind, cancellation), cancellation);
 
     /// <inheritdoc />
     public Task<IReadOnlyList<CodeLocation>> ReferencesAsync(CodeDocument document, CodePosition position, CancellationToken cancellation) =>
-        AskAsync(document, read => SymbolPlaces.ReferencesAsync(read, document.OffsetOf(position), cancellation), cancellation);
+        AskAsync(document, read => SymbolPlaces.ReferencesAsync(read, DocumentChange.Touched(document, position), cancellation), cancellation);
 
     /// <inheritdoc />
     public Task<IReadOnlyList<CodeSymbol>> SymbolsAsync(CodeDocument document, CancellationToken cancellation) =>

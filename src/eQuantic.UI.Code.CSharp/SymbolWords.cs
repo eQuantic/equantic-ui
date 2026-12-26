@@ -10,7 +10,8 @@ namespace eQuantic.UI.Code.CSharp;
 internal sealed class SymbolWords
 {
     private readonly SemanticModel _model;
-    /// <summary>The symbol's own comment, then the one it inherits from, and so on.</summary>
+    /// <summary>The symbol's own comment, then the one it inherits from, and so on. A member with none has the one of what it overrides
+    /// or implements, as Roslyn's own answers have it.</summary>
     private readonly List<XElement> _comments = [];
 
     public SymbolWords(ISymbol symbol, SemanticModel model)
@@ -19,8 +20,13 @@ internal sealed class SymbolWords
         var read = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         // As it is declared: one with its type arguments written overrides nothing.
         var each = symbol is IMethodSymbol method ? (method.ReducedFrom ?? method).ConstructedFrom : symbol;
-        while (each is not null && read.Add(each) && CommentOf(each) is { } comment)
+        while (each is not null && read.Add(each))
         {
+            if (CommentOf(each) is not { } comment)
+            {
+                each = Implemented(each);
+                continue;
+            }
             _comments.Add(comment);
             each = comment.Element("inheritdoc") is { } inherits ? InheritedBy(each, (string?)inherits.Attribute("cref")) : null;
         }
@@ -46,10 +52,21 @@ internal sealed class SymbolWords
         }
     }
 
-    /// <summary>The one <paramref name="symbol"/> takes its words from: the one it names, or what it overrides or implements.</summary>
-    private ISymbol? InheritedBy(ISymbol symbol, string? named)
+    /// <summary>The one <paramref name="symbol"/> takes its words from when it says it inherits them: the one it names, the base of a
+    /// type, the constructor of the base that takes the same, or what it overrides or implements.</summary>
+    private ISymbol? InheritedBy(ISymbol symbol, string? named) => symbol switch
     {
-        if (named is not null) return DocumentationCommentId.GetFirstSymbolForDeclarationId(named, _model.Compilation);
+        _ when named is not null => DocumentationCommentId.GetFirstSymbolForDeclarationId(named, _model.Compilation),
+        INamedTypeSymbol { BaseType: { SpecialType: SpecialType.None } parent } => parent,
+        INamedTypeSymbol type => type.Interfaces.FirstOrDefault(),
+        IMethodSymbol { MethodKind: MethodKind.Constructor } constructor => constructor.ContainingType.BaseType?.InstanceConstructors.FirstOrDefault(each =>
+            each.Parameters.Select(parameter => parameter.Type).SequenceEqual(constructor.Parameters.Select(parameter => parameter.Type), SymbolEqualityComparer.Default)),
+        _ => Implemented(symbol),
+    };
+
+    /// <summary>What <paramref name="symbol"/> overrides or implements.</summary>
+    private static ISymbol? Implemented(ISymbol symbol)
+    {
         ISymbol? overridden = symbol switch
         {
             IMethodSymbol method => method.OverriddenMethod,

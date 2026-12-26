@@ -12,7 +12,7 @@ internal static class SymbolPlaces
     {
         // C# has one place for both, and an editor told so asks for the definition.
         if (kind == CodeDefinitionKind.Declaration) return [];
-        if (await SymbolFinder.FindSymbolAtPositionAsync(read, at, cancellation).ConfigureAwait(false) is not { } symbol) return [];
+        if (await NamedAsync(read, at, cancellation).ConfigureAwait(false) is not { } symbol) return [];
         // The name a file gives a type stands for the type.
         if (symbol is IAliasSymbol { Target: var target } && target.Locations.Any(location => location.IsInSource)) symbol = target;
         IEnumerable<ISymbol> found = kind switch
@@ -26,7 +26,7 @@ internal static class SymbolPlaces
 
     public static async Task<IReadOnlyList<CodeLocation>> ReferencesAsync(Document read, int at, CancellationToken cancellation)
     {
-        if (await SymbolFinder.FindSymbolAtPositionAsync(read, at, cancellation).ConfigureAwait(false) is not { } symbol) return [];
+        if (await NamedAsync(read, at, cancellation).ConfigureAwait(false) is not { } symbol) return [];
         var found = await SymbolFinder.FindReferencesAsync(symbol, read.Project.Solution, cancellation).ConfigureAwait(false);
         var places = new List<Location>(Declarations(symbol));
         foreach (var each in found)
@@ -36,6 +36,19 @@ internal static class SymbolPlaces
             places.AddRange(each.Locations.Select(place => place.Location));
         }
         return await new FilePlaces(read).OfAsync(places, cancellation).ConfigureAwait(false);
+    }
+
+    /// <summary>What is named at <paramref name="at"/>. A name alone in a tuple or an anonymous object names an element there too, which
+    /// is what Roslyn answers, and it is what the name reads that a person asks for.</summary>
+    private static async Task<ISymbol?> NamedAsync(Document read, int at, CancellationToken cancellation)
+    {
+        var symbol = await SymbolFinder.FindSymbolAtPositionAsync(read, at, cancellation).ConfigureAwait(false);
+        if (symbol is not (IFieldSymbol or IPropertySymbol)) return symbol;
+        var root = await read.GetSyntaxRootAsync(cancellation).ConfigureAwait(false);
+        var token = root!.FindToken(at);
+        if (token.Parent is not IdentifierNameSyntax name || !symbol.Locations.Any(place => place.SourceTree == root.SyntaxTree && place.SourceSpan == token.Span)) return symbol;
+        var model = await read.GetSemanticModelAsync(cancellation).ConfigureAwait(false);
+        return model.GetSymbolInfo(name, cancellation).Symbol ?? symbol;
     }
 
     /// <summary>Every place <paramref name="symbol"/> is written: each part of a partial type, and both of a partial member.</summary>

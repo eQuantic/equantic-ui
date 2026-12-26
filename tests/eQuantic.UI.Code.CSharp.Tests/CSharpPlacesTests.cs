@@ -54,8 +54,58 @@ public class CSharpPlacesTests
     [InlineData("class P { // Cir|cle\n}")]
     public async Task AName_LeadsToWhereItIsWritten(string code, params string[] places) => (await DefinitionsAsync(code)).Should().Equal(places);
 
+    /// <summary>Where a double click on a name leaves the caret, whatever stands after it with no space between.</summary>
+    [Theory]
+    [InlineData("i|++")]
+    [InlineData("i|+1")]
+    [InlineData("i|*2")]
+    [InlineData("i|==1")]
+    [InlineData("i|<1")]
+    [InlineData("i|=1")]
+    [InlineData("M(i|)")]
+    [InlineData("new int[]{i|}")]
+    [InlineData("(int[])[i|]")]
+    [InlineData("(int[])[..i|]")]
+    [InlineData("this[i|]")]
+    [InlineData("new List<int>()[i|]")]
+    public async Task ACaretRightAfterAName_IsOnIt(string value)
+    {
+        var code = $"class P {{ int this[int a] => a; object M(int i)\n=> {value};\n}}";
+
+        (await DefinitionsAsync(code)).Should().Equal("here:0:i");
+        (await ReferencesAsync(code)).Should().BeEquivalentTo("here:0:i", "here:1:i");
+    }
+
+    [Fact]
+    public async Task ACaretRightAfterAName_IsNotOnTheOperatorOfItsType() =>
+        (await DefinitionsAsync("class P { public static P operator -(P a, P b) => a;\nP M(P i) => i|-i; }")).Should().Equal("here:1:i");
+
+    /// <summary>A name alone in a tuple or an anonymous object names an element there too, and it is what it reads that a person
+    /// asks for.</summary>
+    [Theory]
+    [InlineData("var b = (i|, 1);", "here:0:i")]
+    [InlineData("var b = (1, |i);", "here:0:i")]
+    [InlineData("var b = new { i| };", "here:0:i")]
+    [InlineData("(i|, _j) = (_j, i);", "here:0:i")]
+    [InlineData("var b = (i, _j|);", "here:0:_j")]
+    [InlineData("var b = (p.X|, 1);", "Shapes.cs:11:X")]
+    [InlineData("var b = new { p.|X };", "Shapes.cs:11:X")]
+    [InlineData("var b = (p?.X|, 1);", "Shapes.cs:11:X")]
+    [InlineData("var b = (i: 1, 2).i|;", "here:1:i")]
+    [InlineData("var b = (i, 2).i|;", "here:1:i")]
+    public async Task ANameAloneInATuple_LeadsToWhatItReads(string statement, string place) =>
+        (await DefinitionsAsync($"class P {{ int _j; void M(int i, Point p)\n{{ {statement} }} }}")).Should().Equal(place);
+
+    [Fact]
+    public async Task TheReferencesOfANameAloneInATuple_AreThoseOfWhatItReads()
+    {
+        (await ReferencesAsync("class P { int M(int i, int j)\n{ (i|, j) = (j, i);\nreturn i; } }")).Should().BeEquivalentTo("here:0:i", "here:1:i", "here:1:i", "here:2:i");
+        (await ReferencesAsync("class P { int M(int i)\n{ var b = new { i };\nreturn i|; } }")).Should().BeEquivalentTo("here:0:i", "here:1:i", "here:2:i");
+    }
+
     [Theory]
     [InlineData("class P { void M(Ring r) { var x| = r; } }", "Shapes.cs:6:Ring")]
+    [InlineData("class P { object M(Ring r) => (r|, 1); }", "Shapes.cs:6:Ring")]
     [InlineData("class P { Task<List<Ring[]>> A|; }", "Shapes.cs:6:Ring")]
     [InlineData("class P { void M(Circle c) { c.Area|(); } }")]
     [InlineData("class P { P Next() => this;\nvoid M() { Next|(); } }", "here:0:P")]

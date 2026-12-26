@@ -207,9 +207,10 @@ A caret right after a name SHALL be on it. A comment, a word of the language and
 ### Requirement: A call says its signatures
 
 Inside a list of arguments, of an index, of an attribute or of type arguments, a file SHALL answer the signatures that can be
-called there, those the code can reach and no other, with the parameter of the argument at the caret in each. The one that applies
-SHALL be the one the call binds to, and, while it is not whole, the first whose parameters take what is written. Where the
-innermost list can call nothing, the signatures SHALL be those of the list around it.
+called there, those the code can reach and no other, with the parameter of the argument at the caret in each. An index that an
+initializer sets SHALL be one of what is being made. The one that applies SHALL be the one the call binds to, and, while it is not
+whole, the first whose parameters take what is written. Where the innermost list can call nothing, the signatures SHALL be those
+of the list around it. Each SHALL say its documentation, and a member with none the one of what it overrides or implements.
 
 #### Scenario: The second argument
 
@@ -226,6 +227,16 @@ innermost list can call nothing, the signatures SHALL be those of the list aroun
 - **WHEN** the caret is on the index of an array in `c.Grow(names[0], `
 - **THEN** the panel stays on `Grow`, since an array's index has no signature
 
+#### Scenario: An index in an initializer
+
+- **WHEN** `new Dictionary<string, int> { [` is typed
+- **THEN** the panel shows the dictionary's index, with its `key` marked
+
+#### Scenario: A method with no comment of its own
+
+- **WHEN** `b.N(` is typed, and `N` has no comment and implements one of an interface that has
+- **THEN** the panel says the words of the interface's
+
 #### Scenario: A static method
 
 - **WHEN** a static method calls `N(`, and its class has an instance `N` and a static one
@@ -240,13 +251,24 @@ innermost list can call nothing, the signatures SHALL be those of the list aroun
 
 A file SHALL answer every place of the project a name is defined at, each part of a partial type or member among them; the
 definition of its type, through an array, a task or a collection of the framework; and what implements or overrides it. References
-SHALL be those of the whole project, its declarations among them. A place in an assembly, or in what the project writes itself,
-SHALL NOT be answered.
+SHALL be those of the whole project, its declarations among them. A caret right after a name SHALL be on it, whatever stands after
+it, and a name alone in a tuple or an anonymous object SHALL lead to what it reads. A place in an assembly, or in what the project
+writes itself, SHALL NOT be answered.
 
 #### Scenario: A partial type
 
 - **WHEN** the definition of `Circle` is asked for, and two files declare a part of it
 - **THEN** both parts are answered, each with the name of its file
+
+#### Scenario: A caret between a name and an operator
+
+- **WHEN** the definition is asked for with the caret after `i` in `i++`
+- **THEN** it is where `i` is declared
+
+#### Scenario: A swap
+
+- **WHEN** the definition of the first `a` in `(a, b) = (b, a)` is asked for
+- **THEN** it is where `a` is declared, and not the tuple's element
 
 #### Scenario: A name in two scopes
 
@@ -257,12 +279,17 @@ SHALL NOT be answered.
 
 A file SHALL answer what it declares as a tree, each with its kind, its type and its parameters, and what of it folds, from its
 syntax alone, so a file that does not compile has both. A body SHALL fold onto the line that names it, and take the line of its
-closing brace when nothing goes on after it there.
+closing brace when nothing goes on after it there and no other body folds onto that line.
 
 #### Scenario: A brace on its own line
 
 - **WHEN** a method's brace opens on the line under its name, and the method is folded
 - **THEN** one line is left, the one with its name
+
+#### Scenario: A condition of several lines
+
+- **WHEN** an `if` tests a lambda whose brace closes on a line of its own, and its body opens on the next
+- **THEN** the lambda folds onto the line that opens it, and the body onto the one that ends the condition
 
 #### Scenario: An else
 

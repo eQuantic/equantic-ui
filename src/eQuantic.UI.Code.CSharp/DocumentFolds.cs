@@ -10,7 +10,7 @@ namespace eQuantic.UI.Code.CSharp;
 /// lines, a <c>#region</c> and what an <c>#if</c> holds. Read from the syntax alone.
 /// <para>
 /// A body folds onto the line that names it, whichever line its brace opens on, and takes the line of its closing brace too when
-/// nothing goes on after it there.
+/// nothing goes on after it there. The line that ends a condition of several names the body under it, and stays.
 /// </para>
 /// </summary>
 internal sealed class DocumentFolds(CodeDocument document, TextLines lines)
@@ -40,7 +40,24 @@ internal sealed class DocumentFolds(CodeDocument document, TextLines lines)
             else if (node is BaseNamespaceDeclarationSyntax { Usings: { Count: > 1 } space }) Add(LineOf(space[0].SpanStart), space.Span.End);
             else if (node is SwitchSectionSyntax section) Add(LineOf(section.Labels.Last().Span.End), section.Span.End);
         }
-        return _folds;
+        return Apart();
+    }
+
+    /// <summary>The folds, each without its last line where another folds onto that one: of two that cross an editor keeps one.</summary>
+    private List<CodeFold> Apart()
+    {
+        var named = new HashSet<int>();
+        var apart = new List<CodeFold>();
+        // From the end, so what folds onto a fold's last line is known before it.
+        foreach (var fold in _folds.OrderByDescending(each => each.StartLine))
+        {
+            var last = named.Contains(fold.EndLine) ? fold.EndLine - 1 : fold.EndLine;
+            if (last <= fold.StartLine) continue;
+            named.Add(fold.StartLine);
+            apart.Add(new CodeFold(fold.StartLine, last));
+        }
+        apart.Reverse();
+        return apart;
     }
 
     private void Read(SyntaxToken token, SyntaxToken before)

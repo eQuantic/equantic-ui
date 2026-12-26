@@ -26,7 +26,7 @@ internal sealed class DocumentOutline(TextLines lines)
         LocalFunctionStatementSyntax local => [Said(local.Identifier, CodeSymbolKind.Function, local, Called(local.ParameterList, local.ReturnType))],
         GlobalStatementSyntax => Inside(node),
         ConstructorDeclarationSyntax constructor => [Said(constructor.Identifier, CodeSymbolKind.Constructor, constructor, Called(constructor.ParameterList, null))],
-        DestructorDeclarationSyntax destructor => [Said("~" + destructor.Identifier.Text, CodeSymbolKind.Method, destructor, destructor.Identifier.Span, null)],
+        DestructorDeclarationSyntax destructor => [Said("~" + destructor.Identifier.ValueText, CodeSymbolKind.Method, destructor, destructor.Identifier.Span, null)],
         PropertyDeclarationSyntax property => [Said(property.Identifier, CodeSymbolKind.Property, property, Typed(property.Type))],
         IndexerDeclarationSyntax indexer =>
             [Said($"this{indexer.ParameterList}", CodeSymbolKind.Property, indexer, indexer.ThisKeyword.Span, Typed(indexer.Type))],
@@ -71,7 +71,7 @@ internal sealed class DocumentOutline(TextLines lines)
     private static string OnOneLine(SyntaxNode node) => node.ToString().Contains('\n') ? node.NormalizeWhitespace(" ", " ").ToString() : node.ToString();
 
     private CodeSymbol Said(SyntaxToken name, CodeSymbolKind kind, SyntaxNode node, string? detail = null, IEnumerable<CodeSymbol>? holds = null) =>
-        Said(name.Text, kind, node, name.Span, detail, holds);
+        Said(name.ValueText, kind, node, name.Span, detail, holds);
 
     private CodeSymbol Said(string name, CodeSymbolKind kind, SyntaxNode node, TextSpan named, string? detail, IEnumerable<CodeSymbol>? holds = null) =>
         new(name, kind, lines.RangeOf(node.Span), lines.RangeOf(named))

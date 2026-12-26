@@ -49,7 +49,7 @@ internal sealed class SignatureAnswer
             var (open, close) = node switch
             {
                 ArgumentListSyntax list => (list.OpenParenToken, list.CloseParenToken),
-                BracketedArgumentListSyntax { Parent: not (ImplicitElementAccessSyntax or VariableDeclaratorSyntax) } list => (list.OpenBracketToken, list.CloseBracketToken),
+                BracketedArgumentListSyntax { Parent: not VariableDeclaratorSyntax } list => (list.OpenBracketToken, list.CloseBracketToken),
                 AttributeArgumentListSyntax list => (list.OpenParenToken, list.CloseParenToken),
                 TypeArgumentListSyntax list => (list.LessThanToken, list.GreaterThanToken),
                 _ => default,
@@ -72,14 +72,17 @@ internal sealed class SignatureAnswer
     {
         InvocationExpressionSyntax call => Methods(call.Expression),
         ObjectCreationExpressionSyntax made => Made(_model.GetTypeInfo(made.Type).Type),
-        BaseObjectCreationExpressionSyntax made => Made(_model.GetTypeInfo(made) is var type ? type.Type ?? type.ConvertedType : null),
+        ImplicitObjectCreationExpressionSyntax made => Made(TypeOf(made)),
         ConstructorInitializerSyntax { Parent: ConstructorDeclarationSyntax holder } chained when _model.GetDeclaredSymbol(holder) is { } itself =>
             chained.IsKind(SyntaxKind.BaseConstructorInitializer) ? Constructors(itself.ContainingType.BaseType)
             : Constructors(itself.ContainingType).Where(each => !SymbolEqualityComparer.Default.Equals(each, itself)),
         PrimaryConstructorBaseTypeSyntax based => Constructors(_model.GetTypeInfo(based.Type).Type),
         AttributeSyntax attribute => Made(_model.GetTypeInfo(attribute).Type),
-        ElementAccessExpressionSyntax access => Indexers(access.Expression),
-        ElementBindingExpressionSyntax binding => Indexers(ReceiverOf(binding)),
+        // What a base protects is reached through the word, and not through a value of the base.
+        ElementAccessExpressionSyntax { Expression: BaseExpressionSyntax } => Indexers(_model.LookupBaseMembers(_at, WellKnownMemberNames.Indexer)),
+        ElementAccessExpressionSyntax access => Indexers(TypeOf(access.Expression)),
+        ElementBindingExpressionSyntax binding => Indexers(TypeOf(ReceiverOf(binding))),
+        ImplicitElementAccessSyntax set => Indexers(TypeOf(InitializedBy(set))),
         GenericNameSyntax generic => Named(generic),
         _ => [],
     };
@@ -87,7 +90,9 @@ internal sealed class SignatureAnswer
     private IEnumerable<ISymbol> Methods(ExpressionSyntax called)
     {
         var group = _model.GetMemberGroup(called).OfType<IMethodSymbol>().ToList();
+        // A value is called too.
         if (group.Count == 0 && _model.GetTypeInfo(called).Type is INamedTypeSymbol { DelegateInvokeMethod: { } invoke }) return [invoke];
+        if (group.Count == 0 && _model.GetTypeInfo(called).Type is IFunctionPointerTypeSymbol { Signature: var signature }) return [signature];
         group.RemoveAll(each => !_model.IsAccessible(_at, each));
         if (called is SimpleNameSyntax)
         {
@@ -151,11 +156,10 @@ internal sealed class SignatureAnswer
         return false;
     }
 
-    private IEnumerable<ISymbol> Indexers(ExpressionSyntax? on)
+    private IEnumerable<ISymbol> Indexers(ITypeSymbol? type) => type is null ? [] : Indexers(_model.LookupSymbols(_at, type, WellKnownMemberNames.Indexer));
+
+    private static IEnumerable<ISymbol> Indexers(ImmutableArray<ISymbol> all)
     {
-        if (TypeOf(on) is not { } type) return [];
-        // What a base protects is reached through the word, and not through a value of the base.
-        var all = on is BaseExpressionSyntax ? _model.LookupBaseMembers(_at, WellKnownMemberNames.Indexer) : _model.LookupSymbols(_at, type, WellKnownMemberNames.Indexer);
         var found = all.OfType<IPropertySymbol>().Where(each => each.IsIndexer).ToList();
         return found.Where(each => !found.Exists(other => Hides(other, each)));
     }
@@ -171,8 +175,22 @@ internal sealed class SignatureAnswer
     private static ExpressionSyntax? ReceiverOf(ExpressionSyntax binding) =>
         binding.Ancestors().OfType<ConditionalAccessExpressionSyntax>().FirstOrDefault(each => each.WhenNotNull.Span.Contains(binding.Span))?.Expression;
 
-    /// <summary>The type of <paramref name="on"/>, and of a nullable value the one it has when it has one.</summary>
-    private ITypeSymbol? TypeOf(ExpressionSyntax? on) => on is null ? null : _model.GetTypeInfo(on).Type switch
+    /// <summary>What the initializer that sets <paramref name="set"/> is of: what is being made, or the member it is given to.</summary>
+    private static ExpressionSyntax? InitializedBy(ImplicitElementAccessSyntax set) => set.FirstAncestorOrSelf<InitializerExpressionSyntax>()?.Parent switch
+    {
+        AssignmentExpressionSyntax { Left: var member } => member,
+        var made => made as BaseObjectCreationExpressionSyntax,
+    };
+
+    /// <summary>The type of <paramref name="on"/>, and of a nullable value the one it has when it has one. What <c>new</c> makes is of
+    /// the type it names, or of the one it is given to.</summary>
+    private ITypeSymbol? TypeOf(ExpressionSyntax? on) => (on switch
+    {
+        null => null,
+        ObjectCreationExpressionSyntax made => _model.GetTypeInfo(made.Type).Type,
+        ImplicitObjectCreationExpressionSyntax made => _model.GetTypeInfo(made) is var type ? type.Type ?? type.ConvertedType : null,
+        _ => _model.GetTypeInfo(on).Type,
+    }) switch
     {
         INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T, TypeArguments: [var value] } => value,
         var type => type,
@@ -203,9 +221,18 @@ internal sealed class SignatureAnswer
             _ => (ExpressionSyntax?)null,
         };
         var holder = left is null ? null : _model.GetSymbolInfo(left).Symbol as INamespaceOrTypeSymbol ?? TypeOf(left);
-        return _model.LookupSymbols(generic.SpanStart, holder, generic.Identifier.ValueText, includeReducedExtensionMethods: true)
+        IEnumerable<ISymbol> Of(string name) => _model.LookupSymbols(generic.SpanStart, holder, name, includeReducedExtensionMethods: true)
             .Where(each => each is INamedTypeSymbol { Arity: > 0 } or IMethodSymbol { Arity: > 0 });
+        var named = Of(generic.Identifier.ValueText);
+        if (!IsAttributes(generic)) return named;
+        // An attribute is written without the ending of its name.
+        var attribute = _model.Compilation.GetTypeByMetadataName("System.Attribute");
+        return named.Concat(Of(generic.Identifier.ValueText + "Attribute")).Where(each => each is INamedTypeSymbol type && attribute is not null && IsOf(type, attribute));
     }
+
+    /// <summary>Whether <paramref name="name"/> names an attribute, and not what holds it.</summary>
+    private static bool IsAttributes(SimpleNameSyntax name) =>
+        name.Parent is AttributeSyntax || name.Parent is QualifiedNameSyntax { Parent: AttributeSyntax } whole && whole.Right == name;
 
     private static ImmutableArray<IParameterSymbol> ParametersOf(ISymbol symbol) => symbol switch
     {
@@ -288,6 +315,7 @@ internal sealed class SignatureAnswer
         {
             IMethodSymbol { MethodKind: MethodKind.Constructor } constructor => Short(constructor.ContainingType, Called),
             IMethodSymbol { MethodKind: MethodKind.DelegateInvoke } invoke => $"{Short(invoke.ReturnType, Called)} {Short(invoke.ContainingType, Called)}",
+            IMethodSymbol { MethodKind: MethodKind.FunctionPointerSignature } pointer => $"{Short(pointer.ReturnType, Called)} delegate*",
             _ => Short(called, Called),
         };
         var words = new SymbolWords(called, _model);

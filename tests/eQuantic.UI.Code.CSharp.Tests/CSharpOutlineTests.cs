@@ -89,6 +89,11 @@ public class CSharpOutlineTests
         (await SymbolsAsync("var a = 1;\nint Twice(int of) => of * 2;\nif (a > 0) { void Deep() { void Deeper() { } } }\nclass P;")).Should().Be(
             "Function Twice [(int of) : int] @Twice\nFunction Deep [() : void] @Deep\n  Function Deeper [() : void] @Deeper\nClass P @P");
 
+    /// <summary>A name is the one C# reads, whatever it is written with.</summary>
+    [Fact]
+    public async Task AName_IsTheOneTheCodeReads() =>
+        (await SymbolsAsync("class @event { int @class; ~@event() { } }")).Should().Be("Class event @@event\n  Field class [: int] @@class\n  Method ~event @@event");
+
     // ---- folds ------------------------------------------------------------------------------------------
 
     /// <summary>The lines of <paramref name="text"/> with what folds onto each: how many lines it hides.</summary>
@@ -132,6 +137,12 @@ public class CSharpOutlineTests
     [InlineData("#region One\n#if X\nclass P;\n#endregion\n#endif", "#if X ⋯ #endregion")]
     [InlineData("var a = b switch\n{\n    1 => 2,\n    _ => 3,\n};", "var a = b switch ⋯ };")]
     [InlineData("class P\n{\n    [Obsolete]\n    [Named(\n        \"a\")]\n    int A\n    {\n        get;\n    }\n}", "class P ⋯ }\n[Named( ⋯ \"a\")]\nint A ⋯ }")]
+    // The line that ends a condition names the body under it.
+    [InlineData("if (a.Any(x =>\n{\n    return x;\n}))\n{\n    N();\n}", "if (a.Any(x => ⋯ return x;\n})) ⋯ }")]
+    [InlineData("foreach (var x in new[]\n{\n    1,\n    2,\n})\n{\n    N();\n}", "foreach (var x in new[] ⋯ 2,\n}) ⋯ }")]
+    [InlineData("if (a is P\n    { B: 1 })\n{\n    N();\n}", "{ B: 1 }) ⋯ }")]
+    [InlineData("class P\n{\n    P() : base(x =>\n    {\n        N();\n    })\n    {\n        O();\n    }\n}", "class P ⋯ }\nP() : base(x => ⋯ N();\n}) ⋯ }")]
+    [InlineData("if (N(x =>\n{\n    M(y =>\n    {\n        O();\n    }); }))\n{\n    Q();\n}", "if (N(x => ⋯ O();\nM(y => ⋯ O();\n}); })) ⋯ }")]
     public void WhatFolds_FoldsOntoTheLineThatNamesIt(string text, string folds) => Folds(text).Should().Be(folds);
 
     [Theory]

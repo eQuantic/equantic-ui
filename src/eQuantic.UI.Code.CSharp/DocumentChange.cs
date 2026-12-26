@@ -29,4 +29,12 @@ internal static class DocumentChange
     /// <summary>The place in <paramref name="document"/> of <paramref name="span"/>, a stretch of its text.</summary>
     public static CodeRange RangeOf(CodeDocument document, TextSpan span) =>
         new(document.PositionOf(span.Start), document.PositionOf(span.End));
+
+    /// <summary>Where Roslyn is asked what stands at <paramref name="position"/>: there, or on the word it is right after. A caret at
+    /// the end of a name is on the name, and Roslyn would answer for the dot, the operator or the bracket after it.</summary>
+    public static int Touched(CodeDocument document, CodePosition position)
+    {
+        var at = document.OffsetOf(position);
+        return position.Column > 0 && CodeDocument.IsWordChar(document.Line(position.Line)[position.Column - 1]) ? at - 1 : at;
+    }
 }
