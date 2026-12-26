@@ -4,7 +4,6 @@ msbuild eQuantic.UI.Sdk EqEnableCompilation
 msbuild eQuantic.UI.Sdk EqFontsFile
 msbuild eQuantic.UI.Sdk EqFontsNamespace
 msbuild eQuantic.UI.Sdk EqGenerateFactorySurface
-msbuild eQuantic.UI.Sdk EqImagesFile
 msbuild eQuantic.UI.Sdk EqImagesNamespace
 msbuild eQuantic.UI.Sdk EqImplicitComponentAliases
 msbuild eQuantic.UI.Sdk EqImplicitFactoryUsing

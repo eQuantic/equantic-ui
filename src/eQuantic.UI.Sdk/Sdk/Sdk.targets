@@ -1036,7 +1036,9 @@
         The web root is the one folder the server answers from, so only this SDK has the catalog.
     -->
     <PropertyGroup>
-        <EqImagesFile Condition="'$(EqImagesFile)' == ''">$(_EqGeneratedDir)eQuantic.UI.Images/Images.g.cs</EqImagesFile>
+        <!-- Where the catalog is written is the SDK's own; the namespace is the app's to state, where its own `Images`
+             would collide. -->
+        <_EqImagesFile>$(_EqGeneratedDir)eQuantic.UI.Images/Images.g.cs</_EqImagesFile>
         <EqImagesNamespace Condition="'$(EqImagesNamespace)' == ''">$(_EqCatalogNamespace)</EqImagesNamespace>
     </PropertyGroup>
 
@@ -1067,21 +1069,21 @@
         DependsOnTargets="_EqImageInputs"
         Condition="Exists('$(MSBuildProjectDirectory)/wwwroot')"
         Inputs="@(_EqImageSource);$(_EqImageInputsFile);$(_EqIconToolDir)eqicon.dll"
-        Outputs="$(EqImagesFile)">
+        Outputs="$(_EqImagesFile)">
         <ItemGroup>
             <_EqImagesArgument Include="tool" Value="$(_EqIconToolDir)eqicon.dll" />
             <_EqImagesArgument Include="command" Value="images" />
             <_EqImagesArgument Include="root" Option="--web-root" Value="$(MSBuildProjectDirectory)/wwwroot" />
             <_EqImagesArgument Include="base" Option="--base" Value="/$(StaticWebAssetBasePath)" />
-            <_EqImagesArgument Include="catalog" Option="--out" Value="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(EqImagesFile)'))" />
+            <_EqImagesArgument Include="catalog" Option="--out" Value="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(_EqImagesFile)'))" />
             <_EqImagesArgument Include="namespace" Option="--namespace" Value="$(EqImagesNamespace)" />
         </ItemGroup>
         <RunProgram Program="dotnet" Arguments="@(_EqImagesArgument)" StandardOutputImportance="normal"
-            Condition="'@(_EqImageSource)' != '' OR Exists('$(EqImagesFile)')" />
-        <Touch Files="$(EqImagesFile)" Condition="Exists('$(EqImagesFile)')" />
+            Condition="'@(_EqImageSource)' != '' OR Exists('$(_EqImagesFile)')" />
+        <Touch Files="$(_EqImagesFile)" Condition="Exists('$(_EqImagesFile)')" />
         <ItemGroup>
-            <Compile Include="$(EqImagesFile)" Condition="Exists('$(EqImagesFile)')" />
-            <FileWrites Include="$(EqImagesFile)" Condition="Exists('$(EqImagesFile)')" />
+            <Compile Include="$(_EqImagesFile)" Condition="Exists('$(_EqImagesFile)')" />
+            <FileWrites Include="$(_EqImagesFile)" Condition="Exists('$(_EqImagesFile)')" />
         </ItemGroup>
     </Target>
 

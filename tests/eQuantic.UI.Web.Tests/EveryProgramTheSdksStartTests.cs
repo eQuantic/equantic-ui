@@ -120,7 +120,7 @@ public class EveryProgramTheSdksStartTests
                     ("EqAssetsDir", "$(MSBuildProjectDirectory)/Assets $a"),
                     ("EqVectorsFile", "Vectors.g.cs"),
                     ("EqVectorsNamespace", "App.Vectors"),
-                    ("EqImagesFile", "Images.g.cs"),
+                    ("_EqImagesFile", "Images.g.cs"),
                     ("EqImagesNamespace", "App.Images"),
                     ("EqAppIconSource", "$(MSBuildProjectDirectory)/icon `i`.png"),
                     ("ApplicationTitle", Title)),

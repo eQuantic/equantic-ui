@@ -103,8 +103,9 @@ image in an overflowing row is no longer squeezed. Both become what Photon alrea
 - **SDK** (`eQuantic.UI.Sdk`): the `_EqImageInputs` and `EqImages` targets, beside `EqVectors`; eqicon
   (`eQuantic.UI.Native.Build`) gains the `images` command and the header reader; EQ4016, a warning, for a
   picture that states no size.
-- **Developer surface**: `EqImagesFile` and `EqImagesNamespace` join
-  `tests/eQuantic.UI.Web.Tests/developer-surface.baseline.txt`.
+- **Developer surface**: `EqImagesNamespace` joins
+  `tests/eQuantic.UI.Web.Tests/developer-surface.baseline.txt`, for an app whose own `Images` the class would
+  collide with. Where the class is written is the SDK's own, and no property of an app's says it.
 - **Templates and samples**: no template draws an image. `samples/PhotonDesktop/Studio/Gallery.cs` (two
   images, both sizes given) compiles unchanged; the dashboard sample gains the screen that proves a
   filling image on the web, and the desktop sample the same frame on Photon.

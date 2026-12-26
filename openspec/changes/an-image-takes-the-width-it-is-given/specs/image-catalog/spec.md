@@ -5,10 +5,9 @@
 The build of an app built with `eQuantic.UI.Sdk` SHALL write every picture under its web root (`wwwroot`,
 outside `_equantic/`: `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.avif` and `.svg`) into one C# class,
 `Images`, with an `ImageSource` per file that holds the address the file is served at and the size its
-header states. The class SHALL be written by eqicon to the file one property names (`EqImagesFile`, in the
-compiler's generated folder) under the namespace another names (`EqImagesNamespace`, by default the app's
-root namespace as an identifier: every other character `_`, and `_` before a segment that starts with a
-digit), SHALL put its namespace in scope, and SHALL be compiled into the app and read by eqc
+header states. The class SHALL be written by eqicon into the compiler's generated folder, under the
+namespace `EqImagesNamespace` names (by default the app's root namespace as an identifier: every other
+character `_`, and `_` before a segment that starts with a digit), SHALL put its namespace in scope, and SHALL be compiled into the app and read by eqc
 as any generated source, so a screen that names `Images.<Name>` compiles without a line of the developer's
 and the member's size reaches the server's render and the browser's module alike. A member SHALL be named from its file's path by the rule
 `Vectors` names a drawing, which leaves out a first folder that says the catalog's own name (`images/` here, `vectors/`
