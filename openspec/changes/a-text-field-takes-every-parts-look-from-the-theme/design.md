@@ -248,34 +248,10 @@ named by `semanticLabel` as today.
 
 ### D6. A border leaves a gap for a child that sits on it: `Border.Cutout` and `BorderCutout`
 
-The outlined field's outline is not drawn behind its raised label. A patch of the ground's colour behind the label
-is not it: Material's outlined field has no fill, so the ground is whatever is behind the field.
-
-- `BorderCutout(child, padding)` is a node, a wrapper like `LabelPart`: it lays out as its child and marks it as what
-  the border of the nearest box around it makes way for.
-- `Border.Cutout` is a `bool` of the border value. A border that states it is not drawn, on the side the marked
-  child's laid out rectangle lies across, along that rectangle grown by `padding` at each end. A box whose border
-  states it and holds no marked child is refused where the box is built.
-- A state's border is the whole border (#712's D4), so the gap is a state's: the resting outline has none, and the
-  outline of the `Populated` and the `Focus` diffs has one. Between the two the gap's length glides from nothing to
-  whole, on the box's transition, on the geometry channel.
-- The rectangle is the LAID OUT one, before any transform. By D5 the label is laid out at its raised place, so the
-  gap is where the label will be; while its type glides its laid out width does, so the gap is that width times the
-  progress, which is Compose's rule.
-- `ThemeBorder` does not state it: a gap is anatomy, added by `Field` when the placement is `Cutout`, with the slot's
-  `CutoutPadding`.
-
-- **Photon**: the border's band is drawn less a rectangle, Compose's `ClipOp.Difference`: the band's command gains
-  the interval of one side it leaves out. Task 1.7 measures the frame against #712's band.
-- **The web**: CSS has no border with a gap. The author's own answer is Material Web's: the outline in three pieces,
-  the middle one as wide as the label it holds, its top line scaled away. The realizer writes a box whose border
-  states a cutout as those pieces, from the border's sides, the corners and the marked child, with the state's rules
-  on them; no script. Mid glide the web's gap is the raised label's width times the progress (Material Web's and
-  Flutter's rule) where Photon's is the gliding width times the progress (Compose's): the ends are equal, and the
-  golden asserts the ends and that the gap only grows. Task 1.8 measures the three pieces in Chrome and Firefox
-  against a `fieldset` with a `legend`, the other technique known (not read: MUI's source), and the design records
-  which is written.
-- **Email**: a border with a cutout is drawn whole; its fence is #2451's.
+**#3011 takes this decision** (`openspec/changes/a-border-leaves-a-gap-for-a-child-that-sits-on-it`), with its measures.
+`Field` uses it: `Cutout` on the container's `Populated` and `Focus` borders when the placement is `Cutout`, and
+`BorderCutout(label, CutoutPadding)` around the label. `ThemeBorder` does not state it: a gap is anatomy, added by
+`Field`.
 
 ### D8. What each language states
 
@@ -337,7 +313,7 @@ rule for a part's reach against a label inside the container, on both targets, b
 |---|---|---|---|---|
 | G1 | Nothing tells that a control holds text | D3; Compose's `UnfocusedNotEmpty`, Material Web's `populated`, Flutter's `isEmpty` | `BoxStyle.Populated`, `PartStyle.Populated`, `Control.Populated` | #3010 |
 | G2 | A state cannot change a text's type | `StyleDiff.cs`; Compose's `lerp(bodyLarge, bodySmall, …)` | `StyleDiff.Type`, `PartDiff.Role` and `.Type` | #3010 |
-| G3 | A border cannot leave part of a side undrawn | `Border.cs`; Compose's `outlineCutout`, Flutter's `gapPadding` | `Border.Cutout`, `BorderCutout` | this change, group 3 |
+| G3 | A border cannot leave part of a side undrawn | `Border.cs`; Compose's `outlineCutout`, Flutter's `gapPadding` | `Border.Cutout`, `BorderCutout` | #3011 |
 | G4 | An entry's type is a role of ten, its caret and its placeholder the theme's one colour | `TextEntry.cs`, `ThemeStylesheet.cs` (`::placeholder`); `CaretColor = Primary`, `ErrorFocusCaretColor = Error` | #3010's D7 | #3010 |
 | G5 | A box glides every channel on one motion | Compose's label: travel on `FastSpatial`, colour on `FastEffects` | #2728, open | before group 8 |
 | G6 | A state cannot say the motion INTO it apart from the motion out | Compose's placeholder (in slow, out fast); Fluent's focus line (`durationNormal` in, `durationUltraFast` out) | `StyleDiff.Transition`: the motion while the state is entered, the box's own when it leaves | a new slice under #2451, proposed; before group 8 |
