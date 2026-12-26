@@ -5,14 +5,13 @@
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-box eq-1mkosml eq-1p0bb5o">
 <h1 class="eq-18plna0 eq-1jixn86" aria-labelledby="eq-merge-pg72tx-0">
-<span class="eq-type-title eq-114sn1y eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-mxq5ld eq-pbx3g3 eq-y9mhin" id="eq-merge-pg72tx-0" aria-hidden="true">x</span>
+<span class="eq-type-title eq-1566de eq-16x7aca eq-d6hkzo eq-dgxrh3 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin" id="eq-merge-pg72tx-0" aria-hidden="true">x</span>
 </h1>
 </div>
 </div>
 </div>
 </div>
 ### css
-.eq-114sn1y{font-size:20px}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
@@ -29,13 +28,14 @@
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
+.eq-d6hkzo{font-size:clamp(10px, calc(1.25 * var(--eq-rem)), 26px)}
+.eq-dgxrh3{line-height:1.3}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-mxq5ld{line-height:26px}
 .eq-pbx3g3{letter-spacing:0}
 html :where([data-eq-scrolled]) .eq-pl2z4c:not(:where([data-eq-scrolled] [data-eq-pinned]:not([data-eq-scrolled]) .eq-pl2z4c)){box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 html :where([data-eq-scrolled]) .eq-va9mrb:not(:where([data-eq-scrolled] [data-eq-pinned]:not([data-eq-scrolled]) .eq-va9mrb)){background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -58,14 +58,13 @@ AppBar 0 0 480x56
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-box eq-1mkosml eq-1p0bb5o">
 <h1 class="eq-18plna0 eq-1jixn86" aria-labelledby="eq-merge-pg72tx-0">
-<span class="eq-type-title eq-114sn1y eq-1566de eq-16x7aca eq-epaxs4 eq-mbtjfn eq-mxq5ld eq-pbx3g3 eq-y9mhin" id="eq-merge-pg72tx-0" aria-hidden="true">x</span>
+<span class="eq-type-title eq-1566de eq-16x7aca eq-d6hkzo eq-dgxrh3 eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-y9mhin" id="eq-merge-pg72tx-0" aria-hidden="true">x</span>
 </h1>
 </div>
 </div>
 </div>
 </div>
 ### css
-.eq-114sn1y{font-size:20px}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
@@ -82,13 +81,14 @@ AppBar 0 0 480x56
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
+.eq-d6hkzo{font-size:clamp(10px, calc(1.25 * var(--eq-rem)), 26px)}
+.eq-dgxrh3{line-height:1.3}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-kngwsg{pointer-events:none}
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-mxq5ld{line-height:26px}
 .eq-pbx3g3{letter-spacing:0}
 html :where([data-eq-scrolled]) .eq-pl2z4c:not(:where([data-eq-scrolled] [data-eq-pinned]:not([data-eq-scrolled]) .eq-pl2z4c)){box-shadow:var(--eq-ring, 0 0 #0000), 0 2px 8px 0 light-dark(#0f17201f, #0000007a)}
 html :where([data-eq-scrolled]) .eq-va9mrb:not(:where([data-eq-scrolled] [data-eq-pinned]:not([data-eq-scrolled]) .eq-va9mrb)){background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}

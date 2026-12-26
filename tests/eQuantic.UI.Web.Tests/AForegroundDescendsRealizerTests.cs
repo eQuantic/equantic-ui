@@ -20,7 +20,7 @@ public class AForegroundDescendsRealizerTests
     private static (HtmlNode Node, string Css) Lower(VisualNode node)
     {
         var sink = new StyleSink();
-        var html = WebRealizer.Lower(node, Theme, 1f, sink).Render();
+        var html = WebRealizer.Lower(node, Theme, TypeScale.None, sink).Render();
         return (html, sink.Css);
     }
 

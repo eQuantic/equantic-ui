@@ -13,7 +13,7 @@
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-1566de eq-15iioen eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-1x60j26 eq-epaxs4 eq-mbtjfn eq-pbx3g3">Profile</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-23vlpp eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-pldgql">Profile</span>
 </div>
 </button>
 <button aria-label="Search" class="eq-pressable eq-press eq-akjizx">
@@ -47,7 +47,6 @@
 </div>
 ### css
 .eq-1566de{white-space:pre}
-.eq-15iioen{font-size:12px}
 .eq-16q65vb{border-inline-width:0 1px}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
@@ -62,8 +61,8 @@
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1wwwkk6{border-style:solid}
-.eq-1x60j26{line-height:16px}
 .eq-1ylvgyo{border-color:var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
+.eq-23vlpp{line-height:1.333334}
 .eq-2s6r7n{height:30px}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -84,6 +83,7 @@
 .eq-mc2xdp{justify-content:flex-start}
 .eq-p7ntc{background-color:var(--eq-color-primary-subtle, light-dark(#e8f1fa, #0f2740))}
 .eq-pbx3g3{letter-spacing:0}
+.eq-pldgql{font-size:clamp(6px, calc(0.75 * var(--eq-rem)), 15.6px)}
 .eq-q6da9m{padding:12px 0 12px 0}
 ### semantics
 Button "Profile" (current)
@@ -128,7 +128,7 @@ NavigationRail 0 0 80x800
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-1566de eq-15iioen eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-1x60j26 eq-epaxs4 eq-mbtjfn eq-pbx3g3">Profile</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-23vlpp eq-epaxs4 eq-mbtjfn eq-pbx3g3 eq-pldgql">Profile</span>
 </div>
 </button>
 <button aria-label="Search" class="eq-pressable eq-press eq-akjizx">
@@ -162,7 +162,6 @@ NavigationRail 0 0 80x800
 </div>
 ### css
 .eq-1566de{white-space:pre}
-.eq-15iioen{font-size:12px}
 .eq-16q65vb{border-inline-width:0 1px}
 .eq-16x7aca{display:block}
 .eq-17a2pwz{border-radius:999px}
@@ -177,8 +176,8 @@ NavigationRail 0 0 80x800
 .eq-1jjc6f6{height:100%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1wwwkk6{border-style:solid}
-.eq-1x60j26{line-height:16px}
 .eq-1ylvgyo{border-color:var(--eq-color-border, light-dark(#e2e5ea, #2a323d))}
+.eq-23vlpp{line-height:1.333334}
 .eq-2s6r7n{height:30px}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
@@ -199,6 +198,7 @@ NavigationRail 0 0 80x800
 .eq-mc2xdp{justify-content:flex-start}
 .eq-p7ntc{background-color:var(--eq-color-primary-subtle, light-dark(#e8f1fa, #0f2740))}
 .eq-pbx3g3{letter-spacing:0}
+.eq-pldgql{font-size:clamp(6px, calc(0.75 * var(--eq-rem)), 15.6px)}
 .eq-q6da9m{padding:12px 0 12px 0}
 ### semantics
 Button "Profile" (current)

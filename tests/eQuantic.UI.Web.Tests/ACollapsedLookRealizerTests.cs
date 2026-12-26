@@ -32,7 +32,7 @@ public class ACollapsedLookRealizerTests
     private static (HtmlElement Box, string Css) InACollapsingHeader(VisualNode child)
     {
         var sink = new StyleSink();
-        var header = WebRealizer.Lower(new Pinned(child) { CollapseExtent = 144 }, Theme, 1f, sink);
+        var header = WebRealizer.Lower(new Pinned(child) { CollapseExtent = 144 }, Theme, TypeScale.None, sink);
         return (header.Children.OfType<HtmlElement>().First(), sink.Css);
     }
 
@@ -283,7 +283,7 @@ public class ACollapsedLookRealizerTests
             Width = 80, Height = 32,
             Collapsed = new StyleDiff { Opacity = 0, Background = Solid(2) },
             Hover = new StyleDiff { Opacity = 0.75f },
-        }))) { CollapseExtent = 144 }, Theme, 1f, sink);
+        }))) { CollapseExtent = 144 }, Theme, TypeScale.None, sink);
         var box = (HtmlElement)header.Children[0];
 
         Written((box, sink.Css), "opacity").Should().ContainSingle("the resting rule the hover is written into")

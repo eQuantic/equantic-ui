@@ -14,7 +14,7 @@ public class S6AdaptiveRealizerTests
     {
         var sink = new StyleSink();
         var element = WebRealizer.Lower(new AdaptiveNode(Marker(), Marker(), Marker()),
-            PhotonTheme.Instance, 1f, sink);
+            PhotonTheme.Instance, TypeScale.None, sink);
 
         element.Children.Should().HaveCount(3);
         ((HtmlElement)element.Children[0]).ClassName.Should().StartWith(AdaptiveGates.CompactUntil(600));
@@ -31,7 +31,7 @@ public class S6AdaptiveRealizerTests
     {
         var sink = new StyleSink();
         var element = WebRealizer.Lower(new AdaptiveNode(Marker(), medium: null, expanded: Marker()),
-            PhotonTheme.Instance, 1f, sink);
+            PhotonTheme.Instance, TypeScale.None, sink);
 
         element.Children.Should().HaveCount(2);
         ((HtmlElement)element.Children[0]).ClassName.Should().StartWith(AdaptiveGates.CompactUntil(840),
@@ -43,7 +43,7 @@ public class S6AdaptiveRealizerTests
     public void LoneCompact_IsNotGatedAtAll()
     {
         var sink = new StyleSink();
-        var element = WebRealizer.Lower(new AdaptiveNode(Marker()), PhotonTheme.Instance, 1f, sink);
+        var element = WebRealizer.Lower(new AdaptiveNode(Marker()), PhotonTheme.Instance, TypeScale.None, sink);
         sink.Css.Should().NotContain("@media", "a lone Compact IS the tree at every size");
         element.ClassName.Should().NotContain("eq-v");
     }
@@ -62,7 +62,7 @@ public class S6AdaptiveRealizerTests
         var sink = new StyleSink();
         var element = WebRealizer.Lower(
             new AdaptiveNode(Marker(), Marker(), Marker()) { ExpandedFrom = 703.7037f },
-            PhotonTheme.Instance, 1f, sink);
+            PhotonTheme.Instance, TypeScale.None, sink);
 
         var gates = element.Children.Cast<HtmlElement>().Select(gate => gate.ClassName).ToList();
         gates.Should().Equal("eq-vc600", "eq-vm600-703_7037", "eq-vx703_7037");
@@ -89,7 +89,7 @@ public class S6AdaptiveRealizerTests
     {
         var sink = new StyleSink();
         var element = WebRealizer.Lower(
-            new AdaptiveNode(Marker(), null, Marker()) { ExpandedFrom = threshold }, PhotonTheme.Instance, 1f, sink);
+            new AdaptiveNode(Marker(), null, Marker()) { ExpandedFrom = threshold }, PhotonTheme.Instance, TypeScale.None, sink);
 
         ((HtmlElement)element.Children[1]).ClassName.Should().Be(gate);
         sink.Css.Should().Contain($"{media}{{.{gate}{{display:contents}}}}");

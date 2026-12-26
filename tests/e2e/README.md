@@ -91,6 +91,21 @@ drew (scripts off) and once after the runtime has adopted the page:
 CI does not run Playwright (no job serves a site to it); `HydrationAssertTests` in `eQuantic.UI.Testing.Tests` serves
 the same page in-process and holds its hydration and its two scopes.
 
+### `held-objects.spec.ts`
+
+What a page keeps beside what its prefetch loads (#2922), read on five pages of the hydration site and run with the same config
+as the spacing scale's, `npm run test:space`. Each page uses what it keeps once it is mounted and throws when it is not whole, and
+each case asks first that the runtime adopted the page and that it left no error:
+
+1. **A focus node takes the keyboard where the page asks, and hands it on** (`/search`): the first result holds the real focus,
+   the pointer moves it, and the result whose node says so is no stop of Tab's.
+2. **A sheet takes an entry from the keyboard and undoes it** (`/ledger`).
+3. **An editor takes text from the keyboard and undoes it** (`/snippet`).
+4. **An object of the app goes on from what the server loaded** (`/basket`): each press counts in what its class keeps to itself.
+5. **A form refuses what its rule refuses, and takes the rest** (`/sign-in`).
+
+`HydrationAssertTests` serves the same four pages in CI, with no real focus and no layout.
+
 ### `contrast.spec.ts`
 
 Contrast levels (#340): the browser reads the system's setting as `prefers-contrast: more`, emulated
@@ -279,7 +294,7 @@ What the `/sheet` screen's copy puts on the browser's own clipboard, and what a 
 ```
 tests/e2e/
 ├── playwright.config.ts    # Configuração do Playwright
-├── playwright.space.config.ts # The spacing case, served by tests/HydrationSite
+├── playwright.space.config.ts # The cases served by tests/HydrationSite: the spacing scale's and the kept objects'
 ├── support/
 │   └── pages.ts               # The sample's routes, and the bounded waits for a page to load and hydrate
 ├── tests/
@@ -293,6 +308,7 @@ tests/e2e/
 │   ├── focus.spec.ts          # The focus moved from code, and one Tab walk (#1897)
 │   ├── content-security.spec.ts # The strict policy in a real browser (#1270)
 │   ├── passkeys.spec.ts       # Passkeys through IPasskeys (#1017)
+│   ├── held-objects.spec.ts   # What a page keeps beside its server's data (#2922; playwright.space.config.ts)
 │   ├── sheet-clipboard.spec.ts # A sheet's copy and paste on the browser's clipboard (#2269)
 │   ├── space-scope.spec.ts    # A theme's spacing scale, nearest wins (#2448; playwright.space.config.ts)
 │   ├── uploads.spec.ts        # Uploads through FileUpload (#1215)

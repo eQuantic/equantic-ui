@@ -39,7 +39,7 @@ public sealed class CSharpReadingWindowTests : IDisposable
         };
         var host = new PhotonHost(editor, PhotonTheme.Instance, new SystemSettings
         {
-            Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = 1,
+            Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = TypeScale.None,
         }, 700, 400);
         host.RenderFrame(new DisplayListBuilder());
         editor.Editor.Selection = new CodeRange(caret);

@@ -28,7 +28,7 @@ export interface ThemeData {
   surfaces: Record<string, TokenTuple>;
   disabledOpacity: number;
   variants: Record<string, readonly TokenTuple[]>; // [base, onBase, pressed, subtle, onSubtle]
-  /** `[size, lineHeight, weight, tracking, maxScale]`, plus `mono, italic, family` when a role
+  /** `[size, lineHeight, weight, tracking, scaling]`, plus `mono, italic, family` when a role
    *  carries any of them — the tail rides only when it says something. */
   type: Record<string, TypeTuple>;
   /** The theme's code face, present only when it names one — same rule as the type tail. */

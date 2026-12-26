@@ -96,7 +96,7 @@ public class MenuItemBuilderRealizerTests
     private static string ColourDeclaration(ColorToken token)
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(new Text("x", TypeRole.BodyM, token), Theme, 1f, sink, Density.Comfortable).Render();
+        WebRealizer.Lower(new Text("x", TypeRole.BodyM, token), Theme, TypeScale.None, sink, Density.Comfortable).Render();
         var match = Colour.Match(sink.Css);
         match.Success.Should().BeTrue("a coloured text writes its colour");
         return match.Value;
@@ -109,7 +109,7 @@ public class MenuItemBuilderRealizerTests
         var button = Walk(WebRealizer.Lower(menu, Theme).Render())
             .First(node => node.Tag == "button" && node.Events.ContainsKey("click"));
         ((Action)button.Events["click"])();
-        return WebRealizer.Lower(menu, Theme, 1f, sink, Density.Comfortable).Render();
+        return WebRealizer.Lower(menu, Theme, TypeScale.None, sink, Density.Comfortable).Render();
     }
 
     private static IEnumerable<HtmlNode> Walk(HtmlNode node)

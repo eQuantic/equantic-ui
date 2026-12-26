@@ -12,7 +12,7 @@
 <div class="eq-box eq-15y68qx eq-1uhnwvg eq-1xtjgfe eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-2l5nkt eq-bo3n4y">
 <div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1x60j26 eq-5augbd eq-a53ok4 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1xashoc eq-5augbd eq-epaxs4 eq-lgp7n6 eq-m9fsu5 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
 </div>
 <div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-bo3n4y eq-ewlixa eq-i95eb9 eq-kngwsg eq-m92pvu">
@@ -39,7 +39,7 @@
 <div class="eq-box eq-15y68qx eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi"> </span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1xashoc eq-7gvrt4 eq-epaxs4 eq-m9fsu5 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi"> </span>
 </div>
 </div>
 </div>
@@ -86,7 +86,7 @@
 .eq-1pwthtl{z-index:1}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1w1wt6p{align-items:flex-start}
-.eq-1x60j26{line-height:16px}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-1xtjgfe{width:32px}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
@@ -96,7 +96,6 @@
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
-.eq-a53ok4{font-size:13px}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
@@ -112,6 +111,7 @@
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
+.eq-m9fsu5{line-height:1.23077}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-mfc69x{position:absolute}
@@ -178,7 +178,7 @@ CodeEditor 0 0 480x800
 <div class="eq-box eq-1uhnwvg eq-1xtjgfe eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-u2glnw">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-2l5nkt eq-bo3n4y">
 <div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-5augbd eq-eo53tp eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-quo2cj eq-swcwi">1</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1vnmujv eq-5augbd eq-ed23o7 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
 </div>
 <div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-bo3n4y eq-ewlixa eq-i95eb9 eq-kngwsg eq-m92pvu">
@@ -205,7 +205,7 @@ CodeEditor 0 0 480x800
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-u2glnw">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-7gvrt4 eq-eo53tp eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-quo2cj eq-swcwi"> </span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1vnmujv eq-7gvrt4 eq-ed23o7 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi"> </span>
 </div>
 </div>
 </div>
@@ -250,6 +250,7 @@ CodeEditor 0 0 480x800
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1uhnwvg{flex-direction:row}
+.eq-1vnmujv{line-height:1.26087}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xtjgfe{width:32px}
 .eq-2l5nkt{width:0}
@@ -263,7 +264,7 @@ CodeEditor 0 0 480x800
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-eo53tp{line-height:14.5px}
+.eq-ed23o7{font-size:clamp(5.75px, calc(0.71875 * var(--eq-rem)), 14.95px)}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
@@ -284,7 +285,6 @@ CodeEditor 0 0 480x800
 .eq-p7ntc{background-color:var(--eq-color-primary-subtle, light-dark(#e8f1fa, #0f2740))}
 .eq-pbx3g3{letter-spacing:0}
 .eq-q6da9m{padding:12px 0 12px 0}
-.eq-quo2cj{font-size:11.5px}
 .eq-swcwi{font-family:var(--eq-font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace)}
 .eq-u2glnw{height:17px}
 ### semantics
@@ -344,7 +344,7 @@ CodeEditor 0 0 480x800
 <div class="eq-box eq-1uhnwvg eq-1xtjgfe eq-bo3n4y eq-ewlixa eq-iuiqgs eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-2l5nkt eq-bo3n4y">
 <div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1cb9own eq-5augbd eq-epaxs4 eq-jsw0f2 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
+<span class="eq-type-labelsmall eq-1566de eq-1623s8h eq-16x7aca eq-5augbd eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-qgp9o0 eq-swcwi">1</span>
 </div>
 </div>
 <div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-bo3n4y eq-ewlixa eq-i95eb9 eq-kngwsg eq-m92pvu">
@@ -371,7 +371,7 @@ CodeEditor 0 0 480x800
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-iuiqgs eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1cb9own eq-7gvrt4 eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi"> </span>
+<span class="eq-type-labelsmall eq-1566de eq-1623s8h eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-qgp9o0 eq-swcwi"> </span>
 </div>
 </div>
 </div>
@@ -399,13 +399,13 @@ CodeEditor 0 0 480x800
 .eq-11yg588{align-items:stretch}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-1566de{white-space:pre}
+.eq-1623s8h{line-height:1.266667}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-18plna0{max-width:100%}
 .eq-19zfii6{grid-area:1 / 1}
 .eq-1avhl7d{display:grid}
 .eq-1ayg6m8{isolation:isolate}
-.eq-1cb9own{line-height:19px}
 .eq-1duowdl{justify-content:safe flex-end}
 .eq-1dw337v{flex-grow:1}
 .eq-1eviv88{position:relative}
@@ -438,7 +438,6 @@ CodeEditor 0 0 480x800
 .eq-i95eb9{width:20px}
 .eq-iuiqgs{height:22px}
 .eq-iwaszp{overflow-y:hidden}
-.eq-jsw0f2{font-size:15px}
 .eq-jzi5e5{overflow-anchor:none}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
@@ -452,6 +451,7 @@ CodeEditor 0 0 480x800
 .eq-p7ntc{background-color:var(--eq-color-primary-subtle, light-dark(#e8f1fa, #0f2740))}
 .eq-pbx3g3{letter-spacing:0}
 .eq-q6da9m{padding:12px 0 12px 0}
+.eq-qgp9o0{font-size:clamp(7.5px, calc(0.9375 * var(--eq-rem)), 19.5px)}
 .eq-swcwi{font-family:var(--eq-font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace)}
 ### semantics
 StaticText "1"
@@ -510,7 +510,7 @@ CodeEditor 0 0 480x800
 <div class="eq-box eq-15y68qx eq-1uhnwvg eq-1xtjgfe eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-2l5nkt eq-bo3n4y">
 <div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1x60j26 eq-5augbd eq-a53ok4 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1xashoc eq-5augbd eq-epaxs4 eq-lgp7n6 eq-m9fsu5 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
 </div>
 <div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-bo3n4y eq-ewlixa eq-i95eb9 eq-kngwsg eq-m92pvu">
@@ -537,7 +537,7 @@ CodeEditor 0 0 480x800
 <div class="eq-box eq-15y68qx eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi"> </span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1xashoc eq-7gvrt4 eq-epaxs4 eq-m9fsu5 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi"> </span>
 </div>
 </div>
 </div>
@@ -584,7 +584,7 @@ CodeEditor 0 0 480x800
 .eq-1pwthtl{z-index:1}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1w1wt6p{align-items:flex-start}
-.eq-1x60j26{line-height:16px}
+.eq-1xashoc{font-size:clamp(6.5px, calc(0.8125 * var(--eq-rem)), 16.9px)}
 .eq-1xtjgfe{width:32px}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
@@ -594,7 +594,6 @@ CodeEditor 0 0 480x800
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
-.eq-a53ok4{font-size:13px}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
@@ -610,6 +609,7 @@ CodeEditor 0 0 480x800
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
 .eq-m7pi4h{gap:4px}
 .eq-m92pvu{display:flex}
+.eq-m9fsu5{line-height:1.23077}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
 .eq-mfc69x{position:absolute}
@@ -676,7 +676,7 @@ CodeEditor 0 0 480x800
 <div class="eq-box eq-1dj6liv eq-1uhnwvg eq-1xtjgfe eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-2l5nkt eq-bo3n4y">
 <div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1o5c7c3 eq-5augbd eq-da01c7 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
+<span class="eq-type-labelsmall eq-13gvqvo eq-1566de eq-16x7aca eq-1kc94rn eq-5augbd eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
 </div>
 <div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-bo3n4y eq-ewlixa eq-i95eb9 eq-kngwsg eq-m92pvu">
@@ -703,7 +703,7 @@ CodeEditor 0 0 480x800
 <div class="eq-box eq-1dj6liv eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1o5c7c3 eq-7gvrt4 eq-da01c7 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi"> </span>
+<span class="eq-type-labelsmall eq-13gvqvo eq-1566de eq-16x7aca eq-1kc94rn eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi"> </span>
 </div>
 </div>
 </div>
@@ -730,6 +730,7 @@ CodeEditor 0 0 480x800
 .eq-10z2v8p{width:24px}
 .eq-11yg588{align-items:stretch}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-13gvqvo{font-size:clamp(8px, calc(1 * var(--eq-rem)), 20.8px)}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
@@ -743,10 +744,10 @@ CodeEditor 0 0 480x800
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
+.eq-1kc94rn{line-height:1.25}
 .eq-1mjhwhb{inset-inline-start:0}
 .eq-1o1uad7{border-radius:10px}
 .eq-1o3sr2w{cursor:text}
-.eq-1o5c7c3{font-size:16px}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1uhnwvg{flex-direction:row}
@@ -763,7 +764,6 @@ CodeEditor 0 0 480x800
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-da01c7{line-height:20px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
@@ -842,7 +842,7 @@ CodeEditor 0 0 480x800
 <div class="eq-box eq-13vgh9p eq-1uhnwvg eq-1xtjgfe eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-2l5nkt eq-bo3n4y">
 <div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-labelsmall eq-1566de eq-15cxjk8 eq-16x7aca eq-5augbd eq-epaxs4 eq-gxup24 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1tt8md9 eq-5augbd eq-6de5go eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
 </div>
 <div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-bo3n4y eq-ewlixa eq-i95eb9 eq-kngwsg eq-m92pvu">
@@ -869,7 +869,7 @@ CodeEditor 0 0 480x800
 <div class="eq-box eq-13vgh9p eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-15cxjk8 eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-gxup24 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi"> </span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1tt8md9 eq-6de5go eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi"> </span>
 </div>
 </div>
 </div>
@@ -898,7 +898,6 @@ CodeEditor 0 0 480x800
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-13vgh9p{height:21px}
 .eq-1566de{white-space:pre}
-.eq-15cxjk8{font-size:14.5px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-18plna0{max-width:100%}
@@ -915,6 +914,7 @@ CodeEditor 0 0 480x800
 .eq-1o3sr2w{cursor:text}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
+.eq-1tt8md9{font-size:clamp(7.25px, calc(0.90625 * var(--eq-rem)), 18.85px)}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xtjgfe{width:32px}
@@ -923,6 +923,7 @@ CodeEditor 0 0 480x800
 .eq-3vlp5d{top:12px}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
+.eq-6de5go{line-height:1.24138}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
@@ -932,7 +933,6 @@ CodeEditor 0 0 480x800
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-gxup24{line-height:18px}
 .eq-gzfd3n{user-select:none}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-i95eb9{width:20px}
@@ -1008,7 +1008,7 @@ CodeEditor 0 0 480x800
 <div class="eq-box eq-1uhnwvg eq-1xtjgfe eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-rwnvja">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-2l5nkt eq-bo3n4y">
 <div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1hme0ng eq-5augbd eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi eq-tgoca0">1</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-19nqnx4 eq-5augbd eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi eq-tmkuob">1</span>
 </div>
 </div>
 <div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-bo3n4y eq-ewlixa eq-i95eb9 eq-kngwsg eq-m92pvu">
@@ -1035,7 +1035,7 @@ CodeEditor 0 0 480x800
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-rwnvja">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1hme0ng eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi eq-tgoca0"> </span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-19nqnx4 eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi eq-tmkuob"> </span>
 </div>
 </div>
 </div>
@@ -1066,6 +1066,7 @@ CodeEditor 0 0 480x800
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-18plna0{max-width:100%}
+.eq-19nqnx4{line-height:1.235295}
 .eq-19zfii6{grid-area:1 / 1}
 .eq-1avhl7d{display:grid}
 .eq-1ayg6m8{isolation:isolate}
@@ -1073,7 +1074,6 @@ CodeEditor 0 0 480x800
 .eq-1dw337v{flex-grow:1}
 .eq-1eviv88{position:relative}
 .eq-1gudvpj{min-height:0}
-.eq-1hme0ng{line-height:21px}
 .eq-1jjc6f6{height:100%}
 .eq-1mjhwhb{inset-inline-start:0}
 .eq-1o1uad7{border-radius:10px}
@@ -1116,7 +1116,7 @@ CodeEditor 0 0 480x800
 .eq-q6da9m{padding:12px 0 12px 0}
 .eq-rwnvja{height:24px}
 .eq-swcwi{font-family:var(--eq-font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace)}
-.eq-tgoca0{font-size:17px}
+.eq-tmkuob{font-size:clamp(8.5px, calc(1.0625 * var(--eq-rem)), 22.1px)}
 ### semantics
 StaticText "1"
 TextField "Code editor" (value "")
@@ -1174,7 +1174,7 @@ CodeEditor 0 0 480x800
 <div class="eq-box eq-1uhnwvg eq-1xtjgfe eq-bo3n4y eq-ewlixa eq-iuiqgs eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-2l5nkt eq-bo3n4y">
 <div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1w14u2f eq-5augbd eq-79lkgi eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1oq239q eq-5augbd eq-epaxs4 eq-esctkx eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
 </div>
 <div class="eq-box eq-1duowdl eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-bo3n4y eq-ewlixa eq-i95eb9 eq-kngwsg eq-m92pvu">
@@ -1201,7 +1201,7 @@ CodeEditor 0 0 480x800
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-iuiqgs eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1w14u2f eq-79lkgi eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi"> </span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1oq239q eq-7gvrt4 eq-epaxs4 eq-esctkx eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi"> </span>
 </div>
 </div>
 </div>
@@ -1243,10 +1243,10 @@ CodeEditor 0 0 480x800
 .eq-1mjhwhb{inset-inline-start:0}
 .eq-1o1uad7{border-radius:10px}
 .eq-1o3sr2w{cursor:text}
+.eq-1oq239q{line-height:1.258065}
 .eq-1p2uoqo{z-index:2}
 .eq-1pwthtl{z-index:1}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1w14u2f{font-size:15.5px}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-1xtjgfe{width:32px}
 .eq-2l5nkt{width:0}
@@ -1254,7 +1254,6 @@ CodeEditor 0 0 480x800
 .eq-3vlp5d{top:12px}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
-.eq-79lkgi{line-height:19.5px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-a486u3{-webkit-user-select:none}
@@ -1262,6 +1261,7 @@ CodeEditor 0 0 480x800
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
 .eq-epaxs4{text-overflow:ellipsis}
+.eq-esctkx{font-size:clamp(7.75px, calc(0.96875 * var(--eq-rem)), 20.15px)}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
 .eq-gzfd3n{user-select:none}

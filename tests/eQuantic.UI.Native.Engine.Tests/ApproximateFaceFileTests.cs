@@ -44,12 +44,12 @@ public class ApproximateFaceFileTests
     public void EveryPrintableCharacter_IsAsWideInTheFileAsTheMeasurerSaysItIs()
     {
         var advances = ReadAdvances(File.ReadAllBytes(FacePath()));
-        var style = new TypeStyle(1000, 1000, FontWeight.Regular, 0, 1);
+        var style = new TypeStyle(1000, 1000, FontWeight.Regular, 0, TypeScaling.Linear(1, 1));
 
         for (var c = ' '; c <= '~'; c++)
         {
             advances[c].Should().Be(
-                (int)MathF.Round(ApproximateTextMeasurer.Instance.Measure(c.ToString(), style, 1, float.PositiveInfinity, 0).Width),
+                (int)MathF.Round(ApproximateTextMeasurer.Instance.Measure(c.ToString(), style, TypeScale.None, float.PositiveInfinity, 0).Width),
                 $"'{c}' is as wide in the face as the measurer measures it");
         }
         // The three classes the measurer has are all in the file: narrow, default and wide, and the space's own.
@@ -58,7 +58,7 @@ public class ApproximateFaceFileTests
         const string sentence = "=SUM(A1,B2:C3) CONCATENATE";
         advances.Should().ContainKey('=');
         sentence.Sum(c => advances[c]).Should().Be(
-            (int)MathF.Round(ApproximateTextMeasurer.Instance.Measure(sentence, style, 1, float.PositiveInfinity, 0).Width));
+            (int)MathF.Round(ApproximateTextMeasurer.Instance.Measure(sentence, style, TypeScale.None, float.PositiveInfinity, 0).Width));
     }
 
     /// <summary>The advance of every character the file's Unicode <c>cmap</c> maps, read from its tables.</summary>

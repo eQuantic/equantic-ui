@@ -668,8 +668,8 @@ internal class ServerRenderingService : IServerRenderingService
     private Web.MarkupHost PageHost(Density density, ThemeMode appMode, Primitives.RouteValues route,
         Primitives.ComponentBoundary? boundary = null) =>
         _options.Layout is null
-            ? Web.MarkupHost.ForPage(Theme, 1f, density, route, boundary, appMode)
-            : Web.MarkupHost.Structural(Theme, 1f, density, route, boundary, appMode);
+            ? Web.MarkupHost.ForPage(Theme, TypeScale.None, density, route, boundary, appMode)
+            : Web.MarkupHost.Structural(Theme, TypeScale.None, density, route, boundary, appMode);
 
     /// <summary>
     /// What a write-once page is drawn as: the page, or the app's layout around it,
@@ -840,6 +840,10 @@ internal class ServerRenderingService : IServerRenderingService
 
     /// <summary>Members left out because they held a service, so a page served a thousand times says it once.</summary>
     private readonly System.Collections.Concurrent.ConcurrentDictionary<(Type, string), byte> _reportedServices = new();
+
+    /// <summary>Members left out because the page could not write them. Apart from <see cref="_reportedServices"/>: a member
+    /// can be left out for one reason in a request and for the other in the next.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(Type, string), byte> _reportedUnwritten = new();
 
     /// <summary>What the container registered, which a value it hands out is never written whole for.</summary>
     private readonly IServiceProviderIsService? _isService;
@@ -1012,9 +1016,10 @@ internal class ServerRenderingService : IServerRenderingService
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogDebug(ex,
-                        "[SSR Hydration] Dropping {FieldName}: it cannot be written to the payload. "
-                        + "The rest of the page's state is unaffected.", key);
+                    if (_reportedUnwritten.TryAdd((type, key), 0))
+                        _logger.LogWarning(ex,
+                            "[SSR Hydration] {Component}.{Member} cannot be written to the page, so the browser keeps what "
+                            + "its own code gives it. The rest of the page's state is unaffected.", type.FullName, key);
                     stateDict.Remove(key);
                 }
             }

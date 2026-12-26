@@ -89,50 +89,7 @@
   "typeScaling": {
     "status": "request",
     "spec": "Foundations §02 · Type that scales like Dynamic Type",
-    "formula": "size = base × min(clamp, 1 + growth × (s − 1))",
-    "modeSwitchFrom": 1.5,
-    "roles": {
-      "display": {
-        "growth": 0.3,
-        "clamp": 1.15
-      },
-      "heading": {
-        "growth": 0.5,
-        "clamp": 1.4
-      },
-      "title": {
-        "growth": 0.8,
-        "clamp": 1.6
-      },
-      "titleSmall": {
-        "growth": 0.8,
-        "clamp": 1.6
-      },
-      "bodyL": {
-        "growth": 1,
-        "clamp": 2
-      },
-      "bodyM": {
-        "growth": 1,
-        "clamp": 2
-      },
-      "label": {
-        "growth": 1,
-        "clamp": 2
-      },
-      "caption": {
-        "growth": 1,
-        "clamp": 2
-      },
-      "labelSmall": {
-        "growth": 1,
-        "clamp": 2
-      },
-      "overline": {
-        "growth": 0.6,
-        "clamp": 1.4
-      }
-    }
+    "modeSwitchFrom": 1.5
   },
   "haptics": {
     "status": "request",

@@ -59,7 +59,7 @@ internal static class HandedMembers
             }
 
             // A parameter no member reads is no member of the twin, and the manifest names the ones that are.
-            foreach (var parameter in PrimaryParameters(declared))
+            foreach (var parameter in declared.PrimaryParameters())
                 if (carried.Contains(parameter.HeldSlot())) Add(parameter.HeldSlot(), parameter);
         }
 
@@ -100,10 +100,4 @@ internal static class HandedMembers
 
     private static bool IsReachable(Accessibility accessibility) =>
         accessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal;
-
-    /// <summary>The primary constructor's parameters.</summary>
-    private static IEnumerable<IParameterSymbol> PrimaryParameters(INamedTypeSymbol type) =>
-        type.InstanceConstructors
-            .Where(constructor => constructor.ReadDeclarations().Any(reference => reference.GetSyntax() is TypeDeclarationSyntax))
-            .SelectMany(constructor => constructor.Parameters);
 }

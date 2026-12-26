@@ -18,9 +18,9 @@ namespace eQuantic.UI.Web.Tests;
 public class ButtonLabelTypeTests
 {
     [Theory]
-    [InlineData(SizeVariant.Small, 13, 16)]
-    [InlineData(SizeVariant.XLarge, 17, 21)]
-    public void ARecipeThatNamesARoleAndNoType_TakesTheLaddersSize(SizeVariant size, int fontSize, int lineHeight)
+    [InlineData(SizeVariant.Small, 13, "0.8125", "1.23077")]
+    [InlineData(SizeVariant.XLarge, 17, "1.0625", "1.235295")]
+    public void ARecipeThatNamesARoleAndNoType_TakesTheLaddersSize(SizeVariant size, int fontSize, string rem, string lineHeight)
     {
         var role = new ButtonTheme { Container = new VariantStyles { All = new PartStyle { Role = TypeRole.BodyM } } };
         using var tester = new ComponentTester(PhotonTheme.Instance);
@@ -28,7 +28,25 @@ public class ButtonLabelTypeTests
         tester.Pump(new Button("Go", size: size, style: role));
 
         PhotonTheme.Instance.Type(TypeRole.BodyM).Size.Should().NotBe(fontSize, "the role's own size is not the rung's, or the case proves nothing");
-        tester.Css.Should().Contain($"font-size:{fontSize}px").And.Contain($"line-height:{lineHeight}px");
+        tester.Css.Should().Contain($"{rem} * var(--eq-rem)", "the label grows as its role does").And.Contain($"line-height:{lineHeight}}}");
         tester.Css.Should().Contain($"font-weight:{(int)PhotonTheme.Instance.Type(TypeRole.BodyM).Weight}", "the role's weight is kept: only the size is the ladder's");
+    }
+
+    /// <summary>
+    /// A type that grows by a table is set at the ladder's size with the whole table moved to it (#343): resized by its
+    /// size alone, the table would go on saying the old sizes at every other text size, and the label would leave its rung
+    /// as soon as the person changed theirs.
+    /// </summary>
+    [Fact]
+    public void ARecipesTypeThatGrowsByATable_TakesItsWholeTableToTheLaddersSize()
+    {
+        var table = TypeStyle.OfSize(1, FontWeight.Medium, 0f, TypeScaling.Platform)
+            .WithStops(new TypeStop(0.8f, 13, 18), new TypeStop(1, 15, 20), new TypeStop(2, 30, 38));
+        var style = new ButtonTheme { Container = new VariantStyles { All = new PartStyle { Role = TypeRole.Label, Type = table } } };
+
+        var pressable = (Pressable)new Button("Go", size: SizeVariant.XLarge, style: style).Build(new ComponentContext(PhotonTheme.Instance));
+
+        ((Box)pressable.Child).Style.Content!.Type.Should().Be(table.WithSize(17));
+        table.WithSize(17).ScaledSize(TypeScale.Proportional(2)).Should().BeApproximately(34, 0.001f, "the rung's 17 at twice the text size, not the table's 30");
     }
 }

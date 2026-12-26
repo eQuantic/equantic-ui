@@ -31,7 +31,7 @@ public class ThemeStylesheetTests
         Css.Should().Contain($".eq-type-{role.ToString().ToLowerInvariant()} {{",
             $"{role} is a role a component can ask for, so it must have a rule");
         // Not merely present — carrying the token's own size, or the class is decoration.
-        Css.Should().Contain($"  font-size: {TokenCss.Px(expected.Size)};");
+        Css.Should().Contain($"  font-size: {TokenCss.FontSize(expected)};");
     }
 
     public static TheoryData<TypeRole> EveryTypeRole()
@@ -208,10 +208,10 @@ public class ThemeStylesheetTests
     }
 
     [Theory]
-    [InlineData(TypeRole.Display, "font-size: 34px;", "font-weight: 800;")]
-    [InlineData(TypeRole.Title, "font-size: 20px;", "font-weight: 600;")]
-    [InlineData(TypeRole.BodyM, "font-size: 15px;", "font-weight: 400;")]
-    [InlineData(TypeRole.Caption, "font-size: 12px;", "font-weight: 500;")]
+    [InlineData(TypeRole.Display, "font-size: clamp(28.9px, calc(23.8px + 0.6375 * var(--eq-rem)), 39.1px);", "font-weight: 800;")]
+    [InlineData(TypeRole.Title, "font-size: clamp(12px, calc(4px + 1 * var(--eq-rem)), 32px);", "font-weight: 600;")]
+    [InlineData(TypeRole.BodyM, "font-size: clamp(7.5px, calc(0.9375 * var(--eq-rem)), 30px);", "font-weight: 400;")]
+    [InlineData(TypeRole.Caption, "font-size: clamp(6px, calc(0.75 * var(--eq-rem)), 24px);", "font-weight: 500;")]
     public void TypeRoleClasses_MatchTheScale(TypeRole role, string size, string weight)
     {
         var index = Css.IndexOf($".eq-type-{role.ToString().ToLowerInvariant()} {{", StringComparison.Ordinal);

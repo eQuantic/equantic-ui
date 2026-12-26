@@ -22,7 +22,7 @@ import type {
   TextNode,
   VisualNodeValue,
 } from './nodes';
-import type { AppTheme } from './value-types';
+import { TypeScaling, type AppTheme } from './value-types';
 
 /**
  * Whether a DEVELOPER is watching. The boot stamps `window.__EQ_DEV__`, the same flag the hot
@@ -98,7 +98,7 @@ export function describeComponentFailure(
       role: 'caption',
       color: tint.onSubtle as ColorTokenValue,
       maxLines: 2,
-      styleOverride: { size: 13, lineHeight: 18, weight: 'semiBold', tracking: 0, maxScale: 1.3 },
+      styleOverride: { size: 13, lineHeight: 18, weight: 'semiBold', tracking: 0, scaling: TypeScaling.linear(1, 1.3) },
     },
   ];
 
@@ -110,7 +110,7 @@ export function describeComponentFailure(
       color: tint.onSubtle as ColorTokenValue,
       maxLines: 6,
       mono: true,
-      styleOverride: { size: 12, lineHeight: 17, weight: 'regular', tracking: 0, maxScale: 1.3 },
+      styleOverride: { size: 12, lineHeight: 17, weight: 'regular', tracking: 0, scaling: TypeScaling.linear(1, 1.3) },
     });
   }
 
