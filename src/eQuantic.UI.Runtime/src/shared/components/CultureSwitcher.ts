@@ -16,9 +16,6 @@ export class CultureSwitcher extends StatelessComponent {
 
     constructor(options?: any, style: any = null, icon: any = null, props?: any) {
         super();
-        if (options !== undefined) this.options = options;
-        if (style !== undefined) this.style = style;
-        if (icon !== undefined) this.icon = icon;
         if (this.size === undefined) this.size = 'small';
         if (this.shape === undefined) this.shape = 'auto';
         this.options = options;

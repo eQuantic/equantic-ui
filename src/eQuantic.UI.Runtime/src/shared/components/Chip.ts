@@ -15,14 +15,6 @@ export class Chip extends StatelessComponent {
 
     constructor(child?: any, kind: any = 'filter', selected: any = false, onPressed: any = null, onRemove: any = null, avatar: any = null, style: any = null, variant: any = 'secondary', props?: any) {
         super();
-        if (child !== undefined) this.child = child;
-        if (kind !== undefined) this.kind = kind;
-        if (selected !== undefined) this.selected = selected;
-        if (onPressed !== undefined) this.onPressed = onPressed;
-        if (onRemove !== undefined) this.onRemove = onRemove;
-        if (avatar !== undefined) this.avatar = avatar;
-        if (style !== undefined) this.style = style;
-        if (variant !== undefined) this.variant = variant;
         if (this.kind === undefined) this.kind = 'filter';
         if (this.selected === undefined) this.selected = false;
         if (this.variant === undefined) this.variant = 'primary';

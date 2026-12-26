@@ -16,12 +16,6 @@ export class Dialog extends StatelessComponent {
 
     constructor(title?: any, content?: any, actions?: any, dismissible: any = false, onDismiss: any = null, style: any = null, props?: any) {
         super();
-        if (title !== undefined) this.title = title;
-        if (content !== undefined) this.content = content;
-        if (actions !== undefined) this.actions = actions;
-        if (dismissible !== undefined) this.dismissible = dismissible;
-        if (onDismiss !== undefined) this.onDismiss = onDismiss;
-        if (style !== undefined) this.style = style;
         if (this.dismissible === undefined) this.dismissible = false;
         if ((($0) => ($0 === 0 || $0 > 2))(actions.length)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A Dialog carries 1-2 actions — a third means an ActionSheet or a screen (spec C2).', { paramName: 'actions' });
         this.title = title;

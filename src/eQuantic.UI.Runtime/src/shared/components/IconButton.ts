@@ -16,15 +16,6 @@ export class IconButton extends StatelessComponent {
 
     constructor(icon?: any, label?: any, kind: any = 'standard', size: any = 'medium', onPressed: any = null, style: any = null, selectedIcon: any = null, disabled: any = false, selected: any = false, props?: any) {
         super();
-        if (icon !== undefined) this.icon = icon;
-        if (label !== undefined) this.label = label;
-        if (kind !== undefined) this.kind = kind;
-        if (size !== undefined) this.size = size;
-        if (onPressed !== undefined) this.onPressed = onPressed;
-        if (style !== undefined) this.style = style;
-        if (selectedIcon !== undefined) this.selectedIcon = selectedIcon;
-        if (disabled !== undefined) this.disabled = disabled;
-        if (selected !== undefined) this.selected = selected;
         if (this.kind === undefined) this.kind = 'standard';
         if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;

@@ -11,11 +11,6 @@ export class PageIndicator extends StatelessComponent {
 
     constructor(count?: any, currentIndex?: any, onSelected: any = null, style: any = null, variant: any = 'primary', props?: any) {
         super();
-        if (count !== undefined) this.count = count;
-        if (currentIndex !== undefined) this.currentIndex = currentIndex;
-        if (onSelected !== undefined) this.onSelected = onSelected;
-        if (style !== undefined) this.style = style;
-        if (variant !== undefined) this.variant = variant;
         if (this.count === undefined) this.count = 0;
         if (this.currentIndex === undefined) this.currentIndex = 0;
         if (this.variant === undefined) this.variant = 'primary';

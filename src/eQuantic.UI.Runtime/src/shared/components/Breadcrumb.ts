@@ -9,9 +9,6 @@ export class Breadcrumb extends StatelessComponent {
 
     constructor(crumbs?: any, style: any = null, crumbBuilder: any = null, props?: any) {
         super();
-        if (crumbs !== undefined) this.crumbs = crumbs;
-        if (style !== undefined) this.style = style;
-        if (crumbBuilder !== undefined) this.crumbBuilder = crumbBuilder;
         this.crumbs = crumbs;
         this.style = style;
         this.crumbBuilder = crumbBuilder;

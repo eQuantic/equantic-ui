@@ -18,9 +18,6 @@ export class Slider extends StatelessComponent {
 
     constructor(value?: any, onChanged: any = null, style: any = null, props?: any) {
         super();
-        if (value !== undefined) this.value = value;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (style !== undefined) this.style = style;
         if (this.value === undefined) this.value = 0;
         if (this.min === undefined) this.min = 0;
         if (this.max === undefined) this.max = 1;
