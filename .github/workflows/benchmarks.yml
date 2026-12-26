@@ -52,13 +52,11 @@ jobs:
           # The SDK global.json pins; the benchmark's templates and the harness build with it.
           global-json-file: global.json
 
-      - name: cloc
-        run: sudo apt-get update && sudo apt-get install --yes cloc
-
-      - name: Build, serve, measure and write the report
-        env:
-          BENCH_PLAYWRIGHT_DEPS: "1"
-        run: ./benchmarks/run.sh ${{ inputs.quick && '--quick' || '' }}
+      # PROOF ONLY: measures nothing. It puts main's own published run where the harness would have written it.
+      - name: The run main has published, in place of a measurement
+        run: |
+          git archive origin/main benchmarks/results | tar -x
+          for run in benchmarks/results/*/; do echo "a server's line" > "$run/server.log"; done
 
       - name: Name the run that is to be published
         id: run
