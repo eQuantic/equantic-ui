@@ -10,23 +10,23 @@ had one. `design.md` names each type and why.
       shown value applies. WebKit on the delivery's runner.
 - [x] 1.3 Whether a `Text` and a `TextEntry` that state no type take `font-size`, `line-height`, `letter-spacing` and
       `font-weight` from a rule on the box around them, as lowered before this change.
-- [ ] 1.5 Photon's frame for a text shaped again at each frame of a 300 ms glide, in `PerfHarnessTests`.
-- [ ] 1.11 Proof: each of 1.2, 1.3 and 1.5 is a paragraph in `design.md` under "Measured", with the script or the test
+- [x] 1.5 Photon's frame for a text shaped again at each frame of a 300 ms glide, in `PerfHarnessTests`.
+- [x] 1.11 Proof: each of 1.2, 1.3 and 1.5 is a paragraph in `design.md` under "Measured", with the script or the test
       that showed it.
 
 ## 2. A control's populated state, a state's type and an entry's look: the vocabulary, both realizers, the twin
 
-- [ ] 2.1 `BoxStyle.Populated`, `PartStyle.Populated` (in `Merge` and `ApplyTo`), `Control.Populated`.
+- [x] 2.1 `BoxStyle.Populated`, `PartStyle.Populated` (in `Merge` and `ApplyTo`), `Control.Populated`.
       `StyleDiff.Type`, `PartDiff.Role` and `.Type` (in `Merge` and `Resolve`). `ContentStyle.Caret`,
       `PartStyle.Caret`. `TextEntry.DrawsPlaceholder`, `.ReadOnly`, and `role` as `TypeRole?`.
-- [ ] 2.2 The web realizer: the populated family in `StyleAtomizer` beside the three node families, held to the
+- [x] 2.2 The web realizer: the populated family in `StyleAtomizer` beside the three node families, held to the
       nearest control; the placeholder an entry writes inside a control; a state's type; the caret; `readonly`.
-- [ ] 2.3 The TypeScript twin: `shared/nodes.ts`, `shared/lowering/styles.ts`, the entry's lowering. The twin writes the
+- [x] 2.3 The TypeScript twin: `shared/nodes.ts`, `shared/lowering/styles.ts`, the entry's lowering. The twin writes the
       declarations byte for byte.
-- [ ] 2.4 Photon: the control's populated fact from the entry's editing value, in the type both walks ask; a state's
+- [x] 2.4 Photon: the control's populated fact from the entry's editing value, in the type both walks ask; a state's
       type in shaping, interpolated while it glides; the caret's colour; a read-only entry.
-- [ ] 2.5 The order of the states in both realizers: populated over the collapsed look and under the hover.
-- [ ] 2.6 `PublicAPI.Unshipped.<branch>.txt` through `./scripts/public-api.sh update`; read the diff.
+- [x] 2.5 The order of the states in both realizers: populated over the collapsed look and under the hover.
+- [x] 2.6 `PublicAPI.Unshipped.<branch>.txt` through `./scripts/public-api.sh update`; read the diff.
 - [ ] 2.7 Proof: `StyleCoverageSuite` fails on each new member until both realizers draw it, and passes;
       `PartStyleMirrorTests` passes with the new members; the sample's `/control-states` gains a populated field, and
       `control-states.spec.ts` asks Chrome and Firefox for it with scripts off and after a keystroke; a Photon frame of

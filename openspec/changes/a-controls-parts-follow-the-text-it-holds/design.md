@@ -131,3 +131,9 @@ Firefox's autofill cannot be driven from a test. **WebKit was not measured**: no
 **1.3, a state's type reaching the text** (both engines). A `span` carrying `eq-type-bodyl` keeps 16 on 24 under a box
 that states 12 on 16; a bare `span` takes the box's; an `input` with no rule of its own keeps the user agent's font and
 takes neither.
+
+**1.5, a type gliding on Photon** (`PerfHarnessTests.AFrameOfATypeGlide_StaysUnderItsCeiling`, eight labels in eight
+controls, one gliding, recycled frames). A frame allocates 20,665 bytes and takes 0.11 ms with the headless measurer,
+which shapes nothing: a platform's shaping and rasterizing of the gliding text, once per frame for the text that glides,
+is not in that number. Each size a glide passes is a raster of its own in `TextRasterCache`, whose 4,096 entries, the
+least recently used first out, bound what glides leave behind. The ceiling is 23 KiB, an eighth over.
