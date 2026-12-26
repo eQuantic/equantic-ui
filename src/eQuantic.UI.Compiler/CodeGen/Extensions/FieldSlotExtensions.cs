@@ -164,7 +164,7 @@ internal static class FieldSlotExtensions
     private static Dictionary<(INamedTypeSymbol, bool), HashSet<string>> IndexDescendants(IAssemblySymbol assembly)
     {
         var index = new Dictionary<(INamedTypeSymbol, bool), HashSet<string>>(Keys.Instance);
-        foreach (var type in TypesIn(assembly.GlobalNamespace))
+        foreach (var type in assembly.GlobalNamespace.TypesWithin())
         {
             foreach (var named in type.GetMembers().Where(member => !member.IsImplicitlyDeclared && HoldsAName(member))
                          .GroupBy(member => member.IsStatic))
@@ -193,17 +193,6 @@ internal static class FieldSlotExtensions
 
         public int GetHashCode((INamedTypeSymbol Type, bool Statics) key) =>
             HashCode.Combine(SymbolEqualityComparer.Default.GetHashCode(key.Type), key.Statics);
-    }
-
-    /// <summary>Every type a namespace declares, its nested ones and those of its namespaces included.</summary>
-    private static IEnumerable<INamedTypeSymbol> TypesIn(INamespaceOrTypeSymbol container)
-    {
-        foreach (var member in container.GetMembers())
-        {
-            if (member is not INamespaceOrTypeSymbol inner) continue;
-            if (inner is INamedTypeSymbol type) yield return type;
-            foreach (var nested in TypesIn(inner)) yield return nested;
-        }
     }
 
     /// <summary>A member a twin holds under a name on each instance besides its fields: a property, an

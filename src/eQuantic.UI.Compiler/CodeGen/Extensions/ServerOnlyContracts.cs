@@ -95,7 +95,7 @@ internal static class ServerOnlyContracts
             var methods = serverOnly.ToHashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
             var declaring = serverOnly.Select(method => method.ContainingType.OriginalDefinition)
                 .ToHashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
-            foreach (var type in compilations.SelectMany(compilation => TypesIn(compilation.Assembly.GlobalNamespace)))
+            foreach (var type in compilations.SelectMany(compilation => compilation.Assembly.GlobalNamespace.TypesWithin()))
             {
                 if (type.IsKeptOut() || !Takes(type, declaring)) continue;
                 foreach (var member in type.AllInterfaces.SelectMany(@interface => @interface.GetMembers()).OfType<IMethodSymbol>())
@@ -137,13 +137,6 @@ internal static class ServerOnlyContracts
             }
         }
     }
-
-    /// <summary>Every type a namespace of source declares, a nested one included.</summary>
-    private static IEnumerable<INamedTypeSymbol> TypesIn(INamespaceSymbol space) =>
-        space.GetTypeMembers().SelectMany(WithNested).Concat(space.GetNamespaceMembers().SelectMany(TypesIn));
-
-    private static IEnumerable<INamedTypeSymbol> WithNested(INamedTypeSymbol type) =>
-        type.GetTypeMembers().SelectMany(WithNested).Prepend(type);
 
     /// <summary>Whether <paramref name="type"/> is, derives from or implements a type that declares a
     /// <c>[ServerOnly]</c> method: no other type can implement an interface through one.</summary>
