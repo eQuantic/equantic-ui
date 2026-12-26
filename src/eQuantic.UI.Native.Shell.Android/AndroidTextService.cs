@@ -60,7 +60,7 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
         lock (ShippedTypefaces) return ShippedTypefaces.TryGetValue(file, out var face) ? (face, file) : null;
     }
 
-    public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+    public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
     {
         var lineHeight = style.ScaledLineHeight(typeScale);
         var lines = Break(content, style, typeScale, maxWidth, maxLines);
@@ -69,7 +69,7 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
             lines.Select(line => new MeasuredLine(line.Width, line.Ellipsized)).ToArray());
     }
 
-    public TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines,
+    public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines,
         float scale, TextAlignment align)
     {
         if (content.Length == 0) return null;
@@ -140,7 +140,7 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
     private readonly record struct Line(string Text, float Width, bool Ellipsized);
 
     /// <summary>Where the lines break, and what each one ends up saying.</summary>
-    private List<Line> Break(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+    private List<Line> Break(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
     {
         var paint = PaintFor(style.ScaledSize(typeScale), style.Weight, style.Mono, style.Italic, style.Family);
         // An unconstrained paragraph still needs a number; the text's own width is the smallest one

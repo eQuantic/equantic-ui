@@ -44,6 +44,10 @@ public static class ThemeStylesheet
         // step up at ContrastLevel.More, under the same names.
         var colors = new List<(string Name, ColorToken Token)>();
         css.AppendLine(":root {");
+        // The length 16dp of type becomes at the person's text size, which every size a type style sets is a function
+        // of (TokenCss.FontSize): the browser resolves it, with no script. A registered <length>, so that a rule below
+        // can set it on another element and have it computed THERE.
+        css.AppendLine($"  {TokenCss.RemVariable}: 1rem;");
         css.AppendLine($"  color-scheme: {mode switch
         {
             ThemeMode.Light => "light",
@@ -162,6 +166,16 @@ public static class ThemeStylesheet
         // opacity is the UA's: Firefox draws it at 54% unless told, which is not the theme's colour.
         css.AppendLine("body { margin: 0; background: var(--eq-color-background); color: var(--eq-color-text-primary); "
             + $"font-family: {TokenCss.SansStack}; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }}");
+        // The person's text size on iOS, where neither <meta name="text-scale"> nor env(preferred-text-scale) exists and
+        // Safari leaves the root at 16px at every content size (measured on a simulator, at each of the twelve). WebKit
+        // sets an element in the system's Body style from `font: -apple-system-body`, 17px at the default text size and
+        // Apple's Body column at each of the others, and a registered <length> computes `1em` WHERE it is declared: so the
+        // body carries the keyword and the unit becomes Body's size over 17, times 16. The root stays at 16px, which is
+        // what keeps an app's own `rem` where it was. Held to iOS by the test that is true there and not on macOS, whose
+        // Body is 13 (-webkit-touch-callout). The face is said again, since the shorthand resets it.
+        css.AppendLine($"@property {TokenCss.RemVariable} {{ syntax: \"<length>\"; inherits: true; initial-value: 16px; }}");
+        css.AppendLine("@supports (-webkit-touch-callout: none) { body { font: -apple-system-body; "
+            + $"font-family: {TokenCss.SansStack}; {TokenCss.RemVariable}: calc(1em * 16 / 17); }} }}");
         // A SECTION'S FACES (#2300): a Theme whose faces differ from the ones in effect above it redeclares both
         // face variables on its child's own element, which carries this class. The variables reach every mono
         // class, mono run and named face below, which read them where they are used; `font-family` itself
@@ -244,13 +258,21 @@ public static class ThemeStylesheet
         // the control's: it is the Pressed diff of the box it fills, written as an atomic rule in the
         // pressed family (#616), and nothing here may outrank it.
         // The user agent's button neutralized on every pressable, enabled or not, so the child carries all
-        // its visuals: the same seven declarations on every control, stated here once rather than as seven
-        // atomic classes on each (#2283). At a class's specificity, as the atomic classes were, so an app's
+        // its visuals: the same declarations on every control, stated here once rather than as an atomic
+        // class for each of them (#2283). At a class's specificity, as the atomic classes were, so an app's
         // `button { … }` does not outrank it. Its buttontext would stand between the text and icons inside
         // and the foreground they inherit (#614), and `none` inherits from any transparent row above it,
         // which a control, a target by definition, refuses.
-        css.AppendLine($".{WebLoweringVisitor.PressableReset} {{ padding: 0; background: none; border: none; font-family: inherit; "
-            + "color: inherit; text-align: start; pointer-events: auto; }");
+        // A press is a BOX, never a letter: a button is inline to the browser, which laid it on a line of text in every
+        // parent that is a plain block, a box or the cell of a Positioned, so the parent was as tall as that line and the
+        // press stood on its baseline (#2763). As a block it keeps the width of what it holds, as a button does, and in a
+        // flex or a grid parent nothing changes, since each makes a block of its item.
+        css.AppendLine($".{WebLoweringVisitor.PressableReset} {{ display: block; padding: 0; background: none; border: none; "
+            + "font-family: inherit; color: inherit; text-align: start; pointer-events: auto; }");
+        // One that holds a control and nothing else, a Button of the catalog, yields the button to it and is a span, and a
+        // span that is a block is as wide as its parent: the room beside the control pressed too. So it is an inline
+        // block, at the top of its line, which hugs the control. After the reset and at its weight.
+        css.AppendLine($".{WebLoweringVisitor.PressableAround} {{ display: inline-block; vertical-align: top; }}");
         // A pressable that IS a section's own element (#2300): its reset's `inherit` took the face from outside
         // the section, for the button and every label in it. At the reset's own weight and after it, so the scope's
         // face wins there, and a text's own face and an atomic class, both later, still outrank it.

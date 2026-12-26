@@ -39,6 +39,26 @@ class EditedCounter extends StatefulComponent {
   }
 }
 
+/** A page whose primary constructor's parameter a function it made reads too: an accessor of its own (#2772). */
+class Sharing extends StatefulComponent {
+  static $typeId = 'App.Sharing';
+  declare count: number;
+  declare _read: () => number;
+  constructor(count = 0) {
+    super();
+    Object.defineProperty(this, 'count', {
+      get: () => count,
+      set: ($v: number) => (count = $v),
+      enumerable: true,
+      configurable: true,
+    });
+    this._read = () => count;
+  }
+  build(): Component {
+    throw new Error('not built here');
+  }
+}
+
 /** A record of the app's: its twin has `with` and `equals`, and says it is one, as eqc writes it. */
 class Spot {
   constructor(
@@ -86,6 +106,17 @@ describe('a hot reload carries a page across in the fields its C# declares', () 
     expect(after._count).toBe(3);
     expect(after._items).toEqual([1, 2]);
     expect(after._label).toBe('kept');
+  });
+
+  it('restores a parameter the page shares with a function of its constructor, for both', () => {
+    const before = new Sharing();
+    before.count = 3;
+
+    const after = new Sharing();
+    restorePageState(after, throughJson(capturePageState(before)));
+
+    expect(after.count).toBe(3);
+    expect(after._read()).toBe(3);
   });
 
   it('leaves behind a field the edit removed, and a field the edit added keeps its initializer', () => {

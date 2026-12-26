@@ -15,9 +15,10 @@ import {
   removeDelegate,
   removeFromEvent,
 } from './utils/delegates';
+import { arrayIndex, arraySet } from './utils/array-element';
 import { listAdd, listClear, listForEach, listSet, listWalk, sequenceWalk } from './utils/list-version';
 import * as query from './utils/query';
-import { hydrate } from './utils/hydrate';
+import { hydrate, nestedSpec } from './utils/hydrate';
 import { twinJson } from './utils/twin-json';
 import { long } from './utils/long';
 import {
@@ -274,6 +275,7 @@ import {
   zero as enumZero,
 } from './utils/enums';
 import { closing, closingLike, sameClosure, statics } from './utils/closures';
+import { back, hand, take } from './utils/handed-starts';
 import {
   throwIfEqual,
   throwIfGreaterThan,
@@ -328,7 +330,7 @@ import type { Settled } from './utils/initializer';
 export const withPatch = <T extends object>(value: T, patch: Partial<T>): T => {
   const copy = Object.assign(closingLike(Object.create(Object.getPrototypeOf(value)) as T, value), value, patch);
   // The members the patch sets pass the type's init accessors, as an object initializer's do.
-  (copy as Partial<Settled>).$settle?.();
+  (copy as Partial<Settled>).$settle?.(patch);
   return copy;
 };
 
@@ -426,6 +428,8 @@ export const $eq = {
   /** A generic record's closed type, by value, and the comparison of two — see `closing`. */
   closing,
   closingLike,
+  /** A derived type's first values, written before its base's constructor reads them (#2772) — see `hand`. */
+  starts: { hand, back, take },
   /** A static generic class's statics for one closed type — see `statics`. */
   statics,
   sameClosure,
@@ -440,6 +444,7 @@ export const $eq = {
   origin,
   /** The typed boundary: a server value coerced ONCE to its runtime type — see utils/hydrate. */
   hydrate,
+  nestedSpec,
   /** Numeric compat: exact decimal and 64-bit integer, every numeric type read from text as .NET
    * reads it, and an integer read or written in a base. */
   num: {
@@ -677,6 +682,9 @@ export const $eq = {
     listAdd,
     listClear,
     listSet,
+    /** An element of a `T[]` written, and the place of one a write names first: outside the array both refuse (#2886). */
+    arraySet,
+    arrayIndex,
     listForEach,
     listInsert,
     listRemoveAt,

@@ -1,0 +1,59 @@
+<Project>
+
+    <!--
+        ROSLYN IS KEPT WHOLE (#2933). It finds its services by reflection and composes them with System.Composition, so an app
+        published with trimming would lose what answers. The app says nothing: the package does.
+    -->
+    <ItemGroup>
+        <TrimmerRootAssembly Include="Microsoft.CodeAnalysis" />
+        <TrimmerRootAssembly Include="Microsoft.CodeAnalysis.CSharp" />
+        <TrimmerRootAssembly Include="Microsoft.CodeAnalysis.Workspaces" />
+        <TrimmerRootAssembly Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+        <TrimmerRootAssembly Include="Microsoft.CodeAnalysis.Features" />
+        <TrimmerRootAssembly Include="Microsoft.CodeAnalysis.CSharp.Features" />
+        <TrimmerRootAssembly Include="System.Composition.AttributedModel" />
+        <TrimmerRootAssembly Include="System.Composition.Convention" />
+        <TrimmerRootAssembly Include="System.Composition.Hosting" />
+        <TrimmerRootAssembly Include="System.Composition.Runtime" />
+        <TrimmerRootAssembly Include="System.Composition.TypedParts" />
+    </ItemGroup>
+
+    <!--
+        AN APP CARRIES THE .NET ITS CODE IS WRITTEN AGAINST. A project references the reference pack of the .NET SDK, with its
+        documentation, which is found from the .NET the app runs on. A published app has no SDK near it: a trimmed one has what is
+        left of the framework, and one in a single file none. So the pack this app compiled against goes in a folder beside it,
+        where FrameworkAssemblies looks first. The folder has no dot in its name: inside a Mac app codesign takes one that has for a
+        bundle, and refuses the app.
+        Not in a phone's app, nor in one of Apple's own frameworks: their SDKs pack every assembly of the list, whatever its folder.
+    -->
+    <Target Name="EqCodeCSharpFramework" DependsOnTargets="ResolveFrameworkReferences">
+        <ItemGroup>
+            <_EqCodeCSharpFramework Include="@(ResolvedFrameworkReference)" Condition="'%(Identity)' == 'Microsoft.NETCore.App'" />
+        </ItemGroup>
+        <PropertyGroup>
+            <_EqCodeCSharpPack>@(_EqCodeCSharpFramework->'%(TargetingPackPath)')</_EqCodeCSharpPack>
+            <_EqCodeCSharpSurface>net$([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)', 2))</_EqCodeCSharpSurface>
+        </PropertyGroup>
+        <ItemGroup Condition="'$(_EqCodeCSharpPack)' != ''">
+            <_EqCodeCSharpReference Include="$(_EqCodeCSharpPack)/ref/$(_EqCodeCSharpSurface)/*.dll;$(_EqCodeCSharpPack)/ref/$(_EqCodeCSharpSurface)/*.xml" />
+        </ItemGroup>
+    </Target>
+
+    <!-- After the list is made, and not before: the .NET SDK takes out of it an assembly named as one of the app's own runtime. -->
+    <Target Name="EqCodeCSharpPublishFramework" AfterTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="EqCodeCSharpFramework"
+            Condition="'$(TargetPlatformIdentifier)' == '' Or '$(TargetPlatformIdentifier)' == 'windows'">
+        <ItemGroup>
+            <ResolvedFileToPublish Include="@(_EqCodeCSharpReference)" RelativePath="csharp-references/%(Filename)%(Extension)"
+                                   CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+        </ItemGroup>
+    </Target>
+
+    <!-- An app that carries its .NET runs from its build on a copy of the runtime, which leads to no SDK. -->
+    <Target Name="EqCodeCSharpBuildFramework" AfterTargets="CopyFilesToOutputDirectory" DependsOnTargets="EqCodeCSharpFramework"
+            Condition="('$(TargetPlatformIdentifier)' == '' Or '$(TargetPlatformIdentifier)' == 'windows') And '$(SelfContained)' == 'true' And '$(HasRuntimeOutput)' == 'true' And '$(_IsPublishing)' != 'true'">
+        <Copy SourceFiles="@(_EqCodeCSharpReference)" DestinationFolder="$(OutDir)csharp-references" SkipUnchangedFiles="true">
+            <Output TaskParameter="DestinationFiles" ItemName="FileWrites" />
+        </Copy>
+    </Target>
+
+</Project>

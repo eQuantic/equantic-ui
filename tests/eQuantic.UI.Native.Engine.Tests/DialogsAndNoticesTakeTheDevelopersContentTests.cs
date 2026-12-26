@@ -429,7 +429,7 @@ public class DialogsAndNoticesTakeTheDevelopersContentTests
     /// <summary>The widths Chrome gives a small avatar's letters: "MWM" is 28.2 dp in a circle of 24, "WW" 20.2.</summary>
     private sealed class AsWideAsChromes : ITextMeasurer
     {
-        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
         {
             var natural = content switch { "MWM" => 28.2f, "WW" => 20.2f, _ => throw new ArgumentException(content) };
             return new TextMeasurement(MathF.Min(natural, maxWidth), style.LineHeight, style.LineHeight,

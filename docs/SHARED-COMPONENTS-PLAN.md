@@ -379,7 +379,7 @@ rejected.)
    Animation slice 3 ✅ (2026-07-05, spec B15 + B14 — SPINNER + VALUE TRANSITIONS): the spec
    resolved the "arcs gate" itself — B15 is 8 rrect bars (2×5 in the 16dp em-box), opacity
    phase-staggered, 800ms/rev linear, "no arcs exist in the engine". `Spinner` is a leaf node
-   (icon em-box sizes, §07 whitelist; color inherits like Icon). NATIVE: a pure f(t) — bar i
+   (any size an icon takes; color inherits like Icon). NATIVE: a pure f(t) — bar i
    rides the 1→0.3 sawtooth at k=((i−phase·8) mod 8)/8, rotated i·45° about the center; Reduce
    Motion drops the STAGGER only (all bars pulse in place, spec B15) and the spinner always
    reports active motion (functional indicator). WEB: an 8-rect SVG whose rotation phase IS the

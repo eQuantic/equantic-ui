@@ -116,27 +116,6 @@ export class TreeView extends StatefulComponent {
 
     constructor(roots?: any, selectedKey: any = null, onPressed: any = null, style: any = null, loadChildren: any = null, onToggled: any = null, expandedKeys: any = null, revealPath: any = null, label: any = '', height: any = null, rowBuilder: any = null, onRenamed: any = null, onCreated: any = null, edit: any = null, reload: any = null, busyKeys: any = null, menuBuilder: any = null, onMenuSelect: any = null, onMoved: any = null, canMove: any = null, width: any = null, props?: any) {
         super();
-        if (roots !== undefined) this.roots = roots;
-        if (selectedKey !== undefined) this.selectedKey = selectedKey;
-        if (onPressed !== undefined) this.onPressed = onPressed;
-        if (style !== undefined) this.style = style;
-        if (loadChildren !== undefined) this.loadChildren = loadChildren;
-        if (onToggled !== undefined) this.onToggled = onToggled;
-        if (expandedKeys !== undefined) this.expandedKeys = expandedKeys;
-        if (revealPath !== undefined) this.revealPath = revealPath;
-        if (label !== undefined) this.label = label;
-        if (height !== undefined) this.height = height;
-        if (rowBuilder !== undefined) this.rowBuilder = rowBuilder;
-        if (onRenamed !== undefined) this.onRenamed = onRenamed;
-        if (onCreated !== undefined) this.onCreated = onCreated;
-        if (edit !== undefined) this.edit = edit;
-        if (reload !== undefined) this.reload = reload;
-        if (busyKeys !== undefined) this.busyKeys = busyKeys;
-        if (menuBuilder !== undefined) this.menuBuilder = menuBuilder;
-        if (onMenuSelect !== undefined) this.onMenuSelect = onMenuSelect;
-        if (onMoved !== undefined) this.onMoved = onMoved;
-        if (canMove !== undefined) this.canMove = canMove;
-        if (width !== undefined) this.width = width;
         this.roots = roots;
         this.selectedKey = selectedKey;
         this.onPressed = onPressed;

@@ -5,8 +5,18 @@ name: Benchmarks
 # and its numbers are read by a person before they are published. It runs by hand, and on each release tag,
 # on a GitHub-hosted runner, which is the machine the report states and anyone can use.
 #
-# It commits nothing. The run's raw JSON, ENVIRONMENT.md and the regenerated REPORT.md and README are an
-# artifact: whoever reads them decides what is committed, and the report is then the harness's output.
+# A full run whose parity held publishes itself through a pull request (#2314): the run's raw JSON,
+# ENVIRONMENT.md and screenshots, with REPORT.md, REPORT.json and the README's section written by the harness.
+# It reaches main when a person who read the numbers merges it, and never otherwise. A quick run opens none.
+# benchmarks/publish-run.sh holds what each job below does, and its self-test runs in CI.
+#
+# The pull request goes into the branch that was measured, and into main when a release tag was: numbers of a
+# commit main does not have are that branch's to publish.
+#
+# GitHub holds the checks of a pull request a workflow opens until a person with write access selects "Approve
+# workflows to run" on its page. They are then a pull request's own checks, on its merge with the base. This
+# workflow does not dispatch ci.yml in their place: a run by hand is the whole pipeline, which asks for the
+# Macs and publishes to GitHub Packages.
 on:
   workflow_dispatch:
     inputs:
@@ -29,6 +39,8 @@ jobs:
     # The main run is on a GitHub-hosted runner, not a person's machine (benchmarks/README.md, rule 10).
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    outputs:
+      run: ${{ steps.run.outputs.name }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,6 +60,12 @@ jobs:
           BENCH_PLAYWRIGHT_DEPS: "1"
         run: ./benchmarks/run.sh ${{ inputs.quick && '--quick' || '' }}
 
+      - name: Name the run that is to be published
+        id: run
+        run: |
+          name=$(./benchmarks/publish-run.sh name)
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
       - name: The run's raw data and report
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
@@ -57,7 +75,80 @@ jobs:
             benchmarks/results/
             benchmarks/.smoke/
             benchmarks/REPORT.md
+            benchmarks/REPORT.json
             README.md
           # A quick run writes to a folder with a dot, which the action leaves out unless it is told.
           include-hidden-files: true
           if-no-files-found: warn
+          # A job run again writes the same name.
+          overwrite: true
+
+  # Written in a checkout of the branch the numbers go to, which a release tag's own tree may be behind: its README,
+  # its report writer and the runs its history lists. It builds the writer, so it may only read.
+  report:
+    needs: [benchmark]
+    if: needs.benchmark.outputs.run != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      base: ${{ steps.base.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_type == 'branch' && github.ref_name || 'main' }}
+          persist-credentials: false
+
+      # The next job starts from this commit, so a push between the two is merged and never undone.
+      - name: The commit the report is written on
+        id: base
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: benchmark-${{ github.run_id }}
+          path: ${{ runner.temp }}/measured
+
+      - name: Write the report where it is published
+        env:
+          RUN: ${{ needs.benchmark.outputs.run }}
+        run: ./benchmarks/publish-run.sh report "$RUNNER_TEMP/measured/benchmarks/results" "$RUN"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: published-${{ github.run_id }}
+          path: |
+            benchmarks/results/${{ needs.benchmark.outputs.run }}/
+            benchmarks/REPORT.md
+            benchmarks/REPORT.json
+            README.md
+          if-no-files-found: error
+          overwrite: true
+
+  # The one job that may write, and it builds and runs nothing of the measurement.
+  pull-request:
+    needs: [benchmark, report]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.report.outputs.base }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: published-${{ github.run_id }}
+
+      - name: Open the pull request a person reads and merges
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ needs.benchmark.outputs.run }}
+          BASE: ${{ github.ref_type == 'branch' && github.ref_name || 'main' }}
+          EQ_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: ./benchmarks/publish-run.sh open "$RUN" "$BASE"

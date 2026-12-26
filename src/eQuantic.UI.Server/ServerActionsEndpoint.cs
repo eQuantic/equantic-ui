@@ -69,7 +69,7 @@ internal sealed class ServerActionsEndpoint
         // Complex Server Action parameter types are only deserialized when declared in the
         // application's own (scanned) assemblies or an explicitly opted-in assembly.
         _allowedAssemblies = new HashSet<Assembly>(options.AssembliesToScan);
-        _allowedAssemblies.UnionWith(options.AllowedDeserializationAssemblies);
+        _allowedAssemblies.UnionWith(options.ServerActionTypeAssemblies);
         // A reloaded appsettings.json changes the allowed origins without a restart.
         _origins = new AllowedRequestOrigins(actions);
         _actions = actions;
@@ -252,9 +252,13 @@ internal sealed class ServerActionsEndpoint
             {
                 args = await DeserializeArgumentsAsync(context, request.Arguments, descriptor.ParameterTypes);
             }
-            catch (JsonException ex)
+            // A value refuses what it cannot hold in its own words too: a type scaling whose growth is negative, and any
+            // argument's own constructor, answer an ArgumentException, which the serializer passes on as it is (#343).
+            // Its message can quote what the caller wrote, so it is logged on one line.
+            catch (Exception ex) when (ex is JsonException or ArgumentException or FormatException)
             {
-                _logger.LogWarning("Server Action {ActionId} refused its arguments: {Reason}", loggedId, ex.Message);
+                _logger.LogWarning("Server Action {ActionId} refused its arguments: {Reason}", loggedId,
+                    AllowedRequestOrigins.ForLog(ex.Message));
                 context.Response.StatusCode = StatusCodes.Status400BadRequest;
                 await WriteErrorResponse(context, "The action's arguments are not what it takes.");
                 return;
@@ -489,7 +493,7 @@ internal sealed class ServerActionsEndpoint
 
         // Complex types (DTOs/models) are allowed only when declared in the application's own
         // scanned assemblies, or an assembly explicitly opted in via
-        // UIOptions.AllowedDeserializationAssemblies. This is an allow-list (secure by default):
+        // UIOptions.AllowServerActionTypesFrom. This is an allow-list (secure by default):
         // framework, system and third-party types are rejected unless opted in.
         if (type.IsClass || type.IsValueType)
         {

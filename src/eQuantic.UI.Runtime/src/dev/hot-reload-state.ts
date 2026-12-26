@@ -349,18 +349,20 @@ export function capturePageState(page: object): PageState {
  */
 type Declared = HydrationSpec | 'declared' | undefined;
 
-/** The spec a map gives `key` ITSELF, never one every object inherits (`constructor`, `__proto__`). */
+/** The spec a map gives `key` ITSELF, never one every object inherits (`constructor`, `__proto__`): what the value is,
+ * where the map says besides that the object stays. */
 function ownSpec(
   specs: Readonly<Record<string, HydrationSpec | 'declared'>> | undefined,
   key: string,
 ): Declared {
-  return specs !== undefined && Object.prototype.hasOwnProperty.call(specs, key)
-    ? specs[key]
-    : undefined;
+  const spec =
+    specs !== undefined && Object.prototype.hasOwnProperty.call(specs, key) ? specs[key] : undefined;
+  return typeof spec === 'object' && 'same' in spec ? spec.same : spec;
 }
 
-/** The property a member serves: a store `$name` keeps the value of the property `name`. */
-const property = (member: string): string => (member.startsWith('$') ? member.slice(1) : member);
+/** The property a member serves: a store `$name`, an override's `$name$Type`, keeps the value of the property `name`. */
+const property = (member: string): string =>
+  member.startsWith('$') ? member.split('$')[1] : member;
 
 /** What the reloaded page declares for one member, by the class or the spec that owns it. */
 function memberDeclared(owner: unknown, member: string): Declared {
@@ -682,7 +684,8 @@ export function restorePageState(page: object, saved: PageState): Set<string> {
   for (const key of Object.keys(saved.fields ?? {})) {
     if (skip.has(key) || !Object.prototype.hasOwnProperty.call(page, key)) continue;
     decided.add(key);
-    const held = own(page, key);
+    // Read through the instance: a parameter it shares with a function of its constructor is an accessor of its own.
+    const held = (page as Record<string, unknown>)[key];
     const declared = ownSpec(declaredSpecs, key);
     try {
       const carried = Object.prototype.hasOwnProperty.call(specs, key) ? specs[key] : null;

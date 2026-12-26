@@ -5,7 +5,7 @@
  */
 
 import { HtmlNode } from '../core/types';
-import { getReconciler, HydrationResult } from './reconciler';
+import { childrenOf, getReconciler, HydrationResult } from './reconciler';
 import { releaseDetachedScrollViewports } from '../shared/scroll-viewports';
 import { releaseDetachedTableViewports } from '../shared/table-viewports';
 
@@ -94,13 +94,13 @@ export class RenderManager {
       return true;
     }
     // Each step is CHECKED against the node the tree says stands there: hydration adopts markup in
-    // which an empty text the tree holds was never written, and from there on a child index points at
+    // which an empty text an escape hatch's tree holds was never written, and from there on a child index points at
     // the next sibling. A whole render tolerates that; a patch would rewrite the wrong element.
     let parent = tree;
     let parentDom: Node | null = this.container.childNodes[0] ?? null;
     if (!drew(parentDom, tree)) return false;
     for (const index of path.slice(0, -1)) {
-      parent = parent.children[index];
+      parent = childrenOf(parent)[index];
       parentDom = parentDom?.childNodes[index] ?? null;
       if (!drew(parentDom, parent)) return false;
     }
@@ -108,8 +108,8 @@ export class RenderManager {
     const index = path[path.length - 1];
     if (!drew(parentDom.childNodes[index] ?? null, drawn)) return false;
     reconciler.reconcile(parentDom, drawn, next, index);
-    if (next) parent.children[index] = next;
-    else parent.children.splice(index, 1);
+    if (next) childrenOf(parent)[index] = next;
+    else childrenOf(parent).splice(index, 1);
     return true;
   }
 
@@ -185,7 +185,7 @@ function pathTo(tree: HtmlNode, target: HtmlNode): number[] | null {
   const path: number[] = [];
   const find = (node: HtmlNode): boolean => {
     if (node === target) return true;
-    const children = node.children ?? [];
+    const children = childrenOf(node);
     for (let index = 0; index < children.length; index++) {
       path.push(index);
       if (find(children[index])) return true;

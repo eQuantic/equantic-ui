@@ -11,7 +11,7 @@ internal static class ImageEncoder
 {
     /// <summary>
     /// The image in the given content type: "image/webp", "image/png", and JPEG for any other. The
-    /// type is read without regard to case, as <see cref="ImageOptimizationOptions.Validate"/> accepts
+    /// type is read without regard to case, as <see cref="ImageOptimizationOptionsValidator"/> accepts
     /// it: a media type is case-insensitive, and "IMAGE/WEBP" was a valid setting answered with JPEG.
     /// </summary>
     public static byte[] Encode(SKImage image, string contentType, int quality)

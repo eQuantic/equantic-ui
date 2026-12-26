@@ -222,6 +222,7 @@ public sealed class CodeEditor : StatefulComponent
         // And a paste, whose text the web's clipboard hands over after the key that asked: drawn, and heard by the
         // app as any edit is (#1028).
         editor.Pasted += () => SetState(() => Notify(editor));
+        editor.Completion.AcceptedLate += () => SetState(() => Notify(editor));
         // A method, not a lambda: the twin's controller is untyped where an object initializer built it (#1106).
         editor.OpenRequested += Opened;
         return editor;

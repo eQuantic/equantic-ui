@@ -472,6 +472,23 @@ public static class TypeSymbolExtensions
         || type.ContainingType?.IsRuntimeProvided() == true;
 
     /// <summary>
+    /// Whether the runtime has the SHAPE of <paramref name="type"/> alone, as <c>[RuntimeProvided(IsShape = true)]</c>
+    /// says: an interface its values are read by, with no value of its name to import. A page that wrote the name, to
+    /// revive a node a Server Action answered or to build one by its target's type, did not load (#2552).
+    /// </summary>
+    internal static bool IsAShape(this ITypeSymbol type) =>
+        type.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "RuntimeProvidedAttribute" && SaysItIsAShape(attribute));
+
+    /// <summary>Whether <paramref name="type"/> is a class that says the runtime exports it under its name
+    /// (<c>[RuntimeProvided]</c>): the web's escape hatch, whose twins are written by hand beside the vocabulary's.</summary>
+    internal static bool IsAnExportedClass(this INamedTypeSymbol type) =>
+        type is { TypeKind: TypeKind.Class, IsStatic: false }
+        && type.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "RuntimeProvidedAttribute" && !SaysItIsAShape(attribute));
+
+    private static bool SaysItIsAShape(AttributeData attribute) =>
+        attribute.NamedArguments.Any(argument => argument is { Key: "IsShape", Value.Value: true });
+
+    /// <summary>
     /// Whether <paramref name="type"/> is of the SHARED VOCABULARY: the visual vocabulary and the three
     /// engines, whose enums cross as string unions and whose records are built and copied the vocabulary's
     /// way (<see cref="Services.RuntimeProvidedTypeScanner.VocabularyNamespaces"/>), declared by an assembly the

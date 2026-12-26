@@ -1,0 +1,44 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.Services;
+
+namespace eQuantic.UI.Compiler.CodeGen.Extensions;
+
+/// <summary>What a member of a type says of itself, whichever kind it is.</summary>
+internal static class MemberSymbolExtensions
+{
+    /// <summary>The member of a base this one overrides, or null.</summary>
+    internal static ISymbol? Overridden(this ISymbol member) => member switch
+    {
+        IPropertySymbol property => property.OverriddenProperty,
+        IMethodSymbol method => method.OverriddenMethod,
+        IEventSymbol @event => @event.OverriddenEvent,
+        _ => null,
+    };
+
+    /// <summary>The type of what a field, a property or a parameter holds.</summary>
+    internal static ITypeSymbol? TypeHeld(this ISymbol? holder) => holder switch
+    {
+        IFieldSymbol field => field.Type,
+        IPropertySymbol property => property.Type,
+        IParameterSymbol parameter => parameter.Type,
+        _ => null,
+    };
+
+    /// <summary>The primary constructor's parameters.</summary>
+    internal static IEnumerable<IParameterSymbol> PrimaryParameters(this INamedTypeSymbol type) =>
+        type.InstanceConstructors
+            .Where(constructor => constructor.ReadDeclarations().Any(reference => reference.GetSyntax() is TypeDeclarationSyntax))
+            .SelectMany(constructor => constructor.Parameters);
+
+    /// <summary>Every type a namespace or a type declares, its nested ones and those of its namespaces included.</summary>
+    internal static IEnumerable<INamedTypeSymbol> TypesWithin(this INamespaceOrTypeSymbol container)
+    {
+        foreach (var member in container.GetMembers())
+        {
+            if (member is not INamespaceOrTypeSymbol inner) continue;
+            if (inner is INamedTypeSymbol type) yield return type;
+            foreach (var nested in inner.TypesWithin()) yield return nested;
+        }
+    }
+}
