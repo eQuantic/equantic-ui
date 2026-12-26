@@ -505,6 +505,13 @@ text that links SHALL keep it outside.
 - **WHEN** a table fills a card that clips with a corner of 16, and Tab reaches the table
 - **THEN** the whole ring is seen, inside the card and with that corner
 
+#### Scenario: A control in an open panel
+
+- **WHEN** a panel opens from a control in a card that clips, and Tab, or the panel as it opens, puts the focus on a control in it
+  that is as wide as the card
+- **THEN** its ring is outside it, since nothing around the panel's anchor cuts a panel, and it is inside only where the panel's own
+  box, cut to the room the window has, leaves it none
+
 #### Scenario: A button in the corner of a card
 
 - **WHEN** a button stands at the top left of a card that clips and leaves room at its right and below

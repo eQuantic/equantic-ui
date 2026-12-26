@@ -246,7 +246,7 @@ for (const asks of [false, true])
     await page.evaluate(async (asks) => {
       const { StatefulComponent, Text, SizeValue, Column, Box, BoxStyle, Pressable, Anchored, getPhotonTheme } =
         (await import('@equantic/runtime')) as Record<string, any>;
-      const { Focus } = (await import(`@equantic/runtime/${'focus-nodes'}.js`)) as Record<string, any>;
+      const { Focus, FocusScope } = (await import(`@equantic/runtime/${'focus-nodes'}.js`)) as Record<string, any>;
       class Card extends StatefulComponent {
         open = false;
         build() {
@@ -254,9 +254,9 @@ for (const asks of [false, true])
           const opener = new Pressable(filled(40, 'Open'), () => this.setState(() => (this.open = true)));
           const inside = new Pressable(filled(40, 'Inside'), () => {});
           const panel = new Box(new BoxStyle({ width: SizeValue.fixed(300), height: SizeValue.fixed(80), background: getPhotonTheme().surface }),
-            asks ? new Focus(inside, null, true) : inside);
+            asks ? new FocusScope(new Focus(inside, null, true)) : inside);
           return new Box(new BoxStyle({ width: SizeValue.fixed(300), height: SizeValue.fixed(40), clip: true }),
-            new Anchored(opener, panel, 'bottomStart', null, 20, this.open, () => {}));
+            new Anchored(opener, panel, 'bottomStart', null, 20, this.open));
         }
       }
       const host = document.createElement('div');
