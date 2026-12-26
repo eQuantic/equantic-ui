@@ -53,7 +53,7 @@ export class CodeActionView {
     static button(theme: any, metrics: CodeBlock$CodeMetrics, pressed: () => void) {
         let cell = CodeActionView.cell(metrics);
         cell.add(CodeActionView.drawn(theme, metrics));
-        return new Pressable(new Box(new BoxStyle({ cornerRadius: new CornerRadii(theme.shape('extraSmall')), hover: new StyleDiff({ background: theme.surfaceSubtle }) }), cell), pressed, { canRequestFocus: false, label: SdkStrings.showCodeActions });
+        return new Pressable(new Box(new BoxStyle({ cornerRadius: new CornerRadii(theme.shape('extraSmall')), hover: new StyleDiff({ background: theme.surfaceSubtle }) }), cell), pressed, SdkStrings.showCodeActions, null, false, null, 'button', false);
     }
 
     static bulbAt(editor: CodeEditorController, metrics: CodeBlock$CodeMetrics, view: Rect) {

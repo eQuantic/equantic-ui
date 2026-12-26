@@ -246,7 +246,7 @@ export class CodeActions {
     }
 
     complete(chosen: CodeActionOffer) {
-        return this._completing.start($eq.time.timeSpan.zero, (number: number) => this._completing.first(number, [chosen.provider], (provider, cancellation) => provider.resolveAsync(chosen.action, cancellation)!, (action, _: number) => {
+        return this._completing.start($eq.time.timeSpan.zero, (number: number) => this._completing.first(number, [chosen.provider], (provider, cancellation) => provider.resolveActionAsync(chosen.action, cancellation)!, (action, _: number) => {
             this._completing.over();
             if (!(action == null)) this.apply(action);
         }));
