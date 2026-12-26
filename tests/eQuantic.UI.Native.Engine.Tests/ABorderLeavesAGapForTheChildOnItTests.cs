@@ -108,6 +108,35 @@ public class ABorderLeavesAGapForTheChildOnItTests
         frame.Gap(top, 25, 215).Should().Be(68, "the child's 60 and 4 at each end");
     }
 
+    /// <summary>The scenes the web is compared with beyond the field's: a gap in a bottom side and in a centred border,
+    /// and in sides of their own, one box with no top side.</summary>
+    [Fact]
+    public void ABottomSide_AndACentredBorder_AreCut()
+    {
+        var frame = Draw(Host(BorderScenes.CutoutBottomAndCentred(), 240, 176), 240, 176, golden: "border-cutout-bottom");
+
+        frame.Gap(75.25f, 25, 215).Should().Be(68, "the first box's bottom side, under the child");
+        frame.Gap(20.25f, 25, 215).Should().Be(0, "and its top side is whole");
+        frame.Gap(99, 25, 215).Should().Be(68, "the second box's centred border, above its edge");
+        frame.Gap(155, 25, 215).Should().Be(0);
+    }
+
+    [Fact]
+    public void SidesOfTheirOwn_AreCut_AndASideOfNoWidthHasNothingToCut()
+    {
+        var frame = Draw(Host(BorderScenes.CutoutSides(), 240, 176), 240, 176, golden: "border-cutout-sides");
+
+        // Each box keeps its border's room, so the child stands in by the start width: its gap from 36 to 104 in the
+        // first box, whose start side is 4, and from 34 to 102 in the second, whose start side is 2.
+        frame.Gap(21, 25, 205).Should().Be(68, "the first box's top side of 2");
+        frame.Inked(35, 21).Should().BeTrue("drawn before the gap");
+        frame.Inked(105, 21).Should().BeTrue("and past it");
+        frame.Gap(74.5f, 36, 104).Should().Be(0, "its bottom side of 3 is whole");
+        frame.Gap(155, 25, 205).Should().Be(68, "the box with no top side is cut below");
+        frame.Inked(33, 155).Should().BeTrue("drawn before the gap");
+        frame.Inked(103, 155).Should().BeTrue("and past it");
+    }
+
     [Fact]
     public void AChildInsideTheBox_CutsNothing()
     {
@@ -133,6 +162,68 @@ public class ABorderLeavesAGapForTheChildOnItTests
 
         frame.Gap(20.25f, 32, 208).Should().Be(54, "from the corner's end at 32 to the child's end and its padding at 86");
         frame.Inked(30, 20.6f).Should().BeTrue("the corner is drawn whole");
+    }
+
+    /// <summary>A line drawn inside the box's edge is painted with the box's chrome, under its content, and is cut there
+    /// as one drawn over the box is.</summary>
+    [Fact]
+    public void ALineInsideTheEdge_IsCutToo()
+    {
+        var frame = Draw(Host(On(Field(borderWidth: 2, overlay: false), 16, -8), 240, 96), 240, 96);
+
+        // The border keeps 2 of room, so the child, and its gap from 34 to 102, stand 2 further in.
+        frame.Gap(21, 25, 215).Should().Be(68);
+        frame.Inked(33, 21).Should().BeTrue("the side is drawn 1 before the gap");
+        frame.Inked(103, 21).Should().BeTrue("the side is drawn 1 past the gap");
+        frame.Inked(150, 74.5f).Should().BeTrue("the bottom side is whole");
+    }
+
+    /// <summary>A line outside the box's edge is a band around a larger shape, and the gap stands where the child is all the
+    /// same: 4 wide, over the 4 above the box's edge.</summary>
+    [Fact]
+    public void ALineOutsideTheEdge_IsCutWhereTheChildStands()
+    {
+        var style = Field(borderWidth: 4) with { Border = new Border(4, Black) { Align = BorderAlign.Outside, Cutout = true } };
+        var frame = Draw(Host(On(style, 16, -8), 240, 96), 240, 96);
+
+        frame.Inked(31, 18).Should().BeTrue("the side is drawn 1 before the gap");
+        frame.Inked(33, 18).Should().BeFalse("the gap starts at the child's start less its padding, at 32");
+        frame.Inked(99, 18).Should().BeFalse("and ends at the child's end and its padding, at 100");
+        frame.Inked(101, 18).Should().BeTrue("the side is drawn 1 past the gap");
+        frame.Gap(18, 25, 215).Should().Be(68);
+    }
+
+    /// <summary>A child near the end of the side never opens the corner there.</summary>
+    [Fact]
+    public void AGapNeverEntersTheEndsCorner()
+    {
+        var frame = Draw(Host(On(Field(radius: 12), 138, -8), 240, 96), 240, 96);
+
+        frame.Gap(20.25f, 32, 208).Should().Be(54, "from the child's start less its padding, at 154, to the corner at 208");
+        frame.Inked(210, 20.6f).Should().BeTrue("the corner is drawn whole");
+    }
+
+    /// <summary>The gap grows from the start of the side, so on its way the pixel near its start is open and the one near
+    /// its end is not yet.</summary>
+    [Fact]
+    public void TheGapOpens_FromTheStartOfTheSide()
+    {
+        var style = Field() with
+        {
+            Border = new Border(1, Black) { Overlay = true },
+            Focus = new StyleDiff { Border = new Border(1, Black) { Overlay = true, Cutout = true } },
+            Transition = new TransitionSpec(StyleChannels.Size, 200),
+        };
+        var host = Host(new Pressable(On(style, 16, -8)) { Label = "Field", OnPressed = () => { } }, 240, 96);
+        Draw(host, 240, 96);
+        host.FocusNext();
+        Draw(host, 240, 96, 16);
+
+        var halfway = Draw(host, 240, 96, 116);
+
+        halfway.Gap(20.25f, 25, 215).Should().BeInRange(2, 66, "the gap is on its way");
+        halfway.Inked(33, 20.25f).Should().BeFalse("it has opened 1 past its start, at 32");
+        halfway.Inked(99, 20.25f).Should().BeTrue("and not yet 1 short of its end, at 100");
     }
 
     [Fact]
