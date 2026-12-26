@@ -25,7 +25,7 @@ public class EveryLayerReadsTheFramesInputTests
             Pressed = new StyleDiff { Background = Of(place, 0x11) },
             Hover = new StyleDiff { Background = Of(place, 0x22) },
             Focus = new StyleDiff { Background = Of(place, 0x33) },
-        }), () => { }) { Label = Places[place] });
+        }), () => { }, label: Places[place]));
 
     private static PhotonHost Open()
     {
