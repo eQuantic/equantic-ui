@@ -1788,13 +1788,20 @@ the write SHALL land in what the storage holds once the value was evaluated, and
 
 A write to an element of a `T[]` whose position the array has not SHALL throw `IndexOutOfRangeException` and SHALL leave the array
 as it was: an assignment, once its value ran, and a compound, a step, a `??=`, an `out`, a `ref`, a write to a member of the
-element and a method of it, before anything they evaluate after the element. The same write behind `?.` SHALL answer the same, and
-a list's behind `?.` SHALL check the position and move the list's version as a plain one does.
+element and a method of it, before anything they evaluate after the element. A deconstruction SHALL check each
+element it writes before it evaluates its value, and write nothing, where the element's type is a value's or a sealed one's,
+and at the write of that element anywhere else. The same write behind `?.` SHALL answer the same, and a list's behind `?.` SHALL
+check the position and move the list's version as a plain one does.
 
 #### Scenario: A compound past the end
 
 - **WHEN** `a[1] += V()` runs over an array of one element
 - **THEN** `IndexOutOfRangeException` is thrown, `V` did not run, and the array has one element
+
+#### Scenario: A deconstruction past the end
+
+- **WHEN** `(a[0], a[n]) = (a[n - 1], a[0])` runs over `{ 1, 2 }` with `n` at 2
+- **THEN** `IndexOutOfRangeException` is thrown and `a[0]` is 1
 
 #### Scenario: A guarded write in a loop over the list
 
@@ -1804,7 +1811,8 @@ a list's behind `?.` SHALL check the position and move the list's version as a p
 ### Requirement: A method that writes its value runs on storage or on a copy
 
 A method of a mutable value that writes the value's state, a getter among them, SHALL run on what it is called on where that is storage the code may
-write (a variable, a field, an element of an array, what a `ref` refers to), and on a copy of it anywhere else. An iterator
+write (a variable, a `foreach`'s, a `using`'s and one an arm of a `switch` binds among them, a field, an element of an array, what a `ref` refers to), and on a
+copy of it anywhere else, a field of a `foreach`'s or a `using`'s variable among them. An iterator
 and an async method that write the value SHALL start from a copy of it, whatever they are called on. An operator and a
 text C# passes the value to, a record struct's `==` and an interpolation among them, SHALL run on a copy of any value.
 
@@ -1813,11 +1821,33 @@ text C# passes the value to, a record struct's `==` and an interpolation among t
 - **WHEN** `(c ? a : b).Move(4)` runs, where `Move` adds to the struct's `X`
 - **THEN** `a.X` and `b.X` are as they were
 
+#### Scenario: The variable of a loop
+
+- **WHEN** `foreach (var t in tickers) read += t.Next + "|" + t.Next` runs over one struct whose getter adds one to its field and
+  answers it
+- **THEN** `read` is `1|2`, and the first `Next` of the array's own element answers 1
+
+#### Scenario: A field of a loop's variable
+
+- **WHEN** `foreach (var line in lines) line.From.Move(4)` runs, where `Move` adds to the `X` of the struct in the field
+- **THEN** `line.From.X` is as it was
+
 #### Scenario: A getter that counts its reads
 
 - **WHEN** `t.Next` is read twice off a variable another name was copied from, and twice off a property, where the getter adds one
   to the struct's field and answers it
 - **THEN** the variable's answer 1 and 2, the other name's first answers 1, and the property's answer 1 and 1
+
+#### Scenario: A variable an arm binds
+
+- **WHEN** `o switch { Dot d => d.Moved(4) + "|" + d.X, _ => "" }` runs over a boxed struct, where `Moved` adds to `X` and
+  answers it, from 1
+- **THEN** it answers `5|5`, and the boxed struct's `X` is still 1
+
+#### Scenario: A parameter the struct keeps
+
+- **WHEN** `struct Counter(int start)` has a `Next()` that answers `++start`, `b` is a copy of `a`, and `a.Next()` runs
+- **THEN** `b.Next()` answers what `a.Next()` did the first time
 
 #### Scenario: An iterator of a struct
 

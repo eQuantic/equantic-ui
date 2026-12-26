@@ -64,6 +64,13 @@ public class StorageWriteConformanceTests
             public int Later() { Dots[0].X = 50; Dots[0].Name = "late"; Held.Name = "late"; Held.X = 50; return 7; }
         }
 
+        public struct Walker : IDisposable { private int _at; private readonly int _to; public Walker(int to) { _to = to; } public int Current => _at; public bool MoveNext() => ++_at <= _to; public void Dispose() { T.Left = _at; } }
+        public struct Tally { public int N; public static implicit operator Tally(int n) => new() { N = n }; public int Up() => ++N; }
+        public struct Lease : IDisposable { public Dot D; public int Drop() => D.X -= 1; public void Dispose() { T.Left = D.X; } }
+        public class Gauge { public virtual int Step { get; set; } }
+        public class Bumping : Gauge { public Dot P = new(1); public override int Step { get { P.Name = "b"; return 3; } set { } } public string Go() { Gauge g = this; P.X = g.Step; return P.X + "|" + P.Name; } }
+        public class Loud { private readonly Deck _deck; public Loud(Deck deck) { _deck = deck; } public override string ToString() { _deck.Held.X = 50; return "loud"; } }
+
         public class Rung { public int I; public int By { get; set; } public event Action? Rang; public void Ring() => Rang?.Invoke(); }
         public struct Slot { public Rung R; public Dot D; }
         public interface IBell { event Action Custom; void Fire(); }
@@ -97,6 +104,7 @@ public class StorageWriteConformanceTests
             public static (string A, int B)[] Ts = { ("", 0) };
             public static Dot Shared = new(1);
             public static int Ix() => 0;
+            public static int Left;
             public static string V() { Ts[0].A = "w"; return "v1"; }
             public static string Try(Func<object?> run)
             {
@@ -121,6 +129,15 @@ public class StorageWriteConformanceTests
         ("a guarded write", "string[]? a = new[] { \"x\" }; return T.Try(() => a?[1] = \"b\") + a.Length;"),
         ("a guarded compound", "string[]? a = new[] { \"x\" }; return T.Try(() => a?[1] += \"b\") + a.Length;"),
         ("a deconstruction", "var a = new[] { 1 }; return T.Try(() => { (a[1], var b) = (2, 3); return b; }) + a.Length;"),
+        ("a deconstruction leaves the target before it", "var a = new[] { 1, 2 }; var n = 2; return T.Try(() => { (a[0], a[n]) = (a[n - 1], a[0]); return 1; }) + a[0];"),
+        ("a deconstruction does not run its value", "var a = new[] { 1 }; var x = 0; var ran = 0; int V() { ran++; return 1; } return T.Try(() => { (a[5], x) = (V(), 1); return x; }) + ran;"),
+        ("a deconstruction over texts", "var a = new[] { \"a\", \"b\" }; return T.Try(() => { (a[0], a[2]) = (\"x\", \"y\"); return 1; }) + a[0];"),
+        ("a deconstruction over arrays", "var a = new[] { new[] { 1 } }; return T.Try(() => { (a[0], a[3]) = (new[] { 5 }, new[] { 6 }); return 1; }) + a[0][0];"),
+        ("a deconstruction over a class others derive from", "var a = new[] { new Node { Name = \"a\" }, new Node() }; return T.Try(() => { (a[0], a[2]) = (new Node { Name = \"x\" }, new Node()); return 1; }) + a[0].Name;"),
+        ("a deconstruction over an interface", "var a = new IComparable[] { \"a\", \"b\" }; return T.Try(() => { (a[0], a[2]) = (\"x\", \"y\"); return 1; }) + a[0];"),
+        ("a deconstruction over cells", "var a = new int[1, 2]; return T.Try(() => { (a[0, 0], a[0, 5]) = (5, 6); return 1; }) + a[0, 0];"),
+        ("a deconstruction from the end", "var a = new[] { 1, 2 }; return T.Try(() => { (a[0], a[^3]) = (5, 6); return 1; }) + a[0];"),
+        ("a deconstruction in parentheses", "var a = new[] { 1 }; return T.Try(() => { ((a[1]), var b) = (2, 3); return b; }) + a.Length;"),
         ("an out", "var a = new[] { 1 }; void Set(out int x) => x = 3; return T.Try(() => { Set(out a[1]); return 1; }) + a.Length;"),
         ("a ref", "var a = new[] { 1 }; var ran = 0; void Add(ref int x) { ran++; x++; } return T.Try(() => { Add(ref a[1]); return 1; }) + a.Length + ran;"),
         ("a platform's out", "var a = new[] { 1 }; return T.Try(() => int.TryParse(\"7\", out a[1])) + a.Length;"),
@@ -136,6 +153,7 @@ public class StorageWriteConformanceTests
         ("a list's guarded write in a loop over it", "List<int>? a = new() { 1, 2 }; return T.Try(() => { foreach (var x in a) a?[1] = 5; return 1; });"),
         ("a dictionary's guarded compound", "Dictionary<string, int>? m = new() { [\"k\"] = 1 }; m?[\"k\"] += 2; return m[\"k\"];"),
         ("writes in range", "var a = new[] { 1, 2, 3 }; a[0] = 5; a[1] += 5; a[2]++; a[^1] *= 2; var b = a[0] = 6; return string.Join(\"|\", a) + \"|\" + b;"),
+        ("deconstructions in range", "var a = new[] { 1, 2, 3 }; var i = 0; (a[i++], a[i++]) = (a[1], a[0]); (a[^1], a[0]) = (a[0], a[^1]); var g = new int[1, 2]; (g[0, 1], g[0, 0]) = (4, 5); return string.Join(\"|\", a) + \"|\" + i + \"|\" + g[0, 0] + g[0, 1];"),
         ("a postfix answers the old value", "var a = new[] { 1, 2 }; var i = 0; var old = a[i++]++; return old + \"|\" + a[0] + \"|\" + i;"),
     ];
 
@@ -186,6 +204,12 @@ public class StorageWriteConformanceTests
         ("an indexer of a value", "var s = new Shelf(2); var t = s; s[0] = 4; s.Top.X = 5; s[1] += 6; return t[0] + \"|\" + t.Top.X + \"|\" + s[1];"),
         ("an indexer that writes its value", "var a = new Dial { X = 1 }; var b = a; a[1] = 5; a[0] += 2; var dials = new Dial[1]; var c = dials[0]; var i = 0; dials[i++][i] = 5; return a.X + \"|\" + b.X + \"|\" + dials[0].X + \"|\" + c.X + \"|\" + i;"),
         ("a setter that writes its value", "var a = new Dial { X = 1 }; var b = a; a.Twice = 8; a.Twice += 2; a.Twice++; return a.X + \"|\" + b.X;"),
+        ("a delegate that writes the value", "var p = new Dot(1); Func<string> f = () => { p.X = 10; return \"n\"; }; p.Name = f(); return p.X + \"|\" + p.Name;"),
+        ("a method whose argument a delegate answers", "var p = new Dot(1); Func<int> f = () => { p.Name = \"f\"; return 4; }; p.Move(f()); return p.X + \"|\" + p.Name;"),
+        ("an element whose value a delegate answers", "var d = new Deck(); Func<int> f = d.Later; d.Dots[0].X = f(); d.Held.X += f(); return d.Dots[0].X + \"|\" + d.Dots[0].Name + \"|\" + d.Held.X + \"|\" + d.Held.Name;"),
+        ("a query that writes the value", "var p = new Dot(1); var q = new[] { 1, 2 }.Select(x => { p.Name += x; return x; }); p.X += q.Sum(); return p.X + \"|\" + p.Name;"),
+        ("a property a derived class computes", "return new Bumping().Go();"),
+        ("the text of an object", "var d = new Deck(); object o = new Loud(d); d.Held.Name = \"\" + o; return d.Held.X + \"|\" + d.Held.Name;"),
         ("a static's", "var b = T.Shared; T.Shared.X += T.Shared.Moved(2); var x = T.Shared.X; T.Shared = b; return x + \"|\" + b.X;"),
     ];
 
@@ -224,6 +248,21 @@ public class StorageWriteConformanceTests
         ("an element is storage", "var a = new Dot[] { new(1) }; var b = a[0]; a[0].Move(4); return a[0].X + \"|\" + b.X;"),
     ];
 
+    private static readonly (string, string)[] OnALoopsOrAUsingsVariable =
+    [
+        ("a getter read twice", "var tickers = new List<Ticker> { new(), new() }; var seen = \"\"; foreach (var t in tickers) seen += t.Next + \"|\" + t.Next + \";\"; return seen + tickers[0].Next;"),
+        ("a method", "var dots = new Dot[] { new(1), new(2) }; var seen = \"\"; foreach (var dot in dots) { dot.Move(4); dot.Move(4); seen += dot.X + \";\"; } return seen + dots[0].X + dots[1].X;"),
+        ("a method of a field", "var lines = new Line[1]; var seen = 0; foreach (var line in lines) { line.From.Move(4); seen += line.From.X; } return seen + \"|\" + lines[0].From.X;"),
+        ("a method of a tuple's item", "var pairs = new (Dot D, int N)[] { (new(1), 2) }; var seen = 0; foreach (var pair in pairs) { pair.D.Move(4); seen += pair.D.X; } return seen + \"|\" + pairs[0].D.X;"),
+        ("a variable a function holds", "var dots = new Dot[] { new(1), new(2) }; var asked = new List<Func<int>>(); foreach (var dot in dots) { asked.Add(() => dot.X); dot.Move(4); } return string.Join(\",\", asked.Select(ask => ask()));"),
+        ("a part of a deconstruction", "var pairs = new (Dot D, int N)[] { (new(1), 2) }; var seen = 0; foreach (var (dot, n) in pairs) { dot.Move(n); seen += dot.X; } return seen + \"|\" + pairs[0].D.X;"),
+        ("an element made into the variable's type", "var seen = \"\"; foreach (Tally tally in new[] { 1, 5 }) { tally.Up(); seen += tally.Up() + \";\"; } return seen;"),
+        ("a using declaration", "string Walk() { using var walker = new Walker(3); var sum = 0; while (walker.MoveNext()) sum += walker.Current; return sum + \"|\" + walker.Current; } T.Left = 0; return Walk() + \"|\" + T.Left;"),
+        ("a using statement", "T.Left = 0; var sum = 0; using (var walker = new Walker(3)) { while (walker.MoveNext()) sum += walker.Current; } return sum + \"|\" + T.Left;"),
+        ("a method of a using's field", "T.Left = 0; using (var lease = new Lease { D = new(5) }) { lease.D.Move(4); lease.Drop(); } return T.Left;"),
+        ("a using of what another name holds", "var kept = new Walker(3); T.Left = 0; using (var walker = kept) { walker.MoveNext(); walker.MoveNext(); } return kept.Current + \"|\" + T.Left;"),
+    ];
+
     private static readonly (string, string)[] Guarded =
     [
         ("a method of a field", "var d = new Deck(); var b = d.Root!.D; d.Root?.D.Move(4); return b.X + \"|\" + d.Root.D.X;"),
@@ -258,6 +297,10 @@ public class StorageWriteConformanceTests
         ("a member of a list's element", "List<Rung>? l = new() { new Rung { By = 4 } }; l?[0].By += 10; l?[0]?.By += 10; return l![0].By;"),
         ("a member of what a call answers", "Rack? r = new(); r?.Rung(1).By += 10; return r!.Rungs.A.By + \"|\" + r.N;"),
         ("a coalescing write", "Leaf? leaf = new(); leaf?.Dots[0].Name ??= \"y\"; leaf?.Next ??= new Leaf(); leaf?.D.Name ??= \"z\"; return leaf!.Dots[0].Name + \"|\" + (leaf.Next is null) + \"|\" + leaf.D.Name;"),
+        ("a local the argument replaces", "Leaf? leaf = new(); var old = leaf; var other = new Leaf(); int V() { leaf = other; return 4; } leaf?.D.Move(V()); return old.D.X + \"|\" + other.D.X;"),
+        ("a local the argument empties", "Leaf? leaf = new(); var old = leaf; int V() { leaf = null; return 4; } leaf?.D.Move(V()); return old.D.X + \"|\" + (leaf is null);"),
+        ("a local's element, the local replaced", "Dot[]? a = new Dot[] { new(1) }; var old = a; int V() { a = null; return 4; } a?[0].Move(V()); return old[0].X + \"|\" + (a is null);"),
+        ("a local the value replaces", "Leaf? leaf = new(); var old = leaf; int V() { leaf = null; return 4; } leaf?.D.X += V(); return old.D.X + \"|\" + (leaf is null);"),
         ("a value that writes the field", "var d = new Deck(); Leaf? leaf = d.Root; int V() { d.Root!.D.X = 50; return 7; } leaf?.D.X += V(); return leaf!.D.X;"),
     ];
 
@@ -280,6 +323,11 @@ public class StorageWriteConformanceTests
     [InlineData(true)]
     [InlineData(false)]
     public void AMethodOfAValueThatIsNoStorage_RunsOnACopy(bool typeAnnotations) => Same(typeAnnotations, OnACopy);
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AMethodOfALoopsOrAUsingsVariable_RunsOnIt(bool typeAnnotations) => Same(typeAnnotations, OnALoopsOrAUsingsVariable);
 
     [SkippableTheory]
     [InlineData(true)]

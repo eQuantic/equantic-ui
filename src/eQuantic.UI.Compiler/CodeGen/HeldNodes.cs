@@ -34,6 +34,15 @@ internal sealed class HeldNodes(ConversionContext context)
     /// took, or null for any other node.</summary>
     public ExpressionSyntax? Guarded(ExpressionSyntax node) => _guarded.GetValueOrDefault(node);
 
+    /// <summary>Whether a <c>?.</c> tail reads <paramref name="receiver"/>, what its guard tests, by its name again, where any
+    /// other is in the temporary the guard assigned.</summary>
+    public bool IsReadAgain(SyntaxNode receiver) => _guarded.Values.Any(over => ReferenceEquals(receiver, over switch
+    {
+        MemberAccessExpressionSyntax member => context.SemanticHelper.Original(member.Expression),
+        ElementAccessExpressionSyntax element => context.SemanticHelper.Original(element.Expression),
+        _ => null,
+    }));
+
     /// <summary>Whether a <c>?.</c> tail is being converted, whose receiver was evaluated once, by its guard.</summary>
     public bool InATail => _guarded.Count > 0;
 

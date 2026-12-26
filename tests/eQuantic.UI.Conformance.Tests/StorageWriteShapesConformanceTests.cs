@@ -64,6 +64,10 @@ public class StorageWriteShapesConformanceTests
             public int Sum() { var sum = 0; foreach (var one in Self()) sum += one; return sum; }
         }
 
+        public struct Counter(int start) { public int Next() => ++start; public int Read => start++; public readonly int Seen => start; }
+        public struct Placed(Dot at) { public int Go() { at.X += 3; return at.X; } public int Went() => at.Moved(3); public readonly int X => at.X; }
+        public struct Stepped(int x) { public IEnumerable<int> Self() { yield return x; x++; yield return x; } }
+
         public class Homes
         {
             private static readonly Dot Origin = new(1);
@@ -101,6 +105,7 @@ public class StorageWriteShapesConformanceTests
         {
             public static Dot Shared = new(1);
             public static Line Ruled;
+            public static string After(Action first, Func<string> then) { first(); return then(); }
         }
         """;
 
@@ -127,8 +132,33 @@ public class StorageWriteShapesConformanceTests
         ("a compound a getter that writes reads, alone", "var g = new Gauge(); var b = g; g.Value += 2; g.Value++; return g.V + \"|\" + g.Reads + \"|\" + b.Reads;"),
     ];
 
+    private static readonly (string, string)[] AParameterTheStructKeeps =
+    [
+        ("a method that steps it", "var a = new Counter(1); var b = a; a.Next(); return a.Next() + \"|\" + b.Next();"),
+        ("a getter that steps it", "var a = new Counter(1); var b = a; var read = a.Read + a.Read; return read + \"|\" + a.Seen + \"|\" + b.Seen;"),
+        ("a method that writes a value it holds", "var a = new Placed(new Dot(1)); var b = a; a.Go(); return a.X + \"|\" + b.X;"),
+        ("a method that calls one of a value it holds", "var a = new Placed(new Dot(1)); var b = a; a.Went(); return a.X + \"|\" + b.X;"),
+        ("an iterator that steps it", "var p = new Stepped(1); var first = string.Join(\",\", p.Self()); return first + \"|\" + string.Join(\",\", p.Self());"),
+    ];
+
+    private static readonly (string, string)[] AnArmsVariable =
+    [
+        ("a getter that writes", "object o = new Peeker(); return (o switch { Peeker p => p.Next + p.Next, _ => 0 }) + \"|\" + ((Peeker)o).X;"),
+        ("a method", "object o = new Dot(1); return (o switch { Dot d => d.Moved(4) + \"|\" + d.X, _ => \"\" }) + \"|\" + ((Dot)o).X;"),
+        ("a method over a variable", "var a = new Dot(1); return (a switch { { X: 1 } d => d.Moved(4), var d => d.Moved(9) }) + \"|\" + a.X;"),
+        ("a method that writes by a deconstruction", "object o = new Duo { X = 1, Y = 2 }; return o switch { Duo d => T.After(() => d.Swap(), () => d.X + \"|\" + d.Y), _ => \"\" };"),
+        ("an indexer that writes", "object o = new Counted { N = 1 }; return o switch { Counted c => c[2] + c[3], _ => 0 };"),
+        ("a compound of a member", "object o = new Dot(1); return o switch { Dot d => (d.X += 4) + d.X, _ => 0 };"),
+        ("a step of a number", "object o = 3; return o switch { int n when ++n > 3 => ++n, _ => 0 };"),
+        ("in the guard", "object o = new Dot(1); return o switch { Dot d when d.Moved(4) > 4 => d.X, _ => 0 };"),
+    ];
+
     private static readonly (string, string)[] OtherWrites =
     [
+        ("a deconstruction into an element past the end of a class others derive from", "var d = new Deck(); var rungs = new Rung[1]; try { (rungs[d.Next() + 5], d.Held.X) = (new Rung(), d.Next()); } catch (IndexOutOfRangeException) { } return d.N + \"|\" + d.Held.X;"),
+        ("the same into a value's", "var d = new Deck(); try { (d.Dots[d.Next() + 5], d.Held.X) = (new Dot(), d.Next()); } catch (IndexOutOfRangeException) { } return d.N + \"|\" + d.Held.X;"),
+        ("the same counted from the end", "var d = new Deck(); var rungs = new Rung[2]; (rungs[^(d.Next() + 1)], d.Held.X) = (new Rung { By = 4 }, d.Next()); return rungs[1].By + \"|\" + d.N + \"|\" + d.Held.X;"),
+        ("the same into a cell", "var d = new Deck(); var rungs = new Rung[1, 1]; try { (rungs[0, d.Next() + 5], d.Held.X) = (new Rung(), d.Next()); } catch (IndexOutOfRangeException) { } return d.N + \"|\" + d.Held.X;"),
         ("a deconstruction", "var d = new Deck(); var b = d.Dots[0]; (d.Dots[d.Next()].X, var y) = (9, 1); return b.X + \"|\" + d.Dots[0].X + \"|\" + y + \"|\" + d.N;"),
         ("a deconstruction whose value writes the field", "var d = new Deck(); (d.Held.X, var y) = (d.Later(), 1); return d.Held.X + \"|\" + d.Held.Name + \"|\" + y;"),
         ("a deconstruction into two values", "var a = new Dot(1); var b = a; var c = new Dot(2); var e = c; (a.X, c.X) = (c.X, a.X); return a.X + \"|\" + b.X + \"|\" + c.X + \"|\" + e.X;"),
@@ -179,6 +209,16 @@ public class StorageWriteShapesConformanceTests
     [InlineData(true)]
     [InlineData(false)]
     public void AWriteInAnotherShape_LeavesTheOtherNamesAsTheyWere(bool typeAnnotations) => Same(typeAnnotations, OtherWrites);
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AParameterAStructKeeps_IsStateOfTheValue(bool typeAnnotations) => Same(typeAnnotations, AParameterTheStructKeeps);
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WhatASwitchsArmBinds_IsAVariableTheArmCanWrite(bool typeAnnotations) => Same(typeAnnotations, AnArmsVariable);
 
     [SkippableTheory]
     [InlineData(true)]

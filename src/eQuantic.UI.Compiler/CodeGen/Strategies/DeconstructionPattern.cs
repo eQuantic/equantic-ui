@@ -97,7 +97,7 @@ internal static class DeconstructionPattern
     /// writes it: <c>(xs[i++], xs[i++]) = new Point(i, i)</c> stored [2, 2] in .NET and [0, 0] here.
     /// </summary>
     internal static bool Captures(SyntaxNode left) => Parts(left) is { } parts && parts.Any(part =>
-        part is ElementAccessExpressionSyntax
+        (part as ExpressionSyntax)?.Bare() is ElementAccessExpressionSyntax
             or MemberAccessExpressionSyntax { Expression: not (ThisExpressionSyntax or BaseExpressionSyntax) }
         || Captures(part));
 
@@ -361,16 +361,15 @@ internal static class DeconstructionPattern
                 return (held, held);
             }
 
-            if (target is not ExpressionSyntax written) return (null, "undefined");
+            if ((target as ExpressionSyntax)?.Bare() is not { } written) return (null, "undefined");
             // A place JavaScript cannot assign (a dictionary's entry, an entry of an indexer the twin
             // carries) is written by its call, over what its receiver and keys were captured as, before
             // the value, as C# evaluates them: written as a target it was `grid.item(0) = $t0`, which
             // does not parse.
-            if (temporaries && Place.Written(written, context) is { } entry)
+            if (temporaries && Place.Taken(written, part => JsExpr.Identifier(Capture(JsExprWriter.Write(part))), context) is { } entry)
             {
-                List<JsExpr> captured = [.. entry.Evaluated.Select(part => JsExpr.Identifier(Capture(JsExprWriter.Write(part))))];
                 var entered = Fresh();
-                Assignments.Add((entered, JsExprWriter.Write(entry.Over(captured).Write(JsExpr.Opaque(InPlace(entered))))));
+                Assignments.Add((entered, JsExprWriter.Write(entry.Write(JsExpr.Opaque(InPlace(entered))))));
                 return (entered, entered);
             }
             var place = Captured(written) ?? context.Converter.ConvertExpression(written);

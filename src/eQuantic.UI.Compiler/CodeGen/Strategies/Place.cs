@@ -233,7 +233,7 @@ internal sealed class Place
 
     /// <summary>
     /// What an <c>out</c> or a <c>ref</c> argument writes back through when the write comes after the
-    /// call: the one value a computed place evaluates to, the receiver and the position, taken before the
+    /// call, and a deconstruction's target after the value (<see cref="Taken"/>): the one value a computed place evaluates to, the receiver and the position, taken before the
     /// call. <see cref="ThroughHeld"/> writes the place over it. An array's element is checked there, before the
     /// call, as C# checks it, and a rectangular one's is its place in the array the class holds its elements in.
     /// </summary>
@@ -248,6 +248,29 @@ internal sealed class Place
             ? place.Template($"[{{0}}, {place.Checked(place._keys[0])}]", place._parts)
             : null;
     }
+
+    /// <summary>
+    /// The place a deconstruction writes, over what <paramref name="bind"/> keeps of what C# evaluates before the value: the
+    /// receiver, then each key. An element's position is checked there too where C# takes the element's address
+    /// (<see cref="IsAddressed"/>), so a target the array has not lets nothing be read or written (#2886).
+    /// </summary>
+    public static Place? Taken(ExpressionSyntax target, Func<JsExpr, JsExpr> bind, ConversionContext context)
+    {
+        if (Written(target, context) is not { } place) return null;
+        var isAddressed = Access(target, context) is { } access
+            && context.SemanticHelper.GetType(access.Expression) is IArrayTypeSymbol { ElementType: var type } && IsAddressed(type);
+        if (!isAddressed || HeldFor(target, context) is not { } element) return place.Over([.. place.Evaluated.Select(bind)]);
+        var held = bind(element);
+        return new Place(Kind.Subscript, [JsExpr.Index(held, JsExpr.Literal("0")), JsExpr.Index(held, JsExpr.Literal("1"))], evaluated: 2,
+            ["{1}"], computed: false, place._names, context);
+    }
+
+    /// <summary>
+    /// Whether C# takes the address of an element a deconstruction writes, before the value: where the element is a value, or
+    /// of a class nothing derives from. An array of any other class may be one of a derived class's, which C# asks of each
+    /// write, and the position with it, as a plain assignment does.
+    /// </summary>
+    internal static bool IsAddressed(ITypeSymbol element) => element is { IsValueType: true } or { IsSealed: true, TypeKind: not TypeKind.Array };
 
     /// <summary>The place a value of <see cref="HeldFor"/> names, as template text over its hole.</summary>
     public static string ThroughHeld(string hole) => $"{hole}[0][{hole}[1]]";

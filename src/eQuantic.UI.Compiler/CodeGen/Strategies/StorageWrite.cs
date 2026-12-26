@@ -128,7 +128,9 @@ internal sealed class StorageWrite : IDisposable
                 return true;
             case IDeconstructionAssignmentOperation deconstruction:
                 var writes = false;
-                foreach (var target in ValueCopies.Targets(deconstruction)) writes |= Names(target);
+                foreach (var target in ValueCopies.Targets(deconstruction))
+                    if (target is IArrayElementReferenceOperation { Type: { } type } element && !Place.IsAddressed(type)) NamedBy(element);
+                    else writes |= Names(target);
                 _steps.Add(new(StepKind.Value, deconstruction.Value));
                 return writes;
             case IEventAssignmentOperation subscription:
@@ -237,19 +239,26 @@ internal sealed class StorageWrite : IDisposable
                 }
                 Keys(storage);
                 break;
-            case IArrayElementReferenceOperation element:
+            case IArrayElementReferenceOperation { Indices: [var position] } element:
                 _steps.Add(new(StepKind.Part, element.ArrayReference));
-                if (element.Indices.Length == 1) _steps.Add(new(StepKind.Position, element.Indices[0], element));
-                else
-                {
-                    foreach (var index in element.Indices) _steps.Add(new(StepKind.Part, index));
-                    _steps.Add(new(StepKind.Cell, element, element));
-                }
+                _steps.Add(new(StepKind.Position, position, element));
+                break;
+            case IArrayElementReferenceOperation cell:
+                NamedBy(cell);
+                _steps.Add(new(StepKind.Cell, cell, cell));
                 break;
             default:
                 _steps.Add(new(StepKind.Part, storage));
                 break;
         }
+    }
+
+    /// <summary>Lists the array and the indices that name an element, one counted from the end by how far it counts.</summary>
+    private void NamedBy(IArrayElementReferenceOperation element)
+    {
+        _steps.Add(new(StepKind.Part, element.ArrayReference));
+        foreach (var index in element.Indices)
+            _steps.Add(new(StepKind.Part, index is IUnaryOperation { OperatorKind: UnaryOperatorKind.Hat, Operand: var offset } ? offset : index));
     }
 
     /// <summary>Holds what has to be evaluated before the copies, and everything C# evaluates before that.</summary>
@@ -317,14 +326,24 @@ internal sealed class StorageWrite : IDisposable
 
     /// <summary>Whether reading <paramref name="value"/> after the rest of the write ran answers what it answered before: a
     /// constant, <c>this</c>, the receiver a guard took, a function, which runs nothing until it is called, and a variable
-    /// the write does not change.</summary>
+    /// the write does not change, which a guard reads again too.</summary>
     private bool Stays(IOperation value) => value switch
     {
-        { ConstantValue.HasValue: true } or IInstanceReferenceOperation or IConditionalAccessInstanceOperation or IDelegateCreationOperation { Target: IAnonymousFunctionOperation } => true,
+        { ConstantValue.HasValue: true } or IInstanceReferenceOperation or IDelegateCreationOperation { Target: IAnonymousFunctionOperation } => true,
         IConversionOperation { IsImplicit: true, OperatorMethod: null } converted => Stays(converted.Operand),
-        ILocalReferenceOperation { Local: { RefKind: RefKind.None } local } => IsLeft(local),
-        IParameterReferenceOperation { Parameter: { RefKind: RefKind.None } parameter } => IsLeft(parameter),
+        IConditionalAccessInstanceOperation { Syntax: var received } => !_context.Held.IsReadAgain(received) || StaysIn(_context.SemanticHelper.GetSymbol(received)),
+        ILocalReferenceOperation { Local: var local } => StaysIn(local),
+        IParameterReferenceOperation { Parameter: var parameter } => StaysIn(parameter),
         _ => false,
+    };
+
+    /// <summary>Whether a local or a parameter holds what it held, one by reference not told of. <c>this</c>, which has no such
+    /// symbol, does.</summary>
+    private bool StaysIn(ISymbol? variable) => variable switch
+    {
+        ILocalSymbol { RefKind: not RefKind.None } or IParameterSymbol { RefKind: not RefKind.None } => false,
+        ILocalSymbol or IParameterSymbol => IsLeft(variable),
+        _ => true,
     };
 
     /// <summary>Whether nothing the write evaluates assigns the variable: the write itself, and a function that holds it,
@@ -421,24 +440,51 @@ internal sealed class StorageWrite : IDisposable
             or IIsTypeOperation or IAnonymousFunctionOperation or IDelegateCreationOperation
             or IMethodReferenceOperation or IArgumentOperation or IDiscardOperation or IDeclarationExpressionOperation => false,
         ISimpleAssignmentOperation or ICoalesceAssignmentOperation => false,
-        IPropertyReferenceOperation property => !IsThePlatforms(property.Property.ContainingType) && !property.Property.IsAutoProperty(),
+        IPropertyReferenceOperation { Property: var property } read => IsThePlatforms(property.ContainingType)
+            ? !IsInert(read.Instance, read.Arguments)
+            : !property.IsAutoProperty() || MayBeOverridden(property),
         IConversionOperation conversion => IsTheApps(conversion.OperatorMethod),
         IUnaryOperation unary => IsTheApps(unary.OperatorMethod),
         IIncrementOrDecrementOperation step => IsTheApps(step.OperatorMethod),
-        ICompoundAssignmentOperation compound => IsTheApps(compound.OperatorMethod) || !IsThePlatforms(compound.Value.Type),
-        IBinaryOperation binary => IsTheApps(binary.OperatorMethod) || !IsThePlatforms(binary.LeftOperand.Type) || !IsThePlatforms(binary.RightOperand.Type),
+        ICompoundAssignmentOperation compound => IsTheApps(compound.OperatorMethod) || !CallsNothing(compound.Value),
+        IBinaryOperation binary => IsTheApps(binary.OperatorMethod) || !CallsNothing(binary.LeftOperand) || !CallsNothing(binary.RightOperand),
         IInterpolatedStringOperation or IInterpolatedStringTextOperation => false,
-        IInterpolationOperation hole => !IsThePlatforms(hole.Expression.Type),
-        IObjectCreationOperation { Constructor: { } constructor } created => !IsInert(constructor, null, created.Arguments),
-        IInvocationOperation call => !IsInert(call.TargetMethod, call.Instance, call.Arguments),
+        IInterpolationOperation hole => !CallsNothing(hole.Expression),
+        IObjectCreationOperation { Constructor: { } constructor } created => IsTheApps(constructor) || !IsInert(null, created.Arguments),
+        IInvocationOperation call => IsTheApps(call.TargetMethod) || !IsInert(call.Instance, call.Arguments),
         _ => true,
     };
 
-    /// <summary>Whether a call of the platform's runs nothing of the app's: it is handed no function and no value of the
-    /// app's, whose methods it could call.</summary>
-    private static bool IsInert(IMethodSymbol method, IOperation? receiver, IReadOnlyList<IArgumentOperation> arguments) =>
-        IsThePlatforms(method.ContainingType) && (receiver is null || IsThePlatforms(receiver.Type))
-        && arguments.All(argument => IsThePlatforms(argument.Value.Type) && argument.Value.Type?.TypeKind != TypeKind.Delegate);
+    /// <summary>Whether a member of the platform's runs nothing of the app's: neither what it is called on nor what it is
+    /// handed could call the app back.</summary>
+    private static bool IsInert(IOperation? receiver, IReadOnlyList<IArgumentOperation> arguments) =>
+        (receiver is null || CallsNothing(receiver)) && arguments.All(argument => CallsNothing(argument.Value));
+
+    /// <summary>
+    /// Whether nothing asked of a value runs the app's code: a number, a text, a list of them. A function runs it, and so does
+    /// what keeps one to run later: a <c>Lazy</c>, and a query, whose type is a sequence's interface. A value typed as an
+    /// interface, an abstract class or <c>object</c> may be of a class of the app's. What a conversion that calls nothing is
+    /// made from says more than what it is made to: a list handed to <c>string.Join</c> is a list.
+    /// </summary>
+    private static bool CallsNothing(IOperation value)
+    {
+        while (value is IConversionOperation { OperatorMethod: null } converted) value = converted.Operand;
+        return value.ConstantValue.HasValue || CallsNothing(value.Type);
+    }
+
+    private static bool CallsNothing(ITypeSymbol? type) => type switch
+    {
+        null => true,
+        IArrayTypeSymbol array => CallsNothing(array.ElementType),
+        INamedTypeSymbol { TypeKind: TypeKind.Interface or TypeKind.Delegate } or INamedTypeSymbol { IsAbstract: true }
+            or INamedTypeSymbol { SpecialType: SpecialType.System_Object } or INamedTypeSymbol { MetadataName: "Lazy`1" } => false,
+        INamedTypeSymbol named => BoundaryShape.IsPlatform(named) && named.TypeArguments.All(CallsNothing),
+        _ => false,
+    };
+
+    /// <summary>Whether a class that derives from the property's may give it accessors of its own.</summary>
+    private static bool MayBeOverridden(IPropertySymbol property) =>
+        (property.IsVirtual || property is { IsOverride: true, IsSealed: false }) && !property.ContainingType.IsSealed;
 
     private static bool IsTheApps(IMethodSymbol? method) => method is not null && !IsThePlatforms(method.ContainingType);
 

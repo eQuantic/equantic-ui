@@ -198,25 +198,38 @@ internal static class ValueCopies
 
     /// <summary>
     /// Whether C# runs a method that writes its value on <paramref name="receiver"/> itself, which is storage: a variable,
-    /// a field of storage or of an object, an element of an array, and what a <c>ref</c> refers to. It runs on a copy of a
-    /// value that is none, and of storage nothing may write (a <c>foreach</c> or <c>using</c> variable, an <c>in</c>
-    /// parameter, a readonly field outside its constructor, <c>this</c> in a <c>readonly</c> member).
+    /// a field of storage or of an object, an element of an array, and what a <c>ref</c> refers to. A <c>foreach</c>'s or a
+    /// <c>using</c>'s variable is one as well: C# refuses an assignment to it, and runs its own methods on it. It runs on a
+    /// copy of a value that is none, and of storage nothing may write (an <c>in</c> parameter, a readonly field outside its
+    /// constructor, a field of a <c>foreach</c>'s or a <c>using</c>'s variable, <c>this</c> in a <c>readonly</c> member).
     /// </summary>
     internal static bool RunsOnItself(IOperation receiver, SyntaxNode at, ConversionContext context) => receiver switch
     {
         IInstanceReferenceOperation => !IsInAReadOnlyMember(at, context),
-        ILocalReferenceOperation { Local: var local } => local.RefKind switch
-        {
-            RefKind.None => !local.IsForEach && !local.IsUsing,
-            var kind => kind == RefKind.Ref,
-        },
+        ILocalReferenceOperation { Local.RefKind: var kind } => kind is RefKind.None or RefKind.Ref,
         IParameterReferenceOperation { Parameter.RefKind: var kind } => kind is not (RefKind.In or RefKind.RefReadOnlyParameter),
+        IFieldReferenceOperation { Instance: ILocalReferenceOperation { Local: { RefKind: RefKind.None } local, Type.IsValueType: true } } when local.IsForEach || local.IsUsing => false,
         IFieldReferenceOperation field => Writable(field, at, context) && (field.Instance is not { Type.IsValueType: true } of || RunsOnItself(of, at, context)),
         IArrayElementReferenceOperation => true,
         IPropertyReferenceOperation { Property.RefKind: RefKind.Ref } or IInvocationOperation { TargetMethod.RefKind: RefKind.Ref } => true,
         IConditionalOperation { IsRef: true } => true,
         _ => false,
     };
+
+    /// <summary>
+    /// How JavaScript declares the variables of a loop or of a <c>using</c>: <c>let</c> where a member that writes its value
+    /// is called in <paramref name="scope"/> on one of them, since the variable is given its copy there, and <c>const</c>
+    /// anywhere else. C# refuses every other write of one.
+    /// </summary>
+    internal static string DeclaredAs(IEnumerable<ISymbol?> variables, SyntaxNode? scope, ConversionContext context)
+    {
+        var values = variables.OfType<ILocalSymbol>().Where(variable => IsMutableValue(variable.Type)).ToHashSet<ISymbol>(SymbolEqualityComparer.Default);
+        return values.Count > 0 && scope is not null && context.SemanticHelper.GetOperation(scope) is { } body
+            && body.DescendantsAndSelf().Any(operation =>
+                StorageItWrites(operation, operation.Syntax, context) is ILocalReferenceOperation { Local: var written } && values.Contains(written))
+            ? "let"
+            : "const";
+    }
 
     /// <summary>Whether a value was just made, so nothing else holds it.</summary>
     private static bool IsNew(IOperation value) =>
@@ -376,7 +389,7 @@ internal static class ValueCopies
         {
             case IInstanceReferenceOperation:
                 return true;
-            case ILocalReferenceOperation { Local: { RefKind: RefKind.None, IsForEach: false, IsUsing: false } }:
+            case ILocalReferenceOperation { Local.RefKind: RefKind.None }:
             // One by reference is a variable of the function here, which hands it back when it returns (OutParameters).
             case IParameterReferenceOperation { Parameter.RefKind: RefKind.None or RefKind.Ref or RefKind.Out }:
                 break;
@@ -504,7 +517,8 @@ internal static class ValueCopies
             foreach (var operation in body.Descendants())
             {
                 // A member of `this`, handed by reference to a method that may write it too (`Swap(ref A, ref B)`).
-                if (Targets(operation).Any(target => target is IInstanceReferenceOperation || OfThis(Owner(target)))) return true;
+                if (Targets(operation).Any(target => target is IInstanceReferenceOperation || IsAParameterOfTheType(target) || OfThis(Owner(target))))
+                    return true;
                 if (RunBy(operation) is { On: { } receiver, Member: var called }
                     && OfThis(receiver) && !called.IsStatic && !called.IsReadOnly && !RunsLater(called)
                     && IsMutableValue(called.ContainingType) && Writes(called, compilation, seen))
@@ -519,6 +533,10 @@ internal static class ValueCopies
     {
         IInstanceReferenceOperation => true,
         IFieldReferenceOperation { Instance: { } owner } field => IsMutableValue(field.Type) && OfThis(owner),
-        _ => false,
+        _ => value is not null && IsMutableValue(value.Type) && IsAParameterOfTheType(value),
     };
+
+    /// <summary>Whether a value is a parameter of the type's own list, which C# keeps in the value where a member names it.</summary>
+    private static bool IsAParameterOfTheType(IOperation value) =>
+        value is IParameterReferenceOperation { Parameter: var parameter } && parameter.IsPrimaryConstructorParameter();
 }
