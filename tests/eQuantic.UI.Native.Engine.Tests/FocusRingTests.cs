@@ -97,7 +97,7 @@ public class FocusRingTests
     [Fact]
     public void AFocusedLinkRingsItselfAndNotTheBoxAfterIt()
     {
-        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        var page = new Column(gap: Space.S2, padding: EdgeInsets.All(8)) { Width = SizeValue.Fill };
         page.Add(new Link("/home", new Text("home", TypeRole.Label)));
         page.Add(new Button("Save", onPressed: () => { }));
 

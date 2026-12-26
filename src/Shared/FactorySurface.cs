@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 
-namespace eQuantic.UI.Generators;
+namespace eQuantic.UI;
 
 /// <summary>
 /// Which of the app's components the declarative surface reaches, and which constructor each factory

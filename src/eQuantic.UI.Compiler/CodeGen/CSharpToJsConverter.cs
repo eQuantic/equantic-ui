@@ -49,6 +49,9 @@ public class CSharpToJsConverter
     /// <summary>The build being written, where one is known.</summary>
     internal Compilation? Compilation => _context.SemanticModel?.Compilation ?? _context.ProjectCompilation;
 
+    /// <summary>What the code being converted means, read once for each question.</summary>
+    internal SemanticHelper SemanticHelper => _context.SemanticHelper;
+
     /// <summary>See <see cref="ConversionContext.SymbolsAreAuthoritative"/> — set true by hosts
     /// that hand over the project's COMPLETE compilation (SDK build, design session, test
     /// harnesses that compile their snippets). Survives <see cref="Reset"/>: it describes the
@@ -72,6 +75,13 @@ public class CSharpToJsConverter
     {
         get => _context.ResourceIds;
         set => _context.ResourceIds = value;
+    }
+
+    /// <summary>See <see cref="ConversionContext.Capabilities"/>.</summary>
+    internal IReadOnlyDictionary<string, string> Capabilities
+    {
+        get => _context.Capabilities;
+        set => _context.Capabilities = value;
     }
 
     /// <summary>See <see cref="ConversionContext.AppServices"/>.</summary>
@@ -155,6 +165,11 @@ public class CSharpToJsConverter
         }
     }
 
+    /// <summary>An argument of a constructor's <c>: this(…)</c> or <c>: base(…)</c>, or of a primary constructor's base
+    /// clause: the reference it hands by <c>ref</c> or <c>out</c> (<see cref="VariableReference"/>), or its value.</summary>
+    internal JsExpr ConvertConstructorArgument(ExpressionSyntax argument) =>
+        VariableReference.To(argument, _context) ?? JsExpr.Opaque(ConvertExpression(argument));
+
     /// <summary>Converts an iterator's body with the array it fills named
     /// (<see cref="ConversionContext.IteratorBuffer"/>), and puts back the one in force before: an iterator may hold
     /// another, and goes on filling its own after it.</summary>
@@ -207,6 +222,11 @@ public class CSharpToJsConverter
     /// </summary>
     internal string RecordText(string value, string name, IEnumerable<(string Name, ITypeSymbol? Type)> members) =>
         JsExprWriter.Write(StringConversion.RecordText(Eq.RecordText, JsExpr.Identifier(value), name, members, _context));
+
+    /// <summary>What a dictionary is told of its key's text, as <c>StringConversion.PairParts</c> says it, for a
+    /// writer outside the expression tree: the spec a value hydrates by.</summary>
+    internal string? PairParts(ITypeSymbol dictionary) =>
+        StringConversion.PairParts(dictionary, _context) is { } parts ? JsExprWriter.Write(parts) : null;
 
     /// <summary>The statement layout in force — what the emitter hands its builder.</summary>
     public JsLayout Layout => _context.Layout;
@@ -262,7 +282,8 @@ public class CSharpToJsConverter
     /// <summary>
     /// Reports EQ2010 at <paramref name="at"/> for a type of source in <paramref name="type"/> the build
     /// writes no module for, the type itself, an array's element or a type argument, where an emitter
-    /// writes its name with no expression being converted: a Server Action stub's parameter (#823).
+    /// writes its name with no expression being converted: a Server Action stub's parameter (#823). One over a package's has a
+    /// module, which the name alone never loads, so it is not asked here (<see cref="TwinBase.RefusalOf"/>).
     /// </summary>
     internal void RefuseKeptOutIn(ITypeSymbol? type, SyntaxNode at)
     {
@@ -272,7 +293,7 @@ public class CSharpToJsConverter
                 RefuseKeptOutIn(array.ElementType, at);
                 return;
             case INamedTypeSymbol named:
-                if (named.ReportIfKeptOut(at, _context)) return;
+                if (named.IsKeptOut() && named.ReportIfKeptOut(at, _context)) return;
                 // A dictionary annotates as `any`, erasing its type arguments from the stub.
                 if (TypeScriptEmitter.IsDictionaryName($"{named.Name}<>")) return;
                 foreach (var argument in named.TypeArguments) RefuseKeptOutIn(argument, at);
@@ -565,21 +586,6 @@ public class CSharpToJsConverter
     }
 
     /// <summary>
-    /// The TypeScript type a method's own <c>out</c> parameter is declared by in the body that assigns it, where its
-    /// type has one to say: a named type, or a list of a named item, as an <c>out var</c> is (#1865), and null for any
-    /// other, which keeps <c>any</c>. A parameter declared nullable admits its null.
-    /// </summary>
-    internal string? OutParameterType(ParameterSyntax parameter)
-    {
-        if (_context.SemanticHelper.GetDeclaredSymbol(parameter) is not IParameterSymbol symbol) return null;
-        var declared = symbol.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
-        if ((TsNamedType.For(declared, _context) ?? Strategies.Statements.LocalDeclarationStrategy.ListType(declared, _context))
-            is not { } type || type == "any")
-            return null;
-        return symbol.Type.NullableAnnotation == NullableAnnotation.Annotated ? TypeScriptEmitter.OrNull(type) : type;
-    }
-
-    /// <summary>
     /// The declarations of what <paramref name="expression"/> declares, for a writer outside any statement (an
     /// initializer's arrow, a constructor's base call), with or without types as that writer's own annotations say:
     /// an <c>out var</c> of a named type is declared by it in TypeScript, as a statement's is (#1865).
@@ -622,6 +628,8 @@ public class CSharpToJsConverter
     public JsExpr ConvertIr(ExpressionSyntax expression, string? expectedType = null)
     {
         _context.ExpectedType = expectedType;
+        // A node a lowering built to stand for a value is that value, whatever is held around it.
+        if (_context.Placeholders.ValueOf(expression) is { } value) return value;
         // What the write around it evaluated already is read from its temporary, and what a `?.` tail names is read off the
         // receiver its guard took (HeldNodes).
         if (_context.Held.Of(expression) is { } held) return held;
@@ -663,6 +671,10 @@ public class CSharpToJsConverter
                     : JsExpr.Opaque(Stamp(expression, strategy.Convert(expression, _context)));
                 // A method C# runs on a copy of a value runs on one here, whichever strategy writes the call (#2672, #2857).
                 result = ValueCopies.OnACopy(expression, result, _context);
+                // A function whose parameter is no reference, made a delegate whose own is one, or the other way round.
+                result = VariableReference.Adapted(expression, result, _context);
+                // `this` of a struct leaves the member that writes it in place as a copy (#560).
+                result = ValueCopies.Kept(expression, result, _context);
                 // The bound tree has the last word: the implicit conversion C# applied around this
                 // expression, the string it flows into — settled once here, for every site.
                 result = ValueFlow.Settle(expression, result, _context);

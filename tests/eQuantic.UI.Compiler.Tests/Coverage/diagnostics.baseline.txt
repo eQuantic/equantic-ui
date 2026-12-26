@@ -18,7 +18,7 @@ EQ2004 eQuantic.UI.Code/Marks/CodeDiagnostic.cs eQuantic.UI.Compiler/CodeGen/Ext
 EQ2005 eQuantic.UI.Compiler/CodeGen/FunctionBody.cs
 EQ2006 eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ConditionalAccessStrategy.cs eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/InvocationStrategy.cs eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/MemberAccessStrategy.cs eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ObjectCreationStrategy.cs
 EQ2007 eQuantic.UI.Compiler/CodeGen/Extensions/CollectionComparerExtensions.cs eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/CollectionExpressionStrategy.cs
-EQ2008 eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/InitializerExpressionStrategy.cs eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ObjectInitializer.cs eQuantic.UI.Compiler/CodeGen/Strategies/Linq/QueryExpressionStrategy.cs eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs eQuantic.UI.Compiler/ComponentCompiler.cs
+EQ2008 eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/InitializerExpressionStrategy.cs eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ObjectInitializer.cs eQuantic.UI.Compiler/CodeGen/Strategies/Linq/QueryExpressionStrategy.cs eQuantic.UI.Compiler/CodeGen/Strategies/VariableReference.cs eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs eQuantic.UI.Compiler/ComponentCompiler.cs
 EQ2009 eQuantic.UI.Compiler/ComponentCompiler.cs
 EQ2010 eQuantic.UI.Compiler/CodeGen/Extensions/HostOnlySymbolExtensions.cs eQuantic.UI.Compiler/CodeGen/RecordTypeEmitter.cs eQuantic.UI.Compiler/CodeGen/TwinBase.cs eQuantic.UI.Compiler/CodeGen/TwinOwnMembers.cs eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs
 EQ2011 eQuantic.UI.Compiler/Services/ShadowedRuntimeMembers.cs
@@ -44,10 +44,10 @@ EQ2108 eQuantic.UI.Compiler/CodeGen/Strategies/Invocation/ToStringStrategy.cs eQ
 EQ2111 eQuantic.UI.Compiler/CodeGen/Strategies/Invocation/ServiceProviderStrategy.cs
 EQ2112 eQuantic.UI.Compiler/CodeGen/Extensions/ServerPlatform.cs
 EQ2113 eQuantic.UI.Compiler/CodeGen/Strategies/Async/TaskMethodStrategy.cs
-EQ2114 eQuantic.UI.Generators/HydrationManifestGenerator.cs
+EQ2114 Shared/BoundaryRule.cs
 EQ2115 eQuantic.UI.Compiler/Services/InlineHandlers.cs
 EQ2116 eQuantic.UI.Compiler/CodeGen/BrowserServices.cs
-EQ2117 eQuantic.UI.Generators/HydrationManifestGenerator.cs
+EQ2117 Shared/BoundaryRule.cs
 EQ3001 eQuantic.UI.Native.Generators/PhotonProgramGenerator.cs
 EQ3002 eQuantic.UI.Native.Generators/PhotonProgramGenerator.cs
 EQ3003 eQuantic.UI.Native.Generators/CapabilityDeclarations.cs

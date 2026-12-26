@@ -76,8 +76,6 @@ internal sealed class PressScope(FrameInput frame)
     /// there is none.</summary>
     public List<EmitVisitor.FixedChrome>? Fixed { get; set; }
 
-    public bool PendingFocusRing { get; set; }
-
     /// <summary>
     /// True while the subtree of the PRESSED control is drawn, set by its <see cref="Pressable"/>
     /// and restored after, the way a <see cref="Simulated"/> node sets its states: a press is the

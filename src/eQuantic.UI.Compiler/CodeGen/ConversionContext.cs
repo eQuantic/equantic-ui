@@ -97,6 +97,10 @@ public class ConversionContext
     /// </summary>
     internal Services.ServiceRegistrations AppServices { get; set; } = Services.ServiceRegistrations.None;
 
+    /// <summary>What a browser can do: each interface of the SDK it answers, by its simple name, and the class of the runtime
+    /// that answers it (<see cref="BrowserServices"/>, #2340).</summary>
+    internal IReadOnlyDictionary<string, string> Capabilities { get; set; } = new Dictionary<string, string>();
+
     /// <summary>The catalogue id a read of <paramref name="resourceClass"/> is written with, which
     /// the catalogs are keyed by.</summary>
     internal string CatalogIdOf(INamedTypeSymbol resourceClass) =>
@@ -165,6 +169,9 @@ public class ConversionContext
     internal HeldNodes Held => _held ??= new HeldNodes(this);
 
     private HeldNodes? _held;
+
+    /// <summary>The nodes a lowering built to stand for a value it has translated already.</summary>
+    internal Placeholders Placeholders { get; } = new();
 
     /// <summary>What the write the dispatcher is converting evaluates before it copies the value it writes into, or null
     /// where it writes into none, or evaluates nothing first.</summary>
@@ -333,6 +340,7 @@ public class ConversionContext
         _cache.Clear();
         Temporaries.Reset();
         _held?.Reset();
+        Placeholders.Reset();
         Writing = null;
         ExpectedType = null;
         IteratorBuffer = null;

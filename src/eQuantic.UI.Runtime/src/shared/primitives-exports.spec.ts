@@ -63,16 +63,19 @@ const NO_TWIN_OWED = new Set([
 ]);
 
 /**
- * What the modules that own a lowering export, where the aggregator does not re-export them (#2196): the runtime's set
- * serves each as an entry of its own, so a page that builds such a node imports the class from it.
+ * What the modules that are an entry of the set export, where the aggregator does not re-export them: the owner of a
+ * lowering (#2196), a capability of the browser's (#2340) and the other hand-written modules of their own.
  */
-const ownerLoaders = import.meta.glob(['./*.ts', '!./*.spec.ts']) as Record<string, () => Promise<Record<string, unknown>>>;
+const entryLoaders = import.meta.glob(['./*.ts', './devices/*.ts', '../utils/*.ts', '!./**/*.spec.ts', '!../**/*.spec.ts']) as Record<
+  string,
+  () => Promise<Record<string, unknown>>
+>;
 
 async function ownedExports(): Promise<Set<string>> {
   // And the library's twins, which an entry of the set exports: the aggregator re-exports none of them.
   const names = new Set<string>(Object.keys(modules.entries));
-  for (const owner of modules.owners) {
-    const load = ownerLoaders[`./${owner.module.slice('shared/'.length)}.ts`];
+  for (const { module } of [...modules.owners, ...modules.standalone]) {
+    const load = entryLoaders[module.startsWith('shared/') ? `./${module.slice('shared/'.length)}.ts` : `../${module}.ts`];
     for (const name of Object.keys(await load())) names.add(name);
   }
   return names;
