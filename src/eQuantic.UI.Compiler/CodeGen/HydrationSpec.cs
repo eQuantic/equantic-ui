@@ -292,13 +292,17 @@ public static class HydrationSpec
     /// <summary>The <c>name: spec</c> entries of the members that need coercion, named as EqJson writes them: the
     /// type's own and those it inherits from bases outside the platform, as EqJson writes them too. A kind held as
     /// itself lost the members its base declares (<c>RadialOpacityGradient</c>'s <c>Stops</c>, #1938).</summary>
-    private static List<string> MemberEntries(INamedTypeSymbol named, References referenced, HashSet<INamedTypeSymbol> visiting)
+    private static List<string> MemberEntries(INamedTypeSymbol named, References referenced, HashSet<INamedTypeSymbol> visiting) =>
+        MemberEntries(named, type => Of(type, referenced, visiting));
+
+    /// <summary>The same entries, each member's type described by <paramref name="describe"/>.</summary>
+    private static List<string> MemberEntries(INamedTypeSymbol named, Func<ITypeSymbol, string?> describe)
     {
         var members = new List<(string Name, ITypeSymbol Type)>();
         for (var type = named; type is not null && !BoundaryShape.IsPlatform(type); type = type.BaseType)
             members.AddRange(DataMembers(type, named).Where(member => !members.Any(known => known.Name == member.Name)));
         return members
-            .Select(member => (member.Name, Spec: Of(member.Type, referenced, visiting)))
+            .Select(member => (member.Name, Spec: describe(member.Type)))
             .Where(member => member.Spec is not null)
             .Select(member => $"{member.Name.ToCamelCase()}: {member.Spec}")
             .ToList();
@@ -458,12 +462,14 @@ public static class HydrationSpec
     public static string? Members(INamedTypeSymbol type, ISet<string> referenced, ISet<string> runtime, Action<INamedTypeSymbol>? wrote = null)
     {
         var inherited = type.BaseType is { } parent && RecordTypeEmitter.EmitsTwin(parent.OriginalDefinition)
-            ? Entries(parent.OriginalDefinition, new References(new HashSet<string>(), new HashSet<string>(), null))
+            ? Entries(parent.OriginalDefinition, new HashSet<string>(), new HashSet<string>())
             : [];
-        if (Entries(type, new References(new HashSet<string>(), new HashSet<string>(), null)).SequenceEqual(inherited)) return null;
-        return MemberMap(Entries(type, new References(referenced, runtime, wrote)));
+        if (Entries(type, new HashSet<string>(), new HashSet<string>()).SequenceEqual(inherited)) return null;
+        return MemberMap(Entries(type, referenced, runtime, wrote));
     }
 
-    private static List<string> Entries(INamedTypeSymbol type, References referenced) =>
-        MemberEntries(type, referenced, new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default));
+    /// <summary>The entries of a twin's own map, where each member is a value of its own, described as one is
+    /// (<see cref="Of(ITypeSymbol?, ISet{string}, ISet{string}, Action{INamedTypeSymbol}?)"/>).</summary>
+    private static List<string> Entries(INamedTypeSymbol type, ISet<string> referenced, ISet<string> runtime, Action<INamedTypeSymbol>? wrote = null) =>
+        MemberEntries(type, member => Of(member, referenced, runtime, wrote));
 }
