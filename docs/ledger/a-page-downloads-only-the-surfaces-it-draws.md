@@ -4,6 +4,6 @@
   step the core runs after each write imported the six modules by name, though the lowering of every one of those nodes
   already travelled with its node (#2205). Each module now registers what it does after a write when it loads
   (`shared/surfaces.ts`), and the core asks the ones the page loaded, in one order whatever order they loaded in.
-  `CanvasPointer` and the two bases of a custom layout's delegate left with them. The core is DELTA_RAW bytes smaller,
-  DELTA_GZIP gzipped. A test reads the set's metafile and fails on any module that registers a surface and is in the core
+  `CanvasPointer` and the two bases of a custom layout's delegate left with them. The core is 23,679 bytes smaller,
+  7,094 gzipped. A test reads the set's metafile and fails on any module that registers a surface and is in the core
   (`openspec/specs/served-runtime`, `openspec/specs/web-lowering`).

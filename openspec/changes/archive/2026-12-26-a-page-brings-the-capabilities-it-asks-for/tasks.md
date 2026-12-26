@@ -23,5 +23,5 @@
 
 ## 4. What it says outside the code
 
-- [ ] 4.1 The served runtime's delta, `docs/SERVED-RUNTIME-GROWTH.md`, the ledger
+- [x] 4.1 The served runtime's delta, `docs/SERVED-RUNTIME-GROWTH.md`, the ledger
 - [x] 4.2 The wiki and equantic.tech searched for what the change alters
