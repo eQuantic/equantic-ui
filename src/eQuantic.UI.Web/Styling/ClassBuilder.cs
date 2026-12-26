@@ -16,6 +16,7 @@ namespace eQuantic.UI.Web.Styling;
 ///     .When(isActive, "bg-blue-600", "text-white")
 ///     .Build();
 /// </example>
+[Primitives.RuntimeProvided]
 public class ClassBuilder
 {
     private readonly List<string> _classes = new();
