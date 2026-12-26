@@ -64,7 +64,7 @@ public class Wave2ComponentTests
         // §10 / A12 Desktop & pointer: filled = Base→Pressed midpoint · quiet = SurfaceSubtle ·
         // Link = underline only (fenced) · inert buttons hover nothing.
         var sink = new StyleSink();
-        WebRealizer.Lower(new Button("Continue"), Theme, 1f, sink).Render();
+        WebRealizer.Lower(new Button("Continue"), Theme, TypeScale.None, sink).Render();
         // Through its variable, like every theme colour, so it steps up with the fill at More (#340).
         var midpoint = TokenCss.ValueAt(Theme.Colors(Variant.Primary).Hover, ContrastLevel.Standard);
         // The surface sits inside the button, so its hover is the control's (#614), and the whole
@@ -73,15 +73,15 @@ public class Wave2ComponentTests
             $@"@media \(hover: hover\)\{{:where\(\.eq-pressable:hover\) \.(eq-[0-9a-z]+)\.\1[^{{}}]*\{{background-color:[^{{}}]*{System.Text.RegularExpressions.Regex.Escape(midpoint)}[^{{}}]*\}}\}}");
 
         var outline = new StyleSink();
-        WebRealizer.Lower(new Button("Continue", Variant.Outline), Theme, 1f, outline).Render();
+        WebRealizer.Lower(new Button("Continue", Variant.Outline), Theme, TypeScale.None, outline).Render();
         outline.Css.Should().MatchRegex(@":where\(\.eq-pressable:hover\) [^{}]*\{background-color:var\(--eq-color-surface-subtle");
 
         var link = new StyleSink();
-        WebRealizer.Lower(new Button("Learn more", Variant.Link), Theme, 1f, link).Render();
+        WebRealizer.Lower(new Button("Learn more", Variant.Link), Theme, TypeScale.None, link).Render();
         link.Css.Should().NotContain(":hover");
 
         var disabled = new StyleSink();
-        WebRealizer.Lower(new Button("Continue") { Disabled = true }, Theme, 1f, disabled).Render();
+        WebRealizer.Lower(new Button("Continue") { Disabled = true }, Theme, TypeScale.None, disabled).Render();
         disabled.Css.Should().NotContain(":hover");
     }
 

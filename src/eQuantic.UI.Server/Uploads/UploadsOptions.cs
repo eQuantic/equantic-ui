@@ -18,8 +18,9 @@ public sealed class UploadsOptions
     /// <summary>
     /// The folder the uploads are kept in, a relative one under the app's content root, when the app
     /// registers no storage of its own (<see cref="UploadsBuilder.UseStorage{TStorage}"/>). By default a
-    /// folder of the app's own under the system's temporary folder; the server logs the one it uses
-    /// when it starts.
+    /// folder of the account's and the app's own in the system's temporary folder; the server logs the one
+    /// it uses when it starts. A folder the server creates is readable by the account that runs the app
+    /// alone, and one that is there keeps the permissions it has.
     /// </summary>
     public string? Folder { get; set; }
 

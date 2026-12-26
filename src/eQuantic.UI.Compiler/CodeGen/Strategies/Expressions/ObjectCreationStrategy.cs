@@ -878,7 +878,9 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                     $"'{type.ToDisplayString()}' is built where its type argument '{argument.ToDisplayString()}' is a type " +
                     "parameter, which JavaScript erases, so what it receives could not be revived as that type. Build it " +
                     "where the type argument is a concrete type, as in a static member of the type that declares the topic.");
-            specs.Add(JsExpr.Opaque(HydrationSpec.Of(argument, context.UsedAppTypes, context.UsedRuntimeTypes, context.WrittenTwins.Wrote) ?? "null"));
+            var spec = HydrationSpec.Of(argument, context.UsedAppTypes, context.UsedRuntimeTypes, context.WrittenTwins.Wrote) ?? "null";
+            if (HydrationSpec.NamesItself(spec)) context.UsedHelpers.Add(Eq.Import);
+            specs.Add(JsExpr.Opaque(spec));
         }
         return specs;
     }

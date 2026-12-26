@@ -106,7 +106,7 @@ public class StyleCoverageFixtureTests
                     refusals.Add($"{path.Name}: the browser receives no whole form of it ({entry["lost"]}); "
                                  + "write its fence in style-coverage.web.baseline.txt with the issue that closes it");
             }
-            entry["tree"] = Canonical(WebRealizer.Lower(probe.Subject(path.Root, StageMedium.Screen), Theme, 1f, new StyleSink()).Render());
+            entry["tree"] = Canonical(WebRealizer.Lower(probe.Subject(path.Root, StageMedium.Screen), Theme, TypeScale.None, new StyleSink()).Render());
             probes[path.Name] = entry;
         }
 

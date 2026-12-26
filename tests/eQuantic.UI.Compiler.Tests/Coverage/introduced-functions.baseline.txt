@@ -18,15 +18,17 @@
 # and writes "not looked at yet" for a file new to the list, which is not an approval.
 src/eQuantic.UI.Compiler/CodeGen/BrowserServices.cs  1  no C# inside: the factory of an app's registered service, a new of its class with each dependency resolved, written from its symbols and never from the app's C# (#1335)
 src/eQuantic.UI.Compiler/CodeGen/Ir/JsExprWriter.cs  5  the IR's writer, of an arrow and of a function with a `this` of its own, and the two patterns that find the names a template's own arrows declare
+src/eQuantic.UI.Compiler/CodeGen/SpecTable.cs  2  no C# inside: the specs of classes that hold their own kind or each other, handed the names they call each other by
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Async/TaskMethodStrategy.cs  1  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/DictionaryLookup.cs  1  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ArrayCreationStrategy.cs  1  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/AsExpressionStrategy.cs  1  arguments only
-src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/AssignmentExpressionStrategy.cs  2  not looked at yet
+src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/AssignmentExpressionStrategy.cs  1  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/BinaryExpressionStrategy.cs  4  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ConditionalAccessStrategy.cs  1  no statement there
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/InitializerExpressionStrategy.cs  1  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/InvocationStrategy.cs  1  not looked at yet
+src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/NullConditionalAssignment.cs  1  no statement there
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ObjectCreationStrategy.cs  2  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/SwitchExpressionStrategy.cs  1  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/TupleEquality.cs  1  arguments only
