@@ -210,7 +210,10 @@ public class ComponentParser
             // the static-helper emission path instead.
             if (c.Modifiers.Any(SyntaxKind.StaticKeyword)) continue;
 
-            bool direct = ComponentRule.Is(c, model?.GetDeclaredSymbol(c) as INamedTypeSymbol);
+            var symbol = model?.GetDeclaredSymbol(c) as INamedTypeSymbol;
+            // One marked [ServerOnly] over a class the browser has nothing of: no module of it could load.
+            if (symbol is not null && CodeGen.TwinBase.KeepsOnTheServer(symbol)) continue;
+            bool direct = ComponentRule.Is(c, symbol);
             // A component is known by its twin's name, a nested one by its owner's too, so a top-level
             // component and a nested plain class of the same simple name are never taken for each
             // other (#584); and a nested one crosses where its owner does, as a nested class does.
@@ -660,17 +663,24 @@ public class ComponentParser
     /// <para>
     /// The minimal model of a standalone compile answers too: with no reference the attribute binds to an
     /// error type, which still carries its name, the alias target's for an alias. A member that writes no
-    /// attribute and is no partial method can carry none, so it is answered without binding anything,
-    /// which keeps the scans that ask the rule of every node of a declaration as cheap as they were.
+    /// attribute, is no partial method and can implement no interface's can carry none, so it is answered without
+    /// binding anything, which keeps the scans that ask the rule of every node of a declaration cheap.
     /// </para>
     /// </summary>
     private static bool IsServerOnlyMethod(BaseMethodDeclarationSyntax method, SemanticModel? model)
     {
-        if (method.AttributeLists.Count == 0 && !method.Modifiers.Any(SyntaxKind.PartialKeyword)) return false;
+        if (method.AttributeLists.Count == 0 && !method.Modifiers.Any(SyntaxKind.PartialKeyword) && !MayImplementAContract(method)) return false;
         return SymbolOf(method, model) is { } symbol
             ? PlainClassModule.IsServerOnly(symbol)
             : PlainClassModule.IsServerOnlyDeclaration(method);
     }
+
+    /// <summary>Whether a method can implement an interface's as it is written: an instance method that is public or
+    /// names the interface. Its type need name none, since one that derives from it may.</summary>
+    private static bool MayImplementAContract(BaseMethodDeclarationSyntax method) =>
+        method is MethodDeclarationSyntax { Parent: TypeDeclarationSyntax } declared
+        && (declared.ExplicitInterfaceSpecifier is not null || declared.Modifiers.Any(SyntaxKind.PublicKeyword))
+        && !declared.Modifiers.Any(SyntaxKind.StaticKeyword);
 
     /// <summary>The method's symbol, an accessor's included, from a model of its own tree, or null where none holds it.</summary>
     private static IMethodSymbol? SymbolOf(SyntaxNode method, SemanticModel? model)
@@ -829,7 +839,11 @@ public class ComponentParser
         // instance state when referenced in members (Build, helpers), so model them as a constructor whose
         // params the emitter assigns to fields (`this.id = id`); IdentifierStrategy prefixes references with
         // `this.`. (Records route through RecordTypeEmitter, not here.)
-        if (classDecl.ParameterList is { Parameters.Count: > 0 } primary)
+        // One of no parameters is a constructor too where it hands its base something: `class Wide() : Sized(3)`
+        // called `super()` with nothing (#2772).
+        if (classDecl.ParameterList is { } primary
+            && (primary.Parameters.Count > 0
+                || classDecl.BaseList?.Types.FirstOrDefault() is PrimaryConstructorBaseTypeSyntax { ArgumentList.Arguments.Count: > 0 }))
         {
             var primaryDef = new MethodDefinition
             {

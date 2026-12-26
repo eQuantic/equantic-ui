@@ -36,7 +36,7 @@ export function lowerCameraPreview(node: CameraPreviewNode): HtmlNode {
       autoplay: '',
       muted: '',
       playsinline: '',
-      'aria-label': node.label ?? '',
+      ...(node.label ? { 'aria-label': node.label } : {}),
     },
     events: {},
     children: [],

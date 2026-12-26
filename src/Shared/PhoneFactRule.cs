@@ -25,7 +25,7 @@ internal static class PhoneFactRule
     /// </summary>
     internal static string? SettledByTheProject(string key) => key switch
     {
-        "CFBundleIdentifier" => "ApplicationId",
+        "CFBundleIdentifier" => "EqBundleId",
         "MinimumOSVersion" => "SupportedOSPlatformVersion",
         "CFBundleExecutable" => "AssemblyName",
         _ => null,

@@ -22,19 +22,6 @@ export class NumberInput extends StatefulComponent {
 
     constructor(value?: any, onChanged?: any, title?: any, unit: any = '', min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = 'large', style: any = null, semanticLabel: any = null, disabled: any = false, props?: any) {
         super();
-        if (value !== undefined) this.value = value;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (title !== undefined) this.title = title;
-        if (unit !== undefined) this.unit = unit;
-        if (min !== undefined) this.min = min;
-        if (max !== undefined) this.max = max;
-        if (placeholder !== undefined) this.placeholder = placeholder;
-        if (helper !== undefined) this.helper = helper;
-        if (error !== undefined) this.error = error;
-        if (size !== undefined) this.size = size;
-        if (style !== undefined) this.style = style;
-        if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
-        if (disabled !== undefined) this.disabled = disabled;
         if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
         if (size === 'small') throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A text field has no Small size: text and padding cannot fit 32dp (spec B9).', { paramName: 'size' });

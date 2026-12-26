@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackageId>eQuantic.UI.Code.CSharp</PackageId>
+    <Description>C# for eQuantic.UI's code editor, opt-in: Roslyn behind the editor's provider contracts, over a project an app describes in a csproj's own words. It runs in the process that has the project, a desktop app's or a server's, and never in a page.</Description>
+    <!-- Roslyn's messages in thirteen languages are a folder each beside the app, and what the editor shows of it is C#. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The contracts it answers. It knows nothing of a component or of a host: an app hands what it makes to its editor. -->
+    <ProjectReference Include="..\eQuantic.UI.Code\eQuantic.UI.Code.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- CompletionService and the other services of an editor. The compiler of the SDK (eQuantic.UI.Compiler) is on the same
+         version, so an app that has both has one Roslyn. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Features" Version="5.9.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- What an app that is published needs of its own build: Roslyn whole, and the framework its code is written against. -->
+    <None Include="buildTransitive/eQuantic.UI.Code.CSharp.targets" Pack="true" PackagePath="buildTransitive/eQuantic.UI.Code.CSharp.targets" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- What a question reuses and what it leaves out is the package's own: its budget reads it where an app never does. -->
+    <InternalsVisibleTo Include="eQuantic.UI.Code.CSharp.Tests" />
+  </ItemGroup>
+
+</Project>
