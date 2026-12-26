@@ -86,11 +86,13 @@ public class CollectionSurfaceTranslationTests
     }
 
     [Fact]
-    public void ATakeAsAMethodGroup_IsRefused()
+    public void ATakeAsAMethodGroup_FillsTheCallersVariable()
     {
-        var (_, errors) = Convert("TryTake take = q.TryDequeue; } delegate bool TryTake(out int value); void Other() {");
+        var (js, errors) = Convert("TryTake take = q.TryDequeue; } delegate bool TryTake(out int value); void Other() {");
 
-        Assert.Contains("EQ2004", errors);
+        Assert.Empty(errors);
+        Assert.Contains("let take = ((__target) => (result) => ", js);
+        Assert.Contains("result.v = ", js);
     }
 
     [Fact]
