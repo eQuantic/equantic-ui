@@ -11,6 +11,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 /// element; anything else (e.g. <c>t.ToString()</c>) falls through to the default member access.
 /// A nullable tuple's element is read through <c>?.</c>, whose rebuilt receiver has the nullable's
 /// type, so the tuple is read through it: <c>t?.A</c> was <c>t?.a</c>, undefined on the array (#847).
+/// The tuple stays a node of its own, so a compound write reads it once: <c>pairs[i++].B += 4</c> stepped <c>i</c> twice.
 /// Priority 12 — above the general <see cref="Expressions.MemberAccessStrategy"/>.
 /// </summary>
 public class TupleMemberAccessStrategy : IExpressionIrStrategy

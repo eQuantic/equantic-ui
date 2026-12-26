@@ -40,7 +40,6 @@ import { SortableTheme } from '../shared/theme-slots';
 import { getPhotonTheme } from '../shared/photon-context';
 import { activeItemOf } from './active-item';
 import {
-  announce,
   carryByPointer,
   CarryController,
   FIELD,
@@ -48,7 +47,8 @@ import {
   Instructions,
   keepDimmed,
   KeyboardCarry,
-  resetAnnouncer,
+  resetVoices,
+  voiceOf,
 } from './carry';
 import { readsRightToLeft } from './reading-direction';
 
@@ -57,7 +57,7 @@ const controller = new CarryController({
   onKeyDown,
   describe,
   release: () => {
-    resetAnnouncer();
+    resetVoices();
     instructions.remove();
   },
 });
@@ -126,7 +126,7 @@ function dropFor(
   const config: { into?: string | null; depth?: number | null } = {};
   if (into >= 0) config.into = others[into].getAttribute('data-eq-sort-item');
   if (depth !== null) config.depth = depth;
-  return new SortDrop(id, from, to, index, config);
+  return Object.assign(new SortDrop(id, from, to, index), config);
 }
 
 /**
@@ -313,12 +313,11 @@ function fill(text: string, ...holes: (string | number)[]): string {
 }
 
 /** The focused control of an item says how to sort it: its description names the keys, in its list's words. */
-function describe(ev: FocusEvent): void {
-  const focused = ev.target as HTMLElement | null;
+function describe(focused: HTMLElement | null): void {
   const item = (activeItemOf(focused) ?? focused)?.closest?.('[data-eq-sort-item]');
   if (!focused || !item || item.hasAttribute('data-eq-sort-off') || focused.closest(FIELD)) return;
-  const said = wordsOf(listOf(item))?.instructions ?? '';
-  if (said !== '') instructions.describe(focused, said);
+  const words = wordsOf(listOf(item));
+  if (words) instructions.describe(focused, words.instructions);
 }
 
 /** What a reader hears an item called: the name it was given for the steps (#1538), its own accessible name,
@@ -371,6 +370,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: 
   const name = nameOf(item);
   // One carry, one voice: every step is said in the words of the list the item was picked up from.
   const words = wordsOf(source);
+  const announce = voiceOf(item);
   const say = (text: string | undefined, ...holes: (string | number)[]): string =>
     words && text ? fill(text, ...holes) : '';
   let list = source;
@@ -517,6 +517,6 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement, fromComposite: 
     leave: () => list.dispatchEvent(new CustomEvent('eq-sort-hovered', { detail: null })),
     step,
     drop,
-    putBack: () => say(words?.putBack, name),
+    putBack: () => announce(say(words?.putBack, name)),
   });
 }

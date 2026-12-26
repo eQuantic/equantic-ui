@@ -934,7 +934,9 @@ describe('what an AnimatedBuilder draws, once a frame is written', () => {
             new Shortcut(
               text('x') as never,
               chord(),
-              value > 0.4 ? () => pressed.push('inside') : null,
+              () => pressed.push('inside'),
+              false,
+              value > 0.4,
             ),
         ),
         new Shortcut(text('y') as never, chord(), () => pressed.push('beside')),
