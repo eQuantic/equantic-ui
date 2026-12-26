@@ -802,9 +802,10 @@ statement SHALL evaluate their input once.
 
 eqc SHALL translate the read of a member a property pattern names exactly as it translates a member access
 of the same member on a value of the same type, through the same strategies, at any depth: in a pattern
-nested in another, in a positional part, in a list's element and in each member of an extended path. The
-type of the value a pattern reads from SHALL be the one the bound pattern narrows to. A .NET member no value
-in the browser carries SHALL be refused in a pattern with EQ2004, as its member access is.
+nested in another, in a positional part, in a list's element and in each member of an extended path, and
+wherever the pattern is written, the tail of a `?.` included. The type of the value a pattern reads from
+SHALL be the one the bound pattern narrows to. A .NET member no value in the browser carries SHALL be
+refused in a pattern with EQ2004, as its member access is.
 
 #### Scenario: A count in a nested pattern
 
@@ -826,6 +827,11 @@ in the browser carries SHALL be refused in a pattern with EQ2004, as its member 
 
 - **WHEN** browser-side code tests `l is { Capacity: 8 }` for a `List<int>`
 - **THEN** the build fails with EQ2004, as it fails for `l.Capacity`
+
+#### Scenario: A pattern in the tail of a null-conditional access
+
+- **WHEN** `xs?.Any(x => x is { Length: 1 })` runs, where `xs` is an array holding `"a"` and `"bb"`
+- **THEN** it answers True, as .NET does, and `xs?.Any(…)` over a null `xs` answers null
 
 ### Requirement: An element counted from the end reads its receiver once
 
