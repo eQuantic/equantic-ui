@@ -914,7 +914,10 @@ export class Reconciler {
         keepSectionValues(node, node);
         parentElement.removeChild(node);
         node.setAttribute('data-eq-exiting', '');
+        // Inert is out of the pointer's way and out of the accessibility tree; what reads roles off the markup, an app's own
+        // tests among them, goes by the other attribute, and would find the closed dialog beside the one that opens next.
         node.setAttribute('inert', '');
+        node.setAttribute('aria-hidden', 'true');
         // A layer leaving is a layer CLOSED: its trap markers go with its listeners, so the pass that
         // closed it gives the focus back to its invoker. It is removed on animationend, outside any pass,
         // and kept marked it was never reconciled as closed: the focus it held fell to the body (#2020).

@@ -53,7 +53,9 @@ Three things had been answered by the element around a picture or a row, which w
 
 Two things are drawn and are not there to press: the copy that follows the pointer while an item is carried, and a layer that is
 leaving, with the listeners it had already gone. Each said `pointer-events: none`, which its words no longer inherit, and `inert` says it
-for all it holds. A dialog's card, which paints, had been in the way of the page for as long as it faded.
+for all it holds. A dialog's card, which paints, had been in the way of the page for as long as it faded. The leaving layer is
+`aria-hidden` too, as the copy is: a browser leaves what is inert out of its accessibility tree, and what reads roles off the markup,
+an app's own tests among them, goes by that attribute alone.
 
 ### The layer's element gives it up, except while it is pressed
 

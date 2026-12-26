@@ -68,6 +68,7 @@ describe('presence exit (removal deferral)', () => {
     expect(exiting).not.toBeNull();
     expect(exiting.parentElement).toBe(document.body);
     expect(exiting.hasAttribute('inert')).toBe(true);
+    expect(exiting.getAttribute('aria-hidden'), 'what reads roles off the markup finds the open dialog alone').toBe('true');
     const layer = exiting.querySelector('[data-eq-exit]')!;
     expect(layer.classList.contains('eq-presence-exit-fade')).toBe(true);
 
