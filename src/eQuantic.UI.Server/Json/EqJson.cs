@@ -21,13 +21,14 @@ namespace eQuantic.UI.Server.Json;
 /// </list>
 /// A dictionary crosses as its <c>[key, value]</c> pairs, which keep the order a JSON object loses for
 /// integer-like keys (<see cref="DictionaryPairsConverter"/>), and a rectangular array as its lengths and its
-/// elements (<see cref="RectangularArrayConverter"/>).
+/// elements (<see cref="RectangularArrayConverter"/>). What a value of the SDK's works out from its own members is not
+/// written (<see cref="DerivedMembers"/>), and a member left out by its value is (<see cref="ConditionalMembers"/>).
 /// Reads stay lenient (string <i>or</i> number). This keeps Server Action payloads and SSR state precise.
 /// </summary>
 public static partial class EqJson
 {
     /// <summary>Shared options instance (camelCase, Int64/UInt64 as string).</summary>
-    public static readonly JsonSerializerOptions Options = Create(JsonNamingPolicy.CamelCase);
+    public static JsonSerializerOptions Options { get; } = Create(JsonNamingPolicy.CamelCase);
 
     public static JsonSerializerOptions Create(JsonNamingPolicy? namingPolicy = null)
     {
@@ -55,7 +56,9 @@ public static partial class EqJson
         options.Converters.Add(new SolidBrushConverter());
         options.TypeInfoResolver = (options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver())
             .WithAddedModifier(WriteTheKindHeld)
-            .WithAddedModifier(LeaveTheDerivedOut);
+            .WithAddedModifier(LeaveTheDerivedOut)
+            .WithAddedModifier(DerivedMembers.LeaveOut)
+            .WithAddedModifier(ConditionalMembers.Write);
     }
 
     /// <summary>
@@ -80,7 +83,8 @@ public static partial class EqJson
 
     /// <summary>
     /// What a fill derives is not data (#2528): its colours are read from its members and a gradient's resolved stops
-    /// from its stops, so neither crosses, and the browser's twins answer both themselves.
+    /// from its stops, so neither crosses, and the browser's twins answer both themselves. <see cref="DerivedMembers"/>
+    /// leaves a type that keeps a store of its own alone, as a gradient and layers of fills do, so a fill says it here.
     /// </summary>
     private static void LeaveTheDerivedOut(JsonTypeInfo info)
     {

@@ -10,10 +10,6 @@ export class Skeleton extends StatelessComponent {
 
     constructor(shape?: any, width?: any, height: any = 0, style: any = null, props?: any) {
         super();
-        if (shape !== undefined) this.shape = shape;
-        if (width !== undefined) this.width = width;
-        if (height !== undefined) this.height = height;
-        if (style !== undefined) this.style = style;
         if (this.shape === undefined) this.shape = 'line';
         if (this.width === undefined) this.width = 0;
         if (this.height === undefined) this.height = 0;

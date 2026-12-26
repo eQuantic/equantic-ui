@@ -21,8 +21,9 @@ export class NameBox extends SheetView {
     declare width: SizeValue;
 
     constructor(controller?: any, props?: any) {
+        const $$width: SizeValue = SizeValue.fixed(NameBox.defaultWidth);
         super(controller, NameBox.place, NameBox.leave);
-        if (this.width === undefined) this.width = SizeValue.fixed(NameBox.defaultWidth);
+        if (this.width === undefined) this.width = $$width;
         this._config = this;
         this._decorator = new EntryDecorator(this.rebuild, () => false);
         if (props && typeof props === 'object') Object.assign(this, props);

@@ -1017,6 +1017,10 @@ export function textControlOf(node: HtmlNode): HtmlNode | null {
  * user agent's button (#2283); the C# twin is `WebLoweringVisitor.PressableReset`. */
 export const PRESSABLE_RESET = 'eq-press';
 
+/** The class of a press that holds one control and nothing else, whose rule makes it as wide as that control (#2763); the
+ * C# twin is `WebLoweringVisitor.PressableAround`. */
+export const PRESSABLE_AROUND = 'eq-press-around';
+
 /**
  * The one control a pressable's content IS (C# twin: `ControlAtRoot`, #2319): the element another pressable lowers to at
  * the content's root, through boxes that only hold it, which Photon reads as that pressable. A `<button>`, or the span

@@ -196,9 +196,10 @@ internal sealed class TakenArguments
     }
 
     /// <summary>Whether <paramref name="expression"/> answers the same wherever it is evaluated, and changes nothing: a
-    /// constant, <c>this</c>, a type, and a function, which runs nothing until it is called.</summary>
+    /// constant, <c>this</c>, a type, a function, which runs nothing until it is called, and what the write around the call
+    /// evaluated already (<see cref="StorageWrite"/>).</summary>
     private static bool IsStill(ExpressionSyntax expression, ConversionContext context) =>
-        expression is ThisExpressionSyntax or BaseExpressionSyntax or LiteralExpressionSyntax or AnonymousFunctionExpressionSyntax
+        context.Held.Of(expression) is not null || expression is ThisExpressionSyntax or BaseExpressionSyntax or LiteralExpressionSyntax or AnonymousFunctionExpressionSyntax
         || context.SemanticHelper.TryGetConstantValue(expression, out _)
         || context.SemanticHelper.GetSymbol(expression) is INamedTypeSymbol or INamespaceSymbol;
 

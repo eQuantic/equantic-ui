@@ -30,15 +30,6 @@ export class TimePicker extends StatefulComponent {
 
     constructor(selected: any = null, onChanged: any = null, stepMinutes: any = 30, min: any = null, max: any = null, title: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, props?: any) {
         super();
-        if (selected !== undefined) this.selected = selected;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (stepMinutes !== undefined) this.stepMinutes = stepMinutes;
-        if (min !== undefined) this.min = min;
-        if (max !== undefined) this.max = max;
-        if (title !== undefined) this.title = title;
-        if (style !== undefined) this.style = style;
-        if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
-        if (disabled !== undefined) this.disabled = disabled;
         if (this.stepMinutes === undefined) this.stepMinutes = 0;
         if (this.disabled === undefined) this.disabled = false;
         this.selected = selected;

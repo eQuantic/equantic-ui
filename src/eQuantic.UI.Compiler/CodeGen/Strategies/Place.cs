@@ -30,6 +30,10 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// whose <c>item</c> and <c>setItem</c> take one index for each dimension (#2651).
 /// </para>
 /// <para>
+/// An element of a <c>T[]</c> is one where it is WRITTEN (<see cref="Written(ExpressionSyntax, ConversionContext)"/>): JavaScript's own assignment past the end
+/// grows the array, where .NET throws (#2886). It is read through the subscript, as every other element is.
+/// </para>
+/// <para>
 /// Its parts are what C# evaluates, in the order it evaluates them: the receiver, then the keys as they
 /// are written, and after them the constants the call passes without evaluating anything. A writer
 /// builds a template over them (<see cref="JsTemplate"/>), whose writer binds a part once where it is
@@ -59,6 +63,15 @@ internal sealed class Place
         /// <summary>A <c>List&lt;T&gt;</c>'s, read through the subscript and written through the runtime's
         /// <c>listSet</c>, which checks the index and moves the list's version, as .NET's indexer does (#863).</summary>
         ListElement,
+
+        /// <summary>A <c>T[]</c>'s, read through the subscript and written through the runtime's <c>arraySet</c>, which
+        /// checks the position once the value ran. A write that reads the element first checks it there, before the value,
+        /// as C# does (#2886).</summary>
+        ArrayElement,
+
+        /// <summary>A property with no setter that keeps its value in a store, which its type's constructor reads through
+        /// the getter and writes past it, to the store (#2772). Its names are the property's and the store's.</summary>
+        Store,
     }
 
     private readonly Kind _kind;
@@ -95,24 +108,69 @@ internal sealed class Place
     /// writers keep JavaScript's own assignment.</summary>
     public static Place? Of(ExpressionSyntax target, ConversionContext context)
     {
-        if (target.Bare() is not ElementAccessExpressionSyntax access) return null;
+        if (StoreOf(target.Bare(), context) is { } stored) return stored;
+        if (Access(target, context) is not { } access) return null;
         if (DictionaryEntry.Of(access, context) is not null)
             return Entry(context.Converter.ConvertIr(access.Expression), access.ArgumentList.Arguments[0].Expression, context);
         if (Indexer.LoweredAt(access, context) is not null)
             return Indexed(access, access.ArgumentList, context.Converter.ConvertIr(access.Expression), context);
         if (IsRectangular(access, access.Expression, context))
             return Rectangular(access, access.ArgumentList, context.Converter.ConvertIr(access.Expression), context);
+        if (access.ArgumentList.Arguments is not [{ Expression: var key }]) return null;
+        var type = context.SemanticHelper.GetType(access.Expression);
+        if (context.Held.PositionOf(key) is { } position)
+            return new Place(Kind.Subscript, [context.Converter.ConvertIr(access.Expression), position], evaluated: 2, ["{1}"],
+                computed: false, (Indexer.Get, Indexer.Set), context);
         if (IndexFromEndStrategy.FromTheEnd(access) is { } hat)
-            return Subscripted(access, context.Converter.ConvertIr(access.Expression), hat, IsAList(access.Expression, context), context);
-        if (!IsAList(access.Expression, context) || access.ArgumentList.Arguments is not [{ Expression: var key }]) return null;
-        context.UsedHelpers.Add(Eq.Import);
-        return new Place(Kind.ListElement, [context.Converter.ConvertIr(access.Expression), context.Converter.ConvertIr(key)],
-            evaluated: 2, ["{1}"], computed: false, (Indexer.Get, Indexer.Set), context);
+            return Subscripted(access, context.Converter.ConvertIr(access.Expression), hat, type, context);
+        return IsAList(type) ? Element(Kind.ListElement, context.Converter.ConvertIr(access.Expression), key, context) : null;
     }
 
-    /// <summary>Whether <paramref name="receiver"/> is a <c>List&lt;T&gt;</c>, whose writes move its version.</summary>
-    private static bool IsAList(ExpressionSyntax receiver, ConversionContext context) =>
-        context.SemanticHelper.GetType(receiver)?.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>";
+    /// <summary>The place a write of <paramref name="target"/> goes through: the one it names (<see cref="Of(ExpressionSyntax, ConversionContext)"/>),
+    /// or an element of a <c>T[]</c>, which JavaScript reads but does not write as .NET does; null for any other target.</summary>
+    public static Place? Written(ExpressionSyntax target, ConversionContext context) =>
+        Of(target, context) ?? (Access(target, context) is { ArgumentList.Arguments: [{ Expression: var key }] } access
+            && IsAnElement(context.SemanticHelper.GetType(access.Expression), key, context)
+                ? Element(Kind.ArrayElement, context.Converter.ConvertIr(access.Expression), key, context)
+                : null);
+
+    /// <summary>The element access <paramref name="target"/> is, through its parentheses and its <c>!</c>: one a <c>?.</c>
+    /// tail starts with is over the receiver its guard took (<see cref="HeldNodes.Guarded"/>).</summary>
+    private static ElementAccessExpressionSyntax? Access(ExpressionSyntax target, ConversionContext context) =>
+        (context.Held.Guarded(target.Bare()) ?? target.Bare()) as ElementAccessExpressionSyntax;
+
+    /// <summary>Whether <paramref name="type"/> is a <c>List&lt;T&gt;</c>, whose writes move its version.</summary>
+    private static bool IsAList(ITypeSymbol? type) =>
+        type?.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>";
+
+    /// <summary>Whether <paramref name="key"/> is a position of a <c>T[]</c>: a number, where a <c>System.Index</c> value has no
+    /// form here and a <c>Range</c> names a copy of a stretch.</summary>
+    private static bool IsAnElement(ITypeSymbol? type, ExpressionSyntax key, ConversionContext context) =>
+        type is IArrayTypeSymbol { Rank: 1 }
+        && context.SemanticHelper.GetConvertedType(key)?.ToDisplayString() is not ("System.Index" or "System.Range");
+
+    /// <summary>An element named by its position in a list or a <c>T[]</c>.</summary>
+    private static Place Element(Kind kind, JsExpr receiver, ExpressionSyntax key, ConversionContext context)
+    {
+        context.UsedHelpers.Add(Eq.Import);
+        return new Place(kind, [receiver, context.Converter.ConvertIr(key)], evaluated: 2, ["{1}"], computed: false,
+            (Indexer.Get, Indexer.Set), context);
+    }
+
+    /// <summary>
+    /// A property with no setter that is read and written at once, <c>W++</c> or <c>Title += "!"</c> in its type's
+    /// constructor: C# reads it through its getter, which may be one with a body or an override's, and writes the backing
+    /// field. Read from the store as well, <c>int W { get => field + 1; }</c> stepped what the getter never answers. A plain
+    /// write names the store alone (<see cref="PropertyStore.WrittenWithNoSetter"/>).
+    /// </summary>
+    private static Place? StoreOf(ExpressionSyntax target, ConversionContext context)
+    {
+        if (target is not (IdentifierNameSyntax or MemberAccessExpressionSyntax) || !target.IsReadAndWritten()
+            || context.SemanticHelper.GetSymbol(target) is not IPropertySymbol property
+            || PropertyStore.WrittenWithNoSetter(property, target) is not { } store) return null;
+        var receiver = target is MemberAccessExpressionSyntax access ? context.Converter.ConvertIr(access.Expression) : JsExpr.This;
+        return new Place(Kind.Store, [receiver], evaluated: 1, [], computed: false, (TwinName.Of(property.Name), store), context);
+    }
 
     /// <summary>
     /// Whether an access names an element of a rectangular array: by the receiver's type, since the bound tree
@@ -133,25 +191,24 @@ internal sealed class Place
             (Indexer.Get, Indexer.Set), access, context);
     }
 
-    /// <summary>The place an element named without its receiver is, the writer holding the
-    /// <paramref name="receiver"/>: a null-conditional's binding (<c>a?[k] = v</c>, over its guarded
-    /// value) and an object initializer's entry (<c>[k] = v</c>, over the object it applies to).</summary>
-    public static Place? Of(ExpressionSyntax target, JsExpr receiver, ConversionContext context)
+    /// <summary>The place an object initializer's entry writes, <c>[k] = v</c>, over the object it applies to, which the writer
+    /// holds as <paramref name="receiver"/>; null for an entry no place is written for.</summary>
+    public static Place? Written(ImplicitElementAccessSyntax entry, JsExpr receiver, ConversionContext context)
     {
-        if (ArgumentsOf(target) is not { } arguments || target is ElementAccessExpressionSyntax) return null;
-        if (context.SemanticHelper.GetSymbol(target) is IPropertySymbol { IsIndexer: true } indexer
-            && indexer.ContainingType.IsDictionary() && arguments.Arguments.Count == 1)
-            return Entry(receiver, arguments.Arguments[0].Expression, context);
-        if (Indexer.LoweredAt(target, context) is not null) return Indexed(target, arguments, receiver, context);
-        if (target is ElementBindingExpressionSyntax
-            && IsRectangular(target, target.FirstAncestorOrSelf<ConditionalAccessExpressionSyntax>()?.Expression, context))
-            return Rectangular(target, arguments, receiver, context);
-        // An initializer's `[^1] = v` is fenced before it gets here (EQ2008): only `a?[^1]` is left.
-        return arguments.Arguments is [{ Expression: PrefixUnaryExpressionSyntax hat }] && hat.IsKind(SyntaxKind.IndexExpression)
-            ? Subscripted(target, receiver, hat,
-                target.FirstAncestorOrSelf<ConditionalAccessExpressionSyntax>() is { } conditional && IsAList(conditional.Expression, context),
-                context)
-            : null;
+        var operation = context.SemanticHelper.GetOperation(entry);
+        if (operation is IArrayElementReferenceOperation { ArrayReference.Type: { } array } && RectangularArrayStrategy.IsOne(array))
+            return Rectangular(entry, entry.ArgumentList, receiver, context);
+        if (entry.ArgumentList.Arguments is [{ Expression: var key }])
+        {
+            if (context.SemanticHelper.GetSymbol(entry) is IPropertySymbol { IsIndexer: true } indexer && indexer.ContainingType.IsDictionary())
+                return Entry(receiver, key, context);
+            if (operation is IPropertyReferenceOperation { Property.ContainingType: var owner } && IsAList(owner))
+                return Element(Kind.ListElement, receiver, key, context);
+            // An initializer's `[^1] = v` is fenced before it gets here (EQ2008).
+            if (operation is IArrayElementReferenceOperation element && IsAnElement(element.ArrayReference.Type, key, context))
+                return Element(Kind.ArrayElement, receiver, key, context);
+        }
+        return Indexer.LoweredAt(entry, context) is not null ? Indexed(entry, entry.ArgumentList, receiver, context) : null;
     }
 
     /// <summary>
@@ -176,22 +233,44 @@ internal sealed class Place
 
     /// <summary>
     /// What an <c>out</c> or a <c>ref</c> argument writes back through when the write comes after the
-    /// call: the one value a computed place evaluates to, the receiver and the position, taken before the
-    /// call. <see cref="ThroughHeld"/> writes the place over it. A rectangular array's element is its place in
-    /// the array the class holds its elements in, checked before the call, as C# checks it.
+    /// call, and a deconstruction's target after the value (<see cref="Taken"/>): the one value a computed place evaluates to, the receiver and the position, taken before the
+    /// call. <see cref="ThroughHeld"/> writes the place over it. An array's element is checked there, before the
+    /// call, as C# checks it, and a rectangular one's is its place in the array the class holds its elements in.
     /// </summary>
     public static JsExpr? HeldFor(ExpressionSyntax target, ConversionContext context)
     {
-        target = target.Bare();
-        if (target is ElementAccessExpressionSyntax cell && RectangularArrayStrategy.IsOne(context.SemanticHelper.GetType(cell.Expression)))
-            return Rectangular(cell, cell.ArgumentList, context.Converter.ConvertIr(cell.Expression), context) is { } element
-                ? element.Template($"[{{0}}.items, {{0}}.at({string.Join(", ", element._keys)})]", element._parts)
+        if (Access(target, context) is not { } access) return null;
+        if (RectangularArrayStrategy.IsOne(context.SemanticHelper.GetType(access.Expression)))
+            return Of(access, context) is { } cell
+                ? cell.Template($"[{{0}}.items, {{0}}.at({string.Join(", ", cell._keys)})]", cell._parts)
                 : null;
-        return target is ElementAccessExpressionSyntax access && IndexFromEndStrategy.HatOf(access, context) is not null
-            && Of(access, context) is { _computed: true } place
-            ? place.Evaluated[0]
+        return context.SemanticHelper.GetType(access.Expression) is IArrayTypeSymbol && Written(access, context) is { _kind: Kind.ArrayElement } place
+            ? place.Template($"[{{0}}, {place.Checked(place._keys[0])}]", place._parts)
             : null;
     }
+
+    /// <summary>
+    /// The place a deconstruction writes, over what <paramref name="bind"/> keeps of what C# evaluates before the value: the
+    /// receiver, then each key. An element's position is checked there too where C# takes the element's address
+    /// (<see cref="IsAddressed"/>), so a target the array has not lets nothing be read or written (#2886).
+    /// </summary>
+    public static Place? Taken(ExpressionSyntax target, Func<JsExpr, JsExpr> bind, ConversionContext context)
+    {
+        if (Written(target, context) is not { } place) return null;
+        var isAddressed = Access(target, context) is { } access
+            && context.SemanticHelper.GetType(access.Expression) is IArrayTypeSymbol { ElementType: var type } && IsAddressed(type);
+        if (!isAddressed || HeldFor(target, context) is not { } element) return place.Over([.. place.Evaluated.Select(bind)]);
+        var held = bind(element);
+        return new Place(Kind.Subscript, [JsExpr.Index(held, JsExpr.Literal("0")), JsExpr.Index(held, JsExpr.Literal("1"))], evaluated: 2,
+            ["{1}"], computed: false, place._names, context);
+    }
+
+    /// <summary>
+    /// Whether C# takes the address of an element a deconstruction writes, before the value: where the element is a value, or
+    /// of a class nothing derives from. An array of any other class may be one of a derived class's, which C# asks of each
+    /// write, and the position with it, as a plain assignment does.
+    /// </summary>
+    internal static bool IsAddressed(ITypeSymbol element) => element is { IsValueType: true } or { IsSealed: true, TypeKind: not TypeKind.Array };
 
     /// <summary>The place a value of <see cref="HeldFor"/> names, as template text over its hole.</summary>
     public static string ThroughHeld(string hole) => $"{hole}[0][{hole}[1]]";
@@ -209,7 +288,7 @@ internal sealed class Place
     /// </summary>
     public JsExpr Modify(IReadOnlyList<JsExpr> operands, Func<JsExpr, IReadOnlyList<JsExpr>, JsExpr> next, bool answerOld)
     {
-        var (text, parts) = ReadModifyWrite.Spelled([.. _parts], value => WriteText(_keys, value), ReadText(_keys),
+        var (text, parts) = ReadModifyWrite.Spelled([.. _parts], WriteBack, ReadFirst(),
             operands, next, answerOld, _context);
         return Template(text, parts);
     }
@@ -219,15 +298,32 @@ internal sealed class Place
     /// setter only then. The value is evaluated only when it is written.
     /// </summary>
     public JsExpr Coalesce(JsExpr value) =>
-        Template($"({ReadText(_keys)} ?? {WriteText(_keys, Hole(_parts.Count))})", [.. _parts, value]);
+        Template($"({ReadFirst()} ?? {WriteBack(Hole(_parts.Count))})", [.. _parts, value]);
+
+    /// <summary>The read of a write that reads the entry first.</summary>
+    public JsExpr First() => Template(ReadFirst(), _parts);
+
+    /// <summary>The write after <see cref="First"/>.</summary>
+    public JsExpr Back(JsExpr value) => Template(WriteBack(Hole(_parts.Count)), [.. _parts, value]);
 
     private static string Hole(int index) => "{" + index + "}";
+
+    /// <summary>The text of the read a write starts with, which checks a <c>T[]</c>'s position: C# takes the element's address
+    /// there, before the value runs.</summary>
+    private string ReadFirst() => _kind == Kind.ArrayElement ? $"{{0}}[{Checked(_keys[0])}]" : ReadText(_keys);
+
+    /// <summary>The text of the write after <see cref="ReadFirst"/>, which found the position there.</summary>
+    private string WriteBack(string value) => _kind == Kind.ArrayElement ? $"({{0}}[{_keys[0]}] = {value})" : WriteText(_keys, value);
+
+    /// <summary>The text of a position of a <c>T[]</c>, refused where the array has none such.</summary>
+    private string Checked(string key) => $"{Eq.ArrayIndex}({{0}}, {key})";
 
     private string ReadText(IReadOnlyList<string> keys) => _kind switch
     {
         Kind.Entry => DictionaryEntry.Read("{0}", keys[0]),
         Kind.Face => $"{Eq.ListItem}({string.Join(", ", keys.Prepend("{0}"))})",
-        Kind.Subscript or Kind.ListElement => $"{{0}}[{keys[0]}]",
+        Kind.Subscript or Kind.ListElement or Kind.ArrayElement => $"{{0}}[{keys[0]}]",
+        Kind.Store => $"{{0}}.{_names.Get}",
         _ => $"{{0}}.{_names.Get}({string.Join(", ", keys)})",
     };
 
@@ -237,6 +333,8 @@ internal sealed class Place
         Kind.Face => $"{Eq.ListSetItem}({string.Join(", ", keys.Prepend("{0}").Append(value))})",
         Kind.Subscript => $"({{0}}[{keys[0]}] = {value})",
         Kind.ListElement => $"{Eq.ListSet}({{0}}, {keys[0]}, {value})",
+        Kind.ArrayElement => $"{Eq.ArraySet}({{0}}, {keys[0]}, {value})",
+        Kind.Store => $"({{0}}.{_names.Set} = {value})",
         _ => $"{{0}}.{_names.Set}({string.Join(", ", keys.Append(value))})",
     };
 
@@ -275,7 +373,7 @@ internal sealed class Place
         if (operation is IImplicitIndexerReferenceOperation fromTheEnd)
             return FromTheEnd(access, arguments, receiver, fromTheEnd, context);
         if (operation is not IPropertyReferenceOperation { Property: var indexer } reference) return null;
-        var written = new Written(access, arguments, context);
+        var written = new KeysAsWritten(access, arguments, context);
         var parts = new List<JsExpr> { receiver };
         var keys = new string?[indexer.Parameters.Length];
         var omitted = new List<IArgumentOperation>();
@@ -339,12 +437,12 @@ internal sealed class Place
     /// once and the offset before the length, as C# reads them (#394). It was text that named the
     /// receiver twice, so <c>Get()[^1]</c> and every write through it called <c>Get</c> twice.
     /// </summary>
-    private static Place? Subscripted(ExpressionSyntax access, JsExpr receiver, PrefixUnaryExpressionSyntax hat, bool list,
+    private static Place? Subscripted(ExpressionSyntax access, JsExpr receiver, PrefixUnaryExpressionSyntax hat, ITypeSymbol? type,
         ConversionContext context)
     {
-        if (list) context.UsedHelpers.Add(Eq.Import);
-        return CountedBack(list ? Kind.ListElement : Kind.Subscript, receiver, context.Converter.ConvertIr(hat.Operand), "{0}.length",
-            (Indexer.Get, Indexer.Set), access, context);
+        var kind = IsAList(type) ? Kind.ListElement : type is IArrayTypeSymbol ? Kind.ArrayElement : Kind.Subscript;
+        if (kind != Kind.Subscript) context.UsedHelpers.Add(Eq.Import);
+        return CountedBack(kind, receiver, context.Converter.ConvertIr(hat.Operand), "{0}.length", (Indexer.Get, Indexer.Set), access, context);
     }
 
     /// <summary>
@@ -406,7 +504,7 @@ internal sealed class Place
     /// that rebuilt the access (the null-conditional's, a query's) copied its arguments position by
     /// position, and the copy is the one to convert.
     /// </summary>
-    private sealed class Written(ExpressionSyntax access, BracketedArgumentListSyntax arguments, ConversionContext context)
+    private sealed class KeysAsWritten(ExpressionSyntax access, BracketedArgumentListSyntax arguments, ConversionContext context)
     {
         private readonly BracketedArgumentListSyntax? _original = ArgumentsOf(context.SemanticHelper.Original(access));
 

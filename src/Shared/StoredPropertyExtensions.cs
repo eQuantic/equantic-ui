@@ -45,10 +45,11 @@ internal static class StoredPropertyExtensions
         && (property.IsAutoProperty() || property.IsHandedToTheConstructorOf(builtAs)
             || property.IsHandedToTheConstructorOf(property.ContainingType));
 
-    private static bool IsAutoProperty(this IPropertySymbol property) =>
+    /// <summary>Whether a property is one the compiler keeps a field for, whose accessors run no code of their own.</summary>
+    internal static bool IsAutoProperty(this IPropertySymbol property) =>
         property.ContainingType.GetMembers().OfType<IFieldSymbol>()
             .Any(field => SymbolEqualityComparer.Default.Equals(field.AssociatedSymbol, property))
-        || property.GetMethod!.GetAttributes().Any(attribute =>
+        || property.GetMethod is { } getter && getter.GetAttributes().Any(attribute =>
             attribute.AttributeClass?.ToDisplayString() == "System.Runtime.CompilerServices.CompilerGeneratedAttribute");
 
     private static bool IsHandedToTheConstructorOf(this IPropertySymbol property, INamedTypeSymbol type) =>

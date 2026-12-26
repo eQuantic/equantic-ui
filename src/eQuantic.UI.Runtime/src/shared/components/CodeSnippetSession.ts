@@ -170,9 +170,9 @@ export class CodeSnippetSession {
     growing() {
         let growing = new Array(this._stops?.length ?? 0).fill(false);
         if (this._stops == null || this._current < 0) return growing;
-        growing[this._current] = true;
+        $eq.collections.arraySet(growing, this._current, true);
         let current = this._stops[this._current];
-        for (let s = 0; s < this._stops.length; s = s + 1 | 0) if (!this._stops[s].final && current.nestedIn(this._stops[s].index)) growing[s] = true;
+        for (let s = 0; s < this._stops.length; s = s + 1 | 0) if (!this._stops[s].final && current.nestedIn(this._stops[s].index)) $eq.collections.arraySet(growing, s, true);
         return growing;
     }
 

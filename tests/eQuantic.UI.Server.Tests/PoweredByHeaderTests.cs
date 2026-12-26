@@ -63,7 +63,7 @@ public class PoweredByHeaderTests
     [Fact]
     public async Task TheHardeningChecklistCanTurnItOff()
     {
-        var (app, client) = await StartAppAsync(options => options.WithoutPoweredByHeader());
+        var (app, client) = await StartAppAsync(options => options.PoweredByHeader = false);
         await using var _ = app;
 
         var response = await client.GetAsync("/");

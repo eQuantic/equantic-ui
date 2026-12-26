@@ -1,6 +1,8 @@
 using eQuantic.UI.Gtm;
 using eQuantic.UI.Server;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace eQuantic.UI.Server.Tests;
@@ -14,12 +16,11 @@ namespace eQuantic.UI.Server.Tests;
 public class GtmTests
 {
     private static List<string> HeadOf(Action<GtmOptions>? configure = null,
-        string containerId = "GTM-ABC1234")
-    {
-        var options = new UIOptions();
-        options.UseGtm(containerId, configure);
-        return options.HtmlShell.HeadTags.Select(tag => tag.Render(nonce: null)).ToList();
-    }
+        string containerId = "GTM-ABC1234") =>
+        Rendered(ConfiguredOptions.Of(options => options.UseGtm(containerId, configure)));
+
+    private static List<string> Rendered(UIOptions options) =>
+        options.HtmlShell.HeadTags.Select(tag => tag.Render(nonce: null)).ToList();
 
     [Fact]
     public void InstallsTheContainer_TheInstallerDeclaration_AndThePageViewListener()
@@ -93,7 +94,7 @@ public class GtmTests
     [Fact]
     public void WithoutUseGtm_TheShellCarriesNoAnalytics()
     {
-        new UIOptions().HtmlShell.HeadTags.Should().BeEmpty();
+        ConfiguredOptions.Of().HtmlShell.HeadTags.Should().BeEmpty();
     }
 
     /// <summary>The agency-plus-client case: two containers, ONE dataLayer, one declaration, one
@@ -102,9 +103,7 @@ public class GtmTests
     [Fact]
     public void ASecondContainerAddsOnlyItsSnippet()
     {
-        var options = new UIOptions();
-        options.UseGtm("GTM-CLIENT1").UseGtm("GTM-AGENCY1");
-        var all = string.Join("\n", options.HtmlShell.HeadTags.Select(tag => tag.Render(nonce: null)));
+        var all = string.Join("\n", Rendered(ConfiguredOptions.Of(options => options.UseGtm("GTM-CLIENT1").UseGtm("GTM-AGENCY1"))));
 
         all.Should().Contain("\"GTM-CLIENT1\"").And.Contain("\"GTM-AGENCY1\"");
         CountOf(all, "__EQ_ANALYTICS__").Should().Be(1, "one declaration arms the runtime once");
@@ -118,9 +117,9 @@ public class GtmTests
     [Fact]
     public void TheSameContainerNamedTwiceWithTheSameSettings_IsInstalledOnce()
     {
-        var options = new UIOptions();
-        options.UseGtm("GTM-CLIENT1", gtm => gtm.RequireConsent = false).UseGtm("GTM-CLIENT1", gtm => gtm.RequireConsent = false);
-        var all = string.Join("\n", options.HtmlShell.HeadTags.Select(tag => tag.Render(nonce: null)));
+        var all = string.Join("\n", Rendered(ConfiguredOptions.Of(options => options
+            .UseGtm("GTM-CLIENT1", gtm => gtm.RequireConsent = false)
+            .UseGtm("GTM-CLIENT1", gtm => gtm.RequireConsent = false))));
 
         CountOf(all, "\"GTM-CLIENT1\"").Should().Be(1, "one container snippet for one container");
         CountOf(all, "__EQ_ANALYTICS__").Should().Be(1);
@@ -143,30 +142,78 @@ public class GtmTests
         act.Should().Throw<ArgumentException>().WithMessage("*GTM-CLIENT1*RequireConsent*");
     }
 
+    /// <summary>Two containers ride one data layer, whoever named the other one: the code here, and configuration below.
+    /// Said when the app starts, since that is when both are known.</summary>
     [Fact]
     public void TwoContainersOnDifferentDataLayersRefuse()
     {
-        var options = new UIOptions();
-        options.UseGtm("GTM-CLIENT1");
+        var said = () => ConfiguredOptions.Of(options => options
+            .UseGtm("GTM-CLIENT1").UseGtm("GTM-AGENCY1", gtm => gtm.DataLayerName = "other"));
+        var configured = () => ConfiguredOptions.Of(options => options.UseGtm("GTM-CLIENT1").UseGtm("GTM-AGENCY1"),
+            ("Eq:Gtm:Containers:GTM-AGENCY1:DataLayerName", "other"));
 
-        var act = () => options.UseGtm("GTM-AGENCY1", gtm => gtm.WithDataLayerName("other"));
-
-        act.Should().Throw<ArgumentException>().WithMessage("*same name*");
+        said.Should().Throw<OptionsValidationException>().WithMessage("*same name*");
+        configured.Should().Throw<OptionsValidationException>().WithMessage("*same name*");
     }
 
-    /// <summary>The fluent voice, end to end — the way a Program.cs reads.</summary>
-    [Fact]
-    public void TheFluentSpellingConfiguresEverything()
-    {
-        var head = HeadOf(gtm => gtm
-            .WithDataLayerName("eqData")
-            .WithoutSpaPageViews()
-            .WithEnvironment("abc", "env-9"));
+    // ---- What varies per environment is read from configuration (#2367).
 
-        var all = string.Join("\n", head);
-        all.Should().Contain("'script',\"eqData\"");
-        all.Should().NotContain("eq:navigate");
-        all.Should().Contain("gtm_auth=abc").And.Contain("gtm_preview=env-9");
+    /// <summary>The case the settings exist for: a staging deployment names its GTM environment in its own configuration, and
+    /// Program.cs says the container alone, the same in every environment.</summary>
+    [Fact]
+    public void Configuration_NamesTheEnvironmentOfADeployment()
+    {
+        var all = string.Join("\n", Rendered(ConfiguredOptions.Of(options => options.UseGtm("GTM-ABC1234"),
+            ("Eq:Gtm:EnvironmentAuth", "abc123"), ("Eq:Gtm:EnvironmentPreview", "env-5"),
+            ("Eq:Gtm:TrackSpaPageViews", "false"), ("Eq:Gtm:ConsentGrants", "AnalyticsStorage, AdStorage"))));
+
+        all.Should().Contain("gtm_auth=abc123").And.Contain("gtm_preview=env-5").And.NotContain("eq:navigate");
+        all.Should().Contain("{ad_storage:'granted',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'}");
+    }
+
+    [Fact]
+    public void WhatTheCodeSays_StandsOverConfiguration()
+    {
+        var all = string.Join("\n", Rendered(ConfiguredOptions.Of(options => options.UseGtm("GTM-ABC1234", gtm => gtm.RequireConsent = false),
+            ("Eq:Gtm:RequireConsent", "true"), ("Eq:Gtm:DataLayerName", "eqData"))));
+
+        all.Should().NotContain("eq-consent", "the code said the container waits for nobody");
+        all.Should().Contain("{dataLayer:\"eqData\"}", "the code said nothing of the data layer, so configuration's name stands");
+    }
+
+    /// <summary>A container of its own section says more of it than the section of every container, and nothing of the other.</summary>
+    [Fact]
+    public void AContainersOwnSection_IsItsAlone()
+    {
+        var head = Rendered(ConfiguredOptions.Of(options => options.UseGtm("GTM-CLIENT1").UseGtm("GTM-AGENCY1"),
+            ("Eq:Gtm:RequireConsent", "false"),
+            ("Eq:Gtm:Containers:GTM-AGENCY1:EnvironmentAuth", "abc123"),
+            ("Eq:Gtm:Containers:GTM-AGENCY1:EnvironmentPreview", "env-5")));
+
+        head.Single(tag => tag.Contains("GTM-AGENCY1")).Should().Contain("gtm_auth=abc123").And.NotContain("eq-consent");
+        head.Single(tag => tag.Contains("GTM-CLIENT1")).Should().NotContain("gtm_auth").And.NotContain("eq-consent");
+    }
+
+    /// <summary>What a container would take without a word and collect nothing by is refused as the app starts, by its key.</summary>
+    [Theory]
+    [InlineData("Eq:Gtm:EnvironmentAuth", "abc123", "*Eq:Gtm*GTM-ABC1234*EnvironmentPreview*")]
+    [InlineData("Eq:Gtm:EnvironmentPreview", "env-5", "*Eq:Gtm*GTM-ABC1234*EnvironmentAuth*")]
+    [InlineData("Eq:Gtm:DataLayerName", " ", "*Eq:Gtm:DataLayerName*GTM-ABC1234*")]
+    public void ASettingNoContainerCanUse_StopsTheAppNamingIt(string key, string value, string message)
+    {
+        var start = () => ConfiguredOptions.Services(options => options.UseGtm("GTM-ABC1234"), (key, value))
+            .GetRequiredService<IStartupValidator>().Validate();
+
+        start.Should().Throw<OptionsValidationException>().WithMessage(message);
+    }
+
+    [Fact]
+    public void OneEnvironmentForTwoContainers_IsRefused_SinceItBelongsToOne()
+    {
+        var both = () => ConfiguredOptions.Of(options => options.UseGtm("GTM-CLIENT1").UseGtm("GTM-AGENCY1"),
+            ("Eq:Gtm:EnvironmentAuth", "abc123"), ("Eq:Gtm:EnvironmentPreview", "env-5"));
+
+        both.Should().Throw<OptionsValidationException>().WithMessage("*Eq:Gtm:Containers*");
     }
 
     private static int CountOf(string text, string needle)
@@ -202,7 +249,7 @@ public class GtmTests
     [Fact]
     public void WithoutConsent_TheContainerLoadsUnconditionally()
     {
-        var all = string.Join("\n", HeadOf(gtm => gtm.WithoutConsent()));
+        var all = string.Join("\n", HeadOf(gtm => gtm.RequireConsent = false));
         all.Should().NotContain("eq-consent");
         all.Should().NotContain("'consent','default'");
     }
@@ -232,7 +279,7 @@ public class GtmTests
     [Fact]
     public void AnAppThatNamesTheAdvertisingSignals_GrantsThemOnAGrant()
     {
-        var all = string.Join("\n", HeadOf(gtm => gtm.WithConsentGrants(GtmConsentSignals.All)));
+        var all = string.Join("\n", HeadOf(gtm => gtm.ConsentGrants = GtmConsentSignals.All));
 
         all.Should().Contain("gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'})");
     }

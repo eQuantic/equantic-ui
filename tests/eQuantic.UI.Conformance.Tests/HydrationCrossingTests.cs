@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using eQuantic.UI.Conformance.Tests.Hydration;
@@ -91,6 +92,39 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     }
 
     [Fact]
+    public async Task AValueOfABasesName_CrossesBesideTheBases()
+    {
+        // A parameter over the base's property and over its private method, and an override's store over the base's.
+        var (html, drawn) = await CrossAsync("/crossing-title", nameof(CrossingTitlePage));
+
+        html.Should().Contain("#LOADED ada? x! 5 3");
+        drawn[0].Should().Be("#LOADED ada? x! 5 3");
+        drawn[1].Should().Be(drawn[0]);
+    }
+
+    [Fact]
+    public async Task AValueHeldInASlotOfItsOwn_IsTheParents_WhenItHandsAnother()
+    {
+        // What the parent hands wins over what the server sent (#2677), and only the member the build names as handed
+        // is the parent's. Named as C# names them, these three were the server's for good: the page changed, and the
+        // component drew "ada 1 2" still.
+        var (html, served, _) = await ServedAsync("/crossing-item");
+
+        html.Should().Contain("shelf ada 1 2 10");
+        twins.DrawChanged(nameof(CrossingItemPage), "/crossing-item", served).Should().Equal("shelf ada 1 2 10", "shelf bob 3 4 10");
+    }
+
+    [Fact]
+    public async Task AParameterOfTheNameOfOneTheBaseDoesNotKeep_CrossesUnderIt()
+    {
+        var (html, drawn) = await CrossAsync("/crossing-guest", nameof(CrossingGuestPage));
+
+        html.Should().Contain("ada? &lt;ada!&gt;name");
+        drawn[0].Should().Be("ada? <ada!>name");
+        drawn[1].Should().Be(drawn[0]);
+    }
+
+    [Fact]
     public async Task AMemberTheRuntimeTypeHides_CrossesAsTheOneCSharpRead()
     {
         // The page reads CrossingBaseOptions.Title; the container hands it a CrossingBrandedOptions whose
@@ -164,7 +198,7 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         // The payload's keys alone built it, so it equalled nothing and its counter was NaN (#590).
         var (html, drawn) = await CrossAsync("/crossing-private-state", nameof(CrossingPrivateStatePage));
 
-        var expected = "equal True True | state x! 1 | position 0 2".Split(" | ");
+        var expected = "equal True True | state x! 1 | position 0 2 | square True square | circle True circle 3".Split(" | ");
         foreach (var line in expected) html.Should().Contain(line);
         drawn[0].Split(" | ").Should().Equal(expected);
         drawn[1].Should().Be(drawn[0]);
@@ -238,14 +272,137 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         drawn[1].Should().Be(drawn[0]);
     }
 
+    [Fact]
+    public async Task AStepOfASheet_UndoesInTheBrowserToTheSheetTheServerHad()
+    {
+        // What a step keeps to undo itself is all public, the sizes included: a member the wire leaves out is one the
+        // browser's undo does without (#2268).
+        var (html, drawn) = await CrossAsync("/crossing-sheet-step", nameof(CrossingSheetStepPage));
+
+        var expected = "delete 10 16384 150 kept. | insert 10 16384 96 .".Split(" | ");
+        foreach (var line in expected) html.Should().Contain(line);
+        drawn[0].Split(" | ").Should().Equal(expected);
+        drawn[1].Should().Be(drawn[0]);
+    }
+
+    /// <summary>
+    /// What a page holds and works with, a form or a focus node, is the one its own constructor made in the browser. It
+    /// came back as a bare object of the class with the public members the wire carries, and threw at its first use
+    /// (#2922), as a class whose override reads its base's did (#2902).
+    /// </summary>
+    [Theory]
+    [InlineData("/crossing-form", nameof(CrossingFormPage), "team core | fields 2 ada@example.com | valid True True False")]
+    [InlineData("/crossing-ruled-form", nameof(CrossingRuledFormPage), "team core | fields 1  | valid False Say who you are.")]
+    [InlineData("/crossing-filled-form", nameof(CrossingFilledFormPage), "email grace@example.com False")]
+    [InlineData("/crossing-focus", nameof(CrossingFocusPage), "team core | query | first key | asked False False 2 True")]
+    [InlineData("/crossing-editor", nameof(CrossingEditorPage), "team core | lines 2 0")]
+    [InlineData("/crossing-sheet", nameof(CrossingSheetPage), "team core | sheet kept 0 1")]
+    [InlineData("/crossing-basket", nameof(CrossingBasketPage), "basket 2 ada cake+tea | loaded 1 grace milk")]
+    [InlineData("/crossing-kept", nameof(CrossingKeptPage),
+        "order 10 20 | off 0.2 | figure disc 12 | renamed b True | draft ada True | thread 4")]
+    [InlineData("/crossing-overrides", nameof(CrossingOverridesPage), "loud ADA | circle True circle")]
+    [InlineData("/crossing-given", nameof(CrossingGivenPage),
+        "edition a b | a tea | over shelf 0 | note - 0 6 | line 2 6 | profile ana False | made 0")]
+    [InlineData("/crossing-drawing", nameof(CrossingDrawingPage), "same True | none False False 0 | inherit True False 0.2 | solid True False 1 | linear True True 1 | radial True True 1")]
+    [InlineData("/crossing-tally", nameof(CrossingTallyPage), "tally 2 2")]
+    [InlineData("/crossing-rule", nameof(CrossingRulePage), "rule 4 | card 4")]
+    [InlineData("/crossing-board", nameof(CrossingBoardPage), "right 15 25 | serial 9007199254740994")]
+    [InlineData("/crossing-indexed", nameof(CrossingIndexedPage), "index yes")]
+    [InlineData("/crossing-owned", nameof(CrossingOwnedPage), "owned of ada | placed at dock")]
+    [InlineData("/crossing-spoken", nameof(CrossingSpokenPage), "label cart of ada")]
+    [InlineData("/crossing-totalled", nameof(CrossingTotalledPage), "sum 12 12 1")]
+    [InlineData("/crossing-told", nameof(CrossingToldPage), "format cart ada | concat cart ada | built cart ada")]
+    [InlineData("/crossing-weighed", nameof(CrossingWeighedPage), "same True")]
+    [InlineData("/crossing-crate", nameof(CrossingCratePage), "crate ada 9007199254740994")]
+    public async Task WhatAPageHoldsAndWorksWith_WorksInTheBrowserAsOnTheServer(string path, string page, string expected)
+    {
+        var (html, drawn) = await CrossAsync(path, page);
+
+        foreach (var text in expected.Split(" | "))
+            WebUtility.HtmlDecode(html).Should().Contain(text.TrimEnd(), "the server draws it");
+        drawn[0].Should().Be(expected, "the first build after hydration draws what the server drew");
+        drawn[1].Should().Be(expected, "and so does a client navigation");
+    }
+
+    /// <summary>One that holds a collection of the app's own crosses too, but for the collection, which the wire carries as a
+    /// list with none of its class's code (#2922).</summary>
+    [Fact]
+    public async Task AnObjectThatHoldsACollectionOfTheAppsOwn_CrossesButForIt()
+    {
+        var (html, drawn) = await CrossAsync("/crossing-tagged", nameof(CrossingTaggedPage));
+
+        var served = Regex.Match(WebUtility.HtmlDecode(html), "tagged [0-9a-f-]{36} none");
+        served.Success.Should().BeTrue("the server draws the key its own object has");
+        drawn[0].Should().Be($"team core | {served.Value}");
+        drawn[1].Should().MatchRegex("^team core \\| tagged [0-9a-f-]{36} none$", "a navigation is a page the server built anew");
+    }
+
+    /// <summary>An object the prefetch leaves alone crosses with what it shows, so the key its constructor drew on the server
+    /// is the one the browser draws, and no other (#2922).</summary>
+    [Fact]
+    public async Task AKeyAConstructorDraws_IsTheServersInTheBrowser()
+    {
+        var (html, drawn) = await CrossAsync("/crossing-ticket", nameof(CrossingTicketPage));
+
+        var served = Regex.Match(WebUtility.HtmlDecode(html), "ticket [0-9a-f-]{36} 0");
+        served.Success.Should().BeTrue("the server draws the key its own ticket has");
+        drawn[0].Should().Be($"team core | {served.Value}");
+        drawn[1].Should().MatchRegex("^team core \\| ticket [0-9a-f-]{36} 0$", "a navigation is a page the server built anew");
+    }
+
+    /// <summary>A drawing a Server Action answers is the one the prefetch loads: each shape of its own class, equal to the
+    /// browser's own, on the answer the endpoint wrote (#2891).</summary>
+    [Fact]
+    public async Task ADrawingAServerActionAnswers_ComesBackWithEveryShapeWhole()
+    {
+        await using var app = await StartedAsync();
+        using var request = new StringContent(
+            JsonSerializer.Serialize(new { actionId = $"{typeof(CrossingDrawingPage).FullName}/{nameof(CrossingDrawingPage.Redrawn)}", arguments = Array.Empty<object>() }),
+            Encoding.UTF8, "application/json");
+        var response = await app.GetTestClient().PostAsync("/api/_equantic/actions", request);
+        var answer = await response.Content.ReadAsStringAsync();
+        response.StatusCode.Should().Be(HttpStatusCode.OK, answer);
+
+        twins.DrawAfter(nameof(CrossingDrawingPage), "redraw", answer).Should().Be(
+            "same True | none False False 0 | inherit True False 0.2 | solid True False 1 | linear True True 1 | radial True True 1");
+    }
+
     /// <summary>
     /// The page served for a load, and what its twin draws on the payload of that load and on the state
     /// a navigation to it receives.
     /// </summary>
     private async Task<(string Html, string[] Drawn)> CrossAsync(string path, string page)
     {
-        JsExecutor.RequireBun().Should().NotBeNullOrEmpty();
+        var (html, served, navigated) = await ServedAsync(path);
+        return (html, twins.Draw(page, path, served, navigated));
+    }
 
+    /// <summary>The page the server writes, the payload it writes into the document, and the one a client navigation
+    /// is answered with.</summary>
+    private static async Task<(string Html, string Served, string Navigated)> ServedAsync(string path)
+    {
+        JsExecutor.RequireBun().Should().NotBeNullOrEmpty();
+        await using var app = await StartedAsync();
+        var client = app.GetTestClient();
+
+        var html = await client.GetStringAsync(path);
+        var served = Regex.Match(html, @"window\.__INITIAL_STATE__\s*=\s*(\{.*?\});", RegexOptions.Singleline);
+        served.Success.Should().BeTrue("a page whose state crosses carries it in the document");
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add("X-EQ-Navigate", "1");
+        var response = await client.SendAsync(request);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var navigation = await response.Content.ReadAsStringAsync();
+        navigation.Should().NotContain(ApiKey).And.NotContain("crossing-tenant");
+        using var state = JsonDocument.Parse(navigation);
+
+        return (html, served.Groups[1].Value, state.RootElement.GetProperty("state").GetRawText());
+    }
+
+    /// <summary>The app of the fixtures, started.</summary>
+    private static async Task<WebApplication> StartedAsync()
+    {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Services.AddSingleton(new CrossingIdentity { Authority = Authority, DisplayName = "Ada" });
@@ -267,21 +424,6 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         var app = builder.Build();
         app.MapUI();
         await app.StartAsync();
-        await using var _ = app;
-        var client = app.GetTestClient();
-
-        var html = await client.GetStringAsync(path);
-        var served = Regex.Match(html, @"window\.__INITIAL_STATE__\s*=\s*(\{.*?\});", RegexOptions.Singleline);
-        served.Success.Should().BeTrue("a page whose state crosses carries it in the document");
-
-        using var request = new HttpRequestMessage(HttpMethod.Get, path);
-        request.Headers.Add("X-EQ-Navigate", "1");
-        var response = await client.SendAsync(request);
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var navigation = await response.Content.ReadAsStringAsync();
-        navigation.Should().NotContain(ApiKey).And.NotContain("crossing-tenant");
-        using var state = JsonDocument.Parse(navigation);
-
-        return (html, twins.Draw(page, path, served.Groups[1].Value, state.RootElement.GetProperty("state").GetRawText()));
+        return app;
     }
 }

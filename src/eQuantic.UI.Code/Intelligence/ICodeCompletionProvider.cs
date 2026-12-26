@@ -28,8 +28,8 @@ public interface ICodeCompletionProvider
 
     /// <summary>
     /// The item the list has selected, with what was too costly to compute for every item filled in
-    /// (its <see cref="CodeCompletionItem.Documentation"/>, its <see cref="CodeCompletionItem.Detail"/>):
-    /// LSP's <c>completionItem/resolve</c>. Asked once per item, when it is first selected. The default
+    /// (its <see cref="CodeCompletionItem.Documentation"/>, its <see cref="CodeCompletionItem.Detail"/>, and what it writes when it is
+    /// <see cref="CodeCompletionItem.WrittenOnceResolved"/>): LSP's <c>completionItem/resolve</c>. Asked once per item, when it is first selected. The default
     /// has nothing to add.
     /// </summary>
     Task<CodeCompletionItem> ResolveAsync(CodeCompletionItem item, CancellationToken cancellation) =>

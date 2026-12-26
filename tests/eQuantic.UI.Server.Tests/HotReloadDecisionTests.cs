@@ -3,7 +3,6 @@ using eQuantic.UI.Primitives;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 
 namespace eQuantic.UI.Server.Tests;
@@ -26,14 +25,6 @@ public class HotReloadDecisionTests
         public override VisualNode Build(ComponentContext context) => new Text("watched", TypeRole.BodyM);
     }
 
-    private sealed class Host(string name) : IHostEnvironment
-    {
-        public string EnvironmentName { get; set; } = name;
-        public string ApplicationName { get; set; } = "App";
-        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
-        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
-    }
-
     [Theory]
     [InlineData(null, "Development", null, true)]
     [InlineData(null, "Production", null, false)]
@@ -50,7 +41,7 @@ public class HotReloadDecisionTests
     {
         var options = new UIOptions { HotReload = hotReload };
 
-        options.HotReloads(new Host(environment), dotnetWatch).Should().Be(hotReloads);
+        options.HotReloads(new NamedHost(environment), dotnetWatch).Should().Be(hotReloads);
     }
 
     /// <summary>

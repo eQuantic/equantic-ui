@@ -6,16 +6,18 @@ import type { EventHandler, HtmlNode } from '../../core/types';
 import { untabbable } from './focusables';
 import { CodeSurfaceClipboard } from '../code-surface-clipboard';
 import { tokenValue } from '../css-values';
+import { pointIn } from '../../dom/point-in';
 import { MOUNTED_HOOK } from '../../dom/reconciler';
 import { getPhotonTheme } from '../photon-context';
 import { hashDeclaration, mergeAtomicDeclaration } from '../style-atomizer';
 import type { CodeSurfaceModelLike, CodeSurfaceNode } from '../nodes';
 import type { KeyboardConventionValue } from '../enums.generated';
+import type { Point } from '../value-types';
 import { DISPOSABLE, nodeStateFor, positionOf, type NodeState } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { cssCursor, element, prependClass, px } from './styles';
 import { lowerNode } from './walk';
-import { textLeaf } from './text';
+import { textLeaves } from './text';
 import { lowerOffers } from './offers';
 import { doorModifiers, focusSurface, focusedVersions, mark, openTextDoor, readAfterRender } from './text-door';
 import { keyboardConvention } from '../../dom/keyboard';
@@ -137,7 +139,7 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   // Written as the textarea's content, as the server writes it; the live value and the selection are
   // kept in step with the model after each render (readAfterRender).
   const reading = model.reading;
-  if (reading.text.length > 0) input.children = [textLeaf(reading.text)];
+  input.children = textLeaves(reading.text);
   // Invalid, and why (#1078, C# twin: LowerCodeSurface): a state, and the description a text entry's twin
   // gives, hidden, named by the door's aria-describedby and present from the first paint, so a description
   // that appears changes attributes rather than the surface's shape. The component that shows the words
@@ -150,7 +152,7 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   if (node.description) {
     const descriptionId = `eq-desc-${hashDeclaration(node.description)}`;
     description.attributes['id'] = descriptionId;
-    description.children.push(textLeaf(node.description));
+    description.children.push(...textLeaves(node.description));
     input.attributes['aria-describedby'] = descriptionId;
   }
   surface.children.push(input, description);
@@ -196,10 +198,7 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   // The pointer's whole life goes to the model: the press, every move while it is held — which is
   // what draws a selection — and the release. CAPTURED on the press, so a drag that leaves the
   // surface keeps reporting until the button comes up, the way a selection drag does everywhere.
-  const local = (event: MouseEvent) => {
-    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    return { x: event.clientX - box.left, y: event.clientY - box.top };
-  };
+  const local = (event: MouseEvent) => pointIn(event.currentTarget as HTMLElement, event.clientX, event.clientY);
   // The keyboard goes to the surface's input, WITHOUT the scroll `focus()` does by default: the
   // surface is taller than its viewport, so the browser scrolled the page to bring its top into
   // view on every press — measured: 78px on the first click of a double click, which put the second
@@ -340,14 +339,13 @@ type CodeRest = {
 let resting: CodeRest | null = null;
 
 /** Where `rest` falls on its surface now, or null when the surface is gone. */
-function restingAt(rest: CodeRest): { x: number; y: number } | null {
+function restingAt(rest: CodeRest): Point | null {
   const element = rest.element.isConnected === false
     ? (typeof document === 'undefined' ? null : (document.querySelector(`[data-eq-code="${rest.id}"]`) as HTMLElement | null))
     : rest.element;
   if (!element) return null;
   rest.element = element;
-  const box = element.getBoundingClientRect();
-  return { x: rest.clientX - box.left, y: rest.clientY - box.top };
+  return pointIn(element, rest.clientX, rest.clientY);
 }
 
 let watchingModifiers = false;

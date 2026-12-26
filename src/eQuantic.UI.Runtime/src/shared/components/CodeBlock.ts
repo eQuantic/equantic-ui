@@ -19,8 +19,8 @@ export class CodeBlock extends StatelessComponent {
     _foldsByHeader: any = null;
     _foldedHeaders: any = null;
     static markerRoom: number = 12;
-    _cells: any = $eq.collections.dictionary<number, CodeLineCells>();
-    _fillerCells: any = $eq.collections.dictionary<number, CodeLineCells>();
+    _cells!: any;
+    _fillerCells!: any;
     static linePass: number = 0;
     static highlightPass: number = 1;
     static outlinePass: number = 2;
@@ -137,21 +137,22 @@ export class CodeBlock extends StatelessComponent {
 
     constructor(code?: any, language: any = null, props?: any) {
         super();
-        if (language !== undefined) this.language = language;
+        this.gutterMarkers = [];
+        this.decorations = [];
+        this.activeLines = [];
+        this.selectionBands = [];
+        this.selections = [];
+        this.fillerDecorations = [];
+        this.folds = [];
+        this.foldedLines = [];
+        this._cells = $eq.collections.dictionary<number, CodeLineCells>();
+        this._fillerCells = $eq.collections.dictionary<number, CodeLineCells>();
         if (this.showLineNumbers === undefined) this.showLineNumbers = true;
         if (this.firstLineNumber === undefined) this.firstLineNumber = 1;
         if (this.maxHeight === undefined) this.maxHeight = 0;
         if (this.standalone === undefined) this.standalone = true;
         if (this.size === undefined) this.size = 'small';
         if (this.inverse === undefined) this.inverse = false;
-        if (this.gutterMarkers === undefined) this.gutterMarkers = [];
-        if (this.decorations === undefined) this.decorations = [];
-        if (this.activeLines === undefined) this.activeLines = [];
-        if (this.selectionBands === undefined) this.selectionBands = [];
-        if (this.selections === undefined) this.selections = [];
-        if (this.fillerDecorations === undefined) this.fillerDecorations = [];
-        if (this.folds === undefined) this.folds = [];
-        if (this.foldedLines === undefined) this.foldedLines = [];
         if (this.viewportOffset === undefined) this.viewportOffset = 0;
         if (this.viewportHeight === undefined) this.viewportHeight = 0;
         if (this.viewportWidth === undefined) this.viewportWidth = 0;
@@ -578,7 +579,7 @@ export class CodeBlock extends StatelessComponent {
             $eq.collections.listAdd(inks, stretch[2]);
             let from = $eq.num.clamp(stretch[0], 0, length, 'int32');
             let to = $eq.num.clamp(stretch[1], from, length, 'int32');
-            for (let i = from; i < to; i = i + 1 | 0) at[i] = inks.length - 1 | 0;
+            for (let i = from; i < to; i = i + 1 | 0) $eq.collections.arraySet(at, i, inks.length - 1 | 0);
         }
         return [at, inks];
     }

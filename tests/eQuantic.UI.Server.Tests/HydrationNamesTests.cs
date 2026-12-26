@@ -95,6 +95,73 @@ public class HydrationNamesTests
         public override VisualNode Build(ComponentContext context) => new Text($"half {Half}", TypeRole.BodyM);
     }
 
+    public abstract class Scaled : StatelessComponent
+    {
+        public virtual int Half { get; set => field = value / 2; }
+    }
+
+    /// <summary>An override that keeps a store beside the one of the property it overrides.</summary>
+    [Page("/hydration-overrides")]
+    public sealed class ScaledPage : Scaled, IServerPrefetch
+    {
+        public override int Half { get; set => field = value / 4; }
+
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            base.Half = 20;
+            Half = 84;
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => new Text($"{base.Half} {Half}", TypeRole.BodyM);
+    }
+
+    public abstract class Labelled : StatelessComponent
+    {
+        public virtual object Label { get; } = "plain";
+    }
+
+    /// <summary>An override whose type is narrower than the property's it overrides.</summary>
+    [Page("/hydration-narrower")]
+    public sealed class NarrowerPage : Labelled, IServerPrefetch
+    {
+        public override string Label { get; } = "narrow";
+
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public override VisualNode Build(ComponentContext context) => new Text($"{base.Label} {Label}", TypeRole.BodyM);
+    }
+
+    public abstract class Heading(string title, string mark) : StatefulComponent
+    {
+        public string Title { get; } = title.ToUpperInvariant();
+        private string Symbol() => mark;
+        public int this[int i] => i + Symbol().Length;
+    }
+
+    /// <summary>
+    /// Parameters it captures under the name of its base's property, private method, captured parameter and indexer,
+    /// one under a name no base has, and one under the name of a private method of <c>StatefulComponent</c>.
+    /// </summary>
+    public sealed class Titled(string title, string symbol, string mark, int item, string own, bool markPositions)
+        : Heading(title.Trim(), mark.Trim()), IServerPrefetch
+    {
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            title += "!";
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) =>
+            new Text($"{title} {symbol} {mark} {item} {own} {markPositions} {Title}", TypeRole.BodyM);
+    }
+
+    [Page("/hydration-titled")]
+    public sealed class TitledPage : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => new Titled("ada", "s", "m", 4, "o", true);
+    }
+
     /// <summary>A primary-constructor parameter a member reads, so the C# compiler gives it a field.</summary>
     public sealed class CapturedProbe(string symbol)
     {
@@ -143,6 +210,18 @@ public class HydrationNamesTests
     }
 
     [Fact]
+    public async Task ACapturedParameterOfABasesName_CrossesIntoASlotOfItsOwn()
+    {
+        // eqc's rule for the twin's slot, over what reflection answers (HeldParameterExtensions).
+        var titled = PayloadKeys.Get(await PayloadOf("/hydration-titled"), typeof(Titled));
+
+        const string own = "$HydrationNamesTests$Titled";
+        Names(titled).Should().Equal([$"item{own}", "mark", $"mark{own}", "markPositions", "own", $"symbol{own}", "title", $"title{own}"]);
+        titled.GetProperty("title").GetString().Should().Be("ADA");
+        titled.GetProperty($"title{own}").GetString().Should().Be("ada!");
+    }
+
+    [Fact]
     public void ACapturedParameter_IsStoredInTheFieldTheServerReads()
     {
         // The one convention the server keeps: the C# compiler stores a captured primary-constructor
@@ -161,6 +240,31 @@ public class HydrationNamesTests
 
         Names(page).Should().Equal(["$half"]);
         page.GetProperty("$half").GetInt32().Should().Be(42);
+    }
+
+    [Fact]
+    public async Task AnOverridesStore_CrossesBesideTheOneItOverrides_EachIntoItsOwnSlot()
+    {
+        // C# keeps two stores, and `base.Half` still answers the first: on one name, one was lost.
+        var state = await PayloadOf("/hydration-overrides");
+        var page = state.GetProperty(eQuantic.UI.Web.ComponentIdentity.Key(typeof(ScaledPage), 0));
+
+        Names(page).Should().Equal(["$half", "$half$HydrationNamesTests$ScaledPage"]);
+        page.GetProperty("$half").GetInt32().Should().Be(10);
+        page.GetProperty("$half$HydrationNamesTests$ScaledPage").GetInt32().Should().Be(21);
+    }
+
+    [Fact]
+    public async Task AnOverrideOfANarrowerType_CrossesIntoASlotOfItsOwn()
+    {
+        // The CLR gives its accessor a slot of its own, so its base definition is itself: read as no override, it
+        // crossed into the slot of the property it overrides, and the twin's own store never got a value.
+        var state = await PayloadOf("/hydration-narrower");
+        var page = state.GetProperty(eQuantic.UI.Web.ComponentIdentity.Key(typeof(NarrowerPage), 0));
+
+        Names(page).Should().Equal(["$label", "$label$HydrationNamesTests$NarrowerPage"]);
+        page.GetProperty("$label").GetString().Should().Be("plain");
+        page.GetProperty("$label$HydrationNamesTests$NarrowerPage").GetString().Should().Be("narrow");
     }
 
     [Fact]

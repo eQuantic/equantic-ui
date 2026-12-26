@@ -13,13 +13,6 @@ export class Banner extends StatelessComponent {
 
     constructor(status?: any, title?: any, content: any = null, style: any = null, primaryAction: any = null, secondaryAction: any = null, onDismiss: any = null, props?: any) {
         super();
-        if (status !== undefined) this.status = status;
-        if (title !== undefined) this.title = title;
-        if (content !== undefined) this.content = content;
-        if (style !== undefined) this.style = style;
-        if (primaryAction !== undefined) this.primaryAction = primaryAction;
-        if (secondaryAction !== undefined) this.secondaryAction = secondaryAction;
-        if (onDismiss !== undefined) this.onDismiss = onDismiss;
         if (this.status === undefined) this.status = 'primary';
         this.primaryAction = primaryAction;
         this.secondaryAction = secondaryAction;

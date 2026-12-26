@@ -16,13 +16,24 @@ public sealed class CrossingTwins : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), $"eq-crossing-{Guid.NewGuid():N}");
 
+    /// <summary>The script's walk over what a page lowered: every text, and the destination of every link, in order.</summary>
+    private const string TextsAndLinks = """
+        const draw = (node, into) => {
+          if (!node) return into;
+          if (node.tag === '#text') into.push(node.textContent);
+          if (node.tag === 'a') into.push('href ' + node.attributes?.href);
+          for (const child of node.children ?? []) draw(child, into);
+          return into;
+        };
+        """;
+
     public CrossingTwins()
     {
         var root = RepoRoot.Find() ?? throw new InvalidOperationException("No repository root.");
         var runtime = ConformanceRunner.RuntimeJsUrl() ?? throw new InvalidOperationException("No served runtime.js.");
         var project = Path.Combine(root, "tests", "eQuantic.UI.Conformance.Tests");
         // Read off the folder, never listed: a fixture added here is a fixture transpiled.
-        var sources = Directory.GetFiles(Path.Combine(project, "Hydration"), "Crossing*.cs")
+        var sources = Directory.GetFiles(Path.Combine(project, "Hydration"), "*.cs")
             .Where(file => Path.GetFileName(file) != "CrossingTwins.cs")
             .ToList();
         var generated = Generated(project);
@@ -35,7 +46,8 @@ public sealed class CrossingTwins : IDisposable
         compiler.SetProjectCompilation(ProjectCompilationHelper.CreateCompilationFromSources(
             sources.Concat(generated).Concat(material.Sources).Concat(material.Usings),
             [
-                typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location, typeof(eQuantic.UI.Code.CodeEditorController).Assembly.Location,
+                typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location, typeof(eQuantic.UI.Code.CodeDocument).Assembly.Location,
+                typeof(eQuantic.UI.Sheet.SheetDocument).Assembly.Location, typeof(System.Text.Json.JsonSerializer).Assembly.Location,
                 .. material.Assembly,
             ],
             "Crossing"));
@@ -59,29 +71,60 @@ public sealed class CrossingTwins : IDisposable
     /// and the router on a navigation: the payload in the hydration door, no arguments, and the page's
     /// address as the document's, which is what its navigator reads.
     /// </summary>
-    public string[] Draw(string page, string path, params string[] payloads)
+    public string[] Draw(string page, string path, params string[] payloads) => Drawn(page, path, payloads.Length, $$"""
+        for (const payload of {{JsonSerializer.Serialize(payloads.Select(p => JsonDocument.Parse(p).RootElement))}}) {
+          globalThis.__INITIAL_STATE__ = payload;
+          show(new {{page}}());
+        }
+        """);
+
+    /// <summary>What a page's twin draws on the payload, and what the same page draws after its <c>Change()</c>, built
+    /// again over the tree it has, as a state change builds it.</summary>
+    public string[] DrawChanged(string page, string path, string payload) => Drawn(page, path, 2, $$"""
+        globalThis.__INITIAL_STATE__ = {{payload}};
+        const page = new {{page}}();
+        show(page);
+        page.change();
+        show(page);
+        """);
+
+    /// <summary>The lines <paramref name="steps"/> shows of a page's twin, each what one build draws.</summary>
+    private string[] Drawn(string page, string path, int count, string steps)
     {
         var program = $$"""
             import { {{page}} } from '{{new Uri(Path.Combine(_folder, page + ".ts")).AbsoluteUri}}';
             globalThis.window = globalThis;
             globalThis.location = new URL({{JsonSerializer.Serialize(path)}}, 'https://app.test');
-            const draw = (node, into) => {
-              if (!node) return into;
-              if (node.tag === '#text') into.push(node.textContent);
-              if (node.tag === 'a') into.push('href ' + node.attributes?.href);
-              for (const child of node.children ?? []) draw(child, into);
-              return into;
-            };
-            for (const payload of {{JsonSerializer.Serialize(payloads.Select(p => JsonDocument.Parse(p).RootElement))}}) {
-              globalThis.__INITIAL_STATE__ = payload;
-              console.log('=' + draw(new {{page}}().render(), []).join(' | '));
-            }
+            {{TextsAndLinks}}
+            const show = (built) => console.log('=' + draw(built.render(), []).join(' | '));
+            {{steps}}
             """;
         var output = JsExecutor.Run(program, timeoutMs: 120_000).Split('\n');
         var drawn = output.Where(line => line.StartsWith('=')).Select(line => line.TrimEnd('\r')[1..]).ToArray();
-        return drawn.Length == payloads.Length
+        return drawn.Length == count
             ? drawn
-            : throw new InvalidOperationException($"The twin drew no answer for each payload:\n{string.Join('\n', output)}");
+            : throw new InvalidOperationException($"The twin drew {drawn.Length} times, not {count}:\n{string.Join('\n', output)}");
+    }
+
+    /// <summary>
+    /// What a page's twin draws once <paramref name="handler"/> has run in it, a method of its own that asks the server: every
+    /// request it makes is answered <paramref name="answer"/>, the bytes the server's endpoint wrote.
+    /// </summary>
+    public string DrawAfter(string page, string handler, string answer)
+    {
+        var program = $$"""
+            import { {{page}} } from '{{new Uri(Path.Combine(_folder, page + ".ts")).AbsoluteUri}}';
+            globalThis.window = globalThis;
+            globalThis.location = new URL('https://app.test/');
+            globalThis.fetch = async () => new Response({{JsonSerializer.Serialize(answer)}}, { headers: { 'content-type': 'application/json' } });
+            {{TextsAndLinks}}
+            const made = new {{page}}();
+            await made.{{handler}}();
+            console.log('=' + draw(made.render(), []).join(' | '));
+            """;
+        var output = JsExecutor.Run(program, timeoutMs: 120_000).Split('\n');
+        return output.SingleOrDefault(line => line.StartsWith('='))?.TrimEnd('\r')[1..]
+            ?? throw new InvalidOperationException($"The twin drew nothing:\n{string.Join('\n', output)}");
     }
 
     /// <summary>

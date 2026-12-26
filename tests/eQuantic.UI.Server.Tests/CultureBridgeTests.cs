@@ -31,7 +31,7 @@ public class CultureBridgeTests
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { WebRootPath = webRoot });
         builder.WebHost.UseTestServer();
-        builder.Services.AddUI(options => options.EnableSsr = false);
+        builder.Services.AddUI(options => options.ServerRendering = false);
 
         var app = builder.Build();
         // The APP wires negotiation (D5) — the SDK only reads the statics the middleware set.
@@ -114,7 +114,7 @@ public class CultureBridgeTests
             WebRootPath = Directory.CreateTempSubdirectory("eq-culture-").FullName,
         });
         builder.WebHost.UseTestServer();
-        builder.Services.AddUI(options => options.EnableSsr = false);
+        builder.Services.AddUI(options => options.ServerRendering = false);
         await using var app = builder.Build();
         app.UseRequestLocalization(new RequestLocalizationOptions
         {
@@ -197,7 +197,7 @@ public class CultureBridgeTests
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { WebRootPath = webRoot });
         builder.WebHost.UseTestServer();
-        builder.Services.AddUI(options => options.EnableSsr = false);
+        builder.Services.AddUI(options => options.ServerRendering = false);
         await using var app = builder.Build();
         app.UseRequestLocalization(options =>
         {

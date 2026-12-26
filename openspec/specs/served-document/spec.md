@@ -56,7 +56,7 @@ theme mode, and the data of a theme the runtime does not carry as a classic scri
 max-age=31536000, immutable` and the response compression the app's other static text takes. A page's document SHALL
 link the theme's script and its format culture's script from its head, deferred, so each is fetched beside the
 modules and runs after the parse and before the boot module, and SHALL NOT carry either script's text. A document SHALL carry the
-stylesheet of the mode it paints in, unless the app chose `UseLinkedShellStylesheet()` and the request's `eq-shell`
+stylesheet of the mode it paints in, unless the app set `LinkedShellStylesheet` and the request's `eq-shell`
 cookie names that file's hash. In that case the document SHALL link the file from its head and carry no text of it.
 Every instance of an app SHALL answer every address any of its instances links, a culture's for any culture .NET
 knows, and an address none of them writes SHALL be not found. A culture's address whose hash is not the one an instance
@@ -65,7 +65,7 @@ own file for the culture, with `Cache-Control: no-cache`.
 
 #### Scenario: A page and its stylesheet
 
-- **WHEN** a page of an app that chose `UseLinkedShellStylesheet()` is requested with the cookie its first page was
+- **WHEN** a page of an app that set `LinkedShellStylesheet` is requested with the cookie its first page was
   sent, and then the stylesheet its head links
 - **THEN** the document carries no theme stylesheet of its own, and the linked file holds the frame's rules, then the
   faces, then the theme's stylesheet, answered `immutable` and, to a browser that accepts Brotli, compressed
@@ -134,7 +134,7 @@ source that is neither deferred, asynchronous nor a module.
 
 ### Requirement: An app may link the shell's stylesheet on every page after the first
 
-An app that calls `UseLinkedShellStylesheet()` SHALL be served as follows. A request with no `eq-shell` cookie, or one
+An app that sets `LinkedShellStylesheet` SHALL be served as follows. A request with no `eq-shell` cookie, or one
 whose cookie names another file, SHALL be sent the stylesheet's text in a `<style>` element of the head, byte for byte
 the file. After the page's content, the document SHALL fetch that file with a
 `<link rel="stylesheet" media="not all">`, which applies to nothing and blocks nothing. The response SHALL set
