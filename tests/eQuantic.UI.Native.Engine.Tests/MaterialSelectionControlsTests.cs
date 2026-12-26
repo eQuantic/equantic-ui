@@ -103,7 +103,45 @@ public class MaterialSelectionControlsTests
         var layer = Sized(hovered, 40, 40);
         (layer.Shape.Rect.X, layer.Shape.Rect.Y).Should().Be((box.X - 11, box.Y - 11));
         layer.Paint.Color.Should().Be(Light(M.Colors(Variant.Primary).Base.WithOpacity(0.08f)));
+        Array.IndexOf(hovered, layer).Should().BeGreaterThan(Array.IndexOf(hovered, Sized(hovered, 18, 18)),
+            "a state layer covers its mark");
         Fills(rest).Should().NotContain(c => c.Shape.Rect.Width == 40, "a layer at rest paints nothing");
+    }
+
+    [Fact]
+    public void ADisabledCheckbox_UnderAPointer_ShowsNoStateLayer()
+    {
+        var drawn = Draw(As(SimulatedState.Hovered, new Checkbox(true, () => { }) { Disabled = true }));
+
+        Fills(drawn).Should().NotContain(c => c.Shape.Rect.Width == 40);
+    }
+
+    [Theory]
+    [InlineData(false, 16)]
+    [InlineData(true, 24)]
+    public void ASwitchsStateLayer_IsAboutItsHandle(bool on, float side)
+    {
+        var drawn = Draw(As(SimulatedState.Hovered, new Switch(on, () => { })));
+
+        var handle = Sized(drawn, side, side).Shape.Rect;
+        var layer = Sized(drawn, 40, 40).Shape.Rect;
+        CenterX(layer).Should().BeApproximately(CenterX(handle), 0.5f);
+        CenterY(layer).Should().BeApproximately(CenterY(handle), 0.5f);
+    }
+
+    [Fact]
+    public void ARadio_RingsTheChosenOptionInPrimaryOverADotOf10_InRowsOf48()
+    {
+        var drawn = Draw(new RadioGroup(["Card", "Cash"], 0, _ => { }));
+
+        var rings = drawn.Where(c => c.Kind == DrawCommandKind.Border && Math.Abs(c.Shape.Rect.Width - 20) < 0.5f).ToArray();
+        rings.Should().HaveCount(2);
+        rings[0].Paint.Color.Should().Be(Primary);
+        rings[1].Paint.Color.Should().Be(Light(M.TextSecondary));
+        (rings[1].Shape.Rect.Y - rings[0].Shape.Rect.Y).Should().BeApproximately(48 + 4, 0.5f);
+        var dot = Fills(drawn).Single(c => Math.Abs(c.Shape.Rect.Width - 10) < 0.5f).Shape.Rect;
+        CenterX(dot).Should().BeApproximately(CenterX(rings[0].Shape.Rect), 0.5f);
+        CenterY(dot).Should().BeApproximately(CenterY(rings[0].Shape.Rect), 0.5f);
     }
 
     [Fact]

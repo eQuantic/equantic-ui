@@ -9,14 +9,14 @@ using Xunit;
 namespace eQuantic.UI.Web.Tests;
 
 /// <summary>
-/// Material 3's switch and checkbox as a browser draws them (#2998), each state through <see cref="Simulated"/>: the
+/// Material 3's selection controls as a browser draws them (#2998), each state through <see cref="Simulated"/>: the
 /// same numbers <c>MaterialSelectionControlsTests</c> reads from Photon's display list.
 /// </summary>
 public class MaterialSelectionControlsInTheBrowserTests
 {
     private static readonly IAppTheme M = MaterialTheme.Instance;
 
-    private sealed record Drawn(float X, float Y, float Width, float Height, string Fill);
+    private sealed record Drawn(float X, float Y, float Width, float Height, string Fill, string Outline);
 
     private static Drawn[] Draw(string chrome, VisualNode control)
     {
@@ -25,15 +25,38 @@ public class MaterialSelectionControlsInTheBrowserTests
         var sink = new StyleSink();
         var lowered = HtmlRenderer.RenderNode(WebRealizer.Lower(page, M, TypeScale.None, sink).Render());
         var html = "<!doctype html><meta charset=utf-8><style>" + ThemeStylesheet.Generate(M) + sink.Css
-            + "</style><style>*{transition:none!important}</style><body style=\"margin:0\">" + lowered
+            + "</style><style>*{transition:none!important}:root{color-scheme:light!important}</style><body style=\"margin:0\">" + lowered
             + "<pre id=out></pre><script>document.getElementById('out').textContent='RESULT'+JSON.stringify("
             + "[...document.body.querySelectorAll('*:not(pre):not(script)')].map(e=>{const r=e.getBoundingClientRect();"
-            + "return {X:r.x,Y:r.y,Width:r.width,Height:r.height,Fill:getComputedStyle(e).backgroundColor}}))+'END';</script>";
-        return JsonSerializer.Deserialize<Drawn[]>(HeadlessChrome.Reported(chrome, html))!;
+            + "return {X:r.x,Y:r.y,Width:r.width,Height:r.height,Fill:getComputedStyle(e).backgroundColor,"
+            + "Outline:parseFloat(getComputedStyle(e).borderTopWidth)>0?getComputedStyle(e).borderTopColor:''}}))+'END';</script>";
+        var reported = HeadlessChrome.Reported(chrome, html);
+        if (Environment.GetEnvironmentVariable("EQ_DUMP_2998") is { } dump)
+            File.AppendAllText(dump, reported + "\n" + lowered + "\n");
+        return JsonSerializer.Deserialize<Drawn[]>(reported)!;
     }
 
-    private static Drawn Sized(Drawn[] drawn, float width, float height) => drawn.First(d =>
-        Math.Abs(d.Width - width) < 0.5f && Math.Abs(d.Height - height) < 0.5f);
+    /// <summary>The element of a size that paints, else the first of it: a node's wrappers share its box.</summary>
+    private static Drawn Sized(Drawn[] drawn, float width, float height)
+    {
+        var sized = drawn.Where(d => Is(d, width, height)).ToArray();
+        return sized.FirstOrDefault(Paints) ?? sized.First();
+    }
+
+    private static bool Is(Drawn d, float width, float height) =>
+        Math.Abs(d.Width - width) < 0.5f && Math.Abs(d.Height - height) < 0.5f;
+
+    private static bool Paints(Drawn d) => d.Fill != "rgba(0, 0, 0, 0)" || d.Outline != "";
+
+    /// <summary>A colour as the browser computes it.</summary>
+    private static string Css(ColorToken token, float opacity = 1)
+    {
+        var colour = token.WithOpacity(opacity).Resolve(ThemeMode.Light, ContrastLevel.Standard);
+        return colour.A == 255
+            ? $"rgb({colour.R}, {colour.G}, {colour.B})"
+            : string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                $"rgba({colour.R}, {colour.G}, {colour.B}, {Math.Round(colour.A / 255.0, 3)})");
+    }
 
     private static VisualNode As(SimulatedState state, VisualNode control) =>
         state == SimulatedState.None ? control : new Simulated(state, control);
@@ -48,7 +71,10 @@ public class MaterialSelectionControlsInTheBrowserTests
         var chrome = HeadlessChrome.Path;
         Skip.If(chrome is null, "No Chrome on this host.");
 
-        var drawn = Draw(chrome!, As(state, new Switch(on, () => { })));
+        // In a row, as wide as its track: a stretching column widens the stack its handle is positioned in.
+        var row = new Row();
+        row.Add(As(state, new Switch(on, () => { })));
+        var drawn = Draw(chrome!, row);
 
         var track = Sized(drawn, 52, 32);
         var handle = Sized(drawn, side, side);
@@ -71,5 +97,61 @@ public class MaterialSelectionControlsInTheBrowserTests
         (layer.X, layer.Y).Should().Be((box.X - 11, box.Y - 11));
         layer.Fill.Should().NotBe("rgba(0, 0, 0, 0)");
         Sized(rest, 40, 40).Fill.Should().Be("rgba(0, 0, 0, 0)", "a layer at rest paints nothing");
+    }
+
+    [SkippableFact]
+    public void ACheckboxInError_IsFilledWithTheErrorColourOnlyWhileChecked()
+    {
+        var chrome = HeadlessChrome.Path;
+        Skip.If(chrome is null, "No Chrome on this host.");
+        var error = M.Colors(Variant.Destructive).Base;
+
+        var checkedBox = Sized(Draw(chrome!, new Checkbox(true, () => { }) { Error = true }), 18, 18);
+        var unchecked_ = Sized(Draw(chrome!, new Checkbox(false, () => { }) { Error = true }), 18, 18);
+
+        checkedBox.Fill.Should().Be(Css(error));
+        unchecked_.Fill.Should().Be("rgba(0, 0, 0, 0)");
+        unchecked_.Outline.Should().Be(Css(error));
+    }
+
+    [SkippableFact]
+    public void ADisabledCheckbox_UnderAPointer_ShowsNoStateLayer()
+    {
+        var chrome = HeadlessChrome.Path;
+        Skip.If(chrome is null, "No Chrome on this host.");
+
+        var drawn = Draw(chrome!, As(SimulatedState.Hovered, new Checkbox(true, () => { }) { Disabled = true }));
+
+        drawn.Where(d => Is(d, 40, 40)).Should().OnlyContain(d => d.Fill == "rgba(0, 0, 0, 0)");
+    }
+
+    [SkippableFact]
+    public void ARadio_RingsTheChosenOptionInPrimaryOverADotOf10_InRowsOf48()
+    {
+        var chrome = HeadlessChrome.Path;
+        Skip.If(chrome is null, "No Chrome on this host.");
+
+        var drawn = Draw(chrome!, new RadioGroup(["Card", "Cash"], 0, _ => { }));
+
+        var rings = drawn.Where(d => Is(d, 20, 20) && Paints(d)).ToArray();
+        rings.Select(ring => ring.Outline).Should().Equal(Css(M.Colors(Variant.Primary).Base), Css(M.TextSecondary));
+        (rings[1].Y - rings[0].Y).Should().BeApproximately(48 + 4, 0.5f);
+        var dot = drawn.Single(d => Is(d, 10, 10));
+        (dot.X - rings[0].X, dot.Y - rings[0].Y).Should().Be((5f, 5f));
+    }
+
+    [SkippableFact]
+    public void ADisabledSlider_DimsEachPart_AndNotTheGroup()
+    {
+        var chrome = HeadlessChrome.Path;
+        Skip.If(chrome is null, "No Chrome on this host.");
+
+        var drawn = Draw(chrome!, new Slider(0.5f, _ => { }) { Disabled = true });
+
+        Sized(drawn, 4, 44).Fill.Should().Be(Css(M.TextPrimary, 0.38f));
+        var stop = Sized(drawn, 4, 4);
+        var tracks = drawn.Where(d => Math.Abs(d.Height - 16) < 0.5f && d.Fill != "rgba(0, 0, 0, 0)").OrderBy(d => d.X).ToArray();
+        tracks.Should().HaveCount(2);
+        (tracks[1].X + tracks[1].Width - (stop.X + stop.Width)).Should().BeApproximately(4, 0.5f);
     }
 }
