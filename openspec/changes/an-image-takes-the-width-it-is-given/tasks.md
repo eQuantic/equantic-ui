@@ -8,15 +8,17 @@ the check that proves it against the real thing.
 
 ## 1. What the design did not measure, measured before anything is written
 
-- [ ] 1.1 In WebKit (Safari on a Mac, or Playwright's WebKit): the cases of design.md's "Measured" table,
+- [x] 1.1 In WebKit (Safari on a Mac, or Playwright's WebKit): the cases of design.md's "Measured" table,
       and above all `height: fit-content` and `width: fit-content` on an `<img>` with an `aspect-ratio` in a
       stretching row and column, and `contain: size` on an `<img>` whose two sizes are `100%`. Record the
       numbers in design.md. If one fails there, take the fallback design.md's Risks names (the line's
       lowering writes `align-self: flex-start` on an item whose cross size its aspect decides) and say so
-      in the pull request
-- [ ] 1.2 That `object-fit: cover` and `contain` still fit the picture under `contain: size`: a 1200 by 900
+      in the pull request. Measured with Playwright's WebKit 26.0 on a Linux runner: the `fit-content` and
+      `contain: size` cases, which hold as in Chromium and Firefox, so no fallback; the other rows of the table
+      were not run there
+- [x] 1.2 That `object-fit: cover` and `contain` still fit the picture under `contain: size`: a 1200 by 900
       picture with a marked centre and corners in a 600 by 400 box, read back by pixel in Chromium, Firefox
-      and WebKit (Chromium and Firefox measured; WebKit has no driver on this Mac)
+      and WebKit (measured in all three: design.md)
 - [x] 1.3 The same cases with `min-height: 0` beside `height: 100%` and an `aspect-ratio` in a column that
       takes its height from its content (design.md measured it in a block: 600 by 750)
 - [x] 1.4 On Photon, read then driven: whether `CoreGraphicsImageLoader` and `WicImageLoader` apply a
@@ -105,11 +107,12 @@ the check that proves it against the real thing.
       `source` of `Image`'s constructor or of a factory that mirrors it, a size left out (or
       `SizeValue.Hug`), and no `aspectRatio` (or a constant 0). Read from the bound call, so named arguments
       and a constant declared elsewhere are seen
-- [ ] 7.2 Its row in `docs/DIAGNOSTICS.md` (the family becomes EQ3101 to EQ3109) and in the wiki's
+- [x] 7.2 Its row in `docs/DIAGNOSTICS.md` (the family becomes EQ3101 to EQ3109) and in the wiki's
       Diagnostics page, in the five languages
 - [ ] 7.3 Verify: the analyzers' suite holds the four scenarios of the `build-analyzers` delta, both SDKs;
       `DiagnosticsDocumentedTests`; a sample that writes `Image("/x.png", SizeValue.Fill)` fails its build
-      with EQ3109 naming the line, and the editor underlines it
+      with EQ3109 naming the line, and the editor underlines it. The analyzers' suites and
+      `DiagnosticsDocumentedTests` pass; a sample's failing build and the editor were not driven
 
 ## 8. The catalog: the build reads each picture's header
 
@@ -117,16 +120,16 @@ the check that proves it against the real thing.
       one question ("what size does this file state, as displayed?"): PNG, GIF, JPEG with its EXIF
       orientation, WebP (`VP8`, `VP8L`, `VP8X`), AVIF (`pitm`, `ipma`, `ispe`, `irot`; a `clap` is not
       read) and SVG (absolute `width` and `height`, else the `viewBox`); 16 MB at most per header
-- [ ] 8.2 `ImageCatalog`, written with `CodeWriter` as `VectorCatalog` is, and the member-name rule
+- [x] 8.2 `ImageCatalog`, written with `CodeWriter` as `VectorCatalog` is, and the member-name rule
       extracted so that both catalogs call one (`NoRepeatedCodeTests`), a first folder that says the catalog's own
       name left out, with the requirement of `openspec/specs/vector-catalog` restated in a delta of this change; the `images` command; EQ4016, a
       warning in MSBuild's canonical form, for a file with no size it can read, with its row in
       `docs/DIAGNOSTICS.md` and the wiki
-- [x] 8.3 `Sdk.targets`: `EqImagesFile`, `EqImagesNamespace`, `_EqImageInputs` and `EqImages`, beside and
+- [x] 8.3 `Sdk.targets`: `EqImagesNamespace`, `_EqImageInputs` and `EqImages`, beside and
       shaped as `_EqVectorInputs` and `EqVectors` (the set's record, `Inputs`/`Outputs`, the `Compile` and
       `FileWrites` items added when the target is skipped too, `EqRequireIconTool`). The web root's
       `_equantic/` is left out. `developer-surface.baseline.txt` regenerates
-      (`EQ_UPDATE_DEVELOPER_SURFACE=1`), its two new lines read
+      (`EQ_UPDATE_DEVELOPER_SURFACE=1`), its new line read
 - [x] 8.4 Fixtures per format under the tool's tests, each with the size the browsers report for it: a
       test in `tests/e2e` (or a script the suite runs) loads every fixture in Chromium and Firefox and
       compares `naturalWidth` and `naturalHeight` with the reader's answer, so the list of fixtures and the
@@ -147,8 +150,9 @@ the check that proves it against the real thing.
 - [ ] 9.2 The wiki, on a branch named as the pull request's: the Image page gains "Sized by layout" under
       the next release's version mark, in the five languages, the older sections left as they are; Upgrading
       gains its entry (reading `image.Width.Value` and `image.Source.Location`; an image is a block and a
-      fixed one is rigid); Diagnostics gains EQ3109 and EQ4016
-- [ ] 9.3 One ledger entry under `docs/ledger/`, citing #682; the served runtime's delta under
+      fixed one is rigid); Diagnostics gains EQ3109 and EQ4016. Written; still to correct: the Image page
+      says `EqImagesFile` moves the catalog, in five languages, and no such property is the app's
+- [x] 9.3 One ledger entry under `docs/ledger/`, citing #682; the served runtime's delta under
       `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/`, with what it bought
 - [x] 9.4 `docs/PRIOR-ART.md` gains an "Images" area with the files design.md read, and
       `docs/FLUTTER-PARITY.md` rows for `Image` (DIFFERENT: the box is known before the decode),

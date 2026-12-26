@@ -435,8 +435,8 @@ out size and could ask the loader for it, which is Open 4.
 `Image.Height.get -> SizeValue`, `Image.Source.get -> ImageSource!`, `Image.DarkSource.get -> ImageSource?`
 (each removed in its old type), `Image.AspectRatio`, `Image.Aspect`, `Image.HeightAt(float)`,
 `Image.WidthAt(float)`, and `ImageSource` whole. `eQuantic.UI.Components`: `UI.Image`'s signature, and
-`Avatar`'s constructor and `ImageSource` property. The developer surface gains `EqImagesFile` and
-`EqImagesNamespace`. `SizeKind` gains no member, so `EnumValueAbiTests` is untouched.
+`Avatar`'s constructor and `ImageSource` property. The developer surface gains `EqImagesNamespace`, which an
+app writes where its own `Images` collides; where the class is written is the SDK's own. `SizeKind` gains no member, so `EnumValueAbiTests` is untouched.
 
 **Migration: none.** `Image("/a.png", 320, 200, ImageFit.Contain, "label")` compiles and draws the same
 box. An app that READS `image.Width` as a `float` reads `image.Width.Value`, and one that reads
@@ -538,16 +538,34 @@ and released, Chromium 145.0.7632.6 and Firefox 146.0.1 (the 1200 by 900 file, d
 inside a hugging column; a hugging column inside a row): 0 and then the room's width, in both engines, while Photon
 gives the source's width. Not settled by this change (see Open 8).
 
-**Not measured:** WebKit (not installed here), so Safari's handling of `fit-content` and `contain: size`
-on an `<img>`, and of `cover` under `contain: size`, is unverified and is tasks 1.1 and 1.2's last leg;
-`WicImageLoader`, driven; an email client.
+**In WebKit** (2026-12-26, on a Linux runner: Playwright 1.58.1, WebKit 26.0, beside Chromium 145.0.7632.6 and
+Firefox 146.0.1; the same 1200 by 900 picture held and released):
+
+| Case | WebKit 26.0 |
+|---|---|
+| stretching row beside a 900 tall sibling, `width: 100%` and 4/5; with `height: fit-content` | 400×900; 400×499.98 |
+| stretching column, `height: 300` and 4/5; with `width: fit-content` | 600×300; 240×300 |
+| both `100%`, 4/5, `min-width: 0; min-height: 0` in a column of content height: alone, without the `min-height`, with a sibling after, in a hugging column inside a column | 600×750 → 600×750, the column with the sibling 800 |
+| the same in a column 400 tall | 600×400 → 600×400 |
+| both `100%`, no aspect, `contain: size`: a column of content height; a column 400 tall | 600×0 → 600×0; 600×400 → 600×400 |
+| `height: 100%; width: fit-content; min-height: 0` and 4/5 in a column of content height | 0×0 → 720×900 |
+| the same with `contain: size; contain-intrinsic-size: 1200px 1500px`; in a column 400 tall | 1200×1500 → 1200×1500; 320×400 |
+| `height: 100%; width: fit-content; min-height: 0` and 4/5 in a column 400 tall | 320×400 |
+| the marked picture in 600×400, `object-fit: cover` and `contain`, with and without `contain: size` | the same screenshot, byte for byte |
+
+So `fit-content` on the derived axis and `contain: size` behave in WebKit as in the two others, and no fallback is
+needed. The one difference is the case `contain: size` is written for: left to the picture, a filling height takes
+1200×1500 in Chromium and Firefox once the file arrives and 720×900 in WebKit, and with the two declarations it
+holds in all three. The other rows of the tables above (the grid, the scrollers, the overflowing rows, the zoom's
+frame) were measured in Chromium and Firefox alone, the two projects `tests/e2e` runs.
+
+**Not measured:** `WicImageLoader`, driven; an email client.
 
 ## Risks / Trade-offs
 
-- **`fit-content` and `contain: size` on a replaced element in WebKit are unmeasured** → task 1.1 measures
-  them on a Mac's Safari before any lowering is written; if either fails there, the fallback is the
-  parent-aware one (the line's lowering writes `align-self: flex-start` on an item whose cross size its
-  aspect decides, when the line stretches), which costs the realizer a look at the parent.
+- **`fit-content` and `contain: size` on a replaced element might differ in WebKit** → measured (task 1.1, above):
+  they behave as in Chromium and Firefox, so the parent-aware fallback (the line's lowering writing
+  `align-self: flex-start` on an item whose cross size its aspect decides) is not written.
 - **Every image's markup gains two classes**, so the parity fixture and the pins regenerate → the diff is
   read: two declarations per image and nothing else.
 - **A page that relied on the 4 px under an image moves by 4 px** → it becomes what Photon draws; the
