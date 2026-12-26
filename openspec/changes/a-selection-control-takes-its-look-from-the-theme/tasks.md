@@ -27,14 +27,14 @@
 - [x] 3.4 `Slider.Build`: its five parts, `HandleGap`, the group's disabled opacity from `Container.Disabled`, then
       the theme.
 - [x] 3.5 `PhotonTheme` answers the default; `MaterialTheme` states the four from the token files.
-- [ ] 3.6 Proof: the matrix's four files byte for byte; the switch's handle on both targets under `MaterialTheme`
+- [x] 3.6 Proof: the matrix's four files byte for byte; the switch's handle on both targets under `MaterialTheme`
       (16, 24, 28, 28 about one centre per side); a checked box in error filled with the error role; 1.2's test on the
       real controls; goldens on both targets with an assertion beside each; a browser test hovering a Material
       checkbox; what a control says unchanged.
 
 ## 4. The census and the documents
 
-- [ ] 4.1 `CatalogLookTests`: the family's lines for the four regenerated and each remaining one given its `kept:`
+- [x] 4.1 `CatalogLookTests`: the family's lines for the four regenerated and each remaining one given its `kept:`
       reason; a source test per component.
 - [x] 4.2 The ledger entry under `docs/ledger/`, citing #2998.
-- [ ] 4.3 `./scripts/check-openspec.sh`.
+- [x] 4.3 `./scripts/check-openspec.sh`.
