@@ -21,11 +21,13 @@ import { lowerVisualNode } from './lowering';
 import { setPhotonTheme } from './photon-context';
 import { materializeTheme } from './theme-bridge';
 import photonData from './theme-bridge.photon.json';
+import { TypeScale } from './value-types';
 
 const theme = materializeTheme(photonData as never);
 const context = {
   theme,
   textPrimary: theme.textPrimary,
+  typeScale: TypeScale.none,
   density: 'comfortable',
   measureText: (text: string) => text.length * 7,
   monoAdvance: () => 7,
