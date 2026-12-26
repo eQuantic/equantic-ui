@@ -96,7 +96,7 @@ public sealed class ImageCatalogTests : IDisposable
         Put("brand/mark.svg", "viewbox-348.82x432.svg");
         Put("desk/2024 photo#1.gif", "gif-33x19.gif");
         Put("_equantic/icons/icon-192.png", "png-31x17.png");
-        File.WriteAllText(Path.Combine(_root, "images", "notes.txt"), "not a picture");
+        File.WriteAllText(Path.Combine(_root, "Images", "notes.txt"), "not a picture");
 
         var (count, catalog) = Write();
 
@@ -123,7 +123,7 @@ public sealed class ImageCatalogTests : IDisposable
     }
 
     [Fact]
-    public void APictureThatStatesNoSize_GetsNoMember_AndIsSaidWithEq4014()
+    public void APictureThatStatesNoSize_GetsNoMember_AndIsSaidWithEq4016()
     {
         Put("images/hero.png", "png-31x17.png");
         File.WriteAllText(Path.Combine(_root, "images", "broken.png"), "text under a picture's name");
