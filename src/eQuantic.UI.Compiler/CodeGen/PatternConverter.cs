@@ -740,8 +740,8 @@ public static class PatternConverter
 
     /// <summary>
     /// A property pattern names a MEMBER, and reads it as a member access of it reads it, because it IS
-    /// one: the read is written as the member access <c>$pattern.Member</c>, on a placeholder that stands
-    /// for the value read from, and handed to the converter, which translates it as it translates any
+    /// one: the read is written as a member access on a placeholder that stands for the value read from
+    /// (<see cref="Placeholders"/>), and handed to the converter, which translates it as it translates any
     /// other. The placeholder is that value already translated, of the type the model gives it, a
     /// nullable's value's (a pattern tests it is there first), and the access stands for the in-tree node
     /// that reads the member, so the model answers for it with the member's symbol.
@@ -763,10 +763,8 @@ public static class PatternConverter
         ConversionContext context)
     {
         var access = SyntaxFactory.MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
-            SyntaxFactory.IdentifierName("$pattern"), name.WithoutTrivia());
-        var placeholder = access.Expression;
-        context.SetCached(placeholder, JsExpr.Opaque(at));
-        context.SemanticHelper.MapType(placeholder, receiver.UnwrapNullable());
+            context.Placeholders.For(JsExpr.Opaque(at)), name.WithoutTrivia());
+        context.SemanticHelper.MapType(access.Expression, receiver.UnwrapNullable());
         context.SemanticHelper.MapSynthetic(access, read);
         context.SemanticHelper.MapSynthetic(access.Name, name);
         var member = context.SemanticHelper.GetSymbol(name);
