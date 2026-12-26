@@ -11,7 +11,8 @@ public class CSharpReadingWorkTests
     {
         var project = new CSharpProject();
         project.Add("Circle.cs", "public class Circle { }");
-        var file = project.File("Program.cs");
+        // Added, and not opened by its name: a project's first file opened asks a list by itself, of the text it has by then.
+        var file = project.Add("Program.cs", "");
         var document = CodeDocument.FromText("class P\n{\n    void M()\n    {\n    }\n}");
 
         (await file.SymbolsAsync(document, default)).Should().ContainSingle();
