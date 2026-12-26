@@ -13,7 +13,8 @@ namespace eQuantic.UI.Components;
 /// A column whose <see cref="Track"/> is a width (<see cref="GridTrack.Fixed"/>) is one a person can resize
 /// when the table reports it (<see cref="DataTable.OnColumnResized"/>), between <see cref="MinWidth"/> and
 /// <see cref="MaxWidth"/>, in dp (#1538). One whose width the layout decides has no width to start a drag
-/// from, and takes what the others leave.
+/// from, and takes what the others leave, its <see cref="MinWidth"/> at least: a table with less room than
+/// that scrolls sideways (#2722).
 /// </para>
 /// </summary>
 public sealed record DataColumn(
@@ -62,6 +63,11 @@ public enum SortDirection : byte
 /// re-rendered the table would make a 200-row grid stutter under the pointer. Pending rows are
 /// skeletons in the real column tracks, so nothing shifts when the data lands. The table's own state is
 /// where a carried column would land, which it draws.
+/// </para>
+/// <para>
+/// A table wider than its room scrolls sideways, its headings and its rows together (#2722). It is never
+/// narrower than its columns of known width and the <see cref="DataColumn.MinWidth"/> of the others, and with
+/// that much room it fills it and scrolls nothing.
 /// </para>
 /// </summary>
 public sealed class DataTable : StatefulComponent
@@ -178,23 +184,53 @@ public sealed class DataTable : StatefulComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
+        var slot = Slot(theme);
         var order = DrawnOrder();
-        var tracks = Tracks(Slot(theme), order);
+        var tracks = Tracks(slot, order);
+
+        var rows = new Column(gap: 0) { Width = SizeValue.Fill };
+        rows.Add(Header(theme, tracks, order));
+        for (var i = 0; i < _config.Rows.Count; i++) rows.Add(Body(theme, tracks, order, _config.Rows[i], i));
+        for (var i = 0; i < _config.PendingRows; i++) rows.Add(Pending(theme, tracks, order, i));
 
         var table = new Column(gap: 0) { Width = SizeValue.Fill };
-        table.Add(Header(theme, tracks, order));
-
-        if (_config.Rows.Count == 0 && _config.PendingRows == 0 && _config.Empty is { } empty)
-        {
-            table.Add(empty);
-            return table;
-        }
-
-        for (var i = 0; i < _config.Rows.Count; i++) table.Add(Body(theme, tracks, order, _config.Rows[i], i));
-        for (var i = 0; i < _config.PendingRows; i++) table.Add(Pending(theme, tracks, order, i));
-
+        table.Add(Scrolled(rows, LeastWidth(slot, order)));
+        // Under the view and not in it: it belongs to no column, and centred in a table wider than its room a part
+        // of it would be out of sight.
+        if (_config.Rows.Count == 0 && _config.PendingRows == 0 && _config.Empty is { } empty) table.Add(empty);
         return table;
     }
+
+    /// <summary>
+    /// The headings and the rows in one view that scrolls sideways, so a heading cannot leave its column: as wide as
+    /// the room, and never narrower than <paramref name="least"/>. The view stands in a box that hugs it, because a
+    /// view that states no height is as tall as its parent on the web, and a table is as tall as its rows.
+    /// </summary>
+    private static VisualNode Scrolled(VisualNode rows, float least) => new Box(
+        new BoxStyle { Width = SizeValue.Fill },
+        new ScrollView(new Box(new BoxStyle { Width = SizeValue.Fill, MinWidth = least }, rows), ScrollAxis.Horizontal)
+        {
+            Width = SizeValue.Fill,
+            FillViewport = true,
+        });
+
+    /// <summary>The narrowest the table is drawn: its border on both sides, the selection column, each column of known
+    /// width, and the least width of each other one.</summary>
+    private float LeastWidth(TableTheme? slot, List<int> order)
+    {
+        var least = 2 * (slot?.BorderWidth ?? 1);
+        if (Selectable) least += slot?.SelectionColumnWidth ?? 44;
+        foreach (var index in order)
+        {
+            var column = _config.Columns[index];
+            least += column.Track.Kind == SizeKind.Fixed ? column.Track.Value : Least(column);
+        }
+        return least;
+    }
+
+    /// <summary>The least width of a column whose width the layout decides: its own, or its track's when that asks for
+    /// more.</summary>
+    private static float Least(DataColumn column) => Math.Max(column.Track.Min, column.MinWidth);
 
     /// <summary>The columns in the order they are drawn, as positions into <see cref="Columns"/>: the
     /// app's <see cref="ColumnOrder"/> read leniently, then every column it left out.</summary>
@@ -223,9 +259,15 @@ public sealed class DataTable : StatefulComponent
         var tracks = new GridTrack[order.Count + (Selectable ? 1 : 0)];
         var offset = 0;
         if (Selectable) tracks[offset++] = GridTrack.Fixed(slot?.SelectionColumnWidth ?? 44);
-        for (var i = 0; i < order.Count; i++) tracks[offset + i] = _config.Columns[order[i]].Track;
+        for (var i = 0; i < order.Count; i++) tracks[offset + i] = Track(_config.Columns[order[i]]);
         return tracks;
     }
+
+    /// <summary>A column's track in the table's grids: its own, and a flexible one never narrower than the column's
+    /// least width.</summary>
+    private static GridTrack Track(DataColumn column) => column.Track.Kind == SizeKind.Fill && !column.Track.Repeats
+        ? GridTrack.Flex(column.Track.Value, Least(column))
+        : column.Track;
 
     // ---- Header ----------------------------------------------------------------------------
 
@@ -238,12 +280,10 @@ public sealed class DataTable : StatefulComponent
         {
             var anySelected = _config.Selection!.Count > 0;
             // Some-but-not-all is INDETERMINATE — a full tick would claim more than is true.
-            grid.Add(Cell(new Box(new BoxStyle(), new Checkbox(anySelected, _config.OnToggleAll)
-            {
-                Indeterminate = anySelected && _config.Selection.Count < _config.Rows.Count,
+            grid.Add(Cell(new Box(new BoxStyle(), new Checkbox(anySelected, _config.OnToggleAll,
+                indeterminate: anySelected && _config.Selection.Count < _config.Rows.Count,
                 // Named for what it does: no words are drawn beside it (#2432).
-                Label = SdkStrings.SelectAllRows,
-            }), TextAlignment.Center, slot, cut: false));
+                label: SdkStrings.SelectAllRows)), TextAlignment.Center, slot, cut: false));
         }
 
         var others = _carried >= 0 ? Without(order, _carried) : order;
@@ -325,10 +365,8 @@ public sealed class DataTable : StatefulComponent
 
         var onSort = _config.OnSort;
         VisualNode heading = column.Sortable && onSort is not null
-            ? new Pressable(Cell(label, column.Align, slot), () => onSort(index))
-            {
-                Label = SdkStrings.SortByColumn(column.Header),
-            }
+            ? new Pressable(Cell(label, column.Align, slot), () => onSort(index),
+                label: SdkStrings.SortByColumn(column.Header))
             : Cell(label, column.Align, slot);
         // Named by its column in the keyboard's steps, not by the press it may hold ("Sort by Amount").
         return Reorders ? new SortableItem(heading, ColumnId(index)) { Name = column.Header } : heading;
@@ -480,12 +518,10 @@ public sealed class DataTable : StatefulComponent
         {
             var toggle = _config.OnToggleRow;
             grid.Add(Cell(new Box(new BoxStyle(),
-                new Checkbox(selected, () => toggle?.Invoke(row))
-                {
-                    Disabled = toggle is null,
+                new Checkbox(selected, () => toggle?.Invoke(row),
+                    disabled: toggle is null,
                     // Named by the row it selects, its place among the rows: no words are drawn beside it (#2432).
-                    Label = SdkStrings.SelectRow(rowIndex + 1),
-                }), TextAlignment.Center, slot, cut: false));
+                    label: SdkStrings.SelectRow(rowIndex + 1))), TextAlignment.Center, slot, cut: false));
         }
 
         // Each cell under its column, read through the drawn order: a row's cells are in declared order. A

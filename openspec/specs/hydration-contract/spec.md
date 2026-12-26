@@ -11,7 +11,13 @@ build refuses because it cannot cross.
 
 Every value a component carries to the browser SHALL cross under the name its browser-side code reads
 it by, whether the C# declares it as a field, an auto-property or a captured primary-constructor
-parameter, for a server render and a client navigation alike.
+parameter, for a server render and a client navigation alike. So SHALL each member of a value it carries, at any depth, in a
+page's state, in what a Server Action answers and in a topic's payload: the name is the twin's, whatever capitals the C# name
+starts with, and whatever name `[JsonPropertyName]` gives the member in JSON of the app's own, which SHALL keep it. A member
+and the one it overrides or hides SHALL cross as one, the value's own, or not at all where `[JsonIgnore]` keeps the value's own
+off the wire, and two only a case apart SHALL cross as two, in an action's argument too, which is otherwise read in whatever
+case a client writes a name. What `[JsonExtensionData]` marks SHALL
+cross under its member's name like any other dictionary.
 
 #### Scenario: An auto-property a prefetch fills
 
@@ -31,6 +37,36 @@ parameter, for a server render and a client navigation alike.
 - **WHEN** the browser navigates, without a reload, to the page with the auto-property above
 - **THEN** the state the router receives carries `42` under the name the page reads, and the page draws
   `42`
+
+#### Scenario: A member that starts with two capitals
+
+- **WHEN** a page's prefetch, or a Server Action, answers `record Product(long ID, string SKU, decimal URLPrice)`
+- **THEN** the browser's `ID`, `SKU` and `URLPrice` answer what the server's did, the `long` past 2^53 and the `decimal` exact
+
+#### Scenario: A member named for the app's own JSON
+
+- **WHEN** a class that crosses has `[JsonPropertyName("sku_code")] public string Sku { get; set; }`
+- **THEN** `Sku` answers in the browser what it does on the server, and the app's own `JsonSerializer.Serialize` writes `sku_code`
+
+#### Scenario: A computed member named for the app's own JSON
+
+- **WHEN** a Server Action answers a record with `[JsonPropertyName("sum")] public int Total => Qty * Price`
+- **THEN** its response holds neither `sum` nor `total`, and the page's `Total` answers what the server's does
+
+#### Scenario: An override of a member named for the app's own JSON
+
+- **WHEN** a base has `[JsonPropertyName("display_name")] public virtual string Name`, and the value that crosses overrides it
+- **THEN** the value crosses with one `name`, and the browser's `Name` answers what the override did on the server
+
+#### Scenario: An argument with two members only a case apart
+
+- **WHEN** an action takes a class with `long ID` and `int Id`, and the browser calls it with `{"iD":"5","id":6}`
+- **THEN** the action's `ID` is 5 and its `Id` is 6, where the call was refused
+
+#### Scenario: Extension data with an entry named as another member
+
+- **WHEN** a record with a `Qty` of 2 and a `[JsonExtensionData]` dictionary that holds `qty` and `x` is in a page's state
+- **THEN** the browser's `Qty` is 2, and its dictionary holds both entries
 
 ### Requirement: A server service crosses only as what the browser reads of it
 
@@ -128,8 +164,9 @@ server in `PrefetchAsync` or a `[ServerOnly]` member and keeping the result in a
 
 ### Requirement: The payload carries only what the build described
 
-The server SHALL write a component's state only as the build described it. A component whose type the
-build did not describe SHALL carry no state, and a value the server's container hands out as a service,
+The server SHALL write a component's state only as the build described it, in the assembly's hydration manifest
+and in the file eqc writes beside the bundle ("What a base of another project loads crosses"). A component whose
+type neither describes SHALL carry no state, and a value the server's container hands out as a service,
 registered as its own type or as an interface or a base type it derives from outside `System`, SHALL never
 be written whole, whatever the description says.
 
@@ -203,7 +240,8 @@ SHALL be left out.
 The hydration manifest SHALL read only the declarations the app's compilation holds, so that a
 referenced project yields the same manifest and the same diagnostics whether it arrives as metadata,
 as a command-line build hands it over, or as another compilation, as the workspace of `dotnet watch`
-or of an IDE hands it over.
+or of an IDE hands it over. What such a project declares is eqc's to describe ("What a base of another
+project loads crosses").
 
 #### Scenario: A page on another project's base
 
@@ -295,7 +333,9 @@ element the server wrote and SHALL make it carry the client's attributes: an att
 tree names SHALL have the client's value, and one the client's tree does not name SHALL be removed,
 except a framework marker (`data-eq-*`), which SHALL stay, and except a field's `value` or
 `checked` the person already changed before the runtime loaded, which SHALL stay as the person left
-it. A text node SHALL carry the client's text. The first render after hydration SHALL then find nothing the DOM does not already say.
+it. A text node SHALL carry the client's text, and one the server wrote in an element the client draws with no words SHALL leave the
+document, but for one in a custom element, which its script wrote, and one in an editable element, which a person typed. Words an element built in C# says itself (`HtmlNode.TextContent`) are words the client draws, before the element's children,
+as the server writes them. The first render after hydration SHALL then find nothing the DOM does not already say.
 
 #### Scenario: A button the server drew disabled for a capability it does not have
 
@@ -313,6 +353,22 @@ it. A text node SHALL carry the client's text. The first render after hydration 
 
 - **WHEN** a text node the server wrote holds other text than the client's tree
 - **THEN** after hydration it holds the client's
+
+#### Scenario: A line the client draws with no words yet
+
+- **WHEN** the server wrote "Last saved 10:42" in a line the client draws empty, and the client then writes "Saved" in it
+- **THEN** the line reads "Saved", and is empty when the client empties it
+
+#### Scenario: What a person typed before the runtime loaded
+
+- **WHEN** an app draws an editable `div` with no words, and a person types "Dear Ana" in it before the runtime loads
+- **THEN** it still reads "Dear Ana" after hydration, and after the next render
+
+#### Scenario: An element of the escape hatch that says its words itself
+
+- **WHEN** a page's `Render` returns a heading whose `TextContent` is "About us" and no children
+- **THEN** the heading reads "About us" after hydration and when the browser draws the page by itself, and the page's next words
+  replace it
 
 #### Scenario: A framework marker the client does not repeat
 
@@ -429,6 +485,22 @@ before its next painted frame. The SDK SHALL set no cookie for it.
 - **WHEN** the same page is hydrated in a browser that reports no preference
 - **THEN** the page renders once, and no cookie was set
 
+### Requirement: A rectangular array crosses with its lengths
+
+A component's value of a rectangular array type SHALL cross as the length of each dimension beside its elements, in the
+order .NET enumerates them, and SHALL reach the browser's code as the class that holds one, each element hydrated by its
+own type. An array with no element SHALL keep the length of every dimension.
+
+#### Scenario: A grid a prefetch loaded
+
+- **WHEN** a page's `PrefetchAsync` sets a rectangular field, and its `Build` reads an element, `Length` and `GetLength`
+- **THEN** the browser's first build writes what the server wrote, where the document carried nothing of the field
+
+#### Scenario: An array with no row
+
+- **WHEN** a `new int[0, 3]` crosses
+- **THEN** its `GetLength(1)` is 3 in the browser
+
 ### Requirement: A served page hydrates in the mode the server answered, then settles
 
 Hydration SHALL build with the mode the server built the page with: the one the page's `color-scheme` states, or light
@@ -455,6 +527,19 @@ and arguments, where the page carries one, and otherwise SHALL keep what its ele
 its instance in its place, and so what it loaded. A member its parent hands another value than it did when the data
 landed SHALL hold the parent's value.
 
+A member its parent hands an object SHALL stay that very object where what was loaded says what the object said when it
+was handed, so that what the page or the component does to it the other sees, as in .NET. Where what was loaded says
+something else, leaves out a member the object holds, or cannot be told from one that does, the member SHALL hold what
+was loaded until its parent hands it another value. An object of a class of the app's that the server's code worked on and
+gave no other in place of SHALL be given what was loaded itself, so the page shows it too, and only once the member is to
+hold it: asking what it says SHALL change nothing in it. The object SHALL be read by the members the page carries of it,
+against the page's own text, and against what the browser rebuilds from it by its C# type: a float, a record with a
+member no page carries, and one kept behind its base's type, are the parent's too. An object SHALL be the argument it
+was, whatever the page and the component have done to it since, for an element that stays, for one a navigation reaches
+and for a component that left and comes back, though it says what another component was loaded with, or what the one
+before it in its place was handed. What lands SHALL be the instance's own: a list, a dictionary, a set, a record and one
+inside another. What an instance does to it SHALL change neither what the page carries nor what another instance takes.
+
 The build SHALL say which members a parent hands a component: a captured parameter, a member other code can set, and one
 construction makes from an argument, but for a delegate and a dependency a constructor takes. Construction is an
 initializer, a constructor of the component or of its bases, and a setter other code can reach, followed through the
@@ -470,9 +555,15 @@ A client navigation that keeps an element SHALL hand it the new payload's entry 
 the page had moved it, or else the one loaded for what it was handed when its data landed, beside which an argument its
 parent changed since SHALL stay. An element the payload has neither for SHALL keep its own. An entry SHALL go to no
 other component while it still answers for the one its name was last loaded for, since it carries neither a key nor an
-argument that never crosses, and a component of the page SHALL take the entry of the place the server drew it at. A
-member the server's code writes carries what was loaded, so it SHALL NOT refuse an entry by itself: among the entries that
-may answer, the one that says the most arguments as they were handed, or as the server last wrote them, SHALL be taken.
+argument that never crosses, and a component of the page SHALL take the entry of the place the server drew it at. The
+name an element's own data came by SHALL be asked first, for an object as it said when the data landed and as it says
+now. A member the server's code writes carries what was loaded, so it SHALL NOT refuse an entry by itself: among the
+entries that may answer, the one that says the most arguments as they were handed, or as the server last wrote them,
+SHALL be taken.
+
+A component that comes to the page with a navigation SHALL take what the server loaded for it then, whatever the page had
+done to its objects before, but for an object the payload says as it said when its data last landed, which SHALL stay the
+page's.
 
 #### Scenario: A keyed list reorders
 
@@ -593,3 +684,618 @@ may answer, the one that says the most arguments as they were handed, or as the 
 - **WHEN** the same component is stateless and carries no `Key`
 - **THEN** it shows the next item beside what was loaded for the last one, as an argument the page changed does, until
   the navigation brings its own
+
+#### Scenario: A component adds to the list its page handed it
+
+- **WHEN** a component that loads on the server takes its page's list as an argument, its prefetch leaves the list
+  alone, and a press in the component adds to it
+- **THEN** the page and the component both show what was added, where the page showed the list as it had been
+
+#### Scenario: The prefetch adds to the list its page handed it
+
+- **WHEN** a component's prefetch writes `symbols.Add("beta")` over the list it was handed
+- **THEN** the component shows `beta` on every build, and the page's own list stays as the page made it
+
+#### Scenario: A known limit, a component with state that takes its page's configuration
+
+- **WHEN** a component with state overrides `AdoptConfig` to take the list of the next instance, its prefetch wrote
+  `symbols.Add("beta")` over the first one, and its page builds again
+- **THEN** it shows the page's own list, which the browser never ran a prefetch over
+
+#### Scenario: A component that packed into its page's list comes back
+
+- **WHEN** a component that loaded `Lisbon` adds to the list its page handed it, and the page removes the component and
+  draws it again with the same list
+- **THEN** it shows `Lisbon` beside the list as it is now
+
+#### Scenario: The prefetch works on a basket its page handed it
+
+- **WHEN** a component's prefetch calls `basket.Add("found")` on the `Basket` its page handed it, and the page adds `salt` to
+  that basket and builds again
+- **THEN** the page and the component both show `found` and `salt`, on the one basket
+
+#### Scenario: A page that makes the basket on each build
+
+- **WHEN** the same component is handed a `new Basket("tea")` on every build of its page
+- **THEN** every build shows `found`
+
+#### Scenario: The prefetch rounds a number
+
+- **WHEN** a page hands a component a list with the double `0.1 + 0.2`, and its prefetch rounds it to `0.3`
+- **THEN** the component shows `0.3` on every build
+
+#### Scenario: A component packs into its list what another one was loaded with
+
+- **WHEN** a component loaded `Lisbon` for `Bolts` and another `Porto` for `Bolts` and `Nuts`, and the first adds `Nuts`
+  to its page's list
+- **THEN** each shows its own destination, after a build of the page and after a navigation
+
+#### Scenario: The lists of two rows say the same, and the first row leaves
+
+- **WHEN** `Lisbon` was loaded for a list with `Bolts` and `Nuts` and `Porto` for one with `Bolts`, the rows carry no
+  `Key`, and the page adds `Nuts` to the second list and removes the first row, or has the two change places
+- **THEN** the row handed the second list shows `Porto`, where it showed `Lisbon`
+
+#### Scenario: A navigation says one of two lists as it is now
+
+- **WHEN** a layout keeps two rows, each handed an empty list of its own, one list gains `tea`, and a link brings each
+  row's data loaded for its list as it is now
+- **THEN** each row shows its own, where one showed the other's
+
+#### Scenario: A page is opened again over a list that outlives it
+
+- **WHEN** a page hands a component a list a service keeps, the component's prefetch adds `promo` to it, the reader adds
+  `tea`, and leaves the page and comes back
+- **THEN** the component shows what the server loaded this time, `promo` included, and the service's list says `tea`
+
+#### Scenario: A known limit, a member cleared behind its base's type
+
+- **WHEN** a page hands a component a list of a base record that holds a derived one, and the prefetch sets to null a
+  member of the base that is left out of the page when it is null
+- **THEN** the component shows the member as the page's object has it
+
+#### Scenario: A member of the page's object throws in the browser
+
+- **WHEN** a page hands a component an object with a member that throws when the browser reads it
+- **THEN** the component shows what was loaded, and the rest of the page is there
+
+#### Scenario: A loaded list is changed and its component comes back
+
+- **WHEN** the server loads `Bolts`, `Nuts` and `Washers` into a component's list, the reader crosses off the first, and
+  the page removes the component and draws it again
+- **THEN** it shows the three, where it showed the two the one before it left
+
+#### Scenario: Two components take one entry
+
+- **WHEN** two instances take the same loaded list, dictionary or set, or one inside another, and the first adds to its own
+- **THEN** the second shows what the server loaded
+
+### Requirement: The manifest names what a component's parent hands it
+
+For each component whose members the hydration manifest carries, the manifest SHALL name every member its parent hands it,
+by the rule eqc writes the component's twin with ("What the server loaded stays with its component"). Each SHALL be named
+by the component, the type that declares the member and the member as C# declares it. A member that never crosses SHALL be
+named too, since its instance tells it, and the server SHALL send nothing for it. A member a base of another project
+declares SHALL be left out, however that project reaches the build, since the generator that writes the manifest reads
+the app's own source.
+
+An assembly with a component that prefetches SHALL say that its manifest was written, even where it names nothing, so that
+a component it names nothing of is told from one that no build described. A component that loads over a base of another project SHALL have what it is handed
+named as well, where nothing of its own crosses, since that base may keep what it loaded.
+
+#### Scenario: A title kept in a field of the component's own
+
+- **WHEN** a component that loads takes `Title` through a property whose setter trims it into `_title`, and its
+  constructor takes nothing
+- **THEN** the manifest names `_title` as handed, as the twin does, and names no member the prefetch alone writes
+
+#### Scenario: A row on another project's base
+
+- **WHEN** a component that loads derives from a class of a referenced project, which declares a `Symbol` a parent sets,
+  and the project is passed once as metadata and once as a compilation reference
+- **THEN** both runs write the same manifest, which names the component's own `market` and not `Symbol`
+
+#### Scenario: A member the component starts by itself
+
+- **WHEN** the constructor of a component that loads takes `symbol`, and a field of it starts from `Guid.NewGuid()`
+- **THEN** the manifest names the symbol's field alone
+
+#### Scenario: A component with nothing of its own
+
+- **WHEN** a component that loads declares no member, over a base of another project that holds what it loads
+- **THEN** the assembly says its manifest was written, and names no member of the component
+
+### Requirement: What is no data stays with the side that made it
+
+A member of a component that holds a hand of the host SHALL NOT cross, and the browser SHALL start with
+the one its own code makes. A hand is a class the SDK declares that cannot be made again from what it
+answers in public (the navigator, a context, a controller, a focus node, a key, a node of the tree), a
+class of the app's that derives from one, a collection, an array or a tuple of them, a type parameter
+held to one, and a class or a record with a member the wire writes that is never null, holds what the
+value was given and is one. A member computed from the others SHALL say nothing of its type. Any other
+record, tuple, struct or class of the app's, and a class of the SDK's that is filled in through its public
+properties or built from what it answers, and whose methods in the browser only read it, are data and
+SHALL cross. A service the container hands a page SHALL be read as the boundary's rule for a server's
+value says, whatever its class.
+
+#### Scenario: A navigator in a field
+
+- **WHEN** a page that prefetches sets `_navigator = Navigator.Of(context)` in `Build` and calls
+  `_navigator.Go("/")` from a button
+- **THEN** the page starts in the browser, the data it sends holds nothing for `_navigator`, and the
+  button navigates
+
+#### Scenario: A controller made by the field
+
+- **WHEN** a page that prefetches declares `CodeEditorController _editor = new("one\ntwo")` and its
+  `Build` writes `_editor.Document.LineCount`
+- **THEN** the browser's first build writes `2`, as the server did
+
+#### Scenario: A record that holds a node
+
+- **WHEN** a page that prefetches declares `List<Entry> _entries` where `Entry` is
+  `record Entry(string Title, VisualNode Icon)`
+- **THEN** the data it sends holds nothing for `_entries`, and one whose icon is `VisualNode?` crosses
+
+#### Scenario: A record that computes a node
+
+- **WHEN** a page that prefetches declares `Product? _product` where `Product` is `record Product(string Name)`
+  with `public VisualNode Badge => new Text(Name);`
+- **THEN** the product crosses, and the browser draws the badge it computes from the name
+
+#### Scenario: Parsed data
+
+- **WHEN** a page's `PrefetchAsync` fills a `List<MarkdownBlock>`
+- **THEN** the list crosses, and the browser's first build draws it
+
+### Requirement: A value crosses without what its twin computes
+
+Where the browser rebuilds a value on the twin eqc wrote for its type, the server SHALL leave out of what it writes the
+members that twin answers from a getter of its own and has no setter for, in a page's state, in a Server Action's
+result and in a topic's payload alike. A member the value was given SHALL cross, whatever its accessors: one with a
+setter, one handed to a constructor, one that shapes a `field` of its own, and one a record's positional parameter
+names.
+
+#### Scenario: A total each row computes
+
+- **WHEN** a page holds a `List<GridRow>` in a field, where `GridRow` stores `Qty` and `Price` and declares
+  `public int Total => Qty * Price`
+- **THEN** the served page's state holds no `total`, and the browser's rows answer `Total` as the server's do
+
+#### Scenario: A member handed to the constructor
+
+- **WHEN** a record's get-only member answers a field its constructor was handed by the member's name
+- **THEN** the member crosses, and the browser's value answers it
+
+#### Scenario: An action's result
+
+- **WHEN** a Server Action answers a `GridRow`
+- **THEN** its response holds no `total`, and the page reads the total from the row it received
+
+#### Scenario: A server with no list
+
+- **WHEN** the web root holds no `_equantic/derived-members.json`
+- **THEN** every public member crosses
+
+### Requirement: A value held in any of these positions crosses whole
+
+Whatever the browser makes of it, the server SHALL write every public member of a value, and of what the value holds, in
+each of these positions: under a declared `object` or an interface, inside a class or a package's type, in a shape the
+browser holds as no class of its own, where the value's own type is not the one declared, and in a member a generic
+component declares by a type parameter of its own. A member the app keeps from the wire SHALL stay out of it whichever way the value is written.
+
+#### Scenario: The same record in a plain class
+
+- **WHEN** a page holds a `List<GridRow>` in one field and a class whose member is a `GridRow` in another
+- **THEN** the list's rows cross without `total`, the class's row crosses with it, and the page reads the same total from
+  both
+
+#### Scenario: Held as object
+
+- **WHEN** a page's field declared `object` holds a `GridRow`
+- **THEN** the row crosses with its `total`
+
+#### Scenario: A derived record in a field of its base
+
+- **WHEN** a page's field declared `Shape` holds a `Circle`, a record derived from it that computes `Area`
+- **THEN** `area` crosses
+
+#### Scenario: A row held by a generic component
+
+- **WHEN** a page composes a `Feed<GridRow>`, whose loaded field is declared `T`
+- **THEN** the row crosses with its `total`, which the component reads in the browser
+
+#### Scenario: A member the app hides
+
+- **WHEN** a modifier on the wire's options leaves a record's `Notes` out, and a Server Action answers that record
+- **THEN** its response holds no `notes`
+
+### Requirement: A derived twin reads its base's members back as their types
+
+Where the browser rebuilds a value of a derived type, every member the value holds SHALL be read back as the type C#
+declares it with, whichever type of the hierarchy declares it, and with the arguments the derived type gives a generic
+base.
+
+#### Scenario: A long and a decimal on the base
+
+- **WHEN** `Priced(decimal Discount)` derives from `Entry(long Id, decimal Price)`, and a Server Action answers a `Priced`
+- **THEN** the page adds one to its `Id` as a number, as the server does
+
+#### Scenario: A generic base
+
+- **WHEN** `LongBox` derives from `Boxed<long>`, whose member is declared `T`
+- **THEN** a `LongBox`'s member is read back as a `long`
+
+#### Scenario: A derived record that adds nothing to read back
+
+- **WHEN** a derived record declares only members the wire carries as they are
+- **THEN** its base's members are still read back as their types
+
+### Requirement: Filling in a hand on the server fails the build
+
+The build SHALL refuse with EQ2117, an error, a component whose server-only code, its `PrefetchAsync`
+(one that overrides a base's included) or a `[ServerOnly]` member, writes to a member that holds a hand
+of the host, calls a method on it that may change it, writes one of its members or elements, subscribes to
+one of its events or hands it to a method that may change it. It SHALL follow the hand by the names the
+code gives it alone, a pattern's, a loop's, an `out` argument's and a lambda's parameter included, out of
+the list, the dictionary or the query's answer that holds it, into an object the hand keeps, and into the
+private methods that server-only code alone calls. A name written on several lines SHALL be followed where
+each of them gives it a hand. The message SHALL name the component, the member and the place, and say to keep
+what was loaded in a field of its own and use it in `Build`. A read of what a hand answers SHALL be accepted:
+one given by a query, by a method that takes nothing and whose answer is used, and by a method of the app's
+own data whose name's first word is no verb of change. So SHALL a write to a list or a struct of the code's
+own that holds the hand, the making of a record or an object of the SDK's that is given it, any use of a
+service the container hands a page, and a private method the browser's code calls too, from wherever the
+component is written: another method, an interface's member, a constructor, an initializer or a type inside it.
+
+#### Scenario: An editor filled by the prefetch
+
+- **WHEN** a page's `PrefetchAsync` runs `_editor = new CodeEditorController(await LoadAsync())`
+- **THEN** the build fails with EQ2117 naming the page, `_editor` and the assignment
+
+#### Scenario: Where the page stands
+
+- **WHEN** a page's `PrefetchAsync` reads `_navigator?.Location`
+- **THEN** the build succeeds
+
+#### Scenario: An editor filled under another name
+
+- **WHEN** a page's `PrefetchAsync` runs `if (_editor is { } editor) editor.Insert(text)`, or calls a private
+  method of the page that runs `_editor.Insert(text)` and that nothing else calls
+- **THEN** the build fails with EQ2117 naming the page, `_editor` and the call
+
+#### Scenario: Editors in a dictionary
+
+- **WHEN** a page's `PrefetchAsync` runs `foreach (var pair in _editors) pair.Value.Insert(text)` over a
+  `Dictionary<string, CodeEditorController>`
+- **THEN** the build fails with EQ2117 naming the page, `_editors` and the call
+
+#### Scenario: A list a hand keeps
+
+- **WHEN** a page's `PrefetchAsync` runs `_editor.KeyBindings.Add(binding)`, or `_chapter.Lines.Add(line)` where
+  `_chapter` is an object of the app's that always holds a node
+- **THEN** the build fails with EQ2117 naming the page, the member and the call
+
+#### Scenario: One of two editors
+
+- **WHEN** a page's `PrefetchAsync` declares `CodeEditorController editor;`, gives it `_first` in one branch and
+  `_second` in the other, and runs `editor.Insert(text)`
+- **THEN** the build fails with EQ2117 naming the call
+
+#### Scenario: A list the other way round
+
+- **WHEN** a page's `PrefetchAsync` counts the nodes of `_nodes.Reverse()`, a query of a read-only list
+- **THEN** the build succeeds
+
+#### Scenario: A list of the code's own
+
+- **WHEN** a page's `PrefetchAsync` runs `var open = _editors.Where(IsOpen).ToList(); open.Clear();`
+- **THEN** the build succeeds
+
+#### Scenario: A method a component inside the page calls
+
+- **WHEN** a page's `PrefetchAsync` calls its private `Fill()`, and so does a button of a component declared
+  inside the page
+- **THEN** the build succeeds
+
+#### Scenario: A type with no end of types in it
+
+- **WHEN** a page keeps a `Tree<int>`, where `Tree<T>` is a class or a record with a member of type `Tree<List<T>>`
+- **THEN** the build ends, and the member crosses
+
+#### Scenario: Many of one generic type side by side
+
+- **WHEN** a page keeps a record of nine cells of data, `Cell<int>` to `Cell<decimal>`, and a `Cell<VisualNode>`
+- **THEN** the data it sends holds nothing for it
+
+### Requirement: What a base of another project loads crosses
+
+What a component holds SHALL cross to the browser wherever its type or a base of it is declared: in the app, in a project
+the app references, directly or through another, or in a package that ships its sources. The developer SHALL write nothing
+for it. What the assembly's own manifest cannot say, because the source generator reads the source of its project alone,
+eqc SHALL say in `_equantic/hydration.json`, beside the modules whose names it speaks of: for each component a module of
+the bundle holds that its assembly does not say whole, the type that declares each member, the member as C# declares it,
+its kind and its projection. The component's twin SHALL adopt the same members, under the names it declares them by.
+
+A component with nothing to carry SHALL be listed with nothing, and one its assembly says whole SHALL NOT be listed. A build
+with no component to list SHALL write no file, and SHALL leave none that lists one. The same rule SHALL describe a component
+for the manifest and for the file, so what is a hand of the host stays, a server's value crosses as its projection, and what
+the build refuses with EQ2114 or EQ2117 in the app it SHALL refuse in the library, naming the library's file, once for each
+mistake however many components stand on it. A value the app's own code loses behind a member of the library's that answers
+it SHALL be refused at the app's file.
+
+The server SHALL read the file with the assembly's manifest, and again after it changes. A file caught halfway through a
+write SHALL leave the last reading in place. For a component the file is needed for and does not list, the server SHALL log
+once the component, the base whose members do not cross and the file's path.
+
+#### Scenario: A price a library's base loads
+
+- **WHEN** an app's row derives from a class of a referenced project whose `PrefetchAsync` sets the private `_rate` it
+  declares, and the page is served and hydrated
+- **THEN** the file lists `_rate` for the row under the library's type, the payload carries it, and the browser draws the
+  rate the server drew
+
+#### Scenario: A component of the library
+
+- **WHEN** a page places a component that a plain class library declares, which loads what it shows
+- **THEN** the browser draws what the server loaded for it
+
+#### Scenario: A client navigation
+
+- **WHEN** a link opens that page from another one
+- **THEN** the navigation's payload carries the same members as the document's
+
+#### Scenario: A page of the library that lets a service go
+
+- **WHEN** a page a plain class library declares takes a server value and hands it whole to `string.Concat` as it builds
+- **THEN** the build fails with EQ2114 at that line of the library's file
+
+#### Scenario: A server value behind a property of the library
+
+- **WHEN** a library's base answers a server value from its property `Current`, and a page of the app calls
+  `Current.Describe()` as it builds
+- **THEN** the build fails with EQ2114 at that line of the page
+
+#### Scenario: A base of the library that fills in a controller
+
+- **WHEN** the library's base validates its `FormController` in its `PrefetchAsync`, and two rows of the app stand on it
+- **THEN** the build fails with EQ2117 at the library's file, once
+
+#### Scenario: An app with no such component
+
+- **WHEN** every component of an app and every base of one is declared in the app
+- **THEN** the build writes no `hydration.json`
+
+#### Scenario: A save of the library's base
+
+- **WHEN** under hot reload a save adds a member the base's prefetch sets
+- **THEN** the file lists it, and the next document the server sends carries it
+
+#### Scenario: A deployment without the file
+
+- **WHEN** the app is served from a web root that lacks `_equantic/hydration.json`
+- **THEN** what the app's own types declare crosses, and the log names the row, the library's base and the path, once
+
+### Requirement: A prefetch that puts in an app's object what cannot cross is refused
+
+A class of the app's own, in its project or in one it references, SHALL be known by its source to keep state it does not
+show: a field that no public property answers with as it is, one shown as a type that says less than the field's does, a
+parameter its constructor captured, a delegate, an event, the store a base keeps for a property the class answers alone, and
+any of these in a class it derives from, or in one the object may be of below the class it is held as. A prefetch that
+leaves such state other than the browser's own object has it, by assigning the member that holds the object, setting one of
+the object's members or calling a method that changes it, SHALL fail the build with EQ2021, where it does so, when code the
+browser runs reads that state. What the object's construction gives a field in the browser too SHALL NOT count, and of
+an object made where the prefetch gives it (`new Counter { Title = "a" }`) nothing else has given it anything, whatever the
+class's methods would do. Nor SHALL what a setter works out from the value it takes count, or what it sets to what the field
+starts with. What the component's own constructor did to the object the prefetch puts another in place of SHALL count, since
+the browser's object has it. Any other value a setter gives beside its own SHALL, a value it gives under a condition among them, since the browser runs a setter where the value that arrived
+is not the one the object holds, and the server ran it where the prefetch did. The message SHALL name the member, what the class keeps, the
+member that reads it, and where to make the object instead.
+
+The work SHALL be read wherever the prefetch's code goes: through a local, a tuple, a pattern, a loop, a method of the
+component, a method, a constructor or a service that takes the object, a method handed over by its name, an extension, a
+property or a method of the component that answers with it, a query, and a call of .NET's that hands the object on
+(`_carts.ForEach(cart => cart.See())`, `_carts.Where(…)`). A call that only asks the object something SHALL NOT refuse it, nor
+SHALL work on a list .NET copied the objects into. What the browser reads SHALL be read through each override and each
+implementation a call may reach, and through what .NET asks of an object it is handed: its text, its equality, its order.
+Where the component is handed whole to code the build has no source of, EQ2021 SHALL be a warning where the member is
+declared, a private one a public method of the component works on among them.
+
+What the wire says nothing of SHALL be refused by the same rule: a value held as an interface or an abstract class the
+browser calls, one held as a class others derive from where the browser's code depends on which it is (a test, a cast, a loop
+or an `OfType` that names one, `GetType()`, or a member one of them overrides) and the work does not say, and a collection class of the app's own the browser calls what it declares of, which crosses as the list of its items. A
+Server Action whose answer the browser cannot make again SHALL be refused where it declares what it answers with. A member
+of an interface's type never crosses, and one the prefetch gives a value SHALL be refused where the browser reads the member;
+a service the component was handed SHALL NOT be refused for being called. What a prefetch does to a hand of the host SHALL be
+EQ2117 alone.
+
+#### Scenario: A cart the browser goes on counting
+
+- **WHEN** a page's `PrefetchAsync` runs `_cart = new Cart(); _cart.See();`, `See` adds to a private `_seen`, and `Build`
+  calls `_cart.Said()`, which reads it
+- **THEN** the build fails with EQ2021, which names `_cart`, `_seen` and `Said`
+
+#### Scenario: A counter a press changes
+
+- **WHEN** a page's `PrefetchAsync` runs `_counter = new Counter { Title = "t" }`, and only a press calls `Click`, which adds to
+  a private `_clicks` that `Said` reads
+- **THEN** it builds, and the browser's counter starts at the zero the server's did
+
+#### Scenario: A setter that marks the object
+
+- **WHEN** `Owner`'s setter sets a private `_dirty` to true, `Rename` writes the field `Owner` answers with past it, `Said` reads
+  `_dirty` in the browser, and a prefetch calls `Rename`
+- **THEN** the build fails with EQ2021, since the browser gives the name through the setter
+
+#### Scenario: A list shown as less than it holds
+
+- **WHEN** an `Order` keeps a `List<Line>`, shows it as `IReadOnlyList<ILine>`, whose `ILine` has no quantity, and sums the
+  quantities in a method the browser calls, and a prefetch adds a line
+- **THEN** the build fails with EQ2021, since the wire says of each line what `ILine` shows
+
+#### Scenario: An object made from what was loaded
+
+- **WHEN** the prefetch sets `_email` and the page's `Build` runs `_form ??= FormOf(_email)` once `_email` is not null
+- **THEN** it builds, and the form holds the email the server loaded in the served page and in the browser
+
+#### Scenario: An object only Build makes
+
+- **WHEN** `Build` runs `_cart ??= CartOf(_lines)` once the prefetch has filled `_lines`, no code of the server's gives `_cart` a
+  value, and a `Cart` counts to itself
+- **THEN** the page's data says nothing of `_cart`, and the browser makes it from `_lines` as the server did, on a first load
+  and on a navigation
+
+#### Scenario: What a class below keeps
+
+- **WHEN** a page holds `Shape _held = new Circle()`, its prefetch runs `if (_held is Circle circle) circle.Grow()`, which adds to a
+  private `_round`, and the browser calls `_held.Area()`, which `Circle` answers from it
+- **THEN** the build fails with EQ2021, which names `_round`
+
+#### Scenario: What the browser never reads
+
+- **WHEN** a page's prefetch loads an `Order` that keeps a private version number for its repository, and the page draws
+  the order's lines
+- **THEN** it builds, and the browser draws the lines
+
+#### Scenario: A helper only the prefetch calls
+
+- **WHEN** a private method of the page that only its `PrefetchAsync` calls reads what the class keeps
+- **THEN** it builds, since the browser never runs that method
+
+#### Scenario: An interface the browser calls
+
+- **WHEN** a page keeps `private IPrice? _price`, its prefetch assigns one, and its `Build` calls `_price.Text()`
+- **THEN** the build fails with EQ2021, since nothing sent says which class it is
+
+#### Scenario: A page handed to a package's code
+
+- **WHEN** a page's prefetch runs `await loader.Fill(this)`, where the loader is a package's, and the page shows a public
+  `Cart` whose browser code reads a private `_seen`
+- **THEN** the build warns with EQ2021 at `Cart`, and the cart crosses as what it shows
+
+### Requirement: A class's value is an object of its class in the browser
+
+A value of a class of the app's whose code the browser runs SHALL be an object of that class in the browser. The object the
+component's own construction put in the member SHALL stay, with what it keeps to itself, and SHALL be given each member that
+arrived: the very object, so what the component handed it to still points at it, and a copy only where the server's code puts
+another in the member. So SHALL the objects of a list, where the server's code leaves which ones it holds as it was, and one an
+object that stays holds in its turn. A list, a set or a dictionary an object that stays holds SHALL be the one it was made with,
+holding what arrived, since the class may have made another field over it. An object SHALL NOT be asked its getters before it
+was given what arrived. Where the member holds none, one SHALL be made by the class's own constructor, as System.Text.Json makes it, the one
+without parameters or the one whose parameters are its members, and given each member too; a class with no such constructor
+SHALL be rebuilt on its prototype. A member SHALL be given through its setter, and the field it answers with SHALL be left
+holding what arrived, which is what the server's held, and so SHALL a member another's setter marked; one that answers alone over a base that sets it SHALL be given to
+nothing. A value of the same class it holds SHALL be one too, at any depth, in a record, a struct and an array as in a list,
+and so SHALL what a Server Action answers with. A member an attribute leaves out by its value, a null or a default, SHALL
+cross all the same, since one that is not there would leave the object with what its constructor gave it. A class whose code
+the browser never runs SHALL cross as the data it shows, and its module SHALL NOT be reached; where the member holds an object of
+the component's own making and no code of the server's puts another there, that object SHALL be the one given the data. A class
+whose getter reads what is outside the object (a static the app's code sets, the time, the culture) is run where the browser
+reads it. A collection class of the app's own, whose code the browser runs, SHALL be left as the object that holds it made it, and
+the rest of that object SHALL cross. A plain class of the app's SHALL be described by its members where no component holds it
+too, in a record and in a topic's payload, so a value of the vocabulary in one is on its twin.
+
+#### Scenario: A list behind a read-only property
+
+- **WHEN** a prefetch loads a `Basket` that adds to a private list and shows it as `Lines => _lines`, and the browser
+  calls `Add("milk")` on it
+- **THEN** `Lines` answers what the server loaded and `milk`
+
+#### Scenario: A total that follows what the page writes
+
+- **WHEN** a page keeps an `Order` whose `Total` is `Quantity * Price`, its prefetch sets `Price` to 10, and a press adds 1
+  to `Quantity`
+- **THEN** the page draws 10 and then 20, as .NET answers
+
+#### Scenario: A constructor that works on what it takes
+
+- **WHEN** `Discount(double percent)` keeps `percent / 100` in `Percent`, and a prefetch assigns `new Discount(20)`
+- **THEN** `Percent` answers 0.2 in the browser, as on the server, and not what the constructor makes of 0.2
+
+#### Scenario: A key the constructor draws
+
+- **WHEN** a page keeps `new Ticket()`, whose `Id` starts as `Guid.NewGuid()`
+- **THEN** the browser's `Id` is the one the server drew
+
+#### Scenario: An object another was made over
+
+- **WHEN** a page's constructor makes `_shelf = new Shelf(_cart)`, which keeps the cart to itself, and the prefetch sets a member
+  of `_cart`
+- **THEN** what `_shelf` says of the cart in the browser is what it said on the server
+
+#### Scenario: An object that is data, another was made over
+
+- **WHEN** `Shelf(Cart cart)` says `cart.Owner`, `Cart` has no code but its properties, a page's constructor makes
+  `_shelf = new Shelf(_cart)`, and the prefetch sets `_cart.Owner`
+- **THEN** `_shelf` says in the browser the owner the server loaded
+
+#### Scenario: A field made over a list the class keeps
+
+- **WHEN** a class keeps `_items` and a `Totals` made over it, shows `Items => _items`, and a prefetch adds to it
+- **THEN** what the totals sum in the browser is what they sum on the server
+
+#### Scenario: A rectangle in a class of the app's
+
+- **WHEN** a record holds a `Panel`, a plain class with a `Rect Area`, and a page draws `Panel.Area.Right`
+- **THEN** the browser draws what the server drew, as it does of a topic's payload that is a `Panel`
+
+#### Scenario: A null an attribute leaves out
+
+- **WHEN** a member with `[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]` starts as `"none"` and the prefetch sets
+  it to null
+- **THEN** it is null in the browser
+
+#### Scenario: A thread of comments
+
+- **WHEN** a `Comment` holds a list of `Comment`, a prefetch loads three levels of them, and `Build` calls `Count()`, which
+  each one calls on its replies
+- **THEN** it answers in the browser what it answers on the server
+
+#### Scenario: A base's store under an override
+
+- **WHEN** `class Shape { public virtual string Name { get; set; } = "shape"; }` has a `Loud` that answers
+  `base.Name.ToUpperInvariant()`, and a page's state holds one
+- **THEN** the store the base keeps starts as the constructor leaves it, in a class, a record and a record class alike,
+  where it was undefined
+
+### Requirement: A value of the vocabulary sends nothing it works out
+
+`EqJson` SHALL leave out a member of a vocabulary type that it works out from the others: one with no setter and nothing
+of its own to keep, on a type that shows all it holds. The member that says which kind of a closed hierarchy a value is
+SHALL stay. The twin SHALL answer what is left out from what crossed, under the same name and in the same shape as the
+C#.
+
+#### Scenario: A drawing in a component's state
+
+- **WHEN** a page's state, or a Server Action, holds a `VectorDrawing` with a circle, a path and a gradient
+- **THEN** each shape comes back on its own twin and equal to the one sent, `IsGradient` answers whether the paint is
+  one, and the wire carries neither `isGradient` nor `isNone`
+
+### Requirement: A value of the SDK's shows all it keeps
+
+A public struct or record of an assembly an app compiles against SHALL keep nothing that the wire's names do not fill in the
+browser: each store SHALL be that of a public property held as it is, or of one whose setter takes what it answered. One that
+keeps more SHALL be brought back another way, or be one no page loads, and the test that reads every such type SHALL name
+it with which. A value the server loaded SHALL equal the same value made in the browser, whether it is held in a field, in a list or inside another
+value, or is what a Server Action answered.
+
+#### Scenario: A cell's text
+
+- **WHEN** a page prefetches `SheetValue.FromText("kept")` into a field, and its first build in the browser reads its `Text`
+  and compares it with `SheetValue.FromText("kept")`
+- **THEN** the text is `kept` and the two are equal, as on the server
+
+#### Scenario: A value with no text
+
+- **WHEN** a page's field holds a `SheetValue` never set, and a list holds `SheetValue.FromNumber(5)`
+- **THEN** in the browser the first equals `SheetValue.Empty` and `default`, and the second equals `SheetValue.FromNumber(5)`
+
+#### Scenario: What an action answers
+
+- **WHEN** a Server Action answers a list with a value of each kind
+- **THEN** each equals the one the browser makes
+
+#### Scenario: A struct that keeps something of its own
+
+- **WHEN** a public struct of the contract computes a property from a private field, or from its own store with no setter
+- **THEN** the suite fails and names the type and what it keeps

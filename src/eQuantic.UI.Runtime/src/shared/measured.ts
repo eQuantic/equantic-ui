@@ -13,9 +13,10 @@
  * then, or to the percentage it states where the child fills, and neither is a size, so nothing is reported.
  */
 
-import { reportUncaught } from './after-write';
+import { afterWrite, reportUncaught } from './after-write';
 import type { Element as Position } from './components/Element';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
+import { registerSurface } from './surfaces';
 import { Size } from './value-types';
 
 /** The element a measured position watches, and which position that is. */
@@ -184,3 +185,6 @@ export function commitMeasured(): void {
 export function releaseDetachedMeasured(): void {
   for (const state of [...watched]) if (!state.view?.isConnected) state.letGo();
 }
+
+// The size a child was laid out at is read once the pass is written.
+registerSurface('measured', { settle: () => afterWrite(commitMeasured), release: releaseDetachedMeasured });

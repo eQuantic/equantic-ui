@@ -562,14 +562,14 @@ public class CodeEditorControllerTests
         var editor = Editor("one two one two");
         editor.Selection = new CodeRange(CodePosition.Start);
 
-        editor.FindAll("one").Should().HaveCount(2);
-        editor.FindNext("one")!.Value.Start.Column.Should().Be(0);
+        editor.FindAll(new CodeSearch("one")).Should().HaveCount(2);
+        editor.FindNext(new CodeSearch("one"))!.Value.Start.Column.Should().Be(0);
 
         editor.Selection = new CodeRange(new CodePosition(0, 4));
-        editor.FindNext("one")!.Value.Start.Column.Should().Be(8);
+        editor.FindNext(new CodeSearch("one"))!.Value.Start.Column.Should().Be(8);
 
         editor.Selection = new CodeRange(editor.Document.End);
-        editor.FindNext("one")!.Value.Start.Column.Should().Be(0, "past the last match it wraps");
+        editor.FindNext(new CodeSearch("one"))!.Value.Start.Column.Should().Be(0, "past the last match it wraps");
     }
 
     [Fact]

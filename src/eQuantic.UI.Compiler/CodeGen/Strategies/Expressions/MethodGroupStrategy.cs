@@ -26,8 +26,9 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 /// where the delegate is made, as C# reads it: a value copied as C# boxes it (<see cref="ValueCopies"/>),
 /// and a null one refused there, as .NET refuses to make the delegate (an <c>ArgumentException</c> for a
 /// method it calls directly, a <c>NullReferenceException</c> for one it looks up on the instance). A group
-/// made on <c>this</c> needs no copy: an arrow keeps the <c>this</c> it is written in. A group whose method
-/// hands a value back through an <c>out</c> or a <c>ref</c> has no delegate the browser can call.
+/// made on <c>this</c> needs no copy: an arrow keeps the <c>this</c> it is written in. An <c>out</c> or a <c>ref</c>
+/// parameter of the method is the arrow's, a reference as any other function's is (<see cref="VariableReference"/>):
+/// <c>Reader read = int.TryParse;</c> writes the caller's variable as the call does.
 /// </para>
 /// <para>
 /// A type argument does not reach JavaScript, so a group of a method lowered by it, written as the method bound to
@@ -51,7 +52,8 @@ public class MethodGroupStrategy : IExpressionIrStrategy
     public bool CanConvert(SyntaxNode node, ConversionContext context) => Group(node, context) is not null;
 
     /// <summary>The method <paramref name="node"/> names without calling it, when no twin carries it, a record's own
-    /// <c>Deconstruct</c> among them (#2561), or a strategy lowers its call by its type argument; null for anything else,
+    /// <c>Deconstruct</c> among them (#2561) and <c>HtmlNode.Text</c>, whose type the runtime has the shape of alone
+    /// (#2552), or a strategy lowers its call by its type argument; null for anything else,
     /// a call and the name part of a member access included.</summary>
     private static IMethodSymbol? Group(SyntaxNode node, ConversionContext context)
     {
@@ -63,12 +65,12 @@ public class MethodGroupStrategy : IExpressionIrStrategy
         // `base.M` is the base's method on this object, which the member-access path binds.
         if (node is MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax }) return null;
         if (context.SemanticHelper.GetSymbol(node) is not IMethodSymbol { ContainingType: { } declaring } method
-            || !(declaring.IsTwinless() || context.Converter.LowersByTypeArgument(method, context)
+            || !(declaring.IsTwinless() || declaring.IsAShape() || context.Converter.LowersByTypeArgument(method, context)
                 || DeconstructionPattern.IsTheCompilers(method)))
             return null;
         // A receiver of a type no source can name, an anonymous object's, keeps the lowering its members
         // have (MemberAccessStrategy): its call cannot be written where the group is.
-        return Receiver((ExpressionSyntax)node, method) is { } receiver
+        return Receiver((ExpressionSyntax)node, method, context) is { } receiver
             && context.SemanticHelper.GetType(receiver) is { } held && !Nameable(held)
             ? null
             : method;
@@ -78,11 +80,7 @@ public class MethodGroupStrategy : IExpressionIrStrategy
     {
         var group = (ExpressionSyntax)node;
         var method = Group(node, context)!;
-        if (method.Parameters.Any(parameter => parameter.RefKind is RefKind.Out or RefKind.Ref))
-            return Refused(node, method, "it hands a value back through an out or a ref parameter, and no function "
-                + "the browser calls can. Call it where its value is needed.", context);
-
-        var receiver = Receiver(group, method);
+        var receiver = Receiver(group, method, context);
         if (Call(group, method, receiver, context) is not { } invocation)
             return Refused(node, method, "the types of its call cannot be written where the group is. Write the "
                 + "lambda that calls it, which is translated as the call is.", context);
@@ -97,7 +95,7 @@ public class MethodGroupStrategy : IExpressionIrStrategy
         if (raised.Any(diagnostic => diagnostic.Severity == ConversionSeverity.Error)) return JsExpr.Identifier("undefined");
 
         var parameters = string.Join(", ", method.Parameters.Select(parameter =>
-            LambdaExpressionStrategy.Typed(Named(parameter).ToJsIdentifier(), parameter.Type, context)));
+            LambdaExpressionStrategy.Typed(Named(parameter).ToJsIdentifier(), parameter, context)));
         var arrow = bound.Count == 0
             ? JsExpr.Arrow(parameters, call)
             : JsExpr.ArrowBlock(parameters, context.Converter.ExpressionBodyBlock(invocation, call, bound, returns: true),
@@ -114,11 +112,13 @@ public class MethodGroupStrategy : IExpressionIrStrategy
     }
 
     /// <summary>What the delegate is made over and must hold: the receiver a group of an instance method or
-    /// of a reduced extension is written on, unless it is <c>this</c>, which the arrow keeps. Null for a
-    /// static method and a group written bare.</summary>
-    private static ExpressionSyntax? Receiver(ExpressionSyntax group, IMethodSymbol method) =>
+    /// of a reduced extension is written on, unless it is <c>this</c>, which the arrow keeps, or the shared random
+    /// source, which the browser holds no value of and reads again as C# would read the same one
+    /// (<see cref="Types.RandomStrategy"/>). Null for a static method and a group written bare.</summary>
+    private static ExpressionSyntax? Receiver(ExpressionSyntax group, IMethodSymbol method, ConversionContext context) =>
         group is MemberAccessExpressionSyntax { Expression: var receiver } && !method.IsStatic
             && receiver is not ThisExpressionSyntax
+            && !context.SemanticHelper.GetSymbol(receiver).IsSharedRandom()
             ? receiver
             : null;
 
@@ -166,10 +166,11 @@ public class MethodGroupStrategy : IExpressionIrStrategy
         foreach (var parameter in method.Parameters)
         {
             if (Written(parameter.Type) is not { } type) return null;
-            parameters.Add(Parameter(Named(parameter), type));
+            parameters.Add(Parameter(Named(parameter), type).WithModifiers(SyntaxFactory.TokenList(Passed(parameter))));
         }
         var arguments = SyntaxFactory.ArgumentList(SyntaxFactory.SeparatedList(
-            method.Parameters.Select(parameter => SyntaxFactory.Argument(SyntaxFactory.IdentifierName(Identifier(Named(parameter)))))));
+            method.Parameters.Select(parameter => SyntaxFactory.Argument(null, Passed(parameter).FirstOrDefault(),
+                SyntaxFactory.IdentifierName(Identifier(Named(parameter)))))));
         ExpressionSyntax callee = written.WithoutTrivia();
         if (receiver is not null)
         {
@@ -215,6 +216,15 @@ public class MethodGroupStrategy : IExpressionIrStrategy
     /// <summary>A parameter of the speculated lambda, typed as C# writes the type.</summary>
     private static ParameterSyntax Parameter(string name, string type) =>
         SyntaxFactory.Parameter(Identifier(name)).WithType(SyntaxFactory.ParseTypeName(type));
+
+    /// <summary>The keyword a parameter that is a reference is declared with, and handed on with; none for any other.</summary>
+    private static IEnumerable<SyntaxToken> Passed(IParameterSymbol parameter) => parameter.RefKind switch
+    {
+        RefKind.Out => [SyntaxFactory.Token(SyntaxKind.OutKeyword)],
+        RefKind.Ref => [SyntaxFactory.Token(SyntaxKind.RefKeyword)],
+        RefKind.In or RefKind.RefReadOnlyParameter => [SyntaxFactory.Token(SyntaxKind.InKeyword)],
+        _ => [],
+    };
 
     /// <summary>A name as an identifier, a keyword escaped: the parameter's name is its value either way.</summary>
     private static SyntaxToken Identifier(string name) =>

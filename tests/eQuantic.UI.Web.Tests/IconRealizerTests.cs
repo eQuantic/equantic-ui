@@ -23,27 +23,64 @@ public class IconRealizerTests
         node.Children[0].Attributes["d"].Should().Be(IconRegistry.Path(Icons.Check));
     }
 
-    [Fact]
-    public void Icon_OffWhitelistSize_Throws()
+    /// <summary>Any size above zero is an icon's (#2571): Material's 18 and 40, and a fraction of a pixel. The four
+    /// sizes of <see cref="IconSize"/> are Photon's design system's values, never the vocabulary's limit.</summary>
+    [Theory]
+    [InlineData(11f, "11px")]
+    [InlineData(18f, "18px")]
+    [InlineData(22.5f, "22.5px")]
+    [InlineData(40f, "40px")]
+    public void AnIcon_IsDrawnAtTheSizeAsked(float size, string px)
     {
-        var act = () => new Icon(Icons.Close, 18);
-        act.Should().Throw<ArgumentOutOfRangeException>("arbitrary sizes are a spec error (§07 whitelist)");
+        var node = WebRealizer.Lower(new Icon(Icons.Close, size), PhotonTheme.Instance).Render();
+
+        node.Attributes["style"].Should().Contain($"width: {px}; height: {px}");
+    }
+
+    [Theory]
+    [InlineData(18f, "18px")]
+    [InlineData(40f, "40px")]
+    public void ASpinner_IsDrawnAtTheSizeAsked(float size, string px)
+    {
+        var node = WebRealizer.Lower(new Spinner(size), PhotonTheme.Instance).Render();
+
+        node.Attributes["style"].Should().Contain($"width: {px}; height: {px}");
+    }
+
+    [Fact]
+    public void ABoxStatesAnySizeForItsIcons()
+    {
+        var box = new Box(new BoxStyle { Content = new ContentStyle { IconSize = 18 } }, new Icon(Icons.Close));
+        var node = WebRealizer.Lower(box, PhotonTheme.Instance).Render();
+
+        node.Children[0].Attributes["style"].Should().Contain("width: 18px; height: 18px");
     }
 
     /// <summary>
-    /// The message names the way OUT, not only the rule. A consumer building window chrome from a
-    /// design handoff hit this at 11dp — a title bar's glyphs are the platform's numbers, not the
-    /// type scale's — and the message told them what was forbidden and nothing about what was
-    /// sanctioned. The obvious next move from there is to round 11 up to 16, which silently changes
-    /// the design rather than the code, and nothing would ever have said so.
+    /// What is no size is refused when the node is built, in the same words for the icon, the spinner and the box's look,
+    /// which the runtime's twins say too (<c>VocabularyRefusalConformanceTests</c>). Infinity is above zero and is no size either: a
+    /// raster of it has no end.
     /// </summary>
-    [Fact]
-    public void Icon_OffWhitelistSize_NamesTheSanctionedRoute()
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(-1f)]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    public void WhatIsNoSize_IsRefused_InTheSameWords(float size)
     {
-        var message = Assert.Throws<ArgumentOutOfRangeException>(() => new Icon(Icons.Close, 11)).Message;
+        Action[] builds =
+        [
+            () => _ = new Icon(Icons.Close, size),
+            () => _ = new Spinner(size),
+            () => _ = new ContentStyle { IconSize = size },
+        ];
 
-        message.Should().Contain("Vector", "the escape exists and the rule alone does not mention it");
-        message.Should().Contain("chrome", "because that is the case the whitelist does not cover");
+        foreach (var build in builds)
+        {
+            var refusal = build.Should().Throw<ArgumentOutOfRangeException>().Which;
+            refusal.Message.Should().StartWith("An icon's size is a finite number of dp above zero.");
+            refusal.ActualValue.Should().Be(size);
+        }
     }
 
     [Fact]
@@ -84,7 +121,7 @@ public class IconRealizerTests
     public void Vector_LowersLikeAnIcon_AtAnAuthoredSize()
     {
         // A chart segment or a logo lockup is the same path data an icon carries — the only
-        // difference is that the §07 size whitelist does not apply.
+        // difference is that its box need not be square.
         var glyph = new IconGlyph("sunburst", "M10 10 L90 10 L90 90 Z", IconGlyphStyle.Fill, "0 0 100 100");
         var node = WebRealizer.Lower(new Vector(glyph, 300, PhotonTheme.Instance.TextPrimary), PhotonTheme.Instance).Render();
 
@@ -115,7 +152,7 @@ public class IconRealizerTests
     }
 
     /// <summary>An icon is square by construction, and stays square now that a vector need not be:
-    /// the whitelist is about the em-box, and the em-box has one number.</summary>
+    /// the em-box has one number.</summary>
     [Fact]
     public void AnIconIsStillSquare()
     {

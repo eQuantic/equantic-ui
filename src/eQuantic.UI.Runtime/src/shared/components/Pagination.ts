@@ -13,10 +13,6 @@ export class Pagination extends StatelessComponent {
 
     constructor(pageCount?: any, currentPage?: any, onChanged: any = null, style: any = null, props?: any) {
         super();
-        if (pageCount !== undefined) this.pageCount = pageCount;
-        if (currentPage !== undefined) this.currentPage = currentPage;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (style !== undefined) this.style = style;
         if (this.pageCount === undefined) this.pageCount = 0;
         if (this.currentPage === undefined) this.currentPage = 0;
         this.pageCount = pageCount;
@@ -48,7 +44,7 @@ export class Pagination extends StatelessComponent {
         if (pageCount <= 0) return [];
         if (pageCount <= Pagination.alwaysShow) {
             let all = new Array(pageCount).fill(0);
-            for (let page = 1; page <= pageCount; page = page + 1 | 0) all[page - 1 | 0] = page;
+            for (let page = 1; page <= pageCount; page = page + 1 | 0) $eq.collections.arraySet(all, page - 1 | 0, page);
             return all;
         }
         let current = $eq.num.clamp(currentPage, 1, pageCount, 'int32');
@@ -56,7 +52,7 @@ export class Pagination extends StatelessComponent {
         for (let page = current - Pagination.window | 0; page <= (current + Pagination.window | 0); page = page + 1 | 0) if (page > 1 && page < pageCount && !pages.includes(page)) $eq.collections.listAdd(pages, page);
         if (pageCount > 1) $eq.collections.listAdd(pages, pageCount);
         let ordered = new Array(pages.length).fill(0);
-        for (let i = 0; i < pages.length; i = i + 1 | 0) ordered[i] = pages[i];
+        for (let i = 0; i < pages.length; i = i + 1 | 0) $eq.collections.arraySet(ordered, i, pages[i]);
         return ordered;
     }
 
@@ -65,7 +61,7 @@ export class Pagination extends StatelessComponent {
         let centered = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'center', cross: 'center' });
         centered.add(new Text($eq.text.format(page, null, undefined, undefined, 'int32'), 'caption', current ? theme.colors('primary').onBase : slot?.pageColor ?? theme.textSecondary, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
         let box = new Box(new BoxStyle({ width: cell, height: cell, background: current ? theme.colors('primary').base : null, cornerRadius: new CornerRadii(slot?.pageRadius ?? theme.shape('small')), hover: current ? null : new StyleDiff({ background: slot?.quietFill ?? theme.surfaceSubtle }), transition: TransitionSpec.of(1, Motion.press) }), centered);
-        return new Pressable(box, current ? null : () => this.onChanged?.(page), { label: SdkStrings.pageNumbered(page), selected: current });
+        return new Pressable(box, current ? null : () => this.onChanged?.(page), SdkStrings.pageNumbered(page), current);
     }
 
     static ellipsis(theme: any, slot: any) {
@@ -76,7 +72,7 @@ export class Pagination extends StatelessComponent {
     }
 
     static step(label: string, enabled: boolean, onPressed: () => void) {
-        return new Button(VisualNode.fromString(label), 'outline', 'small', null, null, null, { disabled: !enabled, onPressed: onPressed });
+        return new Button(VisualNode.fromString(label), 'outline', 'small', null, null, null, !enabled, false, false, { onPressed: onPressed });
     }
 }
 

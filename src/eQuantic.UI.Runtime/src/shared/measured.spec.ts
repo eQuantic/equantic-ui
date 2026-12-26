@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lowerVisualNode, type LoweringContext } from './lowering';
 import { commitMeasured, releaseDetachedMeasured } from './measured';
+import './measured-node';
 import type { HtmlNode } from '../core/types';
 import type { VisualNodeValue } from './nodes';
 import { photonTheme } from './design-system.generated';

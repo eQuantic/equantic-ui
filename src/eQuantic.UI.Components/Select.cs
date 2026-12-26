@@ -210,14 +210,12 @@ public sealed class Select : StatefulComponent
 
         // A disabled field is still the combobox, one that says it is disabled: a plain box there was
         // static text to every reader on Photon, its role and its state gone.
-        var trigger = new Pressable(field, Disabled ? null : Toggle)
-        {
-            Disabled = Disabled,
-            Expanded = _open && !Disabled,
+        var trigger = new Pressable(field, Disabled ? null : Toggle,
+            disabled: Disabled,
+            expanded: _open && !Disabled,
             // The combobox's own name is its semantic label, and none without one: a drawn title names it through its
             // part, and what the field shows is its value, never its name.
-            Label = named ? SemanticLabel : null,
-        };
+            label: named ? SemanticLabel : null);
 
         VisualNode select = new Anchored(trigger, panel,
             open: _open && !Disabled,
@@ -292,15 +290,13 @@ public sealed class Select : StatefulComponent
             // The colour the option's text takes, handed to a builder's content that names none.
             Foreground = selected ? theme.Colors(Variant.Primary).OnSubtle : theme.TextPrimary,
             Hover = selected ? null : new StyleDiff { Background = theme.SurfaceSubtle },
-        }, row), () => Choose(index))
-        {
+        }, row), () => Choose(index),
             // An option is PICKED, like a tab — the check glyph is paint, aria-selected is
             // the answer.
-            Role = PressableRole.Option,
-            Selected = selected,
+            role: PressableRole.Option,
+            selected: selected,
             // The content the developer drew carries no text to name the option by, so the name is said.
-            Label = OptionBuilder is null ? null : option,
-        };
+            label: OptionBuilder is null ? null : option);
     }
 
     private void Toggle() => SetState(() =>

@@ -299,8 +299,7 @@ public static class PatternConverter
     /// How a positional pattern reads its part <c>i</c>, and, for a pattern that goes through a
     /// <c>Deconstruct</c> the app wrote, the test that calls it. Such a <c>Deconstruct</c> is CALLED, as
     /// a deconstruction calls it (<see cref="Strategies.DeconstructionPattern"/>), the one the bound
-    /// tree names: its outs come back as the object every method with outs returns, each under its
-    /// parameter's name. Read off the value by those names instead, one that computes a part read
+    /// tree names, and answers an object that holds each part under its parameter's name. Read off the value by those names instead, one that computes a part read
     /// nothing, and one whose out is named after a field that moved a case apart from a property
     /// (#396) read the property: <c>new Point(1, 2) is (1, 2)</c> was false where .NET says true. What
     /// it hands back is held where the pattern-matching operation keeps it (<see cref="MatchParts"/>),
@@ -390,9 +389,23 @@ public static class PatternConverter
     /// <summary>Whether what a value is held as, <paramref name="input"/>, says that an array it is holds what
     /// <paramref name="array"/> does: the sequence is of that type, or of one C# converts to it by reference.</summary>
     private static bool HoldsElementsOf(ITypeSymbol? input, IArrayTypeSymbol array, ConversionContext context) =>
-        input.GetEnumerableElementType() is { } element
+        IsAlways(input.GetEnumerableElementType(), array.ElementType, context);
+
+    /// <summary>Whether a value held as <paramref name="held"/> is a <paramref name="type"/> whenever it is not null: the
+    /// same type, or one C# converts to it by reference.</summary>
+    private static bool IsAlways(ITypeSymbol? held, ITypeSymbol type, ConversionContext context) =>
+        held is not null
         && context.SemanticModel?.Compilation is CSharpCompilation compilation
-        && compilation.ClassifyConversion(element, array.ElementType) is { IsIdentity: true } or { IsReference: true, IsImplicit: true };
+        && compilation.ClassifyConversion(held, type) is { IsIdentity: true } or { IsReference: true, IsImplicit: true };
+
+    /// <summary>Whether what a value is held as, <paramref name="input"/>, is <paramref name="type"/> or a class that derives
+    /// from it, a nullable read as its value: a test of it is then a test for null.</summary>
+    private static bool IsHeldAs(ITypeSymbol? input, ITypeSymbol type)
+    {
+        for (var at = input.UnwrapNullable(); at is not null; at = at.BaseType)
+            if (SymbolEqualityComparer.Default.Equals(at, type)) return true;
+        return false;
+    }
 
     /// <summary>The test that <paramref name="access"/> is a <paramref name="typeSyntax"/>: a type's name, or the
     /// expression a type pattern's label parsed as when the name is qualified.</summary>
@@ -411,8 +424,14 @@ public static class PatternConverter
         // An enum or a float tested over a value held as object is asked of its box (Boxing): its key was a string
         // and its number a double, so `o is Tone` was any value and `o is string` a member (#552, #954). A package's
         // enum is not: the package's fence below refuses its test (EQ2004), as it refuses every other type of a
-        // package, since a value of it the server hands over arrives with no box to ask.
-        if (type is null || !type.IsPackages())
+        // package, since a value of it the server hands over arrives with no box to ask. One of the SDK's own is written
+        // in a box as an app's is, wherever it is declared.
+        var ofAPackage = type is not null && type.IsPackages()
+            && !(type.TypeKind == TypeKind.Enum && type.ContainingAssembly?.IsSdk() == true);
+        // A value held as the type already is one unless it is null, which is all C# asks: `upload is StoredUpload u`
+        // over a `StoredUpload?`. The browser answers that of any type, one it has nothing of included.
+        var held = type is not null && IsHeldAs(input, type);
+        if (!ofAPackage)
             if (Strategies.Boxing.TestsABox(typeSyntax, input, context))
                 return Strategies.Boxing.IsBox(context.SemanticHelper.GetType(typeSyntax)!, access, context);
         if (type is INamedTypeSymbol known && ScalarCheck(known, access, context) is { } scalar)
@@ -458,17 +477,30 @@ public static class PatternConverter
             // tests `Host$Page`, #584), and it reaches the import list, or the module references a
             // free variable.
             if (named.ReportIfKeptOut(typeSyntax, context)) return "false";
+            // A type of an assembly that only a host uses, `node is FlexNode`: the test named a class the runtime
+            // does not export, and the page stopped at a ReferenceError (#2552).
+            if (!held && named.ReportIfHostOnlyType(typeSyntax, context)) return "false";
             if (IsAJsClass(named))
                 return $"{access} instanceof {named.IntroduceTwin(context)}";
         }
 
         // A package's type has no module and no twin, so nothing in the browser can say a value is one:
         // the test below answered true for any value, and `as` handed the value back (#951).
-        if (type is not null && type.IsPackages())
+        if (ofAPackage && !held)
         {
             context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
-                $"A type test of '{type.ToDisplayString()}' has no JavaScript translation: {type.PackageReason()}. "
-                + TwinlessTypeExtensions.PackageRemedy);
+                $"A type test of '{type!.ToDisplayString()}' has no JavaScript translation: {type.PackageReason()}. "
+                + type.PackageRemedy());
+            return "false";
+        }
+
+        // A type the runtime has the shape of alone, or whose value is its data alone, is an object like any other, and no
+        // value of it says it is one.
+        if (!held && (type?.IsAShape() == true || type.TwinIsData()))
+        {
+            context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
+                $"A type test of '{type!.ToDisplayString()}' has no JavaScript translation: the browser holds it as the object its "
+                + "members make, with no class to ask. Test for the other types the value may be, or hold it in a member of its own type.");
             return "false";
         }
 
@@ -494,12 +526,12 @@ public static class PatternConverter
 
         // An ARRAY is a JavaScript array, and what its elements are only the type the value is held as says: over an
         // `object`, `string[]` would take an `int[]`, and the first array arm of a switch every array.
-        if (type is IArrayTypeSymbol array)
+        if (type is IArrayTypeSymbol { Rank: 1 } array)
         {
             if (!HoldsElementsOf(input, array, context))
             {
                 context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
-                    $"A type test of '{array.ToDisplayString()}' over a value held as '{input?.ToDisplayString() ?? "object"}' has no "
+                    $"A type test of '{typeSyntax}' over a value held as '{input?.ToDisplayString() ?? "object"}' has no "
                     + "JavaScript translation: every array is one JavaScript array in the browser, which does not say what its elements "
                     + $"are. Test a value whose type says it, such as an 'IEnumerable<{array.ElementType.ToDisplayString()}>', or ask the elements.");
                 return "false";
@@ -508,6 +540,18 @@ public static class PatternConverter
             return array.ElementType.SpecialType == SpecialType.System_Byte
                 ? $"(Array.isArray({access}) || {access} instanceof Uint8Array)"
                 : $"Array.isArray({access})";
+        }
+
+        // One of more dimensions is the runtime's own class (#2651), which says no more of its elements. No interface of
+        // .NET's says them either, so only a value already held as such an array is known to be one, when it is not null.
+        if (type is IArrayTypeSymbol rectangular)
+        {
+            if (IsAlways(input, rectangular, context)) return $"{access} != null";
+            context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
+                $"A type test of '{typeSyntax}' over a value held as '{input?.ToDisplayString() ?? "object"}' has no "
+                + "JavaScript translation: the array the browser holds does not say what its elements are. Keep the value in a "
+                + "member of its own type, or in a type of your own, and test that.");
+            return "false";
         }
 
         // A LIST is a JavaScript array too, so a value that is none is no list. Which list it is, and that it is a list,
@@ -616,11 +660,12 @@ public static class PatternConverter
     /// so does every class and record of the code engine, the component library and the charts,
     /// which the compiler transpiles whole. That is what makes <c>instanceof</c> the honest test for
     /// them; anywhere else the vocabulary's twins may be written by hand, and a type test there stays
-    /// the presence check below.
+    /// the presence check below. A class that says the runtime provides it (<c>HtmlStyle</c>, <c>DynamicElement</c>) is
+    /// one it exports, unless it says it is a shape alone.
     /// </summary>
     private static bool LowersToAJsClass(INamedTypeSymbol type)
     {
-        if (type.IsTranspiledRuntime() || type.TwinIsTranspiled())
+        if (type.IsTranspiledRuntime() || type.TwinIsTranspiled() || type.IsAnExportedClass())
             return true;
         for (var baseType = type.BaseType; baseType != null; baseType = baseType.BaseType)
         {
@@ -694,8 +739,8 @@ public static class PatternConverter
 
     /// <summary>
     /// A property pattern names a MEMBER, and reads it as a member access of it reads it, because it IS
-    /// one: the read is written as the member access <c>$pattern.Member</c>, on a placeholder that stands
-    /// for the value read from, and handed to the converter, which translates it as it translates any
+    /// one: the read is written as a member access on a placeholder that stands for the value read from
+    /// (<see cref="Placeholders"/>), and handed to the converter, which translates it as it translates any
     /// other. The placeholder is that value already translated, of the type the model gives it, a
     /// nullable's value's (a pattern tests it is there first), and the access stands for the in-tree node
     /// that reads the member, so the model answers for it with the member's symbol.
@@ -717,10 +762,8 @@ public static class PatternConverter
         ConversionContext context)
     {
         var access = SyntaxFactory.MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
-            SyntaxFactory.IdentifierName("$pattern"), name.WithoutTrivia());
-        var placeholder = access.Expression;
-        context.SetCached(placeholder, JsExpr.Opaque(at));
-        context.SemanticHelper.MapType(placeholder, receiver.UnwrapNullable());
+            context.Placeholders.For(JsExpr.Opaque(at)), name.WithoutTrivia());
+        context.SemanticHelper.MapType(access.Expression, receiver.UnwrapNullable());
         context.SemanticHelper.MapSynthetic(access, read);
         context.SemanticHelper.MapSynthetic(access.Name, name);
         var member = context.SemanticHelper.GetSymbol(name);

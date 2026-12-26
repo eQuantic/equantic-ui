@@ -1,5 +1,6 @@
-import { $eq, Measured, VisualNode } from "../runtime-exports";
+import { $eq, VisualNode } from "../runtime-exports";
 import { SliverConstraints } from "./SliverConstraints";
+import { Measured } from "../measured-node";
 
 export class SliverExtents {
     constructor(report: (arg1: string, arg2: number) => void) {

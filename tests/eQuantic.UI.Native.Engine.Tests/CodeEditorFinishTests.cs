@@ -122,7 +122,7 @@ public class CodeEditorFinishTests
         var editor = new CodeEditor("one two one two one", "csharp")
         {
             ShowLineNumbers = false,
-            Search = "one",
+            Search = new CodeSearch("one"),
             MatchBrackets = false,
         };
         editor.Editor.Selection = new CodeRange(new CodePosition(0, 0), new CodePosition(0, 3));
@@ -153,11 +153,11 @@ public class CodeEditorFinishTests
         var controller = editor.Editor;
         controller.Selection = new CodeRange(CodePosition.Start);
 
-        controller.FindNext("one")!.Value.Start.Column.Should().Be(0);
+        controller.FindNext(new CodeSearch("one"))!.Value.Start.Column.Should().Be(0);
         controller.Selection = new CodeRange(new CodePosition(0, 3));
-        controller.FindNext("one")!.Value.Start.Column.Should().Be(8);
+        controller.FindNext(new CodeSearch("one"))!.Value.Start.Column.Should().Be(8);
         controller.Selection = new CodeRange(controller.Document.End);
-        controller.FindNext("one")!.Value.Start.Column.Should().Be(0, "past the last it wraps");
+        controller.FindNext(new CodeSearch("one"))!.Value.Start.Column.Should().Be(0, "past the last it wraps");
     }
 
     [Fact]

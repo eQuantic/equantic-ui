@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { photonTheme } from './design-system.generated';
-import { Color, ColorToken, CornerRadii, EdgeInsets } from './value-types';
+import { Color, ColorToken, CornerRadii, EdgeInsets, TypeScaling } from './value-types';
 import {
   AppThemeExtensions,
   ButtonTheme,
@@ -234,7 +234,7 @@ describe('PartStyle: a look laid over a box, and over another look', () => {
     const recipe = new PartStyle({
       background: ThemeColor.fromColorRole('base'),
       role: 'label',
-      type: { size: 13, lineHeight: 16.5, weight: 'semiBold', tracking: 0.1, maxScale: 1.3 } as never,
+      type: { size: 13, lineHeight: 16.5, weight: 'semiBold', tracking: 0.1, scaling: TypeScaling.linear(1, 1.3) } as never,
       hover: new PartDiff({ background: ThemeColor.fromColorRole('hover'), elevation: 1 }),
     });
     const merged = PartStyle.merge(recipe, new PartStyle({ hover: new PartDiff({ elevation: 3 }) }))!;

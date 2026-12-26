@@ -89,7 +89,7 @@ function column(...children: unknown[]): unknown {
 }
 
 const words = () => new Text('words', 'label');
-const button = () => new Pressable(words(), () => {}, { label: 'press' });
+const button = () => new Pressable(words(), () => {}, 'press');
 const plain = () => column(words());
 const ltr = () => new Directionality('leftToRight', words());
 const rtl = (child: unknown) => new Directionality('rightToLeft', child as never);

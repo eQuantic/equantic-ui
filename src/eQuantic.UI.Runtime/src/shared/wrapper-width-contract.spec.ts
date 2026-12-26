@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ColorToken } from './value-types';
 import { lowerVisualNode } from './lowering';
+import './measured-node';
 import './sheet-surface-node';
 import { effectiveStyle } from './style-atomizer';
 import type { ColorTokenValue, VisualNodeValue } from './nodes';

@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class IsBlankFunction
 {
     public static FormulaFunction Create() =>
-        new("ISBLANK", [new FormulaParameter("value")], Evaluate, FormulaCategory.Information);
+        new("ISBLANK", [new FormulaParameter("value")], Evaluate, FormulaCategory.Information)
+        {
+            LocalName = () => FormulaNames.ISBLANK,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         return SheetValue.FromBoolean(args.Value(0).Kind == SheetValueKind.Empty);
     }

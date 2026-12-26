@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class NotFunction
 {
     public static FormulaFunction Create() =>
-        new("NOT", [new FormulaParameter("logical")], Evaluate, FormulaCategory.Logic);
+        new("NOT", [new FormulaParameter("logical")], Evaluate, FormulaCategory.Logic)
+        {
+            LocalName = () => FormulaNames.NOT,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         return SheetValue.FromBoolean(!args.Boolean(0));
     }

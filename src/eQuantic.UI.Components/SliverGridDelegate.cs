@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Components;
 
 /// <summary>
@@ -7,6 +9,7 @@ namespace eQuantic.UI.Components;
 /// <see cref="SliverGridDelegateWithMaxCrossAxisExtent"/>; an app derives one of its own to count its columns another way
 /// (by a breakpoint of the width, say), and it runs on every target as theirs do.
 /// </summary>
+[ToldByWhatItHolds]
 public abstract class SliverGridDelegate
 {
     /// <summary>The layout of the grid's tiles for <paramref name="constraints"/>.</summary>

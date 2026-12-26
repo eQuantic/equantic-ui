@@ -90,6 +90,58 @@ public class SheetCalculationStepsTests
         calculator.Formulas.Should().Equal(new[] { new CellRef(1, 1) }, "an undo tells the calculator what it put back");
     }
 
+    // ---- what a step tells its calculator ----------------------------------------------------------
+
+    [Fact]
+    public void AStep_SaysWhatItWrote_AndWhichCellsOweAValue()
+    {
+        var calculator = new SummingCalculator();
+        var document = new SheetDocument { Calculator = calculator };
+        calculator.Asked.Clear();
+        calculator.Owed.Clear();
+
+        using (document.BeginStep())
+        {
+            document.SetCell(A1, "=1+1");
+            document.SetValue(B1, "=A1", Number(7));
+            document.SetCell(C1, "2");
+        }
+
+        calculator.Asked.Single().Should().Equal(A1, B1, C1);
+        calculator.Owed.Single().Should().Equal(new[] { A1 }, "B1 came with its value and C1 is no formula");
+    }
+
+    [Fact]
+    public void AStep_ReadsTheDocumentsClockOnce_HoweverOftenItIsAsked()
+    {
+        var calculator = new SummingCalculator();
+        var reads = 0;
+        var document = new SheetDocument { Calculator = calculator, Now = () => new DateTime(2024, 1, 31).AddDays(reads++) };
+        var moments = new List<DateTime>();
+        calculator.Stepping = step =>
+        {
+            moments.Add(step.Now);
+            moments.Add(step.Now);
+        };
+
+        document.SetCell(A1, "=1");
+        document.SetCell(B1, "=2");
+
+        moments.Should().Equal(new DateTime(2024, 1, 31), new DateTime(2024, 1, 31), new DateTime(2024, 2, 1), new DateTime(2024, 2, 1));
+    }
+
+    [Fact]
+    public void AValueHeldForACellWithNoInput_IsNoValue()
+    {
+        var calculator = new SummingCalculator { Stepping = step => step.Hold(D1, Number(5)) };
+        var document = new SheetDocument { Calculator = calculator };
+
+        document.SetCell(A1, "=1");
+
+        document.GetValue(D1).Should().Be(SheetValue.Empty);
+        document.Values.Should().ContainSingle();
+    }
+
     // ---- one step, one recalculation --------------------------------------------------------------
 
     [Fact]

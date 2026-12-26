@@ -13,6 +13,7 @@ namespace eQuantic.UI.Components;
 /// rather than in layout, which is the difference from Flutter the parity table states.
 /// </para>
 /// </summary>
+[ToldByWhatItHolds]
 public abstract class Sliver
 {
     /// <summary>What tells this sliver from its siblings where the view keeps a box's measurement, which

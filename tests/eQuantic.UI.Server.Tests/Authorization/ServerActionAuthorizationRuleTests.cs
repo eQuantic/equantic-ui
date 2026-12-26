@@ -210,7 +210,6 @@ public class ServerActionAuthorizationRuleTests
         ActionId = $"{typeof(T).FullName}/{method}",
         ComponentType = typeof(T),
         Method = typeof(T).GetMethod(method)!,
-        ParameterTypes = [],
         IsAsync = false,
     };
 

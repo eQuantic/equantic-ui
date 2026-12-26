@@ -65,7 +65,6 @@ export class CustomScrollView extends StatefulComponent {
 
     constructor(slivers?: any, props?: any) {
         super();
-        if (slivers !== undefined) this.slivers = slivers;
         this.slivers = slivers;
         this._sequence = new SliverSequence(slivers);
         this._extents = new SliverExtents($eq.delegates.bound(this, this.onMeasured));

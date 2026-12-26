@@ -72,8 +72,7 @@ public sealed record NavigationTheme
     /// <summary>The bottom navigation bar's height (56).</summary>
     public float? BarHeight { get; init; }
 
-    /// <summary>The bar's glyph size (24), a size on the §07 whitelist (16, 20, 24 or 32): an icon of any
-    /// other size throws when it is built.</summary>
+    /// <summary>The bar's glyph size (24), in dp.</summary>
     public float? BarIconSize { get; init; }
 
     /// <summary>The bar's pill width (56).</summary>
@@ -106,7 +105,7 @@ public sealed record NavigationTheme
     /// <summary>A rail destination's height (56).</summary>
     public float? RailItemHeight { get; init; }
 
-    /// <summary>The rail's glyph size (20), on the §07 whitelist.</summary>
+    /// <summary>The rail's glyph size (20).</summary>
     public float? RailIconSize { get; init; }
 
     /// <summary>The rail's pill width (52).</summary>
@@ -170,7 +169,7 @@ public sealed record NavigationTheme
     /// <summary>The current crumb's colour (<see cref="IAppTheme.TextPrimary"/>).</summary>
     public ColorToken? CurrentCrumbColor { get; init; }
 
-    /// <summary>The separator's size (16), on the §07 whitelist.</summary>
+    /// <summary>The separator's size (16).</summary>
     public float? SeparatorSize { get; init; }
 
     /// <summary>The separator's colour (<see cref="IAppTheme.BorderStrong"/>).</summary>

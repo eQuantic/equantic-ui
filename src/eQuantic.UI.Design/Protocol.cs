@@ -93,11 +93,10 @@ public sealed record OpenBuffer(
 /// One thing about a selected node that a panel can show, and one day edit.
 /// <para>
 /// <c>Editable</c> is about the SYNTACTIC form the call is written in, not about the property. A
-/// component's init-only members — <c>Button.Loading</c>, <c>FlexNode.Width</c> — are reachable only
-/// through an object initializer, and the factory surface exists precisely so nobody writes one. So
-/// the honest answer for those, on a factory call, is "not from here, and here is why" — which beats
-/// silently rewriting <c>Button("Save")</c> into <c>new Button("Save") { … }</c> behind the author's
-/// back.
+/// member no factory argument covers, as <c>VisualNode.Bookmark</c> or <c>FlexNode.CornerRadius</c>, is
+/// reachable only through an object initializer, and the factory surface exists precisely so nobody writes
+/// one. So the honest answer for those, on a factory call, is "not from here, and here is why" — which beats
+/// silently rewriting <c>Row(…)</c> into <c>new Row(…) { … }</c> behind the author's back.
 /// </para>
 /// </summary>
 /// <param name="Kind">argument · initializer · unset.</param>
@@ -237,7 +236,10 @@ public sealed record NodeList(
 /// they have to search rather than read.
 /// </param>
 /// <param name="Name">The component's type name, as the palette lists it.</param>
-/// <param name="Snippet">The smallest call that compiles, which is what an insert writes.</param>
+/// <param name="Snippet">
+/// The smallest call that compiles, which is what an insert writes. A list of components it takes is written empty,
+/// <c>Column(children: [])</c>, so a container that was just added takes a child.
+/// </param>
 /// <param name="Summary">Its doc comment's summary, when it has one.</param>
 public sealed record PaletteEntry(
     [property: JsonPropertyName("name")] string Name,

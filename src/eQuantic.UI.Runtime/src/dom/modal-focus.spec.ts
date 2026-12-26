@@ -11,9 +11,21 @@ import { installFocusManager, resetFocusManager, type FocusHostAnswer } from './
 import { FocusAttachment } from '../shared/components/FocusAttachment';
 import { FocusNode } from '../shared/components/FocusNode';
 import { StatefulComponent, StatelessComponent } from '../core/component';
+import { withPatch } from '../eq';
 import { Focus } from '../shared/focus-nodes';
 import { Overlay } from '../shared/overlay-nodes';
-import { Column, Link, Presence, Pressable, Stack, Text, TextEntry, TransitionSpec } from '../shared/vocabulary';
+import {
+  Column,
+  Link,
+  MergeSemantics,
+  Presence,
+  Pressable,
+  Stack,
+  Text,
+  TextEntry,
+  TextRun,
+  TransitionSpec,
+} from '../shared/vocabulary';
 import { StyleChannels } from '../shared/value-types';
 import { Dialog } from '../shared/components/Dialog';
 import { DialogAction } from '../shared/components/DialogAction';
@@ -632,17 +644,13 @@ describe('§10 through a page’s own render and write', () => {
     build(): never {
       const page = new Stack();
       page.add(
-        new Pressable(new Text('Delete one', 'bodyM'), () => this.setState(() => (this.asking = true)), {
-          label: 'Delete one',
-        }) as never,
+        new Pressable(new Text('Delete one', 'bodyM'), () => this.setState(() => (this.asking = true)), 'Delete one') as never,
       );
       if (this.asking) {
         const actions = new Column(4);
         actions.add(
           new Focus(
-            new Pressable(new Text('Cancel', 'bodyM'), () => this.setState(() => (this.asking = false)), {
-              label: 'Cancel',
-            }) as never,
+            new Pressable(new Text('Cancel', 'bodyM'), () => this.setState(() => (this.asking = false)), 'Cancel') as never,
             null,
             true,
           ) as never,
@@ -661,23 +669,43 @@ describe('§10 through a page’s own render and write', () => {
     build(): never {
       const page = new Column(0);
       page.add(
-        new Pressable(new Text('Delete one', 'bodyM'), () => this.setState(() => (this.asking = true)), {
-          label: 'Delete one',
-        }) as never,
+        new Pressable(new Text('Delete one', 'bodyM'), () => this.setState(() => (this.asking = true)), 'Delete one') as never,
       );
       if (this.asking) {
         const actions = new Column(4);
         actions.add(
           new Focus(
-            new Pressable(new Text('Cancel', 'bodyM'), () => this.setState(() => (this.asking = false)), {
-              label: 'Cancel',
-            }) as never,
+            new Pressable(new Text('Cancel', 'bodyM'), () => this.setState(() => (this.asking = false)), 'Cancel') as never,
             null,
             true,
           ) as never,
         );
         page.add(new Overlay(new Presence(actions, 'slideUp') as never, true, 'Delete the row?') as never);
       }
+      return page as never;
+    }
+  }
+
+  /** A title with a link in it and the rows of the list beside it, which arrive while a dialog is open and take the
+   * title one level under theirs. */
+  class LoadingPage extends StatefulComponent {
+    asking = false;
+    rows: string[] = [];
+
+    change(to: Partial<Pick<LoadingPage, 'asking' | 'rows'>>): void {
+      this.setState(() => Object.assign(this, to));
+    }
+
+    build(): never {
+      const list = new Column(0);
+      for (const row of this.rows) list.add(new Pressable(new Text(row, 'bodyM'), () => {}, row) as never);
+      const title = new Text('', null, null, 0, null, false, false, null, 0, false, false, [
+        withPatch(new TextRun('Message'), { destination: '/m/1' }),
+      ]);
+      const page = new Stack();
+      page.add(list as never);
+      page.add(new MergeSemantics(title as never, this.rows.length > 0 ? 2 : 1) as never);
+      if (this.asking) page.add(new Overlay(new Pressable(new Text('Close', 'bodyM'), () => {}, 'Close') as never, true, 'Find') as never);
       return page as never;
     }
   }
@@ -710,6 +738,29 @@ describe('§10 through a page’s own render and write', () => {
     await nextFrame();
     await nextFrame();
     expect(document.activeElement).toBe(labelled('Delete one'));
+  });
+
+  it('gives the focus back to the link in a title whose level changed while the dialog was open (#2675)', async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const page = new LoadingPage();
+    page.mount(host);
+    await nextFrame();
+    const link = document.querySelector('h1 a') as HTMLElement;
+    link.focus();
+    page.change({ asking: true });
+    await nextFrame();
+    await nextFrame();
+    expect(document.activeElement).toBe(labelled('Close'));
+
+    page.change({ rows: ['First', 'Second'] });
+    await nextFrame();
+    expect(document.querySelector('h2 a'), 'the title went one level under with its link').toBe(link);
+    page.change({ asking: false });
+    await nextFrame();
+    await nextFrame();
+
+    expect(document.activeElement, 'and not the row now at its place').toBe(link);
   });
 
   it('a layer that leaves with its exit motion gives the focus back as it starts leaving (#2020)', async () => {
@@ -745,7 +796,7 @@ describe('§10 through a page’s own render and write', () => {
  * the manager's, held case by case in `focus-traversal.fixture.json`; Photon's twin is `ModalFocusStartTests`. */
 describe('§10 what an app says about the focus of a layer', () => {
   const pressable = (label: string, pressed: () => void = () => {}, disabled = false) =>
-    new Pressable(new Text(label, 'bodyM'), disabled ? null : pressed, { label, disabled }) as never;
+    new Pressable(new Text(label, 'bodyM'), disabled ? null : pressed, label, null, disabled) as never;
   const controls = (...children: unknown[]) => {
     const column = new Column(4);
     for (const child of children) if (child !== null) column.add(child as never);
