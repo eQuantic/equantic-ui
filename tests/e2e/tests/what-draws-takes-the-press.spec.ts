@@ -11,6 +11,7 @@ import { hydration } from '../support/pages';
 type Layer =
   | 'a row at the top' | 'a column on four edges' | 'a bare row' | 'a bare column' | 'a picture' | 'an icon' | 'a paragraph with a link'
   | 'a button' | 'a disabled button in a card' | 'a canvas in a button' | 'a layer the page is used through'
+  | 'a word past the edge of its button' | 'a word over a button in a card' | 'a modal overlay' | 'a header painted once scrolled'
   | 'a painted box' | 'a field' | 'a canvas that listens' | 'an opaque listener' | 'a scroll view' | 'an empty box';
 
 /** A button of 400 by 400 that a file can be dropped on, or a listener or a list of that size, and the layer over it. */
@@ -27,6 +28,11 @@ async function mount(page: Page, layer: Layer, listening = false, turning = fals
     const words = () => new v.Text('Closed');
     const row = () => new v.Row(0, { width: v.SizeValue.fill }).with(words());
     const column = () => new v.Column(0, 'start', 'start', false, null, null, { width: v.SizeValue.fill }).with(words());
+    const stack = (...layers: unknown[]) => {
+      const all = new v.Stack();
+      for (const layer of layers) all.add(layer);
+      return all;
+    };
     const layers: Record<string, () => unknown> = {
       'a row at the top': () => new v.Positioned(row(), 0, 0, null, 0),
       'a column on four edges': () => new v.Positioned(column(), 0, 0, 0, 0),
@@ -40,6 +46,13 @@ async function mount(page: Page, layer: Layer, listening = false, turning = fals
         new v.Positioned(press(filled(200, 100, press(new v.Row(0, {}).with(words()), 'inner', true)), 'card'), 0, null, null, 0),
       'a canvas in a button': () => new v.Positioned(press(new v.Row(0, {}).with(new v.Canvas(() => undefined, 50, 24)), 'front'), 0, null, null, 0),
       'a layer the page is used through': () => new v.Overlay(new v.Positioned(words(), 80, null, null, 300), false),
+      'a word past the edge of its button': () =>
+        new v.Positioned(press(stack(filled(100, 48), new v.Positioned(words(), 48, null, null, 0)), 'front'), 0, null, null, 0),
+      'a word over a button in a card': () =>
+        new v.Positioned(press(stack(filled(200, 100), press(filled(100, 48), 'inner'), new v.Positioned(words(), 0, null, null, 0)), 'card'), 0, null, null, 0),
+      'a modal overlay': () => new v.Overlay(new v.Positioned(filled(100, 48), 80, null, null, 300)),
+      'a header painted once scrolled': () =>
+        new v.Pinned(row(), 80, { float: true, scrolledStyle: new v.StyleDiff({ background: v.getPhotonTheme().surface }) }),
       'a painted box': () => new v.Positioned(filled(100, 48), 0, null, null, 0),
       'a field': () => new v.Positioned(new v.Box(new v.BoxStyle({ width: 100 }), new v.TextEntry('')), 0, null, null, 0),
       'a canvas that listens': () => new v.Positioned(new v.Canvas(() => undefined, 100, 48, { onPointerDown: () => void pressed.push('canvas') }), 0, null, null, 0),
@@ -153,6 +166,15 @@ test("a button's own words and pictures press the button", async ({ page }) => {
   expect(await click(page, 12, 12)).toEqual(['front']);
 });
 
+test("a button's words press it past its edge, and a card's press the card over a button it holds", async ({ page }) => {
+  await mount(page, 'a word past the edge of its button');
+  expect(await click(page, 12, 60)).toEqual(['front']);
+
+  await mount(page, 'a word over a button in a card');
+  expect(await click(page, 12, 12), 'on the word').toEqual(['card']);
+  expect(await click(page, 80, 40), 'beside it').toEqual(['inner', 'card']);
+});
+
 test("a disabled button's words give the press to the card around it", async ({ page }) => {
   await mount(page, 'a disabled button in a card');
 
@@ -164,6 +186,24 @@ test('the words of a layer the page is used through stay out of its way', async 
 
   await expect(page.getByText('Closed', { exact: true })).toBeVisible();
   expect(await click(page, 12, 12)).toEqual(['behind']);
+});
+
+test('a modal overlay keeps the page from being pressed, whatever it holds', async ({ page }) => {
+  await mount(page, 'a modal overlay');
+
+  expect(await click(page, 200, 300)).toEqual([]);
+});
+
+test('a header lets the page through until it scrolls, and from there on is in its way', async ({ page }) => {
+  await mount(page, 'a header painted once scrolled');
+  expect(await click(page, 200, 12), 'at the top').toEqual(['behind']);
+
+  await page.evaluate(() => {
+    document.body.style.minHeight = '3000px';
+    window.scrollTo(0, 400);
+  });
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector('#probe [data-eq-pinned]')!).pointerEvents)).toBe('auto');
+  expect(await click(page, 200, 12), 'scrolled').toEqual([]);
 });
 
 for (const [where, x, y] of [['past their end', 200, 12], ['past their foot', 100, 200]] as const)

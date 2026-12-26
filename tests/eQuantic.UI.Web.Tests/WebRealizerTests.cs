@@ -83,7 +83,7 @@ public class WebRealizerTests
     {
         VisualNode[] pictures =
         [
-            new Icon(Icons.Check), new Spinner(), new Image("/a.png", 40, 40), new Image("/a.png", 40, 40, zoom: 2),
+            new Icon(Icons.Check), new Vector(CuratedIcons.Resolve(Icons.Check), 24), new Spinner(), new Image("/a.png", 40, 40), new Image("/a.png", 40, 40, zoom: 2),
             new CameraPreview(null, 40, 40),
             new Drawing(new VectorDrawing(0, 0, 10, 10, [new VectorShape("M0 0H10V10H0Z", VectorPaint.Solid(Color.FromRgb(200, 120, 107)))]), 40),
             new Canvas(_ => { }, SizeValue.Fixed(40), SizeValue.Fixed(40)),
@@ -98,7 +98,8 @@ public class WebRealizerTests
         var css = ThemeStylesheet.Generate(Theme);
         var box = css.IndexOf("\n.eq-box {", StringComparison.Ordinal);
         var ink = css.IndexOf("\n[class*=eq-type-], .eq-ink { pointer-events: auto; }", StringComparison.Ordinal);
-        var gives = css.IndexOf("\n:where(.eq-press, .eq-overlay-passthrough) :is([class*=eq-type-], .eq-ink) { pointer-events: inherit; }",
+        var gives = css.IndexOf("\n:is([class*=eq-type-], .eq-ink):where(.eq-pressable :is([disabled], "
+            + "[aria-disabled=\"true\"]) *, .eq-overlay-passthrough :not(.eq-press *)) { pointer-events: inherit; }",
             StringComparison.Ordinal);
         box.Should().BePositive();
         ink.Should().BeGreaterThan(box);

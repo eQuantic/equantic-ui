@@ -48,9 +48,10 @@ public class OverlayDialogRealizerTests
     {
         // display:grid is the SIZE HANDOFF: the layer's single cell stretches the child to the
         // viewport, so a hugging layer root (Drawer's bare Stack) doesn't collapse to content
-        // height and orphan its Fill-sized descendants at zero.
+        // height and orphan its Fill-sized descendants at zero. And it is in the way of the page, whatever stands around
+        // it and with no scrim to say so: a stack's layer and a row that paints nothing give the pointer up (#2865).
         ThemeStylesheet.Generate(Theme).Should().Contain(
-            ".eq-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; display: grid; }");
+            ".eq-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; display: grid; pointer-events: auto; }");
     }
 
     [Fact]

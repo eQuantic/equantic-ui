@@ -183,11 +183,13 @@ public static class ThemeStylesheet
         css.AppendLine($".{WebLoweringVisitor.LayoutBox} {{ box-sizing: border-box; pointer-events: auto; }}");
         // What draws is under the pointer where it is drawn, as in Flutter: words, whose class names their role, and
         // everything else drawn. A row or a stack's layer that paints nothing gives the pointer up, and that inherits: the
-        // words in one let it through to what lies behind them (#2871). In a control they are the control's, which a
-        // disabled one gives up, and in a layer the page is used through they stay out of its way.
+        // words in one let it through to what lies behind them (#2871). A control's are in its element, so a press on them
+        // is the control's. They take what is around them where that has given the pointer up: in a control that is off in
+        // another, and in a layer the page is used through, but for the words of a control there.
         css.AppendLine($"[class*=eq-type-], .{WebLoweringVisitor.Ink} {{ pointer-events: auto; }}");
-        css.AppendLine($":where(.{WebLoweringVisitor.PressableReset}, .eq-overlay-passthrough) :is([class*=eq-type-], "
-            + $".{WebLoweringVisitor.Ink}) {{ pointer-events: inherit; }}");
+        css.AppendLine($":is([class*=eq-type-], .{WebLoweringVisitor.Ink}):where(.eq-pressable :is([disabled], "
+            + $"[aria-disabled=\"true\"]) *, .eq-overlay-passthrough :not(.{WebLoweringVisitor.PressableReset} *)) "
+            + "{ pointer-events: inherit; }");
         // A stack's layer is no target beside what it holds (#2865), but while something in it is pressed: a selection
         // that began in its words follows the mouse past their end, and over what lies behind it would jump there.
         css.AppendLine($".{WebLoweringVisitor.Layer} {{ pointer-events: none; }}");
@@ -330,7 +332,7 @@ public static class ThemeStylesheet
         // by contract, and without this a child that hugs (Drawer's bare Stack) collapses to its
         // content while its Fill-sized descendants resolve against zero. Anchored and Positioned
         // children are absolute, so the stretch changes nothing they do.
-        css.AppendLine(".eq-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; display: grid; }");
+        css.AppendLine(".eq-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; display: grid; pointer-events: auto; }");
         // Non-modal layers (toasts): input passes through except on the layer's own pressables.
         css.AppendLine(".eq-overlay-passthrough { pointer-events: none; }");
         css.AppendLine(".eq-overlay-passthrough .eq-pressable { pointer-events: auto; }");

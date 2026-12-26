@@ -723,7 +723,11 @@ internal sealed partial class WebLoweringVisitor
         // Gradient, a Transform and the Shadows did nothing. Each declaration lands in the scrolled
         // variant, which applies while the runtime marks the header scrolled.
         if (pinned.ScrolledStyle is { IsEmpty: false } scrolled)
+        {
             element.ScrolledDeclarations.AddRange(DiffDeclarations(scrolled, Pinned.ScrolledBase));
+            // And a header that paints is in the way of what scrolls under it, where the stack it is a layer of is not (#2865).
+            if (Paints(scrolled)) element.ScrolledDeclarations.Add(("pointer-events", "auto"));
+        }
 
         if (Lower(pinned.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);
@@ -912,6 +916,11 @@ internal sealed partial class WebLoweringVisitor
         && box.Style.Patterns is null or []
         && box.Style.BorderWidth == 0
         && box.Style.Elevation == 0;
+
+    /// <summary>Whether a state's look paints a surface, a fill, a border or a shadow, on a box that has none.</summary>
+    private static bool Paints(StyleDiff diff) =>
+        diff.Background is not null || diff.Gradient is not null || diff.BorderWidth > 0 || diff.Elevation > 0
+        || diff.Shadows is { Count: > 0 };
 
     /// <summary>
     /// A custom layout (#1556): the room is a box that fills, as a builder's is, positioned so its children's
