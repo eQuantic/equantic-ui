@@ -180,8 +180,9 @@ with the same links and pictures. The rest SHALL be `README.md`.
 
 ### Requirement: A tag's run asks macOS only for what it builds
 
-On a `v*` tag the CI SHALL take a macOS runner only for the jobs that build on a Mac: `build-packages` and the
-macOS leg of `gate-templates`. `test (macos-latest)` and
+On a `v*` tag the CI SHALL take a macOS runner only for the macOS leg of `gate-templates`. The packages SHALL be built on
+Windows, by the job that builds them in the merge queue, and SHALL be checked on Linux before anything can publish them. No
+package SHALL carry the launcher of the machine that packed it. `test (macos-latest)` and
 `samples` SHALL run on Linux under their own names, and SHALL pass only when a CI run of the same commit, on
 a push to main, in the merge queue or by hand on any ref but the tag, and never the tag's own run, passed the
 job of the same name in its latest attempt. While such a run is not completed they SHALL wait and read again. Once every such run has
@@ -194,8 +195,8 @@ SHALL run on Linux. The reader SHALL be exercised on every pull request against 
 #### Scenario: The merge queue proved the commit
 
 - **WHEN** a tag is pushed on a commit whose merge queue's run passed `test (macos-latest)` and `samples`
-- **THEN** both jobs of the tag's run pass on Linux at their first read, and the tag's run takes two macOS
-  runners at most
+- **THEN** both jobs of the tag's run pass on Linux at their first read, and the tag's run takes one macOS
+  runner at most
 
 #### Scenario: A run by hand gives a commit its proof
 
@@ -246,8 +247,10 @@ SHALL run on Linux. The reader SHALL be exercised on every pull request against 
 ### Requirement: A job no runner took runs again on its own
 
 When a CI run of a push or of a run by hand fails, its failed jobs SHALL be run again on their own only when
-all of these hold: every job that failed (failure, cancelled or timed out) carries GitHub's annotation that no
-runner acquired it; no job that publishes (`publish-nuget`, `publish-github`, `release-github`) ran, each being
+all of these hold: every job that failed (failure, cancelled or timed out) carries the annotation that no
+runner acquired it, GitHub's own or the one a job on Linux writes for it, which the job that reads the asks for a Mac does
+when none of them got one, and `build-packages` does when no runner took the job that builds the packages, while an ask that
+no runner took is no failure of the run and one that a runner took and that did not pass is; no job that publishes (`publish-nuget`, `publish-github`, `release-github`) ran, each being
 absent or skipped; the run is below its fourth attempt; and a run of a push to main is of main's head, since
 main's runs share a concurrency group in which a rerun of an older head can cancel a newer run that waits. A run on a tag
 or by hand has a group of its own, and the last rule does not bind it. A pull request's run and a merge
@@ -257,9 +260,29 @@ pull request against a stub of the API.
 
 #### Scenario: The tag no runner took
 
-- **WHEN** a tag's run fails with `test (macos-latest)` and `build-packages` cancelled as not acquired and
+- **WHEN** a tag's run fails with two jobs cancelled as not acquired and
   nothing published, as 48576014993's first attempt did
 - **THEN** its failed jobs run again, as attempt 2
+
+#### Scenario: Every ask for a Mac went without
+
+- **WHEN** main's push run of main's head ends with the five asks of `samples` cancelled and `samples` failed for it
+- **THEN** the failed jobs run again, the asks among them
+
+#### Scenario: No runner took the packages
+
+- **WHEN** a tag's run fails because no runner took the Windows job that builds the packages
+- **THEN** `build-packages` fails in GitHub's own words, and both jobs run again
+
+#### Scenario: An ask that went without in a run red for something else
+
+- **WHEN** a push run's first ask of `samples` got no runner, the second passed, and a test failed in another job
+- **THEN** the helper names the test's job alone, and nothing runs again
+
+#### Scenario: A red test whose reader no runner took
+
+- **WHEN** a push run's first ask of `test (macos-latest)` fails for a test, and no runner takes the Linux job that reads it
+- **THEN** nothing runs again, and the helper names the ask that failed
 
 #### Scenario: A red test
 

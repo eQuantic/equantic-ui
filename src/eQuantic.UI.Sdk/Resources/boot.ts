@@ -10,7 +10,6 @@ import {
   Router,
   matchRoute,
   setCurrentRouteFrom,
-  registerDeviceCapabilities,
   densityForHydration,
   pointerDensity,
   rememberDensity,
@@ -31,8 +30,10 @@ import {
 } from '../../eQuantic.UI.Runtime/src/utils/culture';
 import { settleAppMode } from '../../eQuantic.UI.Runtime/src/utils/app-mode';
 import { settleReducedMotion } from '../../eQuantic.UI.Runtime/src/utils/reduced-motion';
+import { settleTypeScale } from '../../eQuantic.UI.Runtime/src/utils/type-scale';
 import { EscapeHatchPage, UiComponent, componentIdentity } from '../../eQuantic.UI.Runtime/src/core/component';
 import { LayoutHost, type LayoutClass } from '../../eQuantic.UI.Runtime/src/core/layout-host';
+import { buildPage } from '../../eQuantic.UI.Runtime/src/core/service-provider';
 import {
   applyPageState,
   fetchPageState,
@@ -238,9 +239,6 @@ export async function boot(): Promise<void> {
   // JS stack walks back through the two source maps to the C# file and line, code frame included.
   if (isDev()) devLoop?.installErrorOverlay();
 
-  // What a BROWSER can do, under the same names the C# interfaces have — the web's answer to the
-  // native shells' IPhotonCapabilities.
-  registerDeviceCapabilities();
   // A desktop browser is driven by a POINTER: the controls tighten to the density a native
   // desktop app has. Read once at boot, from what the browser says about the pointer, and left for
   // the server, which cannot see the pointer, so the next request renders at it (#623).
@@ -368,6 +366,7 @@ export async function boot(): Promise<void> {
     if (!hydrating) {
       holdOneArm();
       settleReducedMotion(renderPage);
+      settleTypeScale(renderPage);
       settleAppMode(showMode);
     }
     await loadAndMountPage(root, pageName, config);
@@ -376,6 +375,9 @@ export async function boot(): Promise<void> {
     // whole page now renders once at the browser's answer when it asks for less motion, and again on every
     // change it reports (#499). No cookie: the server cannot build at it, and the page corrects itself here.
     settleReducedMotion(renderPage);
+    // The same for the person's text size: the server built the page at the platform's default, and the type
+    // itself is right from the first byte, so what settles is what a component computes from it (#343).
+    settleTypeScale(renderPage);
     // The same for the mode, on a page that follows the system: the server built it light, and what shows the mode
     // builds once at the browser's answer.
     settleAppMode(showMode);
@@ -540,7 +542,7 @@ async function loadAndMountPage(
     return;
   }
 
-  const component = documentFor(new ComponentClass(), Layout);
+  const component = documentFor(buildPage(ComponentClass), Layout);
   const hydrates =
     hasSSRContent && config.ssr !== false && !!component.getVirtualNode && servedMarkupAgrees;
   // In Development the boot says why it draws over what the server sent, as it says that it hydrates:
@@ -624,7 +626,8 @@ async function loadAndMountPage(
  * Client-side (SPA) navigation: loads the target page bundle and reconciles it into the root against the
  * outgoing page's tree — no hydration (there is no fresh SSR content on a client navigation), no full
  * reload. Reconciling (rather than wiping + remounting) is what makes a shared layout shell persist: the
- * reconciler keeps the shell's DOM and only patches the changed content. The outgoing page is disposed
+ * reconciler keeps the shell's DOM and only patches the changed content. What a page's own components and
+ * scroll views keep goes with the page; a layout's stays (`UseLayout`). The outgoing page is disposed
  * *after* the swap, without tearing down the (now-reconciled) DOM.
  *
  * The outgoing page stays on screen until the new bundle has loaded and rendered — no "Loading…" flash —
@@ -675,7 +678,7 @@ async function navigateToPage(
     applyPageState(payload);
 
     const previous = currentComponent;
-    const instance = new ComponentClass();
+    const instance = buildPage(ComponentClass);
 
     if (previous instanceof LayoutHost && instance instanceof UiComponent) {
       // THE LAYOUT STAYS (#1129): the document shows the next page in the layout's slot. The layout keeps

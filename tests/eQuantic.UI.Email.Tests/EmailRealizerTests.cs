@@ -371,10 +371,20 @@ public class EmailReviewFindingsTests
         act.Should().Throw<NotSupportedException>();
     }
 
+    /// <summary>A message has no person's text size to read (#343): each style is written at its own size in px, and no
+    /// <c>var(--eq-rem)</c> reaches a mail client that would not know it.</summary>
+    [Fact]
+    public void ABodyText_IsWrittenAtItsOwnSizeInPx_WhateverItsScalingIs()
+    {
+        var html = Html(new Text("x", TypeRole.BodyL));
+
+        html.Should().Contain("font-size: 17px").And.NotContain("var(").And.NotContain("calc(").And.NotContain("clamp(");
+    }
+
     [Fact]
     public void FractionalSizesSurviveInvariantly()
     {
-        var html = Html(new Text("x", styleOverride: new TypeStyle(13.5f, 20, FontWeight.Regular, 0.25f, 1f)));
+        var html = Html(new Text("x", styleOverride: new TypeStyle(13.5f, 20, FontWeight.Regular, 0.25f, TypeScaling.Linear(1, 1f))));
 
         // (int) truncation turned 13.5 into 13 — and a pt-PT machine would print 13,5, which CSS
         // cannot read. Invariant, fraction-preserving.
@@ -511,7 +521,7 @@ public class EmailSecondWaveTests
     public void ARunsSizeOverrideIsItsOwn()
     {
         var text = new Text("",
-            spans: [new TextRun("code") { Mono = true, StyleOverride = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, 1f) }]);
+            spans: [new TextRun("code") { Mono = true, StyleOverride = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, TypeScaling.Linear(1, 1f)) }]);
 
         Html(text).Should().Contain("font-size: 13.5px");
     }
@@ -558,7 +568,8 @@ public class EmailSecondWaveTests
     public void ALinkLabelNamesTheAnchor()
     {
         var link = new Link("https://example.com/x",
-            new Image("https://cdn.example.com/logo.png", 10, 10)) { Label = "Open the dashboard" };
+            new Image("https://cdn.example.com/logo.png", 10, 10),
+            label: "Open the dashboard");
 
         Html(link).Should().Contain("aria-label=\"Open the dashboard\"");
     }
@@ -688,7 +699,8 @@ public class EmailRendererThirdWaveTests
     public void AnIconOnlyLinkFallsBackToItsLabelInPlainText()
     {
         var link = new Link("https://example.com/dash",
-            new Image("https://cdn.example.com/gear.png", 16, 16)) { Label = "Open the dashboard" };
+            new Image("https://cdn.example.com/gear.png", 16, 16),
+            label: "Open the dashboard");
 
         var message = EmailRenderer.Render(link, Theme);
 

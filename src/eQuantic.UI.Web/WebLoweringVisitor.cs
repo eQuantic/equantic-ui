@@ -126,7 +126,7 @@ internal sealed partial class WebLoweringVisitor(
     /// <summary>This node's place in the tree, as the browser's lowering spells it (<see cref="LoweringPath"/>): a
     /// table scopes its cells' ids by it (#1115). Each container steps down by the browser's segment for the same
     /// child, through <see cref="Lower(VisualNode, bool?, string)"/> or <see cref="At{T}"/>.</summary>
-    private string _path = LoweringPath.Root;
+    private string _path = LoweringPath.RootOf(frame?.Tree ?? 0);
 
     /// <summary><paramref name="node"/> lowered one step down the tree, at <paramref name="segment"/>.</summary>
     private HtmlElement? Lower(VisualNode node, bool? horizontalAxis, string segment) =>
@@ -464,7 +464,7 @@ internal sealed partial class WebLoweringVisitor(
     /// A <see cref="Theme"/>'s subtree, lowered under the theme's faces (#2300). Where they differ from the faces
     /// in effect above it, the theme writes a FACE SCOPE on its child's own element, as a <see cref="Directionality"/>
     /// writes <c>dir</c> there and for the same reason, adding no element: <see cref="FaceScope"/>, and both face
-    /// variables, which the atomizer makes classes of (<see cref="StyleAtomizer.ThemeScopeVariables"/>). The scope is
+    /// variables, which the atomizer makes classes of (<see cref="StyleAtomizer.SubtreeVariables"/>). The scope is
     /// written WHOLE, the face that did not change included, so an outer section that finds one already on the
     /// element leaves it to the nearer section; and NOT AT ALL where the faces are the ones in effect, so a list's
     /// theme over its rows writes nothing and the markup of a page whose sections name no other faces does not change
@@ -506,6 +506,21 @@ internal sealed partial class WebLoweringVisitor(
     {
         ScopeWhereFacesDiffer(root, _context.Theme, FacesOf(_context.Theme), FacesOf(around));
         ScopeWhereSpacingDiffers(root, _context.Theme.Spacing, around.Spacing);
+    }
+
+    /// <summary>
+    /// The root of a tree lowered at a text size its host STATED: <c>--eq-rem</c>, the length 16dp of type becomes,
+    /// written on it as <c>16 × factor</c> px, so the parameter means on the web what it means on Photon, whatever the
+    /// browser's own font size, as a class like the face variables (<see cref="StyleAtomizer.SubtreeVariables"/>; the TS
+    /// twin: <c>scopeTypeScale</c>). A tree at the platform's default writes nothing:
+    /// the theme's stylesheet declares <c>1rem</c> and the browser's text size reaches the page through it.
+    /// </summary>
+    internal void ScopeTypeScale(HtmlElement root)
+    {
+        if (_context.TypeScale.Factor == 1f) return;
+        root.Style ??= new HtmlStyle();
+        root.Style.CustomProperties ??= new Dictionary<string, string>(StringComparer.Ordinal);
+        root.Style.CustomProperties[TokenCss.RemVariable] = TokenCss.Px(16f * _context.TypeScale.Factor);
     }
 
     /// <summary>The face scope of <paramref name="theme"/>'s <paramref name="faces"/> on <paramref name="element"/>,

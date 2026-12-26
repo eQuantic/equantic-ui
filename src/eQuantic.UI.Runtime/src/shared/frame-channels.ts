@@ -22,10 +22,12 @@
  * tree leaves the listener's set.
  */
 
+import { afterWrite } from './after-write';
 import type { Element as Position } from './components/Element';
 import { DISPOSABLE, findNodeState, nodeStateFor, type NodeState } from './node-states';
 import { FrameMessage } from './value-types';
 import { originOf, readFrameEnvelope, writeFrameEnvelope } from './frame-envelope';
+import { registerSurface } from './surfaces';
 
 export interface FrameChannelDeclaration {
   /** The address the frame loads, as the node wrote it: its origin is the one heard and posted to. */
@@ -165,3 +167,7 @@ function hear(event: MessageEvent): void {
     return;
   }
 }
+
+// A frame that talks adopts its iframe once the pass is written, and posts what the app asked it to post since, to the
+// document in it (#2078).
+registerSurface('frame', { settle: () => afterWrite(commitFrameChannels) });

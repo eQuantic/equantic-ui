@@ -1,4 +1,5 @@
 using System.Text;
+using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Code;
 
@@ -17,6 +18,7 @@ namespace eQuantic.UI.Code;
 /// wrong on one of them.
 /// </para>
 /// </summary>
+[ToldByWhatItHolds]
 public sealed class CodeDocument
 {
     private readonly List<string> _lines;

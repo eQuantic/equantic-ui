@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -60,6 +61,25 @@ public static class RuntimeTwins
     public static string ModulesDirectory(string srcRoot) =>
         Path.Combine(srcRoot, "eQuantic.UI.Runtime", "src", "shared", "components");
 
+    /// <summary>
+    /// What a browser can do (#2340), as the runtime's own source declares it (<c>CAPABILITIES</c>, in
+    /// <c>standalone-modules.ts</c>): each interface of the SDK, the module that answers it and the class in it.
+    /// </summary>
+    public static IReadOnlyList<BrowserCapability> BrowserCapabilities(string srcRoot)
+    {
+        var file = Path.Combine(srcRoot, "eQuantic.UI.Runtime", "src", "standalone-modules.ts");
+        var source = File.ReadAllText(file);
+        var declared = source.IndexOf("export const CAPABILITIES", StringComparison.Ordinal);
+        var capabilities = declared < 0 ? [] : DeclaredCapability.Matches(source, declared)
+            .Select(match => new BrowserCapability(match.Groups[1].Value, match.Groups[2].Value, match.Groups[3].Value))
+            .ToList();
+        return capabilities.Count > 0 ? capabilities
+            : throw new InvalidOperationException($"{file} declares no CAPABILITIES, so no page could ask a browser for anything.");
+    }
+
+    private static readonly Regex DeclaredCapability =
+        new(@"^  (I\w+): \['([^']+)', '(\w+)'\],$", RegexOptions.Multiline | RegexOptions.CultureInvariant);
+
     /// <summary>The trees of <see cref="Sources"/>, each read and parsed with C#'s defaults, as the pins were made.</summary>
     public static IReadOnlyList<SyntaxTree> Trees(string srcRoot) =>
         Sources(srcRoot).Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), path: path)).ToArray();
@@ -88,6 +108,10 @@ public static class RuntimeTwins
             SourceMaps = SourceMapMode.External,
             SourceRoot = srcRoot,
             SourceMapDirectory = ModulesDirectory(srcRoot),
+            // The library asks for capabilities too (a banner for IConsent, an upload for IFilePicker), and it is written
+            // before the manifest that says what a browser answers: the list the manifest is written with says it.
+            Capabilities = BrowserCapabilities(srcRoot)
+                .ToDictionary(capability => capability.Interface, capability => capability.Realization, StringComparer.Ordinal),
         };
         compiler.SetProjectCompilation(compilation);
         return compiler;

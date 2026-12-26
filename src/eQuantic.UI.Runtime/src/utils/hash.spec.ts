@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hash, hashCombine, hashFields, hashGroup, identityHash, instanceHash } from './hash';
-import { Point, Rect, TypeStyle } from '../shared/value-types';
+import { Point, Rect, TypeScaling, TypeStyle } from '../shared/value-types';
 import { dec } from './decimal';
 import { dateTime } from './datetime';
 import { equals } from './equals';
@@ -75,7 +75,7 @@ describe('a hash agrees with equals ($eq.hash)', () => {
     hashesAlike(new Point(1, 2), new Point(1, 2));
     expect(hash(new Point(1, 2))).not.toBe(hash(new Point(2, 1)));
     hashesAlike(new Rect(0, 0, 4, 3), new Rect(0, 0, 4, 3));
-    hashesAlike(new TypeStyle(15, 20, 'semiBold', 0.1, 1.3), new TypeStyle(15, 20, 'semiBold', 0.1, 1.3));
+    hashesAlike(new TypeStyle(15, 20, 'semiBold', 0.1, TypeScaling.linear(1, 1.3)), new TypeStyle(15, 20, 'semiBold', 0.1, TypeScaling.linear(1, 1.3)));
     hashesAlike({ at: new Point(1, 2) }, { at: new Point(1, 2) });
     hashesAlike([new Point(1, 2), 1], [new Point(1, 2), 1]);
   });

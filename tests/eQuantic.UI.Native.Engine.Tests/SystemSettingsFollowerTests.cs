@@ -30,9 +30,9 @@ public class SystemSettingsFollowerTests
         // What the app's theme controller does.
         follower.Choose(ThemeMode.Dark);
 
-        follower.Follow(system with { TypeScale = 1.3f });
+        follower.Follow(system with { TypeScale = TypeScale.Proportional(1.3f) });
 
-        host.Settings.Should().Be(TestSettings.Dark with { TypeScale = 1.3f },
+        host.Settings.Should().Be(TestSettings.Dark with { TypeScale = TypeScale.Proportional(1.3f) },
             "the system's mode did not change, so the app's stays; its text size did, so it reaches the host");
     }
 
@@ -113,13 +113,13 @@ public class SystemSettingsFollowerTests
     [Fact]
     public void AReadThatChangedNothing_WantsNoFrame()
     {
-        var system = TestSettings.Light with { TypeScale = 1.15f };
+        var system = TestSettings.Light with { TypeScale = TypeScale.Proportional(1.15f) };
         var host = Drawn(system);
         var follower = new SystemSettingsFollower(host, system, chosen: null);
 
         follower.Follow(new SystemSettings
         {
-            Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = 1.15f,
+            Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = TypeScale.Proportional(1.15f),
         });
 
         host.NeedsRender.Should().BeFalse("every member read what it read before");

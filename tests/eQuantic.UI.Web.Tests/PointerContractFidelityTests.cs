@@ -31,7 +31,7 @@ public class PointerContractFidelityTests
     private static string Css(VisualNode node)
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(node, Theme, 1f, sink);
+        WebRealizer.Lower(node, Theme, TypeScale.None, sink);
         return sink.Css;
     }
 
@@ -57,7 +57,7 @@ public class PointerContractFidelityTests
     [Fact]
     public void ASelectedRowKeepsItsFill()
     {
-        Css(new ListItem("Wi-Fi", onPressed: () => { }) { Selected = true })
+        Css(new ListItem("Wi-Fi", onPressed: () => { }, selected: true))
             .Should().NotContain(":hover");
     }
 

@@ -46,34 +46,43 @@ public sealed class ReferenceSurface : IRenderSurface
     }
 
     /// <summary>
-    /// The backdrop-blur composite (W3): source-overs <paramref name="blurred"/> — the pyramid's
-    /// output, in the GPU storage format (premultiplied, encoded, 8 bits) — onto this surface, masked by
-    /// <paramref name="region"/>'s anti-aliased coverage. Mirrors what the GPU's clipped
-    /// layer_composite draw does: scale by coverage, one source-over per pixel.
+    /// The composite of what a pyramid answered (W3, #2914): source-overs <paramref name="blurred"/>, in the GPU storage
+    /// format (premultiplied, encoded, 8 bits), onto this surface with its corner at (<paramref name="x"/>,
+    /// <paramref name="y"/>), at <paramref name="alpha"/> and masked by <paramref name="clip"/>'s anti-aliased coverage.
+    /// Mirrors what the GPU's placed layer_composite draw does: scale by both, one source-over per pixel.
     /// </summary>
-    internal void CompositeBlurredBackdrop(BlurImage blurred, in RRect region)
+    internal void CompositeBlurred(BlurImage blurred, int x, int y, float alpha, RRect? clip)
     {
-        var x0 = Math.Max(0, (int)MathF.Floor(region.Rect.Left - 1));
-        var y0 = Math.Max(0, (int)MathF.Floor(region.Rect.Top - 1));
-        var x1 = Math.Min(Width, (int)MathF.Ceiling(region.Rect.Right + 1));
-        var y1 = Math.Min(Height, (int)MathF.Ceiling(region.Rect.Bottom + 1));
-        var halfSize = new Size(region.Rect.Width / 2, region.Rect.Height / 2);
+        var (x0, y0) = (Math.Max(0, x), Math.Max(0, y));
+        var (x1, y1) = (Math.Min(Width, x + blurred.Width), Math.Min(Height, y + blurred.Height));
+        if (clip is { } region)
+        {
+            x0 = Math.Max(x0, (int)MathF.Floor(region.Rect.Left - 1));
+            y0 = Math.Max(y0, (int)MathF.Floor(region.Rect.Top - 1));
+            x1 = Math.Min(x1, (int)MathF.Ceiling(region.Rect.Right + 1));
+            y1 = Math.Min(y1, (int)MathF.Ceiling(region.Rect.Bottom + 1));
+        }
         var bytes = blurred.PremultipliedSrgb;
 
         for (var py = y0; py < y1; py++)
         {
             for (var px = x0; px < x1; px++)
             {
-                var device = new Point(px + 0.5f, py + 0.5f);
-                var coverage = Sdf.Coverage(Sdf.RoundedRect(device - region.Rect.Center, halfSize, region.Radii));
-                if (coverage <= 0) continue;
+                var factor = alpha;
+                if (clip is { } cut)
+                {
+                    var device = new Point(px + 0.5f, py + 0.5f);
+                    factor *= Sdf.Coverage(Sdf.RoundedRect(device - cut.Rect.Center,
+                        new Size(cut.Rect.Width / 2, cut.Rect.Height / 2), cut.Radii));
+                }
+                if (factor <= 0) continue;
 
-                var i = (py * Width + px) * 4;
+                var i = ((py - y) * blurred.Width + px - x) * 4;
                 var src = new PremultipliedColor(
-                    bytes[i + 0] / 255f * coverage,
-                    bytes[i + 1] / 255f * coverage,
-                    bytes[i + 2] / 255f * coverage,
-                    bytes[i + 3] / 255f * coverage);
+                    bytes[i + 0] / 255f * factor,
+                    bytes[i + 1] / 255f * factor,
+                    bytes[i + 2] / 255f * factor,
+                    bytes[i + 3] / 255f * factor);
                 _pixels[py * Width + px] = src.Over(_pixels[py * Width + px]);
             }
         }

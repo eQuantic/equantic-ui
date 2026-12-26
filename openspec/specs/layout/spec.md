@@ -280,6 +280,22 @@ the web SHALL hand the builder the same constraints for the same tree in the sam
 - **WHEN** a `LayoutBuilder`'s box is given a width of zero by its parent
 - **THEN** its builder is handed a maximum width of zero, not an unbounded one, on both targets
 
+### Requirement: What a builder answers stands where the builder does
+
+What a `LayoutBuilder` or an `AnimatedBuilder` answers SHALL be inside everything that holds the builder. On
+Photon a chord of the subtree's own, a scroll view that brings a control into view and a wheel SHALL read it
+as they read any other child, though it is built when the frame shows it, as a layer over the page is.
+
+#### Scenario: A chord of the subtree's own
+
+- **WHEN** a focus-scoped `Shortcut` holds a `LayoutBuilder` that answers a button, the keyboard is on that button, and the chord is pressed
+- **THEN** the shortcut answers
+
+#### Scenario: A control past the end of the view
+
+- **WHEN** Tab reaches a button 600 down a scroll view 200 tall whose child is a `LayoutBuilder`
+- **THEN** the view scrolls to the button
+
 ### Requirement: The server writes a LayoutBuilder empty
 
 The server SHALL write a `LayoutBuilder` as the filling box with nothing in it, since it has no box to measure.
@@ -438,6 +454,38 @@ later child of the stack and above the background of the box the stack sits in, 
 - **THEN** the field reaches 64 dp above and 80 dp past the end of the stack on both targets, its width is 92% of the
   stack's and its height 96%, and the stack's own size is what its other children give it
 
+### Requirement: A press takes the room of what it holds
+
+A `Pressable` SHALL be laid out as a box on every target: a parent that hugs it SHALL be as tall as what the press holds, and
+a `Positioned` around it SHALL put what it holds at the offsets it was given, at each of the four edges, whatever its height
+and whatever the page's own text size. It SHALL keep the width of what it holds where its parent does not stretch it. A
+`Pressable` that holds one control and nothing else, through what draws no box or through another such press, SHALL be as wide
+as that control there, so the room beside the control presses nothing, and one around a control that fills its width SHALL let
+it fill. On the web two of these are still not so, in a parent that is a plain block. A press around one control shorter than a
+line of text takes that line's height, and stands off a bottom edge by the difference. A press around a box that holds a control
+and more is as wide as its parent.
+
+#### Scenario: At each edge of a stack
+
+- **WHEN** a press around a 16 by 16 icon, a 40 by 40 box, or a line of text 18 tall is placed at 10 from the top or the
+  bottom and 20 from the start or the end
+- **THEN** in chromium and in firefox what it holds stands 10 and 20 from those edges, as on Photon
+
+#### Scenario: In a box
+
+- **WHEN** a `Box` with no height holds a press around a 40 by 40 box
+- **THEN** it is 40 tall on both targets, and the press is 40 wide
+
+#### Scenario: Around another control
+
+- **WHEN** a `Box` 200 wide holds a press whose content is a `Button` 40 by 40
+- **THEN** the box is 40 tall, the press is 40 wide, and a click beside the button presses nothing
+
+#### Scenario: Around a control that fills
+
+- **WHEN** a `Box` 200 wide holds a press whose content is a `Button` with `Expand`
+- **THEN** the button is 200 wide
+
 ### Requirement: A box anchored at both edges of a stack spans them as a block does
 
 A positioned child that does not fill, anchored at both the start and the end of a `Stack` whose width is known, SHALL
@@ -464,10 +512,14 @@ between a top and a bottom anchor, and under a shift the child SHALL keep its ow
 
 ### Requirement: A flexible grid column holds its share
 
-A `Grid` column of `GridTrack.Flex(weight)` SHALL be, on the web and on Photon, its weighted part of the width the
-fixed and auto columns and the gaps leave, whatever its items ask for: an item wider than its column overflows it and
-widens no column. The web SHALL write such a track as `minmax(0, Nfr)`, never as a bare `Nfr`, which CSS reads as
-`minmax(auto, Nfr)`, a column never narrower than its items.
+A `Grid` column of `GridTrack.Flex(weight, min)` SHALL be, on the web and on Photon, its weighted part of the width the
+fixed and auto columns and the gaps leave, and never less than `min`, which is 0 unless stated. A column whose part is
+less than its minimum SHALL be its minimum, and the other flexible columns SHALL share what is then left. Its items SHALL
+NOT change it: an item wider than its column overflows it and widens no column. Where the minimums do not fit, the
+columns SHALL overflow the grid. In a width with no bound a flexible column SHALL be its minimum on Photon. The web SHALL
+write such a track as `minmax(<min>, Nfr)`, with `0` for no minimum, never as a bare `Nfr`, which CSS reads as
+`minmax(auto, Nfr)`, a column never narrower than its items, and SHALL write weights under 1 in proportion, the least of
+them as `1fr`, because CSS gives no column the rest where the weights it shares by add up to less than 1. A minimum that is negative or not finite SHALL be refused.
 
 #### Scenario: An item wider than its share
 
@@ -478,3 +530,23 @@ widens no column. The web SHALL write such a track as `minmax(0, Nfr)`, never as
 
 - **WHEN** a grid of `[GridTrack.Flex(1), GridTrack.Flex(3), GridTrack.Fixed(240)]` is lowered for the web
 - **THEN** its template is `minmax(0, 1fr) minmax(0, 3fr) 240px`, from either web lowering
+
+#### Scenario: A share under the minimum
+
+- **WHEN** a grid 300 wide with no gap has the columns `GridTrack.Flex(1, 200)`, `GridTrack.Flex(1)` and `GridTrack.Flex(1, 60)`
+- **THEN** they are 200, 40 and 60 wide, on the web as on Photon
+
+#### Scenario: Weights under 1 beside a held column
+
+- **WHEN** a grid 300 wide with no gap has the columns `GridTrack.Flex(0.5f, 64)`, `GridTrack.Flex(0.3f, 64)` and `GridTrack.Flex(0.2f, 64)`
+- **THEN** they are 147.5, 88.5 and 64 wide, on the web as on Photon, and leave nothing of the grid empty
+
+#### Scenario: Minimums that do not fit
+
+- **WHEN** a grid 100 wide with no gap has the columns `GridTrack.Fixed(80)` and `GridTrack.Flex(1, 64)`
+- **THEN** they are 80 and 64 wide, and the second ends 44 past the grid
+
+#### Scenario: A minimum that is no width
+
+- **WHEN** an app asks for `GridTrack.Flex(1, -1)`
+- **THEN** it is refused where it is written, in C# and in the browser

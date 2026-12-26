@@ -22,6 +22,17 @@ public class NullConditionalAssignmentConformanceTests
     [InlineData("var calls = 0; int Next() { calls++; return 9; } int[]? a = new int[1]; a?[0] = Next(); return calls + a![0];")] // 10
     // Compound form.
     [InlineData("int[]? a = new[] { 5 }; a?[0] += 2; return a![0];")]                     // 7
+    // …computed as the target's type computes it, as a plain target's compound is, where JavaScript's own operator was written.
+    [InlineData("byte[]? a = new byte[] { 250 }; a?[0] += 10; return a![0];")]             // 4
+    [InlineData("int[]? a = new[] { 5 }; a?[0] /= 2; return a![0];")]                     // 2
+    [InlineData("uint[]? a = new uint[] { 1 }; a?[0] |= 0x80000000; return a![0];")]       // 2147483649
+    [InlineData("char[]? a = new[] { 'a' }; a?[0] += (char)1; return a![0].ToString();")]  // b
+    [InlineData("float[]? a = new[] { 0.1f }; a?[0] += 0.2f; return a![0] == 0.1f + 0.2f;")] // True
+    [InlineData("long[]? a = new[] { 1L }; a?[0] <<= 40; return a![0];")]                 // 1099511627776
+    [InlineData("decimal[]? a = new[] { 0.1m }; a?[0] += 0.2m; a?[0] %= 0.25m; return a![0];")] // 0.05
+    [InlineData("var at = 0; int[]? a = new[] { 5, 6 }; a?[at++] /= 2; return at * 10 + a![0];")] // 12, the index read once
+    [InlineData("bool[]? a = new bool[1]; a?[0] |= true; return a![0];")]                 // True
+    [InlineData("System.Func<int>[]? a = new System.Func<int>[] { () => 1 }; a?[0] += () => 2; return a![0]();")] // 2
     public void NullConditionalAssignment_MatchesDotNet(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");

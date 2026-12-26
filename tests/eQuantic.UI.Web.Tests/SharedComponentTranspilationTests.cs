@@ -238,11 +238,10 @@ public class SharedComponentTranspilationTests
     /// itself provides through <c>runtime-exports</c> as before (#2196). The aggregator re-exports no twin: the set the
     /// Server builds splits the library into entries, so a twin that took its sibling through the aggregator would pull
     /// every module the aggregator re-exports. A name a module of the runtime's own source owns (the lowering of a
-    /// deferred node kind) is taken from that module, and so is one of a hand-written module that is an entry of its own,
-    /// which the aggregator leaves out for the core's sake (<c>standalone-modules.ts</c>: the regex translator the code
-    /// editor's find searches with, #1120). A class that EXTENDS the module's own class stays on the aggregator
-    /// (<see cref="TwinModules.Aggregated"/>): the two import each other, and a base that took the derived class from its
-    /// file would be evaluated after it. A name a module already imports from its own file is left as it is.
+    /// deferred node kind, a capability of the browser's) is taken from that module. A class that EXTENDS the module's
+    /// own class stays on the aggregator (<see cref="TwinModules.Aggregated"/>): the two import each other, and a base
+    /// that took the derived class from its file would be evaluated after it. A name a module already imports from its
+    /// own file is left as it is.
     /// </summary>
     private static string ImportsFromTheirModules(string typeScript, string self, IReadOnlySet<string> library,
         TwinModules set)
@@ -251,38 +250,32 @@ public class SharedComponentTranspilationTests
         if (!import.Success) return typeScript;
         var names = import.Groups[1].Value.Split(", ");
         var siblings = names.Where(name => name != self && library.Contains(name) && !set.ExtendsSelf(name, self)).ToList();
-        var owners = set.Owners;
-        var owned = names.Where(name => owners.Any(owner => owner.Exports.Contains(name))).ToList();
-        var standalone = names.Where(name => set.Standalone.Any(module => module.Exports.Contains(name))).ToList();
-        var others = names.Except(siblings).Except(owned).Except(standalone).ToList();
+        var owned = names.Where(name => set.HandWrittenModuleOf(name) is not null).ToList();
+        var others = names.Except(siblings).Except(owned).ToList();
         var lines = new List<string>();
         if (others.Count > 0) lines.Add($"import {{ {string.Join(", ", others)} }} from \"../runtime-exports\";");
         lines.AddRange(siblings.Select(name => $"import {{ {name} }} from \"./{name}\";"));
-        lines.AddRange(owned.Select(name => $"import {{ {name} }} from \"../{Path.GetFileName(owners.First(owner => owner.Exports.Contains(name)).Module)}\";"));
-        lines.AddRange(set.Standalone
-            .Select(module => (module.Module, Names: standalone.Where(module.Exports.Contains).ToList()))
-            .Where(module => module.Names.Count > 0)
-            .Select(module => $"import {{ {string.Join(", ", module.Names)} }} from \"../../{module.Module}\";"));
+        lines.AddRange(owned.Select(name => $"import {{ {name} }} from \"{set.HandWrittenModuleOf(name)}\";"));
         return typeScript.Remove(import.Index, import.Length).Insert(import.Index, string.Join("\n", lines));
     }
 
     /// <summary>
     /// The import an app-shaped fixture makes of the runtime, split by where the runtime's source keeps each name: a twin of the
-    /// library from its file under <c>components/</c>, the owner of a deferred lowering from its module, and what is left from
-    /// <c>@equantic/runtime</c>.
+    /// library from its file under <c>components/</c>, the owner of a deferred lowering or of a capability from its module, and
+    /// what is left from <c>@equantic/runtime</c>.
     /// </summary>
-    private static string ImportsFromTheirFiles(string typeScript, IReadOnlySet<string> library, IReadOnlyList<TwinModules.OwnerModule> owners)
+    private static string ImportsFromTheirFiles(string typeScript, IReadOnlySet<string> library, TwinModules set)
     {
         var import = Regex.Match(typeScript, @"^import \{ ([^}]*) \} from ""@equantic/runtime"";", RegexOptions.Multiline);
         if (!import.Success) return typeScript;
         var names = import.Groups[1].Value.Split(", ");
         var twins = names.Where(library.Contains).ToList();
-        var owned = names.Where(name => owners.Any(owner => owner.Exports.Contains(name))).ToList();
+        var owned = names.Where(name => set.HandWrittenModuleOf(name) is not null).ToList();
         var others = names.Except(twins).Except(owned).ToList();
         var lines = new List<string>();
         if (others.Count > 0) lines.Add($"import {{ {string.Join(", ", others)} }} from \"@equantic/runtime\";");
         lines.AddRange(twins.Select(name => $"import {{ {name} }} from \"../components/{name}\";"));
-        lines.AddRange(owned.Select(name => $"import {{ {name} }} from \"../{Path.GetFileName(owners.First(owner => owner.Exports.Contains(name)).Module)}\";"));
+        lines.AddRange(owned.Select(name => $"import {{ {name} }} from \"{set.HandWrittenModuleOf(name)}\";"));
         return typeScript.Remove(import.Index, import.Length).Insert(import.Index, string.Join("\n", lines));
     }
 
@@ -668,7 +661,7 @@ public class SharedComponentTranspilationTests
         // a module of the runtime's set, which an app imports from the entry the manifest names, so the fixture takes it from
         // the file the runtime's source keeps it in, the way the specs resolve a set the browser serves (#2196).
         string Fixture(string typeScript) =>
-            ImportsFromTheirFiles(typeScript, embeddedNames, set.Owners);
+            ImportsFromTheirFiles(typeScript, embeddedNames, set);
         string Embedded(string name, string typeScript) =>
             ImportsFromTheirModules(typeScript.Replace("from \"@equantic/runtime\"", "from \"../runtime-exports\""), name, embeddedNames, set);
         // The library modules' MAPS are not written here: they are the build's (#2164), written by the runtime's project
@@ -788,12 +781,18 @@ public class SharedComponentTranspilationTests
         button.Should().Contain("new BoxStyle({ height: height");
         // A `const` INLINES at the use site — the same thing Roslyn does for a C# consumer, and what
         // lets a component default to a constant from an assembly the bundle never ships.
-        button.Should().Contain("minWidth: slot?.minWidth ?? 64");
+        button.Should().Contain("minWidth: this.style?.minWidth ?? (slot?.minWidth ?? (own.minWidth ?? 64))");
 
         // Each rung read on its own, through the theme's slots in the plan's order (#1241): the
         // button's own ladder, then the theme's Controls, then Sizing, at the context's density. The
         // instance's own style comes ahead of the theme's slot (#1606).
-        button.Should().Contain("let slot = ButtonTheme.merge(theme.button, this.style)");
+        button.Should().Contain("let ladder = ControlsTheme.merge(own.controls, ControlsTheme.merge((slot?.controls ?? null), (this.style?.controls ?? null)))");
+        // The kind is the recipe the slot states for the variant, laid over the box the component built (#2568): the
+        // component names no variant of its own. Only that variant's look is read: merging the tables whole merged the
+        // other kinds' looks too, on every build.
+        button.Should().Contain("let look = VariantStyles.lookOf(own.container, (slot?.container ?? null), this.variant)");
+        button.Should().Contain("look = PartStyle.merge(look, mine.of(this.variant))");
+        button.Should().Contain("look.applyTo(new BoxStyle({ height: height");
         button.Should().Contain("let height = ControlMetrics$height(context, this.size, ladder)");
         button.Should().Contain("let labelSize = ControlMetrics$labelSize(context, this.size, ladder)");
         button.Should().Contain("let gap = ControlMetrics$gap(context, this.size, ladder)");
@@ -948,9 +947,9 @@ public class SharedComponentTranspilationTests
         // iterator fills one and returns it. As a JS generator it looked right and then read as
         // undefined the moment any LINQ operator touched the result.
         counter.Should().Contain("cells() {").And.NotContain("*cells(");
-        counter.Should().Contain("const _seq = []");
-        counter.Should().Contain("_seq.push(new Text('a', 'caption'))");
-        counter.Should().Contain("if (this._count > 3) return _seq;", "`yield break` returns what it built");
+        counter.Should().Contain("const $seq$ = []");
+        counter.Should().Contain("$seq$.push(new Text('a', 'caption'))");
+        counter.Should().Contain("if (this._count > 3) return $seq$;", "`yield break` returns what it built");
     }
 
     [Fact]

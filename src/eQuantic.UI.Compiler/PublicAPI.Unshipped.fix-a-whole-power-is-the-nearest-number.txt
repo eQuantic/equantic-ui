@@ -1,0 +1,3 @@
+#nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.Pow = "$eq.math.pow" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.ScaleB = "$eq.math.scaleB" -> string!

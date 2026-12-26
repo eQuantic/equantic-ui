@@ -187,7 +187,8 @@ and the browser's own answer after hydration.
 `TypeScaling`: the platform's own curve, a linear growth with a ceiling (the handoff's
 `base × min(clamp, 1 + growth × (s − 1))`), or stops (a size per text size, which is how Apple
 states its styles). One function resolves it, `TypeStyle.ScaledSize`, which every text service
-already calls. The web writes the same curve in `rem`, so the browser resolves it with no script.
+already calls, at a `TypeScale` that carries the platform's own function. The web writes the same
+curve as a function of `var(--eq-rem)`, which is `1rem`, so the browser resolves it with no script.
 
 **M4. A distance follows the window as a case of `Space` (#1039).** After #2448 every gap, padding,
 inset and offset takes a `Space`. A distance that follows the window is a third case of that type,
@@ -265,7 +266,7 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | G13 | Less transparency is read nowhere | epic #1035, done when 4 | a fifth member of `SystemSettings`, added by the slice that gives it a reader: materials, #1041 | #2451 |
 | G14 | The motion roles are static, their durations are constants copied into the caller, and a realizer's own animations read them where no component is | `Motion`, and `TransitionSpec`'s default duration; Photon's `PresenceClock` and `DragClock`; the web's presence rules | a motion role is a token the target resolves against the subtree's theme (M5) | 4 |
 | G15 | A type size that follows the window cannot state an intercept: `FluidSize` is a line through the origin | Utopia's example, 18px at a window of 360 to 20px at 1240, is `17.18px + 0.2273vw`; a line through the origin that starts at 18px reaches 20px at a window of 400 | `FluidSize` gains the form of two ends that a `Space` takes, as an init-only member, additive at any version, written by the one writer | 6 |
-| G16 | Read, not yet driven: a `Theme` over a section changes the faces of a `Text` below it and not the size of its role, on either target | the web's role classes are the page's, written once from the app's theme, and a `Theme` scopes its faces alone (#2300); Photon's measure cuts the role from the frame's theme and takes the faces from the nearest `Theme` (`EffectiveTypeStyle.cs Resolve`) | the type scale is tracked by subtree, as the faces are and as #2448 tracks the spacing. Slice 7's first task is the test that shows it | 7 |
+| G16 | Read, not yet driven: a `Theme` over a section changes the faces of a `Text` below it and not the size of its role, on either target | the web's role classes are the page's, written once from the app's theme, and a `Theme` scopes its faces alone (#2300); Photon's measure cuts the role from the frame's theme and takes the faces from the nearest `Theme` (`EffectiveTypeStyle.cs Resolve`) | the type scale is tracked by subtree, as the faces are and as #2448 tracks the spacing. Its own slice, after slice 7 | #2585 |
 
 The Photon design system's own rule "exactly one shadow per node" (`Tokens.cs ShadowSpec`) stays Photon's
 rule. It is a value of that language, and G11 stops it being the vocabulary's limit.
@@ -301,7 +302,7 @@ property, a configuration section or a template parameter.
 |---|---|---|---|---|
 | M1 values | cross in the theme's JSON under the record's full name, in the wire a Server Action's result uses; revived on first read by the record's own hydration spec | read directly | read directly | `OverriddenThemeTests` (a member `OverriddenTheme` leaves to the interface fails); a test that a record's every member type has a wire form; eqc refuses a read of a record it cannot revive; the bridge's round trip in vitest |
 | M2 settings | the frame reads the browser's media queries once and follows their change events; the five private reads go | every shell builds a `SystemSettings` and observes its platform's notifications | none (a message is not live) | `required` members; one test per shell that drives the platform's notification and asserts the host asked for a build |
-| M3 type | `font-size` in `rem`: `min(calc(…px + …rem), …px)` for a linear growth, a sum of clamped ramps for stops; the shell declares the text scale opt-in | `ScaledSize` at the frame's text scale; on Android the platform's curve through the shell's text service | the base size | goldens at 100%, 130% and the largest size on both; a cross-pin of the web's computed size against `ScaledSize` |
+| M3 type | `font-size` from `var(--eq-rem)`: a `calc()` for the platform's curve, a `clamp()` for a linear growth, a sum of clamped ramps for stops; the shell declares the text scale opt-in | `ScaledSize` at the frame's `TypeScale`, which carries the platform's function on Android and iOS | the base size | goldens at 100%, 130% and the largest size on both; a cross-pin of the web's computed size against `ScaledSize` |
 | M4 distances | `clamp()`: two literal ends as `clamp(min, calc(intercept + slope × vw), max)`, an end that is a step from the spacing variables | `SpaceScale.Resolve(space, at)` with the window's width, in measure | the wide end | one screen held by a cross-pin golden of the two targets; a test per target that a distance between two steps follows a theme on another grid |
 | M5 motion | the motion variables written from the theme, and scoped under a `Theme` whose roles differ; a role lowers to its variables | the clocks resolve a role against the theme of the node's subtree | none (a message does not move) | a source guard with a baseline that only shrinks: no realizer and no component of the catalog reads a duration of `Motion`; a theme with doubled durations doubles a transition, a presence and a settle on both targets |
 | M6 contrast | none: no browser reports a middle level (`prefers-contrast` has no value between `no-preference` and `more`; Chromium on Android matches `more` at exactly 1 and nothing at 0.5), so the stylesheet and the classes are written as before and a page paints Standard or More | a third pair in `Resolve`, selected by Android's number: `More` from 2/3, `Medium` from 1/3 | the standard pair | `DesignTokenTests` for the pairs; `EnumValueAbiTests` for the appended value; `TheHostPaintsTheContrastLevelTests` at every member of `ContrastLevel`; `ContrastLevelStylesheetTests` for the web's unchanged text |
@@ -324,11 +325,12 @@ only fallbacks this plan declares:
   ([guideline 2.5.1](https://developer.apple.com/app-store/review/guidelines/)). Read on 2026-12-20
   and measured with the slider at its largest on 2026-12-21 (#1382, its design's D4). The macOS
   shell states a text scale of 1.
-- **Android 14's curve** exists on Android alone. On every other target `TypeScaling.Platform` is a
+- **A platform's own curve** reaches a Photon app on Android (`TypedValue.applyDimension`) and on
+  iOS (`UIFontMetrics`). On Windows, macOS, the web and the server `TypeScaling.Platform` is a
   factor.
 - **The operating system's text scale in a mobile browser** reaches a page only where the browser
   supports the `text-scale` opt-in (Chrome; not Safari on iOS, by a search result's reading of
-  caniuse). Where it does not, the page follows the browser's own font size setting.
+  caniuse). Where it does not, the page follows the browser's own font size setting. Safari on iOS is the exception the build found (the OpenSpec change `type-grows-per-role-on-the-themes-curve`): the Body keyword on the body reaches it.
 
 ## 6. The slices
 
@@ -344,7 +346,7 @@ slices 1 and 4 and of #2448, which is the 1.0 lane's and is counted there (35 po
 | 4 | The motion roles come from the theme, and a role is resolved where its subtree's theme is known | Task | 8, filed at 5 | #2465, as filed | #2467 (the scope it imitates), 1 (the same files) |
 | 5 | A padding, a gap, a size and an offset follow the window | User Story | 8 | #1039, as it is | #2468 (the layout members take a `Space`) |
 | 6 | A type size that follows the window states its size at two window widths | Task | 3 | #2478 | 5 |
-| 7 | Type grows per role with the person's text size, on a curve the theme states | User Story | 8 | #343, narrowed to this | 2 |
+| 7 | Type grows per role with the person's text size, on a curve the theme states | User Story | 13 (was 8: two shells' functions, the web's unit, frame and opt-in) | #343, narrowed to this; **delivered**, with G6 closed | 2 |
 | 8 | A row that cannot fit at a large text size stacks | User Story | 3 | #2479, split from #343 | 7 |
 | 9 | A token steps up at each contrast level its language defines | User Story | 8, filed at 5 | #2480, **delivered** | 2 |
 | 10 | A surface's tone follows its level, as the theme states it | User Story | 5 | #344, narrowed to this | 1 |
@@ -411,12 +413,11 @@ two steps follows a theme on another grid.
 distance and through the same writer, so a handoff's `17.18px + 0.2273vw` is said exactly. The form
 type has today stays, as the case whose line passes through the origin.
 
-**Slice 7** closes G6. Done when: each role of Photon's theme has the handoff's growth and ceiling
+**Slice 7** (delivered, #343) closes G6; its design is in the OpenSpec change `type-grows-per-role-on-the-themes-curve`. G16, the test it began with, is its own slice, #2585: the `typography` spec already states it, and the change that closes it (a role cut by the nearest `Theme` on Photon and scoped on the web) rewrites a shipped requirement and both lowerings. Measured on 2026-12-21: iOS's `UIFontMetrics` is not Body's ratio, so the shell hands both; Safari on iOS follows the system's text size through `font: -apple-system-body` on the BODY, which leaves the root at 16px, under `@supports (-webkit-touch-callout: none)`. Done when: each role of Photon's theme has the handoff's growth and ceiling
 (`proposals.json`, `typeScaling`, which move into `tokens.json` under `HandoffTokenPinTests`); a
 theme can state a role by stops and the HIG's Body and Large Title tables are reproduced exactly at
 all twelve sizes in a test; the web follows the browser's font size with no script; and a role is sized
-by the platform's own curve where it has one (each shell already hands its text scale, through slice 2). Its first task is the test G16 asks for: a section under a `Theme`
-whose type scale differs, on both targets. **Slice 8** is the issue's second bullet: the rows that
+by the platform's own curve where it has one (each shell already hands its text scale, through slice 2). **Slice 8** is the issue's second bullet: the rows that
 stack from a scale of 1.5.
 
 **Slice 9** closes G7 (Windows' contrast is read by slice 2, whose record requires it of every shell). As built:
@@ -484,9 +485,8 @@ slice 2 and slice 3 observe, are each that slice's first task to measure on its 
    theme state them.
 8. **Slice 4 and the tag.** Whether #2465 lands before 1.0, or the 1.0 lane takes the one point of
    `TransitionSpec`'s default durations (section 6). The owner's call.
-9. **G16 is read, not driven.** Whether a `Theme` over a section changes the size of a `Text`'s role
-   below it. Slice 7's first test settles it, and if the role does follow the section already, the
-   row goes.
+9. **G16 is read, not driven**, and is #2585: whether a `Theme` over a section changes the size of a `Text`'s role
+   below it. The `typography` spec states it; the slice that closes it comes after slice 7.
 10. **A size that follows the window** is designed here as an appended `SizeKind`. Whether a width
    and a height should instead take the same value a distance takes is slice 5's change to settle;
    both are additive.
@@ -531,3 +531,5 @@ Read only as a search result's summary, so each claim that rests on one says so 
 - Fluent 2, design tokens: <https://fluent2.microsoft.design/design-tokens>
 
 Not reached: <https://m3.material.io> and the HTML of <https://developer.apple.com/design/human-interface-guidelines/>.
+
+**Read on 2026-12-20 for slice 7** (the page of each, with its revision, is under "Sources" in the design of the OpenSpec change `type-grows-per-role-on-the-themes-curve`): Flutter's `TextScaler`, `SystemTextScaler` and `PlatformDispatcher.scaleFontSize`; Compose's `FontScaling` and `FontScaleConverterFactory`; SwiftUI's `Font.custom(_:size:relativeTo:)` and `ScaledMetric`; .NET MAUI's font manager; Apple's typography page's data (eleven styles at twelve sizes); Android 14's non-linear font scaling and AOSP's `FontScaleConverterFactory`, `FontScaleConverterImpl` and `TypedValue.applyDimension`; Material Web's type tokens and Compose's `TypeScaleTokens`; Fluent's font tokens and WinUI's `GetScaledFontSize`; Microsoft's text scaling page; MDN's `<meta name="text-scale">` and the CSS working group's explainer of `env(preferred-text-scale)`; WebKit's system font post. Measured on 2026-12-21: `UIFontMetrics` on an iOS 27.0 simulator and Safari on iOS and on macOS.

@@ -125,7 +125,7 @@ public class ContentSecurityPolicyTests
     [Fact]
     public void ApexCharts_IsHandedThePagesNonce_ForTheStyleElementItCreates()
     {
-        var options = new UIOptions().UseApexCharts();
+        var options = ConfiguredOptions.Of(ui => ui.UseApexCharts());
 
         options.HtmlShell.HeadTags.Should().ContainSingle(tag => tag.Content != null && tag.Content.Contains("data-apex-init"))
             .Which.Content.Should().Contain("cfg.chart.nonce=nonce",

@@ -1,12 +1,15 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Server.Metadata;
 
+[NotAService]
 public interface IMetaTag
 {
     string Render();
     string Key { get; }
 }
 
-public abstract class MetaTag : IMetaTag
+internal abstract class MetaTag : IMetaTag
 {
     /// <summary>
     /// The attribute every tag a document's metadata writes carries, so a client navigation can tell

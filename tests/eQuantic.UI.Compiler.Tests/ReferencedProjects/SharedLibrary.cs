@@ -158,8 +158,8 @@ internal static class SharedLibrary
         + "</root>\n";
 
     /// <summary>The whole solution, ready to build. A test adds to it or writes over a file of it.</summary>
-    public static Solution Solution() =>
-        new Solution()
+    public static Solution Solution(string? folder = null) =>
+        new Solution(folder)
             .Library("Domain", files:
             [
                 ("Money.cs", Money),

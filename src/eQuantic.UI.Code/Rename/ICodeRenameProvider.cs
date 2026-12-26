@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Code;
 
 /// <summary>
@@ -5,6 +7,7 @@ namespace eQuantic.UI.Code;
 /// <c>textDocument/rename</c>. The editor asks the first when the person presses F2, and the second with the name
 /// they gave. An answer that comes after the caret left the name, or after the text changed, is dropped.
 /// </summary>
+[NotAService]
 public interface ICodeRenameProvider
 {
     /// <summary>Where the name at <paramref name="position"/> stands, or why it cannot be renamed. Null when this

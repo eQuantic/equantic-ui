@@ -2,6 +2,9 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+/** The page's own scroll view, which stands in the layout's: every scroll view carries the marker. */
+const VIEW = '[data-eq-scroll] [data-eq-scroll]';
+
 /**
  * A grid that is a sliver of a scroll view, measured in a real browser (#2066, task 5.2), on the sample's `/specimen-wall`,
  * in chromium and in firefox.
@@ -88,7 +91,7 @@ async function open(page: Page): Promise<void> {
  * scrollbars adds nothing).
  */
 async function widen(page: Page, width: number): Promise<void> {
-  await page.locator('[data-eq-scroll]').evaluate((view, target) => {
+  await page.locator(VIEW).evaluate((view, target) => {
     const scroller = view as HTMLElement;
     scroller.style.flex = '0 0 auto';
     scroller.style.maxWidth = 'none';
@@ -100,14 +103,14 @@ async function widen(page: Page, width: number): Promise<void> {
 
 /** Scrolls the wall's own view, as a reader does. */
 async function scrollTo(page: Page, offset: number): Promise<void> {
-  await page.locator('[data-eq-scroll]').evaluate((view, top) => {
+  await page.locator(VIEW).evaluate((view, top) => {
     view.scrollTop = top;
   }, offset);
 }
 
 /** Reads the scroller, and every plate the grid has built. */
 function read(page: Page): Promise<Reading> {
-  return page.locator('[data-eq-scroll]').evaluate((view): Reading => {
+  return page.locator(VIEW).evaluate((view): Reading => {
     const scroller = view as HTMLElement;
     const rect = scroller.getBoundingClientRect();
     const plates: Plate[] = [];
@@ -246,7 +249,7 @@ test.describe('the specimen wall, measured in the browser', () => {
       await widen(page, row.width);
       await columnsSettle(page, row.columns, `at a scroller ${row.width} wide`);
       // What an item builder that returns an image or a long word puts in a tile: something with a width of its own.
-      await page.locator('[data-eq-scroll]').evaluate((view) => {
+      await page.locator(VIEW).evaluate((view) => {
         const grid = [...view.querySelectorAll('div')].find((box) => getComputedStyle(box).display === 'grid')!;
         const wide = document.createElement('div');
         wide.style.width = '300px';
@@ -270,7 +273,7 @@ test('a wall made wider at its end is never empty, not for a frame', async ({ pa
   await settle(page, narrow.offsets.at(-1)!.offset, { first: narrow.offsets.at(-1)!.firstBuilt, last: table.plateCount - 1 }, 'at the end');
 
   // What each painted frame held: read in the task after the frame, before anything else can run.
-  const frames = await page.locator('[data-eq-scroll]').evaluate(async (view, target) => {
+  const frames = await page.locator(VIEW).evaluate(async (view, target) => {
     const scroller = view as HTMLElement;
     const frame = () =>
       new Promise((done) =>
@@ -311,11 +314,11 @@ test('a wall whose scrollbar comes and goes with its width settles, and builds n
     const problems = watch(page);
     await open(page);
     await page.addStyleTag({
-      content: `[data-eq-scroll] { scrollbar-width: auto !important; scrollbar-color: auto !important }
-        [data-eq-scroll]::-webkit-scrollbar { width: 15px } [data-eq-scroll]::-webkit-scrollbar-thumb { background: gray }`,
+      content: `${VIEW} { scrollbar-width: auto !important; scrollbar-color: auto !important }
+        ${VIEW}::-webkit-scrollbar { width: 15px } ${VIEW}::-webkit-scrollbar-thumb { background: gray }`,
     });
     // 680 wide the wall is 13046 tall, and 665 wide 12776. In a view 12900 tall the first overflows and the second fits.
-    const mutations = await page.locator('[data-eq-scroll]').evaluate(async (view) => {
+    const mutations = await page.locator(VIEW).evaluate(async (view) => {
       const scroller = view as HTMLElement;
       Object.assign(scroller.style, { flex: '0 0 auto', maxWidth: 'none', maxHeight: 'none', width: '680px', height: '12900px' });
       await new Promise((done) => setTimeout(done, 500));
@@ -372,7 +375,7 @@ for (const ratio of [1, 2]) {
         // Cannot be scrolled across: a position set past the start reads the start. The edge above is what catches fixed
         // tracks on this page: measured, six of them summing to 802 end at 801.97 in chromium and 802 in firefox, past the
         // 801.5 edge at both ratios, while `scrollLeft` read 0 all the same.
-        await page.locator('[data-eq-scroll]').evaluate((view) => {
+        await page.locator(VIEW).evaluate((view) => {
           view.scrollLeft = 50;
         });
         expect((await read(page)).scrollLeft, `scrollLeft after setting it to 50, at ${where}`).toBe(0);

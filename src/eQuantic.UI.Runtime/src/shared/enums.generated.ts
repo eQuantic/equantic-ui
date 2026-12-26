@@ -108,6 +108,12 @@ export type CodeTokenKindValue =
 
 export type CollapseModeValue = 'parallax' | 'pin' | 'none';
 
+export type ColorRoleValue =
+  'background' | 'surface' | 'surfaceSubtle' | 'surfaceHighlight' | 'border' | 'borderStrong'
+  | 'textPrimary' | 'textSecondary' | 'textMuted' | 'textInverse' | 'focusRing' | 'linkColor'
+  | 'scrim' | 'selection' | 'placeholder' | 'scrollbarThumb' | 'scrollbarTrack' | 'base' | 'onBase'
+  | 'pressed' | 'subtle' | 'onSubtle' | 'hover';
+
 export type ConsentStateValue = 'unknown' | 'granted' | 'denied';
 
 export type ContrastLevelValue = 'standard' | 'more' | 'medium';
@@ -277,6 +283,8 @@ export type TypeRoleValue =
   'display' | 'heading' | 'title' | 'bodyL' | 'bodyM' | 'label' | 'caption' | 'titleSmall'
   | 'labelSmall' | 'overline';
 
+export type TypeScalingKindValue = 'platform' | 'linear' | 'stops';
+
 export type UploadRefusalValue = 'format' | 'size';
 
 export type UploadStateValue =
@@ -325,6 +333,7 @@ export type {
     CodeSymbolKindValue as $CodeSymbolKindValue,
     CodeTokenKindValue as $CodeTokenKindValue,
     CollapseModeValue as $CollapseModeValue,
+    ColorRoleValue as $ColorRoleValue,
     ConsentStateValue as $ConsentStateValue,
     ContrastLevelValue as $ContrastLevelValue,
     CrossAlignValue as $CrossAlignValue,
@@ -393,6 +402,7 @@ export type {
     TraversalDirectionValue as $TraversalDirectionValue,
     TraversalEdgeBehaviorValue as $TraversalEdgeBehaviorValue,
     TypeRoleValue as $TypeRoleValue,
+    TypeScalingKindValue as $TypeScalingKindValue,
     UploadRefusalValue as $UploadRefusalValue,
     UploadStateValue as $UploadStateValue,
     VariantValue as $VariantValue,

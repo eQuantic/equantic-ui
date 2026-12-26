@@ -1,0 +1,53 @@
+#nullable enable
+*REMOVED*[EQX0001]static eQuantic.UI.Native.Engine.Blur.Apply(eQuantic.UI.Native.Engine.BlurImage! source, float radius) -> eQuantic.UI.Native.Engine.BlurImage!
+*REMOVED*[EQX0001]static eQuantic.UI.Native.Engine.Blur.Downsample(eQuantic.UI.Native.Engine.BlurImage! source) -> eQuantic.UI.Native.Engine.BlurImage!
+*REMOVED*[EQX0001]static eQuantic.UI.Native.Engine.Blur.Upsample(eQuantic.UI.Native.Engine.BlurImage! source, int destinationWidth, int destinationHeight) -> eQuantic.UI.Native.Engine.BlurImage!
+*REMOVED*[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PushLayer(float alpha) -> void
+[EQX0001]static eQuantic.UI.Native.Engine.Blur.Downsample(eQuantic.UI.Native.Engine.BlurImage! source, float reachX = 1, float reachY = 1) -> eQuantic.UI.Native.Engine.BlurImage!
+[EQX0001]static eQuantic.UI.Native.Engine.Blur.Upsample(eQuantic.UI.Native.Engine.BlurImage! source, int destinationWidth, int destinationHeight, float reachX = 1, float reachY = 1) -> eQuantic.UI.Native.Engine.BlurImage!
+[EQX0001]static eQuantic.UI.Native.Engine.Blur.Apply(eQuantic.UI.Native.Engine.BlurImage! source, in eQuantic.UI.Native.Engine.BlurKernel kernel) -> eQuantic.UI.Native.Engine.BlurImage!
+[EQX0001]eQuantic.UI.Native.Engine.BlurKernel
+[EQX0001]eQuantic.UI.Native.Engine.BlurKernel.BlurKernel() -> void
+[EQX0001]eQuantic.UI.Native.Engine.BlurKernel.BlurKernel(int Levels, float ReachX, float ReachY) -> void
+[EQX0001]eQuantic.UI.Native.Engine.BlurKernel.Deconstruct(out int Levels, out float ReachX, out float ReachY) -> void
+[EQX0001]eQuantic.UI.Native.Engine.BlurKernel.Equals(eQuantic.UI.Native.Engine.BlurKernel other) -> bool
+[EQX0001]override eQuantic.UI.Native.Engine.BlurKernel.GetHashCode() -> int
+[EQX0001]static eQuantic.UI.Native.Engine.BlurKernel.operator !=(eQuantic.UI.Native.Engine.BlurKernel left, eQuantic.UI.Native.Engine.BlurKernel right) -> bool
+[EQX0001]static eQuantic.UI.Native.Engine.BlurKernel.operator ==(eQuantic.UI.Native.Engine.BlurKernel left, eQuantic.UI.Native.Engine.BlurKernel right) -> bool
+~[EQX0001]override eQuantic.UI.Native.Engine.BlurKernel.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Engine.BlurKernel.ToString() -> string
+[EQX0001]eQuantic.UI.Native.Engine.BlurKernel.Levels.get -> int
+[EQX0001]eQuantic.UI.Native.Engine.BlurKernel.Levels.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.BlurKernel.ReachX.get -> float
+[EQX0001]eQuantic.UI.Native.Engine.BlurKernel.ReachX.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.BlurKernel.ReachY.get -> float
+[EQX0001]eQuantic.UI.Native.Engine.BlurKernel.ReachY.init -> void
+[EQX0001]const eQuantic.UI.Native.Engine.BlurKernel.MostLevels = 8 -> int
+[EQX0001]static eQuantic.UI.Native.Engine.BlurKernel.LargestDeviation.get -> float
+[EQX0001]static eQuantic.UI.Native.Engine.BlurKernel.Backdrop(float radius) -> eQuantic.UI.Native.Engine.BlurKernel
+[EQX0001]static eQuantic.UI.Native.Engine.BlurKernel.Gaussian(float deviationX, float deviationY) -> eQuantic.UI.Native.Engine.BlurKernel
+[EQX0001]eQuantic.UI.Native.Engine.BlurredLayer.Kernel.get -> eQuantic.UI.Native.Engine.BlurKernel
+[EQX0001]eQuantic.UI.Native.Engine.BlurredLayer.Kernel.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.BlurredLayer
+[EQX0001]eQuantic.UI.Native.Engine.BlurredLayer.<Clone>$() -> eQuantic.UI.Native.Engine.BlurredLayer!
+[EQX0001]eQuantic.UI.Native.Engine.BlurredLayer.BlurredLayer(eQuantic.UI.Native.Engine.DisplayList! Content, int X, int Y, int Width, int Height, eQuantic.UI.Native.Engine.BlurKernel Kernel) -> void
+[EQX0001]eQuantic.UI.Native.Engine.BlurredLayer.Deconstruct(out eQuantic.UI.Native.Engine.DisplayList! Content, out int X, out int Y, out int Width, out int Height, out eQuantic.UI.Native.Engine.BlurKernel Kernel) -> void
+[EQX0001]eQuantic.UI.Native.Engine.BlurredLayer.Equals(eQuantic.UI.Native.Engine.BlurredLayer? other) -> bool
+[EQX0001]override eQuantic.UI.Native.Engine.BlurredLayer.Equals(object? obj) -> bool
+[EQX0001]override eQuantic.UI.Native.Engine.BlurredLayer.GetHashCode() -> int
+[EQX0001]override eQuantic.UI.Native.Engine.BlurredLayer.ToString() -> string!
+[EQX0001]static eQuantic.UI.Native.Engine.BlurredLayer.operator !=(eQuantic.UI.Native.Engine.BlurredLayer? left, eQuantic.UI.Native.Engine.BlurredLayer? right) -> bool
+[EQX0001]static eQuantic.UI.Native.Engine.BlurredLayer.operator ==(eQuantic.UI.Native.Engine.BlurredLayer? left, eQuantic.UI.Native.Engine.BlurredLayer? right) -> bool
+[EQX0001]eQuantic.UI.Native.Engine.BlurredLayer.Content.get -> eQuantic.UI.Native.Engine.DisplayList!
+[EQX0001]eQuantic.UI.Native.Engine.BlurredLayer.Content.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.BlurredLayer.X.get -> int
+[EQX0001]eQuantic.UI.Native.Engine.BlurredLayer.X.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.BlurredLayer.Y.get -> int
+[EQX0001]eQuantic.UI.Native.Engine.BlurredLayer.Y.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.BlurredLayer.Width.get -> int
+[EQX0001]eQuantic.UI.Native.Engine.BlurredLayer.Width.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.BlurredLayer.Height.get -> int
+[EQX0001]eQuantic.UI.Native.Engine.BlurredLayer.Height.init -> void
+[EQX0001]eQuantic.UI.Native.Engine.DrawCommand.LayerBlur.get -> float
+[EQX0001]eQuantic.UI.Native.Engine.DisplayList.BlurredLayerAt(int begin, int width, int height) -> eQuantic.UI.Native.Engine.BlurredLayer?
+[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PushLayer(float alpha, float blur = 0) -> void

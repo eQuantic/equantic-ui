@@ -88,7 +88,7 @@ public class CodeActionTwinTests
                 : [new CodeAction("Extract " + word) { Kind = CodeActionKind.Extract, Data = request.Range }]);
         }
 
-        public Task<CodeAction> ResolveAsync(CodeAction action, CancellationToken cancellation) => Task.FromResult(action with
+        public Task<CodeAction> ResolveActionAsync(CodeAction action, CancellationToken cancellation) => Task.FromResult(action with
         {
             Edits = [new CodeDocumentEdit([new CodeTextEdit((CodeRange)action.Data!, "Taken()")])],
         });

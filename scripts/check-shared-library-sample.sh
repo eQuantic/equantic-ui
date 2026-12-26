@@ -131,6 +131,20 @@ for culture in neutral pt-BR pt-PT; do
     fi
 done
 
+# WHAT A BASE OF THE LIBRARY LOADS CROSSES (#2958): the app's assembly cannot say it, since the library's private members
+# are in no assembly it compiles against, so the build says it beside the bundle, and the server reads it from there.
+hydration="$output/hydration.json"
+if [ ! -f "$hydration" ]; then
+    fail "no $hydration: what the library's bases load would reach the server alone"
+else
+    for member in _rate InStock Last; do
+        grep -q "\"$member\"" "$hydration" || fail "$hydration does not name $member, which a base of the library loads"
+    done
+    if grep -q "GreetingLine" "$hydration"; then
+        fail "$hydration names GreetingLine, whose base is the app's own and which the app's assembly describes"
+    fi
+fi
+
 if [ "$status" -eq 0 ]; then
     echo "The shared-library sample's page holds what it uses of its library, and nothing else of it."
 fi

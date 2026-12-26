@@ -533,7 +533,7 @@ public class AppKitAccessibilityTests
     public void AFieldAListboxHangsFrom_ReachesAppKitAsAComboBox()
     {
         var list = new Column(gap: 0);
-        list.Add(new Pressable(new Text("Alpha", TypeRole.BodyM), () => { }) { Role = PressableRole.Option });
+        list.Add(new Pressable(new Text("Alpha", TypeRole.BodyM), () => { }, role: PressableRole.Option));
         var page = new Anchored(new TextEntry("al", _ => { }, label: "Go to"), list,
             open: true,
             panelRole: AnchorPanelRole.Listbox,
