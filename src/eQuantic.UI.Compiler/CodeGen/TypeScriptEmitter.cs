@@ -259,7 +259,8 @@ public class TypeScriptEmitter
     /// <summary>What a value of <paramref name="type"/> becomes in the browser, where the component's own code says what it
     /// runs of the app's classes.</summary>
     private string? SpecOf(ITypeSymbol? type, HeldObjects held, bool isHeld) =>
-        HydrationSpec.For(type, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote, held, isHeld);
+        HydrationSpec.For(type, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote, held, isHeld,
+            _converter.PairParts);
 
     /// <summary>The members of one level that need coercing, or null when every one crosses as it is.</summary>
     private string? Members(ProjectionReads node, HeldObjects held)
@@ -1167,7 +1168,7 @@ public class TypeScriptEmitter
                     var result = ActionValueType(action.SyntaxNode);
                     if (action.SyntaxNode is { } declaredAction) held?.RefuseWhatIsLost(declaredAction, result);
                     var resultSpec = held is null
-                        ? HydrationSpec.Of(result, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote)
+                        ? HydrationSpec.Of(result, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote, _converter.PairParts)
                         : SpecOf(result, held, isHeld: false);
                     if (resultSpec is not null) component.UsedHelpers.Add(Eq.Import);
 

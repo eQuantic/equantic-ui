@@ -223,6 +223,11 @@ public class CSharpToJsConverter
     internal string RecordText(string value, string name, IEnumerable<(string Name, ITypeSymbol? Type)> members) =>
         JsExprWriter.Write(StringConversion.RecordText(Eq.RecordText, JsExpr.Identifier(value), name, members, _context));
 
+    /// <summary>What a dictionary is told of its key's text, as <c>StringConversion.PairParts</c> says it, for a
+    /// writer outside the expression tree: the spec a value hydrates by.</summary>
+    internal string? PairParts(ITypeSymbol dictionary) =>
+        StringConversion.PairParts(dictionary, _context) is { } parts ? JsExprWriter.Write(parts) : null;
+
     /// <summary>The statement layout in force — what the emitter hands its builder.</summary>
     public JsLayout Layout => _context.Layout;
 
