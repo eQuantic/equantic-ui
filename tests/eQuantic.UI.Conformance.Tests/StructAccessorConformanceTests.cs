@@ -110,6 +110,8 @@ public class StructAccessorConformanceTests
             ("an indexer of a value a guard reaches", "var box = new Box { At = new Cell(1) }; var b = box.At; Box? maybe = box; var n = maybe?.At[4]; return $\"{box.At.Value} {b.Value} {n}\";"),
             ("a getter a pattern reads", "var a = new Cell(1); var b = a; var found = b is { Next: 2 }; return $\"{a.Value} {found}\";"),
             ("a getter a pattern over an element reads", "var box = new Box(); var b = box.All[0]; var found = box.All[0] is { Next: 2 }; return $\"{box.All[0].Value} {b.Value} {found}\";"),
+            ("a getter a switch reads", "var a = new Cell(1); var b = a; var found = b switch { { Next: 2 } => \"two\", _ => \"other\" }; return $\"{a.Value} {found}\";"),
+            ("a getter a switch's section reads", "var a = new Cell(1); var b = a; var found = \"\"; switch (b) { case { Next: 2 }: found = \"two\"; break; default: found = \"other\"; break; } return $\"{a.Value} {found}\";"),
             ("a getter in a lambda", "var a = new Cell(1); var b = a; Func<int> read = () => b.Next; var n = read() + read(); return $\"{a.Value} {b.Value} {n}\";"),
             ("a getter of what LINQ hands", "var all = new[] { new Cell(1), new Cell(2) }; var n = all.Select(one => one.Next).Sum(); return $\"{all[0].Value} {all[1].Value} {n}\";"),
             ("a getter handed out", "var a = new Cell(1); var b = a; var text = string.Join(\",\", b.Next, b.Next); return $\"{a.Value} {b.Value} {text}\";"),

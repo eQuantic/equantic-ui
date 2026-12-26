@@ -185,7 +185,6 @@ internal static class ValueCopies
                 // A call that hands anything by reference may write it too (HeldValues).
                 IInvocationOperation call when ReferenceEquals(call.Instance, named) => ReferenceEquals(Written(call, context), named)
                     || call.Arguments.Any(argument => argument.Parameter?.RefKind is RefKind.Ref or RefKind.Out),
-                IArgumentOperation { Parameter.RefKind: not RefKind.None } => true,
                 { } around => ReferenceEquals(Written(around, context), named),
                 null => false,
             });

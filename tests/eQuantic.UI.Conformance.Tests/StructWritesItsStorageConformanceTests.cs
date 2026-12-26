@@ -45,6 +45,7 @@ public class StructWritesItsStorageConformanceTests
             public void Cross(Cell[,] grid, int row, int column) { Value++; grid[row, column].Value += 10; Value++; }
             public void WholeCross(Cell[,] grid, int row, int column) { Value++; grid[row, column] = new Cell { Value = 50 }; Value++; }
             public void Compound(Holder holder) { Value++; holder.Own += 10; Value++; }
+            public void CompoundGuarded(Holder? holder) { Value++; holder?.Own += 10; Value++; }
             public void OwnStep(Holder holder) { Value++; holder.Own++; Value++; }
             public int KeptStep(Holder holder) { Value++; var kept = holder.Own++; Value++; return kept.Value; }
             public int KeptCross(Cell[,] grid) { Value++; var kept = grid[1, 0]++; Value++; return kept.Value; }
@@ -81,6 +82,7 @@ public class StructWritesItsStorageConformanceTests
             ("a static of another value", "Holder.At = new Cell { Value = 1 }; var own = new Cell { Value = 100 }; own.Shared(); return own.Value * 1000 + Holder.At.Value;"),
             ("a copy of the static", "Holder.At = new Cell { Value = 1 }; var own = Holder.At; own.Shared(); return own.Value * 1000 + Holder.At.Value;"),
             ("a static that another name keeps", "Holder.At = new Cell { Value = 1 }; var own = Holder.At; Holder.At.Shared(); return own.Value * 1000 + Holder.At.Value;"),
+            ("a static that another name keeps, written by another value's method", "Holder.At = new Cell { Value = 1 }; var kept = Holder.At; var own = new Cell { Value = 100 }; own.Shared(); return kept.Value * 1000 + Holder.At.Value;"),
             ("what the method reads by both", "Holder.At = new Cell { Value = 1 }; return Holder.At.Read();"),
             ("what a call by the name writes", "Holder.At = new Cell { Value = 1 }; Holder.At.Called(); return Holder.At.Value;"),
             ("a whole value given to the name", "Holder.At = new Cell { Value = 1 }; Holder.At.Whole(); return Holder.At.Value;"),
@@ -114,6 +116,7 @@ public class StructWritesItsStorageConformanceTests
             ("another element of a rectangular array", "var grid = new Cell[2, 2]; grid[1, 0].Value = 1; grid[1, 0].Cross(grid, 0, 1); return grid[1, 0].Value * 1000 + grid[0, 1].Value;"),
             ("a whole element of a rectangular array", "var grid = new Cell[2, 2]; grid[1, 0].Value = 1; grid[1, 0].WholeCross(grid, 1, 0); return grid[1, 0].Value;"),
             ("a compound of the type's own", "var holder = new Holder { Own = new Cell { Value = 1 } }; holder.Own.Compound(holder); return holder.Own.Value;"),
+            ("a compound of the type's own behind a guard", "var holder = new Holder { Own = new Cell { Value = 1 } }; holder.Own.CompoundGuarded(holder); return holder.Own.Value;"),
             ("a step of the type's own", "var holder = new Holder { Own = new Cell { Value = 1 } }; holder.Own.OwnStep(holder); return holder.Own.Value;"),
             ("a step of the type's own whose old value is kept", "var holder = new Holder { Own = new Cell { Value = 1 } }; return holder.Own.KeptStep(holder) * 1000 + holder.Own.Value;"),
             ("a step of an element whose old value is kept", "var grid = new Cell[2, 2]; grid[1, 0].Value = 1; return grid[1, 0].KeptCross(grid) * 1000 + grid[1, 0].Value;"),
