@@ -23,12 +23,6 @@ namespace eQuantic.UI.Web.Tests;
 /// </summary>
 public class TypeScaleInTheBrowserTests
 {
-    private static readonly string[] Browsers =
-    [
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium",
-        "/usr/bin/chromium-browser", @"C:\Program Files\Google\Chrome\Application\chrome.exe",
-    ];
-
     /// <summary>Apple's Body, Large Title and Caption 2 by stops on three roles of Photon's theme.</summary>
     private static IAppTheme AppleTheme()
     {
@@ -62,7 +56,7 @@ public class TypeScaleInTheBrowserTests
     [MemberData(nameof(Cases))]
     public void EveryRole_IsSetAtTheSizeTheScalingAnswers(string themeName, int browserFontSize)
     {
-        var chrome = Browsers.FirstOrDefault(File.Exists);
+        var chrome = HeadlessChrome.Path;
         Skip.If(chrome is null, "No Chrome on this host.");
 
         var theme = Theme(themeName);
@@ -73,7 +67,7 @@ public class TypeScaleInTheBrowserTests
             + "document.querySelectorAll('span').forEach(e=>{const c=getComputedStyle(e);o[e.id]=[c.fontSize,c.lineHeight];e.style.display='block';o[e.id].push(e.getBoundingClientRect().height)});"
             + "document.getElementById('out').textContent='RESULT'+JSON.stringify(o)+'END';</script>";
 
-        var json = Reported(chrome!, html, browserFontSize);
+        var json = HeadlessChrome.Reported(chrome!, html, browserFontSize);
         using var report = JsonDocument.Parse(json);
         ParsePx(report.RootElement.GetProperty("root").GetString()!).Should().Be(browserFontSize,
             "the browser's own default font size is the root's, whatever the page says");
@@ -101,7 +95,7 @@ public class TypeScaleInTheBrowserTests
     [SkippableFact]
     public void ACodeRow_HoldsItsLineBox_AtADefaultFontSizeOf24()
     {
-        var chrome = Browsers.FirstOrDefault(File.Exists);
+        var chrome = HeadlessChrome.Path;
         Skip.If(chrome is null, "No Chrome on this host.");
 
         var scale = TypeScale.Proportional(1.5f);
@@ -116,7 +110,7 @@ public class TypeScaleInTheBrowserTests
             + "rows.push({font:c.fontSize,line:c.lineHeight,row:p?p.getBoundingClientRect().height:-1})}});"
             + "document.getElementById('out').textContent='RESULT'+JSON.stringify(rows)+'END';</script>";
 
-        var json = Reported(chrome!, html, 24);
+        var json = HeadlessChrome.Reported(chrome!, html, 24);
         using var report = JsonDocument.Parse(json);
         report.RootElement.GetArrayLength().Should().BeGreaterThan(0, "the page holds code text to measure");
         foreach (var found in report.RootElement.EnumerateArray())
@@ -125,38 +119,6 @@ public class TypeScaleInTheBrowserTests
             ParsePx(found.GetProperty("line").GetString()!).Should().BeApproximately(metrics.Style.ScaledLineHeight(scale), 0.01f, "the browser's own line box is the one the row is measured for");
             found.GetProperty("row").GetSingle().Should().Be(metrics.LineHeight, "the row is the code's own line box at 1.5, times 1.15");
             metrics.LineHeight.Should().BeGreaterThanOrEqualTo(metrics.Style.ScaledLineHeight(scale), "the text's line box fits the row it is drawn in");
-        }
-    }
-
-    /// <summary>
-    /// What the page wrote between RESULT and END in a Chrome whose default font size is <paramref name="fontSize"/>. The page's
-    /// answer is what is judged, never Chrome's exit code: on a loaded machine Chrome hands the whole document over and is then
-    /// ended by its own teardown watchdog, with 2. When there is no answer, the code and what Chrome said are the failure's text.
-    /// </summary>
-    private static string Reported(string chrome, string html, int fontSize)
-    {
-        var dir = Directory.CreateTempSubdirectory("eq-type-scale-");
-        try
-        {
-            var profile = Path.Combine(dir.FullName, "profile");
-            Directory.CreateDirectory(Path.Combine(profile, "Default"));
-            File.WriteAllText(Path.Combine(profile, "Default", "Preferences"),
-                "{\"webkit\":{\"webprefs\":{\"default_font_size\":" + fontSize + ",\"minimum_font_size\":0,\"minimum_logical_font_size\":0}}}");
-            var page = Path.Combine(dir.FullName, "page.html");
-            File.WriteAllText(page, html);
-
-            var (exit, dom, said) = ChildProcess.Run(chrome,
-            [
-                "--headless=new", "--disable-gpu", "--no-first-run", "--no-sandbox", $"--user-data-dir={profile}",
-                "--virtual-time-budget=3000", "--dump-dom", new Uri(page).AbsoluteUri,
-            ], TimeSpan.FromSeconds(60));
-            var answer = Regex.Match(dom, "<pre id=\"out\"[^>]*>RESULT(.*?)END", RegexOptions.Singleline).Groups[1].Value;
-            answer.Should().NotBeEmpty("the page reports what it computed, and Chrome ended with {0} saying: {1}", exit, said);
-            return answer;
-        }
-        finally
-        {
-            try { dir.Delete(true); } catch (IOException) { }
         }
     }
 
