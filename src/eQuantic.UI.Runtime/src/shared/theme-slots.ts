@@ -1834,6 +1834,8 @@ hashesByValue(PartDiff);
 hashesByValue(PartStyle);
 hashesByValue(VariantStyles);
 hashesByValue(SizeStyles);
+hashesByValue(IconButtonStyles);
+hashesByValue(ChipStyles);
 hashesByValue(IconButtonTheme);
 hashesByValue(InputTheme);
 hashesByValue(CheckboxParts);
@@ -2357,6 +2359,8 @@ export function chipTheme(data: SlotData): ChipTheme {
     container: slotChipStyles(data.container),
     compactContainer: slotChipStyles(data.compactContainer),
     selected: slotChipStyles(data.selected),
+    withLeading: slotChipStyles(data.withLeading),
+    withRemove: slotChipStyles(data.withRemove),
     icon: slotChipStyles(data.icon),
     selectedIcon: slotChipStyles(data.selectedIcon),
     remove: slotPartStyle(data.remove),
