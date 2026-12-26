@@ -20,6 +20,7 @@ internal sealed class CallNames(InvocationExpressionSyntax invocation, Conversio
     public bool Stay(ExpressionSyntax expression, ArgumentSyntax? argument = null)
     {
         expression = expression.Bare();
+        if (context.Held.Of(expression) is not null) return true;
         if (expression is ThisExpressionSyntax or BaseExpressionSyntax or LiteralExpressionSyntax) return true;
         if (context.SemanticHelper.TryGetConstantValue(expression, out _)) return true;
         var symbol = context.SemanticHelper.GetSymbol(expression);
