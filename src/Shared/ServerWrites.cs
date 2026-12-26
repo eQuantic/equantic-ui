@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI;
 
@@ -6,7 +7,7 @@ namespace eQuantic.UI;
 /// The members a component's own code writes on the SERVER, so what the document says of one is what was
 /// loaded, and not what the component's parent handed it.
 /// <para>
-/// That code is its prefetch, any other <c>[ServerOnly]</c> method, and the methods of the component they
+/// That code is its prefetch, any other method that stays on the server (<see cref="PlainClassModule.IsServerOnly"/>), and the methods of the component they
 /// call (<see cref="MemberWrites"/>). A prefetch declared where the compilation holds no source may write
 /// any member.
 /// </para>
@@ -23,7 +24,7 @@ internal sealed class ServerWrites
     {
         _writes = new MemberWrites(chain, compilation);
         var onTheServer = chain.Types.SelectMany(type => type.GetMembers()).OfType<IMethodSymbol>()
-            .Where(method => IsPrefetch(method) || IsServerOnly(method)).ToList();
+            .Where(method => IsPrefetch(method) || PlainClassModule.IsServerOnly(method)).ToList();
         foreach (var method in onTheServer) _writes.Read(method);
         _writes.MayWriteAny |= !onTheServer.Any(IsPrefetch);
     }
@@ -36,7 +37,4 @@ internal sealed class ServerWrites
 
     private static bool IsPrefetch(IMethodSymbol method) =>
         method.Name == Prefetch || method.ExplicitInterfaceImplementations.Any(contract => contract.Name == Prefetch);
-
-    private static bool IsServerOnly(IMethodSymbol method) =>
-        method.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == "ServerOnlyAttribute");
 }

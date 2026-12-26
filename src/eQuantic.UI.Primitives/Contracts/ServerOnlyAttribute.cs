@@ -31,6 +31,11 @@ namespace eQuantic.UI.Primitives;
 /// dies at hydration. Marking it moves that to the build.
 /// </para>
 /// <para>
+/// On an INTERFACE's method it says the same of every method that implements it: a contract the server
+/// calls (<c>IHandleMetadata.ConfigureMetadata</c>, <c>IServerPrefetch.PrefetchAsync</c>) says it once, and a page
+/// that fulfils it writes no attribute of its own.
+/// </para>
+/// <para>
 /// On an OPERATOR it fences the operator alone, which is a shape worth stating because the failure
 /// is silent rather than loud: JavaScript cannot overload one, so <c>a + b</c> on two framework
 /// values emits JavaScript's own <c>+</c>. A twin that IS a primitive (<c>SizeValue</c>,
