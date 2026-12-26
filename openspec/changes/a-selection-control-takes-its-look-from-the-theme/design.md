@@ -38,9 +38,13 @@ no compact one.
 ### A part's whole look is drawn
 
 A part that is a node of its own is that node's `BoxStyle`. The mark of a checkbox is a glyph and the label of a radio's
-option a line of text, which take an ink, and a size or a type: where either look states more than that, it is drawn on a
-box around the node, and nowhere else, so Photon's controls hold the nodes they held. The census found each of the two
-taking nothing else.
+option a line of text, which take an ink, and a size or a type: where the look applied in the condition the control is in
+states more than that, disabled included, it is drawn on a box around the node, and nowhere else, so Photon's controls
+hold the nodes they held. The census found that a fill stated only for disabled was dropped while the question left the
+condition out.
+
+The radio group's heading takes its `Title`'s disabled diff, and `Default` states an empty one, so the heading of a
+disabled group reads as at rest, as it did.
 
 ### The state layer
 
@@ -100,9 +104,9 @@ on a dense layout, so no `Compact` is stated, and the SDK's own compact numbers 
   18 (`AStateLayerMovesNothingTests` and its browser half): the row, the stack, the mark and the label stand where
   they stood.
 - **1.3, a box inside a `Draggable`, while dragged.** On Photon the pressed look ends once the drag arms (`ADragTakesThePressTests`,
-  `PhotonHost.TakePress`). On the web it is not measured yet: `control-states.spec.ts` holds a case for it, not yet
-  run. So Material's slider handle narrows under a press and a focus, and on Photon not through a drag, which is
-  #2481's.
+  `PhotonHost.TakePress`). On the web the press stays through the drag: in Chromium a handle pressed to 30 is still
+  30 wide after the drag carried it past the slop of 12 (`control-states.spec.ts`). So Material's slider handle
+  narrows under a press and a focus on both targets and through a drag on the web alone, which is #2481's on Photon.
 - **1.5, the theme's JSON before the change.** `PhotonTheme` 11915 bytes (3508 gzip), `MaterialTheme` 25313 (3646
   gzip), from `ThemeBridge.SerializeJson` with each record a theme carries written as `{}`. After it: `PhotonTheme`
   11483 (3390), smaller because the slot crosses as `default`, and `MaterialTheme` 36663 (4190), 11350 bytes more

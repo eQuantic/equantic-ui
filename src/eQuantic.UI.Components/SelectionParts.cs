@@ -50,6 +50,10 @@ internal static class SelectionParts
         return laid;
     }
 
+    /// <summary>Whether an applied look states more than a glyph or a run of text draws by itself, its ink and its type,
+    /// in the condition it was applied for, so it needs a box.</summary>
+    public static bool NeedsABox(BoxStyle applied) => applied with { Foreground = null, Content = null } != new BoxStyle();
+
     /// <summary>
     /// <paramref name="mark"/> with its state layer over it: a box of the look's size, centred on the mark and positioned
     /// in a stack with it, so it takes no room. It covers the mark, as Compose's indication draws after its content, and a

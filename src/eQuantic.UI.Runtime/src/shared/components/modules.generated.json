@@ -404,6 +404,7 @@
     "SelectionParts$around": "SelectionParts",
     "SelectionParts$lay": "SelectionParts",
     "SelectionParts$layers": "SelectionParts",
+    "SelectionParts$needsABox": "SelectionParts",
     "ServerValidationException": "ServerValidationException",
     "SheetCalendarNames": "eQuantic.UI.Sheet",
     "SheetCellInput": "eQuantic.UI.Sheet",

@@ -75,11 +75,9 @@ public sealed class Checkbox : StatelessComponent
         VisualNode? boxContent = null;
         if (selected || mixed)
         {
-            var stated = parts?.Mark ?? new PartStyle();
-            var mark = stated.ApplyTo(new BoxStyle(), theme, Variant.Primary, Disabled);
-            // Where the mark's look states more than the glyph takes, its ink and its size, it is drawn on a box, whose
-            // ink the glyph takes.
-            var boxed = !(stated with { IconSize = null, Foreground = null, Disabled = null }).StatesNothing();
+            var mark = (parts?.Mark ?? new PartStyle()).ApplyTo(new BoxStyle(), theme, Variant.Primary, Disabled);
+            // A mark drawn on a box hands the glyph its ink from it.
+            var boxed = SelectionParts.NeedsABox(mark);
             var glyph = new Icon(mixed ? Icons.Minus : Icons.Check, mark.Content?.IconSize ?? IconSize.Sm,
                 boxed ? null : mark.Foreground);
             boxContent = (boxed ? new Box(mark, glyph) : (VisualNode)glyph).Centered();

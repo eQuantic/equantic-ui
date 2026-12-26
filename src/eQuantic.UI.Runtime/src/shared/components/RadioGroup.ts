@@ -2,6 +2,7 @@ import { $eq, Adjustable, Box, BoxStyle, BuildContext, Column, ContentStyle, Lab
 import { SelectionParts$around } from "./SelectionParts$around";
 import { SelectionParts$lay } from "./SelectionParts$lay";
 import { SelectionParts$layers } from "./SelectionParts$layers";
+import { SelectionParts$needsABox } from "./SelectionParts$needsABox";
 
 export class RadioGroup extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.RadioGroup';
@@ -49,9 +50,8 @@ export class RadioGroup extends StatelessComponent {
             let circle = SelectionParts$around(new Box(ring, dot), ring.width.value, ring.height.value, (parts?.stateLayer ?? null), theme, this.disabled);
             let row = new Row(numbers?.gap ?? 0, 'start', 'center', false, null, null, { cross: 'center', width: SizeValue.fill, height: numbers?.rowHeight ?? 0 });
             row.add(circle);
-            let stated = parts?.label ?? new PartStyle();
-            let label = stated.applyTo(new BoxStyle(), theme, 'primary', this.disabled);
-            let boxed = !(new PartStyle({ ...stated, role: null, type: null, foreground: null, disabled: null })).statesNothing();
+            let label = (parts?.label ?? new PartStyle()).applyTo(new BoxStyle(), theme, 'primary', this.disabled);
+            let boxed = SelectionParts$needsABox(label);
             let build: any; 
             if ((build = this.optionBuilder) != null) row.add(new Box(boxed ? label : new BoxStyle({ foreground: label.foreground }), build(index))); else {
                 let text = new Text($eq.collections.item(this.options, i), label.content?.role ?? 'bodyM', label.foreground, 1, null, false, false, (label.content?.type ?? null));
@@ -70,7 +70,7 @@ export class RadioGroup extends StatelessComponent {
         let column = new Column(4, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         let title: any; 
         if ((title = this.title) != null) {
-            let look = (rest?.title ?? new PartStyle()).applyTo(new BoxStyle({ content: new ContentStyle({ maxLines: 1 }) }), theme, 'primary');
+            let look = (rest?.title ?? new PartStyle()).applyTo(new BoxStyle({ content: new ContentStyle({ maxLines: 1 }) }), theme, 'primary', this.disabled);
             let heading = new Box(look, title);
             column.add(isGroup ? new LabelPart(heading) : heading);
         }

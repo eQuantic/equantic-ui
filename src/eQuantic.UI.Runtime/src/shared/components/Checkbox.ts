@@ -2,6 +2,7 @@ import { $eq, Box, BoxStyle, BuildContext, CheckboxParts, ContentStyle, Icon, Ic
 import { SelectionParts$around } from "./SelectionParts$around";
 import { SelectionParts$lay } from "./SelectionParts$lay";
 import { SelectionParts$layers } from "./SelectionParts$layers";
+import { SelectionParts$needsABox } from "./SelectionParts$needsABox";
 
 export class Checkbox extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Checkbox';
@@ -41,9 +42,8 @@ export class Checkbox extends StatelessComponent {
         let look = (parts?.box ?? new PartStyle()).applyTo(new BoxStyle(), theme, 'primary', this.disabled);
         let boxContent: VisualNode | null = null;
         if (selected || mixed) {
-            let stated = parts?.mark ?? new PartStyle();
-            let mark = stated.applyTo(new BoxStyle(), theme, 'primary', this.disabled);
-            let boxed = !(new PartStyle({ ...stated, iconSize: null, foreground: null, disabled: null })).statesNothing();
+            let mark = (parts?.mark ?? new PartStyle()).applyTo(new BoxStyle(), theme, 'primary', this.disabled);
+            let boxed = SelectionParts$needsABox(mark);
             let glyph = new Icon(IconGlyph.fromIcons(mixed ? 'minus' : 'check'), mark.content?.iconSize ?? 16, boxed ? null : mark.foreground);
             boxContent = VisualNodeExtensions.centered((boxed ? new Box(mark, glyph) : glyph));
         }

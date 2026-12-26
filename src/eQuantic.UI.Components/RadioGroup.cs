@@ -88,10 +88,8 @@ public sealed class RadioGroup : StatelessComponent
                 Height = numbers?.RowHeight ?? 0,
             };
             row.Add(circle);
-            var stated = parts?.Label ?? new PartStyle();
-            var label = stated.ApplyTo(new BoxStyle(), theme, Variant.Primary, Disabled);
-            // Beyond its ink and its type, what the label states is drawn on a box around the words.
-            var boxed = !(stated with { Role = null, Type = null, Foreground = null, Disabled = null }).StatesNothing();
+            var label = (parts?.Label ?? new PartStyle()).ApplyTo(new BoxStyle(), theme, Variant.Primary, Disabled);
+            var boxed = SelectionParts.NeedsABox(label);
             // The builder draws the content and the group keeps the chrome: the ring, the row's target
             // and its name. The content takes the option's colour from the box around it.
             if (OptionBuilder is { } build)
@@ -136,7 +134,7 @@ public sealed class RadioGroup : StatelessComponent
             // The heading's look, which the box states for whatever the title is: a string or a bare Text is drawn
             // as the label always was.
             var look = (rest?.Title ?? new PartStyle()).ApplyTo(
-                new BoxStyle { Content = new ContentStyle { MaxLines = 1 } }, theme, Variant.Primary);
+                new BoxStyle { Content = new ContentStyle { MaxLines = 1 } }, theme, Variant.Primary, Disabled);
             // The heading names the radio group through its part, and only a radio group: a disabled one, one nothing
             // changes or one with no options is none, and the part would reach the group around it as a second
             // heading. It is then drawn and read where it stands, as the text it always was.

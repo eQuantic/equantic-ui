@@ -83,7 +83,8 @@ public sealed record SelectionControlsTheme
                     },
                     Dot = Square(Sizing.RadioDot(Density.Comfortable)) with { Shape = ShapeScale.Full, Background = primary, Disabled = kept },
                     Label = label,
-                    Title = new PartStyle { Role = TypeRole.Caption, Foreground = ColorRole.TextMuted },
+                    // The heading of a disabled group reads as at rest.
+                    Title = new PartStyle { Role = TypeRole.Caption, Foreground = ColorRole.TextMuted, Disabled = new() },
                 },
                 Compact = new RadioParts
                 {

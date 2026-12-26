@@ -5,16 +5,16 @@
 - [x] 1.1 What a control says (role, name, value, state), on the web and in Photon's semantics, pinned before any
       edit; the variant matrix, the transpiled pins, `ThemeBridgeTests` and the census as cut.
 - [x] 1.2 A state layer and layout, on the web and on Photon.
-- [ ] 1.3 A box inside a `Draggable`, while it is dragged, on both targets.
+- [x] 1.3 A box inside a `Draggable`, while it is dragged, on both targets.
 - [x] 1.4 `Slider.kt`, `Switch.kt`, `Checkbox.kt`, `RadioButton.kt` and their token files, read whole.
 - [x] 1.5 The theme's JSON in bytes under `PhotonTheme` and `MaterialTheme`, before any edit.
 
 ## 2. The vocabulary, C# and its twin in the same commits
 
-- [ ] 2.1 `CheckboxParts`, `CheckboxTheme`, `RadioParts`, `RadioTheme`, `SwitchParts`, `SwitchTheme`, `SliderTheme`
+- [x] 2.1 `CheckboxParts`, `CheckboxTheme`, `RadioParts`, `RadioTheme`, `SwitchParts`, `SwitchTheme`, `SliderTheme`
       with their `Merge`; `SelectionControlsTheme` with the four and its `Default`; its 22 members and `DensityPair`
       go. Their twins and the bridge's pin, read line by line.
-- [ ] 2.2 An empty `PartDiff` crosses as an empty object and is read back as one.
+- [x] 2.2 An empty `PartDiff` crosses as an empty object and is read back as one.
 - [x] 2.3 `PublicAPI.Unshipped.<branch>.txt`; read the diff.
 
 ## 3. The four controls
