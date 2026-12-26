@@ -446,6 +446,24 @@ def read_tail(path, window=TAIL):
     return found
 
 
+def inside(path, tree):
+    """`path` by the name it has in the worktree, and whole when it is outside. Git lists a worktree by its real path, and
+    the path a tool was given can go through a link (`/var/…` and `/private/var/…` on a Mac), so each folder above the
+    file is compared with the worktree as a folder, not as text. Nothing beneath the worktree is resolved: a link in it
+    keeps the name it has there."""
+    above, below = os.path.normpath(path), []
+    while True:
+        above, name = os.path.split(above)
+        if not name:
+            return path
+        below.insert(0, name)
+        try:
+            if os.path.samefile(above, tree):
+                return os.path.join(*below)
+        except (OSError, ValueError):  # a folder not made yet, or a name no folder can have
+            pass
+
+
 def doing(tool, tree):
     """The tool and its telling argument, cut at 120 characters."""
     if not tool:
@@ -463,8 +481,8 @@ def doing(tool, tree):
     for key in ("file_path", "notebook_path", "path"):
         if detail is None and isinstance(args.get(key), str):
             detail = args[key]
-            if tree and os.path.isabs(detail) and detail.startswith(tree.rstrip(os.sep) + os.sep):
-                detail = os.path.relpath(detail, tree)
+            if tree and os.path.isabs(detail):
+                detail = inside(detail, tree)
     for key in ("pattern", "description", "query"):
         if detail is None and isinstance(args.get(key), str):
             detail = args[key]
@@ -695,7 +713,10 @@ def self_test():
 
     scratch = tempfile.mkdtemp(prefix="pipelines-board-")
     try:
-        _fixture_and_cases(scratch, check)
+        # Every path of the fixture goes through a link, as a Mac's temporary folder does, and git lists the real ones.
+        os.makedirs(os.path.join(scratch, "real"))
+        os.symlink(os.path.join(scratch, "real"), os.path.join(scratch, "link"))
+        _fixture_and_cases(os.path.join(scratch, "link"), check)
     except Exception as error:  # a case that raises fails the self-test, named, instead of a bare trace
         failures.append(f"raised {type(error).__name__}: {error}")
     finally:
@@ -871,6 +892,24 @@ def _fixture_and_cases(scratch, check):
     if shutil.which("ps"):
         began = ps_start(os.getpid())
         check("ps gives this process's start", began is not None and abs(began - now) < 600)
+
+    # A file is named by its worktree, whichever path reaches it.
+    listed = next(tree for tree in worktrees(repo) if os.path.basename(tree) == "two")
+    check("the fixture's worktree is reached by another path than git's", listed != two and os.path.samefile(listed, two))
+    _write(os.path.join(two, "src", "a.py"), "")
+    _write(os.path.join(two + "-more", "a.py"), "")
+    os.symlink(os.path.join(repo, "elsewhere.py"), os.path.join(two, "file-link.py"))
+    os.symlink(os.path.join(two, "src"), os.path.join(two, "folder-link"))
+    named = lambda *names: inside(os.path.join(*names), listed)
+    check("a file is named by its worktree, by git's path and through a link",
+          named(listed, "src", "a.py") == named(two, "src", "a.py") == os.path.join("src", "a.py"))
+    check("a file in a folder not made yet is named by its worktree", named(two, "new", "b.py") == os.path.join("new", "b.py"))
+    check("a link in the worktree keeps the name it has there",
+          named(two, "file-link.py") == "file-link.py" and named(two, "folder-link", "a.py") == os.path.join("folder-link", "a.py"))
+    check("a file outside the worktree keeps its whole path",
+          all(named(path) == path for path in
+              (os.path.join(two + "-more", "a.py"), os.path.join(two, "..", "a.py"), two, os.path.abspath(os.sep + "a.py"))))
+    check("a path no file can have stops nothing", named(two, "a\0b", "c.py") == os.path.join("a\0b", "c.py"))
 
     tail(wide)
     data = board(repo, config, now)

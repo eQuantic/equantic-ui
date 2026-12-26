@@ -58,8 +58,8 @@ public static class GoogleFontFetch
         }
         catch (InvalidDataException exception)
         {
-            return [$"{lockPath} : error {PinCode}: {FontLock.FileName} does not hold: {exception.Message}. The SDK writes it, "
-                + "so delete it, and the next build pins every family it declares again."];
+            return [WrittenPath.OnALine($"{lockPath} : error {PinCode}: {FontLock.FileName} does not hold: {exception.Message}. The SDK writes it, "
+                + "so delete it, and the next build pins every family it declares again.")];
         }
 
         var errors = new List<string>();
@@ -287,7 +287,7 @@ public static class GoogleFontFetch
     private static string Sha256(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
 
     private static string Error(GoogleFontDeclarations.Declaration declaration, string code, string message) =>
-        $"{declaration.Place}: error {code}: {message}.";
+        WrittenPath.OnALine($"{declaration.Place}: error {code}: {message}.");
 
     private static string Renew(GoogleFontDeclarations.Declaration declaration, string message) =>
         Error(declaration, PinCode, $"{message}. Take '{declaration.Family}' out of {FontLock.FileName}, and the next build "

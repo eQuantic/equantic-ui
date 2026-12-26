@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Compiler.Models.MethodDefinition.TypeParameters.get -> System.Collections.Generic.List<string!>!
+*REMOVED*eQuantic.UI.Compiler.Models.MethodDefinition.TypeParameters.set -> void

@@ -23,9 +23,7 @@ const LIMIT = 15_000;
 export const limitFor = (routes: number): number => routes * (2 * LIMIT + 5_000);
 
 /** The pages the client draws over today although they came up, with the reason the runtime gives: a fix removes its line. */
-export const drawnOver: Record<string, string> = {
-  '/passkeys': "the client's tree did not match the server's markup",
-};
+export const drawnOver: Record<string, string> = {};
 
 /** Why the page at `route` did not adopt the server's markup, or null when it did or is one `drawnOver` names for that reason. */
 export function notAdopted(route: string, record: Hydration): string | null {

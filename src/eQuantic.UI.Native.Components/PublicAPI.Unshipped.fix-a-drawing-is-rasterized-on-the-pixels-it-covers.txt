@@ -1,0 +1,2 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.IconRasterCache.Get(eQuantic.UI.Native.Framework.IIconRasterizer! rasterizer, eQuantic.UI.Primitives.IconGlyph glyph, float widthDp, float heightDp, float scale) -> eQuantic.UI.Native.Engine.TextureData?

@@ -56,4 +56,7 @@ public enum GlideChannel
 
     /// <summary>Where a table's mark stands in its grid down, glided in layout.</summary>
     Top,
+
+    /// <summary>How far a box blurs what it draws.</summary>
+    Blur,
 }

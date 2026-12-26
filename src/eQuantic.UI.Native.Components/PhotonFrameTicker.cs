@@ -20,7 +20,7 @@ public sealed class PhotonFrameTicker : IFrameTicker
     private sealed class Subscription(PhotonFrameTicker owner, Action<FrameTick> onFrame) : IDisposable
     {
         public readonly Action<FrameTick> OnFrame = onFrame;
-        public float? LastMs;
+        public double? LastMs;
         private int _disposed;
 
         public void Dispose()
@@ -55,7 +55,7 @@ public sealed class PhotonFrameTicker : IFrameTicker
     /// Delivers the frame to everyone subscribed WHEN IT STARTED — a snapshot, so a callback that
     /// disposes itself or subscribes something new changes the next frame, never this one.
     /// </summary>
-    public void Fire(float timeMs)
+    public void Fire(double timeMs)
     {
         Subscription[] snapshot;
         lock (_gate)
@@ -65,7 +65,7 @@ public sealed class PhotonFrameTicker : IFrameTicker
         }
         foreach (var subscription in snapshot)
         {
-            var delta = subscription.LastMs is { } last ? timeMs - last : 0f;
+            var delta = subscription.LastMs is { } last ? (float)(timeMs - last) : 0f;
             subscription.LastMs = timeMs;
             subscription.OnFrame(new FrameTick(timeMs, delta));
         }

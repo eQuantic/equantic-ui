@@ -21,7 +21,7 @@ export class JsonLanguage {
         let i = 0;
         while (i < line.length) {
             let c = line[i];
-            if ($eq.text.isWhiteSpace(c)) {
+            if (JsonLanguage.isJsonWhiteSpace(c)) {
                 i = i + 1 | 0;
                 continue;
             }
@@ -63,8 +63,12 @@ export class JsonLanguage {
         return 0;
     }
 
+    static isJsonWhiteSpace(c: string) {
+        return (((c === ' ' || c === '\t') || c === '\n') || c === '\r');
+    }
+
     static nextNonSpace(line: string, from: number) {
-        for (let i = from; i < line.length; i = i + 1 | 0) if (!$eq.text.isWhiteSpace(line[i])) return line[i];
+        for (let i = from; i < line.length; i = i + 1 | 0) if (!JsonLanguage.isJsonWhiteSpace(line[i])) return line[i];
         return '\u0000';
     }
 

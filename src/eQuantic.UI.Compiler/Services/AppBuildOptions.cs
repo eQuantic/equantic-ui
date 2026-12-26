@@ -7,10 +7,15 @@ namespace eQuantic.UI.Compiler.Services;
 /// </summary>
 public sealed class AppBuildOptions
 {
-    /// <summary>The transpiled roots, the app's own FIRST: the SDK passes the project's directory and
-    /// then the shared libraries' sources. Order matters: generated files are the first directory's,
-    /// and the entry-point rule reads the same position.</summary>
-    public required IReadOnlyList<string> SourceDirectories { get; init; }
+    /// <summary>The app's own folder, whose sources the build compiles.</summary>
+    public required string SourceDirectory { get; init; }
+
+    /// <summary>
+    /// The folder that holds the resx files of the SDK's component library, whose strings every app ships whole:
+    /// what reads them is in the runtime, which the SDK's own build made, so this build sees none of the reads. They
+    /// are handed as files and nothing of the library is compiled for them (#2758). Null ships none.
+    /// </summary>
+    public string? LibraryStringsDirectory { get; init; }
 
     /// <summary>Where the bundled modules and the string catalogs are written.</summary>
     public required string OutputDirectory { get; init; }
@@ -97,7 +102,7 @@ public sealed class AppBuildOptions
     private static readonly HashSet<string> ValueOptions = new(StringComparer.Ordinal)
     {
         "--refs", "--ref-sources", "--generated", "--projects", "--project-assets", "--assembly-name", "--bun",
-        "--source-maps", "--sources", "--runtime-modules",
+        "--source-maps", "--sources", "--runtime-modules", "--library-strings",
     };
 
     /// <summary>
@@ -116,9 +121,8 @@ public sealed class AppBuildOptions
             : commandLine;
 
     /// <summary>
-    /// The options the arguments hold, as eqc reads them: the source roots, separated by a
-    /// semicolon, and the output folder first, then each option followed by its value, and
-    /// <c>--serve</c>, which takes none.
+    /// The options the arguments hold, as eqc reads them: the app's folder and the output folder first,
+    /// then each option followed by its value, and <c>--serve</c>, which takes none.
     /// </summary>
     /// <exception cref="ArgumentException">There are not the two folders first, an option has no
     /// value after it, or <c>--source-maps</c> names no mode.</exception>
@@ -126,7 +130,7 @@ public sealed class AppBuildOptions
     {
         if (arguments.Count < 2 || arguments[0].StartsWith("--", StringComparison.Ordinal)
             || arguments[1].StartsWith("--", StringComparison.Ordinal))
-            throw new ArgumentException("eqc is handed the source roots and the output folder first.");
+            throw new ArgumentException("eqc is handed the app's folder and the output folder first.");
 
         // Read in order, an option and then its value: a value that reads like an option (a folder
         // named `--refs`, an assembly named `--serve`) is the value it stands as. Found anywhere in the
@@ -154,10 +158,7 @@ public sealed class AppBuildOptions
         var sourceMaps = Value("--source-maps")?.Trim() ?? "full";
         return new AppBuildOptions
         {
-            // TrimEntries: a root written on several lines of a project file carries the line
-            // breaks and the indentation around it, and an untrimmed root is a folder that is not
-            // there, whose components are then never transpiled.
-            SourceDirectories = arguments[0].Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            SourceDirectory = arguments[0].Trim(),
             OutputDirectory = arguments[1].Trim(),
             // --refs <file>: the assemblies MSBuild resolved for the project
             // (@(ReferencePathWithRefAssemblies)), one a line, so the semantic model resolves every
@@ -190,6 +191,9 @@ public sealed class AppBuildOptions
             // --runtime-modules <file>: the manifest of the runtime's set, which says where each name the runtime
             // provides is imported from (#2196).
             RuntimeModulesFile = Value("--runtime-modules")?.Trim(),
+            // --library-strings <dir>: the resx files of the SDK's component library, whose strings ship
+            // whole, since what reads them is in the runtime (#2758).
+            LibraryStringsDirectory = Value("--library-strings")?.Trim(),
             BunPath = Value("--bun"),
             Serve = serve,
             SourceMaps = sourceMaps.ToLowerInvariant() switch

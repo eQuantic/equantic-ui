@@ -11,7 +11,8 @@ import { activeShortcuts } from '../dom/shortcuts';
 import { componentLowerings } from './lowered-records';
 import { RenderManager } from '../dom/renderer';
 import type { HtmlNode } from '../core/types';
-import { Anchored, Column, Flexible, Overlay, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
+import { Overlay } from './overlay-nodes';
+import { Anchored, Column, Flexible, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
 
 const nextFrame = () =>
@@ -47,9 +48,7 @@ class Counter extends StatefulComponent {
   }
 
   build(): VisualNodeValue {
-    return new Pressable(new Text(`${this.label}: ${this.count}`, 'label'), () => this.setState(() => this.count++), {
-      label: `bump ${this.label}`,
-    }) as unknown as VisualNodeValue;
+    return new Pressable(new Text(`${this.label}: ${this.count}`, 'label'), () => this.setState(() => this.count++), `bump ${this.label}`) as unknown as VisualNodeValue;
   }
 }
 
@@ -353,9 +352,7 @@ class Closer extends StatefulComponent {
   open = true;
 
   build(): VisualNodeValue {
-    const anchor = new Pressable(new Text('closer', 'label'), () => this.setState(() => (this.open = false)), {
-      label: 'close',
-    });
+    const anchor = new Pressable(new Text('closer', 'label'), () => this.setState(() => (this.open = false)), 'close');
     return new Anchored(anchor, new Counter('panel'), 'bottomStart', null, 4, this.open) as unknown as VisualNodeValue;
   }
 }

@@ -20,6 +20,8 @@
     <!-- How long the renderer keeps a raster uploaded is a tuning number, not a surface: the suite
          names it so its boundary cases move with it, and no consumer compiles it in. -->
     <InternalsVisibleTo Include="eQuantic.UI.Native.Engine.Tests" />
+    <!-- The realizer asks whether a paint transform is around a curve, to start from where its box is placed (#2430). -->
+    <InternalsVisibleTo Include="eQuantic.UI.Native.Components" />
   </ItemGroup>
 
 </Project>

@@ -26,6 +26,7 @@ import { num } from './css-values';
 import type { ICanvasPainter } from './nodes';
 import type { Element as Position } from './components/Element';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
+import { registerSurface } from './surfaces';
 
 interface CanvasDeclaration {
   draw: (painter: ICanvasPainter) => void;
@@ -157,3 +158,5 @@ export function commitCanvasSurfaces(): void {
 
   declared.clear();
 }
+
+registerSurface('canvas', { settle: scheduleCanvasCommit });

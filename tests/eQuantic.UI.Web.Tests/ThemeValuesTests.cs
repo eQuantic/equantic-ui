@@ -18,7 +18,7 @@ public class ThemeValuesTests
 
     private sealed record Type
     {
-        public TypeStyle Lead { get; init; } = new(21, 30, FontWeight.Regular, 0, 1.3f, Italic: true);
+        public TypeStyle Lead { get; init; } = new(21, 30, FontWeight.Regular, 0, TypeScaling.Linear(1, 1.3f), Italic: true);
     }
 
     private readonly record struct Ratio(float Value);

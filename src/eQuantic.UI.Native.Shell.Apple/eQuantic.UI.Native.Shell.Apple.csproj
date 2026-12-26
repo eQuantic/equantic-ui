@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="eQuantic.UI.Native.Engine.Tests" />
+    <InternalsVisibleTo Include="eQuantic.UI.Native.Shell.iOS" />
   </ItemGroup>
 
 </Project>

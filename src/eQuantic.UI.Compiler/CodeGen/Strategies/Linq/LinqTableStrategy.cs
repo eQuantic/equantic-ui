@@ -61,6 +61,9 @@ public class LinqTableStrategy : IExpressionIrStrategy
         foreach (var comparer in KeyComparers(name.Identifier.ValueText, invocation, context))
             if (comparer.RefusesAsUntranslatable(name.Identifier.ValueText, context)) return JsExpr.Opaque(invocation.ToString());
         var shaped = Shaped(name.Identifier.ValueText, invocation, context);
+        // The two whose shape reads the key of both sides at each comparison.
+        if (name.Identifier.ValueText is "MinBy" or "MaxBy")
+            foreach (var argument in shaped) argument.Expression.RefuseADraw(context);
 
         // A deferred operator reads its source one element at a time, when it is walked (#685): the source
         // is handed over as it is, and the runtime walks it, a list through its version.

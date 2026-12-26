@@ -125,12 +125,20 @@
       <_EqRuntimeSetArgument Include="scratch" Option="--scratch" Value="$(MSBuildProjectDirectory)/../eQuantic.UI.Runtime/obj/runtime-set" />
       <_EqRuntimeSetArgument Include="names" Option="--names-from" Value="$(MSBuildThisFileDirectory).." />
       <_EqRuntimeSetArgument Include="twin maps" Option="--twin-maps" Value="$(_EqTwinMaps)" />
+      <!-- Each module compressed once, at the best level of each encoding a browser takes (#2338). Under obj, and not beside
+           the set: the set's folder is what the package ships as files and what is copied beside an app's modules, and
+           neither has a use for them. -->
+      <_EqRuntimeSetArgument Include="compressed" Option="--compressed" Value="$(MSBuildProjectDirectory)/obj/runtime-compressed" />
     </ItemGroup>
     <RunProgram Program="dotnet" Arguments="@(_EqRuntimeSetArgument)" WorkingDirectory="$(MSBuildProjectDirectory)" />
     <ItemGroup>
       <_EqRuntimeSetResource Include="wwwroot/runtime/**/*" Exclude="wwwroot/runtime/runtime.meta.json" />
       <EmbeddedResource Include="@(_EqRuntimeSetResource)"
         LogicalName="eQuantic.UI.Server.runtime/$([System.String]::new('%(_EqRuntimeSetResource.RecursiveDir)').Replace('\','/'))%(_EqRuntimeSetResource.Filename)%(_EqRuntimeSetResource.Extension)" />
+      <!-- eQuantic.UI.Server.runtime.br/<module> and eQuantic.UI.Server.runtime.gzip/<module>: the folder is the encoding. -->
+      <_EqCompressedRuntimeResource Include="obj/runtime-compressed/**/*" />
+      <EmbeddedResource Include="@(_EqCompressedRuntimeResource)"
+        LogicalName="eQuantic.UI.Server.runtime.$([System.String]::new('%(_EqCompressedRuntimeResource.RecursiveDir)').Replace('\','/'))%(_EqCompressedRuntimeResource.Filename)%(_EqCompressedRuntimeResource.Extension)" />
     </ItemGroup>
   </Target>
 
@@ -146,6 +154,7 @@
          of the hydration manifest under it, so the twin adopts it into the member that reads it. -->
     <Compile Include="../Shared/TwinName.cs" Link="Shared/TwinName.cs" />
     <Compile Include="../Shared/JsNames.cs" Link="Shared/JsNames.cs" />
+    <Compile Include="../Shared/RuntimeAssemblyNames.cs" Link="Shared/RuntimeAssemblyNames.cs" />
   </ItemGroup>
 
 </Project>

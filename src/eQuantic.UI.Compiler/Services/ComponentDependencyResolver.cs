@@ -31,6 +31,9 @@ public class ComponentDependencyResolver
     /// <summary>The interfaces whose twin the parser writes (<see cref="CodeGen.InterfaceTwin"/>, #1878), each a module a
     /// type parameter's constraint imports.</summary>
     private readonly HashSet<string> _interfaceTwins = new(StringComparer.Ordinal);
+
+    /// <summary>The interfaces of the app's whose statics are a module (<see cref="CodeGen.InterfaceStatics"/>, #2655).</summary>
+    private readonly HashSet<string> _interfaceStatics = new(StringComparer.Ordinal);
     private readonly HashSet<string> _runtimeProvidedTypes = new();
 
     /// <summary>The classes the COMPONENT path emits (<see cref="IsComponentLike"/>), each a module of
@@ -192,6 +195,9 @@ public class ComponentDependencyResolver
             if (KeptOut(valueType)) _keptOut.Add(valueType.TwinTypeName());
             if (valueType is InterfaceDeclarationSyntax face && CodeGen.InterfaceTwin.CanBeWritten(face))
                 _interfaceTwins.Add(face.TwinTypeName());
+            // One that declares statics is a module of them, as a static class is (#2655).
+            if (valueType is InterfaceDeclarationSyntax holder && CodeGen.InterfaceStatics.AreWritten(holder))
+                _interfaceStatics.Add(holder.TwinTypeName());
         }
 
         _scan.Add(root);
@@ -239,10 +245,12 @@ public class ComponentDependencyResolver
             else if (!classDecl.Modifiers.Any(SyntaxKind.StaticKeyword) && IsComponentLike(classDecl, SymbolOf(classDecl)))
             {
                 // A nested one crosses where its owner does, by the rule a nested class follows: a
-                // component inside a [ServerOnly] class has no module, as its owner has none.
+                // component inside a [ServerOnly] class has no module, as its owner has none. Nor has one
+                // the parser keeps on the server, over a class the browser has nothing of (#2552).
                 if (classDecl.Parent is not TypeDeclarationSyntax
-                    || PlainClassModule.OwnersCross(classDecl) && !PlainClassModule.IsServerOnlyDeclaration(classDecl)
-                       && !(SymbolOf(classDecl) is { } nested && PlainClassModule.OwnerKeptOut(nested)))
+                        ? !(SymbolOf(classDecl) is { } kept && CodeGen.TwinBase.KeepsOnTheServer(kept))
+                        : PlainClassModule.OwnersCross(classDecl) && !PlainClassModule.IsServerOnlyDeclaration(classDecl)
+                          && !(SymbolOf(classDecl) is { } nested && PlainClassModule.OwnerKeptOut(nested)))
                     _componentLike.Add(classDecl.TwinTypeName());
             }
 
@@ -351,7 +359,7 @@ public class ComponentDependencyResolver
     public IReadOnlySet<string> GetAllRecords() => _recordTypes;
 
     /// <summary>Names of static utility classes emitted as their own modules.</summary>
-    public IReadOnlySet<string> GetAllStaticHelpers() => _staticHelpers;
+    public IReadOnlySet<string> GetAllStaticHelpers() => _staticHelpers.Union(_interfaceStatics).ToHashSet(StringComparer.Ordinal);
 
     /// <summary>Top-level types whose implementation is supplied by <c>@equantic/runtime</c>.
     /// Collected syntactically for the no-semantic-model fallback.</summary>
@@ -374,7 +382,16 @@ public class ComponentDependencyResolver
     /// attribute or an exception (#423).
     /// </para>
     /// </summary>
-    public bool IsModule(string name) =>
+    public bool IsModule(string name) => _interfaceStatics.Contains(name) || IsATypesModule(name);
+
+    /// <summary>
+    /// Whether the module of <paramref name="name"/> holds an interface's statics and nothing else (#2655). The interface
+    /// itself erases, so code that only names it, a parameter or a field typed so, names nothing the module holds, and is
+    /// no reason to import it: the statics would be compiled for a browser that calls none of them.
+    /// </summary>
+    internal bool HoldsStaticsAlone(string name) => _interfaceStatics.Contains(name) && !IsATypesModule(name);
+
+    private bool IsATypesModule(string name) =>
         _recordTypes.Contains(name)
         || _staticHelpers.Contains(name)
         || _staticFunctions.Contains(name)
@@ -387,8 +404,8 @@ public class ComponentDependencyResolver
     /// type it is declared in, is [ServerOnly] or an attribute (#584), a top-level one as much as a
     /// nested one (#823). A module that would import it names a twin nothing declares, so the emitters
     /// report it there (EQ2010), the net under the fences a strategy raises where an expression names
-    /// the type. Asked only of a name that is no module, so a component, which crosses whatever it is
-    /// marked, is never answered here.
+    /// the type. Asked only of a name that is no module, so a component is answered here only where none
+    /// could be written for it (<see cref="CodeGen.TwinBase.KeepsOnTheServer"/>).
     /// </summary>
     internal bool IsKeptOut(string name) => _keptOut.Contains(name);
 

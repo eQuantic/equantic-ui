@@ -44,28 +44,24 @@ public class IdentifierStrategy : IExpressionIrStrategy
         if (symbol is INamedTypeSymbol keptOut && keptOut.ReportIfKeptOut(identifier, context))
             return JsExpr.Identifier("undefined");
 
+        // `T.Zero`: a type parameter stands where an expression goes only to reach a static of its argument's (#2655).
+        if (symbol is ITypeParameterSymbol && identifier.Parent is MemberAccessExpressionSyntax through && through.Expression == identifier
+            && ClosedStatics.RefusedThrough(context.SemanticHelper.GetSymbol(through.Name), identifier, context))
+            return JsExpr.Identifier("undefined");
+
         // A nested type of the app's is its twin, named by its owner (#584): `Ops` inside Calc is
         // `Calc$Ops`, which a top-level `Ops` can never be.
         if (symbol is INamedTypeSymbol nested && nested.RenamedTwin() is not null)
             return JsExpr.Identifier(nested.IntroduceTwin(context));
 
-        // An alias of a static generic class's closed type (`using IntCache = Cache<int>;`, or one named `Cache`, which
-        // the generic class's own name leaves free) reaches that closed type's statics, as its own spelling does
-        // (#1855). A bare name binds a generic class through an alias alone.
-        if (symbol is INamedTypeSymbol aliasedClosed
-            && identifier.Parent is MemberAccessExpressionSyntax aliasAccess && aliasAccess.Expression == identifier
-            && ClosedStatics.Home(aliasedClosed, identifier, context) is { } aliasStatics)
-            return aliasStatics;
-
         // A type named through a using alias is written by its own name and imported by it, as through its
         // namespace (#625): `using F = Falei.Web.Portal.Fold;` then `F.Text(1)` wrote `F.text(1)`, a name
-        // nothing defines. A name that differs from the type's own is only ever an alias.
-        if (symbol is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } aliased && aliased.Name != name
-            && !aliased.IsHostOnly() && aliased.HasTwin())
-        {
-            aliased.RegisterIntroduced(context);
-            return JsExpr.Identifier(aliased.TwinReference());
-        }
+        // nothing defines. A name that differs from the type's own is only ever an alias, and so is a bare name
+        // that binds a generic type (`using Cache = Shelf.Cache<int>;`), whose own spelling writes its arguments. An
+        // interface is always asked, since the static it is named for may be a base interface's (#2655).
+        if (symbol is INamedTypeSymbol aliased && (aliased.Name != name || aliased.IsGenericType || aliased.TypeKind == TypeKind.Interface)
+            && TypeReceiver.Of(aliased, identifier, context) is { } written)
+            return written;
 
         // If it's a type symbol, return as is (to allow EnumStrategy to work), a write of the type (#830).
         if (symbol is ITypeSymbol type)
@@ -105,7 +101,10 @@ public class IdentifierStrategy : IExpressionIrStrategy
             if (symbol is IMethodSymbol { MethodKind: MethodKind.LocalFunction } localFunction)
                 return JsExpr.Identifier(LocalFunctionName.Of(localFunction));
 
-            if (symbol.Kind == SymbolKind.Field || symbol.Kind == SymbolKind.Property || symbol.Kind == SymbolKind.Method)
+            // A static event is one of them: `Rang?.Invoke(n)` and `Rang += h` read the class, where an instance member and
+            // a default of an interface read `this.rang`, which no subscription by the type's name reaches (#2701).
+            if (symbol.Kind == SymbolKind.Field || symbol.Kind == SymbolKind.Property || symbol.Kind == SymbolKind.Method
+                || symbol is IEventSymbol { IsStatic: true })
             {
                 // A STATIC member is reached through the class, not the instance: a bare `Items` reference
                 // to `static Items` on `Widget` must emit `Widget.items`, never `this.items` (which the
@@ -138,7 +137,7 @@ public class IdentifierStrategy : IExpressionIrStrategy
                     if (isMemberName) return JsExpr.Identifier(staticName);
                     // A static generic class's statics are its closed type's (#1855): `this` in its own code, a
                     // method group bound to it, since its body reads `this` too.
-                    if (ClosedStatics.Home(symbol.ContainingType, identifier, context) is { } closed)
+                    if (ClosedStatics.Home(symbol.ContainingType, symbol, identifier, context) is { } closed)
                     {
                         if (symbol is not IMethodSymbol) return JsExpr.Member(closed, staticName);
                         context.UsedHelpers.Add(Eq.Import);
@@ -151,7 +150,8 @@ public class IdentifierStrategy : IExpressionIrStrategy
                 // its slot, which moves a case apart from another member (FieldSlotExtensions, #396).
                 if (!symbol.IsStatic && symbol.ContainingType != null)
                 {
-                    var slot = symbol is IFieldSymbol field ? field.TwinSlot() : Named(symbol, name);
+                    var slot = symbol is IFieldSymbol field ? field.TwinSlot()
+                        : PropertyStore.WrittenWithNoSetter(symbol, identifier) ?? Named(symbol, name);
                     if (isMemberName) return JsExpr.Identifier(slot);
 
                     // A bare member is `this.` its name, and the fence answers it as it answers
@@ -192,20 +192,24 @@ public class IdentifierStrategy : IExpressionIrStrategy
                         }
                     }
 
-                    return member;
+                    // A getter that writes its value runs on a copy in a member that may not write it, as a method does (#2857).
+                    return symbol is IPropertySymbol && ValueCopies.IsMutableValue(symbol.ContainingType)
+                        ? ValueCopies.OnACopyOfThis(identifier, member, context)
+                        : member;
                 }
             }
 
             // C# 12 primary-constructor parameter captured in an instance member (e.g. referenced in Build):
-            // it behaves like an instance field, so emit `this.<name>`. In a twin constructor's own
-            // initializers it is that constructor's parameter, named as the constructor names it: a
-            // legal JavaScript name too, since a parameter `class` does not parse where `this.class` does.
+            // it behaves like an instance field, so emit `this.<name>`. Where the constructor runs its
+            // initializers and its base clause, it may be the parameter itself (ConstructorPhase), named as the
+            // constructor names it: a legal JavaScript name too, since a parameter `class` does not parse where
+            // `this.class` does.
             if (symbol.IsPrimaryConstructorParameter())
             {
                 if (isMemberName) return JsExpr.Identifier(name.ToCamelCase());
-                return context.ConstructorParametersInScope
+                return ReadsTheParameterItself((IParameterSymbol)symbol, context)
                     ? JsExpr.Identifier(name.ToCamelCase().ToJsIdentifier())
-                    : JsExpr.ThisMember(name.ToCamelCase());
+                    : JsExpr.ThisMember(((IParameterSymbol)symbol).HeldSlot());
             }
         }
 
@@ -243,6 +247,15 @@ public class IdentifierStrategy : IExpressionIrStrategy
 
         return JsExpr.Identifier(name.ToJsIdentifier());
     }
+
+    /// <summary>Whether code the constructor runs reads a primary constructor's parameter itself rather than the
+    /// state the instance holds it in (<see cref="ConstructorPhase"/>).</summary>
+    private static bool ReadsTheParameterItself(IParameterSymbol parameter, ConversionContext context) => context.Constructing switch
+    {
+        ConstructorPhase.None => false,
+        ConstructorPhase.BeforeTheBase => true,
+        _ => !parameter.IsHeldByItsInstance(context.SemanticModel),
+    };
 
     /// <summary>The name a member holds on its twin: a method's own, which one that hides a member has of
     /// its own (#563), a field's slot (<see cref="FieldSlotExtensions"/>), and any other member's

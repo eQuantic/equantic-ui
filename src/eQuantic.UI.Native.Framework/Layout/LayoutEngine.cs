@@ -94,25 +94,26 @@ public sealed class LayoutContext
 
     /// <param name="theme">The theme of the frame.</param>
     /// <param name="measurer">The text measurer the layout measures with.</param>
-    /// <param name="typeScale">The factor the person's text grows by.</param>
+    /// <param name="typeScale">The person's text size as the platform states it; null is <see cref="Primitives.TypeScale.None"/>.</param>
     /// <param name="density">How tight the target wants its controls.</param>
     /// <param name="reducedMotion">Whether the person asked for less motion. Taken HERE, beside the type
     /// scale, because the frame's <see cref="Components"/> context is made here: a value an initializer
     /// set would arrive after the context the components read it from (#499).</param>
     /// <param name="appMode">The mode the frame draws in, which a component that shows it reads (#2613). The layout
     /// itself is free of it.</param>
-    public LayoutContext(IAppTheme theme, ITextMeasurer measurer, float typeScale = 1f,
+    public LayoutContext(IAppTheme theme, ITextMeasurer measurer, TypeScale? typeScale = null,
         Density density = Density.Comfortable, bool reducedMotion = false, ThemeMode appMode = ThemeMode.Light)
     {
         Theme = theme;
         Measurer = measurer;
-        TypeScale = typeScale;
+        var scale = typeScale ?? Primitives.TypeScale.None;
+        TypeScale = scale;
         Density = density;
         ReducedMotion = reducedMotion;
         // The measurer the layout already holds, handed to components as a SEAM — a code editor
         // maps a click to a column with it, and nothing else in the tree pays for it.
-        Components = new ComponentContext(theme, typeScale, density,
-            (text, style) => measurer.Measure(text, style, typeScale, float.PositiveInfinity, 1).Width,
+        Components = new ComponentContext(theme, scale, density,
+            (text, style) => measurer.Measure(text, style, scale, float.PositiveInfinity, 1).Width,
             reducedMotion: reducedMotion, appMode: appMode);
     }
 
@@ -160,7 +161,7 @@ public sealed class LayoutContext
     public DragClock? Drags { get; init; }
 
     /// <summary>The frame clock the transitions resolve against (same clock as loop motion).</summary>
-    public float TimeMs { get; init; }
+    public double TimeMs { get; init; }
 
     /// <summary>Reduce Motion: transitions snap statically (spec §06 parity with loop motion), and a
     /// component reads it as <see cref="ComponentContext.ReducedMotion"/>.</summary>
@@ -173,7 +174,7 @@ public sealed class LayoutContext
     /// </summary>
     public Action<string>? Log { get; init; }
     public ITextMeasurer Measurer { get; }
-    public float TypeScale { get; }
+    public TypeScale TypeScale { get; }
 
     /// <summary>The mode-free context handed to <see cref="UiComponent.Build"/> during expansion.</summary>
     public ComponentContext Components { get; }
@@ -313,6 +314,11 @@ public sealed class LayoutNode
     /// again (a wrapping line that resolved, a Flexible's ceiling) is a second node.</summary>
     public float ScrollRange { get; internal set; }
 
+    /// <summary>Where a <see cref="ScrollView"/> stands in this node, within <see cref="ScrollRange"/> and counted from the
+    /// reading start: what its content was placed by, and what the paint walk writes back on the view's position, which a
+    /// measure never does, since the frame may keep another one.</summary>
+    public float ScrollOffset { get; internal set; }
+
     /// <summary>
     /// How far the <see cref="Pinned"/> header this node is has collapsed, <c>clamp((Offset - top) / CollapseExtent, 0, 1)</c>
     /// with <c>top</c> where the pin drew it, or null for a node that is no header, a header that collapses nothing and a
@@ -345,6 +351,7 @@ public sealed class LayoutNode
         Presence = 1f;
         DragOffset = 0f;
         ScrollRange = 0f;
+        ScrollOffset = 0f;
         CollapseFraction = null;
         Element = null;
     }

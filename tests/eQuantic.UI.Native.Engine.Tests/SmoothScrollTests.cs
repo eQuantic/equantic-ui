@@ -67,9 +67,50 @@ public class SmoothScrollTests
         var host = Mount();
         host.ScrollBy(150, 100, 0, 200);
 
-        var afterOneFrame = ContentTop(host, 16);
-        afterOneFrame.Should().BeLessThan(0, "it started moving");
-        afterOneFrame.Should().BeGreaterThan(-200, "…but did not arrive in one frame");
+        ContentTop(host, 16).Should().Be(0, "the first frame is where it starts");
+        host.WantsFrame(16).Should().BeTrue("and the next one moves it");
+        var afterOneStep = ContentTop(host, 32);
+        afterOneStep.Should().BeLessThan(0, "it started moving");
+        afterOneStep.Should().BeGreaterThan(-200, "…but did not arrive in one frame");
+    }
+
+    /// <summary>A window at rest draws no frame, so the whole pause counted as one step of the glide that ended it:
+    /// after 300 ms the list was where the wheel sent it on the very next frame (#2861).</summary>
+    [Theory]
+    [InlineData(17)]
+    [InlineData(100)]
+    [InlineData(300)]
+    [InlineData(3_600_000)]
+    public void AWheelNotchAfterAPause_GlidesAsOneWithNoPauseDoes(float pause)
+    {
+        List<float> GlideAfter(float rest)
+        {
+            var host = Mount();
+            host.ScrollBy(150, 100, 0, 200);
+            return Enumerable.Range(0, 6).Select(frame => ContentTop(host, rest + frame * 16)).ToList();
+        }
+
+        var glide = GlideAfter(pause);
+
+        glide.Should().Equal(GlideAfter(16));
+        glide.Should().OnlyHaveUniqueItems("each frame moves it").And.BeInDescendingOrder();
+    }
+
+    /// <summary>The same pause between two glides: the first one landed, and its last frame is no beginning of the
+    /// second.</summary>
+    [Fact]
+    public void AGlideAfterOneThatLanded_StartsFromItsOwnFirstFrame()
+    {
+        var host = Mount();
+        host.ScrollBy(150, 100, 0, 100);
+        var time = 16f;
+        while (host.WantsFrame(time)) ContentTop(host, time += 16);
+        ContentTop(host, time).Should().Be(-100);
+
+        host.ScrollBy(150, 100, 0, 100);
+
+        ContentTop(host, time + 5000).Should().Be(-100);
+        ContentTop(host, time + 5016).Should().BeInRange(-199, -101, "one frame's part of the glide");
     }
 
     [Fact]
