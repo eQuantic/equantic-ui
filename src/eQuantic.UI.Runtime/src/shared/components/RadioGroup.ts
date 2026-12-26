@@ -41,7 +41,8 @@ export class RadioGroup extends StatelessComponent {
             let textColor = this.disabled ? theme.textMuted : theme.textPrimary;
             let build: any; 
             row.add((build = this.optionBuilder) != null ? new Box(new BoxStyle({ foreground: textColor }), build(index)) : new Text($eq.collections.item(this.options, i), 'bodyM', textColor, 1));
-            options.add(new Pressable(row, this.disabled || this.onChanged == null || isSelected ? null : () => this.onChanged!(index), { disabled: this.disabled, label: $eq.collections.item(this.options, i), role: 'radio', selected: isSelected }));
+            let $n0: any; let $n1: any; let $n2: any; let $n3: any; 
+            options.add(new Pressable(($n0 = row, $n1 = this.disabled || this.onChanged == null || isSelected ? null : () => this.onChanged!(index), $n2 = this.disabled, $n3 = $eq.collections.item(this.options, i), $n0), $n1, $n3, isSelected, $n2, null, 'radio'));
         }
         let group: VisualNode = options;
         let isGroup = false;
