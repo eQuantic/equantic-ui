@@ -51,7 +51,8 @@ public class MethodGroupStrategy : IExpressionIrStrategy
     public bool CanConvert(SyntaxNode node, ConversionContext context) => Group(node, context) is not null;
 
     /// <summary>The method <paramref name="node"/> names without calling it, when no twin carries it, a record's own
-    /// <c>Deconstruct</c> among them (#2561), or a strategy lowers its call by its type argument; null for anything else,
+    /// <c>Deconstruct</c> among them (#2561) and <c>HtmlNode.Text</c>, whose type the runtime has the shape of alone
+    /// (#2552), or a strategy lowers its call by its type argument; null for anything else,
     /// a call and the name part of a member access included.</summary>
     private static IMethodSymbol? Group(SyntaxNode node, ConversionContext context)
     {
@@ -63,7 +64,7 @@ public class MethodGroupStrategy : IExpressionIrStrategy
         // `base.M` is the base's method on this object, which the member-access path binds.
         if (node is MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax }) return null;
         if (context.SemanticHelper.GetSymbol(node) is not IMethodSymbol { ContainingType: { } declaring } method
-            || !(declaring.IsTwinless() || context.Converter.LowersByTypeArgument(method, context)
+            || !(declaring.IsTwinless() || declaring.IsAShape() || context.Converter.LowersByTypeArgument(method, context)
                 || DeconstructionPattern.IsTheCompilers(method)))
             return null;
         // A receiver of a type no source can name, an anonymous object's, keeps the lowering its members

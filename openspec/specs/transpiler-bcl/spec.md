@@ -1240,8 +1240,12 @@ an interface's included, and whatever its name, `Count` included, read qualified
 like any other type, read or called through `using static`, called qualified, or taken as a method group, and a construction of
 such a type, SHALL fail the build with EQ2004 naming the member or the type and the assembly it comes
 from, and what is read or called from one SHALL be refused with it, told once at its root. A value of
-such a type SHALL keep reading its members by name, as the data the server sends, and a constant and an
-enum's member SHALL be their values.
+such a type SHALL keep reading its members by name, as the data the server sends, a type test of a value held as the type
+already SHALL ask whether it is null, and a constant and an
+enum's member SHALL be their values. A type test that narrows to such a type SHALL be refused with EQ2004, except to an enum
+of the SDK's own, which the browser holds in a box that names it. The SDK's own packages SHALL be asked as any other is: a type of one
+is the runtime's when its assembly is one the runtime carries or when the type says the runtime provides
+it, never because of the assembly's name.
 
 #### Scenario: A static through an alias named like a platform type
 
@@ -1282,6 +1286,55 @@ enum's member SHALL be their values.
 
 - **WHEN** a page reads `Status.Answer`, a constant, `Level.High`, an enum's member, or `nameof(Gauge)`
 - **THEN** the build succeeds and the module holds their values
+
+#### Scenario: A package of the SDK's the runtime has nothing of
+
+- **WHEN** a page constructs `new Player("a")`, reads `Player.Version`, tests `o is Player` or calls the
+  extension `node.Played()`, where they are of the package `eQuantic.UI.Something`, which carries no
+  sources and declares no twin
+- **THEN** the build fails with EQ2004 naming the member or the type and `eQuantic.UI.Something`, where
+  the page built and its module named a class nothing defines
+
+#### Scenario: A class of the app's over a package's
+
+- **WHEN** a page is declared `class Mine : Player`, where `Player` is of the package `eQuantic.UI.Something`
+- **THEN** the build fails with EQ2004 at the base list, naming `Player` and the package, where the module extended a class
+  nothing defines
+- **AND** marked `[ServerOnly]` it builds and has no module, and a page that constructs it fails with EQ2010
+
+#### Scenario: A type test the browser can answer
+
+- **WHEN** a page tests `o is Display d` over an `object` that may hold `Display.Grid`, a text or null, `upload is StoredUpload u` over
+  a `StoredUpload?`, or `o is HtmlStyle`, `o is DynamicElement`, `o is HtmlElement` or `o is ClassBuilder` over an `object`
+- **THEN** each answers what .NET answers
+
+#### Scenario: A type test the browser cannot answer
+
+- **WHEN** a page tests `o is HtmlNode`, `o is RenderContext` or `o is StoredUpload` over an `object`
+- **THEN** the build fails with EQ2004 naming the type, where the first two were true for any value
+
+#### Scenario: An element that draws its children
+
+- **WHEN** a class over `HtmlElement` answers a node whose children are `Children.Select(child => child.Render())`
+- **THEN** the build succeeds, and the browser's element answers the nodes .NET's does
+
+#### Scenario: A type the runtime has the shape of alone
+
+- **WHEN** a Server Action answers an `HtmlNode`, a record holds one, a page constructs one by its target's type,
+  `HtmlNode node = new() { Tag = "li" }`, or hands `HtmlNode.Text` over as a delegate
+- **THEN** each is the plain object the runtime reads, and no module names `HtmlNode` or `RenderContext` as a value, which
+  the runtime exports neither of
+
+#### Scenario: A web type the runtime has
+
+- **WHEN** a page constructs a `DynamicElement`, an `HtmlStyle` or a class that derives from `HtmlElement`,
+  reads `HtmlNode.Text("a")`, or writes `ClassBuilder.Create().Add("a").Build()`
+- **THEN** the build succeeds, and each is the runtime's
+
+#### Scenario: Every class an app can see
+
+- **WHEN** a page's code names any public class or struct of any contract assembly that packs no sources
+- **THEN** the runtime's set exports it, or the build refuses the line that names it
 
 ### Requirement: A construction of a class the browser has no twin of fails the build
 
@@ -2018,6 +2071,82 @@ derived from them. A write to it SHALL fail the build with EQ2004.
 
 - **WHEN** a component assigns `CultureInfo.CurrentCulture.TextInfo.ListSeparator`
 - **THEN** the build fails with EQ2004
+
+### Requirement: The class builder's functions are the runtime's
+
+`ClassBuilderExtensions.JoinClasses` and `ClassBuilderExtensions.WhenClass` SHALL be written as the runtime's
+functions of the same name, each argument in its parameter's place and an array handed whole to the classes
+spread, with a `!` as without one. A null array handed to `ClassBuilder.When` SHALL add nothing where the condition does not
+hold, as in .NET.
+
+#### Scenario: Classes joined in a page
+
+- **WHEN** a page writes `ClassBuilderExtensions.JoinClasses("a", "b")` or hands it one array
+- **THEN** the module calls `$eq.css.joinClasses` with each class, where it called a member of
+  `$eq.css.classBuilderExtensions`, which the runtime does not have
+
+#### Scenario: Classes that may be none
+
+- **WHEN** a page writes `ClassBuilder.Create("a").When(extra is not null, extra).Build()` and `extra` is null
+- **THEN** it answers `a`
+
+### Requirement: A rectangular array's members answer as .NET's
+
+`Length`, `Rank`, `GetLength`, `GetLowerBound` and `GetUpperBound` of a rectangular array SHALL answer as .NET's, and
+`foreach`, LINQ and a spread SHALL walk its elements row after row, the last dimension fastest. `Array.Clear` of the
+whole array SHALL leave each element its type's default. Two arrays SHALL be equal by reference. Every other static of
+`Array` over one SHALL fail the build with EQ2004, and so SHALL `Array.Clear` of a value whose type is `Array` itself.
+
+#### Scenario: Its lengths
+
+- **WHEN** `new int[2, 3].Length` and `new int[2, 3].GetLength(1)`
+- **THEN** they answer 6 and 3, where `Length` answered the rows
+
+#### Scenario: A walk
+
+- **WHEN** `foreach (var v in g)` over `{ { 1, 2, 3 }, { 4, 5, 6 } }`
+- **THEN** it hands 1 to 6 in order, where it handed two rows
+
+#### Scenario: A static with no form
+
+- **WHEN** a component writes `Array.Copy(g, h, 2)` or `Array.Clear(g, 0, 1)` over rectangular arrays
+- **THEN** the build fails with EQ2004 naming the call
+
+#### Scenario: A value typed Array
+
+- **WHEN** `Array a = g; Array.Clear(a);` over a rectangular `g`
+- **THEN** the build fails with EQ2004 naming the call, where it threw in the browser
+
+### Requirement: Array.Clear and Array.Resize answer as .NET's
+
+`Array.Clear` over an array of one dimension SHALL leave it as long as it was and each element, or each of the range, its
+type's default, a struct's each its own. A null array and a range outside the array SHALL be refused as .NET refuses them,
+with nothing cleared. `Array.Resize` SHALL assign the variable, the field or the element it is handed another array of the
+new size, with what fits of the one it held and the type's default for the rest, and SHALL leave the one it held as it was;
+an array of that size already SHALL stay the variable's, and a null one SHALL be a new array. A field of a struct or an item
+of a tuple SHALL be assigned in the place it is handed alone, so another variable that holds the same value keeps the
+array it had. Over a type parameter's
+array the default is the one `default(T)` is written as, null.
+
+#### Scenario: A whole array cleared
+
+- **WHEN** `Array.Clear(a)` runs over `{ 1, 2, 3 }`
+- **THEN** `a` holds `0,0,0`, as in .NET; it held nothing
+
+#### Scenario: A range past the end
+
+- **WHEN** `Array.Clear(a, 1, 2)` runs over `{ 1, 2 }`
+- **THEN** it throws `IndexOutOfRangeException` and `a` holds `1,2`, as in .NET
+
+#### Scenario: An array another name holds
+
+- **WHEN** `var b = a; Array.Resize(ref a, 3); a[0] = 9;` runs over `{ 1, 2 }`
+- **THEN** `b` holds `1,2` and `a` holds `9,2,0`, as in .NET; both held `9,2` and a hole
+
+#### Scenario: A field of a value another name holds
+
+- **WHEN** `var b = pens[1]; Array.Resize(ref pens[1].Items, 3);` runs over structs whose `Items` is null
+- **THEN** `pens[1].Items` has 3 elements and `b.Items` is null still, as in .NET
 
 ### Requirement: A whole power and a scale by a power of two are rounded once
 

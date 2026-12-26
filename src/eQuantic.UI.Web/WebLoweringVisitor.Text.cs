@@ -463,7 +463,8 @@ internal sealed partial class WebLoweringVisitor
         var element = new RealizedElement(text.HeadingLevel > 0 ? $"h{text.HeadingLevel}" : "span")
         {
             ClassName = $"eq-type-{look.Role.ToString().ToLowerInvariant()}",
-            InnerHtml = text.Spans is null ? text.Content : null,
+            // No runs is no rich text, as `PlainContent`, an email and Photon read it: the words are its Content's.
+            InnerHtml = text.Spans is { Count: > 0 } ? null : text.Content,
             Style = new HtmlStyle
             {
                 // A BLOCK, wherever it sits: a Text is never inline in the vocabulary (inline runs
@@ -505,7 +506,7 @@ internal sealed partial class WebLoweringVisitor
 
         // RICH runs: each run flows inline with its own color/mono face; wrapping stays
         // paragraph-level because the children are inline spans.
-        if (text.Spans is { } spans)
+        if (text.Spans is { Count: > 0 } spans)
         {
             foreach (var run in spans)
             {
@@ -537,6 +538,8 @@ internal sealed partial class WebLoweringVisitor
                     if (RenderChannels.Resolve(written, _channels?.LinkPolicy) is { } destination)
                     {
                         runElement.RawAttributes = new Dictionary<string, string> { ["href"] = destination };
+                        // The property is inherited, and a row or a column that paints nothing takes no pointer (#2825).
+                        runElement.Style.PointerEvents = "auto";
                         if (WarmsOnHover(destination)) runElement.RawAttributes["data-prefetch"] = "";
                     }
                 }

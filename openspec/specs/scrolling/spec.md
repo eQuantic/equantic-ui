@@ -544,6 +544,23 @@ where it is constructed, a column count under 1, a maximum not above 0, a negati
 - **WHEN** a delegate is constructed with a column count of 0, or an aspect ratio of 0
 - **THEN** the constructor throws an `ArgumentOutOfRangeException` naming `crossAxisCount`, or `childAspectRatio`
 
+### Requirement: A glide starts from its own first frame
+
+On Photon the first frame of a glide from rest SHALL be its beginning: it draws the scroll view where it stands, and each
+frame after it moves the view by the time since the frame before. How long the window rested before the wheel, the key or
+the fling that started the glide SHALL change nothing in how it moves, and a glide asked for while another still moves the
+view SHALL go on from the frame before.
+
+#### Scenario: A wheel's notch after a pause
+
+- **WHEN** a window has drawn nothing for an hour, and a wheel's notch of 200 dp reaches a scroll view whose frames are then drawn 16 ms apart
+- **THEN** the first six frames draw the offsets that they draw when the notch comes with no pause, and no two of them are the same
+
+#### Scenario: A glide after one that landed
+
+- **WHEN** a glide has landed, five seconds pass with no frame, and a second notch reaches the scroll view
+- **THEN** the first frame draws the view where the first glide left it, and the second one moves it by one frame's part of the glide
+
 ### Requirement: A finger moves the scroll view that goes its way
 
 On Photon a press SHALL offer the finger to the nearest scroll view under it and to the nearest one around that on the other
@@ -662,3 +679,51 @@ the measure it keeps says, and no other.
 
 - **WHEN** a scroll view 200 high is drawn with an offset of 300 over content 300 high, and the content then grows to 800
 - **THEN** it stands at 100 in both frames, on the web and on Photon
+
+### Requirement: A sideways view is as tall as its content where its parent hugs it
+
+A `ScrollView` that scrolls sideways and states no height, in a parent that takes its own height from its content, SHALL be as tall as its content, on the web and on Photon, whatever room is around that parent: it cannot scroll to what a shorter height would cut. Where its content fills its viewport (`FillViewport`) and is shorter once it has the viewport's width, the view SHALL be as tall as the content is then.
+
+#### Scenario: A room shorter than the content
+
+- **WHEN** a box that states no height holds a sideways view over content 300 tall, in a column 200 tall
+- **THEN** the view and the box are 300 tall
+
+#### Scenario: Content that wraps less in the viewport
+
+- **WHEN** a sideways view 400 wide that fills its viewport holds a text that takes three lines at its content's own least width and one line at 400
+- **THEN** the view is one line tall
+
+### Requirement: A box that fills a sideways view and states its least width is the wider of the two
+
+In a `ScrollView` that scrolls sideways and whose content fills its viewport (`FillViewport`), a box that fills its width and states a `MinWidth` SHALL be as wide as the wider of the viewport and that `MinWidth`, on the web and on Photon, and a text in it SHALL wrap at that width. Whatever in the box runs past that width SHALL be reached by scrolling, and SHALL change neither the box's width nor what is beside it. What a box or a view inside cuts, and what floats over the window, SHALL leave nothing to scroll to. Photon SHALL know that width before it measures the box, and SHALL NOT measure the box with no bound, since it lays the page out in every frame it draws and a builder in the box would be told two rooms in each.
+
+#### Scenario: A view wider than the least width
+
+- **WHEN** a sideways view 400 wide that fills its viewport holds a box that fills its width, whose `MinWidth` is 300, around a text of sixty words
+- **THEN** the box is 400 wide, the text takes several lines, and there is nothing to scroll
+
+#### Scenario: A narrower view
+
+- **WHEN** the same view is 200 wide
+- **THEN** the box is 300 wide and scrolls by 100
+
+#### Scenario: A column wider than it stated
+
+- **WHEN** a table 314 wide has an automatic column whose content is 500 wide, and a last column after it
+- **THEN** the table scrolls until the end of the last column
+
+#### Scenario: A text beside an item wider than the box
+
+- **WHEN** a sideways view 400 wide that fills its viewport holds a box that fills its width, whose `MinWidth` is 300, around a text of sixty words and an item 900 wide
+- **THEN** the box is 400 wide, the text takes several lines, and the view scrolls by 500
+
+#### Scenario: A builder beside an item that ends past the box
+
+- **WHEN** such a view 980 wide holds a `LayoutBuilder` whose child is a stateful component, beside an item that ends 4 past the box
+- **THEN** the builder is told one room, 980 wide, and its component keeps its state from frame to frame
+
+#### Scenario: The texts of a table
+
+- **WHEN** Photon lays out a table of five rows, each taller than the least height a row states, in a room 314 wide and in one 980 wide
+- **THEN** the text of each cell is measured once

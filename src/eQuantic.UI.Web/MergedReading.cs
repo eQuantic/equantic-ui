@@ -222,7 +222,7 @@ internal static class MergedReading
 
     /// <summary>What the element will render for <paramref name="name"/>: the verbatim attribute, which
     /// rendering lays over the typed one, or the typed one.</summary>
-    private static string? Attribute(RealizedElement element, string name)
+    internal static string? Attribute(RealizedElement element, string name)
     {
         if (element.RawAttributes?.TryGetValue(name, out var raw) == true) return raw;
         return name switch

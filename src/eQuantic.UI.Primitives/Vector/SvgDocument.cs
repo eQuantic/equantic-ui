@@ -27,6 +27,7 @@ namespace eQuantic.UI.Primitives;
 /// two targets do not agree about transforms — see <see cref="VectorPath.Transform(string, Matrix2D)"/>.
 /// </para>
 /// </summary>
+[ServerOnly]
 public static class SvgDocument
 {
     /// <summary>Elements whose entire SUBTREE is skipped by the SHAPE pass: they describe paint or

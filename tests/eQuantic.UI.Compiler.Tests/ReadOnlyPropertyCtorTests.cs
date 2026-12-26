@@ -7,8 +7,8 @@ using Xunit;
 namespace eQuantic.UI.Compiler.Tests;
 
 /// <summary>
-/// The constructor protocol assigns a parameter onto the same-named property. It must not do that
-/// when the twin has no slot to write.
+/// A constructor that chains to another assigns a parameter onto the same-named property. It must not do
+/// that when the twin has no slot to write, and any other constructor's body writes what C# writes.
 /// <para>
 /// A private field, a read-only property over it, and a constructor parameter of the same name is
 /// ordinary C# — it is how anything with computed or validated state is written. Emitted naively
@@ -102,11 +102,11 @@ public class ReadOnlyPropertyCtorTests
     }
 
     /// <summary>
-    /// The other half of the rule, so the fix cannot be "never assign": a property the twin emits a
-    /// SETTER for is written exactly as before. A computed property is not automatically read-only.
+    /// A property with a SETTER is written by the author's body alone, as in C#: a setter runs code, and the twin
+    /// ran it with the parameter before the body did (#2772).
     /// </summary>
     [Fact]
-    public void APropertyWithASetter_IsStillAssigned()
+    public void APropertyWithASetter_IsWrittenByTheBodyAlone()
     {
         var ts = TypeScriptOf(Head + """
             public sealed class Slider : StatelessComponent
@@ -130,7 +130,8 @@ public class ReadOnlyPropertyCtorTests
             """);
 
         Assert.Contains("set amount(", ts);
-        Assert.Contains("this.amount = amount", ts);
+        Assert.Contains("this._amount = amount", ts);
+        Assert.DoesNotContain("this.amount = amount", ts);
     }
 
     /// <summary>
@@ -200,7 +201,7 @@ public class ReadOnlyPropertyCtorTests
             Assert.DoesNotContain($"this.{name} =", ts);
     }
 
-    /// <summary>And an ordinary auto-property, which the twin fills from outside, keeps its assignment.</summary>
+    /// <summary>And an ordinary auto-property is written once, where the body writes it.</summary>
     [Fact]
     public void AnAutoProperty_IsStillAssigned()
     {
@@ -219,6 +220,6 @@ public class ReadOnlyPropertyCtorTests
             }
             """);
 
-        Assert.Contains("this.caption = caption", ts);
+        Assert.Single(Regex.Matches(ts, "this\\.caption = caption"));
     }
 }

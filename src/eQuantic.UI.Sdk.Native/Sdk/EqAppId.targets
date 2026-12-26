@@ -1,0 +1,73 @@
+<Project>
+    <!--
+        THE APP'S ID, STATED ONCE (#2798).
+
+        A store knows an app by one id: the Mac's and the iPhone's bundle identifier, and Android's package. The project
+        states it as EqBundleId. .NET for iOS and .NET for Android read theirs from ApplicationId, so it is given the same
+        value here, and an app that already states ApplicationId keeps it and has it on the Mac too. The Mac's bundle used
+        to read EqBundleId alone and the phones ApplicationId alone: an app that stated one of them had two ids, and one
+        that stated neither built for the Mac and stopped on the iPhone, with an error that sent its developer to an
+        Info.plist.
+
+        Below .NET's own targets, which import what an app may state it in after the project's body: Directory.Build.targets,
+        App.csproj.user and a package's targets. An id stated in one of those was read by the phones' builds and not here,
+        so the Mac had another. .NET's builds read ApplicationId while they run, never while the project is read.
+    -->
+    <PropertyGroup>
+        <_EqApplicationIdStated>$(ApplicationId)</_EqApplicationIdStated>
+        <_EqBundleId>$(EqBundleId)</_EqBundleId>
+        <_EqBundleId Condition="'$(_EqBundleId)' == ''">$(ApplicationId)</_EqBundleId>
+        <!-- .NET for Android has made an Exe a Library by here, and says it is an app under a name of its own. -->
+        <_EqIsApp Condition="'$(OutputType)' == 'Exe' OR '$(OutputType)' == 'WinExe' OR '$(AndroidApplication)' == 'true'">true</_EqIsApp>
+        <_EqDefaultBundleId Condition="'$(_EqBundleId)' == '' AND '$(_EqIsApp)' == 'true'">true</_EqDefaultBundleId>
+        <!-- As written: MSBuild's own != ignores case, and to Android com.acme.cash and com.acme.Cash are two apps. -->
+        <_EqSameId>$([System.String]::Equals('$(EqBundleId)', '$(_EqApplicationIdStated)', System.StringComparison.Ordinal))</_EqSameId>
+    </PropertyGroup>
+
+    <!--
+        The id of an app that states none: com.equantic. and its assembly's name, in the letters both systems take. Apple
+        refuses an underscore and Android a hyphen, and a part of Android's is a name in Java: it starts with a letter and
+        is none of the language's words, so such a part has app in front of it. A name with no letter or digit of those
+        (one written in another script) is app.
+    -->
+    <PropertyGroup Condition="'$(_EqDefaultBundleId)' == 'true'">
+        <_EqIdName>$(AssemblyName.ToLowerInvariant())</_EqIdName>
+        <_EqIdName>$([System.Text.RegularExpressions.Regex]::Replace('$(_EqIdName)', '[^a-z0-9.]', ''))</_EqIdName>
+        <_EqIdName>$([System.Text.RegularExpressions.Regex]::Replace('$(_EqIdName)', '[.]{2,}', '.').Trim('.'))</_EqIdName>
+        <_EqIdName Condition="'$(_EqIdName)' == ''">app</_EqIdName>
+        <_EqIdName>$([System.Text.RegularExpressions.Regex]::Replace('$(_EqIdName)', '(^|[.])(?=[0-9]|(abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|extends|false|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|native|new|null|package|private|protected|public|return|short|static|strictfp|super|switch|synchronized|this|throw|throws|transient|true|try|void|volatile|while)([.]|$))', '$1app'))</_EqIdName>
+        <_EqBundleId>com.equantic.$(_EqIdName)</_EqBundleId>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(_EqBundleId)' != ''">
+        <ApplicationId>$(_EqBundleId)</ApplicationId>
+    </PropertyGroup>
+
+    <Target Name="_EqRefuseTwoIds" BeforeTargets="CollectPackageReferences;PrepareForBuild"
+            Condition="'$(EqBundleId)' != '' AND '$(_EqApplicationIdStated)' != '' AND '$(_EqSameId)' != 'True'">
+        <Error Code="EQ4014"
+               Text="This app states two ids: EqBundleId is '$(EqBundleId)' and ApplicationId is '$(_EqApplicationIdStated)'. A store knows an app by one, which the Mac, the iPhone and Android all take from EqBundleId. Set EqBundleId to the id the app has in its store, and remove ApplicationId from wherever it is set: the project, a Directory.Build file, the environment or -p:. An app that ships under another id on one platform gives EqBundleId a Condition on the TargetFramework." />
+    </Target>
+
+    <!--
+        An id cannot change once the app is in a store or on a customer's Mac, so a build that may go to one says that the
+        SDK chose it. A Debug build does not: the app of a first day has nothing to state yet.
+
+        Said where the id is the app's. A phone's own manifest that names one wins over both properties, and a desktop
+        that is not a Mac has no id.
+    -->
+    <Target Name="_EqSayDefaultBundleId" BeforeTargets="PrepareForBuild"
+            Condition="'$(_EqDefaultBundleId)' == 'true' AND '$(Configuration)' != 'Debug' AND ('$(_EqPlatform)' != '' OR '$(_EqMacHead)' == 'true')">
+        <PropertyGroup>
+            <!-- Android's is found while the project is read, and the iPhone's while it builds: the file beside the project, or the one it names. -->
+            <_EqOwnManifest Condition="'$(_EqPlatform)' == 'android'">$(AndroidManifest)</_EqOwnManifest>
+            <_EqOwnManifest Condition="'$(_EqPlatform)' == 'ios'">$(AppBundleManifest)</_EqOwnManifest>
+            <_EqOwnManifest Condition="'$(_EqPlatform)' == 'ios' AND '$(AppBundleManifest)' == ''">Info.plist</_EqOwnManifest>
+            <_EqOwnManifest Condition="'$(_EqOwnManifest)' != ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(_EqOwnManifest)'))</_EqOwnManifest>
+            <_EqOwnManifestText Condition="'$(_EqOwnManifest)' != '' AND Exists('$(_EqOwnManifest)')">$([System.IO.File]::ReadAllText('$(_EqOwnManifest)'))</_EqOwnManifestText>
+            <_EqIdInOwnManifest>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_EqOwnManifestText)', 'CFBundleIdentifier|[^a-zA-Z.]package *='))</_EqIdInOwnManifest>
+        </PropertyGroup>
+        <Warning Code="EQ4015" Condition="'$(_EqIdInOwnManifest)' != 'True'"
+                 Text="$(MSBuildProjectName) states no id, so this $(Configuration) build is '$(_EqBundleId)', which the SDK made of the assembly's name. A store and a customer's device know an app by its id, and it cannot change once they have it. Set EqBundleId in the project." />
+    </Target>
+</Project>
