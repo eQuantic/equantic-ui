@@ -25,7 +25,7 @@ public class ClosedOverlayTests
     {
         var body = new Column(gap: Space.S2);
         body.Add(new Text(title, TypeRole.Title));
-        body.Add(new Pressable(new Text("OK", TypeRole.Label), () => { }) { Label = $"{title} OK" });
+        body.Add(new Pressable(new Text("OK", TypeRole.Label), () => { }, label: $"{title} OK"));
         return body;
     }
 

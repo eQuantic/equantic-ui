@@ -49,7 +49,7 @@ public class DatePickerTests
     private static HtmlNode RenderGated(VisualNode node, string culture = "en-US")
     {
         HtmlNode? html = null;
-        Under(culture, () => html = WebRealizer.Lower(node, Theme, 1f, new StyleSink()).Render());
+        Under(culture, () => html = WebRealizer.Lower(node, Theme, TypeScale.None, new StyleSink()).Render());
         return html!;
     }
 

@@ -15,7 +15,7 @@ const el = (tag: string, attributes: Record<string, string>, ...children: HtmlNo
 const SECTION = {
   dir: 'rtl',
   style:
-    '--eq-font-family: "Brand"; --eq-font-mono: "Brand Mono"; --eq-space-s4: 20px; color: rgb(1, 2, 3)',
+    '--eq-font-family: "Brand"; --eq-font-mono: "Brand Mono"; --eq-space-s4: 20px; --eq-rem: 32px; color: rgb(1, 2, 3)',
 };
 
 const section = (...children: HtmlNode[]): HtmlNode => el('div', SECTION, ...children);
@@ -35,6 +35,8 @@ function keepsTheSection(moved: HTMLElement): void {
   expect(moved.style.getPropertyValue('--eq-font-family')).toBe('"Brand"');
   expect(moved.style.getPropertyValue('--eq-font-mono')).toBe('"Brand Mono"');
   expect(moved.style.getPropertyValue('--eq-space-s4')).toBe('20px');
+  // What the length of its text grows with, where the section states a text size of its own (#343).
+  expect(moved.style.getPropertyValue('--eq-rem')).toBe('32px');
   expect(moved.style.color).toBe('rgb(1, 2, 3)');
 }
 

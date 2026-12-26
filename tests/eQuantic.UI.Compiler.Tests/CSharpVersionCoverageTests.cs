@@ -110,6 +110,8 @@ public class CSharpVersionCoverageTests
         // the initializer, written into the store directly, or the type's default. A component's was
         // declared alone and read undefined until the first write, a plain class dropped the
         // initializer, and a static auto-property with none read undefined where C# reads 0 (#483).
+        // One that starts at null is written too: left to its first write, it landed in the store a
+        // base class holds under that name (#2885).
         var component = One(Head + """
             public sealed class Probe : StatelessComponent
             {
@@ -128,7 +130,7 @@ public class CSharpVersionCoverageTests
 
         Assert.True(component.Success, string.Join("\n", component.Errors.Select(e => e.Message)));
         Assert.Contains("static $limit: number = 5;", component.TypeScript);
-        Assert.Contains("declare static $label: string;", component.TypeScript);
+        Assert.Contains("static $label: string | null = null;", component.TypeScript);
         Assert.Contains("static hits: number = 0;", component.TypeScript);
         Assert.True(plain.Success, string.Join("\n", plain.Errors.Select(e => e.Message)));
         Assert.Contains("static $total: number = 5;", plain.TypeScript);
@@ -197,7 +199,7 @@ public class CSharpVersionCoverageTests
             """);
 
         var extensions = results.Single(r => r.ComponentName == "CountExtensions").TypeScript;
-        Assert.Contains("const _seq = [];", extensions);
+        Assert.Contains("const $seq$ = [];", extensions);
         Assert.DoesNotContain("yield", extensions);
         Assert.Contains("static item(count", extensions);
         Assert.DoesNotContain("async item(", extensions);
@@ -235,13 +237,13 @@ public class CSharpVersionCoverageTests
         Assert.Contains("make(n", bucket);
         Assert.DoesNotContain("async make(", bucket);
         Assert.Contains("async later(", bucket);
-        Assert.Contains("const _seq = [];", bucket);
+        Assert.Contains("const $seq$ = [];", bucket);
         Assert.DoesNotContain("yield", bucket);
 
         var probe = results.Single(r => r.ComponentName == "Probe").TypeScript;
         Assert.Contains("make(n", probe);
         Assert.DoesNotContain("async make(", probe);
-        Assert.Contains("const _seq = [];", probe);
+        Assert.Contains("const $seq$ = [];", probe);
         Assert.DoesNotContain("yield", probe);
     }
 

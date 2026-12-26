@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Primitives.RuntimeProvidedAttribute.IsShape.get -> bool
+eQuantic.UI.Primitives.RuntimeProvidedAttribute.IsShape.init -> void

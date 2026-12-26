@@ -23,7 +23,7 @@ namespace eQuantic.UI.Server.HotReload;
 /// the page is taken.
 /// </para>
 /// </summary>
-public sealed class HotReloadService : IDisposable
+internal sealed class HotReloadService : IDisposable
 {
     /// <summary>The most error lines a failed rebuild sends the page, which shows them all.</summary>
     internal const int ErrorsShown = 20;

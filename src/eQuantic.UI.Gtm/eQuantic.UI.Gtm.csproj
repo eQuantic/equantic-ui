@@ -7,6 +7,9 @@
     <PackageId>eQuantic.UI.Gtm</PackageId>
     <Description>Google Tag Manager for eQuantic.UI — one UseGtm(containerId) call installs the container in the HTML shell, wires SPA page views to the client router, and arms the IAnalytics capability pages already know how to ask for.</Description>
     <IsAotCompatible>true</IsAotCompatible>
+    <!-- The settings are read from configuration by code the compiler writes, so an app published ahead of time
+         reads them too: the binder's reflection would find nothing after trimming. -->
+    <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 

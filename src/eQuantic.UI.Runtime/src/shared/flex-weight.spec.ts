@@ -6,6 +6,7 @@ import { photonTheme } from './design-system.generated';
 import { lowerVisualNode } from './lowering';
 import type { LoweringContext } from './lowering';
 import { effectiveStyle } from './style-atomizer';
+import { thrownType } from '../utils/test-thrown-type';
 
 /**
  * The weight an app writes is the weight that renders (#680), on the twin. C# cross-pin:
@@ -56,14 +57,14 @@ describe('the Flexible twin refuses what the C# refuses', () => {
       () => new Flexible(new Text('t'), 1, 0, -2),
       () => new Flexible(new Text('t'), 1, 0, 1, { shrink: -2 }),
     ];
-    for (const door of doors) expect(door).toThrow(RangeError);
+    for (const door of doors) expect(thrownType(door)).toBe('System.ArgumentOutOfRangeException');
   });
 
   it('a basis that is not a finite size, and a weight or shrink C# could not hold', () => {
-    expect(() => new Flexible(new Text('t'), 1, Number.NaN)).toThrow(RangeError);
-    expect(() => new Flexible(new Text('t'), 1, Number.POSITIVE_INFINITY)).toThrow(RangeError);
-    expect(() => new Flexible(new Text('t'), 0.5)).toThrow(RangeError);
-    expect(() => new Flexible(new Text('t'), 1, 0, 0.5)).toThrow(RangeError);
+    expect(thrownType(() => new Flexible(new Text('t'), 1, Number.NaN))).toBe('System.ArgumentOutOfRangeException');
+    expect(thrownType(() => new Flexible(new Text('t'), 1, Number.POSITIVE_INFINITY))).toBe('System.ArgumentOutOfRangeException');
+    expect(thrownType(() => new Flexible(new Text('t'), 0.5))).toBe('System.ArgumentOutOfRangeException');
+    expect(thrownType(() => new Flexible(new Text('t'), 1, 0, 0.5))).toBe('System.ArgumentOutOfRangeException');
   });
 });
 
@@ -87,7 +88,7 @@ describe('the Spacer twin refuses a weight below one (C# cross-pin: SpacerWeight
       () => UI$spacer(0),
       () => new Spacer(1, { flex: 0 }),
     ];
-    for (const door of doors) expect(door).toThrow(RangeError);
+    for (const door of doors) expect(thrownType(door)).toBe('System.ArgumentOutOfRangeException');
   });
 
   it('keeps the rigid form at weight zero and a weight as written', () => {

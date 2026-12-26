@@ -11,7 +11,7 @@ import { StatefulComponent } from '../core/component';
 import { componentLowerings } from './lowered-records';
 import { atomicClass, declarationFor, hashState } from './style-atomizer';
 import { photonTheme } from './design-system.generated';
-import { FontFamily, type AppTheme } from './value-types';
+import { FontFamily, TypeScale, type AppTheme } from './value-types';
 import { Column, Directionality, LoopMotion, Pressable, Text, Theme } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
 
@@ -63,11 +63,7 @@ class Glider extends StatefulComponent {
   build(): VisualNodeValue {
     const press = new Pressable(
       new Text(`glide: ${this.count}`, 'label'),
-      () => this.setState(() => this.count++),
-      {
-        label: 'bump',
-      },
-    );
+      () => this.setState(() => this.count++), 'bump');
     return new LoopMotion(press, 'slideX', this.count / 10, 1, 1000) as unknown as VisualNodeValue;
   }
 }
@@ -79,11 +75,7 @@ class Rebrands extends StatefulComponent {
   build(): VisualNodeValue {
     const press = new Pressable(
       new Text('rebrand', 'label'),
-      () => this.setState(() => (this.pressed = true)),
-      {
-        label: 'bump',
-      },
-    );
+      () => this.setState(() => (this.pressed = true)), 'bump');
     return (this.pressed
       ? new Theme(faced('Newsreader'), press)
       : press) as unknown as VisualNodeValue;
@@ -97,11 +89,7 @@ class Unfences extends StatefulComponent {
   build(): VisualNodeValue {
     const press = new Pressable(
       new Text('unfence', 'label'),
-      () => this.setState(() => (this.pressed = true)),
-      {
-        label: 'bump',
-      },
-    );
+      () => this.setState(() => (this.pressed = true)), 'bump');
     return (this.pressed
       ? press
       : new Directionality('leftToRight', press)) as unknown as VisualNodeValue;
@@ -369,7 +357,7 @@ describe('a section measures in its faces', () => {
     measurePhotonText(
       'let x = 1;',
       { size: 13, lineHeight: 20, weight: 'regular', tracking: 0, mono: true },
-      1,
+      TypeScale.none,
       plain,
     );
 
@@ -464,7 +452,7 @@ describe('a section measures in its faces', () => {
     const asked: unknown[][] = [];
     const owner = {
       theme,
-      typeScale: 1,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (...args: unknown[]) => {
         asked.push(args);

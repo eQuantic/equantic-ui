@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace eQuantic.UI.Primitives;
 
 /// <summary>
@@ -54,9 +52,9 @@ public enum Icons : byte
 }
 
 /// <summary>
-/// A VECTOR SHAPE at any size (spec A10's sibling): the same target-neutral path data an
-/// <see cref="Icon"/> carries, but free of the §07 size whitelist — what a chart segment, a logo
-/// lockup or an illustration needs. One <see cref="ColorToken"/> tints the whole shape (alpha-mask
+/// A VECTOR SHAPE (spec A10's sibling): the same target-neutral path data an <see cref="Icon"/> carries, in a box that
+/// need not be square and with no size taken from the box around it — what a chart segment, a logo lockup or an
+/// illustration needs. One <see cref="ColorToken"/> tints the whole shape (alpha-mask
 /// semantics, exactly like an icon), so a multi-colour figure is several Vectors stacked.
 /// <para>
 /// Web lowers it to the same <c>&lt;svg&gt;&lt;path&gt;</c> an icon uses; native runs the SAME
@@ -86,9 +84,9 @@ public sealed class Vector : VisualNode
     public Vector(IconGlyph glyph, float size, ColorToken? color = null, string? label = null,
         float height = 0)
     {
-        if (size <= 0)
+        if (!float.IsFinite(size) || size <= 0)
             throw new ArgumentOutOfRangeException(nameof(size), "A vector needs a positive size.");
-        if (height < 0)
+        if (!float.IsFinite(height) || height < 0)
             throw new ArgumentOutOfRangeException(nameof(height), "A vector's height cannot be negative.");
         Glyph = glyph;
         Size = size;
@@ -118,10 +116,9 @@ public sealed class Vector : VisualNode
 
 /// <summary>
 /// The Icon node (spec A10): a square em-box glyph tinted by a single <see cref="ColorToken"/>
-/// (alpha-mask semantics — it tints like text). Sizes come from the §07 whitelist ONLY
-/// (16/20/24/32); anything else throws at construction — the spec calls arbitrary sizes an error,
-/// and the native glyph atlas depends on the whitelist. Icons ignore Dynamic Type. Native v1
-/// renders a tinted placeholder disc until the W4 atlas (the documented text-bars pattern).
+/// (alpha-mask semantics — it tints like text), at any finite size above zero: what states a set of sizes is a design
+/// system, in its theme (<see cref="IconSize"/> is Photon's four). Icons ignore Dynamic Type. Photon rasterizes the glyph
+/// on the device pixels its box covers, and a host with no rasterizer draws a tinted placeholder disc.
 /// </summary>
 public sealed class Icon : VisualNode
 {
@@ -134,33 +131,19 @@ public sealed class Icon : VisualNode
     /// the no-overloads rule removes, and the TypeScript twin already had one.
     /// </summary>
     /// <param name="glyph">The glyph to draw.</param>
-    /// <param name="size">One of the §07 steps (<see cref="IconSize"/>), or null for the size the box around it
-    /// states (<see cref="ContentStyle.IconSize"/>, #1577), and <see cref="IconSize.Md"/> where none does. A constant outside them is a build
-    /// error (EQ3106), read from the <c>[AllowedValues]</c> below; a size known only when the code runs is
-    /// refused here.</param>
+    /// <param name="size">The side of the icon's square in dp, any finite number above zero (#2571), or null for the size
+    /// the box around it states (<see cref="ContentStyle.IconSize"/>, #1577), and <see cref="IconSize.Md"/> where none
+    /// does.</param>
     /// <param name="color">The tint, or null for the inherited ink.</param>
     /// <param name="label">What assistive technology announces, or null for a decorative glyph.</param>
-    public Icon(IconGlyph glyph,
-        [AllowedValues(null, IconSize.Sm, IconSize.Dense, IconSize.Md, IconSize.Lg, ErrorMessage = AllowedSizes)] float? size = null,
-        ColorToken? color = null, string? label = null)
+    public Icon(IconGlyph glyph, float? size = null, ColorToken? color = null, string? label = null)
     {
-        if (size is not (null or IconSize.Sm or IconSize.Dense or IconSize.Md or IconSize.Lg))
-            throw new ArgumentOutOfRangeException(nameof(size),
-                $"Icon size {size} is not on the §07 whitelist (16/20/24/32 — IconSize.Sm/Dense/Md/Lg). "
-                + "The scale is for CONTENT. Window chrome is sized by the platform, not by it — a title "
-                + "bar's glyphs at 11 or 13dp are the OS's numbers — and the sanctioned route there is "
-                + "`Vector`, which draws a glyph in a box the caller owns. Rounding 11 up to 16 changes "
-                + "the design instead of the code.");
+        if (size is { } stated) IconSize.Require(stated, nameof(size));
         Glyph = glyph;
         Size = size;
         Color = color;
         Label = label;
     }
-
-    /// <summary>What the build says beside a constant size the constructor would refuse (EQ3106).</summary>
-    internal const string AllowedSizes =
-        "An icon of any other size throws when it is built, on the server and in the browser alike: the scale is "
-        + "for content, and a glyph in a box of another size is a Vector.";
 
     /// <summary>The RESOLVED target-neutral glyph data (curated or from any pack).</summary>
     public IconGlyph Glyph { get; }

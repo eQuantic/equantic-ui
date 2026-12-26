@@ -23,7 +23,7 @@ internal sealed partial class EmitVisitor
         foreach (var link in RichTextRuns.LinksOf(s.Node, align))
         {
             foreach (var rect in link.Rects)
-                s.Input.Add(new LinkRegion(rect, link.Destination, link.Id));
+                s.Input.Add(new LinkRegion(rect, link.Destination, link.Id, PositionOf(s.Node)));
             s.Input.Add(new FocusStop(link.Id, PositionOf(s.Node), null, null, link.Bounds));
 
             // Focused by its id alone: a run is not a node, so nothing up the dispatch could have
@@ -129,7 +129,7 @@ internal sealed partial class EmitVisitor
         if (motion.TextRasterizer is { } rasterizer && node.Text is { } measured)
         {
             // At the window layout measured it against, so the raster is the box layout made.
-            var style = text.Resolve(theme, faces, around).AtWindow(motion.ViewportW);
+            var style = text.Resolve(theme, faces, around).AtWindow(motion.ViewportW, motion.TypeScale);
         if (text.Italic) style = style with { Italic = true };
             var raster = (motion.TextCache ?? TextRasterCache.Shared).Get(
                 rasterizer, text.PlainContent, style, motion.TypeScale, node.Bounds.Width, look.MaxLines,
@@ -218,7 +218,7 @@ internal sealed partial class EmitVisitor
         var effectiveCaret = Math.Min(caretInValue + marked.Length, value.Length);
         var shown = value.Length > 0 ? value : entry.Placeholder ?? "";
         var token = value.Length > 0 ? theme.TextPrimary : theme.Placeholder;
-        var style = entry.Resolve(theme, faces).AtWindow(motion.ViewportW);
+        var style = entry.Resolve(theme, faces).AtWindow(motion.ViewportW, motion.TypeScale);
 
         var advance = 0f;
         var shift = 0f;

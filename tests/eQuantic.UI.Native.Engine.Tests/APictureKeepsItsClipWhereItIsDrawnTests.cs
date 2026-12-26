@@ -76,6 +76,36 @@ public class APictureKeepsItsClipWhereItIsDrawnTests
         builder.Build().Commands[0].Clip!.Value.Rect.Should().Be(new Rect(2, 2, 4, 4));
     }
 
+    /// <summary>A box that blurs itself (#2914) and a fill beside it, as they are drawn where they stand.</summary>
+    private static void DrawBlurred(DisplayListBuilder builder)
+    {
+        builder.PushLayer(1, blur: 4);
+        builder.FillRRect(new RRect(new Rect(0, 0, 20, 20)), Ink);
+        builder.PopLayer();
+        builder.FillRRect(new RRect(new Rect(30, 0, 20, 20)), Ink);
+    }
+
+    [Fact]
+    public void ABlurredBoxOfAPicture_IsCutOnceItIsBlurred_AsOneDrawnThere()
+    {
+        var once = new DisplayListBuilder();
+        DrawBlurred(once);
+        var again = new DisplayListBuilder();
+        var there = new DisplayListBuilder();
+        foreach (var builder in new[] { again, there }) builder.PushClip(new RRect(new Rect(10, 0, 30, 10)));
+        again.DrawPicture(once.PictureFrom(0), Matrix2D.Identity);
+        DrawBlurred(there);
+        foreach (var builder in new[] { again, there }) builder.PopClip();
+
+        var drawn = again.Build().Commands.ToArray();
+
+        // The layer takes the clip and what it holds takes none, or the blur would spread an edge the box has not.
+        drawn.Select(command => (command.Kind, command.Clip)).Take(2).Should().Equal(
+            (DrawCommandKind.BeginLayer, new RRect(new Rect(10, 0, 30, 10))), (DrawCommandKind.FillRRect, null));
+        drawn.Where(command => command.Kind != DrawCommandKind.EndLayer).Should().Equal(
+            there.Build().Commands.ToArray().Where(command => command.Kind != DrawCommandKind.EndLayer));
+    }
+
     [Fact]
     public void ABackdropsBlur_ScalesWithThePicture()
     {

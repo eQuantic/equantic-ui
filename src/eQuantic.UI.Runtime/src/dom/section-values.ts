@@ -6,7 +6,7 @@
 
 import { COLLAPSE_MARKER, PINNED_MARKER, SCROLLED_MARKER } from '../shared/markers';
 import { COLLAPSE_VARIABLE } from '../shared/scrolled-pinned';
-import { THEME_SCOPE_VARIABLES } from '../shared/style-atomizer';
+import { SUBTREE_VARIABLES } from '../shared/style-atomizer';
 import { readsRightToLeft } from './reading-direction';
 
 /** The marks of the runtime's that the page's rules read: a scrolled header, and one that collapses. */
@@ -17,8 +17,8 @@ const AT_REST = `[${SCROLLED_MARKER}] [${PINNED_MARKER}]:not([${SCROLLED_MARKER}
 
 /**
  * The styles: its text, its direction, the mode its colours resolve in, how far the header around it has collapsed, and the
- * variables a themed section declares on an element above and its subtree reads where it uses them, the faces (#2300) and
- * the rungs of its spacing (#2448).
+ * variables a subtree declares on an element above and reads where it uses them: the faces (#2300) and the rungs of its
+ * spacing (#2448), and the length type grows with (#343).
  */
 const INHERITED: readonly string[] = [
   'font',
@@ -29,7 +29,7 @@ const INHERITED: readonly string[] = [
   'direction',
   'color-scheme',
   COLLAPSE_VARIABLE,
-  ...THEME_SCOPE_VARIABLES,
+  ...SUBTREE_VARIABLES,
 ];
 
 /** What {@link wear} gives an element: styles, and the attributes the page's rules read. */

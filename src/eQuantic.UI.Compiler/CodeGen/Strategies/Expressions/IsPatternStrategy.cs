@@ -214,11 +214,8 @@ public class IsPatternStrategy : IConversionStrategy
     /// second review of #696). The input it reads is read once outside it (<see cref="Read"/>), and an
     /// <c>await</c> in the input stays in the function it is written in.
     /// </summary>
-    private static string Holding(string tested, IReadOnlyList<string> held, ConversionContext context)
-    {
-        var declared = ExpressionVariableScanner.Declarations(held, context.TypeAnnotations);
-        return $"(() => {{ {declared}return {tested}; }})()";
-    }
+    private static string Holding(string tested, IReadOnlyList<string> held, ConversionContext context) =>
+        Temporaries.Around(ExpressionVariableScanner.Declarations(held, context.TypeAnnotations), tested);
 
     /// <summary>
     /// Whether the pattern is `{ } name` — no type, no positional or property subpatterns, one

@@ -15,10 +15,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class ModalFocusStartTests
 {
     private static Pressable Button(string label, Action? pressed = null) =>
-        new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(24) }), pressed ?? (() => { }))
-        {
-            Label = label,
-        };
+        new(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(24) }), pressed ?? (() => { }),
+            label: label);
 
     /// <summary>A control of an app's own: a component around the press.</summary>
     private sealed class OwnControl(string label) : StatelessComponent
@@ -185,10 +183,8 @@ public class ModalFocusStartTests
     {
         var host = FocusedOn("Send", page => Layers(
             Controls(page.Step == 3 ? Button("Sent") : null, Button("Before"),
-                new Pressable(Button("Send").Child, () => page.Change(1))
-                {
-                    Label = "Send", Disabled = page.Step >= disabledFrom && page.Step < 3, Key = "send",
-                },
+                new Pressable(Button("Send").Child, () => page.Change(1), label: "Send",
+                    disabled: page.Step >= disabledFrom && page.Step < 3) { Key = "send" },
                 Button("After")),
             page.Step is 1 or 2
                 ? new Overlay(Button(page.Step == 1 ? "Yes" : "Close", () => page.Change(page.Step + 1)))
@@ -208,7 +204,7 @@ public class ModalFocusStartTests
     public void AnOpenerTheChangeThatOpensItsLayerDisablesForGood_GivesTheControlAtItsPlace()
     {
         var host = FocusedOn("Send", page => Layers(
-            Controls(Button("Before"), new Pressable(Button("Send").Child, () => page.Change(1)) { Label = "Send", Disabled = page.Step > 0 },
+            Controls(Button("Before"), new Pressable(Button("Send").Child, () => page.Change(1), label: "Send", disabled: page.Step > 0),
                 Button("After")),
             page.Step == 1 ? new Overlay(Button("Yes", () => page.Change(2))) : null));
 
@@ -223,7 +219,7 @@ public class ModalFocusStartTests
     public void AnOpenerThatBecameDisabled_GivesTheControlAtItsPlace()
     {
         var host = FocusedOn("Send", page => Layers(
-            Controls(Button("Before"), new Pressable(Button("Send").Child, () => page.Change(1)) { Label = "Send", Disabled = page.Step == 2 },
+            Controls(Button("Before"), new Pressable(Button("Send").Child, () => page.Change(1), label: "Send", disabled: page.Step == 2),
                 Button("After")),
             page.Step == 1 ? new Overlay(Button("Yes", () => page.Change(2))) : null));
 
@@ -245,7 +241,7 @@ public class ModalFocusStartTests
             return Layers(
                 Controls(Button("One"), Button("Two"), Button("Three")),
                 new Overlay(Controls(Button("Filter"),
-                    new Pressable(Button("Pin").Child, () => page.Change(1)) { Label = "Pin", Disabled = page.Step > 0 }),
+                    new Pressable(Button("Pin").Child, () => page.Change(1), label: "Pin", disabled: page.Step > 0)),
                     modal: page.Step == 0),
                 page.Step == 2 ? new Overlay(Button("Close", () => page.Change(3))) : null);
         });

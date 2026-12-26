@@ -3,7 +3,4 @@
 *REMOVED*eQuantic.UI.Server.SsrThemeController.Mode.get -> eQuantic.UI.Primitives.ThemeMode
 *REMOVED*eQuantic.UI.Server.SsrThemeController.SsrThemeController(Microsoft.AspNetCore.Http.IHttpContextAccessor? requests = null, eQuantic.UI.Primitives.ThemeMode? declared = null) -> void
 *REMOVED*static eQuantic.UI.Server.ThemeCookie.Resolve(Microsoft.AspNetCore.Http.HttpContext? context, eQuantic.UI.Primitives.ThemeMode? declared, string? cookieName = null) -> eQuantic.UI.Primitives.ThemeMode?
-eQuantic.UI.Server.SsrThemeController.Apply(eQuantic.UI.Primitives.ThemeMode? mode) -> void
-eQuantic.UI.Server.SsrThemeController.SsrThemeController() -> void
 eQuantic.UI.Server.UIOptions.UseInitialThemeMode(System.Func<Microsoft.AspNetCore.Http.HttpContext!, eQuantic.UI.Primitives.ThemeMode?>! mode) -> eQuantic.UI.Server.UIOptions!
-static eQuantic.UI.Server.ThemeCookie.Resolve(Microsoft.AspNetCore.Http.HttpContext? context, eQuantic.UI.Primitives.ThemeMode? declared, string! cookieName) -> eQuantic.UI.Primitives.ThemeMode?

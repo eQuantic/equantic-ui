@@ -1,16 +1,14 @@
 namespace eQuantic.UI.Images;
 
 /// <summary>
-/// Configuration options for server-side image optimization.
+/// How the server optimizes the images it serves, read from <c>Eq:Images</c> in configuration and stated in code with
+/// <c>UseImageOptimization(images =&gt; …)</c>, which stands over it. A list configuration names takes the place of the
+/// default one, whole.
 /// </summary>
 public class ImageOptimizationOptions
 {
-    // The formats the optimizer has an encoder for. AVIF is not one: listed first, it was negotiated
-    // with every browser that takes it and answered with JPEG, past the WebP listed after it.
-    private static readonly HashSet<string> ValidFormats = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "image/webp", "image/png", "image/jpeg"
-    };
+    /// <summary>The configuration section the options are read from.</summary>
+    public const string SectionName = "Eq:Images";
 
     /// <summary>
     /// Allowed output widths for full-width responsive images (matches Next.js defaults).
@@ -52,9 +50,11 @@ public class ImageOptimizationOptions
     public int CacheTtlSeconds { get; set; } = 14400;
 
     /// <summary>
-    /// Cache directory for optimized images. Default: obj/eQuantic/image-cache.
+    /// The folder the optimized images are cached in, a relative one under the app's content root. By default a folder of
+    /// the app's own under the system's temporary folder, which a published app may write to where its own folder may not,
+    /// and which no other user of the machine can open; the server logs the one it uses.
     /// </summary>
-    public string CacheDirectory { get; set; } = "obj/eQuantic/image-cache";
+    public string? CacheDirectory { get; set; }
 
     /// <summary>
     /// Maximum allowed source image size in bytes. Default: 10MB.
@@ -64,67 +64,11 @@ public class ImageOptimizationOptions
     /// <summary>
     /// All allowed widths (DeviceSizes + ImageSizes), sorted ascending.
     /// </summary>
-    public int[] AllowedWidths =>
+    internal int[] AllowedWidths =>
         ImageSizes.Concat(DeviceSizes).Distinct().OrderBy(x => x).ToArray();
 
     /// <summary>The quality of <see cref="Qualities"/> nearest <paramref name="requested"/>, the higher of two
     /// as near.</summary>
-    public int QualityFor(int requested) =>
+    internal int QualityFor(int requested) =>
         Qualities.OrderBy(q => Math.Abs(q - requested)).ThenByDescending(q => q).First();
-
-    /// <summary>
-    /// Validates all configuration values. Throws <see cref="ArgumentException"/> on invalid config.
-    /// </summary>
-    public void Validate()
-    {
-        if (DefaultQuality < 1 || DefaultQuality > 100)
-            throw new ArgumentException($"DefaultQuality must be between 1 and 100, got {DefaultQuality}.");
-
-        if (Qualities == null || Qualities.Length == 0)
-            throw new ArgumentException("Qualities must contain at least one quality.");
-
-        foreach (var q in Qualities)
-        {
-            if (q < 1 || q > 100)
-                throw new ArgumentException($"Every quality must be between 1 and 100, got {q}.");
-        }
-
-        if (!Qualities.Contains(DefaultQuality))
-            throw new ArgumentException(
-                $"DefaultQuality {DefaultQuality} must be one of Qualities ({string.Join(", ", Qualities)}).");
-
-        if (MaxCacheSize <= 0)
-            throw new ArgumentException($"MaxCacheSize must be positive, got {MaxCacheSize}.");
-
-        if (CacheTtlSeconds < 0)
-            throw new ArgumentException($"CacheTtlSeconds must be non-negative, got {CacheTtlSeconds}.");
-
-        if (MaxSourceSize <= 0)
-            throw new ArgumentException($"MaxSourceSize must be positive, got {MaxSourceSize}.");
-
-        if (string.IsNullOrWhiteSpace(CacheDirectory))
-            throw new ArgumentException("CacheDirectory must not be empty.");
-
-        if (Formats == null || Formats.Length == 0)
-            throw new ArgumentException("Formats must contain at least one format.");
-
-        foreach (var format in Formats)
-        {
-            if (!ValidFormats.Contains(format))
-                throw new ArgumentException(
-                    $"Invalid format '{format}'. Supported: {string.Join(", ", ValidFormats)}.");
-        }
-
-        if (DeviceSizes == null || DeviceSizes.Length == 0)
-            throw new ArgumentException("DeviceSizes must contain at least one width.");
-
-        if (ImageSizes == null || ImageSizes.Length == 0)
-            throw new ArgumentException("ImageSizes must contain at least one width.");
-
-        foreach (var w in DeviceSizes.Concat(ImageSizes))
-        {
-            if (w <= 0)
-                throw new ArgumentException($"All widths must be positive, got {w}.");
-        }
-    }
 }

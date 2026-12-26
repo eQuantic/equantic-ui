@@ -87,7 +87,7 @@ public sealed class FontCatalogTests : IDisposable
             Source("Atkinson-Italic.ttf", TestFont.Build("Atkinson Hyperlegible Next", italic: true, weightAxis: (200, 800))),
             Source("Atkinson.ttf", TestFont.Build("Atkinson Hyperlegible Next", weightAxis: (200, 800))),
             Source("Mono.ttf", TestFont.Build("Brand Mono")),
-        ], "Acme.App", Path.Combine(_dir, "Fonts.g.cs"), "Acme.App");
+        ], "Acme.App", Path.Combine(_dir, "Fonts.g.cs"), "Acme.App", TextWriter.Null);
 
         errors.Should().BeEmpty();
         families.Should().Be(2);
@@ -115,7 +115,7 @@ public sealed class FontCatalogTests : IDisposable
             Source("Fonts.ttf", TestFont.Build("Fonts")),
             Source("ToString.ttf", TestFont.Build("To String")),
             Source("Brand.ttf", TestFont.Build("Brand Sans")),
-        ], "Acme.App", output, "Acme.App");
+        ], "Acme.App", output, "Acme.App", TextWriter.Null);
 
         (families, errors.Count).Should().Be((3, 0));
         var code = File.ReadAllText(output);
@@ -134,7 +134,7 @@ public sealed class FontCatalogTests : IDisposable
     {
         var symbols = Source("Plus.ttf", TestFont.Build("++"));
 
-        var (_, errors) = FontCatalog.Write([symbols], "Acme.App", Path.Combine(_dir, "Fonts.g.cs"), "Acme.App");
+        var (_, errors) = FontCatalog.Write([symbols], "Acme.App", Path.Combine(_dir, "Fonts.g.cs"), "Acme.App", TextWriter.Null);
 
         errors.Should().ContainSingle().Which.Should().StartWith($"{symbols.Path} : error EQ4005: Plus.ttf is not a face")
             .And.Contain("'++', has no letter or digit");
@@ -143,7 +143,7 @@ public sealed class FontCatalogTests : IDisposable
     [Fact]
     public void NoFonts_WriteNoCatalog()
     {
-        var (families, errors) = FontCatalog.Write([], "Acme.App", Path.Combine(_dir, "Fonts.g.cs"), "Acme.App");
+        var (families, errors) = FontCatalog.Write([], "Acme.App", Path.Combine(_dir, "Fonts.g.cs"), "Acme.App", TextWriter.Null);
 
         (families, errors.Count).Should().Be((0, 0));
         File.Exists(Path.Combine(_dir, "Fonts.g.cs")).Should().BeFalse();
@@ -154,7 +154,7 @@ public sealed class FontCatalogTests : IDisposable
     {
         var junk = Source("Broken.ttf", "not a font at all, only text"u8.ToArray());
 
-        var (_, errors) = FontCatalog.Write([junk], "Acme.App", Path.Combine(_dir, "Fonts.g.cs"), "Acme.App");
+        var (_, errors) = FontCatalog.Write([junk], "Acme.App", Path.Combine(_dir, "Fonts.g.cs"), "Acme.App", TextWriter.Null);
 
         errors.Should().ContainSingle().Which.Should().StartWith($"{junk.Path} : error EQ4005: Broken.ttf is not a face");
         File.Exists(Path.Combine(_dir, "Fonts.g.cs")).Should().BeFalse("a catalog that leaves a file out is a face that falls back in silence");
@@ -190,7 +190,7 @@ public sealed class FontCatalogTests : IDisposable
         [
             Source("Inter-100.ttf", TestFont.Build("Inter", weight: 250, stat: [new(100)])),
             Source("Inter-200.ttf", TestFont.Build("Inter", weight: 250, stat: [new(200)])),
-        ], "Acme.App", Path.Combine(_dir, "Fonts.g.cs"), "Acme.App");
+        ], "Acme.App", Path.Combine(_dir, "Fonts.g.cs"), "Acme.App", TextWriter.Null);
 
         errors.Should().BeEmpty();
         families.Should().Be(1);
@@ -206,7 +206,7 @@ public sealed class FontCatalogTests : IDisposable
             Source("Regular.ttf", TestFont.Build("Brand Sans", weight: 400)),
             Source("Variable.ttf", TestFont.Build("Brand Sans", weightAxis: (100, 900))),
             Source("Italic.ttf", TestFont.Build("Brand Sans", italic: true)),
-        ], "Acme.App", Path.Combine(_dir, "Fonts.g.cs"), "Acme.App");
+        ], "Acme.App", Path.Combine(_dir, "Fonts.g.cs"), "Acme.App", TextWriter.Null);
 
         errors.Should().ContainSingle().Which.Should().Contain("error EQ4006").And.Contain("'Brand Sans'")
             .And.Contain("Regular.ttf").And.Contain("Variable.ttf");
@@ -243,6 +243,79 @@ public sealed class FontCatalogTests : IDisposable
             .Should().Throw<InvalidDataException>().WithMessage("line 3 of the list of fonts is a file with no resource name after it*");
         new Action(() => FontCatalog.ReadList(List(Path.Combine(_dir, "Gone.ttf"), "eQuantic.UI.Fonts/Gone.ttf")))
             .Should().Throw<FileNotFoundException>().WithMessage("the font line 1 of the list names is not there*");
+    }
+
+    /// <summary>A file whose name, or the resource name it is embedded under, cannot be written inside the
+    /// comment or the literal it goes in gives its family nothing: one line says so, and the class holds the
+    /// other families and nothing else.</summary>
+    [SkippableTheory]
+    [InlineData("brand\nmore.ttf")]
+    [InlineData("brand\u0085more.ttf")]
+    [InlineData("brand\u2028more.ttf")]
+    [InlineData("brand\u2029more.ttf")]
+    [InlineData("brand\ttab.ttf")]
+    [InlineData("back\\slash.ttf")]
+    public void AFontWhoseNameCannotBeWritten_IsLeftOutAndSaid(string name)
+    {
+        var output = Path.Combine(_dir, "Fonts.g.cs");
+        var log = new StringWriter();
+        var path = WrittenNames.OnDisk(_dir, name, TestFont.Build("Brand Probe"));
+
+        var (families, errors) = FontCatalog.Write(
+        [
+            new FontCatalog.Source(path, "eQuantic.UI.Fonts/" + name),
+            Source("Good.ttf", TestFont.Build("Good Sans")),
+        ], "Acme.App", output, "Acme.App", log);
+
+        WrittenNames.MembersOf(File.ReadAllText(output), "Fonts").Should().Equal("GoodSans");
+        (families, errors.Count).Should().Be((1, 0));
+        WrittenNames.OneLine(log);
+    }
+
+    /// <summary>A build whose every font is left out takes away the catalog an earlier one wrote, which the SDK
+    /// would compile again.</summary>
+    [SkippableFact]
+    public void ABuildThatLeavesEveryFontOut_TakesTheEarlierCatalogAway()
+    {
+        var output = Path.Combine(_dir, "Fonts.g.cs");
+        File.WriteAllText(output, "// what an earlier build wrote");
+        var path = WrittenNames.OnDisk(_dir, "brand\u2028more.ttf", TestFont.Build("Brand Probe"));
+
+        var (families, errors) = FontCatalog.Write([new FontCatalog.Source(path, "eQuantic.UI.Fonts/Brand.ttf")],
+            "Acme.App", output, "Acme.App", TextWriter.Null);
+
+        (families, errors.Count).Should().Be((0, 0));
+        File.Exists(output).Should().BeFalse();
+    }
+
+    /// <summary>A mark that only orders the letters around it is part of a name, and a line a person reads shows
+    /// it as its code.</summary>
+    [Fact]
+    public void AMarkThatDoesNotShow_StaysInTheCatalogAndIsWrittenOutInALine()
+    {
+        const string name = "left\u200Fright.ttf";
+
+        WrittenPath.From(name)!.Relative.Should().Be(name);
+        WrittenPath.OnALine(name).Should().Be(@"left\u200Fright.ttf");
+    }
+
+    /// <summary>An error names the file whole, on one line, so no name reads as a second line of the build's.</summary>
+    [SkippableFact]
+    public void WhatTheBuildSaysOfAFile_StaysOnOneLine()
+    {
+        var font = WrittenNames.OnDisk(_dir, "odd\nfolder/Broken.ttf", "not a font at all, only text"u8.ToArray());
+
+        var (_, errors) = FontCatalog.Write([new FontCatalog.Source(font, "eQuantic.UI.Fonts/Broken.ttf")],
+            "Acme.App", Path.Combine(_dir, "Fonts.g.cs"), "Acme.App", TextWriter.Null);
+
+        errors.Should().ContainSingle().Which.Should().NotContain("\n").And.Contain(@"odd\u000Afolder");
+        new Action(() => FontCatalog.ReadList(List(Path.Combine(_dir, "gone\u2028.ttf"), "eQuantic.UI.Fonts/Gone.ttf")))
+            .Should().Throw<FileNotFoundException>().Which.Message.Should().NotContain("\u2028");
+
+        var declaring = WrittenNames.OnDisk(_dir, "odd\nsource/Program.cs",
+            "[assembly: GoogleFont(Named.Family)]"u8.ToArray());
+        GoogleFontDeclarations.Read([declaring]).Errors.Should().ContainSingle()
+            .Which.Should().NotContain("\n").And.Contain(@"odd\u000Asource");
     }
 
     /// <summary>A list file holding <paramref name="lines"/>, one a line.</summary>
