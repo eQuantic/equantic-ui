@@ -34,7 +34,7 @@ public class ShadowRecipeTests
         if (recoloured) colour.Should().NotBe(PhotonTheme.Instance.Border, "the role is recoloured, or this proves nothing");
 
         var sink = new StyleSink();
-        WebRealizer.Lower(new Button("Save"), theme, 1f, sink);
+        WebRealizer.Lower(new Button("Save"), theme, TypeScale.None, sink);
         // The role crosses as its token variable, whose value the theme's sheet carries at every contrast.
         sink.Css.Should().Contain(
             $"0 0 0 2px var(--eq-color-border, light-dark({TokenCss.Hex(colour.Light)}, {TokenCss.Hex(colour.Dark)}))");

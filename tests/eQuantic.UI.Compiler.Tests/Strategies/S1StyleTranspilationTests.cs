@@ -135,13 +135,13 @@ public class S1StyleTranspilationTests
         """;
 
     /// <summary>
-    /// A RUNTIME-provided value type constructed with an object initializer (`new T(a, b) { P = … }`)
-    /// must fill the parameters the call site SKIPPED from their C# defaults before the trailing
-    /// config object — otherwise the config lands in the next positional slot and the initialized
-    /// member silently keeps its default (the S6 easing reverting to Standard).
+    /// What an object initializer sets on a RUNTIME-provided value type (`new T(a, b) { P = … }`) is laid
+    /// over the value its constructor built from the arguments the call site wrote, as C# assigns it after
+    /// the constructor: an object of members beside them landed in the next positional slot, and the
+    /// initialized member silently kept its default (the S6 easing reverting to Standard).
     /// </summary>
     [Fact]
-    public void RuntimeValueType_WithInitializer_FillsSkippedCtorParametersFirst()
+    public void RuntimeValueType_WithInitializer_IsLaidOverTheBuiltValue()
     {
         var tree = CSharpSyntaxTree.ParseText(MotionSource, path: "GlidingCard.cs");
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
@@ -158,9 +158,7 @@ public class S1StyleTranspilationTests
         var result = compiler.CompileSource(MotionSource, "GlidingCard.cs").Single();
 
         result.Success.Should().BeTrue(string.Join("; ", result.Errors.Select(e => e.Message)));
-        result.TypeScript.Should().Contain("new TransitionSpec(2 | 4, 300, 0, { easing: Curve.decelerate })",
-            "delayMs takes its default so the config never lands in a positional slot");
-        result.TypeScript.Should().Contain("1, { clipTo: 'padding' }",
-            "the grid's line width defaults before the config object");
+        result.TypeScript.Should().Contain("$eq.withPatch(new TransitionSpec(2 | 4, 300), { easing: Curve.decelerate })");
+        result.TypeScript.Should().MatchRegex(@"\$eq\.withPatch\(new GridPattern\([^{]*\), \{ clipTo: 'padding' \}\)");
     }
 }

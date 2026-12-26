@@ -678,7 +678,7 @@ public class CodeEditorProblemsTests : IDisposable
         var column = Descendants(frame.Root).Last(node => node.Source is Column
             && Descendants(node).Any(inner => ReferenceEquals(inner.Source, signature)));
         var measured = ApproximateTextMeasurer.Instance
-            .Measure(signature.Content, signature.StyleOverride!.Value, 1f, float.PositiveInfinity, 0).Width;
+            .Measure(signature.Content, signature.StyleOverride!.Value, TypeScale.None, float.PositiveInfinity, 0).Width;
         measured.Should().NotBe(MathF.Ceiling(measured), "the measure is fractional, or a whole pixel proves nothing");
         column.Bounds.Width.Should().BeGreaterThanOrEqualTo(MathF.Ceiling(measured));
     }

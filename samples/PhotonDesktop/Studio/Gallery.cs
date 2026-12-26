@@ -1,8 +1,8 @@
 using System.Globalization;
+using eQuantic.Samples;
 using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Sheet;
-using eQuantic.UI.Sheet.Formulas;
 using eQuantic.UI.Charts;
 
 namespace eQuantic.Studio;
@@ -16,22 +16,23 @@ public enum GallerySection
     Buttons = 0,
     Inputs = 1,
     Selection = 2,
-    DataDisplay = 3,
-    Containers = 4,
-    Progress = 5,
-    Sheets = 6,
-    Table = 7,
-    Charts = 8,
-    Board = 9,
-    Week = 10,
-    Navigation = 11,
-    Feedback = 12,
-    Overlays = 13,
-    Device = 14,
-    Culture = 15,
-    Layout = 16,
-    FieldGuide = 17,
-    SpecimenWall = 18,
+    ControlStates = 3,
+    DataDisplay = 4,
+    Containers = 5,
+    Progress = 6,
+    Sheets = 7,
+    Table = 8,
+    Charts = 9,
+    Board = 10,
+    Week = 11,
+    Navigation = 12,
+    Feedback = 13,
+    Overlays = 14,
+    Device = 15,
+    Culture = 16,
+    Layout = 17,
+    FieldGuide = 18,
+    SpecimenWall = 19,
 }
 
 /// <summary>
@@ -56,6 +57,7 @@ public static partial class Gallery
         GallerySection.Buttons => "Buttons",
         GallerySection.Inputs => "Inputs",
         GallerySection.Selection => "Selection",
+        GallerySection.ControlStates => "Control states",
         GallerySection.DataDisplay => "Identity & status",
         GallerySection.Containers => "Cards & lists",
         GallerySection.Progress => "Progress",
@@ -78,7 +80,8 @@ public static partial class Gallery
     /// which the 1.0 handoff predates (Track D landed after it was drawn).</summary>
     public static string GroupOf(GallerySection section) => section switch
     {
-        GallerySection.Buttons or GallerySection.Inputs or GallerySection.Selection => "Primitives",
+        GallerySection.Buttons or GallerySection.Inputs or GallerySection.Selection
+            or GallerySection.ControlStates => "Primitives",
         GallerySection.DataDisplay or GallerySection.Containers or GallerySection.Progress
             or GallerySection.Sheets or GallerySection.Table or GallerySection.Charts
             or GallerySection.Board or GallerySection.Week => "Data display",
@@ -104,6 +107,8 @@ public static partial class Gallery
             "Text, choice and range entry — every field states its label, helper and error.",
         GallerySection.Selection =>
             "Binary and exclusive choice, each announcing its state rather than only painting it.",
+        GallerySection.ControlStates =>
+            "A state reaches a control's shape, its size and every part of it: one file, the web's /control-states too.",
         GallerySection.DataDisplay =>
             "Who someone is and how something stands: avatars, badges, chips.",
         GallerySection.Containers =>
@@ -142,6 +147,7 @@ public static partial class Gallery
         GallerySection.Buttons => Icons.Check,
         GallerySection.Inputs => Icons.Mail,
         GallerySection.Selection => Icons.CheckCircle,
+        GallerySection.ControlStates => Icons.CheckCircle,
         GallerySection.DataDisplay => Icons.Person,
         GallerySection.Containers => Icons.CheckCircle,
         GallerySection.Progress => Icons.Refresh,
@@ -166,6 +172,7 @@ public static partial class Gallery
         GallerySection.Buttons => 3,
         GallerySection.Inputs => 6,
         GallerySection.Selection => 5,
+        GallerySection.ControlStates => 2,
         GallerySection.DataDisplay => 3,
         GallerySection.Containers => 3,
         GallerySection.Progress => 4,
@@ -191,6 +198,7 @@ public static partial class Gallery
         GallerySection.Buttons => Buttons(theme, specimen, specimenCode, density),
         GallerySection.Inputs => Inputs(theme, state, mutate),
         GallerySection.Selection => Selection(theme, state, mutate),
+        GallerySection.ControlStates => ControlStatesSection(theme),
         GallerySection.DataDisplay => DataDisplay(theme, state, mutate),
         GallerySection.Containers => Containers(theme),
         GallerySection.Progress => Progress(theme, state),
@@ -760,7 +768,9 @@ public static partial class Gallery
     {
         // The SAME write-once Spreadsheet the web serves at /sheet — here it renders on Photon.
         // The controller lives in SectionState so edits and undo history survive every rebuild.
-        var sheet = state.Sheet ??= SeedSheet();
+        // A hundred thousand rows by a hundred columns: the sheet builds only the cells in view on both axes and
+        // scrolls the rest under its pinned headers, so its size costs what a screenful costs.
+        var sheet = state.Sheet ??= LedgerSheet.Seed(rows: 100_000, cols: 100);
         var column = Column(Space.S2);
         column.Add(Caption(theme,
             "A hundred thousand rows by a hundred columns, scrolled on both axes under pinned headers. "
@@ -917,41 +927,6 @@ public static partial class Gallery
         column.Add(new Text(eyebrow, TypeRole.Overline, theme.TextMuted, maxLines: 1));
         column.Add(content);
         return column;
-    }
-
-    private static SheetController SeedSheet()
-    {
-        // A hundred thousand rows by a hundred columns: the sheet builds only the cells in view on both
-        // axes and scrolls the rest under its pinned headers, so its size costs what a screenful costs.
-        // It calculates: the sheet is given the opt-in formula package's calculator, and loads its formulas in Excel's own
-        // form, the form a cell keeps, which the sheet shows in the app's culture's.
-        var sheet = new SheetController(rows: 100_000, cols: 100, calculator: new FormulaCalculator());
-        sheet.Document.SetCell(new CellRef(0, 0), "Ledger");
-        sheet.Document.SetCell(new CellRef(0, 1), "Amount");
-        sheet.Document.SetCell(new CellRef(0, 2), "Status");
-        sheet.Document.SetCell(new CellRef(0, 3), "Due");
-        sheet.Document.SetCell(new CellRef(0, 4), "Paid");
-        sheet.Document.SetCell(new CellRef(0, 5), "Notes");
-        sheet.Document.SetCell(new CellRef(0, 6), "Follow up");
-        sheet.Document.SetCell(new CellRef(0, 7), "Running total");
-        for (var r = 1; r <= 40; r++)
-        {
-            // Written as a person in the app's culture types them, and read as the values they mean, as the web's
-            // sheet at /sheet holds them.
-            sheet.Document.SetCell(new CellRef(r, 0), $"Entry {r}");
-            sheet.Document.SetCell(new CellRef(r, 1), (r * 7 + r % 100 / 100.0).ToString("F2", CultureInfo.CurrentCulture));
-            sheet.Document.SetCell(new CellRef(r, 2), r % 3 == 0 ? "pending" : "settled");
-            sheet.Document.SetCell(new CellRef(r, 3), new DateTime(2026, 1, 1).AddDays(r * 3).ToString("d", CultureInfo.CurrentCulture));
-            sheet.Document.SetCell(new CellRef(r, 4), r % 3 == 0 ? SdkStrings.SheetFalse : SdkStrings.SheetTrue);
-            sheet.Document.SetCell(new CellRef(r, 6), $"=IF(C{r + 1}=\"pending\",\"Chase\",\"Ok\")");
-            sheet.Document.SetCell(new CellRef(r, 7), $"=SUM($B$2:B{r + 1})");
-        }
-        sheet.Document.SetCell(new CellRef(41, 0), "Total");
-        sheet.Document.SetCell(new CellRef(41, 1), "=SUM(B2:B41)");
-        sheet.Document.SetCell(new CellRef(42, 0), "Average");
-        sheet.Document.SetCell(new CellRef(42, 1), "=AVERAGE(B2:B41)");
-        sheet.Document.SetCell(new CellRef(3, 5), "Reconciled against the bank statement of December, two entries pending");
-        return sheet;
     }
 
     // ---- Shared pieces ---------------------------------------------------------------------

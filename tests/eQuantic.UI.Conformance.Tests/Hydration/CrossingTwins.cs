@@ -34,7 +34,10 @@ public sealed class CrossingTwins : IDisposable
         var compiler = new ComponentCompiler();
         compiler.SetProjectCompilation(ProjectCompilationHelper.CreateCompilationFromSources(
             sources.Concat(generated).Concat(material.Sources).Concat(material.Usings),
-            [typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location, .. material.Assembly],
+            [
+                typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location, typeof(eQuantic.UI.Code.CodeEditorController).Assembly.Location,
+                .. material.Assembly,
+            ],
             "Crossing"));
 
         Directory.CreateDirectory(_folder);
@@ -53,13 +56,15 @@ public sealed class CrossingTwins : IDisposable
     /// <summary>
     /// What a page's twin draws on each payload, in order: every text, and the destination of every
     /// link, as its first build lowers them. The twin is built the way the boot builds a page on a load
-    /// and the router on a navigation: the payload in the hydration door, and no arguments.
+    /// and the router on a navigation: the payload in the hydration door, no arguments, and the page's
+    /// address as the document's, which is what its navigator reads.
     /// </summary>
-    public string[] Draw(string page, params string[] payloads)
+    public string[] Draw(string page, string path, params string[] payloads)
     {
         var program = $$"""
             import { {{page}} } from '{{new Uri(Path.Combine(_folder, page + ".ts")).AbsoluteUri}}';
             globalThis.window = globalThis;
+            globalThis.location = new URL({{JsonSerializer.Serialize(path)}}, 'https://app.test');
             const draw = (node, into) => {
               if (!node) return into;
               if (node.tag === '#text') into.push(node.textContent);

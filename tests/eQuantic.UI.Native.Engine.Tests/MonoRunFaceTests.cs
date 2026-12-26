@@ -158,7 +158,7 @@ public class MonoRunFaceTests
             StyleOverride = paragraph with { Size = 13.5f },
         };
 
-        var style = run.Resolve(paragraph, Branded);
+        var style = run.Resolve(paragraph, paragraph, Branded);
 
         style.Weight.Should().Be(FontWeight.Bold);
         style.Italic.Should().BeTrue();

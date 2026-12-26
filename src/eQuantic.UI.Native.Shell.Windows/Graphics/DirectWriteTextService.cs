@@ -487,7 +487,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         return lines[0];
     }
 
-    public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+    public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
     {
         var size = style.ScaledSize(typeScale);
         var lineHeight = style.ScaledLineHeight(typeScale);
@@ -523,7 +523,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         }
     }
 
-    public TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines,
+    public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines,
         float scale, TextAlignment align)
     {
         if (content.Length == 0) return null;

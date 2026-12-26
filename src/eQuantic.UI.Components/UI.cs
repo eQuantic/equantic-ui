@@ -410,6 +410,14 @@ public static class UI
         new Group(child) { Label = label, Key = key };
 
     /// <summary>
+    /// One control of several nodes: the boxes inside <paramref name="child"/> follow its hover, its focus and its
+    /// press, as a field's label and line follow the field. It draws nothing and adds no geometry. Disabled, no box
+    /// inside it applies a state.
+    /// </summary>
+    public static Control Control(VisualNode child, bool disabled = false, string? key = null) =>
+        new(child, disabled) { Key = key };
+
+    /// <summary>
     /// A subtree a reader hears as ONE stop, what its stops say joined in reading order. When a control is
     /// among them the stop is that control, named by the whole of <paramref name="child"/>: a row that draws
     /// a switch beside its label is heard as the switch. With none, it is a group named by what it says.
@@ -885,10 +893,11 @@ public static class UI
         new Drawer(content, open, onDismiss, style, edge, width) { Key = key };
 
     /// <summary>The bar across the top of a screen (spec B3): its title, leading slot and actions are nodes, and the
-    /// title is the screen's one level-1 heading.</summary>
+    /// title is one heading, the screen's level 1 unless <paramref name="headingLevel"/> says another: a bar over a part
+    /// of the screen, beside the bar that names it, is a 2.</summary>
     public static AppBar AppBar(VisualNode title, VisualNode? leading = null, IReadOnlyList<VisualNode>? actions = null,
-        NavigationTheme? style = null, string? key = null) =>
-        new AppBar(title, leading, actions, style) { Key = key };
+        NavigationTheme? style = null, int headingLevel = 1, string? key = null) =>
+        new AppBar(title, leading, actions, style, headingLevel) { Key = key };
 
     /// <summary>WHERE you are in a hierarchy (spec B20), and the way back up: a link for each ancestor, the
     /// current page last.</summary>
@@ -951,12 +960,13 @@ public static class UI
     /// <summary>A list beside a detail on a wide window, one pane at a time on a phone (spec B4).
     /// The panes and their titles arrive as BUILDERS, one call per shape that shows them.
     /// <paramref name="placeholder"/> is what a wide window shows beside the list with nothing chosen, and
-    /// <paramref name="twoPaneFrom"/> is the width the two panes take over at.</summary>
+    /// <paramref name="twoPaneFrom"/> is the width the two panes take over at. <paramref name="headingLevel"/> is the
+    /// level of the title that names it, the detail's one below the list's while both are on screen.</summary>
     public static ListDetail ListDetail(Func<VisualNode> list, Func<VisualNode>? detail = null,
         Action? onBack = null, Func<VisualNode?>? listTitle = null, Func<VisualNode?>? title = null,
         ListTheme? style = null, VisualNode? placeholder = null, float listWidth = 360,
-        float twoPaneFrom = WindowSizeClasses.ExpandedMinDp, string? key = null) =>
-        new ListDetail(list, detail, onBack, listTitle, title, style, placeholder, listWidth, twoPaneFrom)
+        float twoPaneFrom = WindowSizeClasses.ExpandedMinDp, int headingLevel = 1, string? key = null) =>
+        new ListDetail(list, detail, onBack, listTitle, title, style, placeholder, listWidth, twoPaneFrom, headingLevel)
         {
             Key = key,
         };

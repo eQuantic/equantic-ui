@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { Reconciler, UNMEASURED_MARK } from './reconciler';
 import { commitShortcuts, declareShortcut, resetShortcuts } from './shortcuts';
 import { RenderManager } from './renderer';
@@ -139,6 +139,98 @@ describe('Reconciler Keyed Diffing', () => {
     expect(rootEl.childNodes.length).toBe(3);
     // Third node should be a different instance (replaced)
     expect(rootEl.childNodes[2]).not.toBe(originalThird);
+  });
+});
+
+describe('a heading whose level changes (#2675)', () => {
+  const link = (label: string): HtmlNode => ({ ...h('a', null, []), attributes: { href: '/m/1', 'aria-label': label } });
+  const title = (tag: string, key: string | null = null, label = 'Message'): HtmlNode =>
+    h('header', null, [h(tag, key, [h('span', null, []), h('span', null, [link(label)])])]);
+
+  let host: HTMLElement;
+  const drawn = (from: HtmlNode, to: HtmlNode): HTMLElement => {
+    const reconciler = new Reconciler();
+    reconciler.reconcile(host, null, from);
+    host.querySelector('a')!.focus();
+    expect(document.activeElement).toBe(host.querySelector('a'));
+    reconciler.reconcile(host, from, to, 0);
+    return host.querySelector('a')!;
+  };
+
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.replaceChildren(host);
+  });
+
+  afterEach(() => document.body.replaceChildren());
+
+  it('keeps the focus on the link the person was on, without scrolling to it', () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    const now = drawn(title('h1'), title('h2'));
+
+    expect(host.querySelector('h1')).toBeNull();
+    expect(host.querySelector('h2')!.contains(now)).toBe(true);
+    expect(document.activeElement).toBe(now);
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    focus.mockRestore();
+  });
+
+  it('keeps what it holds, updated in place, with the handlers the new title has', () => {
+    const said: string[] = [];
+    const pressed = (tag: string, says: string): HtmlNode => {
+      const node = title(tag, null, says);
+      node.children[0].children[1].children[0].events = { click: () => said.push(says) };
+      return node;
+    };
+    const reconciler = new Reconciler();
+    reconciler.reconcile(host, null, pressed('h1', 'before'));
+    const link = host.querySelector('a')!;
+    link.addEventListener('click', (event) => event.preventDefault());
+    reconciler.reconcile(host, pressed('h1', 'before'), pressed('h2', 'after'), 0);
+
+    expect(host.querySelector('h2')!.contains(link), 'the link is the element it was').toBe(true);
+    expect(link.getAttribute('aria-label')).toBe('after');
+    link.click();
+    expect(said).toEqual(['after']);
+  });
+
+  it('keeps it on the heading that holds it itself', () => {
+    const heading = (tag: string): HtmlNode => ({ ...h(tag), attributes: { tabindex: '-1' } });
+    const reconciler = new Reconciler();
+    reconciler.reconcile(host, null, heading('h1'));
+    host.querySelector('h1')!.focus();
+    reconciler.reconcile(host, heading('h1'), heading('h2'), 0);
+
+    expect(document.activeElement).toBe(host.querySelector('h2'));
+  });
+
+  it('gives it to nothing where the new title has no link there', () => {
+    const plain = h('header', null, [h('h2', null, [h('span', null, []), h('span', null, [h('span', null, [])])])]);
+    const reconciler = new Reconciler();
+    reconciler.reconcile(host, null, title('h1'));
+    host.querySelector('a')!.focus();
+    reconciler.reconcile(host, title('h1'), plain, 0);
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("gives it to no other node's link: one with another key, or one that was no heading", () => {
+    drawn(title('h1', 'first'), title('h2', 'second'));
+    expect(document.activeElement, 'another key is another title').toBe(document.body);
+
+    host.replaceChildren();
+    drawn(title('div'), title('section'));
+    expect(document.activeElement, 'another kind of element is another node').toBe(document.body);
+  });
+
+  it('takes the focus from nobody when it is somewhere else', () => {
+    const elsewhere = document.body.appendChild(document.createElement('button'));
+    const reconciler = new Reconciler();
+    reconciler.reconcile(host, null, title('h1'));
+    elsewhere.focus();
+    reconciler.reconcile(host, title('h1'), title('h2'), 0);
+
+    expect(document.activeElement).toBe(elsewhere);
   });
 });
 

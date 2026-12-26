@@ -109,6 +109,11 @@ public sealed class SheetDocument
 
     private SheetValueReader _reader = SheetValueReader.Default;
 
+    /// <summary>The clock of the sheet: what Excel's date and time chords type, and what a formula that reads the date
+    /// or the time is computed from. <see cref="DateTime.Now"/> until set; setting it recalculates nothing by itself, and
+    /// a test names its own moment.</summary>
+    public Func<DateTime> Now { get; set; } = () => DateTime.Now;
+
     private static bool IsWord(string text, SheetValueReader reader) =>
         string.Equals(text, reader.TrueWord, StringComparison.OrdinalIgnoreCase)
         || string.Equals(text, reader.FalseWord, StringComparison.OrdinalIgnoreCase);
@@ -308,12 +313,8 @@ public sealed class SheetDocument
         if (_depth == 0) Recalculate();
     }
 
-    /// <summary>
-    /// Computes, once, what the step's writes left to compute, in the calculator's order: first the cells on a cycle,
-    /// which take the value 0 before anything reads them, then the cells it wrote that read no other cell the step wrote,
-    /// then what follows the written cells, each after what it reads. A cell the step wrote with its value given is
-    /// computed only where it follows a written cell.
-    /// </summary>
+    /// <summary>Hands the calculator, once, what the step's writes changed, for it to compute what they left to compute
+    /// and what follows them (<see cref="ISheetCalculator.Recalculate"/>).</summary>
     private void Recalculate()
     {
         var cells = _stepCells;
@@ -321,35 +322,14 @@ public sealed class SheetDocument
         _stepCells = new List<CellRef>();
         _stepOpen = new Dictionary<long, bool>();
         if (cells.Count == 0 || _calculator is not { } calculator) return;
-
-        var follows = calculator.Dependents(cells);
-        var circular = calculator.Circular;
-        var ordered = new Dictionary<long, bool>();
-        foreach (var cell in follows) ordered[cell.Key] = true;
-        foreach (var cell in circular) ordered[cell.Key] = true;
-
-        // A cell on a cycle holds 0 before anything is computed, so what follows it reads that 0, as Excel's does.
-        foreach (var cell in circular) Put(cell, SheetValue.FromNumber(0), open.ContainsKey(cell.Key) && open[cell.Key]);
-        // What the step wrote and no written cell reaches reads only cells that are settled already.
-        foreach (var cell in cells)
-        {
-            if (!open[cell.Key] || ordered.ContainsKey(cell.Key)) continue;
-            Compute(calculator, cell, true);
-        }
-        foreach (var cell in follows) Compute(calculator, cell, open.ContainsKey(cell.Key) && open[cell.Key]);
+        calculator.Recalculate(new SheetRecalculation(this, cells, open));
     }
 
-    /// <summary>Evaluates the formula bound at <paramref name="cell"/> and keeps its value.</summary>
-    private void Compute(ISheetCalculator calculator, CellRef cell, bool open)
+    /// <summary>Keeps a computed value of a cell that holds an input: a value that is the one held changes nothing,
+    /// unless it is the first the cell was written to hold (<paramref name="open"/>).</summary>
+    internal void Hold(CellRef cell, SheetValue value, bool open)
     {
         if (GetCell(cell).Length == 0) return;
-        Put(cell, calculator.Evaluate(cell, this), open);
-    }
-
-    /// <summary>Keeps a computed value: a value that is the one held changes nothing, unless it is the first the cell
-    /// was written to hold.</summary>
-    private void Put(CellRef cell, SheetValue value, bool open)
-    {
         if (!open && value == GetValue(cell)) return;
         _values[cell.Key] = value;
         Version++;

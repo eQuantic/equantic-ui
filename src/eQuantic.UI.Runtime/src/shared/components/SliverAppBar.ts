@@ -7,7 +7,7 @@ import { SliverPersistentHeader } from "./SliverPersistentHeader";
 import { Sliver } from "./Sliver";
 
 export class SliverAppBar extends Sliver {
-    constructor(title: VisualNode | null = null, leading: VisualNode | null = null, actions: VisualNode[] | null = null, flexibleSpace: FlexibleSpaceBar | null = null, expandedHeight: number = 0, pinned: boolean = false, style: NavigationTheme | null = null) {
+    constructor(title: VisualNode | null = null, leading: VisualNode | null = null, actions: VisualNode[] | null = null, flexibleSpace: FlexibleSpaceBar | null = null, expandedHeight: number = 0, pinned: boolean = false, style: NavigationTheme | null = null, headingLevel: number = 1) {
         super();
         this.title = null;
         this.leading = null;
@@ -16,6 +16,7 @@ export class SliverAppBar extends Sliver {
         this.expandedHeight = 0;
         this.pinned = false;
         this.style = null;
+        this.headingLevel = 0;
         if (!(expandedHeight >= 0)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A bar\'s height is zero or more.', { paramName: 'expandedHeight', actualValue: $eq.box(expandedHeight, 'System.Single') });
         this.title = title;
         this.leading = leading;
@@ -24,6 +25,7 @@ export class SliverAppBar extends Sliver {
         this.expandedHeight = expandedHeight;
         this.pinned = pinned;
         this.style = style;
+        this.headingLevel = NavigationToolbar.level(headingLevel);
     }
 
     title!: VisualNode | null;
@@ -33,6 +35,7 @@ export class SliverAppBar extends Sliver {
     expandedHeight!: number;
     pinned!: boolean;
     style!: NavigationTheme | null;
+    headingLevel!: number;
     static titleInsetWithLeading: number = 72;
     static titleInset: number = 16;
     static titleBottom: number = 16;
@@ -50,7 +53,7 @@ export class SliverAppBar extends Sliver {
         let geometry = SliverPersistentHeader.geometryFor(height, toolbarHeight, this.pinned, constraints);
         if (geometry.lastBuilt < geometry.firstBuilt) return SliverPersistentHeader.gap(height);
         let theme = context.theme;
-        let toolbar = new NavigationToolbar(theme, slot, this.leading, this.actions);
+        let toolbar = new NavigationToolbar(theme, slot, this.leading, this.actions, this.headingLevel);
         let flexibleSpace = collapse > 0 ? this.flexibleSpace : null;
         let stack = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
         let background: any; 

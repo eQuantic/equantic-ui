@@ -526,6 +526,9 @@ public class ComponentParityFixtureTests
         // The navigation's content half (#1611): a title that is not a string, and destinations that are nodes.
         ("app-bar-row-title", new AppBar(Line(false, new Text("Acme"), new Text("beta", TypeRole.Caption)),
             actions: [new IconButton(new Icon(Icons.Search), "Search"), new Text("Help")]), NoPresses),
+        // Both bars of a wide window: the list's title names the screen and the detail's is one level under (#2675).
+        ("list-detail-titles", new ListDetail(() => new Text("The list"), () => new Text("The message"),
+            listTitle: () => "Inbox", title: () => "Message"), NoPresses),
         ("bottom-navigation-node-icons", new BottomNavigation(
         [
             new(new Icon(Icons.Person), "Home", new Icon(Icons.Heart)) { BadgeCount = 2 },
@@ -1095,7 +1098,7 @@ public class ComponentParityFixtureTests
     /// A FRAME OF A LIVE TREE lowers the tree the server draws. <see cref="MarkupHost"/> lowers each
     /// component from what its position built rather than building it again, which is what a host that
     /// draws more than once needs: a component test, and the server's owner of a request, whose prefetch
-    /// rounds are frames. Its first frame must be the markup <see cref="WebRealizer.Lower(VisualNode, IAppTheme, float, StyleSink?, Density, ComponentBoundary?)"/> writes,
+    /// rounds are frames. Its first frame must be the markup <see cref="WebRealizer.Lower(VisualNode, IAppTheme, TypeScale?, StyleSink?, Density, ComponentBoundary?)"/> writes,
     /// byte for byte, at every size class: an arm the element does not hold lowers as it always did.
     /// The markup is compared whole, not canonically, so attribute order counts.
     /// <para>
@@ -1120,7 +1123,7 @@ public class ComponentParityFixtureTests
             foreach (var ((name, drawnOnce, _), (_, framed, _)) in Cases().Zip(Cases()))
             {
                 // Both atomized, as the server lowers either: the one drawn once with no frame at all.
-                var once = HtmlRenderer.RenderNode(WebRealizer.Lower(drawnOnce, Theme, 1f, new StyleSink()).Render());
+                var once = HtmlRenderer.RenderNode(WebRealizer.Lower(drawnOnce, Theme, TypeScale.None, new StyleSink()).Render());
 
                 var host = new MarkupHost(Theme);
                 host.Build(framed);
@@ -1151,9 +1154,9 @@ public class ComponentParityFixtureTests
     {
         HtmlElement Lower()
         {
-            if (linkPolicy is null) return WebRealizer.Lower(node, Theme, 1f, new StyleSink());
+            if (linkPolicy is null) return WebRealizer.Lower(node, Theme, TypeScale.None, new StyleSink());
             var channels = new RenderChannels(Theme, linkPolicy: linkPolicy);
-            var lowered = MarkupHost.DrawOnce(node, Theme, 1f, channels);
+            var lowered = MarkupHost.DrawOnce(node, Theme, TypeScale.None, channels);
             // A render declares its paint servers beside the page, where the twin writes them inline:
             // a case in a language compares its links, so it paints with none.
             channels.Gradients.IsEmpty.Should().BeTrue("a case lowered in a language paints with no gradient");

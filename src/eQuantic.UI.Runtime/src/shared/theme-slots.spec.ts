@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { withPatch } from '../eq';
 import { photonTheme } from './design-system.generated';
-import { Color, ColorToken, CornerRadii, EdgeInsets } from './value-types';
+import { Color, ColorToken, CornerRadii, EdgeInsets, TypeScaling } from './value-types';
 import {
   AppThemeExtensions,
   ButtonTheme,
@@ -239,7 +240,7 @@ describe('PartStyle: a look laid over a box, and over another look', () => {
     const recipe = new PartStyle({
       background: ThemeBrush.fromColorRole('base'),
       role: 'label',
-      type: { size: 13, lineHeight: 16.5, weight: 'semiBold', tracking: 0.1, maxScale: 1.3 } as never,
+      type: { size: 13, lineHeight: 16.5, weight: 'semiBold', tracking: 0.1, scaling: TypeScaling.linear(1, 1.3) } as never,
       hover: new PartDiff({ background: ThemeBrush.fromColorRole('hover'), elevation: 1 }),
     });
     const merged = PartStyle.merge(recipe, new PartStyle({ hover: new PartDiff({ elevation: 3 }) }))!;
@@ -247,6 +248,15 @@ describe('PartStyle: a look laid over a box, and over another look', () => {
     expect(merged.hover?.background?.equals(ThemeBrush.fromColorRole('hover'))).toBe(true);
     expect(merged.type).toBe(recipe.type);
     expect(PartStyle.merge(recipe, new PartStyle({ role: 'caption' }))!.type).toBeNull();
+  });
+
+  it('drops the corners under a state\'s diff that names a step of the shape scale', () => {
+    const under = new PartDiff({ cornerRadius: new CornerRadii(999), elevation: 1 });
+    const merged = PartDiff.merge(under, new PartDiff({ shape: 'small' }))!;
+    expect(merged.cornerRadius).toBeNull();
+    expect(merged.shape).toBe('small');
+    expect(merged.elevation).toBe(1);
+    expect(PartDiff.merge(under, new PartDiff({ elevation: 2 }))!.cornerRadius).toEqual(new CornerRadii(999));
   });
 
   it('lets a nearer step of the scale win over corners stated beneath it', () => {
@@ -421,14 +431,14 @@ describe("a colour on the wire keeps every pair it was written with, in whatever
 describe('theme slots: a shadow that names a role is read from the theme', () => {
   const ringed = new PartStyle({
     shadows: [new ThemeShadow(0, 1, 2, 0, ThemeColor.fromColorRole('border'))],
-    hover: new PartDiff({ shadows: [new ThemeShadow(0, 0, 0, 2, ThemeColor.fromColorRole('focusRing'), { inner: true })] }),
+    hover: new PartDiff({ shadows: [withPatch(new ThemeShadow(0, 0, 0, 2, ThemeColor.fromColorRole('focusRing')), { inner: true })] }),
   });
 
   it('resolves each state from the theme in hand', () => {
     const box = ringed.applyTo(new BoxStyle(), photonTheme);
 
     expect(box.shadows).toEqual([new ShadowSpec(0, 1, 2, 0, photonTheme.border)]);
-    expect(box.hover?.shadows).toEqual([new ShadowSpec(0, 0, 0, 2, photonTheme.focusRing, { inner: true })]);
+    expect(box.hover?.shadows).toEqual([withPatch(new ShadowSpec(0, 0, 0, 2, photonTheme.focusRing), { inner: true })]);
   });
 
   it('keeps the box\'s list when the look states none, and replaces it whole when it does', () => {

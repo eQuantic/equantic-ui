@@ -1,9 +1,10 @@
-import { $eq, $SheetAxisValue } from "../runtime-exports";
+import { $eq, $SheetAxisValue, DateTime } from "../runtime-exports";
 import { CellRef } from "./CellRef";
 import { SheetCellInput } from "./SheetCellInput";
 import { SheetCellSnapshot } from "./SheetCellSnapshot";
 import { SheetEdit } from "./SheetEdit";
 import { SheetRange } from "./SheetRange";
+import { SheetRecalculation } from "./SheetRecalculation";
 import { SheetShift } from "./SheetShift";
 import { SheetSpans } from "./SheetSpans";
 import { SheetStep } from "./SheetStep";
@@ -26,6 +27,7 @@ export class SheetDocument {
         this.rows = 0;
         this.cols = 0;
         this._reader = SheetValueReader.default;
+        this.now = () => $eq.time.dateTime.now();
         this._calculator = null;
         this.rows = Math.max(1, rows);
         this.cols = Math.max(1, Math.min(cols, 16384));
@@ -47,6 +49,7 @@ export class SheetDocument {
     rows!: number;
     cols!: number;
     _reader!: SheetValueReader;
+    now!: () => DateTime;
     _calculator!: any;
     static defaultRowHeight: number = 28;
     static defaultColWidth: number = 96;
@@ -265,25 +268,11 @@ export class SheetDocument {
         this._stepOpen = $eq.collections.dictionary<bigint, boolean>();
         let calculator: any; 
         if (cells.length === 0 || !((calculator = this._calculator) != null)) return;
-        let follows = calculator.dependents(cells);
-        let circular = calculator.circular;
-        let ordered: any = $eq.collections.dictionary<bigint, boolean>();
-        for (const cell of $eq.collections.sequenceWalk(follows)) $eq.mapSet(ordered, cell.key, true);
-        for (const cell of $eq.collections.sequenceWalk(circular)) $eq.mapSet(ordered, cell.key, true);
-        for (const cell of $eq.collections.sequenceWalk(circular)) this.put(cell, SheetValue.fromNumber(0), open.has(cell.key) && $eq.mapGet(open, cell.key));
-        for (const cell of $eq.collections.listWalk(cells)) {
-            if (!$eq.mapGet(open, cell.key) || ordered.has(cell.key)) continue;
-            this.compute(calculator, cell, true);
-        }
-        for (const cell of $eq.collections.sequenceWalk(follows)) this.compute(calculator, cell, open.has(cell.key) && $eq.mapGet(open, cell.key));
+        calculator.recalculate(new SheetRecalculation(this, cells, open));
     }
 
-    compute(calculator: any, cell: CellRef, open: boolean) {
+    hold(cell: CellRef, value: SheetValue, open: boolean) {
         if (this.getCell(cell).length === 0) return;
-        this.put(cell, calculator.evaluate(cell, this), open);
-    }
-
-    put(cell: CellRef, value: SheetValue, open: boolean) {
         if (!open && $eq.equals(value, this.getValue(cell))) return;
         $eq.mapSet(this._values, cell.key, value);
         this.version = this.version + 1 | 0;

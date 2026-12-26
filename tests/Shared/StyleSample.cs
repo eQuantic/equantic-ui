@@ -34,7 +34,7 @@ internal static class StyleSample
     [
         typeof(bool), typeof(byte), typeof(int), typeof(long), typeof(float), typeof(double), typeof(string),
         typeof(ColorToken), typeof(Color), typeof(SizeValue), typeof(TileLength), typeof(FontFamily), typeof(VectorDrawing),
-        typeof(IconGlyph), typeof(GradientLine), typeof(RadialExtent),
+        typeof(IconGlyph), typeof(GradientLine), typeof(RadialExtent), typeof(TypeScaling),
     ];
 
     /// <summary>A gradient's line in each of its forms: toward each side and corner, at an angle and between two
@@ -106,6 +106,9 @@ internal static class StyleSample
         if (core == typeof(double)) return Numbers(stage is double d ? d : 0).Select(n => (object?)n);
         // A word, and an absolute address, for a string a target takes only as one (a link in an email).
         if (core == typeof(string)) return [stage is string { Length: > 0 } s ? s + "-sample" : "sample", "https://sample.example/"];
+        // How a style grows: a growth and a ceiling that no role of a theme states, then none at all. A table of stops
+        // is no candidate here, since its stop at a factor of 1 is the style's own size and a sample is handed the style's.
+        if (core == typeof(TypeScaling)) return [TypeScaling.Linear(0.5f, 1.5f), TypeScaling.Fixed, TypeScaling.Platform];
         if (core == typeof(ColorToken)) return Colors.Cast<object?>();
         if (core == typeof(Color)) return Colors.Select(token => (object?)token.Light);
         if (core == typeof(SizeValue))

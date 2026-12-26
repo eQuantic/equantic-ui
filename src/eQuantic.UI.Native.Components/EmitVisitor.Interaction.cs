@@ -20,7 +20,7 @@ internal sealed partial class EmitVisitor
         for (var i = 0; i < children.Count; i++)
         {
             var child = children[i];
-            if (child.Source is Pressable) continue;
+            if (child.Source is Pressable or Control) continue;
             if (child.Source is Box { Style.Hover.IsEmpty: false }) return true;
             if (HoversWithItsControl(child)) return true;
         }
@@ -55,16 +55,21 @@ internal sealed partial class EmitVisitor
             Emit(s with { Node = child, Input = s.Input.WithoutFocusStops() });
     }
 
+    // One control of several nodes (#2602) registers the hover region its hover and a press on any part of it are read
+    // from, under what it holds, and draws nothing.
+    private void EmitControl(Control control, EmitState s)
+    {
+        s.Input.Add(new HoverRegion(s.Node.Bounds, control, PositionOf(s.Node)));
+        foreach (var child in s.Node)
+            Emit(s with { Node = child });
+    }
+
     // Draws its subtree AS IF it were in these states. Nothing is tracked and no handler
     // runs — the states are pushed for the child's emission and restored after, so a
     // preview cannot leak into the sibling beside it.
     private void EmitSimulated(Simulated simulated, EmitState s)
     {
-        var previous = s.Press.Simulated;
-        var previousInControl = s.Press.InControl;
-        // Nested previews COMBINE: a hovered card holding a pressed button is two nodes.
-        s.Press.Simulated = previous | simulated.State;
-        s.Press.InControl = false;
+        var before = s.Press.Picture(simulated.State);
         try
         {
             foreach (var child in s.Node)
@@ -72,8 +77,7 @@ internal sealed partial class EmitVisitor
         }
         finally
         {
-            s.Press.Simulated = previous;
-            s.Press.InControl = previousInControl;
+            s.Press.Leave(before);
         }
     }
 

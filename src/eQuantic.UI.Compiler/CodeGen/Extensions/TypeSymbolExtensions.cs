@@ -481,6 +481,19 @@ public static class TypeSymbolExtensions
         type is INamedTypeSymbol named && named.IsInARuntimeNamespace(Services.RuntimeProvidedTypeScanner.VocabularyNamespaces);
 
     /// <summary>
+    /// Whether the hand-written twin of <paramref name="type"/>, a record or a struct of the vocabulary, is built from its
+    /// constructor's ARGUMENTS and takes no object of members: a positional one, whose compiler-generated
+    /// <c>Deconstruct</c> tells it where it arrives as metadata, as the framework reaches an app's build, and one with no
+    /// public constructor that takes nothing. What an initializer or a <c>with</c> sets is laid over a built value there
+    /// (<see cref="Eq.With"/>).
+    /// </summary>
+    internal static bool TwinIsBuiltFromItsArguments(this ITypeSymbol type) =>
+        type.GetMembers("Deconstruct").Any()
+        || type is not INamedTypeSymbol named
+        || !named.InstanceConstructors.Any(constructor =>
+            constructor is { Parameters.Length: 0, DeclaredAccessibility: Accessibility.Public });
+
+    /// <summary>
     /// Whether the twin of <paramref name="type"/> in the runtime is one eqc WRITES: the runtime's types but
     /// the visual vocabulary's, many of whose twins are written by hand. The two engines, the component
     /// library and the charts are transpiled whole, so each class and struct in them is a real JavaScript

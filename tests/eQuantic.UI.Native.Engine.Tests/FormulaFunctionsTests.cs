@@ -2,6 +2,7 @@ using eQuantic.UI.Sheet;
 using eQuantic.UI.Sheet.Formulas;
 using FluentAssertions;
 using Xunit;
+using static eQuantic.UI.Native.Engine.Tests.FormulaTestExpectation;
 
 namespace eQuantic.UI.Native.Engine.Tests;
 
@@ -16,16 +17,6 @@ public class FormulaFunctionsTests
     private static SheetValue Number(double number) => SheetValue.FromNumber(number);
 
     private static SheetValue Error(SheetError error) => SheetValue.FromError(error);
-
-    /// <summary>The value an expectation written in an attribute stands for: a double, a boolean, an error's code or a text.</summary>
-    private static SheetValue Is(object expected) => expected switch
-    {
-        double number => Number(number),
-        bool truth => SheetValue.FromBoolean(truth),
-        string code when SheetValue.ErrorOf(code) != SheetError.None => Error(SheetValue.ErrorOf(code)),
-        string text => SheetValue.FromText(text),
-        _ => throw new ArgumentException("An expectation is a number, a boolean, an error or a text."),
-    };
 
     [Theory]
     [InlineData("=ROUND(2.5,0)", 3d)]
@@ -137,9 +128,9 @@ public class FormulaFunctionsTests
             .With(new FormulaFunction("NEGATIVEZERO", [], _ => SheetValue.FromNumber(-0.0)));
         var evaluator = new FormulaEvaluator(sheet.Document, catalog);
 
-        evaluator.Evaluate(FormulaTestSupport.Parse("=BROKEN()"), new CellRef(0, 0)).Should().Be(Error(SheetError.Number));
-        evaluator.Evaluate(FormulaTestSupport.Parse("=HUGE()"), new CellRef(0, 0)).Should().Be(Error(SheetError.Number));
-        double.IsNegative(evaluator.Evaluate(FormulaTestSupport.Parse("=NEGATIVEZERO()"), new CellRef(0, 0)).Number)
+        evaluator.Evaluate(FormulaTestSupport.Parse("=BROKEN()"), new CellRef(0, 0), FormulaTestSupport.Step()).Should().Be(Error(SheetError.Number));
+        evaluator.Evaluate(FormulaTestSupport.Parse("=HUGE()"), new CellRef(0, 0), FormulaTestSupport.Step()).Should().Be(Error(SheetError.Number));
+        double.IsNegative(evaluator.Evaluate(FormulaTestSupport.Parse("=NEGATIVEZERO()"), new CellRef(0, 0), FormulaTestSupport.Step()).Number)
             .Should().BeFalse("zero has no sign");
     }
 
@@ -241,7 +232,9 @@ public class FormulaFunctionsTests
         sheet.Evaluate("=AND(B1:B3)", at: "C1").Should().Be(SheetValue.FromBoolean(false));
         sheet.Evaluate("=OR(B1:B3)", at: "C1").Should().Be(SheetValue.FromBoolean(true));
         sheet.Evaluate("=OR(A2,B3)", at: "C1").Should().Be(Error(SheetError.Value), "a text and no logical at all");
-        sheet.Evaluate("=AND(A1:A3,\"x\")", at: "C1").Should().Be(Error(SheetError.Value), "written in the call, a text is no truth");
+        sheet.Evaluate("=AND(A1:A3,\"x\")", at: "C1").Should().Be(SheetValue.FromBoolean(true), "a text written in the call is skipped as a cell's is");
+        sheet.Evaluate("=AND(\"x\")", at: "C1").Should().Be(Error(SheetError.Value), "a text and no logical at all, written in the call");
+        sheet.Evaluate("=OR(\"x\",FALSE)", at: "C1").Should().Be(SheetValue.FromBoolean(false));
     }
 
     [Theory]

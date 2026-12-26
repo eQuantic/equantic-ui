@@ -4,9 +4,9 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Native.Components;
 
 /// <summary>
-/// The frame's <see cref="PointerTarget"/>s, collected by the paint walk from the first <see cref="Listener"/> or
-/// <see cref="RawGestureDetector"/> on (#1562, #1563). Before one, nothing a frame draws can be its child or stand
-/// above it, so a frame with neither collects nothing and allocates nothing for it.
+/// The frame's <see cref="PointerTarget"/>s, collected by the paint walk from the first <see cref="Listener"/>,
+/// <see cref="RawGestureDetector"/> or <see cref="Control"/> on (#1562, #1563, #2602). Before one, nothing a frame
+/// draws can be its child or stand above it, so a frame with none collects nothing and allocates nothing for it.
 /// <para>
 /// A node is a solid when it painted something of its OWN: a command written while it was the innermost node
 /// open, before its first child, between two of them or after its last. A command counts as the builder counts

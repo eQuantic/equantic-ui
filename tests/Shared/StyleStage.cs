@@ -48,8 +48,11 @@ internal sealed class StyleStage
         [typeof(RadialGradient)] = Brush.Radial(new Point(0.3f, 0.4f), RadialExtent.Dp(60, 40), Wash, Tide),
         [typeof(LayeredBrush)] = Brush.Layered(Fill, Brush.Linear(GradientDirection.ToBottom, Wash, Tide)),
         [typeof(StyleDiff)] = new StyleDiff(),
+        // A state's corners, unlike the box's own, and round enough at the top that a header half collapsed, which has
+        // scrolled the box's top 32 off, still shows them (#2569).
+        [typeof(CornerRadii)] = new CornerRadii(40, 44, 6, 3),
         [typeof(ContentStyle)] = new ContentStyle(),
-        [typeof(TypeStyle)] = new TypeStyle(15, 20, FontWeight.Medium, 0.25f, 1.2f),
+        [typeof(TypeStyle)] = new TypeStyle(15, 20, FontWeight.Medium, 0.25f, TypeScaling.Linear(1, 1.2f)),
         // Five percent of a window a few hundred dp wide falls between its floor and its ceiling, so each of the three moves it.
         [typeof(FluidSize)] = new FluidSize(4, 5, 20),
         [typeof(TransitionSpec)] = new TransitionSpec(StyleChannels.Colors, 120),
@@ -146,7 +149,12 @@ internal sealed class StyleStage
             else if (held is null)
                 stage = stage.Set(path.Root, prefix, SeedOf(step.Reached, path), each: false);
         }
-        return stage;
+        // A state's size needs both of the box's sides stated (#2569), so it is asked of a box that states its height too;
+        // every other member is asked of one whose height hugs what it holds.
+        return path.Steps.Any(step => step.Owner == typeof(StyleDiff)
+                && step.Member is nameof(StyleDiff.Width) or nameof(StyleDiff.Height))
+            ? new StyleStage(stage._box with { Height = 150 }, stage._nodes)
+            : stage;
     }
 
     /// <summary>The stage with <paramref name="path"/>'s member at <paramref name="value"/>.</summary>

@@ -69,7 +69,7 @@ public class MaterialButtonsTests
         {
             var look = slot.Container!.Of(variant);
             look.Role.Should().Be(TypeRole.Label);
-            look.Type.Should().Be(TypeStyle.OfSize(14, FontWeight.Medium, 0.1f), "Label large: 14, weight 500, tracking 0.1");
+            look.Type.Should().Be(TypeStyle.OfSize(14, FontWeight.Medium, 0.1f, TypeScaling.Platform), "Label large: 14, weight 500, tracking 0.1, in sp");
         }
     }
 
@@ -83,6 +83,34 @@ public class MaterialButtonsTests
     }
 
     private static readonly IAppTheme M = MaterialTheme.Instance;
+
+    [Fact]
+    public void APressedButton_TakesTheSmallShape_AndGlidesToItOnTheGeometryChannel()
+    {
+        foreach (var variant in Enum.GetValues<Variant>())
+        {
+            var box = Drawn(variant);
+            box.Pressed!.CornerRadius.Should().Be(new CornerRadii(8), $"{variant}: PressedContainerShape is CornerSmall");
+            box.Transition!.Value.Channels.Should().HaveFlag(StyleChannels.Size, $"{variant}: a corner glides with the geometry");
+        }
+        Drawn(Variant.Primary, style: MaterialButtons.Elevated).Pressed!.CornerRadius.Should().Be(new CornerRadii(8));
+    }
+
+    [Fact]
+    public void ADisabledIcon_IsOnSurface_WhereItsLabelIsOnSurfaceVariant_BothAtThirtyEightPercent()
+    {
+        (Box Container, Box Lead) Built(bool disabled)
+        {
+            var button = new Components.Button("Save", leading: new Icon(Icons.Check)) { Disabled = disabled };
+            var container = (Box)((Pressable)button.BuildContainedAlone(new ComponentContext(M))).Child;
+            return (container, (Box)((Row)container.Child!).Children[0]);
+        }
+
+        var (label, lead) = Built(disabled: true);
+        lead.Style.Foreground.Should().Be(M.TextPrimary.WithOpacity(0.38f), "DisabledIconColor is OnSurface");
+        label.Style.Foreground.Should().Be(M.TextSecondary.WithOpacity(0.38f), "DisabledLabelTextColor is OnSurfaceVariant");
+        Built(disabled: false).Lead.Style.Foreground.Should().BeNull("an enabled icon takes the label's colour");
+    }
 
     [Fact]
     public void Filled_IsPrimary_UnderOnPrimary_WithItsStateLayersAndElevations()

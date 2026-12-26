@@ -22,7 +22,7 @@ import { measurePhotonText, setPhotonTheme } from './photon-context';
 import * as runtime from './runtime-exports';
 import { hydrate, type HydrationSpec } from '../utils/hydrate';
 import type { HtmlNode } from '../core/types';
-import { ColorToken } from './value-types';
+import { ColorToken, TypeScale } from './value-types';
 import { Box, BoxStyle, Column, Icon, IconGlyph, Row, Text, type VisualNode } from './vocabulary';
 
 setPhotonTheme(photonTheme);
@@ -41,6 +41,8 @@ interface Probe {
   index?: number;
   spec: string;
   value: unknown;
+  /** The box the probe is asked of, where it is not the stage's. */
+  box?: unknown;
   tree: unknown;
   /** What the wire drops of the value, when it reaches the browser short: a defect of the web its baseline lists. */
   lost?: string;
@@ -111,7 +113,7 @@ function staged(style: BoxStyle): VisualNode {
 /** The stage with the probe's member at its value: the staged box, or the staged node. */
 function subject(probe: Probe): VisualNode {
   if (probe.root === 'BoxStyle') {
-    const style = received(pinned.stage.box.value, pinned.stage.box.spec) as BoxStyle;
+    const style = received(probe.box ?? pinned.stage.box.value, pinned.stage.box.spec) as BoxStyle;
     const changed = Object.assign(Object.create(Object.getPrototypeOf(style)) as BoxStyle, style, {
       [probe.member]: received(probe.value, probe.spec),
     });
@@ -129,7 +131,7 @@ function subject(probe: Probe): VisualNode {
 const lower = (node: VisualNode): HtmlNode =>
   lowerVisualNode(node as never, {
     textPrimary: photonTheme.textPrimary,
-    componentContext: { theme: photonTheme, typeScale: 1, measureText: measurePhotonText },
+    componentContext: { theme: photonTheme, typeScale: TypeScale.none, measureText: measurePhotonText },
   });
 
 /** A lowered node as the C# half writes it: attributes and event names sorted, the class list a sorted set. */

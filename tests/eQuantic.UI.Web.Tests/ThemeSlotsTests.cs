@@ -199,11 +199,12 @@ public class ThemeSlotsTests
                 _ when type == typeof(ColorToken) => new ColorToken(seed == 1 ? Color.Black : Color.FromRgb((byte)seed, 0, 0)),
                 _ when type == typeof(IReadOnlyList<ColorToken>) => new List<ColorToken> { new(Color.FromRgb((byte)seed, 1, 2)) },
                 _ when type == typeof(EdgeInsets) => new EdgeInsets(seed, 2, 3, 4),
-                _ when type == typeof(TypeStyle) => TypeStyle.OfSize(12 + seed, FontWeight.SemiBold),
+                _ when type == typeof(TypeStyle) => TypeStyle.OfSize(12 + seed, FontWeight.SemiBold, 0f, TypeScaling.Platform),
                 // A colour of a part look: a role, a different one for each seed, so a merge that keeps the wrong one shows.
                 _ when type == typeof(ThemeColor) => (ThemeColor)Enum.GetValues<ColorRole>()[seed - 1],
                 _ when type == typeof(ThemeBrush) => (ThemeBrush)Enum.GetValues<ColorRole>()[seed - 1],
                 _ when type == typeof(CornerRadii) => new CornerRadii(seed, seed + 1, seed + 2, seed + 3),
+                _ when type == typeof(SizeValue) => SizeValue.Fixed(10f * seed),
                 _ when type == typeof(TransitionSpec) => TransitionSpec.Colors(100f * seed),
                 _ when type == typeof(IReadOnlyList<ThemeShadow>) => new List<ThemeShadow>
                 {
@@ -441,8 +442,10 @@ public class ThemeSlotsTests
                     // The first of three rules that are more than member by member: a type rides the role it was written for, so a look
                     // that names a role drops the type under it (ContentStyle.Merge, #1577).
                     if (record == typeof(PartStyle) && member.Name == nameof(PartStyle.Role) && other.Name == nameof(PartStyle.Type)) continue;
-                    // Corners stated outright ride the step of the scale the same way: a look that names a step drops the corners under it.
-                    if (record == typeof(PartStyle) && member.Name == nameof(PartStyle.Shape) && other.Name == nameof(PartStyle.CornerRadius))
+                    // Corners stated outright ride the step of the scale the same way: a look, or a state's diff (#2569), that names
+                    // a step drops the corners under it.
+                    if ((record == typeof(PartStyle) || record == typeof(PartDiff))
+                        && member.Name == nameof(PartStyle.Shape) && other.Name == nameof(PartStyle.CornerRadius))
                     {
                         if (other.GetValue(merged) is not null) wrong.Add($"{record.Name}.{other.Name}: kept over the step that is nearer");
                         continue;
@@ -676,14 +679,14 @@ public class ThemeSlotsTests
     private static string Lowered(VisualNode node, IAppTheme theme)
     {
         var sink = new StyleSink();
-        var html = HtmlRenderer.RenderNode(WebRealizer.Lower(node, theme, 1f, sink, Density.Comfortable).Render());
+        var html = HtmlRenderer.RenderNode(WebRealizer.Lower(node, theme, TypeScale.None, sink, Density.Comfortable).Render());
         return html + sink.Css;
     }
 
     private static string Css(VisualNode node, IAppTheme theme, Density density)
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(node, theme, 1f, sink, density).Render();
+        WebRealizer.Lower(node, theme, TypeScale.None, sink, density).Render();
         return sink.Css;
     }
 

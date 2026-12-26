@@ -8,6 +8,8 @@
 - **A comment goes with its element.** Removing an element takes the comments above it and at the end of its line, and
   moving it, by a key, by a drag or to another container, carries them. A removal used to take the next element's comment
   and leave its own.
+- **A container from the palette takes children at once.** Adding a `Column` or a component of your own that takes a list
+  writes the list too, empty, so the next insertion or drag goes into it.
 - **A Photon frame, from the native engine itself.** The cube button renders the current buffer
   through Photon's normative rasterizer — real glyphs, real theme, the exact pixels the GPU backends
   are pinned against — in a disposable child process, so a page that hangs comes back as a sentence

@@ -9,6 +9,7 @@ import type {
   Size,
   TextEdit,
   TextEditingValue,
+  TypeScaling,
 } from './value-types';
 import type { PickedFile } from './picked-file';
 import type { Brush, Gradient, OpacityGradient } from './vocabulary';
@@ -122,7 +123,8 @@ export interface TypeStyleValue {
   lineHeight: number;
   weight: string | number;
   tracking: number;
-  maxScale?: number;
+  /** How the style grows with the person's text size (C# `TypeStyle.Scaling`). */
+  scaling?: TypeScaling;
   /** The MONOSPACED face (C# `TypeStyle.Mono`) — code, keys, versions. */
   mono?: boolean;
   /** The SLANTED cut (C# `TypeStyle.Italic`) — an axis, so it composes with weight and mono. */
@@ -402,6 +404,12 @@ export interface StyleDiffValue {
   transform?: TransformValue | null;
   /** The box's own shadows while active, replacing the base's `shadows` (C# `StyleDiff.Shadows`). */
   shadows?: ShadowSpecValue[] | null;
+  /** The box's corners while active, replacing the base's (C# `StyleDiff.CornerRadius`, #2569). */
+  cornerRadius?: CornerRadiiValue | null;
+  /** The box's width while active, about its centre (C# `StyleDiff.Width`, #2569). */
+  width?: number | null;
+  /** The box's height while active (C# `StyleDiff.Height`, #2569). */
+  height?: number | null;
 }
 
 /** Wire shape of the C# `ShadowSpec`. */
@@ -1158,6 +1166,13 @@ export interface LiveRegionNode extends VisualNodeValue {
 }
 
 export type { LiveRegionUrgencyValue } from './enums.generated';
+
+/** One control of several nodes (C# twin: Control): the boxes inside it follow its states. */
+export interface ControlNode extends VisualNodeValue {
+  nodeKind: 'control';
+  child: VisualNodeValue;
+  disabled?: boolean;
+}
 
 /** A labelled group (C# twin: Group) — a reader names it by its label and then walks into it. */
 export interface GroupNode extends VisualNodeValue {

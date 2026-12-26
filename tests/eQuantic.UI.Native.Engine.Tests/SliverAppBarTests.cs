@@ -469,6 +469,25 @@ public class SliverAppBarTests
         (heading.Label, heading.HeadingLevel).Should().Be(("Field guide", 1));
     }
 
+    /// <summary>A collapsing bar over a pane beside the one that names the screen says so, and keeps the level it was
+    /// given while its title moves from the flexible space into the toolbar (#2675).</summary>
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(2000f)]
+    public void ABarOverAPartOfTheScreen_KeepsItsLevel_WhileItCollapses(float offset)
+    {
+        var host = Open(
+            new SliverAppBar("Field guide", flexibleSpace: new FlexibleSpaceBar(Cover()), expandedHeight: 200, pinned: true, headingLevel: 2),
+            new SliverList(100, i => new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(50) }, new Text($"Item {i}")),
+                itemExtent: 50));
+        host.ScrollBy(300, 200, 0, offset);
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        host.RenderFrame(new DisplayListBuilder(), 48);
+
+        var heading = Headings(host).Should().ContainSingle().Subject;
+        (heading.Label, heading.HeadingLevel).Should().Be(("Field guide", 2));
+    }
+
     /// <summary>The background goes down inside the bar as it collapses, by three quarters of the collapse or by all of it, so
     /// its end would go past the bar's (#2774). The background here takes presses: what is under the bar's end is the
     /// row's, and what is over it the background's.</summary>

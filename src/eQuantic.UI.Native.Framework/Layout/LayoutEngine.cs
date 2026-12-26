@@ -35,6 +35,10 @@ public sealed class LayoutContext
     /// layouts) allocates fresh. The ownership story lives on <see cref="LayoutNodePool"/>.</summary>
     public LayoutNodePool? Pool { get; init; }
 
+    /// <summary>Which states a box is drawn in (#2569), for a box whose state changes its size: the realizer's, one per
+    /// layer, the one the paint reads. Null (a test, a tool) measures every box at rest.</summary>
+    public ControlStates? States { get; set; }
+
     // The single factory every laid-out node passes through.
     /// <summary>
     /// The measurement pass for this context, made once and kept.
@@ -94,25 +98,26 @@ public sealed class LayoutContext
 
     /// <param name="theme">The theme of the frame.</param>
     /// <param name="measurer">The text measurer the layout measures with.</param>
-    /// <param name="typeScale">The factor the person's text grows by.</param>
+    /// <param name="typeScale">The person's text size as the platform states it; null is <see cref="Primitives.TypeScale.None"/>.</param>
     /// <param name="density">How tight the target wants its controls.</param>
     /// <param name="reducedMotion">Whether the person asked for less motion. Taken HERE, beside the type
     /// scale, because the frame's <see cref="Components"/> context is made here: a value an initializer
     /// set would arrive after the context the components read it from (#499).</param>
     /// <param name="appMode">The mode the frame draws in, which a component that shows it reads (#2613). The layout
     /// itself is free of it.</param>
-    public LayoutContext(IAppTheme theme, ITextMeasurer measurer, float typeScale = 1f,
+    public LayoutContext(IAppTheme theme, ITextMeasurer measurer, TypeScale? typeScale = null,
         Density density = Density.Comfortable, bool reducedMotion = false, ThemeMode appMode = ThemeMode.Light)
     {
         Theme = theme;
         Measurer = measurer;
-        TypeScale = typeScale;
+        var scale = typeScale ?? Primitives.TypeScale.None;
+        TypeScale = scale;
         Density = density;
         ReducedMotion = reducedMotion;
         // The measurer the layout already holds, handed to components as a SEAM — a code editor
         // maps a click to a column with it, and nothing else in the tree pays for it.
-        Components = new ComponentContext(theme, typeScale, density,
-            (text, style) => measurer.Measure(text, style, typeScale, float.PositiveInfinity, 1).Width,
+        Components = new ComponentContext(theme, scale, density,
+            (text, style) => measurer.Measure(text, style, scale, float.PositiveInfinity, 1).Width,
             reducedMotion: reducedMotion, appMode: appMode);
     }
 
@@ -173,7 +178,7 @@ public sealed class LayoutContext
     /// </summary>
     public Action<string>? Log { get; init; }
     public ITextMeasurer Measurer { get; }
-    public float TypeScale { get; }
+    public TypeScale TypeScale { get; }
 
     /// <summary>The mode-free context handed to <see cref="UiComponent.Build"/> during expansion.</summary>
     public ComponentContext Components { get; }
@@ -337,6 +342,11 @@ public sealed class LayoutNode
     /// </summary>
     public Element? Element { get; internal set; }
 
+    /// <summary>The size a state gives this box (#2569), or null where no state changes it: the layout measured the node at
+    /// its resting size, which is what took its place among the others, and its rectangle becomes this one about the
+    /// resting rectangle's centre once every ancestor is placed.</summary>
+    internal Size? Drawn { get; set; }
+
     /// <summary>Back to factory state for the POOL: every field a layout pass stamps, cleared —
     /// the child list is kept (emptied), which is the allocation the pool exists to save.</summary>
     internal void Reset(VisualNode source)
@@ -353,6 +363,7 @@ public sealed class LayoutNode
         ScrollOffset = 0f;
         CollapseFraction = null;
         Element = null;
+        Drawn = null;
     }
 }
 
@@ -462,6 +473,11 @@ public static class LayoutEngine
         node.Bounds = node.Source is Pinned { Float: true } floating && node.Children.Count == 1
             ? new Rect(0, floating.Offset, windowWidth, node.Children[0].Bounds.Height)
             : node.Bounds with { X = node.Bounds.X + originX, Y = node.Bounds.Y + originY };
+        // A state's size (#2569): the rectangle of that size about the centre of the one layout gave the box, which its
+        // parent and its siblings were measured around. Its content was measured in it, and stands from its corner.
+        if (node.Drawn is { } drawn)
+            node.Bounds = new Rect(node.Bounds.X + (node.Bounds.Width - drawn.Width) / 2,
+                node.Bounds.Y + (node.Bounds.Height - drawn.Height) / 2, drawn.Width, drawn.Height);
         foreach (var child in node)
             Absolutize(child, node.Bounds.X, node.Bounds.Y, windowWidth);
     }

@@ -31,7 +31,7 @@ public class AnchoredPanelPressTests
 
     private sealed class FixedWidthMeasurer : Framework.ITextMeasurer
     {
-        public Framework.TextMeasurement Measure(string text, TypeStyle style, float typeScale, float maxWidth, int maxLines) =>
+        public Framework.TextMeasurement Measure(string text, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines) =>
             new(text.Length * 8f, style.LineHeight, style.LineHeight, [new Framework.MeasuredLine(text.Length * 8f, false)]);
     }
 

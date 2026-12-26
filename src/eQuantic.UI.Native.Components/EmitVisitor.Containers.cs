@@ -60,10 +60,11 @@ internal sealed partial class EmitVisitor
     }
 
     // A clipping Box confines its CHILDREN to its rrect (chrome already drew unclipped above) —
-    // the container side of loop motion (the sweeping segment stays inside the track).
-    private void EmitClippedBox(Box clipBox, EmitState s)
+    // the container side of loop motion (the sweeping segment stays inside the track). The radii are
+    // the ones its chrome drew this frame, a state's and a glide's included (#2569).
+    private void EmitClippedBox(CornerRadii radii, EmitState s)
     {
-        s.Builder.PushClip(new RRect(s.Node.Bounds, clipBox.Style.CornerRadius));
+        s.Builder.PushClip(new RRect(s.Node.Bounds, radii));
         var confined = s.Input.Under(s.Node.Bounds);
         // Clipped out is not on screen either — the same three channels as a ScrollView.
         var outer = s.Press.Surface;
@@ -85,9 +86,10 @@ internal sealed partial class EmitVisitor
         s.Input.Add(new SheetRegion(s.Node.Bounds, sheetSurface, PositionOf(s.Node), Offered: offered, Notes: notes));
         // What the grid says now is announced as a polite live region's text is, recorded here because this
         // walk runs once a frame (#1081, the Visit(LiveRegion) arm says why); the semantics walk makes the
-        // surface's field the region a shell marks live.
+        // surface's field the region a shell marks live. A sheet that arrives says nothing, as on the web: its
+        // field says where it is to a reader who reaches it (#1444).
         s.Input.Add(new LiveRegionMark(PositionOf(s.Node), "", LiveRegionUrgency.Polite, s.Node,
-            sheetSurface.Announcement));
+            sheetSurface.Announcement, ArrivesSilent: true));
         var children = s.Node.Children;
         if (children.Count > 0) Emit(s with { Node = children[0] });
         EmitCarets(s.Node, sheetSurface.Model.Carets, sheetSurface.CaretColor, s.Theme, s.Mode, s.Contrast, s.Builder, s.Press);
@@ -121,7 +123,7 @@ internal sealed partial class EmitVisitor
             // By chain like every other hover read: hovering the TRIGGER inside is
             // hovering the anchored (CSS ancestor semantics), and the position survives the
             // rebuild its own opening causes.
-            hoverOpen = s.Press.IsHovered(s.Node, anchored);
+            hoverOpen = s.Press.IsHovered(s.Node.Element, anchored);
         }
         // A text field a listbox hangs from is an editable combobox, whose list says the option the keyboard is
         // on from the field (#1088); a closed list says nothing, so its option is news when it opens.

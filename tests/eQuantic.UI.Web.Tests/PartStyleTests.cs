@@ -54,7 +54,7 @@ public class PartStyleTests
             Opacity = 0.7f,
             Shadows = [new ThemeShadow(0, 0, 0, 1, ColorRole.BorderStrong) { Inner = true }],
             Role = TypeRole.Caption,
-            Type = TypeStyle.OfSize(12, FontWeight.Bold),
+            Type = TypeStyle.OfSize(12, FontWeight.Bold, 0f, TypeScaling.Platform),
             IconSize = 16,
             Transition = TransitionSpec.Colors(),
             Hover = new PartDiff { Background = ColorRole.SurfaceSubtle },
@@ -75,7 +75,7 @@ public class PartStyleTests
         box.Shadows.Should().Equal(new ShadowSpec(0, 0, 0, 1, Theme.BorderStrong) { Inner = true });
         box.Content.Should().Be(new ContentStyle
         {
-            Role = TypeRole.Caption, Type = TypeStyle.OfSize(12, FontWeight.Bold), MaxLines = 1, IconSize = 16,
+            Role = TypeRole.Caption, Type = TypeStyle.OfSize(12, FontWeight.Bold, 0f, TypeScaling.Platform), MaxLines = 1, IconSize = 16,
         }, "the look's role, type and icon size merge into the component's, which keeps its line limit");
         box.Transition.Should().Be(TransitionSpec.Colors());
         box.Hover.Should().Be(new StyleDiff { Background = Theme.SurfaceSubtle });
@@ -142,11 +142,24 @@ public class PartStyleTests
     [Fact]
     public void ATypeRidesTheRoleItWasWrittenFor_WhenLooksAreMerged()
     {
-        var under = new PartStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(13, FontWeight.SemiBold) };
+        var under = new PartStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(13, FontWeight.SemiBold, 0f, TypeScaling.Platform) };
 
         PartStyle.Merge(under, new PartStyle { IconSize = 16 })!.Type.Should().Be(under.Type, "a look that names no role keeps the type");
         PartStyle.Merge(under, new PartStyle { Role = TypeRole.Caption })!.Type
             .Should().BeNull("a role named without a type must not inherit a type cut for the role under it");
+    }
+
+    [Fact]
+    public void AStatesNearerShape_BeatsTheCornersUnderIt()
+    {
+        var under = new PartDiff { CornerRadius = new CornerRadii(999), Elevation = 1 };
+
+        var merged = PartDiff.Merge(under, new PartDiff { Shape = ShapeScale.Small })!;
+
+        merged.CornerRadius.Should().BeNull("corners farther down win over a step, so they go when a nearer diff names one");
+        merged.Shape.Should().Be(ShapeScale.Small);
+        merged.Elevation.Should().Be(1);
+        PartDiff.Merge(under, new PartDiff { Elevation = 2 })!.CornerRadius.Should().Be(new CornerRadii(999));
     }
 
     [Fact]
@@ -198,7 +211,7 @@ public class PartStyleTests
             Opacity = seed / 10f,
             Shadows = [new ThemeShadow(0, seed, 0, 0, ColorRole.Surface)],
             Role = seed == 1 ? TypeRole.Label : TypeRole.Caption,
-            Type = TypeStyle.OfSize(10 + seed, FontWeight.Bold),
+            Type = TypeStyle.OfSize(10 + seed, FontWeight.Bold, 0f, TypeScaling.Platform),
             IconSize = seed == 1 ? 16 : 20,
             Transition = TransitionSpec.Colors(100 * seed),
             Hover = new PartDiff { Elevation = seed },

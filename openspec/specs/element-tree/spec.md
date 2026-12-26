@@ -165,6 +165,8 @@ and a layer that is not realized in a frame (an overlay closed with motion, a pa
 longer hovered) SHALL unmount what it holds. A frame whose realizer drew only parts of the tree
 (`BuildOwner.DrewOnly`) SHALL judge only the layers inside those parts: a layer outside them SHALL keep
 what it holds, and a frame whose realizer says nothing SHALL have drawn the whole tree.
+A frame SHALL end at `BuildOwner.EndFrame`: what is shown after it, with no build of the tree between, SHALL belong to
+the next one.
 `BuildOwner.WaitsForALayer` SHALL answer whether a marked position waits for its layer to be shown.
 
 #### Scenario: A menu closes
@@ -195,6 +197,12 @@ what it holds, and a frame whose realizer says nothing SHALL have drawn the whol
 - **WHEN** a Photon host draws two frames after a `SetState` outside an open overlay and an open
   anchored panel, then one after a `SetState` inside the overlay
 - **THEN** neither layer's component unmounts, and the one inside the overlay builds in the third frame
+
+#### Scenario: A part drawn again with no build
+
+- **WHEN** a component's part of the tree is drawn again after a frame ended, with no build, showing its open overlay, and
+  then once more without showing it
+- **THEN** what the overlay holds stays after the first, and unmounts at the end of the second
 
 ### Requirement: A position keeps its node's state
 
@@ -814,7 +822,10 @@ SHALL leave the tree with it. This covers a scroll view's applied offset, its la
 last reported viewport and its observer; a table viewport's last report; an `InView`'s observer and last
 report; a filling canvas's observer; and a code surface's last revealed version. A node that takes a
 position another node held SHALL start with its own state, even when the reconciler draws it on the
-other node's DOM element. A node that keeps its position across a render SHALL keep its state.
+other node's DOM element. A node that keeps its position across a render SHALL keep its state. A heading whose level
+changes is written as another element, and SHALL keep what it holds: the elements in it move into the new one and are
+updated there, as in a heading that kept its level. So the focus a person had in it stays where it was, without
+scrolling to it, and a modal layer opened from an element in it gives the focus back to that element.
 
 #### Scenario: A scroll view at another's place on the same DOM element
 
@@ -837,6 +848,19 @@ other node's DOM element. A node that keeps its position across a render SHALL k
 
 - **WHEN** a scroll view that reports its viewport leaves the tree
 - **THEN** the observer watching its element is disconnected
+
+#### Scenario: A title goes one level under with the focus in it
+
+- **WHEN** the focus is on a link in the title of an open item, and the list beside it takes a title, so the open item's
+  goes from an `h1` to an `h2`
+- **THEN** the link in the `h2` is the element it was and has the focus, and nothing scrolled
+- **AND** a title with another key is another title, which takes no focus
+
+#### Scenario: A dialog opened from a title that goes one level under
+
+- **WHEN** a dialog opens while the focus is on a link in the open item's title, the list loads its title and its rows
+  behind it, and the dialog closes
+- **THEN** the link has the focus again, and not the row now at its place
 
 #### Scenario: A code surface at another's place
 
@@ -878,7 +902,8 @@ In the browser, a render that only the page's element owners asked for (a nested
 SHALL lower only the components that built, each with what it was lowered with and with what its parents did
 to its root done again, and SHALL patch only the DOM those components drew. The DOM it leaves SHALL be the DOM
 a whole-page lowering leaves. A component whose lowering a parent read or walked into SHALL be lowered with the
-nearest component above it that nothing reached into, and the page SHALL lower whole when none is left. What a
+nearest component above it that nothing reached into, and the page SHALL lower whole when none is left, or when a
+component lowered alone leaves another label or another control to be named to what stands above it. What a
 parent writes on the component's root by a rule that reads that root alone (only where it says nothing itself, or
 in the place of what it says) SHALL be decided again on the new root, in its place among what the other parents did,
 and SHALL NOT take the component out of what is lowered alone. The shortcuts the components lowered declared SHALL replace the ones they declared before,
@@ -910,6 +935,11 @@ and every other binding SHALL stay.
 
 - **WHEN** a page declares a shortcut beside a counter, and the counter changes its state
 - **THEN** one component is lowered and the shortcut is still live
+
+#### Scenario: A field that appears beside a label
+
+- **WHEN** a component beside a label changes its state and draws a text field for the first time
+- **THEN** the field is named by the label
 
 #### Scenario: The component's own direction goes inside a section
 

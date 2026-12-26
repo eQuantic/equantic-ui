@@ -35,8 +35,9 @@ import {
   WIDE_RING_SLOT,
   type ShadowLayer,
 } from './lowering/styles';
-import type { BoxStyleValue, StyleDiffValue, TransformValue } from './nodes';
-import { ColorToken } from './value-types';
+import type { BoxStyleValue, CornerRadiiValue, StyleDiffValue, TransformValue } from './nodes';
+import { StateCorners } from './state-corners';
+import { CornerRadii, NO_COLOR } from './value-types';
 
 /** The header's published fraction; 0 where no collapsing header publishes one, which is the resting look. */
 const FRACTION = 'var(--eq-collapse, 0)';
@@ -51,6 +52,7 @@ interface Members {
   readonly opacity?: StyleDiffValue['opacity'];
   readonly backdropBlur?: StyleDiffValue['backdropBlur'];
   readonly transform?: StyleDiffValue['transform'];
+  readonly cornerRadius?: StyleDiffValue['cornerRadius'];
 }
 
 /** The CSS properties a collapsed look writes, which the box's own transition leaves out. */
@@ -63,6 +65,7 @@ export function collapsedProperties(collapsed: StyleDiffValue): Set<string> {
   if (collapsed.opacity != null) properties.add('opacity');
   if (collapsed.backdropBlur != null) properties.add('backdrop-filter');
   if (collapsed.transform) properties.add('transform');
+  if (collapsed.cornerRadius != null) properties.add('border-radius');
   return properties;
 }
 
@@ -87,6 +90,7 @@ export function collapsedDeclarations(
     opacity: taken('opacity') ? undefined : collapsed.opacity,
     backdropBlur: taken('backdropBlur') ? undefined : collapsed.backdropBlur,
     transform: taken('transform') ? undefined : collapsed.transform,
+    cornerRadius: taken('cornerRadius') ? undefined : collapsed.cornerRadius,
   };
 
   const entries: Record<string, string | undefined> = {};
@@ -102,7 +106,7 @@ export function collapsedDeclarations(
   if (named.borderColor) {
     // The border's colour is the one a box that draws a border says; one that draws none has only the text's.
     const resting = style.borderWidth && style.borderWidth > 0
-      ? tokenValue(style.borderColor ?? TRANSPARENT_BLACK)
+      ? tokenValue(style.borderColor ?? NO_COLOR)
       : 'currentcolor';
     entries['border-color'] = mix(tokenValue(named.borderColor), resting);
   }
@@ -124,11 +128,24 @@ export function collapsedDeclarations(
     entries['-webkit-backdrop-filter'] = filter;
   }
   if (named.transform) entries['transform'] = transformBlend(style.transform, named.transform);
+  if (named.cornerRadius != null) {
+    const corners = new StateCorners(style);
+    entries['border-radius'] = cornerBlend(corners.resting ?? new CornerRadii(), corners.of(collapsed)!);
+  }
   return entries;
 }
 
-/** C# `default(ColorToken)`: transparent black in both modes. */
-const TRANSPARENT_BLACK = new ColorToken({ r: 0, g: 0, b: 0, a: 0 });
+/** C# `CornerBlend`: each corner on its way from the box's own to the collapsed one, one value where the four travel
+ * alike, in CSS's order (#2569). */
+function cornerBlend(from: CornerRadiiValue, to: CornerRadiiValue): string {
+  const [topLeft, topRight, bottomRight, bottomLeft] = (['topLeft', 'topRight', 'bottomRight', 'bottomLeft'] as const).map(
+    (corner) => blend(from[corner], to[corner], 'px', px),
+  );
+  return topLeft === topRight && topRight === bottomRight && bottomRight === bottomLeft
+    ? topLeft
+    : `${topLeft} ${topRight} ${bottomRight} ${bottomLeft}`;
+}
+
 
 /** `from + (to - from) * fraction`: one calc, or the value itself where the two agree and nothing moves. */
 function blend(from: number, to: number, unit: string, constant: (value: number) => string): string {

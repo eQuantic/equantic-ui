@@ -76,7 +76,7 @@ public class S6AdaptiveTests
             .And.NotContain(expanded ? (byte)0x10 : (byte)0x30);
 
         var sink = new StyleSink();
-        WebRealizer.Lower(Node(), PhotonTheme.Instance, 1f, sink);
+        WebRealizer.Lower(Node(), PhotonTheme.Instance, TypeScale.None, sink);
         sink.HidesAt(AdaptiveGates.ExpandedFrom(expandedFrom), width).Should().Be(!expanded, "the web's gate for Expanded");
         sink.HidesAt(AdaptiveGates.CompactUntil(expandedFrom), width).Should().Be(expanded, "the web's gate for Compact");
     }
@@ -109,7 +109,7 @@ public class S6AdaptiveTests
         fills.Should().Contain(arm).And.OnlyContain(fill => fill == arm || (fill != 0x10 && fill != 0x20 && fill != 0x30));
 
         var sink = new StyleSink();
-        WebRealizer.Lower(Node(), PhotonTheme.Instance, 1f, sink);
+        WebRealizer.Lower(Node(), PhotonTheme.Instance, TypeScale.None, sink);
         sink.HidesAt(AdaptiveGates.CompactUntil(720), width).Should().Be(arm != 0x10);
         sink.HidesAt(AdaptiveGates.MediumFrom(720, 1100), width).Should().Be(arm != 0x20);
         sink.HidesAt(AdaptiveGates.ExpandedFrom(1100), width).Should().Be(arm != 0x30);

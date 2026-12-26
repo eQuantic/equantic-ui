@@ -532,7 +532,7 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
     }
 
 
-    public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+    public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
     {
         var size = style.ScaledSize(typeScale);
         var lineHeight = style.ScaledLineHeight(typeScale);
@@ -574,7 +574,7 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
         }
     }
 
-    public TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines,
+    public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines,
         float scale, TextAlignment align)
     {
         if (content.Length == 0) return null;

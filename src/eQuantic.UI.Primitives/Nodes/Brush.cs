@@ -67,6 +67,7 @@ public abstract record Brush
         Repaint([.. Colors.Select(color => color.WithOpacity(opacity))]);
 
     /// <summary>Hands this brush to the visitor's method for its kind.</summary>
+    [ServerOnly]
     public TResult Accept<TState, TResult>(IBrushVisitor<TState, TResult> visitor, TState state) =>
         Dispatch(visitor, state);
 

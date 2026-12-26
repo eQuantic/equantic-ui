@@ -4,8 +4,9 @@
  * the theme-variable rewrite and the class format are byte-identical to the C# side, so SSR markup
  * and client lowering agree by CLASS IDENTITY and hydration never repaints. Rules inserted at
  * runtime (dynamic values) are memoized forever — a repeated value is a Set hit, never a rewrite.
- * Custom properties (`--*`) are tier 3: per-element inputs that stay inline by design, but for the theme's
- * face and spacing variables (`THEME_SCOPE_VARIABLES`), which a section's scope redeclares (#2300, #2448).
+ * Custom properties (`--*`) are tier 3: per-element inputs that stay inline by design, but for the ones a
+ * subtree redeclares on its root (`SUBTREE_VARIABLES`): the theme's two face variables (#2300), its spacing
+ * variables (#2448) and the length type is a function of (#343).
  */
 
 import type { AppTheme, ColorToken } from './value-types';
@@ -15,15 +16,22 @@ import { createStyleElement } from '../utils/page-nonce';
 import type { HtmlNode } from '../core/types';
 import { reachedInto, writeByRule } from './lowered-records';
 import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from './face-stacks';
+import { REM_VARIABLE } from './css-values';
 import { SPACE_STEPS, spaceVariable } from './space-steps';
 
 /**
- * The custom properties atomized like any declaration (C# `StyleAtomizer.ThemeScopeVariables`, #2300, #2448): the
- * theme's text and code face variables and its ten spacing variables, which a section's scope redeclares on its child's
- * own element. A parent's inline tail on that element would be replayed whole over the child's own when the child is
- * lowered again alone (lowered-records.ts), and a class is replayed by its place in the set. Every other `--*` stays inline.
+ * The custom properties atomized like any declaration (C# `StyleAtomizer.SubtreeVariables`): the ones a subtree
+ * redeclares on its child's own element: the theme's text and code face variables and its ten spacing variables, which
+ * a section's scope writes (#2300, #2448), and the length type is a function of, which a bridge at a stated text size writes (#343). A parent's
+ * inline tail on that element would be replayed whole over the child's own when the child is lowered again
+ * alone (lowered-records.ts), and a class is replayed by its place in the set. Every other `--*` stays inline.
  */
-export const THEME_SCOPE_VARIABLES: readonly string[] = [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE, ...SPACE_STEPS.map(spaceVariable)];
+export const SUBTREE_VARIABLES: readonly string[] = [
+  FONT_FAMILY_VARIABLE,
+  FONT_MONO_VARIABLE,
+  ...SPACE_STEPS.map(spaceVariable),
+  REM_VARIABLE,
+];
 
 /** FNV-1a 32-bit over UTF-16 code units, base36 — the exact C# `StyleAtomizer.Hash`. */
 export function hashDeclaration(text: string): string {
@@ -234,7 +242,7 @@ export class NameProbes {
  * `HandWrittenClasses`): owned before a page names anything, so an atomic declaration offered one takes its next name.
  */
 export const HAND_WRITTEN_CLASSES: readonly string[] = [
-  'eq-box', 'eq-desc', 'eq-entry', 'eq-field', 'eq-lift', 'eq-link', 'eq-loop', 'eq-press', 'eq-shape',
+  'eq-box', 'eq-desc', 'eq-entry', 'eq-field', 'eq-lift', 'eq-link', 'eq-loop', 'eq-press', 'eq-shape', 'eq-slot',
 ];
 
 /** Every name that is taken: the ones written by hand, the served rules' and the ones this registry inserted, gates included. */
@@ -356,7 +364,7 @@ export function atomicRuleText(className: string, family: string | null, declara
   const rule = `${stateSelector(family, className)}{${declaration}}`;
   // §10: hover never fires on touch, and a touch browser's tap leaves a STICKY emulated :hover behind, so the family
   // only exists for devices that can hover. The gate wraps the rule, never the hash: the class string stays identical.
-  return family === ':hover' || family === CONTROL_HOVER ? `@media (hover: hover){${rule}}` : rule;
+  return family === ':hover' || family === CONTROL_HOVER || family === NODE_HOVER ? `@media (hover: hover){${rule}}` : rule;
 }
 
 function insertRule(className: string, family: string | null, declaration: string): void {
@@ -730,6 +738,26 @@ export const CONTROL_FOCUS = 'focus';
 /** The family of a CONTROL's press (C# `StyleSink.ControlPressed`). */
 export const CONTROL_PRESSED = 'pressed';
 
+/** The three families of a box whose control is a `Control` (C# `StyleSink.NodeHover` and its two, #2602). */
+export const NODE_HOVER = 'node-hover';
+export const NODE_FOCUS = 'node-focus';
+export const NODE_PRESSED = 'node-pressed';
+
+/** The class of an enabled `Control`'s host (C# `StyleSink.ControlMarker`). */
+export const CONTROL_MARKER = 'eq-control';
+
+/**
+ * The class of a disabled `Control`'s host, which no family selects: it only stops the control around it, whose focus
+ * and press are not the ones in it (C# `StyleSink.DisabledControlMarker`).
+ */
+export const DISABLED_CONTROL_MARKER = 'eq-control-disabled';
+
+/** A `Control`'s host, enabled or not: where the control around it stops (C# `AnyControl`). */
+const ANY_CONTROL = `:is(.${CONTROL_MARKER}, .${DISABLED_CONTROL_MARKER})`;
+
+const FOCUSED_NODE = `.${CONTROL_MARKER}:has(:focus-visible):not(:has(${ANY_CONTROL} :focus-visible))`;
+const PRESSED_NODE = `.${CONTROL_MARKER}:active:not(:has(${ANY_CONTROL}:active))`;
+
 /**
  * The family of a HEADER's scroll: a box's `scrolled` diff applies while the nearest pinned header
  * around it carries SCROLLED_MARKER (C# `StyleSink.HeaderScrolled`, #1769). Not `scrolled`, the
@@ -765,6 +793,22 @@ export function stateSelector(family: string, className: string): string {
     return (
       `.eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .${className}` +
       `:not(:where(.eq-pressable:not(:active) .${className}))`
+    );
+  // The same three of a control of several nodes (C# twin, #2602).
+  if (family === NODE_HOVER)
+    return (
+      `:where(.${CONTROL_MARKER}:hover) .${className}.${className}` +
+      `:not(:where(.${CONTROL_MARKER}:not(:hover) .${className}))`
+    );
+  if (family === NODE_FOCUS)
+    return (
+      `:where(${FOCUSED_NODE}) .${className}.${className}.${className}` +
+      `:not(:where(${FOCUSED_NODE} .${CONTROL_MARKER} .${className}))`
+    );
+  if (family === NODE_PRESSED)
+    return (
+      `:where(${PRESSED_NODE}) .${className}.${className}.${className}.${className}` +
+      `:not(:where(${PRESSED_NODE} .${CONTROL_MARKER} .${className}))`
     );
   if (family === HEADER_SCROLLED)
     return (
@@ -857,7 +901,7 @@ export function atomizeEntries(entries: Record<string, string | undefined>): Ato
   for (const name of Object.keys(entries)) {
     const value = entries[name];
     if (value === undefined) continue;
-    if (name.startsWith('--') && !THEME_SCOPE_VARIABLES.includes(name)) {
+    if (name.startsWith('--') && !SUBTREE_VARIABLES.includes(name)) {
       custom.push(`${name}: ${value}`);
       continue;
     }

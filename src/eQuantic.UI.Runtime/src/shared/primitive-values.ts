@@ -12,10 +12,16 @@
  * interfaces, which are resolved by name and never imported.
  */
 
-import { exception } from '../utils/exceptions';
-import { int64Text, throwIfNegative, throwIfNegativeOrZero } from '../utils/guards';
+import { toBase64String } from '../utils/convert-encoding';
+import {
+  int64Text,
+  throwIfNegative,
+  throwIfNegativeOrZero,
+  throwIfNull,
+  throwIfNullOrEmpty,
+  throwIfNullOrWhiteSpace,
+} from '../utils/guards';
 import { hashesByValue } from '../utils/hash';
-import { isWhiteSpace } from '../utils/white-space';
 import { endsWith } from '../utils/string-search';
 import type { HydrationSpec } from '../utils/hydrate';
 import type { CurveValue } from './nodes';
@@ -34,6 +40,11 @@ export class ImageData {
   /** How big the file is. Useful before deciding to upload it. */
   get byteCount(): number {
     return this.bytes.length;
+  }
+
+  /** The bytes as an `Image` source (C# `ImageData.ToDataUri`). */
+  toDataUri(): string {
+    return `data:${this.mimeType};base64,${toBase64String(this.bytes)}`;
   }
 }
 
@@ -155,13 +166,7 @@ export class ServerTopic {
     readonly spec: HydrationSpec | null = null,
   ) {
     // `ArgumentException.ThrowIfNullOrEmpty(name)`, as the C# constructor refuses it.
-    if (name == null)
-      throw exception('System.ArgumentNullException', "Value cannot be null. (Parameter 'name')");
-    if (name.length === 0)
-      throw exception(
-        'System.ArgumentException',
-        "The value cannot be an empty string. (Parameter 'name')",
-      );
+    throwIfNullOrEmpty(name, 'name');
   }
 
   toString(): string {
@@ -200,12 +205,6 @@ export class ServerTopicRefusal {
   }
 }
 
-/** `ArgumentNullException.ThrowIfNull`, as a C# constructor refuses a null. */
-function refuseNull(value: unknown, parameter: string): void {
-  if (value == null)
-    throw exception('System.ArgumentNullException', `Value cannot be null. (Parameter '${parameter}')`);
-}
-
 /**
  * The C# `UploadPolicy` — a kind of file the app takes from a person: its name, the formats it
  * accepts (empty for any file) and the largest file it takes, a `long` and so a BigInt here. The page
@@ -220,13 +219,8 @@ export class UploadPolicy {
     readonly requireSignedIn = false,
   ) {
     // As the C# constructor refuses them, in its order.
-    refuseNull(name, 'name');
-    if ([...name].every(isWhiteSpace))
-      throw exception(
-        'System.ArgumentException',
-        "The value cannot be an empty string or composed entirely of whitespace. (Parameter 'name')",
-      );
-    refuseNull(filters, 'filters');
+    throwIfNullOrWhiteSpace(name, 'name');
+    throwIfNull(filters, 'filters');
     throwIfNegativeOrZero(maxSize, 'maxSize', int64Text);
   }
 
@@ -236,7 +230,7 @@ export class UploadPolicy {
    * C# `Accepts`, which the server asks too.
    */
   accepts(fileName: string): boolean {
-    refuseNull(fileName, 'fileName');
+    throwIfNull(fileName, 'fileName');
     if (this.filters.length === 0) return true;
     for (const filter of this.filters)
       for (const extension of filter.extensions) {
@@ -280,16 +274,11 @@ export class UploadedFile {
     readonly policy: string,
   ) {
     // As the C# constructor refuses them, in its order.
-    refuseNull(id, 'id');
-    if ([...id].every(isWhiteSpace))
-      throw exception(
-        'System.ArgumentException',
-        "The value cannot be an empty string or composed entirely of whitespace. (Parameter 'id')",
-      );
-    refuseNull(name, 'name');
-    refuseNull(mimeType, 'mimeType');
+    throwIfNullOrWhiteSpace(id, 'id');
+    throwIfNull(name, 'name');
+    throwIfNull(mimeType, 'mimeType');
     throwIfNegative(size, 'size', int64Text);
-    refuseNull(policy, 'policy');
+    throwIfNull(policy, 'policy');
   }
 }
 
