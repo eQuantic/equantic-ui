@@ -69,10 +69,8 @@ public class AnAnchoredPanelOpensWhereItHasRoomTests
         for (var i = 0; i < count; i++)
         {
             var row = i;
-            rows.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }), () => pressed.Add(row))
-            {
-                Role = PressableRole.MenuItem, CanRequestFocus = false, Label = $"Row {row}",
-            });
+            rows.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }), () => pressed.Add(row),
+                label: $"Row {row}", role: PressableRole.MenuItem, canRequestFocus: false));
         }
         return rows;
     }
