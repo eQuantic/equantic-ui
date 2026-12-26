@@ -235,7 +235,7 @@ public class RecordTypeEmitter
             .ToArray();
 
         var imports = new StringBuilder();
-        foreach (var import in (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => _converter.ProjectCompilation)).Of(used,
+        foreach (var import in (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => _converter.ProjectCompilation, () => _converter.Capabilities)).Of(used,
                      name => _converter.Report(type, ConversionSeverity.Error, "EQ0003", RuntimeSetRefusal(name))))
             imports.Append($"import {{ {string.Join(", ", import.Names)} }} from \"{import.From}\";\n");
         // A base record is emitted as its own module — import it so `extends` resolves.

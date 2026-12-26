@@ -1,0 +1,7 @@
+#nullable enable
+eQuantic.UI.Code.CodeSignatureParameter.Start.get -> int?
+eQuantic.UI.Code.CodeSignatureParameter.Start.init -> void
+*REMOVED*eQuantic.UI.Code.ICodeSignatureProvider.RetriggerCharacters.get -> System.Collections.Generic.IReadOnlyList<char>!
+*REMOVED*eQuantic.UI.Code.ICodeSignatureProvider.TriggerCharacters.get -> System.Collections.Generic.IReadOnlyList<char>!
+eQuantic.UI.Code.ICodeSignatureProvider.SignatureRetriggerCharacters.get -> System.Collections.Generic.IReadOnlyList<char>!
+eQuantic.UI.Code.ICodeSignatureProvider.SignatureTriggerCharacters.get -> System.Collections.Generic.IReadOnlyList<char>!

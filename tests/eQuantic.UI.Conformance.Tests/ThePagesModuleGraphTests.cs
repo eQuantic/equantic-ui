@@ -63,6 +63,21 @@ public class ThePagesModuleGraphTests
         }
         """;
 
+    /// <summary>A page that asks the browser for its camera (#2340).</summary>
+    private const string Scan =
+        """
+        using eQuantic.UI.Primitives;
+
+        namespace App.Pages;
+
+        [Page("/scan")]
+        public sealed class Scan(ICamera camera) : StatelessComponent
+        {
+            public override VisualNode Build(ComponentContext context) =>
+                new Text(camera.IsAvailable ? "ready" : "no camera", TypeRole.BodyM);
+        }
+        """;
+
     private const string Layout =
         """
         using eQuantic.UI.Primitives;
@@ -92,6 +107,7 @@ public class ThePagesModuleGraphTests
             ("Parts/SharedMark.cs", Mark),
             ("Pages/Home.cs", Home),
             ("Pages/Editor.cs", Editor),
+            ("Pages/Scan.cs", Scan),
             ("Shell/ConsoleLayout.cs", Layout),
         ]);
 
@@ -103,7 +119,7 @@ public class ThePagesModuleGraphTests
         graph.RootElement.GetProperty("set").GetString().Should().Be(manifest.RootElement.GetProperty("set").GetString(),
             "a server holding another set takes none of the graph's files of the set for its own");
         var modules = graph.RootElement.GetProperty("modules");
-        modules.EnumerateObject().Select(module => module.Name).Should().BeEquivalentTo(["ConsoleLayout", "Editor", "Home"],
+        modules.EnumerateObject().Select(module => module.Name).Should().BeEquivalentTo(["ConsoleLayout", "Editor", "Home", "Scan"],
             "every page and the layout, the modules the boot imports by name, and nothing else");
 
         var editor = Files(modules.GetProperty("Editor"), "app");
@@ -119,6 +135,11 @@ public class ThePagesModuleGraphTests
         runtime.Should().Contain(file => file.StartsWith("chunks/", StringComparison.Ordinal), "the entry imports chunks of the set");
         Files(modules.GetProperty("Home"), "runtime").Should().NotContain("CodeEditor.js",
             "a page that builds no code editor does not reach its module");
+
+        Files(modules.GetProperty("Scan"), "runtime").Should().Equal(SetClosure(set, "WebCamera.js"),
+            "the camera's module and what it reaches, which the page asked for (#2340)");
+        Files(modules.GetProperty("Home"), "runtime").Should().NotContain(file => file.StartsWith("Web", StringComparison.Ordinal),
+            "a page that asks the browser for nothing downloads nothing it can do");
     }
 
     private static List<string> Files(JsonElement module, string half) =>

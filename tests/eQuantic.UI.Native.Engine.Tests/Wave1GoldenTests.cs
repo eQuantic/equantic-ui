@@ -17,7 +17,7 @@ public class Wave1GoldenTests
         var chips = new Row(gap: Space.S2);
         chips.Add(new Chip("All", ChipKind.Filter, selected: true, onPressed: () => { }));
         chips.Add(new Chip("Income", ChipKind.Filter, onPressed: () => { }));
-        chips.Add(new Chip("Beta", ChipKind.Tag) { Variant = Variant.Info });
+        chips.Add(new Chip("Beta", ChipKind.Tag, variant: Variant.Info));
 
         var badges = new Row(gap: Space.S3) { Cross = CrossAlign.Center };
         badges.Add(new Avatar("AB", SizeVariant.Large, name: "Ana Beatriz"));

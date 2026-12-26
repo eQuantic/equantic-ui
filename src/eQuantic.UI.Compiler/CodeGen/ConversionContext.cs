@@ -97,6 +97,10 @@ public class ConversionContext
     /// </summary>
     internal Services.ServiceRegistrations AppServices { get; set; } = Services.ServiceRegistrations.None;
 
+    /// <summary>What a browser can do: each interface of the SDK it answers, by its simple name, and the class of the runtime
+    /// that answers it (<see cref="BrowserServices"/>, #2340).</summary>
+    internal IReadOnlyDictionary<string, string> Capabilities { get; set; } = new Dictionary<string, string>();
+
     /// <summary>The catalogue id a read of <paramref name="resourceClass"/> is written with, which
     /// the catalogs are keyed by.</summary>
     internal string CatalogIdOf(INamedTypeSymbol resourceClass) =>

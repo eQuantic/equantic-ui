@@ -25,7 +25,8 @@ export class BottomSheet extends StatelessComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let slot = ModalTheme.merge(theme.modal, this.style);
-        let scrim = new Pressable(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: theme.scrim })), this.dismissible ? this.onDismiss : null, { disabled: !this.dismissible, label: SdkStrings.dismiss });
+        let $n0: any; let $n1: any; let $n2: any; let $n3: any; 
+        let scrim = new Pressable(($n0 = new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill, background: theme.scrim })), $n1 = this.dismissible ? this.onDismiss : null, $n2 = !this.dismissible, $n3 = SdkStrings.dismiss, $n0), $n1, $n3, null, $n2);
         let body = new Column(slot?.bottomSheetGap ?? 12, 'start', 'stretch', false, null, null, { width: SizeValue.fill, cross: 'stretch' });
         let handleRow = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, main: 'center' });
         handleRow.add(new Box(new BoxStyle({ width: slot?.handleWidth ?? 32, height: slot?.handleHeight ?? 4, background: slot?.handleColor ?? theme.borderStrong, cornerRadius: new CornerRadii(999) })));

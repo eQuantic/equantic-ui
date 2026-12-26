@@ -1,7 +1,10 @@
-import { $eq, $TypeRoleValue, $UploadStateValue, Box, BoxStyle, BuildContext, ColorToken, Column, ContentStyle, CornerRadii, DropTarget, EdgeInsets, Flexible, InputTheme, LiveRegion, PickedFile, Row, SizeValue, StatefulComponent, Text, UiComponent, Upload, UploadedFile, UploadPolicy, VisualNode } from "../runtime-exports";
+import { $eq, $TypeRoleValue, $UploadStateValue, Box, BoxStyle, BuildContext, ColorToken, Column, ContentStyle, CornerRadii, DropTarget, EdgeInsets, Flexible, InputTheme, LiveRegion, PickedFile, Row, SizeValue, StatefulComponent, Text, UiComponent, UploadedFile, UploadPolicy, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { ProgressBar } from "./ProgressBar";
 import { SdkStrings } from "./SdkStrings";
+import { Upload } from "../upload";
+import { WebFilePicker as $WebFilePicker } from "../devices/file-picker";
+import { WebUploads as $WebUploads } from "../devices/uploads";
 
 export class FileUpload extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.FileUpload';
@@ -35,14 +38,14 @@ export class FileUpload extends StatefulComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let config = this._config;
-        let picker = context.getService('IFilePicker');
-        let uploads = context.getService('IUploads');
+        let picker = context.getService($eq.services.provide('IFilePicker', () => new $WebFilePicker(), 'singleton'));
+        let uploads = context.getService($eq.services.provide('IUploads', () => new $WebUploads(), 'singleton'));
         let slot = InputTheme.merge(theme.input, config.style);
         let enabled = this._live && (picker != null && picker.isAvailable === true) && (uploads != null && uploads.isAvailable === true);
         let invitation = new Column(8, 'start', 'center');
         invitation.add(FileUpload.part(config.title ?? new Text(config.multiple ? SdkStrings.uploadDropHere : SdkStrings.uploadDropOneHere), 'label', theme.textPrimary));
         invitation.add(FileUpload.part(config.hint ?? new Text(FileUpload.accepted(config.policy)), 'caption', theme.textSecondary));
-        invitation.add(new Button(VisualNode.fromString(config.multiple ? SdkStrings.uploadChooseFiles : SdkStrings.uploadChooseFile), 'secondary', 'small', () => this.choose(picker, uploads), null, null, { disabled: !enabled }));
+        invitation.add(new Button(VisualNode.fromString(config.multiple ? SdkStrings.uploadChooseFiles : SdkStrings.uploadChooseFile), 'secondary', 'small', () => this.choose(picker, uploads), null, null, !enabled));
         let area = new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.all(24), background: this._over && enabled ? theme.colors('primary').subtle : slot?.fill ?? theme.surfaceSubtle, borderWidth: this._over && enabled ? 2 : slot?.borderWidth ?? 1, borderColor: this._over && enabled ? theme.colors('primary').base : slot?.borderColor ?? theme.borderStrong, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('large')), opacity: enabled ? null : Math.fround(0.6) }), invitation);
         let column = new Column(12, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         column.add(new DropTarget(area, (files) => this.send(uploads, files), { onDragOverChanged: (over: boolean) => this.setState(() => this._over = over), enabled: enabled }));

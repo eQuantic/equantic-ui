@@ -3,7 +3,7 @@ using eQuantic.UI.Native.Hosting;
 using eQuantic.UI.Primitives;
 
 /// <summary>
-/// C# PAD: two files of one project, side by side, each in a code editor that completes from both.
+/// C# PAD: two files of one project, side by side, each in a code editor that knows both.
 /// </summary>
 public partial class Program
 {

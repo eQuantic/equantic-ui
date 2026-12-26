@@ -150,3 +150,34 @@ removed. A copy SHALL have no address of its own.
 
 - **WHEN** a browser asks for `/_equantic/runtime/<set hash>/runtime.js.br`
 - **THEN** the answer is 404
+
+### Requirement: The core holds no surface only some pages draw
+
+The core SHALL hold no module that finishes, against the written document, the drawing of a node kind whose lowering is
+deferred: a table's viewport, a canvas that fills its room, a layout builder's room, a custom layout, a web frame's channel or
+a camera preview's stream. Which modules those are SHALL be read from what each module does, never from a list of names.
+
+#### Scenario: A page with no table
+
+- **WHEN** the runtime's set is built and its metafile is read
+- **THEN** the closure of `runtime.js` holds no module that registers a surface, `shared/table-viewports.ts` among them
+
+#### Scenario: A page with a table
+
+- **WHEN** a page whose code builds a `TableView` is loaded first in a browser
+- **THEN** the table's module brings the viewport, which is measured, scrolled and drawn as it was when the core held it
+
+### Requirement: The core holds no capability
+
+The core SHALL hold no module that answers a capability, nor one that only those share. Each capability a browser has SHALL be
+an entry of the runtime's set, and the manifest SHALL name the class that answers each interface.
+
+#### Scenario: A page that asks for nothing
+
+- **WHEN** the runtime's set is built and its metafile is read
+- **THEN** the closure of `runtime.js` holds no module of `shared/devices/`, and a page that asks for no capability reaches none
+
+#### Scenario: A page that asks for the camera
+
+- **WHEN** an app with a page that takes `ICamera` is built
+- **THEN** the page's module graph holds the camera's entry and what it reaches, and no other capability's
