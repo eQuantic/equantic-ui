@@ -38,7 +38,7 @@ test('a picture holds its box before its file arrives, and keeps it', async ({ p
   await page.waitForFunction(() => [...document.images].every((image) => image.complete && image.naturalWidth > 0));
   const after = await boxes(page);
 
-  expect(after.length, 'the screen draws its pictures').toBeGreaterThanOrEqual(7);
+  expect(after, 'the screen draws its pictures, and one artwork of the pair').toHaveLength(7);
   expect(after).toHaveLength(before.length);
   for (const [index, box] of after.entries()) {
     for (const side of ['x', 'y', 'width', 'height'] as const) {
@@ -64,4 +64,34 @@ test('a picture holds its box before its file arrives, and keeps it', async ({ p
   const stretched = of('The workshop, beside a taller column');
   expect(stretched.width / stretched.height, 'a row that stretches leaves a picture its aspect').toBeCloseTo(960 / 717, 2);
   expect(stretched.width, 'and it takes the room the row has').toBeLessThan(960);
+});
+
+const paired = "Sample brand, in the mode's own ink";
+
+test('a pair of artworks shows one, the mode\'s own', async ({ page }) => {
+  const drawn = () =>
+    page.evaluate((label) =>
+      [...document.querySelectorAll<HTMLImageElement>('img')]
+        .filter((image) => image.alt === label && image.getBoundingClientRect().width > 0)
+        .map((image) => new URL(image.src).pathname),
+    paired);
+  const force = (mode: string | null) =>
+    page.evaluate((value) => {
+      if (value) document.documentElement.setAttribute('data-theme', value);
+      else document.documentElement.removeAttribute('data-theme');
+    }, mode);
+
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/pictures');
+  await page.waitForFunction(() => '__EQ_HYDRATION__' in window);
+  await force(null);
+  expect(await drawn(), 'a light system').toEqual(['/brand/logo.svg']);
+  await force('dark');
+  expect(await drawn(), 'dark forced on a light system').toEqual(['/brand/logo-dark.svg']);
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await force(null);
+  expect(await drawn(), 'a dark system').toEqual(['/brand/logo-dark.svg']);
+  await force('light');
+  expect(await drawn(), 'light forced on a dark system').toEqual(['/brand/logo.svg']);
 });

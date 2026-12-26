@@ -122,6 +122,11 @@ and the corner radius, and both artworks of a dark pair SHALL carry the same one
 - **WHEN** `Image(source, SizeValue.WindowMinus(300))` stands beside a 200 wide sibling in a row of 600, in a window 1000 wide
 - **THEN** it is 700 wide before its file arrives and after, on the web as on Photon
 
+#### Scenario: A pair of artworks
+
+- **WHEN** an image with a `darkSource` is served under either mode, decided by the system or forced on the page
+- **THEN** exactly one of the two artworks is shown, the mode's own
+
 #### Scenario: A filling photograph
 
 - **WHEN** `Image(source, SizeValue.Fill, aspectRatio: 4f / 5)` is lowered
