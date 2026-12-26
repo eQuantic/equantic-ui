@@ -1,13 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// What a section's theme changes, read by a browser: the spacing scale (#2448) and the colours (#2310, #2311). Both cases
-// run against the hydration site, which holds the pages they read, not the dashboard:
-// `E2E_SECTIONS_PORT=5231 npx playwright test -c playwright.sections.config.ts`.
-const port = process.env.E2E_SECTIONS_PORT ?? '5231';
+// The cases that run against the hydration site, which holds the pages they read, not the dashboard: the spacing scale's
+// (#2448), a section's colours (#2310, #2311) and what a page keeps beside its server's data (#2922).
+// `E2E_SPACE_PORT=5231 npx playwright test -c playwright.space.config.ts`.
+const port = process.env.E2E_SPACE_PORT ?? '5231';
 
 export default defineConfig({
   testDir: './tests',
-  testMatch: /(space|colour)-scope\.spec\.ts/,
+  testMatch: /(space-scope|colour-scope|held-objects)\.spec\.ts/,
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],

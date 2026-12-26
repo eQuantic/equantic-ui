@@ -2,6 +2,9 @@ namespace eQuantic.UI.Images.Tests;
 
 public class ImageOptimizationOptionsTests
 {
+    private static IEnumerable<string> Failures(ImageOptimizationOptions options) =>
+        new ImageOptimizationOptionsValidator().Validate(null, options).Failures ?? [];
+
     [Fact]
     public void DefaultQuality_Is75()
     {
@@ -85,14 +88,11 @@ public class ImageOptimizationOptionsTests
         allowed.Should().OnlyHaveUniqueItems();
     }
 
+    /// <summary>None is stated, and the app's name completes the folder where the options are read
+    /// (<see cref="ImageExtensionsTests"/>): the old default, <c>obj/</c>, is a build folder a deployed app has no reason to have.</summary>
     [Fact]
-    public void DefaultCacheDirectory_IsObjBased()
-    {
-        var options = new ImageOptimizationOptions();
-
-        options.CacheDirectory.Should().Contain("obj");
-        options.CacheDirectory.Should().Contain("image-cache");
-    }
+    public void NoCacheDirectoryIsStatedUntilTheAppNamesOne() =>
+        new ImageOptimizationOptions().CacheDirectory.Should().BeNull();
 
     [Fact]
     public void AllProperties_AreSettable()
@@ -125,7 +125,7 @@ public class ImageOptimizationOptionsTests
     {
         var options = new ImageOptimizationOptions { Formats = [format] };
 
-        options.Invoking(o => o.Validate()).Should().NotThrow();
+        Failures(options).Should().BeEmpty();
     }
 
     [Fact]
@@ -135,8 +135,7 @@ public class ImageOptimizationOptionsTests
         // JPEG, past the WebP listed after it.
         var options = new ImageOptimizationOptions { Formats = ["image/avif", "image/webp"] };
 
-        options.Invoking(o => o.Validate()).Should().Throw<ArgumentException>()
-            .WithMessage("Invalid format 'image/avif'*");
+        Failures(options).Should().ContainSingle().Which.Should().StartWith("Eq:Images:Formats is 'image/avif'");
     }
 
     [Fact]
@@ -144,7 +143,7 @@ public class ImageOptimizationOptionsTests
     {
         var options = new ImageOptimizationOptions { Qualities = [50, 90], DefaultQuality = 75 };
 
-        options.Invoking(o => o.Validate()).Should().Throw<ArgumentException>().WithMessage("*DefaultQuality 75*");
+        Failures(options).Should().ContainSingle().Which.Should().StartWith("Eq:Images:DefaultQuality is 75");
     }
 
     [Theory]
@@ -154,7 +153,7 @@ public class ImageOptimizationOptionsTests
     {
         var options = new ImageOptimizationOptions { Qualities = [quality, 75] };
 
-        options.Invoking(o => o.Validate()).Should().Throw<ArgumentException>().WithMessage("*between 1 and 100*");
+        Failures(options).Should().ContainSingle().Which.Should().Match("Eq:Images:Qualities*between 1 and 100*");
     }
 
     [Fact]
@@ -162,7 +161,7 @@ public class ImageOptimizationOptionsTests
     {
         var options = new ImageOptimizationOptions { MaxCacheSize = 0 };
 
-        options.Invoking(o => o.Validate()).Should().Throw<ArgumentException>().WithMessage("*MaxCacheSize*");
+        Failures(options).Should().ContainSingle().Which.Should().StartWith("Eq:Images:MaxCacheSize");
     }
 
     [Theory]

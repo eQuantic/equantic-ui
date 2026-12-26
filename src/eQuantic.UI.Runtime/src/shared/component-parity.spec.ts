@@ -743,6 +743,45 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         label: 'Open',
       }),
     ),
+    'pressable-around-a-button-in-view': still(
+      new Pressable(new InView(new Button(VisualNode.fromString('Save')), () => {}), () => {}),
+    ),
+    'pressable-around-a-pressable-around-a-button': still(
+      new Pressable(new Pressable(new Button(VisualNode.fromString('Save')), () => {}), () => {}),
+    ),
+    'pressable-around-a-button-and-a-text': still(
+      new Pressable(
+        column(8, new Button(VisualNode.fromString('Save')), new Text('now', 'bodyM', photonTheme.textPrimary)),
+        () => {},
+      ),
+    ),
+    'pressable-around-a-full-width-button': still(
+      new Pressable(
+        new InView(new Button(VisualNode.fromString('Save'), 'primary', 'medium', null, null, null, { expand: true }), () => {}),
+        () => {},
+      ),
+    ),
+    'pressable-around-a-button-that-fills-in-one-arm': still(
+      new Pressable(
+        new AdaptiveNode(
+          new Button(VisualNode.fromString('Save'), 'primary', 'medium', null, null, null, { expand: true }),
+          new Button(VisualNode.fromString('Save')),
+        ),
+        () => {},
+      ),
+    ),
+    'pressable-around-a-button-in-every-arm': still(
+      new Pressable(
+        new AdaptiveNode(new Button(VisualNode.fromString('Save')), new Button(VisualNode.fromString('Save now'))),
+        () => {},
+      ),
+    ),
+    'pressable-disabled-around-a-button': still(
+      new Pressable(new Button(VisualNode.fromString('Save')), () => {}, { disabled: true }),
+    ),
+    'pressable-around-a-box-around-a-button': still(
+      new Pressable(new Box(new BoxStyle({ padding: EdgeInsets.all(8) }), new Button(VisualNode.fromString('Save'))), () => {}),
+    ),
     'pressable-around-a-yielded-checkbox': still(
       new Pressable(
         new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, { role: 'checkbox' }),

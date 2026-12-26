@@ -8,7 +8,7 @@
     "test:headed": "playwright test --headed",
     "test:debug": "playwright test --debug",
     "test:ui": "playwright test --ui",
-    "test:sections": "playwright test -c playwright.sections.config.ts",
+    "test:space": "playwright test -c playwright.space.config.ts",
     "report": "playwright show-report"
   },
   "keywords": [],

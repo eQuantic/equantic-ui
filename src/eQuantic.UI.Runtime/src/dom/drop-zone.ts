@@ -33,13 +33,13 @@ import { Point, Rect, Size, ZoneAnnouncements, ZoneDrop } from '../shared/value-
 import {
   carryByPointer,
   CarryController,
-  FIELD,
   followItem,
   Instructions,
   keepDimmed,
   KeyboardCarry,
   voiceOf,
 } from './carry';
+import { FIELD } from './field';
 import { readsRightToLeft } from './reading-direction';
 import { lookOf } from './sortable';
 

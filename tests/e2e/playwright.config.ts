@@ -7,9 +7,9 @@ const port = process.env.E2E_PORT ?? '5200';
 
 const config = defineConfig({
   testDir: './tests',
-  // A section's spacing and colours are read on pages of the hydration site, not the dashboard: playwright.sections.config.ts
-  // runs them (#2448, #2310).
-  testIgnore: /(space|colour)-scope\.spec\.ts/,
+  // These read pages of the hydration site, not the dashboard: playwright.space.config.ts runs them (#2448, #2310,
+  // #2922).
+  testIgnore: /(space-scope|colour-scope|held-objects)\.spec\.ts/,
   fullyParallel: false, // Run tests sequentially for better control
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
