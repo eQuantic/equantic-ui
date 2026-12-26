@@ -7,6 +7,7 @@ import { CodeFold } from "./CodeFold";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeRows } from "./CodeRows";
+import { CodeShift } from "./CodeShift";
 import { IndentationFoldProvider } from "./IndentationFoldProvider";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
@@ -256,15 +257,18 @@ export class CodeFolding {
         }
         let regions: CodeFold[] = [];
         let folded: boolean[] = [];
+        let shifts: CodeShift[] = [];
+        for (const edit of $eq.collections.sequenceWalk(change.edits)) $eq.collections.listAdd(shifts, new CodeShift(edit));
         for (let i = 0; i < this._regions.length; i = i + 1 | 0) {
             let region = this._regions[i];
             let isFolded = this._folded[i];
             let kept = true;
-            for (const edit of $eq.collections.sequenceWalk(change.edits)) {
+            for (let at = 0; at < shifts.length; at = at + 1 | 0) {
+                let edit = $eq.collections.item(change.edits, at);
                 let from = edit.range.start.line;
                 let to = edit.range.end.line;
                 if (isFolded && from <= region.endLine && to > region.startLine) isFolded = false;
-                let carried = edit.carry(new CodeRange(new CodePosition(region.startLine, 0), new CodePosition(region.endLine, CodeFolding.lineEnd)));
+                let carried = shifts[at].carry(new CodeRange(new CodePosition(region.startLine, 0), new CodePosition(region.endLine, CodeFolding.lineEnd)));
                 let header = new CodePosition(region.startLine, 0);
                 if (from < region.startLine && to >= region.startLine && (CodePosition.opGreaterThan(edit.range.end, header) || carried.start.column !== 0) || $eq.equals(edit.range.start, header) && to > region.startLine) {
                     kept = false;
