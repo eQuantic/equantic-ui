@@ -112,10 +112,15 @@ source's width and that width over the aspect where the source states a size, so
 the file where its parent states no height. The
 ratio SHALL be written as a bare number and never with `auto`, and no `width` or `height` attribute SHALL
 be written. An axis that fills SHALL write `min-width: 0` or `min-height: 0`. An image on a line SHALL write
-`flex-shrink: 0` when its size ALONG the line is a number, given or computed, or is derived by the ratio
-(`fit-content`), and SHALL NOT write it for a number across the line; where no line is known it SHALL write it
+`flex-shrink: 0` when its size ALONG the line is stated (a number, given or computed, or the window less an inset)
+or is derived by the ratio (`fit-content`), and SHALL NOT write it for a size across the line; where no line is known it SHALL write it
 when either size is a number, as a box does. The frame of a zoomed picture SHALL carry the box's declarations
 and the corner radius, and both artworks of a dark pair SHALL carry the same ones.
+
+#### Scenario: A width taken from the window, on a line
+
+- **WHEN** `Image(source, SizeValue.WindowMinus(300))` stands beside a 200 wide sibling in a row of 600, in a window 1000 wide
+- **THEN** it is 700 wide before its file arrives and after, on the web as on Photon
 
 #### Scenario: A filling photograph
 
@@ -198,7 +203,7 @@ axis its parent bounds, the window less an inset) and SHALL derive the rest by t
 reading or decoding the file. An image SHALL declare a fill on an axis that fills and a fixed size on every
 other, so a line never stretches an axis its aspect decides. On a line that overflows it SHALL give room back
 only where it fills the line's axis, whatever its other size says, along a row and down a column alike. Its minimum width SHALL be its width when that
-is a number, 0 when it fills, and its derived width otherwise. Its paint SHALL fit the decoded picture into
+is a number or the window less an inset, 0 when it fills, and its derived width otherwise. Its paint SHALL fit the decoded picture into
 the measured box as before.
 
 #### Scenario: A fill beside a fixed sibling

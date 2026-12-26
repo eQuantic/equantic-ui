@@ -274,6 +274,16 @@ public class ImageRealizerTests
         ItemOf(Stack(tall())).Should().NotContainKey("flex-shrink").And.Contain("min-height", "0");
     }
 
+    /// <summary>A size taken from the window is one the line may not squeeze either: a browser shrank the picture before
+    /// its file arrived and not after, and Photon never did.</summary>
+    [Fact]
+    public void AWindowSize_IsRigidOnItsLine()
+    {
+        ItemOf(Line(new Primitives.Image(Photograph, SizeValue.WindowMinus(300)))).Should().Contain("flex-shrink", "0");
+        ItemOf(Stack(new Primitives.Image(Photograph, height: SizeValue.WindowMinus(100)))).Should().Contain("flex-shrink", "0");
+        ItemOf(Stack(new Primitives.Image(Photograph, 200, SizeValue.WindowMinus(100)))).Should().Contain("flex-shrink", "0");
+    }
+
     /// <summary>A size derived from the other is a number too.</summary>
     [Fact]
     public void ADerivedNumber_IsRigidOnItsLineAsAGivenOne()

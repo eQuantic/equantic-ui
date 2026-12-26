@@ -585,17 +585,22 @@ internal sealed partial class WebLoweringVisitor
             // A filling one may shrink, as every filling box may.
             MinWidth = width.Kind == SizeKind.Fill ? "0" : null,
             MinHeight = height.Kind == SizeKind.Fill ? "0" : null,
-            // A size along the line that is a number, or that the ratio derives, is not squeezed, as Photon holds it;
-            // one across it says nothing of what the line may take, so a filling image beside a stated height gives
-            // room back (#682; a box's `Rigid` reads either side, which is #3006). With no line known it is as a box.
+            // A size along the line that is stated (a number, or the window less an inset) or that the ratio derives is
+            // not squeezed, as Photon holds it: a browser squeezed one before its file arrived and not after. One across
+            // the line says nothing of what the line may take, so a filling image beside a stated height gives room back
+            // (#682; a box's `Rigid` reads either side, which is #3006). With no line known it is as a box.
             FlexShrink = horizontalAxis switch
             {
-                true => width.Kind == SizeKind.Fixed || fitWidth ? "0" : null,
-                false => height.Kind == SizeKind.Fixed || fitHeight ? "0" : null,
+                true => Stated(width) || fitWidth ? "0" : null,
+                false => Stated(height) || fitHeight ? "0" : null,
                 null => Rigid(width, height),
             },
         }, inPixels);
     }
+
+    /// <summary>Whether a side says its own extent: every one but a fill, which takes what its parent offers, and one
+    /// left out, which follows from the other.</summary>
+    private static bool Stated(SizeValue size) => size.Kind is not (SizeKind.Fill or SizeKind.Hug);
 
     /// <summary>The box a zoomed picture is clipped by: the image's own box, its radius, and no overflow.</summary>
     private static HtmlElement Framed(HtmlStyle box, string? radius, HtmlElement picture)

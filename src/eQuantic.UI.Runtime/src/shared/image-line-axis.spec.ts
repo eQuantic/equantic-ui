@@ -52,6 +52,16 @@ describe('an image on a line (C# ImageRealizerTests cross-pin)', () => {
     expect(inRow(wide(1.5))).not.toContain(rigidClass());
   });
 
+  it('is rigid on its line at a size taken from the window too', () => {
+    const windowWide = () => new Image(photograph(), SizeValue.windowMinus(300));
+    const windowTall = () => new Image(photograph(), undefined, SizeValue.windowMinus(100));
+    const windowTallBeside = () => new Image(photograph(), SizeValue.fixed(200), SizeValue.windowMinus(100));
+
+    expect(inRow(windowWide())).toContain(rigidClass());
+    expect(inColumn(windowTall())).toContain(rigidClass());
+    expect(inColumn(windowTallBeside())).toContain(rigidClass());
+  });
+
   it('is rigid as it was with no line known', () => {
     expect(classesOf(lowerVisualNode(wide(), context))).toContain(rigidClass());
   });

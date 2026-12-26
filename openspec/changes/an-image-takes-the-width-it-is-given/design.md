@@ -371,8 +371,9 @@ One function decides the box's declarations, shared by the `<img>` and by the fr
 | both left out | both in px, from the source's size |
 
 Beside them, on every image: `display: block`; `min-width: 0` or `min-height: 0` on an axis that fills, as
-a filling box writes it; and `flex-shrink: 0` for the LINE's axis alone: in a row when the width is a number
-(given or computed) or is derived by the ratio (`fit-content`), in a column when the height is. A number
+a filling box writes it; and `flex-shrink: 0` for the LINE's axis alone: in a row when the width is stated (a
+number, given or computed, or the window less an inset) or is derived by the ratio (`fit-content`), in a column when
+the height is. A number
 across the line says nothing of what the line may take, so `Image(source, SizeValue.Fill, 200)` beside a
 fixed 200 in a row of 600 is 400 wide, and `Image(source, 200, SizeValue.Fill)` gives room back down a
 column. With no line known it is as a box writes it, either number (`Rigid`). A box of the same sizes reads
@@ -397,6 +398,9 @@ never `auto`. No `width` or `height` attribute is written. Each line is a measur
   with none it is 0 and then 450. `contain: size` holds it at 0 by 0 extent, and a bounded parent still
   fills (600 by 400, the picture drawn).
 - A 200 by 100 `<img>` in an overflowing row is 100 wide, then 133 when its file arrives: `flex-shrink: 0`.
+- A width of the window less 300 in a 1000 window, beside 200 in a row of 600, ratio 4/3: 400 by 300 before the file
+  and 700 by 525 after in Chromium 145 (600 by 450 before in Firefox 146); a height of the window less 100 down a
+  column does the same. With `flex-shrink: 0` it is 700 by 525 throughout, which is Photon's.
 - A zoomed filling picture's frame is no replaced element and has no minimum of its own: in a column 400 tall
   beside a 100 sibling it was squeezed to 600 by 300 where Photon keeps 600 by 750, and `flex-shrink: 0` on
   the derived axis holds 600 by 750.

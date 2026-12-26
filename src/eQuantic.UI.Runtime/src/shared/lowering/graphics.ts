@@ -12,6 +12,9 @@ import type { ColorTokenValue, DrawingNode, IconGlyphValue, IconNode, ImageNode,
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { atomicAttrs, px, radiusValue, rigid, sizeValue, type StyleEntries } from './styles';
 
+/** Whether a side says its own extent: every one but a fill and one left out (C# `Stated`). */
+const stated = (size: SizeValueValue): boolean => size.kind !== 'fill' && size.kind !== 'hug';
+
 /**
  * The declarations an image's box is laid out by before its file is read (C# twin: `ImageBox`, #682), and whether both
  * sizes are pixels. A size the box does not give is computed from the other where that one is a number, and otherwise
@@ -55,12 +58,12 @@ function imageBox(node: ImageNode, horizontalAxis: boolean | null): { box: Style
       // A filling one may shrink, as every filling box may.
       'min-width': width.kind === 'fill' ? '0' : undefined,
       'min-height': height.kind === 'fill' ? '0' : undefined,
-      // A size along the line that is a number, or that the ratio derives, is not squeezed; one across it says
-      // nothing of what the line may take (C# twin). With no line known it is as a box.
+      // A size along the line that is stated or that the ratio derives is not squeezed; one across it says nothing
+      // of what the line may take (C# twin). With no line known it is as a box.
       'flex-shrink':
         horizontalAxis === null
           ? rigid(width, height)
-          : (horizontalAxis ? width.kind === 'fixed' || fitWidth : height.kind === 'fixed' || fitHeight)
+          : (horizontalAxis ? stated(width) || fitWidth : stated(height) || fitHeight)
             ? '0'
             : undefined,
     },
