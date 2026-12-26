@@ -16,6 +16,7 @@ import {
 } from '../dom/laid-out';
 import { pictureOf, settle } from '../dom/picture';
 import { inheritedBeside, inheritedBy, wear, type Inherited } from '../dom/section-values';
+import { keepOnTop, LAYER } from '../dom/top-layer';
 import { reportComponentFailure } from './component-boundary';
 import { HeroPlaceholder } from './components/HeroPlaceholder';
 import { HeroShuttle } from './components/HeroShuttle';
@@ -27,6 +28,9 @@ import { type Rect, Size } from './value-types';
 
 /** The attribute the runtime finds a drawn `HeroPicture` by: the id of the picture it draws. */
 export const PICTURE_MARK = 'data-eq-hero-picture';
+
+/** What the page draws over itself from inside a Hero, a panel with its scrim or a dialog: no part of the Hero, as on Photon. */
+const APART = `${LAYER}, .eq-anchor-panel, .eq-anchor-scrim`;
 
 /** What a Hero's element looked like at one moment, for a flight to draw wherever it wants it. */
 export class Picture {
@@ -56,6 +60,7 @@ export class Picture {
     this.moved = transformOf(element) !== null;
     this.holds = this.moved || getComputedStyle(element).position !== 'static';
     this.drawn = pictureOf(element);
+    for (const apart of this.drawn.querySelectorAll(APART)) apart.remove();
     this.inherited = inheritedBy(element);
   }
 
@@ -442,16 +447,15 @@ export class Placeholder {
 let shown: HTMLElement | null = null;
 
 /**
- * The layer flights are drawn in, over everything the page has: the last thing shown in the browser's top layer, where
- * there is one, so a dialog the browser itself raised is under it too. It takes no pointer and no focus, and a screen
- * reader hears none of it.
+ * The layer flights are drawn in, over everything the page has: it stays the last thing shown in the browser's top layer,
+ * where there is one, so a panel or a dialog that opens while something flies is under it too. It takes no pointer and no
+ * focus, and a screen reader hears none of it.
  */
 function layer(): HTMLElement {
   if (shown?.isConnected) return shown;
   const made = document.createElement('div');
   made.setAttribute('aria-hidden', 'true');
   made.setAttribute('inert', '');
-  made.setAttribute('popover', 'manual');
   Object.assign(made.style, {
     position: 'fixed',
     inset: '0',
@@ -466,8 +470,7 @@ function layer(): HTMLElement {
     zIndex: '2147483000',
   });
   document.body.appendChild(made);
-  if (typeof made.showPopover === 'function') made.showPopover();
-  else made.removeAttribute('popover');
+  keepOnTop(made);
   shown = made;
   return made;
 }

@@ -8,8 +8,9 @@
  * whether it takes the key first (see {@link TAKES_KEY_FIRST}).
  */
 
+import type { KeyboardConventionValue } from '../shared/enums.generated';
 import { openRecord } from '../shared/lowered-records';
-import { unmodifiedKey } from './keyboard';
+import { keyboardConvention, unmodifiedKey } from './keyboard';
 
 export interface ShortcutBinding {
   /** The wire chord (`command+shift+k`) — the C# WebRealizer.ChordId twin. */
@@ -22,6 +23,8 @@ export interface ShortcutBinding {
    * the keypress, because a resize flips it without a render.
    */
   live?: () => boolean;
+  /** The keyboard tradition the chord belongs to; absent or null is both. */
+  convention?: KeyboardConventionValue | null;
   /**
    * The component lowering that declared it (`lowered-records.ts`), set as it is declared: a render
    * that lowers some components alone replaces the bindings they declared and keeps the rest (#1455).
@@ -186,6 +189,7 @@ export function holdShortcuts(): () => void {
  * PhotonHost.BindingFor). A LIFO walk: the last binding listed wins the chord, among the ones on screen: of two
  * siblings the later one (the dialog on top), of two nested ones the inner one. A binding in a hidden arm sits the
  * chord out, so it reaches the arm the width shows, and when no arm that binds it is shown the browser keeps the key.
+ * A chord of the other keyboard tradition is not this host's either, and the key goes on.
  */
 function bindingFor(event: KeyboardEvent): ShortcutBinding | null {
   for (const name of [event.key ?? '', unmodifiedKey(event)]) {
@@ -193,7 +197,9 @@ function bindingFor(event: KeyboardEvent): ShortcutBinding | null {
     const spellings = candidates(event, name);
     for (let i = active.length - 1; i >= 0; i--) {
       const binding = active[i];
-      if (spellings.includes(binding.chord) && (!binding.live || binding.live())) return binding;
+      if (!spellings.includes(binding.chord)) continue;
+      if (binding.convention && binding.convention !== keyboardConvention()) continue;
+      if (!binding.live || binding.live()) return binding;
     }
   }
   return null;

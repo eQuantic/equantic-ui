@@ -3,6 +3,7 @@
  * item's copy follows the pointer (`carry.ts`), and a Hero's flies between two screens (`shared/heroes.ts`).
  */
 
+import { hangCopied } from './anchor-panels';
 import { LOOKS } from './section-values';
 
 /** How far the original of each copied scroller was. */
@@ -14,11 +15,14 @@ const RUNS_ON_ITS_OWN = 'iframe, video, audio, object, embed';
 /**
  * A copy of `element` as it is drawn now: no id answers twice, no mark of the runtime's finds it but those its look is
  * written by, no choice of a group is taken from the page's own, and what would run on its own, the element itself
- * included, is the empty room it takes. What a canvas shows is copied
- * too, and how far a scroller is once the copy is shown ({@link settle}), since a clone keeps neither.
+ * included, is the empty room it takes. An open panel hangs from its anchor in the copy, as its component made it. What a
+ * canvas shows is copied too, and how far a scroller is once the copy is shown ({@link settle}), since a clone keeps
+ * neither.
  */
 export function pictureOf(element: HTMLElement): HTMLElement {
   const copy = element.cloneNode(true) as HTMLElement;
+  // While the two are alike, element by element: a panel is found in the copy by where it stands in the original.
+  hangCopied(element, copy);
   const originals = [element, ...Array.from(element.querySelectorAll<HTMLElement>('*'))];
   const copies = [copy, ...Array.from(copy.querySelectorAll<HTMLElement>('*'))];
   let picture = copy;

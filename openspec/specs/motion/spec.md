@@ -506,6 +506,11 @@ box is empty SHALL draw no shuttle.
 - **WHEN** the arriving Hero is inside an overlay layer the page opened (a sheet, a dialog)
 - **THEN** the shuttle is drawn above that layer for the whole flight
 
+#### Scenario: A panel that opens during the flight
+
+- **WHEN** a menu opens while the browser draws a flight, and the browser raises the menu over the page
+- **THEN** the shuttle is drawn above the menu, and a panel open inside a Hero is in no picture of that Hero
+
 ### Requirement: Reduce Motion replaces a flight with a fade
 
 With Reduce Motion on, a matched tag SHALL NOT move: no shuttle and no placeholder SHALL be built or drawn, and the

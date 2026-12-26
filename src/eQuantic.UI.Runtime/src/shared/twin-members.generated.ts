@@ -822,7 +822,7 @@ export type SheetThemeMembers = [
 
 export type ShortcutMembers = [
     Reads<Shortcut, 'child' | 'chord' | 'enabled' | 'focusScoped' | 'gridSpan' | 'nodeKind'>,
-    MayRead<Shortcut, 'alignSelf' | 'bookmark' | 'globalKey' | 'key'>,
+    MayRead<Shortcut, 'alignSelf' | 'bookmark' | 'convention' | 'globalKey' | 'key'>,
     Holds<Shortcut, 'onPressed'>,
 ];
 

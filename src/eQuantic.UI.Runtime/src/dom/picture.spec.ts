@@ -32,6 +32,14 @@ describe('a picture of an element', () => {
     expect(element.querySelector('input')!.checked).toBe(true);
   });
 
+  it('hangs an open panel from its anchor, and shows it in no top layer', () => {
+    const picture = pictureOf(
+      shown('<div><div class="eq-anchor-panel" popover="manual" data-eq-raised>x</div></div>'),
+    );
+
+    expect(picture.innerHTML).toBe('<div class="eq-anchor-panel">x</div>');
+  });
+
   it('keeps the room of what would run on its own, and starts none of it', () => {
     const picture = pictureOf(
       shown(

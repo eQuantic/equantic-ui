@@ -11,6 +11,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatefulComponent, StatelessComponent } from '../core/component';
 import { activeShortcuts } from '../dom/shortcuts';
+import { raisePanel } from '../dom/top-layer';
 import { LayoutHost } from '../core/layout-host';
 import { getRootServiceProvider } from '../core/service-provider';
 import { settledUnder, type StubbedMotionQuery } from '../utils/test-reduced-motion';
@@ -28,6 +29,7 @@ import type { VisualNodeValue } from './nodes';
 import type { AppTheme } from './value-types';
 import { Overlay } from './overlay-nodes';
 import {
+  Anchored,
   Box,
   Color,
   ColorToken,
@@ -593,6 +595,50 @@ describe('a Hero in the browser', () => {
 
     const { position, inset } = copyOf('header').style;
     expect([position, inset]).toEqual(['relative', 'auto']);
+  });
+
+  it('flies the picture of one without the panel and the dialog open in it', async () => {
+    boxes.headermenudialog = HEADER;
+    const { page } = await mounted(listOf(hero('item')));
+    const holds = new Stack();
+    holds.add(
+      new Anchored(
+        new Text('header', 'label'),
+        new Text('menu', 'label'),
+        'bottomStart',
+        null,
+        4,
+        true,
+      ) as never,
+    );
+    holds.add(new Overlay(new Text('dialog', 'label') as never) as never);
+    await page.show(detailOf(new Hero('photo-7', holds as never, FLIGHT)));
+
+    expect(layer()!.textContent).toBe('header');
+  });
+
+  it('stays over a panel that opens on the way', async () => {
+    const raised: Element[] = [];
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector) {
+      return selector === ':popover-open' ? raised.includes(this) : matches.call(this, selector);
+    });
+    HTMLElement.prototype.showPopover = function (this: HTMLElement): void {
+      if (raised.includes(this)) raised.splice(raised.indexOf(this), 1);
+      raised.push(this);
+    };
+    try {
+      const { page, container } = await mounted(listOf(hero('item')));
+      await page.show(detailOf(hero('header')));
+      expect(raised).toEqual([layer()]);
+      const panel = document.createElement('div');
+      container.appendChild(panel);
+      raisePanel(panel, null);
+
+      expect(raised).toEqual([panel, layer()]);
+    } finally {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
+    }
   });
 
   it('leaves a layer that plays its exit without the Hero that flies out of it', async () => {

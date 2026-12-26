@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Runs the two files a change writes for itself and a release folds (#1489) through what writes and
-# folds them, in repositories of their own, and asserts what a change and a release ask of each:
+# Runs the files a change writes for itself and a release folds (#1489) through what writes and folds
+# them, in repositories of their own, and asserts what a change and a release ask of each:
 #
 #   scripts/public-api.sh          `update` against a stub `dotnet`, and `ship`
 #   scripts/fold-runtime-budget.sh the served runtime's deltas folded into its base
+#   scripts/fold-document-budget.sh the documents' deltas folded into each route's record (#2878)
 #
 # `update` rebuilds every project, and both folds run only at a release, so none of it ran anywhere a
 # pull request could see before this did. CI's publish-packages job runs it on every pull request and
@@ -282,8 +283,40 @@ grep -q '"gzipBytes": 1000,' "$budgets/served-runtime.json" || fail "a refused f
 [ -f "$budgets/served-runtime/feat-a-grows.json" ] || fail "a refused fold removed a delta"
 grep -q '^## The deltas' "$repo/docs/SERVED-RUNTIME-GROWTH.md" && fail "a refused fold wrote the growth page anyway"
 
+# --- the documents' deltas fold into each route's record ----------------------------------------
+
+documents_fixture() {
+  repo="$work/$1"
+  documents="$repo/tests/eQuantic.UI.Server.Tests/Budgets/documents"
+  rm -rf "$repo"
+  mkdir -p "$documents/changes"
+  printf '{\n  "route": "/",\n  "bytes": 1000\n}\n' > "$documents/root.json"
+  printf '{\n  "route": "/sheet",\n  "bytes": 5000\n}\n' > "$documents/sheet.json"
+  printf '{ "deltaBytes": 743, "routes": { "/sheet": 800, "/gone": 9 }, "bought": "a shell that grew" }\n' > "$documents/changes/feat-a-shell.json"
+  printf '{ "deltaBytes": 0, "routes": { "/sheet": -100 }, "bought": "a smaller sheet" }\n' > "$documents/changes/fix-a-sheet.json"
+}
+
+documents_fixture folds-documents
+"$root/scripts/fold-document-budget.sh" "$repo" > "$repo/out" 2>&1 || fail "the documents' fold exited non-zero: $(tail -3 "$repo/out")"
+[ "$(cat "$documents/root.json")" = "$(printf '{\n  "route": "/",\n  "bytes": 1743\n}')" ] \
+  || fail "the record of / is $(cat "$documents/root.json"), not 1000 and what every route moved by"
+[ "$(cat "$documents/sheet.json")" = "$(printf '{\n  "route": "/sheet",\n  "bytes": 5700\n}')" ] \
+  || fail "the record of /sheet is $(cat "$documents/sheet.json"), not 5000 and what each change says of it"
+[ "$(ls "$documents")" = "$(printf 'changes\nroot.json\nsheet.json')" ] || fail "the fold left $(ls "$documents" | tr '\n' ' ')"
+ls "$documents"/changes/*.json >/dev/null 2>&1 && fail "a document's delta is still there after the fold"
+grep -q 'a shell that grew' "$repo/out" || fail "the documents' fold did not print what each delta bought"
+
+for wrong in '{ "deltaBytes": 5 }' '{ "routes": { "/": 5 }, "bought": "no first number" }' '{ "deltaBytes": 5, "routes": { "/": "5" }, "bought": "a route in words" }'; do
+  documents_fixture refuses-documents
+  printf '%s\n' "$wrong" > "$documents/changes/feat-z-is-no-delta.json"
+  "$root/scripts/fold-document-budget.sh" "$repo" > "$repo/out" 2>&1 && fail "the documents' fold took $wrong"
+  grep -q 'feat-z-is-no-delta.json is not a delta' "$repo/out" || fail "the documents' fold does not name the file it refuses for $wrong: $(tail -1 "$repo/out")"
+  grep -q '"bytes": 1000' "$documents/root.json" || fail "a refused fold of $wrong wrote a record anyway"
+  [ -f "$documents/changes/feat-a-shell.json" ] || fail "a refused fold of $wrong removed a delta"
+done
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures check(s) failed." >&2
   exit 1
 fi
-echo "The declared API and the runtime budget are written per change and folded whole: every case holds."
+echo "The declared API and both budgets are written per change and folded whole: every case holds."

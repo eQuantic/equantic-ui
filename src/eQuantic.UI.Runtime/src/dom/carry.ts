@@ -29,6 +29,7 @@ import { pictureOf, settle } from './picture';
 import { followPointer, pointerDownDelegate } from './pointer-gesture';
 import { holdShortcuts } from './shortcuts';
 import { keepSectionValues } from './section-values';
+import { keepOnTop } from './top-layer';
 import { reducedMotion } from '../utils/reduced-motion';
 
 /** The copy's shadow: the theme's for the look's elevation level, in the C# `TokenCss.Shadow` spelling. */
@@ -63,6 +64,8 @@ export function lift(item: HTMLElement, look: SortableTheme): HTMLElement {
     transition: 'rotate 0.1s ease-out',
   });
   item.ownerDocument.body.appendChild(copy);
+  // Over the panel it is carried from too, which the browser draws over every z-index (#2806).
+  keepOnTop(copy);
   settle(copy);
   return copy;
 }
