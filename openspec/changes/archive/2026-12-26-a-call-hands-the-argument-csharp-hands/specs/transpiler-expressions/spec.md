@@ -9,7 +9,8 @@ it leaves out, in the parameter's type, a struct's zero included, so the method 
 default it declares, or none. A call of a partial method SHALL hand the default of the half that defines it, and a call
 that leaves out a caller-info parameter what C# fills it with, save the path of the caller's file (`[CallerFilePath]`),
 which is the build machine's: that parameter SHALL take its own default, so no module a page serves names a folder of the
-machine that built it. A call through `base`, and every other call, whose method
+machine that built it. The zero of a type parameter that may be a value's is known by the closed type alone, which
+the browser does not carry, so a call in a generic body SHALL leave it to the default of the method that runs. A call through `base`, and every other call, whose method
 is the one that runs, MAY leave the argument to the method's own default. A call of a member of a .NET type SHALL hand what
 it writes.
 
@@ -45,6 +46,12 @@ it writes.
 
 - **WHEN** `Name([CallerMemberName] string name = "none")` answers `name`, and `Ask()` calls it with nothing
 - **THEN** it answers `Ask`, as in .NET, where it answered `none`
+
+#### Scenario: The zero of an open type parameter
+
+- **WHEN** `string Put<T>(IBox<T> b) => b.Put();` runs over `IBox<T>.Put(T v = default)`, answered by a class that closes
+  `T` as `long` and declares `long v = 0`
+- **THEN** the method runs with its own 0, as in .NET
 
 #### Scenario: The path of the caller's file
 

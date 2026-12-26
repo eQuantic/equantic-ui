@@ -223,7 +223,9 @@ internal sealed class BoundArguments
         foreach (var argument in bound.Arguments)
             if (argument is { ArgumentKind: ArgumentKind.DefaultValue, Parameter: { } parameter } && parameter.Ordinal >= receiver
                 && (every || !IsItsParametersOwn(argument)))
-                handed[parameter.Ordinal - receiver] = VariableReference.Given(parameter, LeftOut(argument, context));
+                handed[parameter.Ordinal - receiver] = IsAnOpenZero(argument)
+                    ? JsExpr.Identifier("undefined")
+                    : VariableReference.Given(parameter, LeftOut(argument, context));
         return handed;
     }
 
@@ -256,10 +258,33 @@ internal sealed class BoundArguments
     /// <summary>Whether what C# hands for an omitted argument is the default its parameter declares, which a caller-info
     /// parameter's is not where the caller is known.</summary>
     private static bool IsItsParametersOwn(IArgumentOperation omitted) =>
-        omitted.Value.ConstantValue is not { HasValue: true } handed
+        Constant(omitted) is not { } handed
         || !omitted.Parameter!.HasExplicitDefaultValue
-        || IsTheSourcesPath(omitted.Parameter)
         || Equals(handed.Value, omitted.Parameter.ExplicitDefaultValue);
+
+    /// <summary>
+    /// The constant C# hands for an omitted argument and the type it is a constant of, or null where it hands none: the
+    /// value itself, or what stands under its conversion to a nullable or to <c>object</c>, which is a constant of neither
+    /// (<c>int? by = 3</c>, <c>[CallerLineNumber] int? line = null</c>). A parameter C# fills with the path of the
+    /// caller's file is handed the default it declares (<see cref="IsTheSourcesPath"/>).
+    /// </summary>
+    private static (object? Value, ITypeSymbol Type)? Constant(IArgumentOperation omitted)
+    {
+        var parameter = omitted.Parameter!;
+        if (IsTheSourcesPath(parameter) && parameter.HasExplicitDefaultValue) return (parameter.ExplicitDefaultValue, parameter.Type);
+        var value = omitted.Value;
+        while (!value.ConstantValue.HasValue && value is IConversionOperation { IsImplicit: true } converted) value = converted.Operand;
+        if (!value.ConstantValue.HasValue) return null;
+        // The number a line is, in the nullable's own width: a long is a BigInt here, and a decimal the runtime's.
+        var type = parameter.Type.UnwrapNullable() is { SpecialType: not SpecialType.System_Object } held ? held : value.Type ?? parameter.Type;
+        var constant = value.ConstantValue.Value;
+        return (type.SpecialType switch
+        {
+            SpecialType.System_Int64 when constant is int line => (long)line,
+            SpecialType.System_Decimal when constant is int line => (decimal)line,
+            _ => constant,
+        }, type);
+    }
 
     /// <summary>
     /// Whether <paramref name="parameter"/> is one C# fills with the path of the caller's file, which stays its own
@@ -272,20 +297,21 @@ internal sealed class BoundArguments
 
     /// <summary>
     /// What C# hands for an argument a call leaves out: the constant the bound tree passes for it (its parameter's
-    /// default, or what a caller-info attribute supplies), in the parameter's type, or the type's zero for a
-    /// <c>default</c> that is no constant, a struct's. A nullable's constant stands under the conversion to it, which is
-    /// none, so its parameter says it: <c>int? by = 3</c> was handed null. A parameter filled with the caller's file takes
-    /// its own default (<see cref="IsTheSourcesPath"/>).
+    /// default, or what a caller-info attribute supplies, <see cref="Constant"/>), or the type's zero for a
+    /// <c>default</c> that is no constant, a struct's.
     /// </summary>
-    internal static JsExpr LeftOut(IArgumentOperation omitted, ConversionContext context)
-    {
-        var parameter = omitted.Parameter!;
-        var value = omitted.Value.ConstantValue is { HasValue: true, Value: var constant } && !IsTheSourcesPath(parameter) ? constant
-            : parameter.HasExplicitDefaultValue ? parameter.ExplicitDefaultValue : null;
-        return (value is not null || omitted.Value.ConstantValue.HasValue) && ConstantLiteral.Write(value, parameter.Type, context) is { } literal
+    internal static JsExpr LeftOut(IArgumentOperation omitted, ConversionContext context) =>
+        Constant(omitted) is { } handed && ConstantLiteral.Write(handed.Value, handed.Type, context) is { } literal
             ? JsExpr.Literal(literal)
-            : JsExpr.Opaque(DefaultValue.Of(parameter.Type, context));
-    }
+            : JsExpr.Opaque(DefaultValue.Of(omitted.Parameter!.Type, context));
+
+    /// <summary>
+    /// Whether an omitted argument is the zero of a type parameter that may be a value's, which only the closed type says:
+    /// <c>IBox&lt;T&gt; b; b.Put()</c> over <c>Put(T v = default)</c> in a generic body. The browser carries no type
+    /// arguments, so the call leaves it to the method that runs, which wrote the zero of the type it closed.
+    /// </summary>
+    private static bool IsAnOpenZero(IArgumentOperation omitted) =>
+        omitted.Value is IDefaultValueOperation { ConstantValue.HasValue: false, Type: ITypeParameterSymbol };
 
     /// <summary>
     /// A call's arguments in parameter order, with the elements a call lists for a params parameter that
