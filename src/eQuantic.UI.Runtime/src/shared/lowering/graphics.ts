@@ -7,11 +7,55 @@ import { num, tokenValue } from '../css-values';
 import { GradientRegistry, drawingShapes, gradientElement } from '../tile-artwork';
 import { artworkAspect } from '../value-types';
 import { atomizePseudo } from '../style-atomizer';
-import type { ColorTokenValue, DrawingNode, IconGlyphValue, IconNode, ImageNode, SpinnerNode, StyleDiffValue, VectorPaintValue, VectorShapeValue } from '../nodes';
+import type { ColorTokenValue, DrawingNode, IconGlyphValue, IconNode, ImageNode, SizeValueValue, SpinnerNode, StyleDiffValue, VectorPaintValue, VectorShapeValue } from '../nodes';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { atomicAttrs, px, radiusValue, sizeValue } from './styles';
+import { atomicAttrs, px, radiusValue, rigid, sizeValue, type StyleEntries } from './styles';
 
-/** Spec A11 mirror: explicitly sized <img> with object-fit and the rrect clip. */
+/**
+ * The declarations an image's box is laid out by before its file is read (C# twin: `ImageBox`, #682), and whether both
+ * sizes are pixels. A size the box does not give is computed from the other where that one is a number, and otherwise
+ * left to `fit-content` and the ratio, so no line stretches the axis the aspect decides. The ratio is a bare number,
+ * never `auto`; an image whose sizes say nothing of its shape takes no extent from its picture (`contain: size`).
+ */
+function imageBox(node: ImageNode): { box: StyleEntries; inPixels: boolean } {
+  const aspect = node.aspect;
+  let width: SizeValueValue = node.width;
+  let height: SizeValueValue = node.height;
+  let fitWidth = false;
+  let fitHeight = false;
+  if (width.kind === 'hug' && height.kind === 'hug') {
+    width = fixedSize(node.source.width);
+    height = fixedSize(node.heightAt(node.source.width));
+  } else if (height.kind === 'hug') {
+    if (width.kind === 'fixed') height = fixedSize(node.heightAt(width.value));
+    else fitHeight = true;
+  } else if (width.kind === 'hug') {
+    if (height.kind === 'fixed') width = fixedSize(node.widthAt(height.value));
+    else fitWidth = true;
+  }
+
+  const inPixels = width.kind === 'fixed' && height.kind === 'fixed';
+  return {
+    inPixels,
+    box: {
+      // Every image is a block, as a drawing is: an inline one leaves the text line's descent under it.
+      display: 'block',
+      width: fitWidth ? 'fit-content' : sizeValue(width),
+      height: fitHeight ? 'fit-content' : sizeValue(height, true),
+      'aspect-ratio': !inPixels && aspect > 0 ? num(aspect) : undefined,
+      contain: !inPixels && aspect <= 0 ? 'size' : undefined,
+      // A filling one may shrink, as every filling box may, and a fixed one may not (`rigid`).
+      'min-width': width.kind === 'fill' ? '0' : undefined,
+      'min-height': height.kind === 'fill' ? '0' : undefined,
+      'flex-shrink': rigid(width, height),
+    },
+  };
+}
+
+const fixedSize = (value: number): SizeValueValue => ({ kind: 'fixed', value }) as SizeValueValue;
+
+/** Spec A11 mirror: an <img> whose box is written before its file arrives (`imageBox`), with object-fit and the rrect
+ * clip. */
 export function lowerImage(node: ImageNode): HtmlNode {
   const fit = node.fit === 'contain' ? 'contain' : node.fit === 'stretch' ? 'fill' : 'cover';
   const radius = node.cornerRadius;
@@ -27,10 +71,12 @@ export function lowerImage(node: ImageNode): HtmlNode {
   const held = Math.fround(focal.x) !== 0.5 || Math.fround(focal.y) !== 0.5 || zoomed;
   const origin = held ? `${num(Math.fround(focal.x) * 100)}% ${num(Math.fround(focal.y) * 100)}%` : undefined;
   const radiusCss = hasRadius && radius ? radiusValue(radius) : undefined;
+  const { box, inPixels } = imageBox(node);
+  // Inside a zoom's frame the picture is the box's pixels where both are known, and the frame's whole otherwise.
   const sizing = atomicAttrs({
-    width: px(node.width),
-    height: px(node.height),
-    'border-radius': zoomed ? undefined : radiusCss,
+    ...(zoomed
+      ? { display: 'block', width: inPixels ? box['width'] : '100%', height: inPixels ? box['height'] : '100%' }
+      : { ...box, 'border-radius': radiusCss }),
     'object-fit': fit,
     'object-position': origin,
     transform: zoomed ? `scale(${num(zoom)})` : undefined,
@@ -40,26 +86,18 @@ export function lowerImage(node: ImageNode): HtmlNode {
     zoomed
       ? {
           tag: 'span',
-          attributes: {
-            ...atomicAttrs({
-              display: 'inline-block',
-              width: px(node.width),
-              height: px(node.height),
-              overflow: 'hidden',
-              'border-radius': radiusCss,
-            }),
-          },
+          attributes: { ...atomicAttrs({ ...box, overflow: 'hidden', 'border-radius': radiusCss }) },
           events: {},
           children: [picture],
         }
       : picture;
   const light: HtmlNode = {
     tag: 'img',
-    attributes: { ...sizing, src: node.source, alt: node.label ?? '' },
+    attributes: { ...sizing, src: node.source.location, alt: node.label ?? '' },
     events: {},
     children: [],
   };
-  if (!node.darkSource) return framed(light);
+  if (!node.darkSource?.location) return framed(light);
 
   // A PAIR of artworks (C# twin): both ship, the generated .eq-themed-* rules show one — the OS
   // preference by default, the app's forced data-theme when it set one.
@@ -74,7 +112,7 @@ export function lowerImage(node: ImageNode): HtmlNode {
     attributes: {
       ...sizing,
       class: sizing.class ? `${sizing.class} eq-themed-dark` : 'eq-themed-dark',
-      src: node.darkSource,
+      src: node.darkSource.location,
       alt: node.label ?? '',
     },
     events: {},

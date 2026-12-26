@@ -142,6 +142,12 @@ public class HtmlStyle
     public Dictionary<string, string>? CustomProperties { get; set; }
     public string? ObjectPosition { get; set; }
 
+    /// <summary>
+    /// The CSS <c>contain</c>: <c>size</c> on an image whose sizes say nothing of its shape, so its box takes no extent
+    /// from the picture and does not move when the file arrives (#682).
+    /// </summary>
+    public string? Contain { get; set; }
+
     #region Typography
 
     public string? Color { get; set; }
@@ -348,6 +354,7 @@ public class HtmlStyle
 
         AddProperty(properties, "object-fit", ObjectFit);
         AddProperty(properties, "object-position", ObjectPosition);
+        AddProperty(properties, "contain", Contain);
 
         AddProperty(properties, "color", Color);
         AddProperty(properties, "font-family", FontFamily);

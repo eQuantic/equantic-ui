@@ -88,7 +88,7 @@ public class ImageRealizerTests
         var frame = Render(Framed());
 
         frame.Tag.Should().Be("span");
-        frame.Attributes["style"].Should().Contain("display: inline-block").And.Contain("width: 220px")
+        frame.Attributes["style"].Should().Contain("display: block").And.Contain("width: 220px")
             .And.Contain("overflow: hidden").And.Contain("border-radius: 110px");
         var picture = frame.Children.Should().ContainSingle().Which;
         picture.Tag.Should().Be("img");
@@ -111,7 +111,111 @@ public class ImageRealizerTests
     {
         var frame = WebRealizer.Lower(Framed(), PhotonTheme.Instance, 1f, new StyleSink()).Render();
 
-        frame.Attributes.GetValueOrDefault("class").Should().Be("eq-12dgucd eq-1fusabo eq-elib30 eq-lc8w9s eq-mbtjfn");
-        frame.Children[0].Attributes.GetValueOrDefault("class").Should().Be("eq-12dgucd eq-18isjz0 eq-19qisgk eq-1cnz5gh eq-1fusabo eq-racph6");
+        frame.Attributes.GetValueOrDefault("class").Should().Be("eq-12dgucd eq-16x7aca eq-1fusabo eq-bo3n4y eq-lc8w9s eq-mbtjfn");
+        frame.Children[0].Attributes.GetValueOrDefault("class").Should().Be("eq-12dgucd eq-16x7aca eq-18isjz0 eq-19qisgk eq-1cnz5gh eq-1fusabo eq-racph6");
+    }
+
+    // -- The box, written before the file arrives (#682) ---------------------------------------------
+
+    private static Primitives.ImageSource Photograph => new("/photo.jpg", 1200, 900);
+
+    /// <summary>The style's declarations, one per property.</summary>
+    private static Dictionary<string, string> Declarations(HtmlNode node) =>
+        node.Attributes["style"]!.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(declaration => declaration.Split(':', 2))
+            .ToDictionary(pair => pair[0].Trim(), pair => pair[1].Trim());
+
+    private static Dictionary<string, string> BoxOf(Primitives.Image image)
+    {
+        var declarations = Declarations(Render(image));
+        declarations.Remove("object-fit");
+        return declarations;
+    }
+
+    [Fact]
+    public void TwoNumbers_WriteWhatTheyWrote_AndABlockThatIsRigid() =>
+        BoxOf(new Primitives.Image("/a.png", 320, 200)).Should().BeEquivalentTo(new Dictionary<string, string>
+        {
+            ["display"] = "block", ["width"] = "320px", ["height"] = "200px", ["flex-shrink"] = "0",
+        });
+
+    [Fact]
+    public void ASizeAlone_AsANumber_IsBothSizesInPixels()
+    {
+        BoxOf(new Primitives.Image(new Primitives.ImageSource("/a.png", 1080, 1447), 540))
+            .Should().Contain("width", "540px").And.Contain("height", "723.5px").And.NotContainKey("aspect-ratio");
+        BoxOf(new Primitives.Image(new Primitives.ImageSource("/logo.svg", 132, 35), height: 28))
+            .Should().Contain("height", "28px").And.Contain("width", "105.6px");
+        BoxOf(new Primitives.Image(new Primitives.ImageSource("/a.png", 240, 160)))
+            .Should().Contain("width", "240px").And.Contain("height", "160px").And.Contain("flex-shrink", "0");
+    }
+
+    [Fact]
+    public void AFillAlone_TakesTheOtherAxisFromTheRatio_AndNoLineStretchesIt()
+    {
+        BoxOf(new Primitives.Image(Photograph, SizeValue.Fill, aspectRatio: 4f / 5)).Should()
+            .BeEquivalentTo(new Dictionary<string, string>
+            {
+                ["display"] = "block", ["width"] = "100%", ["height"] = "fit-content", ["aspect-ratio"] = "0.8",
+                ["min-width"] = "0",
+            });
+        BoxOf(new Primitives.Image(Photograph, height: SizeValue.Fill)).Should()
+            .Contain("height", "100%").And.Contain("width", "fit-content").And.Contain("min-height", "0")
+            .And.Contain("aspect-ratio", "1.3333").And.NotContainKey("flex-shrink");
+        BoxOf(new Primitives.Image(Photograph, SizeValue.WindowMinus(200), aspectRatio: 4f / 5)).Should()
+            .Contain("width", "calc(100vw - 200px)").And.Contain("height", "fit-content").And.NotContainKey("min-width");
+    }
+
+    [Fact]
+    public void BothGiven_WithOneNotANumber_KeepTheRatio_OrTakeNothingFromThePicture()
+    {
+        BoxOf(new Primitives.Image(Photograph, SizeValue.Fill, 200)).Should()
+            .Contain("width", "100%").And.Contain("height", "200px").And.Contain("aspect-ratio", "1.3333")
+            .And.Contain("flex-shrink", "0").And.NotContainKey("contain");
+        BoxOf(new Primitives.Image("/a.png", SizeValue.Fill, SizeValue.Fill)).Should()
+            .Contain("contain", "size").And.NotContainKey("aspect-ratio").And.Contain("min-width", "0")
+            .And.Contain("min-height", "0");
+    }
+
+    [Fact]
+    public void TheRatio_IsNeverAutoAndNoAttributeStatesASize()
+    {
+        var node = Render(new Primitives.Image(Photograph, SizeValue.Fill, aspectRatio: 4f / 5));
+
+        node.Attributes["style"].Should().NotContain("auto");
+        node.Attributes.Should().NotContainKey("width").And.NotContainKey("height");
+    }
+
+    [Fact]
+    public void AZoomedFillingPicture_HasABlockFrame_AndFillsIt()
+    {
+        var frame = Render(new Primitives.Image(Photograph, SizeValue.Fill, cornerRadius: new CornerRadii(24),
+            zoom: 1.5f, aspectRatio: 4f / 5));
+
+        Declarations(frame).Should().Contain("display", "block").And.Contain("width", "100%")
+            .And.Contain("height", "fit-content").And.Contain("aspect-ratio", "0.8").And.Contain("overflow", "hidden")
+            .And.ContainKey("border-radius").And.NotContainKey("object-fit");
+        var picture = Declarations(frame.Children.Should().ContainSingle().Which);
+        picture.Should().Contain("width", "100%").And.Contain("height", "100%").And.Contain("display", "block")
+            .And.ContainKey("transform").And.NotContainKey("border-radius");
+    }
+
+    [Fact]
+    public void ADarkPair_InAFillingBox_CarriesOneStyle()
+    {
+        var pair = Render(new Primitives.Image(Photograph, SizeValue.Fill,
+            darkSource: new Primitives.ImageSource("/photo-dark.jpg", 1200, 900)));
+
+        pair.Children.Should().HaveCount(2);
+        pair.Children[1].Attributes["style"].Should().Be(pair.Children[0].Attributes["style"]);
+        pair.Children[1].Attributes["src"].Should().Be("/photo-dark.jpg");
+    }
+
+    [Fact]
+    public void AControlAroundAFillingImage_FillsWithIt()
+    {
+        var control = Render(new Pressable(new Primitives.Image(Photograph, SizeValue.Fill), () => { }));
+
+        control.Attributes["style"].Should().Contain("width: 100%");
     }
 }

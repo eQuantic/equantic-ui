@@ -25,6 +25,8 @@ namespace eQuantic.UI.Web.Tests;
 /// </summary>
 public class ComponentParityFixtureTests
 {
+    private static ImageSource Photograph => new("/photo.jpg", 1200, 900);
+
     private static readonly IAppTheme Theme = PhotonTheme.Instance;
 
     /// <summary>
@@ -246,6 +248,22 @@ public class ComponentParityFixtureTests
             new Pressable(new AdaptiveNode(LiftCard(), medium: LiftCard()), () => { }),
             new Pressable(new Image("/light.png", 40, 40, label: "logo", darkSource: "/dark.png"), () => { })),
             NoPresses),
+        // An image's box, written before its file arrives (#682), row by row of the table, with a dark pair, a zoomed
+        // filling picture, and a control around a filling one, which stretches with it.
+        ("image-two-numbers", new Image("/a.png", 320, 200), NoPresses),
+        ("image-width-alone", new Image(new ImageSource("/portrait.jpg", 1080, 1447), 540), NoPresses),
+        ("image-height-alone", new Image(new ImageSource("/logo.svg", 132, 35), height: 28), NoPresses),
+        ("image-neither", new Image(new ImageSource("/a.png", 240, 160)), NoPresses),
+        ("image-filling", new Image(Photograph, SizeValue.Fill, aspectRatio: 4f / 5), NoPresses),
+        ("image-fill-height-alone", new Image(Photograph, height: SizeValue.Fill), NoPresses),
+        ("image-window-width", new Image(Photograph, SizeValue.WindowMinus(200), aspectRatio: 4f / 5), NoPresses),
+        ("image-fill-and-number", new Image(Photograph, SizeValue.Fill, 200), NoPresses),
+        ("image-fill-both-no-aspect", new Image("/a.png", SizeValue.Fill, SizeValue.Fill), NoPresses),
+        ("image-zoomed-filling", new Image(Photograph, SizeValue.Fill, cornerRadius: new CornerRadii(24),
+            focalPoint: new Point(0.3f, 0.7f), zoom: 1.5f, aspectRatio: 4f / 5), NoPresses),
+        ("image-dark-pair-filling", new Image(Photograph, SizeValue.Fill, label: "Chart",
+            darkSource: new ImageSource("/photo-dark.jpg", 1200, 900)), NoPresses),
+        ("image-filling-in-a-control", new Pressable(new Image(Photograph, SizeValue.Fill), () => { }), NoPresses),
         // A value that moves (#1559): the child built for the value the node appears at, in a wrapper that
         // draws no box, and a control around it reads the fill and the cap of what it built.
         ("animated-builder", new AnimatedBuilder(1,

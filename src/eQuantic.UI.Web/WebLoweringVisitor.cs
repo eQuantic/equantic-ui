@@ -652,6 +652,8 @@ internal sealed partial class WebLoweringVisitor(
             table.Height.Kind is not (SizeKind.Fixed or SizeKind.WindowMinus)),
         // A drawing at its parent's width fills across; its height follows from its aspect.
         Drawing drawing => (drawing.Width.Kind == SizeKind.Fill, false),
+        // An image fills each axis it was given a fill on; the other follows from its aspect.
+        Primitives.Image image => (image.Width.Kind == SizeKind.Fill, image.Height.Kind == SizeKind.Fill),
         // A builder's box fills on both axes, whatever it built inside it.
         LayoutBuilder => (true, true),
         // A custom layout takes its room as a builder does.
