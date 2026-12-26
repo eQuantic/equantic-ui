@@ -31,6 +31,9 @@ public sealed class TestPages : IAsyncLifetime
         <html><body>{FirstItem}<button id="submit">Submit</button><p id="error-summary"></p><script src="/silent.js"></script></body></html>
         """;
 
+    /// <summary>The same page, whose script its server answers with an error.</summary>
+    private static string Broken { get; } = Unloaded.Replace("/silent.js", "/broken.js");
+
     private static string Document { get; } = $$"""
         <!DOCTYPE html>
         <html><body>
@@ -44,7 +47,7 @@ public sealed class TestPages : IAsyncLifetime
           if (answer.ok) show('confirmation', await answer.text());
           else console.error('the server refused the form');
         });
-        if (location.host.startsWith('foreign')) {
+        if (/^(foreign|unjoined|unknown|unheard)/.test(location.host)) {
           const socket = new WebSocket(`wss://${location.host}/socket`);
           socket.onopen = () => socket.send('a word of another protocol');
         }
@@ -56,6 +59,21 @@ public sealed class TestPages : IAsyncLifetime
         </script>
         </body></html>
         """;
+
+    /// <summary>The same page with a link to a stylesheet its server does not have.</summary>
+    private static string Lacking { get; } = Document.Replace("<html>", "<html><head><link rel=\"stylesheet\" href=\"/lacking.css\"></head>");
+
+    /// <summary>The same page with a link to a stylesheet whose connection its server drops.</summary>
+    private static string Dropping { get; } = Lacking.Replace("/lacking.css", "/dropped.css");
+
+    private static string Page(string host) => host.Split('.')[0] switch
+    {
+        "unloaded" => Unloaded,
+        "broken" => Broken,
+        "lacking" => Lacking,
+        "dropping" => Dropping,
+        _ => Document,
+    };
 
     public async Task InitializeAsync()
     {
@@ -78,11 +96,22 @@ public sealed class TestPages : IAsyncLifetime
         _app.UseWebSockets();
         _app.MapStaticAssets();
         _app.MapRazorComponents<CircuitDocument>().AddInteractiveServerRenderMode().RequireHost("*.circuit.localhost");
-        _app.MapGet("/form", (HttpContext http) => TypedResults.Content(
-            http.Request.Host.Host.StartsWith("unloaded", StringComparison.Ordinal) ? Unloaded : Document, "text/html")).RequireHost("*.http.localhost");
+        _app.MapGet("/form", (HttpContext http) => TypedResults.Content(Page(http.Request.Host.Host), "text/html")).RequireHost("*.http.localhost");
         _app.MapGet("/silent.js", (HttpContext http) => Task.Delay(Timeout.Infinite, http.RequestAborted));
+        _app.MapGet("/broken.js", () => TypedResults.StatusCode(StatusCodes.Status500InternalServerError));
+        _app.MapGet("/dropped.css", (HttpContext http) => http.Abort());
         _app.Map("/socket", async (HttpContext http) =>
         {
+            var host = http.Request.Host.Host.Split('.')[0];
+            // Later than the page's last step: a handshake with no answer yet is one the page waits for.
+            if (host == "unjoined-late") await Task.Delay(TimeSpan.FromSeconds(2), http.RequestAborted);
+            if (host == "unheard") await Task.Delay(Timeout.Infinite, http.RequestAborted);
+            if (host is "unjoined" or "unjoined-late" or "unknown")
+            {
+                http.Response.StatusCode = host == "unknown" ? StatusCodes.Status401Unauthorized : StatusCodes.Status403Forbidden;
+                return;
+            }
+
             using var socket = await http.WebSockets.AcceptWebSocketAsync();
             await socket.ReceiveAsync(new byte[64], http.RequestAborted);
             await Task.Delay(Timeout.Infinite, http.RequestAborted);

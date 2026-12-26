@@ -76,6 +76,9 @@ export function showLayer(holder: VisualNodeValue, layer: VisualNodeValue, conte
  */
 const MAX_COMPONENT_DEPTH = 64;
 
+/** The path the first tree of a render starts at (C# twin: `LoweringPath.Root`). */
+const FIRST_TREE = 'r0';
+
 /**
  * The tree each owner builds, as the walk in flight counted it (`r0`, `r1`, …, `nextTree`): the order
  * the render lowers its trees in, which is the order the server draws them in too.
@@ -190,10 +193,8 @@ function buildTree(owner: BuildOwner, node: VisualNodeValue, context: LoweringCo
  */
 export function lowerVisualNode(node: VisualNodeValue, context: LoweringContext): HtmlNode {
   const pass = getActivePass();
-  // Each root of a pass takes a unique, order-stable prefix so several bridges on one page cannot
-  // collide on identity paths, and the owner of that slot; outside a pass paths are inert.
-  const root = pass ? pass.roots.nextRoot(liveOwner) : null;
-  const rootPath = root?.path ?? 'r';
+  // Each root of a pass takes the owner of the next slot, so a bridge keeps its own across renders.
+  const kept = pass ? pass.roots.nextRoot(liveOwner) : null;
   // THE SERVER-DATA WALK, around the whole tree: inside a page render this joins the one the root
   // opened, and standing alone — a Core page's bridge to a write-once subtree reaches here with no
   // root render of its own — it opens one, so the components below are named from `#0` on every
@@ -202,16 +203,17 @@ export function lowerVisualNode(node: VisualNodeValue, context: LoweringContext)
     // A web component handed in as the root renders itself (the mixing seam): there is no tree of
     // the vocabulary to build, and the engine holds none of it, as in C#.
     // Which tree of the walk this is, counted as the server counts its trees: after the walk's
-    // restart, so a page's own tree and an escape-hatch page's first bridge are both `r0`.
+    // restart, so a page's own tree and an escape-hatch page's first bridge are both `r0`. Its paths start
+    // there, so what is scoped by one is told from the same place of another tree of the page (`pathScope`).
     const tree = nextTree();
     let framed: LoweringContext = context;
     if ((node as { nodeKind?: string }).nodeKind !== undefined) {
-      const owner = root?.owner ?? structuralOwner();
+      const owner = kept ?? structuralOwner();
       treeOfOwner.set(owner, tree);
       framed = { ...context, frame: new ElementFrame(buildTree(owner, node, context)) };
     }
     return (
-      lowerNode(node, framed, null, rootPath) ?? {
+      lowerNode(node, framed, null, tree) ?? {
         tag: 'span',
         attributes: {},
         events: {},
@@ -237,19 +239,19 @@ export function lowerVisualNode(node: VisualNodeValue, context: LoweringContext)
 export function relowerBuilt(node: VisualNodeValue, context: LoweringContext): Relowered | null {
   const pass = getActivePass();
   if (!pass) return null;
-  const root = pass.roots.nextRoot(liveOwner);
+  const owner = pass.roots.nextRoot(liveOwner);
   // The frame this render ends draws only the components lowered again, and the owner judges only the
   // layers among them (`DrewOnly`): an open overlay elsewhere on the page stays as the page shows it.
   // A render that falls back drew nothing here, and the whole render that follows draws the rest
   // (#1575).
   const drewNothing = (): null => {
-    root.owner.drewOnly([]);
+    owner.drewOnly([]);
     return null;
   };
   return runLoweringWalk(() => inPartsWalk(() => {
     const tree = nextTree();
-    treeOfOwner.set(root.owner, tree);
-    const { result: built, positions } = collectBuilds(() => buildTree(root.owner, node, context));
+    treeOfOwner.set(owner, tree);
+    const { result: built, positions } = collectBuilds(() => buildTree(owner, node, context));
     const records: LoweredRecord[] = [];
     for (const position of [...positions, ...pass.roots.askedFromAbove]) {
       const record = patchableAt(position);
@@ -267,8 +269,8 @@ export function relowerBuilt(node: VisualNodeValue, context: LoweringContext): R
     }
     // A position marked inside a layer this render did not draw builds only when its layer is shown,
     // which a whole render does.
-    if (root.owner.waitsForALayer) return drewNothing();
-    root.owner.drewOnly(topmost.map((record) => record.position));
+    if (owner.waitsForALayer) return drewNothing();
+    owner.drewOnly(topmost.map((record) => record.position));
     return { patches, declaredBy: (binding) => declarerAmong(topmost, binding.within) };
   }));
 }
@@ -588,16 +590,16 @@ function lowerNodeKind(
 }
 
 /**
- * The scope a grid's or a table's cells' ids are unique in: its path below its root, past the steps into what a
- * component builds (`~`), hashed with the atomizer's FNV, the same on both sides whichever root this pass gave it
- * and whether a component was mounted as a root or met inside the tree (C# twin: LoweringPath.Scope). The label was the
- * scope, so two grids of one label, two spreadsheets or two unlabelled tables shared their cells' ids (#1115).
+ * The scope an element's ids are unique in (a table's cells', a panel's): its path, past the steps into what a
+ * component builds (`~`), hashed with the atomizer's FNV, the same on both sides whether a component was mounted as a
+ * root or met inside the tree (C# twin: LoweringPath.Scope). The label was the scope, so two grids of one label, two
+ * spreadsheets or two unlabelled tables shared their cells' ids (#1115). A page's first tree is hashed by its steps
+ * alone, and any other with its root before them: the bridges of an escape-hatch page hold the same places (#2913).
  */
 export function pathScope(path: string): string {
-  const below = path.indexOf('/');
-  const steps = below < 0 ? [] : path.slice(below + 1).split('/');
+  const [root, ...steps] = path.split('/');
   return hashDeclaration(
-    steps
+    (root === FIRST_TREE ? '' : root) + steps
       .filter((step) => step !== '~')
       .map((step) => '/' + step)
       .join(''),

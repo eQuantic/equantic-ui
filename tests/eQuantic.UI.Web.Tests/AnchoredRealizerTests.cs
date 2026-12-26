@@ -122,10 +122,11 @@ public class AnchoredRealizerTests
             motion: new TransitionSpec(StyleChannels.Opacity | StyleChannels.Transform, 300)));
 
         element.Children.Should().HaveCount(2, "motion keeps the panel MOUNTED across open/close");
-        var panel = (HtmlElement)element.Children[^1];
+        var panel = (RealizedElement)element.Children[^1];
         panel.Style!.Opacity.Should().Be("0");
         panel.Style.Visibility.Should().Be("hidden", "a closed panel leaves hit-testing and the Tab order");
         panel.Style.PointerEvents.Should().Be("none");
+        panel.RawAttributes.Should().ContainKey("inert", "a panel still fading out is visible, and takes no Tab all the same");
         panel.Style.Transform.Should().Be("translateY(-8px)", "bottom placements lift TOWARD the anchor");
         panel.Style.Transition.Should()
             .Be("opacity calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), transform calc(300ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), "
@@ -139,11 +140,48 @@ public class AnchoredRealizerTests
             open: true,
             motion: new TransitionSpec(StyleChannels.Opacity, 200)));
 
-        var panel = (HtmlElement)element.Children[^1];
+        var panel = (RealizedElement)element.Children[^1];
         panel.Style!.Opacity.Should().BeNull();
         panel.Style.Visibility.Should().BeNull();
+        (panel.RawAttributes ?? []).Should().NotContainKey("inert");
         panel.Style.Transform.Should().BeNull();
-        panel.Style.Transition.Should().NotBeNull("the glide must exist BEFORE the state flips back");
+        panel.Style.Transition.Should()
+            .Be("opacity calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), transform calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)",
+                "an opening panel glides, and is visible at once, or the browser refuses the focus of what is in it (#2913)");
+    }
+
+    /// <summary>
+    /// A panel's id is its place in the page, the tree it stands in included: the bridges of an escape-hatch page hold
+    /// the same places, and a reference to the second one's panel would reach the first's (#2913). The two literals are
+    /// what the browser writes (anchored.spec.ts, "a panel's id").
+    /// </summary>
+    [Fact]
+    public void APanelsId_IsToldFromTheSamePlaceOfAnotherBridgeOfThePage()
+    {
+        static string? PanelId()
+        {
+            var node = new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+                panelRole: AnchorPanelRole.Dialog, motion: new TransitionSpec(StyleChannels.Opacity, 200));
+            return new VisualNodeComponent(node).Render().Children[^1].Attributes["id"];
+        }
+
+        using (RenderChannels.BridgeWith(new RenderChannels(Theme)))
+            new[] { PanelId(), PanelId() }.Should().Equal("eq-panel-ztntfp", "eq-panel-3f53u4");
+    }
+
+    /// <summary>
+    /// An overlay with a motion fades both ways and is hidden only once it has faded out: opening, it is visible in the
+    /// frame it opens in, so the focus goes into it (#2913).
+    /// </summary>
+    [Theory]
+    [InlineData(true, "")]
+    [InlineData(false, ", visibility calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)")]
+    public void AnOverlaysVisibility_TransitionsOnTheWayOutAlone(bool open, string visibility)
+    {
+        var layer = WebRealizer.Lower(new Overlay(new Text("p", TypeRole.Label), open: open,
+            motion: new TransitionSpec(StyleChannels.Opacity, 200)), Theme);
+
+        layer.Style!.Transition.Should().Be("opacity calc(200ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)" + visibility);
     }
 
     [Fact]
