@@ -19,7 +19,7 @@ Material.
 - `IconButtonTheme` states `Container`, `Unselected` and `Selected` as tables of part looks by kind
   (`IconButtonStyles`); `ControlsTheme.Selected` states what a toggle that is on looks like at each size.
 - `ChipTheme` states `Container`, `CompactContainer`, `Selected`, `Icon`, `SelectedIcon` (by kind, `ChipStyles`),
-  `Remove` and `Gap`; `ChipTheme.Controls` and every loose member go.
+  `WithLeading`, `WithRemove`, `Remove` and `Gap`; `ChipTheme.Controls` and every loose member go.
 - `IconButtonKind` and `ChipKind` move to `eQuantic.UI.Primitives`.
 - `IconButtonTheme.Default` and `ChipTheme.Default` state what the two components drew, in roles; `PhotonTheme`
   answers them.

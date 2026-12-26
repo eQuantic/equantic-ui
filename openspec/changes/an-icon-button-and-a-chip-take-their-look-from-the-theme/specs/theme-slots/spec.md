@@ -8,6 +8,8 @@ as `VariantStyles` is, the nearest layer whole. `IconButton` and `Chip` SHALL dr
 their kind and SHALL decide no part of it by their kind, their size or whether they are selected. A member a theme
 leaves null SHALL be the record's `Default`'s, stated in roles of the theme. `IconButtonKind` and `ChipKind` SHALL
 be types of the vocabulary.
+`ChipTheme.WithLeading` and `WithRemove` SHALL be laid over a chip with something leading its label and with a remove
+glyph after it, and of a padding either states, the chip SHALL take its side alone.
 
 #### Scenario: A kind drawn another way
 
@@ -19,6 +21,11 @@ be types of the vocabulary.
 
 - **WHEN** a tag chip of `Variant.Success` and one of `Variant.Warning` are drawn under `PhotonTheme`
 - **THEN** each is filled with its variant's subtle colour, from one recipe that names the role
+
+#### Scenario: An input chip's two sides
+
+- **WHEN** an input chip is drawn under `MaterialTheme` with an avatar, with a remove glyph, with both and with neither
+- **THEN** it is padded 4 before an avatar and 12 before its label, 8 after a remove glyph and 12 after its label
 
 #### Scenario: A chip has one height, its container's
 
@@ -104,6 +111,11 @@ opacity, SHALL not be pressed, and SHALL be announced disabled, on both targets.
 
 - **WHEN** a disabled filter chip that is off is drawn under `MaterialTheme`
 - **THEN** its label is `OnSurface` at 0.38 and its outline `OnSurface` at 0.12
+
+#### Scenario: A disabled tag
+
+- **WHEN** a disabled tag is drawn, and read by a screen reader
+- **THEN** it is announced disabled on both targets, and an enabled tag is no control
 
 ## MODIFIED Requirements
 
