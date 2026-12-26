@@ -1,0 +1,105 @@
+using System.Text.RegularExpressions;
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+
+namespace eQuantic.UI.Web.Tests;
+
+/// <summary>
+/// What the web writes for a border that states a cutout (#3011): no <c>border</c> and no <c>outline</c> of the box's own,
+/// its room as padding, the line's values as custom properties its state rules set, and the pieces the shell's sheet places
+/// by the anchor of the marked child. The pixels are the browser suite's to read.
+/// </summary>
+public class ABorderCutoutLoweringTests
+{
+    private static readonly PhotonTheme Theme = PhotonTheme.Instance;
+
+    private static ColorToken Edge => Theme.Border;
+    private static ColorToken Strong => Theme.BorderStrong;
+
+    private static BoxStyle Field => new()
+    {
+        Padding = EdgeInsets.All(8),
+        CornerRadius = new CornerRadii(4),
+        Border = new Border(1, Edge) { Overlay = true },
+        Focus = new StyleDiff { Border = new Border(2, Strong) { Overlay = true, Cutout = true } },
+        Transition = new TransitionSpec(StyleChannels.Size, 200),
+    };
+
+    private static Primitives.Box Marked(BoxStyle style, VisualNode? inside = null) =>
+        new(style, inside ?? new BorderCutout(new Primitives.Box(new BoxStyle { Width = 60, Height = 16 }), padding: 4));
+
+    private static (RealizedElement Element, List<string> Written) Lowered(VisualNode node)
+    {
+        var sink = new StyleSink();
+        var element = (RealizedElement)WebRealizer.Lower(node, Theme, TypeScale.None, sink);
+        var written = new List<string>();
+        foreach (var cls in (element.ClassName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            foreach (Match rule in Regex.Matches(sink.Css, $@"([^{{}}]*\.{Regex.Escape(cls)}(?![\w-])[^{{}}]*)\{{([^{{}}]*)\}}"))
+            {
+                var family = rule.Groups[1].Value.Contains(":focus") ? "focus " : "";
+                written.Add(family + rule.Groups[2].Value);
+            }
+        return (element, written);
+    }
+
+    private static IEnumerable<HtmlElement> All(HtmlElement element) =>
+        element.Children.OfType<HtmlElement>().SelectMany(All).Prepend(element);
+
+    private static bool Has(HtmlElement element, string cls) => (element.ClassName ?? "").Split(' ').Contains(cls);
+
+    [Fact]
+    public void ABoxWithAGap_DrawsItsLineByThePieces_AndItsRoomByPadding()
+    {
+        var (element, written) = Lowered(Marked(Field));
+
+        Has(element, "eq-cut").Should().BeTrue();
+        element.Children.OfType<HtmlElement>().Select(child => child.ClassName).Should().ContainInOrder(
+            "eq-cut-rest", "eq-cut-start", "eq-cut-end", "eq-cut-top", "eq-cut-bottom");
+        written.Should().NotContain(declaration => declaration.StartsWith("border:") || declaration.StartsWith("outline:")
+            || declaration.StartsWith("focus border:") || declaration.StartsWith("focus outline:"));
+        written.Should().Contain("--eq-cut-t:1px", "--eq-cut-pad:4px", "--eq-cut-p:0", "focus --eq-cut-t:2px", "focus --eq-cut-p:1");
+        written.Should().Contain(declaration => declaration.StartsWith("transition:") && declaration.Contains("--eq-cut-p "),
+            "the gap glides on the geometry channel");
+        All(element).Count(node => Has(node, "eq-cut-mark")).Should().Be(1);
+    }
+
+    [Fact]
+    public void AnInsideBorderKeepsItsRoom_AsPadding()
+    {
+        var style = new BoxStyle { Padding = EdgeInsets.All(8), Border = new Border(2, Edge) { Cutout = true } };
+
+        Lowered(Marked(style)).Written.Should().Contain("padding:10px")
+            .And.NotContain(declaration => declaration.StartsWith("border:"));
+    }
+
+    [Fact]
+    public void AMarkIsClaimedByTheNearestBoxThatStatesACutout_ThroughABoxThatDoesNot()
+    {
+        var mark = new BorderCutout(new Primitives.Box(new BoxStyle { Width = 60, Height = 16 }));
+        var (element, _) = Lowered(Marked(Field, new Primitives.Box(new BoxStyle(), mark)));
+
+        All(element).Count(node => Has(node, "eq-cut-mark")).Should().Be(1);
+    }
+
+    [Fact]
+    public void AMarkNoBoxClaims_IsItsChildAlone()
+    {
+        var (element, _) = Lowered(Marked(new BoxStyle { Border = new Border(1, Edge) }));
+
+        All(element).Should().NotContain(node => Has(node, "eq-cut-mark") || Has(node, "eq-cut"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ACutoutWithNothingToMakeWayFor_IsRefused(bool behindAnOverlay)
+    {
+        VisualNode inside = new Primitives.Box(new BoxStyle { Width = 40 });
+        if (behindAnOverlay)
+            inside = new Overlay(new BorderCutout(inside));
+
+        var lower = () => Lowered(new Primitives.Box(Field, inside));
+
+        lower.Should().Throw<InvalidOperationException>().WithMessage("*Border.Cutout*BorderCutout*");
+    }
+}

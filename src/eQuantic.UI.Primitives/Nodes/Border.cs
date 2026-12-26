@@ -30,6 +30,7 @@ public readonly record struct Border
 
     private readonly BorderAlign _align;
     private readonly bool _overlay;
+    private readonly bool _cutout;
 
     /// <summary>A solid border of <paramref name="width"/> on every side, in one colour.</summary>
     /// <param name="width">The width of each side, zero or more.</param>
@@ -49,6 +50,7 @@ public readonly record struct Border
         _rest = null;
         _align = BorderAlign.Inside;
         _overlay = false;
+        _cutout = false;
     }
 
     /// <summary>A border of four sides, in the order <see cref="EdgeInsets"/> takes its four.</summary>
@@ -59,6 +61,7 @@ public readonly record struct Border
         _rest = top == start && end == start && bottom == start ? null : new Rest(top, end, bottom);
         _align = BorderAlign.Inside;
         _overlay = false;
+        _cutout = false;
     }
 
     /// <summary>A border on <paramref name="sides"/> alone, the others none.</summary>
@@ -119,6 +122,18 @@ public readonly record struct Border
         }
     }
 
+    /// <summary>
+    /// Whether the border makes way for a child that sits on it (#3011): a <see cref="BorderCutout"/> the box claims.
+    /// The top side is left undrawn where the child's laid out rectangle starts above its inner edge, and the bottom
+    /// side where it ends below its inner edge, along the rectangle grown by the node's padding. A box that states it
+    /// and claims no <see cref="BorderCutout"/> is refused.
+    /// </summary>
+    public bool Cutout
+    {
+        get => _cutout;
+        init => _cutout = value;
+    }
+
     /// <summary>Whether the four sides are alike.</summary>
     public bool IsUniform => _rest is null;
 
@@ -145,7 +160,7 @@ public readonly record struct Border
     {
         BorderSide In(BorderSide side) => side.IsNone ? side : side with { Color = color };
         var recoloured = new Border(In(Start), In(Top), In(End), In(Bottom));
-        return recoloured with { Align = _align, Overlay = _overlay };
+        return recoloured with { Align = _align, Overlay = _overlay, Cutout = _cutout };
     }
 
     /// <summary>The four sides, in the order the four-argument constructor takes them.</summary>

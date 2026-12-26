@@ -121,6 +121,34 @@ public static class BorderScenes
         Place(176, 16, Box(new BoxStyle { Width = 128, Height = 96, CornerRadius = new CornerRadii(12), Background = Rgb(0xF3F3F3), Clip = true },
             Box(new BoxStyle { Width = SizeValue.Fill, Height = 32, Border = Border.Only(BorderSides.Bottom, 1, Rgb(0x616161)) }))));
 
+    /// <summary>
+    /// An outlined field's notch (#3011) on a gradient, 240 × 96 dp: a box of 200 × 56 with a radius of 4 and a border of 1
+    /// drawn over it, and a label of 60 × 16 across its top edge from <paramref name="start"/>, with 4 on each side of it.
+    /// The gap shows the gradient.
+    /// </summary>
+    public static VisualNode Cutout(float start = 16) =>
+        Box(new BoxStyle
+        {
+            Width = 240,
+            Height = 96,
+            Background = Brush.Linear(GradientDirection.ToRight, Rgb(0xFF8888), Rgb(0x8888FF)),
+            Clip = true,
+        },
+        Stack(width: SizeValue.Fill, height: SizeValue.Fill, children:
+        [
+            Place(20, 20, Box(new BoxStyle
+            {
+                Width = 200,
+                Height = 56,
+                CornerRadius = new CornerRadii(4),
+                Border = new Border(1, Black) { Overlay = true, Cutout = true },
+            },
+            Stack(width: SizeValue.Fill, height: SizeValue.Fill, children:
+            [
+                Place(start, -8, BorderCutout(Box(new BoxStyle { Width = 60, Height = 16 }), padding: 4)),
+            ]))),
+        ]));
+
     /// <summary>A scene: its ground, clipped to its size, and each part placed on it.</summary>
     private static VisualNode Scene(float width, float height, ColorToken ground, params Positioned[] parts) =>
         Box(new BoxStyle { Width = width, Height = height, Background = ground, Clip = true },

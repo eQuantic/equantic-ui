@@ -425,6 +425,8 @@ internal sealed partial class WebLoweringVisitor(
 
     public HtmlElement? Visit(LabelPart part, bool? horizontalAxis) => LowerPart(part);
 
+    public HtmlElement? Visit(BorderCutout mark, bool? horizontalAxis) => LowerPart(mark);
+
     public HtmlElement? Visit(DescriptionPart part, bool? horizontalAxis) => LowerPart(part);
 
     public HtmlElement? Visit(Semantics part, bool? horizontalAxis) => LowerSemantics(part);

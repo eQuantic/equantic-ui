@@ -53,7 +53,7 @@ gradient, compared pixel by pixel with the plain box:
 | Pieces placed by CSS anchor positioning | identical | identical outside the gap in Chrome and WebKit, corners to radius 9999, fractional positions, an outside and a centred border, translucent, dotted but 16 pixels, right to left | below |
 
 **Chosen: anchor positioning.** The marked child takes `anchor-name`, the box `anchor-scope`, and the box draws no
-`border` or `outline` of its own: its room is padding, and five empty elements draw the line, each placed by the
+`border` or `outline` of its own: its room is padding, and five empty pieces draw the line, each placed by the
 anchors. No script, so the server's first paint has the gap.
 
 - `eq-cut-rest`: the whole line, shown while the gap is closed, so a box with a gap to open is at rest the plain box.
@@ -64,7 +64,8 @@ anchors. No script, so the server's first paint has the gap.
 The line's widths, lines, colours, radius and place are custom properties of the box, which its state rules set, so
 a state's border is the four sides' as #712 draws it. `--eq-cut-p`, registered as a number, is the gap's progress and
 glides with the transition. The rules are the shell's static sheet, so a box's classes hold the variables alone.
-Bytes: a cut-out box writes 5 elements and its variables; the sheet grows by the rules once.
+Bytes: a cut-out box writes 9 empty elements (the five pieces, four of them holding a copy of the line) and its
+variables; the sheet grows by the rules once.
 
 What differs from a plain border on the web, each measured:
 
