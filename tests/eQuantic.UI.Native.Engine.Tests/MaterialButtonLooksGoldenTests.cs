@@ -183,7 +183,8 @@ public class MaterialButtonLooksGoldenTests
     public void TheOutlinedButton_KeepsItsOutline_InEveryState(ButtonLook look)
     {
         var css = Sheet(look).WebCss(2);
-        css.Should().Contain("border:1px solid", "ButtonSmallTokens.OutlinedOutlineWidth is 1dp");
+        // An outline, not a border: Compose draws it over the container and it takes no room (#712).
+        css.Should().Contain("outline:1px solid", "ButtonSmallTokens.OutlinedOutlineWidth is 1dp");
         css.Should().Contain(TokenCss.ValueAt(M.Border, ContrastLevel.Standard), "its colour is OutlineVariant");
     }
 }
