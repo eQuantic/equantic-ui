@@ -1,10 +1,11 @@
-import { $CodeDecorationKindValue, $CodeGutterKindValue, $CodeTokenKindValue, $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Directionality, Drawing, EdgeInsets, Flexible, Icon, IconGlyph, Positioned, Pressable, Rect, Row, ScrollView, SizeValue, Spacer, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VectorDrawing, VectorPaint, VectorShape, VisualNode } from "../runtime-exports";
+import { $CodeDecorationKindValue, $CodeGutterKindValue, $CodeOccurrenceKindValue, $CodeTokenKindValue, $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Directionality, Drawing, EdgeInsets, Flexible, Icon, IconGlyph, Positioned, Pressable, Rect, Row, ScrollView, SizeValue, Spacer, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VectorDrawing, VectorPaint, VectorShape, VisualNode } from "../runtime-exports";
 import { CodeBlock$CodeMetrics } from "./CodeBlock$CodeMetrics";
 import { CodeDecoration } from "./CodeDecoration";
 import { CodeDocument } from "./CodeDocument";
 import { CodeFold } from "./CodeFold";
 import { CodeGutterMarker } from "./CodeGutterMarker";
 import { CodeHighlighter } from "./CodeHighlighter";
+import { CodeIndentGuides } from "./CodeIndentGuides";
 import { CodeInlayHint } from "./CodeInlayHint";
 import { CodeLanguages } from "./CodeLanguages";
 import { CodeLineCells } from "./CodeLineCells";
@@ -23,6 +24,7 @@ export class CodeBlock extends StatelessComponent {
     static markerRoom: number = 12;
     _cells!: any;
     _fillerCells!: any;
+    static mostGuides: number = 32;
     static linePass: number = 0;
     static highlightPass: number = 1;
     static outlinePass: number = 2;
@@ -49,6 +51,10 @@ export class CodeBlock extends StatelessComponent {
     declare selections: CodeRange[];
     declare widestLine: any;
     declare lineCells: ((value: number) => CodeLineCells) | null;
+    declare showIndentGuides: boolean;
+    declare activeGuideLine: any;
+    declare indentGuides: any;
+    declare colorBrackets: boolean;
     declare rows: any;
     declare fillerDocument: any;
     declare fillerHighlighter: any;
@@ -157,6 +163,8 @@ export class CodeBlock extends StatelessComponent {
         if (this.standalone === undefined) this.standalone = true;
         if (this.size === undefined) this.size = 'small';
         if (this.inverse === undefined) this.inverse = false;
+        if (this.showIndentGuides === undefined) this.showIndentGuides = false;
+        if (this.colorBrackets === undefined) this.colorBrackets = false;
         if (this.viewportOffset === undefined) this.viewportOffset = 0;
         if (this.viewportHeight === undefined) this.viewportHeight = 0;
         if (this.viewportWidth === undefined) this.viewportWidth = 0;
@@ -206,6 +214,7 @@ export class CodeBlock extends StatelessComponent {
             if (activeLine < 0 || activeLine >= this.document.lineCount || !this.shows(activeLine)) continue;
             marks.add(new Positioned(new Box(new BoxStyle({ width: width, height: lineHeight, background: this.inverse ? CodeBlock.codeSlabActive : theme.colors('primary').subtle })), Math.fround(metrics.contentTop + Math.fround(Math.fround(this.rowOf(activeLine)) * lineHeight)), null, null, 0));
         }
+        if (this.showIndentGuides) this.addGuides(marks, metrics, theme, first, last, firstLine, lastLine);
         this.addMarks(marks, CodeBlock.highlightPass, metrics, theme, first, last, firstLine, lastLine, width);
         if ($eq.collections.count(this.selectionBands) > 0) {
             let band = CodeBlock.selectionFor(this.inverse, theme);
@@ -294,15 +303,7 @@ export class CodeBlock extends StatelessComponent {
         let index = shown.line;
         let number: any; 
         let label = (number = numberOf) != null ? number(shown) : isLine ? $eq.text.format((this.firstLineNumber + index | 0), null, undefined, undefined, 'int32') : null;
-        let numbers = new Row(4, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'end', cross: 'center' });
-        let mark: any; 
-        if (isLine && (mark = this.markerFor(index)) != null) {
-            numbers.add(new Box(new BoxStyle({ width: 7, height: 7, background: this.gutterColor(mark.kind, theme), cornerRadius: new CornerRadii(999) })));
-        }
-        let text: any; 
-        if ((text = label) != null) {
-            numbers.add(new Text(text, 'labelSmall', this.inverse ? CodeBlock.codeInkMuted : theme.textMuted, 1, null, false, false, null, 0, false, false, null, null, null, { mono: true, tabular: true, styleOverride: $eq.withPatch(metrics.style, { weight: 'regular' }) }));
-        }
+        let numbers = this.numbers(label, isLine ? this.markerFor(index) : null, metrics, theme);
         let cell = new Box(new BoxStyle({ width: SizeValue.fixed(metrics.gutterWidth), height: SizeValue.fixed(metrics.lineHeight), padding: new EdgeInsets(0, 0, 12, 0), background: !isLine ? this.fillerColor : this.activeLines.includes(index) ? this.inverse ? CodeBlock.codeSlabActive : theme.colors('primary').subtle : null }), numbers);
         if ($eq.collections.count(this.folds) === 0 && this.onFoldPressed == null) {
             let pressed: any; 
@@ -315,6 +316,34 @@ export class CodeBlock extends StatelessComponent {
         slot.add(numbered);
         slot.add(this.foldChevron(isLine ? this.foldAt(index) : null, metrics, theme));
         return new Box(new BoxStyle({ width: SizeValue.fixed(metrics.gutterWidth), height: SizeValue.fixed(metrics.lineHeight), background: !isLine ? this.fillerColor : this.activeLines.includes(index) ? this.inverse ? CodeBlock.codeSlabActive : theme.colors('primary').subtle : null }), slot);
+    }
+
+    numbers(label: any, mark: any, metrics: CodeBlock$CodeMetrics, theme: any) {
+        let numbers = new Row(4, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'end', cross: 'center' });
+        let marked: any; 
+        if ((marked = mark) != null) {
+            numbers.add(new Box(new BoxStyle({ width: 7, height: 7, background: this.gutterColor(marked.kind, theme), cornerRadius: new CornerRadii(999) })));
+        }
+        let text: any; 
+        if ((text = label) != null) {
+            numbers.add(new Text(text, 'labelSmall', this.inverse ? CodeBlock.codeInkMuted : theme.textMuted, 1, null, false, false, null, 0, false, false, null, null, null, { mono: true, tabular: true, styleOverride: $eq.withPatch(metrics.style, { weight: 'regular' }) }));
+        }
+        return numbers;
+    }
+
+    pinnedLine(context: BuildContext, line: number, scrolled: number) {
+        let theme = context.theme;
+        let metrics = this.ownMetrics(context);
+        let cells = this.cellsOf(line);
+        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: metrics.lineHeight });
+        if (this.showLineNumbers) {
+            let slot = $eq.collections.count(this.folds) > 0 || !(this.onFoldPressed == null) ? CodeBlock.foldSlot : 0;
+            row.add(new Box(new BoxStyle({ width: SizeValue.fixed(metrics.gutterWidth), height: SizeValue.fixed(metrics.lineHeight), padding: new EdgeInsets(0, 0, Math.fround(slot + 12), 0) }), this.numbers($eq.text.format((this.firstLineNumber + line | 0), null, undefined, undefined, 'int32'), this.markerFor(line), metrics, theme)));
+        }
+        let text = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fixed(metrics.lineHeight) });
+        text.add(new Positioned(new Box(new BoxStyle({ width: SizeValue.fixed(CodeBlock.widthFor(Math.fround(Math.fround(cells.width) * metrics.columnWidth), metrics)), height: SizeValue.fixed(metrics.lineHeight) }), this.lineRow(this.document, this.highlighter ?? new CodeHighlighter(this.language), cells, line, metrics, CodeBlock.inkFor(this.inverse, theme), theme, false)), 0, null, null, -scrolled));
+        row.add(new Flexible(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(metrics.lineHeight), clip: true }), text)));
+        return new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(metrics.lineHeight), background: CodeBlock.surfaceFor(this.inverse, theme) }), row);
     }
 
     foldAt(line: number) {
@@ -394,7 +423,7 @@ export class CodeBlock extends StatelessComponent {
         let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: lineHeight, cross: 'center' });
         let code = new Row(0, 'start', 'center', false, null, null, { height: SizeValue.fill, cross: 'center' });
         let text = document.line(index);
-        let tokens = highlighter.tokensFor(document, index);
+        let tokens = highlighter.tokensFor(document, index, this.colorBrackets);
         let [inkAt, inks] = this.inksOn(selectable ? this.decorations : this.fillerDecorations, selectable, index, text.length, ink, theme);
         let at = 0;
         for (const token of $eq.collections.sequenceWalk(tokens)) {
@@ -430,6 +459,41 @@ export class CodeBlock extends StatelessComponent {
         cells = new CodeLineCells((this.fillerDocument!).line(line), this.tabSize);
         $eq.mapSet(this._fillerCells, line, cells);
         return cells;
+    }
+
+    addGuides(marks: Stack, metrics: CodeBlock$CodeMetrics, theme: any, first: number, last: number, firstLine: number, lastLine: number) {
+        let guides = this.indentGuides ?? new CodeIndentGuides(this.document, this.language.rules);
+        let line: any; 
+        let active = (line = this.activeGuideLine) != null ? guides.around(line, firstLine, lastLine) : null;
+        for (let level = 1; level <= CodeBlock.mostGuides; level = level + 1 | 0) {
+            let drawn = false;
+            let from = -1;
+            let stronger = false;
+            for (let row = first; row <= (last + 1 | 0); row = row + 1 | 0) {
+                let shown: any; 
+                let of$ = row <= last && (($0) => (($0 != null && $0.kind === 'line') && (shown = $0, true)))(this.rowAt(row)) ? shown.line : -1;
+                let stands = of$ >= 0 && guides.levelOf(of$) >= level;
+                let around: any; 
+                let isActive = stands && (around = active) != null && around.level === level && of$ >= around.firstLine && of$ <= around.lastLine;
+                if (from >= 0 && (!stands || isActive !== stronger)) {
+                    marks.add(this.guideAt(level, from, row, stronger, metrics, theme));
+                    drawn = true;
+                    from = -1;
+                }
+                if (!stands || from >= 0) continue;
+                from = row;
+                stronger = isActive;
+            }
+            if (!drawn) return;
+        }
+    }
+
+    guideAt(level: number, from: number, to: number, stronger: boolean, metrics: CodeBlock$CodeMetrics, theme: any) {
+        return new Positioned(new Box(new BoxStyle({ width: 1, height: Math.fround(Math.fround(to - from | 0) * metrics.lineHeight), background: this.onSurface(stronger ? theme.textMuted : theme.borderStrong) })), Math.fround(metrics.contentTop + Math.fround(Math.fround(from) * metrics.lineHeight)), null, null, $eq.math.roundSingle(Math.fround(metrics.contentLeft + Math.fround(Math.fround(Math.imul((level - 1 | 0), this.tabSize)) * metrics.columnWidth))));
+    }
+
+    onSurface(ink: ColorToken) {
+        return this.inverse ? new ColorToken(ink.dark, ink.dark) : ink;
     }
 
     rowAt(row: number) {
@@ -667,6 +731,11 @@ export class CodeBlock extends StatelessComponent {
 
     static selectionFor(inverse: boolean, theme: any) {
         return inverse ? new ColorToken(theme.selection.dark, theme.selection.dark) : theme.selection;
+    }
+
+    static occurrenceFor(inverse: boolean, theme: any, kind: $CodeOccurrenceKindValue) {
+        let wash = kind === 'write' ? theme.colors('primary').base.withOpacity(Math.fround(0.09)) : theme.textMuted.withOpacity(Math.fround(0.12));
+        return inverse ? new ColorToken(wash.dark, wash.dark) : wash;
     }
 
     static surfaceFor(inverse: boolean, theme: any) {
