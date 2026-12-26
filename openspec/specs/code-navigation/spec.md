@@ -286,7 +286,7 @@ A host SHALL say whether it draws the go-to field and the message that nothing w
 ready-made `CodeEditor` SHALL say that it does. Where the host draws none, `GoToLine` and `GoToSymbol` SHALL do nothing
 and their keys SHALL be left to the host. Several places answered SHALL NOT be listed there: the first the caret does not
 stand in SHALL be gone to as a single answer is, all of them held for `NextReference` and `PreviousReference`. With none
-found, nothing SHALL be held for Escape to clear.
+found, nothing SHALL be held for Escape to clear. A diff SHALL be drawn again when an answer moves its caret.
 
 #### Scenario: The chord in a diff
 
@@ -302,6 +302,12 @@ found, nothing SHALL be held for Escape to clear.
 
 - **WHEN** a diff's editor has a definition provider that answers two implementations and ⌘F12 is pressed
 - **THEN** the caret stands at the first, and F4 goes to the second
+
+#### Scenario: An answer that arrives after the key, in a diff
+
+- **WHEN** ⌘F12 is pressed in a diff's modified side and the provider answers two places a moment later, the first in a
+  folded run
+- **THEN** the diff is drawn again with the run open and the caret at the first, with no key or press after the answer
 
 #### Scenario: A declaration in a diff
 

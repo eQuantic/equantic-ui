@@ -20,6 +20,7 @@ dialog around a diff took two of them to close.
 - **With no field, several places are not listed**: the first the caret does not stand in is gone to, and F4 and
   ⇧F4 walk the others.
 - **With no field, nothing found is not said**, and Escape goes on to whatever is around the editor.
+- **A diff is drawn again when an answer moves its caret**, which arrives after the key that asked.
 
 For an app that draws a `CodeEditor`, a `CodeDiff` or a `Spreadsheet`: nothing to write. One that draws a go-to field of
 its own over a `CodeEditorController` writes `editor.GoTo.HasField = true`.
