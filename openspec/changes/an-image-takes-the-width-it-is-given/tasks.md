@@ -75,7 +75,7 @@ the check that proves it against the real thing.
       zoomed filling image, an image of two numbers. The fixture and the transpiled pins regenerate
       (`EQ_UPDATE_TRANSPILED=1`), their diff read: `display: block` and `flex-shrink: 0` on images already
       there, and nothing else
-- [ ] 4.4 Verify, in real browsers: an e2e spec (`tests/e2e`, Chromium and Firefox) over the sample screen
+- [x] 4.4 Verify, in real browsers: an e2e spec (`tests/e2e`, Chromium and Firefox) over the sample screen
       of group 9 lays each case out with the picture's response held, reads the rectangles, releases the
       response and reads them again: nothing moved. It fails with `aspect-ratio: auto …`, with `height:
       auto` on the derived axis in a stretching row, and without `min-width: 0` in Chromium
@@ -87,7 +87,7 @@ the check that proves it against the real thing.
 - [x] 5.2 `ImageRenderTests`: the four rows of the box table, a fill in a column, in a row beside a fixed
       sibling, in a scroll view on each axis, in a line that stretches, a filling image with no loader (the
       placeholder in the aspect's box), and that the measure asks no loader
-- [ ] 5.3 Verify: the boxes Photon lays out for the sample screen's tree are the rectangles the browsers
+- [x] 5.3 Verify: the boxes Photon lays out for the sample screen's tree are the rectangles the browsers
       measured in 4.4, case by case, within half a dp; the desktop sample's frame of group 9 on the
       Reference backend, its pixels asserted beside the golden
 
@@ -101,7 +101,7 @@ the check that proves it against the real thing.
 
 ## 7. The analyzer: EQ3109
 
-- [ ] 7.1 The rule in the analyzer both generators carry, beside EQ3106's: a `string` constant handed to
+- [x] 7.1 The rule in the analyzer both generators carry, beside EQ3106's: a `string` constant handed to
       `source` of `Image`'s constructor or of a factory that mirrors it, a size left out (or
       `SizeValue.Hug`), and no `aspectRatio` (or a constant 0). Read from the bound call, so named arguments
       and a constant declared elsewhere are seen
@@ -113,7 +113,7 @@ the check that proves it against the real thing.
 
 ## 8. The catalog: the build reads each picture's header
 
-- [ ] 8.1 The header reader in eqicon (`eQuantic.UI.Native.Build`), plain C#, one type per format behind
+- [x] 8.1 The header reader in eqicon (`eQuantic.UI.Native.Build`), plain C#, one type per format behind
       one question ("what size does this file state, as displayed?"): PNG, GIF, JPEG with its EXIF
       orientation, WebP (`VP8`, `VP8L`, `VP8X`), AVIF (`pitm`, `ipma`, `ispe`, `irot`; a `clap` is not
       read) and SVG (absolute `width` and `height`, else the `viewBox`); 16 MB at most per header
@@ -122,23 +122,23 @@ the check that proves it against the real thing.
       name left out, with the requirement of `openspec/specs/vector-catalog` restated in a delta of this change; the `images` command; EQ4014, a
       warning in MSBuild's canonical form, for a file with no size it can read, with its row in
       `docs/DIAGNOSTICS.md` and the wiki
-- [ ] 8.3 `Sdk.targets`: `EqImagesFile`, `EqImagesNamespace`, `_EqImageInputs` and `EqImages`, beside and
+- [x] 8.3 `Sdk.targets`: `EqImagesFile`, `EqImagesNamespace`, `_EqImageInputs` and `EqImages`, beside and
       shaped as `_EqVectorInputs` and `EqVectors` (the set's record, `Inputs`/`Outputs`, the `Compile` and
       `FileWrites` items added when the target is skipped too, `EqRequireIconTool`). The web root's
       `_equantic/` is left out. `developer-surface.baseline.txt` regenerates
       (`EQ_UPDATE_DEVELOPER_SURFACE=1`), its two new lines read
-- [ ] 8.4 Fixtures per format under the tool's tests, each with the size the browsers report for it: a
+- [x] 8.4 Fixtures per format under the tool's tests, each with the size the browsers report for it: a
       test in `tests/e2e` (or a script the suite runs) loads every fixture in Chromium and Firefox and
       compares `naturalWidth` and `naturalHeight` with the reader's answer, so the list of fixtures and the
       browser cannot disagree
-- [ ] 8.5 Verify, through the real consumer path: a packed local feed and an app outside the tree (the
+- [x] 8.5 Verify, through the real consumer path: a packed local feed and an app outside the tree (the
       wiki's BuildFlow recipe) with three pictures under `wwwroot`; `Images.g.cs` is written; a second
       build starts no eqicon; a picture replaced is read again; the last one deleted removes the catalog;
       a page that names a member serves an `aspect-ratio` of the file's and hydrates to the same classes
 
 ## 9. The screens that prove it, and the documentation
 
-- [ ] 9.1 The dashboard sample gains a screen with the three frames Cura's stylesheet sized (a 1080 by 1447
+- [x] 9.1 The dashboard sample gains a screen with the three frames Cura's stylesheet sized (a 1080 by 1447
       photograph at 4:5 in a column capped at 540, the same at 4:3, a 960 by 717 one at 4:3 inside a card
       of a wrapping row), a logo at a height in a default column, a dark pair, a zoomed filling
       photograph and a filling image in a row that stretches, each from `Images`; the desktop sample's
@@ -150,7 +150,7 @@ the check that proves it against the real thing.
       fixed one is rigid); Diagnostics gains EQ3109 and EQ4014
 - [ ] 9.3 One ledger entry under `docs/ledger/`, citing #682; the served runtime's delta under
       `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/`, with what it bought
-- [ ] 9.4 `docs/PRIOR-ART.md` gains an "Images" area with the files design.md read, and
+- [x] 9.4 `docs/PRIOR-ART.md` gains an "Images" area with the files design.md read, and
       `docs/FLUTTER-PARITY.md` rows for `Image` (DIFFERENT: the box is known before the decode),
       `AspectRatio` (SAME for an image and a box) and `ResizeImage` (GAP, naming the issue of design.md's
       Open 4), held by `FlutterParityPinTests`; the plan

@@ -20,7 +20,7 @@ be reported: the constructor's own check holds them.
 #### Scenario: What is not reported
 
 - **WHEN** the call is `Image("/images/hero.jpg", 640, 360)`, `Image("/images/hero.jpg", SizeValue.Fill, aspectRatio: 16f / 9)`,
-  `Image(Images.ImagesHero, SizeValue.Fill)`, `Image(photo.Url, SizeValue.Fill)` or
+  `Image(Images.Hero, SizeValue.Fill)`, `Image(photo.Url, SizeValue.Fill)` or
   `Image(new ImageSource("/images/hero.jpg", 1600, 900), SizeValue.Fill)`
 - **THEN** nothing is reported
 
