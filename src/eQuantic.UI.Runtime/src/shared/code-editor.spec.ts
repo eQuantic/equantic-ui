@@ -1151,6 +1151,46 @@ describe('the tokenizers, running in the browser', () => {
     expect((next as { kind: string }[])[0].kind).toBe('comment');
   });
 
+  // Every lexer asked char.IsWhiteSpace, which is C#'s set and wider than JSON's, XML's and Python's
+  // (#3035). CodeTokenizerTests asks the C# side the same, over every UTF-16 code unit.
+  const cSharpWhiteSpace =
+    '0009 000A 000B 000C 000D 0020 0085 00A0 1680 2000 2001 2002 2003 2004 2005 2006 2007 2008 2009 200A 2028 2029 202F 205F 3000';
+  it.each([
+    ['json', '0009 000A 000D 0020'],
+    ['xml', '0009 000A 000D 0020'],
+    ['python', '0009 000A 000C 000D 0020'],
+    ['csharp', cSharpWhiteSpace],
+    ['typescript', cSharpWhiteSpace],
+  ])('skip the white space %s has, and nothing else', (name, expected) => {
+    const language = CodeLanguages.for(name);
+    const skipped: string[] = [];
+    for (let unit = 0; unit <= 0xffff; unit++) {
+      const tokens: { start: number; end: number }[] = [];
+      language.tokenize('1' + String.fromCharCode(unit) + '2', 0, tokens as never);
+      if (!tokens.some((t) => t.start <= 1 && t.end > 1))
+        skipped.push(unit.toString(16).toUpperCase().padStart(4, '0'));
+    }
+
+    expect(skipped.join(' ')).toBe(expected);
+  });
+
+  it.each([
+    ['json', '"name"', ':', 'property', 'string'],
+    ['xml', 'name', '=', 'property', 'plain'],
+    ['python', 'name', '(', 'function', 'plain'],
+    ['csharp', 'name', '(', 'function', 'function'],
+  ])('read a name in %s past its own white space alone', (name, word, follower, own, other) => {
+    const kindOf = (between: string) => {
+      const tokens: { kind: string }[] = [];
+      CodeLanguages.for(name).tokenize(word + between + follower, 0, tokens as never);
+      return tokens[0].kind;
+    };
+
+    expect(kindOf(' \t')).toBe(own);
+    expect(kindOf('\u00A0')).toBe(other);
+    expect(kindOf('\u0085')).toBe(other);
+  });
+
   it('normalise whatever line endings were pasted', () => {
     expect(CodeDocument.fromText('a\r\nb\rc\nd').lines).toEqual(['a', 'b', 'c', 'd']);
   });
@@ -2468,8 +2508,8 @@ describe('the panel over a call', () => {
     gap.documentation = 'The space between two children.';
     signature.parameters = [gap, new CodeSignatureParameter('MainAlign main')];
     return {
-      triggerCharacters: ['('],
-      retriggerCharacters: [','],
+      signatureTriggerCharacters: ['('],
+      signatureRetriggerCharacters: [','],
       signatureHelpAsync: (document: CodeDocument, position: CodePosition) => {
         const line = document.line(position.line);
         const open = line.lastIndexOf('(', position.column - 1);

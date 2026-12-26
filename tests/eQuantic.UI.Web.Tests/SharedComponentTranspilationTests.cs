@@ -238,9 +238,10 @@ public class SharedComponentTranspilationTests
     /// itself provides through <c>runtime-exports</c> as before (#2196). The aggregator re-exports no twin: the set the
     /// Server builds splits the library into entries, so a twin that took its sibling through the aggregator would pull
     /// every module the aggregator re-exports. A name a module of the runtime's own source owns (the lowering of a
-    /// deferred node kind) is taken from that module. A class that EXTENDS the module's own class stays on the aggregator
-    /// (<see cref="TwinModules.Aggregated"/>): the two import each other, and a base that took the derived class from its
-    /// file would be evaluated after it. A name a module already imports from its own file is left as it is.
+    /// deferred node kind, a capability of the browser's) is taken from that module. A class that EXTENDS the module's
+    /// own class stays on the aggregator (<see cref="TwinModules.Aggregated"/>): the two import each other, and a base
+    /// that took the derived class from its file would be evaluated after it. A name a module already imports from its
+    /// own file is left as it is.
     /// </summary>
     private static string ImportsFromTheirModules(string typeScript, string self, IReadOnlySet<string> library,
         TwinModules set)
@@ -249,33 +250,32 @@ public class SharedComponentTranspilationTests
         if (!import.Success) return typeScript;
         var names = import.Groups[1].Value.Split(", ");
         var siblings = names.Where(name => name != self && library.Contains(name) && !set.ExtendsSelf(name, self)).ToList();
-        var owners = set.Owners;
-        var owned = names.Where(name => owners.Any(owner => owner.Exports.Contains(name))).ToList();
+        var owned = names.Where(name => set.HandWrittenModuleOf(name) is not null).ToList();
         var others = names.Except(siblings).Except(owned).ToList();
         var lines = new List<string>();
         if (others.Count > 0) lines.Add($"import {{ {string.Join(", ", others)} }} from \"../runtime-exports\";");
         lines.AddRange(siblings.Select(name => $"import {{ {name} }} from \"./{name}\";"));
-        lines.AddRange(owned.Select(name => $"import {{ {name} }} from \"../{Path.GetFileName(owners.First(owner => owner.Exports.Contains(name)).Module)}\";"));
+        lines.AddRange(owned.Select(name => $"import {{ {name} }} from \"{set.HandWrittenModuleOf(name)}\";"));
         return typeScript.Remove(import.Index, import.Length).Insert(import.Index, string.Join("\n", lines));
     }
 
     /// <summary>
     /// The import an app-shaped fixture makes of the runtime, split by where the runtime's source keeps each name: a twin of the
-    /// library from its file under <c>components/</c>, the owner of a deferred lowering from its module, and what is left from
-    /// <c>@equantic/runtime</c>.
+    /// library from its file under <c>components/</c>, the owner of a deferred lowering or of a capability from its module, and
+    /// what is left from <c>@equantic/runtime</c>.
     /// </summary>
-    private static string ImportsFromTheirFiles(string typeScript, IReadOnlySet<string> library, IReadOnlyList<TwinModules.OwnerModule> owners)
+    private static string ImportsFromTheirFiles(string typeScript, IReadOnlySet<string> library, TwinModules set)
     {
         var import = Regex.Match(typeScript, @"^import \{ ([^}]*) \} from ""@equantic/runtime"";", RegexOptions.Multiline);
         if (!import.Success) return typeScript;
         var names = import.Groups[1].Value.Split(", ");
         var twins = names.Where(library.Contains).ToList();
-        var owned = names.Where(name => owners.Any(owner => owner.Exports.Contains(name))).ToList();
+        var owned = names.Where(name => set.HandWrittenModuleOf(name) is not null).ToList();
         var others = names.Except(twins).Except(owned).ToList();
         var lines = new List<string>();
         if (others.Count > 0) lines.Add($"import {{ {string.Join(", ", others)} }} from \"@equantic/runtime\";");
         lines.AddRange(twins.Select(name => $"import {{ {name} }} from \"../components/{name}\";"));
-        lines.AddRange(owned.Select(name => $"import {{ {name} }} from \"../{Path.GetFileName(owners.First(owner => owner.Exports.Contains(name)).Module)}\";"));
+        lines.AddRange(owned.Select(name => $"import {{ {name} }} from \"{set.HandWrittenModuleOf(name)}\";"));
         return typeScript.Remove(import.Index, import.Length).Insert(import.Index, string.Join("\n", lines));
     }
 
@@ -724,7 +724,7 @@ public class SharedComponentTranspilationTests
         // a module of the runtime's set, which an app imports from the entry the manifest names, so the fixture takes it from
         // the file the runtime's source keeps it in, the way the specs resolve a set the browser serves (#2196).
         string Fixture(string typeScript) =>
-            ImportsFromTheirFiles(typeScript, embeddedNames, set.Owners);
+            ImportsFromTheirFiles(typeScript, embeddedNames, set);
         string Embedded(string name, string typeScript) =>
             ImportsFromTheirModules(typeScript.Replace("from \"@equantic/runtime\"", "from \"../runtime-exports\""), name, embeddedNames, set);
         // The library modules' MAPS are not written here: they are the build's (#2164), written by the runtime's project

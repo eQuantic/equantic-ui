@@ -53,9 +53,7 @@ import type {
   MainAlignValue,
   TypeStyleValue,
 } from './nodes';
-import { CanvasPointer } from './canvas-pointer';
 import type { PickedFile } from './picked-file';
-export { CanvasPointer };
 import { floatText } from './css-values';
 import { initialize, type Settled } from '../utils/initializer';
 import { listAdd, listWalk } from '../utils/list-version';
