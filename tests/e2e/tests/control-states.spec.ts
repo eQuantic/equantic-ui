@@ -70,7 +70,8 @@ test('a pressed handle grows about its own centre, gliding, and moves nothing ar
 
   await page.mouse.up();
   const pictured = page.getByRole('switch', { name: 'Pictured pressed' }).locator('.eq-slot > .eq-box');
-  expect((await rect(pictured)).width).toBe(28);
+  // Within half a pixel: Firefox reads the pressed handle 27.983 wide on Linux, the other engines 28 (#2569).
+  expect((await rect(pictured)).width).toBeCloseTo(28, 0);
 });
 
 /** The handle's slot and the handle after a change of the resting size, their transitions stopped half way. */

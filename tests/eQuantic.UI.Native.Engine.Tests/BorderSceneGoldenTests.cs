@@ -110,10 +110,10 @@ public class BorderSceneGoldenTests
         carbon.Painted.Should().BeInRange(0.55, 0.65, "a dash of three widths and a gap of two");
         carbon.Runs.Should().BeInRange(24, 27, "128 / 5");
 
-        // The straight part of the top side of the 2px dashed box: 6 and 4.
+        // The straight part of the top side of the 2dp dashed box, 4 pixels at this scale: two widths and one, 4 and 2.
         var dashed = Along(172, 212, 16.5f);
         dashed.Painted.Should().BeInRange(0.45, 0.75);
-        dashed.Runs.Should().BeInRange(4, 5, "40 / 10");
+        dashed.Runs.Should().BeInRange(6, 7, "40 / 6");
 
         // And the dotted one: 2 and 2.
         var dotted = Along(252, 292, 16.5f);

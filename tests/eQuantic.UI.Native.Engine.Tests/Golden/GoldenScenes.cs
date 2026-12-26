@@ -539,6 +539,21 @@ public static class GoldenScenes
                 }
         },
 
+        // Dotted sides up to 3 wide on square corners, whose dots stay a width apart and whose ends take what each length
+        // leaves: a pixel more at the start, two shared between the ends, both end dots longer, or none.
+        ["border-thin-dots"] = b =>
+        {
+            foreach (var (x, y, width, size) in new[]
+                     {
+                         (6f, 8f, 1, 44f), (58f, 8f, 2, 44f), (110f, 8f, 3, 42f),
+                         (6f, 66f, 1, 41f), (58f, 66f, 2, 43f), (110f, 66f, 3, 43f),
+                     })
+            {
+                var edge = new BorderEdge(width, Color.White, BorderLine.Dotted);
+                b.Border(new RRect(new Rect(x, y, size, size)), edge, edge, edge, edge);
+            }
+        },
+
         // A dotted line wider than 3 is round dots, and a dashed side that meets a solid one carries its own dashes.
         ["border-round-dots"] = b =>
         {

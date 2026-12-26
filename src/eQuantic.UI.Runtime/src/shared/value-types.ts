@@ -425,12 +425,14 @@ export class WebContent {
   }
 }
 
-/** The sums of four insets, which C# reads off `EdgeInsets` and `ResolvedInsets` alike. */
+/** Four insets and their sums, which C# reads off `EdgeInsets` and `ResolvedInsets` alike. */
 abstract class InsetSums {
-  abstract readonly start: number;
-  abstract readonly top: number;
-  abstract readonly end: number;
-  abstract readonly bottom: number;
+  constructor(
+    readonly start = 0,
+    readonly top = 0,
+    readonly end = 0,
+    readonly bottom = 0,
+  ) {}
 
   get horizontal(): number {
     return f(this.start + this.end);
@@ -442,13 +444,10 @@ abstract class InsetSums {
 }
 
 export class EdgeInsets extends InsetSums {
-  constructor(
-    readonly start = 0,
-    readonly top = 0,
-    readonly end = 0,
-    readonly bottom = 0,
-  ) {
-    super();
+  // Each held as the C# `float` holds it: the lowering builds insets of its own, to hold the content still under a
+  // state's border.
+  constructor(start = 0, top = 0, end = 0, bottom = 0) {
+    super(Math.fround(start), Math.fround(top), Math.fround(end), Math.fround(bottom));
   }
 
   static all(value: number): EdgeInsets {
@@ -485,20 +484,7 @@ export class LayoutMetrics {
 }
 
 /** Mirror of the C# `ResolvedInsets`: an inset once the theme has said what its steps mean, with the sums a measure reads. */
-export class ResolvedInsets extends InsetSums {
-  readonly start: number;
-  readonly top: number;
-  readonly end: number;
-  readonly bottom: number;
-
-  constructor(start = 0, top = 0, end = 0, bottom = 0) {
-    super();
-    this.start = start;
-    this.top = top;
-    this.end = end;
-    this.bottom = bottom;
-  }
-}
+export class ResolvedInsets extends InsetSums {}
 
 /**
  * Mirror of the C# `Space`: a distance as the theme's spacing scale states it, which is either a STEP of the scale
@@ -1522,11 +1508,12 @@ export class BorderSide implements Settled {
   /** C# `default(BorderSide)`. */
   static readonly $zero = (): BorderSide => new BorderSide();
 
-  /** C# `BorderSide.Width`'s init accessor: zero or more. */
+  /** C# `BorderSide.Width`'s init accessor: zero or more, held as the C# `float` holds it. */
   $settle(): void {
     if (!Number.isFinite(this.width) || this.width < 0) {
       throw refusedSingle('Width', this.width, "A border's width is zero or more.");
     }
+    (this as { width: number }).width = f(this.width);
   }
 
   /** Whether it has no width, so there is nothing to draw. */
@@ -2221,6 +2208,8 @@ hashesByValue(
   SizeValue,
   WebContent,
   EdgeInsets,
+  Border,
+  BorderSide,
   Point,
   Size,
   Rect,
