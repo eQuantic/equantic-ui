@@ -314,6 +314,8 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     [InlineData("/crossing-told", nameof(CrossingToldPage), "format cart ada | concat cart ada | built cart ada")]
     [InlineData("/crossing-weighed", nameof(CrossingWeighedPage), "same True")]
     [InlineData("/crossing-crate", nameof(CrossingCratePage), "crate ada 9007199254740994")]
+    [InlineData("/crossing-names", nameof(CrossingNamesPage),
+        "article 9007199254740994 tea 5.0 t-1 | bin 9007199254740994 b2 | bill 9007199254740994 7 1.1 tea paid small | open 2 2 True | bare 3   | empty 6 0 False | values 4 1 5 | nodes 8")]
     public async Task WhatAPageHoldsAndWorksWith_WorksInTheBrowserAsOnTheServer(string path, string page, string expected)
     {
         var (html, drawn) = await CrossAsync(path, page);
@@ -355,16 +357,32 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     [Fact]
     public async Task ADrawingAServerActionAnswers_ComesBackWithEveryShapeWhole()
     {
-        await using var app = await StartedAsync();
-        using var request = new StringContent(
-            JsonSerializer.Serialize(new { actionId = $"{typeof(CrossingDrawingPage).FullName}/{nameof(CrossingDrawingPage.Redrawn)}", arguments = Array.Empty<object>() }),
-            Encoding.UTF8, "application/json");
-        var response = await app.GetTestClient().PostAsync("/api/_equantic/actions", request);
-        var answer = await response.Content.ReadAsStringAsync();
-        response.StatusCode.Should().Be(HttpStatusCode.OK, answer);
+        var answer = await AnswerAsync(typeof(CrossingDrawingPage), nameof(CrossingDrawingPage.Redrawn));
 
         twins.DrawAfter(nameof(CrossingDrawingPage), "redraw", answer).Should().Be(
             "same True | none False False 0 | inherit True False 0.2 | solid True False 1 | linear True True 1 | radial True True 1");
+    }
+
+    /// <summary>What a Server Action answers has each member under the name the browser reads it by, whatever the member is
+    /// called and whatever <c>[JsonPropertyName]</c> says of the app's own JSON (#2988).</summary>
+    [Fact]
+    public async Task WhatAServerActionAnswers_HasEachMemberUnderItsTwinsName()
+    {
+        var answer = await AnswerAsync(typeof(CrossingNamesPage), nameof(CrossingNamesPage.Billed));
+
+        twins.DrawAfter(nameof(CrossingNamesPage), "bill", answer).Should().Contain("bill 9007199254740996 8 1.2 tea due small");
+    }
+
+    /// <summary>What the actions' endpoint writes for an action of a page's that takes nothing.</summary>
+    private static async Task<string> AnswerAsync(Type page, string action)
+    {
+        await using var app = await StartedAsync();
+        using var request = new StringContent(
+            JsonSerializer.Serialize(new { actionId = $"{page.FullName}/{action}", arguments = Array.Empty<object>() }), Encoding.UTF8, "application/json");
+        var response = await app.GetTestClient().PostAsync("/api/_equantic/actions", request);
+        var answer = await response.Content.ReadAsStringAsync();
+        response.StatusCode.Should().Be(HttpStatusCode.OK, answer);
+        return answer;
     }
 
     /// <summary>
