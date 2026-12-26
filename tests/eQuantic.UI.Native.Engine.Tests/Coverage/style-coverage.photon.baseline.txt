@@ -11,7 +11,7 @@
 #
 # path  reason
 BoxStyle.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: the fill is its clip box painted in one colour (BrushPainter.Visit(SolidBrush))
-BoxStyle.Content.Caret  unprobed: only a focused entry has a caret, and the stage focuses none: PopulatedStateNativeTests draws one in the colour a box hands down
+BoxStyle.Content.Caret  ladder: a caret is drawn in the entry that has the keyboard, and the frame of a stage gives it to none: PopulatedStateNativeTests.TheCaret_IsDrawnInTheColourItsBoxHandsDown draws one
 BoxStyle.Focus.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: the fill is its clip box painted in one colour (BrushPainter.Visit(SolidBrush))
 BoxStyle.Hover.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: the fill is its clip box painted in one colour (BrushPainter.Visit(SolidBrush))
 BoxStyle.Populated.Background:SolidBrush.Area.*  ladder: a colour is the same wherever it is laid: the fill is its clip box painted in one colour (BrushPainter.Visit(SolidBrush))
