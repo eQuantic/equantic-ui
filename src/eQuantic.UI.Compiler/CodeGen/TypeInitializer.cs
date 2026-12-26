@@ -211,7 +211,8 @@ internal static class TypeInitializer
             && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(access).Symbol, member)
             && !SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(access.Expression).Symbol, member.ContainingType));
 
-    private static bool IsConstant(EqualsValueClauseSyntax initializer, SemanticModel? model) =>
+    /// <summary>Whether an initializer folds to a constant, so starting its member runs no code.</summary>
+    internal static bool IsConstant(EqualsValueClauseSyntax initializer, SemanticModel? model) =>
         model is not null
             ? ConstantValue(initializer, model) is not null
             : initializer.Value is LiteralExpressionSyntax

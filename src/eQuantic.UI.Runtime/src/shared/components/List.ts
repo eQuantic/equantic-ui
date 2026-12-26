@@ -10,9 +10,6 @@ export class List extends StatelessComponent {
 
     constructor(items?: any, dividers: any = true, style: any = null, props?: any) {
         super();
-        if (items !== undefined) this.items = items;
-        if (dividers !== undefined) this.dividers = dividers;
-        if (style !== undefined) this.style = style;
         if (this.dividers === undefined) this.dividers = false;
         this.items = items;
         this.dividers = dividers;
