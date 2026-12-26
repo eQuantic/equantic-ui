@@ -363,7 +363,7 @@ internal sealed partial class WebLoweringVisitor(
 
     public HtmlElement? Visit(Spinner spinner, bool? horizontalAxis) => LowerSpinner(spinner);
 
-    public HtmlElement? Visit(Primitives.Image image, bool? horizontalAxis) => LowerImage(image);
+    public HtmlElement? Visit(Primitives.Image image, bool? horizontalAxis) => LowerImage(image, horizontalAxis);
 
     public HtmlElement? Visit(CameraPreview camera, bool? horizontalAxis) => LowerCameraPreview(camera);
 

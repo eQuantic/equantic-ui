@@ -17,7 +17,7 @@ import { atomicAttrs, px, radiusValue, rigid, sizeValue, type StyleEntries } fro
  * left to `fit-content` and the ratio, so no line stretches the axis the aspect decides. The ratio is a bare number,
  * never `auto`; an image whose sizes say nothing of its shape takes no extent from its picture (`contain: size`).
  */
-function imageBox(node: ImageNode): { box: StyleEntries; inPixels: boolean } {
+function imageBox(node: ImageNode, horizontalAxis: boolean | null): { box: StyleEntries; inPixels: boolean } {
   const aspect = node.aspect;
   let width: SizeValueValue = node.width;
   let height: SizeValueValue = node.height;
@@ -44,10 +44,17 @@ function imageBox(node: ImageNode): { box: StyleEntries; inPixels: boolean } {
       height: fitHeight ? 'fit-content' : sizeValue(height, true),
       'aspect-ratio': !inPixels && aspect > 0 ? num(aspect) : undefined,
       contain: !inPixels && aspect <= 0 ? 'size' : undefined,
-      // A filling one may shrink, as every filling box may, and a fixed one may not (`rigid`).
+      // A filling one may shrink, as every filling box may.
       'min-width': width.kind === 'fill' ? '0' : undefined,
       'min-height': height.kind === 'fill' ? '0' : undefined,
-      'flex-shrink': rigid(width, height),
+      // A size along the line that is a number, or that the ratio derives, is not squeezed; one across it says
+      // nothing of what the line may take (C# twin). With no line known it is as a box.
+      'flex-shrink':
+        horizontalAxis === null
+          ? rigid(width, height)
+          : (horizontalAxis ? width.kind === 'fixed' || fitWidth : height.kind === 'fixed' || fitHeight)
+            ? '0'
+            : undefined,
     },
   };
 }
@@ -56,7 +63,7 @@ const fixedSize = (value: number): SizeValueValue => ({ kind: 'fixed', value }) 
 
 /** Spec A11 mirror: an <img> whose box is written before its file arrives (`imageBox`), with object-fit and the rrect
  * clip. */
-export function lowerImage(node: ImageNode): HtmlNode {
+export function lowerImage(node: ImageNode, horizontalAxis: boolean | null): HtmlNode {
   const fit = node.fit === 'contain' ? 'contain' : node.fit === 'stretch' ? 'fill' : 'cover';
   const radius = node.cornerRadius;
   const hasRadius =
@@ -71,7 +78,7 @@ export function lowerImage(node: ImageNode): HtmlNode {
   const held = Math.fround(focal.x) !== 0.5 || Math.fround(focal.y) !== 0.5 || zoomed;
   const origin = held ? `${num(Math.fround(focal.x) * 100)}% ${num(Math.fround(focal.y) * 100)}%` : undefined;
   const radiusCss = hasRadius && radius ? radiusValue(radius) : undefined;
-  const { box, inPixels } = imageBox(node);
+  const { box, inPixels } = imageBox(node, horizontalAxis);
   // Inside a zoom's frame the picture is the box's pixels where both are known, and the frame's whole otherwise.
   const sizing = atomicAttrs({
     ...(zoomed
@@ -435,7 +442,9 @@ export const vectorStrategy: LoweringStrategy<'vector'> = {
 /**
  * C# twin: `WebLoweringVisitor.Graphics.cs`, `LowerImage`.
  */
-export const imageStrategy: LoweringStrategy<'image'> = { lower: (node) => lowerImage(node) };
+export const imageStrategy: LoweringStrategy<'image'> = {
+  lower: (node, _context, horizontalAxis) => lowerImage(node, horizontalAxis),
+};
 
 /**
  * C# twin: `WebLoweringVisitor.Graphics.cs`, `LowerSpinner`.

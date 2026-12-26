@@ -480,7 +480,7 @@ internal sealed partial class WebLoweringVisitor
     /// <summary>Spec A11 lowering: an <c>&lt;img&gt;</c> whose box is written before its file arrives
     /// (<see cref="ImageBox"/>), with object-fit and the rrect clip via border-radius; empty alt = decorative (HTML
     /// semantics).</summary>
-    private HtmlElement LowerImage(Primitives.Image image)
+    private HtmlElement LowerImage(Primitives.Image image, bool? horizontalAxis)
     {
         // The focal point and the zoom (#1785) in the browser's own terms: `object-position` holds the
         // picture's point at the same fraction of the box, and a scale around that point zooms it, which
@@ -491,7 +491,7 @@ internal sealed partial class WebLoweringVisitor
         var origin = held ? $"{Fraction(image.FocalPoint.X)} {Fraction(image.FocalPoint.Y)}" : null;
         var zoomed = image.Zoom != 1;
         var radius = image.CornerRadius.IsZero ? null : TokenCss.Radius(image.CornerRadius);
-        var (box, inPixels) = ImageBox(image);
+        var (box, inPixels) = ImageBox(image, horizontalAxis);
         // Inside a zoom's frame the picture is the box's pixels where both are known, and the frame's whole otherwise.
         var style = !zoomed ? box : new HtmlStyle
         {
@@ -555,7 +555,7 @@ internal sealed partial class WebLoweringVisitor
     /// <c>width</c> or <c>height</c> attribute is written, since they map to <c>auto w / h</c>. An image whose sizes say
     /// nothing of its shape takes no extent from its picture (<c>contain: size</c>). The twin writes the same.
     /// </summary>
-    private (HtmlStyle Box, bool InPixels) ImageBox(Primitives.Image image)
+    private (HtmlStyle Box, bool InPixels) ImageBox(Primitives.Image image, bool? horizontalAxis)
     {
         var (width, height) = (image.Width, image.Height);
         var (fitWidth, fitHeight) = (false, false);
@@ -581,10 +581,18 @@ internal sealed partial class WebLoweringVisitor
             Height = fitHeight ? "fit-content" : Size(height, vertical: true),
             AspectRatio = !inPixels && image.Aspect > 0 ? TokenCss.Number(image.Aspect) : null,
             Contain = !inPixels && image.Aspect <= 0 ? "size" : null,
-            // A filling one may shrink, as every filling box may, and a fixed one may not (Rigid).
+            // A filling one may shrink, as every filling box may.
             MinWidth = width.Kind == SizeKind.Fill ? "0" : null,
             MinHeight = height.Kind == SizeKind.Fill ? "0" : null,
-            FlexShrink = Rigid(width, height),
+            // A size along the line that is a number, or that the ratio derives, is not squeezed, as Photon holds it;
+            // one across it says nothing of what the line may take, so a filling image beside a stated height gives
+            // room back (#682; a box's `Rigid` reads either side, which is #3006). With no line known it is as a box.
+            FlexShrink = horizontalAxis switch
+            {
+                true => width.Kind == SizeKind.Fixed || fitWidth ? "0" : null,
+                false => height.Kind == SizeKind.Fixed || fitHeight ? "0" : null,
+                null => Rigid(width, height),
+            },
         }, inPixels);
     }
 

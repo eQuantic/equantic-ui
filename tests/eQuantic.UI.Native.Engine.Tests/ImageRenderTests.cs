@@ -209,17 +209,30 @@ public class ImageRenderTests
         SizeOf(ImageIn(Measure(row))).Should().Be((400f, 500f));
     }
 
-    /// <summary>A fill beside a side that is a number is rigid, as the web writes it (600 by 200 in both browsers); a
-    /// fill whose other side is a fill too gives room back.</summary>
+    /// <summary>A number holds an image rigid on the line's axis alone (the web's <c>flex-shrink: 0</c>): in a row, a
+    /// height that is a number leaves a filling width free to give room back.</summary>
     [Fact]
-    public void AFill_WithAFixedSide_DoesNotGiveRoomBack_AndOneWithoutDoes()
+    public void AFill_BesideAFixedSibling_GivesRoomBack_WhateverItsOtherSide()
     {
         var sibling = () => new Box(new BoxStyle { Width = 200, Height = 10 });
 
         SizeOf(ImageIn(Measure(new Box(new BoxStyle { Width = 600 }, RowOf(new Image(Wide, SizeValue.Fill, 200), sibling())))))
-            .Should().Be((600f, 200f));
+            .Should().Be((400f, 200f));
         SizeOf(ImageIn(Measure(new Box(new BoxStyle { Width = 600, Height = 400 },
             RowOf(new Image(Wide, SizeValue.Fill, SizeValue.Fill), sibling()))))).Should().Be((400f, 400f));
+    }
+
+    /// <summary>The same down a column: a width that is a number leaves a filling height free to give room back, and a
+    /// height that is a number keeps a filling width's image as tall as it says.</summary>
+    [Fact]
+    public void InAColumn_AFilledHeightGivesRoomBack_AndAStatedOneDoesNot()
+    {
+        var below = () => new Box(new BoxStyle { Width = 10, Height = 200 });
+        var frame = (Image image) => new Box(new BoxStyle { Width = 600, Height = 600 },
+            ColumnOf(CrossAlign.Start, image, below()));
+
+        SizeOf(ImageIn(Measure(frame(new Image(Wide, 200, SizeValue.Fill))))).Should().Be((200f, 400f));
+        SizeOf(ImageIn(Measure(frame(new Image(Wide, SizeValue.Fill, 500))))).Should().Be((600f, 500f));
     }
 
     [Fact]

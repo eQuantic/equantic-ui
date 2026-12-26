@@ -211,6 +211,70 @@ public class ImageRealizerTests
         pair.Children[1].Attributes["src"].Should().Be("/photo-dark.jpg");
     }
 
+    // -- The line's axis (#682, the boxes' own defect is #3006) --------------------------------------
+
+    private static Row Line(VisualNode image)
+    {
+        var row = new Row(gap: 0);
+        row.Add(image);
+        return row;
+    }
+
+    private static Column Stack(VisualNode image)
+    {
+        var column = new Column(gap: 0);
+        column.Add(image);
+        return column;
+    }
+
+    private static Dictionary<string, string> ItemOf(VisualNode line) =>
+        Declarations(Render(line).Children.Should().ContainSingle().Which);
+
+    /// <summary>A side that is a number holds an image rigid on the line's axis alone: across it, the line takes
+    /// nothing from that side, and a fill beside it gives room back.</summary>
+    [Fact]
+    public void ANumber_HoldsAnImageRigid_OnTheLinesAxisAlone()
+    {
+        var wide = () => new Primitives.Image(Photograph, SizeValue.Fill, 200);
+        ItemOf(Line(wide())).Should().NotContainKey("flex-shrink").And.Contain("min-width", "0");
+        ItemOf(Stack(wide())).Should().Contain("flex-shrink", "0");
+
+        var tall = () => new Primitives.Image(Photograph, 200, SizeValue.Fill);
+        ItemOf(Line(tall())).Should().Contain("flex-shrink", "0");
+        ItemOf(Stack(tall())).Should().NotContainKey("flex-shrink").And.Contain("min-height", "0");
+    }
+
+    /// <summary>A size derived from the other is a number too.</summary>
+    [Fact]
+    public void ADerivedNumber_IsRigidOnItsLineAsAGivenOne()
+    {
+        var logo = () => new Primitives.Image(Photograph, height: 150);
+        ItemOf(Line(logo())).Should().Contain("flex-shrink", "0");
+        ItemOf(Stack(logo())).Should().Contain("flex-shrink", "0");
+    }
+
+    /// <summary>So is a size the ratio derives (<c>fit-content</c>), which Photon holds as it holds a number: a zoomed
+    /// picture's frame has no minimum of its own to hold it up, and a column squeezed it to what was left.</summary>
+    [Fact]
+    public void ASizeTheRatioDerives_IsRigidOnItsLineToo()
+    {
+        var wide = () => new Primitives.Image(Photograph, SizeValue.Fill, aspectRatio: 4f / 5);
+        ItemOf(Stack(wide())).Should().Contain("flex-shrink", "0");
+        ItemOf(Line(wide())).Should().NotContainKey("flex-shrink");
+
+        var tall = () => new Primitives.Image(Photograph, height: SizeValue.Fill);
+        ItemOf(Line(tall())).Should().Contain("flex-shrink", "0");
+        ItemOf(Stack(tall())).Should().NotContainKey("flex-shrink");
+    }
+
+    [Fact]
+    public void AZoomedPicturesFrame_AnswersForTheLineAsThePictureWould()
+    {
+        var zoomed = () => new Primitives.Image(Photograph, SizeValue.Fill, 200, zoom: 1.5f);
+        ItemOf(Line(zoomed())).Should().NotContainKey("flex-shrink");
+        ItemOf(Stack(zoomed())).Should().Contain("flex-shrink", "0");
+    }
+
     [Fact]
     public void AControlAroundAFillingImage_FillsWithIt()
     {

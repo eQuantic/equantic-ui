@@ -145,10 +145,9 @@ internal sealed partial class MeasureVisitor
     {
         Text => false,                       // already asked, above
         Spacer => false,
-        // An image gives room back only where it fills and its other side is no number, as the web writes its
-        // `flex-shrink: 0` on every other.
-        Image image => (horizontal ? image.Width : image.Height).Kind == SizeKind.Fill
-                       && (horizontal ? image.Height : image.Width).Kind != SizeKind.Fixed,
+        // An image gives room back only where it fills the line's axis, whatever its other side says, as the web
+        // writes its `flex-shrink: 0` on a size along the line that is a number or that the ratio derives (#682).
+        Image image => (horizontal ? image.Width : image.Height).Kind == SizeKind.Fill,
         // A Flexible gives space back from its START by its own Shrink, whatever its weight, as
         // `flex: 1 1 540px` and `flex: 0 1 540px` both do in CSS: a zero weight from its basis or its
         // content (#680), a weighted one from its basis, and a weighted one without a basis starts
@@ -203,7 +202,7 @@ internal sealed partial class MeasureVisitor
             LayoutBuilder => (0, 0),
             CustomMultiChildLayout or CustomSingleChildLayout => (0, 0),
             // A filling image writes `min-height: 0` on the web, as a filling box does.
-            Image { Height.Kind: SizeKind.Fill, Width.Kind: not SizeKind.Fixed } => (0, 0),
+            Image { Height.Kind: SizeKind.Fill } => (0, 0),
             ScrollView { Height.Kind: not (SizeKind.Fixed or SizeKind.WindowMinus) } => (0, 0),
             TableViewport { Height.Kind: not (SizeKind.Fixed or SizeKind.WindowMinus) } => (0, 0),
             _ => null,

@@ -108,8 +108,10 @@ none is. With one size given as a number and the other left out, and with both l
 both in px, the derived one computed. With one size given as a fill or as the window less an inset and the
 other left out, it SHALL write the given size, `fit-content` on the other axis, and `aspect-ratio`. The
 ratio SHALL be written as a bare number and never with `auto`, and no `width` or `height` attribute SHALL
-be written. An axis that fills SHALL write `min-width: 0` or `min-height: 0`, and an image with a size that
-is a number SHALL write `flex-shrink: 0`. The frame of a zoomed picture SHALL carry the box's declarations
+be written. An axis that fills SHALL write `min-width: 0` or `min-height: 0`. An image on a line SHALL write
+`flex-shrink: 0` when its size ALONG the line is a number, given or computed, or is derived by the ratio
+(`fit-content`), and SHALL NOT write it for a number across the line; where no line is known it SHALL write it
+when either size is a number, as a box does. The frame of a zoomed picture SHALL carry the box's declarations
 and the corner radius, and both artworks of a dark pair SHALL carry the same ones.
 
 #### Scenario: A filling photograph
@@ -145,7 +147,24 @@ and the corner radius, and both artworks of a dark pair SHALL carry the same one
 #### Scenario: An image of two numbers
 
 - **WHEN** `Image("/a.png", 320, 200)` is lowered
-- **THEN** it writes what it wrote before this change, and `display: block` and `flex-shrink: 0`
+- **THEN** it writes what it wrote before this change, and `display: block` and `flex-shrink: 0`, on a row,
+  on a column and with no line known
+
+#### Scenario: A filling photograph of a stated height in a row
+
+- **WHEN** `Image(source, SizeValue.Fill, 200)` stands in a row 600 wide beside a sibling of a fixed 200
+- **THEN** its box is 400 by 200, on the web and on Photon, and the row does not overflow
+
+#### Scenario: A picture that fills a column beside a stated width
+
+- **WHEN** `Image(source, 200, SizeValue.Fill)` stands in a column 600 tall beside a sibling of a fixed 200
+- **THEN** its box is 200 by 400, on the web and on Photon
+
+#### Scenario: A zoomed picture's frame in a short column
+
+- **WHEN** `Image(source, SizeValue.Fill, aspectRatio: 4f / 5, zoom: 1.5f)` stands in a column 600 wide and 400
+  tall beside a sibling of a fixed 100
+- **THEN** its frame is 600 by 750, as Photon measures it
 
 #### Scenario: A fixed image in a row that overflows
 
@@ -157,7 +176,8 @@ and the corner radius, and both artworks of a dark pair SHALL carry the same one
 Photon's measure SHALL resolve each size an image gives as it resolves a canvas's (a number, the room on an
 axis its parent bounds, the window less an inset) and SHALL derive the rest by the rule of the box, without
 reading or decoding the file. An image SHALL declare a fill on an axis that fills and a fixed size on every
-other, so a line never stretches an axis its aspect decides. Its minimum width SHALL be its width when that
+other, so a line never stretches an axis its aspect decides. On a line that overflows it SHALL give room back
+only where it fills the line's axis, whatever its other size says, along a row and down a column alike. Its minimum width SHALL be its width when that
 is a number, 0 when it fills, and its derived width otherwise. Its paint SHALL fit the decoded picture into
 the measured box as before.
 
