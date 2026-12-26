@@ -34,7 +34,7 @@ src/eQuantic.UI.Code/Folding/CodeFolding.cs  src/eQuantic.UI.Code/Intelligence/C
 src/eQuantic.UI.Code/Folding/CodeFolding.cs  src/eQuantic.UI.Code/Intelligence/CodeHoverSession.cs  8  not looked at yet
 src/eQuantic.UI.Code/Folding/CodeFolding.cs  src/eQuantic.UI.Code/Intelligence/CodeSignatureHelpSession.cs  10  not looked at yet
 src/eQuantic.UI.Code/Intelligence/CodeCompletion.cs  src/eQuantic.UI.Code/Intelligence/CodeDiagnostics.cs  3  not looked at yet
-src/eQuantic.UI.Code/Intelligence/CodeCompletion.cs  src/eQuantic.UI.Code/Intelligence/CodeHoverSession.cs  7  not looked at yet
+src/eQuantic.UI.Code/Intelligence/CodeCompletion.cs  src/eQuantic.UI.Code/Intelligence/CodeHoverSession.cs  2  not looked at yet
 src/eQuantic.UI.Code/Intelligence/CodeCompletion.cs  src/eQuantic.UI.Code/Intelligence/CodeSignatureHelpSession.cs  4  not looked at yet
 src/eQuantic.UI.Code/Intelligence/CodeDefinitions.cs  src/eQuantic.UI.Code/Intelligence/CodeReferences.cs  6  not looked at yet
 src/eQuantic.UI.Code/Intelligence/CodeDefinitions.cs  src/eQuantic.UI.Code/Intelligence/CodeSymbols.cs  6  not looked at yet

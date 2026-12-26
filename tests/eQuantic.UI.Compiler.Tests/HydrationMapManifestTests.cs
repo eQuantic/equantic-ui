@@ -385,6 +385,15 @@ public class HydrationMapManifestTests
             }
             """));
 
+    /// <summary>A method an interface marks <c>[ServerOnly]</c> is the server's in whoever implements it, marked there or not (#2552).</summary>
+    [Theory]
+    [InlineData("[ServerOnly] ")]
+    [InlineData("")]
+    public void AMemberAServerOnlyContractWrites_IsTheComponentsOwn(string marked) =>
+        Assert.Equal(["symbol"], Handed(
+            LoadedAt + "public string Symbol { get; set; } = \"\"; " + marked + "public void Stamp() => LoadedAt = DateTime.UtcNow; " + LoadsNothing,
+            "public interface IStamped { [ServerOnly] void Stamp(); }", "StatelessComponent, IStamped"));
+
     private const string LoadsTheTime = "[ServerOnly] public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) { LoadedAt = DateTime.UtcNow; return Task.CompletedTask; }";
     private const string LoadedAt = "public DateTime LoadedAt { get; set; } = DateTime.UtcNow; ";
     private const string TakesThroughAMethod = "private string _symbol = \"\"; public Quote(string symbol) { Take(symbol); } private void Take(string symbol) => _symbol = symbol; ";

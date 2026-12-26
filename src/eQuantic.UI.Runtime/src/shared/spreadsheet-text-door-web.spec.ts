@@ -160,6 +160,35 @@ describe("the spreadsheet's text door", () => {
     expect(sheet.document.getCell(new CellRef(1, 2)), 'no other cell changed').toBe('');
   });
 
+  it('copies an empty cell as an empty line, and pasting it clears the cell it lands on (#2269)', () => {
+    const { sheet, node } = sheetAtB2();
+    const written: Record<string, string> = { 'text/plain': 'the copy before' };
+    const clipboardData = {
+      setData: (type: string, value: string) => (written[type] = value),
+      getData: (type: string) => written[type],
+    };
+    const send = (type: string) => {
+      const event = new Event(type, { cancelable: true }) as ClipboardEvent;
+      Object.defineProperty(event, 'clipboardData', { value: clipboardData });
+      on(node)[type](event);
+    };
+
+    send('copy');
+    expect(written['text/plain']).toBe('\n');
+
+    sheet.document.setCell(new CellRef(3, 3), 'goes');
+    sheet.selection = new SheetRange(new CellRef(3, 3));
+    send('paste');
+    expect(sheet.document.getCell(new CellRef(3, 3))).toBe('');
+
+    // The whole sheet, whose last row and column hold nothing: the text ends at the last cell that does.
+    sheet.document.setCell(B2, 'x');
+    sheet.selection = new SheetRange(new CellRef(0, 0), new CellRef(49, 7));
+    send('cut');
+    expect(written['text/plain']).toBe('\t\n\tx\n');
+    expect(sheet.document.getCell(B2)).toBe('');
+  });
+
   it('leaves the browser its reload key, and takes the Go To chord for a name box', () => {
     const { sheet, node } = sheetAtB2();
     sheet.nameBox.placed();

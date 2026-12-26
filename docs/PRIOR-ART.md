@@ -175,6 +175,18 @@ The element tree that persists between builds, and what lets a build skip a subt
   [`text_input.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/services/text_input.dart),
   [`autofill.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/widgets/autofill.dart).
 
+### A code editor and what it knows of a language
+
+None of the three has a code editor. The ones read for ours are these, and [CODE-EDITOR-PLAN.md](CODE-EDITOR-PLAN.md) says what each
+part took from them.
+
+- VS Code: [`editor/contrib`](https://github.com/microsoft/vscode/tree/main/src/vs/editor/contrib), a folder for each thing the
+  editor does, such as [`suggest`](https://github.com/microsoft/vscode/tree/main/src/vs/editor/contrib/suggest).
+- C#: Roslyn's [`CompletionService.cs`](https://github.com/dotnet/roslyn/blob/main/src/Features/Core/Portable/Completion/CompletionService.cs),
+  its own [language server](https://github.com/dotnet/roslyn/tree/main/src/LanguageServer/Protocol), and
+  [OmniSharp](https://github.com/OmniSharp/omnisharp-roslyn), which asks the public services alone.
+- Dart: [DartPad](https://github.com/dart-lang/dart-pad), over the [analysis server](https://github.com/dart-lang/sdk/tree/main/pkg/analysis_server).
+
 ### Theming and a component's own style
 
 - Flutter: [`theme_data.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/material/theme_data.dart),
