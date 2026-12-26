@@ -69,10 +69,12 @@ Components.Menu: no Variant  a surface: it is drawn in the theme's roles, and no
 Components.Mermaid: no SizeVariant  it fills the width it is given and grows with what it holds, so the control ladder has no rung for it
 Components.Mermaid: no Variant  a diagram in the theme's roles, never a variant
 Components.MoneyInput · Small: refused (ArgumentOutOfRangeException)  a text field has no small size: its text and padding cannot fit 32dp (spec B9)
+Components.MoneyInput · XSmall: refused (ArgumentOutOfRangeException)  a text field has no extra small size, as it has no small one (spec B9)
 Components.MoneyInput: no Variant  a field: its colours follow its state (primary while focused, destructive on an error), never a variant
 Components.NavigationRail: no SizeVariant  a navigation is sized by its own specification and the Navigation slot, not by the control ladder
 Components.NavigationRail: no Variant  a navigation: the selection takes the primary colours and nothing else, so there is no variant to choose
 Components.NumberInput · Small: refused (ArgumentOutOfRangeException)  a text field has no small size: its text and padding cannot fit 32dp (spec B9)
+Components.NumberInput · XSmall: refused (ArgumentOutOfRangeException)  a text field has no extra small size, as it has no small one (spec B9)
 Components.NumberInput: no Variant  a field: its colours follow its state (primary while focused, destructive on an error), never a variant
 Components.PageIndicator: no SizeVariant  dots at the Navigation slot's size, not the control ladder
 Components.Pagination: no SizeVariant  a navigation is sized by its own specification and the Navigation slot, not by the control ladder; its steps are small buttons
@@ -103,6 +105,7 @@ Components.TableView: no Variant  a layout of other components: the colours are 
 Components.Tabs: no SizeVariant  a navigation is sized by its own specification and the Navigation slot, not by the control ladder
 Components.Tabs: no Variant  a navigation: the selection takes the primary colours and nothing else, so there is no variant to choose
 Components.TextInput · Small: refused (ArgumentOutOfRangeException)  a text field has no small size: its text and padding cannot fit 32dp (spec B9)
+Components.TextInput · XSmall: refused (ArgumentOutOfRangeException)  a text field has no extra small size, as it has no small one (spec B9)
 Components.TextInput: no Variant  a field: its colours follow its state (primary while focused, destructive on an error), never a variant
 Components.TimePicker: no SizeVariant  a field stands at one rung of the control ladder, and density sizes it
 Components.TimePicker: no Variant  a field: its colours follow its state (primary while focused, destructive on an error), never a variant

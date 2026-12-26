@@ -582,6 +582,7 @@ SizeVariant.Small = 0
 SizeVariant.Medium = 1
 SizeVariant.Large = 2
 SizeVariant.XLarge = 3
+SizeVariant.XSmall = 4
 SpaceStep.None = 0
 SpaceStep.S1 = 1
 SpaceStep.S2 = 2

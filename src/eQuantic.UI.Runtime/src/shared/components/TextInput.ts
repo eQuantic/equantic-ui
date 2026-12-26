@@ -1,4 +1,5 @@
 import { $eq, $SizeVariantValue, $TextEntryKindValue, Border, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DescriptionPart, EdgeInsets, Flexible, InputTheme, LabelPart, LiveRegion, Row, SizeValue, StatefulComponent, Text, TextEntry, UiComponent } from "../runtime-exports";
+import { ControlMetrics$defaultSize } from "./ControlMetrics$defaultSize";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { SdkStrings } from "./SdkStrings";
 
@@ -24,7 +25,7 @@ export class TextInput extends StatefulComponent {
     declare error: any;
     declare leading: any;
     declare trailing: any;
-    declare size: $SizeVariantValue;
+    declare size: any;
     declare kind: $TextEntryKindValue;
     declare prefix: any;
     declare suffix: any;
@@ -35,7 +36,7 @@ export class TextInput extends StatefulComponent {
     declare obscure: boolean;
     declare onFocusChanged: ((bool: boolean) => void) | null;
 
-    constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = 'large', trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, autofocus: any = false, obscure: any = false, onFocusChanged: any = null, formatter: any = null, props?: any) {
+    constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = null, trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, autofocus: any = false, obscure: any = false, onFocusChanged: any = null, formatter: any = null, props?: any) {
         super();
         if (value !== undefined) this.value = value;
         if (onChanged !== undefined) this.onChanged = onChanged;
@@ -56,12 +57,10 @@ export class TextInput extends StatefulComponent {
         if (obscure !== undefined) this.obscure = obscure;
         if (onFocusChanged !== undefined) this.onFocusChanged = onFocusChanged;
         if (formatter !== undefined) this.formatter = formatter;
-        if (this.size === undefined) this.size = 'small';
         if (this.kind === undefined) this.kind = 'text';
         if (this.disabled === undefined) this.disabled = false;
         if (this.autofocus === undefined) this.autofocus = false;
         if (this.obscure === undefined) this.obscure = false;
-        if (size === 'small') throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'TextInput has no Small size — text + padding can\'t fit 32dp (spec B9).', { paramName: 'size' });
         this.value = value;
         this.onChanged = onChanged;
         this.title = title;
@@ -71,7 +70,7 @@ export class TextInput extends StatefulComponent {
         this.error = error;
         this.leading = leading;
         this.trailing = trailing;
-        this.size = size;
+        this.size = TextInput.fieldSize(size);
         this.kind = kind;
         this.prefix = prefix;
         this.suffix = suffix;
@@ -89,7 +88,9 @@ export class TextInput extends StatefulComponent {
         if (this.titleHidden && !named) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A field whose title is hidden is named by its semanticLabel (a DateTimePicker\'s dateSemanticLabel): ' + 'give it one, with the words the form draws beside it, or show the title (#1609).');
         let theme = context.theme;
         let slot = InputTheme.merge(theme.input, this.style);
-        let height = ControlMetrics$height(context, this.size, (slot?.controls ?? null));
+        let size: $SizeVariantValue = this.size ?? ControlMetrics$defaultSize(context, 'large', (slot?.controls ?? null));
+        if ((size === 'small' || size === 'xSmall')) size = 'medium';
+        let height = ControlMetrics$height(context, size, (slot?.controls ?? null));
         let title = TextInput.drawn(this.title);
         let error = TextInput.drawn(this.error);
         let hasError = !(error == null);
@@ -130,6 +131,11 @@ export class TextInput extends StatefulComponent {
         let captionColor = hasError ? theme.colors('destructive').base : theme.textMuted;
         column.add(new DescriptionPart(new LiveRegion(new Box(new BoxStyle({ foreground: captionColor, content: new ContentStyle({ role: slot?.captionRole ?? 'caption', maxLines: 1 }), padding: new EdgeInsets(0, slot?.captionGap ?? 5, 0, 0) }), caption))));
         return column;
+    }
+
+    static fieldSize(size: any) {
+        if ((size === 'small' || size === 'xSmall')) throw (($0, $1) => $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], $1, { paramName: $0 }))('size', `A text field has no Small or XSmall size: text and padding cannot fit 32dp or less (spec B9), and ${$eq.enums.text(size, { names: ['Small', 'Medium', 'Large', 'XLarge', 'XSmall'], keys: ['small', 'medium', 'large', 'xLarge', 'xSmall'], values: [0, 1, 2, 3, 4], flags: false, digits: 2, unsigned: true })} was asked for.`);
+        return size;
     }
 
     adoptConfig(next: UiComponent) {

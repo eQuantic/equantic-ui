@@ -128,6 +128,24 @@ public sealed record PartStyle
         };
 
     /// <summary>
+    /// This look with its outline drawn <paramref name="width"/> wide: its <see cref="Border"/>, and the border of its
+    /// <see cref="Hover"/>, <see cref="Focus"/>, <see cref="Pressed"/> and <see cref="Disabled"/>, each through
+    /// <see cref="ThemeBorder.WithWidth"/>. A look that states no border is itself.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">A width below zero or not a number, naming <c>Width</c>.</exception>
+    public PartStyle WithOutlineWidth(float width) => this with
+    {
+        Border = Border?.WithWidth(width),
+        Hover = Widened(Hover, width),
+        Focus = Widened(Focus, width),
+        Pressed = Widened(Pressed, width),
+        Disabled = Widened(Disabled, width),
+    };
+
+    private static PartDiff? Widened(PartDiff? diff, float width) =>
+        diff?.Border is { } border ? diff with { Border = border.WithWidth(width) } : diff;
+
+    /// <summary>
     /// The box a component built with this look laid over it: every member the look states set on the box, colours read
     /// from <paramref name="theme"/> for <paramref name="variant"/>, the type, role and icon size merged into the box's
     /// <see cref="BoxStyle.Content"/>, and the three diffs resolved into <see cref="StyleDiff"/>s. A member the look leaves

@@ -43,6 +43,8 @@ public class VariantMatrixTests(ITestOutputHelper output)
         var found = new SortedSet<string>(StringComparer.Ordinal);
         var drawn = new Dictionary<string, string>(StringComparer.Ordinal);
         var cells = 0;
+        // The cells of a size that draw exactly what another size's cell of the same variant and density draws.
+        var fallenThrough = new List<string>();
 
         foreach (var control in ControlMatrix.Controls())
         {
@@ -58,13 +60,22 @@ public class VariantMatrixTests(ITestOutputHelper output)
 
             var pin = new StringBuilder();
             var failures = new List<(Cell Cell, string Failure)>();
+            var bodies = new Dictionary<Cell, string>();
             foreach (var cell in ControlMatrix.CellsOf(control))
             {
                 var reading = Read(control, cell, out var failure);
                 if (failure is not null) { failures.Add((cell, failure)); continue; }
                 pin.Append(reading);
+                bodies[cell] = reading[reading.IndexOf('\n')..];
                 cells++;
             }
+            // The extra small is a size of its own (#2570): a lookup that answers another size's arm for it draws that
+            // size's cell again.
+            foreach (var (cell, body) in bodies.Where(entry => entry.Key.Size == SizeVariant.XSmall))
+                fallenThrough.AddRange(bodies
+                    .Where(other => other.Key.Size is { } size && size != SizeVariant.XSmall && other.Key.Variant == cell.Variant
+                                    && other.Key.Density == cell.Density && other.Value == body)
+                    .Select(other => $"{control.Name}: {cell} draws what {other.Key.Size} draws"));
 
             found.UnionWith(Failures(control, failures));
 
@@ -72,6 +83,7 @@ public class VariantMatrixTests(ITestOutputHelper output)
         }
 
         cells.Should().BeGreaterThan(200, "the derived set reaches every control at every cell it accepts");
+        string.Join(Environment.NewLine, fallenThrough).Should().BeEmpty("an extra small control is drawn as no other size is");
 
         var pinDifferences = ComparePins(drawn, update);
         var baselineDifferences = CompareBaseline(found, update);

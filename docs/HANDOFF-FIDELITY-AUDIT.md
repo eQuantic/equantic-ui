@@ -674,7 +674,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  SegmentedControl.cs  StyleOverride = theme.Type(TypeRole.Label).WithSize(Sizing.LabelSize(Size, context.Density)),
+  SegmentedControl.cs  var labelType = ControlMetrics.LabelType(context, look, size);
   Tokens.cs  SizeVariant.Medium => density == Density.Compact ? 13 : 15,
   ```
 
@@ -2259,7 +2259,7 @@ the pill's 40 down.
 
   ```
   SegmentedControl.cs  var inset = slot?.Inset ?? 3f;                    // the track's lip around the thumb
-  SegmentedControl.cs  CornerRadius = new CornerRadii(trackRadius - inset),   // 10 - 3 = 7
+  SegmentedControl.cs  CornerRadius = trackCorners.Deflate(inset),
   ```
 
 ### C6 SegmentedControl · behaviour · **unverified**
@@ -3630,7 +3630,7 @@ the pill's 40 down.
   Select.cs  var height = ControlMetrics.Height(context, SizeVariant.Medium, slot?.Controls);
               Width = SizeValue.Fill,
               Padding = EdgeInsets.Symmetric(Space.S3, 0),
-  TextInput.cs  VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
+  TextInput.cs  VisualNode? leading = null, SizeVariant? size = null, VisualNode? trailing = null,
   TextInput.cs  var paddingX = _focused ? restPadding - (focusBorder - restBorder) : restPadding;
   ```
 

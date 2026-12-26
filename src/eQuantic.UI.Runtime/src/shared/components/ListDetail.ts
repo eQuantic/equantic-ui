@@ -55,7 +55,7 @@ export class ListDetail extends StatelessComponent {
             return column;
         };
         const back = () => {
-            return this.onBack == null ? null : new IconButton(new Icon(IconGlyph.fromIcons('chevronLeft')), SdkStrings.back, 'standard', 'medium', this.onBack);
+            return this.onBack == null ? null : new IconButton(new Icon(IconGlyph.fromIcons('chevronLeft')), SdkStrings.back, 'standard', null, this.onBack);
         };
         const withBack = (detail: VisualNode): VisualNode => {
             let goBack: any; 

@@ -633,7 +633,7 @@ public static class UI
 
     /// <summary>The design-system Button (spec A12) without <c>new</c>.</summary>
     public static Button Button(VisualNode child, Variant variant = Variant.Primary,
-        SizeVariant size = SizeVariant.Medium, Action? onPressed = null, ButtonTheme? style = null,
+        SizeVariant? size = null, Action? onPressed = null, ButtonTheme? style = null,
         VisualNode? leading = null, string? key = null) =>
         new Button(child, variant, size, onPressed, style, leading) { Key = key };
 
@@ -724,14 +724,14 @@ public static class UI
 
     /// <summary>Discrete increment/decrement control.</summary>
     public static Stepper Stepper(int value, Action<int>? onChanged = null, SegmentedTheme? style = null,
-        int min = int.MinValue, int max = int.MaxValue, int step = 1, SizeVariant size = SizeVariant.Medium,
+        int min = int.MinValue, int max = int.MaxValue, int step = 1, SizeVariant? size = null,
         bool disabled = false, string suffix = "", string label = "", string? key = null) =>
         new Stepper(value, onChanged, style, min, max, step, size, disabled, suffix, label) { Key = key };
 
     /// <summary>An amount of money in a currency's minor units, typed in the culture's way.</summary>
     public static MoneyInput MoneyInput(long? amount, Action<long?>? onChanged, VisualNode? title, Currency currency,
         long? min = null, long? max = null, string? placeholder = null, VisualNode? helper = null,
-        VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
+        VisualNode? error = null, SizeVariant? size = null, InputTheme? style = null,
         string? semanticLabel = null, bool disabled = false, string? key = null) =>
         new MoneyInput(amount, onChanged, title, currency, min, max, placeholder, helper, error, size, style,
             semanticLabel, disabled) { Key = key };
@@ -739,7 +739,7 @@ public static class UI
     /// <summary>A whole number with its unit beside it, typed in the culture's way.</summary>
     public static NumberInput NumberInput(int? value, Action<int?>? onChanged, VisualNode? title, string unit = "",
         int? min = null, int? max = null, string? placeholder = null, VisualNode? helper = null,
-        VisualNode? error = null, SizeVariant size = SizeVariant.Large, InputTheme? style = null,
+        VisualNode? error = null, SizeVariant? size = null, InputTheme? style = null,
         string? semanticLabel = null, bool disabled = false, string? key = null) =>
         new NumberInput(value, onChanged, title, unit, min, max, placeholder, helper, error, size, style,
             semanticLabel, disabled) { Key = key };
@@ -793,7 +793,7 @@ public static class UI
     /// <paramref name="semanticLabel"/> names the field then (#1780, #1609).</summary>
     public static TextInput TextInput(string value, Action<string>? onChanged = null, VisualNode? title = null,
         string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
-        VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
+        VisualNode? leading = null, SizeVariant? size = null, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
         InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
         bool obscure = false, Action<bool>? onFocusChanged = null, ITextInputFormatter? formatter = null,
@@ -849,7 +849,7 @@ public static class UI
     /// </para>
     /// </summary>
     public static IconButton IconButton(VisualNode icon, string label,
-        IconButtonKind kind = IconButtonKind.Standard, SizeVariant size = SizeVariant.Medium,
+        IconButtonKind kind = IconButtonKind.Standard, SizeVariant? size = null,
         Action? onPressed = null, IconButtonTheme? style = null, VisualNode? selectedIcon = null, string? key = null) =>
         new IconButton(icon, label, kind, size, onPressed, style, selectedIcon) { Key = key };
 

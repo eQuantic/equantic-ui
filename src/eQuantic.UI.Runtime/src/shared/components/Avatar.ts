@@ -1,5 +1,4 @@
 import { $eq, $SizeVariantValue, $VariantValue, BadgeTheme, Border, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, Icon, IconGlyph, Image, Positioned, Sizing, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
-import { ControlMetrics$atSize } from "./ControlMetrics$atSize";
 
 export class Avatar extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Avatar';
@@ -58,7 +57,7 @@ export class Avatar extends StatelessComponent {
         let theme = context.theme;
         let slot = BadgeTheme.merge(theme.badge, this.style);
         let side = this.sideIn(theme);
-        let labelSize = ControlMetrics$atSize((slot?.avatarLabelSize ?? null), this.size) ?? Sizing.avatarInitials(this.size);
+        let labelSize = slot?.avatarLabelSize?.of(this.size) ?? Sizing.avatarInitials(this.size);
         let source: any; 
         if ((source = this.imageSource) != null) {
             let photo = new Image(source, side, side, 'cover', this.name ?? '', null, new CornerRadii(theme.shape('full')));
@@ -69,7 +68,7 @@ export class Avatar extends StatelessComponent {
         let tint = theme.colors(Avatar.tintPalette[$eq.num.intRem(seed.length, Avatar.tintPalette.length)]);
         let drawn = (($0) => ($0 instanceof Text && $0.plainContent != null && $0.plainContent.length === 0))(this.child) ? null : this.child;
         let hasInitials = !(drawn == null);
-        let glyphSize = ControlMetrics$atSize((slot?.avatarGlyphSize ?? null), this.size) ?? (() => { const $s = this.size; if ($s === 'small') return 16; if ($s === 'medium') return 20; if ($s === 'large') return 24; return 32; })();
+        let glyphSize = slot?.avatarGlyphSize?.of(this.size) ?? (() => { const $s = this.size; if ($s === 'xSmall') return 16; if ($s === 'small') return 16; if ($s === 'medium') return 20; if ($s === 'large') return 24; if ($s === 'xLarge') return 32; return $eq.exceptions.raise($eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A size an avatar has no glyph for.', { paramName: 'Size', actualValue: $eq.box(this.size, 'eQuantic.UI.Primitives.SizeVariant', { names: ['Small', 'Medium', 'Large', 'XLarge', 'XSmall'], keys: ['small', 'medium', 'large', 'xLarge', 'xSmall'], values: [0, 1, 2, 3, 4], flags: false, digits: 2, unsigned: true }) })); })();
         let child: any; 
         let face = (child = drawn) != null ? new Box(new BoxStyle({ maxWidth: side, foreground: tint.onSubtle, content: new ContentStyle({ role: 'caption', type: new TypeStyle(labelSize, labelSize, slot?.avatarLabelWeight ?? 'semiBold', 0, TypeScaling.linear(1, Math.fround(1.3))), maxLines: 1 }) }), child) : new Icon(IconGlyph.fromIcons('person'), glyphSize, slot?.avatarGlyphColor ?? theme.textMuted);
         let content = VisualNodeExtensions.centered(face);
@@ -78,7 +77,7 @@ export class Avatar extends StatelessComponent {
     }
 
     sideIn(theme: any) {
-        return ControlMetrics$atSize((BadgeTheme.merge(theme.badge, this.style)?.avatarSize ?? null), this.size) ?? Sizing.avatar(this.size);
+        return BadgeTheme.merge(theme.badge, this.style)?.avatarSize?.of(this.size) ?? Sizing.avatar(this.size);
     }
 
     withStatusDot(face: VisualNode, side: number, theme: any) {

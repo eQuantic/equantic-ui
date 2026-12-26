@@ -1,4 +1,4 @@
-import { $SizeVariantValue, $TextEntryKindValue, Box, BuildContext, StatelessComponent, VisualNode } from "../runtime-exports";
+import { $TextEntryKindValue, Box, BuildContext, StatelessComponent, VisualNode } from "../runtime-exports";
 import { FormController } from "./FormController";
 import { TextInput } from "./TextInput";
 
@@ -11,7 +11,7 @@ export class FormInput extends StatelessComponent {
     declare placeholder: any;
     declare helper: any;
     declare leading: any;
-    declare size: $SizeVariantValue;
+    declare size: any;
     declare kind: $TextEntryKindValue;
     declare prefix: any;
     declare suffix: any;
@@ -21,7 +21,7 @@ export class FormInput extends StatelessComponent {
     declare autofocus: boolean;
     declare disabled: boolean;
 
-    constructor(form?: any, name?: any, title: any = null, placeholder: any = null, helper: any = null, leading: any = null, size: any = 'large', kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, formatter: any = null, props?: any) {
+    constructor(form?: any, name?: any, title: any = null, placeholder: any = null, helper: any = null, leading: any = null, size: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, formatter: any = null, props?: any) {
         super();
         if (form !== undefined) this.form = form;
         if (name !== undefined) this.name = name;
@@ -36,7 +36,6 @@ export class FormInput extends StatelessComponent {
         if (style !== undefined) this.style = style;
         if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
         if (formatter !== undefined) this.formatter = formatter;
-        if (this.size === undefined) this.size = 'small';
         if (this.kind === undefined) this.kind = 'text';
         if (this.obscure === undefined) this.obscure = false;
         if (this.autofocus === undefined) this.autofocus = false;

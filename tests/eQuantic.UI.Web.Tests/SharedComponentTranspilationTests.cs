@@ -775,7 +775,7 @@ public class SharedComponentTranspilationTests
 
         // The C# defaults survive as JS parameter defaults.
         button.Should().Contain("variant: any = 'primary'");
-        button.Should().Contain("size: any = 'medium'");
+        button.Should().Contain("size: any = null", "the theme says the default size (#2570)");
 
         // The BoxStyle object initializer survives as a config object (was silently dropped before).
         button.Should().Contain("new BoxStyle({ height: height");
@@ -783,23 +783,18 @@ public class SharedComponentTranspilationTests
         // lets a component default to a constant from an assembly the bundle never ships.
         button.Should().Contain("minWidth: this.style?.minWidth ?? (slot?.minWidth ?? (own.minWidth ?? 64))");
 
-        // Each rung read on its own, through the theme's slots in the plan's order (#1241): the
-        // button's own ladder, then the theme's Controls, then Sizing, at the context's density. The
-        // instance's own style comes ahead of the theme's slot (#1606).
-        button.Should().Contain("let ladder = ControlsTheme.merge(own.controls, ControlsTheme.merge((slot?.controls ?? null), (this.style?.controls ?? null)))");
-        // The kind is the recipe the slot states for the variant, laid over the box the component built (#2568): the
-        // component names no variant of its own. Only that variant's look is read: merging the tables whole merged the
-        // other kinds' looks too, on every build.
-        button.Should().Contain("let look = VariantStyles.lookOf(own.container, (slot?.container ?? null), this.variant)");
-        button.Should().Contain("look = PartStyle.merge(look, mine.of(this.variant))");
+        // Each number read on its own, the nearer layer first (#1241, #2570): the button's own style, the theme's slot
+        // and the control ladder, then the SDK's own button, then Sizing.
+        button.Should().Contain("let ladder = ControlsTheme.merge((slot?.controls ?? null), (this.style?.controls ?? null))");
+        button.Should().Contain("let size: $SizeVariantValue = this.size ?? ControlMetrics$defaultSize(context, 'medium', ladder");
+        button.Should().Contain("let height = ControlMetrics$height(context, size, ladder");
+        button.Should().Contain("let gap = ControlMetrics$gap(context, size, ladder");
+        // The look is data, laid layer by layer: within a layer the size's and then the kind's (#2568, #2570). The
+        // component names no variant and no size of its own.
+        button.Should().Contain("look = ControlMetrics$laid(context, size, theme.controls, look)");
+        button.Should().Contain("look = this.laid(context, size, (this.style?.controls ?? null), (this.style?.container ?? null), look)");
         button.Should().Contain("look.applyTo(new BoxStyle({ height: height");
-        button.Should().Contain("let height = ControlMetrics$height(context, this.size, ladder)");
-        button.Should().Contain("let labelSize = ControlMetrics$labelSize(context, this.size, ladder)");
-        button.Should().Contain("let gap = ControlMetrics$gap(context, this.size, ladder)");
-        button.Should().NotContain("ButtonStyles", "the tuple view is gone, and the ladder is the surface");
-        // Shape is theme-driven (Material overrides the ladder) — resolved from the enum member string,
-        // as the default a slot's radius stands in front of.
-        button.Should().Contain("theme.shape(this.size === 'xLarge' ? 'large' : 'medium')");
+        button.Should().NotContain("'xLarge'", "no size is named: the looks of a size are the theme's");
     }
 
     /// <summary>A CORE page composing shared components through the adapter — the unification bridge.</summary>
@@ -937,7 +932,7 @@ public class SharedComponentTranspilationTests
         // The NAMED argument lands at the constructor's real position, with the skipped parameters
         // filled from their C# defaults — JS has no named arguments. The words cross as the node C# converts
         // them to, through the conversion's twin (#1607).
-        counter.Should().Contain("new Button(VisualNode.fromString('Increment'), 'primary', 'medium', () => this.setState(() => this._count = this._count + 1 | 0))");
+        counter.Should().Contain("new Button(VisualNode.fromString('Increment'), 'primary', null, () => this.setState(() => this._count = this._count + 1 | 0))");
 
         // async void — the modifier drives the emission, not the return type (the site's
         // hover-intent grace timer found this: awaits inside a non-async function don't parse).

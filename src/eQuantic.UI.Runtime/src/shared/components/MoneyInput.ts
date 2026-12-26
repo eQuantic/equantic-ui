@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, BuildContext, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, BuildContext, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
 import { Currency } from "./Currency";
 import { NumberEntry } from "./NumberEntry";
 import { SdkStrings } from "./SdkStrings";
@@ -17,11 +17,11 @@ export class MoneyInput extends StatefulComponent {
     declare placeholder: any;
     declare helper: any;
     declare error: any;
-    declare size: $SizeVariantValue;
+    declare size: any;
     declare style: any;
     declare disabled: boolean;
 
-    constructor(amount?: any, onChanged?: any, title?: any, currency?: any, min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = 'large', style: any = null, semanticLabel: any = null, disabled: any = false, props?: any) {
+    constructor(amount?: any, onChanged?: any, title?: any, currency?: any, min: any = null, max: any = null, placeholder: any = null, helper: any = null, error: any = null, size: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, props?: any) {
         super();
         if (amount !== undefined) this.amount = amount;
         if (onChanged !== undefined) this.onChanged = onChanged;
@@ -36,9 +36,7 @@ export class MoneyInput extends StatefulComponent {
         if (style !== undefined) this.style = style;
         if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
         if (disabled !== undefined) this.disabled = disabled;
-        if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
-        if (size === 'small') throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A text field has no Small size: text and padding cannot fit 32dp (spec B9).', { paramName: 'size' });
         this.amount = amount;
         this.onChanged = onChanged;
         this.title = title;
@@ -50,7 +48,7 @@ export class MoneyInput extends StatefulComponent {
         this.placeholder = placeholder;
         this.helper = helper;
         this.error = error;
-        this.size = size;
+        this.size = TextInput.fieldSize(size);
         this.style = style;
         this._entry = new NumberEntry($eq.delegates.bound(this, this.read), $eq.delegates.bound(this, this.write), $eq.delegates.bound(this, this.expected), $eq.delegates.bound(this, this.name));
         if (props && typeof props === 'object') Object.assign(this, props);

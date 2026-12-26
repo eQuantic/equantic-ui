@@ -382,14 +382,26 @@ Read from the authors' sources on 2026-12-26: every number of the tables above.
 Computed by hand from the tree's formulas, not run: the two line boxes of "The start", and that
 `PhotonTheme.Type(TypeRole.Label).WithSize(15)` is 15 on 18.5 (`round(16 × 15 / 13 × 2) / 2`).
 
-Not measured, and each the first task of its group: the bytes of the theme's JSON before and after, under
-`PhotonTheme` and `MaterialTheme`; the frame after a press in `PerfHarnessTests`; the served runtime's delta. Not
+Measured before any edit, on the branch with #712 merged (2026-12-26, an Apple silicon Mac), by a temporary test in
+`PerfHarnessTests` that was not committed: the frame after a press over `StatefulDashboard` (the scene of
+`AFrameAfterAPress_StaysUnderItsCeiling`, ceiling 31,744 bytes) and the UTF-8 bytes of `ThemeBridge.SerializeJson`,
+with a record writer that writes `{}` for each of Material's records.
+
+| Before | `PhotonTheme` | `MaterialTheme` |
+|---|---|---|
+| the frame after a press | 30,552 bytes | 31,872 bytes |
+| the theme's JSON | 11,716 bytes | 14,265 bytes |
+| its `controls` member | 567 bytes | none |
+| its `button` member | 9 bytes (`null`, the SDK's default) | 5,324 bytes |
+
+Not measured, and each the first task of its group: the same after; the served runtime's delta. Not
 compared: a Compose screenshot of the five sizes, which this repository's CI cannot take; the goldens assert the
 tokens' values.
 
 ## Open
 
-The owner's, each with the recommendation this design is written on:
+The owner's, each with the recommendation this design is written on. The implementation takes each with its
+recommendation, as the delivery's brief states; the pull request is where the owner confirms or changes one:
 
 1. **Photon's extra small.** The handoff has four sizes, and the fifth is a design decision of Photon's own system.
    Recommended: the row of D8. The alternative that keeps more room for a finger, 28 and 24 high, breaks the ladder's
