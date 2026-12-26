@@ -116,10 +116,14 @@ const int RimEdge = 36;
 (string Id, int Edge)[] ShadowScenes = [("shadow-definition", ShadowEdge), ("shadow-polaris", RimEdge),
     ("shadow-drawer", ShadowEdge), ("shadow-fluent", ShadowEdge), ("shadow-material", ShadowEdge),
     ("shadow-stamp", RimEdge)];
-// The borders design languages state (#712), on /borders, held as the shadows are: a browser dashes a line as Photon does
-// in Chrome, whose rule Photon draws, and the two antialias a rounded corner each their own way.
+// The borders design languages state (#712), on /borders: a browser dashes a line as Photon does in Chrome, whose rule
+// Photon draws, and the two antialias a rounded corner each their own way. The fields and the accents hold every pixel to
+// the ring's bound. The dashes cannot: a dash or a dot a device pixel further along a curve is a whole pixel apart, as
+// Chrome's arcs and Photon's are (worst 255/255, 0.90% of the scene beyond 4/255 on Linux, 2026-12-26), so that scene is
+// held by its share of pixels alone, which caught Photon picking the dash rule by the wrong pixels (2.17%).
+const int DashEdge = 255;
 (string Id, int Edge)[] BorderScenes = [("border-fluent-input", RimEdge), ("border-material-field", RimEdge),
-    ("border-dashes", RimEdge), ("border-accents", RimEdge)];
+    ("border-dashes", DashEdge), ("border-accents", RimEdge)];
 // The slabs, each held as the hero is, with its own edge bound.
 string[] Slabs = ["azulejo-quote", "azulejo-pre-registration", "azulejo-get-started"];
 // The run's own limit, which a run slow at every wait reaches before the CI step's 10 minutes (#2402): the step measured

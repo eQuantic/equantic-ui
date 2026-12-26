@@ -1538,6 +1538,8 @@ hashesByValue(ButtonTheme);
 hashesByValue(ThemeColor);
 hashesByValue(ThemeBrush);
 hashesByValue(ThemeShadow);
+hashesByValue(ThemeBorder);
+hashesByValue(ThemeBorderSide);
 hashesByValue(PartDiff);
 hashesByValue(PartStyle);
 hashesByValue(VariantStyles);

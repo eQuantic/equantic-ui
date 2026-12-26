@@ -189,19 +189,34 @@ CSS states none, so the rule is the measured browser's, and Photon draws it. Chr
 |---|---|---|---|
 | Dashed | below 3 | three widths | two widths |
 | Dashed | 3 and up | two widths | one width |
-| Dotted | 1 to 3 | a SQUARE dot one width across | one width |
+| Dotted | 1 to 3 | a SQUARE dot one width across | one width, never given along an open side |
 | Dotted | above 3 | a round dot one width across | one width |
 
 This corrects "round dots" as first written: Chrome draws square dots up to 3 wide (it dashes a thin dotted line),
 and round ones above.
 
-- **The gaps give.** A line of length `L` takes `n` dashes of length `d` with `(L - n d) / (n - 1)` between them,
-  `n` the count whose gap is nearest the nominal one, so a side begins and ends on a whole dash. A line no longer
-  than two dashes is drawn whole, and one no longer than two dashes and a gap takes two, both scaled to fit.
+The widths of the table are **device pixels**: Chrome paints at the device's scale and picks the rule there, so a 2
+wide border at scale 2 is 4 pixels, which dashes two widths and one and dots round. Read in Chromium on Linux at scale 2,
+2026-12-26 (the cross-target check of the dashes scene).
+
+- **The gaps give, for dashes, round dots and closed lines.** A line of length `L` takes `n` dashes of length `d` with
+  `(L - n d) / (n - 1)` between them, `n` the count whose gap is nearest the nominal one, so a side begins and ends on a
+  whole dash. A line no longer than two dashes is drawn whole, and one no longer than two dashes and a gap takes two,
+  both scaled to fit.
+- **The gaps of square dots along an open side never give.** Up to 3 wide, a dot off the pixel grid reads grey, so
+  the dots stay one width apart, with a whole dot at each end, and the side takes what its length leaves,
+  `(L - w) mod 2w`, at its ends. Less than half a period is added to the gaps: one pixel to the start's, two pixels one
+  to each end's. More than half a period leaves the rest of one short, taken from them the same way. Exactly half a
+  period is taken from them at 1 and 2 wide, and at 3 wide makes both end dots 4 long. Each case is Chromium 145's,
+  pixel for pixel, read on the top side of boxes 40 to 45 long on Linux (2026-12-26,
+  `AThinDottedSideEndsAsChromeDrawsItTests`).
 - **A square corner** belongs to both of its sides' dashes: a side's line runs the box's whole outer length, along
   the middle of its width.
 - **A border with four sides alike on a rounded box** is one closed line around the middle of its width,
-  starting at the end of the top start corner's arc, with `n` dashes and `n` gaps, `(L - n d) / n` between them.
+  starting at the end of the top start corner's arc, with `n` dashes and `n` gaps, `(L - n d) / n` between them. A round
+  dot of a closed line is centred where its dash starts, as Blink strokes dashes of no length with round caps. Square
+  dots give here too: around arcs no gap keeps them on the grid, and keeping it at one width left a long dash where the
+  line closes (seen 2026-12-26).
 - **A border whose sides differ, on a rounded box**, carries each side's pattern on its own line, from one corner's
   join to the next, ending on whole dashes.
 
@@ -212,12 +227,11 @@ rounds them from 3 wide. WebKit (`GraphicsContext::dashedLinePatternWidthForStro
 three widths and fills each corner with a square, and strokes a rounded border's path with dashes of three widths.
 So the dashes of a browser other than Chrome differ from Photon's, which CSS allows.
 
-**Open: thin dots and the gaps that give.** The same measurement reads Chromium 145's dotted sides of 1 to 3 with
-every gap exactly one width but one at an end: it does not give there. Photon gives, by the rule above, so a 1 wide
-dotted side of 200 has gaps of 1.0101, its dots drift half a pixel across the grid and a stretch of about 12 pixels
-at the middle reads as a solid grey line at one device pixel a unit (seen 2026-12-26). Widths 2 and 3 stay within a
-pixel of Chrome's runs. The cure is in `Sdf.cs` and `Sdf.slang`: up to 3 wide, keep the gap one width and give the
-remainder to the gap before the last dot.
+**WebKit 26 and Firefox 146, measured on Linux (2026-12-26).** At one device pixel a unit, WebKit draws a dashed side of 1,
+2 and 3 as dashes and gaps of three widths, and dots as Chrome does; Firefox shifts some runs by a pixel. The join of two
+colours and the taper of a side that meets none are Chrome's in WebKit but for the levels of antialiasing along the line,
+and an outline at offsets of minus the width, minus half and zero is Chrome's pixel for pixel in WebKit; Firefox differs
+in a few antialiased pixels on a radius.
 
 A dash array of the author's own (the tokens format's `dashArray`, Figma's dash and gap, MAUI's
 `StrokeDashArray`) is not in this change. No design language read states one, and the web cannot write one as a
