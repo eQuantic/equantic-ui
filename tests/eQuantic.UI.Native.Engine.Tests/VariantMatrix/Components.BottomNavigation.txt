@@ -13,7 +13,7 @@
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-130r3e eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-7sosy0 eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Profile</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Profile</span>
 </div>
 </button>
 </div>
@@ -28,7 +28,7 @@
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-130r3e eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-1hwu9wq eq-7sosy0 eq-epaxs4 eq-mbtjfn">Search</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-mbtjfn">Search</span>
 </div>
 </button>
 </div>
@@ -43,7 +43,7 @@
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-130r3e eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-7sosy0 eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Saved</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Saved</span>
 </div>
 </button>
 </div>
@@ -52,7 +52,6 @@
 ### css
 .eq-10z2v8p{width:24px}
 .eq-11kg7e8{height:26px}
-.eq-130r3e{font-size:11px}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
@@ -65,12 +64,13 @@
 .eq-1hwu9wq{letter-spacing:0.1px}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-1ja8g65:not(:where(.eq-pressable:not(:active) .eq-1ja8g65)){background-color:light-dark(#e8f1fa66, #0f274066)}
 .eq-1jjc6f6{height:100%}
+.eq-1mo1hrr{font-size:clamp(5.5px, calc(0.6875 * var(--eq-rem)), 14.3px)}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
-.eq-7sosy0{line-height:14px}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
+.eq-b3agns{line-height:1.272728}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cjx69j{gap:2px}
 .eq-epaxs4{text-overflow:ellipsis}
@@ -128,7 +128,7 @@ BottomNavigation 0 0 480x56
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-130r3e eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-7sosy0 eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Profile</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Profile</span>
 </div>
 </button>
 </div>
@@ -143,7 +143,7 @@ BottomNavigation 0 0 480x56
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-130r3e eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-1hwu9wq eq-7sosy0 eq-epaxs4 eq-mbtjfn">Search</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1h2zrd3 eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-mbtjfn">Search</span>
 </div>
 </button>
 </div>
@@ -158,7 +158,7 @@ BottomNavigation 0 0 480x56
 </svg>
 </div>
 </div>
-<span class="eq-type-caption eq-130r3e eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-7sosy0 eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Saved</span>
+<span class="eq-type-caption eq-1566de eq-16x7aca eq-17jb6qs eq-1hwu9wq eq-1mo1hrr eq-b3agns eq-epaxs4 eq-lgp7n6 eq-mbtjfn">Saved</span>
 </div>
 </button>
 </div>
@@ -167,7 +167,6 @@ BottomNavigation 0 0 480x56
 ### css
 .eq-10z2v8p{width:24px}
 .eq-11kg7e8{height:26px}
-.eq-130r3e{font-size:11px}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
@@ -180,12 +179,13 @@ BottomNavigation 0 0 480x56
 .eq-1hwu9wq{letter-spacing:0.1px}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-1ja8g65:not(:where(.eq-pressable:not(:active) .eq-1ja8g65)){background-color:light-dark(#e8f1fa66, #0f274066)}
 .eq-1jjc6f6{height:100%}
+.eq-1mo1hrr{font-size:clamp(5.5px, calc(0.6875 * var(--eq-rem)), 14.3px)}
 .eq-1uhnwvg{flex-direction:row}
 .eq-5ew4ww{min-width:0}
 .eq-5hocaj{background-color:var(--eq-color-surface, light-dark(#ffffff, #14181e))}
-.eq-7sosy0{line-height:14px}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
+.eq-b3agns{line-height:1.272728}
 .eq-bo3n4y{flex-shrink:0}
 .eq-cjx69j{gap:2px}
 .eq-epaxs4{text-overflow:ellipsis}

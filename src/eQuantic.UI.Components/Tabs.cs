@@ -56,7 +56,7 @@ public sealed class Tabs : StatelessComponent
             var tint = isActive ? primary.Base : slot?.InactiveColor ?? theme.TextMuted;
             var type = new TypeStyle(slot?.TabLabelSize ?? 14, slot?.TabLabelLineHeight ?? 18,
                 isActive ? slot?.TabSelectedLabelWeight ?? FontWeight.Bold : slot?.TabLabelWeight ?? FontWeight.SemiBold,
-                slot?.TabLabelTracking ?? 0.1f, 1.3f);
+                slot?.TabLabelTracking ?? 0.1f, TypeScaling.Linear(1, 1.3f));
             var labelRow = new Row(gap: 0) { Main = MainAlign.Center, Height = SizeValue.Fill };
             // The developer's content, when they drew it, in the colour and the type the tab's text takes;
             // the tab's text otherwise.

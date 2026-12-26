@@ -1,3 +1,4 @@
+import { TypeScale } from './value-types';
 /**
  * Gradient + shimmer client half (animation slice 2) — byte-for-byte cross-pins with the C#
  * GradientShimmerRealizerTests: BoxStyle.gradient lowers to background-image linear-gradient with
@@ -39,7 +40,7 @@ setPhotonTheme(photonTheme);
 const lower = (node: unknown) =>
   lowerVisualNode(node as never, {
     textPrimary: photonTheme.textPrimary,
-    componentContext: { theme: photonTheme, typeScale: 1 },
+    componentContext: { theme: photonTheme, typeScale: TypeScale.none },
   });
 
 describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin)', () => {

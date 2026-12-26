@@ -62,10 +62,10 @@ public class ATablesCellIsCutAtItsColumnTests
     {
         public Dictionary<byte[], string> TextOf { get; } = [];
 
-        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines) =>
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines) =>
             ApproximateTextMeasurer.Instance.Measure(content, style, typeScale, maxWidth, maxLines);
 
-        public TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines, float scale,
+        public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines, float scale,
             TextAlignment align)
         {
             var measured = Measure(content, style, typeScale, maxWidth, maxLines);

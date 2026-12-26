@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using eQuantic.UI.Compiler.CodeGen;
 using eQuantic.UI.Material;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Web.Build;
 using eQuantic.UI.Server.Json;
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
@@ -48,12 +49,41 @@ public class ThemeBridgeTests
     [Fact]
     public void AFluidRole_CrossesItsSizeLineBoxAndTrackingWhole()
     {
-        var style = new TypeStyle(79.49431f, 60.49904f, FontWeight.Bold, -1.234567f, 1.3f).WithFluidSize(10, 4.2f, 17.662743f);
+        var style = new TypeStyle(79.49431f, 60.49904f, FontWeight.Bold, -1.234567f, TypeScaling.Linear(1, 1.3f)).WithFluidSize(10, 4.2f, 17.662743f);
         var theme = new NamedFaceTests.RoleTheme(PhotonTheme.Instance, TypeRole.Display, style);
 
         var json = ThemeBridge.SerializeJson(theme);
 
         json.Should().Contain($"\"display\":[{style.Size.ToString("R", System.Globalization.CultureInfo.InvariantCulture)},{style.LineHeight.ToString("R", System.Globalization.CultureInfo.InvariantCulture)},");
+    }
+
+    /// <summary>
+    /// A style that does not follow the window crosses whole too (#343): every growing style divides its size, line box and
+    /// tracking in the browser, and the twin's constructor compares a table's stop at 1 with the style's own size, so four
+    /// decimals of 40/3 refused the table and the page threw as it booted.
+    /// </summary>
+    [Fact]
+    public void AGrowingRole_CrossesItsNumbersWhole_AndATableTheBrowserAccepts()
+    {
+        const float size = 40f / 3, line = 52f / 3, tracking = -1f / 3;
+        var table = TypeScaling.Stops(new TypeStop(1, size, line), new TypeStop(2, 24, 30));
+        var theme = new NamedFaceTests.RoleTheme(PhotonTheme.Instance, TypeRole.Display,
+            new TypeStyle(size, line, FontWeight.Bold, tracking, table));
+
+        ThemeBridge.SerializeJson(theme).Should()
+            .Contain("\"display\":[13.333333,17.333334,\"bold\",-0.33333334,[[1,13.333333,17.333334],[2,24,30]]]");
+        DesignSystemTsGenerator.Generate(theme).Should()
+            .Contain("display: new TypeStyle(13.333333, 17.333334, 'bold', -0.33333334, TypeScaling.stops(");
+    }
+
+    /// <summary>A fluid size's floor, share and ceiling cross whole as well: the browser divides each of them (#343).</summary>
+    [Fact]
+    public void AFluidRole_CrossesItsClampWhole()
+    {
+        var theme = new NamedFaceTests.RoleTheme(PhotonTheme.Instance, TypeRole.Display,
+            new TypeStyle(100f / 3, 40, FontWeight.Bold, 0, TypeScaling.Platform).WithFluidSize(40f / 3, 10f / 3, 100f / 3));
+
+        ThemeBridge.SerializeJson(theme).Should().Contain(",null,[13.333333,3.3333333,33.333332]]");
     }
 
     /// <summary>Every member of the theme reaches the browser: a theme that overrides <c>Code</c> coloured a
@@ -159,9 +189,13 @@ public class ThemeBridgeTests
     public sealed record CuraType
     {
         public TypeStyle Lead { get; init; } =
-            new TypeStyle(21, 30, FontWeight.SemiBold, 0.2f, 1.3f, Italic: true,
+            new TypeStyle(21, 30, FontWeight.SemiBold, 0.2f, TypeScaling.Linear(1, 1.3f), Italic: true,
                     Family: new FontFamily("Fraunces", new FontFile("Cura.App", "eQuantic.UI.Fonts/Fraunces-Italic.ttf", 300, 700, Italic: true)))
                 .WithFluidSize(18, 2.5f, 24);
+
+        /// <summary>A style that grows by a table, whose numbers are no double's: a quotient, and sizes in tenths.</summary>
+        public TypeStyle Caption { get; init; } = new(13.6f, 16.4f, FontWeight.Regular, 0,
+            TypeScaling.Stops(new TypeStop(14f / 17, 11.2f, 14.1f), new TypeStop(1, 13.6f, 16.4f), new TypeStop(53f / 17, 43.3f, 50.2f)));
 
         public string Motto { get; init; } = "</script><script>alert(1)</script>";
     }
@@ -311,6 +345,7 @@ public class ThemeBridgeTests
                     ["files"] = new JsonArray([.. type.Lead.Family.Files.Select(file => (JsonNode)$"{file.Assembly}/{file.Resource}/{file.MinWeight}/{file.MaxWeight}/{file.Italic}")]),
                     ["fluid"] = new JsonArray(type.Lead.Fluid!.Value.Min, type.Lead.Fluid.Value.PercentOfWindow, type.Lead.Fluid.Value.Max),
                 },
+                ["caption"] = new JsonArray([.. type.Caption.Scaling.Table!.Select(stop => (JsonNode)new JsonArray(stop.Scale, stop.Size, stop.LineHeight))]),
                 ["motto"] = type.Motto,
             },
             // A part look held by a theme's own record (#2568's review): what the bridge writes, the hydration eqc writes into the

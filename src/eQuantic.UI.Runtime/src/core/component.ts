@@ -372,8 +372,8 @@ function pageContext(serviceProvider: ServiceProvider, roots: ElementRoots): Ren
       return appMode();
     },
     // No `Theme` stands above a page, so its faces are the active theme's (#2300).
-    measureText: (text, style, faces) => measurePhotonText(text, style, 1, faces ?? getPhotonTheme()),
-    monoAdvance: (style) => photonMonoAdvance(style, 1, getPhotonTheme()),
+    measureText: (text, style, faces) => measurePhotonText(text, style, getPhotonTypeScale(), faces ?? getPhotonTheme()),
+    monoAdvance: (style) => photonMonoAdvance(style, getPhotonTypeScale(), getPhotonTheme()),
   };
 }
 
