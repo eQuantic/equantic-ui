@@ -39,12 +39,12 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
     {
         var info = context.SemanticHelper.GetDeconstructionInfo(assignment);
         var type = context.SemanticHelper.GetType(assignment.Right);
-        var captures = assignment.Left is TupleExpressionSyntax && DeconstructionPattern.Captures(assignment.Left);
+        var captures = assignment.Left is TupleExpressionSyntax && DeconstructionPattern.Captures(assignment.Left, context);
         if (DeconstructionPattern.Of(assignment.Left, info, type, context, capture: captures) is not { } lowered) return null;
         var value = context.Converter.ConvertIr(assignment.Right);
         if (lowered.Called is { } called) value = DeconstructionPattern.Through(called, lowered.Receiver, assignment.Left, value, context);
         var written = JsExprWriter.Write(value);
-        if (assignment.Left is DeclarationExpressionSyntax)
+        if (ExpressionVariableScanner.DeclaresItself(assignment))
             return $"let {lowered.Pattern} = {written}{DeconstructionPattern.StepDeclarators(lowered, context)}";
         if (lowered.Steps.Count == 0 && !ValueIsRead(assignment) && !captures && !lowered.Converts)
             return $"({lowered.Pattern} = {written})";
@@ -115,7 +115,7 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         if (left == "_" || left == "this._") return rightIr;
 
         // If it's a declaration deconstruction, prefix with 'let ' if not already handled
-        if (assignment.Left is DeclarationExpressionSyntax && !left.StartsWith("let "))
+        if (ExpressionVariableScanner.DeclaresItself(assignment) && !left.StartsWith("let "))
         {
             return $"let {left} {op} {right}";
         }
@@ -134,6 +134,9 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         // and an indexer's read and write are methods.
         if (place is not null)
             return Compound((current, operand) => JsExpr.Binary(current, op[..^1], operand));
+
+        if (op == "=" && VariableReference.LeavesANull(assignment, context))
+            rightIr = JsExpr.Opaque($"{JsExprWriter.WriteIn(rightIr, JsPrecedence.Call)}!");
 
         // An assignment NODE: right-associative at the loosest level, so `a = b = c` chains and
         // an assignment used as an operand is fenced by whoever places it.

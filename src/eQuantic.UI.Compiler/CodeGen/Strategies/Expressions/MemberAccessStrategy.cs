@@ -60,7 +60,9 @@ public class MemberAccessStrategy : IExpressionIrStrategy
         {
             extensionHome.RegisterIntroduced(context);
             var home = JsExpr.Member(JsExpr.Identifier(extensionHome.TwinReference()), name.ToCamelCase());
-            return symbol.IsStatic ? JsExpr.Call(home) : JsExpr.Call(home, receiver);
+            return symbol.IsStatic
+                ? JsExpr.Call(home)
+                : JsExpr.Call(home, VariableReference.Receiver(memberAccess.Expression, symbol, context) ?? receiver);
         }
 
         // The HOST-ONLY fence. `FaceResolution.Unresolved` is a read, not a call, and a fence that
@@ -136,7 +138,15 @@ public class MemberAccessStrategy : IExpressionIrStrategy
         if (symbol is IFieldSymbol field) name = field.TwinSlot();
         else if (PropertyStore.WrittenWithNoSetter(symbol, memberAccess) is { } store) name = store;
 
-        var member = JsExpr.Member(receiver, name);
+        // `base.At` names what this object holds, a field or a property its twin holds as one: `super` reads the base's
+        // prototype, which has neither, and answered undefined.
+        var held = memberAccess.Expression is BaseExpressionSyntax && symbol switch
+        {
+            IFieldSymbol { IsStatic: false } => true,
+            IPropertySymbol property => PropertyStore.IsHeldByTheObject(property),
+            _ => false,
+        };
+        var member = JsExpr.Member(held ? JsExpr.This : receiver, name);
 
         // A method REFERENCE (not being called) is a method group: bind it to its receiver.
         if (symbol is IMethodSymbol method)

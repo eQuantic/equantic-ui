@@ -155,6 +155,11 @@ public class CSharpToJsConverter
         }
     }
 
+    /// <summary>An argument of a constructor's <c>: this(…)</c> or <c>: base(…)</c>, or of a primary constructor's base
+    /// clause: the reference it hands by <c>ref</c> or <c>out</c> (<see cref="VariableReference"/>), or its value.</summary>
+    internal JsExpr ConvertConstructorArgument(ExpressionSyntax argument) =>
+        VariableReference.To(argument, _context) ?? JsExpr.Opaque(ConvertExpression(argument));
+
     /// <summary>Names the array an ITERATOR method is filling — null outside one.</summary>
     public void SetIteratorBuffer(string? buffer)
     {
@@ -554,21 +559,6 @@ public class CSharpToJsConverter
     }
 
     /// <summary>
-    /// The TypeScript type a method's own <c>out</c> parameter is declared by in the body that assigns it, where its
-    /// type has one to say: a named type, or a list of a named item, as an <c>out var</c> is (#1865), and null for any
-    /// other, which keeps <c>any</c>. A parameter declared nullable admits its null.
-    /// </summary>
-    internal string? OutParameterType(ParameterSyntax parameter)
-    {
-        if (_context.SemanticHelper.GetDeclaredSymbol(parameter) is not IParameterSymbol symbol) return null;
-        var declared = symbol.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
-        if ((TsNamedType.For(declared, _context) ?? Strategies.Statements.LocalDeclarationStrategy.ListType(declared, _context))
-            is not { } type || type == "any")
-            return null;
-        return symbol.Type.NullableAnnotation == NullableAnnotation.Annotated ? TypeScriptEmitter.OrNull(type) : type;
-    }
-
-    /// <summary>
     /// The declarations of what <paramref name="expression"/> declares, for a writer outside any statement (an
     /// initializer's arrow, a constructor's base call), with or without types as that writer's own annotations say:
     /// an <c>out var</c> of a named type is declared by it in TypeScript, as a statement's is (#1865).
@@ -643,6 +633,10 @@ public class CSharpToJsConverter
                     : JsExpr.Opaque(Stamp(expression, strategy.Convert(expression, _context)));
                 // A call C# runs on a copy of a value runs on one here, whichever strategy wrote it (#2672).
                 result = ValueCopies.OnACopy(expression, result, _context);
+                // A function whose parameter is no reference, made a delegate whose own is one, or the other way round.
+                result = VariableReference.Adapted(expression, result, _context);
+                // `this` of a struct leaves the member that writes it in place as a copy (#560).
+                result = ValueCopies.Kept(expression, result, _context);
                 // The bound tree has the last word: the implicit conversion C# applied around this
                 // expression, the string it flows into — settled once here, for every site.
                 result = ValueFlow.Settle(expression, result, _context);

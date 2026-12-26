@@ -1,6 +1,8 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 
 namespace eQuantic.UI.Compiler.Services;
 
@@ -122,6 +124,19 @@ public class SemanticHelper
         if (_operationOverrides.TryGetValue(node, out var overridden)) return overridden;
         node = Original(node);
         return Knows(node) ? ModelOf(node).GetOperation(node) : null;
+    }
+
+    /// <summary>
+    /// An argument of a call as bound. Roslyn gives its operation the argument's own syntax only where the value stands
+    /// bare in it: in parentheses, <c>out (cell.Value)</c>, under a <c>!</c> and in a <c>checked</c>, the operation is the
+    /// value's parent.
+    /// </summary>
+    internal IArgumentOperation? GetArgument(ArgumentSyntax argument)
+    {
+        if (GetOperation(argument) is IArgumentOperation bound) return bound;
+        var operation = GetOperation(argument.Expression.Bare())?.Parent;
+        while (operation is IConversionOperation { IsImplicit: true }) operation = operation.Parent;
+        return operation as IArgumentOperation;
     }
 
     /// <summary>The OPERATION a synthetic node stands for, where the bound tree has one no syntax of its own

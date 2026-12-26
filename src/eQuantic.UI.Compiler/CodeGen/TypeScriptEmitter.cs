@@ -384,6 +384,8 @@ public class TypeScriptEmitter
         // A component's DEPENDENCY is resolved from the container, and held apart; an HtmlElement's is passed as written.
         foreach (var param in constructor.Parameters.Where(parameter => component.IsPrimitive || !parameter.IsService))
         {
+            // A reference to the caller's variable is no value a member holds: what the constructor runs reads it (VariableReference).
+            if (param.Node is { } reference && VariableReference.Is(reference)) continue;
             if (!IsHeld(component, param)) continue;
             var slot = param.Node is { } held ? held.HeldSlot(ModelFor(held)) : param.Name.ToCamelCase();
             var local = ParameterName(param, primary: true);
@@ -2513,12 +2515,12 @@ public class TypeScriptEmitter
     private JsStatement? OperatorBody(BaseMethodDeclarationSyntax op) =>
         op.Body is null && op.ExpressionBody is null
             ? null
-            : Lowering.Body(op.Body, op.ExpressionBody?.Expression, isIterator: false, byReference: []);
+            : Lowering.Body(op.Body, op.ExpressionBody?.Expression, isIterator: false);
 
     /// <summary>An extension property's or indexer's getter: its expression, or its block lowered as
     /// an accessor's is, an iterator's included (#432).</summary>
     private JsStatement ExtensionGetter(BlockSyntax? block, ExpressionSyntax? expression) =>
-        block is not null ? Lowering.AccessorBody(block) : Lowering.Body(null, expression, isIterator: false, []);
+        block is not null ? Lowering.AccessorBody(block) : Lowering.Body(null, expression, isIterator: false);
 
     /// <summary>
     /// C# 14 extension blocks (<c>extension(T receiver) { … }</c>): every member lowers to a
@@ -2538,7 +2540,10 @@ public class TypeScriptEmitter
             var receiverName = receiverParameter?.Identifier.ValueText is { Length: > 0 } named
                 ? named.ToJsIdentifier()
                 : null;
-            var receiverType = receiverParameter?.Type is { } rt ? DeclaredType(rt) : "any";
+            var receiverType = VariableReference.Type(receiverParameter, receiverParameter?.Type is { } rt ? DeclaredType(rt) : "any");
+            // A static member of the block is called on no receiver, and its twin takes none.
+            Func<string, string> Taking(MemberDeclarationSyntax member) =>
+                receiverName is null || member.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.StaticKeyword) ? rest => rest : WithReceiver;
             string WithReceiver(string rest) => receiverName is null
                 ? rest
                 : rest.Length == 0 ? Lowering.Param(receiverName, receiverType) : $"{Lowering.Param(receiverName, receiverType)}, {rest}";
@@ -2558,7 +2563,7 @@ public class TypeScriptEmitter
                                 $"extension property '{property.Identifier.ValueText}' has no getter body the compiler can lower — auto-accessors have no store on a receiver.");
                             break;
                         }
-                        c.Member(JsClassMember.Method("static ", property.Identifier.ValueText.ToCamelCase(), "", WithReceiver(""),
+                        c.Member(JsClassMember.Method("static ", property.Identifier.ValueText.ToCamelCase(), "", Taking(property)(""),
                             Annotation(DeclaredType(property.Type)), ExtensionGetter(getterBlock, body)), property);
                         ReportExtensionSetter(property.AccessorList?.Accessors, property.Identifier.ValueText);
                         break;
@@ -2585,15 +2590,9 @@ public class TypeScriptEmitter
 
                     case MethodDeclarationSyntax method:
                     {
-                        if (OutParameters.Of(method.ParameterList).Count > 0)
-                        {
-                            _converter.Report(method, ConversionSeverity.Error, "EQ2008",
-                                $"extension method '{method.Identifier.ValueText}' with out/ref parameters is not lowered yet.");
-                            break;
-                        }
                         // The one method lowering, its receiver in front (#432): it wrote `yield` outside
                         // a generator for an iterator, and asked the return type's name whether it was async.
-                        if (Lowering.Method(method, asStatic: true, DeclaredType, WithReceiver, TupleReturn) is { } lowered)
+                        if (Lowering.Method(method, asStatic: true, DeclaredType, Taking(method), TupleReturn) is { } lowered)
                             c.Member(lowered, method);
                         break;
                     }
@@ -2638,7 +2637,7 @@ public class TypeScriptEmitter
         var super = JsExpr.Identifier("super");
         if (call is not { List.Arguments.Count: > 0 } found) return [JsStatement.Expression(JsExpr.Call(super))];
         JsExpr Convert(ExpressionSyntax argument) =>
-            JsExpr.Opaque(_converter.InConstructor(ConstructorPhase.BeforeTheBase, () => _converter.ConvertExpression(argument)));
+            _converter.InConstructor(ConstructorPhase.BeforeTheBase, () => _converter.ConvertConstructorArgument(argument));
         var called = ModelFor(found.At)?.GetOperation(found.At);
         var bound = BoundArguments.Of(called, Convert);
         if (bound is null)
@@ -3605,7 +3604,7 @@ public class TypeScriptEmitter
         // Params the body never mentions get the TS underscore convention (noUnusedParameters), by the
         // rule every function's parameters take (UnreadParameters).
         var names = method.SyntaxNode is { } declaredMethod
-            ? UnreadParameters.Of(declaredMethod.ParameterList.Parameters.Where(parameter => !OutParameters.IsOut(parameter)),
+            ? UnreadParameters.Of(declaredMethod.ParameterList.Parameters,
                 (SyntaxNode?)declaredMethod.Body ?? declaredMethod.ExpressionBody,
                 node => ModelFor(node)?.GetSymbolInfo(node).Symbol, node => ModelFor(node)?.GetDeclaredSymbol(node))
             : null;
@@ -3615,16 +3614,8 @@ public class TypeScriptEmitter
         // it into the same literal the rest of the emit uses (enums → their member string, consts
         // inlined).
         var syntaxParameters = method.SyntaxNode?.ParameterList.Parameters;
-        // `out` parameters leave the signature and come back in the returned object — OutParameters.
-        var byReference = OutParameters.Of(method.SyntaxNode?.ParameterList);
-        var outNames = byReference.Where(OutParameters.IsOut)
-            .Select(p => p.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
-        var parameters = string.Join(", ", method.Parameters
-            .Select((p, index) => (Parameter: p, Index: index))
-            .Where(entry => !outNames.Contains(entry.Parameter.Name))
-            .Select(entry =>
+        var parameters = string.Join(", ", method.Parameters.Select((p, index) =>
         {
-            var (p, index) = entry;
             var name = names is not null && syntaxParameters is { } declaredList && index < declaredList.Count
                 ? names.NameOf(declaredList[index])
                 : p.Name.ToJsIdentifier();
@@ -3633,9 +3624,10 @@ public class TypeScriptEmitter
                 : null;
             var isRest = syntaxParameters is { } paramList && index < paramList.Count
                 && Strategies.BoundArguments.IsRest(paramList[index], _converter.Compilation);
+            var declaredAs = syntaxParameters is { } typed && index < typed.Count ? typed[index] : null;
             return Lowering.ParamWithDefault(name,
-                Recorded(DeclarationType(component, p.Type), syntaxParameters is { } typed && index < typed.Count ? typed[index].Type : null),
-                defaultValue is null ? null : _converter.ConvertExpression(defaultValue), isRest);
+                VariableReference.Type(declaredAs, Recorded(DeclarationType(component, p.Type), declaredAs?.Type)),
+                defaultValue is null ? null : VariableReference.Default(declaredAs!, _converter.ConvertExpression(defaultValue)), isRest);
         }));
         // The name every call bound to it reaches: a method that hides one holds a name of its own (#563).
         var methodName = method.SyntaxNode is { } declared
@@ -3670,7 +3662,7 @@ public class TypeScriptEmitter
         if (method.SyntaxNode != null)
         {
             _converter.SetCurrentClass(className);
-            var body = Lowering.Body(method.SyntaxNode.Body, method.SyntaxNode.ExpressionBody?.Expression, isIterator, byReference);
+            var body = Lowering.Body(method.SyntaxNode.Body, method.SyntaxNode.ExpressionBody?.Expression, isIterator);
             c.Member(JsClassMember.Method((method.IsStatic ? "static " : "") + asyncPrefix, methodName,
                 Lowering.TypeParameters(method.SyntaxNode), parameters,
                 Lowering.Returns(method.SyntaxNode, DeclaredType, TupleReturn), body), method.SyntaxNode);
@@ -3694,9 +3686,7 @@ public class TypeScriptEmitter
     /// parameters typed as an override's are (an optional one marked optional, since a declaration
     /// carries no default), and its return as C# declares it. An override that is
     /// `async` answers a promise, so a task-shaped return is declared as one; `async` itself is not
-    /// legal on an abstract member. An `out` parameter leaves the signature and its value comes back
-    /// in the returned object (<see cref="OutParameters"/>), a shape no annotation here names, so
-    /// that method's return is left as `any`.
+    /// legal on an abstract member.
     /// </summary>
     private JsClassMember AbstractMethod(MethodDeclarationSyntax method)
     {
@@ -3709,16 +3699,12 @@ public class TypeScriptEmitter
     private (string Head, string Returns) MethodSignature(MethodDeclarationSyntax method)
     {
         var model = ModelFor(method);
-        var outNames = OutParameters.Of(method.ParameterList).Where(OutParameters.IsOut)
-            .Select(p => p.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
         var parameters = string.Join(", ", method.ParameterList.Parameters
-            .Where(p => !outNames.Contains(p.Identifier.ValueText))
-            .Select(p => Lowering.ParamWithDefault(p.Identifier.ValueText.ToJsIdentifier(), DeclaredType(p.Type),
+            .Select(p => Lowering.ParamWithDefault(p.Identifier.ValueText.ToJsIdentifier(), VariableReference.Type(p, DeclaredType(p.Type)),
                 // A declaration takes no initializer (TS2371): an optional parameter is optional.
                 p.Default is null ? null : "undefined",
                 p.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.ParamsKeyword))));
-        var returns = outNames.Count > 0 ? "any" : AbstractReturn(method.ReturnType, model);
-        return (TwinMethodName.Of(method, model) + Lowering.TypeParameters(method) + $"({parameters})", returns);
+        return (TwinMethodName.Of(method, model) + Lowering.TypeParameters(method) + $"({parameters})", AbstractReturn(method.ReturnType, model));
     }
 
     /// <summary>What an abstract method's caller receives: a task as the promise its override answers.</summary>
