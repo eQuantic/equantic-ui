@@ -86,7 +86,7 @@ internal static class NullArgumentSurface
 
     internal static string AuditRecordPath() => Path.Combine(RepoRoot.Find()
             ?? throw new InvalidOperationException("repository root not found"),
-        "tests", "eQuantic.UI.Compiler.Tests", "Coverage", "bcl-surface.baseline.txt");
+        "tests", "eQuantic.UI.Conformance.Tests", "bcl-surface.baseline.txt");
 
     internal static IReadOnlyList<AuditLine> AuditLines() => File.ReadLines(AuditRecordPath())
         .Where(line => line.Length > 0 && !line.StartsWith('#'))
