@@ -1048,7 +1048,7 @@ internal sealed partial class WebLoweringVisitor
         var collapsed = CollapsedLookOf(style);
         var border = new CssBorder(style.Border);
         // A box whose border states a cutout draws its line by the pieces around the child it claims (#3011).
-        var cut = style.StatesCutout ? new CssCutout(style.Border, corners) : (CssCutout?)null;
+        var cut = style.StatesCutout ? new CssCutout(style.Border) : (CssCutout?)null;
         var padding = cut?.Padding(style.Padding) ?? border.Padding(style.Padding);
         var element = new RealizedElement("div")
         {
@@ -1124,7 +1124,9 @@ internal sealed partial class WebLoweringVisitor
         // first on top as CSS composes them (#1937, #2528).
         new BackgroundLayers(style.Background, _context.Theme, DrawsBorder(style)).WriteInto(element.Style!);
         // The border: CSS's own where it keeps room inside, an outline where it takes none (CssBorder).
-        foreach (var (property, value) in cut?.Declarations() ?? border.Declarations())
+        foreach (var (property, value) in cut is { } line
+                     ? line.Declarations().Concat(CssCutout.Corners(corners))
+                     : border.Declarations())
             Declare(element.Style!, property, value);
         if (cut is null) DeclareBorderSlot(element.Style!, style);
         // The colour of the caret of an entry inside, which CSS hands down (#3010).
@@ -1376,11 +1378,9 @@ internal sealed partial class WebLoweringVisitor
         var borders = new StateBorders(style);
         var cut = style.StatesCutout;
         var stateWidths = !cut && diff.Border is { } stated ? borders.WidthsUnder(stated) : (EdgeInsets?)null;
-        // A cut-out box's border is its custom properties, at rest and in every state that changes it or its corners (#3011).
-        if (cut && (diff.Border is not null || diff.CornerRadius is not null))
-            declarations.AddRange(new CssCutout(diff.Border ?? style.Border, diff.CornerRadius ?? new StateCorners(style).Resting)
-                .Declarations());
-        else if (diff.Border is { } border) declarations.AddRange(borders.Declarations(border));
+        // A cut-out box's border is its custom properties, at rest and in every state that states one (#3011).
+        if (diff.Border is { } border)
+            declarations.AddRange(cut ? new CssCutout(border).Declarations() : borders.Declarations(border));
         // A box whose states draw inset sides: every state that states a border writes the slot, blank where it needs
         // none, so that the later of two states holds it, and a state of shadows alone leaves it as it is.
         if (!cut && diff.Border is { } drawn && borders.SlotLayers > 0)
@@ -1409,7 +1409,12 @@ internal sealed partial class WebLoweringVisitor
         }
         // An identity transform is "none": it is how a state undoes the base's transform.
         if (diff.Transform is { } transform) declarations.Add(("transform", TokenCss.Transform(transform) ?? "none"));
-        if (new StateCorners(style).Of(diff) is { } corners) declarations.Add(("border-radius", TokenCss.Radius(corners)));
+        if (new StateCorners(style).Of(diff) is { } corners)
+        {
+            declarations.Add(("border-radius", TokenCss.Radius(corners)));
+            // A cut-out box's line has the box's corners, which a state changes with no word of the line (#3011).
+            if (cut) declarations.AddRange(CssCutout.Corners(corners));
+        }
         // The box's own rectangle, centred in its slot (#2569).
         if (diff.Width is { } width) declarations.Add(("width", OverItsSlot(width, style.Width.Value)));
         if (diff.Height is { } height) declarations.Add(("height", OverItsSlot(height, style.Height.Value)));

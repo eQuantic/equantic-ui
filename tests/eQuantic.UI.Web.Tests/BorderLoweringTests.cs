@@ -55,6 +55,7 @@ public class BorderLoweringTests
         ("cut-out", new() { CornerRadius = new CornerRadii(4), Border = new Border(1, Edge) { Overlay = true, Cutout = true } }),
         ("cut-out-inside", new() { Padding = EdgeInsets.All(4), CornerRadius = new CornerRadii(8), Border = new Border(new(2, Strong), new(1, Edge, BorderLine.Dashed), new(2, Strong), new(1, Edge)) { Cutout = true } }),
         ("cut-out-on-focus", new() { Border = new Border(1, Edge) { Overlay = true }, Focus = new StyleDiff { Border = new Border(2, Ring) { Overlay = true, Cutout = true } }, Transition = new TransitionSpec(StyleChannels.Size, 200) }),
+        ("cut-out-states", new() { CornerRadius = new CornerRadii(4), Border = new Border(1, Edge) { Overlay = true }, Focus = new StyleDiff { Border = new Border(2, Ring) { Align = BorderAlign.Outside, Cutout = true } }, Pressed = new StyleDiff { CornerRadius = new CornerRadii(12) } }),
     ];
 
     /// <summary>A pinned header whose scrolled style states a border: a state of a node that is no box, over no resting

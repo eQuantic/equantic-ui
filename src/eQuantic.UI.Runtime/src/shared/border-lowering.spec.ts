@@ -76,6 +76,12 @@ const cases: Record<string, unknown> = {
     focus: { border: withPatch(new Border(2, ring), { overlay: true, cutout: true }) },
     transition: { channels: StyleChannels.size, durationMs: 200 },
   },
+  'cut-out-states': {
+    cornerRadius: new CornerRadii(4),
+    border: withPatch(new Border(1, edge), { overlay: true }),
+    focus: { border: withPatch(new Border(2, ring), { align: 'outside', cutout: true }) },
+    pressed: { cornerRadius: new CornerRadii(12) },
+  },
 };
 
 /** A border, the web's two twins: each class names one declaration, so equal classes are equal bytes (#712). */

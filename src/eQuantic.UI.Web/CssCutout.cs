@@ -4,12 +4,13 @@ namespace eQuantic.UI.Web;
 
 /// <summary>
 /// A border of a box that states a cutout, at rest or in a state, as the web writes it (#3011): CSS has no border with a
-/// gap, so the box draws none of its own, keeps the border's room as padding, and states the line's values as custom
-/// properties, from which the pieces of the shell's sheet draw it around the marked child. Its widths, lines and colours
-/// by side, how far outside the box it reaches, its corners, and whether it has the gap. The TypeScript twin is
-/// <c>cutoutDeclarations</c> in lowering/cutout.ts and writes the same strings.
+/// gap, so the box draws none of its own, keeps the border's room as padding, and states the line as custom properties,
+/// from which the pieces of the shell's sheet draw it around the marked child. Its widths, lines and colours by side, how
+/// far outside the box it reaches and whether it has the gap; the corners are the box's, written apart, since a state
+/// changes either alone. The TypeScript twin is <c>cutoutDeclarations</c> in lowering/cutout.ts and writes the same
+/// strings.
 /// </summary>
-internal readonly record struct CssCutout(Border Border, CornerRadii Corners)
+internal readonly record struct CssCutout(Border Border)
 {
     /// <summary>The padding a box of <paramref name="own"/> padding writes: its own, and the room the border keeps.</summary>
     internal EdgeInsets Padding(EdgeInsets own)
@@ -30,37 +31,55 @@ internal readonly record struct CssCutout(Border Border, CornerRadii Corners)
 
     private static bool IsUnder(Border? border) => border is { IsNone: false, Overlay: false, Align: BorderAlign.Inside };
 
-    /// <summary>The custom properties that draw it.</summary>
+    /// <summary>The custom properties that draw the line.</summary>
     internal IEnumerable<(string Property, string Value)> Declarations()
     {
-        var (start, top, end, bottom) = (Border.Start, Border.Top, Border.End, Border.Bottom);
-        // A side of no width draws no line and no colour, so it takes a drawn side's, and a pair says one value.
-        var drawn = !start.IsNone ? start : !top.IsNone ? top : !end.IsNone ? end : bottom;
-        BorderSide Or(BorderSide side) => side.IsNone ? drawn : side;
-        yield return ("--eq-cut-t", Length(top.Width));
-        yield return ("--eq-cut-b", Length(bottom.Width));
-        yield return ("--eq-cut-s", Length(start.Width));
-        yield return ("--eq-cut-e", Length(end.Width));
-        yield return ("--eq-cut-yb", TokenCss.Pair(CssBorder.Style(Or(top).Line), CssBorder.Style(Or(bottom).Line)));
-        yield return ("--eq-cut-yi", TokenCss.Pair(CssBorder.Style(Or(start).Line), CssBorder.Style(Or(end).Line)));
-        yield return ("--eq-cut-cb", TokenCss.Pair(TokenCss.Value(Or(top).Color), TokenCss.Value(Or(bottom).Color)));
-        yield return ("--eq-cut-ci", TokenCss.Pair(TokenCss.Value(Or(start).Color), TokenCss.Value(Or(end).Color)));
+        var (start, top, end, bottom) = Sides(Border);
+        yield return ("--eq-cut-t", Length(Border.Top.Width));
+        yield return ("--eq-cut-b", Length(Border.Bottom.Width));
+        yield return ("--eq-cut-s", Length(Border.Start.Width));
+        yield return ("--eq-cut-e", Length(Border.End.Width));
+        yield return ("--eq-cut-yb", TokenCss.Pair(CssBorder.Style(top.Line), CssBorder.Style(bottom.Line)));
+        yield return ("--eq-cut-yi", TokenCss.Pair(CssBorder.Style(start.Line), CssBorder.Style(end.Line)));
+        yield return ("--eq-cut-cb", TokenCss.Pair(TokenCss.Value(top.Color), TokenCss.Value(bottom.Color)));
+        yield return ("--eq-cut-ci", TokenCss.Pair(TokenCss.Value(start.Color), TokenCss.Value(end.Color)));
         // How far the line reaches outside the box, centred on its edge or outside it: four sides alike, as it is built.
         var outside = Border.Overlay ? 0 : Border.Align switch
         {
-            BorderAlign.Outside => top.Width,
-            BorderAlign.Center => top.Width / 2,
+            BorderAlign.Outside => Border.Top.Width,
+            BorderAlign.Center => Border.Top.Width / 2,
             _ => 0f,
         };
         yield return ("--eq-cut-o", Length(outside));
-        float Grown(float radius) => radius > 0 ? radius + outside : 0;
-        var radii = new CornerRadii(Grown(Corners.TopLeft), Grown(Corners.TopRight),
-            Grown(Corners.BottomRight), Grown(Corners.BottomLeft));
-        yield return ("--eq-cut-r", TokenCss.Radius(radii));
-        yield return ("--eq-cut-x", Length(Math.Max(Math.Max(radii.TopLeft, radii.TopRight),
-            Math.Max(radii.BottomRight, radii.BottomLeft))));
         // One drawn inside the box's edge is under its content; any other is over it, as an outline.
         yield return ("--eq-cut-z", IsUnder(Border) ? "-1" : "auto");
         yield return ("--eq-cut-p", Border.Cutout ? "1" : "0");
+    }
+
+    /// <summary>The line's corners, from the radii the box draws.</summary>
+    internal static IEnumerable<(string Property, string Value)> Corners(CornerRadii corners) =>
+        Corners(Grown(corners.TopLeft), Grown(corners.TopRight), Grown(corners.BottomRight), Grown(corners.BottomLeft));
+
+    /// <summary>A round corner grown by how far the line reaches outside the box, which is the active border's, so it is
+    /// read from <c>--eq-cut-o</c> where the line is drawn; a square one stays square.</summary>
+    private static string Grown(float radius) =>
+        radius > 0 ? $"calc({TokenCss.Px(radius)} + var(--eq-cut-o))" : "0px";
+
+    private static IEnumerable<(string Property, string Value)> Corners(string topLeft, string topRight,
+        string bottomRight, string bottomLeft)
+    {
+        var alike = topLeft == topRight && topRight == bottomRight && bottomRight == bottomLeft;
+        yield return ("--eq-cut-r", alike ? topLeft : $"{topLeft} {topRight} {bottomRight} {bottomLeft}");
+        yield return ("--eq-cut-x", alike ? topLeft : $"max({topLeft}, {topRight}, {bottomRight}, {bottomLeft})");
+    }
+
+    /// <summary>The four sides as they are written: one of no width draws no line and no colour, so it takes a drawn
+    /// side's, and a pair says one value.</summary>
+    private static (BorderSide Start, BorderSide Top, BorderSide End, BorderSide Bottom) Sides(Border border)
+    {
+        var (start, top, end, bottom) = border;
+        var drawn = !start.IsNone ? start : !top.IsNone ? top : !end.IsNone ? end : bottom;
+        BorderSide Or(BorderSide side) => side.IsNone ? drawn : side;
+        return (Or(start), Or(top), Or(end), Or(bottom));
     }
 }

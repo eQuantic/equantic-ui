@@ -8,7 +8,7 @@ import { assertNever } from '../../utils/assert-never';
 import type { HtmlNode } from '../../core/types';
 import { BORDER_INSET_VARIABLE, floatText, hex, motionTime, num, pair, px, tokenValue } from '../css-values';
 import { CssBorder, NO_BORDER, StateBorders, statesABorder } from './borders';
-import { cutoutDeclarations, statesCutout } from './cutout';
+import { cutoutCorners, cutoutDeclarations, statesCutout } from './cutout';
 import { cssUrl, dataUrlText, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme } from '../photon-context';
 import type { Brush, DrawingPattern, GradientLine, GradientStop, GridPattern, ImagePattern, LayeredBrush, LinearGradient, RadialExtent, RadialGradient, SolidBrush } from '../vocabulary';
@@ -553,10 +553,8 @@ export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue, variants
   const borders = new StateBorders(style);
   const cut = statesCutout(style);
   const stateWidths = !cut && diff.border != null ? borders.widthsUnder(diff.border) : null;
-  // A cut-out box's border is its custom properties, at rest and in every state that changes it or its corners (C# twin).
-  if (cut && (diff.border != null || diff.cornerRadius != null))
-    Object.assign(entries, cutoutDeclarations(diff.border ?? style.border ?? NO_BORDER, diff.cornerRadius ?? new StateCorners(style).resting));
-  else if (diff.border != null) Object.assign(entries, borders.entries(diff.border));
+  // A cut-out box's border is its custom properties, at rest and in every state that states one (C# twin).
+  if (diff.border != null) Object.assign(entries, cut ? cutoutDeclarations(diff.border) : borders.entries(diff.border));
   // A box whose states draw inset sides: every state that states a border writes the slot, blank where it needs none, so
   // that the later of two states holds it, and a state of shadows alone leaves it as it is (C# twin).
   if (!cut && diff.border != null && borders.slotLayers > 0) entries[BORDER_INSET_VARIABLE] = borderSlotValue(borders, diff.border);
@@ -581,7 +579,11 @@ export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue, variants
   // An identity transform is "none": it is how a state undoes the base's transform.
   if (diff.transform) entries['transform'] = transformValue(diff.transform) ?? 'none';
   const corners = new StateCorners(style).of(diff);
-  if (corners) entries['border-radius'] = radiusValue(corners);
+  if (corners) {
+    entries['border-radius'] = radiusValue(corners);
+    // A cut-out box's line has the box's corners, which a state changes with no word of the line (C# twin, #3011).
+    if (cut) Object.assign(entries, cutoutCorners(corners));
+  }
   // The box's own rectangle, centred in its slot (#2569): a state's side needs both of the box's stated (C# twin).
   if (diff.width != null) entries['width'] = overItsSlot(diff.width, style.width!.value);
   if (diff.height != null) entries['height'] = overItsSlot(diff.height, style.height!.value);

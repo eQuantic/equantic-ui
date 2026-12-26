@@ -49,37 +49,50 @@ export function holdsALineUnder(style: BoxStyleValue): boolean {
     style.populated?.border].some(isUnder);
 }
 
-/** C# `CssCutout.Declarations`: the custom properties that draw `border` on a box of `corners`, in its order. */
-export function cutoutDeclarations(border: Border, corners: CornerRadiiValue | null | undefined): Record<string, string> {
+/** The four sides as they are written: one of no width takes a drawn side's line and colour (C# `Sides`). */
+function sidesOf(border: Border): { start: BorderSide; top: BorderSide; end: BorderSide; bottom: BorderSide } {
   const { start, top, end, bottom } = border;
   const drawn = !start.isNone ? start : !top.isNone ? top : !end.isNone ? end : bottom;
   const or = (side: BorderSide) => (side.isNone ? drawn : side);
+  return { start: or(start), top: or(top), end: or(end), bottom: or(bottom) };
+}
+
+/** C# `CssCutout.Declarations`: the custom properties that draw the line of `border`, in its order. */
+export function cutoutDeclarations(border: Border): Record<string, string> {
+  const { start, top, end, bottom } = sidesOf(border);
   // How far the line reaches outside the box, centred on its edge or outside it: four sides alike.
-  const outside = border.overlay ? 0 : border.align === 'outside' ? top.width : border.align === 'center' ? f(top.width / 2) : 0;
-  const grown = (radius: number) => (radius > 0 ? f(radius + outside) : 0);
-  const topLeft = grown(corners?.topLeft ?? 0);
-  const topRight = grown(corners?.topRight ?? 0);
-  const bottomRight = grown(corners?.bottomRight ?? 0);
-  const bottomLeft = grown(corners?.bottomLeft ?? 0);
+  const width = border.top.width;
+  const outside = border.overlay ? 0 : border.align === 'outside' ? width : border.align === 'center' ? f(width / 2) : 0;
   return {
-    '--eq-cut-t': cutLength(top.width),
-    '--eq-cut-b': cutLength(bottom.width),
-    '--eq-cut-s': cutLength(start.width),
-    '--eq-cut-e': cutLength(end.width),
-    '--eq-cut-yb': pair(lineStyle(or(top).line), lineStyle(or(bottom).line)),
-    '--eq-cut-yi': pair(lineStyle(or(start).line), lineStyle(or(end).line)),
-    '--eq-cut-cb': pair(tokenValue(or(top).color), tokenValue(or(bottom).color)),
-    '--eq-cut-ci': pair(tokenValue(or(start).color), tokenValue(or(end).color)),
+    '--eq-cut-t': cutLength(border.top.width),
+    '--eq-cut-b': cutLength(border.bottom.width),
+    '--eq-cut-s': cutLength(border.start.width),
+    '--eq-cut-e': cutLength(border.end.width),
+    '--eq-cut-yb': pair(lineStyle(top.line), lineStyle(bottom.line)),
+    '--eq-cut-yi': pair(lineStyle(start.line), lineStyle(end.line)),
+    '--eq-cut-cb': pair(tokenValue(top.color), tokenValue(bottom.color)),
+    '--eq-cut-ci': pair(tokenValue(start.color), tokenValue(end.color)),
     '--eq-cut-o': cutLength(outside),
-    '--eq-cut-r':
-      topLeft === topRight && topRight === bottomRight && bottomRight === bottomLeft
-        ? px(topLeft)
-        : `${px(topLeft)} ${px(topRight)} ${px(bottomRight)} ${px(bottomLeft)}`,
-    '--eq-cut-x': cutLength(Math.max(topLeft, topRight, bottomRight, bottomLeft)),
     // Inside the box's edge it is under the content, as CSS paints a border; any other is over it, as an outline.
     '--eq-cut-z': isUnder(border) ? '-1' : 'auto',
     '--eq-cut-p': border.cutout ? '1' : '0',
   };
+}
+
+/** A round corner grown by how far the active border reaches outside the box, read where the line is drawn. */
+const grown = (radius: number): string => (radius > 0 ? `calc(${px(radius)} + var(--eq-cut-o))` : '0px');
+
+function writtenCorners(all: readonly string[]): Record<string, string> {
+  const alike = all.every((corner) => corner === all[0]);
+  return { '--eq-cut-r': alike ? all[0] : all.join(' '), '--eq-cut-x': alike ? all[0] : `max(${all.join(', ')})` };
+}
+
+const inOrder = (corners: CornerRadiiValue | null | undefined): number[] =>
+  [corners?.topLeft ?? 0, corners?.topRight ?? 0, corners?.bottomRight ?? 0, corners?.bottomLeft ?? 0];
+
+/** C# `CssCutout.Corners`: the line's corners, from the radii the box draws. */
+export function cutoutCorners(corners: CornerRadiiValue | null | undefined): Record<string, string> {
+  return writtenCorners(inOrder(corners).map(grown));
 }
 
 /** The five pieces that draw a cut-out box's line, each holding its own copy of it but the first (C# `CutoutPieces`). */

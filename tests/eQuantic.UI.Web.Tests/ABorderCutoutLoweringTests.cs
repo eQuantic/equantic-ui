@@ -183,4 +183,47 @@ public class ABorderCutoutLoweringTests
         css.Should().Contain(".eq-cut-under { isolation: isolate; }");
         Regex.Match(css, @"\.eq-cut \{[^}]*\}").Value.Should().Contain("anchor-scope").And.NotContain("isolation");
     }
+
+    /// <summary>A state of the corners alone says what they change and nothing of the border, which the state under it may
+    /// have stated: its gap stays open and its line stands. How far the line reaches outside the box is the active
+    /// border's, so the radius is grown by it where it is read.</summary>
+    [Fact]
+    public void AStateOfTheCornersAlone_WritesItsCorners_AndNothingElseOfTheLine()
+    {
+        var style = Field with
+        {
+            Focus = new StyleDiff { Border = new Border(2, Strong) { Align = BorderAlign.Outside, Cutout = true } },
+            Pressed = new StyleDiff { CornerRadius = new CornerRadii(12) },
+        };
+
+        var written = Lowered(Marked(style)).Written;
+
+        written.Where(declaration => declaration.StartsWith("pressed ")).Should().BeEquivalentTo(
+            "pressed --eq-cut-r:calc(12px + var(--eq-cut-o))", "pressed --eq-cut-x:calc(12px + var(--eq-cut-o))",
+            "pressed border-radius:12px");
+        written.Should().Contain("--eq-cut-r:calc(4px + var(--eq-cut-o))", "focus --eq-cut-o:2px");
+        written.Should().NotContain(declaration => declaration.StartsWith("focus --eq-cut-r:"),
+            "a state of a border alone leaves the corners to whatever states them");
+    }
+
+    /// <summary>A state that only shrinks the box holds its corners to the size it takes, and the line's with them.</summary>
+    [Fact]
+    public void AStateOfTheSizeAlone_WritesTheCornersItHolds()
+    {
+        var style = new BoxStyle
+        {
+            Width = 200,
+            Height = 56,
+            CornerRadius = new CornerRadii(999),
+            Border = new Border(1, Edge) { Overlay = true, Cutout = true },
+            Hover = new StyleDiff { Height = 24 },
+            Pressed = new StyleDiff { CornerRadius = new CornerRadii(999) },
+        };
+
+        var written = Lowered(Marked(style)).Written;
+
+        written.Should().Contain("--eq-cut-r:calc(28px + var(--eq-cut-o))");
+        written.Where(declaration => declaration.StartsWith("hover "))
+            .Should().Contain("hover --eq-cut-r:calc(12px + var(--eq-cut-o))", "hover border-radius:12px");
+    }
 }

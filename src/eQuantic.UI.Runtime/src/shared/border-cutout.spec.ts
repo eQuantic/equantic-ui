@@ -80,4 +80,40 @@ describe('the declarations of a cut-out box', () => {
   ])('holds its content in itself for a line drawn inside the edge alone: %s', (_, style, holds) => {
     expect(classes(marked(style)).includes('eq-cut-under')).toBe(holds);
   });
+
+  it('writes what a state of the corners alone changes, and nothing else of the line', () => {
+    const box = marked({
+      ...field,
+      focus: { border: withPatch(new Border(2, strong), { align: 'outside', cutout: true }) },
+      pressed: { cornerRadius: new CornerRadii(12) },
+      transition: { channels: StyleChannels.size, durationMs: 200 },
+    });
+
+    expect(written(stateStyle(box, CONTROL_PRESSED))).toEqual([
+      '--eq-cut-r: calc(12px + var(--eq-cut-o))',
+      '--eq-cut-x: calc(12px + var(--eq-cut-o))',
+      'border-radius: 12px',
+    ]);
+    expect(written(effectiveStyle(box))).toContain('--eq-cut-r: calc(4px + var(--eq-cut-o))');
+    expect(stateStyle(box, CONTROL_FOCUS)).toContain('--eq-cut-o: 2px');
+    expect(stateStyle(box, CONTROL_FOCUS), 'a state of a border alone leaves the corners').not.toContain('--eq-cut-r');
+  });
+
+  it('writes the corners a state of the size alone holds', () => {
+    const box = marked({
+      width: { kind: 'fixed', value: 200 },
+      height: { kind: 'fixed', value: 56 },
+      cornerRadius: new CornerRadii(999),
+      border: overlaid,
+      hover: { height: 24 },
+      pressed: { cornerRadius: new CornerRadii(999) },
+    });
+    // A box a state resizes stands in a slot.
+    const face = box.children[0];
+
+    expect(written(effectiveStyle(face))).toContain('--eq-cut-r: calc(28px + var(--eq-cut-o))');
+    expect(written(stateStyle(face, ':hover'))).toEqual(
+      expect.arrayContaining(['--eq-cut-r: calc(12px + var(--eq-cut-o))', 'border-radius: 12px']),
+    );
+  });
 });
