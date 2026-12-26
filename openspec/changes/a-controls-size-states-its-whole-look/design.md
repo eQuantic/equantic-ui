@@ -150,10 +150,14 @@ and `DensityLadder.Of(SizeVariant, Density)`, so `ControlMetrics.Rung`'s private
 record's members. `Sizing`'s switches name five arms and throw on a sixth, and the generator writes a `case` per
 value and a `default` that throws, the twin of the same refusal.
 
-Two guards hold it, because a discard arm is silent: a test calls every method of `Sizing` that takes a size, and
-both `Of`, with a value outside the enum and expects the refusal; and the matrix asserts that no sized control's extra
-small cell is drawn as another size's cell of the same variant and density, so a component that still falls through
-fails naming itself.
+Two guards hold it, because a discard arm is silent, and each holds its own half. `SizeLookupRefusalTests` holds
+every LOOKUP: it calls every function of `Sizing` that takes a size, the `Of` of both ladders and `SizeStyles.Of` with
+a value outside the enum and expects the refusal, so a discard arm put back in any of them fails naming it. The variant
+matrix holds what is DRAWN: no sized control's extra small cell equals another size's cell of the same variant and
+density, so a component that draws the extra small as another size fails naming itself. The matrix cannot hold a lookup
+by itself, since a cell differs by any one of the values it draws: with `SizeLadder.Of`'s arm discarding to the extra
+large, `Avatar` and `IconButton` fail and the controls that read other values beside it do not. A control every size of
+which draws alike (a culture switcher with one culture) is left out of the comparison, having nothing to fall through to.
 
 ### D2. A size's look is a part look: `SizeStyles`
 

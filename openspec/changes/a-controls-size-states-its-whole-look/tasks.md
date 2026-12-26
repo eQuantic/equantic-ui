@@ -125,8 +125,12 @@ delta's two modified requirements are written on #712's text. No realizer change
 
 ## 8. Proof on both targets
 
-- [ ] 8.1 The fall-through assertion of D1 over the matrix: no sized control's extra small cell equals another
-      size's of the same variant and density. It fails with any one discard arm put back.
+- [x] 8.1 The fall-through assertion of D1 over the matrix: no sized control's extra small cell equals another
+      size's of the same variant and density, among the sizes of a control that draws them apart at all. It holds a
+      fall-through that draws a whole extra small cell as another size's (with `SizeLadder.Of`'s arm discarding to
+      the extra large, `Avatar` and `IconButton` fail). It does not hold each lookup by itself, since a cell differs
+      by any one value: `SizeLookupRefusalTests` does, calling every function of `Sizing` that takes a size, the
+      `Of` of both ladders and `SizeStyles.Of` with a value outside the enum.
 - [x] 8.2 Goldens under `MaterialTheme`, on the web and on Photon: the filled and the outlined button at each of
       the five sizes, at rest and pressed, and the square style at rest. Beside each, an assertion of its height,
       its outline's width and its corners (pressed: 8, 8, 12, 16, 16).
