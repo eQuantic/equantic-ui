@@ -37,10 +37,10 @@ public sealed class ImageCatalogSdkTests : IDisposable
         Put("_equantic/icons/icon-192.png", "png-31x17.png");
         File.WriteAllText(Path.Combine(_dir, "wwwroot", "images", "broken.png"), "text under a picture's name");
 
-        // A run that asks for items prints no warning, so the first one is read for what was said and a second, which skips
+        // A run that asks for items prints no log, so the first one is read for what was said and a second, which skips
         // the target, for the items it still gives the compiler and a clean.
         var said = ImageStep();
-        var output = ImageStep("-getItem:FileWrites");
+        var output = ImageStep("-getItem:Compile", "-getItem:FileWrites");
 
         File.ReadAllText(CatalogFile).Should().Contain("global using Acme.Probe;")
             .And.Contain("public static readonly ImageSource Hero = new(\"/images/hero.PNG\", 31, 17);",
@@ -58,14 +58,13 @@ public sealed class ImageCatalogSdkTests : IDisposable
     public void TheCatalog_IsWrittenAgainOnlyWhenThePicturesChange()
     {
         Put("hero.png", "png-31x17.png");
-        ImageStep();
+        ImageStep("-v:n").Should().Contain("eqicon:", "the log says when the tool runs");
         var written = File.GetLastWriteTimeUtc(CatalogFile);
 
-        var output = ImageStep("-v:n");
+        ImageStep("-v:n").Should().NotContain("eqicon:", "a skipped target starts no tool");
 
         File.GetLastWriteTimeUtc(CatalogFile).Should().Be(written);
-        output.Should().NotContain("eqicon:", "a skipped target starts no tool");
-        Items(output, "Compile").Should().Contain(Path.GetFullPath(CatalogFile));
+        Items(ImageStep("-getItem:Compile"), "Compile").Should().Contain(Path.GetFullPath(CatalogFile));
 
         // Replaced by one of another size, with a time of its own, as a designer's export has.
         Put("hero.png", "turned-17x31.png");
@@ -81,7 +80,7 @@ public sealed class ImageCatalogSdkTests : IDisposable
 
         File.Delete(Path.Combine(_dir, "wwwroot", "hero.png"));
         File.Delete(Path.Combine(_dir, "wwwroot", "old.gif"));
-        var last = ImageStep();
+        var last = ImageStep("-getItem:Compile");
         File.Exists(CatalogFile).Should().BeFalse("the catalog of pictures the app no longer has is gone");
         Items(last, "Compile").Should().NotContain(Path.GetFullPath(CatalogFile));
     }
@@ -96,6 +95,9 @@ public sealed class ImageCatalogSdkTests : IDisposable
 
         output.Should().NotContain("eqicon.dll");
         File.Exists(CatalogFile).Should().BeFalse();
+
+        Put("hero.png", "png-31x17.png");
+        ImageStep("-v:n").Should().Contain("eqicon.dll", "the log names the tool when it runs");
     }
 
     [Fact]
@@ -141,7 +143,7 @@ public sealed class ImageCatalogSdkTests : IDisposable
         var tools = AppContext.BaseDirectory;
         var (exit, output, error) = ChildProcess.Dotnet(
         [
-            "msbuild", project, "-nologo", "-t:EqImages", "-getItem:Compile",
+            "msbuild", project, "-nologo", "-t:EqImages",
             $"-p:_EqIconToolDir={tools}", $"-p:_EqTasksAssembly={Path.Combine(tools, "eQuantic.UI.Sdk.Tasks.dll")}",
             .. more,
         ], Deadline, RepoRoot());
