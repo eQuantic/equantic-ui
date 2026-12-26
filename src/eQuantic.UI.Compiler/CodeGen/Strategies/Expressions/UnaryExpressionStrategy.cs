@@ -51,6 +51,12 @@ public class UnaryExpressionStrategy : IExpressionIrStrategy
                 }, context);
             }
 
+            // `!` over a `bool?` answers null for one that is absent, as C#'s lifted operator does, where JavaScript's own
+            // answered true (#2907).
+            if (prefix.OperatorToken.Text == "!" && context.SemanticHelper.GetOperation(prefix)
+                    is Microsoft.CodeAnalysis.Operations.IUnaryOperation { IsLifted: true, OperatorMethod: null })
+                return NullableLift.Unary(context.Converter.ConvertIr(prefix.Operand), value => JsExpr.Prefix("!", value), context);
+
             // A DECIMAL is a runtime Decimal object: JavaScript's `-` coerces it through its text
             // into a plain NUMBER, silently shedding the type (`-3.99m` computed on as a double).
             // A constant folds to the negated literal; anything else negates on the type.

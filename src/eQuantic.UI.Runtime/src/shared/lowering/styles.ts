@@ -247,14 +247,13 @@ function overItsSlot(side: number, resting: number): string {
   return side > resting ? `calc(100% + ${px(side - resting)})` : `calc(100% - ${px(resting - side)})`;
 }
 
-/** The C# MotionTransition twin: the Anchored open/close list. `visibility` always rides along —
- * it flips at the fade's end on exit and its start on enter, which is what parks a closed panel
- * outside hit-testing and the focus order without any JS. */
-export function motionTransition(motion: TransitionSpecValue, withTransform: boolean): string {
+/** The C# MotionTransition twin: the transition list of a layer kept mounted while closed. `visibility` rides it on the
+ * way OUT alone, where it flips at the fade's end, which is what parks a closed layer outside hit-testing and the focus
+ * order without any JS. An opening layer is visible at once, so the browser takes the focus of what is in it (#2913). */
+export function motionTransition(motion: TransitionSpecValue, withTransform: boolean, open: boolean): string {
   const timing = `${motionTime(motion.durationMs ?? Motion.baseMs)} ${bezier(motion.easing)}`;
-  return withTransform
-    ? `opacity ${timing}, transform ${timing}, visibility ${timing}`
-    : `opacity ${timing}, visibility ${timing}`;
+  const list = withTransform ? `opacity ${timing}, transform ${timing}` : `opacity ${timing}`;
+  return open ? list : `${list}, visibility ${timing}`;
 }
 
 /** Fraction → CSS percentage, mirroring C# TokenCss.Percent ("0.##": -0.35 → "-35%"). */

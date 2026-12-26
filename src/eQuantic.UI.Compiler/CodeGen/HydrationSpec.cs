@@ -69,6 +69,9 @@ public static class HydrationSpec
         if (type is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType)
             return EnumTag(enumType, flagsNarrow: null);
 
+        // A rectangular array crosses as its lengths and its elements (EqJson), and is rebuilt as its class (#2651).
+        if (type is IArrayTypeSymbol { Rank: > 1 } rectangular)
+            return $"{{ rectangular: {Of(rectangular.ElementType, referenced, visiting) ?? "null"} }}";
         if (type is IArrayTypeSymbol array)
             return List(array.ElementType, referenced, visiting);
 

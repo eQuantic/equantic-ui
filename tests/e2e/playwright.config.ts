@@ -1,9 +1,11 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 // Another port when a second checkout runs its own server beside this one's: `E2E_PORT=5210 npm test`.
 const port = process.env.E2E_PORT ?? '5200';
 
-export default defineConfig({
+const config = defineConfig({
   testDir: './tests',
   // The spacing scale's case reads a page of the hydration site, not the dashboard: playwright.space.config.ts runs it (#2448).
   testIgnore: /space-scope\.spec\.ts/,
@@ -31,12 +33,13 @@ export default defineConfig({
     // the layout engines decide (a negative sticky top, sticky inside sticky, a calc() as a color-mix percentage), so the
     // numbers it reads are Firefox's as well (#1558).
     // The grid sliver's flexible tracks in a scroller of a fractional width are each engine's own rounding, so whether
-    // the last tile stays inside the edge is asked of Firefox too (#2066). What Tab stops at is asked of both (#2124).
+    // the last tile stays inside the edge is asked of Firefox too (#2066). What Tab stops at is asked of both (#2124),
+    // and so is whether a layer that opens with a motion takes the focus: each computes its own transitions (#2913).
     // A control of several nodes is a host that generates no box, and a sized state is a slot around one: what each engine
     // matches and glides there is read in both (#2569, #2602).
     {
       name: 'firefox',
-      testMatch: /(azulejo|brushes|control-states|field-guide-collapse|sliver-grid|tab-stops)\.spec\.ts/,
+      testMatch: /(azulejo|brushes|control-states|field-guide-collapse|sliver-grid|tab-stops|layer-motion)\.spec\.ts/,
       // A headless Firefox on a runner with no mouse reports no pointer that hovers, so no rule under
       // `@media (hover: hover)` applies in it. A desktop has one: fine and hovering (Gecko's bits 2 and 4).
       use: {
@@ -64,3 +67,12 @@ export default defineConfig({
     stderr: 'pipe',
   },
 });
+
+// Firefox is asked the specs its project names, and every one that says so itself, on a line of its own that starts with
+// `// Firefox too:` and gives the reason: a list here is one line that every change with such a spec would edit.
+const firefox = config.projects!.find((project) => project.name === 'firefox')!;
+const saysSo = readdirSync(join(__dirname, 'tests')).filter((name) =>
+  /^\/\/ Firefox too: \S/m.test(readFileSync(join(__dirname, 'tests', name), 'utf8')));
+firefox.testMatch = [firefox.testMatch as RegExp, ...saysSo.map((name) => `**/${name}`)];
+
+export default config;

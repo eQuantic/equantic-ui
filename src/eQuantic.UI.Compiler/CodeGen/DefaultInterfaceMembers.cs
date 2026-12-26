@@ -155,12 +155,15 @@ internal static class DefaultInterfaceMembers
     /// has of its own.</summary>
     private static bool EachTypesOwn(ISymbol member) => member.IsAbstract || member.IsVirtual;
 
-    /// <summary>The operators a declaration applies that a twin calls as statics, which no name in it says.</summary>
+    /// <summary>The operators a declaration applies that a twin calls as statics, which no name in it says, the one a condition
+    /// asks a value's truth of among them, which no syntax of its own says either.</summary>
     private static IEnumerable<ISymbol> OperatorsCalled(MemberDeclarationSyntax declaration, SemanticModel model) =>
         declaration.DescendantNodes(node => node is not AttributeListSyntax)
             .Where(node => node is BinaryExpressionSyntax or PrefixUnaryExpressionSyntax or PostfixUnaryExpressionSyntax
                 or AssignmentExpressionSyntax)
             .Select(node => model.GetSymbolInfo(node).Symbol).OfType<IMethodSymbol>()
+            .Concat(declaration.DescendantNodes(node => node is not AttributeListSyntax).OfType<ExpressionSyntax>()
+                .Select(tested => ValueFlow.TruthOf(model.GetOperation(tested))?.OperatorMethod).OfType<IMethodSymbol>())
             .Where(method => method.MethodKind == MethodKind.UserDefinedOperator && UserDefinedOperators.OperatorCrosses(method));
 
     /// <summary>The error for a default that reaches a static member of an interface.</summary>

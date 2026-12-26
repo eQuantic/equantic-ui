@@ -16,10 +16,11 @@
  *   member of the finger's gesture arena (#1563): it asks for the pointer when its menu is asked, leaves when the
  *   finger travels first, and stops counting when an app's recognizer wins the finger before it.
  */
-import { ContextRequest, Point } from '../shared/value-types';
+import { ContextRequest, type Point } from '../shared/value-types';
 import { activeItemOf } from './active-item';
 import { joinGestureArena } from './arena-membership';
 import { clickGuards } from './click-guard';
+import { pointIn } from './point-in';
 
 /** `ContextTarget.HoldMs`: how long a finger holds a target still to ask for its menu (cross-pinned with C#). */
 export const HOLD_MS = 500;
@@ -69,11 +70,6 @@ function targetOf(element: Element | null): HTMLElement | null {
 /** Tells the target where it was asked, in its own box, or with no point for the keyboard. */
 function ask(target: HTMLElement, at: Point | null): void {
   target.dispatchEvent(new CustomEvent('eq-context-requested', { detail: new ContextRequest(at) }));
-}
-
-function pointIn(target: HTMLElement, x: number, y: number): Point {
-  const box = target.getBoundingClientRect();
-  return new Point(x - box.left, y - box.top);
 }
 
 function onContextMenu(ev: MouseEvent): void {
