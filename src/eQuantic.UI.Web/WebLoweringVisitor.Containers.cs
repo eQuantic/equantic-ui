@@ -186,6 +186,9 @@ internal sealed partial class WebLoweringVisitor
         var content = Decorate(raw, child, Lower(child, horizontalAxis: null));
         if (content is null) return null;
         if (unmeasured) MarkUnmeasured(content);
+        // The cell is a line, and in a line a fixed size does not shrink (Rigid). One that is only a height is of no width to
+        // keep: a layer as wide as its words then ran out of the stack on both sides, and Photon hands it the stack's width.
+        if (StatesOnlyItsHeight(child)) (content.Style ??= new HtmlStyle()).FlexShrink = "1";
         var (capsWidth, capsHeight) = CappedByTheStack(child);
         // The cell IS the stack's available space (the native MeasureStack contract): it stretches
         // to the single grid cell and aligns its child via flex — so a Fill child covers the stack
@@ -265,6 +268,23 @@ internal sealed partial class WebLoweringVisitor
         SingleChildNode wrapper when wrapper.IsLayoutTransparent() => FixedSize(wrapper.Child),
         _ => (false, false),
     };
+
+    /// <summary>Whether a layer says how tall it is and is as wide as what it holds, seen through what takes its child's size
+    /// (TS twin: <c>statesOnlyItsHeight</c>).</summary>
+    private static bool StatesOnlyItsHeight(VisualNode node)
+    {
+        return node switch
+        {
+            Box box => Only(box.Style.Width, box.Style.Height),
+            FlexNode flex => Only(flex.Width, flex.Height),
+            Stack stack => Only(stack.Width, stack.Height),
+            Grid grid => Only(grid.Width, grid.Height),
+            SingleChildNode wrapper when wrapper.IsLayoutTransparent() => StatesOnlyItsHeight(wrapper.Child),
+            _ => false,
+        };
+
+        static bool Only(SizeValue width, SizeValue height) => width.Kind == SizeKind.Hug && height.Kind == SizeKind.Fixed;
+    }
 
     /// <summary>
     /// A node a stack expanded itself from a component <paramref name="raw"/>, decorated as the funnel

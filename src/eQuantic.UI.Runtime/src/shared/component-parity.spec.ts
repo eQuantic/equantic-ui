@@ -289,6 +289,14 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         .with(new Positioned(padded(), 0, 8)),
     );
     node.add(new Pinned(padded(), 0, { float: true }));
+    // A layer that says its height alone gives its width up to the stack, and one that says a width keeps it.
+    node.add(
+      new Stack('center')
+        .with(new Box(new BoxStyle({ height: 40 }), new Text('Datenschutz')))
+        .with(new Pressable(new Row(0, 'start', 'center', false, null, null, { height: SizeValue.fixed(40) }), () => {}))
+        .with(new Box(new BoxStyle({ width: 40, height: 40 })))
+        .with(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 }))),
+    );
     return node;
   };
   // The C# CollapsedBoxes: a collapsing header over a box that names every member a collapsed look can, over a resting

@@ -201,9 +201,11 @@ public static class ThemeStylesheet
         // Whatever line opened them, a layer over the page has the window's width, and a panel is as wide as what it holds. A
         // box out of the flow that has the whole width of what it stands in is a room where that is one. An element of the
         // app's own markup may be a line, a table or a column of any width, so a text in it is drawn as its words ask.
-        css.AppendLine($".eq-overlay, .eq-anchor-panel {{ {WordRoom.InALine}: initial; {WordRoom.Hugs}: initial; }}");
+        css.AppendLine($".eq-overlay, .eq-anchor-panel {{ {WordRoom.InALine}: initial; {WordRoom.Hugs}: initial; {WordRoom.InPixels}: initial; }}");
         css.AppendLine($".eq-anchor-panel {{ {WordRoom.Hugs}: ; }}");
         css.AppendLine($".{WordRoom.RoomClass}, .{WordRoom.CornerClass} {{ {WordRoom.Hugs}: inherit; {WordRoom.InALine}: var({WordRoom.Hugs}); }}");
+        // In a width in pixels a corner is a mark's, and its word runs past, as past any other edge.
+        css.AppendLine($".{WordRoom.CornerClass} {{ {WordRoom.InALine}: var({WordRoom.InPixels}, var({WordRoom.Hugs})); }}");
         // A button in a block is as wide as what it holds, unless what holds it stretches it.
         css.AppendLine($":where(.{WordRoom.CornerClass} > *, button.eq-pressable) {{ {WordRoom.Hugs}: ; }}");
         css.AppendLine($":where(:not([class*=eq-], html, body, #app)) {{ {WordRoom.InALine}: ; {WordRoom.Hugs}: ; }}");

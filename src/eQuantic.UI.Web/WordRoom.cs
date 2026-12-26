@@ -17,7 +17,8 @@ namespace eQuantic.UI.Web;
 /// the flow say it to what they hold, however deep. A share of a line, and a box that has the whole of its stack, are given
 /// their width instead of asking for it, and are a room of their own when what gives it was given its own in turn:
 /// <see cref="Hugs"/> is whether an element is as wide as what it holds, which a row shared out in equal parts must not be, or
-/// the part of a short word is narrower than the word with the page empty beside it. A width in pixels is nobody's to ask.
+/// the part of a short word is narrower than the word with the page empty beside it. A width in pixels is nobody's to ask, and
+/// all it holds knows it stands in one (<see cref="InPixels"/>).
 /// </para>
 /// <para>
 /// A declaration that is always the same text has always the same class, so what it says is written once, in the file every page
@@ -34,6 +35,10 @@ internal static partial class WordRoom
     /// <summary>The custom property that is empty where an element is as wide as what it holds, and not there where its width
     /// comes from what holds it, all the way from the window or from a width in pixels.</summary>
     public const string Hugs = "--eq-hugs";
+
+    /// <summary>The custom property that is empty in all that a width in pixels holds, however deep. Such a stack may be as
+    /// narrow as the icon it is drawn around, and the mark in its corner is wider than it: "99+" is not broken for that.</summary>
+    public const string InPixels = "--eq-px";
 
     /// <summary>The class of an element out of the flow that has the whole width of what it stands in.</summary>
     public const string RoomClass = "eq-room";
@@ -74,7 +79,7 @@ internal static partial class WordRoom
         AColumnAsWideAsWhatItHolds().IsMatch(declaration) ? $";:where(&>*):not(x y z w){{{Hugs}: ;{InALine}: }}"
         // Out of a line it is given by the window, and in one the line takes from it down to its words.
         : APartOfTheWindow().IsMatch(declaration) ? $";{Hugs}:var({InALine})"
-        : AWidthInPixels().IsMatch(declaration) ? $";&&&{{{Hugs}:initial;{InALine}:initial}}"
+        : AWidthInPixels().IsMatch(declaration) ? $";&&&{{{Hugs}:initial;{InALine}:initial;{InPixels}: }}"
         : "";
 
     [GeneratedRegex("^grid-template-columns:(.* )?auto( .*)?$", RegexOptions.CultureInvariant)]

@@ -304,6 +304,8 @@ function lowerResolvedLayer(
   }
   const lowered = asComponent(lowerNode(child, context, null, path));
   if (!lowered) return null;
+  // The cell is a line, where a fixed size does not shrink. One that is only a height is of no width to keep (C# twin, #2930).
+  if (statesOnlyItsHeight(child)) replaceAtomicDeclaration(lowered, 'flex-shrink', '1');
   const caps = cappedByTheStack(child);
   // The cell IS the stack's available space (native MeasureStack contract): stretched to the grid
   // cell, aligning its child via flex — Fill children cover, hug children anchor.
@@ -434,6 +436,16 @@ export function fixedSize(node: VisualNodeValue): { width: boolean; height: bool
     default:
       return child ? fixedSize(child) : { width: false, height: false };
   }
+}
+
+/** Whether a layer says how tall it is and is as wide as what it holds, seen through what takes its child's size (C# `StatesOnlyItsHeight`). */
+function statesOnlyItsHeight(node: VisualNodeValue): boolean {
+  const { nodeKind, child, style } = node as VisualNodeValue & { child?: VisualNodeValue | null; style?: object };
+  if (['box', 'row', 'column', 'stack', 'grid'].includes(nodeKind)) {
+    const size = (nodeKind === 'box' ? style : node) as { width?: { kind?: string }; height?: { kind?: string } } | undefined;
+    return (size?.width?.kind ?? 'hug') === 'hug' && size?.height?.kind === 'fixed';
+  }
+  return !!child && !['overlay', 'positioned', 'tableViewCell', 'scrollView'].includes(nodeKind) && statesOnlyItsHeight(child);
 }
 
 /**

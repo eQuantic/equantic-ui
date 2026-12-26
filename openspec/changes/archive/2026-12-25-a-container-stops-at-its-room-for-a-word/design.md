@@ -12,7 +12,7 @@ So a word has two right answers, by where it stands, and nothing in the text say
 
 ## Decisions
 
-### Two things are inherited: a line, and a width that comes from what an element holds
+### What is inherited: a line, a width that comes from what an element holds, and a width in pixels
 
 `--eq-line` is empty where a word may be asked how narrow it can be, and not there anywhere else, so `var(--eq-line) break-word` is
 the whole word in a line and no value out of one, where a text falls back to `anywhere`. `--eq-hugs` is empty where an element is as
@@ -37,7 +37,7 @@ way down.
 | `width: fit-content`, what a view scrolls to | it hugs |
 | `position: absolute` or `fixed` | it hugs, in a line: what is left past its edge may be less than a word |
 | a width of the window | its own, and in a line the line takes from it down to its words |
-| `width: <n>px` | its own, and what is in it stands in no line |
+| `width: <n>px` | its own, and what is in it stands in no line, but a mark in a corner |
 
 ### Out of the flow
 
@@ -45,6 +45,21 @@ A `Positioned` has what is left of the stack past its edge, which is little for 
 its word is whole and runs past, as it did. One with both edges has the whole of its stack and is what the stack is (`eq-room`, and a
 floating header is the same in the window). One with its only edge at zero has it to grow into, so it is a room of what the stack is
 and what stands in it hugs (`eq-corner`). An overlay and a panel say it afresh, whatever line opened them.
+
+A stack with a width in pixels may be as narrow as the icon it is drawn around, and a mark in its corner, "99+" on a bell of 24, is
+wider than it by design. So a width in pixels says a third thing to all it holds, `--eq-px`, and a corner under one stands in a line:
+its word runs past, as past any other edge.
+
+### A layer that says how tall it is
+
+A stack puts each layer in a cell, which is a flex line, and a fixed size does not shrink in one. That is right of a width. A layer
+that says its height alone has no width to keep, and one centred in the stack ran out of it on both sides, so the start of its word was
+off the page. Such a layer shrinks to the cell, as Photon hands it the stack's width.
+
+### What leaves the page's root takes what it stood in
+
+The copy of a carried item, and a layer that plays its exit, are laid under the body, where nothing says what the item stood in. Both
+already took the faces and the spacing of their section with them, and take these three too.
 
 ### An app's own markup keeps what it had
 
@@ -80,8 +95,13 @@ line's items, a share, a width in pixels.
 
 - A box that says no more than how wide it may be (`MaxWidth`), or a width of the window, inside a line: the line takes from it, so
   a word in it is whole.
-- A share with no width left breaks a short word, as a text alone in one did.
-- On Photon a badge on a stack that says its width breaks at what is left of it. On the web it runs past.
+- A share with no width left breaks a short word, as a text alone in one did. In equal parts that are texts or boxes, which a row
+  makes as wide as their mean, the longer word breaks as it did. A `Stack` in each keeps it whole.
+- A long word runs out of a share when another node stands between it and the row, an `InView`, an `AnimatedBuilder` or an arm of an
+  `AdaptiveNode`: the row then holds no share, and asks what stands in it how narrow it can be.
+- On Photon a badge on a stack that says its width breaks at what is left of it. On the web it runs past, a long word in the corner of
+  a card of a width in pixels with it.
+- Inside a view that scrolls both ways a word breaks at the view's width, as on Photon, where it scrolled sideways on the web.
 
 ## Risks
 

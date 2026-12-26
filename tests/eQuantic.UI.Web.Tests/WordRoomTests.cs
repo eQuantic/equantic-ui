@@ -11,31 +11,63 @@ namespace eQuantic.UI.Web.Tests;
 /// </summary>
 public partial class WordRoomTests
 {
-    [Fact]
-    public void EveryClassTheRulesName_IsOneTheRealizerWrites()
+    /// <summary>Each declaration the rules name, and the smallest trees that write it: one for each node that has a writer of its
+    /// own, so that what one of them says in other words is not found in what another says.</summary>
+    private static readonly Dictionary<string, VisualNode[]> Writers = new()
     {
-        var page = new Column(cross: CrossAlign.Start);
-        foreach (var cross in new[] { CrossAlign.Start, CrossAlign.Center, CrossAlign.End, CrossAlign.Stretch })
-        {
-            page.Add(new Column(cross: cross) { AlignSelf = cross });
-            page.Add(new Row(cross: cross));
-        }
-        var line = new Row(wrap: true);
-        line.Add(new Flexible(new Text("a share")));
-        page.Add(line);
-        var stack = new Stack { Width = SizeValue.Fill };
-        stack.Add(new Text("a cell"));
-        stack.Add(new Positioned(new Text("a corner"), top: 0, start: 0) { ShiftX = -0.5f });
-        page.Add(stack);
-        page.Add(new Pinned(new Text("a header")) { Float = true });
-        page.Add(new MergeSemantics(new Text("one stop")));
-        page.Add(new ScrollView(new Text("what it scrolls to"), ScrollAxis.Horizontal));
+        ["flex-direction:row"] = [new Row()],
+        ["flex-wrap:wrap"] = [new Row(wrap: true)],
+        ["min-width:0"] = [In(new Row(), new Flexible(new Text("a share"))), In(new Row(), new Box(new BoxStyle { Width = SizeValue.Fill }))],
+        ["grid-area:1 / 1"] = [In(new Stack(), new Text("a layer"))],
+        ["align-items:flex-start"] = [new Column(cross: CrossAlign.Start), new Row(cross: CrossAlign.Start)],
+        ["align-items:center"] = [new Column(cross: CrossAlign.Center), new Row(cross: CrossAlign.Center)],
+        ["align-items:flex-end"] = [new Column(cross: CrossAlign.End), new Row(cross: CrossAlign.End)],
+        ["align-items:stretch"] = [new Column(cross: CrossAlign.Stretch), new Row(cross: CrossAlign.Stretch)],
+        ["align-self:flex-start"] = [.. ThatAligns(CrossAlign.Start)],
+        ["align-self:center"] = [.. ThatAligns(CrossAlign.Center)],
+        ["align-self:flex-end"] = [.. ThatAligns(CrossAlign.End)],
+        ["align-self:stretch"] = [.. ThatAligns(CrossAlign.Stretch)],
+        ["width:100%"] =
+        [
+            new Column { Width = SizeValue.Fill }, new Row { Width = SizeValue.Fill }, new Stack { Width = SizeValue.Fill },
+            new Box(new BoxStyle { Width = SizeValue.Fill }),
+        ],
+        ["width:fit-content"] = [new MergeSemantics(new Text("one stop"))],
+        ["flex:1 0 max-content"] = [new ScrollView(new Text("what it scrolls to"), ScrollAxis.Horizontal)],
+        ["position:absolute"] = [In(new Stack(), new Positioned(new Text("a corner"), top: 0, start: 0))],
+        ["position:fixed"] = [new Pinned(new Text("a header")) { Float = true }],
+    };
 
-        var written = ClassesOf(WebRealizer.Lower(page, PhotonTheme.Instance, 1f, new StyleSink()).Render()).ToHashSet();
+    public static TheoryData<string> Declarations => [.. Writers.Keys];
 
-        var named = AClass().Matches(WordRoom.Rules()).Select(match => match.Value).Distinct().ToList();
-        named.Should().NotBeEmpty();
-        named.Except(written).Should().BeEmpty();
+    [Theory]
+    [MemberData(nameof(Declarations))]
+    public void EachDeclarationTheRulesName_IsWrittenByEveryNodeThatSaysIt(string declaration)
+    {
+        var written = $"eq-{StyleAtomizer.Hash(declaration)}";
+        foreach (var node in Writers[declaration])
+            ClassesOf(WebRealizer.Lower(node, PhotonTheme.Instance, 1f, new StyleSink()).Render())
+                .Should().Contain(written, "a {0} writes {1}", node.GetType().Name, declaration);
+    }
+
+    [Fact]
+    public void EveryClassTheRulesName_IsOneOfThose() =>
+        AClass().Matches(WordRoom.Rules()).Select(match => match.Value).Distinct()
+            .Should().BeEquivalentTo(Writers.Keys.Select(declaration => $"eq-{StyleAtomizer.Hash(declaration)}"));
+
+    private static IEnumerable<VisualNode> ThatAligns(CrossAlign cross) =>
+        [In(new Column(), new Column { AlignSelf = cross }), In(new Column(), new Row { AlignSelf = cross })];
+
+    private static VisualNode In(FlexNode flex, VisualNode child)
+    {
+        flex.Add(child);
+        return flex;
+    }
+
+    private static VisualNode In(Stack stack, VisualNode child)
+    {
+        stack.Add(child);
+        return stack;
     }
 
     private static IEnumerable<string> ClassesOf(HtmlNode node) =>

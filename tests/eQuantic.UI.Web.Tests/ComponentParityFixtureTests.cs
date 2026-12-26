@@ -1052,6 +1052,13 @@ public class ComponentParityFixtureTests
         stack.Add(new Positioned(Padded(), top: 0, end: 8));
         column.Add(stack);
         column.Add(new Pinned(Padded()) { Float = true });
+        // A layer that says its height alone gives its width up to the stack, and one that says a width keeps it.
+        var tall = new Stack(Alignment.Center);
+        tall.Add(new Box(new BoxStyle { Height = 40 }, new Text("Datenschutz")));
+        tall.Add(new Pressable(new Row(cross: CrossAlign.Center) { Height = 40 }, () => { }));
+        tall.Add(new Box(new BoxStyle { Width = 40, Height = 40 }));
+        tall.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }));
+        column.Add(tall);
         return column;
     }
 

@@ -229,7 +229,7 @@ public class ThemeStylesheetTests
     public void EveryTypeRole_BreaksAWordWiderThanItsBox(TypeRole role)
     {
         Css.Should().Contain("[class*=eq-type-] { max-width: 100%; --eq-wrap: var(--eq-line) break-word; overflow-wrap: var(--eq-wrap, anywhere); }");
-        Css.Should().Contain(".eq-overlay, .eq-anchor-panel { --eq-line: initial; --eq-hugs: initial; }",
+        Css.Should().Contain(".eq-overlay, .eq-anchor-panel { --eq-line: initial; --eq-hugs: initial; --eq-px: initial; }",
             "whatever line opened them, a panel and an overlay are rooms of their own");
 
         WebRealizer.Lower(new Text("word", role), PhotonTheme.Instance).Render().Attributes["class"]
