@@ -2,19 +2,28 @@ using System.Reflection;
 using System.Text;
 using eQuantic.UI.Compiler;
 using eQuantic.UI.Compiler.Services;
+using eQuantic.UI.Conformance.Tests.Infrastructure;
+using FluentAssertions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
-namespace eQuantic.UI.Compiler.Tests.Coverage;
+namespace eQuantic.UI.Conformance.Tests;
 
 /// <summary>
 /// The BCL half of the coverage denominator: for every public member of the surface a CLIENT
 /// component may reasonably touch, a minimal probe is transpiled under an AUTHORITATIVE model and
 /// the verdict recorded — <c>native</c> (a strategy mapped it to plain JS), <c>eq</c> (routed
-/// through a $eq compat helper), <c>fenced:EQxxxx</c> (refused with a diagnostic), or
-/// <c>invalid-probe</c> (the generated snippet itself doesn't compile — signature outside the
-/// probe generator's reach, not evidence about coverage).
+/// through a $eq compat helper the served runtime has), <c>fenced:EQxxxx</c> (refused with a
+/// diagnostic), or <c>invalid-probe</c> (the generated snippet itself doesn't compile — signature
+/// outside the probe generator's reach, not evidence about coverage).
+/// <para>
+/// A fifth verdict, <c>missing:$eq.…</c>, is a call to a helper the runtime does not have, and no
+/// baseline records it: the audit fails on it, the regeneration included. Every path a probe's
+/// JavaScript names is resolved against the runtime the server serves (<see cref="RuntimePaths"/>),
+/// which is why the audit lives in this suite, where the engine and the served bundle are. Read from
+/// the text alone, nine members nobody had written were recorded as <c>eq</c> (#839, #3034).
+/// </para>
 /// <para>
 /// The verdicts live in a COMMITTED baseline, so any change — a member gained, a mapping lost —
 /// arrives as a reviewable diff instead of a discovery in someone's browser. The semantic
@@ -141,7 +150,7 @@ public class BclSurfaceAuditTests
 
     private sealed record Probe(string Id, string Statement);
 
-    private static bool Skip(MemberInfo member) =>
+    private static bool LeftOut(MemberInfo member) =>
         member.GetCustomAttribute<ObsoleteAttribute>() is not null
         || member.Name.StartsWith("op_", StringComparison.Ordinal)
         || member.Name is "GetHashCode" or "GetType" or "GetTypeCode" or "Deconstruct"
@@ -156,7 +165,7 @@ public class BclSurfaceAuditTests
         var element = receiver.Type.IsGenericType ? receiver.Type.GetGenericArguments().FirstOrDefault() : null;
 
         foreach (var property in receiver.Type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                     .Where(p => !Skip(p) && p.GetIndexParameters().Length == 0 && p.CanRead && Speakable(p.PropertyType))
+                     .Where(p => !LeftOut(p) && p.GetIndexParameters().Length == 0 && p.CanRead && Speakable(p.PropertyType))
                      .OrderBy(p => p.Name, StringComparer.Ordinal))
         {
             yield return new Probe($"{Label(receiver.Type)}.{property.Name}",
@@ -164,7 +173,7 @@ public class BclSurfaceAuditTests
         }
 
         foreach (var method in receiver.Type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-                     .Where(m => !Skip(m) && !m.IsSpecialName && !m.IsGenericMethodDefinition && Speakable(m.ReturnType))
+                     .Where(m => !LeftOut(m) && !m.IsSpecialName && !m.IsGenericMethodDefinition && Speakable(m.ReturnType))
                      .OrderBy(m => m.Name, StringComparer.Ordinal).ThenBy(m => m.GetParameters().Length))
         {
             if (BuildCall(receiver.Expression, method, element) is { } call)
@@ -175,7 +184,7 @@ public class BclSurfaceAuditTests
     private static IEnumerable<Probe> StaticProbes(Type surface)
     {
         foreach (var property in surface.GetProperties(BindingFlags.Public | BindingFlags.Static)
-                     .Where(p => !Skip(p) && p.CanRead && Speakable(p.PropertyType))
+                     .Where(p => !LeftOut(p) && p.CanRead && Speakable(p.PropertyType))
                      .OrderBy(p => p.Name, StringComparer.Ordinal))
         {
             yield return new Probe($"{surface.Name}.{property.Name}",
@@ -183,7 +192,7 @@ public class BclSurfaceAuditTests
         }
 
         foreach (var field in surface.GetFields(BindingFlags.Public | BindingFlags.Static)
-                     .Where(f => !Skip(f) && Speakable(f.FieldType))
+                     .Where(f => !LeftOut(f) && Speakable(f.FieldType))
                      .OrderBy(f => f.Name, StringComparer.Ordinal))
         {
             yield return new Probe($"{surface.Name}.{field.Name}",
@@ -197,7 +206,7 @@ public class BclSurfaceAuditTests
         // probe can write (an IFormatProvider) took its speakable siblings down with it —
         // `Convert.ToInt32(string, fromBase)` sat behind `(object, IFormatProvider)`.
         foreach (var overloads in surface.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
-                     .Where(m => !Skip(m) && !m.IsSpecialName && !m.IsGenericMethodDefinition
+                     .Where(m => !LeftOut(m) && !m.IsSpecialName && !m.IsGenericMethodDefinition
                          && Speakable(m.ReturnType) && m.ReturnType != typeof(void))
                      .OrderBy(m => m.Name, StringComparer.Ordinal).ThenBy(m => m.GetParameters().Length)
                      .GroupBy(m => (m.Name, m.GetParameters().Length)))
@@ -217,7 +226,7 @@ public class BclSurfaceAuditTests
         // sat behind `Max(IComparer)` and `ToDictionary(keySelector)` behind
         // `ToDictionary(IEqualityComparer)`, so neither was ever probed.
         foreach (var overloads in LinqSurface.GetMethods(BindingFlags.Public | BindingFlags.Static)
-                     .Where(m => !Skip(m) && m.GetParameters().Length is >= 1 and <= 3)
+                     .Where(m => !LeftOut(m) && m.GetParameters().Length is >= 1 and <= 3)
                      .OrderBy(m => m.Name, StringComparer.Ordinal).ThenBy(m => m.GetParameters().Length)
                      .GroupBy(m => (m.Name, m.GetParameters().Length)))
         {
@@ -282,9 +291,11 @@ public class BclSurfaceAuditTests
 
     private const int ChunkSize = 40;
 
-    [Fact]
+    [SkippableFact]
     public void TheBclSurfaceVerdicts_MatchTheCommittedBaseline()
     {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+
         var probes = InstanceReceivers.SelectMany(InstanceProbes)
             .Concat(StaticSurfaces.SelectMany(StaticProbes))
             .Concat(LinqProbes())
@@ -293,18 +304,27 @@ public class BclSurfaceAuditTests
             .ToArray();
 
         var verdicts = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        var named = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         foreach (var chunk in probes.Chunk(ChunkSize))
-            AuditChunk(chunk, verdicts);
+            AuditChunk(chunk, verdicts, named);
+
+        // Before the regeneration, which would otherwise record the call to nothing as the member's verdict.
+        foreach (var (id, verdict) in Missing(named)) verdicts[id] = verdict;
+        var missing = verdicts.Where(v => v.Value.StartsWith("missing:", StringComparison.Ordinal)).ToArray();
+        Assert.True(missing.Length == 0,
+            "eqc writes a call to a member the served runtime does not have, a TypeError on the page. Give the twin the "
+            + "member, or leave the .NET member unclaimed so the build refuses it (EQ2004):\n  "
+            + string.Join("\n  ", missing.Select(m => $"{m.Key}: {m.Value["missing:".Length..]}")));
 
         var report = new StringBuilder();
         report.AppendLine("# eqc BCL surface audit — the coverage DENOMINATOR, one verdict per probed member.");
-        report.AppendLine("# native = a strategy mapped it to plain JS · eq = routed through a $eq compat helper");
+        report.AppendLine("# native = a strategy mapped it to plain JS · eq = routed through a $eq compat helper the runtime has");
         report.AppendLine("# fenced:EQxxxx = refused with that diagnostic · invalid-probe = the probe itself doesn't compile");
         report.AppendLine($"# totals: {string.Join(" · ", verdicts.Values.GroupBy(v => v.Split(':')[0]).OrderBy(g => g.Key).Select(g => $"{g.Key}={g.Count()}"))}");
         foreach (var (id, verdict) in verdicts)
             report.AppendLine($"{verdict,-14} {id}");
 
-        var baselinePath = Path.Combine(RepoRoot(), "tests", "eQuantic.UI.Compiler.Tests", "Coverage", "bcl-surface.baseline.txt");
+        var baselinePath = NullArgumentSurface.AuditRecordPath();
         if (Environment.GetEnvironmentVariable("EQ_UPDATE_BCL_BASELINE") == "1")
         {
             File.WriteAllText(baselinePath, report.ToString());
@@ -327,7 +347,37 @@ public class BclSurfaceAuditTests
         }
     }
 
-    private static void AuditChunk(Probe[] chunk, SortedDictionary<string, string> verdicts)
+    /// <summary>The verdict of each probe whose JavaScript names a path the served runtime has nothing at.</summary>
+    /// <param name="named">The <c>$eq</c> paths each probe's JavaScript names, by the probe's id.</param>
+    private static IEnumerable<(string Id, string Verdict)> Missing(IReadOnlyDictionary<string, IReadOnlyList<string>> named)
+    {
+        var missing = RuntimePaths.Missing(named.Values.SelectMany(paths => paths));
+        return named
+            .Select(probe => (Id: probe.Key, Paths: string.Join(",", probe.Value.Where(missing.Contains))))
+            .Where(probe => probe.Paths.Length > 0)
+            .Select(probe => (probe.Id, $"missing:{probe.Paths}"));
+    }
+
+    /// <summary>
+    /// The instrument against itself, since a tree with nothing missing passes whether or not it looks: a
+    /// probe that names one member the runtime has and one it lacks is graded by the one it lacks, and a
+    /// probe whose every path resolves is not graded here.
+    /// </summary>
+    [SkippableFact]
+    public void AProbeThatNamesAMemberTheRuntimeLacks_IsGradedMissing()
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+
+        Missing(new Dictionary<string, IReadOnlyList<string>>
+            {
+                ["DateTime.Compare(DateTime,DateTime)"] = RuntimePaths.In("$eq.time.dateTime.compare(this.a, $eq.time.dateTime.now());"),
+                ["DateTime.Lacked()"] = RuntimePaths.In("$eq.time.dateTime.noTwinCarriesThis($eq.time.dateTime.now().ticks);"),
+            })
+            .Should().Equal(("DateTime.Lacked()", "missing:$eq.time.dateTime.noTwinCarriesThis"));
+    }
+
+    private static void AuditChunk(Probe[] chunk, SortedDictionary<string, string> verdicts,
+        Dictionary<string, IReadOnlyList<string>> named)
     {
         // Receivers are FIELDS, initialized once at class level: a per-probe local declaration
         // would put every receiver's own emission (decimal → $eq.num.dec, DateTime → $eq.time.*)
@@ -398,16 +448,16 @@ public class BclSurfaceAuditTests
             else if (failing.TryGetValue(i, out var code)) verdict = $"fenced:{code}";
             else
             {
+                // A body the module does not hold is no evidence: read as empty text, it graded native.
                 var start = emitted.IndexOf($"__probe_{i}()", StringComparison.Ordinal);
+                Assert.True(start >= 0, $"eqc reported nothing for {chunk[i].Id} and wrote no body for it.");
                 var end = emitted.IndexOf($"__probe_{i + 1}()", StringComparison.Ordinal);
-                var slice = start < 0 ? "" : end < 0 ? emitted[start..] : emitted[start..end];
-                verdict = slice.Contains("$eq.") ? "eq" : "native";
+                var paths = RuntimePaths.In(end < 0 ? emitted[start..] : emitted[start..end]);
+                if (paths.Count > 0) named[chunk[i].Id] = paths;
+                verdict = paths.Count > 0 ? "eq" : "native";
             }
 
             verdicts[chunk[i].Id] = verdict;
         }
     }
-
-    private static string RepoRoot() =>
-        Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
 }
