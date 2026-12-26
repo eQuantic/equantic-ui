@@ -68,6 +68,22 @@ internal static class PropertyStore
         !property.Modifiers.Any(SyntaxKind.StaticKeyword) && !property.Modifiers.Any(SyntaxKind.AbstractKeyword)
         && IsAuto(property) && !KeepsAStore(property);
 
+    /// <summary>Whether a property a name binds is kept so, a record's positional one included. One read from an assembly
+    /// is taken by what an override can reach, since its accessors are not to be read there: <c>this</c> reaches it
+    /// whichever way its twin holds it.</summary>
+    public static bool IsHeldByTheObject(IPropertySymbol property)
+    {
+        if (property is { IsStatic: true } or { IsIndexer: true }) return false;
+        var declarations = property.OriginalDefinition.ReadDeclarations();
+        return declarations.Any()
+            ? declarations.Any(reference => reference.GetSyntax() switch
+            {
+                PropertyDeclarationSyntax declared => IsKeptUnderItsName(declared),
+                var declared => declared is ParameterSyntax,
+            })
+            : property is { IsVirtual: false, IsAbstract: false, IsOverride: false };
+    }
+
     /// <summary>
     /// The accessors an override inherits: C# lets it declare only the getter, or only the setter, of a
     /// property whose base has both, and the other is the base's. A JavaScript accessor is one property

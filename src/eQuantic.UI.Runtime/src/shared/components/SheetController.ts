@@ -702,7 +702,7 @@ export class SheetController {
 
     goTo(reference: string) {
         let range!: SheetRange; 
-        if (!($o => (range = $o.range, $o.$))(SheetReference$tryParse(reference, this.document.rows, this.document.cols))) return false;
+        if (!SheetReference$tryParse(reference, this.document.rows, this.document.cols, { get v() { return range; }, set v($v) { range = $v; } })) return false;
         if (!this.closeEntry()) return false;
         $eq.collections.listClear(this._others);
         this._selection = range;
@@ -719,7 +719,7 @@ export class SheetController {
     commitEdit() {
         if (!this.editing) return false;
         let input: any; 
-        if (!($o => (input = $o.input, $o.$))(this.accept(this.entry.document.text))) return false;
+        if (!this.accept(this.entry.document.text, { get v() { return input; }, set v($v) { input = $v; } })) return false;
         let changed = this.setCell(this.activeCell, input);
         this.endEdit();
         return changed;
@@ -730,23 +730,19 @@ export class SheetController {
         return !this.editing;
     }
 
-    accept(typed: string) {
-        let input: any;
-        const $r = (() => {
-            input = typed;
-            this._refusal = 'none';
-            let calculator: any; 
-            if (!((calculator = this.document.calculator) != null) || !calculator.claims(typed)) return true;
-            let reading = calculator.store(typed);
-            if (reading.problem === 'none') {
-                input = reading.input;
-                return true;
-            }
-            this._refused = typed;
-            this._refusal = reading.problem;
-            return false;
-        })();
-        return { $: $r, input };
+    accept(typed: string, input: { v: string }) {
+        input.v = typed;
+        this._refusal = 'none';
+        let calculator: any; 
+        if (!((calculator = this.document.calculator) != null) || !calculator.claims(typed)) return true;
+        let reading = calculator.store(typed);
+        if (reading.problem === 'none') {
+            input.v = reading.input;
+            return true;
+        }
+        this._refused = typed;
+        this._refusal = reading.problem;
+        return false;
     }
 
     cancelEdit() {
@@ -756,7 +752,7 @@ export class SheetController {
     fillSelectionWithEntry() {
         if (!this.editing) return false;
         let value: any; 
-        if (!($o => (value = $o.input, $o.$))(this.accept(this.entry.document.text))) return false;
+        if (!this.accept(this.entry.document.text, { get v() { return value; }, set v($v) { value = $v; } })) return false;
         this.endEdit();
         return this.fillSelection(value);
     }

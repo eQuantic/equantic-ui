@@ -571,38 +571,35 @@ public class StatementSourceMapTests
 
     [Theory]
     [InlineData("let doubled = Math.imul(value, 2);", "var doubled = value * 2;")]
-    [InlineData("half = ", "half = doubled / 4;")]
+    [InlineData("half.v = ", "half = doubled / 4;")]
     [InlineData("return value % 2 === 0;", "return value % 2 == 0;")]
-    [InlineData("let before = seed;", "var before = seed;")]
-    [InlineData("seed = before + 3 | 0;", "seed = before + 3;")]
+    [InlineData("let before = seed.v;", "var before = seed;")]
+    [InlineData("seed.v = before + 3 | 0;", "seed = before + 3;")]
     [InlineData("return before;", "return before;")]
     [InlineData("let trimmed = ", "var trimmed = candidate.Trim();")]
-    [InlineData("length = trimmed.length;", "length = trimmed.Length;")]
-    [InlineData("return length > 0;", "return length > 0;")]
+    [InlineData("length.v = trimmed.length;", "length = trimmed.Length;")]
+    [InlineData("return length.v > 0;", "return length > 0;")]
     [InlineData("let pieces = ", "var pieces = source.Split(',');")]
-    [InlineData("parts = pieces.length;", "parts = pieces.Length;")]
-    [InlineData("return parts > 1;", "return parts > 1;")]
+    [InlineData("parts.v = pieces.length;", "parts = pieces.Length;")]
+    [InlineData("return parts.v > 1;", "return parts > 1;")]
     public void AStatementOfABodyWithAnOutOrRefParameter_MapsToItsOwnCSharpLine(string emitted, string written) =>
         AssertMapped(Compile(ByReferenceSource, "Halves.cs"), emitted, written, ByReferenceSource);
 
-    /// <summary>The lines a wrapper adds map to the declaration whose body it wraps: the arrow an out
-    /// parameter's body runs in, and the buffer an iterator fills (#566).</summary>
+    /// <summary>The lines a wrapper adds map to the declaration whose body it wraps: the buffer an iterator
+    /// fills (#566).</summary>
     [Theory]
-    [InlineData("const $r = ", "public bool TryHalf(int value, out int half)", "Halves.cs")]
-    [InlineData("return { $: $r, half };", "public bool TryHalf(int value, out int half)", "Halves.cs")]
     [InlineData("const _seq = [];", "public IEnumerable<int> Evens(int limit)", "Sequences.cs")]
     [InlineData("return _seq;", "public IEnumerable<int> Evens(int limit)", "Sequences.cs")]
     [InlineData("let doubled = Math.imul(i, 2);", "var doubled = i * 2;", "Sequences.cs")]
     public void ALineAWrapperAdds_MapsToTheDeclarationWhoseBodyItWraps(string emitted, string written, string file)
     {
-        var source = file == "Halves.cs" ? ByReferenceSource : IteratorSource;
-        AssertMapped(Compile(source, file), emitted, written, source);
+        AssertMapped(Compile(IteratorSource, file), emitted, written, IteratorSource);
     }
 
     [Theory]
     [InlineData("let widened = Math.imul(raw, 10);", "var widened = raw * 10;")]
-    [InlineData("scaled = widened + 1 | 0;", "scaled = widened + 1;")]
-    [InlineData("return scaled > 0;", "return scaled > 0;")]
+    [InlineData("scaled.v = widened + 1 | 0;", "scaled = widened + 1;")]
+    [InlineData("return scaled.v > 0;", "return scaled > 0;")]
     public void AStatementOfAComponentsMethodWithAnOutParameter_MapsToItsOwnCSharpLine(string emitted, string written) =>
         AssertMapped(Compile(ComponentByReferenceSource, "Gauge.cs"), emitted, written, ComponentByReferenceSource);
 

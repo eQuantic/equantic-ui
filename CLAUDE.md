@@ -809,8 +809,8 @@ translation change must execute identically on both sides.
 - C# 13: `params` collections, `System.Threading.Lock` (inert object), `\e`, dictionary-key
   initializers as computed keys (`[^i] =` in initializers is fenced, EQ2008)
 - C# 14: null-conditional assignment (`a?.B = v`, guarded single-eval lowering), `field`-backed
-  properties, extension members (blocks lower to statics; call sites follow), out-lambdas with the
-  callee contract, `nameof(List<>)`; same-file partial declarations are fenced (EQ2009)
+  properties, extension members (blocks lower to statics; call sites follow), lambdas with `ref` and `out`
+  parameters, `nameof(List<>)`; same-file partial declarations are fenced (EQ2009)
 - C# 15 (preview; eqc parses with `LanguageVersion.Preview` — see `Services/ParseDefaults`):
   labeled `break`/`continue` (1:1 JS labels), collection-expression `with(...)` (capacity drops,
   comparers are EQ2007), `union` declarations (TS union alias module), `closed` hierarchies,
@@ -945,8 +945,8 @@ read alike is added BY HAND with its reason, the way the one-type-per-file list 
 
 Trees are written with FACTORIES, never `new`: `Column(gap: Space.S3, children: [ Text(…),
 Button(…) ])`. The SDK puts `eQuantic.UI.Components.UI` in scope in every file, and a source
-generator (`eQuantic.UI.Generators`) writes the same surface for the APP's own components, so a
-screen composes both identically.
+generator (`eQuantic.UI.Generators`, or `eQuantic.UI.Native.Generators` in a Photon app) writes the
+same surface for the APP's own components, so a screen composes both identically.
 
 - A factory is named EXACTLY like its type and mirrors a constructor parameter-for-parameter; no
   overloads (the twin is JavaScript). Containers take a trailing `children`.

@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
@@ -7,8 +8,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// <summary>
 /// The <c>out</c> argument of a method a strategy lowers INLINE — <c>int.TryParse</c>,
 /// <c>decimal.TryParse</c>, <c>TryGetValue</c> — where the lowering writes the variable itself,
-/// because no emitted callee hands an object back (that is <see cref="OutParameters"/>' shape, for
-/// a method the transpiler writes).
+/// because no body the transpiler writes takes a reference to it (<see cref="VariableReference"/>).
 /// <para>
 /// One owner, because the copies diverged. The parse lowerings had learnt that a discard receives
 /// nothing and that a field is written through <c>this</c>; TryGetValue kept a copy that took the
@@ -39,8 +39,8 @@ internal static class OutArgument
         _ => false,
     };
 
-    /// <summary>What the argument assigns: the variable it declares (hoisted by
-    /// <see cref="OutParameters"/> under the same name), or the one it names.</summary>
+    /// <summary>What the argument assigns: the variable it declares, which the statement around the call declares
+    /// under the same name, or the one it names.</summary>
     public static string Target(ArgumentSyntax argument, ConversionContext context) => argument.Expression switch
     {
         DeclarationExpressionSyntax { Designation: SingleVariableDesignationSyntax single } =>
@@ -68,14 +68,23 @@ internal static class OutArgument
     public static string Place(ArgumentSyntax argument, ConversionContext context, Func<JsExpr, string> hole,
         List<ValueCopies.Holder>? holders = null)
     {
+        if (ValueCopies.IsThis(argument.Expression)) return "this";
         var target = Target(argument, context);
         return IsBareName(target) ? target : Place(argument.Expression, context, hole, holders);
     }
 
-    private static string Place(ExpressionSyntax target, ConversionContext context, Func<JsExpr, string> hole,
-        List<ValueCopies.Holder>? holders)
+    /// <summary>The same place for a target that is no argument, one of a deconstruction's, where a member a struct
+    /// declares as a property is a piece of the variable as its fields are. <paramref name="self"/> writes <c>this</c>,
+    /// itself where nothing is given: a function or an accessor the place is read in may have a <c>this</c> of its
+    /// own.</summary>
+    internal static string Place(ExpressionSyntax target, ConversionContext context, Func<JsExpr, string> hole,
+        List<ValueCopies.Holder>? holders = null, Func<string>? self = null)
     {
-        while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
+        target = target.Bare();
+        // Never the copy `this` leaves as where it is handed by ref: it is what the write goes to.
+        if (target is ThisExpressionSyntax) return self?.Invoke() ?? "this";
+        if (target is DeclarationExpressionSyntax { Designation: SingleVariableDesignationSyntax declared })
+            return declared.Identifier.ValueText.ToJsIdentifier();
 
         // An element counted from the end is computed from its receiver, so what it reads is a template
         // no value can be assigned to: the receiver and the position are one part, held once.
@@ -86,14 +95,14 @@ internal static class OutArgument
         // A field of a struct or of a tuple is a piece of the VARIABLE that holds the value, so what it reads is that
         // variable's own place. Held as a value, the variable an earlier out had assigned kept the old one's write.
         if (target is MemberAccessExpressionSyntax { Expression: var variable } field
-            && context.SemanticHelper.GetSymbol(field) is IFieldSymbol { IsStatic: false }
+            && context.SemanticHelper.GetSymbol(field) is IFieldSymbol { IsStatic: false } or IPropertySymbol { IsStatic: false }
             && context.SemanticHelper.GetType(variable) is { IsValueType: true } type)
         {
             var element = type.TupleElementIndex(field.Name.Identifier.ValueText);
             if (element >= 0 || place is JsMember)
             {
-                var holder = Place(variable, context, hole, holders);
-                if (variable is not ThisExpressionSyntax && ValueCopies.IsMutableValue(type))
+                var holder = Place(variable, context, hole, holders, self);
+                if (ValueCopies.IsMutableValue(type) && !ValueCopies.IsThis(variable))
                     holders?.Add(new ValueCopies.Holder(type, JsExpr.Opaque(holder)));
                 return element >= 0 ? $"{holder}[{element}]" : $"{holder}.{((JsMember)place).Name}";
             }
@@ -124,7 +133,7 @@ internal static class OutArgument
         // an out var is declared by its named type (#1858), and the reader answers that type or undefined, which the
         // miss replaces with the default at once. Plain JavaScript has no such assertion.
         var landed = context.TypeAnnotations ? "({0})!" : "{0}";
-        if (IsBareName(target))
+        if (IsBareName(target) && !ValueCopies.IsThis(result.Expression))
             return Answer($"(({target} = {landed}) !== undefined || (({target} = {failed}), false))", [read]);
 
         var parts = new List<JsExpr>();
@@ -137,6 +146,7 @@ internal static class OutArgument
         });
         var found = placeFirst ? $"{{{parts.Count}}}" : "{0}";
         if (placeFirst) parts.Add(read);
-        return Answer($"({found} !== undefined ? (({place} = {found}), true) : (({place} = {failed}), false))", parts);
+        string Assigned(string value) => ValueCopies.Assigned(result.Expression, place, value);
+        return Answer($"({found} !== undefined ? (({Assigned(found)}), true) : (({Assigned(failed)}), false))", parts);
     }
 }

@@ -8,9 +8,9 @@ using eQuantic.UI.Compiler.CodeGen.Ir;
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 
 /// <summary>
-/// Indexing: <c>arr[i]</c>, with a multi-argument indexer becoming nested subscripts
-/// (<c>arr[1, 2]</c> → <c>arr[1][2]</c>). A C# 15 extension indexer lowers to the static
-/// <c>item(receiver, …)</c> the emitter writes on the declaring class.
+/// Indexing: <c>arr[i]</c>. An access of more than one key is a rectangular array's or an indexer's, a
+/// <see cref="Place"/> either way (<c>grid[1, 2]</c> → <c>grid.item(1, 2)</c>). A C# 15 extension indexer lowers
+/// to the static <c>item(receiver, …)</c> the emitter writes on the declaring class.
 /// </summary>
 public class ElementAccessStrategy : IExpressionIrStrategy
 {
@@ -29,10 +29,12 @@ public class ElementAccessStrategy : IExpressionIrStrategy
             && indexer.ExtensionBlockHome() is { } extensionHome)
         {
             extensionHome.RegisterIntroduced(context);
-            var indexerArgs = string.Join(", ", elementAccess.ArgumentList.Arguments
+            var receiver = VariableReference.Receiver(elementAccess.Expression, indexer, context) is { } reference
+                ? JsExprWriter.Write(reference)
+                : context.Converter.ConvertExpression(elementAccess.Expression);
+            var keys = string.Join(", ", elementAccess.ArgumentList.Arguments
                 .Select(a => context.Converter.ConvertExpression(a.Expression)));
-            var receiver = context.Converter.ConvertExpression(elementAccess.Expression);
-            return JsExpr.Callish($"{extensionHome.TwinReference()}.item({receiver}, {indexerArgs})");
+            return JsExpr.Callish($"{extensionHome.TwinReference()}.item({receiver}, {keys})");
         }
 
         // An INSTANCE indexer a twin carries (#427) reads through its getter, `receiver.item(keys)`:
@@ -47,13 +49,14 @@ public class ElementAccessStrategy : IExpressionIrStrategy
             && Place.Of(elementAccess, context) is { } place)
             return place.Read();
 
-        // Each indexer argument is one subscript.
-        var indexed = context.Converter.ConvertIr(elementAccess.Expression);
-        foreach (var arg in elementAccess.ArgumentList.Arguments)
-        {
-            indexed = JsExpr.Index(indexed, context.Converter.ConvertIr(arg.Expression));
-        }
-        return indexed;
+        // More than one key: a rectangular array's element (#2651), and what no model can bind, which is that or an
+        // indexer. Nothing else has a form here, and one subscript per key read a property of a property.
+        if (elementAccess.ArgumentList.Arguments is not [{ Expression: var key }])
+            return Place.Of(elementAccess, context) is { } element
+                ? element.Read()
+                : JsExpr.Opaque(context.Unhandled(elementAccess, "indexer's (it takes more than one key)"));
+
+        return JsExpr.Index(context.Converter.ConvertIr(elementAccess.Expression), context.Converter.ConvertIr(key));
     }
 
     /// <summary>

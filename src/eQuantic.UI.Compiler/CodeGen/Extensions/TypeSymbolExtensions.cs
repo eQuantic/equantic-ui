@@ -394,6 +394,11 @@ public static class TypeSymbolExtensions
     public static INamedTypeSymbol? ExtensionBlockHome(this ISymbol? symbol) =>
         symbol is { ContainingType: { IsExtension: true, ContainingType: { } home } } ? home : null;
 
+    /// <summary>The receiver an extension block declares for <paramref name="symbol"/>, a member of the block's that is
+    /// called on a value: <c>c</c> in <c>extension(ref Cell c) { … }</c>. Null for any other member.</summary>
+    internal static IParameterSymbol? ExtensionBlockReceiver(this ISymbol? symbol) =>
+        symbol is { IsStatic: false, ContainingType: { IsExtension: true, ExtensionParameter: { } receiver } } ? receiver : null;
+
     /// <summary>
     /// The name a twin is written by where the code names it, said once for the import too (#584): every
     /// site that writes a type's twin into the output names it through this, so a twin reached only by
@@ -479,6 +484,19 @@ public static class TypeSymbolExtensions
     /// </summary>
     public static bool IsVocabulary(this ITypeSymbol? type) =>
         type is INamedTypeSymbol named && named.IsInARuntimeNamespace(Services.RuntimeProvidedTypeScanner.VocabularyNamespaces);
+
+    /// <summary>
+    /// Whether the hand-written twin of <paramref name="type"/>, a record or a struct of the vocabulary, is built from its
+    /// constructor's ARGUMENTS and takes no object of members: a positional one, whose compiler-generated
+    /// <c>Deconstruct</c> tells it where it arrives as metadata, as the framework reaches an app's build, and one with no
+    /// public constructor that takes nothing. What an initializer or a <c>with</c> sets is laid over a built value there
+    /// (<see cref="Eq.With"/>).
+    /// </summary>
+    internal static bool TwinIsBuiltFromItsArguments(this ITypeSymbol type) =>
+        type.GetMembers("Deconstruct").Any()
+        || type is not INamedTypeSymbol named
+        || !named.InstanceConstructors.Any(constructor =>
+            constructor is { Parameters.Length: 0, DeclaredAccessibility: Accessibility.Public });
 
     /// <summary>
     /// Whether the twin of <paramref name="type"/> in the runtime is one eqc WRITES: the runtime's types but

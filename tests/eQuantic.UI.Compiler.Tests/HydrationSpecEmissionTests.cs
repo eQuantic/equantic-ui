@@ -81,6 +81,22 @@ public class HydrationSpecEmissionTests
         Assert.DoesNotContain("$hydration", page.TypeScript);
     }
 
+    /// <summary>A rectangular array crosses as its lengths and its elements, so it always carries a spec, which
+    /// names its elements' or says they arrive as they are (#2651).</summary>
+    [Theory]
+    [InlineData("int[,]", "{ rectangular: null }")]
+    [InlineData("long[,,]", "{ rectangular: 'long' }")]
+    [InlineData("Todo[,]?", "{ rectangular: Todo }")]
+    [InlineData("decimal[][,]", "[{ rectangular: 'decimal' }]")]
+    [InlineData("decimal[,][]", "{ rectangular: ['decimal'] }")]
+    [InlineData("List<int[,]>", "[{ rectangular: null }]")]
+    public void ARectangularArray_CarriesTheSpecThatRebuildsIt(string type, string spec)
+    {
+        var result = Compile(Page.Replace("private string _label", $"private {type} _grid = null!; private string _label"));
+
+        Assert.Contains($"_grid: {spec}", result);
+    }
+
     [Fact]
     public void ActionResults_HydrateByTheReturnTypeSpec()
     {
@@ -89,6 +105,18 @@ public class HydrationSpecEmissionTests
         Assert.Contains("return $eq.hydrate(await getServerActionsClient().invoke('Wallet/LoadTodos', []), [Todo])", result);
         // An identity return stays a bare invoke — the common case keeps its shape.
         Assert.Contains("return await getServerActionsClient().invoke('Wallet/LoadLabel', [])", result);
+    }
+
+    /// <summary>A server action's `in` goes to the server, so it is the value there and at the call (#2960).</summary>
+    [Fact]
+    public void AnActionsInParameter_IsTheValue()
+    {
+        var result = Compile(Page.Replace("private string _label",
+            "[ServerAction] public Task<int> LoadOf(in int id) => Task.FromResult(id); private async Task Ask(int id) { await LoadOf(in id); } private string _label"));
+
+        Assert.Contains("async loadOf(id: number)", result);
+        Assert.Contains("invoke('Wallet/LoadOf', [id])", result);
+        Assert.Contains("await this.loadOf(id)", result);
     }
 
     [Fact]
@@ -611,11 +639,11 @@ public class HydrationSpecEmissionTests
         Assert.Matches(@"import \{[^}]*\$eq\b[^}]*\} from ""@equantic/runtime""", page.TypeScript);
     }
 
-    private static string Compile()
+    private static string Compile(string source = Page)
     {
         var compiler = new ComponentCompiler();
-        compiler.SetProjectCompilation(GeneratedProject.Of(Page, "Wallet.cs"));
-        var results = compiler.CompileSource(Page, "Wallet.cs");
+        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Wallet.cs"));
+        var results = compiler.CompileSource(source, "Wallet.cs");
         var page = results.Single(r => r.ComponentName == "Wallet");
         Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
         return page.TypeScript;

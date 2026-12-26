@@ -293,7 +293,8 @@ public class RecordStaticMemberTests
 
             public sealed record Flags
             {
-                public static Flags operator &(Flags a, Flags b) => a;
+                public int Bits { get; private set; }
+                public void operator +=(int bits) => Bits |= bits;
             }
 
             [Page("/flags")]
@@ -304,9 +305,9 @@ public class RecordStaticMemberTests
             }
             """;
 
-        // Emit has no method name for `&`, so it writes nothing for this operator and no call site
-        // can lower it either. The record still has its twin, as every record does whatever it
-        // declares (#428): it is a type the browser constructs and compares.
+        // Emit has no method name for an operator that writes its value in place, so it writes nothing
+        // for this one, and a call site refuses it (EQ1004). The record still has its twin, as every
+        // record does whatever it declares (#428): it is a type the browser constructs and compares.
         var twin = new ComponentCompiler().CompileSource(source, "Flags.cs")
             .Single(r => r.ComponentName == "Flags").TypeScript;
         twin.Should().Contain("class Flags").And.NotContain("static op");

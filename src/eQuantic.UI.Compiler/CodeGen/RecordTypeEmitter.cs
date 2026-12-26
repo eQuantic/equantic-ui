@@ -304,9 +304,7 @@ public class RecordTypeEmitter
     {
         if (!_annotations || value != "null") return "";
         var ts = TsTypeOf(type);
-        return ts == "any" || ts.EndsWith(" | null", StringComparison.Ordinal)
-            ? $": {ts}"
-            : $": {TypeScriptEmitter.OrNull(ts)}";
+        return $": {TypeScriptEmitter.OrNullOf(ts)}";
     }
 
     /// <summary>The type a member's declaration declares: a positional parameter's, a property's or a field's.</summary>
@@ -692,6 +690,7 @@ public class RecordTypeEmitter
             foreach (var member in TypeInitializer.Members(type, name, TypeInitializer.Collect(type, ModelFor, TsTypeOf, typeSyntax => DefaultOf(typeSyntax), StaticValue),
                          _converter, _lowering, _annotations, JsLayout.Compact))
                 sb.Append(Written(member));
+        foreach (var member in StaticsAClassHides.HandedOn(type, ModelFor(type), _annotations)) sb.Append(Written(member));
 
         // PROPERTIES with a body — computed, on the instance (`Start => Anchor <= Focus ? … : …`)
         // or static (`static Foo Empty => …`, the factory idiom). A record is a value with
@@ -872,7 +871,7 @@ public class RecordTypeEmitter
             null => "",
             BlockSyntax block => Own(JsClassMember.Getter(prefix, propertyName, "", _lowering.AccessorBody(block))),
             _ => Own(JsClassMember.Getter(prefix, propertyName, "",
-                _lowering.Body(null, (ExpressionSyntax)getter, isIterator: false, []))),
+                _lowering.Body(null, (ExpressionSyntax)getter, isIterator: false))),
         };
         var setter = property.AccessorList?.Accessors.FirstOrDefault(a => a.Keyword.Text is "set" or "init");
         var setterBody = setter?.ExpressionBody is { } arrow
@@ -890,7 +889,7 @@ public class RecordTypeEmitter
     /// lowered as a method's (#432).</summary>
     private string StaticMember(string name, string parameters, BlockSyntax? block, ArrowExpressionClauseSyntax? arrow) =>
         Own(JsClassMember.Method("static ", name, "", parameters, "",
-            _lowering.Body(block, arrow?.Expression, isIterator: false, [])));
+            _lowering.Body(block, arrow?.Expression, isIterator: false)));
 
     /// <summary>A member in the one-line layout this emitter writes a class in, and the space after it.</summary>
     private static string Written(JsClassMember member) => JsMemberWriter.Write(member, JsLayout.Compact) + " ";
@@ -1043,13 +1042,20 @@ public class RecordTypeEmitter
         ">" => "opGreaterThan",
         "<=" => "opLessOrEqual",
         ">=" => "opGreaterOrEqual",
+        "&" => "opAnd",
+        "|" => "opOr",
+        "^" => "opXor",
+        "<<" => "opLeftShift",
+        ">>" => "opRightShift",
+        ">>>" => "opUnsignedRightShift",
         _ => null,
     };
 
     /// <summary>A UNARY operator's method, named by what it does so it cannot collide with the
     /// binary operator spelled with the same token (`-m` is opNegate, `a - b` is opSubtract). A step's
     /// (`++`, `--`) is a unary operator too, which every step of its type calls, a local's and an
-    /// indexer's alike: it was written into no twin, and `c++` stepped an object into NaN.</summary>
+    /// indexer's alike: it was written into no twin, and `c++` stepped an object into NaN. `true` and `false`, which
+    /// a condition and `&amp;&amp;` and `||` over the type call, are too (#2898).</summary>
     internal static string? UnaryOperatorMethodName(string token) => token switch
     {
         "-" => "opNegate",
@@ -1058,6 +1064,8 @@ public class RecordTypeEmitter
         "~" => "opComplement",
         "++" => "opIncrement",
         "--" => "opDecrement",
+        "true" => "opTrue",
+        "false" => "opFalse",
         _ => null,
     };
 

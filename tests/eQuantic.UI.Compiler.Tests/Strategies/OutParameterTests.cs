@@ -11,13 +11,17 @@ namespace eQuantic.UI.Compiler.Tests.Strategies;
 /// said nothing. Found by transpiling a document model whose `Replace` hands back where the caret
 /// ended up: it "compiled", and could not perform one edit.
 /// </para>
+/// <para>
+/// C# hands the variable itself, so the twin is handed an object that reads and writes it: every write of the body
+/// reaches the caller at once, whatever else names the variable while it runs (#2653).
+/// </para>
 /// </summary>
 public class OutParameterTests
 {
     private static string Convert(string members) => TestHelper.ConvertClass(members);
 
     [Fact]
-    public void AMethodWithAnOutParameterReturnsItAlongsideItsValue()
+    public void AMethodsOutParameter_IsAReferenceItWritesThrough()
     {
         var js = Convert("""
             public string Head(string text, int at, out int rest)
@@ -27,20 +31,17 @@ public class OutParameterTests
             }
             """);
 
-        js.Should().Contain("head(text: string, at: number)", "an out parameter is not passed IN");
-        js.Should().Contain("let rest: any;");
-        js.Should().Contain("return { $: $r, rest };", "the value and the out come back together");
+        js.Should().Contain("head(text: string, at: number, rest: { v: number })");
+        js.Should().Contain("rest.v = text.length - at | 0;");
+        js.Should().Contain("return $eq.text.substring(text, 0, at);", "the body answers what C#'s does, and nothing beside it");
     }
 
     /// <summary>
-    /// An out is declared in TypeScript by its type where the type has one to say, as an out var is (#1865), and
-    /// <c>any</c> otherwise, definitely assigned either way: the body assigns it inside the arrow it runs in, which
-    /// TypeScript cannot follow. Left untyped, an out assigned an empty list read as an implicit <c>any[]</c>, which
-    /// fails the runtime's type check (TS7005, #1034), and declared <c>any</c>, a list walked through it inferred
-    /// <c>unknown</c> elements (TS18046).
+    /// A reference is typed in TypeScript by its variable's type, so a list assigned through it is a list of its items:
+    /// untyped, an empty one read as an implicit <c>any[]</c>, which fails the runtime's type check (TS7005, #1034).
     /// </summary>
     [Fact]
-    public void AnOutInTypeScript_IsDeclaredByItsType_SoAnEmptyListTypeChecks()
+    public void AReferenceInTypeScript_IsTypedByItsVariable()
     {
         var js = Convert("""
             public bool Take(out List<int> taken, out int count)
@@ -51,11 +52,11 @@ public class OutParameterTests
             }
             """);
 
-        js.Should().Contain("let taken!: number[], count: any;");
+        js.Should().Contain("take(taken: { v: number[] }, count: { v: number })");
     }
 
     [Fact]
-    public void AndTheCallSiteUnwrapsThemBOTH()
+    public void ACallHandsTheVariableItself()
     {
         var js = Convert("""
             public string Head(string text, int at, out int rest)
@@ -72,12 +73,12 @@ public class OutParameterTests
             """);
 
         js.Should().Contain("let rest: any;", "the variable exists before the call assigns it");
-        js.Should().Contain("($o => (rest = $o.rest, $o.$))(this.head(text, 2))");
+        js.Should().Contain("this.head(text, 2, { get v() { return rest; }, set v($v) { rest = $v; } })");
     }
 
     /// <summary>
-    /// The reason for the arrow rather than a rewritten statement: `if (TryX(out var v))` is where
-    /// half of all `out` in C# lives, and an expression is the only thing that fits inside an `if`.
+    /// `if (TryX(out var v))` is where half of all `out` in C# lives, and an expression is the only thing that fits
+    /// inside an `if`.
     /// </summary>
     [Fact]
     public void ItWorksWhereOutIsMostUsED_InsideACondition()
@@ -96,7 +97,7 @@ public class OutParameterTests
             }
             """);
 
-        js.Should().Contain("if (($o => (head = $o.head, $o.$))(this.tryHead(text)))");
+        js.Should().Contain("if (this.tryHead(text, { get v() { return head; }, set v($v) { head = $v; } })) return head;");
     }
 
     [Fact]
@@ -112,13 +113,12 @@ public class OutParameterTests
             public bool Use(string text) => TryHead(text, out _);
             """);
 
-        js.Should().Contain("($o => ($o.$))(this.tryHead(text))");
-        js.Should().NotContain("_ = $o.", "there is nothing to assign a discard to");
+        js.Should().Contain("this.tryHead(text, { v: undefined! as any })", "a variable of its own, which nothing reads");
     }
 
-    /// <summary>`ref` is read before it is written, so unlike `out` it stays an argument too.</summary>
+    /// <summary>A `ref` is the same reference, which the body reads as well.</summary>
     [Fact]
-    public void RefIsPassedInAndCarriedBack()
+    public void ARefIsReadAndWrittenInPlace()
     {
         var js = Convert("""
             public void Bump(ref int count)
@@ -134,13 +134,66 @@ public class OutParameterTests
             }
             """);
 
-        js.Should().Contain("bump(count: number)");
-        js.Should().Contain("return { $: $r, count };");
-        js.Should().Contain("($o => (total = $o.count, $o.$))(this.bump(total))");
+        js.Should().Contain("bump(count: { v: number })");
+        js.Should().Contain("count.v = count.v + 1 | 0;");
+        js.Should().Contain("this.bump({ get v() { return total; }, set v($v) { total = $v; } })");
     }
 
-    /// <summary>Every `return` in the body still means what it meant: the body runs as a closure,
-    /// so no return statement had to be rewritten and none could be missed.</summary>
+    /// <summary>An `in` is the same reference with nothing to write, and a value of its own where the call names no variable
+    /// (#2960).</summary>
+    [Fact]
+    public void AnInParameter_IsAReferenceThatOnlyReads()
+    {
+        var js = Convert("""
+            public int Read(in int count, ref readonly int by, in int step = 2) => count * by + step;
+
+            public int Use(int total) => Read(in total, ref total) + Read(3, total);
+            """);
+
+        js.Should().Contain("read(count: { v: number }, by: { v: number }, step: { v: number } = { v: 2 })");
+        js.Should().Contain("this.read({ get v() { return total; } }, { get v() { return total; } })");
+        js.Should().Contain("this.read({ v: 3 }, { get v() { return total; } })");
+    }
+
+    /// <summary>A constructor's `in` is a value: the runtime calls it too, with the page's data.</summary>
+    [Fact]
+    public void AConstructorsInParameter_TakesTheValue()
+    {
+        var js = Convert("""
+            public Sample(in int count) { Seen = count; }
+
+            public int Seen { get; }
+
+            public static int Of(int total) => new Sample(in total).Seen;
+            """);
+
+        js.Should().Contain("new Sample(total)").And.NotContain("{ v").And.NotContain("get v()");
+    }
+
+    /// <summary>A place that is no plain name is taken once, before the call, as C# takes it, and read and written
+    /// through what was taken.</summary>
+    [Fact]
+    public void APlacesPartsAreTakenOnce()
+    {
+        var js = Convert("""
+            private readonly int[] _all = [1, 2, 3];
+            private int _at;
+
+            public void Bump(ref int count) => count++;
+
+            public void Use()
+            {
+                Bump(ref _all[_at++]);
+                Bump(ref _at);
+            }
+            """);
+
+        js.Should().Contain("this.bump((($r0, $r1) => ({ get v() { return $r0[$r1]; }, set v($v) { $r0[$r1] = $v; } }))(this._all, ");
+        js.Should().Contain("this.bump((($r0) => ({ get v() { return $r0._at; }, set v($v) { $r0._at = $v; } }))(this))");
+    }
+
+    /// <summary>Every `return` in the body still means what it meant: it answers the body's own value, with nothing
+    /// around it to run first.</summary>
     [Fact]
     public void EveryReturnPathStillReturns()
     {
@@ -156,8 +209,6 @@ public class OutParameterTests
             }
             """);
 
-        js.Should().Contain("const $r = (() => {");
-        js.Should().Contain("return i;", "the inner returns are untouched");
-        js.Should().Contain("return { $: $r, found };");
+        js.Should().Contain("return i;").And.Contain("return -1;").And.NotContain("$r");
     }
 }

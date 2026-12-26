@@ -17,7 +17,7 @@ internal sealed class StepLog
     {
         measured.Page.Console += (_, message) => _console.Enqueue(new ConsoleLine(Step, message.Type, message.Text));
         measured.Page.PageError += (_, error) => _console.Enqueue(new ConsoleLine(Step, "uncaught", error));
-        calls.Failed += call => _failed.Enqueue(new FailedRequest(Step, call.Call, call.Status, call.Error));
+        calls.Failed += call => _failed.Enqueue(new FailedRequest(Step, call.Call, call.Status, call.Error, call.IsRefused));
     }
 
     public BrowserLog ToResult() => new([.. _console], [.. _failed]);

@@ -60,6 +60,10 @@ public class PositionConformanceTests
     // Counted from the start too, where the receiver or the position runs code.
     [InlineData("var calls = 0; int[] arr = { 1, 2 }; int[] Get() { calls++; return arr; } void Twice(ref int v) { v *= 2; } Twice(ref Get()[0]); return string.Join(\",\", arr) + \"|\" + calls;")] // 2,2|1
     [InlineData("var i = 0; int[] arr = { 1, 2, 3 }; void Twice(ref int v) { v *= 2; } Twice(ref arr[i++]); return string.Join(\",\", arr) + \"|\" + i;")] // 2,2,3|1
+    // After an argument that only reads, which the element's own step does not change.
+    [InlineData("var by = 5; var i = 0; int[] arr = { 1, 2, 3 }; void Add(int n, ref int v) { v += n; } Add(by, ref arr[i++]); return string.Join(\",\", arr) + \"|\" + i;")] // 6,2,3|1
+    [InlineData("var by = 5; var i = 1; int[] arr = { 1, 2, 3 }; void Add(int n, ref int v) { v += n; } Add(by, ref arr[^i++]); return string.Join(\",\", arr) + \"|\" + i;")] // 1,2,8|2
+    [InlineData("var by = 5; var i = 1; int[] arr = { 1, 2, 3 }; void Add(int n, ref int v) { v += n; } Add(by, ref arr[^(i + 1)]); return string.Join(\",\", arr);")] // 1,7,3
     [InlineData("var calls = 0; int[] arr = { 1, 2 }; int[] Get() { calls++; return arr; } void Set(out int v) { v = 9; } Set(out Get()[1]); return string.Join(\",\", arr) + \"|\" + calls;")] // 1,9|1
     // An await stays in the async function around the access, never in an arrow of the writer's.
     [InlineData("int[] arr = { 1, 2, 3 }; int[] Get() => arr; async Task<int> Offset() { await Task.Yield(); return 2; } return Get()[^(await Offset())].ToString();")] // 2
@@ -93,20 +97,20 @@ public class PositionConformanceTests
     private const string Holder = "public record Holder(int[] Items);";
 
     /// <summary>
-    /// An <c>out</c> target counted from the end is taken before the call, which is C#'s place for it only
-    /// where nothing ahead of it runs code, so the build refuses the rest: a preceding argument could have
-    /// replaced the array, and the element would be written to the old one.
+    /// An <c>out</c> target counted from the end is an argument like any other, taken in its place among them: an
+    /// argument ahead of it that replaces the array, or that reads what the target's own code changes, is evaluated
+    /// first. The target was taken before the call, so the build refused every one of these (#2653).
     /// </summary>
     [SkippableTheory]
-    [InlineData("int[] a = { 1 }; int[] b = { 2 }; int Swap() { a = b; return 0; } void Put(int x, out int v) { v = 9; } Put(Swap(), out a[^1]); return a[0].ToString();")]
-    [InlineData("int[] a = { 1 }; string Say() => \"x\"; void Put(string x, out int v) { v = 9; } Put(Say(), out a[^1]); return a[0].ToString();")]
+    [InlineData("int[] a = { 1 }; int[] b = { 2 }; int Swap() { a = b; return 0; } void Put(int x, out int v) { v = 9; } Put(Swap(), out a[^1]); return a[0] + \"|\" + b[0];")] // 9|9
+    [InlineData("int[] a = { 1 }; string Say() => \"x\"; void Put(string x, out int v) { v = 9; } Put(Say(), out a[^1]); return a[0].ToString();")] // 9
     // A target that runs code could change what an argument ahead of it read, and a property runs code.
-    [InlineData("int x = 1; int[] a = { 0 }; int[] Get() { x = 2; return a; } void Put(int v, out int r) { r = v; } Put(x, out Get()[^1]); return a[0].ToString();")]
-    [InlineData("var h = new Holder(new[] { 1 }); int[] a = { 0 }; void Put(int[] v, out int r) { r = 1; } Put(h.Items, out a[^1]); return a[0].ToString();")]
-    public void AnOutTargetFromTheEndAfterCode_IsRefused(string statements)
+    [InlineData("int x = 1; int[] a = { 0 }; int[] Get() { x = 2; return a; } void Put(int v, out int r) { r = v; } Put(x, out Get()[^1]); return a[0].ToString();")] // 1
+    [InlineData("var h = new Holder(new[] { 1 }); int[] a = { 0 }; void Put(int[] v, out int r) { r = 1; } Put(h.Items, out a[^1]); return a[0].ToString();")] // 1
+    public void AnOutTargetFromTheEndAfterCode_IsTakenInItsPlace(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
-        ConformanceRunner.AssertStatementsRefusedByTheBuild(statements, "EQ1004", Holder);
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Holder);
     }
 
     /// <summary>

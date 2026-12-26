@@ -266,10 +266,176 @@ public class DeconstructionConformanceTests
     [InlineData("var put = new Packed(new Box { In = new Cell { Value = 1 } }, 5); var box = new Box(); put.Deconstruct(out box, out box.In.Value); return put.Whole.In.Value * 10 + box.In.Value;")] // 15: a value inside the one handed over
     [InlineData("var turn = new Turn(1, 2); var old = turn; turn.Deconstruct(Y: out turn.X, X: out turn.Y); return old.X * 1000 + old.Y * 100 + turn.X * 10 + turn.Y;")] // 1211: into the record struct it reads
     [InlineData("Point? pair = new Point(3, 4); var old = new Turn(1, 2); var next = old; pair?.Deconstruct(out next.X, out next.Y); return old.X * 1000 + old.Y * 100 + next.X * 10 + next.Y;")] // 1234
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cells = new Cell[1]; put.Deconstruct(out cells[^1], out cells[^1].Value); return put.At.Value * 10 + cells[0].Value;")] // 15: counted from the end
+    [InlineData("var cells = new[] { new Cell { Value = 1 } }; var old = cells[0]; new Point(3, 4).Deconstruct(out cells[^1].Value, out _); return old.Value * 10 + cells[0].Value;")] // 13
+    [InlineData("var cells = new[] { new Cell { Value = 1 }, new Cell { Value = 2 } }; var old = cells[1]; var i = 0; new Point(3, 4).Deconstruct(out cells[++i].Value, out _); return old.Value * 100 + cells[1].Value * 10 + i;")] // 231: an index that steps
     public void APartWrittenIntoAMemberOfAValue_ChangesNoOtherNameThatHoldsIt(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(statements, Called);
+    }
+
+    /// <summary>
+    /// A deconstruction's target inside a struct or a tuple is a piece of the VARIABLE that holds the value, as it stands
+    /// when the target is written (#2653). The value was taken before the assignment, so after an earlier target replaced
+    /// it <c>(cell, cell.Value) = (put.At, 5)</c> wrote the one <c>cell</c> no longer held, and a tuple's wrote the one it
+    /// was given, which another name holds. The copy a write takes was taken before the values were read, so
+    /// <c>(a.X, b) = (5, a)</c> gave <c>b</c> the copy that is written next.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cell = new Cell(); (cell, cell.Value) = (put.At, 5); return put.At.Value * 10 + cell.Value;")] // 15
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cell = new Cell(); (cell, cell.Value) = put; return put.At.Value * 10 + cell.Value;")] // 15: from a record
+    [InlineData("var hand = new Hand(new Cell { Value = 1 }, 5); var cell = new Cell(); (cell, cell.Value) = hand; return hand.At.Value * 10 + cell.Value;")] // 15: through the app's own Deconstruct
+    [InlineData("var other = (A: 1, B: 2); var t = (A: 0, B: 0); (t, t.A) = (other, 5); return other.A * 100 + t.A * 10 + t.B;")] // 152: a tuple's
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cells = new Cell[1]; (cells[0], cells[0].Value) = (put.At, 5); return put.At.Value * 10 + cells[0].Value;")] // 15: an array's element
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cells = new Cell[1]; (cells[^1], cells[^1].Value) = (put.At, 5); return put.At.Value * 10 + cells[0].Value;")] // 15: counted from the end
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cell = new Cell(); int n; ((cell, cell.Value), n) = ((put.At, 5), 7); return put.At.Value * 100 + cell.Value * 10 + n;")] // 157: a nested tuple of targets
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var hold = new Shelf(); (hold.At, hold.At.Value) = (put.At, 5); return put.At.Value * 10 + hold.At.Value;")] // 15: a class's field
+    [InlineData("var whole = new Box { In = new Cell { Value = 1 }, Size = 3 }; var box = new Box(); (box, box.In.Value) = (whole, 5); return whole.In.Value * 100 + box.In.Value * 10 + box.Size;")] // 153: a value inside the one replaced
+    [InlineData("var whole = new Box { In = new Cell { Value = 1 } }; var box = new Box(); (box.In.Value, box, box.In.Value) = (7, whole, 5); return whole.In.Value * 10 + box.In.Value;")] // 15: written before it too
+    [InlineData("var kept = new Cell { Value = 1 }; var box = new Box(); (box.In.Value, box.In, box.In.Value) = (7, kept, 5); return kept.Value * 10 + box.In.Value;")] // 15
+    [InlineData("var other = new Gauge { Level = 1 }; var g = new Gauge(); (g, g.Level) = (other, 5); return other.Level * 10 + g.Level;")] // 15: a struct's property
+    [InlineData("var a = new Turn(1, 2); var b = new Turn(3, 4); (a.X, b) = (5, a); return b.X * 10 + a.X;")] // 15: the value read before the write
+    [InlineData("var a = new Turn(1, 2); var b = new Turn(3, 4); (a, b.X) = (b, 5); return a.X * 10 + b.X;")] // 35
+    [InlineData("var old = new Cell { Value = 1 }; var cell = old; int n; (cell.Value, n) = (5, 7); return old.Value * 100 + cell.Value * 10 + n;")] // 157: another name that held it
+    [InlineData("var t = (A: 1, B: 2); (t.A, t.B) = (t.B, t.A); return t.A * 10 + t.B;")] // 21
+    [InlineData("var cell = new Cell(); int n; ((cell.Value), n) = (5, 1); return cell.Value * 10 + n;")] // 51: in parentheses
+    [InlineData("var cells = new Cell[2]; var i = 0; (i, cells[i].Value) = (1, 5); return cells[0].Value * 100 + cells[1].Value * 10 + i;")] // 501: its index read before the assignment
+    [InlineData("var said = \"\"; int Say(string word, int answer) { said += word; return answer; } var cells = new Cell[2]; (cells[Say(\"a\", 1)].Value, cells[Say(\"b\", 0)].Value) = (Say(\"c\", 5), Say(\"d\", 6)); return said + cells[1].Value + cells[0].Value;")] // "abcd56"
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cell = new Cell(); var both = ((cell, cell.Value) = (put.At, 5)); return both.Item1.Value * 100 + both.Item2 * 10 + cell.Value;")] // 155: the value of the assignment
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cells = new Cell[2]; var i = 0; int At(int by) { i += by; return i; } (cells[At(1)], cells[At(0)].Value) = (put.At, 5); return put.At.Value * 100 + cells[1].Value * 10 + i;")] // 151: an index a call answers
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var shelf = new Shelf(); Shelf Reach() => shelf; (Reach().At, Reach().At.Value) = (put.At, 5); return put.At.Value * 10 + shelf.At.Value;")] // 15: a field of what a call answers
+    [InlineData("var cells = new[] { new Cell { Value = 1 } }; var old = cells[0]; int n; (cells[^1].Value, n) = (5, 7); return old.Value * 100 + cells[0].Value * 10 + n;")] // 157: another name that held the element
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); void Set(ref Cell c) { (c, c.Value) = (put.At, 5); } var cell = new Cell(); Set(ref cell); return put.At.Value * 10 + cell.Value;")] // 15: a ref parameter, handed back
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); void Set(out Cell c) { (c, c.Value) = (put.At, 5); } Set(out var cell); return put.At.Value * 10 + cell.Value;")] // 15: an out one
+    [InlineData("var low = new Low(); return low.Fill();")] // 3485: a base's field, by its members and whole
+    [InlineData("var g = new Cell[1, 2]; var p = new Cell { Value = 1 }; (g[0, 0], g[0, 0].Value) = (p, 5); return g[0, 0].Value * 100 + g[0, 1].Value * 10 + p.Value;")] // 501: an element of a rectangular array
+    public void ATargetInsideAValue_IsWrittenWhereItsVariableStands(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Called + """
+
+            public record Shelf { public Cell At; }
+            public struct Gauge { public int Level { get; set; } }
+            public record Hand
+            {
+                public Cell At;
+                private int _value;
+                public Hand(Cell at, int value) { At = at; _value = value; }
+                public void Deconstruct(out Cell at, out int v) { at = At; v = _value; }
+            }
+            public record Rack { protected Turn At; protected Cell Held; }
+            public record Low : Rack
+            {
+                public int Fill()
+                {
+                    var kept = new Cell { Value = 8 };
+                    (base.At.X, base.At.Y) = (3, 4);
+                    (base.Held, base.Held.Value) = (kept, 5);
+                    return base.At.X * 1000 + At.Y * 100 + kept.Value * 10 + base.Held.Value;
+                }
+            }
+            """);
+    }
+
+    /// <summary>
+    /// A constructor's ref parameter is handed back by nothing, since its caller receives the object it made, so what a
+    /// deconstruction in it writes goes into the caller's own value (#2653). Given a copy, as a method's is, the parameter
+    /// took the write alone and the caller read what its variable held before.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("var cell = new Cell(); new Filler(ref cell); return cell.Value;")] // 5: a member of it
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cell = new Cell(); new Taker(ref cell, put); return put.At.Value * 10 + cell.Value;")] // 15: whole, then a member of what it took
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cell = new Cell(); new Opener(ref cell, put); return put.At.Value * 10 + cell.Value;")] // 15: by a record's own Deconstruct
+    [InlineData("var whole = new Box { In = new Cell { Value = 1 }, Size = 3 }; var box = new Box(); new Nester(ref box, whole); return whole.In.Value * 100 + box.In.Value * 10 + box.Size;")] // 153: a value inside it, written on both sides of the whole
+    [InlineData("var kept = new Cell { Value = 1 }; var box = new Box(); new Inner(ref box, kept); return kept.Value * 10 + box.In.Value;")] // 15
+    [InlineData("var turn = new Turn(1, 2); new Whole(ref turn, new Turn(3, 4)); return turn.X * 10 + turn.Y;")] // 34: whole alone, beside a plain local
+    [InlineData("var pair = (A: 1, B: 2); var other = (A: 3, B: 4); new Together(ref pair, other); return other.A * 100 + pair.A * 10 + pair.B;")] // 354: a tuple
+    [InlineData("var cell = new Cell(); new Wrapped(ref cell); return cell.Value;")] // 5: in parentheses
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cell = new Cell(); new WrappedOut(ref cell, put); return put.At.Value * 10 + cell.Value;")] // 15
+    [InlineData("var a = new Cell { Value = 1 }; var b = new Cell { Value = 2 }; new Traded(ref a, ref b); return a.Value * 10 + b.Value;")] // 21: two of them, each given the other's
+    [InlineData("var cell = new Cell { Value = 1 }; return new ReadLast(ref cell).Kept.Value * 10 + cell.Value;")] // 15: what the value reads is what it held before
+    [InlineData("var cell = new Cell { Value = 1 }; return new ReadFirst(ref cell).Kept.Value * 10 + cell.Value;")] // 15
+    [InlineData("var cell = new Cell { Value = 1 }; return new Held(ref cell).Kept.Value * 10 + cell.Value;")] // 15: held by a variable ahead of the write
+    [InlineData("var cell = new Cell(); new HandedOn(ref cell); return cell.Value;")] // 5: handed on to a method, which hands it back
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cell = new Cell(); new TakenOn(ref cell, put); return put.At.Value * 10 + cell.Value;")] // 15
+    public void AConstructorsRefParameter_IsWrittenIntoTheCallersValue(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Called + """
+
+            public record Filler { public Filler(ref Cell c) { int n; (c.Value, n) = (5, 1); } }
+            public record Taker { public Taker(ref Cell c, Put put) { (c, c.Value) = (put.At, 5); } }
+            public record Opener { public Opener(ref Cell c, Put put) { put.Deconstruct(out c, out c.Value); } }
+            public record Nester { public Nester(ref Box b, Box whole) { (b.In.Value, b, b.In.Value) = (7, whole, 5); } }
+            public record Inner { public Inner(ref Box b, Cell kept) { (b.In, b.In.Value) = (kept, 5); } }
+            public record Whole { public Whole(ref Turn t, Turn next) { int n; (t, n) = (next, 1); } }
+            public record Together { public Together(ref (int A, int B) p, (int A, int B) next) { (p, p.A) = (next, 5); } }
+            public record Wrapped { public Wrapped(ref Cell c) { int n; ((c).Value, n) = (5, 1); } }
+            public record WrappedOut { public WrappedOut(ref Cell c, Put put) { put.Deconstruct(out (c), out (c).Value); } }
+            public record Traded { public Traded(ref Cell a, ref Cell b) { (a, b) = (b, a); } }
+            public record ReadLast { public Cell Kept; public ReadLast(ref Cell c) { (c.Value, Kept) = (5, c); } }
+            public record ReadFirst { public Cell Kept; public ReadFirst(ref Cell c) { (Kept, c.Value) = (c, 5); } }
+            public record Held { public Cell Kept; public Held(ref Cell c) { int n; var held = c; (c.Value, n) = (5, 1); Kept = held; } }
+            public record HandedOn { public HandedOn(ref Cell c) { Set(ref c); } static void Set(ref Cell x) { int n; (x.Value, n) = (5, 1); } }
+            public record TakenOn { public TakenOn(ref Cell c, Put put) { Take(ref c, put); } static void Take(ref Cell x, Put put) { (x, x.Value) = (put.At, 5); } }
+            """);
+    }
+
+    /// <summary>The same of the receiver of an extension over <c>ref</c>, which is no argument of the call and so comes back
+    /// with none of them.</summary>
+    [SkippableTheory]
+    [InlineData("cell.Take(put); return put.At.Value * 10 + cell.Value;")] // 15
+    [InlineData("cell.Open(put); return put.At.Value * 10 + cell.Value;")] // 15: by a record's own Deconstruct
+    [InlineData("cell.Fill(); return cell.Value;")]                        // 6: a member of it
+    [InlineData("cell.Kept(put); return put.At.Value * 10 + cell.Value;")] // 15: an extension block's
+    [InlineData("cell.On(put); return put.At.Value * 10 + cell.Value;")]   // 15: handed on to a method, which hands it back
+    public void TheReceiverOfAnExtensionOverRef_IsWrittenIntoTheCallersValue(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ModuleGraph.AssertSameAsDotNet("""
+            public struct Cell { public int Value; }
+            public record Put(Cell At, int Value);
+            public static class Cells
+            {
+                public static void Take(this ref Cell c, Put put) { (c, c.Value) = (put.At, 5); }
+                public static void Open(this ref Cell c, Put put) { put.Deconstruct(out c, out c.Value); }
+                public static void Fill(this ref Cell c) { int n; (c.Value, n) = (6, 1); }
+                public static void On(this ref Cell c, Put put) => Into(ref c, put);
+                private static void Into(ref Cell x, Put put) { (x, x.Value) = (put.At, 5); }
+                extension(ref Cell c) { public void Kept(Put put) { (c, c.Value) = (put.At, 5); } }
+            }
+            """, typeAnnotations: false,
+            ("it", "var put = new Put(new Cell { Value = 1 }, 5); var cell = new Cell(); " + statements));
+    }
+
+    /// <summary>
+    /// A struct's own value is a target too, and an out: written <c>[this, n] = [other, 1]</c>, no module of the page loaded.
+    /// It takes the state of what it is given, and a member written next changes nothing of that value.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("var box = new Room(); box.Whole(other); return box.Said;")]    // 13
+    [InlineData("var box = new Room(); box.Then(other); return box.Said;")]     // 53: a value inside it, written on both sides
+    [InlineData("var box = new Room(); box.Handed(other); return box.Said;")]   // 13: by a method's out
+    [InlineData("var box = new Room(); box.Opened(new Kept(other, 9)); return box.Said;")] // 19: by a record's own Deconstruct
+    public void AStructsOwnValue_IsATarget(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(
+            $"var other = new Room {{ In = new Cell {{ Value = 1 }}, Size = 3 }}; int Run() {{ {statements} }} return Run() * 100 + other.Said;", """
+            public struct Cell { public int Value; }
+            public record Kept(Room At, int Size);
+            public struct Room
+            {
+                public Cell In; public int Size;
+                public int Said => In.Value * 10 + Size;
+                public void Whole(Room other) { int n; (this, n) = (other, 1); }
+                public void Then(Room other) { (In.Value, (this), In.Value) = (7, other, 5); }
+                public void Handed(Room other) => Give(other, out this);
+                public void Opened(Kept kept) => kept.Deconstruct(out this, out Size);
+                private static void Give(Room other, out Room taken) => taken = other;
+            }
+            """);
     }
 
     /// <summary>The same call over the SDK's own records, whose method the build reads from metadata: it was written

@@ -113,17 +113,6 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                 || context.SemanticHelper.GetType(made.Expression) is not { TypeKind: TypeKind.Delegate }
                 || delegateType.DelegateInvokeMethod is not { } invoke)
                 return context.Converter.ConvertIr(made.Expression);
-            // One whose parameters hand a value back has no function that can call its source and hand the
-            // values on: it was the source itself, a null one accepted and the same delegate answered
-            // (Copilot's review of #958).
-            if (invoke.Parameters.Any(parameter => parameter.RefKind is RefKind.Ref or RefKind.Out))
-            {
-                context.Report(delegateCreation, ConversionSeverity.Error, "EQ2004",
-                    $"'{delegateType.ToDisplayString()}' has no JavaScript translation as a delegate built from another: "
-                    + "its parameters hand a value back through an out or a ref, and no function the browser calls can "
-                    + "call its source and hand them on. Build it from the method or the lambda itself.");
-                return Undefined;
-            }
             return OverDelegate(invoke, context.Converter.ConvertIr(made.Expression), context);
         }
 
@@ -434,7 +423,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         const string Target = "$target";
         var names = invoke.Parameters.Select(parameter => parameter.Name.ToJsIdentifier()).ToList();
         var parameters = string.Join(", ", invoke.Parameters.Select((parameter, i) =>
-            LambdaExpressionStrategy.Typed(names[i], parameter.Type, context)));
+            LambdaExpressionStrategy.Typed(names[i], parameter, context)));
         var call = JsExpr.Call(JsExpr.Identifier(Target), names.Select(JsExpr.Identifier).ToArray());
         context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier(Eq.DelegateOver), JsExpr.Call(JsExpr.Identifier(Eq.DelegateTarget), source),
@@ -551,13 +540,6 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     private static JsExpr Spliced(IReadOnlyList<JsExpr> values) =>
         values.Count == 1 ? values[0] : JsExpr.Opaque(string.Join(", ", values.Select(JsExprWriter.Write)));
 
-    /// <summary>Whether <paramref name="ctor"/> is the constructor without parameters of a struct that has another one with
-    /// them, a positional record struct's: C# zeroes the struct, and its twin's one constructor takes the members by position.</summary>
-    private static bool IsZeroOfAPositionalStruct(IMethodSymbol ctor) =>
-        ctor.Parameters.IsEmpty
-        && ctor.ContainingType is { IsValueType: true } type
-        && type.InstanceConstructors.Any(other => !other.Parameters.IsEmpty);
-
     /// <summary>
     /// The defaults of the parameters <paramref name="parts"/> does not reach yet, so the config object that
     /// follows lands in the twin's trailing slot. Counted from the arguments EMITTED, never from the ones the
@@ -610,9 +592,10 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         var node = JsExpr.Identifier("$n");
         var adds = context.Converter.InBlock(() => initializer.Expressions
             .Select(element => JsStatement.Expression(JsExpr.Call(JsExpr.Member(node, "add"),
-                element is InitializerExpressionSyntax pair
-                    ? pair.Expressions.Select(e => context.Converter.ConvertIr(e)).ToList()
-                    : [context.Converter.ConvertIr(element)])) with { Origin = element })
+                VariableReference.Given(context.SemanticHelper.CollectionInitializerMethod(element),
+                    element is InitializerExpressionSyntax pair
+                        ? pair.Expressions.Select(e => context.Converter.ConvertIr(e))
+                        : [context.Converter.ConvertIr(element)]))) with { Origin = element })
             .ToList());
         return JsExpr.Call(JsExpr.ArrowBlock("$n", JsStatement.Block([.. adds, JsStatement.Return(node)]),
             context.Layout, context.Depth), construction);
@@ -829,30 +812,15 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
             if (creation.ArgumentList != null)
                 parts.AddRange(OrderedArguments(creation, context));
             var specs = HydrationSpecs(creation, type, context);
-            if (creation.Initializer != null)
+            // The config object rides the TRAILING slot of a twin that takes one: a call that supplied fewer
+            // positional arguments than the constructor's arity must first fill the skipped parameters
+            // from their C# defaults — otherwise the config lands in one of their slots.
+            if (creation.Initializer != null && ctor is not null && !type.TwinIsBuiltFromItsArguments())
             {
-                // The config object rides the TRAILING slot: a call that supplied fewer positional
-                // arguments than the constructor's arity must first fill the skipped parameters
-                // from their C# defaults — otherwise `new TransitionSpec(channels, 300) { Easing = … }`
-                // emits the config in the `delayMs` slot and the easing silently reverts to default.
-                // `new EdgeInsets { Start = 4 }` calls the constructor every struct has, which takes nothing, on a
-                // twin whose constructor takes the members by position: a config handed to it would be read as the
-                // first of them. The zero twin is built and the initializer is assigned to it, below.
-                if (ctor is not null && !IsZeroOfAPositionalStruct(ctor))
-                {
-                    FillToArity(parts, ctor, context);
-                    parts.AddRange(specs);
-                    parts.Add(context.Converter.ConvertIr(creation.Initializer));
-                    return JsExpr.New(constructed, parts);
-                }
-
-                // A positional struct's zero (above), or no resolvable constructor (standalone CompileSource, no
-                // references — the playground's mode): the arity is unknowable, so the trailing slot is a trap —
-                // `new Text(content, role) { Tabular = true }` landed the config in the COLOR
-                // parameter. Object.assign after construction is the C# initializer's exact
-                // semantics and needs no arity at all.
-                var config = context.Converter.ConvertIr(creation.Initializer);
-                return JsExpr.Call(JsExpr.Identifier("Object.assign"), JsExpr.New(constructed, parts), config);
+                FillToArity(parts, ctor, context);
+                parts.AddRange(specs);
+                parts.Add(context.Converter.ConvertIr(creation.Initializer));
+                return JsExpr.New(constructed, parts);
             }
             if (specs.Count > 0)
             {
@@ -862,7 +830,14 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
                         parts.Add(DefaultOf(ctor.Parameters[i], context));
                 parts.AddRange(specs);
             }
-            return JsExpr.New(constructed, parts);
+            var built = JsExpr.New(constructed, parts);
+            if (creation.Initializer is null) return built;
+            // A twin built from its arguments takes no config (`new CornerRadii(20) { TopLeft = 0 }` handed it over as
+            // the second corner), and no resolvable constructor (standalone CompileSource, no references — the
+            // playground's mode) leaves the arity unknowable: the value is built, and the initializer laid over it as
+            // a `with` is, which is C#'s order and runs what the type's init accessors refuse.
+            context.UsedHelpers.Add(Eq.Import);
+            return JsExpr.Call(JsExpr.Identifier(Eq.With), built, context.Converter.ConvertIr(creation.Initializer));
         }
 
         var construction = Construction(creation, type, ctor, context);
@@ -909,7 +884,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         ConversionContext context, JsExpr? types = null) =>
         type.IsValueType && ctor is { IsImplicitlyDeclared: true, Parameters.Length: 0 } && TwinIsWritten(type)
             ? JsExpr.Opaque(DefaultValue.Of(type, context))
-            : BoundArguments.Of(context.SemanticHelper.GetOperation(creation), argument => context.Converter.ConvertIr(argument)) is { } bound
+            : BoundArguments.Of(context.SemanticHelper.GetOperation(creation), argument => VariableReference.Argument(argument, context)) is { } bound
                 ? bound.New(TwinOf(type, context), types)
                 : types is null
                     ? JsExpr.New(JsExpr.Identifier(TwinOf(type, context)), ConstructorArguments(creation, ctor, context))

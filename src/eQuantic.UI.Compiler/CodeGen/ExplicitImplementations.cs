@@ -336,12 +336,8 @@ internal static class ExplicitImplementations
         var parameters = Parameters(member);
         var typeParameters = member is IMethodSymbol method ? method.TypeParameters : [];
         if (call.Arguments.Length != parameters.Length) return false;
-        // Read exactly, the type arguments pass through too, and a `ref` or an `out` is no hand-off: its
-        // results come back in an object whose fields are named after the parameters of the method that
-        // wrote it, which the call through the interface reads by the interface's names.
-        if (reading.Exact
-            && (!call.TargetMethod.TypeArguments.SequenceEqual<ITypeSymbol>(typeParameters, SymbolEqualityComparer.Default)
-                || parameters.Any(parameter => parameter.RefKind is RefKind.Ref or RefKind.Out)))
+        // Read exactly, the type arguments pass through too.
+        if (reading.Exact && !call.TargetMethod.TypeArguments.SequenceEqual<ITypeSymbol>(typeParameters, SymbolEqualityComparer.Default))
             return false;
         foreach (var argument in call.Arguments)
         {

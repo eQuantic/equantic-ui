@@ -374,6 +374,8 @@ public class TypeScriptEmitter
         var statements = new List<JsStatement>();
         foreach (var param in passed)
         {
+            // A reference to the caller's variable is no value a member holds: the body reads it (VariableReference).
+            if (param.Node is { } declared && VariableReference.Is(declared)) continue;
             var camelName = param.Name.ToCamelCase();
             var local = param.Name.ToJsIdentifier();
             var target = component.Properties
@@ -617,11 +619,11 @@ public class TypeScriptEmitter
                 // field is class-level and carries its own initializer, so it is always safe.
                 // A component's statics initialize as any type's do (TypeInitializer, #417): when one
                 // of them can observe another, each starts at its zero and they run in declaration
-                // order on first use. A primitive keeps its fields, as its statics are its tag's.
+                // order on first use, a primitive's too.
                 // The statics are collected in ONE pass, in declaration order (TypeInitializer.Stores):
                 // every field and then every property ran a property's initializer after a field's
                 // written below it.
-                var orderedStatics = !component.IsPrimitive && component.ClassSyntax is { } staticsOf
+                var orderedStatics = component.ClassSyntax is { } staticsOf
                     && TypeInitializer.Orders(staticsOf, ModelFor);
                 _converter.SetCurrentClass(component.Name);
                 var initializedStatics = orderedStatics
@@ -662,6 +664,12 @@ public class TypeScriptEmitter
 
 
                 }
+                // A static event of its own starts at null on this class: left unwritten, a subscription on a class that
+                // derives from another landed in the base's event of that name (#2885).
+                foreach (var handler in component.ClassSyntax?.TwinMembers().OfType<EventFieldDeclarationSyntax>() ?? [])
+                    foreach (var store in TypeInitializer.StoresOf(handler, ModelFor))
+                        if (!slots.Contains(store.Name))
+                            c.Field(store.Name, Recorded(OrNullOf(DeclarationType(component, store.Type.ValueText())), store.Type), "null", handler, isStatic: true);
 
                 // The component's typed boundary: what the server carries to it, read from the
                 // hydration manifest the server writes its payload from, so the two halves cannot
@@ -681,8 +689,8 @@ public class TypeScriptEmitter
                             carried.Select(value => value.Key).ToHashSet(StringComparer.Ordinal), classModel.Compilation));
                 }
 
-                // Computed/get-set/static properties, the statics that initialize in order and the
-                // indexers are members of the twin on EVERY path (#1513): written only for a concrete
+                // Computed/get-set/static properties, the statics that initialize in order, the operators and
+                // the indexers are members of the twin on EVERY path (#1513): written only for a concrete
                 // component, an abstract base's indexer and statics and a primitive's indexer and bodied
                 // properties reached no twin. Auto-props flow through the base Object.assign(props).
                 EmitComponentProperties(component, c, slots);
@@ -698,6 +706,7 @@ public class TypeScriptEmitter
                     _converter.SetCurrentClass(component.Name);
                     foreach (var indexer in indexed.TwinMembers().OfType<IndexerDeclarationSyntax>())
                         EmitIndexer(indexer, c);
+                    EmitOperators(indexed, c);
                 }
 
                 EmitPageConstruction(component, c);
@@ -1025,6 +1034,8 @@ public class TypeScriptEmitter
                 // static member, a method included, and not only before the first read of a static.
                 if (orderedStatics && TypeInitializer.HasStaticConstructor(component.ClassSyntax!))
                     c.Rewrite(member => TypeInitializer.StartedIn(member, component.Name, slots));
+                if (component.ClassSyntax is { } derived)
+                    foreach (var member in StaticsAClassHides.HandedOn(derived, ModelFor(derived), TypeAnnotations)) c.Member(member);
             }, component.ClassSyntax?.TwinTypeParameters(ConstraintType) ?? component.TypeParameters,
             // An abstract component is an abstract class, as in C# (#2246): written as a concrete one, a member it
             // declares abstract was refused (TS1244), and a subclass's `build` met the stub in its place (TS2416).
@@ -1822,6 +1833,7 @@ public class TypeScriptEmitter
             if (node.ExpressionBody != null)
             {
                 _converter.SetCurrentClass(component.Name);
+                EmitStaticStore(node, c, slots, () => StaticInitial(component, prop), () => DeclarationType(component, prop.Type));
                 c.Member(JsClassMember.Getter(stat, name, "", Lowering.ExpressionBody(node.ExpressionBody.Expression, returns: true)), node);
                 continue;
             }
@@ -1850,12 +1862,10 @@ public class TypeScriptEmitter
                         // holds its initializer or its type's default from the start, as a static
                         // auto-property's does: declared on the instance, the slot they wrote did not
                         // exist, and declared alone it read undefined until the first write (#483).
-                        // A store that initializes in order is its slot, and the accessors read it.
-                        if (prop.IsStatic && slots.Contains(slot)) { }
-                        else if (prop.IsStatic && StaticInitial(component, prop) is { } initial)
-                            c.Field(slot, Recorded(DeclarationType(component, prop.Type), (node as BasePropertyDeclarationSyntax)?.Type), initial, node, isStatic: true);
+                        if (prop.IsStatic)
+                            EmitStaticStore(node, c, slots, () => StaticInitial(component, prop), () => DeclarationType(component, prop.Type));
                         else
-                            c.Field(slot, Recorded(DeclarationType(component, prop.Type), (node as BasePropertyDeclarationSyntax)?.Type), null, node, isStatic: prop.IsStatic, isDeclare: true);
+                            c.Field(slot, Recorded(DeclarationType(component, prop.Type), (node as BasePropertyDeclarationSyntax)?.Type), null, node, isDeclare: true);
                         if (!getterHasBody && getter != null)
                             c.Member(JsClassMember.Getter(stat, name, "", JsStatement.Return(JsExpr.ThisMember(slot))), getter);
                     }
@@ -1898,6 +1908,31 @@ public class TypeScriptEmitter
             }
         }
     }
+
+    /// <summary>
+    /// The store a static property guards with <c>field</c>, on the class that declares it and at what it starts from, its
+    /// type's zero included. A store that starts at null, and one an expression body fills, was left to the first write to
+    /// make: it landed in a base class's store of that name (<c>Kid</c>'s own <c>Label =&gt; field ??= "kid"</c> over
+    /// <c>Bag</c>'s), and <c>Next =&gt; ++field</c> counted from undefined (#2885). One that initializes in order is its slot
+    /// (<paramref name="slots"/>), which the accessors read.
+    /// </summary>
+    private void EmitStaticStore(PropertyDeclarationSyntax property, TypeScriptCodeBuilder.ClassBuilder c, IReadOnlySet<string> slots,
+        Func<string?> start, Func<string> type)
+    {
+        if (!Strategies.Expressions.FieldExpressionStrategy.UsesBackingField(property)) return;
+        var slot = Strategies.Expressions.FieldExpressionStrategy.BackingSlot(property);
+        if (slots.Contains(slot)) return;
+        var value = start() ?? "null";
+        c.Field(slot, Recorded(value == "null" ? OrNullOf(type()) : type(), property.Type), value, property, isStatic: true);
+    }
+
+    /// <summary>What a class's static property starts at: its initializer, or its type's zero.</summary>
+    private string StaticStart(PropertyDeclarationSyntax property) =>
+        property.StartValue() is { } given ? StaticValue(given, property.Type) : DefaultOf(property.Type);
+
+    /// <summary>The type of a member that starts at null, which its declared type may already allow.</summary>
+    internal static string OrNullOf(string type) =>
+        type == "any" || type.EndsWith(" | null", StringComparison.Ordinal) ? type : OrNull(type);
 
     /// <summary>
     /// What a static property's store holds before anything writes it: its initializer, or its
@@ -2012,6 +2047,7 @@ public class TypeScriptEmitter
                     : "";
                 if (p.ExpressionBody != null)
                 {
+                    if (accessorQualifier.Length > 0) EmitStaticStore(p, c, slots, () => StaticStart(p), () => DeclaredType(p.Type));
                     EmitGetter(p, c, accessorQualifier);
                 }
                 else if (p.AccessorList != null)
@@ -2029,18 +2065,7 @@ public class TypeScriptEmitter
                         // accessors are emitted, so nothing below writes it (#483).
                         // On the class for a static property, where its accessors' `this` is the
                         // class: on the instance, a static `field` read undefined (#483).
-                        // A store that initializes in order is its slot, and the accessors read it.
-                        if (!slots.Contains(slot))
-                        {
-                            var slotDefault = p.StartValue() is { } given ? StaticValue(given, p.Type) : DefaultOf(p.Type);
-                            if (slotDefault == "null")
-                            {
-                                if (CanDeclareTypeOnly)
-                                    c.Member(JsClassMember.Field("declare static ", slot, $": {DeclaredType(p.Type)}"), p);
-                            }
-                            else
-                                c.Field(slot, DeclaredType(p.Type), slotDefault, p, isStatic: true);
-                        }
+                        EmitStaticStore(p, c, slots, () => StaticStart(p), () => DeclaredType(p.Type));
                         // An automatic getter reads the store. Without one the class fell to the
                         // auto-property's field below, named like the property, which shadows the
                         // setter: a write skipped it, and `Total = 3` read back 3 where C# reads 6.
@@ -2111,46 +2136,7 @@ public class TypeScriptEmitter
             if (!asStatic && ModelFor(cls)?.GetDeclaredSymbol(cls) is INamedTypeSymbol sequence
                 && IterableTwin.IteratorOf(sequence, _converter.UsedHelpers) is { } iterator)
                 c.Member(iterator, cls);
-            // USER-DEFINED OPERATORS — the same family a record's twin already carries, and for the
-            // same reason: JavaScript cannot overload an operator, so the call site lowers `a + b`
-            // on two in-source objects to `T.opAdd(a, b)` whatever kind of type T is. It did that
-            // for a plain class too while nothing here wrote the method, so the page compiled, the
-            // server rendered it, and the browser said "T.opAdd is not a function".
-            //
-            // The NAMES come from RecordTypeEmitter, which is also where the call-site lowering gets
-            // them. Three places, one spelling — computing it here instead is how the two sides of a
-            // conversion came to disagree once already.
-            foreach (var op in cls.TwinMembers().OfType<OperatorDeclarationSyntax>())
-            {
-                // A [ServerOnly] operator never crosses, as a [ServerOnly] method does not (#816).
-                if (Parser.ComponentParser.StaysOnTheServer(op, inAComponent: false, ModelFor(op))) continue;
-                var opName = op.ParameterList.Parameters.Count == 1
-                    ? RecordTypeEmitter.UnaryOperatorMethodName(op.OperatorToken.Text)
-                    : RecordTypeEmitter.OperatorMethodName(op.OperatorToken.Text);
-                // No name means the call site cannot lower it either, so writing a method nobody
-                // calls would only add a second way to be wrong.
-                if (opName is null) continue;
-                if (OperatorBody(op) is not { } opBody) continue;
-                var opPars = string.Join(", ", op.ParameterList.Parameters
-                    .Select(pp => pp.Identifier.ValueText.ToJsIdentifier()));
-                c.Member(JsClassMember.Method("static ", opName, "", opPars, "", opBody), op);
-            }
-
-            foreach (var conversion in cls.TwinMembers().OfType<ConversionOperatorDeclarationSyntax>())
-            {
-                if (Parser.ComponentParser.StaysOnTheServer(conversion, inAComponent: false, ModelFor(conversion))) continue;
-                if (OperatorBody(conversion) is not { } convBody) continue;
-                var declared = _semanticModel?.GetDeclaredSymbol(conversion) as IMethodSymbol;
-                var convName = declared is not null
-                    ? RecordTypeEmitter.ConversionNameFor(declared)
-                    : RecordTypeEmitter.ConversionMethodName(
-                        conversion.Type.ValueText() == cls.Identifier.ValueText
-                            ? conversion.ParameterList.Parameters[0].Type!.ValueText()
-                            : conversion.Type.ValueText(),
-                        from: conversion.Type.ValueText() == cls.Identifier.ValueText);
-                var convPar = conversion.ParameterList.Parameters[0].Identifier.ValueText.ToJsIdentifier();
-                c.Member(JsClassMember.Method("static ", convName, "", convPar, "", convBody), conversion);
-            }
+            EmitOperators(cls, c);
 
             // A twin that keeps a store (PropertyStore, #591) writes it in JSON under its property's
             // name, read through the property, as System.Text.Json writes the property: JSON.stringify
@@ -2180,6 +2166,7 @@ public class TypeScriptEmitter
             // member, a method included, and not only before the first read of a static.
             if (ordered && TypeInitializer.HasStaticConstructor(cls))
                 c.Rewrite(member => TypeInitializer.StartedIn(member, StaticsHome(cls, name), slots));
+            foreach (var member in StaticsAClassHides.HandedOn(cls, ModelFor(cls), TypeAnnotations)) c.Member(member);
     }
 
     /// <summary>What a class's static members reach its statics through: the class, or <c>this</c> for a static
@@ -2310,6 +2297,44 @@ public class TypeScriptEmitter
     }
 
     /// <summary>
+    /// A type's own operators and conversions, each a static of its twin. JavaScript cannot overload an operator, so a
+    /// call site writes <c>a + b</c> as <c>T.opAdd(a, b)</c> whatever kind of type T is, and each kind's twin has to hold
+    /// it: a plain class's had none once, and a component's until #2898, so the page compiled, the server rendered it
+    /// and the browser said "T.opAdd is not a function". A record's are written by <see cref="RecordTypeEmitter"/>,
+    /// which gives both their names, as it gives them to the call sites.
+    /// </summary>
+    private void EmitOperators(TypeDeclarationSyntax type, TypeScriptCodeBuilder.ClassBuilder c)
+    {
+        foreach (var op in type.TwinMembers().OfType<OperatorDeclarationSyntax>())
+        {
+            // A [ServerOnly] operator never crosses, as a [ServerOnly] method does not (#816).
+            if (Parser.ComponentParser.StaysOnTheServer(op, inAComponent: false, ModelFor(op))) continue;
+            var opName = op.ParameterList.Parameters.Count == 1
+                ? RecordTypeEmitter.UnaryOperatorMethodName(op.OperatorToken.Text)
+                : RecordTypeEmitter.OperatorMethodName(op.OperatorToken.Text);
+            // One with no name is refused where it is applied, so a method for it is one nobody calls.
+            if (opName is null) continue;
+            if (OperatorBody(op) is not { } body) continue;
+            var parameters = string.Join(", ", op.ParameterList.Parameters
+                .Select(parameter => parameter.Identifier.ValueText.ToJsIdentifier()));
+            c.Member(JsClassMember.Method("static ", opName, "", parameters, "", body), op);
+        }
+
+        foreach (var conversion in type.TwinMembers().OfType<ConversionOperatorDeclarationSyntax>())
+        {
+            if (Parser.ComponentParser.StaysOnTheServer(conversion, inAComponent: false, ModelFor(conversion))) continue;
+            if (OperatorBody(conversion) is not { } body) continue;
+            var from = conversion.Type.ValueText() == type.Identifier.ValueText;
+            var name = ModelFor(conversion)?.GetDeclaredSymbol(conversion) is IMethodSymbol declared
+                ? RecordTypeEmitter.ConversionNameFor(declared)
+                : RecordTypeEmitter.ConversionMethodName(
+                    from ? conversion.ParameterList.Parameters[0].Type!.ValueText() : conversion.Type.ValueText(), from);
+            var parameter = conversion.ParameterList.Parameters[0].Identifier.ValueText.ToJsIdentifier();
+            c.Member(JsClassMember.Method("static ", name, "", parameter, "", body), conversion);
+        }
+    }
+
+    /// <summary>
     /// An instance indexer as the methods every element access bound to it calls, <c>item</c> and
     /// <c>setItem</c> (#427), in a class, a component, or a default an interface supplies. It was
     /// written into no twin, and `grid[3]` read a property named "3" that nothing had.
@@ -2383,12 +2408,12 @@ public class TypeScriptEmitter
     private JsStatement? OperatorBody(BaseMethodDeclarationSyntax op) =>
         op.Body is null && op.ExpressionBody is null
             ? null
-            : Lowering.Body(op.Body, op.ExpressionBody?.Expression, isIterator: false, byReference: []);
+            : Lowering.Body(op.Body, op.ExpressionBody?.Expression, isIterator: false);
 
     /// <summary>An extension property's or indexer's getter: its expression, or its block lowered as
     /// an accessor's is, an iterator's included (#432).</summary>
     private JsStatement ExtensionGetter(BlockSyntax? block, ExpressionSyntax? expression) =>
-        block is not null ? Lowering.AccessorBody(block) : Lowering.Body(null, expression, isIterator: false, []);
+        block is not null ? Lowering.AccessorBody(block) : Lowering.Body(null, expression, isIterator: false);
 
     /// <summary>
     /// C# 14 extension blocks (<c>extension(T receiver) { … }</c>): every member lowers to a
@@ -2408,7 +2433,10 @@ public class TypeScriptEmitter
             var receiverName = receiverParameter?.Identifier.ValueText is { Length: > 0 } named
                 ? named.ToJsIdentifier()
                 : null;
-            var receiverType = receiverParameter?.Type is { } rt ? DeclaredType(rt) : "any";
+            var receiverType = VariableReference.Type(receiverParameter, receiverParameter?.Type is { } rt ? DeclaredType(rt) : "any");
+            // A static member of the block is called on no receiver, and its twin takes none.
+            Func<string, string> Taking(MemberDeclarationSyntax member) =>
+                receiverName is null || member.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.StaticKeyword) ? rest => rest : WithReceiver;
             string WithReceiver(string rest) => receiverName is null
                 ? rest
                 : rest.Length == 0 ? Lowering.Param(receiverName, receiverType) : $"{Lowering.Param(receiverName, receiverType)}, {rest}";
@@ -2428,7 +2456,7 @@ public class TypeScriptEmitter
                                 $"extension property '{property.Identifier.ValueText}' has no getter body the compiler can lower — auto-accessors have no store on a receiver.");
                             break;
                         }
-                        c.Member(JsClassMember.Method("static ", property.Identifier.ValueText.ToCamelCase(), "", WithReceiver(""),
+                        c.Member(JsClassMember.Method("static ", property.Identifier.ValueText.ToCamelCase(), "", Taking(property)(""),
                             Annotation(DeclaredType(property.Type)), ExtensionGetter(getterBlock, body)), property);
                         ReportExtensionSetter(property.AccessorList?.Accessors, property.Identifier.ValueText);
                         break;
@@ -2455,15 +2483,9 @@ public class TypeScriptEmitter
 
                     case MethodDeclarationSyntax method:
                     {
-                        if (OutParameters.Of(method.ParameterList).Count > 0)
-                        {
-                            _converter.Report(method, ConversionSeverity.Error, "EQ2008",
-                                $"extension method '{method.Identifier.ValueText}' with out/ref parameters is not lowered yet.");
-                            break;
-                        }
                         // The one method lowering, its receiver in front (#432): it wrote `yield` outside
                         // a generator for an iterator, and asked the return type's name whether it was async.
-                        if (Lowering.Method(method, asStatic: true, DeclaredType, WithReceiver, TupleReturn) is { } lowered)
+                        if (Lowering.Method(method, asStatic: true, DeclaredType, Taking(method), TupleReturn) is { } lowered)
                             c.Member(lowered, method);
                         break;
                     }
@@ -2509,7 +2531,7 @@ public class TypeScriptEmitter
         var super = JsExpr.Identifier("super");
         if (call is not { List.Arguments.Count: > 0 } found) return [JsStatement.Expression(JsExpr.Call(super))];
         JsExpr Convert(ExpressionSyntax argument) =>
-            JsExpr.Opaque(_converter.WithConstructorParametersInScope(() => _converter.ConvertExpression(argument)));
+            _converter.WithConstructorParametersInScope(() => _converter.ConvertConstructorArgument(argument));
         var called = ModelFor(found.At)?.GetOperation(found.At);
         var bound = BoundArguments.Of(called, Convert);
         if (bound is null)
@@ -3474,7 +3496,7 @@ public class TypeScriptEmitter
         // Params the body never mentions get the TS underscore convention (noUnusedParameters), by the
         // rule every function's parameters take (UnreadParameters).
         var names = method.SyntaxNode is { } declaredMethod
-            ? UnreadParameters.Of(declaredMethod.ParameterList.Parameters.Where(parameter => !OutParameters.IsOut(parameter)),
+            ? UnreadParameters.Of(declaredMethod.ParameterList.Parameters,
                 (SyntaxNode?)declaredMethod.Body ?? declaredMethod.ExpressionBody,
                 node => ModelFor(node)?.GetSymbolInfo(node).Symbol, node => ModelFor(node)?.GetDeclaredSymbol(node))
             : null;
@@ -3484,16 +3506,8 @@ public class TypeScriptEmitter
         // it into the same literal the rest of the emit uses (enums → their member string, consts
         // inlined).
         var syntaxParameters = method.SyntaxNode?.ParameterList.Parameters;
-        // `out` parameters leave the signature and come back in the returned object — OutParameters.
-        var byReference = OutParameters.Of(method.SyntaxNode?.ParameterList);
-        var outNames = byReference.Where(OutParameters.IsOut)
-            .Select(p => p.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
-        var parameters = string.Join(", ", method.Parameters
-            .Select((p, index) => (Parameter: p, Index: index))
-            .Where(entry => !outNames.Contains(entry.Parameter.Name))
-            .Select(entry =>
+        var parameters = string.Join(", ", method.Parameters.Select((p, index) =>
         {
-            var (p, index) = entry;
             var name = names is not null && syntaxParameters is { } declaredList && index < declaredList.Count
                 ? names.NameOf(declaredList[index])
                 : p.Name.ToJsIdentifier();
@@ -3502,9 +3516,10 @@ public class TypeScriptEmitter
                 : null;
             var isRest = syntaxParameters is { } paramList && index < paramList.Count
                 && Strategies.BoundArguments.IsRest(paramList[index], _converter.Compilation);
+            var declaredAs = syntaxParameters is { } typed && index < typed.Count ? typed[index] : null;
             return Lowering.ParamWithDefault(name,
-                Recorded(DeclarationType(component, p.Type), syntaxParameters is { } typed && index < typed.Count ? typed[index].Type : null),
-                defaultValue is null ? null : _converter.ConvertExpression(defaultValue), isRest);
+                VariableReference.Type(declaredAs, Recorded(DeclarationType(component, p.Type), declaredAs?.Type)),
+                defaultValue is null ? null : VariableReference.Default(declaredAs!, _converter.ConvertExpression(defaultValue)), isRest);
         }));
         // The name every call bound to it reaches: a method that hides one holds a name of its own (#563).
         var methodName = method.SyntaxNode is { } declared
@@ -3539,7 +3554,7 @@ public class TypeScriptEmitter
         if (method.SyntaxNode != null)
         {
             _converter.SetCurrentClass(className);
-            var body = Lowering.Body(method.SyntaxNode.Body, method.SyntaxNode.ExpressionBody?.Expression, isIterator, byReference);
+            var body = Lowering.Body(method.SyntaxNode.Body, method.SyntaxNode.ExpressionBody?.Expression, isIterator);
             c.Member(JsClassMember.Method((method.IsStatic ? "static " : "") + asyncPrefix, methodName,
                 Lowering.TypeParameters(method.SyntaxNode), parameters,
                 Lowering.Returns(method.SyntaxNode, DeclaredType, TupleReturn), body), method.SyntaxNode);
@@ -3563,9 +3578,7 @@ public class TypeScriptEmitter
     /// parameters typed as an override's are (an optional one marked optional, since a declaration
     /// carries no default), and its return as C# declares it. An override that is
     /// `async` answers a promise, so a task-shaped return is declared as one; `async` itself is not
-    /// legal on an abstract member. An `out` parameter leaves the signature and its value comes back
-    /// in the returned object (<see cref="OutParameters"/>), a shape no annotation here names, so
-    /// that method's return is left as `any`.
+    /// legal on an abstract member.
     /// </summary>
     private JsClassMember AbstractMethod(MethodDeclarationSyntax method)
     {
@@ -3578,16 +3591,12 @@ public class TypeScriptEmitter
     private (string Head, string Returns) MethodSignature(MethodDeclarationSyntax method)
     {
         var model = ModelFor(method);
-        var outNames = OutParameters.Of(method.ParameterList).Where(OutParameters.IsOut)
-            .Select(p => p.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
         var parameters = string.Join(", ", method.ParameterList.Parameters
-            .Where(p => !outNames.Contains(p.Identifier.ValueText))
-            .Select(p => Lowering.ParamWithDefault(p.Identifier.ValueText.ToJsIdentifier(), DeclaredType(p.Type),
+            .Select(p => Lowering.ParamWithDefault(p.Identifier.ValueText.ToJsIdentifier(), VariableReference.Type(p, DeclaredType(p.Type)),
                 // A declaration takes no initializer (TS2371): an optional parameter is optional.
                 p.Default is null ? null : "undefined",
                 p.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.ParamsKeyword))));
-        var returns = outNames.Count > 0 ? "any" : AbstractReturn(method.ReturnType, model);
-        return (TwinMethodName.Of(method, model) + Lowering.TypeParameters(method) + $"({parameters})", returns);
+        return (TwinMethodName.Of(method, model) + Lowering.TypeParameters(method) + $"({parameters})", AbstractReturn(method.ReturnType, model));
     }
 
     /// <summary>What an abstract method's caller receives: a task as the promise its override answers.</summary>
@@ -3652,6 +3661,17 @@ public class TypeScriptEmitter
         // Handle Nullable<T> or T?
         var isNullable = csharpType.EndsWith("?");
         var baseType = isNullable ? csharpType.Substring(0, csharpType.Length - 1) : csharpType;
+
+        // A RECTANGULAR array (`int[,]`, spelled `int[*,*]` by the symbol) is the runtime's class, declared as
+        // the other collections it holds as a class are. The outermost rank is the FIRST one written, so
+        // `int[,][]` is one and `int[][,]` is an array of them (#2651).
+        if (System.Text.RegularExpressions.Regex.Match(baseType, @"(?:\[[,*]*\])+$") is { Success: true } ranks
+            && ranks.Value.Contains(','))
+        {
+            var outer = ranks.Value.IndexOf(']') + 1;
+            if (outer > 2) return "any";
+            return Nullable(ArrayOf(CSharpTypeToTypeScript(baseType[..ranks.Index] + ranks.Value[outer..]), 1));
+        }
 
         // C# tuples ARE arrays at runtime (the deconstruction strategies bank on it), so a tuple
         // TYPE — named or not, arrays included — lowers to a TS tuple type with the names erased:
@@ -3868,7 +3888,7 @@ public class TypeScriptEmitter
         return null;
     }
 
-    /// <summary>Splits a type argument list on TOP-LEVEL commas (nested <c>&lt;&gt;</c>/<c>()</c> stay whole).</summary>
+    /// <summary>Splits a type argument list on TOP-LEVEL commas (nested <c>&lt;&gt;</c>/<c>()</c>/<c>[]</c> stay whole).</summary>
     private static List<string> SplitTopLevel(string text)
     {
         var parts = new List<string>();
@@ -3878,8 +3898,8 @@ public class TypeScriptEmitter
         {
             switch (text[i])
             {
-                case '<' or '(': depth++; break;
-                case '>' or ')': depth--; break;
+                case '<' or '(' or '[': depth++; break;
+                case '>' or ')' or ']': depth--; break;
                 case ',' when depth == 0:
                     parts.Add(text[start..i]);
                     start = i + 1;
