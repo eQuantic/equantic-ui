@@ -1887,8 +1887,8 @@ function nodesWhere(node: HtmlNode, test: (candidate: HtmlNode) => boolean): Htm
 describe('the completion list', () => {
   /** An editor holding `code` and nineteen empty lines under it (room for a page of rows under
    * its second line), completing from the document's words, with `typed` typed on the second line
-   * as a browser types it: a `beforeinput` per character on the input. */
-  async function typedInto(code: string, typed: string) {
+   * as a browser types it: a `beforeinput` per character on the input. `provider` answers in place of the words. */
+  async function typedInto(code: string, typed: string, provider?: unknown) {
     const { materializeTheme } = await import('./theme-bridge');
     const photonData = (await import('./theme-bridge.photon.json')).default;
     const { CodeEditor } = await import('./components/CodeEditor');
@@ -1904,7 +1904,7 @@ describe('the completion list', () => {
       monoAdvance: () => 7,
     };
     const component = new CodeEditor(code + '\n'.repeat(19), 'csharp');
-    component.completions = [new CodeWordCompletionProvider()];
+    component.completions = [(provider as never) ?? new CodeWordCompletionProvider()];
     const lower = () => lowerVisualNode(component.build(context as never) as never, context as never);
     const editor = component.editor;
     editor.selection = new CodeRange(new CodePosition(1, 0));
@@ -1991,6 +1991,44 @@ describe('the completion list', () => {
     } finally {
       parent.remove();
     }
+  });
+
+  /** What an entry writes may be its provider's to say once it is selected (#2933): Enter before that waits for it, and the
+   * app hears the edit though the key returned long before. */
+  it('writes an entry accepted before it is resolved once it is, and the app hears it', async () => {
+    const { CodeCompletionItem } = await import('./components/CodeCompletionItem');
+    const { CodeCompletionList } = await import('./components/CodeCompletionList');
+    const item = new CodeCompletionItem('ToString()', 'method').with({ filterText: 'ToString', writtenOnceResolved: true });
+    let answer!: (resolved: unknown) => void;
+    const resolved = new Promise((resolve) => (answer = resolve));
+    const { component, editor, lower } = await typedInto('', 'To', {
+      triggerCharacters: [],
+      completeAsync: async () => new CodeCompletionList([item]),
+      resolveAsync: () => resolved,
+    });
+    const heard: string[] = [];
+    (component as unknown as Record<string, unknown>).onChanged = (text: string) => heard.push(text.trim());
+
+    (inputIn(lower()).events['keydown'] as unknown as (event: unknown) => void)({
+      key: 'Enter',
+      shiftKey: false,
+      altKey: false,
+      metaKey: false,
+      ctrlKey: false,
+      isComposing: false,
+      keyCode: 0,
+      target: { value: '' },
+      preventDefault: () => {},
+    });
+    expect(editor.document.line(1), 'neither the name nor a line').toBe('To');
+    heard.length = 0;
+
+    answer(item.with({ insertText: 'ToString() => base' }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(editor.document.line(1)).toBe('ToString() => base');
+    expect(heard).toEqual(['ToString() => base']);
+    expect(editor.completion.isOpen).toBe(false);
   });
 
   it('a press on the list that no row takes stays the list’s, and moves no caret', async () => {

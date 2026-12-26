@@ -8,7 +8,13 @@ namespace eQuantic.UI.Primitives;
 /// <c>VisualNodeComponent</c>. A static helper carrying this attribute is not emitted as a per-app
 /// module because its implementation already comes from the runtime package. The TS export must carry the SAME name.
 /// </summary>
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Enum, Inherited = false)]
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Enum | AttributeTargets.Interface, Inherited = false)]
 public sealed class RuntimeProvidedAttribute : Attribute
 {
+    /// <summary>
+    /// Whether the runtime has the type's SHAPE alone: it declares the interface its values are read by, and exports
+    /// nothing of the name, so no module may write it as a value. A value of such a type is a plain object, built as
+    /// one and handed over by the server as one (<c>HtmlNode</c>, the object the reconciler reads).
+    /// </summary>
+    public bool IsShape { get; init; }
 }

@@ -1342,6 +1342,13 @@ jobs:
         shell: bash
         run: ./scripts/check-ios-launch.sh
 
+      # The Wallet states its id. The app the native template writes states none, and .NET for iOS stops a build
+      # whose bundle has no identifier (#2798). So that app is built for the iPhone too, against this source tree,
+      # and the id the SDK gave it is read from the bundle. Android's half is check-android-app.sh's.
+      - name: The native template's app builds for the iPhone
+        shell: bash
+        run: ./scripts/check-iphone-app.sh
+
       # The roadmap's bar is an edit on screen in under a second (#900), timed as a developer meets it:
       # each sample under dotnet watch, a component's file changed on disk, the clock stopped when a
       # window or a browser DRAWS the change, each part of the path timed on its own. LAST in the job,
