@@ -1,0 +1,915 @@
+{
+  "round": 3,
+  "framework": "blazor-server",
+  "position": 3,
+  "warmUp": false,
+  "error": null,
+  "loads": [
+    {
+      "route": "/",
+      "cache": "cold",
+      "profile": "weak-4g",
+      "bytes": 152417,
+      "webSocketBytes": 71262,
+      "fcpMs": 392,
+      "lcpMs": 392,
+      "firstClickMs": 1736,
+      "requests": [
+        {
+          "url": "https://blazor-server.localhost:8443/",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 30438,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1047,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/BenchBoard.BlazorServer.qwsbh2rbv7.styles.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 885,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/Components/Layout/ReconnectModal.cyz5k529gx.razor.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 676,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47692,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/initializers",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 56,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/negotiate?negotiateVersion=1",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 361,
+          "type": "Fetch"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/",
+      "cache": "warm",
+      "profile": "weak-4g",
+      "bytes": 151628,
+      "webSocketBytes": 71262,
+      "fcpMs": 376,
+      "lcpMs": 376,
+      "firstClickMs": 1719.8000000002794,
+      "requests": [
+        {
+          "url": "https://blazor-server.localhost:8443/",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 30003,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 878,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/BenchBoard.BlazorServer.qwsbh2rbv7.styles.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 838,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/Components/Layout/ReconnectModal.cyz5k529gx.razor.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 643,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47636,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/initializers",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 24,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/negotiate?negotiateVersion=1",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 344,
+          "type": "Fetch"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/grid",
+      "cache": "cold",
+      "profile": "weak-4g",
+      "bytes": 1441134,
+      "webSocketBytes": 1055472,
+      "fcpMs": 444,
+      "lcpMs": 444,
+      "firstClickMs": 9058.899999999907,
+      "requests": [
+        {
+          "url": "https://blazor-server.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1017,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/BenchBoard.BlazorServer.qwsbh2rbv7.styles.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 885,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/grid",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 334906,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/Components/Layout/ReconnectModal.cyz5k529gx.razor.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 706,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47692,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/initializers",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 56,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/negotiate?negotiateVersion=1",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 400,
+          "type": "Fetch"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/grid",
+      "cache": "warm",
+      "profile": "weak-4g",
+      "bytes": 1440640,
+      "webSocketBytes": 1055829,
+      "fcpMs": 432,
+      "lcpMs": 432,
+      "firstClickMs": 9076.30000000028,
+      "requests": [
+        {
+          "url": "https://blazor-server.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 878,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/BenchBoard.BlazorServer.qwsbh2rbv7.styles.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 838,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/grid",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 334448,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/Components/Layout/ReconnectModal.cyz5k529gx.razor.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 643,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47636,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/initializers",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 24,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/negotiate?negotiateVersion=1",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 344,
+          "type": "Fetch"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/form",
+      "cache": "cold",
+      "profile": "weak-4g",
+      "bytes": 74322,
+      "webSocketBytes": 15644,
+      "fcpMs": 364,
+      "lcpMs": 364,
+      "firstClickMs": 1317.0999999996275,
+      "requests": [
+        {
+          "url": "https://blazor-server.localhost:8443/form",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 7970,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 1017,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/BenchBoard.BlazorServer.qwsbh2rbv7.styles.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 885,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/Components/Layout/ReconnectModal.cyz5k529gx.razor.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 676,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47683,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/initializers",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 86,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/negotiate?negotiateVersion=1",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 361,
+          "type": "Fetch"
+        }
+      ],
+      "error": null
+    },
+    {
+      "route": "/form",
+      "cache": "warm",
+      "profile": "weak-4g",
+      "bytes": 72146,
+      "webSocketBytes": 14319,
+      "fcpMs": 364,
+      "lcpMs": 364,
+      "firstClickMs": 1279.1000000000931,
+      "requests": [
+        {
+          "url": "https://blazor-server.localhost:8443/form",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 7485,
+          "type": "Document"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/app.kqhoubd9x8.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 878,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/BenchBoard.BlazorServer.qwsbh2rbv7.styles.css",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 838,
+          "type": "Stylesheet"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/Components/Layout/ReconnectModal.cyz5k529gx.razor.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 613,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_framework/blazor.web.69gtqladhm.js",
+          "status": 200,
+          "contentEncoding": "br",
+          "protocol": "h2",
+          "bytes": 47645,
+          "type": "Script"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/initializers",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 24,
+          "type": "Fetch"
+        },
+        {
+          "url": "https://blazor-server.localhost:8443/_blazor/negotiate?negotiateVersion=1",
+          "status": 200,
+          "contentEncoding": null,
+          "protocol": "h2",
+          "bytes": 344,
+          "type": "Fetch"
+        }
+      ],
+      "error": null
+    }
+  ],
+  "interactions": [
+    {
+      "gesture": "toggle",
+      "profile": "weak-4g",
+      "samplesMs": [
+        48.60000000009313,
+        30.700000000186265,
+        50.5,
+        48.799999999813735,
+        31.40000000037253,
+        49.5,
+        48.60000000009313,
+        47.60000000009313,
+        28.600000000093132,
+        44.299999999813735,
+        43.90000000037253,
+        45.6999999997206,
+        48.60000000009313,
+        48.700000000186265,
+        32.10000000009313,
+        48.89999999990687,
+        49.700000000186265,
+        47.3000000002794,
+        28.5,
+        43.40000000037253,
+        42.700000000186265,
+        45.700000000186265,
+        49.1999999997206,
+        49.299999999813735,
+        30.899999999906868,
+        48.89999999990687,
+        49.39999999990687,
+        48.299999999813735,
+        29.399999999906868,
+        51.8000000002794
+      ],
+      "error": null
+    },
+    {
+      "gesture": "filter typing",
+      "profile": "weak-4g",
+      "samplesMs": [
+        62.3000000002794,
+        64.60000000009313,
+        65.39999999990687,
+        64.60000000009313,
+        47.89999999990687,
+        64.09999999962747,
+        68.90000000037253,
+        61.89999999990687,
+        66.1999999997206,
+        63.700000000186265,
+        64.89999999990687,
+        47.700000000186265,
+        66.09999999962747,
+        62.89999999990687,
+        65.39999999990687,
+        63.799999999813735,
+        65.10000000009313,
+        46.60000000009313,
+        50.40000000037253,
+        63.39999999990687,
+        65.5,
+        64.89999999990687,
+        64.3000000002794,
+        64.70000000018626,
+        66.3000000002794,
+        64,
+        65,
+        64.10000000009313,
+        65.79999999981374,
+        65
+      ],
+      "error": null
+    },
+    {
+      "gesture": "route change",
+      "profile": "weak-4g",
+      "samplesMs": [
+        4904.300000000279,
+        4952.899999999907,
+        4924.700000000186,
+        4844.899999999907,
+        4905.600000000093,
+        4889.399999999907,
+        4956,
+        4943.700000000186,
+        4904.899999999907,
+        4870,
+        4857.799999999814,
+        4917.5,
+        4872.100000000093,
+        4913.699999999721,
+        4922.799999999814,
+        4902.200000000186,
+        4905.5,
+        4937.100000000093,
+        4909.5,
+        4918.5,
+        4943.899999999907,
+        4915.5,
+        4916.899999999907,
+        4982.699999999721,
+        4957.899999999907,
+        4882,
+        4999.899999999907,
+        4905.700000000186,
+        4905.699999999721,
+        4944
+      ],
+      "error": null
+    },
+    {
+      "gesture": "sort 1,000 rows",
+      "profile": "weak-4g",
+      "samplesMs": [
+        1069.7999999998137,
+        855.8999999999069,
+        1018.5,
+        1038.5,
+        975.3000000002794,
+        993.2000000001863,
+        1997.6000000000931,
+        934.8999999999069,
+        1053.3000000002794,
+        942.8999999999069,
+        1036.7999999998137,
+        1043.3999999999069,
+        951,
+        1008.7000000001863,
+        1072.2000000001863,
+        922,
+        1009,
+        1084,
+        908.6000000000931,
+        986.6999999997206,
+        1109.6000000000931,
+        912.7999999998137,
+        1016.3999999999069,
+        1090.1999999997206,
+        905.6999999997206,
+        990.7000000001863,
+        1101.2000000001863,
+        914.2999999998137,
+        1006.8999999999069,
+        1099.7000000001863
+      ],
+      "error": null
+    },
+    {
+      "gesture": "inline edit",
+      "profile": "weak-4g",
+      "samplesMs": [
+        2016,
+        2035.7000000001863,
+        2068,
+        2043.7000000001863,
+        2064.5,
+        2035.7000000001863,
+        2018.2000000001863,
+        2080.399999999907,
+        2034.2000000001863,
+        2102.7999999998137,
+        2049.3000000002794,
+        2045.3000000002794,
+        2091,
+        2032.6999999997206,
+        2027.8999999999069,
+        2080.600000000093,
+        2053,
+        2110.3000000002794,
+        2038.7999999998137,
+        2053.3000000002794,
+        2045.2000000001863,
+        2062.3000000002794,
+        2051.2999999998137,
+        2059.7999999998137,
+        2014,
+        2036.3000000002794,
+        2055.600000000093,
+        2038.5,
+        2054.8000000002794,
+        2081.3000000002794
+      ],
+      "error": null
+    },
+    {
+      "gesture": "form submit",
+      "profile": "weak-4g",
+      "samplesMs": [
+        13.700000000186265,
+        18.199999999720603,
+        14.199999999720603,
+        15.5,
+        15.299999999813735,
+        14.399999999906868,
+        24.600000000093132,
+        21.699999999720603,
+        25.899999999906868,
+        23.100000000093132,
+        17.700000000186265,
+        14.5,
+        20.5,
+        13.5,
+        14.200000000186265,
+        15.400000000372529,
+        13.699999999720603,
+        15.5,
+        20.5,
+        26.899999999906868,
+        23.100000000093132,
+        19.699999999720603,
+        15.800000000279397,
+        18.100000000093132,
+        16.200000000186265,
+        15.200000000186265,
+        19.300000000279397,
+        14.899999999906868,
+        14.5,
+        14.700000000186265
+      ],
+      "error": null
+    },
+    {
+      "gesture": "toggle",
+      "profile": "unthrottled",
+      "samplesMs": [
+        15.600000000093132,
+        15.600000000093132,
+        15.599999999627471,
+        15.700000000186265,
+        15.5,
+        15.399999999906868,
+        15.600000000093132,
+        15.599999999627471,
+        15.5,
+        15.700000000186265,
+        15.399999999906868,
+        15.5,
+        15.600000000093132,
+        15.300000000279397,
+        15.5,
+        15.700000000186265,
+        15.600000000093132,
+        15.600000000093132,
+        15.700000000186265,
+        15.600000000093132,
+        15.600000000093132,
+        15.600000000093132,
+        15.5,
+        15.600000000093132,
+        15.600000000093132,
+        15.400000000372529,
+        15.600000000093132,
+        15.5,
+        15.600000000093132,
+        15.5
+      ],
+      "error": null
+    },
+    {
+      "gesture": "filter typing",
+      "profile": "unthrottled",
+      "samplesMs": [
+        15.700000000186265,
+        15.5,
+        15.800000000279397,
+        15.400000000372529,
+        15.399999999906868,
+        14.899999999906868,
+        15.400000000372529,
+        15.5,
+        15.399999999906868,
+        15.200000000186265,
+        15.600000000093132,
+        15.799999999813735,
+        15.299999999813735,
+        15.100000000093132,
+        15.5,
+        15.199999999720603,
+        15.400000000372529,
+        14.899999999906868,
+        15.5,
+        15.299999999813735,
+        15.5,
+        15.5,
+        15.600000000093132,
+        15.100000000093132,
+        15.5,
+        15.299999999813735,
+        15.600000000093132,
+        15.300000000279397,
+        15.600000000093132,
+        15.399999999906868
+      ],
+      "error": null
+    },
+    {
+      "gesture": "route change",
+      "profile": "unthrottled",
+      "samplesMs": [
+        188.10000000009313,
+        199.1999999997206,
+        202.60000000009313,
+        179.5,
+        179.70000000018626,
+        181.5,
+        182.10000000009313,
+        191.09999999962747,
+        194.59999999962747,
+        180.10000000009313,
+        214.70000000018626,
+        177.5,
+        191.5,
+        184.5,
+        183,
+        200.5,
+        180.79999999981374,
+        176.29999999981374,
+        186.89999999990687,
+        184.90000000037253,
+        195.10000000009313,
+        176.60000000009313,
+        201.60000000009313,
+        166.29999999981374,
+        198.20000000018626,
+        220.89999999990687,
+        203.89999999990687,
+        181.3000000002794,
+        185,
+        204.89999999990687
+      ],
+      "error": null
+    },
+    {
+      "gesture": "sort 1,000 rows",
+      "profile": "unthrottled",
+      "samplesMs": [
+        98.10000000009313,
+        97.8000000002794,
+        99.5,
+        124.70000000018626,
+        109.29999999981374,
+        96.3000000002794,
+        97.20000000018626,
+        96.5,
+        111,
+        117.89999999990687,
+        106.09999999962747,
+        102.3000000002794,
+        97.39999999990687,
+        112.6999999997206,
+        105.10000000009313,
+        98.10000000009313,
+        97,
+        107.70000000018626,
+        109,
+        110,
+        110.60000000009313,
+        121.89999999990687,
+        104.70000000018626,
+        102,
+        144.5,
+        117.10000000009313,
+        100.39999999990687,
+        108.20000000018626,
+        105.5,
+        101.89999999990687
+      ],
+      "error": null
+    },
+    {
+      "gesture": "inline edit",
+      "profile": "unthrottled",
+      "samplesMs": [
+        56.5,
+        52.700000000186265,
+        60.200000000186265,
+        66.60000000009313,
+        59,
+        53,
+        51.5,
+        65.6999999997206,
+        63.299999999813735,
+        57.5,
+        62,
+        53,
+        56.60000000009313,
+        55.200000000186265,
+        62,
+        54.1999999997206,
+        52.89999999990687,
+        62.200000000186265,
+        54,
+        54.5,
+        53.39999999990687,
+        49.700000000186265,
+        58.299999999813735,
+        50.10000000009313,
+        53.299999999813735,
+        50.89999999990687,
+        51.299999999813735,
+        57.39999999990687,
+        53.700000000186265,
+        53.5
+      ],
+      "error": null
+    },
+    {
+      "gesture": "form submit",
+      "profile": "unthrottled",
+      "samplesMs": [
+        15.700000000186265,
+        15.799999999813735,
+        15.899999999906868,
+        15.899999999906868,
+        15.799999999813735,
+        15.799999999813735,
+        15.700000000186265,
+        15.899999999906868,
+        15.799999999813735,
+        15.900000000372529,
+        15.600000000093132,
+        15.199999999720603,
+        13.900000000372529,
+        16.100000000093132,
+        15.900000000372529,
+        15.899999999906868,
+        15.799999999813735,
+        15.800000000279397,
+        15.899999999906868,
+        15.799999999813735,
+        16,
+        15.899999999906868,
+        14,
+        15.899999999906868,
+        15.100000000093132,
+        15.799999999813735,
+        18.799999999813735,
+        11.600000000093132,
+        15.5,
+        15.600000000093132
+      ],
+      "error": null
+    }
+  ],
+  "heaps": [
+    {
+      "label": "after loading /",
+      "usedBytes": 2083776,
+      "error": null
+    },
+    {
+      "label": "after loading /grid",
+      "usedBytes": 4858736,
+      "error": null
+    },
+    {
+      "label": "after loading /form",
+      "usedBytes": 1958852,
+      "error": null
+    },
+    {
+      "label": "after 10 rounds of navigating the three routes",
+      "usedBytes": 2329308,
+      "error": null
+    }
+  ],
+  "sessions": [
+    {
+      "sessions": 1,
+      "baselineBytes": 100900864,
+      "bytes": 113233920,
+      "error": null
+    },
+    {
+      "sessions": 10,
+      "baselineBytes": 100663296,
+      "bytes": 129757184,
+      "error": null
+    },
+    {
+      "sessions": 50,
+      "baselineBytes": 100556800,
+      "bytes": 183709696,
+      "error": null
+    }
+  ],
+  "offline": {
+    "gestureWorks": false,
+    "error": null
+  }
+}

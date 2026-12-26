@@ -1,0 +1,14 @@
+{
+  "os": "Ubuntu 26.04.1 LTS",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "cores": 4,
+  "ramBytes": 16759435264,
+  "dotnetSdk": "10.0.405",
+  "dotnetRuntime": ".NET 10.0.16",
+  "browser": "Chromium 159.0.8154.6",
+  "playwright": "1.65.2",
+  "yarp": "2.3.0",
+  "equanticUi": "0.3.0-preview.1",
+  "cloc": "cloc 2.06",
+  "runner": "GitHub-hosted runner (Linux X64)"
+}
