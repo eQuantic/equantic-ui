@@ -193,7 +193,7 @@ export class DataTable extends StatefulComponent {
     }
 
     static columnId(index: number) {
-        return `${$eq.text.format(index, null, undefined, undefined, 'int32')}`;
+        return `${$eq.text.plain(index, 'int32')}`;
     }
 
     columnOf(id: string) {
@@ -271,7 +271,7 @@ export class DataTable extends StatefulComponent {
         for (let i = 0; i < order.length; i = i + 1 | 0) {
             grid.add(DataTable.cell(new Box(new BoxStyle(), new Skeleton('line', i % 2 === 0 ? 96 : 64)), $eq.collections.item(this._config.columns, order[i]).align, slot));
         }
-        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.dataRowHeight ?? 52, borderWidth: slot?.borderWidth ?? 1, borderColor: slot?.borderColor ?? theme.border }), grid, { key: `pending-${$eq.text.format(index, null, undefined, undefined, 'int32')}` });
+        return new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.dataRowHeight ?? 52, borderWidth: slot?.borderWidth ?? 1, borderColor: slot?.borderColor ?? theme.border }), grid, { key: `pending-${$eq.text.plain(index, 'int32')}` });
     }
 
     static cell(child: VisualNode, align: $TextAlignmentValue, slot: any, cut: boolean = true) {

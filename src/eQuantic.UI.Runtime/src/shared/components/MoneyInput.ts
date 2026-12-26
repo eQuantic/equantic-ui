@@ -79,7 +79,7 @@ export class MoneyInput extends StatefulComponent {
     }
 
     write(amount: bigint) {
-        return $eq.text.format(this.currency.toMajor(amount), 'N' + $eq.text.format(this.currency.minorDigits, null, undefined, undefined, 'int32'));
+        return $eq.text.format(this.currency.toMajor(amount), 'N' + $eq.text.plain(this.currency.minorDigits, 'int32'));
     }
 
     expected() {

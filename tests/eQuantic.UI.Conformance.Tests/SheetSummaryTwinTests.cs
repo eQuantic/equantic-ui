@@ -101,7 +101,7 @@ public class SheetSummaryTwinTests
                 sheet.handlePointer('up', at(rows[r + 1]), 4, 1, 'mouse');
               }
               const s = sheet.summary;
-              const text = (v) => (v == null ? 'none' : $eq.text.format(v, null));
+              const text = (v) => (v == null ? 'none' : $eq.text.plain(v));
               console.log('=' + [s.count, s.numbers, text(s.sum), text(s.average)].join('|'));
             }
             """;

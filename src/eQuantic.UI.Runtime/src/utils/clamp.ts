@@ -11,8 +11,7 @@
  * is why neither lives beside the arithmetic the formatter reads.
  */
 import { exception } from './exceptions';
-import { format } from './format';
-import type { NumberKind } from './number-text';
+import { plain, type NumberKind } from './plain-text';
 
 /** A number's clamp; `kind` is its .NET type, which the refusal writes it as. */
 export function clamp(value: number, min: number, max: number, kind: NumberKind): number {
@@ -31,7 +30,7 @@ export function clampLong(value: bigint, min: bigint, max: bigint): bigint {
 }
 
 function refusal(min: unknown, max: unknown, kind?: NumberKind): Error {
-  const text = (bound: unknown) => format(bound, null, undefined, undefined, kind);
+  const text = (bound: unknown) => plain(bound, kind);
   return exception(
     'System.ArgumentException',
     `'${text(min)}' cannot be greater than ${text(max)}.`,

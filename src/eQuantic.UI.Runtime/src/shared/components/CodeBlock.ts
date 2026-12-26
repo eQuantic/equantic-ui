@@ -251,7 +251,7 @@ export class CodeBlock extends StatelessComponent {
 
     static metricsFor(context: BuildContext, size: $SizeVariantValue, showLineNumbers: boolean, lastLineNumber: number) {
         let style = $eq.withPatch(TypeStyle.ofSize(ControlMetrics$labelSize(context, size), 'regular', 0, TypeScaling.linear(1, Math.fround(1.3))), { mono: true });
-        let gutter = showLineNumbers ? Math.fround(Math.ceil(context.measureText($eq.text.format(lastLineNumber, null, undefined, undefined, 'int32') + '0', style)) + 12) : 0;
+        let gutter = showLineNumbers ? Math.fround(Math.ceil(context.measureText($eq.text.plain(lastLineNumber, 'int32') + '0', style)) + 12) : 0;
         return new CodeBlock$CodeMetrics(style, $eq.math.roundSingle(Math.fround(style.scaledLineHeight(context.typeScale) * Math.fround(1.15))), context.monoAdvance(style), gutter);
     }
 
@@ -286,7 +286,7 @@ export class CodeBlock extends StatelessComponent {
         let isLine = shown.kind === 'line';
         let index = shown.line;
         let number: any; 
-        let label = (number = numberOf) != null ? number(shown) : isLine ? $eq.text.format((this.firstLineNumber + index | 0), null, undefined, undefined, 'int32') : null;
+        let label = (number = numberOf) != null ? number(shown) : isLine ? $eq.text.plain((this.firstLineNumber + index | 0), 'int32') : null;
         let numbers = new Row(4, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, main: 'end', cross: 'center' });
         let mark: any; 
         if (isLine && (mark = this.markerFor(index)) != null) {
@@ -522,7 +522,7 @@ export class CodeBlock extends StatelessComponent {
 
     static wave(width: number, color: ColorToken) {
         let path = $eq.text.stringBuilder('M0 2');
-        for (let x = 0; Math.fround(x) < width; x = x + CodeBlock.wavePeriod | 0) path.append(' L').append($eq.text.format(x + Math.trunc(CodeBlock.wavePeriod / 2) | 0, null, undefined, undefined, 'int32')).append(' 0 L').append($eq.text.format(x + CodeBlock.wavePeriod | 0, null, undefined, undefined, 'int32')).append(' 2');
+        for (let x = 0; Math.fround(x) < width; x = x + CodeBlock.wavePeriod | 0) path.append(' L').append($eq.text.plain(x + Math.trunc(CodeBlock.wavePeriod / 2) | 0, 'int32')).append(' 0 L').append($eq.text.plain(x + CodeBlock.wavePeriod | 0, 'int32')).append(' 2');
         let wave = new VectorDrawing(0, -1, width, CodeBlock.waveHeight, [new VectorShape(path.toString(), VectorPaint.none, VectorPaint.inherit, 1)]);
         return new Drawing(wave, width, CodeBlock.waveHeight, color);
     }

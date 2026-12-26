@@ -9,11 +9,11 @@
  */
 import { Decimal } from './decimal';
 import { exception } from './exceptions';
-import { format } from './format';
+import { plain } from './plain-text';
 
 export function clamp(value: Decimal, min: Decimal, max: Decimal): Decimal {
   if (min.compareTo(max) > 0) {
-    throw exception('System.ArgumentException', `'${format(min, null)}' cannot be greater than ${format(max, null)}.`);
+    throw exception('System.ArgumentException', `'${plain(min)}' cannot be greater than ${plain(max)}.`);
   }
   if (value.compareTo(min) < 0) return min;
   if (value.compareTo(max) > 0) return max;

@@ -10,7 +10,7 @@
  */
 import { box, SINGLE } from './box';
 import { exception, receiver } from './exceptions';
-import { format } from './format';
+import { plain } from './plain-text';
 import { comparerOf, type Ordering } from './ordering';
 import { answers, SIGN } from './protocols';
 import { isWhiteSpace } from './white-space';
@@ -91,7 +91,7 @@ export function refusedInt32(paramName: string, value: number, message: string):
 
 /** A `long` as `string.Format` writes it in the current culture. */
 export function int64Text(value: bigint): string {
-  return format(value, null);
+  return plain(value);
 }
 
 /**
@@ -110,7 +110,7 @@ export function refused(paramName: string, message: string): Error {
 
 /** A `float` as `string.Format` writes it in the current culture. */
 export function singleText(value: number): string {
-  return format(box(value, SINGLE), null);
+  return plain(box(value, SINGLE));
 }
 
 /** `ThrowIfLessThan(capacity, count)`'s exception: a collection trimmed to less than it holds. */
@@ -120,7 +120,7 @@ export function refusedCapacity(capacity: number, count: number): Error {
 
 /** An `int` as `string.Format` writes it in the current culture. */
 export function int32Text(value: number): string {
-  return format(value, null, undefined, undefined, 'int32');
+  return plain(value, 'int32');
 }
 
 /** `ArgumentOutOfRangeException.ThrowIfZero(value, paramName)`. */

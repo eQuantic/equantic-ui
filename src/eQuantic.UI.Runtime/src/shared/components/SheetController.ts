@@ -772,7 +772,7 @@ export class SheetController {
     pointedText() {
         let range = this.pointedRange();
         let bottomRight = new CellRef(range.bottomRow, range.rightCol);
-        return (() => { const $s = this._pointBand; if ($s === 'cols') return CellRef.columnName(range.leftCol) + ':' + CellRef.columnName(range.rightCol); if ($s === 'rows') return $eq.text.format(range.topRow + 1 | 0, null, undefined, undefined, 'int32') + ':' + $eq.text.format(range.bottomRow + 1 | 0, null, undefined, undefined, 'int32'); return range.isSingleCell ? range.topLeft.toA1() : range.topLeft.toA1() + ':' + bottomRight.toA1(); })();
+        return (() => { const $s = this._pointBand; if ($s === 'cols') return CellRef.columnName(range.leftCol) + ':' + CellRef.columnName(range.rightCol); if ($s === 'rows') return $eq.text.plain(range.topRow + 1 | 0, 'int32') + ':' + $eq.text.plain(range.bottomRow + 1 | 0, 'int32'); return range.isSingleCell ? range.topLeft.toA1() : range.topLeft.toA1() + ':' + bottomRight.toA1(); })();
     }
 
     writePointed() {

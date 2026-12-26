@@ -4,13 +4,17 @@ import {
   stringFormat,
   stringFormatInvariant,
   asNumber,
+} from './format';
+import {
+  aligned,
+  pairText,
+  pairTextGroup,
+  plain,
   recordText,
   recordTextGroup,
   tupleText,
   tupleTextGroup,
-  pairText,
-  pairTextGroup,
-} from './format';
+} from './plain-text';
 import { INVARIANT_FORMAT, installCulture, type CultureFormat } from './culture';
 import { Decimal } from './decimal';
 
@@ -435,18 +439,21 @@ describe('a value’s own text, in the culture in force', () => {
 
   it('writes a number with no format in the culture’s symbols, whatever its type', () => {
     installCulture('sv-SE', 'sv-SE', {}, SV_SE);
+    expect(plain(-1.5)).toBe('−1,5');
+    expect(plain(-5, 'int32')).toBe('−5');
+    expect(plain(-5n)).toBe('−5');
+    expect(aligned(plain(1e-5), 8)).toBe('   1E−05');
+    // The formatter handed no format writes the same: `string.Format`'s `{0}`, and a format a variable holds as null.
     expect(format(-1.5, null)).toBe('−1,5');
-    expect(format(-5, null, undefined, undefined, 'int32')).toBe('−5');
-    expect(format(-5n, null)).toBe('−5');
-    expect(format(1e-5, null, 8)).toBe('   1E−05');
     expect(stringFormat('{0}|{1}', -1.5, -2)).toBe('−1,5|−2');
     // A decimal answers for itself, and keeps its scale.
-    expect(format(Decimal.from('-2.50'), null)).toBe('−2,50');
+    expect(plain(Decimal.from('-2.50'))).toBe('−2,50');
   });
 
   it('writes the invariant text in an invariant conversion, whoever is reading', () => {
     installCulture('sv-SE', 'sv-SE', {}, SV_SE);
-    expect(format(-1.5, null, undefined, true)).toBe('-1.5');
+    expect(plain(-1.5, undefined, true)).toBe('-1.5');
+    expect(plain(-1, 'int32', true)).toBe('-1');
     expect(stringFormatInvariant('{0}', -1.5)).toBe('-1.5');
   });
 });

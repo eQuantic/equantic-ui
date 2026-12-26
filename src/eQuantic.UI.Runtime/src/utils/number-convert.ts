@@ -13,7 +13,7 @@
 import { boolConvert } from './boolean-text';
 import { unboxed } from './box';
 import type { Decimal } from './decimal';
-import { round } from './dotnet-math';
+import { round } from './rounding';
 import { exception } from './exceptions';
 import { intConvert, realConvert, type IntegerType, type LongType, type RealType } from './number-parse';
 import { singleFromLong } from './overflow';
