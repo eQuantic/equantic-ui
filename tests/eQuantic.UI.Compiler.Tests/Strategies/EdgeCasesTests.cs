@@ -30,10 +30,12 @@ public class EdgeCasesTests : StrategyTestBase
     }
 
     [Fact]
-    public void ElementAccess_MultiDimensional_ConvertsToChainedIndexers()
+    public void ElementAccess_OfMoreThanOneKey_AsksTheClassThatHoldsThem()
     {
+        // With no model to ask, more than one key is a rectangular array's element or an indexer's, which one
+        // name reads (#2651).
         var code = "arr[1, 2]";
         var js = Convert(code);
-        Assert.StartsWith("arr[1][2]", js);
+        Assert.StartsWith("arr.item(1, 2)", js);
     }
 }

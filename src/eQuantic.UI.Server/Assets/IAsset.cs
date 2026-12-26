@@ -1,10 +1,12 @@
 using System.Web;
+using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Server.Assets;
 
 /// <summary>
 /// Represents an asset dependency (script, stylesheet, etc.) required by a component.
 /// </summary>
+[NotAService]
 public interface IAsset
 {
     /// <summary>
@@ -27,7 +29,7 @@ public interface IAsset
 /// <summary>
 /// An external script loaded via src attribute.
 /// </summary>
-public record ScriptAsset(string Src, bool Defer = true, string? Id = null) : IAsset
+internal sealed record ScriptAsset(string Src, bool Defer = true, string? Id = null) : IAsset
 {
     public string Key => $"script:{Src}";
     public string Render(string? nonce)
@@ -43,7 +45,7 @@ public record ScriptAsset(string Src, bool Defer = true, string? Id = null) : IA
 /// <summary>
 /// An inline script block.
 /// </summary>
-public record InlineScriptAsset(string Content, string? Id = null) : IAsset
+internal sealed record InlineScriptAsset(string Content, string? Id = null) : IAsset
 {
     public string Key => $"inline-script:{Content.GetHashCode()}";
     public string Render(string? nonce)
@@ -56,7 +58,7 @@ public record InlineScriptAsset(string Content, string? Id = null) : IAsset
 /// <summary>
 /// An external stylesheet loaded via link tag.
 /// </summary>
-public record StylesheetAsset(string Href, string? Id = null) : IAsset
+internal sealed record StylesheetAsset(string Href, string? Id = null) : IAsset
 {
     public string Key => $"stylesheet:{Href}";
     public string Render(string? nonce)
@@ -70,7 +72,7 @@ public record StylesheetAsset(string Href, string? Id = null) : IAsset
 /// <summary>
 /// An inline style block.
 /// </summary>
-public record InlineStyleAsset(string Content, string? Id = null) : IAsset
+internal sealed record InlineStyleAsset(string Content, string? Id = null) : IAsset
 {
     public string Key => $"inline-style:{Content.GetHashCode()}";
     public string Render(string? nonce)

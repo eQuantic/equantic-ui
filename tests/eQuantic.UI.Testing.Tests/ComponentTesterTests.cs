@@ -225,7 +225,7 @@ public class ComponentTesterTests
     public void ADisabledControl_CannotBeTapped()
     {
         using var tester = new ComponentTester();
-        tester.Pump(new Components.Button("Save", onPressed: () => { }) { Disabled = true });
+        tester.Pump(new Components.Button("Save", onPressed: () => { }, disabled: true));
 
         var tap = () => tester.Tap("Save");
 
@@ -335,6 +335,36 @@ public class ComponentTesterTests
         });
     }
 
+    /// <summary>A button that toggles, a filter chip, and one that toggles nothing.</summary>
+    private sealed class Filters : StatefulComponent
+    {
+        private bool _income = true;
+
+        public override VisualNode Build(ComponentContext context) => Row(children:
+        [
+            Pressable(Text("Income"), () => SetState(() => _income = !_income), selected: _income),
+            Button("Apply", onPressed: () => { }),
+        ]);
+    }
+
+    [Fact]
+    public void AButtonThatToggles_SaysWhetherItIsSelected_AndOneThatTogglesNothingSaysNeither()
+    {
+        using var tester = new ComponentTester();
+        tester.Pump(new Filters());
+
+        tester.Find(SemanticRole.Button, "Income").Selected.Should().BeTrue();
+        tester.Find("Income").ToString().Should().Contain("selected").And.NotContain("not selected");
+
+        tester.Tap("Income");
+        tester.Pump();
+
+        tester.Find(SemanticRole.Button, "Income").Selected.Should().BeFalse();
+        tester.Find("Income").ToString().Should().Contain("not selected");
+        tester.Find("Apply").Selected.Should().BeNull("a button that toggles nothing has no state to say");
+        tester.Find("Apply").ToString().Should().NotContain("selected");
+    }
+
     [Theory]
     [InlineData(1280f, "Desk", "Phone")]
     [InlineData(400f, "Phone", "Desk")]
@@ -388,6 +418,28 @@ public class ComponentTesterTests
         await tester.PumpPageAsync(new Page(() => new Stats()));
 
         tester.Find("Title stats").Role.Should().Be(SemanticRole.StaticText);
+    }
+
+    private sealed class CountingPage : StatefulComponent
+    {
+        private int _count;
+
+        public override VisualNode Build(ComponentContext context) =>
+            Column(children: [Button($"Tapped {_count}", onPressed: () => SetState(() => _count++)), new Stats()]);
+    }
+
+    [Fact]
+    public async Task AStatelessComponentThatLoads_KeepsWhatItLoaded_WhenItsPageBuildsAgain()
+    {
+        // The page hands the position a fresh instance after the tap, as it does in the browser, which puts back
+        // what the server loaded (#2726). LoadedDataTests holds whose the data is when the page changes.
+        using var tester = new ComponentTester(services: Services());
+        await tester.PumpPageAsync(new CountingPage());
+
+        tester.Tap("Tapped 0");
+        tester.Pump();
+
+        tester.Semantics.Select(stop => stop.Name).Should().Equal("Tapped 1", "Title stats");
     }
 
     private sealed class Item(string id) : StatelessComponent, IServerPrefetch

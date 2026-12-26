@@ -294,6 +294,46 @@ public class PhotonTesterTests
         Assert.Empty(tester.Boundary.Contained);
     }
 
+    /// <summary>A button that toggles, a filter chip, and one that toggles nothing.</summary>
+    public sealed class Filters : StatefulComponent
+    {
+        private bool _income = true;
+
+        public void Toggle() => SetState(() => _income = !_income);
+
+        public override VisualNode Build(ComponentContext context) => Row(children:
+        [
+            Pressable(Text("Income"), Toggle, selected: _income),
+            Button("Apply", onPressed: () => { }),
+        ]);
+    }
+
+    [Fact]
+    public void AButtonThatToggles_SaysWhetherItIsSelected_AndOneThatTogglesNothingSaysNeither()
+    {
+        using var tester = new PhotonTester(width: 400, height: 300);
+        var filters = new Filters();
+        tester.Pump(filters);
+        bool? Said(string name) => Assert.Single(tester.Semantics, stop => stop.Label == name).Selected;
+
+        Assert.True(Said("Income"));
+        Assert.Null(Said("Apply"));
+
+        filters.Toggle();
+        tester.Pump();
+
+        Assert.False(Said("Income"));
+        Assert.Null(Said("Apply"));
+    }
+
+    [Fact]
+    public void WhatAFrameAnnounces_IsReadOnlyOnceOneWasDrawn()
+    {
+        using var tester = new PhotonTester(width: 400, height: 300);
+
+        Assert.Throws<InvalidOperationException>(() => tester.Semantics);
+    }
+
     /// <summary>Shows one node under less motion and another without (#499).</summary>
     public sealed class Settling : StatelessComponent
     {

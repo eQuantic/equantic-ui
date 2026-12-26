@@ -6,9 +6,10 @@ using static eQuantic.UI.Native.Shell.Windows.Win32;
 namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
-/// A plain Windows window over another one, on top of every window that does not stay on top itself, until it is
-/// disposed (#2628). It is not one of the shell's, which opens one window per process, and it answers from a thread of
-/// its own, as another program's would.
+/// A plain Windows window over another one until it is disposed: on top of every window that does not stay on top itself
+/// and taking no activation (#2628), or, when it takes the front, an ordinary window in the foreground, as the browser a
+/// link is clicked in is (#2742). It is not one of the shell's, which opens one window per process, and it answers from a
+/// thread of its own, as another program's would.
 /// </summary>
 [SupportedOSPlatform("windows")]
 internal sealed unsafe class CoverWindow : IDisposable
@@ -35,8 +36,11 @@ internal sealed unsafe class CoverWindow : IDisposable
     private readonly Thread _thread;
     private uint _threadId;
 
+    /// <summary>The covering window.</summary>
+    public IntPtr Handle { get; }
+
     /// <summary>Opens a window over the whole of <paramref name="covered"/>'s, and returns once it is there.</summary>
-    public CoverWindow(IntPtr covered)
+    public CoverWindow(IntPtr covered, bool takesFront = false)
     {
         RECT box;
         GetWindowRect(covered, &box).Should().BeTrue("the window to cover has a place");
@@ -46,8 +50,15 @@ internal sealed unsafe class CoverWindow : IDisposable
         _thread = new Thread(() =>
         {
             _threadId = GetCurrentThreadId();
-            hwnd = CreateWindowExW(StaysOnTop | TakesNoActivation, DialogClass, Title, PopupShown,
+            hwnd = CreateWindowExW(takesFront ? 0 : StaysOnTop | TakesNoActivation, DialogClass, Title, PopupShown,
                 place.Left, place.Top, place.Width, place.Height, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            if (takesFront && hwnd != IntPtr.Zero)
+            {
+                // Windows brings a window it restores to the front, also for a process that does not have the front.
+                ShowWindow(hwnd, SW_MINIMIZE);
+                ShowWindow(hwnd, SW_RESTORE);
+                SetForegroundWindow(hwnd);
+            }
             opened.Set();
             if (hwnd == IntPtr.Zero) return;
             MSG message;
@@ -58,6 +69,7 @@ internal sealed unsafe class CoverWindow : IDisposable
         _thread.Start();
         opened.Wait(TimeSpan.FromSeconds(20)).Should().BeTrue("the covering window's thread answers");
         hwnd.Should().NotBe(IntPtr.Zero, "the covering window opens");
+        Handle = hwnd;
     }
 
     public void Dispose()

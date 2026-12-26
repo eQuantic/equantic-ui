@@ -1,3 +1,5 @@
+using eQuantic.UI.Primitives;
+
 namespace eQuantic.UI.Code;
 
 /// <summary>
@@ -5,6 +7,7 @@ namespace eQuantic.UI.Code;
 /// the APP, and handed to the editor as its <c>FormattingProviders</c>, or to an editor of its own through
 /// <see cref="CodeFormatting.Providers"/>.
 /// </summary>
+[NotAService]
 public interface ICodeFormattingProvider
 {
     /// <summary>

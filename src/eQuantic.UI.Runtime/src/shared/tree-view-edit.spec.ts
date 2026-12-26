@@ -83,28 +83,32 @@ class EditHost extends StatefulComponent {
         null,
         (node: TreeNode) => pressed.push(node.key),
         this.style,
-        {
-          label: 'Files',
-          loadChildren: async (node: TreeNode) => {
-            const call = ++loads;
-            await held;
-            return [leaf(`${node.key}/intro-${call}.md`, `intro-${call}.md`)];
-          },
-          onRenamed: async (node: TreeNode, name: string) => {
-            renamed.push(`${node.key}>${name}`);
-            await work;
-          },
-          onCreated: async (node: TreeNode, name: string) => {
-            created.push(`${node.key}+${name}`);
-            await work;
-          },
-          edit: this.edit,
-          reload: this.reload,
-          busyKeys: this.busy,
-          menuBuilder: () => [new MenuItem('Rename'), new MenuItem('Delete')],
-          onMenuSelect: (node: TreeNode, index: number) => chosen.push(`${node.key}#${index}`),
-          rowBuilder: this.rowBuilder,
+        // loadChildren, onToggled, expandedKeys, revealPath, label, height, rowBuilder
+        async (node: TreeNode) => {
+          const call = ++loads;
+          await held;
+          return [leaf(`${node.key}/intro-${call}.md`, `intro-${call}.md`)];
         },
+        null,
+        null,
+        null,
+        'Files',
+        null,
+        this.rowBuilder,
+        // onRenamed, onCreated, edit, reload, busyKeys, menuBuilder, onMenuSelect
+        async (node: TreeNode, name: string) => {
+          renamed.push(`${node.key}>${name}`);
+          await work;
+        },
+        async (node: TreeNode, name: string) => {
+          created.push(`${node.key}+${name}`);
+          await work;
+        },
+        this.edit,
+        this.reload,
+        this.busy,
+        () => [new MenuItem('Rename'), new MenuItem('Delete')],
+        (node: TreeNode, index: number) => chosen.push(`${node.key}#${index}`),
       ) as never,
     );
     return column as never;
@@ -247,10 +251,10 @@ describe('a TreeView edited in place, in the browser', () => {
     class GridHost extends StatefulComponent {
       build(): Column {
         const row = new Row(0);
-        row.add(new Pressable(new Box() as never, () => undefined, { role: 'gridCell' }) as never);
-        row.add(new Pressable(new Box() as never, () => undefined, { role: 'gridCell' }) as never);
+        row.add(new Pressable(new Box() as never, () => undefined, null, null, false, null, 'gridCell') as never);
+        row.add(new Pressable(new Box() as never, () => undefined, null, null, false, null, 'gridCell') as never);
         const column = new Column(0);
-        column.add(new Navigable((move) => moves.push(move), [row as never], { label: 'Days' }) as never);
+        column.add(new Navigable((move) => moves.push(move), [row as never], 'Days') as never);
         return column as never;
       }
     }

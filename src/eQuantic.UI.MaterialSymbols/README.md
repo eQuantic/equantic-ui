@@ -32,8 +32,8 @@ Icon(MaterialSymbolsIcons.ExpandMore, size: 20)
 
 ONE `Icon`, whatever the glyph came from. A catalog entry here IS an `IconGlyph`, and the
 framework's own curated `Icons` converts to one, so both reach the same factory and the declarative
-surface still has no overloads. Sizes are the §07 whitelist — 16, 20, 24, 32. For a size off that
-list, `Vector(glyph, size)` draws the same paths without the icon contract.
+surface still has no overloads. An icon takes any size above zero; `Vector(glyph, size, height: …)` draws
+the same paths in a box that is not square.
 
 The names are the Iconify ones in PascalCase, so `material-symbols:play-arrow-rounded` is
 `PlayArrowRounded`.

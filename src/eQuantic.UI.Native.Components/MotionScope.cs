@@ -13,13 +13,13 @@ namespace eQuantic.UI.Native.Components;
 /// not the realizer that reads it.</para>
 internal sealed class MotionScope
 {
-    public MotionScope(float timeMs, bool reduced)
+    public MotionScope(double timeMs, bool reduced)
     {
         TimeMs = timeMs;
         Reduced = reduced;
     }
 
-    public float TimeMs { get; }
+    public double TimeMs { get; }
     public bool Reduced { get; }
 
     /// <summary>Wave 3: anchored panels position against the viewport (Top/End placements).</summary>
@@ -51,7 +51,7 @@ internal sealed class MotionScope
     public Matrix2D Root { get; init; } = Matrix2D.Identity;
 
     public float RenderScale { get; init; } = 1f;
-    public float TypeScale { get; init; } = 1f;
+    public TypeScale TypeScale { get; init; } = TypeScale.None;
     public bool Active { get; set; }
 
     /// <summary>The host's presence clock — the emit pass snapshots each live presence subtree's

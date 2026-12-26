@@ -98,12 +98,7 @@ public class NoNodeNeedsNewTests
         VisualNode[] rows = [new Text("S", TypeRole.BodyM), new Text("1", TypeRole.BodyM)];
 
         var made = Navigable(Move, rows, label: "July 2026", hasHeaderRow: true, activeCell: (1, 0));
-        var written = new Navigable(Move, rows)
-        {
-            Label = "July 2026",
-            HasHeaderRow = true,
-            ActiveCell = (1, 0),
-        };
+        var written = new Navigable(Move, rows, label: "July 2026", hasHeaderRow: true, activeCell: (1, 0));
 
         made.Rows.Should().Equal(written.Rows);
         made.Label.Should().Be(written.Label);

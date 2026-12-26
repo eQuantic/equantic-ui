@@ -40,6 +40,7 @@ concurrency:
 permissions:
   actions: read
   contents: write
+  issues: read      # the open bugs that hold a stable major (#2811)
   id-token: write   # the OIDC token nuget.org's trusted publishing exchanges for a key (#1224)
 
 jobs:
@@ -77,6 +78,18 @@ jobs:
             exit 1
           fi
           echo "run $EQ_RUN is the push of $EQ_TAG at $commit"
+
+      # A stable major goes out with no known defect on what it promises (#2811). This workflow finishes
+      # what the tag's own job began, so the answer that job got before it published stands, and a bug
+      # filed since does not leave half a release on nuget.org. A tag whose job was refused is refused
+      # here too, while a bug still holds it.
+      - name: No known defect holds a stable major
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EQ_TAG: ${{ inputs.tag }}
+          EQ_RUN: ${{ inputs.run-id }}
+        run: ./scripts/check-known-defects.sh "${EQ_TAG#v}" --run "$EQ_RUN"
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4

@@ -347,7 +347,7 @@ public class ComboBoxAndDialogSemanticsTests
             .Which.Value.Should().Be("Pick");
 
         var sized = new Box(new BoxStyle { Width = 200 },
-            new Pressable(new Text("Size", TypeRole.Label), () => { }) { Expanded = false });
+            new Pressable(new Text("Size", TypeRole.Label), () => { }, expanded: false));
         var wrapped = Render(new Anchored(sized, list, panelRole: AnchorPanelRole.Listbox));
         wrapped.Semantics().Should().ContainSingle()
             .Which.Should().Match<SemanticNode>(field => field.Role == SemanticRole.ComboBox && field.Value == "Size",
@@ -359,13 +359,13 @@ public class ComboBoxAndDialogSemanticsTests
         var inside = Render(new Anchored(row, list, panelRole: AnchorPanelRole.Listbox));
         inside.Semantics().Select(node => node.Role).Should().Equal([SemanticRole.Button, SemanticRole.Button]);
 
-        var menu = Render(new Anchored(new Pressable(new Text("Menu", TypeRole.Label), () => { }) { Expanded = false },
+        var menu = Render(new Anchored(new Pressable(new Text("Menu", TypeRole.Label), () => { }, expanded: false),
             list,
             panelRole: AnchorPanelRole.Menu));
         menu.Semantics().Should().ContainSingle().Which.Role.Should().Be(SemanticRole.Button);
 
         var tipped = Render(new Anchored(
-            new Tooltip(new Pressable(new Text("Size", TypeRole.Label), () => { }) { Expanded = false }, "Choose a size"),
+            new Tooltip(new Pressable(new Text("Size", TypeRole.Label), () => { }, expanded: false), "Choose a size"),
             list,
             panelRole: AnchorPanelRole.Listbox));
         tipped.Semantics().Should().ContainSingle(node => node.Role == SemanticRole.ComboBox,
@@ -395,7 +395,7 @@ public class ComboBoxAndDialogSemanticsTests
     {
         var list = new Text("the list", TypeRole.BodyM);
         var host = Render(new Anchored(
-            new Pressable(new Text("Brazil", TypeRole.Label), () => { }) { Label = "Country", Expanded = false },
+            new Pressable(new Text("Brazil", TypeRole.Label), () => { }, label: "Country", expanded: false),
             list,
             panelRole: AnchorPanelRole.Listbox));
 

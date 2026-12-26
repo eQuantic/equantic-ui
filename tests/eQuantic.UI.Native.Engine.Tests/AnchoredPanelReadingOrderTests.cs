@@ -33,8 +33,8 @@ public class AnchoredPanelReadingOrderTests
     public void AnOpenMenu_IsReadRightAfterItsTrigger_BeforeWhatFollowsOnThePage()
     {
         var items = new Column(gap: 0);
-        items.Add(new Pressable(new Text("Rename", TypeRole.BodyM), () => { }) { Role = PressableRole.MenuItem });
-        items.Add(new Pressable(new Text("Delete", TypeRole.BodyM), () => { }) { Role = PressableRole.MenuItem });
+        items.Add(new Pressable(new Text("Rename", TypeRole.BodyM), () => { }, role: PressableRole.MenuItem));
+        items.Add(new Pressable(new Text("Delete", TypeRole.BodyM), () => { }, role: PressableRole.MenuItem));
         var menu = new Anchored(new Pressable(new Text("More", TypeRole.BodyM), () => { }), items,
             open: true,
             panelRole: AnchorPanelRole.Menu);

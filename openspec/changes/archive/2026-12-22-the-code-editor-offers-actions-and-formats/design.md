@@ -64,7 +64,7 @@ A controller is also a diff's side, a cell being edited and the sheet's name box
   on the line above or under when nothing is written there, else past the line's end. Where none of these is in
   view there is no bulb, and ⌘. lists the same. The gutter is left to the problem's own marker, which is on the very lines
   that have a fix.
-- **An action's edits may come when it is chosen.** `ResolveAsync` is asked only of an action with no edits and
+- **An action's edits may come when it is chosen.** `ResolveActionAsync` is asked only of an action with no edits and
   nothing to run, and answers the action itself by default, so a provider that has everything writes one method. A
   text that changed meanwhile drops it.
 - **The app's part of an action is `Run`, after the edits are written.** It does not run when they were refused.

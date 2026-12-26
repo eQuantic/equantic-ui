@@ -6,7 +6,7 @@
  */
 import type { TableCellRoleValue, TableRoleValue } from './enums.generated';
 import { Size, SizeValue, TableOffset, TableScrollRequest } from './value-types';
-import { type EqConfig, type VisualChild, VisualNode } from './vocabulary';
+import { assignSized, type EqConfig, type SingleChildNodeConfig, type VisualChild, VisualNode } from './vocabulary';
 import './lowering/table';
 
 /**
@@ -32,12 +32,31 @@ export class TableViewCell extends VisualNode {
   /** In a grid, whether the cell is the current one. */
   current = false;
 
-  constructor(row: number, column: number, child: VisualChild, mark = false, config?: EqConfig) {
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2145).
+  constructor(
+    row: number,
+    column: number,
+    child: VisualChild,
+    mark = false,
+    rows = 1,
+    columns = 1,
+    role: TableCellRoleValue = 'cell',
+    selected = false,
+    current = false,
+    glide: TableViewCell['glide'] = null,
+    config?: SingleChildNodeConfig,
+  ) {
     super();
     this.row = row;
     this.column = column;
     this.child = child;
     this.mark = mark;
+    this.rows = rows;
+    this.columns = columns;
+    this.role = role;
+    this.selected = selected;
+    this.current = current;
+    this.glide = glide;
     if (!mark) this.key = row + ':' + column;
     if (config) Object.assign(this, config);
   }
@@ -55,8 +74,8 @@ export class TableViewport extends VisualNode {
   readonly scroll: unknown;
   pinnedRows = 0;
   pinnedColumns = 0;
-  width?: SizeValue;
-  height?: SizeValue;
+  width: SizeValue = SizeValue.hug;
+  height: SizeValue = SizeValue.hug;
   request: TableScrollRequest | null = null;
   onScrolled: ((offset: TableOffset) => void) | null = null;
   onViewportChanged: ((viewport: Size) => void) | null = null;
@@ -72,9 +91,7 @@ export class TableViewport extends VisualNode {
     this.rows = rows;
     this.columns = columns;
     this.scroll = scroll;
-    if (config) Object.assign(this, config);
-    if (config?.width !== undefined) this.width = SizeValue.from(config.width as SizeValue | number);
-    if (config?.height !== undefined) this.height = SizeValue.from(config.height as SizeValue | number);
+    assignSized(this, config);
   }
 
   add(cell: TableViewCell): void {

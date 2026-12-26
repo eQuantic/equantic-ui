@@ -90,7 +90,7 @@ eQuantic.UI.Code.CodeFormattingRequest.Range.get -> eQuantic.UI.Code.CodeRange?
 eQuantic.UI.Code.CodeFormattingRequest.Range.init -> void
 eQuantic.UI.Code.ICodeActionProvider
 eQuantic.UI.Code.ICodeActionProvider.ActionsAsync(eQuantic.UI.Code.CodeActionRequest! request, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeAction!>!>!
-eQuantic.UI.Code.ICodeActionProvider.ResolveAsync(eQuantic.UI.Code.CodeAction! action, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<eQuantic.UI.Code.CodeAction!>!
+eQuantic.UI.Code.ICodeActionProvider.ResolveActionAsync(eQuantic.UI.Code.CodeAction! action, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<eQuantic.UI.Code.CodeAction!>!
 eQuantic.UI.Code.ICodeFormattingProvider
 eQuantic.UI.Code.ICodeFormattingProvider.FormatAsync(eQuantic.UI.Code.CodeFormattingRequest! request, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeTextEdit>?>!
 override eQuantic.UI.Code.CodeAction.Equals(object? obj) -> bool

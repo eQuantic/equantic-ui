@@ -1,33 +1,41 @@
 import { $eq } from "../runtime-exports";
 import { CellRef } from "./CellRef";
+import { SheetCellInput } from "./SheetCellInput";
 import { SheetDocument } from "./SheetDocument";
 import { SheetRange } from "./SheetRange";
+import { SheetWrite } from "./SheetWrite";
+import { TsvCodec$written } from "./TsvCodec$written";
 
 export class SheetCopy {
-    constructor(document: SheetDocument, source: SheetRange, text: string, cut: boolean) {
-        this._origin = CellRef.$zero();
+    constructor(document: SheetDocument, source: SheetRange, cut: boolean) {
+        this._source = SheetRange.$zero();
         this._cut = false;
+        this._cells = [];
         this.consumed = false;
         this.text = null!;
-        this.inputs = [];
-        this._origin = source.topLeft;
+        this._source = source;
         this._cut = cut;
-        this.text = text;
-        for (let row = source.topRow; row <= source.bottomRow; row = row + 1 | 0) {
-            let line: string[] = [];
-            for (let col = source.leftCol; col <= source.rightCol; col = col + 1 | 0) $eq.collections.listAdd(line, document.getCell(new CellRef(row, col)));
-            $eq.collections.listAdd(this.inputs, line);
-        }
+        let held = document.heldIn(source);
+        this.text = TsvCodec$written(document, source, held);
+        for (const cell of $eq.collections.listWalk(held)) $eq.collections.listAdd(this._cells, new SheetCellInput(cell, document.getCell(cell)));
     }
 
-    _origin!: CellRef;
+    _source!: SheetRange;
     _cut!: boolean;
+    _cells!: SheetCellInput[];
     consumed!: boolean;
     text!: string;
-    inputs!: string[][];
 
     get isCut(): boolean {
         return this._cut;
+    }
+
+    get rows(): number {
+        return this._source.rowCount;
+    }
+
+    get cols(): number {
+        return this._source.colCount;
     }
 
     consume() {
@@ -35,18 +43,23 @@ export class SheetCopy {
     }
 
     matches(pasted: string) {
-        return SheetCopy.plain(pasted) === SheetCopy.plain(this.text);
+        let [given, plain] = [SheetCopy.plain(this.text), SheetCopy.plain(pasted)];
+        return plain.length > 0 && (plain === given || plain === given + '\n');
     }
 
-    written(document: SheetDocument, row: number, col: number, to: CellRef) {
-        return this._cut ? this.inputs[row][col] : document.relocated(this.inputs[row][col], new CellRef(this._origin.row + row | 0, this._origin.col + col | 0), to);
+    pasteInto(document: SheetDocument, landed: SheetRange, write: SheetWrite) {
+        let kept: Set<bigint> = $eq.collections.hashSet<bigint>();
+        for (const held of $eq.collections.listWalk(this._cells)) {
+            let to = new CellRef((landed.topRow + held.cell.row | 0) - this._source.topRow | 0, (landed.leftCol + held.cell.col | 0) - this._source.leftCol | 0);
+            if (!landed.contains(to)) continue;
+            $eq.collections.setAdd(kept, to.key);
+            write.put(to, this._cut ? held.input : document.relocated(held.input, held.cell, to));
+        }
+        for (const cell of $eq.collections.listWalk(document.heldIn(landed))) if (!kept.has(cell.key)) write.put(cell, '');
     }
 
     static plain(text: string) {
-        let plain = $eq.text.replace(text, '\r', '', 'ordinal');
-        let end = plain.length;
-        while (end > 0 && plain[end - 1 | 0] === '\n') end = end - 1 | 0;
-        return $eq.text.substring(plain, 0, end);
+        return $eq.text.replace(text, '\r', '', 'ordinal');
     }
 
     toString(): string {

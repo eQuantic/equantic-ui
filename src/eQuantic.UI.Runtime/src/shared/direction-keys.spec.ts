@@ -296,7 +296,11 @@ describe('TreeView (#1569)', () => {
       null,
       () => {},
       null,
-      { label: 'Files' },
+      null,
+      null,
+      null,
+      null,
+      'Files',
     );
   const tree = (container: HTMLElement) => container.querySelector('[role="tree"]') as HTMLElement;
   const src = (container: HTMLElement) =>

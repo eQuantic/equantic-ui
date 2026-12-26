@@ -1,0 +1,5 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.PageAttribute.DisableSsr.get -> bool
+*REMOVED*eQuantic.UI.Primitives.PageAttribute.DisableSsr.set -> void
+eQuantic.UI.Primitives.PageAttribute.ServerRendering.get -> bool
+eQuantic.UI.Primitives.PageAttribute.ServerRendering.set -> void

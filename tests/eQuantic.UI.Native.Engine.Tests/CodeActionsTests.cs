@@ -38,7 +38,7 @@ public class CodeActionsTests : IDisposable
             return answer(request);
         }
 
-        public Task<CodeAction> ResolveAsync(CodeAction action, CancellationToken cancellation) => Resolves(action);
+        public Task<CodeAction> ResolveActionAsync(CodeAction action, CancellationToken cancellation) => Resolves(action);
     }
 
     private static CodeRange On(int line, int from, int to) => new(new CodePosition(line, from), new CodePosition(line, to));
