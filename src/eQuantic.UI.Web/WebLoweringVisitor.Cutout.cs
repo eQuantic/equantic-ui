@@ -39,7 +39,7 @@ internal sealed partial class WebLoweringVisitor
         if (!claim.Claimed) throw NothingToMakeWayFor();
         element.ClassName = $"{element.ClassName} {CutoutBox}";
         element.Style!.Position ??= Position.Relative;
-        Declare(element.Style, "--eq-cut-pad", TokenCss.Px(claim.Padding));
+        Declare(element.Style, "--eq-cut-pad", CssCutout.Length(claim.Padding));
         foreach (var piece in CutoutPieces()) element.Children.Add(piece);
     }
 

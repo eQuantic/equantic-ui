@@ -116,4 +116,15 @@ public class ABorderCutoutLoweringTests
             .And.Contain(".eq-cut > .eq-cut-top, .eq-cut > .eq-cut-bottom { inset-inline-start: min(max(")
             .And.Contain("@supports not (anchor-scope: --eq-cut)");
     }
+
+    /// <summary>Every length the pieces compute with carries its unit: a square box with a border drawn over it writes
+    /// zeros, and a unitless zero inside <c>calc</c> drops the declaration that reads it, so no piece was placed.</summary>
+    [Fact]
+    public void AZeroLength_CarriesItsUnit()
+    {
+        var style = new BoxStyle { Border = new Border(1, Edge) { Overlay = true, Cutout = true } };
+
+        Lowered(Marked(style, new BorderCutout(new Primitives.Box(new BoxStyle { Width = 60, Height = 16 }))))
+            .Written.Should().Contain("--eq-cut-o:0px", "--eq-cut-x:0px", "--eq-cut-pad:0px");
+    }
 }

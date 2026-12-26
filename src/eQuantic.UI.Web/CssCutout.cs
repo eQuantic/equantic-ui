@@ -18,6 +18,10 @@ internal readonly record struct CssCutout(Border Border, CornerRadii Corners)
         return new EdgeInsets(own.Start + room.Start, own.Top + room.Top, own.End + room.End, own.Bottom + room.Bottom);
     }
 
+    /// <summary>A length the sheet's rules compute with: always with its unit, since <c>calc(-1 * 0)</c> is a number and
+    /// the property that reads it is then dropped.</summary>
+    internal static string Length(float dp) => dp == 0 ? "0px" : TokenCss.Px(dp);
+
     /// <summary>The custom properties that draw it.</summary>
     internal IEnumerable<(string Property, string Value)> Declarations()
     {
@@ -25,10 +29,10 @@ internal readonly record struct CssCutout(Border Border, CornerRadii Corners)
         // A side of no width draws no line and no colour, so it takes a drawn side's, and a pair says one value.
         var drawn = !start.IsNone ? start : !top.IsNone ? top : !end.IsNone ? end : bottom;
         BorderSide Or(BorderSide side) => side.IsNone ? drawn : side;
-        yield return ("--eq-cut-t", TokenCss.Px(top.Width));
-        yield return ("--eq-cut-b", TokenCss.Px(bottom.Width));
-        yield return ("--eq-cut-s", TokenCss.Px(start.Width));
-        yield return ("--eq-cut-e", TokenCss.Px(end.Width));
+        yield return ("--eq-cut-t", Length(top.Width));
+        yield return ("--eq-cut-b", Length(bottom.Width));
+        yield return ("--eq-cut-s", Length(start.Width));
+        yield return ("--eq-cut-e", Length(end.Width));
         yield return ("--eq-cut-yb", TokenCss.Pair(CssBorder.Style(Or(top).Line), CssBorder.Style(Or(bottom).Line)));
         yield return ("--eq-cut-yi", TokenCss.Pair(CssBorder.Style(Or(start).Line), CssBorder.Style(Or(end).Line)));
         yield return ("--eq-cut-cb", TokenCss.Pair(TokenCss.Value(Or(top).Color), TokenCss.Value(Or(bottom).Color)));
@@ -40,12 +44,12 @@ internal readonly record struct CssCutout(Border Border, CornerRadii Corners)
             BorderAlign.Center => top.Width / 2,
             _ => 0f,
         };
-        yield return ("--eq-cut-o", TokenCss.Px(outside));
+        yield return ("--eq-cut-o", Length(outside));
         float Grown(float radius) => radius > 0 ? radius + outside : 0;
         var radii = new CornerRadii(Grown(Corners.TopLeft), Grown(Corners.TopRight),
             Grown(Corners.BottomRight), Grown(Corners.BottomLeft));
         yield return ("--eq-cut-r", TokenCss.Radius(radii));
-        yield return ("--eq-cut-x", TokenCss.Px(Math.Max(Math.Max(radii.TopLeft, radii.TopRight),
+        yield return ("--eq-cut-x", Length(Math.Max(Math.Max(radii.TopLeft, radii.TopRight),
             Math.Max(radii.BottomRight, radii.BottomLeft))));
         // One drawn inside the box's edge is under its content, as CSS paints a border; any other is over it, as an outline.
         yield return ("--eq-cut-z", !Border.Overlay && Border.Align == BorderAlign.Inside ? "-1" : "auto");

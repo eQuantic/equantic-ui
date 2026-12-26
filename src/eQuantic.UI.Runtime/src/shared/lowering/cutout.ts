@@ -28,6 +28,9 @@ export function statesCutout(style: BoxStyleValue): boolean {
 const lineStyle = (line: BorderLineValue): string =>
   line === 'dashed' ? 'dashed' : line === 'dotted' ? 'dotted' : 'solid';
 
+/** C# `CssCutout.Length`: always with its unit, since `calc(-1 * 0)` is a number and the property reading it is dropped. */
+export const cutLength = (dp: number): string => (dp === 0 ? '0px' : px(dp));
+
 /** C# `CssCutout.Padding`: the box's own padding and the room the border keeps. */
 export function cutoutPadding(border: Border, own: EdgeInsetsValue): EdgeInsets {
   const room = border.room;
@@ -47,20 +50,20 @@ export function cutoutDeclarations(border: Border, corners: CornerRadiiValue | n
   const bottomRight = grown(corners?.bottomRight ?? 0);
   const bottomLeft = grown(corners?.bottomLeft ?? 0);
   return {
-    '--eq-cut-t': px(top.width),
-    '--eq-cut-b': px(bottom.width),
-    '--eq-cut-s': px(start.width),
-    '--eq-cut-e': px(end.width),
+    '--eq-cut-t': cutLength(top.width),
+    '--eq-cut-b': cutLength(bottom.width),
+    '--eq-cut-s': cutLength(start.width),
+    '--eq-cut-e': cutLength(end.width),
     '--eq-cut-yb': pair(lineStyle(or(top).line), lineStyle(or(bottom).line)),
     '--eq-cut-yi': pair(lineStyle(or(start).line), lineStyle(or(end).line)),
     '--eq-cut-cb': pair(tokenValue(or(top).color), tokenValue(or(bottom).color)),
     '--eq-cut-ci': pair(tokenValue(or(start).color), tokenValue(or(end).color)),
-    '--eq-cut-o': px(outside),
+    '--eq-cut-o': cutLength(outside),
     '--eq-cut-r':
       topLeft === topRight && topRight === bottomRight && bottomRight === bottomLeft
         ? px(topLeft)
         : `${px(topLeft)} ${px(topRight)} ${px(bottomRight)} ${px(bottomLeft)}`,
-    '--eq-cut-x': px(Math.max(topLeft, topRight, bottomRight, bottomLeft)),
+    '--eq-cut-x': cutLength(Math.max(topLeft, topRight, bottomRight, bottomLeft)),
     // Inside the box's edge it is under the content, as CSS paints a border; any other is over it, as an outline.
     '--eq-cut-z': !border.overlay && border.align === 'inside' ? '-1' : 'auto',
     '--eq-cut-p': border.cutout ? '1' : '0',
