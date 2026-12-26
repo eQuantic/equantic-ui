@@ -1,13 +1,13 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using eQuantic.UI.Compiler.CodeGen.Extensions;
-using eQuantic.UI.Compiler.Services;
 
-namespace eQuantic.UI.Compiler.CodeGen;
+namespace eQuantic.UI;
 
 /// <summary>
-/// Which members of a component its PARENT hands it, by the twin's names: what says whose the server's
+/// Which members of a component its PARENT hands it: what says whose the server's
 /// data is once the browser's tree changes (#2677, <c>shared/lowering/server-data.ts</c>).
+/// eqc writes them on the twin, by the slots it keeps them in, and the source generator in the hydration manifest
+/// (<c>HandedMemberAttribute</c>), where a component test reads them (#2726). Both link this one rule.
 /// <para>
 /// A captured primary-constructor parameter, a property or a field other code can set, and a member
 /// construction gives a value made from an argument (<see cref="ConstructionReads"/>). Every other member
@@ -31,11 +31,14 @@ internal static class HandedMembers
 {
     /// <summary>The members, the component's own type first and each app-declared base after it.</summary>
     /// <param name="component">The component the server carries values to.</param>
-    /// <param name="carried">The names it carries them by, a captured parameter's among them.</param>
+    /// <param name="isHeld">Whether the twin holds a primary constructor's parameter: one a member reads, told from one that
+    /// only construction reads. A hand of the host is held and never crosses.</param>
     /// <param name="compilation">The compilation the component is declared in.</param>
-    public static IReadOnlyList<HandedMember> Of(INamedTypeSymbol component, IReadOnlySet<string> carried, Compilation compilation)
+    /// <param name="declarationsOf">How the source of a symbol is read (<see cref="ComponentChain"/>).</param>
+    public static IReadOnlyList<HandedMember> Of(INamedTypeSymbol component, Func<IParameterSymbol, bool> isHeld, Compilation compilation,
+        Func<ISymbol, IEnumerable<SyntaxReference>> declarationsOf)
     {
-        var chain = new ComponentChain(component);
+        var chain = new ComponentChain(component, declarationsOf);
         var construction = new ConstructionReads(chain, compilation);
         var server = new ServerWrites(chain, compilation);
         var handed = new List<HandedMember>();
@@ -46,52 +49,30 @@ internal static class HandedMembers
                 if (member.IsStatic) continue;
                 switch (member)
                 {
-                    case IPropertySymbol { IsIndexer: false } property when StoreOf(property) is { } store
+                    case IPropertySymbol { IsIndexer: false } property when ComponentChain.KeepsAStore(property)
                                                                       && property.Type.TypeKind != TypeKind.Delegate:
-                        if (IsHanded(property, property.Type, IsSetFromOutside(property))) Add(store, property);
+                        if (IsHanded(property, property.Type, IsSetFromOutside(property))) Add(property);
                         break;
                     case IFieldSymbol { IsImplicitlyDeclared: false, IsConst: false } field
                         when field.Type.TypeKind != TypeKind.Delegate:
                         if (IsHanded(field, field.Type, !field.IsReadOnly && IsReachable(field.DeclaredAccessibility)))
-                            Add(field.Name.ToCamelCase(), field);
+                            Add(field);
                         break;
                 }
             }
 
             // A parameter no member reads is no member of the twin, and the manifest names the ones that are.
-            foreach (var parameter in declared.PrimaryParameters())
-                if (carried.Contains(parameter.HeldSlot())) Add(parameter.HeldSlot(), parameter);
+            foreach (var parameter in PrimaryParameters(declared, chain))
+                if (isHeld(parameter)) Add(parameter);
         }
 
-        return handed.GroupBy(member => member.Name, StringComparer.Ordinal)
-            .Select(same => new HandedMember(same.Key, same.Any(member => member.IsLoaded)))
-            .ToList();
+        return handed;
 
-        void Add(string name, ISymbol member) => handed.Add(new HandedMember(name, server.MayWrite(member)));
+        void Add(ISymbol member) => handed.Add(new HandedMember(member, server.MayWrite(member)));
 
         bool IsHanded(ISymbol member, ITypeSymbol type, bool settable) =>
             !(construction.StartsAnew(member) && server.Writes(member))
             && (settable || (!CapabilityRule.IsCapability(type) && construction.IsFed(member)));
-    }
-
-    /// <summary>
-    /// The slot the twin keeps a property's value in, or null for a property that keeps none: the
-    /// property's name, or its store's where its accessors read it through <c>field</c> or a derived type can
-    /// override it, which is what the hydration manifest says of one (<c>HydratedMemberKind.BackingField</c>).
-    /// An override has a store of its own, whose slot names its type (<see cref="PropertyStore"/>).
-    /// </summary>
-    internal static string? StoreOf(IPropertySymbol property)
-    {
-        var keeps = property.ContainingType.GetMembers().OfType<IFieldSymbol>().Any(field =>
-            field.IsImplicitlyDeclared && SymbolEqualityComparer.Default.Equals(field.AssociatedSymbol, property));
-        if (!keeps) return null;
-        var guarded = property.IsVirtual || property.IsOverride || property.ReadDeclarations().Select(reference => reference.GetSyntax())
-            .OfType<PropertyDeclarationSyntax>()
-            .Any(declaration => declaration.ExpressionBody is not null
-                || declaration.AccessorList?.Accessors.Any(a => a.Body is not null || a.ExpressionBody is not null) == true);
-        return guarded
-            ? eQuantic.UI.TwinName.BackingSlot(property.Name, property.IsOverride ? property.ContainingType.TwinTypeName() : null)
-            : property.Name.ToCamelCase();
     }
 
     /// <summary>Whether code outside the component can set <paramref name="property"/>, in an initializer included.</summary>
@@ -100,4 +81,10 @@ internal static class HandedMembers
 
     private static bool IsReachable(Accessibility accessibility) =>
         accessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal;
+
+    /// <summary>The primary constructor's parameters.</summary>
+    private static IEnumerable<IParameterSymbol> PrimaryParameters(INamedTypeSymbol type, ComponentChain chain) =>
+        type.InstanceConstructors
+            .Where(constructor => chain.DeclarationsOf(constructor).Any(reference => reference.GetSyntax() is TypeDeclarationSyntax))
+            .SelectMany(constructor => constructor.Parameters);
 }
