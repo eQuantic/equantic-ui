@@ -51,6 +51,16 @@ overload, wherever it stands in it.
 **A list that can call nothing leaves the panel to the one around it.** An array's index, a `nameof` and a name nobody declared have
 no signature, and an answer of none closes the panel, which a comma does not open again.
 
+**A list is one before C# reads it as one.** An editor closes the `[` of `d[` as it is typed, and where a statement starts C# reads
+`d[]` as the type of an array. It closes no `<`, and C# reads `N<int, ` as a comparison and a comma it skips. Roslyn's own server
+has a case for each, and so has this one. The empty brackets are read again with a word in them, which makes them an index and leaves
+the next line its own, and the name of a type has no index to show. The type arguments are read back from the caret over the words a
+type is written with, up to a name and its `<`, and are the arguments of a generic type or method of that name. A name that is a
+value is being compared: `list.Count < ` says nothing of LINQ's `Count<TSource>`.
+
+**A comment is read with what it inherits written in it.** An `inheritdoc` stands anywhere in a comment and may select a part of
+another by its `path`, so each is replaced by what it takes, before any element is read. What a comment says itself comes first.
+
 **The statements of a lambda are a place of their own.** The caret is inside the call the lambda is given to, and that call is not
 what is being written. An expression's lambda leaves the panel open.
 

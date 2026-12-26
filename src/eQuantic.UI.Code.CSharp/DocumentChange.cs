@@ -34,6 +34,7 @@ internal static class DocumentChange
     /// the end of a name is on the name, and Roslyn would answer for the dot, the operator or the bracket after it.</summary>
     public static int Touched(CodeDocument document, CodePosition position)
     {
+        position = document.Clamp(position);
         var at = document.OffsetOf(position);
         return position.Column > 0 && CodeDocument.IsWordChar(document.Line(position.Line)[position.Column - 1]) ? at - 1 : at;
     }

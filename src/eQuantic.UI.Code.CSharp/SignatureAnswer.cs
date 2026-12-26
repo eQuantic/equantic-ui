@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 
 namespace eQuantic.UI.Code.CSharp;
 
@@ -21,27 +22,46 @@ internal sealed class SignatureAnswer
         | SymbolDisplayParameterOptions.IncludeDefaultValue);
 
     private readonly SemanticModel _model;
-    private readonly SyntaxNode _list;
+    /// <summary>What the list is given to: the call, the index, the attribute, or the name its type arguments are of.</summary>
+    private readonly SyntaxNode _called;
+    /// <summary>Where the code is asked what it can reach: at the caret, or at the list when the caret is past what is written.</summary>
     private readonly int _at;
     private readonly WrittenArguments _written;
 
-    private SignatureAnswer(SemanticModel model, SyntaxNode list, int at) =>
-        (_model, _list, _at, _written) = (model, list, at, WrittenArguments.Of(list, at));
+    private SignatureAnswer(SemanticModel model, SyntaxNode called, int at, WrittenArguments written) =>
+        (_model, _called, _at, _written) = (model, called, called.FullSpan.Contains(at) ? at : called.GetFirstToken().SpanStart, written);
 
     public static async Task<CodeSignatureHelp?> OfAsync(Document read, int at, CancellationToken cancellation)
     {
         var root = await read.GetSyntaxRootAsync(cancellation).ConfigureAwait(false);
+        if (IsIndexAt(root!, at))
+        {
+            // With a word in it, it is read as one, and what is on the line after is no longer the name of what it declares.
+            read = read.WithText((await read.GetTextAsync(cancellation).ConfigureAwait(false)).WithChanges(new TextChange(new(at, 0), "default")));
+            root = await read.GetSyntaxRootAsync(cancellation).ConfigureAwait(false);
+        }
         var lists = ListsAt(root!, at).ToList();
         if (lists.Count == 0) return null;
         var model = await read.GetSemanticModelAsync(cancellation).ConfigureAwait(false);
         // An array's index, a nameof and a name nobody declared can call nothing, and are an argument of the call around them.
-        return lists.Select(list => new SignatureAnswer(model!, list, at).Help()).FirstOrDefault(help => help is not null);
+        return lists.Select(list => new SignatureAnswer(model!, list.Called, at, list.Written).Help()).FirstOrDefault(help => help is not null);
     }
+
+    /// <summary>Whether <paramref name="at"/> is in an index with nothing in it yet, where a statement starts: the type of an array to
+    /// C#, which would declare what comes after it. One that has its name on its own line does.</summary>
+    private static bool IsIndexAt(SyntaxNode root, int at) =>
+        root.FindToken(at) is var token && (token.SpanStart < at ? token : token.GetPreviousToken()).Parent is ArrayRankSpecifierSyntax
+        {
+            Parent: ArrayTypeSyntax { ElementType: NameSyntax or NullableTypeSyntax, Parent: VariableDeclarationSyntax { Parent: not BaseFieldDeclarationSyntax } declaration } type,
+        } list
+        && type.RankSpecifiers[0] == list && at >= list.OpenBracketToken.Span.End && at <= list.CloseBracketToken.SpanStart
+        && (declaration.Variables[0].Identifier is { IsMissing: true } || type.GetTrailingTrivia().Any(SyntaxKind.EndOfLineTrivia));
 
     /// <summary>The lists of arguments <paramref name="at"/> is in, the innermost first. The statements of a lambda are a place of their
     /// own, where the call the lambda is given to is no longer what is being written.</summary>
-    private static IEnumerable<SyntaxNode> ListsAt(SyntaxNode root, int at)
+    private static IEnumerable<(SyntaxNode Called, WrittenArguments Written)> ListsAt(SyntaxNode root, int at)
     {
+        foreach (var name in NamesAt(root, at)) yield return name;
         var token = root.FindToken(at);
         if (token.SpanStart >= at) token = token.GetPreviousToken();
         for (var node = token.Parent; node is not (null or BlockSyntax or MemberDeclarationSyntax); node = node.Parent)
@@ -54,21 +74,65 @@ internal sealed class SignatureAnswer
                 TypeArgumentListSyntax list => (list.LessThanToken, list.GreaterThanToken),
                 _ => default,
             };
-            if (!open.IsKind(SyntaxKind.None) && at >= open.Span.End && (close.IsMissing || at <= close.SpanStart)) yield return node;
+            if (!open.IsKind(SyntaxKind.None) && at >= open.Span.End && (close.IsMissing || at <= close.SpanStart))
+                yield return (node.Parent!, WrittenArguments.Of(node, at));
         }
+    }
+
+    /// <summary>The names whose type arguments <paramref name="at"/> is in, the innermost first. Without its <c>&gt;</c> C# reads a
+    /// comparison, so they are read from the words before the caret: a name, a <c>&lt;</c>, and what a type is written with.</summary>
+    private static IEnumerable<(SyntaxNode Called, WrittenArguments Written)> NamesAt(SyntaxNode root, int at)
+    {
+        // The last word that starts before the caret, a comma that C# skipped among them, which is written in the space of a token.
+        var token = root.FindToken(at);
+        while (token.SpanStart < at && !token.IsKind(SyntaxKind.None)) token = token.GetNextToken(includeZeroWidth: true);
+        do token = Before(token);
+        while (token.SpanStart >= at && !token.IsKind(SyntaxKind.None));
+        // The brackets closed on the way back and not opened yet, and the commas outside of any.
+        var (closed, commas) = (0, 0);
+        for (; ; token = Before(token))
+        {
+            switch (token.Kind())
+            {
+                case SyntaxKind.GreaterThanToken or SyntaxKind.CloseParenToken or SyntaxKind.CloseBracketToken:
+                    closed++;
+                    break;
+                case SyntaxKind.GreaterThanGreaterThanToken:
+                    closed += 2;
+                    break;
+                case SyntaxKind.LessThanToken or SyntaxKind.OpenParenToken or SyntaxKind.OpenBracketToken when closed > 0:
+                    closed--;
+                    break;
+                case SyntaxKind.LessThanToken when Before(token).Parent is SimpleNameSyntax name && name.Identifier == Before(token):
+                    yield return (name, name is GenericNameSyntax { TypeArgumentList: var list } ? WrittenArguments.Of(list, at) : WrittenArguments.Unwritten(commas));
+                    commas = 0;
+                    break;
+                case SyntaxKind.CommaToken:
+                    if (closed == 0) commas++;
+                    break;
+                case SyntaxKind.IdentifierToken or SyntaxKind.DotToken or SyntaxKind.ColonColonToken or SyntaxKind.GlobalKeyword or SyntaxKind.QuestionToken
+                    or SyntaxKind.AsteriskToken:
+                case var kind when SyntaxFacts.IsPredefinedType(kind):
+                    break;
+                default:
+                    yield break;
+            }
+        }
+
+        static SyntaxToken Before(SyntaxToken token) => token.GetPreviousToken(includeSkipped: true);
     }
 
     private CodeSignatureHelp? Help()
     {
         // The ones that take the fewest first, as Visual Studio lists them.
         var called = Candidates().Distinct(SymbolEqualityComparer.Default).OfType<ISymbol>().OrderBy(each => ParametersOf(each).Length).ToList();
-        if (_list is TypeArgumentListSyntax) return Generics(called);
+        if (_called is SimpleNameSyntax) return Generics(called);
         return called.Count == 0 ? null : new CodeSignatureHelp(called.ConvertAll(Said)) { ActiveSignature = Best(called) };
     }
 
     // ---- what the list can call -------------------------------------------------------------------------
 
-    private IEnumerable<ISymbol> Candidates() => _list.Parent switch
+    private IEnumerable<ISymbol> Candidates() => _called switch
     {
         InvocationExpressionSyntax call => Methods(call.Expression),
         ObjectCreationExpressionSyntax made => Made(_model.GetTypeInfo(made.Type).Type),
@@ -80,10 +144,12 @@ internal sealed class SignatureAnswer
         AttributeSyntax attribute => Made(_model.GetTypeInfo(attribute).Type),
         // What a base protects is reached through the word, and not through a value of the base.
         ElementAccessExpressionSyntax { Expression: BaseExpressionSyntax } => Indexers(_model.LookupBaseMembers(_at, WellKnownMemberNames.Indexer)),
-        ElementAccessExpressionSyntax access => Indexers(TypeOf(access.Expression)),
+        // The name of a type has none: it is an array of it that is being written.
+        ElementAccessExpressionSyntax access => _model.GetSymbolInfo(access.Expression) is { Symbol: ITypeSymbol } or { CandidateReason: CandidateReason.NotAValue }
+            ? [] : Indexers(TypeOf(access.Expression)),
         ElementBindingExpressionSyntax binding => Indexers(TypeOf(ReceiverOf(binding))),
         ImplicitElementAccessSyntax set => Indexers(TypeOf(InitializedBy(set))),
-        GenericNameSyntax generic => Named(generic),
+        SimpleNameSyntax name => Named(name),
         _ => [],
     };
 
@@ -211,8 +277,10 @@ internal sealed class SignatureAnswer
     private IEnumerable<IMethodSymbol> Constructors(ITypeSymbol? type) => type is INamedTypeSymbol { TypeKind: not TypeKind.Delegate } named
         ? named.InstanceConstructors.Where(each => _model.IsAccessible(_at, each)) : [];
 
-    private IEnumerable<ISymbol> Named(GenericNameSyntax generic)
+    private IEnumerable<ISymbol> Named(SimpleNameSyntax generic)
     {
+        // A value that a `<` compares, though a method of its name may take type arguments, as a list's Count.
+        if (generic is IdentifierNameSyntax && _model.GetSymbolInfo(generic).Symbol is not (null or IMethodSymbol or INamespaceOrTypeSymbol)) return [];
         var left = generic.Parent switch
         {
             QualifiedNameSyntax qualified when qualified.Right == generic => qualified.Left,
@@ -247,7 +315,7 @@ internal sealed class SignatureAnswer
     /// <summary>The one the call binds to, or, while it is not whole, the first that takes what is written so far.</summary>
     private int Best(List<ISymbol> called)
     {
-        var bound = _model.GetSymbolInfo(_list.Parent!).Symbol;
+        var bound = _model.GetSymbolInfo(_called).Symbol;
         var best = bound is null ? -1 : called.FindIndex(each => IsSame(each, bound));
         if (best < 0) best = called.FindIndex(each => HasRoom(each) && Takes(each));
         if (best < 0) best = called.FindIndex(HasRoom);

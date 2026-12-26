@@ -1,6 +1,7 @@
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
+using System.Xml.XPath;
 using Microsoft.CodeAnalysis;
 
 namespace eQuantic.UI.Code.CSharp;
@@ -10,36 +11,64 @@ namespace eQuantic.UI.Code.CSharp;
 internal sealed class SymbolWords
 {
     private readonly SemanticModel _model;
-    /// <summary>The symbol's own comment, then the one it inherits from, and so on. A member with none has the one of what it overrides
-    /// or implements, as Roslyn's own answers have it.</summary>
-    private readonly List<XElement> _comments = [];
+    /// <summary>The comments read, each with what it inherits written in it, and null for one being read.</summary>
+    private readonly Dictionary<ISymbol, XElement?> _read = new(SymbolEqualityComparer.Default);
+    private readonly XElement? _comment;
 
     public SymbolWords(ISymbol symbol, SemanticModel model)
     {
         _model = model;
-        var read = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         // As it is declared: one with its type arguments written overrides nothing.
-        var each = symbol is IMethodSymbol method ? (method.ReducedFrom ?? method).ConstructedFrom : symbol;
-        while (each is not null && read.Add(each))
-        {
-            if (CommentOf(each) is not { } comment)
-            {
-                each = Implemented(each);
-                continue;
-            }
-            _comments.Add(comment);
-            each = comment.Element("inheritdoc") is { } inherits ? InheritedBy(each, (string?)inherits.Attribute("cref")) : null;
-        }
-        Summary = Of(_comments.Select(each => each.Element("summary")).FirstOrDefault(each => each is not null));
+        _comment = CommentOf(symbol is IMethodSymbol method ? (method.ReducedFrom ?? method).ConstructedFrom : symbol);
+        Summary = Of(_comment?.Element("summary"));
     }
 
     public string? Summary { get; }
 
     /// <summary>What the comment says of <paramref name="name"/>, in its element <paramref name="element"/>.</summary>
-    public string? Of(string element, string name) =>
-        Of(_comments.SelectMany(each => each.Elements(element)).FirstOrDefault(each => (string?)each.Attribute("name") == name));
+    public string? Of(string element, string name) => Of(_comment?.Elements(element).FirstOrDefault(each => (string?)each.Attribute("name") == name));
 
-    private static XElement? CommentOf(ISymbol symbol)
+    /// <summary>The comment of <paramref name="symbol"/>, with what it inherits written in it. A member with none has the one of what it
+    /// overrides or implements, as Roslyn's own answers have it.</summary>
+    private XElement? CommentOf(ISymbol? symbol)
+    {
+        if (symbol is null) return null;
+        if (_read.TryGetValue(symbol, out var known)) return known;
+        _read[symbol] = null;
+        if (WrittenOf(symbol) is not { } comment) return _read[symbol] = CommentOf(Implemented(symbol));
+        foreach (var inherits in comment.Descendants("inheritdoc").ToList())
+        {
+            var taken = CommentOf(InheritedBy(symbol, (string?)inherits.Attribute("cref"))) is { } from ? Taken(from, inherits).ToList() : [];
+            if (inherits.Parent != comment) inherits.ReplaceWith(taken);
+            // After what the comment says itself, which is read first.
+            else comment.Add(taken);
+        }
+        return _read[symbol] = comment;
+    }
+
+    /// <summary>What <paramref name="inherits"/> takes of <paramref name="from"/>: what its path selects, or, without one, what stands in
+    /// the same element, and all of it for one that is in none.</summary>
+    private static IEnumerable<XNode> Taken(XElement from, XElement inherits)
+    {
+        if ((string?)inherits.Attribute("path") is { } path)
+        {
+            try
+            {
+                return new XDocument(from).XPathEvaluate(path.StartsWith("//", StringComparison.Ordinal) ? path : "/*" + path) is IEnumerable<object> found
+                    ? [.. found.OfType<XNode>().Where(node => node is not XDocument)] : [];
+            }
+            catch (XPathException)
+            {
+                return [];
+            }
+        }
+        var place = from;
+        foreach (var holder in inherits.Ancestors().SkipLast(1).Reverse())
+            place = place?.Elements(holder.Name).FirstOrDefault(each => (string?)each.Attribute("name") == (string?)holder.Attribute("name"));
+        return place?.Nodes() ?? [];
+    }
+
+    private static XElement? WrittenOf(ISymbol symbol)
     {
         if (symbol.OriginalDefinition.GetDocumentationCommentXml() is not { Length: > 0 } xml) return null;
         try
@@ -92,11 +121,18 @@ internal sealed class SymbolWords
         {
             if (node is XText text) Write(text.Value, words);
             else if (node is not XElement inner) continue;
-            else if (inner.Name.LocalName is "para" or "item" or "code")
+            else if (inner.Name.LocalName is "para" or "listheader" or "item" or "code")
             {
                 Break(words, inner.Name.LocalName == "para" ? "\n\n" : "\n");
-                Write(inner, words);
+                if (inner.Name.LocalName == "code") words.AppendJoin('\n', LinesOf(inner));
+                else Write(inner, words);
                 Break(words, inner.Name.LocalName == "para" ? "\n\n" : "\n");
+            }
+            else if (inner.Name.LocalName == "term" && inner.ElementsAfterSelf("description").Any())
+            {
+                var start = words.Length;
+                Write(inner, words);
+                if (words.Length > start) Break(words, " – ");
             }
             else if (inner.Name.LocalName == "br") Break(words, "\n");
             else if (!inner.IsEmpty) Write(inner, words);
@@ -112,6 +148,14 @@ internal sealed class SymbolWords
             if (!char.IsWhiteSpace(character)) words.Append(character);
             else if (words.Length > 0 && !char.IsWhiteSpace(words[^1])) words.Append(' ');
         }
+    }
+
+    /// <summary>The lines of <paramref name="code"/> as they are written, without the indent they share.</summary>
+    private static IEnumerable<string> LinesOf(XElement code)
+    {
+        var lines = code.Value.ReplaceLineEndings("\n").Split('\n').Select(line => line.TrimEnd()).SkipWhile(line => line.Length == 0).ToList();
+        var indent = lines.Where(line => line.Length > 0).Select(line => line.Length - line.TrimStart().Length).DefaultIfEmpty().Min();
+        return lines.Select(line => line.Length == 0 ? line : line[indent..]);
     }
 
     private static void Break(StringBuilder words, string with)

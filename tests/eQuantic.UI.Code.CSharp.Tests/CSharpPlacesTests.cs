@@ -157,6 +157,22 @@ public class CSharpPlacesTests
     public async Task WhatNoFileOfTheAppHolds_IsNoPlace() =>
         (await ReferencesAsync("using Sys|tem;\nclass P { System.Int32 A; }")).Should().BeEquivalentTo("here:0:System", "here:1:System");
 
+    /// <summary>A place kept from before an edit may be past what the text holds now, and is the end of its line, as an editor's own
+    /// is.</summary>
+    [Theory]
+    [InlineData(1, 99)]
+    [InlineData(9, 99)]
+    public async Task APlacePastTheEnd_IsTheEnd(int line, int column)
+    {
+        var file = new CSharpProject().Add("P.cs", "");
+        var (document, at) = (CodeDocument.FromText("class Q { }\nclass P : Q"), new CodePosition(line, column));
+
+        (await file.DefinitionsAsync(document, at, CodeDefinitionKind.Definition, default)).Should().ContainSingle().Which.Range.Start.Should().Be(new CodePosition(0, 6));
+        (await file.ReferencesAsync(document, at, default)).Should().HaveCount(2);
+        (await file.HoverAsync(document, at, default))!.Signature.Should().Be("class Q");
+        (await file.SignatureHelpAsync(document, at, new CodeSignatureContext(CodeSignatureTrigger.Invoked), default)).Should().BeNull();
+    }
+
     /// <summary>Roslyn ends a line where a text holds a U+2028, and an editor does not.</summary>
     [Fact]
     public async Task ALineIsTheEditors()

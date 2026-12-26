@@ -210,7 +210,9 @@ Inside a list of arguments, of an index, of an attribute or of type arguments, a
 called there, those the code can reach and no other, with the parameter of the argument at the caret in each. An index that an
 initializer sets SHALL be one of what is being made. The one that applies SHALL be the one the call binds to, and, while it is not
 whole, the first whose parameters take what is written. Where the innermost list can call nothing, the signatures SHALL be those
-of the list around it. Each SHALL say its documentation, and a member with none the one of what it overrides or implements.
+of the list around it. A list SHALL be one from its opening character on, whatever C# reads there until it is whole: the empty
+brackets an editor closes where a statement starts, and type arguments with no `>` yet. Each signature SHALL say its documentation,
+with what it inherits where it says so, and a member with none the one of what it overrides or implements.
 
 #### Scenario: The second argument
 
@@ -231,6 +233,26 @@ of the list around it. Each SHALL say its documentation, and a member with none 
 
 - **WHEN** `new Dictionary<string, int> { [` is typed
 - **THEN** the panel shows the dictionary's index, with its `key` marked
+
+#### Scenario: An index that starts a statement
+
+- **WHEN** `d[` is typed on a line of its own, `d` is a `Dictionary<string, int>`, and the editor closes the bracket
+- **THEN** the panel shows the dictionary's index, with its `key` marked
+
+#### Scenario: Type arguments being typed
+
+- **WHEN** `N<int, ` is typed, and `N` takes two type arguments
+- **THEN** the panel shows `N<T, U>`, with its `U` marked
+
+#### Scenario: A comparison
+
+- **WHEN** `list.Count < ` is typed
+- **THEN** no panel shows for the `Count<TSource>` of LINQ
+
+#### Scenario: A summary that inherits a part
+
+- **WHEN** a method's comment is `<summary>First. <inheritdoc cref="O" path="/summary"/></summary>`
+- **THEN** the panel says `First.` and the words of the summary of `O`
 
 #### Scenario: A method with no comment of its own
 

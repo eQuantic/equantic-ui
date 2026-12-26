@@ -273,6 +273,91 @@ public class CSharpSignatureTests
             class Holder { public Pairs Held = new(); public Pairs this[int at] => Held; }
             """))!).Should().Be(shown);
 
+    /// <summary>An editor closes a bracket as it is typed, and where a statement starts C# reads the two as the type of an array.</summary>
+    [Theory]
+    [InlineData("d[|]", "int Pairs.this[«string key»]")]
+    [InlineData("d[|] = 1;", "int Pairs.this[«string key»]")]
+    [InlineData("d[|]\nd = new Pairs();", "int Pairs.this[«string key»]")]
+    [InlineData("d[|]\nd[1, 2] = 3;", "int Pairs.this[«string key»]")]
+    [InlineData("d[|]++;", "int Pairs.this[«string key»]")]
+    [InlineData("d[,|] = 1;", "int Pairs.this[int row, «int column»]")]
+    [InlineData("d?[|]", "int Pairs.this[«string key»]")]
+    [InlineData("h.Held[|] = 1;", "int Pairs.this[«string key»]")]
+    [InlineData("Holder.Shared[|] = 1;", "int Pairs.this[«string key»]")]
+    [InlineData("Action z = () => { d[|] = 1; };", "int Pairs.this[«string key»]")]
+    [InlineData("using (d[|])", "int Pairs.this[«string key»]")]
+    // Named as its type, it is a value where nothing is declared.
+    [InlineData("Pairs[|] = 1;", "int Pairs.this[«string key»]")]
+    [InlineData("Pairs[|] many = null;", null)]
+    [InlineData("Pairs[|]\nmany = null;", "int Pairs.this[«string key»]")]
+    [InlineData("Holder[|]\nmany = null;", null)]
+    [InlineData("var a = Holder[|];", null)]
+    [InlineData("var a = string[|];", null)]
+    [InlineData("Holder[|]", null)]
+    [InlineData("string[|]", null)]
+    [InlineData("Missing[|] = 1;", null)]
+    [InlineData("n[|] = 1;", null)]
+    [InlineData("Pairs[] many[|]", null)]
+    [InlineData("N(typeof(Pairs[|]));", "void P.N(«object a»)")]
+    [InlineData("N(new Pairs[|]);", "void P.N(«object a»)")]
+    public async Task AnIndexThatStartsAStatement_IsAnIndex(string statement, string? shown) =>
+        (await InAsync($$"""
+            class P { Pairs Pairs; void N(object a) { } void M(Pairs d, Holder h, int[] n) { {{statement}} } }
+            class Pairs { public int this[string key] { get => 1; set { } } public int this[int row, int column] { set { } } }
+            class Holder { public Pairs Held; public static Pairs Shared; public int this[bool at] => 1; }
+            """) is { } said ? Shown(said) : null).Should().Be(shown);
+
+    [Fact]
+    public async Task AnIndexThatStartsAFilesStatement_IsAnIndex() =>
+        Shown((await InAsync("var d = new Dictionary<string, int>();\nd[|] = 1;"))!).Should().Be("int Dictionary<string, int>.this[«string key»]");
+
+    /// <summary>An editor closes no <c>&lt;</c>, and without its <c>&gt;</c> C# reads a comparison.</summary>
+    [Theory]
+    [InlineData("N<|", "N<«T», U>")]
+    [InlineData("N<|;", "N<«T», U>")]
+    [InlineData("N<|\nM(1, d);", "N<«T», U>")]
+    [InlineData("N<int, |", "N<T, «U»>")]
+    [InlineData("N<int, |\nM(1, d);", "N<T, «U»>")]
+    [InlineData("N<int, stri|", "N<T, «U»>")]
+    [InlineData("N<int,|", "N<T, «U»>")]
+    [InlineData("N<int, |\nvar a = 1;", "N<T, «U»>")]
+    [InlineData("N<int?, |", "N<T, «U»>")]
+    [InlineData("N<int[,], |", "N<T, «U»>")]
+    [InlineData("N<(int, string), |", "N<T, «U»>")]
+    [InlineData("N<Dictionary<int, List<int>>, |", "N<T, «U»>")]
+    [InlineData("N<System.DateTime, global::System.|", "N<T, «U»>")]
+    [InlineData("this.N<|", "N<«T», U>")]
+    [InlineData("var a = N<|;", "N<«T», U>")]
+    [InlineData("var a = N<int, |;", "N<T, «U»>")]
+    [InlineData("M(N<|)", "N<«T», U>")]
+    [InlineData("M(N<int, |)", "N<T, «U»>")]
+    [InlineData("d.Select<|", "Select<«TSource», TResult>")]
+    [InlineData("d?.Cast<|", "Cast<«TResult»>")]
+    [InlineData("Dictionary<|", "Dictionary<«TKey», TValue>")]
+    [InlineData("Dictionary<string, |\nM(1, d);", "Dictionary<TKey, «TValue»>")]
+    [InlineData("Dictionary<string, List<|", "List<«T»>")]
+    [InlineData("Dictionary<string, List<int>, |", "Dictionary<TKey, TValue>")]
+    [InlineData("System.Collections.Generic.List<|", "List<«T»>")]
+    [InlineData("if (d is List<|)", "List<«T»>")]
+    // A comparison is one.
+    [InlineData("var a = x < |", null)]
+    [InlineData("var a = d.Count < |", null)]
+    [InlineData("var a = x < d.Count && Missing < |", null)]
+    [InlineData("M(d.Count < |)", "void P.M(«int x», List<int> d)")]
+    [InlineData("M(x < d.Count, |)", "void P.M(int x, «List<int> d»)")]
+    public async Task TypeArgumentsBeingTyped_AreSaidAsArguments(string statement, string? shown) =>
+        (await InAsync($$"""class P { int N<T, U>() => 1; void M(int x, List<int> d) { {{statement}} } }""") is { } said ? Shown(said) : null).Should().Be(shown);
+
+    /// <summary>The end of a file is in no class, and the call before it still is.</summary>
+    [Theory]
+    [InlineData("N(|")]
+    [InlineData("p.N(|")]
+    [InlineData("this.N(|")]
+    [InlineData("var a = p.N(|")]
+    [InlineData("p.N(\n  |")]
+    public async Task ACallAtTheEndOfAFile_ReachesWhatItsClassDoes(string call) =>
+        Shown((await InAsync("class P { private int N(int a) => a; void M(P p) { " + call))!).Should().Be("int P.N(«int a»)");
+
     [Theory]
     [InlineData("a(|)", "int delegate*(«int», string)")]
     [InlineData("a(1, |)", "int delegate*(int, «string»)")]
@@ -333,6 +418,52 @@ public class CSharpSignatureTests
     public async Task TheDocumentation_IsPlainWords(string member, string? words) =>
         (await InAsync($"class Q {{ /// <summary>N's.</summary>\npublic virtual void N(int a) {{ }} }}\nclass P : Q {{\n{member}\nvoid Z() {{ M(|); }} }}"))!
             .Signatures[0].Documentation.Should().Be(words);
+
+    [Theory]
+    [InlineData("One:<list type=\"bullet\"><listheader><term>Kind</term><description>What</description></listheader><item><term>A </term><description> first</description></item><item><term>B</term></item><item><term/><description>none</description></item></list>Two.",
+        "One:\nKind – What\nA – first\nB\nnone\nTwo.")]
+    [InlineData("One <code>\n/// a(); // first\n///\n///   b();\n/// </code> two.", "One\na(); // first\n\n  b();\ntwo.")]
+    [InlineData("One <code>a();</code> two.", "One\na();\ntwo.")]
+    [InlineData("One <code>\n/// </code> two.", "One\ntwo.")]
+    public async Task ListsAndCode_KeepTheirLines(string summary, string words) =>
+        (await InAsync($"class P {{ /// <summary>{summary}</summary>\npublic void M() {{ }}\nvoid Z() {{ M(|); }} }}"))!.Signatures[0].Documentation.Should().Be(words);
+
+    /// <summary>One that inherits a part says that part, where it says so.</summary>
+    [Theory]
+    [InlineData("<summary><inheritdoc cref=\"Q.O(int)\"/></summary>", "O's.", null)]
+    [InlineData("<summary>First. <inheritdoc cref=\"Q.O(int)\" path=\"/summary/node()\"/> Last.</summary>", "First. O's. Last.", null)]
+    [InlineData("<summary><para>First. <inheritdoc cref=\"Q.O(int)\" path=\"//remarks\"/></para></summary>", "First. Noted.", null)]
+    [InlineData("<summary><inheritdoc/></summary>", "N's.", null)]
+    [InlineData("<param name=\"a\"><inheritdoc/></param>", null, "The one.")]
+    [InlineData("<param name=\"a\"><inheritdoc cref=\"Q.O(int)\" path=\"/param[@name='b']\"/></param>", null, "O's one.")]
+    [InlineData("<inheritdoc path=\"/param\"/>", null, "The one.")]
+    [InlineData("<inheritdoc path=\"/param\"/>\n/// <inheritdoc cref=\"Q.O(int)\" path=\"/summary\"/>", "O's.", "The one.")]
+    [InlineData("<inheritdoc/>\n/// <summary>Its own.</summary>", "Its own.", "The one.")]
+    [InlineData("<summary>First. <inheritdoc cref=\"Q.O(int)\" path=\"/[\"/></summary>", "First.", null)]
+    [InlineData("<summary>First. <inheritdoc cref=\"Q.O(int)\" path=\"/param/@name\"/></summary>", "First.", null)]
+    [InlineData("<summary>First. <inheritdoc cref=\"Q.O(int)\" path=\"count(/param)\"/></summary>", "First.", null)]
+    [InlineData("<summary>First. <inheritdoc cref=\"Q.O(int)\" path=\"//summary/../..\"/></summary>", "First.", null)]
+    [InlineData("<summary>First. <inheritdoc cref=\"Missing\"/></summary>", "First.", null)]
+    [InlineData("<summary>First. <inheritdoc cref=\"N(int)\"/></summary>", "First.", null)]
+    [InlineData("<remarks><inheritdoc cref=\"Q.O(int)\"/></remarks>", null, null)]
+    public async Task AMember_InheritsThePartItAsksFor(string comment, string? words, string? one)
+    {
+        var said = (await InAsync($$"""
+            class P : Q { /// {{comment}}
+            public override void N(int a) { }
+            void Z() { N(|); } }
+            class Q { /// <summary>N's.</summary>
+            /// <param name="a">The one.</param>
+            public virtual void N(int a) { }
+            /// <summary>O's.</summary>
+            /// <remarks>Noted.</remarks>
+            /// <param name="b">O's one.</param>
+            public void O(int b) { } }
+            """))!.Signatures[0];
+
+        said.Documentation.Should().Be(words);
+        said.Parameters[0].Documentation.Should().Be(one);
+    }
 
     /// <summary>What a member says itself is over what it inherits, and it may inherit from one it names.</summary>
     [Theory]

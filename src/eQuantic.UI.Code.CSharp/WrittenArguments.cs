@@ -21,6 +21,12 @@ internal sealed record WrittenArguments(IReadOnlyList<(string? Name, ExpressionS
         _ => new([], 0),
     };
 
+    /// <summary>The arguments of a list C# does not read as one yet, the caret on the last of them.</summary>
+    /// <param name="commas">The commas before the caret.</param>
+    public static WrittenArguments Unwritten(int commas) => new([.. Enumerable.Repeat(((string?)null, Missing, SyntaxKind.None), commas + 1)], commas);
+
+    private static ExpressionSyntax Missing => SyntaxFactory.IdentifierName(SyntaxFactory.MissingToken(SyntaxKind.IdentifierToken));
+
     private static int Before<T>(SeparatedSyntaxList<T> given, int at) where T : SyntaxNode => given.GetSeparators().Count(comma => comma.Span.End <= at);
 
     /// <summary>The parameter the argument at <paramref name="index"/> is for, an index into <paramref name="parameters"/>, or -1 for
