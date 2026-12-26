@@ -38,7 +38,7 @@ public class VariantStylesTests
             look.Border!.Value.Start.Width.Should().Be(2, $"{variant}: its own member is laid over All");
             look.Role.Should().Be(TypeRole.Label, $"{variant}: what its member leaves is All's");
             foreach (var other in Enum.GetValues<Variant>().Where(other => other != variant))
-                table.Of(other).Border?.Start.Width.Should().NotBe(2, $"{variant}'s member is not {other}'s");
+                (table.Of(other).Border?.Start.Width).Should().NotBe(2, $"{variant}'s member is not {other}'s");
         }
     }
 
