@@ -91,6 +91,39 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     }
 
     [Fact]
+    public async Task AValueOfABasesName_CrossesBesideTheBases()
+    {
+        // A parameter over the base's property and over its private method, and an override's store over the base's.
+        var (html, drawn) = await CrossAsync("/crossing-title", nameof(CrossingTitlePage));
+
+        html.Should().Contain("#LOADED ada? x! 5 3");
+        drawn[0].Should().Be("#LOADED ada? x! 5 3");
+        drawn[1].Should().Be(drawn[0]);
+    }
+
+    [Fact]
+    public async Task AValueHeldInASlotOfItsOwn_IsTheParents_WhenItHandsAnother()
+    {
+        // What the parent hands wins over what the server sent (#2677), and only the member the build names as handed
+        // is the parent's. Named as C# names them, these three were the server's for good: the page changed, and the
+        // component drew "ada 1 2" still.
+        var (html, served, _) = await ServedAsync("/crossing-item");
+
+        html.Should().Contain("shelf ada 1 2 10");
+        twins.DrawChanged(nameof(CrossingItemPage), "/crossing-item", served).Should().Equal("shelf ada 1 2 10", "shelf bob 3 4 10");
+    }
+
+    [Fact]
+    public async Task AParameterOfTheNameOfOneTheBaseDoesNotKeep_CrossesUnderIt()
+    {
+        var (html, drawn) = await CrossAsync("/crossing-guest", nameof(CrossingGuestPage));
+
+        html.Should().Contain("ada? &lt;ada!&gt;name");
+        drawn[0].Should().Be("ada? <ada!>name");
+        drawn[1].Should().Be(drawn[0]);
+    }
+
+    [Fact]
     public async Task AMemberTheRuntimeTypeHides_CrossesAsTheOneCSharpRead()
     {
         // The page reads CrossingBaseOptions.Title; the container hands it a CrossingBrandedOptions whose
@@ -164,7 +197,7 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         // The payload's keys alone built it, so it equalled nothing and its counter was NaN (#590).
         var (html, drawn) = await CrossAsync("/crossing-private-state", nameof(CrossingPrivateStatePage));
 
-        var expected = "equal True True | state x! 1 | position 0 2".Split(" | ");
+        var expected = "equal True True | state x! 1 | position 0 2 | square True square | circle True circle 3".Split(" | ");
         foreach (var line in expected) html.Should().Contain(line);
         drawn[0].Split(" | ").Should().Equal(expected);
         drawn[1].Should().Be(drawn[0]);
@@ -238,11 +271,32 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         drawn[1].Should().Be(drawn[0]);
     }
 
+    [Fact]
+    public async Task AStepOfASheet_UndoesInTheBrowserToTheSheetTheServerHad()
+    {
+        // What a step keeps to undo itself is all public, the sizes included: a member the wire leaves out is one the
+        // browser's undo does without (#2268).
+        var (html, drawn) = await CrossAsync("/crossing-sheet-step", nameof(CrossingSheetStepPage));
+
+        var expected = "delete 10 16384 150 kept. | insert 10 16384 96 .".Split(" | ");
+        foreach (var line in expected) html.Should().Contain(line);
+        drawn[0].Split(" | ").Should().Equal(expected);
+        drawn[1].Should().Be(drawn[0]);
+    }
+
     /// <summary>
     /// The page served for a load, and what its twin draws on the payload of that load and on the state
     /// a navigation to it receives.
     /// </summary>
     private async Task<(string Html, string[] Drawn)> CrossAsync(string path, string page)
+    {
+        var (html, served, navigated) = await ServedAsync(path);
+        return (html, twins.Draw(page, path, served, navigated));
+    }
+
+    /// <summary>The page the server writes, the payload it writes into the document, and the one a client navigation
+    /// is answered with.</summary>
+    private static async Task<(string Html, string Served, string Navigated)> ServedAsync(string path)
     {
         JsExecutor.RequireBun().Should().NotBeNullOrEmpty();
 
@@ -282,6 +336,6 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         navigation.Should().NotContain(ApiKey).And.NotContain("crossing-tenant");
         using var state = JsonDocument.Parse(navigation);
 
-        return (html, twins.Draw(page, path, served.Groups[1].Value, state.RootElement.GetProperty("state").GetRawText()));
+        return (html, served.Groups[1].Value, state.RootElement.GetProperty("state").GetRawText());
     }
 }

@@ -7,8 +7,6 @@ export class ConstrainedBox extends StatelessComponent {
 
     constructor(constraints?: any, child?: any, props?: any) {
         super();
-        if (constraints !== undefined) this.constraints = constraints;
-        if (child !== undefined) this.child = child;
         $eq.guard.throwIfNull(constraints, 'constraints');
         this.constraints = constraints;
         this.child = child;

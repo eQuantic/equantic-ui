@@ -87,7 +87,7 @@ internal static class UsingStaticSymbolExtensions
         {
             context.Report(node, ConversionSeverity.Error, "EQ2004",
                 $"'{declaring.ToDisplayString()}.{symbol.Name}', reached through `using static`, has no JavaScript "
-                + $"translation: {declaring.PackageReason()}. {TwinlessTypeExtensions.PackageRemedy}");
+                + $"translation: {declaring.PackageReason()}. {declaring.PackageRemedy()}");
             return true;
         }
         if (!BoundaryShape.IsPlatform(declaring)) return false;

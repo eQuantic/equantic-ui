@@ -279,6 +279,15 @@ window would, and each case waits for the plates the table names to be built:
 6. **A plate holding a child wider than its column keeps the layout's width, and so does every other**: a child of 300
    put in the first plate moves no column, at each width.
 
+### `sheet-clipboard.spec.ts`
+
+What the `/sheet` screen's copy puts on the browser's own clipboard, and what a paste takes from it (#2269):
+
+1. **A copy of the whole sheet ends at the last row that holds something**: ⌘A twice and ⌘C on 200 rows put the ledger's
+   43 on the clipboard.
+2. **An empty cell pasted over a full one clears it**, through an empty line on the clipboard, and an undo gives it back.
+3. **A cell copied from the sheet lands where it is pasted.**
+
 ## Estrutura
 
 ```
@@ -298,6 +307,7 @@ tests/e2e/
 │   ├── focus.spec.ts          # The focus moved from code, and one Tab walk (#1897)
 │   ├── content-security.spec.ts # The strict policy in a real browser (#1270)
 │   ├── passkeys.spec.ts       # Passkeys through IPasskeys (#1017)
+│   ├── sheet-clipboard.spec.ts # A sheet's copy and paste on the browser's clipboard (#2269)
 │   ├── space-scope.spec.ts    # A theme's spacing scale, nearest wins (#2448; playwright.sections.config.ts)
 │   ├── colour-scope.spec.ts   # A section's colours, nearest wins (#2310, #2311; playwright.sections.config.ts)
 │   ├── uploads.spec.ts        # Uploads through FileUpload (#1215)
