@@ -37,7 +37,7 @@ export class Switch extends StatelessComponent {
         let travel = Math.fround(width - height);
         let thumb = SelectionParts$around(new Box(handle), handle.width.value, handle.height.value, (parts?.stateLayer ?? null), theme, this.disabled);
         let draggableThumb = this.disabled ? thumb : new Draggable(thumb, (offset: number) => this.release(offset, travel), 'horizontal', this.on ? -travel : 0, this.on ? 0 : travel);
-        let stack = new Stack();
+        let stack = new Stack('topStart', { width: width, height: height });
         stack.add(new Box(track));
         stack.add(this.on ? new Positioned(draggableThumb, top, side) : new Positioned(draggableThumb, top, null, null, side));
         return new Pressable(stack, this.disabled ? null : this.onChanged, { disabled: this.disabled, role: 'switch', selected: this.on, label: this.label });

@@ -142,7 +142,7 @@
 </div>
 <div class="eq-box eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <button role="switch" aria-checked="false" aria-label="Off" class="eq-pressable eq-press">
-<div class="eq-1avhl7d eq-1eviv88">
+<div class="eq-1avhl7d eq-1eviv88 eq-1su9m49 eq-bo3n4y eq-e3wn64">
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-17a2pwz eq-1l1v3rk eq-1su9m49 eq-bo3n4y eq-e3wn64 eq-qzr9ka">
 </div>
@@ -166,7 +166,7 @@
 </div>
 <div class="eq-box eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <button role="switch" aria-checked="true" aria-label="On" class="eq-pressable eq-press">
-<div class="eq-1avhl7d eq-1eviv88">
+<div class="eq-1avhl7d eq-1eviv88 eq-1su9m49 eq-bo3n4y eq-e3wn64">
 <div class="eq-19zfii6 eq-1jjc6f6 eq-1pwthtl eq-1w1wt6p eq-akjizx eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-17a2pwz eq-1cmwns6 eq-1su9m49 eq-bo3n4y eq-e3wn64">
 </div>

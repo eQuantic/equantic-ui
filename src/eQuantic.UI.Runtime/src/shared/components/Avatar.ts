@@ -85,7 +85,7 @@ export class Avatar extends StatelessComponent {
         let dotSide = $eq.math.roundSingle(Math.fround(side / Math.fround(3.3)));
         let dotFill = this.status === 'online' ? theme.colors('success').base : slot?.offlineColor ?? theme.textMuted;
         let dot = new Box(new BoxStyle({ width: dotSide, height: dotSide, background: dotFill, cornerRadius: new CornerRadii(theme.shape('full')), border: new Border(slot?.ringWidth ?? 2, slot?.ringColor ?? theme.surface) }));
-        let stack = new Stack();
+        let stack = new Stack('topStart', { width: side, height: side });
         stack.add(face);
         stack.add(new Positioned(dot, null, 0, 0));
         return stack;

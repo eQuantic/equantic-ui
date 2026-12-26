@@ -38,3 +38,5 @@
       reason; a source test per component.
 - [x] 4.2 The ledger entry under `docs/ledger/`, citing #2998.
 - [x] 4.3 `./scripts/check-openspec.sh`.
+- [x] 4.4 A switch's handle and an avatar's presence dot stay on their control in a column that stretches it (#3103):
+      seen failing in a browser (168 and 188 pixels away) and on Photon, then held on both.

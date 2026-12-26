@@ -22,13 +22,11 @@ public class MaterialSelectionControlsTests
     private static Color Error => Light(M.Colors(Variant.Destructive).Base);
     private static Color OnSurface(float opacity) => Light(M.TextPrimary.WithOpacity(opacity));
 
-    private static DrawCommand[] Draw(VisualNode control, IAppTheme? theme = null)
+    /// <summary>In a row, where a control is as wide as its parts, or in a column that stretches it.</summary>
+    private static DrawCommand[] Draw(VisualNode control, IAppTheme? theme = null, bool stretched = false)
     {
         var page = new Column(gap: 0) { Padding = EdgeInsets.All(40), Width = 300 };
-        // In a row, where a control is as wide as its parts: a column stretches it.
-        var row = new Row();
-        row.Add(control);
-        page.Add(row);
+        page.Add(stretched ? control : new Row { control });
         var builder = new DisplayListBuilder();
         PhotonRealizer.Realize(page, 300, 200, theme ?? M, TestSettings.Light, builder);
         return builder.Build().Commands.ToArray();
@@ -61,6 +59,18 @@ public class MaterialSelectionControlsTests
         var handle = Sized(drawn, side, side).Shape.Rect;
         CenterX(handle).Should().BeApproximately(track.X + centre, 0.5f);
         CenterY(handle).Should().BeApproximately(track.Y + 16, 0.5f);
+    }
+
+    /// <summary>A part anchored to the end of its control is at the control's end, not at the end of the column that
+    /// stretches it (#3103).</summary>
+    [Fact]
+    public void ASwitchsHandle_AndAnAvatarsPresenceDot_StayOnTheirControl_InAColumnThatStretchesThem()
+    {
+        Draw(new Switch(true, () => { }), stretched: true).Should().Equal(Draw(new Switch(true, () => { })));
+
+        var avatar = new Avatar(name: "Ada", status: PresenceStatus.Online);
+        Fills(Draw(avatar, stretched: true)).Select(c => c.Shape.Rect).Should()
+            .Equal(Fills(Draw(avatar)).Select(c => c.Shape.Rect));
     }
 
     [Fact]

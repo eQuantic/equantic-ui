@@ -60,24 +60,41 @@ public class MaterialSelectionControlsInTheBrowserTests
         state == SimulatedState.None ? control : new Simulated(state, control);
 
     [SkippableTheory]
-    [InlineData(false, SimulatedState.None, 16, 16)]
-    [InlineData(true, SimulatedState.None, 24, 36)]
-    [InlineData(false, SimulatedState.Pressed, 28, 16)]
-    [InlineData(true, SimulatedState.Pressed, 28, 36)]
-    public void ASwitchsHandle_HasItsStatesSizeAboutOneCentre(bool on, SimulatedState state, float side, float centre)
+    [InlineData(false, SimulatedState.None, 16, 16, true)]
+    [InlineData(true, SimulatedState.None, 24, 36, true)]
+    [InlineData(true, SimulatedState.None, 24, 36, false)] // In a column that stretches it (#3103).
+    [InlineData(false, SimulatedState.Pressed, 28, 16, true)]
+    [InlineData(true, SimulatedState.Pressed, 28, 36, true)]
+    public void ASwitchsHandle_HasItsStatesSizeAboutOneCentre(bool on, SimulatedState state, float side, float centre, bool inARow)
     {
         var chrome = HeadlessChrome.Path;
         Skip.If(chrome is null, "No Chrome on this host.");
 
-        // In a row, as wide as its track: a stretching column widens the stack its handle is positioned in.
-        var row = new Row();
-        row.Add(As(state, new Switch(on, () => { })));
-        var drawn = Draw(chrome!, row);
+        var control = As(state, new Switch(on, () => { }));
+        var drawn = Draw(chrome!, inARow ? new Row { control } : control);
 
         var track = Sized(drawn, 52, 32);
         var handle = Sized(drawn, side, side);
         (handle.X + handle.Width / 2).Should().BeApproximately(track.X + centre, 0.5f);
         (handle.Y + handle.Height / 2).Should().BeApproximately(track.Y + 16, 0.5f);
+    }
+
+    /// <summary>An avatar's presence dot is anchored to its face, whatever the line that holds it does (#3103).</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnAvatarsPresenceDot_SitsAtItsFacesCorner(bool inARow)
+    {
+        var chrome = HeadlessChrome.Path;
+        Skip.If(chrome is null, "No Chrome on this host.");
+
+        var avatar = new Avatar(name: "Ada", status: PresenceStatus.Online);
+        var drawn = Draw(chrome!, inARow ? new Row { avatar } : avatar);
+
+        var dot = drawn.Single(d => d.Fill == Css(M.Colors(Variant.Success).Base));
+        var face = drawn.First(d => Paints(d) && Math.Abs(d.Width - d.Height) < 0.5f && d.Width > dot.Width);
+        (dot.X + dot.Width).Should().BeApproximately(face.X + face.Width, 0.5f);
+        (dot.Y + dot.Height).Should().BeApproximately(face.Y + face.Height, 0.5f);
     }
 
     [SkippableFact]

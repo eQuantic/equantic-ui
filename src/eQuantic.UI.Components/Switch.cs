@@ -63,7 +63,8 @@ public sealed class Switch : StatelessComponent
             min: On ? -travel : 0,
             max: On ? 0 : travel);
 
-        var stack = new Stack();
+        // The track's size, which the handle is anchored in: a line that stretches the switch widens a stack with none.
+        var stack = new Stack { Width = width, Height = height };
         stack.Add(new Box(track));
         stack.Add(On
             ? new Positioned(draggableThumb, top: top, end: side)

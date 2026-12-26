@@ -76,6 +76,22 @@ a state, each about that centre.
 - **WHEN** a switch is drawn under `PhotonTheme` at each density
 - **THEN** its handle stands where an inset of 3 put it, byte for byte
 
+### Requirement: A part anchored to a control stays on it, whatever the line that holds the control does
+
+A switch's handle SHALL be anchored to its track, and an avatar's presence dot to its face, so each is drawn in the same
+place of its control in a line that keeps the control's width and in a column that stretches it, on the web and on
+Photon (#3103).
+
+#### Scenario: A switch in a column that stretches
+
+- **WHEN** a switch that is on stands directly in a column of 220 that stretches its children
+- **THEN** its handle is drawn at the end of its track of 52, as it is in a row
+
+#### Scenario: An avatar with a presence dot in the same column
+
+- **WHEN** an avatar that states a presence stands there
+- **THEN** the dot is at the corner of the face, as it is in a row
+
 ### Requirement: A slider's handle stands between its tracks, and its track may end in a stop
 
 A slider's handle SHALL stand `HandleGap` from each of its tracks, and a `Stop` part SHALL be drawn at the end of its
