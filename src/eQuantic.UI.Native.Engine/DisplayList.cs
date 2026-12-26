@@ -196,7 +196,8 @@ public readonly record struct DrawCommand
     /// its blurred shape derived from <see cref="Shape"/>, the box it is cut against; null for every other kind.</summary>
     public ShadowCast? Shadow => Kind == DrawCommandKind.ShadowRRect
         ? new ShadowCast(Paint.GradientStart, StrokeWidth, Paint.GradientEnd.X, Paint.GradientEnd.Y > 0,
-            Sdf.ShadowShape(Shape, Paint.GradientStart, Paint.GradientEnd.X, Paint.GradientEnd.Y > 0))
+            Sdf.ShadowShape(Shape, Paint.GradientStart, Paint.GradientEnd.X, Paint.GradientEnd.Y > 0),
+            MathF.Max(0, -Paint.GradientEnd.Y))
         : null;
 
     /// <summary>The mask of a <see cref="DrawCommandKind.BeginLayer"/> that carries one (#1938), read from the slots
@@ -761,9 +762,12 @@ public sealed class DisplayListBuilder
     /// edge; an <paramref name="inner"/> one inside it alone, which is then the box inside its border (the padding box).
     /// The offsets are physical, <paramref name="blur"/> below zero draws as zero. Draw an outer one BEFORE the box's fill
     /// and an inner one over every layer of the fill and under the border, the first of a list last.
+    /// <paramref name="covered"/> is the alpha of what the box then paints over its own edge, which an outer shadow needs
+    /// to meet that edge with no seam (<see cref="Sdf.OuterCut"/>): 1 for an opaque fill or border, 0 for a box that
+    /// paints nothing there, and 0 for an inner shadow, which reads none.
     /// </summary>
     public void ShadowRRect(in RRect box, float offsetX, float offsetY, float blur, float spread, Color color,
-        bool inner = false) =>
+        bool inner = false, float covered = 0) =>
         _commands.Add(new DrawCommand
         {
             Kind = DrawCommandKind.ShadowRRect,
@@ -773,7 +777,8 @@ public sealed class DisplayListBuilder
             Paint = Paint.Solid(color) with
             {
                 GradientStart = new Point(offsetX, offsetY),
-                GradientEnd = new Point(spread, inner ? 1 : 0),
+                // Above zero is an inner shadow; an outer one says there how much its box covers its edge.
+                GradientEnd = new Point(spread, inner ? 1 : -Math.Clamp(covered, 0, 1)),
             },
             StrokeWidth = MathF.Max(0, blur),
             Transform = _current,

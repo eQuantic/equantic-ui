@@ -250,7 +250,8 @@ float4 sdf_fragment(float4 position: SV_Position) : SV_Target
         // A shadow (#2482): rect and radii are its blurred shape, colorB and gradient the box it is cut against.
         float inside = clamp(0.5 - sdRoundedRect(local - u.colorB.xy, u.colorB.zw, u.gradient) * u.inv0.w, 0.0, 1.0);
         bool inner = u.flags.x > 3.5;
-        float cut = inner ? inside : 1.0 - inside;
+        // Sdf.OuterCut: an outer shadow keeps what its box, which covers flags.w of its edge, leaves of the pixel.
+        float cut = inner ? inside : (inside >= 1.0 ? 0.0 : (1.0 - inside) / (1.0 - inside * u.flags.w));
         if (cut <= 0.0) discard;
         float shadow = shadowCoverage(local - u.rect.xy, u.rect.zw, u.radii, u.inv1.w, u.inv0.w);
         coverage = (inner ? 1.0 - shadow : shadow) * cut;

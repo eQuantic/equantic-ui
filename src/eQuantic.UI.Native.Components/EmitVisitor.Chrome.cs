@@ -42,7 +42,6 @@ internal sealed partial class EmitVisitor
             : TransitionClock.Only(style.Transition, StyleChannels.Shadow);
         var shadows = BoxShadows.Of(s.Theme, style.Elevation, style.Shadows, s.Mode, s.Contrast);
         var drawn = glide is null ? null : s.Motion.Transitions!.ShadowsDrawn(s.Node.Element);
-        var outer = PaintShadows(s, shadows, glide, drawn?.Outer, new RRect(s.Node.Bounds, style.CornerRadius), inner: false);
 
         // The pressed fill beats the hover's (§10) inside the effective style itself: its Pressed diff
         // is laid over its hover and its focus, so the fill drawn is the state's (#616). A state's fill
@@ -76,6 +75,12 @@ internal sealed partial class EmitVisitor
             if (collapsed?.BorderColor is null)
                 borderColor = new ColorToken(colorClock.ResolveColor(at, GlideChannel.Border, borderColor.Resolve(s.Mode, s.Contrast), s.Motion.TimeMs, colorSpec, s.Motion.Reduced));
         }
+
+        // The outer shadows, under everything the box paints: after the colours are settled, since what covers the box's
+        // edge decides how much shadow that edge's pixels keep.
+        var covered = CoveredEdge(s, fill, borderColor, borderWidth, style.BorderSides);
+        var outer = PaintShadows(s, shadows, glide, drawn?.Outer, new RRect(s.Node.Bounds, style.CornerRadius), inner: false,
+            covered);
 
         var inner = EmitChrome(s, s.Node.Bounds, fill, style.CornerRadius, borderColor, borderWidth,
             style.Padding, style.BorderSides, shadows, glide, drawn?.Inner);
@@ -197,6 +202,36 @@ internal sealed partial class EmitVisitor
         return inner;
     }
 
+    /// <summary>
+    /// The alpha of what a box paints over its own edge, which its outer shadows are cut by (<see cref="Sdf.OuterCut"/>):
+    /// every colour and gradient that reaches the border box, at its faintest colour, and a border on every side. A pattern
+    /// covers only where it draws, so it counts for nothing.
+    /// </summary>
+    private static float CoveredEdge(in EmitState s, Brush? fill, ColorToken borderColor, float borderWidth, BorderSides sides)
+    {
+        var through = 1 - CoveredBy(s, fill, borderWidth);
+        if (borderWidth > 0 && sides == BorderSides.All)
+            through *= 1 - borderColor.Resolve(s.Mode, s.Contrast).A / 255f;
+        return 1 - through;
+    }
+
+    private static float CoveredBy(in EmitState s, Brush? brush, float borderWidth)
+    {
+        if (brush is LayeredBrush layered)
+        {
+            var through = 1f;
+            foreach (var layer in layered.Layers) through *= 1 - CoveredBy(s, layer, borderWidth);
+            return 1 - through;
+        }
+        // A fill clipped inside a border stops short of the box's edge.
+        if (brush is not (SolidBrush or Gradient) || !(brush.ClipTo == BoxArea.Border || (brush.ClipTo == BoxArea.Padding && borderWidth <= 0)))
+            return 0;
+        if (brush is SolidBrush solid) return solid.Color.Resolve(s.Mode, s.Contrast).A / 255f;
+        var faintest = 1f;
+        foreach (var color in brush.Colors) faintest = MathF.Min(faintest, color.Resolve(s.Mode, s.Contrast).A / 255f);
+        return faintest;
+    }
+
     private static void EmitBorderEdge(BorderSides sides, BorderSides edge, Rect bounds, float width,
         RRect stroke, Color color, DisplayListBuilder builder, Func<Rect, Rect> band)
     {
@@ -223,11 +258,11 @@ internal sealed partial class EmitVisitor
     /// drew; the answer is how many the next one draws, the ones gone from the list staying until they have glided out.
     /// </summary>
     private static int PaintShadows(in EmitState s, in BoxShadows shadows, TransitionSpec? glide, int? drawn, in RRect box,
-        bool inner)
+        bool inner, float covered = 0)
     {
         if (glide is not { } spec || s.Motion.Transitions is not { } clock)
         {
-            shadows.Paint(s.Builder, box, inner);
+            shadows.Paint(s.Builder, box, inner, covered);
             return 0;
         }
 
@@ -273,7 +308,7 @@ internal sealed partial class EmitVisitor
                 clock.ResolveColor(at, colorTrack, color, time, spec, reduced));
             var visible = (layer.OffsetX != 0 || layer.OffsetY != 0 || layer.Blur > 0 || layer.Spread != 0) && layer.Color.A > 0;
             if (target is null && visible) leaving = true;
-            if (visible) layer.Paint(s.Builder, box);
+            if (visible) layer.Paint(s.Builder, box, covered);
         }
         return leaving ? positions : listed;
     }
