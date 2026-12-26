@@ -28,6 +28,10 @@ public class DefaultKeywordTests
     [InlineData("default(DayOfWeek)", "'sunday'")]
     [InlineData("default(DateTime)", "$eq.time.dateTime.minValue()")]
     [InlineData("default(TimeSpan)", "$eq.time.timeSpan.zero")]
+    // A span's is over nothing, an array's and a text's: empty, and never null (#2744).
+    [InlineData("default(ReadOnlySpan<int>)", "[]")]
+    [InlineData("default(Span<char>)", "''")]
+    [InlineData("default(ReadOnlySpan<char>)", "''")]
     public void Default_IsTheTypesOwn(string expression, string expected)
     {
         TestHelper.ConvertExpression(expression).Should().Be(expected);

@@ -375,13 +375,19 @@ press, at every offset and under every mode, on the web and on Photon.
 
 ### Requirement: The app bar's title is one heading
 
-A `SliverAppBar`'s title SHALL be the screen's one level-1 heading at every stage of the collapse, on both targets,
-and the reading order SHALL be the bar, then each section's header before its rows.
+A `SliverAppBar`'s title SHALL be one heading at every stage of the collapse, on both targets, of the level its
+`headingLevel` says: 1 by default, the screen's own, and 2 to 6 for a bar over a part of the screen, any other number
+refused by the constructor. The reading order SHALL be the bar, then each section's header before its rows.
 
 #### Scenario: Collapsed and expanded
 
 - **WHEN** the field guide's bar is read at rest and collapsed, on the web and on Photon
 - **THEN** each reading finds one level-1 heading, the title, and the first section's header before its first row
+
+#### Scenario: A bar over a part of the screen
+
+- **WHEN** a pinned `SliverAppBar("Field guide", …, headingLevel: 2)` is read at rest and collapsed
+- **THEN** each reading finds one heading of the bar, "Field guide", at level 2
 
 ### Requirement: A floating header is fixed to the window
 
@@ -538,6 +544,78 @@ where it is constructed, a column count under 1, a maximum not above 0, a negati
 - **WHEN** a delegate is constructed with a column count of 0, or an aspect ratio of 0
 - **THEN** the constructor throws an `ArgumentOutOfRangeException` naming `crossAxisCount`, or `childAspectRatio`
 
+### Requirement: A glide starts from its own first frame
+
+On Photon the first frame of a glide from rest SHALL be its beginning: it draws the scroll view where it stands, and each
+frame after it moves the view by the time since the frame before. How long the window rested before the wheel, the key or
+the fling that started the glide SHALL change nothing in how it moves, and a glide asked for while another still moves the
+view SHALL go on from the frame before.
+
+#### Scenario: A wheel's notch after a pause
+
+- **WHEN** a window has drawn nothing for an hour, and a wheel's notch of 200 dp reaches a scroll view whose frames are then drawn 16 ms apart
+- **THEN** the first six frames draw the offsets that they draw when the notch comes with no pause, and no two of them are the same
+
+#### Scenario: A glide after one that landed
+
+- **WHEN** a glide has landed, five seconds pass with no frame, and a second notch reaches the scroll view
+- **THEN** the first frame draws the view where the first glide left it, and the second one moves it by one frame's part of the glide
+
+### Requirement: A finger moves the scroll view that goes its way
+
+On Photon a press SHALL offer the finger to the nearest scroll view under it and to the nearest one around that on the other
+axis. Once the finger has gone past the slop it SHALL take the one it has gone further along, and keep it until it lifts,
+whichever way it goes from there. A surface that is dragged SHALL keep its own axis, and leave the other to a scroll view around
+it or inside it, by the same rule, for a finger and a pen. A surface dragged in a table's cell is the exception: the table
+lets go of that press, and nothing around the table SHALL take it. A mouse that pressed a surface that is dragged SHALL drag it
+alone. The page behind a dialog SHALL take no part in a press on a strip of the dialog that scrolls, or on a dragged surface of it.
+
+#### Scenario: A strip in a page
+
+- **WHEN** a finger goes 100 up over a horizontal scroll view inside a vertical one
+- **THEN** the vertical one moves by 100 and the horizontal one stays, and the control the press began on is not pressed
+
+#### Scenario: Sideways on the same strip
+
+- **WHEN** the finger goes 100 to the left from the same place
+- **THEN** the horizontal one moves by 100 and the vertical one stays
+
+#### Scenario: A drag that turns
+
+- **WHEN** the finger goes 60 up, and then 90 to the left without lifting
+- **THEN** the vertical one stays at 60 and the horizontal one has not moved
+
+#### Scenario: A row that swipes in a list
+
+- **WHEN** a finger goes 100 up over a horizontal `Draggable` that is a row of a vertical scroll view
+- **THEN** the list moves by 100, and the row reports nothing
+
+#### Scenario: A mouse on a surface that is dragged
+
+- **WHEN** a mouse presses that row, goes 40 up and 3 to the left, and then 57 more to the left
+- **THEN** the row opens by 60, and the list stays
+
+#### Scenario: A strip in a dialog
+
+- **WHEN** a finger goes 100 up over a horizontal scroll view in a dialog, over a page that scrolls
+- **THEN** neither moves
+
+### Requirement: The keyboard brings a control out of every scroll view that hides it
+
+On Photon, when the focus reaches a control by Tab or Shift+Tab, every scroll view around it that hides it SHALL move, each on
+its own axis, until the control is in the window.
+
+#### Scenario: A control in a strip in a page
+
+- **WHEN** Tab reaches a button 820 to the right in a horizontal scroll view and 432 down the vertical one around it, in a
+  window of 300 by 200
+- **THEN** the button is in the window, across and down, and Shift+Tab back to the first brings that one in
+
+#### Scenario: Two vertical views
+
+- **WHEN** Tab reaches a button that a vertical scroll view hides, inside another whose window ends above it
+- **THEN** both have moved, and the button is in the window
+
 ### Requirement: A scroll view's offset is where it starts
 
 A `ScrollView` SHALL read its `Offset` when it is first drawn, clamped to what its content can scroll then, and never
@@ -601,3 +679,51 @@ the measure it keeps says, and no other.
 
 - **WHEN** a scroll view 200 high is drawn with an offset of 300 over content 300 high, and the content then grows to 800
 - **THEN** it stands at 100 in both frames, on the web and on Photon
+
+### Requirement: A sideways view is as tall as its content where its parent hugs it
+
+A `ScrollView` that scrolls sideways and states no height, in a parent that takes its own height from its content, SHALL be as tall as its content, on the web and on Photon, whatever room is around that parent: it cannot scroll to what a shorter height would cut. Where its content fills its viewport (`FillViewport`) and is shorter once it has the viewport's width, the view SHALL be as tall as the content is then.
+
+#### Scenario: A room shorter than the content
+
+- **WHEN** a box that states no height holds a sideways view over content 300 tall, in a column 200 tall
+- **THEN** the view and the box are 300 tall
+
+#### Scenario: Content that wraps less in the viewport
+
+- **WHEN** a sideways view 400 wide that fills its viewport holds a text that takes three lines at its content's own least width and one line at 400
+- **THEN** the view is one line tall
+
+### Requirement: A box that fills a sideways view and states its least width is the wider of the two
+
+In a `ScrollView` that scrolls sideways and whose content fills its viewport (`FillViewport`), a box that fills its width and states a `MinWidth` SHALL be as wide as the wider of the viewport and that `MinWidth`, on the web and on Photon, and a text in it SHALL wrap at that width. Whatever in the box runs past that width SHALL be reached by scrolling, and SHALL change neither the box's width nor what is beside it. What a box or a view inside cuts, and what floats over the window, SHALL leave nothing to scroll to. Photon SHALL know that width before it measures the box, and SHALL NOT measure the box with no bound, since it lays the page out in every frame it draws and a builder in the box would be told two rooms in each.
+
+#### Scenario: A view wider than the least width
+
+- **WHEN** a sideways view 400 wide that fills its viewport holds a box that fills its width, whose `MinWidth` is 300, around a text of sixty words
+- **THEN** the box is 400 wide, the text takes several lines, and there is nothing to scroll
+
+#### Scenario: A narrower view
+
+- **WHEN** the same view is 200 wide
+- **THEN** the box is 300 wide and scrolls by 100
+
+#### Scenario: A column wider than it stated
+
+- **WHEN** a table 314 wide has an automatic column whose content is 500 wide, and a last column after it
+- **THEN** the table scrolls until the end of the last column
+
+#### Scenario: A text beside an item wider than the box
+
+- **WHEN** a sideways view 400 wide that fills its viewport holds a box that fills its width, whose `MinWidth` is 300, around a text of sixty words and an item 900 wide
+- **THEN** the box is 400 wide, the text takes several lines, and the view scrolls by 500
+
+#### Scenario: A builder beside an item that ends past the box
+
+- **WHEN** such a view 980 wide holds a `LayoutBuilder` whose child is a stateful component, beside an item that ends 4 past the box
+- **THEN** the builder is told one room, 980 wide, and its component keeps its state from frame to frame
+
+#### Scenario: The texts of a table
+
+- **WHEN** Photon lays out a table of five rows, each taller than the least height a row states, in a room 314 wide and in one 980 wide
+- **THEN** the text of each cell is measured once

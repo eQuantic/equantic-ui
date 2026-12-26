@@ -21,11 +21,6 @@ export class BottomNavigation extends StatelessComponent {
 
     constructor(items?: any, selected?: any, onSelect: any = null, style: any = null, destinationBuilder: any = null, props?: any) {
         super();
-        if (items !== undefined) this.items = items;
-        if (selected !== undefined) this.selected = selected;
-        if (onSelect !== undefined) this.onSelect = onSelect;
-        if (style !== undefined) this.style = style;
-        if (destinationBuilder !== undefined) this.destinationBuilder = destinationBuilder;
         if (this.selected === undefined) this.selected = 0;
         this.$items = null!;
         this.items = items;

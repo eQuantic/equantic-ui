@@ -1,0 +1,4 @@
+#nullable enable
+eQuantic.UI.Code.CodeCompletion.AcceptedLate -> System.Action?
+eQuantic.UI.Code.CodeCompletionItem.WrittenOnceResolved.get -> bool
+eQuantic.UI.Code.CodeCompletionItem.WrittenOnceResolved.init -> void

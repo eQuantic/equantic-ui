@@ -180,11 +180,12 @@ internal static class DeconstructionPattern
     /// <summary>
     /// Whether <paramref name="deconstruct"/> is the one the compiler writes for a positional record, this build's or
     /// one of the SDK's: its twin carries no method for it, so an explicit call reads the members, as a deconstruction
-    /// does (#2561). A BCL type's and a package's stay their own: no twin holds their members.
+    /// does (#2561), of a package of the SDK's too, whose value the server handed over. A BCL type's and another
+    /// package's stay their own: no twin holds their members.
     /// </summary>
     internal static bool IsTheCompilers(IMethodSymbol deconstruct) =>
         deconstruct is { Name: "Deconstruct", IsStatic: false, Parameters.Length: > 0, ContainingType: { } declaring }
-        && !declaring.IsTwinless()
+        && (!declaring.IsTwinless() || declaring.ContainingAssembly?.IsSdk() == true)
         // Metadata does not say a member was implicit: the compiler marks the ones it wrote.
         && (deconstruct.IsImplicitlyDeclared || deconstruct.GetAttributes()
             .Any(attribute => attribute.AttributeClass?.Name == "CompilerGeneratedAttribute"));

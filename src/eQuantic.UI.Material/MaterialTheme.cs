@@ -123,8 +123,7 @@ public sealed class MaterialTheme : IAppTheme
     /// files): filled for <see cref="Variant.Primary"/>, filled tonal for <see cref="Variant.Secondary"/>, outlined for
     /// <see cref="Variant.Outline"/> and text, with its 12dp padding, for <see cref="Variant.Ghost"/> and
     /// <see cref="Variant.Link"/>; the elevated one is <see cref="MaterialButtons.Elevated"/>, a style a button is handed.
-    /// M3's icon is 18dp, which the icon ladder does not hold (§07: 16, 20, 24, 32, the sizes an icon is drawn crisp at),
-    /// so it takes the next rung, 20.
+    /// Its icon is 18dp (<c>ButtonDefaults.IconSize</c>), the common button's beside its 24dp of padding.
     /// </summary>
     public ButtonTheme? Button { get; } = new()
     {
@@ -133,7 +132,7 @@ public sealed class MaterialTheme : IAppTheme
             PaddingX = new DensityLadder { Comfortable = new SizeLadder { Medium = 24 } },
             LabelSize = new DensityLadder { Comfortable = new SizeLadder { Medium = 14 } },
             Gap = new SizeLadder { Medium = 8 },
-            Icon = new SizeLadder { Medium = IconSize.Dense },
+            Icon = new SizeLadder { Medium = 18 },
             Radius = new SizeLadder { Small = 999, Medium = 999, Large = 999, XLarge = 999 },
         },
         MinWidth = 58,
@@ -220,8 +219,8 @@ public sealed class MaterialTheme : IAppTheme
     /// <summary>
     /// M3's segmented button (Segmented buttons, Specs): 40dp tall, fully rounded, its label in Label
     /// large (14), 12dp of padding, flat, with no lip around the selected segment and a 1dp outline
-    /// around the track; its 18dp icons take the §07 whitelist's next step, 20. M3 gives the control one
-    /// size, so every rung of the ladder is that size, at either density.
+    /// around the track; its icons are 18dp (<c>OutlinedSegmentedButtonTokens</c>), which the stepper built from this
+    /// slot takes. M3 gives the control one size, so every rung of the ladder is that size, at either density.
     /// </summary>
     public SegmentedTheme? Segmented { get; } = new()
     {
@@ -235,15 +234,14 @@ public sealed class MaterialTheme : IAppTheme
         Inset = 0,
         ThumbElevation = 0,
         TrackBorderWidth = 1,
-        IconSize = IconSize.Dense,
+        IconSize = 18,
     };
 
     /// <summary>
     /// M3's chip (Chips, Specs): 32dp tall with a small (8dp) corner, 16dp of padding and 8dp between
     /// its icons and its label in Label large; an unselected filter chip has a 1dp outline, and a
-    /// selected one is filled rather than outlined.
-    /// M3 draws the icons at 18dp, which is not on the §07 whitelist an icon is held to, so they take
-    /// its next step, 20. M3 gives a chip one height, at either density.
+    /// selected one is filled rather than outlined. Its icons are 18dp, the check and the remove glyph alike
+    /// (<c>FilterChipTokens</c>, <c>InputChipTokens</c>). M3 gives a chip one height, at either density.
     /// </summary>
     public ChipTheme? Chip { get; } = new()
     {
@@ -260,8 +258,8 @@ public sealed class MaterialTheme : IAppTheme
         Radius = 8,
         SelectedBorderWidth = 0,
         OutlineWidth = 1,
-        IconSize = IconSize.Dense,
-        RemoveIconSize = IconSize.Dense,
+        IconSize = 18,
+        RemoveIconSize = 18,
     };
 
     // Navigation and collections (E6d). Material 3 specifies tabs, the navigation bar and rail, the

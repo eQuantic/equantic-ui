@@ -10,6 +10,7 @@ public enum VectorVerb : byte
     Close = 3,
 }
 
+[ServerOnly]
 public readonly record struct VectorSegment(
     VectorVerb Verb, Point C1 = default, Point C2 = default, Point End = default);
 
@@ -35,6 +36,7 @@ public readonly record struct VectorSegment(
 /// bake a group's transform into the data it wraps.
 /// </para>
 /// </summary>
+[ServerOnly]
 public static class VectorPath
 {
     /// <summary>How far past a whole number of quarter turns an arc's sweep may be and still take that many cubics: a

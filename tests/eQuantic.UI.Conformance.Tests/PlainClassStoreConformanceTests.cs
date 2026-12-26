@@ -51,6 +51,6 @@ public class PlainClassStoreConformanceTests
             console.log(JSON.stringify([total, Counter.total, count, Tally.count, Tally.mode, new Tally().kind]));
             """;
 
-        Assert.Equal("[5,6,0,2,\"low\",\"low\"]", JsExecutor.Run(program));
+        Assert.Equal("[5,6,0,2,\"low\",\"low\"]", JsExecutor.Run(program.Replace("\"@equantic/runtime\"", $"\"{ConformanceRunner.RuntimeJsUrl()}\"")));
     }
 }

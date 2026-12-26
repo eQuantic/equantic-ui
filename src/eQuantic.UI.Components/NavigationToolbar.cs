@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using eQuantic.UI.Primitives;
 
@@ -18,19 +19,30 @@ internal sealed class NavigationToolbar
     private readonly NavigationTheme? _slot;
     private readonly VisualNode? _leading;
     private readonly IReadOnlyList<VisualNode>? _actions;
+    private readonly int _headingLevel;
 
     /// <param name="theme">The theme the bar draws in.</param>
     /// <param name="slot">The navigation slot the bar's own style was laid over, or <c>null</c> for the component's
     /// defaults.</param>
     /// <param name="leading">The slot before the title, a back button by convention.</param>
     /// <param name="actions">What stands at the end of the row.</param>
-    public NavigationToolbar(IAppTheme theme, NavigationTheme? slot, VisualNode? leading, IReadOnlyList<VisualNode>? actions)
+    /// <param name="headingLevel">The level of the heading the title is.</param>
+    public NavigationToolbar(IAppTheme theme, NavigationTheme? slot, VisualNode? leading, IReadOnlyList<VisualNode>? actions,
+        int headingLevel)
     {
         _theme = theme;
         _slot = slot;
         _leading = leading;
         _actions = actions;
+        _headingLevel = headingLevel;
     }
+
+    /// <summary>The level a bar was given, refused where it is no heading's, at the bar the app wrote and not in the
+    /// build of the <see cref="MergeSemantics"/> it draws.</summary>
+    /// <param name="headingLevel">The level, 1 to 6.</param>
+    public static int Level(int headingLevel) => headingLevel is >= 1 and <= 6
+        ? headingLevel
+        : throw new ArgumentOutOfRangeException(nameof(headingLevel), headingLevel, "A bar's title is a heading of level 1 to 6.");
 
     /// <summary>The bar's ink, handed down to everything it draws (Flutter's <c>IconTheme</c> of the foreground colour):
     /// the title inherits it, and a glyph beside it or in an action that names no tint takes it.</summary>
@@ -51,13 +63,14 @@ internal sealed class NavigationToolbar
             MaxLines = 1,
         };
 
-    /// <summary>The screen's heading (spec B3 a11y), not a size: the bar names where you are, so its title is the one
-    /// level-1 on the page and the anchor a reader jumps to. The heading is a semantics node around the title, never a
+    /// <summary>The bar's heading (spec B3 a11y), not a size: the bar names where you are, so its title is the level-1 on
+    /// the page and the anchor a reader jumps to, unless the bar was given another level, as one beside the bar that names
+    /// the screen is. The heading is a semantics node around the title, never a
     /// property of a text inside it (Flutter's <c>Semantics(header: true)</c>): it is named by whatever the title holds, and
     /// gives the web its <c>h1</c> where the title is text and the bridges their heading trait. The level is independent of
     /// the type scale, so declaring it moves nothing on screen.</summary>
     /// <param name="title">The title, any node.</param>
-    public MergeSemantics Heading(VisualNode title) => new(title, headingLevel: 1);
+    public MergeSemantics Heading(VisualNode title) => new(title, _headingLevel);
 
     /// <summary>The row: the leading slot, the title taking what the actions leave, the actions.</summary>
     /// <param name="title">The title, which the row sets as a <see cref="Heading"/> in its <see cref="TitleLook"/>, or

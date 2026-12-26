@@ -11,11 +11,6 @@ export class Table extends StatelessComponent {
 
     constructor(columns?: any, rows?: any, headerBuilder: any = null, cellBuilder: any = null, style: any = null, props?: any) {
         super();
-        if (columns !== undefined) this.columns = columns;
-        if (rows !== undefined) this.rows = rows;
-        if (headerBuilder !== undefined) this.headerBuilder = headerBuilder;
-        if (cellBuilder !== undefined) this.cellBuilder = cellBuilder;
-        if (style !== undefined) this.style = style;
         this.columns = columns;
         this.rows = rows;
         this.headerBuilder = headerBuilder;

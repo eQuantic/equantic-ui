@@ -17,6 +17,7 @@ namespace eQuantic.UI.Primitives;
 /// font scale and the text size setting each come to.
 /// </para>
 /// </summary>
+[ServerOnly]
 public sealed record SystemSettings
 {
     /// <summary>The mode the frame draws in: the system's, or the one the app fixed or switched to
