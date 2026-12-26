@@ -7,6 +7,9 @@ import type { AnchoredNode, VisualNodeValue } from './nodes';
 import { StyleChannels } from './value-types';
 import './code-surface-node';
 import { CodeEditorController } from './components/CodeEditorController';
+import { EscapeHatchPage, StatelessComponent } from '../core/component';
+import { HtmlElement, type HtmlNode } from '../core/types';
+import { VisualNodeComponent } from './visual-node-component';
 
 const ctx: LoweringContext = { textPrimary: photonTheme.textPrimary };
 
@@ -207,6 +210,16 @@ describe('anchored dismissal by keyboard', () => {
     expect(activeShortcuts().filter((b) => b.chord === 'escape')).toHaveLength(0);
   });
 
+  // Fading out it is still visible, and its controls take no Tab (C# cross-pin: AnchoredRealizerTests.Motion_…, #2913).
+  it('a panel with motion is inert while it is closed, and only then', () => {
+    const inert = (open: boolean) =>
+      lowerVisualNode(anchored({ open, motion: { channels: StyleChannels.opacity, durationMs: 200 } }), ctx)!.children.find(
+        (child) => child.attributes['class']?.includes('eq-anchor-panel'),
+      )!.attributes['inert'];
+
+    expect({ closed: inert(false), open: inert(true) }).toEqual({ closed: '', open: undefined });
+  });
+
   it('an open panel closes on Escape beside a closed motion panel after it', () => {
     let first = 0;
     let second = 0;
@@ -348,5 +361,42 @@ describe('an autofocused field', () => {
     expect(element.selectionStart).toBe(1);
     expect(element.selectionEnd).toBe(1);
     element.remove();
+  });
+});
+
+// C# cross-pin: AnchoredRealizerTests.APanelsId_…, which writes the same two literals.
+describe("a panel's id (#2913)", () => {
+  const panel = () =>
+    anchored({ panelRole: 'dialog', motion: { channels: StyleChannels.opacity, durationMs: 200 } });
+  const idsIn = (page: { mount(at: HTMLElement): void }): string[] => {
+    const at = document.createElement('div');
+    page.mount(at);
+    return [...at.querySelectorAll('.eq-anchor-panel')].map((drawn) => drawn.id);
+  };
+
+  it('is told from the panel at the same place of another bridge of the page', () => {
+    class Host extends HtmlElement {
+      render(): HtmlNode {
+        const bridges = [panel(), panel()].map((node) => new VisualNodeComponent(node as never).render());
+        return { tag: 'div', attributes: {}, events: {}, children: bridges };
+      }
+    }
+
+    expect(idsIn(new EscapeHatchPage(new Host()))).toEqual(['eq-panel-ztntfp', 'eq-panel-3f53u4']);
+  });
+
+  it("is the first tree's in a page a component is the whole tree of", () => {
+    class Inner extends StatelessComponent {
+      build(): VisualNodeValue {
+        return panel() as unknown as VisualNodeValue;
+      }
+    }
+    class Page extends StatelessComponent {
+      build(): VisualNodeValue {
+        return new Inner() as unknown as VisualNodeValue;
+      }
+    }
+
+    expect(idsIn(new Page())).toEqual(['eq-panel-ztntfp']);
   });
 });

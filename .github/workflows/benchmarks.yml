@@ -58,4 +58,6 @@ jobs:
             benchmarks/.smoke/
             benchmarks/REPORT.md
             README.md
+          # A quick run writes to a folder with a dot, which the action leaves out unless it is told.
+          include-hidden-files: true
           if-no-files-found: warn

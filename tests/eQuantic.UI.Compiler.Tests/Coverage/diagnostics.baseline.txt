@@ -56,11 +56,11 @@ EQ3006 eQuantic.UI.Native.Generators/PhotonProgramGenerator.cs
 EQ3007 eQuantic.UI.Native.Generators/WorkspaceDeclarations.cs
 EQ3008 eQuantic.UI.Native.Generators/CapabilityDeclarations.cs
 EQ3009 eQuantic.UI.Native.Generators/BundleDeclarations.cs
-EQ3101 eQuantic.UI.Generators/AppFactorySurfaceGenerator.cs
-EQ3102 eQuantic.UI.Generators/AppFactorySurfaceGenerator.cs
-EQ3103 eQuantic.UI.Generators/FormModelGenerator.cs
-EQ3104 eQuantic.UI.Generators/FormModelGenerator.cs
-EQ3105 eQuantic.UI.Generators/FormModelGenerator.cs
+EQ3101 Shared/AppFactorySurfaceGenerator.cs
+EQ3102 Shared/AppFactorySurfaceGenerator.cs
+EQ3103 Shared/FormModelGenerator.cs
+EQ3104 Shared/FormModelGenerator.cs
+EQ3105 Shared/FormModelGenerator.cs
 EQ3106 Shared/AllowedValueAnalyzer.cs
 EQ3107 Shared/CultureFrozenResourceAnalyzer.cs
 EQ3108 Shared/ThemeValueAnalyzer.cs

@@ -158,8 +158,7 @@ cases where the browser would have nothing to resolve, instead of the page faili
 ## EQ3101–EQ3108 — the source generators and their analyzers
 
 The generated factory surface and form models, and what the generators' analyzers read in every
-build and in the editor as it is typed. EQ3106, EQ3107 and EQ3108 come from both SDKs: a Photon app meets
-them as a web app does.
+build and in the editor as it is typed. They come from both SDKs: a Photon app meets them as a web app does.
 
 | Code | Meaning |
 |---|---|

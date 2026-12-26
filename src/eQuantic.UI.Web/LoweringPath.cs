@@ -15,10 +15,12 @@ namespace eQuantic.UI.Web;
 /// </summary>
 internal static class LoweringPath
 {
-    /// <summary>Where a lowering starts. The browser starts each root of a reconciler pass at <c>r</c> and the
-    /// pass's count, and outside a pass at <c>r</c> alone, which the server cannot know: what is scoped by a
-    /// path reads it below its root (<see cref="Scope"/>).</summary>
-    public const string Root = "r";
+    /// <summary>Where the first tree of a render starts, a page's own.</summary>
+    public const string Root = "r0";
+
+    /// <summary>Where tree <paramref name="tree"/> of a render starts: the count both sides keep of a render's trees,
+    /// which a component's server data is named by too (<see cref="RenderChannels.NextTree"/>).</summary>
+    public static string RootOf(int tree) => "r" + Item(tree);
 
     /// <summary>The one child of a node that holds one.</summary>
     public const string Child = "0";
@@ -52,15 +54,17 @@ internal static class LoweringPath
     public static string Below(string parent, string segment) => parent + "/" + segment;
 
     /// <summary>
-    /// The scope a grid's or a table's cells' ids are unique in: its path below its root, past the steps into what
-    /// a component builds (<see cref="Built"/>), hashed with the atomizer's FNV, the same on both sides whichever root
-    /// the browser's pass gave it and whether it mounted a component as a root or met it inside the tree. The label was the
-    /// scope, so two grids of one label, two spreadsheets or two unlabelled tables shared their cells' ids.
+    /// The scope an element's ids are unique in (a table's cells', a panel's): its path, past the steps into what a
+    /// component builds (<see cref="Built"/>), hashed with the atomizer's FNV, the same on both sides whether the
+    /// browser mounted a component as a root or met it inside the tree. The label was the scope, so two grids of one
+    /// label, two spreadsheets or two unlabelled tables shared their cells' ids. A page's first tree is hashed by its
+    /// steps alone, and any other with its root before them: the bridges of an escape-hatch page hold the same places
+    /// (#2913).
     /// </summary>
     public static string Scope(string path)
     {
-        var below = path.IndexOf('/');
-        var steps = below < 0 ? [] : path[(below + 1)..].Split('/');
-        return StyleAtomizer.Hash(string.Concat(steps.Where(step => step != Built).Select(step => "/" + step)));
+        var steps = path.Split('/');
+        var root = steps[0] == Root ? "" : steps[0];
+        return StyleAtomizer.Hash(root + string.Concat(steps.Skip(1).Where(step => step != Built).Select(step => "/" + step)));
     }
 }

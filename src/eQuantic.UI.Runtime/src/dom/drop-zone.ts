@@ -31,7 +31,6 @@ import { ZonePlacement$neighbour } from '../shared/components/ZonePlacement$neig
 import { ZonePlacement$place } from '../shared/components/ZonePlacement$place';
 import { Point, Rect, Size, ZoneAnnouncements, ZoneDrop } from '../shared/value-types';
 import {
-  announce,
   carryByPointer,
   CarryController,
   FIELD,
@@ -39,6 +38,7 @@ import {
   Instructions,
   keepDimmed,
   KeyboardCarry,
+  voiceOf,
 } from './carry';
 import { readsRightToLeft } from './reading-direction';
 import { lookOf } from './sortable';
@@ -205,15 +205,14 @@ function wordsOf(zone: HTMLElement | null): ZoneAnnouncements | null {
 }
 
 /** The focused item says how to carry it: its description names the keys, in its zone's words. */
-function describe(ev: FocusEvent): void {
-  const focused = ev.target as HTMLElement | null;
+function describe(focused: HTMLElement | null): void {
   const item = focused?.closest?.('[data-eq-zone-item]');
   if (!focused || !item || item.hasAttribute('data-eq-zone-item-off') || focused.closest(FIELD)) return;
   // An item of a zone that is off takes no carry, so it names no keys.
   const source = zoneOf(item);
   if (!source || source.hasAttribute('data-eq-zone-off')) return;
-  const said = wordsOf(source)?.instructions ?? '';
-  if (said !== '') instructions.describe(focused, said);
+  const words = wordsOf(source);
+  if (words) instructions.describe(focused, words.instructions);
 }
 
 /** What a reader hears an item called: the name it was given for the steps, its own accessible name, or its words. */
@@ -267,6 +266,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
   const name = nameOf(item);
   // One carry, one voice: every step is said in the words of the zone the item was picked up from.
   const words = wordsOf(source);
+  const announce = voiceOf(item);
   const say = (text: string | undefined, place: string): string =>
     words && text ? SortWords$fill(text, [name, place]) : '';
   const box = item.getBoundingClientRect();
@@ -401,6 +401,6 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
     leave: () => reported(zone, null),
     step,
     drop: land,
-    putBack: () => say(words?.putBack, ''),
+    putBack: () => announce(say(words?.putBack, '')),
   });
 }

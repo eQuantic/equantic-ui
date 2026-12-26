@@ -23,7 +23,7 @@ internal static class FactorySurface
     /// Whether the surface writes a factory for <paramref name="symbol"/>: a concrete, non-generic
     /// component in a namespace that the generated file reaches and the browser receives. A PAGE is
     /// reached by its route, never composed by hand, so a factory for one would be an offer to do the
-    /// wrong thing.
+    /// wrong thing. A component whose constructor a factory cannot call is composed with <c>new</c>.
     /// </summary>
     public static bool HasFactory(INamedTypeSymbol symbol) =>
         !symbol.IsAbstract
@@ -31,7 +31,8 @@ internal static class FactorySurface
         && Crosses(symbol)
         && !symbol.ContainingNamespace.IsGlobalNamespace
         && IsComponent(symbol)
-        && !IsPage(symbol);
+        && !IsPage(symbol)
+        && AFactoryCanCall(symbol);
 
     /// <summary>
     /// Whether the component and every type it is declared in are public, and the build writes it a
@@ -102,6 +103,28 @@ internal static class FactorySurface
         symbol.GetAttributes().Any(a => a.AttributeClass?.Name == PageAttribute);
 
     /// <summary>
+    /// Whether a factory can call the constructor it would mirror. It takes the constructor's parameters by value and
+    /// nothing else, so there are two it cannot call, each of which stopped the app in a file the developer never wrote
+    /// (#2744). One takes a variable of its caller's, by <c>ref</c> or <c>out</c>, or a pointer (CS1620, CS0214). The other
+    /// leaves the caller a <c>required</c> member to set, the component's own or a base's, and a factory's <c>new Tile()</c>
+    /// has its title missing (CS9035). A constructor that says it sets them, with <c>[SetsRequiredMembers]</c>, leaves
+    /// nothing to the caller.
+    /// </summary>
+    private static bool AFactoryCanCall(INamedTypeSymbol symbol)
+    {
+        // Two elected constructors are the surface's error to report (EQ3101), so the component stays in it.
+        if (Elect(symbol, out var elected) is not { } chosen || elected > 1) return true;
+        if (chosen.Parameters.Any(p => p.RefKind is RefKind.Ref or RefKind.Out
+                || p.Type.TypeKind is TypeKind.Pointer or TypeKind.FunctionPointer))
+            return false;
+        if (chosen.GetAttributes().Any(a => a.AttributeClass?.Name == "SetsRequiredMembersAttribute")) return true;
+        for (var at = symbol; at is not null; at = at.BaseType)
+            if (at.GetMembers().Any(member => member is IPropertySymbol { IsRequired: true } or IFieldSymbol { IsRequired: true }))
+                return false;
+        return true;
+    }
+
+    /// <summary>
     /// The constructor the factory mirrors: the WIDEST public one, the rule the emitter applies when it
     /// collapses overloads, unless exactly one is elected with <c>[UiFactory]</c>. <paramref name="elected"/>
     /// counts the elected ones, since more than one is an error the surface reports (EQ3101).
@@ -129,9 +152,8 @@ internal static class FactorySurface
     /// <summary>
     /// Where the factory's <c>key</c> sits among <see cref="Parameters"/> (#2500): the node's
     /// <c>VisualNode.Key</c>, every factory's last tail, as the SDK's own factories take it. It comes before a
-    /// trailing <c>children</c> that has a default, which stays last, and after every other parameter otherwise: a
-    /// <c>params</c> array included, which the factory writes as a plain array, so an optional key before it would be
-    /// an optional parameter before a required one (CS1737). -1 where the constructor takes a <c>key</c> of its own,
+    /// trailing <c>children</c> that has a default, which stays last, and after every other parameter otherwise, a
+    /// <c>params</c> array included, so a call that writes the constructor's arguments in order reads the same. -1 where the constructor takes a <c>key</c> of its own,
     /// which is the one the factory mirrors. One rule for the factory the surface writes and for the analysis that
     /// reads a call to it.
     /// </summary>
