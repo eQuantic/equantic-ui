@@ -1,4 +1,7 @@
 {
   "route": "/brushes",
-  "bytes": 81163
+  "bytes": 82157,
+  "holds": [
+    "feat-a-fill-is-a-brush"
+  ]
 }
