@@ -9,7 +9,7 @@ public interface IMetaTag
     string Key { get; }
 }
 
-public abstract class MetaTag : IMetaTag
+internal abstract class MetaTag : IMetaTag
 {
     /// <summary>
     /// The attribute every tag a document's metadata writes carries, so a client navigation can tell

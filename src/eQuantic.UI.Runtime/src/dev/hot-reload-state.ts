@@ -349,14 +349,15 @@ export function capturePageState(page: object): PageState {
  */
 type Declared = HydrationSpec | 'declared' | undefined;
 
-/** The spec a map gives `key` ITSELF, never one every object inherits (`constructor`, `__proto__`). */
+/** The spec a map gives `key` ITSELF, never one every object inherits (`constructor`, `__proto__`): what the value is,
+ * where the map says besides that the object stays. */
 function ownSpec(
   specs: Readonly<Record<string, HydrationSpec | 'declared'>> | undefined,
   key: string,
 ): Declared {
-  return specs !== undefined && Object.prototype.hasOwnProperty.call(specs, key)
-    ? specs[key]
-    : undefined;
+  const spec =
+    specs !== undefined && Object.prototype.hasOwnProperty.call(specs, key) ? specs[key] : undefined;
+  return typeof spec === 'object' && 'same' in spec ? spec.same : spec;
 }
 
 /** The property a member serves: a store `$name`, an override's `$name$Type`, keeps the value of the property `name`. */

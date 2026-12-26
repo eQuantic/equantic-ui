@@ -108,8 +108,8 @@ namespace eQuantic.UI.Primitives;
 [NotAService]
 public interface IServerPrefetch
 {
-    /// <summary>Loads this component's server data. Runs once per request, before the first build, on the server
-    /// alone: nothing of it reaches the browser.</summary>
+    /// <summary>Loads this component's server data. Runs once per request, on the server alone, before the build that is served and
+    /// after the one that found the component, where a build did: nothing of it reaches the browser.</summary>
     [ServerOnly]
     Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken);
 }

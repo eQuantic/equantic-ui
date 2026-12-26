@@ -1,14 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { closing, sameClosure } from './closures';
-import { hydrate, type HydrationSpec } from './hydrate';
+import { hydrate, type HydrationSpec, nestedSpec } from './hydrate';
 import { hydrateValue } from './hydrate-value';
 import { Decimal, dec } from './decimal';
 import { DateOnly, DateTime, TimeSpan, dateOnly, dateTime } from './datetime';
 import { Dictionary, dictionary } from './dictionary';
-import { HashSet } from './hash-set';
+import { HashSet, hashSet } from './hash-set';
+import { type RectangularArray, rectangularOf } from './rectangular-array';
 import { SortedMap, sortedDictionary } from './sorted';
 import { Rect } from '../shared/value-types';
+import { VectorDrawing, VectorPaint, VectorShape } from '../shared/vocabulary';
 
 describe('typed hydration', () => {
   it('restores the compat scalars from their wire strings', () => {
@@ -316,6 +318,317 @@ describe('a record that holds what the wire does not carry', () => {
   });
 });
 
+describe("a plain class of the app's", () => {
+  class Basket {
+    private _lines: string[] = [];
+    private seen = 'made';
+    kind: string | undefined;
+    constructor(readonly owner = '') {}
+    get lines(): string[] {
+      return this._lines;
+    }
+    add(line: string): string {
+      this._lines.push(line);
+      return this.seen;
+    }
+  }
+  const spec = { of: Basket, own: true, with: ['owner'], members: {}, stores: { lines: '_lines' } } as unknown as HydrationSpec;
+
+  it('is made by its constructor, and a member that answers with a field gives it to the field', () => {
+    const read = hydrate({ owner: 'ada', lines: ['tea'], kind: 'weekly' }, spec) as Basket;
+
+    expect(read).toBeInstanceOf(Basket);
+    expect(read.add('milk'), 'what no member shows starts as the constructor leaves it').toBe('made');
+    expect([read.owner, read.kind, read.lines]).toEqual(['ada', 'weekly', ['tea', 'milk']]);
+    expect(hydrate(read, spec), 'one built here passes').toBe(read);
+  });
+
+  it('gives the members it was built from again, which its constructor may have worked on', () => {
+    class Discount {
+      percent: number;
+      constructor(percent: number) {
+        this.percent = percent / 100;
+      }
+    }
+    const built = { of: Discount, own: true, with: ['percent'], members: {} } as unknown as HydrationSpec;
+
+    expect((hydrate({ percent: 0.2 }, built) as Discount).percent).toBe(0.2);
+  });
+
+  it('is the object the browser made, with what it keeps, where the browser made one', () => {
+    class Gift extends Basket {
+      private wrapped = 0;
+      wrap(): number {
+        return ++this.wrapped;
+      }
+    }
+    const made = new Gift('nobody');
+    made.wrap();
+    const read = hydrate({ owner: 'ada', lines: ['tea'] }, spec, made) as Gift;
+
+    expect(read, 'its class is the one the browser made, whatever the holder is declared as').toBeInstanceOf(Gift);
+    expect([read.owner, read.lines, read.wrap()]).toEqual(['ada', ['tea'], 2]);
+    expect([made.owner, made.lines], 'a copy: a static may hold the same object').toEqual(['nobody', []]);
+  });
+
+  it('is the object held at its place in a list, or under its key in a dictionary, and a new one past them', () => {
+    const held = [new Basket('bob')];
+    held[0].kind = 'kept';
+    const list = hydrate([{ owner: 'ada' }, { owner: 'eva' }], [spec], held) as Basket[];
+    const named = hydrate([['b', { owner: 'ada' }]], { dict: spec, key: undefined }, dictionary([['b', held[0]]])) as Dictionary<string, Basket>;
+
+    expect(list.map((one) => [one instanceof Basket, one.owner, one.kind])).toEqual([[true, 'ada', 'kept'], [true, 'eva', undefined]]);
+    expect(named.get('b')?.kind).toBe('kept');
+  });
+
+  it('keeps its class where the browser runs none of its code, and its members where they hold their own', () => {
+    class Page {
+      total = 0n;
+      basket = new Basket('bob');
+      get twice(): bigint {
+        return this.total * 2n;
+      }
+    }
+    const read = hydrate({ total: '4', twice: '8', basket: { owner: 'ada' } }, { own: true, members: { total: 'long' } }, new Page()) as Page;
+
+    expect([read.twice, read.basket instanceof Basket, read.basket.owner]).toEqual([8n, true, 'ada']);
+    expect(hydrate({ total: '4' }, { own: true, members: { total: 'long' } }), 'data where the browser holds none').toEqual({ total: 4n });
+  });
+
+  it('is the very object where nothing of the server replaced it, and answers with what arrived where the browser runs none of its code', () => {
+    class Order {
+      _lines: string[] = [];
+      get lines(): string[] {
+        return this._lines;
+      }
+      get count(): number {
+        return this._lines.length;
+      }
+      get wild(): number {
+        throw new Error('read before it was given anything');
+      }
+    }
+    const order = new Order();
+    const lines = order._lines;
+
+    const read = hydrate({ lines: ['tea'], count: 5, wild: 1 }, { same: { members: {}, stores: { lines: '_lines' } } }, order) as Order;
+
+    expect(read === order, 'what it was handed to still points at it').toBe(true);
+    expect([read.count, read.wild, read.lines, lines]).toEqual([5, 1, ['tea'], ['tea']]);
+  });
+
+  it('puts what arrived in the collection it holds, which another field may be made over, but in a copy', () => {
+    class Totals {
+      constructor(private readonly items: number[]) {}
+      sum(): number {
+        return this.items.reduce((sum, item) => sum + item, 0);
+      }
+    }
+    class Order {
+      _items: number[] = [1];
+      tags = hashSet(false, ['old']);
+      prices = new Dictionary<string, number>([['old', 1]]);
+      totals = new Totals(this._items);
+      get items(): number[] {
+        return this._items;
+      }
+    }
+    const members = { tags: { collection: 'set', of: null }, prices: { dict: null } };
+    const spec = { of: Order, own: true, with: [], members, stores: { items: '_items' } } as unknown as HydrationSpec;
+    const [order, other] = [new Order(), new Order()];
+    const { tags, prices } = order;
+
+    const kept = hydrate({ items: [12], tags: ['new'], prices: { tea: 2 } }, { same: spec } as HydrationSpec, order) as Order;
+    const copied = hydrate({ items: [12] }, spec, other) as Order;
+
+    expect([kept.totals.sum(), [...tags], prices.get('tea'), [...prices].length]).toEqual([12, ['new'], 2, 1]);
+    expect([copied.items, other.items], 'the object it is a copy of is as it was').toEqual([[12], [1]]);
+  });
+
+  it('gives each object of a list what arrived for it, in the list the browser holds', () => {
+    const [ada, bob] = [new Basket('ada'), new Basket('bob')];
+    const held = [ada, bob];
+
+    const read = hydrate([{ owner: 'eve' }, { owner: 'joe' }], { same: [{ members: {} }] }, held);
+
+    expect([read === held, ada.owner, bob.owner]).toEqual([true, 'eve', 'joe']);
+  });
+
+  it('names each class once where two hold each other, or a list does', () => {
+    class Team {
+      people: Person[] = [];
+    }
+    class Person {
+      name = '';
+      team: Team | null = null;
+      in(): number {
+        return this.team?.people.length ?? 0;
+      }
+    }
+    const spec = nestedSpec(
+      ($self, $self2) =>
+        [[$self], { of: Person, own: true, with: [], members: { team: $self2 } }, { of: Team, own: true, with: [], members: { people: [$self] } }] as unknown as HydrationSpec[],
+    );
+
+    const read = hydrate([{ name: 'ada', team: { people: [{ name: 'bob', team: { people: [] } }] } }], spec) as Person[];
+
+    expect([read[0].in(), read[0].team!.people[0] instanceof Person, read[0].team!.people[0].in()]).toEqual([1, true, 0]);
+  });
+
+  it('is on its own twin however deep it holds its own kind', () => {
+    class Comment {
+      text = '';
+      replies: Comment[] = [];
+      count(): number {
+        return 1 + this.replies.reduce((sum, reply) => sum + reply.count(), 0);
+      }
+    }
+    const spec = nestedSpec(($self) => ({ of: Comment, own: true, with: [], members: { replies: [$self] } }) as unknown as HydrationSpec);
+    const leaf = { text: 'c', replies: [] };
+
+    expect((hydrate({ text: 'a', replies: [{ text: 'b', replies: [leaf, leaf] }] }, spec) as Comment).count()).toBe(4);
+  });
+
+  it('goes through a setter that does more than keep what it is given, and keeps what arrived', () => {
+    class Draft {
+      private _owner = '';
+      dirty = false;
+      get owner(): string {
+        return this._owner;
+      }
+      set owner(value: string) {
+        this._owner = value + '!';
+        this.dirty = true;
+      }
+    }
+    const kept = { of: Draft, own: true, with: [], members: {}, stores: { owner: '_owner' } } as unknown as HydrationSpec;
+    const given = hydrate({ owner: 'ada!' }, kept) as Draft;
+    const same = hydrate({ owner: '' }, kept) as Draft;
+
+    expect([given.owner, given.dirty]).toEqual(['ada!', true]);
+    expect([same.owner, same.dirty], 'one that holds it already is not given it again').toEqual(['', false]);
+  });
+
+  it('leaves a member another one\'s setter changes with what arrived', () => {
+    class Profile {
+      private _name = '';
+      dirty = false;
+      get name(): string {
+        return this._name;
+      }
+      set name(value: string) {
+        this._name = value;
+        this.dirty = true;
+      }
+    }
+    const spec = { of: Profile, own: true, with: [], members: {}, stores: { name: '_name' } } as unknown as HydrationSpec;
+    const read = hydrate({ dirty: false, name: 'ana' }, spec) as Profile;
+
+    expect([read.name, read.dirty], 'the server wrote its flag down beside the name').toEqual(['ana', false]);
+  });
+
+  it('is the browser\'s own inside a record, a struct and a rectangular array', () => {
+    class Cart {
+      count = 0;
+      constructor(private readonly key: string = 'none') {}
+      said(): string {
+        return this.key + this.count;
+      }
+    }
+    class Box {
+      static $hydration = {};
+      constructor(readonly cart: Cart) {}
+    }
+    const cart = { of: Cart, own: true, members: {} } as unknown as HydrationSpec;
+    Box.$hydration = { cart };
+    const box = new Box(new Cart('ana'));
+    const wire = { cart: { count: 3 } };
+
+    expect((hydrate(wire, Box as unknown as HydrationSpec, box) as Box).cart.said(), 'by the record\'s own map').toBe('ana3');
+    expect((hydrate(wire, { of: Box, members: { cart } } as unknown as HydrationSpec, box) as Box).cart.said(), 'by one written out').toBe('ana3');
+    const grid = rectangularOf([1, 2], [new Cart('a'), new Cart('b')]);
+    const read = hydrate({ lengths: [1, 2], items: [{ count: 1 }, { count: 2 }] }, { rectangular: cart }, grid) as RectangularArray<Cart>;
+    expect([...read].map((one) => one.said())).toEqual(['a1', 'b2']);
+  });
+
+  it('is the very object the browser made where the server never put another in its place', () => {
+    const made = new Basket('nobody');
+    const shelf = { basket: made };
+    const read = hydrate({ owner: 'ada', lines: ['tea'] }, { same: spec }, made) as Basket;
+
+    expect(read).toBe(made);
+    expect([shelf.basket.owner, shelf.basket.lines], 'what the constructor handed it to sees what arrived').toEqual(['ada', ['tea']]);
+    expect(hydrate({ owner: 'eva' }, { same: spec }), 'one is made where the browser holds none').toBeInstanceOf(Basket);
+  });
+
+  it('gives nothing to a member its type answers alone, over a store its base keeps (#2902)', () => {
+    class Shape {
+      private _kind = 'shape';
+      get kind(): string {
+        return this._kind;
+      }
+      set kind(value: string) {
+        this._kind = value;
+      }
+    }
+    class Round extends Shape {
+      static $hydration = {};
+      static $primary: string[] = [];
+      static $stores = { kind: null };
+      get kind(): string {
+        return `round ${super.kind}`;
+      }
+      set kind(value: string) {
+        super.kind = value;
+      }
+    }
+    class Loud extends Shape {
+      static $hydration = {};
+      static $primary: string[] = [];
+    }
+
+    expect((hydrate({ kind: 'round shape' }, Round as unknown as HydrationSpec) as Round).kind).toBe('round shape');
+    expect((hydrate({ kind: 'loud' }, Loud as unknown as HydrationSpec) as Loud).kind).toBe('loud');
+  });
+});
+
+describe('a drawing', () => {
+  const color = { r: 1, g: 2, b: 3, a: 51 };
+  const gradient = { x1: 0, y1: 0, x2: 1, y2: 1, radius: 0.5, userSpace: false, stops: [{ offset: 0, color }] };
+  const paint = { of: VectorPaint, members: {} };
+  const spec = {
+    of: VectorDrawing,
+    members: { shapes: [{ of: VectorShape, members: { fill: paint, stroke: paint } }] },
+  } as unknown as HydrationSpec;
+
+  it('comes back with each shape on its own twin, whose paint answers what it is', () => {
+    const paints = [
+      ['none', null, false, false, 0],
+      ['inherit', null, true, false, Math.fround(0.2)],
+      ['solid', null, true, false, Math.fround(0.2)],
+      ['linearGradient', gradient, true, true, Math.fround(0.2)],
+      ['radialGradient', gradient, true, true, Math.fround(0.2)],
+    ] as const;
+    const read = hydrate(
+      {
+        minX: 0,
+        minY: 0,
+        width: 8,
+        height: 4,
+        shapes: paints.map(([kind, run]) => ({ path: kind, fill: { kind, color, gradient: run }, stroke: { kind: 'none', color, gradient: null }, strokeWidth: 1 })),
+      },
+      spec,
+    ) as VectorDrawing;
+
+    expect([read.viewBox, read.aspect, read.isEmpty]).toEqual(['0 0 8 4', 2, false]);
+    for (const [at, [, , drawn, run, alpha]] of paints.entries()) {
+      const shape = read.shapes[at];
+      expect(shape).toBeInstanceOf(VectorShape);
+      expect([shape.fill.paints, shape.fill.isGradient, shape.fill.alpha]).toEqual([drawn, run, alpha]);
+    }
+  });
+});
+
 describe('a constructed generic record', () => {
   class Box {
     static $hydration = {};
@@ -350,7 +663,8 @@ describe('a tuple', () => {
 // payload: an import goes through the bundler, and what becomes of a `__proto__` key on that path is
 // the bundler's business, not the question these cases ask.
 const wire = JSON.parse(readFileSync('src/utils/__fixtures__/server-payload.json', 'utf8')) as {
-  rect: { right: number; bottom: number; center: { x: number; y: number } };
+  rect: { x: number; y: number; width: number; height: number };
+  answers: { right: number; bottom: number; centerX: number; centerY: number };
   balances: [string, string][];
   scores: [number, string][];
   flags: [boolean, number][];
@@ -366,16 +680,26 @@ describe('a payload the server writes', () => {
     members: { x: 'single', y: 'single', width: 'single', height: 'single' },
   };
 
-  // System.Text.Json writes every public property, so a Rect arrives with `right`, `center` and
-  // `isEmpty` too. The twin only has getters for those, and assigning one throws in a module.
-  it('rebuilds a Rect that arrives with its computed members, which the twin answers itself', () => {
+  // The wire carries what a vocabulary value was built with, and the twin derives the rest (#2891). `answers` is what .NET
+  // derives from the same Rect, in floats.
+  it('rebuilds a Rect from what it was built with, and answers what .NET derives', () => {
+    expect(Object.keys(wire.rect)).toEqual(['x', 'y', 'width', 'height']);
     const box = hydrate(wire.rect, rectSpec) as Rect;
 
     expect(box).toBeInstanceOf(Rect);
-    expect(box.right).toBe(Math.fround(wire.rect.right));
-    expect(box.bottom).toBe(Math.fround(wire.rect.bottom));
-    expect(box.center.x).toBe(Math.fround(wire.rect.center.x));
-    expect(box.center.y).toBe(Math.fround(wire.rect.center.y));
+    expect(box.right).toBe(Math.fround(wire.answers.right));
+    expect(box.bottom).toBe(Math.fround(wire.answers.bottom));
+    expect(box.center.x).toBe(Math.fround(wire.answers.centerX));
+    expect(box.center.y).toBe(Math.fround(wire.answers.centerY));
+    expect(box.isEmpty).toBe(false);
+  });
+
+  // A type of the app's own writes its computed members: one the twin only has a getter for is its own to answer, and
+  // assigning it throws in a module.
+  it('rebuilds a value that arrives with its computed members, which the twin answers itself', () => {
+    const box = hydrate({ ...wire.rect, right: 1, bottom: 1, isEmpty: true }, rectSpec) as Rect;
+
+    expect(box.right).toBe(Math.fround(wire.answers.right));
     expect(box.isEmpty).toBe(false);
   });
 

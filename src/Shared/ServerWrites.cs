@@ -11,7 +11,7 @@ namespace eQuantic.UI;
 /// A prefetch declared where the compilation holds no source may write any member.
 /// </para>
 /// </summary>
-internal sealed class ServerWrites
+internal sealed partial class ServerWrites
 {
     private const string Prefetch = "PrefetchAsync";
 
@@ -34,6 +34,7 @@ internal sealed class ServerWrites
     /// <summary>Whether <paramref name="member"/> is written, or may be by code that was not read.</summary>
     public bool MayWrite(ISymbol member) => _writes.MayWrite(member);
 
-    private static bool IsPrefetch(IMethodSymbol method) =>
+    /// <summary>Whether <paramref name="method"/> is the prefetch, which the server alone runs.</summary>
+    internal static bool IsPrefetch(IMethodSymbol method) =>
         method.Name == Prefetch || method.ExplicitInterfaceImplementations.Any(contract => contract.Name == Prefetch);
 }

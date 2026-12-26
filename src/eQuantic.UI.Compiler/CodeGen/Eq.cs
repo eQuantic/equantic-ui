@@ -97,6 +97,8 @@ public static class Eq
     /// <summary>The typed boundary: a server value (SSR state, a Server Action result) coerced
     /// ONCE to its runtime type, by the spec the compiler computed from the C# type.</summary>
     public const string Hydrate = "$eq.hydrate";
+    /// <summary>The spec of a class that holds its own kind, which names itself.</summary>
+    public const string NestedSpec = "$eq.nestedSpec";
     public const string Round = "$eq.math.round";
     /// <summary>MathF.Round's arithmetic: the scaling and the dividing back in single precision.</summary>
     public const string RoundSingle = "$eq.math.roundSingle";

@@ -11,14 +11,19 @@ namespace eQuantic.UI;
 internal sealed class ComponentChain
 {
     private readonly Func<ISymbol, IEnumerable<SyntaxReference>> _declarationsOf;
+    private readonly Func<SyntaxTree, SemanticModel?>? _modelOf;
 
     /// <param name="component">The component. A base with no source to read ends the chain.</param>
     /// <param name="declarationsOf">How the assembly this is linked into reads the source of a symbol: eqc reads a referenced
     /// project's as it reads the app's, and notes each file (<c>SymbolSources</c>, #1281), and the generator reads its own
     /// compilation's alone, since a build hands it the other projects with no source.</param>
-    public ComponentChain(INamedTypeSymbol component, Func<ISymbol, IEnumerable<SyntaxReference>> declarationsOf)
+    /// <param name="modelOf">How that assembly reads a tree of another compilation, where it does: eqc has a referenced
+    /// project's.</param>
+    public ComponentChain(INamedTypeSymbol component, Func<ISymbol, IEnumerable<SyntaxReference>> declarationsOf,
+        Func<SyntaxTree, SemanticModel?>? modelOf = null)
     {
         _declarationsOf = declarationsOf;
+        _modelOf = modelOf;
         var types = new List<INamedTypeSymbol>();
         for (var type = component; type is not null && declarationsOf(type.OriginalDefinition).Any(); type = type.BaseType)
             types.Add(type.OriginalDefinition);
@@ -30,6 +35,11 @@ internal sealed class ComponentChain
 
     /// <summary>The declarations of <paramref name="symbol"/>.</summary>
     public IEnumerable<SyntaxReference> DeclarationsOf(ISymbol symbol) => _declarationsOf(symbol);
+
+    /// <summary>The model of <paramref name="tree"/>, which <paramref name="compilation"/> holds or the assembly reads another
+    /// way; null for one nothing here has.</summary>
+    public SemanticModel? ModelOf(SyntaxTree tree, Compilation compilation) =>
+        _modelOf is not null ? _modelOf(tree) : compilation.ContainsSyntaxTree(tree) ? compilation.GetSemanticModel(tree) : null;
 
     /// <summary>Whether the compiler declares a field that keeps <paramref name="property"/>'s value.</summary>
     public static bool KeepsAStore(IPropertySymbol property) =>
@@ -91,10 +101,12 @@ internal sealed class ComponentChain
             return false;
         });
 
-    private static ISymbol? Overridden(ISymbol member) => member switch
+    /// <summary>The member <paramref name="member"/> overrides, as its type declares it.</summary>
+    internal static ISymbol? Overridden(ISymbol member) => member switch
     {
         IPropertySymbol property => property.OverriddenProperty?.OriginalDefinition,
         IMethodSymbol method => method.OverriddenMethod?.OriginalDefinition,
+        IEventSymbol @event => @event.OverriddenEvent?.OriginalDefinition,
         _ => null,
     };
 

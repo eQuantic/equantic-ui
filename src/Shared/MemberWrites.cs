@@ -12,8 +12,9 @@ namespace eQuantic.UI;
 /// another property, and by a call made on it for its effect alone (<c>_rows.AddRange(loaded);</c>). Code
 /// that hands the component itself to something else (<c>loader.Fill(this)</c>) may write any member.
 /// </para>
+/// <para>What it does to an object a member holds is eqc's to ask, and its half of this class says it.</para>
 /// </summary>
-internal sealed class MemberWrites
+internal sealed partial class MemberWrites
 {
     private readonly ComponentChain _chain;
     private readonly Compilation _compilation;
@@ -37,62 +38,94 @@ internal sealed class MemberWrites
     /// <summary>Whether <paramref name="member"/> is written, or may be by code that was not read.</summary>
     public bool MayWrite(ISymbol member) => MayWriteAny || Writes(member);
 
+    /// <summary>Each node of a method, as it is read.</summary>
+    partial void Reading(SyntaxNode node, IMethodSymbol method, SemanticModel model);
+
     /// <summary>Reads <paramref name="method"/>, and each method of the component it calls.</summary>
     public void Read(IMethodSymbol method)
     {
         if (!_read.Add(method.OriginalDefinition)) return;
+        // `this` in another class's code is that class's object, and never the component.
+        var isOwn = _chain.IndexOf(method.ContainingType) >= 0;
         // A base's prefetch that calls `LoadAsync()` runs the one the component overrides it with.
         foreach (var other in _chain.OverridesOf(method).OfType<IMethodSymbol>()) Read(other);
 
         foreach (var reference in _chain.DeclarationsOf(method.OriginalDefinition))
         {
             var declaration = reference.GetSyntax();
-            if (!_compilation.ContainsSyntaxTree(declaration.SyntaxTree))
+            if (_chain.ModelOf(declaration.SyntaxTree, _compilation) is not { } model)
             {
                 MayWriteAny = true;
                 continue;
             }
 
-            var model = _compilation.GetSemanticModel(declaration.SyntaxTree);
-            foreach (var node in declaration.DescendantNodes()) Read(node, model);
+            foreach (var node in declaration.DescendantNodes())
+            {
+                Reading(node, method, model);
+                Read(node, isOwn, model);
+            }
         }
     }
 
-    private void Read(SyntaxNode node, SemanticModel model)
+    private void Read(SyntaxNode node, bool isOwn, SemanticModel model)
     {
         if (ComponentChain.TargetOf(node) is { } target) Write(target, model);
         switch (node)
         {
+            // A method named and not called is handed on to be: `Task.Run(Load)`.
+            case SimpleNameSyntax name when IsHandedOn(name) && model.GetSymbolInfo(name).Symbol is IMethodSymbol { MethodKind: MethodKind.Ordinary } named
+                && _chain.IndexOf(named.ContainingType) >= 0:
+                Read(named);
+                break;
             // `this.Name` reads or writes one member, and `this` anywhere else is the component handed on.
-            case ThisExpressionSyntax { Parent: not MemberAccessExpressionSyntax }:
+            case ThisExpressionSyntax { Parent: not MemberAccessExpressionSyntax } when isOwn:
                 MayWriteAny = true;
                 break;
             case InvocationExpressionSyntax call:
-                Read(call, model);
+                Read(call, isOwn, model);
                 break;
         }
     }
 
-    private void Read(InvocationExpressionSyntax call, SemanticModel model)
+    private void Read(InvocationExpressionSyntax call, bool isOwn, SemanticModel model)
     {
         if (model.GetOperation(call) is IInvocationOperation { TargetMethod: var target } made)
         {
-            if (made.Instance is IInstanceReferenceOperation && _chain.IndexOf(target.ContainingType) >= 0)
+            // The component's own, a static helper and a local function included, which have no instance.
+            if (made.Instance is null or IInstanceReferenceOperation && _chain.IndexOf(target.ContainingType) >= 0)
             {
                 Read(target);
                 return;
             }
 
             // An extension of the component takes it whole: `this.Fill(rows)`.
-            if (call.Expression is MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } && !IsInherited(target))
-                MayWriteAny = true;
+            var isHandedOn = isOwn && call.Expression is MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } && !IsInherited(target);
+            if (isHandedOn) MayWriteAny = true;
+            // Code the build has the source of says what it does to the component it is handed.
+            if (isHandedOn || isOwn && call.ArgumentList.Arguments.Any(argument => argument.Expression is ThisExpressionSyntax))
+                Read(target.ReducedFrom ?? target);
         }
 
         // The whole statement, through an `await` and a `?.`: a call whose answer something reads was made for the answer.
-        var whole = call.AncestorsAndSelf().TakeWhile(outer => outer is ExpressionSyntax).Last();
-        if (whole is not AssignmentExpressionSyntax && whole.Parent is ExpressionStatementSyntax or ArrowExpressionClauseSyntax)
-            _written.UnionWith(Reached(whole, model).Where(ComponentChain.CanBeFilled));
+        if (IsForItsEffect(call)) _written.UnionWith(Reached(Whole(call), model).Where(ComponentChain.CanBeFilled));
     }
+
+    /// <summary>Whether a name stands for the method it names, and not for a call of it.</summary>
+    private static bool IsHandedOn(SimpleNameSyntax name)
+    {
+        ExpressionSyntax whole = name.Parent is MemberAccessExpressionSyntax access && access.Name == name ? access : name;
+        return whole.Parent is not (ConditionalAccessExpressionSyntax or InvocationExpressionSyntax);
+    }
+
+    /// <summary>Whether nothing reads what <paramref name="call"/> answers, through an <c>await</c> and a <c>?.</c>.</summary>
+    private static bool IsForItsEffect(InvocationExpressionSyntax call)
+    {
+        var whole = Whole(call);
+        return whole is not AssignmentExpressionSyntax && whole.Parent is ExpressionStatementSyntax or ArrowExpressionClauseSyntax;
+    }
+
+    private static SyntaxNode Whole(InvocationExpressionSyntax call) =>
+        call.AncestorsAndSelf().TakeWhile(outer => outer is ExpressionSyntax).Last();
 
     /// <summary>Whether the component has <paramref name="method"/> from its own type or a base, the framework's included.</summary>
     private bool IsInherited(IMethodSymbol method)

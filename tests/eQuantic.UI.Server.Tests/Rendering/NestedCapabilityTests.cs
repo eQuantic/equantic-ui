@@ -3,6 +3,7 @@ using eQuantic.UI.Primitives;
 using eQuantic.UI.Server.Rendering;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using StatelessComponent = eQuantic.UI.Primitives.StatelessComponent;
@@ -55,6 +56,7 @@ public class NestedCapabilityTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.AddScoped<IClipboardish, Clipboard>();
         services.AddUI(o => o.ScanAssembly(typeof(NestedCapabilityTests).Assembly));
         var root = services.BuildServiceProvider(validateScopes: true);
@@ -79,6 +81,7 @@ public class NestedCapabilityTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.AddScoped<IClipboardish, Clipboard>();
         services.AddUI(o => o.ScanAssembly(typeof(NestedCapabilityTests).Assembly));
         var root = services.BuildServiceProvider(validateScopes: true);
@@ -99,6 +102,7 @@ public class NestedCapabilityTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.AddScoped<IClipboardish, Clipboard>();
         services.AddUI(o => o.ScanAssembly(typeof(NestedCapabilityTests).Assembly));
         var root = services.BuildServiceProvider(validateScopes: true);

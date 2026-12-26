@@ -1514,7 +1514,7 @@ jobs:
   # compiles none of, and its workflow (benchmarks.yml) measures without testing, so this is the one place they
   # run. Among them is the guard that holds benchmarks/REPORT.md and the root README's `eq:bench-summary`
   # section to the report writer's output: a hand edit to either fails here. It runs whenever a change touches
-  # benchmarks/, README.md, global.json or this file (scripts/ci-changes.sh's `benchmarks` switch), and on every
+  # benchmarks/, README.md, global.json, benchmarks.yml or this file (scripts/ci-changes.sh's `benchmarks` switch), and on every
   # push to main and manual run, where the classifier reads no paths. It is not a required check.
   benchmark-harness:
     needs: [changes]
@@ -1532,6 +1532,12 @@ jobs:
       - name: Test the benchmark harness
         shell: bash
         run: dotnet test benchmarks/harness/BenchBoard.Harness.Tests --configuration Release --blame-hang-timeout 15m --blame-hang-dump-type none
+
+      # A full run opens its own pull request (#2314) from a workflow no pull request runs, so what it does is
+      # held here: which run is published, what the commit holds, and that a quick run never opens one.
+      - name: A benchmark run still publishes itself, and only a whole one
+        if: ${{ !cancelled() }}
+        run: ./benchmarks/publish-run.sh --self-test
 
   # What main's next pushes read before they run everything (#2679, the changes job): that a whole run at
   # these packages and this pipeline ended, every job that saves a package cache included. Its name says
