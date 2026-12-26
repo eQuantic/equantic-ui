@@ -35,7 +35,15 @@ public class StructAccessorConformanceTests
             public int Twice() => Next + Next;
             public readonly int OnItself() => Next * 100 + Value;
             public int Up() => ++Value;
+            public void Listen(Action by) { Changed += by; }
             public static Cell operator +(Cell cell, int by) { cell.Value += by; return cell; }
+        }
+
+        public struct Slot
+        {
+            public int Value;
+            public int this[int by] { get => Value * by; set { Value = by + value; } }
+            public void Put(int by, int value) { this[by] = value; }
         }
 
         public struct Pair { public Cell Left; public Cell Right; public int Read() => Left.Next; }
@@ -72,6 +80,8 @@ public class StructAccessorConformanceTests
             ("a getter that reads another", "var a = new Cell(1); var b = a; var n = b.Through; return $\"{a.Value} {b.Value} {n}\";"),
             ("a method that reads one", "var a = new Cell(1); var b = a; var n = b.Twice(); return $\"{a.Value} {b.Value} {n}\";"),
             ("a method that reads an indexer", "var a = new Cell(1); var b = a; var n = b.Read(4); return $\"{a.Value} {b.Value} {n}\";"),
+            ("a method that writes by an indexer", "var a = new Slot { Value = 1 }; var b = a; b.Put(2, 3); return $\"{a.Value} {b.Value} {b[2]}\";"),
+            ("a method that takes an event", "var a = new Cell(1); var b = a; b.Listen(() => { }); return $\"{a.Value} {b.Value}\";"),
             ("an indexer's getter", "var a = new Cell(1); var b = a; var n = b[3]; return $\"{a.Value} {b.Value} {n}\";"),
             ("an indexer's setter", "var a = new Cell(1); var b = a; b[3] = 4; return $\"{a.Value} {b.Value}\";"),
             ("a compound write through an indexer", "var a = new Cell(1); var b = a; b[3] += 4; return $\"{a.Value} {b.Value}\";"),
