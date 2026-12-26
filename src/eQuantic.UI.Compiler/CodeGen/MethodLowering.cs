@@ -44,8 +44,7 @@ internal sealed class MethodLowering
 
     /// <summary>
     /// A method as a class member: its modifiers, its name, its type parameters where the output is
-    /// TypeScript, its parameters and its body. An <c>out</c> parameter leaves the signature, since
-    /// what it carries comes back in the returned object (<see cref="OutParameters"/>). Null for a
+    /// TypeScript, its parameters and its body. Null for a
     /// method with nothing to emit: an abstract one, which TypeScript needs no stub for, one with no
     /// body, and one that stays on the server (<see cref="Parser.ComponentParser.StaysOnTheServer"/>),
     /// which no twin holds whichever emitter asks: an extension block lowered its members here without
@@ -70,8 +69,7 @@ internal sealed class MethodLowering
         if (method.Body == null && method.ExpressionBody == null) return null;
         if (Parser.ComponentParser.StaysOnTheServer(method, inAComponent: false, _modelFor(method))) return null;
 
-        var byReference = OutParameters.Of(method.ParameterList);
-        var signature = method.ParameterList.Parameters.Where(parameter => !OutParameters.IsOut(parameter)).ToList();
+        var signature = method.ParameterList.Parameters;
         // A parameter the body never mentions takes the underscore convention (UnreadParameters): the
         // interface a tokenizer implements hands over state that a simple language never reads, and the
         // runtime's own build rejects an unused name.
@@ -83,17 +81,17 @@ internal sealed class MethodLowering
                 var name = names.NameOf(parameter);
                 // An optional parameter keeps its default, converted for the parameter's type, so a
                 // caller that omits the trailing arguments runs it.
-                return ParamWithDefault(name, declaredType(parameter.Type),
+                return ParamWithDefault(name, Strategies.VariableReference.Type(parameter, declaredType(parameter.Type)),
                     parameter.Default is null
                         ? null
-                        : _converter.ConvertExpression(parameter.Default.Value, parameter.Type?.ValueText()),
+                        : Strategies.VariableReference.Default(parameter, _converter.ConvertExpression(parameter.Default.Value, parameter.Type?.ValueText())),
                     Strategies.BoundArguments.IsRest(parameter, _converter.Compilation));
             }));
 
         if (withReceiver is not null) parameters = withReceiver(parameters);
         var isAsync = IsAsync(method);
         var generics = TypeParameters(method);
-        var body = Body(method.Body, method.ExpressionBody?.Expression, byReference);
+        var body = Body(method.Body, method.ExpressionBody?.Expression);
         if (function is not null)
             return JsClassMember.Function(isAsync, function, generics, parameters, Returns(method, declaredType, returns), body);
         var modifiers = (method.Modifiers.Any(SyntaxKind.StaticKeyword) || asStatic ? "static " : "")
@@ -138,14 +136,11 @@ internal sealed class MethodLowering
     /// The return C# declares, as the twin returns it: an async method's, or one returning a task, as the promise of
     /// the task's argument (<see cref="IsAsync"/>), and a reference C# lets be null as one that may be
     /// (<see cref="NullableReturn"/>). Null where nothing is returned and nothing needs saying
-    /// (<see cref="SaysItReturnsNothing"/>). A method with an <c>out</c> or a <c>ref</c> parameter answers the object
-    /// that carries them back (<see cref="OutParameters"/>), a shape no annotation here names, so it is <c>any</c>, as
-    /// an abstract one's is.
+    /// (<see cref="SaysItReturnsNothing"/>).
     /// </summary>
     private string? DeclaredReturn(MethodDeclarationSyntax method, IMethodSymbol symbol, SemanticModel model,
         Func<TypeSyntax?, string> declaredType)
     {
-        if (OutParameters.Of(method.ParameterList).Count > 0) return "any";
         ITypeSymbol? TypeOf(ExpressionSyntax expression) => model.GetTypeInfo(expression).Type;
         if (IsAsync(method))
         {
@@ -213,8 +208,8 @@ internal sealed class MethodLowering
             Param(parameter.Identifier.ValueText.ToJsIdentifier(), declaredType(parameter.Type))));
         var annotation = TypeAnnotations ? $": {declaredType(indexer.Type)}" : "";
         var get = indexer.AccessorList?.Accessors.FirstOrDefault(accessor => accessor.IsKind(SyntaxKind.GetAccessorDeclaration));
-        var getter = indexer.ExpressionBody is { } arrow ? Body(null, arrow.Expression, [])
-            : get?.ExpressionBody is { } getArrow ? Body(null, getArrow.Expression, [])
+        var getter = indexer.ExpressionBody is { } arrow ? Body(null, arrow.Expression)
+            : get?.ExpressionBody is { } getArrow ? Body(null, getArrow.Expression)
             : get?.Body is { } getBlock ? AccessorBody(getBlock)
             : null;
         if (getter is not null)
@@ -228,8 +223,8 @@ internal sealed class MethodLowering
             : null;
         if (written is null) yield break;
         // A `return` in the setter ends the accessor, never the method around it: the body runs in an
-        // arrow of its own, an IR node, which keeps each statement's line (the shape OutParameters.Body
-        // has). C# allows no await in an accessor, and the arrow runs once. A `return` of a lambda or a
+        // arrow of its own, an IR node, which keeps each statement's line.
+        // C# allows no await in an accessor, and the arrow runs once. A `return` of a lambda or a
         // local function inside it ends that function alone, and asks for no arrow.
         if (set!.Body?.DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
                 .OfType<ReturnStatementSyntax>().Any() == true)
@@ -324,7 +319,7 @@ internal sealed class MethodLowering
     /// buffer and returns it, where it wrote <c>yield</c> outside a generator and the module did
     /// not parse (#432).
     /// </summary>
-    public JsStatement AccessorBody(BlockSyntax block) => Body(block, null, []);
+    public JsStatement AccessorBody(BlockSyntax block) => Body(block, null);
 
     /// <summary>
     /// A member's body as IR, so each statement reaches the class writer carrying the C# it came
@@ -333,18 +328,16 @@ internal sealed class MethodLowering
     /// line. The variables the body's expressions declare are each statement's to declare
     /// (ExpressionVariableScanner, #484), with C#'s scope.
     /// <para>
-    /// The two shapes a lowering wraps around the body are IR as well: an iterator's buffer, and the
-    /// arrow an <c>out</c> or <c>ref</c> parameter's body runs in (<see cref="OutParameters.Body"/>).
-    /// Both wrapped the body's TEXT, so neither body mapped a single line (#487).
+    /// The iterator's buffer a lowering wraps around the body is IR as well: it wrapped the body's TEXT, which then
+    /// mapped no line (#487).
     /// </para>
     /// <para>
     /// An iterator's and an async method's of a struct that write <c>this</c> run on a copy of it, which C# makes when it is
     /// called (<see cref="ValueCopies.StartsOnACopy"/>, #2857).
     /// </para>
     /// </summary>
-    public JsStatement Body(BlockSyntax? block, ExpressionSyntax? expressionBody, IReadOnlyList<ParameterSyntax> byReference)
+    public JsStatement Body(BlockSyntax? block, ExpressionSyntax? expressionBody)
     {
-        if (byReference.Count > 0) return OutParameters.Body(block, expressionBody, byReference, _converter);
         var owner = block?.Parent ?? expressionBody?.Parent?.Parent;
         if (owner is null || _modelFor(owner)?.GetDeclaredSymbol(owner) is not IMethodSymbol method
             || !ValueCopies.StartsOnACopy(method, _converter.Compilation))
