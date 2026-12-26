@@ -191,54 +191,12 @@ public sealed record InputTheme
 question 4: the field's tokens, the most combinations of any file read, are all sayable as members laid over, with
 no resolver and no rule of precedence beyond "the nearer set wins, member by member".
 
-### D3. A control's parts follow whether its entry holds text: `Populated`
+### D3, D4 and D7. Populated, a state's type, and an entry's look
 
-The label's place depends on two facts: the focus, which the `Control` already tells, and whether the field holds
-text, which nothing tells. Three ways were weighed:
-
-1. The component rebuilds when the text becomes empty or stops being so. It needs a handler on every field, shows a
-   field typed into before the page's code runs with its label over the text once the focus leaves, and never sees a
-   value the browser fills in.
-2. The component passes a boolean it computed. The same, and a field nobody rebuilds is wrong.
-3. **The realizer tells it, as it tells a focus.** Taken.
-
-`BoxStyle.Populated` is a `StyleDiff` applied while the control the box is inside is populated, and
-`PartStyle.Populated` its mirror. A control is populated while a `TextEntry` it holds (and no control nested in it
-holds) has text, or as its `Control` says: `Control(child, disabled, populated)`, where `populated` is null (follow
-the entries), true or false (a `Select` with a value, an app's own control). The order, member by member: the box's
-own style, `Scrolled`, `Collapsed`, **`Populated`**, `Hover`, `Focus`, `Pressed`. It is what a field IS, so it lies
-under what the pointer and the keyboard do. A disabled control still shows it: a disabled field with a value keeps
-its label raised.
-
-It is general: a clear button shown only while there is something to clear (`SearchField` rebuilds for it today), a
-send button that wakes when a message has text, a placeholder, an affix.
-
-- **The web**: a rule on `.eq-control:has(:is(input, textarea):not(:placeholder-shown))`, held to the nearest control
-  as the focus rule is, and on a class for the stated form. No script, so first paint equals hydration: the browser
-  reads the `value` the server wrote. `:placeholder-shown` is Baseline since January 2020 (MDN). It needs a
-  placeholder to be present, so an entry inside a control with a populated diff always writes one, a single space
-  when it has none. Not measured: that a space counts as shown in every engine, and what an autofilled value
-  matches; task 1.2 measures both in Chrome and Firefox, and the WebKit answer on the delivery's runner.
-- **Photon**: the control's state gains the fact from the entry's editing value, each frame, carried to its parts as
-  the focus is. `Simulated` needs nothing: a picture of a populated field is a field with a value.
-- **Email**: no state. A field in an email is drawn at rest, the fence #2451's ladder already has.
-
-### D4. A state changes a text's type: `StyleDiff.Type`
-
-`StyleDiff.Type` is a `TypeStyle?` that replaces, while the state is active, the type the box hands down to the text
-inside it (`ContentStyle.Type` and `.Role`). `PartDiff` mirrors it as `Role` and `Type`, a style winning over a role
-as in `PartStyle`. It glides on the geometry channel (`StyleChannels.Size`), as the corners and the size of #2569
-do, since `All` is a pinned number.
-
-Why not a scale: a scaled label is not its author's raised label (Prior art, Flutter). Compose sets the text again at
-each frame in the interpolated style, and so does this: the size, the line height and the tracking interpolate, and
-the weight interpolates as a number and is drawn at the nearest weight the face has.
-
-- **The web**: `font-size`, `line-height`, `letter-spacing` and `font-weight` in the state's rule, on the box, under
-  the same selectors as its other members. Task 1.3 measures that a text which states no type of its own takes them
-  from the box, and what the atomizer must write when it does not.
-- **Photon**: the text of a box in a state is shaped at the state's style, and at the interpolated style while it
-  glides; a label is one short line, and task 1.5 measures the frame.
+Decided in `openspec/changes/a-controls-parts-follow-the-text-it-holds/design.md` (#3010), a slice of its own this field is
+written on: `BoxStyle.Populated`
+and `Control.Populated`, `StyleDiff.Type`, and an entry that takes its ink, its type and its caret from the part it
+is in, with `TextEntry.DrawsPlaceholder` and `.ReadOnly`.
 
 ### D5. Where the label sits, and how it moves
 
@@ -319,19 +277,6 @@ is not it: Material's outlined field has no fill, so the ground is whatever is b
   which is written.
 - **Email**: a border with a cutout is drawn whole; its fence is #2451's.
 
-### D7. An entry takes its look from the part it is in
-
-- `TextEntry` takes its ink (`BoxStyle.Foreground`) and its type (`ContentStyle.Role` and `.Type`) from the box
-  around it, as a `Text` does (`openspec/specs/content-defaults`). Its `role` becomes `TypeRole?`: null is the box's,
-  and then `BodyL`.
-- `ContentStyle.Caret` is the colour of the caret of an entry inside, and `PartStyle.Caret` its mirror, a
-  `ThemeColor`. Material's caret is `Primary`, and `Error` in a field with an error, which is the error set's
-  `Input.Caret`.
-- `TextEntry.DrawsPlaceholder` (true by default). `Field` passes false and draws the placeholder as a part, so a
-  state can show and hide it and a theme can state its type and ink; the entry still announces it as its
-  placeholder. `theme.Placeholder` stays the ink of an entry that draws its own.
-- `TextEntry.ReadOnly`: the text can be selected and not changed, and the entry says so to a screen reader.
-
 ### D8. What each language states
 
 **`PhotonTheme`**, what the fields draw today, as data: `LabelPlacement = Above`; `Rest.Label` in the `Label` role
@@ -390,10 +335,10 @@ rule for a part's reach against a label inside the container, on both targets, b
 
 | # | The gap | Evidence | The change | Where |
 |---|---|---|---|---|
-| G1 | Nothing tells that a control holds text | D3; Compose's `UnfocusedNotEmpty`, Material Web's `populated`, Flutter's `isEmpty` | `BoxStyle.Populated`, `PartStyle.Populated`, `Control.Populated` | this change, group 2 |
-| G2 | A state cannot change a text's type | `StyleDiff.cs`; Compose's `lerp(bodyLarge, bodySmall, …)` | `StyleDiff.Type`, `PartDiff.Role` and `.Type` | this change, group 2 |
+| G1 | Nothing tells that a control holds text | D3; Compose's `UnfocusedNotEmpty`, Material Web's `populated`, Flutter's `isEmpty` | `BoxStyle.Populated`, `PartStyle.Populated`, `Control.Populated` | #3010 |
+| G2 | A state cannot change a text's type | `StyleDiff.cs`; Compose's `lerp(bodyLarge, bodySmall, …)` | `StyleDiff.Type`, `PartDiff.Role` and `.Type` | #3010 |
 | G3 | A border cannot leave part of a side undrawn | `Border.cs`; Compose's `outlineCutout`, Flutter's `gapPadding` | `Border.Cutout`, `BorderCutout` | this change, group 3 |
-| G4 | An entry's type is a role of ten, its caret and its placeholder the theme's one colour | `TextEntry.cs`, `ThemeStylesheet.cs` (`::placeholder`); `CaretColor = Primary`, `ErrorFocusCaretColor = Error` | D7 | this change, group 2 |
+| G4 | An entry's type is a role of ten, its caret and its placeholder the theme's one colour | `TextEntry.cs`, `ThemeStylesheet.cs` (`::placeholder`); `CaretColor = Primary`, `ErrorFocusCaretColor = Error` | #3010's D7 | #3010 |
 | G5 | A box glides every channel on one motion | Compose's label: travel on `FastSpatial`, colour on `FastEffects` | #2728, open | before group 8 |
 | G6 | A state cannot say the motion INTO it apart from the motion out | Compose's placeholder (in slow, out fast); Fluent's focus line (`durationNormal` in, `durationUltraFast` out) | `StyleDiff.Transition`: the motion while the state is entered, the box's own when it leaves | a new slice under #2451, proposed; before group 8 |
 | G7 | A flat hover colour is never drawn by Compose, and its focus width differs from its tokens | `TextFieldColors` has no hovered colour; `FocusedBorderThickness = 2.dp` against `FocusOutlineWidth = 3.0.dp` | none of ours: Open 2 | |
@@ -434,27 +379,22 @@ of a transform's x; 1.8 the gap's two techniques; 1.9 the part's reach.
 
 ## Open, the owner's
 
-1. **The slice's size.** By this design it is over 13 points. Recommended: three pull requests under #815's
-   OpenSpec change, in the tasks' order: (a) groups 1 and 2, the populated state, a state's type and the entry's
-   look, 8 points, a style primitive under #2451; (b) group 3, the border's gap, 5 points, under #2451; (c) groups 4
-   to 9, `Field`, the slot and the three themes, 13 points, #815 itself. Each leaves `main` whole.
-2. **Which of Google's two sources wins where they differ.** The token file states `FocusOutlineWidth = 3.0.dp` and
-   Compose draws `FocusedBorderThickness = 2.dp`; Material Web's current tokens state 2px for the outline and
-   override the filled indicator to 3px with a note that the tokens will follow. Compose draws no hover colour at
-   all. Recommended: the token file at the pinned version is the specification (3dp outline, 2dp indicator, the
-   hover tokens drawn), as #2570 decided for the button's outline, and #1045 pins the version.
-3. **`Field` as a public component, and its name.** Recommended: yes, `Field` (Fluent's word, and what the catalog
-   calls the thing). The alternative is a helper only the catalog reaches, which leaves an app's own control with no
-   label, error or indicator of its language.
-4. **`TextInput(lines: …)`** in this slice. Recommended: yes; Material's several-line field is the same component,
-   and the label's rule for several lines needs a component to hold it to.
-5. **The names**: `Populated` (Material Web's word; Compose says "not empty"), `LabelPlacement` and its three,
-   `FieldParts`, `Supporting` (Material's "supporting text"; today's `CaptionRole`), `BorderCutout`, `Border.Cutout`,
-   `DrawsPlaceholder`.
-6. **`Stepper`'s 13 census lines** are tagged `#815` and its slot is `SegmentedTheme`. Recommended: they move with
-   #814, retagged in this change's first commit.
-7. **`Select`'s panel**: its rows' looks are tagged `#815`. Recommended: retagged to #2573, which owns the pickers'
-   panels; this change takes the closed field alone.
+Each answered with the recommendation written beside it (2026-12-26).
+
+1. **The slice's size.** By this design it is over 13 points. Three pull requests, in the tasks' order: (a) the populated
+   state, a state's type and the entry's look, 8 points, a style primitive under #2451, which is #3010 and its own
+   change; (b) group 3, the border's gap, 5 points, under #2451; (c) groups 4 to 9, `Field`, the slot and the three
+   themes, 13 points, #815 itself. Each leaves `main` whole.
+2. **Which of Google's two sources wins where they differ.** The token file at the pinned version is the specification
+   (3dp outline, 2dp indicator, the hover tokens drawn), as #2570 decided for the button's outline, and #1045 pins the
+   version. The token file states `FocusOutlineWidth = 3.0.dp` where Compose draws `FocusedBorderThickness = 2.dp`, and
+   Material Web's current tokens state 2px for the outline and override the filled indicator to 3px.
+3. **`Field` as a public component, and its name.** Yes, `Field`.
+4. **`TextInput(lines: …)`** in this slice. Yes.
+5. **The names**: `Populated`, `LabelPlacement` and its three, `FieldParts`, `Supporting`, `BorderCutout`,
+   `Border.Cutout`, `DrawsPlaceholder`.
+6. **`Stepper`'s 13 census lines** move with #814, retagged in this change's first commit.
+7. **`Select`'s panel**: retagged to #2573; this change takes the closed field alone.
 
 ## Sources, each read on 2026-12-26
 

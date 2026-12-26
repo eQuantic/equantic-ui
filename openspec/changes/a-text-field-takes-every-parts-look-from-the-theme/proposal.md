@@ -6,6 +6,9 @@ feature #2452 of epic #1035. It lands before the 1.0 tag by the owner's decision
 #2570 (a size's look and the theme's default size), and its Material proof needs #2571 (a 24dp icon) and #2728 (a
 motion per channel).
 
+**#3010 takes the first part** (`openspec/changes/a-controls-parts-follow-the-text-it-holds`): the populated state, a
+state's type and an entry's look, with their public surface. What this proposal says of them below is delivered there.
+
 ## Why
 
 A text field has one anatomy and writes most of its look itself. Measured on the branch as cut (`582ad3786`):
@@ -73,9 +76,8 @@ None.
 
 ### Modified Capabilities
 
-- `interaction-states`: a control's populated state; a state's type; the order of the states.
 - `box-paint`: a border's gap for a child that sits on it.
-- `text-entry`: an entry's look is handed down; a field draws its placeholder; several lines, read-only.
+- `text-entry`: several lines.
 - `theme-slots`: the field's slot as parts, placements and kinds.
 - `catalog-customization`: `Field`; the style requirement's scenarios in the new members; the name and the
   description unchanged by where the label is drawn.
