@@ -103,11 +103,31 @@ format, whose labels read as documentation: `\A`, `(?<  name  >  subexpression  
 string's own escapes and the caret inside a group, and it costs nothing to read, 62 entries in under 3 ms. They carry no tag, since
 they name nothing, which is what tells them from a type that is not imported: both have words beside the name.
 
-**The characters that accept an entry are Roslyn's**, and none in a list where a new name may be declared. With no word typed
-Visual Studio selects an entry softly, and a character does not take it. The editor had no such rule, so the second dot of
-`a[s..]` took the first member of `s`. The rule goes in the editor's session, for every provider: with no word typed, a
-character accepts what the provider preselected or what a key or the pointer moved to. An entry that writes more than a name takes no character: it would go where
-the caret was left inside it.
+**The characters that accept an entry are Roslyn's**, and none in a list where a new name may be declared. Visual Studio selects
+an entry softly where nothing says it is the one meant, and a character does not take it. The editor had no such rule, so the
+second dot of `a[s..]` took the first member of `s`. Code typed key by key, from this repository's own files, showed the rest: a
+filter that finds characters anywhere nearly always has an entry to select, so `_` before a space became a field, `customer.`
+became `ICustomFormatter.`, and a parameter `u` became `uint`. The rule goes in the editor's session, for every provider: a
+character takes the entry somebody asked for, or the one the word is short for, which it begins, part by part, in its case where it
+has a capital. Enter and Tab still take whatever is selected. An entry that writes more than a name takes no character: it would go
+where the caret was left inside it.
+
+**A word typed whole is the word.** The filter scored the capitals of a longer name above a word's own letters, so `if` selected
+`IFormatProvider` and `readonly` selected `ReadOnlyMemory`, and the space after them wrote it. A whole word now scores one above
+the most a longer one can.
+
+**A type nobody imported still ends a word.** It is not offered (#2947), and the name typed can begin one that is: `Socket` is
+short for `SocketsHttpHandler`. 27 of a word's 544 entries begin with the name of a type that is not imported, and no character
+takes them unless the place expects one. Of the 2,975 names not imported, a dot typed after them still rewrites two, whose parts
+are the start of another's: `TypeReference` becomes `TypedReference`, and `IFormatter` becomes `ICustomFormatter`.
+
+**A tuple is made with parentheses.** Where one is expected Roslyn preselects its type after `new`, `(int, string)`, which C#
+refuses there, so the `(` typed next wrote code that does not compile. The type is left out, and the space that would have opened a
+list on it opens none.
+
+**What is written ends its lines as the editor does.** Roslyn writes a member with the system's own line ends, two characters on
+Windows, and an editor's document has one kind. A project carries a global analyzer config that says `end_of_line = lf`. The
+option of the workspace that names the line end changed nothing here, and neither did a section of an `.editorconfig`.
 
 An entry Roslyn prefers softly takes no character either. Its documentation gives the case, a list that comes up on a space and must
 not get in the way of the next one, and a date's format is another: the list opens on `G`, and `%d` typed over it is `%d`.

@@ -96,7 +96,7 @@ export class CodeCompletion {
     get acceptChangesText(): boolean {
         if (!this.isOpen || this._selected < 0) return false;
         let offer = this._shown[this._selected];
-        if (this._openedBySpace && !this.isAskedFor(offer.item)) return false;
+        if (this._openedBySpace && this.word().length === 0 && !this.isAskedFor(offer.item)) return false;
         if (this._choosing || !(offer.item.snippet == null) || CodeCompletion.isUnwritten(offer)) return true;
         return this._editor.document.textIn(this.rangeOf(offer)) !== (offer.item.insertText ?? offer.item.label);
     }
@@ -302,11 +302,11 @@ export class CodeCompletion {
                 let replacing = offer.answer.carried(asked, this._edits);
                 if (replacing.start.line === caret.line && replacing.start.column !== this._start.column && replacing.start.column <= caret.column) typed = $eq.text.substring(line, replacing.start.column, caret.column - replacing.start.column | 0);
             }
-            let filter = answered.filterText ?? answered.label;
             let match: any; 
-            if (!((match = CodeFuzzyMatch.of(typed, filter)) != null)) continue;
+            if (!((match = CodeFuzzyMatch.of(typed, offer.filter)) != null)) continue;
+            offer.typed = typed;
             listed[offer.group] = true;
-            let highlights = filter === item.label ? match.positions : CodeFuzzyMatch.of(typed, item.label, true)?.positions ?? [];
+            let highlights = offer.filter === item.label ? match.positions : CodeFuzzyMatch.of(typed, item.label, true)?.positions ?? [];
             $eq.collections.listAdd(matches, new CodeCompletionMatch(item, match.score, highlights));
             $eq.collections.listAdd(offers, offer);
         }
@@ -412,13 +412,15 @@ export class CodeCompletion {
 
     acceptsOn(typed: string) {
         if (!this.isOpen || this._selected < 0) return false;
-        let item = this._shown[this._selected].item;
+        let offer = this._shown[this._selected];
         let characters: any; 
-        return (characters = item.commitCharacters) != null && characters.includes(typed) && this.isAskedFor(item);
+        if (!((characters = offer.item.commitCharacters) != null) || !characters.includes(typed)) return false;
+        if (this.isAskedFor(offer.item)) return true;
+        return offer.typed.length > 1 && $eq.query.any(offer.typed, (c: string) => (/^[\p{L}\p{Nd}]$/u.test(c))) && (CodeFuzzyMatch.of(offer.typed, offer.filter)?.isShort(offer.typed, offer.filter) ?? null) === true;
     }
 
     isAskedFor(item: CodeCompletionItem) {
-        return this._moved || item.preselect || this.word().length > 0;
+        return this._moved || item.preselect;
     }
 
     dismiss() {

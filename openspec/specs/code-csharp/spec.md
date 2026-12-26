@@ -31,7 +31,8 @@ SHALL be read as it was set.
 
 A dot, and each character that can start an answer in C#, SHALL open a list. A place where a name is being declared SHALL offer
 nothing, and an argument begun, by a parenthesis, a bracket or the space after one or after a comma, SHALL offer a list only
-where it expects a value the list can name. Where a new name may be declared, no character typed SHALL accept an entry.
+where it expects a value the list can name. Where a new name may be declared, no character typed SHALL accept an entry. A tuple's
+type SHALL NOT be offered after `new`, where C# takes none, and a space after `new` SHALL open no list where a tuple is expected.
 
 #### Scenario: A lambda's parameter
 
@@ -48,6 +49,11 @@ where it expects a value the list can name. Where a new name may be declared, no
 - **WHEN** `M(a, ` is typed for a method whose second parameter is an `int`, and Enter is pressed
 - **THEN** the line ends after the comma
 
+#### Scenario: A tuple made where one is expected
+
+- **WHEN** `return new (1, "a");` is typed in a method that returns `(int, string)`
+- **THEN** the line reads as it was typed
+
 #### Scenario: The second letter of a word
 
 - **WHEN** a list is asked for in the middle of a word typed before
@@ -61,7 +67,8 @@ A member written whole SHALL be indented as its file is, with tabs or with space
 types need. Any other entry whose change is outside the line SHALL NOT be offered, and `await` in a method that is not `async`
 SHALL be offered as the keyword alone, and not at all after a dot. An entry inside a string, of a regular expression or of a
 date's format, SHALL write what the string must hold, its escapes included, and be found by it. An entry Roslyn suggests and no
-more SHALL be taken by no character.
+more SHALL be taken by no character, and neither SHALL one whose name begins with a type that is not imported, unless the place
+expects it. The lines an entry writes SHALL end as the editor's do, on every system.
 
 #### Scenario: An override
 
@@ -108,6 +115,16 @@ more SHALL be taken by no character.
 
 - **WHEN** a word is typed in a file with no `using System.Text.Json;`
 - **THEN** no entry offers `JsonSerializer`
+
+#### Scenario: A type that is not imported, typed whole
+
+- **WHEN** `Socket ` is typed in a file with no `using System.Net.Sockets;`, whose list has `SocketsHttpHandler`
+- **THEN** the line reads `Socket `
+
+#### Scenario: An operator in a documentation comment
+
+- **WHEN** a list is asked for inside `cref=""` in a file whose type declares `operator +`
+- **THEN** it offers the operator by its signature, beside the types
 
 ### Requirement: The code is read as a build reads it
 

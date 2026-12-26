@@ -469,10 +469,10 @@ public sealed class CodeCompletion
                     typed = line.Substring(replacing.Start.Column, caret.Column - replacing.Start.Column);
             }
 
-            var filter = answered.FilterText ?? answered.Label;
-            if (CodeFuzzyMatch.Of(typed, filter) is not { } match) continue;
+            if (CodeFuzzyMatch.Of(typed, offer.Filter) is not { } match) continue;
+            offer.Typed = typed;
             listed[offer.Group] = true;
-            var highlights = filter == item.Label
+            var highlights = offer.Filter == item.Label
                 ? match.Positions
                 : CodeFuzzyMatch.Of(typed, item.Label, anywhere: true)?.Positions ?? [];
 
@@ -642,7 +642,7 @@ public sealed class CodeCompletion
             if (!IsOpen || _selected < 0) return false;
             var offer = _shown[_selected];
             // A space is typed for the layout as much as for the list it opened.
-            if (_openedBySpace && !IsAskedFor(offer.Item)) return false;
+            if (_openedBySpace && Word().Length == 0 && !IsAskedFor(offer.Item)) return false;
             // A choice taken, and a snippet, which starts a session whatever its text, are always accepted.
             if (_choosing || offer.Item.Snippet is not null || IsUnwritten(offer)) return true;
             return _editor.Document.TextIn(RangeOf(offer)) != (offer.Item.InsertText ?? offer.Item.Label);
@@ -651,20 +651,23 @@ public sealed class CodeCompletion
 
     /// <summary>
     /// Whether typing <paramref name="typed"/> accepts the selected entry first (its
-    /// <see cref="CodeCompletionItem.CommitCharacters"/>). With no word typed, only an entry somebody asked for is
-    /// accepted: one its provider preselected, or one a key or a pointer moved to. The list's first is selected because it is
-    /// first, and the second dot of <c>a..b</c> is a range, not that entry's.
+    /// <see cref="CodeCompletionItem.CommitCharacters"/>). A character is typed for the text, and the list may have nothing of
+    /// it: a type nobody imported, a name yet to be declared. So the entry is one somebody asked for, or the word typed is short
+    /// for it. One character alone is short for nothing: it is a discard, a lambda's parameter, an index.
     /// </summary>
     internal bool AcceptsOn(char typed)
     {
         if (!IsOpen || _selected < 0) return false;
-        var item = _shown[_selected].Item;
-        return item.CommitCharacters is { } characters && characters.Contains(typed) && IsAskedFor(item);
+        var offer = _shown[_selected];
+        if (offer.Item.CommitCharacters is not { } characters || !characters.Contains(typed)) return false;
+        if (IsAskedFor(offer.Item)) return true;
+        return offer.Typed.Length > 1 && offer.Typed.Any(char.IsLetterOrDigit)
+            && CodeFuzzyMatch.Of(offer.Typed, offer.Filter)?.IsShort(offer.Typed, offer.Filter) == true;
     }
 
-    /// <summary>Whether <paramref name="item"/>, the entry selected, is one somebody asked for: with a word, by moving to it, or
-    /// its provider, which preselected it. The list's first is selected because it is first.</summary>
-    private bool IsAskedFor(CodeCompletionItem item) => _moved || item.Preselect || Word().Length > 0;
+    /// <summary>Whether <paramref name="item"/>, the entry selected, is one somebody asked for: by moving to it, or its provider,
+    /// which preselected it. The list's first is selected because it is first.</summary>
+    private bool IsAskedFor(CodeCompletionItem item) => _moved || item.Preselect;
 
     /// <summary>Closes the list, and drops whatever is still on its way: Escape. False when nothing
     /// was being completed.</summary>
