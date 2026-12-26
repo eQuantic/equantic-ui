@@ -6,9 +6,9 @@
 [EQX0001]eQuantic.UI.Native.Shell.Windows.Graphics.DirectWriteTextService
 [EQX0001]eQuantic.UI.Native.Shell.Windows.Graphics.DirectWriteTextService.DirectWriteTextService() -> void
 [EQX0001]eQuantic.UI.Native.Shell.Windows.Graphics.DirectWriteTextService.Dispose() -> void
-[EQX0001]eQuantic.UI.Native.Shell.Windows.Graphics.DirectWriteTextService.Measure(string! content, eQuantic.UI.Primitives.TypeStyle style, float typeScale, float maxWidth, int maxLines) -> eQuantic.UI.Native.Framework.TextMeasurement!
+[EQX0001]eQuantic.UI.Native.Shell.Windows.Graphics.DirectWriteTextService.Measure(string! content, eQuantic.UI.Primitives.TypeStyle style, eQuantic.UI.Primitives.TypeScale! typeScale, float maxWidth, int maxLines) -> eQuantic.UI.Native.Framework.TextMeasurement!
 [EQX0001]eQuantic.UI.Native.Shell.Windows.Graphics.DirectWriteTextService.MonoFamily.get -> string!
-[EQX0001]eQuantic.UI.Native.Shell.Windows.Graphics.DirectWriteTextService.Rasterize(string! content, eQuantic.UI.Primitives.TypeStyle style, float typeScale, float maxWidth, int maxLines, float scale, eQuantic.UI.Primitives.TextAlignment align) -> eQuantic.UI.Native.Framework.TextRaster?
+[EQX0001]eQuantic.UI.Native.Shell.Windows.Graphics.DirectWriteTextService.Rasterize(string! content, eQuantic.UI.Primitives.TypeStyle style, eQuantic.UI.Primitives.TypeScale! typeScale, float maxWidth, int maxLines, float scale, eQuantic.UI.Primitives.TextAlignment align) -> eQuantic.UI.Native.Framework.TextRaster?
 [EQX0001]eQuantic.UI.Native.Shell.Windows.Graphics.DirectWriteTextService.TextFamily.get -> string!
 [EQX0001]eQuantic.UI.Native.Shell.Windows.Graphics.WicImageLoader
 [EQX0001]eQuantic.UI.Native.Shell.Windows.Graphics.WicImageLoader.Decode(byte[]! encoded) -> eQuantic.UI.Native.Framework.RgbaImage?
