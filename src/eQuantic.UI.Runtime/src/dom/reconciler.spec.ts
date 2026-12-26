@@ -57,6 +57,29 @@ describe('Reconciler Keyed Diffing', () => {
     expect(rootEl.childNodes[1]).toBe(nodeA);
   });
 
+  it('keeps its children before what someone else put after them', () => {
+    // #2841: a carry's live region stands last in the modal dialog its list is in, which this tree did not draw.
+    const after = (from: string[], to: string[]): string[] => {
+      const host = document.createElement('div');
+      const draw = (keys: string[]): HtmlNode => h('div', 'root', keys.map((key) => h('span', key)));
+      const first = draw(from);
+      new Reconciler().reconcile(host, null, first);
+      const root = host.childNodes[0] as HTMLElement;
+      [...root.children].forEach((child, at) => (child.id = from[at]));
+      const stranger = document.createElement('i');
+      stranger.id = '*';
+      root.appendChild(stranger);
+      new Reconciler().reconcile(host, first, draw(to), 0);
+      return [...root.children].map((child) => child.id || 'new');
+    };
+    expect(after(['A'], ['B']), 'its one child replaced').toEqual(['new', '*']);
+    expect(after([], ['A']), 'its first child').toEqual(['new', '*']);
+    expect(after(['A', 'B'], ['A', 'C', 'D']), 'the last one replaced by two').toEqual(['A', 'new', 'new', '*']);
+    expect(after(['A', 'B', 'C'], ['A', 'X', 'C']), 'one in the middle').toEqual(['A', 'new', 'C', '*']);
+    expect(after(['A', 'B', 'C', 'D'], ['B', 'A', 'X', 'D']), 'moved before the last').toEqual(['B', 'A', 'new', 'D', '*']);
+    expect(after(['A', 'B', 'C'], ['C', 'B', 'A']), 'every one moved').toEqual(['C', 'B', 'A', '*']);
+  });
+
   it('should insert in middle', () => {
     // Initial: A, C
     const oldV = h('div', 'root', [h('span', 'A'), h('span', 'C')]);
@@ -760,6 +783,116 @@ describe('Hydration takes the client attributes and text', () => {
       { kind: 'text', where: 'div > div > p', server: 'Ready', client: 'Waiting' },
       { kind: 'element', where: 'div > div', server: 'aside', client: null },
     ]);
+    container.remove();
+  });
+
+  it('takes the server\'s words out of a text the client draws with none, so the next ones stand alone (#2100)', () => {
+    const container = served('<div class="page"><p>Last saved 10:42</p></div>');
+    const renderer = new RenderManager();
+    const page = (words: string) => node('div', { class: 'page' }, [node('p', {}, words ? [text(words)] : [])]);
+
+    const result = renderer.hydrate(page(''), container);
+
+    expect(result.differences).toEqual([{ kind: 'text', where: 'div > div > p', server: 'Last saved 10:42', client: '' }]);
+    const line = container.querySelector('p')!;
+    expect(line.textContent).toBe('');
+    renderer.update(page('Saved'));
+    expect(line.textContent).toBe('Saved');
+    renderer.update(page(''));
+    expect(line.textContent).toBe('');
+    container.remove();
+  });
+
+  it('draws, keeps and changes the words an element built in C# says itself, before its children', () => {
+    const container = served('<main><h1>About us</h1><p>We write <b>software</b></p></main>');
+    const page = (title: string): HtmlNode =>
+      node('main', {}, [
+        { ...node('h1', {}), textContent: title },
+        { ...node('p', {}, [node('b', {}, [text('software')])]), textContent: 'We write ' },
+      ]);
+    const renderer = new RenderManager();
+    const [heading, bold] = [container.querySelector('h1')!, container.querySelector('b')!];
+
+    expect(renderer.hydrate(page('About us'), container).differences).toEqual([]);
+    expect(container.innerHTML).toBe('<main><h1>About us</h1><p>We write <b>software</b></p></main>');
+    renderer.update(page('Our team'));
+    expect(container.innerHTML).toBe('<main><h1>Our team</h1><p>We write <b>software</b></p></main>');
+    expect(container.querySelector('h1')).toBe(heading);
+    expect(container.querySelector('b')).toBe(bold);
+    renderer.update(page(''));
+    expect(heading.childNodes).toHaveLength(0);
+    container.remove();
+
+    const mounted = document.createElement('div');
+    new Reconciler().reconcile(mounted, null, page('About us'));
+    expect(mounted.innerHTML).toBe('<main><h1>About us</h1><p>We write <b>software</b></p></main>');
+  });
+
+  it('leaves the element that says its words as the app made it, which may read them again', () => {
+    const kept: HtmlNode = { ...node('h1', {}), textContent: 'About us' };
+    const page = (): HtmlNode => node('main', {}, [kept, node('p', {}, [text(kept.textContent!)])]);
+    const renderer = new RenderManager();
+    const container = document.createElement('div');
+
+    renderer.mount(page(), container);
+    renderer.update(page());
+
+    expect(container.innerHTML).toBe('<main><h1>About us</h1><p>About us</p></main>');
+    expect(kept.children).toEqual([]);
+  });
+
+  it('reads the words of its own and a text that follows as the one text the browser made of them', () => {
+    const container = served('<main><p>Hello world</p></main>');
+    const page = (who: string): HtmlNode => node('main', {}, [{ ...node('p', {}, [text(who)]), textContent: 'Hello ' }]);
+    const line = container.querySelector('p')!;
+    const renderer = new RenderManager();
+
+    const { success, differences } = renderer.hydrate(page('world'), container);
+    expect([success, differences]).toEqual([true, []]);
+    renderer.update(page('Ana'));
+
+    expect(container.querySelector('p')).toBe(line);
+    expect(line.innerHTML).toBe('Hello Ana');
+  });
+
+  it('changes one element beside the words its parent says, and no other', () => {
+    const drawn = node('b', {}, [text('software')]);
+    const page: HtmlNode = { ...node('p', {}, [drawn, node('i', {}, [text('and docs')])]), textContent: 'We write ' };
+    const container = document.createElement('div');
+    const renderer = new RenderManager();
+    renderer.mount(page, container);
+
+    const next = node('b', {}, [text('games')]);
+    expect(renderer.patch(drawn, next)).toBe(true);
+    expect(container.innerHTML).toBe('<p>We write <b>games</b><i>and docs</i></p>');
+    expect(renderer.patch(next, null)).toBe(true);
+    expect(container.innerHTML).toBe('<p>We write <i>and docs</i></p>');
+    expect(renderer.patch(page.children[1], node('i', {}, [text('and prose')]))).toBe(true);
+    expect(container.innerHTML).toBe('<p>We write <i>and prose</i></p>');
+  });
+
+  it('draws the rows that take the place of its words, one with a key before one with none', () => {
+    const list = (rest: Partial<HtmlNode>): HtmlNode => ({ ...node('ul', {}), ...rest });
+    const rows = (more: string) => list({ children: [h('li', 'a', [text('A')]), node('p', {}, [text(more)])] });
+    const container = document.createElement('div');
+    const renderer = new RenderManager();
+    renderer.mount(list({ textContent: 'Loading' }), container);
+
+    renderer.update(rows('more'));
+    expect(container.innerHTML).toBe('<ul><li>A</li><p>more</p></ul>');
+    renderer.update(rows('no more'));
+    expect(container.innerHTML).toBe('<ul><li>A</li><p>no more</p></ul>');
+  });
+
+  it("leaves the words a custom element's script wrote, and those a person typed in an editable one", () => {
+    const container = served('<main><x-clock>10:42</x-clock><div contenteditable="true">Dear Ana</div></main>');
+    const page = () => node('main', {}, [node('x-clock', {}), node('div', { contenteditable: 'true' })]);
+    const renderer = new RenderManager();
+
+    expect(renderer.hydrate(page(), container).success).toBe(true);
+    renderer.update(page());
+
+    expect(container.innerHTML).toBe('<main><x-clock>10:42</x-clock><div contenteditable="true">Dear Ana</div></main>');
     container.remove();
   });
 

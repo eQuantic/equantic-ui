@@ -24,6 +24,11 @@ export class ClassBuilder {
     return builder;
   }
 
+  /** C#'s conversion to a string: `string css = ClassBuilder.Create("flex");`. */
+  static toString(builder: ClassBuilder): string {
+    return builder.build();
+  }
+
   /**
    * Adds one or more CSS classes.
    * Duplicate classes are automatically ignored (based on the exact string provided).

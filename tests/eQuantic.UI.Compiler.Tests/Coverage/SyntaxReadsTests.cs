@@ -36,6 +36,8 @@ public class SyntaxReadsTests
             "keeps the files it read beside each answer, and notes them where the answer is taken",
         ["src/eQuantic.UI.Compiler/CodeGen/Extensions/ServerOnlyContracts.cs:Read"] =
             "reads declarations alone (attributes and interface maps), which a save that changed bodies alone leaves as they were",
+        ["src/Shared/ServerContract.cs:Implementations"] =
+            "reads declarations alone (attributes and interface maps), which a save that changed bodies alone leaves as they were",
         ["src/eQuantic.UI.Compiler/CodeGen/Extensions/FieldSlotExtensions.cs:Descendants"] =
             "reads declarations alone (each type's members and base), which a save that changed bodies alone leaves as they were",
         ["src/eQuantic.UI.Compiler/CodeGen/Extensions/FieldSlotExtensions.cs:Slots"] =
@@ -46,12 +48,36 @@ public class SyntaxReadsTests
             "reads declarations alone (the kinds of members a class declares and its attributes, never a body), which a save that changed bodies alone leaves as they were",
         ["src/eQuantic.UI.Compiler/CodeGen/Extensions/CompilationExtensions.cs:NamedLikeTheRuntime"] =
             "reads declarations alone (the names of the classes and structs of the app and of the runtime), which a save that changed bodies alone leaves as they were",
+        ["src/eQuantic.UI.Compiler/CodeGen/BrowserCode.cs:_reached"] =
+            "is made and dropped inside the compile of the one component that holds objects, which notes each file as it reads it",
+        ["src/eQuantic.UI.Compiler/CodeGen/BrowserCode.cs:_reads"] =
+            "is made and dropped inside the compile of the one component that holds objects, which notes each file as it reads it",
+        ["src/eQuantic.UI.Compiler/CodeGen/OutsideReads.cs:_outside"] =
+            "is made and dropped inside the compile of the one component that holds objects, which notes each file as it reads it",
+        ["src/eQuantic.UI.Compiler/CodeGen/HeldChanges.cs:_besides"] =
+            "is made and dropped inside the compile of the one component that holds objects, which notes each file as it reads it",
+        ["src/eQuantic.UI.Compiler/CodeGen/HeldObjects.cs:_workOn"] =
+            "is made and dropped inside the compile of the one component that holds objects, which notes each file as it reads it",
+        ["src/eQuantic.UI.Compiler/CodeGen/HeldObjects.cs:_constructions"] =
+            "is made and dropped inside the compile of the one component that holds objects, which notes each file as it reads it",
+        ["src/eQuantic.UI.Compiler/CodeGen/HeldChanges.cs:_readAs"] =
+            "is made and dropped inside the compile of the one component that holds objects, which notes each file as it reads it",
+        ["src/eQuantic.UI.Compiler/CodeGen/DerivedClasses.cs:Known"] =
+            "reads declarations alone (each class, its bases and its interfaces), which a save that changed bodies alone leaves as they were",
+        ["src/eQuantic.UI.Compiler/CodeGen/MemberWrites.cs:_named"] =
+            "is made and dropped inside the compile of the component whose methods it reads, which notes each file as it reads it",
+        ["src/eQuantic.UI.Compiler/CodeGen/SpecTable.cs:_entries"] =
+            "is made and dropped inside the writing of one value's spec, which names each class as it is described",
+        ["src/eQuantic.UI.Compiler/CodeGen/OwnState.cs:_hidden"] =
+            "is made and dropped inside the compile of the one component that holds objects, which notes each file as it reads it",
     };
 
     private static readonly HashSet<string> KeyedBy = new(StringComparer.Ordinal)
     {
         "ISymbol", "INamedTypeSymbol", "ITypeSymbol", "IMethodSymbol", "IPropertySymbol", "IFieldSymbol",
         "IEventSymbol", "IAssemblySymbol", "INamespaceSymbol", "IModuleSymbol", "Compilation", "CSharpCompilation",
+        // One key that is either, the type or the whole compilation an answer was read from.
+        "object",
     };
 
     [Fact]

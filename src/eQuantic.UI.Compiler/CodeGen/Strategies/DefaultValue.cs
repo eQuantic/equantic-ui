@@ -35,8 +35,9 @@ public static class DefaultValue
         // value, silently. EQ2010 where the code asks for one (found by Copilot's third review of #654).
         // A reference type's zero is null, which names nothing, so a `FirstOrDefault()` over a list of
         // the app's [ServerOnly] class is no reference to it (#823).
+        // So is a struct of an assembly that only a host has, `default(VectorSegment)` (#2552).
         if (type is INamedTypeSymbol { IsValueType: true } keptOut && context.Converting is { } asked
-            && keptOut.ReportIfKeptOut(asked, context))
+            && (keptOut.ReportIfKeptOut(asked, context) || !BoundaryShape.IsPlatform(keptOut) && keptOut.ReportIfHostOnlyType(asked, context)))
             return "undefined";
         var value = Of(type, named =>
         {
@@ -120,6 +121,12 @@ public static class DefaultValue
         if (type is INamedTypeSymbol { OriginalDefinition.MetadataName: "KeyValuePair`2", TypeArguments: [var key, var value] } pair
             && pair.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic")
             return $"{Eq.Pair}({Of(key, named, typeParameter)}, {Of(value, named, typeParameter)})";
+
+        // A span is what it is over, an array or a text, and its default is over nothing: empty, and never null. The factory of
+        // a component whose constructor ends in `params ReadOnlySpan<int>` hands it on where its caller leaves it out (#2744).
+        if (type is INamedTypeSymbol { OriginalDefinition.MetadataName: "Span`1" or "ReadOnlySpan`1", TypeArguments: [var element] } span
+            && span.ContainingNamespace?.ToDisplayString() == "System")
+            return element.SpecialType == SpecialType.System_Char ? "''" : "[]";
 
         // An enum's default is the value 0 as the browser holds it (Types.EnumShape.HeldLiteral): an
         // ordinary enum's member whose value is 0, by its key, and a [Flags] enum's number, a 64-bit

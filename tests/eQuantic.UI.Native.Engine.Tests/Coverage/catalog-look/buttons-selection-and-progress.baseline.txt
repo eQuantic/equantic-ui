@@ -10,7 +10,7 @@ Checkbox  Icon.Size  16  #2572
 Chip  Box.Background  Colors(Primary).Subtle  #2572
 Chip  Box.BorderColor  Colors(Primary).Base  #2572
 Chip  Box.Content.Role  Caption  #2572
-Chip  Box.Content.Type.MaxScale  1.3  #2572
+Chip  Box.Content.Type.Scaling  Linear(1,1.3)  #2572
 Chip  Box.Foreground  Colors(Primary).OnSubtle  #2572
 Chip  Box.Foreground  TextPrimary  #2572
 Chip  Icon.Color  Colors(Primary).OnSubtle  #2572

@@ -42,8 +42,8 @@ namespace eQuantic.UI.Primitives;
 /// prefetch. A value the parent hands is always the parent's (#2677).
 /// </para>
 /// <para>
-/// The implementation is SERVER-ONLY: mark it <c>[ServerOnly]</c> so the transpiler omits it from
-/// the client bundle, and it may use the whole server surface (HttpClient, EF, the request's
+/// The implementation is SERVER-ONLY, and the contract says it: the transpiler omits it from
+/// the client bundle with no attribute of the component's own, and it may use the whole server surface (HttpClient, EF, the request's
 /// services). Store results in ordinary FIELDS — those are what the hydration payload carries, by
 /// field name within the component's entry, into the identical fields of the transpiled twin. A
 /// field declared on a BASE class travels too, private ones included.
@@ -54,7 +54,6 @@ namespace eQuantic.UI.Primitives;
 /// {
 ///     private PackageStats _stats = PackageStats.Empty;
 ///
-///     [ServerOnly]
 ///     public async Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
 ///         => _stats = await services.GetRequiredService&lt;IPackageStats&gt;().LoadAsync(cancellationToken);
 ///
@@ -89,6 +88,12 @@ namespace eQuantic.UI.Primitives;
 /// skipping every interface would delete state rather than protect anything.
 /// </para>
 /// <para>
+/// Neither does an OBJECT EACH SIDE MAKES for itself: a node, the navigator, a form's or an editor's controller, or
+/// another object of the SDK that works with what it keeps to itself. The browser starts with the one its own code makes,
+/// so filling one in here fails the build (EQ2117): keep what was loaded in a field of its own, and hand it over in
+/// <c>Build</c>, which the server runs before the prefetch too (#2771).
+/// </para>
+/// <para>
 /// Everything else that CAN be written travels, including a <c>string</c> nobody meant to publish.
 /// A null, a delegate, and a value that fails to serialize are left out — but read that as what it
 /// is, a robustness rule so one field cannot empty the payload. It is NOT a protection: never rely
@@ -102,6 +107,8 @@ namespace eQuantic.UI.Primitives;
 [NotAService]
 public interface IServerPrefetch
 {
-    /// <summary>Loads this component's server data. Runs once per request, before the first build.</summary>
+    /// <summary>Loads this component's server data. Runs once per request, on the server alone, before the build that is served and
+    /// after the one that found the component, where a build did: nothing of it reaches the browser.</summary>
+    [ServerOnly]
     Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken);
 }

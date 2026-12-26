@@ -11,6 +11,7 @@ import { installFocusManager, resetFocusManager, type FocusHostAnswer } from './
 import { FocusAttachment } from '../shared/components/FocusAttachment';
 import { FocusNode } from '../shared/components/FocusNode';
 import { StatefulComponent, StatelessComponent } from '../core/component';
+import { withPatch } from '../eq';
 import { Focus } from '../shared/focus-nodes';
 import { Overlay } from '../shared/overlay-nodes';
 import {
@@ -707,7 +708,7 @@ describe('§10 through a page’s own render and write', () => {
       const list = new Column(0);
       for (const row of this.rows) list.add(new Pressable(new Text(row, 'bodyM'), () => {}, { label: row }) as never);
       const title = new Text('', null, null, 0, null, false, false, null, 0, false, false, [
-        new TextRun('Message', null, false, { destination: '/m/1' }),
+        withPatch(new TextRun('Message'), { destination: '/m/1' }),
       ]);
       const page = new Stack();
       page.add(list as never);

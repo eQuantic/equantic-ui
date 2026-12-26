@@ -2,7 +2,8 @@
 
 ## 1. The shells
 
-- [x] 1.1 `TypeStyle.ScaledTracking`, declared in the public API. Verify: the approximate measurer reads it
+- [x] 1.1 `TypeStyle.ScaledTracking`, the type curve's (#2780), is what each shell reads. Verify: the approximate
+  measurer reads it too
 - [x] 1.2 CoreText's tracking attribute. Verify: a tracked run is ten trackings wider, measured and drawn, a ligature is
   drawn apart and the kerning is kept
 - [x] 1.3 DirectWrite's character spacing through `IDWriteTextLayout1`, and a tracked run's font features. Verify: the

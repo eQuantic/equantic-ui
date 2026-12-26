@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen;
@@ -39,6 +40,16 @@ internal static class OutParameters
 
     public static bool IsByReference(ParameterSyntax parameter) =>
         parameter.Modifiers.Any(SyntaxKind.OutKeyword) || parameter.Modifiers.Any(SyntaxKind.RefKeyword);
+
+    /// <summary>
+    /// Whether a call of <paramref name="method"/> answers the object its call site unwraps: a method the compiler EMITS,
+    /// one of this build's and one of the SDK's own, whose twins are emitted with the runtime. Left out,
+    /// <c>SheetReference.TryParse(text, …, out var range)</c> was the object itself, which is always true, and
+    /// <c>range</c> was never assigned (#2561). The platform's either has a strategy of its own, which writes its out in
+    /// place, or is reported as untranslatable.
+    /// </summary>
+    public static bool HandsBack(IMethodSymbol? method) => method is { ContainingType: { } declaring }
+        && (method.Locations.Any(location => location.IsInSource) || declaring.HasARuntimeTwin());
 
     /// <summary>An `out` parameter is not passed IN, so it leaves the JS signature; a `ref` one is
     /// read before it is written, so it stays.</summary>

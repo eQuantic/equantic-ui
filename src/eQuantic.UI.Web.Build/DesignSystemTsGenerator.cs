@@ -36,8 +36,9 @@ public static class DesignSystemTsGenerator
             .Where(face => face is { Name.Length: > 0 } && FaceName.IsWellFormed(face.Name)).ToList();
         var named = written.Count > 0;
         var shipped = written.Any(face => face!.Files.Count > 0);
-        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
-        ts.AppendLine("import type { AppTheme, ShadowSpec } from './value-types';");
+        var stops = Enum.GetValues<TypeRole>().Any(role => theme.Type(role).Scaling.Kind == TypeScalingKind.Stops);
+        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}ShadowSpec, SpaceScale, ThemeValues, TypeScaling, {(stops ? "TypeStop, " : "")}TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
+        ts.AppendLine("import type { AppTheme } from './value-types';");
         ts.AppendLine("import type { ColorValue, CurveValue } from './nodes';");
         ts.AppendLine("import { DataPalette, DivergingScale, StatusScale } from './data-palette';");
         ts.AppendLine("import { MotionSpec } from './primitive-values';");
@@ -122,6 +123,9 @@ public static class DesignSystemTsGenerator
             var role = (MotionSpec)field.GetValue(null)!;
             ts.AppendLine($"  {Camel(field.Name)}: new MotionSpec({Num(role.DurationMs)}, Curve.{Camel(CurveName(role.Curve))}),");
         }
+
+        // The exit's rule, `enterMs * 2 / 3` in C#'s int arithmetic: the product wraps and the quotient drops its fraction.
+        if (scale == typeof(Motion)) ts.AppendLine($"  {Camel(nameof(Motion.ExitFor))}: (enterMs: number): number => (Math.imul(enterMs, 2) / 3) | 0,");
 
         ts.AppendLine("} as const;");
     }
@@ -239,11 +243,23 @@ public static class DesignSystemTsGenerator
         {
             var style = theme.Type(role);
             ts.AppendLine(
-                $"  {Camel(role.ToString())}: new TypeStyle({Num(style.Size)}, {Num(style.LineHeight)}, " +
-                $"'{Camel(style.Weight.ToString())}', {Num(style.Tracking)}, {Num(style.MaxScale)}),");
+                $"  {Camel(role.ToString())}: new TypeStyle({Exact(style.Size)}, {Exact(style.LineHeight)}, " +
+                $"'{Camel(style.Weight.ToString())}', {Exact(style.Tracking)}, {Scaling(style.Scaling)}),");
         }
         ts.AppendLine("};");
     }
+
+    /// <summary>A scaling as its twin is built: the platform's own curve, a linear growth with its
+    /// ceiling when it has one, or a table whose every stop is written with every digit its single holds.</summary>
+    private static string Scaling(TypeScaling scaling) => scaling.Kind switch
+    {
+        TypeScalingKind.Linear => scaling.Ceiling is { } ceiling
+            ? $"TypeScaling.linear({Exact(scaling.Growth)}, {Exact(ceiling)})"
+            : $"TypeScaling.linear({Exact(scaling.Growth)})",
+        TypeScalingKind.Stops => "TypeScaling.stops(" + string.Join(", ", scaling.Table!.Select(stop =>
+            $"new TypeStop({Single(stop.Scale)}, {Single(stop.Size)}, {Single(stop.LineHeight)})")) + ")",
+        _ => "TypeScaling.platform",
+    };
 
     private static void AppendElevations(CodeWriter ts, IAppTheme theme)
     {
@@ -253,8 +269,7 @@ public static class DesignSystemTsGenerator
         {
             var spec = theme.Elevation(level);
             ts.AppendLine(
-                $"  {{ offsetY: {Num(spec.OffsetY)}, blur: {Num(spec.Blur)}, spread: {Num(spec.Spread)}, " +
-                $"color: {Token(spec.Color)} }},");
+                $"  new ShadowSpec({Num(spec.OffsetY)}, {Num(spec.Blur)}, {Num(spec.Spread)}, {Token(spec.Color)}),");
         }
         ts.AppendLine("];");
     }
@@ -342,7 +357,8 @@ public static class DesignSystemTsGenerator
         ts.AppendLine("};");
         ts.AppendLine();
         // A class, as in C#: an app may register it (`AddSingleton<IAppTheme, PhotonTheme>()`), and what the container builds is
-        // written `new PhotonTheme()`.
+        // written `new PhotonTheme()`. The interface of its name says what one holds, which `Object.assign` tells no type of.
+        ts.AppendLine("export interface PhotonTheme extends AppTheme {}");
         ts.AppendLine("/** The default theme by its name in C#: `PhotonTheme.Instance`, and `new PhotonTheme()` for another of it. */");
         ts.AppendLine("export class PhotonTheme {");
         ts.AppendLine("  static readonly instance: AppTheme = Object.setPrototypeOf(photonTheme, PhotonTheme.prototype);");
@@ -399,6 +415,9 @@ public static class DesignSystemTsGenerator
 
     private static string Num(float value) => value.ToString("0.####", CultureInfo.InvariantCulture);
 
+    /// <summary>A float as the shortest text that reads back as the same float: a type style's numbers, which the twin's
+    /// constructor rounds to the single and the lowering divides, as the theme's wire writes them (<c>ThemeBridge</c>).</summary>
+    private static string Exact(float value) => value.ToString("R", CultureInfo.InvariantCulture);
 
     /// <summary>A float as the double that holds it, every digit kept, as eqc writes a float constant.</summary>
     private static string Single(float value) => ((double)value).ToString("R", CultureInfo.InvariantCulture);

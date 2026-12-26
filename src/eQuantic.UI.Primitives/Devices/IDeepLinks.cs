@@ -89,6 +89,7 @@ public interface IDeepLinks
 /// descriptor is a line of interop with none.
 /// </para>
 /// </summary>
+[ServerOnly]
 public sealed class DeepLinkRelay : IDeepLinks
 {
     private readonly Lock _gate = new();

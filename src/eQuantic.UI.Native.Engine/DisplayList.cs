@@ -20,7 +20,8 @@ public enum DrawCommandKind : byte
     /// <see cref="EndLayer"/> composite as ONE surface at <see cref="DrawCommand.StrokeWidth"/>
     /// (the layer ALPHA riding the scalar slot, like blur does for shadows). With a gradient
     /// <see cref="DrawCommand.Paint"/> it is a MASKED layer (#1938): the surface also multiplies by the
-    /// gradient's opacity at every point, as <see cref="LayerOpacityMask"/> says.</summary>
+    /// gradient's opacity at every point, as <see cref="LayerOpacityMask"/> says. With a
+    /// <see cref="DrawCommand.LayerBlur"/> the surface is blurred before it is composited (#2914).</summary>
     BeginLayer = 4,
 
     /// <summary>Composite the current layer onto the surface below at its alpha.</summary>
@@ -195,6 +196,34 @@ public readonly record struct DrawCommand
     public LayerOpacityMask? OpacityMask => Kind == DrawCommandKind.BeginLayer && Paint.Kind != PaintKind.Solid
         ? new LayerOpacityMask(Shape.Rect, Paint.Kind, Paint.GradientStart, Paint.GradientEnd, StrokeWidth)
         : null;
+
+    /// <summary>How far a <see cref="DrawCommandKind.BeginLayer"/> blurs what it holds (#2914): a Gaussian's standard
+    /// deviation in the local space of <see cref="Transform"/>, read from the slot it reuses; 0 for every other command
+    /// and for a layer that is not blurred.</summary>
+    public float LayerBlur => Kind == DrawCommandKind.BeginLayer && Paint.Kind == PaintKind.Solid ? Shape.Radii.TopLeft : 0;
+
+    /// <summary>This command moved by <paramref name="offset"/>, a matrix in DEVICE space: its transform composed with
+    /// it, and its baked clip moved by its translation.</summary>
+    internal DrawCommand MovedBy(in Matrix2D offset) => this with
+    {
+        Transform = Transform * offset,
+        Clip = Clip is { } baked
+            ? baked with { Rect = new Rect(baked.Rect.X + offset.M31, baked.Rect.Y + offset.M32, baked.Rect.Width, baked.Rect.Height) }
+            : null,
+    };
+
+    /// <summary><see cref="LayerBlur"/> in device pixels along each axis, as large as the pyramid draws.</summary>
+    internal (float X, float Y) DeviceBlur
+    {
+        get
+        {
+            return (Drawn(LayerBlur * MathF.Sqrt(Transform.M11 * Transform.M11 + Transform.M21 * Transform.M21)),
+                Drawn(LayerBlur * MathF.Sqrt(Transform.M12 * Transform.M12 + Transform.M22 * Transform.M22)));
+
+            // A deviation that is not a number blurs nothing.
+            static float Drawn(float deviation) => deviation > 0 ? MathF.Min(deviation, BlurKernel.LargestDeviation) : 0;
+        }
+    }
 }
 
 /// <summary>
@@ -243,6 +272,8 @@ public sealed class DisplayList
         if ((uint)begin >= (uint)commands.Length || commands[begin].Kind != DrawCommandKind.BeginLayer)
             throw new ArgumentOutOfRangeException(nameof(begin), begin, "Not the index of a BeginLayer of this list.");
 
+        if (commands[begin].LayerBlur > 0) return !PaintedBy(begin, width, height, out _, out _).IsEmpty;
+
         var limit = new Bounds(0, 0, width, height);
         if (commands[begin].OpacityMask is not null)
         {
@@ -256,6 +287,10 @@ public sealed class DisplayList
             ref readonly var command = ref commands[i];
             switch (command.Kind)
             {
+                // A blurred layer inside this one paints past what it holds, and is cut by its own clip.
+                case DrawCommandKind.BeginLayer when i > begin && command.LayerBlur > 0:
+                    if (!limit.Cut(ReachOfLayer(i, out i)).IsEmpty) return true;
+                    continue;
                 case DrawCommandKind.BeginLayer:
                     depth++;
                     continue;
@@ -274,6 +309,131 @@ public sealed class DisplayList
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// The blurred layer that begins at command <paramref name="begin"/>, ready for a target of its own on a surface
+    /// <paramref name="width"/> by <paramref name="height"/>, or null when nothing of it, its spread included, reaches the
+    /// surface. NORMATIVE: every renderer draws the content it answers, blurs it with its kernel and composites it once
+    /// where it stands, at the layer's alpha and through the layer's clip, so a blur is applied before the box's opacity
+    /// and before what cuts the box, as CSS orders a <c>filter</c>.
+    /// </summary>
+    /// <exception cref="ArgumentException">The command at <paramref name="begin"/> begins no blurred layer.</exception>
+    public BlurredLayer? BlurredLayerAt(int begin, int width, int height)
+    {
+        if ((uint)begin >= (uint)_commands.Length || !(_commands[begin].LayerBlur > 0))
+            throw new ArgumentException($"No blurred layer begins at command {begin}.", nameof(begin));
+        var painted = PaintedBy(begin, width, height, out var spread, out var end);
+        if (painted.IsEmpty) return null;
+
+        var (deviationX, deviationY) = _commands[begin].DeviceBlur;
+        var kernel = BlurKernel.Gaussian(deviationX, deviationY);
+        // Whole halvings, so no level drops a row, and steps large enough that a box that moves keeps its target's size.
+        var step = Math.Max(32, 1 << kernel.Levels);
+        var (spreadX, spreadY) = SpreadOf(in _commands[begin]);
+        var (x, across) = Side(painted.Left, painted.Right, spread.Left, spread.Right, spreadX, step);
+        var (y, down) = Side(painted.Top, painted.Bottom, spread.Top, spread.Bottom, spreadY, step);
+
+        var content = new List<DrawCommand>(end - begin - 1);
+        var moved = Matrix2D.Translation(-x, -y);
+        foreach (ref readonly var command in _commands.AsSpan(begin + 1, end - begin - 1))
+        {
+            // What lies behind the layer is not in its target, so a backdrop inside it blurs nothing, as in any layer. Left
+            // out here, or a renderer that draws the content as a frame of its own would take it for a frame's.
+            if (command.Kind != DrawCommandKind.BackdropBlur) content.Add(command.MovedBy(moved));
+        }
+        return new BlurredLayer(new DisplayList(content.ToArray(), _textures), x, y, across, down, kernel);
+    }
+
+    // A Gaussian ends for the eye at three deviations: what is left past them is a seventh of a percent.
+    private const float SpreadInDeviations = 3;
+
+    // Every GPU the backends run on takes a target this long.
+    private const float LongestTarget = 4096;
+
+    /// <summary>
+    /// Where a blurred layer's target begins along one axis and how long it is. It is what the layer paints of the surface
+    /// with a spread around it, for a pyramid repeats its target's last row past the edge, and a coarse level's last row is a
+    /// block of pixels: a target that ended with what it holds blurred a box beside the window's edge against itself. So a
+    /// side of it lies where the spread has ended, or a spread away from every pixel painted. It begins a whole number of
+    /// steps from where the layer's own spread begins, so the pyramid's blocks lie on the same pixels of a box whatever cuts
+    /// it: they followed the cut, and a box that scrolled under a window's edge shimmered.
+    /// </summary>
+    private static (int At, int Length) Side(float near, float far, float first, float last, float spread, int step)
+    {
+        // Past the longest target the room around what is painted is cut short, never what is painted. The whole steps add
+        // less than one at each end.
+        var room = MathF.Min(spread, MathF.Max(0, (LongestTarget - 2 * step - (far - near)) / 2));
+        var at = (int)MathF.Floor(MathF.Max(near - room, first));
+        // Past this a pixel is less than a float tells apart, and what holds everything begins nowhere.
+        if (MathF.Abs(first) < 1 << 24) at -= (at - (int)MathF.Floor(first)) % step;
+        var length = (int)MathF.Ceiling(MathF.Min(far + room, last)) - at;
+        return (at, (length + step - 1) / step * step);
+    }
+
+    /// <summary>What the blurred layer that begins at <paramref name="begin"/> paints of a surface, all that it paints with
+    /// its <paramref name="spread"/>, and where it ends.</summary>
+    private Bounds PaintedBy(int begin, int width, int height, out Bounds spread, out int end)
+    {
+        ref readonly var command = ref _commands[begin];
+        var held = ReachOfContent(begin, out end);
+        var seen = new Bounds(0, 0, width, height);
+        if (command.Clip is { } clip) seen = seen.Cut(Bounds.Around(clip.Rect));
+        var (spreadX, spreadY) = SpreadOf(in command);
+        spread = held.Grown(spreadX, spreadY);
+        var painted = spread.Cut(seen);
+        // A clip that is not a number cuts nothing here, as it leaves a command its whole surface.
+        return painted.IsNumber ? painted : new Bounds(0, 0, width, height);
+    }
+
+    private static (float X, float Y) SpreadOf(in DrawCommand layer)
+    {
+        var (x, y) = layer.DeviceBlur;
+        return (MathF.Ceiling(x * SpreadInDeviations), MathF.Ceiling(y * SpreadInDeviations));
+    }
+
+    /// <summary>What the layer that begins at <paramref name="begin"/> can paint: what it holds, spread by its blur and cut
+    /// by its clip, or cut by its mask.</summary>
+    private Bounds ReachOfLayer(int begin, out int end)
+    {
+        ref readonly var command = ref _commands[begin];
+        var reach = ReachOfContent(begin, out end);
+        if (command.OpacityMask is not null) return reach.Cut(Reach(in command));
+        if (!(command.LayerBlur > 0)) return reach;
+        var (spreadX, spreadY) = SpreadOf(in command);
+        reach = reach.Grown(spreadX, spreadY);
+        return command.Clip is { } clip ? reach.Cut(Bounds.Around(clip.Rect)) : reach;
+    }
+
+    /// <summary>The box around everything the layer that begins at <paramref name="begin"/> holds, and the index of the
+    /// command that ends it.</summary>
+    private Bounds ReachOfContent(int begin, out int end)
+    {
+        var reach = Bounds.Nothing;
+        for (var i = begin + 1; i < _commands.Length; i++)
+        {
+            ref readonly var command = ref _commands[i];
+            switch (command.Kind)
+            {
+                case DrawCommandKind.EndLayer:
+                    end = i;
+                    return reach.IsNumber ? reach : Bounds.Everything;
+                case DrawCommandKind.BeginLayer:
+                    reach = reach.With(ReachOfLayer(i, out i));
+                    continue;
+                case DrawCommandKind.BackdropBlur:
+                    continue;
+                case DrawCommandKind.Clear:
+                    reach = Bounds.Everything;
+                    continue;
+                default:
+                    reach = reach.With(Reach(in command));
+                    continue;
+            }
+        }
+        // No builder makes a layer with no end, and the renderers refuse one on their own.
+        end = _commands.Length;
+        return Bounds.Everything;
     }
 
     /// <summary>The device pixels <paramref name="command"/> can paint, at most: its shape's bounds under its
@@ -295,7 +455,7 @@ public sealed class DisplayList
         var device = command.Transform.TransformBounds(command.Shape.Rect.Inflate(beyond + ramp));
         var reach = new Bounds(device.Left - 1, device.Top - 1, device.Right + 1, device.Bottom + 1);
         if (command.Clip is { } clip)
-            reach = reach.Cut(new Bounds(clip.Rect.Left - 1, clip.Rect.Top - 1, clip.Rect.Right + 1, clip.Rect.Bottom + 1));
+            reach = reach.Cut(Bounds.Around(clip.Rect));
         return reach;
     }
 
@@ -313,8 +473,7 @@ public sealed class DisplayList
     /// painted through <paramref name="region"/>, a device-space rounded rectangle, can reach: its rect widened by the
     /// pixel its edge's anti-aliasing and the rounding of the rect add, as <see cref="Reach"/> widens a clip.</summary>
     internal static RhiScissor ScissorOfRegion(RRect region, int width, int height) =>
-        Scissor(new Bounds(region.Rect.Left - 1, region.Rect.Top - 1, region.Rect.Right + 1, region.Rect.Bottom + 1),
-            width, height);
+        Scissor(Bounds.Around(region.Rect), width, height);
 
     private static RhiScissor Scissor(Bounds reach, int width, int height)
     {
@@ -337,9 +496,23 @@ public sealed class DisplayList
     /// </summary>
     private readonly record struct Bounds(float Left, float Top, float Right, float Bottom)
     {
-        public bool IsEmpty =>
-            !(float.IsNaN(Left) || float.IsNaN(Top) || float.IsNaN(Right) || float.IsNaN(Bottom))
-            && (Right <= Left || Bottom <= Top);
+        public static Bounds Nothing => new(float.PositiveInfinity, float.PositiveInfinity, float.NegativeInfinity, float.NegativeInfinity);
+
+        public static Bounds Everything => new(float.NegativeInfinity, float.NegativeInfinity, float.PositiveInfinity, float.PositiveInfinity);
+
+        /// <summary>A device-space rect and the pixel its edge's anti-aliasing adds around it.</summary>
+        public static Bounds Around(Rect rect) => new(rect.Left - 1, rect.Top - 1, rect.Right + 1, rect.Bottom + 1);
+
+        public bool IsNumber => !(float.IsNaN(Left) || float.IsNaN(Top) || float.IsNaN(Right) || float.IsNaN(Bottom));
+
+        public bool IsEmpty => IsNumber && (Right <= Left || Bottom <= Top);
+
+        public Bounds Grown(float x, float y) => IsEmpty ? this : new(Left - x, Top - y, Right + x, Bottom + y);
+
+        /// <summary>The box around both, and what is empty adds nothing to it.</summary>
+        public Bounds With(Bounds other) => other.IsEmpty ? this : IsEmpty ? other : new(
+            MathF.Min(Left, other.Left), MathF.Min(Top, other.Top),
+            MathF.Max(Right, other.Right), MathF.Max(Bottom, other.Bottom));
 
         public Bounds Cut(Bounds other) => new(
             MathF.Max(Left, other.Left), MathF.Max(Top, other.Top),
@@ -650,7 +823,8 @@ public sealed class DisplayListBuilder
     /// <summary>Ends the last <see cref="PushTransform"/> or <see cref="PushPaintTransform"/>.</summary>
     public void Pop() => (_current, _placed) = _stack.Pop();
 
-    private int _openLayers;
+    /// <summary>The clip around each open layer, which is the clip again when the layer ends.</summary>
+    private readonly Stack<RRect?> _layers = new();
 
     /// <summary>Commands recorded so far — marks a subtree's start for presence-exit snapshots.</summary>
     public int CommandCount => _commands.Count;
@@ -720,13 +894,13 @@ public sealed class DisplayListBuilder
     {
         // A replayed layer opens and closes as a pushed one does, so Build refuses a replay that leaves
         // one open: the renderer composites a layer from the target its whole scope drew into (#1952).
-        if (command.Kind == DrawCommandKind.BeginLayer) _openLayers++;
+        if (command.Kind == DrawCommandKind.BeginLayer) _layers.Push(_clip);
         else if (command.Kind == DrawCommandKind.EndLayer)
         {
             // Checked before the count moves, so a refused replay leaves the builder as it was.
-            if (_openLayers == 0)
+            if (_layers.Count == 0)
                 throw new InvalidOperationException("Replay of an EndLayer with no layer open: the replayed commands are not a whole scope.");
-            _openLayers--;
+            _clip = _layers.Pop();
         }
         if (offset.IsIdentity)
         {
@@ -734,28 +908,29 @@ public sealed class DisplayListBuilder
             return;
         }
 
-        var clip = command.Clip;
-        if (clip is { } baked)
-        {
-            var r = baked.Rect;
-            clip = baked with { Rect = new Rect(r.X + offset.M31, r.Y + offset.M32, r.Width, r.Height) };
-        }
-        _commands.Add(command with { Transform = command.Transform * offset, Clip = clip });
+        _commands.Add(command.MovedBy(offset));
     }
 
     /// <summary>
     /// Begins a GROUP-opacity layer: everything until <see cref="PopLayer"/> composites as one
     /// surface at <paramref name="alpha"/> — overlapping children inside never double-blend
     /// (the CSS <c>opacity</c> semantics). Alpha is clamped to 0–1.
+    /// <para>
+    /// With <paramref name="blur"/>, the surface is blurred first (#2914): a Gaussian's standard deviation in the
+    /// current local space, as CSS's <c>filter: blur()</c> states it. What cuts the layer cuts what the blur made of it,
+    /// so nothing recorded inside takes the clip around the layer: the layer takes it when it is composited.
+    /// </para>
     /// </summary>
-    public void PushLayer(float alpha)
+    public void PushLayer(float alpha, float blur = 0)
     {
-        _openLayers++;
-        _commands.Add(new DrawCommand
+        _layers.Push(_clip);
+        var layer = new DrawCommand { Kind = DrawCommandKind.BeginLayer, StrokeWidth = Math.Clamp(alpha, 0f, 1f) };
+        if (blur > 0)
         {
-            Kind = DrawCommandKind.BeginLayer,
-            StrokeWidth = Math.Clamp(alpha, 0f, 1f),
-        });
+            layer = layer with { Shape = new RRect(default, new CornerRadii(blur, blur, blur, blur)), Transform = _current, Clip = _clip };
+            _clip = null;
+        }
+        _commands.Add(layer);
     }
 
     /// <summary>
@@ -782,7 +957,7 @@ public sealed class DisplayListBuilder
                 $"A mask's stops are the R32Float texture MaskStops lays out: rows of 1 to {MaskStops.TextureWidth} offsets, "
                 + "then as many rows of opacities.",
                 nameof(stops));
-        _openLayers++;
+        _layers.Push(_clip);
         _commands.Add(new DrawCommand
         {
             Kind = DrawCommandKind.BeginLayer,
@@ -802,9 +977,9 @@ public sealed class DisplayListBuilder
     /// </summary>
     public void PopLayer()
     {
-        if (_openLayers == 0)
+        if (_layers.Count == 0)
             throw new InvalidOperationException("PopLayer without an open PushLayer: no layer is open to end.");
-        _openLayers--;
+        _clip = _layers.Pop();
         _commands.Add(new DrawCommand { Kind = DrawCommandKind.EndLayer });
     }
 
@@ -846,7 +1021,7 @@ public sealed class DisplayListBuilder
         _current = Matrix2D.Identity;
         _placed = null;
         _clip = null;
-        _openLayers = 0;
+        _layers.Clear();
     }
 
     public DisplayList Build()
@@ -855,8 +1030,8 @@ public sealed class DisplayListBuilder
             throw new InvalidOperationException($"Unbalanced transform stack: {_stack.Count} unpopped PushTransform call(s).");
         if (_clipStack.Count != 0)
             throw new InvalidOperationException($"Unbalanced clip stack: {_clipStack.Count} unpopped PushClip call(s).");
-        if (_openLayers != 0)
-            throw new InvalidOperationException($"Unbalanced layer stack: {_openLayers} unpopped PushLayer call(s).");
+        if (_layers.Count != 0)
+            throw new InvalidOperationException($"Unbalanced layer stack: {_layers.Count} unpopped PushLayer call(s).");
         return new DisplayList(_commands.ToArray(), _textures.Count > 0 ? _textures.ToArray() : null);
     }
 }

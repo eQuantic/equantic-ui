@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 
 namespace eQuantic.UI.Compiler.CodeGen;
 
@@ -55,17 +56,10 @@ internal sealed class ComponentChain
     public IEnumerable<ISymbol> OverridesOf(ISymbol member) =>
         Types.SelectMany(type => type.GetMembers()).Where(candidate =>
         {
-            for (var below = Overridden(candidate); below is not null; below = Overridden(below))
-                if (SymbolEqualityComparer.Default.Equals(below, member.OriginalDefinition)) return true;
+            for (var below = candidate.Overridden(); below is not null; below = below.OriginalDefinition.Overridden())
+                if (SymbolEqualityComparer.Default.Equals(below.OriginalDefinition, member.OriginalDefinition)) return true;
             return false;
         });
-
-    private static ISymbol? Overridden(ISymbol member) => member switch
-    {
-        IPropertySymbol property => property.OverriddenProperty?.OriginalDefinition,
-        IMethodSymbol method => method.OverriddenMethod?.OriginalDefinition,
-        _ => null,
-    };
 
     /// <summary>Whether a call can change what the member holds, which it cannot of a value or a string.</summary>
     public static bool CanBeFilled(ISymbol member) =>

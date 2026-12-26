@@ -21,12 +21,6 @@ export class FileUpload extends StatefulComponent {
 
     constructor(policy?: any, onCompleted?: any, multiple: any = true, title: any = null, hint: any = null, style: any = null, props?: any) {
         super();
-        if (policy !== undefined) this.policy = policy;
-        if (onCompleted !== undefined) this.onCompleted = onCompleted;
-        if (multiple !== undefined) this.multiple = multiple;
-        if (title !== undefined) this.title = title;
-        if (hint !== undefined) this.hint = hint;
-        if (style !== undefined) this.style = style;
         if (this.multiple === undefined) this.multiple = false;
         this.policy = policy;
         this.onCompleted = onCompleted;

@@ -25,11 +25,11 @@ public class ATypeStylesTrackingIsDrawnTests
 {
     private const string Run = "Handgloves";
 
-    private static readonly TypeStyle Untracked = new(15, 20, FontWeight.Regular, 0f, 1.3f);
+    private static readonly TypeStyle Untracked = new(15, 20, FontWeight.Regular, 0f, TypeScaling.Platform);
     private static readonly TypeStyle Tracked = Untracked with { Tracking = 2f };
 
-    private static float Width(ITextMeasurer measurer, TypeStyle style, float typeScale = 1f) =>
-        measurer.Measure(Run, style, typeScale, float.PositiveInfinity, 1).Width;
+    private static float Width(ITextMeasurer measurer, TypeStyle style, float factor = 1f) =>
+        measurer.Measure(Run, style, TypeScale.Proportional(factor), float.PositiveInfinity, 1).Width;
 
     /// <summary>The widths the measurer gives the run tracked and not, at a type scale, and what the tracking adds.</summary>
     private static void HoldsTheTracking(ITextMeasurer measurer, ITextRasterizer rasterizer, string shell)
@@ -42,8 +42,8 @@ public class ATypeStylesTrackingIsDrawnTests
             $"{shell} grows the tracking with the type, as an em does");
 
         // Drawn as measured: the tracked raster is wider by the same, at the raster's scale.
-        var plain = rasterizer.Rasterize(Run, Untracked, 1f, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!;
-        var spaced = rasterizer.Rasterize(Run, Tracked, 1f, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!;
+        var plain = rasterizer.Rasterize(Run, Untracked, TypeScale.None, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!;
+        var spaced = rasterizer.Rasterize(Run, Tracked, TypeScale.None, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!;
         ((float)(spaced.Width - plain.Width)).Should().BeApproximately(Run.Length * 2f * 2f, 3f,
             $"{shell} draws the run with the spacing it measured");
     }
@@ -60,8 +60,8 @@ public class ATypeStylesTrackingIsDrawnTests
     private static void SpacesEveryLetterOfALigature(ITextMeasurer measurer, string family)
     {
         FaceResolution.Clear();
-        var plain = new TypeStyle(140, 200, FontWeight.Regular, 0f, 1.3f) { Family = new FontFamily(family) };
-        float Width(TypeStyle style) => measurer.Measure("office", style, 1f, float.PositiveInfinity, 1).Width;
+        var plain = new TypeStyle(140, 200, FontWeight.Regular, 0f, TypeScaling.Platform) { Family = new FontFamily(family) };
+        float Width(TypeStyle style) => measurer.Measure("office", style, TypeScale.None, float.PositiveInfinity, 1).Width;
 
         (Width(plain with { Tracking = 3.5f }) - Width(plain with { Tracking = 2.5f })).Should().BeApproximately(6, 0.5f,
             $"every letter of the word in {family} is followed by the tracking, so one more adds six");
@@ -76,8 +76,8 @@ public class ATypeStylesTrackingIsDrawnTests
     private static void KeepsTheKerning(ITextMeasurer measurer, string family)
     {
         FaceResolution.Clear();
-        var plain = new TypeStyle(140, 200, FontWeight.Regular, 0f, 1.3f) { Family = new FontFamily(family) };
-        float Width(string text, TypeStyle style) => measurer.Measure(text, style, 1f, float.PositiveInfinity, 1).Width;
+        var plain = new TypeStyle(140, 200, FontWeight.Regular, 0f, TypeScaling.Platform) { Family = new FontFamily(family) };
+        float Width(string text, TypeStyle style) => measurer.Measure(text, style, TypeScale.None, float.PositiveInfinity, 1).Width;
 
         var kerned = Width("AVAVAV", plain);
         kerned.Should().BeLessThan(3 * (Width("A", plain) + Width("V", plain)) - 20,
@@ -99,13 +99,13 @@ public class ATypeStylesTrackingIsDrawnTests
         var tight = Untracked with { Size = 17, Tracking = -2f };
         foreach (var (align, room) in new[] { (TextAlignment.Start, 40f), (TextAlignment.Start, float.MaxValue), (TextAlignment.End, 40f) })
         {
-            TextRaster Draw(TypeStyle style) => rasterizer.Rasterize("k", style, 1f, room, 1, 2f, align)!;
+            TextRaster Draw(TypeStyle style) => rasterizer.Rasterize("k", style, TypeScale.None, room, 1, 2f, align)!;
             static int Ink(TextRaster raster) => raster.Alpha.Sum(alpha => alpha);
 
             var drawn = Draw(tight);
             var whole = Ink(Draw(tight with { Tracking = 0f }));
             Ink(drawn).Should().BeCloseTo(whole, (uint)(whole / 50), $"{shell} draws the letter whole, aligned to the {align} of {room}");
-            var width = align == TextAlignment.Start ? measurer.Measure("k", tight, 1f, room, 1).Width : room;
+            var width = align == TextAlignment.Start ? measurer.Measure("k", tight, TypeScale.None, room, 1).Width : room;
             ((float)(drawn.Width - drawn.PadRight)).Should().BeApproximately(width * 2f, 1.01f,
                 $"{shell} says how much of the raster is past the text, aligned to the {align} of {room}");
         }
@@ -117,7 +117,7 @@ public class ATypeStylesTrackingIsDrawnTests
     {
         foreach (var tracking in new[] { 0f, 2f, -0.4f })
         {
-            var cut = rasterizer.Rasterize($"{Run} {Run} {Run}", Untracked with { Tracking = tracking }, 1f, 100f, 1, 2f, TextAlignment.Start)!;
+            var cut = rasterizer.Rasterize($"{Run} {Run} {Run}", Untracked with { Tracking = tracking }, TypeScale.None, 100f, 1, 2f, TextAlignment.Start)!;
             cut.PadRight.Should().BeLessThan(10, $"{shell} holds no letter past the cut at a tracking of {tracking}");
             cut.Width.Should().BeInRange(100, 210, $"{shell} draws the line it cut, in the 200 pixels it was given");
         }
@@ -130,13 +130,13 @@ public class ATypeStylesTrackingIsDrawnTests
         foreach (var tracking in new[] { 2f, 0.1f, -0.4f, -2f })
         {
             var style = Untracked with { Tracking = tracking };
-            var free = measurer.Measure(Run, style, 1f, float.PositiveInfinity, 1);
-            var held = measurer.Measure(Run, style, 1f, free.Width, 1);
+            var free = measurer.Measure(Run, style, TypeScale.None, float.PositiveInfinity, 1);
+            var held = measurer.Measure(Run, style, TypeScale.None, free.Width, 1);
 
             held.Lines.Should().ContainSingle().Which.Ellipsized.Should().BeFalse($"{shell} cuts nothing at a tracking of {tracking}");
             held.Width.Should().BeApproximately(free.Width, 0.01f, $"{shell} measures the same line at a tracking of {tracking}");
-            rasterizer.Rasterize(Run, style, 1f, free.Width, 1, 2f, TextAlignment.Start)!.Width.Should().Be(
-                rasterizer.Rasterize(Run, style, 1f, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!.Width,
+            rasterizer.Rasterize(Run, style, TypeScale.None, free.Width, 1, 2f, TextAlignment.Start)!.Width.Should().Be(
+                rasterizer.Rasterize(Run, style, TypeScale.None, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!.Width,
                 $"{shell} draws the same line at a tracking of {tracking}");
         }
     }
@@ -237,7 +237,7 @@ public class ATypeStylesTrackingIsDrawnTests
     /// <summary>8 pixels a character, and ink past the last one.</summary>
     private sealed class LeaningRasterizer(int padRight) : ITextRasterizer
     {
-        public TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines,
+        public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines,
             float scale, TextAlignment align)
         {
             if (content.Length == 0) return null;
@@ -266,8 +266,8 @@ public class ATypeStylesTrackingIsDrawnTests
     {
         FaceResolution.Clear();
         using var service = new DirectWriteTextService();
-        var plain = new TypeStyle(140, 200, FontWeight.Regular, 0f, 1.3f) { Family = new FontFamily("Segoe Script") };
-        float Width(TypeStyle style) => service.Measure("hello well", style, 1f, float.PositiveInfinity, 1).Width;
+        var plain = new TypeStyle(140, 200, FontWeight.Regular, 0f, TypeScaling.Platform) { Family = new FontFamily("Segoe Script") };
+        float Width(TypeStyle style) => service.Measure("hello well", style, TypeScale.None, float.PositiveInfinity, 1).Width;
 
         (Width(plain with { Tracking = 2.5f }) - Width(plain)).Should().BeApproximately(10 * 2.5f, 0.5f,
             "the letters keep the forms that join them, and are only spaced");
@@ -303,15 +303,19 @@ public class ATypeStylesTrackingIsDrawnTests
     [Fact]
     public void Android_TakesTheTrackingInEms_TheRatioTheWebWrites()
     {
-        TextTracking.Ems(Untracked with { Tracking = 1.5f }).Should().BeApproximately(0.1f, 1e-6f, "1.5 at 15 is a tenth of an em");
-        TextTracking.Ems(Untracked with { Tracking = -0.25f, Size = 57 }).Should().BeApproximately(-0.25f / 57, 1e-6f,
+        TextTracking.Ems(Untracked with { Tracking = 1.5f }, TypeScale.None).Should().BeApproximately(0.1f, 1e-6f, "1.5 at 15 is a tenth of an em");
+        TextTracking.Ems(Untracked with { Tracking = -0.25f, Size = 57 }, TypeScale.None).Should().BeApproximately(-0.25f / 57, 1e-6f,
             "Material 3's Display Large tightens by its tracking over its size");
-        TextTracking.Ems(Untracked with { Size = 0, Tracking = 2 }).Should().Be(0, "a style with no size has no ems");
+        TextTracking.Ems(Untracked with { Size = 0, Tracking = 2 }, TypeScale.None).Should().Be(0, "a style with no size has no ems");
+        TextTracking.Ems(Untracked with { Tracking = 1.5f }, TypeScale.Proportional(2)).Should().BeApproximately(0.1f, 1e-6f,
+            "the tracking of a style that grows by the platform keeps its ratio");
+        TextTracking.Ems(Untracked with { Tracking = 1.5f, Scaling = TypeScaling.Linear(1, 2) }, TypeScale.Proportional(2))
+            .Should().BeApproximately(0.05f, 1e-6f, "a style that grows linearly keeps its 1.5dp, half the ratio at 30dp");
 
         // The shell hands the paint that ratio, for the measure and for the raster alike.
         var shell = File.ReadAllText(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Native.Shell.Android", "AndroidTextService.cs"));
         shell.Should().Contain("LetterSpacing = spacing", "the paint takes the spacing it is keyed by");
-        System.Text.RegularExpressions.Regex.Matches(shell, @"PaintFor\([^;]*TextTracking\.Ems\(style\)\)").Should().HaveCount(2,
+        System.Text.RegularExpressions.Regex.Matches(shell, @"PaintFor\([^;]*TextTracking\.Ems\(style, typeScale\)\)").Should().HaveCount(2,
             "the measure and the raster each ask for a paint spaced by the style's ems");
         var tracked = shell[shell.IndexOf("if (spacing != 0)", StringComparison.Ordinal)..];
         tracked = tracked[..tracked.IndexOf('}')];

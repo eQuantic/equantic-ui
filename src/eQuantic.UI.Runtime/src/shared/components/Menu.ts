@@ -27,11 +27,6 @@ export class Menu extends StatefulComponent {
 
     constructor(trigger?: any, items?: any, onSelect: any = null, style: any = null, itemBuilder: any = null, props?: any) {
         super();
-        if (trigger !== undefined) this.trigger = trigger;
-        if (items !== undefined) this.items = items;
-        if (onSelect !== undefined) this.onSelect = onSelect;
-        if (style !== undefined) this.style = style;
-        if (itemBuilder !== undefined) this.itemBuilder = itemBuilder;
         this.trigger = trigger;
         this.items = items;
         this.onSelect = onSelect;

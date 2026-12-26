@@ -22,7 +22,7 @@ public class SimulatedStateTests
     {
         var sink = new StyleSink();
         var html = HtmlRenderer.RenderNode(
-            WebRealizer.Lower(node, Theme, 1f, sink).Render());
+            WebRealizer.Lower(node, Theme, TypeScale.None, sink).Render());
         return (html, sink.Css);
     }
 

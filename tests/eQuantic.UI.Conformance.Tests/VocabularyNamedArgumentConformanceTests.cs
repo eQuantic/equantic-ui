@@ -26,13 +26,13 @@ public class VocabularyNamedArgumentConformanceTests
     private static readonly (string Name, string Statements)[] Cases =
     [
         ("a named argument beside an initializer",
-            "return Runs.Of(new TextRun(\"code\", Mono: true) { StyleOverride = new TypeStyle(13, 21, FontWeight.Regular, 0, 1.3f, true) });"),
+            "return Runs.Of(new TextRun(\"code\", Mono: true) { StyleOverride = new TypeStyle(13, 21, FontWeight.Regular, 0, TypeScaling.Linear(1, 1.3f), true) });"),
         ("every argument named, out of order, beside an initializer",
             "return Runs.Of(new TextRun(Mono: true, Content: \"x\") { Italic = true });"),
         ("a named argument alone", "return Runs.Of(new TextRun(\"code\", Mono: true));"),
         ("every argument positional beside an initializer", "return Runs.Of(new TextRun(\"code\", null, true) { Italic = true });"),
         ("a named argument skipping one, beside an initializer",
-            "return Runs.Of(new TextRun(Content: \"y\", Mono: true) { Italic = true, StyleOverride = new TypeStyle(12, 18, FontWeight.Bold, 0, 1.2f) });"),
+            "return Runs.Of(new TextRun(Content: \"y\", Mono: true) { Italic = true, StyleOverride = new TypeStyle(12, 18, FontWeight.Bold, 0, TypeScaling.Linear(1, 1.2f)) });"),
     ];
 
     [SkippableTheory]

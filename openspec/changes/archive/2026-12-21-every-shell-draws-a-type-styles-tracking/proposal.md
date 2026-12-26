@@ -11,8 +11,9 @@ engine drew every role at the font's own spacing, so a role whose author states 
 
 ## What Changes
 
-- **`TypeStyle.ScaledTracking(factor)`**: the tracking in the same ratio to the scaled size as to the size, which is the
-  web's em.
+- **The length each shell hands its engine** is `TypeStyle.ScaledTracking`, which came with the type curve (#2780): the
+  tracking in the same ratio to the size at the person's text size, which is the web's em, and unchanged for a style that
+  grows linearly.
 - **CoreText**: the tracking attribute, beside the font in the attributes every line of a block is built from, the
   truncated last one included. It joins no optional ligature, where the kern attribute leaves them joined.
 - **DirectWrite**: the format carries the tracking, and every layout made from it takes `SetCharacterSpacing` through
