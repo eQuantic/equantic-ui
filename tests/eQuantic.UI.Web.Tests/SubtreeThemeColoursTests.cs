@@ -402,7 +402,7 @@ public class SubtreeThemeColoursTests
         if (!framed)
         {
             var sink = new StyleSink();
-            return (WebRealizer.Lower(node, App, 1f, sink).Render(), sink.Css);
+            return (WebRealizer.Lower(node, App, TypeScale.None, sink).Render(), sink.Css);
         }
         var channels = new RenderChannels(App);
         var host = new MarkupHost(App);
