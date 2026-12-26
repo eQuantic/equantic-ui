@@ -26,6 +26,7 @@ import { TestFormulaCalculator } from './test-formula-assist';
 import { SheetTheme } from './sheet-theme';
 import { effectiveStyle } from './style-atomizer';
 import { tokenValue } from './css-values';
+import { TestKeyboard } from './test-keyboard';
 
 type Handler = (event: Event) => void;
 
@@ -191,15 +192,14 @@ describe("the spreadsheet's text door", () => {
   it('leaves the browser its reload key, and takes the Go To chord for a name box', () => {
     const { sheet, node } = sheetAtB2();
     sheet.nameBox.placed();
-    const version = sheet.nameBox.focusVersion;
+    const keyboard = new TestKeyboard(sheet.nameBox.focusNode);
 
     const reload = key(node, 'F5');
     expect(reload.defaultPrevented, 'F5 stays the browser’s').toBe(false);
-    expect(sheet.nameBox.focusVersion).toBe(version);
+    expect(keyboard.askedFor()).toBeNull();
 
-    const goTo = key(node, 'g', { ctrlKey: true });
-    const claimed = goTo.defaultPrevented || sheet.nameBox.focusVersion !== version;
-    expect(claimed, 'Ctrl+G, or ⌃G on a Mac, takes the keyboard to the name box').toBe(true);
+    key(node, 'g', { ctrlKey: true });
+    expect(keyboard.askedFor(), 'Ctrl+G, or ⌃G on a Mac, takes the keyboard to the name box').toBe(sheet.nameBox.focusNode);
   });
 
   it('leaves the Tab after Escape to the browser, and keeps the active cell', () => {
@@ -523,11 +523,11 @@ describe('the formula bar and the name box beside a sheet', () => {
     expect(status.textContent).toBe('');
 
     const model = sheet.nameBox as unknown as {
-      focusChanged(focused: boolean): void;
       handleText(text: string): boolean;
       handleKey(key: string, modifiers: number, convention: string, clipboard: unknown): boolean;
     };
-    model.focusChanged(true);
+    (box.querySelector('textarea.eq-code-input') as HTMLTextAreaElement).focus();
+    await settle();
     model.handleText('B0');
     model.handleKey('Enter', 0, 'standard', null);
     sheet.refresh();

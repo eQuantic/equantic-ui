@@ -246,6 +246,21 @@ public sealed class RealizeResult
     /// in a frame with nothing to sort.</summary>
     internal IReadOnlyList<SortRegion> SortRegions { get; init; } = Array.Empty<SortRegion>();
 
+    /// <summary>The fields and surfaces inside a composite, which are no stops of the frame and take the keyboard all the
+    /// same (#1900).</summary>
+    internal IReadOnlyList<ApartStop> ApartStops { get; init; } = Array.Empty<ApartStop>();
+
+    /// <summary>What holds the keyboard under <paramref name="id"/>: a stop, or a field or a surface a composite keeps out
+    /// of the Tab order. Null when the frame has neither.</summary>
+    internal FocusStop? HolderOf(int id)
+    {
+        for (var i = 0; i < FocusStops.Count; i++)
+            if (FocusStops[i].Id == id) return FocusStops[i];
+        for (var i = 0; i < ApartStops.Count; i++)
+            if (ApartStops[i].Stop.Id == id) return ApartStops[i].Stop;
+        return null;
+    }
+
     /// <summary>The chains of focus nodes the frame's stops stand under, each kept once (#1897): <see cref="ChainOf"/>
     /// reads them. Empty in a frame with no <see cref="Focus"/>, <see cref="FocusScope"/> or modal layer.</summary>
     internal IReadOnlyList<IReadOnlyList<FocusAttachment>> FocusChains { get; init; } = Array.Empty<IReadOnlyList<FocusAttachment>>();
@@ -432,7 +447,10 @@ public static class PhotonRealizer
         // an invalidation) changed what a build would read.
         bool rebuildAll = true,
         // Where layout says what it decided that the developer did not write (LayoutContext.Log).
-        Action<string>? log = null)
+        Action<string>? log = null,
+        // What hears that the keyboard came to a code surface or a sheet, or left it, handed the surface's OnChanged: the
+        // HOST, which asks for the frame that shows it. Null calls the handler and asks for nothing.
+        Action<Action?>? surfaceChanged = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         var (mode, contrast, reducedMotion, typeScale) =
@@ -467,6 +485,7 @@ public static class PhotonRealizer
             rootStretch: StretchKind.Block, rootElement: rootElement);
 
         var regions = discarded?.Regions?.Reuse() ?? new FrameRegions(sizedLike);
+        regions.SurfaceChanged = surfaceChanged;
         var motion = new MotionScope(timeMs, reducedMotion)
         {
             Presences = presences,
@@ -595,6 +614,7 @@ public static class PhotonRealizer
             PanelLayers = regions.PanelsOrEmpty,
             ContextRegions = regions.ContextsOrEmpty,
             DropRegions = regions.DropsOrEmpty,
+            ApartStops = regions.ApartOrEmpty,
             PointerTargets = regions.PointerOrEmpty,
             SortRegions = regions.SortsOrEmpty,
             OverlayLooks = layerLooks,

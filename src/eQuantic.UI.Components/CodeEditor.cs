@@ -26,6 +26,8 @@ public sealed class CodeEditor : StatefulComponent
     private CodeEditorController? _editor;
     private bool _findOpen;
     private string _findText = "";
+    // The find field's focus: ⌘F asks for it, whether the bar opens or shows already.
+    private readonly FocusNode _findFocus = new FocusNode();
     private float _offset;
     private float _viewport;
     private float _viewportWidth;
@@ -71,6 +73,10 @@ public sealed class CodeEditor : StatefulComponent
     public SizeVariant Size { get; set; } = SizeVariant.Small;
     public bool Inverse { get; set; }
     public bool ReadOnly { get; set; }
+
+    /// <summary>Whether the code takes the keyboard when the editor first appears, unless somebody is typing in a field
+    /// of the same scope (<see cref="Focus.Autofocus"/>). To give it the keyboard later, ask its controller's
+    /// <see cref="CodeEditorController.FocusNode"/>.</summary>
     public bool Autofocus { get; set; }
     public string? Caption { get; set; }
 
@@ -825,7 +831,6 @@ public sealed class CodeEditor : StatefulComponent
 
         VisualNode surface = new CodeSurface(block, editor)
         {
-            Autofocus = Autofocus,
             Label = Caption ?? SdkStrings.CodeEditor,
             // The caret writes with the BLOCK's ink, not the page's — see CodeBlock.InkFor.
             CaretColor = CodeBlock.InkFor(Inverse, context.Theme),
@@ -890,7 +895,9 @@ public sealed class CodeEditor : StatefulComponent
         // the viewport, and a file longer than its pane was cut at its bottom with nothing to scroll.
         var row = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Stretch };
         if (ShowLineNumbers) row.Add(block.Gutter(context));
-        row.Add(new Flexible(viewport));
+        // The editor's autofocus is the Focus around the code alone: the gutter before it holds stops of its own, the line
+        // numbers an app gives a press. There whether it asks or not, so the code keeps its place in the tree.
+        row.Add(new Flexible(new Focus(viewport, autofocus: Autofocus)));
         viewport = row;
 
         if (windowed)
@@ -1019,7 +1026,7 @@ public sealed class CodeEditor : StatefulComponent
         // it wherever the keyboard was. Both chords wrap the layers whether the bar is open or not,
         // so nothing under them moves in the tree.
         var findable = new Shortcut(closable, new KeyChord("f", KeyModifiers.Command),
-            () => SetState(() => _findOpen = true), focusScoped: true);
+            () => SetState(OpenFind), focusScoped: true);
         // Code reads left to right in every language, and the notes, the caret's door and the go-to
         // field stand where the engine measured them, from the left (#1568).
         return new Directionality(TextDirection.LeftToRight, new Box(new BoxStyle
@@ -1041,13 +1048,20 @@ public sealed class CodeEditor : StatefulComponent
     private void ReportView(CodeEditorController editor, bool windowed) =>
         editor.View = new Rect(_scrollX, windowed ? _offset : 0, _viewportWidth, windowed ? _viewport : 0);
 
+    /// <summary>Shows the bar and puts the keyboard in its field, from the code or from the bar's own buttons.</summary>
+    private void OpenFind()
+    {
+        _findOpen = true;
+        _findFocus.RequestFocus();
+    }
+
     /// <summary>Closes the bar and gives the code the keyboard back, which is where it came from
     /// or where it is anyway.</summary>
     private void CloseFind(CodeEditorController editor) => SetState(() =>
     {
         _findOpen = false;
         _findText = "";
-        editor.RequestFocus();
+        editor.FocusNode.RequestFocus();
     });
 
     /// <summary>
@@ -1090,12 +1104,11 @@ public sealed class CodeEditor : StatefulComponent
         }
 
         var row = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
-        row.Add(new Box(new BoxStyle { Width = 168 }, new TextEntry(_findText,
+        row.Add(new Box(new BoxStyle { Width = 168 }, new Focus(new TextEntry(_findText,
             value => SetState(() => _findText = value),
             label: SdkStrings.Find,
             placeholder: SdkStrings.Find,
-            onSubmit: () => Step(true),
-            autofocus: true)));
+            onSubmit: () => Step(true)), _findFocus)));
         row.Add(new Text(matches.Count == 0 ? (_findText.Length == 0 ? "" : "0") : $"{index}/{matches.Count}",
             TypeRole.LabelSmall, theme.TextMuted, maxLines: 1)
         {

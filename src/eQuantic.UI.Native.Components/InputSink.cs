@@ -93,8 +93,9 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
         new(regions, Clip, suppressFocusStops, Transform is { } outer ? matrix * outer : matrix, FocusChain);
 
     /// <summary>The same sink at the window, with no clip and no transform: fixed chrome takes its presses where it
-    /// is drawn, past the edges of the scrollers it is written in, whose containing block is the window (#2161).</summary>
-    public InputSink AtTheWindow() => new(regions, null, suppressFocusStops);
+    /// is drawn, past the edges of the scrollers it is written in, whose containing block is the window (#2161). It stands
+    /// under the focus nodes it is written under, as its stops keep their place in the document.</summary>
+    public InputSink AtTheWindow() => new(regions, null, suppressFocusStops, null, FocusChain);
 
     /// <summary>
     /// The same sink, with Tab stops suppressed — a control that is ONE stop for what it holds
@@ -332,8 +333,8 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     {
         regions.Pointer?.Answers();
         var placed = region with { Bounds = Place(region.Bounds) };
-        if (!suppressFocusStops && !region.Entry.Disabled)
-            AddStop(new FocusStop(region.Element.Id, region.Element, null, region.Entry, placed.Bounds), region.Bounds);
+        if (!region.Entry.Disabled)
+            AddTextStop(new FocusStop(region.Element.Id, region.Element, null, region.Entry, placed.Bounds), region.Bounds);
         if (!Visible(placed.Bounds)) return;
         Note(regions.Texts, regions.Texts.Count, region.Bounds, region.Bounds);
         regions.Texts.Add(Clipped(placed));
@@ -348,8 +349,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
             Offered = region.Offered is { } offered ? Place(offered) : null,
             Notes = region.Notes is { } notes ? Placed(notes) : null,
         };
-        if (!suppressFocusStops)
-            AddStop(new FocusStop(region.Element.Id, region.Element, null, null, placed.Bounds, null, region.Surface), region.Bounds);
+        AddTextStop(new FocusStop(region.Element.Id, region.Element, null, null, placed.Bounds, null, region.Surface), region.Bounds);
         if (!Visible(placed.Bounds)) return;
         Note(regions.Codes, regions.Codes.Count, region.Bounds, region.Bounds, region.Offered, region.Notes);
         regions.Codes.Add(Clipped(placed));
@@ -365,6 +365,15 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
 
     /// <summary>How many stops this frame holds so far: where the stops of what is emitted next begin.</summary>
     public int StopCount => regions.Stops.Count;
+
+    /// <summary>How many controls nobody can use now the frame has drawn so far, which take no input and are no stop.</summary>
+    public int DisabledCount => regions.DisabledControls;
+
+    /// <summary>Counts a control nobody can use now, which registers nothing else.</summary>
+    public void AddDisabled() => regions.DisabledControls++;
+
+    /// <summary>What hears that the keyboard came to a code surface or a sheet, or left it. Null where no host is.</summary>
+    public Action<Action?>? SurfaceChanged => regions.SurfaceChanged;
 
     /// <summary>
     /// Orders the stops registered from <paramref name="from"/> on by <paramref name="key"/>, stably,
@@ -401,6 +410,20 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
         regions.Stops.Add(stop with { FocusChain = FocusChain });
     }
 
+    /// <summary>A stop that takes text, which a composite around it does not make one stop with itself: suppressed as a stop,
+    /// it is kept apart (<see cref="ApartStop"/>), since the keyboard still goes to it by a press and by a request.</summary>
+    private void AddTextStop(FocusStop stop, Rect local)
+    {
+        if (!suppressFocusStops)
+        {
+            AddStop(stop, local);
+            return;
+        }
+        Note(regions.Apart, regions.Apart.Count, local, local);
+        regions.Apart.Add(new ApartStop(stop with { FocusChain = FocusChain },
+            regions.Stops.Count > 0 ? regions.Stops[^1].Id : 0));
+    }
+
     /// <summary>A chord is not a place — being on screen is the whole subscription (spec S8), and a
     /// clip has nothing to say about it.</summary>
     public void Add(ShortcutBinding binding) => regions.Shortcuts.Add(binding);
@@ -426,8 +449,7 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
             Offered = region.Offered is { } offered ? Place(offered) : null,
             Notes = region.Notes is { } notes ? Placed(notes) : null,
         };
-        if (!suppressFocusStops)
-            AddStop(new FocusStop(region.Element.Id, region.Element, null, null, placed.Bounds, Sheet: region.Surface), region.Bounds);
+        AddTextStop(new FocusStop(region.Element.Id, region.Element, null, null, placed.Bounds, Sheet: region.Surface), region.Bounds);
         if (!Visible(placed.Bounds)) return;
         Note(regions.Sheets, regions.Sheets.Count, region.Bounds, region.Bounds, region.Offered, region.Notes);
         regions.Sheets.Add(Clipped(placed));
