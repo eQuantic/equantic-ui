@@ -14,7 +14,6 @@ import { ambientLoweringContext } from './photon-context';
 import type { VisualNodeValue } from './nodes';
 import { Box, BoxStyle, Column, Icon, IconGlyph, Text, VisualNode } from './vocabulary';
 import { TypeStyle } from './value-types';
-import { thrownType } from '../utils/test-thrown-type';
 
 const lower = (node: unknown): HtmlNode => lowerVisualNode(node as VisualNodeValue, ambientLoweringContext());
 
@@ -133,8 +132,9 @@ describe('an icon that names no size takes its box’s', () => {
     expect(effectiveStyle(svgOf(lower(boxOf(new ContentStyle({ iconSize: 16 }), new Icon(glyph(), 32)))))).toContain('width: 32px');
   });
 
-  it('refuses a size off the whitelist, as the C# record does', () => {
-    expect(thrownType(() => new ContentStyle({ iconSize: 18 }))).toBe('System.ArgumentOutOfRangeException');
+  it('hands down any size above zero, as the C# record does', () => {
+    const svg = svgOf(lower(boxOf(new ContentStyle({ iconSize: 18 }), new Icon(glyph()))));
+    expect(effectiveStyle(svg)).toContain('width: 18px');
   });
 });
 
