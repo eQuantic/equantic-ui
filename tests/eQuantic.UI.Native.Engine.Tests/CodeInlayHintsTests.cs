@@ -453,16 +453,14 @@ public class CodeInlayHintsTests : IDisposable
         var service = new Fixed(Name(0, 0, "h"));
         var editor = Editor("x", service);
         service.Asked.Clear();
-        // Long beside the time between two keys, which a busy machine stretches.
-        editor.InlayHints.Delay = TimeSpan.FromSeconds(1);
-        for (var i = 0; i < 6; i++)
-        {
-            editor.Type('a');
-            await Task.Delay(20);
-        }
+        var ui = new HeldUiThread();
+        UiDispatcher.Current = ui;
+        editor.InlayHints.Delay = TimeSpan.FromMilliseconds(40);
+        for (var i = 0; i < 6; i++) editor.Type('a');
         service.Asked.Should().BeEmpty();
 
-        for (var wait = 0; wait < 400 && service.Asked.Count == 0; wait++) await Task.Delay(25);
+        await ui.RunUntil(() => service.Asked.Count > 0);
+        await ui.RunFor(editor.InlayHints.Delay);
         service.Asked.Should().ContainSingle();
     }
 
@@ -575,15 +573,18 @@ public class CodeInlayHintsTests : IDisposable
         editor.View = new Rect(0, 8000, 400, 200);
         editor.InlayHints.Check();
         service.Asked.Clear();
-        editor.InlayHints.Delay = TimeSpan.FromMilliseconds(150);
+        var ui = new HeldUiThread();
+        UiDispatcher.Current = ui;
+        editor.InlayHints.Delay = TimeSpan.FromMilliseconds(40);
 
         editor.Type('a');
         editor.View = new Rect(0, 0, 400, 200);
         service.Asked.Should().BeEmpty("a hint would move the line under who types");
 
-        for (var wait = 0; wait < 400 && service.Asked.Count == 0; wait++) await Task.Delay(25);
+        await ui.RunUntil(() => service.Asked.Count > 0);
         service.Asked.Should().ContainSingle().Which.Start.Line.Should().Be(0, "it is about the view there is by then");
         editor.View = new Rect(0, 8000, 400, 200);
+        await ui.RunUntil(() => service.Asked.Count > 1);
         service.Asked.Should().HaveCount(2, "and a view that moves by itself asks again");
     }
 
