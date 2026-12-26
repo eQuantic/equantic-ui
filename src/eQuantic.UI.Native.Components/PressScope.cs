@@ -130,8 +130,6 @@ internal sealed class PressScope
     /// <see cref="InViewState"/>).</summary>
     public bool ReportsInView { get; init; }
 
-    public bool PendingFocusRing { get; set; }
-
     /// <summary>
     /// True while the subtree of the PRESSED control is drawn, set by its <see cref="Pressable"/>
     /// and restored after, the way a <see cref="Simulated"/> node sets its states: a press is the
