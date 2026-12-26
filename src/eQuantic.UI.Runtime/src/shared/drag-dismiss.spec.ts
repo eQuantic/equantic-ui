@@ -66,6 +66,8 @@ describe('drag-to-dismiss controller (web)', () => {
   });
 
   afterEach(() => {
+    // A drag's release holds a guard on the window for its click, and the next page has another window.
+    resetDragDismissController();
     finishExit();
     container.remove();
   });

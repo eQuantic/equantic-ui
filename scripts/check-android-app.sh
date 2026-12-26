@@ -17,6 +17,8 @@
 #   then cleaned, which leaves nothing the SDK wrote.
 # The app states no id, as the template writes it, so the first build gives it the default and says so, and the third is of
 # the project with one stated (#2798).
+# The app is the template's with tabs, whose profile composes a component of its own by its factory (#2744), so the file that
+# declares the factory is one of those written.
 # After each build the files are looked for on disk, where the visual editor reads them, not only in the exit code.
 # It needs the android workload and a JDK.
 set -euo pipefail
@@ -34,7 +36,7 @@ sdk="$(cd "$root" && dotnet --version)"
 export NUGET_PACKAGES="$work/cache" DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 
 dotnet new install "$template" --debug:custom-hive "$work/hive" > /dev/null
-dotnet new equantic-native -n Gate -o "$work/Gate" --debug:custom-hive "$work/hive" > /dev/null
+dotnet new equantic-native -n Gate -o "$work/Gate" --shell tabs --debug:custom-hive "$work/hive" > /dev/null
 cat > "$work/Gate/nuget.config" <<XML
 <configuration>
   <packageSources>
@@ -49,6 +51,7 @@ cat > "$work/Gate/nuget.config" <<XML
 </configuration>
 XML
 cd "$work/Gate"
+grep -rq '^ *SettingRow(' Screens || { echo "::error::no screen of the template's app calls a factory of its own component"; exit 1; }
 [ -f Resources/Strings.resx ] || { echo "::error::the native template carries no Resources/Strings.resx, so this proves nothing about one"; exit 1; }
 
 sed 's|<TargetFramework>net10.0</TargetFramework>|<TargetFramework>net10.0-android</TargetFramework>|' Gate.csproj > moved && mv moved Gate.csproj
@@ -90,7 +93,7 @@ build() {
   # The same file named twice to the compiler: the bindings take every .cs of their folder.
   if grep -q CS2002 "$work/$name.log"; then said "a generated file was compiled twice, $what" "$name"; fi
   local file
-  for file in '*Strings.Designer.cs' Vectors.g.cs; do
+  for file in '*Strings.Designer.cs' Vectors.g.cs AppUI.g.cs; do
     [ -n "$(find "$obj" -name "$file" -print | head -1)" ] || said "$file is not on disk after the build $what" "$name"
   done
   [ -n "$(find bin -name '*.apk' -print | head -1)" ] || said "no Android package after the build $what" "$name"
@@ -146,8 +149,8 @@ internal static class Greeting
     public static string? Say() => Tech.Equantic.Bound.Greeter.Greet();
 }
 CS
-build bound "with a Java class bound" -p:EmitCompilerGeneratedFiles=true
-build again "with a Java class bound, again" -p:EmitCompilerGeneratedFiles=true
+build bound "with a Java class bound"
+build again "with a Java class bound, again"
 binding() { find "$obj/generated" -name '*Greeter.cs' -print 2>/dev/null | head -1; }
 [ -n "$(binding)" ] || said "the binding of Greeter.java is not where .NET for Android keeps it" again
 
@@ -157,7 +160,7 @@ for file in eQuantic.UI.Resources/Gate.Resources.Strings.Designer.cs eQuantic.UI
   mkdir -p "$obj/generated/$(dirname "$file")"
   cp "$(find "$obj" -name "$(basename "$file")" -not -path "$obj/generated/*" -print | head -1)" "$obj/generated/$file"
 done
-build upgraded "with what an older SDK left among the bindings" -p:EmitCompilerGeneratedFiles=true
+build upgraded "with what an older SDK left among the bindings"
 [ -z "$(find "$obj/generated" -path '*eQuantic.UI.*' -name '*.cs' -print)" ] || said "what an older SDK left among the bindings is still there" upgraded
 [ -n "$(binding)" ] || said "the binding of Greeter.java went with what an older SDK left" upgraded
 

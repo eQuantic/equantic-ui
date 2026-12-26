@@ -27,6 +27,10 @@ public sealed class GesturesScreen : StatefulComponent
         "Thank the guests", "Close the books",
     ];
 
+    /// <summary>The card whose title is a link, a run of its text: a tap opens the board, and a hold lifts the card as
+    /// it lifts any other, and opens nothing.</summary>
+    private const string Linked = "Book the venue";
+
     /// <summary>The card a hold lifted, or null.</summary>
     private string? _lifted;
 
@@ -103,7 +107,9 @@ public sealed class GesturesScreen : StatefulComponent
             Transform = lifted ? Transform2D.Translate(_carried) : null,
         },
         Row(gap: Space.S3, main: MainAlign.SpaceBetween, cross: CrossAlign.Center, width: SizeValue.Fill, children: [
-            Text(title, TypeRole.BodyM, theme.TextPrimary),
+            title == Linked
+                ? Text("", TypeRole.BodyM, spans: [new TextRun(title, theme.Colors(Variant.Primary).Base) { Destination = "/board" }])
+                : Text(title, TypeRole.BodyM, theme.TextPrimary),
             Button("Open", Variant.Secondary, SizeVariant.Small, () => SetState(() => _opened = $"Opened: {title}")),
         ]));
 

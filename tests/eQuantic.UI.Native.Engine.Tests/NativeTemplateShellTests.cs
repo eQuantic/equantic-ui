@@ -205,9 +205,15 @@ public class NativeTemplateShellTests
             .Append(CSharpSyntaxTree.ParseText(ResxAccessors.Source(Path.Combine(root, "Resources", "Strings.resx"), "EQuanticNativeApp.Resources")))
             .ToList();
 
-        return CSharpCompilation.Create($"Shell_{shell}", trees, References(),
+        var compilation = CSharpCompilation.Create($"Shell_{shell}", trees, References(),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
+
+        // The app's own factories are written by the assembly the native SDK hands its compiler (#2744): a screen
+        // calls `SettingRow(…)`, and nothing else declares it.
+        CSharpGeneratorDriver.Create(new eQuantic.UI.Generators.AppFactorySurfaceGenerator())
+            .RunGeneratorsAndUpdateCompilation(compilation, out var withFactories, out _);
+        return withFactories;
     }
 
     /// <summary>The choices the manifest offers and the folders on disk are the same set — a shape

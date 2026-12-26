@@ -390,9 +390,14 @@ public static class PatternConverter
     /// <summary>Whether what a value is held as, <paramref name="input"/>, says that an array it is holds what
     /// <paramref name="array"/> does: the sequence is of that type, or of one C# converts to it by reference.</summary>
     private static bool HoldsElementsOf(ITypeSymbol? input, IArrayTypeSymbol array, ConversionContext context) =>
-        input.GetEnumerableElementType() is { } element
+        IsAlways(input.GetEnumerableElementType(), array.ElementType, context);
+
+    /// <summary>Whether a value held as <paramref name="held"/> is a <paramref name="type"/> whenever it is not null: the
+    /// same type, or one C# converts to it by reference.</summary>
+    private static bool IsAlways(ITypeSymbol? held, ITypeSymbol type, ConversionContext context) =>
+        held is not null
         && context.SemanticModel?.Compilation is CSharpCompilation compilation
-        && compilation.ClassifyConversion(element, array.ElementType) is { IsIdentity: true } or { IsReference: true, IsImplicit: true };
+        && compilation.ClassifyConversion(held, type) is { IsIdentity: true } or { IsReference: true, IsImplicit: true };
 
     /// <summary>The test that <paramref name="access"/> is a <paramref name="typeSyntax"/>: a type's name, or the
     /// expression a type pattern's label parsed as when the name is qualified.</summary>
@@ -494,12 +499,12 @@ public static class PatternConverter
 
         // An ARRAY is a JavaScript array, and what its elements are only the type the value is held as says: over an
         // `object`, `string[]` would take an `int[]`, and the first array arm of a switch every array.
-        if (type is IArrayTypeSymbol array)
+        if (type is IArrayTypeSymbol { Rank: 1 } array)
         {
             if (!HoldsElementsOf(input, array, context))
             {
                 context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
-                    $"A type test of '{array.ToDisplayString()}' over a value held as '{input?.ToDisplayString() ?? "object"}' has no "
+                    $"A type test of '{typeSyntax}' over a value held as '{input?.ToDisplayString() ?? "object"}' has no "
                     + "JavaScript translation: every array is one JavaScript array in the browser, which does not say what its elements "
                     + $"are. Test a value whose type says it, such as an 'IEnumerable<{array.ElementType.ToDisplayString()}>', or ask the elements.");
                 return "false";
@@ -508,6 +513,18 @@ public static class PatternConverter
             return array.ElementType.SpecialType == SpecialType.System_Byte
                 ? $"(Array.isArray({access}) || {access} instanceof Uint8Array)"
                 : $"Array.isArray({access})";
+        }
+
+        // One of more dimensions is the runtime's own class (#2651), which says no more of its elements. No interface of
+        // .NET's says them either, so only a value already held as such an array is known to be one, when it is not null.
+        if (type is IArrayTypeSymbol rectangular)
+        {
+            if (IsAlways(input, rectangular, context)) return $"{access} != null";
+            context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
+                $"A type test of '{typeSyntax}' over a value held as '{input?.ToDisplayString() ?? "object"}' has no "
+                + "JavaScript translation: the array the browser holds does not say what its elements are. Keep the value in a "
+                + "member of its own type, or in a type of your own, and test that.");
+            return "false";
         }
 
         // A LIST is a JavaScript array too, so a value that is none is no list. Which list it is, and that it is a list,

@@ -57,6 +57,29 @@ describe('Reconciler Keyed Diffing', () => {
     expect(rootEl.childNodes[1]).toBe(nodeA);
   });
 
+  it('keeps its children before what someone else put after them', () => {
+    // #2841: a carry's live region stands last in the modal dialog its list is in, which this tree did not draw.
+    const after = (from: string[], to: string[]): string[] => {
+      const host = document.createElement('div');
+      const draw = (keys: string[]): HtmlNode => h('div', 'root', keys.map((key) => h('span', key)));
+      const first = draw(from);
+      new Reconciler().reconcile(host, null, first);
+      const root = host.childNodes[0] as HTMLElement;
+      [...root.children].forEach((child, at) => (child.id = from[at]));
+      const stranger = document.createElement('i');
+      stranger.id = '*';
+      root.appendChild(stranger);
+      new Reconciler().reconcile(host, first, draw(to), 0);
+      return [...root.children].map((child) => child.id || 'new');
+    };
+    expect(after(['A'], ['B']), 'its one child replaced').toEqual(['new', '*']);
+    expect(after([], ['A']), 'its first child').toEqual(['new', '*']);
+    expect(after(['A', 'B'], ['A', 'C', 'D']), 'the last one replaced by two').toEqual(['A', 'new', 'new', '*']);
+    expect(after(['A', 'B', 'C'], ['A', 'X', 'C']), 'one in the middle').toEqual(['A', 'new', 'C', '*']);
+    expect(after(['A', 'B', 'C', 'D'], ['B', 'A', 'X', 'D']), 'moved before the last').toEqual(['B', 'A', 'new', 'D', '*']);
+    expect(after(['A', 'B', 'C'], ['C', 'B', 'A']), 'every one moved').toEqual(['C', 'B', 'A', '*']);
+  });
+
   it('should insert in middle', () => {
     // Initial: A, C
     const oldV = h('div', 'root', [h('span', 'A'), h('span', 'C')]);

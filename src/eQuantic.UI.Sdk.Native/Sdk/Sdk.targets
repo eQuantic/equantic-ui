@@ -218,6 +218,70 @@
     <Target Name="EqResourceAccessorsCompiled" BeforeTargets="CoreCompile" DependsOnTargets="PrepareResources"
             Condition="'@(EmbeddedResource)' != ''" />
 
+    <!--
+        A generated file its generator STOPS emitting is removed by the compile that stopped (#253): the
+        visual editor reads the generated FILES, and one left behind declares a factory of a component the
+        app deleted. The web SDK's own two targets, held to it by TheAppsOwnSurfaceOnBothSdksTests; the
+        reasons for each step are written beside them there.
+    -->
+    <Target Name="_EqMarkCompileStart" BeforeTargets="CoreCompile"
+            Condition="'$(EmitCompilerGeneratedFiles)' == 'true'">
+        <PropertyGroup>
+            <_EqCompileStartTicks>$([System.DateTime]::UtcNow.Ticks)</_EqCompileStartTicks>
+            <_EqStaleBeforeTicks>$([System.DateTime]::UtcNow.AddSeconds(-2).Ticks)</_EqStaleBeforeTicks>
+        </PropertyGroup>
+    </Target>
+
+    <Target Name="_EqPruneStaleGeneratedFiles" AfterTargets="CoreCompile"
+            Condition="'$(EmitCompilerGeneratedFiles)' == 'true' And '$(_EqCompileStartTicks)' != '' And '$(CompilerGeneratedFilesOutputPath)' != ''">
+        <PropertyGroup>
+            <_EqAssemblyPath>@(IntermediateAssembly->'%(FullPath)')</_EqAssemblyPath>
+            <_EqCompileRan Condition="Exists('$(_EqAssemblyPath)') And $([System.IO.File]::GetLastWriteTime('$(_EqAssemblyPath)').ToUniversalTime().Ticks) &gt;= $(_EqCompileStartTicks)">true</_EqCompileRan>
+        </PropertyGroup>
+        <ItemGroup Condition="'$(_EqCompileRan)' == 'true'">
+            <_EqGeneratedFile Include="$(CompilerGeneratedFilesOutputPath)/**/*.cs" Exclude="@(Compile)" />
+        </ItemGroup>
+        <!-- Apart, and only over files that exist: a condition that batches over an empty item list is still
+             evaluated once, with empty metadata, and an app no generator wrote a file for failed its build
+             on GetLastWriteTime('') (an app of pages alone, #1775's fixture site). -->
+        <ItemGroup Condition="'@(_EqGeneratedFile)' != ''">
+            <_EqStaleGeneratedFile Include="@(_EqGeneratedFile)"
+                Condition="$([System.IO.File]::GetLastWriteTime('%(FullPath)').ToUniversalTime().Ticks) &lt; $(_EqStaleBeforeTicks)" />
+        </ItemGroup>
+        <Delete Files="@(_EqStaleGeneratedFile)" />
+        <Message Importance="high" Condition="'@(_EqStaleGeneratedFile)' != ''"
+                 Text="eQuantic.UI: removed %(_EqStaleGeneratedFile.Identity), a generated file this compile did not write." />
+    </Target>
+
+    <!--
+        A component of a referenced project is composed like the app's own, with the web SDK's own target
+        and its rule: the assemblies that came from projects, named one a line in a file the generator is
+        handed (#818, #1803). A package's component gets no factory here either, so a tree that compiles in
+        one app compiles in the other.
+    -->
+    <Target Name="_EqFactoryReferences" BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun"
+            DependsOnTargets="ResolveReferences;FindReferenceAssembliesForReferences"
+            Condition="'$(EqGenerateFactorySurface)' != 'false'">
+        <PropertyGroup>
+            <_EqFactorySdkRoot Condition="'$(_EqSourceTree)' == 'true'">$([System.IO.Path]::GetFullPath('$(_DevRootDir)'))</_EqFactorySdkRoot>
+        </PropertyGroup>
+        <ItemGroup>
+            <_EqFactoryProjectAssembly Include="@(ReferencePathWithRefAssemblies)"
+                Condition="'%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' != ''
+                           And !Exists('$([System.IO.Path]::GetDirectoryName(%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)))/EqIconPack.marker')
+                           And ('$(_EqFactorySdkRoot)' == '' Or !$([System.String]::Copy('%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)').StartsWith('$(_EqFactorySdkRoot)')))" />
+        </ItemGroup>
+        <PropertyGroup>
+            <_EqFactoryProjectsFile>$(IntermediateOutputPath)equantic.factory-projects.txt</_EqFactoryProjectsFile>
+        </PropertyGroup>
+        <WriteLinesToFile Condition="'@(_EqFactoryProjectAssembly)' != ''" File="$(_EqFactoryProjectsFile)"
+                          Lines="@(_EqFactoryProjectAssembly->'%(Filename)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+        <ItemGroup Condition="'@(_EqFactoryProjectAssembly)' != ''">
+            <AdditionalFiles Include="$(_EqFactoryProjectsFile)" />
+            <FileWrites Include="$(_EqFactoryProjectsFile)" />
+        </ItemGroup>
+    </Target>
+
     <Target Name="EqAnnounceDevSource" BeforeTargets="Build"
             Condition="'$(_EqSourceTree)' == 'true'
                        AND !$([MSBuild]::EnsureTrailingSlash('$(MSBuildProjectDirectory)').StartsWith($([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetFullPath('$(_DevRootDir)..'))))))">
@@ -402,9 +466,9 @@
         this SDK writes has a folder of its own, and the bindings keep theirs, cleaning included. The visual
         editor reads both (DesignSession.GeneratedSources).
 
-        What the compiler writes follows, when an app asks for it with EmitCompilerGeneratedFiles and names
-        no folder, or names that one or one inside it: the default is the bindings' folder too, and they are taken
-        from every folder under it. The accessors go with it. Compared as paths, since it is written with either
+        What the compiler writes follows, when the app names no folder for it, or names that one or one inside
+        it: the default is the bindings' folder too, and they are taken from every folder under it. The
+        accessors go with it. Compared as paths, since it is written with either
         separator, or two of them, or from the root. Here and not above the import, since .NET gives both paths
         their value in it. The folder is still called `generated`, which is the name looked for
         under obj where no folder is named (ProjectCompilationHelper.GetCompilerGeneratedFiles).

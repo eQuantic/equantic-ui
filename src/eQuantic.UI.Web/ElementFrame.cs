@@ -37,7 +37,6 @@ internal sealed class ElementFrame
     private readonly Dictionary<(VisualNode Node, ComponentElement? Within), ComponentElement> _components =
         new(PlacementComparer.Instance);
 
-    private readonly int _tree;
     private readonly int _keyDepth;
 
     /// <summary>The component position whose build is being lowered: where <see cref="At"/> looks for a
@@ -51,10 +50,13 @@ internal sealed class ElementFrame
     /// browser builds this tree from (<see cref="MarkupHost.ForPage"/>).</param>
     internal ElementFrame(Element root, int tree = 0, int keyDepth = 0)
     {
-        _tree = tree;
+        Tree = tree;
         _keyDepth = keyDepth;
         Index(root, within: null);
     }
+
+    /// <summary>Which tree of the render this is, in the order the render draws them.</summary>
+    internal int Tree { get; }
 
     /// <summary>
     /// The key the server names <paramref name="position"/>'s data by, and the browser hands it back by
@@ -63,7 +65,7 @@ internal sealed class ElementFrame
     /// adaptive node a window resolves. Above the depth the browser builds the tree from stands the page
     /// itself, which the browser builds by itself and names <c>Type#0</c>, and so does this.
     /// </summary>
-    internal string KeyOf(ComponentElement position) => KeyAt(position, _tree, _keyDepth);
+    internal string KeyOf(ComponentElement position) => KeyAt(position, Tree, _keyDepth);
 
     /// <summary>The key of <paramref name="position"/> in tree <paramref name="tree"/>, measured from
     /// <paramref name="keyDepth"/>: what <see cref="KeyOf"/> answers, for a host that names a position
