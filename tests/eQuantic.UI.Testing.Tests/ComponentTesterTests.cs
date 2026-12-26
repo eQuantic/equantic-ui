@@ -420,6 +420,28 @@ public class ComponentTesterTests
         tester.Find("Title stats").Role.Should().Be(SemanticRole.StaticText);
     }
 
+    private sealed class CountingPage : StatefulComponent
+    {
+        private int _count;
+
+        public override VisualNode Build(ComponentContext context) =>
+            Column(children: [Button($"Tapped {_count}", onPressed: () => SetState(() => _count++)), new Stats()]);
+    }
+
+    [Fact]
+    public async Task AStatelessComponentThatLoads_KeepsWhatItLoaded_WhenItsPageBuildsAgain()
+    {
+        // The page hands the position a fresh instance after the tap, as it does in the browser, which puts back
+        // what the server loaded (#2726). LoadedDataTests holds whose the data is when the page changes.
+        using var tester = new ComponentTester(services: Services());
+        await tester.PumpPageAsync(new CountingPage());
+
+        tester.Tap("Tapped 0");
+        tester.Pump();
+
+        tester.Semantics.Select(stop => stop.Name).Should().Equal("Tapped 1", "Title stats");
+    }
+
     private sealed class Item(string id) : StatelessComponent, IServerPrefetch
     {
         private string _title = "";

@@ -172,10 +172,10 @@ internal sealed class HeldChanges(Compilation compilation, OutsideReads outside)
         OwnState.ChainOf(owner).Concat(owner.AllInterfaces).Any(at => Is(at, member.ContainingType));
 
     /// <summary>The member a value of <paramref name="owner"/> answers <paramref name="member"/> with.</summary>
-    private static ISymbol AsOf(ISymbol member, INamedTypeSymbol owner)
+    private ISymbol AsOf(ISymbol member, INamedTypeSymbol owner)
     {
         if (member.ContainingType.TypeKind != TypeKind.Interface)
-            return new ComponentChain(owner).OverridesOf(member).FirstOrDefault() ?? member;
+            return owner.Chain(compilation).OverridesOf(member).FirstOrDefault() ?? member;
         var contract = owner.AllInterfaces.SelectMany(face => face.GetMembers(member.Name)).FirstOrDefault(declared => Is(declared, member));
         return contract is null ? member : owner.FindImplementationForInterfaceMember(contract) ?? member;
     }
@@ -198,7 +198,7 @@ internal sealed class HeldChanges(Compilation compilation, OutsideReads outside)
     {
         if (!_readAs.TryGetValue(type, out var onType)) onType = _readAs[type] = new(SymbolEqualityComparer.Default);
         if (onType.TryGetValue(asked.OriginalDefinition, out var known)) return known;
-        var writes = onType[asked.OriginalDefinition] = new MemberWrites(new ComponentChain(type), compilation);
+        var writes = onType[asked.OriginalDefinition] = new MemberWrites(type.Chain(compilation), compilation);
         read(writes);
         return writes;
     }
