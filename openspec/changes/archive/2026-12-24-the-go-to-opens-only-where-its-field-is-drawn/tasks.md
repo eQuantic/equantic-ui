@@ -16,7 +16,7 @@
 - [x] 2.4 The twin's sessions run one in four with no field, on both sides
 - [x] 2.5 A diff in a browser: the chord, then what is typed
 - [x] 2.6 `OnPhoton_AnAnswerThatArrivesLater_DrawsADiffAgain` and `code-diff.spec.ts` fail over a diff that does not hear
-  its go-to, and `AnAnswerThatArrivesLater_DrawsTheSheetAgain_WhereItMovedTheCaret` over a sheet that does not
+  its go-to, and `AnAnswerThatArrivesLater_DrawsASheetAgain` over a sheet that does not
 
 ## 3. Around the change
 
