@@ -68,13 +68,17 @@ public sealed class PhotonTester : IDisposable
     /// Comfortable for a touch screen.</param>
     /// <param name="mode">The theme's mode the frame paints in.</param>
     /// <param name="typeScale">The system's text size, as a multiple of the theme's.</param>
+    /// <param name="platformTypeSize">The size the platform itself sets a text of a given size at that text size,
+    /// when it has a function of its own (Android's converter at a font scale of 1.3 answers 18.8 for 14 and 45 for 45).
+    /// A test states it here on any machine; none says the platform answers the size times <paramref name="typeScale"/>.</param>
     /// <param name="contrast">The contrast level the person asked their system for, which the frame paints at: Standard,
     /// Medium (Android's middle setting) or More.</param>
     /// <param name="reducedMotion">Whether the person asked their system for less motion, which a component reads
     /// from its context (<see cref="ComponentContext.ReducedMotion"/>) and the frame runs its motion at.</param>
     public PhotonTester(IAppTheme? theme = null, CultureInfo? culture = null, float width = 1280f,
         float height = 800f, Density density = Density.Comfortable, ThemeMode mode = ThemeMode.Light,
-        float typeScale = 1f, ContrastLevel contrast = ContrastLevel.Standard, bool reducedMotion = false)
+        float typeScale = 1f, ContrastLevel contrast = ContrastLevel.Standard, bool reducedMotion = false,
+        Func<float, float>? platformTypeSize = null)
     {
         if (!(width >= 1)) throw new ArgumentOutOfRangeException(nameof(width), width, "A viewport is at least one dp wide.");
         if (!(height >= 1)) throw new ArgumentOutOfRangeException(nameof(height), height, "A viewport is at least one dp tall.");
@@ -86,7 +90,7 @@ public sealed class PhotonTester : IDisposable
         Height = height;
         Density = density;
         Mode = mode;
-        TypeScale = typeScale;
+        TypeScale = platformTypeSize is null ? TypeScale.Proportional(typeScale) : TypeScale.OfPlatform(typeScale, platformTypeSize);
         Contrast = contrast;
         ReducedMotion = reducedMotion;
     }
@@ -109,8 +113,8 @@ public sealed class PhotonTester : IDisposable
     /// <summary>The theme's mode the frame paints in.</summary>
     public ThemeMode Mode { get; }
 
-    /// <summary>The system's text size, as a multiple of the theme's.</summary>
-    public float TypeScale { get; }
+    /// <summary>The system's text size: the factor and, when the test stated one, the platform's function.</summary>
+    public TypeScale TypeScale { get; }
 
     /// <summary>The contrast level the frame paints at.</summary>
     public ContrastLevel Contrast { get; }
@@ -180,6 +184,20 @@ public sealed class PhotonTester : IDisposable
         Draw();
     }
 
+    /// <summary>What a screen reader announces in the last frame, in reading order: each stop's role, name, value and
+    /// states, as the shells hand them to their platforms. <c>ComponentTester.Semantics</c> says the same of the web,
+    /// in the same words.</summary>
+    public IReadOnlyList<SemanticNode> Semantics
+    {
+        get
+        {
+            ThrowIfDisposed();
+            if (_host is null || _frame is null) throw NothingDrawn();
+            using var culture = new CultureScope(Culture);
+            return _host.Semantics();
+        }
+    }
+
     /// <summary>The node a screen reader announces as <paramref name="name"/>, as the last frame laid it
     /// out: a button by its label, a text by what it says.</summary>
     /// <exception cref="InvalidOperationException">No node is announced so, or more than one is; the
@@ -238,10 +256,8 @@ public sealed class PhotonTester : IDisposable
     private MeasuredNode Locate(string name, SemanticRole? role)
     {
         ArgumentNullException.ThrowIfNull(name);
-        ThrowIfDisposed();
-        if (_host is null || _frame is null) throw NothingDrawn();
 
-        var announced = _host.Semantics();
+        var announced = Semantics;
         var matches = announced.Where(node => node.Label == name && (role is null || node.Role == role)).ToList();
         if (matches.Count == 1) return Measured(matches[0]);
 

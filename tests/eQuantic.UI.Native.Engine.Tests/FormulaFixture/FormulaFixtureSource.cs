@@ -21,9 +21,15 @@ internal sealed class FormulaFixtureSource
     private const string PackageRelationships = "http://schemas.openxmlformats.org/package/2006/relationships";
 
     /// <summary>The functions Excel 2010 and later stores under the prefix <c>_xlfn.</c> (ECMA-376, 18.17.7, the future
-    /// functions): written without it, Excel reads an unknown name and answers <c>#NAME?</c>. The tiers that follow add
-    /// theirs here as they are written.</summary>
-    private static readonly string[] FutureFunctions = ["IFNA", "CONCAT"];
+    /// functions): written without it, Excel reads an unknown name and answers <c>#NAME?</c>. Tier 1 holds two; the
+    /// tiers that follow hold the statistics of 2010 (<c>STDEV.S</c>, <c>RANK.EQ</c>…), the logic and text of 2013 and 2019
+    /// (<c>XOR</c>, <c>IFS</c>, <c>TEXTJOIN</c>…), <c>CEILING.MATH</c>, <c>DAYS</c> and the lookups of 2021.</summary>
+    private static readonly string[] FutureFunctions =
+    [
+        "IFNA", "CONCAT",
+        "MAXIFS", "MINIFS", "MODE.SNGL", "STDEV.S", "STDEV.P", "VAR.S", "VAR.P", "RANK.EQ", "IFS", "SWITCH", "XOR", "TEXTJOIN",
+        "CEILING.MATH", "FLOOR.MATH", "DAYS", "XLOOKUP", "XMATCH",
+    ];
 
     /// <summary>The first style of a date: a number shown as a short date, and as a date with its time.</summary>
     private const int DateStyle = 1;
@@ -199,7 +205,7 @@ internal sealed class FormulaFixtureSource
             Row(writer, fixture.Row, () =>
             {
                 Text(writer, "A" + fixture.Row, fixture.Id);
-                Formula(writer, "B" + fixture.Row, fixture.WrittenFormula);
+                Formula(writer, "B" + fixture.Row, fixture.WrittenFormula, fixture.IsArray);
                 for (var i = 0; i < fixture.Inputs.Count; i++) Input(writer, ColumnName(3 + i) + fixture.Row, fixture, i);
             });
         }
@@ -259,11 +265,18 @@ internal sealed class FormulaFixtureSource
         writer.WriteEndElement();
     }
 
-    private static void Formula(XmlWriter writer, string reference, string formula)
+    private static void Formula(XmlWriter writer, string reference, string formula, bool array = false)
     {
         writer.WriteStartElement("c");
         writer.WriteAttributeString("r", reference);
-        writer.WriteElementString("f", Stored(formula));
+        writer.WriteStartElement("f");
+        if (array)
+        {
+            writer.WriteAttributeString("t", "array");
+            writer.WriteAttributeString("ref", reference);
+        }
+        writer.WriteString(Stored(formula));
+        writer.WriteEndElement();
         writer.WriteEndElement();
     }
 

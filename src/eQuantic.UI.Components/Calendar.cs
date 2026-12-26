@@ -154,13 +154,8 @@ public sealed class Calendar : StatefulComponent
 
         var month = new Column(gap: slot?.Gap ?? Space.S2);
         month.Add(header);
-        month.Add(new Navigable(Move, rows)
-        {
-            Label = Label ?? monthTitle,
-            HasHeaderRow = true,
-            ActiveCell = CursorCell(start),
-            Role = NavigableRole.Grid,
-        });
+        month.Add(new Navigable(Move, rows, Label ?? monthTitle, NavigableRole.Grid, hasHeaderRow: true,
+            activeCell: CursorCell(start)));
         return month;
     }
 
@@ -202,16 +197,14 @@ public sealed class Calendar : StatefulComponent
 
         if (!reachable) return cell;
 
-        return new Pressable(cell, () => Choose(day))
-        {
-            Role = PressableRole.GridCell,
-            Selected = selected,
+        return new Pressable(cell, () => Choose(day),
+            role: PressableRole.GridCell,
+            selected: selected,
             // The full day name, never the abbreviation: a screen reader reads "Fri" letter by
             // letter. Today says so in words, because the ring says it only to people who can see.
-            Label = isToday
+            label: isToday
                 ? $"{Spoken(day)}, {SdkStrings.Today}"
-                : Spoken(day),
-        };
+                : Spoken(day));
     }
 
     /// <summary>How a cell announces itself — "Friday, 17 July 2026": the day name and the month

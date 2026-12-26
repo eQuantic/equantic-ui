@@ -1,0 +1,384 @@
+{
+  "about": "What Tab does with an element, each case as Chromium 145 and Firefox 146 answer it (#2124). Read by the runtime's own spec, by the C# twin's test and by tests/e2e/tests/tab-stops.spec.ts, which asks the browser.",
+  "cases": [
+    {
+      "name": "an empty tabindex is none",
+      "tree": {
+        "tag": "div",
+        "attributes": {
+          "tabindex": ""
+        }
+      },
+      "tab": false
+    },
+    {
+      "name": "a tabindex that is no number is none",
+      "tree": {
+        "tag": "div",
+        "attributes": {
+          "tabindex": "abc"
+        }
+      },
+      "tab": false
+    },
+    {
+      "name": "a tabindex after spaces is read",
+      "tree": {
+        "tag": "div",
+        "attributes": {
+          "tabindex": " 0"
+        }
+      },
+      "tab": true
+    },
+    {
+      "name": "a signed tabindex is read",
+      "tree": {
+        "tag": "div",
+        "attributes": {
+          "tabindex": "+0"
+        }
+      },
+      "tab": true
+    },
+    {
+      "name": "what follows the digits is ignored",
+      "tree": {
+        "tag": "div",
+        "attributes": {
+          "tabindex": "0abc"
+        }
+      },
+      "tab": true
+    },
+    {
+      "name": "a negative tabindex is out of the walk, whatever follows it",
+      "tree": {
+        "tag": "div",
+        "attributes": {
+          "tabindex": "-1x"
+        }
+      },
+      "tab": false
+    },
+    {
+      "name": "a no-break space is no space of a number",
+      "tree": {
+        "tag": "div",
+        "attributes": {
+          "tabindex": "\u00a00"
+        }
+      },
+      "tab": false
+    },
+    {
+      "name": "a tabindex past the integers is none",
+      "tree": {
+        "tag": "div",
+        "attributes": {
+          "tabindex": "99999999999"
+        }
+      },
+      "tab": false
+    },
+    {
+      "name": "a control with a tabindex past the integers is still a control",
+      "tree": {
+        "tag": "button",
+        "attributes": {
+          "tabindex": "-99999999999"
+        }
+      },
+      "tab": true
+    },
+    {
+      "name": "a div is not disabled",
+      "tree": {
+        "tag": "div",
+        "attributes": {
+          "tabindex": "0",
+          "disabled": ""
+        }
+      },
+      "tab": true
+    },
+    {
+      "name": "a control with a tabindex that is no number is still a control",
+      "tree": {
+        "tag": "button",
+        "attributes": {
+          "tabindex": "abc"
+        }
+      },
+      "tab": true
+    },
+    {
+      "name": "a control with an empty tabindex is still a control",
+      "tree": {
+        "tag": "button",
+        "attributes": {
+          "tabindex": ""
+        }
+      },
+      "tab": true
+    },
+    {
+      "name": "a disabled button with a tabindex takes no focus",
+      "tree": {
+        "tag": "button",
+        "attributes": {
+          "disabled": "",
+          "tabindex": "0"
+        }
+      },
+      "tab": false
+    },
+    {
+      "name": "a disabled input with a tabindex takes no focus",
+      "tree": {
+        "tag": "input",
+        "attributes": {
+          "disabled": "",
+          "tabindex": "0"
+        }
+      },
+      "tab": false
+    },
+    {
+      "name": "a disabled select with a tabindex takes no focus",
+      "tree": {
+        "tag": "select",
+        "attributes": {
+          "disabled": "",
+          "tabindex": "0"
+        }
+      },
+      "tab": false
+    },
+    {
+      "name": "a disabled textarea with a tabindex takes no focus",
+      "tree": {
+        "tag": "textarea",
+        "attributes": {
+          "disabled": "",
+          "tabindex": "0"
+        }
+      },
+      "tab": false
+    },
+    {
+      "name": "a hidden input with a tabindex takes no focus",
+      "tree": {
+        "tag": "input",
+        "attributes": {
+          "type": "hidden",
+          "tabindex": "0"
+        }
+      },
+      "tab": false
+    },
+    {
+      "name": "the type of an input has no case",
+      "tree": {
+        "tag": "input",
+        "attributes": {
+          "type": "HIDDEN"
+        }
+      },
+      "tab": false
+    },
+    {
+      "name": "an anchor that goes nowhere with a tabindex that is no number",
+      "tree": {
+        "tag": "a",
+        "attributes": {
+          "tabindex": "abc"
+        }
+      },
+      "tab": false
+    },
+    {
+      "name": "a link with a tabindex that is no number is still a link",
+      "tree": {
+        "tag": "a",
+        "attributes": {
+          "href": "#",
+          "tabindex": "abc"
+        }
+      },
+      "tab": true
+    },
+    {
+      "name": "a control in a disabled fieldset is disabled",
+      "tree": {
+        "tag": "fieldset",
+        "attributes": {
+          "disabled": ""
+        },
+        "children": [
+          {
+            "tag": "button",
+            "attributes": {}
+          }
+        ]
+      },
+      "tab": false
+    },
+    {
+      "name": "a tabindex does not enable a control in a disabled fieldset",
+      "tree": {
+        "tag": "fieldset",
+        "attributes": {
+          "disabled": ""
+        },
+        "children": [
+          {
+            "tag": "button",
+            "attributes": {
+              "tabindex": "0"
+            }
+          }
+        ]
+      },
+      "tab": false
+    },
+    {
+      "name": "the first legend of a disabled fieldset keeps its controls",
+      "tree": {
+        "tag": "fieldset",
+        "attributes": {
+          "disabled": ""
+        },
+        "children": [
+          {
+            "tag": "legend",
+            "attributes": {},
+            "children": [
+              {
+                "tag": "button",
+                "attributes": {}
+              }
+            ]
+          }
+        ]
+      },
+      "tab": true
+    },
+    {
+      "name": "the second legend of a disabled fieldset does not",
+      "tree": {
+        "tag": "fieldset",
+        "attributes": {
+          "disabled": ""
+        },
+        "children": [
+          {
+            "tag": "legend",
+            "attributes": {}
+          },
+          {
+            "tag": "legend",
+            "attributes": {},
+            "children": [
+              {
+                "tag": "button",
+                "attributes": {}
+              }
+            ]
+          }
+        ]
+      },
+      "tab": false
+    },
+    {
+      "name": "a legend inside a disabled fieldset around it does not either",
+      "tree": {
+        "tag": "fieldset",
+        "attributes": {
+          "disabled": ""
+        },
+        "children": [
+          {
+            "tag": "fieldset",
+            "attributes": {
+              "disabled": ""
+            },
+            "children": [
+              {
+                "tag": "legend",
+                "attributes": {},
+                "children": [
+                  {
+                    "tag": "button",
+                    "attributes": {}
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "tab": false
+    },
+    {
+      "name": "a link in a disabled fieldset is not disabled",
+      "tree": {
+        "tag": "fieldset",
+        "attributes": {
+          "disabled": ""
+        },
+        "children": [
+          {
+            "tag": "a",
+            "attributes": {
+              "href": "#"
+            }
+          }
+        ]
+      },
+      "tab": true
+    },
+    {
+      "name": "an editable region that is not one, with a tabindex that is no number",
+      "tree": {
+        "tag": "div",
+        "attributes": {
+          "contenteditable": "false",
+          "tabindex": "abc"
+        }
+      },
+      "tab": false
+    },
+    {
+      "name": "a value contenteditable does not know edits nothing",
+      "tree": {
+        "tag": "div",
+        "attributes": {
+          "contenteditable": "foo"
+        }
+      },
+      "tab": false
+    },
+    {
+      "name": "the value of contenteditable has no case",
+      "tree": {
+        "tag": "div",
+        "attributes": {
+          "contenteditable": "FALSE"
+        }
+      },
+      "tab": false
+    },
+    {
+      "name": "an editable region with a tabindex that is no number is still one",
+      "tree": {
+        "tag": "div",
+        "attributes": {
+          "contenteditable": "",
+          "tabindex": "abc"
+        }
+      },
+      "tab": true
+    }
+  ]
+}

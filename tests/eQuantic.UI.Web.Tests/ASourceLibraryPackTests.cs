@@ -214,7 +214,7 @@ public class ASourceLibraryPackTests
             var errors = new StringWriter();
             var build = new AppBuild(new AppBuildOptions
             {
-                SourceDirectories = [app],
+                SourceDirectory = app,
                 OutputDirectory = Path.Combine(app, "wwwroot", "_equantic"),
                 ReferencesFile = Path.Combine(obj, "equantic.refs.txt"),
                 ProjectsFile = Path.Combine(obj, "equantic.projects.txt"),

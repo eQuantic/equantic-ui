@@ -62,10 +62,11 @@ internal static class PhotonContentView
     private static IntPtr _superAppearanceChanged;
     private static Action<float, float>? _onResized;
 
-    /// <summary>What runs for a key press: the key's name in DOM spelling, its modifiers, and the
-    /// text the platform composed (empty for a key that produces none). Answering false lets the
+    /// <summary>What runs for a key press: the key's name in DOM spelling, its modifiers, the
+    /// text the platform composed (empty for a key that produces none), and the key ⌥ changed the
+    /// character of (<see cref="MacKeys.UnmodifiedOf"/>). Answering false lets the
     /// event go back to AppKit, which is what makes ⌘Q still quit.</summary>
-    internal static Func<string, Primitives.KeyModifiers, string, bool>? OnKey { get; set; }
+    internal static Func<string, Primitives.KeyModifiers, string, string?, bool>? OnKey { get; set; }
 
     /// <summary>A key offered to the app BEFORE the input context while a text target holds the caret and
     /// nothing is being composed, as a browser's <c>keydown</c> precedes its text and as the Windows, iOS and
@@ -238,10 +239,13 @@ internal static class PhotonContentView
     private static bool OnPerformKeyEquivalent(IntPtr self, IntPtr selector, IntPtr @event)
     {
         if (SendUShort(@event, Sel("keyCode")) != EscapeKeyCode) return false;
-        return OnKey?.Invoke("Escape", Primitives.KeyModifiers.None, "") == true;
+        return OnKey?.Invoke("Escape", Primitives.KeyModifiers.None, "", null) == true;
     }
 
     private const ushort EscapeKeyCode = 53;
+
+    /// <summary>AppKit's <c>NSEventModifierFlagCommand</c>.</summary>
+    private const IntPtr CommandFlag = 1 << 20;
 
     private static void OnKeyDown(IntPtr self, IntPtr selector, IntPtr @event)
     {
@@ -249,7 +253,11 @@ internal static class PhotonContentView
 
         var text = FromNSString(Send(@event, Sel("characters"))) ?? "";
         var keyCode = SendUShort(@event, Sel("keyCode"));
-        var name = MacKeys.NameOf(keyCode, text);
+        var name = MacKeys.NameOf(keyCode, MacKeys.CharacterOf(text,
+            FromNSString(Send(@event, Sel("charactersIgnoringModifiers"))) ?? ""));
+        var unmodified = MacKeys.UnmodifiedOf(keyCode, modifiers, name,
+            FromNSString(Send(@event, Sel("charactersByApplyingModifiers:"), IntPtr.Zero)) ?? "",
+            FromNSString(Send(@event, Sel("charactersByApplyingModifiers:"), CommandFlag)) ?? "");
 
         // While a field holds the caret, the PLATFORM interprets the key: a dead key marks, "´"
         // then "a" arrives as one committed "á", and a CJK method composes over many keystrokes.
@@ -272,7 +280,7 @@ internal static class PhotonContentView
         // A key the app claims stops here. Anything else goes back to AppKit — the menu bar's
         // shortcuts, ⌘Q, the window chrome — because swallowing every key would break the app's
         // own frame around it.
-        if (OnKey?.Invoke(name, modifiers, TypedText(text, modifiers)) == true) return;
+        if (OnKey?.Invoke(name, modifiers, TypedText(text, modifiers), unmodified) == true) return;
         Marshal.GetDelegateForFunctionPointer<KeyDown>(_superKeyDown)(self, selector, @event);
     }
 
@@ -345,7 +353,7 @@ internal static class PhotonContentView
             "moveToEndOfDocument:" => ("End", Primitives.KeyModifiers.Command),
             _ => ("", Primitives.KeyModifiers.None),
         };
-        if (key.Length > 0) OnKey?.Invoke(key, modifiers, "");
+        if (key.Length > 0) OnKey?.Invoke(key, modifiers, "", null);
     }
 
     /// <summary>

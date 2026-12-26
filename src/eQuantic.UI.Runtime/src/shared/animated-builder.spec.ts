@@ -21,6 +21,7 @@ import type { VisualNodeValue } from './nodes';
 import { effectiveStyle } from './style-atomizer';
 import { browserAnswering, settledUnder, type StubbedMotionQuery } from '../utils/test-reduced-motion';
 import { settleReducedMotion } from '../utils/reduced-motion';
+import { thrownType } from '../utils/test-thrown-type';
 
 /** The standard curve's eased value at one half: bisection on the Bezier (0.2, 0, 0, 1), in Python. */
 const STANDARD_AT_HALF = 0.8778336048;
@@ -237,6 +238,9 @@ describe('an AnimatedBuilder in the browser', () => {
   });
 
   describe('in a share (#2590)', () => {
+    // Each case in a task of its own, as a gesture is: one task runs a few renders, and the next waits for a frame.
+    afterEach(() => new Promise<void>((resolve) => setTimeout(resolve)));
+
     const fixed = { width: { kind: 'fixed', value: 60 }, height: { kind: 'fixed', value: 24 } };
 
     /** A row of shares, each holding what `make` answers for a value that goes from 0 to 1. */
@@ -281,7 +285,7 @@ describe('an AnimatedBuilder in the browser', () => {
     it.each([
       ['starts', {}, fixed],
       ['stops', fixed, {}],
-    ])('sizes what wraps the value again when a frame %s stating a size', async (_, before, after) => {
+    ])('sizes what wraps the value again when a frame %s stating a size, and builds nothing', async (_, before, after) => {
       const page = new Shares([
         (moving) =>
           new Group(moving((value) => new Box((value > 0.5 ? after : before) as never)) as never, { label: 'around' }),
@@ -294,7 +298,7 @@ describe('an AnimatedBuilder in the browser', () => {
       frame(100);
       await endOfTask();
       keeps(after).toContain('justify-self: start');
-      expect(page.builds).toBe(2);
+      expect(page.builds).toBe(1);
     });
 
     it('builds nothing for a frame that sizes the wrapper itself, or whose wrapper keeps its size', async () => {
@@ -329,7 +333,7 @@ describe('an AnimatedBuilder in the browser', () => {
       for (const now of [0, 50, 100, 200, 300, 400, 500]) frame(now);
       await endOfTask();
       expect(styleOf(container, 'around')).toContain('justify-self: start');
-      expect(page.builds).toBe(2);
+      expect(page.builds).toBe(1);
     });
   });
 
@@ -402,7 +406,7 @@ describe('an AnimatedBuilder in the browser', () => {
 
   describe('with a repeat', () => {
     it('is refused without a from, which a repeat starts each run at (C# twin)', () => {
-      expect(() => new AnimatedBuilder(1, () => new Text('a', 'label'), null, null, 'reverse')).toThrow(RangeError);
+      expect(thrownType(() => new AnimatedBuilder(1, () => new Text('a', 'label'), null, null, 'reverse'))).toBe('System.ArgumentException');
     });
 
     it('hands the same value at 50 and 150 ms when it restarts', () => {

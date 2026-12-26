@@ -37,6 +37,8 @@ internal static unsafe partial class Win32
     public const int CW_USEDEFAULT = unchecked((int)0x80000000);
 
     public const int SW_SHOW = 5;
+    public const int SW_MINIMIZE = 6;
+    public const int SW_RESTORE = 9;
 
     // ---- Messages -----------------------------------------------------------------------------
 
@@ -56,6 +58,8 @@ internal static unsafe partial class Win32
     public const uint WM_GETMINMAXINFO = 0x0024;
     public const uint WM_GETOBJECT = 0x003D;
     public const uint WM_COPYDATA = 0x004A;
+    public const uint SMTO_ABORTIFHUNG = 0x0002;
+    public const int ERROR_TIMEOUT = 1460;
     public const uint WM_NCCALCSIZE = 0x0083;
     public const uint WM_NCHITTEST = 0x0084;
     public const uint WM_NCMOUSEMOVE = 0x00A0;
@@ -398,14 +402,38 @@ internal static unsafe partial class Win32
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool PostMessageW(IntPtr hwnd, uint message, nuint wParam, nint lParam);
 
+    /// <summary>The one way to send another thread's window a message here: <c>SendMessageW</c> waits for the answer with
+    /// no limit, so a window that does not answer holds whoever asked (#2734).</summary>
+    [LibraryImport(User32, SetLastError = true)]
+    public static partial nint SendMessageTimeoutW(IntPtr hwnd, uint message, nuint wParam, nint lParam, uint flags,
+        uint milliseconds, out nuint answer);
+
     [LibraryImport(User32)]
-    public static partial nint SendMessageW(IntPtr hwnd, uint message, nuint wParam, nint lParam);
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool ReplyMessage(nint answer);
 
     [LibraryImport(User32, StringMarshalling = StringMarshalling.Utf16)]
     public static partial IntPtr FindWindowW(string? className, string? windowName);
 
     [LibraryImport(User32)]
     public static partial IntPtr GetForegroundWindow();
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetForegroundWindow(IntPtr hwnd);
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool AllowSetForegroundWindow(uint processId);
+
+    /// <summary>The owned window of <paramref name="hwnd"/> that was last active, such as a dialog it has open, or
+    /// <paramref name="hwnd"/> itself.</summary>
+    [LibraryImport(User32)]
+    public static partial IntPtr GetLastActivePopup(IntPtr hwnd);
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool IsIconic(IntPtr hwnd);
 
     [LibraryImport(User32)]
     public static partial IntPtr GetShellWindow();

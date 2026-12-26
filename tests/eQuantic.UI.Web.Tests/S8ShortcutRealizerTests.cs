@@ -82,7 +82,7 @@ public class S8ShortcutRealizerTests
         // nav overlap the logo on tablets.
         var sink = new StyleSink();
         var element = WebRealizer.Lower(
-            new AdaptiveNode(Marker(), null, Marker()) { ExpandedFrom = 1024 }, Theme, 1f, sink);
+            new AdaptiveNode(Marker(), null, Marker()) { ExpandedFrom = 1024 }, Theme, TypeScale.None, sink);
 
         ((HtmlElement)element.Children[0]).ClassName.Should().Be("eq-vc1024");
         ((HtmlElement)element.Children[1]).ClassName.Should().Be("eq-vx1024");

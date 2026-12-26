@@ -91,11 +91,7 @@ class Counter extends StatefulComponent {
   build(): VisualNodeValue {
     return new Pressable(
       new Text(`${this.label}: ${this.count}`, 'label'),
-      () => this.setState(() => this.count++),
-      {
-        label: `bump ${this.label}`,
-      },
-    ) as unknown as VisualNodeValue;
+      () => this.setState(() => this.count++), `bump ${this.label}`) as unknown as VisualNodeValue;
   }
 }
 

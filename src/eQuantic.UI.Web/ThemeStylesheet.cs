@@ -44,6 +44,10 @@ public static class ThemeStylesheet
         // step up at ContrastLevel.More, under the same names.
         var colors = new List<(string Name, ColorToken Token)>();
         css.AppendLine(":root {");
+        // The length 16dp of type becomes at the person's text size, which every size a type style sets is a function
+        // of (TokenCss.FontSize): the browser resolves it, with no script. A registered <length>, so that a rule below
+        // can set it on another element and have it computed THERE.
+        css.AppendLine($"  {TokenCss.RemVariable}: 1rem;");
         css.AppendLine($"  color-scheme: {mode switch
         {
             ThemeMode.Light => "light",
@@ -114,10 +118,12 @@ public static class ThemeStylesheet
         if (FaceName.Usable(theme.TextFamily?.Name) is { } text)
             css.AppendLine($"  {TokenCss.FontFamilyVariable}: {TokenCss.FaceVariable(text, mono: false)};");
 
-        // Motion (§06).
-        css.AppendLine($"  --eq-motion-fast: {Motion.FastMs}ms;");
-        css.AppendLine($"  --eq-motion-base: {Motion.BaseMs}ms;");
-        css.AppendLine($"  --eq-motion-slow: {Motion.SlowMs}ms;");
+        // Motion (§06). How much of its time a transition takes (#2673): the query below brings it to none for a
+        // person who asked for less motion, and every time the SDK writes on a transition is multiplied by it.
+        css.AppendLine($"  {TokenCss.MotionVariable}: 1;");
+        css.AppendLine($"  --eq-motion-fast: {TokenCss.MotionTime(Motion.FastMs)};");
+        css.AppendLine($"  --eq-motion-base: {TokenCss.MotionTime(Motion.BaseMs)};");
+        css.AppendLine($"  --eq-motion-slow: {TokenCss.MotionTime(Motion.SlowMs)};");
         css.AppendLine($"  --eq-curve-standard: cubic-bezier({Cubic(Curve.Standard)});");
         css.AppendLine($"  --eq-curve-decelerate: cubic-bezier({Cubic(Curve.Decelerate)});");
         css.AppendLine($"  --eq-curve-accelerate: cubic-bezier({Cubic(Curve.Accelerate)});");
@@ -134,6 +140,9 @@ public static class ThemeStylesheet
         // inherited from there: after :root, which these tie with, so the nearest `dir` wins.
         css.AppendLine("[dir=ltr] { --eq-inline: 1; }");
         css.AppendLine("[dir=rtl] { --eq-inline: -1; }");
+        // Less motion (#2673): no transition the SDK writes takes any time, colour included, as on Photon. The variable
+        // is read where a transition is used, so a page that is open follows the setting both ways with no render.
+        css.AppendLine($"@media (prefers-reduced-motion: reduce) {{ :root {{ {TokenCss.MotionVariable}: 0; }} }}");
 
         // Contrast levels (§01): the same variables at ContrastLevel.More, under the query the browser
         // answers from the system's own setting. Every atomic class reads a theme colour through its
@@ -157,6 +166,16 @@ public static class ThemeStylesheet
         // opacity is the UA's: Firefox draws it at 54% unless told, which is not the theme's colour.
         css.AppendLine("body { margin: 0; background: var(--eq-color-background); color: var(--eq-color-text-primary); "
             + $"font-family: {TokenCss.SansStack}; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }}");
+        // The person's text size on iOS, where neither <meta name="text-scale"> nor env(preferred-text-scale) exists and
+        // Safari leaves the root at 16px at every content size (measured on a simulator, at each of the twelve). WebKit
+        // sets an element in the system's Body style from `font: -apple-system-body`, 17px at the default text size and
+        // Apple's Body column at each of the others, and a registered <length> computes `1em` WHERE it is declared: so the
+        // body carries the keyword and the unit becomes Body's size over 17, times 16. The root stays at 16px, which is
+        // what keeps an app's own `rem` where it was. Held to iOS by the test that is true there and not on macOS, whose
+        // Body is 13 (-webkit-touch-callout). The face is said again, since the shorthand resets it.
+        css.AppendLine($"@property {TokenCss.RemVariable} {{ syntax: \"<length>\"; inherits: true; initial-value: 16px; }}");
+        css.AppendLine("@supports (-webkit-touch-callout: none) { body { font: -apple-system-body; "
+            + $"font-family: {TokenCss.SansStack}; {TokenCss.RemVariable}: calc(1em * 16 / 17); }} }}");
         // A SECTION'S FACES (#2300): a Theme whose faces differ from the ones in effect above it redeclares both
         // face variables on its child's own element, which carries this class. The variables reach every mono
         // class, mono run and named face below, which read them where they are used; `font-family` itself
@@ -239,13 +258,21 @@ public static class ThemeStylesheet
         // the control's: it is the Pressed diff of the box it fills, written as an atomic rule in the
         // pressed family (#616), and nothing here may outrank it.
         // The user agent's button neutralized on every pressable, enabled or not, so the child carries all
-        // its visuals: the same seven declarations on every control, stated here once rather than as seven
-        // atomic classes on each (#2283). At a class's specificity, as the atomic classes were, so an app's
+        // its visuals: the same declarations on every control, stated here once rather than as an atomic
+        // class for each of them (#2283). At a class's specificity, as the atomic classes were, so an app's
         // `button { … }` does not outrank it. Its buttontext would stand between the text and icons inside
         // and the foreground they inherit (#614), and `none` inherits from any transparent row above it,
         // which a control, a target by definition, refuses.
-        css.AppendLine($".{WebLoweringVisitor.PressableReset} {{ padding: 0; background: none; border: none; font-family: inherit; "
-            + "color: inherit; text-align: start; pointer-events: auto; }");
+        // A press is a BOX, never a letter: a button is inline to the browser, which laid it on a line of text in every
+        // parent that is a plain block, a box or the cell of a Positioned, so the parent was as tall as that line and the
+        // press stood on its baseline (#2763). As a block it keeps the width of what it holds, as a button does, and in a
+        // flex or a grid parent nothing changes, since each makes a block of its item.
+        css.AppendLine($".{WebLoweringVisitor.PressableReset} {{ display: block; padding: 0; background: none; border: none; "
+            + "font-family: inherit; color: inherit; text-align: start; pointer-events: auto; }");
+        // One that holds a control and nothing else, a Button of the catalog, yields the button to it and is a span, and a
+        // span that is a block is as wide as its parent: the room beside the control pressed too. So it is an inline
+        // block, at the top of its line, which hugs the control. After the reset and at its weight.
+        css.AppendLine($".{WebLoweringVisitor.PressableAround} {{ display: inline-block; vertical-align: top; }}");
         // A pressable that IS a section's own element (#2300): its reset's `inherit` took the face from outside
         // the section, for the button and every label in it. At the reset's own weight and after it, so the scope's
         // face wins there, and a text's own face and an atomic class, both later, still outrank it.
@@ -318,10 +345,17 @@ public static class ThemeStylesheet
         // Non-modal layers (toasts): input passes through except on the layer's own pressables.
         css.AppendLine(".eq-overlay-passthrough { pointer-events: none; }");
         css.AppendLine(".eq-overlay-passthrough .eq-pressable { pointer-events: auto; }");
-        // Wave 3 anchored overlays: relative host, absolute panel (pure CSS positioning — the
-        // placement classes are the whole mechanism), invisible fixed scrim for tap-outside.
+        // Wave 3 anchored overlays: relative host, absolute panel, invisible fixed scrim for tap-outside. The placement
+        // classes put the panel at the side it names; the runtime then measures it, puts it where the window has room and
+        // draws it in the browser's top layer, which no box of the page cuts (`dom/anchor-panels.ts`, #2696, #2806).
         css.AppendLine(".eq-anchorhost { position: relative; display: flex; flex-direction: column; }");
         css.AppendLine(".eq-anchor-scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1040; background: transparent; border: none; padding: 0; margin: 0; appearance: none; }");
+        // What a browser's own sheet gives an element of its top layer: a popover is centred, framed and filled there, and an
+        // element of ours is raised as it is. At no weight at all, so every class it has still says what it said. The display is
+        // for the moment before it is shown, when that sheet lays a popover out nowhere: an element that was laid out nowhere
+        // starts its transitions over, and a hint would show at once instead of fading in.
+        css.AppendLine(":where([data-eq-raised]) { display: block; inset: auto; width: auto; height: auto; margin: 0; border: 0; padding: 0; "
+            + "overflow: visible; color: inherit; background: none; }");
         // `max-content`, and it is not a nicety: an absolutely positioned panel sizes shrink-to-fit
         // against its CONTAINING BLOCK, which here is the anchor — a 24dp icon button. Every menu
         // therefore collapsed onto its own min-width and wrapped any label longer than that ("
@@ -333,13 +367,15 @@ public static class ThemeStylesheet
         // and every menu, dropdown and picker in the library shares this rule.
         //
         // 100vh and not less, because CSS cannot know where the panel STARTS: it is positioned
-        // against its anchor, and the distance from there to the top of the window is a runtime
-        // fact. So the default is the safety net — never taller than the whole window, scrolls
-        // instead of overflowing — and an author who knows their own offset says it exactly:
-        // `MaxHeight = SizeValue.WindowMinus(88)`. The default protects everyone; the vocabulary
-        // is for being precise.
+        // against its anchor, and the distance from there to the edge of the window is a runtime
+        // fact, which the runtime reads to cut the panel to the room it has. Until it runs, this is
+        // the safety net: never taller than the whole window, scrolls instead of overflowing. An
+        // author who wants a list shorter than its room says it: `MaxHeight = SizeValue.WindowMinus(88)`.
         css.AppendLine(".eq-anchor-panel { position: absolute; z-index: 1050; width: max-content; "
             + "max-width: min(92vw, 420px); max-height: 100vh; overflow-y: auto; }");
+        // Raised, it is out of the page before it is placed: hung there under its anchor for the moment it is measured in, it
+        // gave a page no taller than the window a scrollbar, and the anchor was read with less room than it has.
+        css.AppendLine(".eq-anchor-panel[data-eq-raised] { position: fixed; }");
         // A PAINTED scrim (ScrimStyle) must dim the page, never its own anchor: the anchor lifts
         // between the scrim (1040) and the panel (1050).
         css.AppendLine(".eq-anchor-above { position: relative; z-index: 1045; }");
@@ -359,16 +395,23 @@ public static class ThemeStylesheet
         // visibility:hidden, which takes it out of the accessibility tree as opacity alone does not
         // (#1329); these rules outrank that class, and visibility rides the fade so it flips at its
         // start on the way in and at its end on the way out.
-        css.AppendLine(".eq-hoverreveal > .eq-anchor-panel { opacity: 0; pointer-events: none; transition: opacity 120ms ease-out, visibility 120ms ease-out; }");
-        css.AppendLine(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; visibility: visible; }");
+        // And at rest it takes no room: a hidden box still counts in what a scroller around it scrolls to, so a list ended in
+        // the height of its last row's hint, and lost it as the hint was raised, with the row leaving the pointer (#2806). It
+        // is scaled to nothing once the fade is over, and back before it starts.
+        css.AppendLine($".eq-hoverreveal > .eq-anchor-panel {{ opacity: 0; pointer-events: none; scale: 0; transition: opacity {TokenCss.MotionTime(120)} ease-out, visibility {TokenCss.MotionTime(120)} ease-out, scale {TokenCss.MotionTime(120)} step-end; }}");
+        // The runtime places the panel as it shows, and an animation that moves nothing is how it hears of it, whatever
+        // reveals the panel: the fade says nothing under Reduce Motion, where it takes no time (#2681).
+        css.AppendLine("@keyframes eq-revealed { from { outline-offset: 0; } }");
+        css.AppendLine(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; visibility: visible; scale: none; transition-timing-function: ease-out, ease-out, step-start; animation: eq-revealed 1ms; }");
         // Keyboard FOCUS reveals the same panel — :focus-visible, not :focus-within, because a
         // tooltip popping on every mouse click sits in the way; keyboard users are the ones who
         // cannot hover. Still zero JS.
-        css.AppendLine(".eq-hoverreveal:has(:focus-visible) > .eq-anchor-panel { opacity: 1; visibility: visible; }");
+        css.AppendLine(".eq-hoverreveal:has(:focus-visible) > .eq-anchor-panel { opacity: 1; visibility: visible; scale: none; transition-timing-function: ease-out, ease-out, step-start; animation: eq-revealed 1ms; }");
         // WCAG 1.4.13: Escape hides a revealed panel WITHOUT moving pointer or focus. The class is
         // set by the runtime's suppression controller and cleared when the trigger condition ends
         // (mouseleave/focusout) — !important because it must beat both reveal rules above.
-        css.AppendLine(".eq-hoverreveal.eq-reveal-suppressed > .eq-anchor-panel { opacity: 0 !important; visibility: hidden !important; }");
+        css.AppendLine(".eq-hoverreveal.eq-reveal-suppressed > .eq-anchor-panel { opacity: 0 !important; visibility: hidden !important; scale: 0 !important; "
+            + "transition-timing-function: ease-out, ease-out, step-end !important; animation: none !important; }");
 
         // Link mechanics: the anchor is pure semantics — the child owns every visual (the Pressable
         // contract). display:block keeps flex/stack sizing natural.

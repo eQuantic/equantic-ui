@@ -86,10 +86,13 @@ public class NullableStrategy : IConversionStrategy
                     return $"({expr} ?? {fallback})";
                 }
 
-                // GetValueOrDefault() -> (x ?? default(T))
+                // GetValueOrDefault() -> (x ?? default(T)), by the one table of defaults: its own answered null for a
+                // date, a Guid, a char and a struct, whose first read threw (#408). A type parameter's is null, as it was:
+                // the method is not told its argument, and null counts as 0 where undefined makes any sum NaN.
+                // So is that of a type the browser has no zero of, an Int128's.
                 var underlying = UnderlyingType(context.SemanticHelper.GetType(ma.Expression));
-                var def = DefaultFor(underlying, context);
-                return $"({expr} ?? {def})";
+                var zero = DefaultValue.Of(underlying, context, _ => "null");
+                return $"({expr} ?? {(zero == "undefined" ? "null" : zero)})";
             }
 
             default:
@@ -119,44 +122,6 @@ public class NullableStrategy : IConversionStrategy
             return named.TypeArguments[0];
         }
         return nullableType;
-    }
-
-    /// <summary>JS for <c>default(T)</c> of the nullable's underlying value type.</summary>
-    private static string DefaultFor(ITypeSymbol? t, ConversionContext context)
-    {
-        switch (t?.SpecialType)
-        {
-            case SpecialType.System_Boolean:
-                return "false";
-            case SpecialType.System_SByte:
-            case SpecialType.System_Byte:
-            case SpecialType.System_Int16:
-            case SpecialType.System_UInt16:
-            case SpecialType.System_Int32:
-            case SpecialType.System_UInt32:
-            case SpecialType.System_Single:
-            case SpecialType.System_Double:
-                return "0";
-            case SpecialType.System_Int64:
-            case SpecialType.System_UInt64:
-            case SpecialType.System_IntPtr:
-            case SpecialType.System_UIntPtr:
-                context.UsedHelpers.Add(Eq.Import);
-                return $"{Eq.Long}(0)"; // BigInt 0n (JSON-serialized as a string by the runtime)
-            case SpecialType.System_Decimal:
-                context.UsedHelpers.Add(Eq.Import);
-                return $"{Eq.Dec}(0)";
-        }
-
-        // Enum: the value 0 as the browser holds it (EnumShape.HeldLiteral), the key of the member that is 0
-        // or the value itself, a flags enum's and a 64-bit enum's at its width. It wrote the member's
-        // declared name, which no key equals, and a flags enum's zero member by name (#551).
-        if (t is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType)
-            return EnumShape.HeldLiteral(enumType, 0);
-
-        // char / DateTime / Guid / other structs: no faithful no-arg default modelled — use the
-        // explicit GetValueOrDefault(fallback) form for those.
-        return "null";
     }
 
     public int Priority => 25;

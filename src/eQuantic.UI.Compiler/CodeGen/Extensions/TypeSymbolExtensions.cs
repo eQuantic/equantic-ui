@@ -127,9 +127,10 @@ public static class TypeSymbolExtensions
     /// The name a REFERENCE to a type writes, and imports: its twin's where eqc writes it under another
     /// name (<see cref="RenamedTwin"/>), and the type's own name otherwise, which is what a top-level type's
     /// twin and a hand-written twin of the runtime are called (a nested vocabulary type keeps its simple
-    /// name there). Registering one name and calling another imported nothing the call named.
+    /// name there). Registering one name and calling another imported nothing the call named. An interface has a
+    /// module for its statics alone, whose name it is (<see cref="InterfaceStatics.NameOf(INamedTypeSymbol)"/>).
     /// </summary>
-    internal static string TwinReference(this INamedTypeSymbol type) => type.RenamedTwin() ?? type.Name;
+    internal static string TwinReference(this INamedTypeSymbol type) => type.RenamedTwin() ?? InterfaceStatics.NameOf(type) ?? type.Name;
 
     /// <summary>
     /// True when the type derives (transitively) from a framework component/state base. Walking the base
@@ -374,10 +375,11 @@ public static class TypeSymbolExtensions
         if (collectionType is IArrayTypeSymbol array) return array.ElementType;
         if (collectionType is INamedTypeSymbol named)
         {
-            if (named.TypeArguments.Length == 1) return named.TypeArguments[0];
+            // What it says it enumerates, before its own type argument: a Page<TKey> of strings holds strings.
             var enumerable = named.AllInterfaces
                 .FirstOrDefault(i => i.Name == "IEnumerable" && i.TypeArguments.Length == 1);
             if (enumerable != null) return enumerable.TypeArguments[0];
+            if (named.TypeArguments.Length == 1) return named.TypeArguments[0];
         }
         return null;
     }
@@ -391,6 +393,11 @@ public static class TypeSymbolExtensions
     /// </summary>
     public static INamedTypeSymbol? ExtensionBlockHome(this ISymbol? symbol) =>
         symbol is { ContainingType: { IsExtension: true, ContainingType: { } home } } ? home : null;
+
+    /// <summary>The receiver an extension block declares for <paramref name="symbol"/>, a member of the block's that is
+    /// called on a value: <c>c</c> in <c>extension(ref Cell c) { … }</c>. Null for any other member.</summary>
+    internal static IParameterSymbol? ExtensionBlockReceiver(this ISymbol? symbol) =>
+        symbol is { IsStatic: false, ContainingType: { IsExtension: true, ExtensionParameter: { } receiver } } ? receiver : null;
 
     /// <summary>
     /// The name a twin is written by where the code names it, said once for the import too (#584): every
@@ -470,6 +477,23 @@ public static class TypeSymbolExtensions
         || type.ContainingType?.IsRuntimeProvided() == true;
 
     /// <summary>
+    /// Whether the runtime has the SHAPE of <paramref name="type"/> alone, as <c>[RuntimeProvided(IsShape = true)]</c>
+    /// says: an interface its values are read by, with no value of its name to import. A page that wrote the name, to
+    /// revive a node a Server Action answered or to build one by its target's type, did not load (#2552).
+    /// </summary>
+    internal static bool IsAShape(this ITypeSymbol type) =>
+        type.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "RuntimeProvidedAttribute" && SaysItIsAShape(attribute));
+
+    /// <summary>Whether <paramref name="type"/> is a class that says the runtime exports it under its name
+    /// (<c>[RuntimeProvided]</c>): the web's escape hatch, whose twins are written by hand beside the vocabulary's.</summary>
+    internal static bool IsAnExportedClass(this INamedTypeSymbol type) =>
+        type is { TypeKind: TypeKind.Class, IsStatic: false }
+        && type.GetAttributes().Any(attribute => attribute.AttributeClass?.Name is "RuntimeProvidedAttribute" && !SaysItIsAShape(attribute));
+
+    private static bool SaysItIsAShape(AttributeData attribute) =>
+        attribute.NamedArguments.Any(argument => argument is { Key: "IsShape", Value.Value: true });
+
+    /// <summary>
     /// Whether <paramref name="type"/> is of the SHARED VOCABULARY: the visual vocabulary and the three
     /// engines, whose enums cross as string unions and whose records are built and copied the vocabulary's
     /// way (<see cref="Services.RuntimeProvidedTypeScanner.VocabularyNamespaces"/>), declared by an assembly the
@@ -477,6 +501,19 @@ public static class TypeSymbolExtensions
     /// </summary>
     public static bool IsVocabulary(this ITypeSymbol? type) =>
         type is INamedTypeSymbol named && named.IsInARuntimeNamespace(Services.RuntimeProvidedTypeScanner.VocabularyNamespaces);
+
+    /// <summary>
+    /// Whether the hand-written twin of <paramref name="type"/>, a record or a struct of the vocabulary, is built from its
+    /// constructor's ARGUMENTS and takes no object of members: a positional one, whose compiler-generated
+    /// <c>Deconstruct</c> tells it where it arrives as metadata, as the framework reaches an app's build, and one with no
+    /// public constructor that takes nothing. What an initializer or a <c>with</c> sets is laid over a built value there
+    /// (<see cref="Eq.With"/>).
+    /// </summary>
+    internal static bool TwinIsBuiltFromItsArguments(this ITypeSymbol type) =>
+        type.GetMembers("Deconstruct").Any()
+        || type is not INamedTypeSymbol named
+        || !named.InstanceConstructors.Any(constructor =>
+            constructor is { Parameters.Length: 0, DeclaredAccessibility: Accessibility.Public });
 
     /// <summary>
     /// Whether the twin of <paramref name="type"/> in the runtime is one eqc WRITES: the runtime's types but

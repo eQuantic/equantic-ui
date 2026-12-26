@@ -1,0 +1,8 @@
+@* The router of the test circuit: with it, a link is a message to the server and not a page load. *@
+@using Microsoft.AspNetCore.Components.Routing
+
+<Router AppAssembly="typeof(CircuitRoutes).Assembly">
+    <Found Context="data">
+        <RouteView RouteData="data" />
+    </Found>
+</Router>

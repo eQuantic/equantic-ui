@@ -43,7 +43,7 @@ public class AndroidsContrastSelectsOneOfThreeLevelsTests
     {
         // The shell reads the setting through the same function on start and on every change the system announces.
         var host = new PhotonHost(new Column(), PhotonTheme.Instance, TestSettings.Light with { Contrast = new MaterialContrast(0.5f).Level }, 200, 100);
-        var follower = new SystemSettingsFollower(host, host.Settings, followsMode: true);
+        var follower = new SystemSettingsFollower(host, host.Settings, chosen: null);
         host.Settings.Contrast.Should().Be(ContrastLevel.Medium);
 
         follower.Follow(host.Settings with { Contrast = new MaterialContrast(1f).Level });

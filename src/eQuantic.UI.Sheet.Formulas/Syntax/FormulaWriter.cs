@@ -6,7 +6,7 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// <summary>
 /// Writes a formula's tree as text in a dialect (#989), the white space typed kept. In Excel's own form it is the
 /// normalisation of a commit: names and references upper-cased, a range's ends ordered, numbers as Excel writes them,
-/// and the dialect's punctuation written as Excel's. A chain of operators of one precedence is written down its spine
+/// and the dialect's punctuation and function names written as Excel's. A chain of operators of one precedence is written down its spine
 /// in a loop, so a formula of thousands of terms costs no stack. A <see cref="FormulaRewriter"/> writes each cell and range
 /// it names as it answers (#989, 7c: the grid moved under the formula), and the writer says whether any changed.
 /// </summary>
@@ -107,7 +107,7 @@ internal sealed class FormulaWriter
 
     private void Call(FormulaCall call, StringBuilder into)
     {
-        into.Append(call.Name).Append('(');
+        into.Append(_dialect.Shown(call.Name)).Append('(');
         if (call.Arguments.Count == 0) into.Append(call.CloseLead);
         for (var i = 0; i < call.Arguments.Count; i++)
         {
@@ -196,6 +196,7 @@ internal sealed class FormulaWriter
             case FormulaOperator.Greater: return ">";
             case FormulaOperator.LessOrEqual: return "<=";
             case FormulaOperator.GreaterOrEqual: return ">=";
+            case FormulaOperator.Range: return ":";
             default: return "";
         }
     }

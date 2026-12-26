@@ -1,0 +1,6 @@
+#nullable enable
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.RandomStrategy
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.RandomStrategy.CanConvert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> bool
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.RandomStrategy.ConvertIr(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.RandomStrategy.Priority.get -> int
+eQuantic.UI.Compiler.CodeGen.Strategies.Types.RandomStrategy.RandomStrategy() -> void

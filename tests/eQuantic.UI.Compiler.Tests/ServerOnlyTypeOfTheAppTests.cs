@@ -32,6 +32,19 @@ public sealed class ServerOnlyTypeOfTheAppTests
         {
             public static string Key() => Environment.GetEnvironmentVariable("VAULT_KEY") ?? "k";
             public static string Name => "vault";
+            public const int Most = 50;
+        }
+
+        [ServerOnly]
+        public static class Safe<T>
+        {
+            public static string Key() => "k";
+        }
+
+        [ServerOnly]
+        public class Book<T>
+        {
+            public static string Title() => "t";
         }
 
         [ServerOnly]
@@ -123,6 +136,10 @@ public sealed class ServerOnlyTypeOfTheAppTests
             data.Add("a call, block-bodied", "StatelessComponent", "",
                 "    private static string Read()\n    {\n        var key = Vault.Key();\n        return key;\n    }", "Read()", inALibrary);
             data.Add("a call qualified by its namespace", "StatelessComponent", "", "", "NS.Vault.Key()", inALibrary);
+            data.Add("a call through its type arguments", "StatelessComponent", "", "", "Book<int>.Title()", inALibrary);
+            data.Add("a call through its type arguments, qualified by its namespace", "StatelessComponent", "", "", "NS.Book<int>.Title()", inALibrary);
+            data.Add("a call through a static class's type arguments", "StatefulComponent", "", "", "Safe<int>.Key()", inALibrary);
+            data.Add("a call through an alias of its closed type", "StatelessComponent", "using Shut = NS.Book<int>;", "", "Shut.Title()", inALibrary);
             data.Add("a static read", "StatelessComponent", "", "", "Vault.Name", inALibrary);
             data.Add("a construction", "StatelessComponent", "", "", "new Ledger().Total.ToString()", inALibrary);
             data.Add("a static factory", "StatefulComponent", "", "", "Ledger.Open().Total.ToString()", inALibrary);
@@ -159,7 +176,7 @@ public sealed class ServerOnlyTypeOfTheAppTests
         built.ErrorsIn("App").Should().ContainSingle($"{what} is one site:\n{built.Errors}")
             .Which.Should().StartWith(solution.FileOf("App", "Screens/Home.cs") + "(")
             .And.Contain("error EQ2010").And.Contain("never reaches the browser");
-        built.Modules.Should().NotContain(["Vault", "Ledger", "Amount", "Seal", "Secret", "Account", "Savings", "MarkAttribute"],
+        built.Modules.Should().NotContain(["Vault", "Safe", "Book", "Ledger", "Amount", "Seal", "Secret", "Account", "Savings", "MarkAttribute"],
             "a type that never crosses has no module, whoever names it");
     }
 
@@ -394,6 +411,34 @@ public sealed class ServerOnlyTypeOfTheAppTests
         built.Failed.Should().BeFalse($"{what} never crosses:\n{built.Errors}");
         foreach (var module in built.Modules)
             built.Module(module).Should().NotMatchRegex(@"(?<![\w$'])(Vault|Ledger)(?![\w$'])", $"{what} is in no module, {module}'s included");
+    }
+
+    /// <summary>A constant is its value wherever C# reads it, so one of a kept-out type names no twin, through its class or
+    /// bare under a <c>using static</c>: in a page's Build and in an action's default, which its stub holds (#3015).</summary>
+    public static TheoryData<string, string, string, string, bool> Constants()
+    {
+        var data = new TheoryData<string, string, string, string, bool>();
+        foreach (var inALibrary in new[] { false, true })
+        {
+            foreach (var (spelling, usings) in new[] { ("Vault.Most", ""), ("NS.Vault.Most", ""), ("Most", "using static NS.Vault;") })
+            {
+                data.Add($"{spelling} in a page", usings, "", $"{spelling}.ToString()", inALibrary);
+                data.Add($"{spelling} in an action's default", usings,
+                    $"    [ServerAction]\n    public Task<int> Load(int most = {spelling}) => Task.FromResult(most);", "\"plain\"", inALibrary);
+            }
+        }
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(Constants))]
+    public void AConstantOfAKeptOutType_IsItsValue(string what, string usings, string members, string shown, bool inALibrary)
+    {
+        using var solution = Of(inALibrary, "StatefulComponent", members, shown, usings);
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse($"{what} is its value:\n{built.Errors}");
+        built.Module("Home").Should().Contain("50").And.NotContain("Vault").And.NotContain(".most");
     }
 
     /// <summary>A component crosses whatever it is marked, as <c>[ServerOnly]</c>'s own doc says: the

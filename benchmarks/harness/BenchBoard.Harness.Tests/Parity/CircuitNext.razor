@@ -1,0 +1,16 @@
+@* The page the form links to. It takes its time before its first render, which is the answer to a change of route. *@
+@page "/next"
+@inject NavigationManager Navigation
+
+<p id="confirmation">@_confirmation</p>
+
+@code {
+    private string _confirmation = "";
+
+    protected override void OnInitialized()
+    {
+        var host = new Uri(Navigation.Uri).Host;
+        // Off the circuit's own context, which this blocks.
+        _confirmation = Task.Run(() => HeldAnswer.For(host)).GetAwaiter().GetResult();
+    }
+}

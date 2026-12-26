@@ -19,11 +19,12 @@
 
 import { BoxConstraints } from './value-types';
 import { num } from './css-values';
-import { buildAbove } from './build-above';
+import { elementEngine } from './element-engine';
 import type { Element as Position } from './components/Element';
 import type { VisualNodeValue } from './nodes';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
 import { passInvalidator } from './pass-invalidator';
+import { registerSurface } from './surfaces';
 
 /** The box a builder's position measures, and which position that is. */
 interface MeasuredBox extends HTMLElement {
@@ -154,6 +155,21 @@ function restore(style: CSSStyleDeclaration, property: string, value: string): v
   else style.removeProperty(property);
 }
 
+/**
+ * Marks the nearest component above `position` to build: the one whose build holds the builder. A
+ * builder no component holds stands in the page's own tree, whose page renders it again.
+ */
+function buildAbove(position: Position | null, renderPage: (() => void) | null): void {
+  const { ComponentElement } = elementEngine();
+  for (let at = position?.parent ?? null; at; at = at.parent) {
+    if (at instanceof ComponentElement) {
+      at.markNeedsBuild();
+      return;
+    }
+  }
+  renderPage?.();
+}
+
 /** The builders the latest passes declared, by their position's id, until the commit reads them. */
 const declared = new Map<string, LayoutBuilderState>();
 
@@ -203,3 +219,6 @@ export function commitLayoutBuilders(): void {
     state.remeasure();
   }
 }
+
+// A builder's box is measured once the pass is written, and a new room builds the component that holds the builder.
+registerSurface('layoutBuilder', { settle: scheduleLayoutBuilderCommit });

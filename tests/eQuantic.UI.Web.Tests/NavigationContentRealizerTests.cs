@@ -117,7 +117,7 @@ public class NavigationContentRealizerTests
         var (title, above) = Writing(plain, "Portfolio");
 
         var own = string.Join(";", Classes(title).Where(rules.ContainsKey).Select(name => rules[name]));
-        own.Should().Contain("font-size:20px").And.Contain("font-weight:600").And.Contain("line-height:26px")
+        own.Should().Contain("font-size:clamp(10px, calc(1.25 * var(--eq-rem)), 26px)").And.Contain("font-weight:600").And.Contain("line-height:1.3")
             .And.Contain("text-overflow:ellipsis", "one line, cut with an ellipsis");
         Classes(title).Should().Contain("eq-type-title");
         ColorOf(rules, title, above).Should().Be(TokenValue(Theme.TextPrimary));

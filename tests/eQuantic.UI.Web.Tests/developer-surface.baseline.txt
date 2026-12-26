@@ -18,6 +18,7 @@ msbuild eQuantic.UI.Sdk.Native EqBundleId
 msbuild eQuantic.UI.Sdk.Native EqConsole
 msbuild eQuantic.UI.Sdk.Native EqFontsFile
 msbuild eQuantic.UI.Sdk.Native EqFontsNamespace
+msbuild eQuantic.UI.Sdk.Native EqGenerateFactorySurface
 msbuild eQuantic.UI.Sdk.Native EqGeneratedAssetsDir
 msbuild eQuantic.UI.Sdk.Native EqHardenedRuntime
 msbuild eQuantic.UI.Sdk.Native EqImplicitComponentAliases
@@ -34,9 +35,13 @@ msbuild eQuantic.UI.Sdk.Native EqVectorsNamespace
 metadata eQuantic.UI.Sdk.Native EmbeddedResource EqFont
 config Eq:ContentSecurityPolicy
 config Eq:FrameHost
+config Eq:Gtm
+config Eq:Images
 config Eq:Photon
 config Eq:ServerActions
 config Eq:ServerEvents
+config Eq:ThemeCookie
+config Eq:UI
 config Eq:Uploads
 template equantic-app --shell
 template equantic-app --shell=blank

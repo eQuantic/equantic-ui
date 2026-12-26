@@ -22,6 +22,8 @@
          built per call is built per layer, and the allocation budget cannot resolve one small
          object. The suite asks the context directly instead. -->
     <InternalsVisibleTo Include="eQuantic.UI.Native.Engine.Tests" />
+    <!-- How a glyph's viewBox is read is one rule, the portable rasterizer's and the realizer's alike (#2430). -->
+    <InternalsVisibleTo Include="eQuantic.UI.Native.Components" />
   </ItemGroup>
 
 </Project>

@@ -110,7 +110,7 @@ internal sealed partial class MeasureVisitor
     /// <summary>The widest single word — text wraps between words and never inside one.</summary>
     private float LongestWordWidth(Text text, LayoutContext ctx)
     {
-        var style = text.Resolve(ctx.Theme, _faces, _content).AtWindow(ctx.WindowWidth);
+        var style = text.Resolve(ctx.Theme, _faces, _content).AtWindow(ctx.WindowWidth, ctx.TypeScale);
         var widest = 0f;
         foreach (var word in text.PlainContent.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             widest = MathF.Max(widest,

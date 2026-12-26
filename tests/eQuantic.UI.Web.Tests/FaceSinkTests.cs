@@ -22,9 +22,9 @@ public class FaceSinkTests
     public void AFamilyATextNames_IsCollected_OnceHoweverOftenItIsNamed()
     {
         var channels = new RenderChannels(Theme);
-        MarkupHost.DrawOnce(Named(Probe), Theme, 1f, channels).Render();
-        MarkupHost.DrawOnce(Named(new FontFamily("Probe Sans", Probe.Files[0])), Theme, 1f, channels).Render();
-        MarkupHost.DrawOnce(Named(new FontFamily("Georgia")), Theme, 1f, channels).Render();
+        MarkupHost.DrawOnce(Named(Probe), Theme, TypeScale.None, channels).Render();
+        MarkupHost.DrawOnce(Named(new FontFamily("Probe Sans", Probe.Files[0])), Theme, TypeScale.None, channels).Render();
+        MarkupHost.DrawOnce(Named(new FontFamily("Georgia")), Theme, TypeScale.None, channels).Render();
 
         channels.Faces.Families.Should().Equal([Probe], "an equal family is the same family, and one with no files is the platform's");
     }
@@ -35,7 +35,7 @@ public class FaceSinkTests
         var mine = new RenderChannels(Theme);
         var theirs = new RenderChannels(Theme);
 
-        MarkupHost.DrawOnce(Named(Probe), Theme, 1f, mine).Render();
+        MarkupHost.DrawOnce(Named(Probe), Theme, TypeScale.None, mine).Render();
         var alone = () => WebRealizer.Lower(Named(Probe), Theme).Render();
 
         alone.Should().NotThrow("a lowering outside a render has nowhere to collect into, and needs nowhere");

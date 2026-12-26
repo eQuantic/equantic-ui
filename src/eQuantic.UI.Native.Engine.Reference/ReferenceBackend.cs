@@ -70,6 +70,11 @@ public sealed class ReferenceBackend : IRenderBackend
                 case DrawCommandKind.TiledTexture:
                     RasterizeTiled(target, command, displayList.Textures);
                     break;
+                case DrawCommandKind.BeginLayer when command.LayerBlur > 0:
+                    if (displayList.BlurredLayerAt(i, target.Width, target.Height) is { } blurred)
+                        CompositeBlurred(target, blurred, in command);
+                    i = EndOf(commands, i);
+                    break;
                 case DrawCommandKind.BeginLayer:
                     // A scope nothing of which reaches the surface takes no surface of its own and composites nothing
                     // (#2038), as the GPU's phase one skips it: every pixel stays as it was.
@@ -105,10 +110,21 @@ public sealed class ReferenceBackend : IRenderBackend
                     // what keeps this pyramid and the GPU pyramid within the parity gate.
                     var snapshot = new BlurImage(target.Width, target.Height);
                     target.ReadPixelsPremultipliedSrgb(snapshot.PremultipliedSrgb);
-                    target.CompositeBlurredBackdrop(Blur.Apply(snapshot, command.StrokeWidth), region);
+                    target.CompositeBlurred(Blur.Apply(snapshot, BlurKernel.Backdrop(command.StrokeWidth)), 0, 0, 1, region);
                     break;
             }
         }
+    }
+
+    /// <summary>A blurred layer (#2914), as the GPU's phase one draws it: its content on a surface of its own size, that
+    /// surface through the pyramid in the GPU's storage format, and one composite where it stands.</summary>
+    private void CompositeBlurred(ReferenceSurface below, BlurredLayer blurred, in DrawCommand begin)
+    {
+        using var layer = new ReferenceSurface(blurred.Width, blurred.Height);
+        Render(blurred.Content, layer);
+        var drawn = new BlurImage(blurred.Width, blurred.Height);
+        layer.ReadPixelsPremultipliedSrgb(drawn.PremultipliedSrgb);
+        below.CompositeBlurred(Blur.Apply(drawn, blurred.Kernel), blurred.X, blurred.Y, begin.StrokeWidth, begin.Clip);
     }
 
     /// <summary>The index of the EndLayer that closes the scope beginning at <paramref name="begin"/>, or the last

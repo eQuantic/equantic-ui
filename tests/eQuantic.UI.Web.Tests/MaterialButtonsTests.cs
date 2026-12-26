@@ -1,0 +1,189 @@
+using eQuantic.UI.Material;
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+
+namespace eQuantic.UI.Web.Tests;
+
+/// <summary>
+/// Material's buttons are recipes of its slot, each from Compose Material 3's token files at 41.1.19 (#2568, task 6.3): every
+/// recipe is complete, so that laid over <see cref="ButtonTheme.Default"/> it draws what it draws alone and nothing of
+/// Photon's shows through; the elevated button draws the same whatever variant it is handed to; and each value the design
+/// states is asserted by its name against the theme's role.
+/// <para>
+/// A/B (<c>docs/PROVING.md</c>): a text recipe that leaves its <c>Padding</c> out fails
+/// <see cref="EveryRecipe_IsComplete_LaidOverThePhotonDefault"/> on the link (Default's 6 shows through the 12 that was
+/// not stated), and an elevated look that leaves its outline out fails
+/// <see cref="TheElevatedButton_DrawsTheSame_InEveryVariant"/> on the outline variant.
+/// </para>
+/// </summary>
+public class MaterialButtonsTests
+{
+    private static readonly IAppTheme[] Themes = [MaterialTheme.Instance, MaterialTheme.FromSeed(Color.FromRgb(0x00, 0x6A, 0x60))];
+
+    /// <summary>The box a button builds before its look is laid over it, which the recipes meet.</summary>
+    private static readonly BoxStyle Anatomy = new()
+    {
+        Height = 40,
+        Padding = EdgeInsets.Symmetric(24, 0),
+        Content = new ContentStyle { MaxLines = 1, IconSize = 20 },
+    };
+
+    public static TheoryData<int, Variant, bool> Cells()
+    {
+        var cells = new TheoryData<int, Variant, bool>();
+        for (var theme = 0; theme < Themes.Length; theme++)
+            foreach (var variant in Enum.GetValues<Variant>())
+                foreach (var disabled in new[] { false, true }) cells.Add(theme, variant, disabled);
+        return cells;
+    }
+
+    [Theory]
+    [MemberData(nameof(Cells))]
+    public void EveryRecipe_IsComplete_LaidOverThePhotonDefault(int themeIndex, Variant variant, bool disabled)
+    {
+        var theme = Themes[themeIndex];
+        var alone = theme.Button!.Container!.Of(variant);
+        var over = PartStyle.Merge(ButtonTheme.Default.Container!.Of(variant), alone)!;
+
+        over.ApplyTo(Anatomy, theme, variant, disabled).Should().Be(alone.ApplyTo(Anatomy, theme, variant, disabled),
+            $"{variant}{(disabled ? " disabled" : "")}: a member Photon's recipe states and Material's does not would show through");
+    }
+
+    [Theory]
+    [MemberData(nameof(Cells))]
+    public void TheElevatedButton_DrawsTheSame_InEveryVariant(int themeIndex, Variant variant, bool disabled)
+    {
+        var theme = Themes[themeIndex];
+        ButtonTheme Slot(Variant of) => ButtonTheme.Merge(ButtonTheme.Default, ButtonTheme.Merge(theme.Button, MaterialButtons.Elevated))!;
+        BoxStyle Drawn(Variant of) => Slot(of).Container!.Of(of).ApplyTo(Anatomy, theme, of, disabled);
+
+        Drawn(variant).Should().Be(Drawn(Variant.Primary), $"{variant}: a style that is a whole kind draws as itself in every variant");
+    }
+
+    [Fact]
+    public void TheButtonsFloor_AndLabel_AreMaterials()
+    {
+        var slot = MaterialTheme.Instance.Button!;
+        slot.MinWidth.Should().Be(58, "ButtonDefaults.MinWidth");
+        foreach (var variant in Enum.GetValues<Variant>())
+        {
+            var look = slot.Container!.Of(variant);
+            look.Role.Should().Be(TypeRole.Label);
+            look.Type.Should().Be(TypeStyle.OfSize(14, FontWeight.Medium, 0.1f, TypeScaling.Platform), "Label large: 14, weight 500, tracking 0.1, in sp");
+        }
+    }
+
+    // ---- each value of the design's table, by its name --------------------------------------------------------------
+
+    private static BoxStyle Drawn(Variant variant, bool disabled = false, ButtonTheme? style = null)
+    {
+        var theme = MaterialTheme.Instance;
+        var slot = ButtonTheme.Merge(ButtonTheme.Default, ButtonTheme.Merge(theme.Button, style))!;
+        return slot.Container!.Of(variant).ApplyTo(Anatomy, theme, variant, disabled);
+    }
+
+    private static readonly IAppTheme M = MaterialTheme.Instance;
+
+    [Fact]
+    public void Filled_IsPrimary_UnderOnPrimary_WithItsStateLayersAndElevations()
+    {
+        var primary = M.Colors(Variant.Primary);
+        var box = Drawn(Variant.Primary);
+
+        box.Background.Should().Be(primary.Base, "FilledButtonTokens.ContainerColor is Primary");
+        box.Foreground.Should().Be(primary.OnBase, "its label is OnPrimary");
+        box.Elevation.Should().Be(0);
+        box.Hover!.Background.Should().Be(primary.OnBase.WithOpacity(0.08f).Over(primary.Base), "StateLayerTokens.HoverOpacity over the container");
+        box.Hover.Elevation.Should().Be(1, "HoveredContainerElevation is level 1");
+        box.Focus!.Background.Should().Be(primary.OnBase.WithOpacity(0.1f).Over(primary.Base), "StateLayerTokens.FocusOpacity");
+        box.Focus.Elevation.Should().Be(0);
+        box.Pressed!.Background.Should().Be(primary.OnBase.WithOpacity(0.1f).Over(primary.Base), "StateLayerTokens.PressedOpacity");
+        box.Pressed.Elevation.Should().Be(0);
+    }
+
+    [Fact]
+    public void FilledTonal_IsTheSecondaryContainer_UnderItsInk()
+    {
+        var secondary = M.Colors(Variant.Secondary);
+        var box = Drawn(Variant.Secondary);
+
+        box.Background.Should().Be(secondary.Subtle, "FilledTonalButtonTokens.ContainerColor is SecondaryContainer");
+        box.Foreground.Should().Be(secondary.OnSubtle, "OnSecondaryContainer");
+        box.Hover!.Background.Should().Be(secondary.OnSubtle.WithOpacity(0.08f).Over(secondary.Subtle));
+        box.Hover.Elevation.Should().Be(1);
+    }
+
+    [Fact]
+    public void TheDisabledContainer_IsOnSurfaceAtTenPercent_AndItsLabelOnSurfaceVariantAtThirtyEight()
+    {
+        foreach (var variant in new[] { Variant.Primary, Variant.Secondary, Variant.Destructive, Variant.Tertiary })
+        {
+            var box = Drawn(variant, disabled: true);
+            box.Background.Should().Be(M.TextPrimary.WithOpacity(0.1f), $"{variant}: DisabledContainerColor OnSurface at DisabledContainerOpacity");
+            box.Foreground.Should().Be(M.TextSecondary.WithOpacity(0.38f), $"{variant}: DisabledLabelTextColor OnSurfaceVariant at 0.38");
+            box.Elevation.Should().Be(0, "DisabledContainerElevation is level 0");
+            box.Hover.Should().BeNull("a disabled control has no hover");
+        }
+    }
+
+    [Fact]
+    public void Outlined_HasNoContainer_AOneDpOutlineVariantOutline_AndAnOnSurfaceVariantLabel()
+    {
+        var box = Drawn(Variant.Outline);
+
+        box.Background.Should().BeNull();
+        box.BorderWidth.Should().Be(1, "ButtonSmallTokens.OutlinedOutlineWidth");
+        box.BorderColor.Should().Be(M.Border, "OutlineVariant");
+        box.Foreground.Should().Be(M.TextSecondary, "OnSurfaceVariant");
+        box.Hover!.Background.Should().Be(M.TextSecondary.WithOpacity(0.08f), "the label's colour at the hover layer, over nothing");
+
+        var disabled = Drawn(Variant.Outline, disabled: true);
+        disabled.Background.Should().BeNull("an outlined button has no container to dim");
+        disabled.Foreground.Should().Be(M.TextSecondary.WithOpacity(0.38f));
+        disabled.BorderColor.Should().Be(M.Border, "DisabledOutlineColor is OutlineVariant, at full strength");
+    }
+
+    [Theory]
+    [InlineData(Variant.Ghost)]
+    [InlineData(Variant.Link)]
+    public void Text_HasNoContainer_APrimaryLabel_AndTwelveDpOfPadding(Variant variant)
+    {
+        var box = Drawn(variant);
+
+        box.Background.Should().BeNull();
+        box.BorderWidth.Should().Be(0);
+        box.Foreground.Should().Be(M.Colors(Variant.Primary).Base, "TextButtonTokens.LabelTextColor is Primary");
+        box.Padding.Should().Be(EdgeInsets.Symmetric(12, 0), "ButtonDefaults.TextButtonContentPadding");
+        box.Hover!.Background.Should().Be(M.Colors(Variant.Primary).Base.WithOpacity(0.08f));
+        Drawn(variant, disabled: true).Foreground.Should().Be(M.TextSecondary.WithOpacity(0.38f));
+    }
+
+    [Fact]
+    public void Elevated_IsSurfaceContainerLow_UnderAPrimaryLabel_AtLevelsOneTwoOneOneZero()
+    {
+        var primary = M.Colors(Variant.Primary);
+        var box = Drawn(Variant.Link, style: MaterialButtons.Elevated);
+
+        box.Background.Should().Be(M.Surface, "ElevatedButtonTokens.ContainerColor is SurfaceContainerLow");
+        box.Foreground.Should().Be(primary.Base, "its label is Primary");
+        box.Elevation.Should().Be(1);
+        box.Hover!.Elevation.Should().Be(2, "HoveredContainerElevation is level 2");
+        box.Hover.Background.Should().Be(primary.Base.WithOpacity(0.08f).Over(M.Surface));
+        box.Focus!.Elevation.Should().Be(1);
+        box.Pressed!.Elevation.Should().Be(1);
+        Drawn(Variant.Link, disabled: true, style: MaterialButtons.Elevated).Elevation.Should().Be(0);
+    }
+
+    [Fact]
+    public void TheOtherVariants_TakeTheFilledRecipe_InTheirOwnColours()
+    {
+        foreach (var variant in new[] { Variant.Destructive, Variant.Tertiary, Variant.Success, Variant.Warning, Variant.Info })
+        {
+            var colours = M.Colors(variant);
+            var box = Drawn(variant);
+            box.Background.Should().Be(colours.Base, $"{variant}");
+            box.Foreground.Should().Be(colours.OnBase);
+            box.Hover!.Background.Should().Be(colours.OnBase.WithOpacity(0.08f).Over(colours.Base));
+        }
+    }
+}

@@ -1,0 +1,172 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.ButtonTheme.LabelTracking.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ButtonTheme.LabelTracking.init -> void
+*REMOVED*eQuantic.UI.Primitives.ButtonTheme.LabelWeight.get -> eQuantic.UI.Primitives.FontWeight?
+*REMOVED*eQuantic.UI.Primitives.ButtonTheme.LabelWeight.init -> void
+*REMOVED*eQuantic.UI.Primitives.ButtonTheme.LinkPaddingX.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ButtonTheme.LinkPaddingX.init -> void
+*REMOVED*eQuantic.UI.Primitives.ButtonTheme.OutlineColor.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.ButtonTheme.OutlineColor.init -> void
+*REMOVED*eQuantic.UI.Primitives.ButtonTheme.OutlineWidth.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ButtonTheme.OutlineWidth.init -> void
+*REMOVED*eQuantic.UI.Primitives.ButtonTheme.QuietFill.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.ButtonTheme.QuietFill.init -> void
+eQuantic.UI.Primitives.Color.Over(eQuantic.UI.Primitives.Color under) -> eQuantic.UI.Primitives.Color
+eQuantic.UI.Primitives.ButtonTheme.Container.get -> eQuantic.UI.Primitives.VariantStyles?
+eQuantic.UI.Primitives.ButtonTheme.Container.init -> void
+static eQuantic.UI.Primitives.ButtonTheme.Default.get -> eQuantic.UI.Primitives.ButtonTheme!
+eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Background = 0 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Surface = 1 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.SurfaceSubtle = 2 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.SurfaceHighlight = 3 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Border = 4 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.BorderStrong = 5 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.TextPrimary = 6 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.TextSecondary = 7 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.TextMuted = 8 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.TextInverse = 9 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.FocusRing = 10 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.LinkColor = 11 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Scrim = 12 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Selection = 13 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Placeholder = 14 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.ScrollbarThumb = 15 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.ScrollbarTrack = 16 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Base = 17 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.OnBase = 18 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Pressed = 19 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Subtle = 20 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.OnSubtle = 21 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Hover = 22 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRoleExtensions
+static eQuantic.UI.Primitives.ColorRoleExtensions.Resolve(this eQuantic.UI.Primitives.ColorRole role, eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary) -> eQuantic.UI.Primitives.ColorToken
+static eQuantic.UI.Primitives.ColorRoleExtensions.WithOpacity(this eQuantic.UI.Primitives.ColorRole role, float opacity) -> eQuantic.UI.Primitives.ThemeColor
+static eQuantic.UI.Primitives.ColorRoleExtensions.Over(this eQuantic.UI.Primitives.ColorRole role, eQuantic.UI.Primitives.ThemeColor under) -> eQuantic.UI.Primitives.ThemeColor
+eQuantic.UI.Primitives.ColorToken.Over(eQuantic.UI.Primitives.ColorToken under) -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Primitives.PartDiff
+eQuantic.UI.Primitives.PartDiff.<Clone>$() -> eQuantic.UI.Primitives.PartDiff!
+eQuantic.UI.Primitives.PartDiff.Equals(eQuantic.UI.Primitives.PartDiff? other) -> bool
+eQuantic.UI.Primitives.PartDiff.PartDiff() -> void
+override eQuantic.UI.Primitives.PartDiff.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.PartDiff.GetHashCode() -> int
+override eQuantic.UI.Primitives.PartDiff.ToString() -> string!
+static eQuantic.UI.Primitives.PartDiff.operator !=(eQuantic.UI.Primitives.PartDiff? left, eQuantic.UI.Primitives.PartDiff? right) -> bool
+static eQuantic.UI.Primitives.PartDiff.operator ==(eQuantic.UI.Primitives.PartDiff? left, eQuantic.UI.Primitives.PartDiff? right) -> bool
+eQuantic.UI.Primitives.PartDiff.Background.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.PartDiff.Background.init -> void
+eQuantic.UI.Primitives.PartDiff.Foreground.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.PartDiff.Foreground.init -> void
+eQuantic.UI.Primitives.PartDiff.BorderColor.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.PartDiff.BorderColor.init -> void
+eQuantic.UI.Primitives.PartDiff.BorderWidth.get -> float?
+eQuantic.UI.Primitives.PartDiff.BorderWidth.init -> void
+eQuantic.UI.Primitives.PartDiff.Elevation.get -> int?
+eQuantic.UI.Primitives.PartDiff.Elevation.init -> void
+eQuantic.UI.Primitives.PartDiff.Opacity.get -> float?
+eQuantic.UI.Primitives.PartDiff.Opacity.init -> void
+static eQuantic.UI.Primitives.PartDiff.Merge(eQuantic.UI.Primitives.PartDiff? under, eQuantic.UI.Primitives.PartDiff? over) -> eQuantic.UI.Primitives.PartDiff?
+eQuantic.UI.Primitives.PartDiff.Resolve(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary) -> eQuantic.UI.Primitives.StyleDiff!
+eQuantic.UI.Primitives.PartStyle.ApplyTo(eQuantic.UI.Primitives.BoxStyle box, eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary, bool disabled = false) -> eQuantic.UI.Primitives.BoxStyle
+eQuantic.UI.Primitives.PartStyle
+eQuantic.UI.Primitives.PartStyle.<Clone>$() -> eQuantic.UI.Primitives.PartStyle!
+eQuantic.UI.Primitives.PartStyle.Equals(eQuantic.UI.Primitives.PartStyle? other) -> bool
+eQuantic.UI.Primitives.PartStyle.PartStyle() -> void
+override eQuantic.UI.Primitives.PartStyle.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.PartStyle.GetHashCode() -> int
+override eQuantic.UI.Primitives.PartStyle.ToString() -> string!
+static eQuantic.UI.Primitives.PartStyle.operator !=(eQuantic.UI.Primitives.PartStyle? left, eQuantic.UI.Primitives.PartStyle? right) -> bool
+static eQuantic.UI.Primitives.PartStyle.operator ==(eQuantic.UI.Primitives.PartStyle? left, eQuantic.UI.Primitives.PartStyle? right) -> bool
+eQuantic.UI.Primitives.PartStyle.Padding.get -> eQuantic.UI.Primitives.EdgeInsets?
+eQuantic.UI.Primitives.PartStyle.Padding.init -> void
+eQuantic.UI.Primitives.PartStyle.Background.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.PartStyle.Background.init -> void
+eQuantic.UI.Primitives.PartStyle.Foreground.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.PartStyle.Foreground.init -> void
+eQuantic.UI.Primitives.PartStyle.BorderColor.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.PartStyle.BorderColor.init -> void
+eQuantic.UI.Primitives.PartStyle.BorderWidth.get -> float?
+eQuantic.UI.Primitives.PartStyle.BorderWidth.init -> void
+eQuantic.UI.Primitives.PartStyle.CornerRadius.get -> eQuantic.UI.Primitives.CornerRadii?
+eQuantic.UI.Primitives.PartStyle.CornerRadius.init -> void
+eQuantic.UI.Primitives.PartStyle.Shape.get -> eQuantic.UI.Primitives.ShapeScale?
+eQuantic.UI.Primitives.PartStyle.Shape.init -> void
+eQuantic.UI.Primitives.PartStyle.Elevation.get -> int?
+eQuantic.UI.Primitives.PartStyle.Elevation.init -> void
+eQuantic.UI.Primitives.PartStyle.Opacity.get -> float?
+eQuantic.UI.Primitives.PartStyle.Opacity.init -> void
+eQuantic.UI.Primitives.PartStyle.Role.get -> eQuantic.UI.Primitives.TypeRole?
+eQuantic.UI.Primitives.PartStyle.Role.init -> void
+eQuantic.UI.Primitives.PartStyle.Type.get -> eQuantic.UI.Primitives.TypeStyle?
+eQuantic.UI.Primitives.PartStyle.Type.init -> void
+eQuantic.UI.Primitives.PartStyle.IconSize.get -> float?
+eQuantic.UI.Primitives.PartStyle.IconSize.init -> void
+eQuantic.UI.Primitives.PartStyle.Transition.get -> eQuantic.UI.Primitives.TransitionSpec?
+eQuantic.UI.Primitives.PartStyle.Transition.init -> void
+eQuantic.UI.Primitives.PartStyle.Hover.get -> eQuantic.UI.Primitives.PartDiff?
+eQuantic.UI.Primitives.PartStyle.Hover.init -> void
+eQuantic.UI.Primitives.PartStyle.Focus.get -> eQuantic.UI.Primitives.PartDiff?
+eQuantic.UI.Primitives.PartStyle.Focus.init -> void
+eQuantic.UI.Primitives.PartStyle.Pressed.get -> eQuantic.UI.Primitives.PartDiff?
+eQuantic.UI.Primitives.PartStyle.Pressed.init -> void
+eQuantic.UI.Primitives.PartStyle.Disabled.get -> eQuantic.UI.Primitives.PartDiff?
+eQuantic.UI.Primitives.PartStyle.Disabled.init -> void
+static eQuantic.UI.Primitives.PartStyle.Merge(eQuantic.UI.Primitives.PartStyle? under, eQuantic.UI.Primitives.PartStyle? over) -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.ThemeColor
+eQuantic.UI.Primitives.ThemeColor.Equals(eQuantic.UI.Primitives.ThemeColor other) -> bool
+eQuantic.UI.Primitives.ThemeColor.ThemeColor() -> void
+override eQuantic.UI.Primitives.ThemeColor.GetHashCode() -> int
+static eQuantic.UI.Primitives.ThemeColor.operator !=(eQuantic.UI.Primitives.ThemeColor left, eQuantic.UI.Primitives.ThemeColor right) -> bool
+static eQuantic.UI.Primitives.ThemeColor.operator ==(eQuantic.UI.Primitives.ThemeColor left, eQuantic.UI.Primitives.ThemeColor right) -> bool
+~override eQuantic.UI.Primitives.ThemeColor.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.ThemeColor.ToString() -> string
+static eQuantic.UI.Primitives.ThemeColor.None.get -> eQuantic.UI.Primitives.ThemeColor
+static eQuantic.UI.Primitives.ThemeColor.Of(eQuantic.UI.Primitives.ColorRole role, eQuantic.UI.Primitives.Variant variant) -> eQuantic.UI.Primitives.ThemeColor
+static eQuantic.UI.Primitives.ThemeColor.implicit operator eQuantic.UI.Primitives.ThemeColor(eQuantic.UI.Primitives.ColorToken token) -> eQuantic.UI.Primitives.ThemeColor
+static eQuantic.UI.Primitives.ThemeColor.implicit operator eQuantic.UI.Primitives.ThemeColor(eQuantic.UI.Primitives.ColorRole role) -> eQuantic.UI.Primitives.ThemeColor
+eQuantic.UI.Primitives.ThemeColor.IsNone.get -> bool
+eQuantic.UI.Primitives.ThemeColor.WithOpacity(float opacity) -> eQuantic.UI.Primitives.ThemeColor
+eQuantic.UI.Primitives.ThemeColor.Over(eQuantic.UI.Primitives.ThemeColor under) -> eQuantic.UI.Primitives.ThemeColor
+eQuantic.UI.Primitives.ThemeColor.Resolve(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary) -> eQuantic.UI.Primitives.ColorToken?
+eQuantic.UI.Primitives.ThemeColor.Token.get -> eQuantic.UI.Primitives.ColorToken?
+eQuantic.UI.Primitives.ThemeColor.Role.get -> eQuantic.UI.Primitives.ColorRole?
+eQuantic.UI.Primitives.ThemeColor.RoleVariant.get -> eQuantic.UI.Primitives.Variant?
+eQuantic.UI.Primitives.ThemeColor.Layer.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.ThemeColor.Opacity.get -> float
+eQuantic.UI.Primitives.ThemeColor.Under.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.VariantStyles
+eQuantic.UI.Primitives.VariantStyles.<Clone>$() -> eQuantic.UI.Primitives.VariantStyles!
+eQuantic.UI.Primitives.VariantStyles.Equals(eQuantic.UI.Primitives.VariantStyles? other) -> bool
+eQuantic.UI.Primitives.VariantStyles.VariantStyles() -> void
+override eQuantic.UI.Primitives.VariantStyles.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.VariantStyles.GetHashCode() -> int
+override eQuantic.UI.Primitives.VariantStyles.ToString() -> string!
+static eQuantic.UI.Primitives.VariantStyles.operator !=(eQuantic.UI.Primitives.VariantStyles? left, eQuantic.UI.Primitives.VariantStyles? right) -> bool
+static eQuantic.UI.Primitives.VariantStyles.operator ==(eQuantic.UI.Primitives.VariantStyles? left, eQuantic.UI.Primitives.VariantStyles? right) -> bool
+eQuantic.UI.Primitives.VariantStyles.All.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.All.init -> void
+eQuantic.UI.Primitives.VariantStyles.Primary.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Primary.init -> void
+eQuantic.UI.Primitives.VariantStyles.Secondary.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Secondary.init -> void
+eQuantic.UI.Primitives.VariantStyles.Destructive.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Destructive.init -> void
+eQuantic.UI.Primitives.VariantStyles.Outline.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Outline.init -> void
+eQuantic.UI.Primitives.VariantStyles.Ghost.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Ghost.init -> void
+eQuantic.UI.Primitives.VariantStyles.Link.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Link.init -> void
+eQuantic.UI.Primitives.VariantStyles.Success.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Success.init -> void
+eQuantic.UI.Primitives.VariantStyles.Warning.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Warning.init -> void
+eQuantic.UI.Primitives.VariantStyles.Info.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Info.init -> void
+eQuantic.UI.Primitives.VariantStyles.Tertiary.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Tertiary.init -> void
+eQuantic.UI.Primitives.VariantStyles.Of(eQuantic.UI.Primitives.Variant variant) -> eQuantic.UI.Primitives.PartStyle!
+static eQuantic.UI.Primitives.VariantStyles.Every(eQuantic.UI.Primitives.PartStyle! look) -> eQuantic.UI.Primitives.VariantStyles!
+static eQuantic.UI.Primitives.VariantStyles.LookOf(eQuantic.UI.Primitives.VariantStyles? under, eQuantic.UI.Primitives.VariantStyles? over, eQuantic.UI.Primitives.Variant variant) -> eQuantic.UI.Primitives.PartStyle!
+static eQuantic.UI.Primitives.VariantStyles.Merge(eQuantic.UI.Primitives.VariantStyles? under, eQuantic.UI.Primitives.VariantStyles? over) -> eQuantic.UI.Primitives.VariantStyles?
+eQuantic.UI.Primitives.ThemeColor.ThemeColor(eQuantic.UI.Primitives.ColorToken? token, eQuantic.UI.Primitives.ColorRole? role, eQuantic.UI.Primitives.Variant? roleVariant, eQuantic.UI.Primitives.ThemeColor? layer, float opacity = 1, eQuantic.UI.Primitives.ThemeColor? under = null) -> void

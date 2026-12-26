@@ -12,7 +12,8 @@ import { componentLowerings } from './lowered-records';
 import { RenderManager } from '../dom/renderer';
 import type { HtmlNode } from '../core/types';
 import { effectiveStyle } from './style-atomizer';
-import { AdaptiveNode, Anchored, Box, Column, Flexible, Group, InView, Overlay, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
+import { Overlay } from './overlay-nodes';
+import { AdaptiveNode, Anchored, Box, Column, Flexible, Group, InView, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
 import { AnimatedBuilder } from './animated-builder-node';
 import { Curve, MotionSpec } from './runtime-exports';
 import type { VisualNodeValue } from './nodes';
@@ -50,9 +51,7 @@ class Counter extends StatefulComponent {
   }
 
   build(): VisualNodeValue {
-    return new Pressable(new Text(`${this.label}: ${this.count}`, 'label'), () => this.setState(() => this.count++), {
-      label: `bump ${this.label}`,
-    }) as unknown as VisualNodeValue;
+    return new Pressable(new Text(`${this.label}: ${this.count}`, 'label'), () => this.setState(() => this.count++), `bump ${this.label}`) as unknown as VisualNodeValue;
   }
 }
 
@@ -126,9 +125,7 @@ class Resizing extends StatefulComponent {
 
   build(): VisualNodeValue {
     const size = this.fixed ? { width: { kind: 'fixed', value: 60 } } : {};
-    const press = new Pressable(new Text('resize', 'label'), () => this.setState(() => (this.fixed = !this.fixed)), {
-      label: 'resize',
-    });
+    const press = new Pressable(new Text('resize', 'label'), () => this.setState(() => (this.fixed = !this.fixed)), 'resize');
     return new Box(size as never, press as never) as unknown as VisualNodeValue;
   }
 }
@@ -146,9 +143,7 @@ class Sized extends StatefulComponent {
 
   build(): VisualNodeValue {
     const box = new Box(this.size as never, new Text(`${this.presses}`, 'label') as never);
-    return new Pressable(box as never, () => this.setState(() => this.presses++), {
-      label: this.label,
-    }) as unknown as VisualNodeValue;
+    return new Pressable(box as never, () => this.setState(() => this.presses++), this.label) as unknown as VisualNodeValue;
   }
 }
 
@@ -426,9 +421,7 @@ class Closer extends StatefulComponent {
   open = true;
 
   build(): VisualNodeValue {
-    const anchor = new Pressable(new Text('closer', 'label'), () => this.setState(() => (this.open = false)), {
-      label: 'close',
-    });
+    const anchor = new Pressable(new Text('closer', 'label'), () => this.setState(() => (this.open = false)), 'close');
     return new Anchored(anchor, new Counter('panel'), 'bottomStart', null, 4, this.open) as unknown as VisualNodeValue;
   }
 }

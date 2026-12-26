@@ -1,0 +1,32 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.FocusManager.Attach(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TraversalStop>! stops, eQuantic.UI.Primitives.FocusScopeNode? modal = null, object? modalPosition = null) -> void
+*REMOVED*eQuantic.UI.Primitives.FocusMove.Deconstruct(out object? To, out bool LeavesView, out bool Reveals) -> void
+*REMOVED*eQuantic.UI.Primitives.FocusMove.FocusMove(object? To, bool LeavesView, bool Reveals) -> void
+*REMOVED*eQuantic.UI.Primitives.Pressable.InitialFocus.get -> bool
+*REMOVED*eQuantic.UI.Primitives.Pressable.InitialFocus.init -> void
+eQuantic.UI.Primitives.FocusManager.Attach(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TraversalStop>! stops, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ModalLayer>? layers = null) -> void
+eQuantic.UI.Primitives.FocusManager.EnterLayer() -> eQuantic.UI.Primitives.FocusMove?
+eQuantic.UI.Primitives.FocusManager.KeepsAnOpener.get -> bool
+eQuantic.UI.Primitives.FocusManager.Openers.get -> System.Collections.Generic.IReadOnlyList<object!>!
+eQuantic.UI.Primitives.FocusMove.Opener.get -> object?
+eQuantic.UI.Primitives.FocusMove.Opener.init -> void
+eQuantic.UI.Primitives.FocusMove.Deconstruct(out object? To, out bool LeavesView, out bool Reveals, out bool Enters, out object? Opener) -> void
+eQuantic.UI.Primitives.FocusMove.FocusMove(object? To, bool LeavesView, bool Reveals, bool Enters = false, object? Opener = null) -> void
+eQuantic.UI.Primitives.FocusMove.Enters.get -> bool
+eQuantic.UI.Primitives.FocusMove.Enters.init -> void
+eQuantic.UI.Primitives.ModalLayer
+eQuantic.UI.Primitives.ModalLayer.Deconstruct(out eQuantic.UI.Primitives.FocusScopeNode! Scope, out object? Position, out bool OnScreen) -> void
+eQuantic.UI.Primitives.ModalLayer.Equals(eQuantic.UI.Primitives.ModalLayer other) -> bool
+eQuantic.UI.Primitives.ModalLayer.ModalLayer() -> void
+eQuantic.UI.Primitives.ModalLayer.ModalLayer(eQuantic.UI.Primitives.FocusScopeNode! Scope, object? Position, bool OnScreen) -> void
+override eQuantic.UI.Primitives.ModalLayer.GetHashCode() -> int
+static eQuantic.UI.Primitives.ModalLayer.operator !=(eQuantic.UI.Primitives.ModalLayer left, eQuantic.UI.Primitives.ModalLayer right) -> bool
+static eQuantic.UI.Primitives.ModalLayer.operator ==(eQuantic.UI.Primitives.ModalLayer left, eQuantic.UI.Primitives.ModalLayer right) -> bool
+~override eQuantic.UI.Primitives.ModalLayer.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.ModalLayer.ToString() -> string
+eQuantic.UI.Primitives.ModalLayer.Scope.get -> eQuantic.UI.Primitives.FocusScopeNode!
+eQuantic.UI.Primitives.ModalLayer.Scope.init -> void
+eQuantic.UI.Primitives.ModalLayer.Position.get -> object?
+eQuantic.UI.Primitives.ModalLayer.Position.init -> void
+eQuantic.UI.Primitives.ModalLayer.OnScreen.get -> bool
+eQuantic.UI.Primitives.ModalLayer.OnScreen.init -> void
