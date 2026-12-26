@@ -386,7 +386,7 @@ function shapeHoverEntries(hover: StyleDiffValue): Record<string, string | undef
 export const iconStrategy: LoweringStrategy<'icon'> = { lower: (node, context) => lowerIcon(node, context) };
 
 /**
- * C# twin: a vector IS an icon free of the §07 size whitelist, and free of the square box.
+ * C# twin: a vector IS an icon free of the square box.
  * C# twin: `WebLoweringVisitor.Graphics.cs`, `LowerVector`.
  */
 export const vectorStrategy: LoweringStrategy<'vector'> = {

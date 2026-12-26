@@ -1,0 +1,56 @@
+### web
+<div class="eq-box eq-1iu691c eq-1rgrlio eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
+<svg class="eq-15y68qx eq-16x7aca eq-r2od8e" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m-2 15-5-5 1.41-1.41L10 14.17l7.59-7.58L19 8z">
+</path>
+</svg>
+<svg class="eq-16x7aca eq-96qelu eq-i95eb9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m-2 15-5-5 1.41-1.41L10 14.17l7.59-7.58L19 8z">
+</path>
+</svg>
+<svg class="eq-16x7aca eq-1xrfuoj eq-cl6mtg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+<path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m-2 15-5-5 1.41-1.41L10 14.17l7.59-7.58L19 8z">
+</path>
+</svg>
+<svg class="eq-spinner eq-15y68qx eq-r2od8e" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+<rect class="eq-153eepm" x="7" y="0" width="2" height="5" rx="1" transform="rotate(0 8 8)">
+</rect>
+<rect class="eq-1x7lrpl" x="7" y="0" width="2" height="5" rx="1" transform="rotate(45 8 8)">
+</rect>
+<rect class="eq-1uka0o0" x="7" y="0" width="2" height="5" rx="1" transform="rotate(90 8 8)">
+</rect>
+<rect class="eq-1rys0p3" x="7" y="0" width="2" height="5" rx="1" transform="rotate(135 8 8)">
+</rect>
+<rect class="eq-1lc4svq" x="7" y="0" width="2" height="5" rx="1" transform="rotate(180 8 8)">
+</rect>
+<rect class="eq-1e3tu7p" x="7" y="0" width="2" height="5" rx="1" transform="rotate(225 8 8)">
+</rect>
+<rect class="eq-bzqht8" x="7" y="0" width="2" height="5" rx="1" transform="rotate(270 8 8)">
+</rect>
+<rect class="eq-fh9n7" x="7" y="0" width="2" height="5" rx="1" transform="rotate(315 8 8)">
+</rect>
+</svg>
+</div>
+### css
+.eq-153eepm{animation-delay:-0ms}
+.eq-15y68qx{height:18px}
+.eq-16x7aca{display:block}
+.eq-1e3tu7p{animation-delay:-500ms}
+.eq-1iu691c{gap:12px}
+.eq-1lc4svq{animation-delay:-400ms}
+.eq-1rgrlio{padding:12px 12px 12px 12px}
+.eq-1rys0p3{animation-delay:-300ms}
+.eq-1uhnwvg{flex-direction:row}
+.eq-1uka0o0{animation-delay:-200ms}
+.eq-1x7lrpl{animation-delay:-100ms}
+.eq-1xrfuoj{width:40px}
+.eq-96qelu{height:20px}
+.eq-bzqht8{animation-delay:-600ms}
+.eq-cl6mtg{height:40px}
+.eq-ewlixa{align-items:center}
+.eq-fh9n7{animation-delay:-700ms}
+.eq-i95eb9{width:20px}
+.eq-kngwsg{pointer-events:none}
+.eq-m92pvu{display:flex}
+.eq-mc2xdp{justify-content:flex-start}
+.eq-r2od8e{width:18px}

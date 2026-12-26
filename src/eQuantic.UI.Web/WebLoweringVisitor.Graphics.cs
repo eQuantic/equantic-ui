@@ -8,7 +8,7 @@ namespace eQuantic.UI.Web;
 /// Graphics — the words that draw rather than place. Each lowers to an element the browser paints
 /// from data the server already holds: an <c>&lt;svg&gt;</c> of paths, an <c>&lt;img&gt;</c>, a
 /// canvas the client takes over. <c>LowerGlyph</c> is shared between two of them, because a vector
-/// IS an icon free of the §07 size whitelist and of the square box.
+/// IS an icon free of the square box.
 /// </summary>
 internal sealed partial class WebLoweringVisitor
 {
@@ -160,7 +160,7 @@ internal sealed partial class WebLoweringVisitor
     }
 
     /// <summary>A vector shape lowers exactly like an icon — the differences are that its size is
-    /// the author's rather than the §07 whitelist's, and that its box need not be square.</summary>
+    /// the author's alone, and that its box need not be square.</summary>
     private HtmlElement LowerVector(Vector vector) =>
         LowerGlyph(vector.Glyph, vector.Size, vector.Height, vector.Color, vector.Label);
 
