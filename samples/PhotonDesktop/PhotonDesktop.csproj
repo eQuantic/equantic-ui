@@ -41,6 +41,10 @@
              reads it, which the dashboard draws on /colors and the Studio's layout section draws here. -->
         <Compile Include="../DefaultUIDashboard/Screens/BrandInks.cs" Link="Studio/BrandInks.cs" />
         <Compile Include="../DefaultUIDashboard/Screens/BrandSpecimen.cs" Link="Studio/BrandSpecimen.cs" />
+        <!-- The frames a picture takes its width from (#682), written once the same way: the dashboard draws them on
+             /pictures from its Images catalog, and the Studio's layout section draws them here with their sizes stated. -->
+        <Compile Include="../DefaultUIDashboard/Screens/PictureFrames.cs" Link="Studio/PictureFrames.cs" />
+        <Content Include="../DefaultUIDashboard/wwwroot/images/*.jpg" Link="Pictures/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
     <Import Project="../../src/eQuantic.UI.Sdk.Native/Sdk/Sdk.targets" />
