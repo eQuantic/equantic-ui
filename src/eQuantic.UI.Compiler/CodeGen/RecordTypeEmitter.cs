@@ -568,7 +568,8 @@ public class RecordTypeEmitter
             // The twin's own TYPED BOUNDARY: which members hydrate off the wire, and as what —
             // `$eq.hydrate` rebuilds a payload object on this prototype and coerces by this map.
             if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol symbol
-                && HydrationSpec.Members(symbol, new HashSet<string>(), new HashSet<string>(), _converter.WrittenTwins.Wrote) is { } hydration)
+                && HydrationSpec.Members(symbol, new HashSet<string>(), new HashSet<string>(), _converter.WrittenTwins.Wrote,
+                    _converter.PairParts) is { } hydration)
             {
                 if (HydrationSpec.NamesItself(hydration)) _converter.UsedHelpers.Add(Eq.Import);
                 // A getter, for the reason TypeScriptEmitter's map is one: a static initializer

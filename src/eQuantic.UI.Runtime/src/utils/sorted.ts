@@ -21,6 +21,7 @@ import {
   requireKey,
   type KeyEquality,
   type Pair,
+  type PairParts,
 } from './dictionary';
 import { comparerOf, type Ordering } from './ordering';
 import { identityHash } from './hash';
@@ -604,6 +605,7 @@ export class SortedMap<K, V> implements Iterable<Pair<K, V>> {
     /** Which of .NET's two it stands for, whose refusals of a key already there are worded apart, and
      * which hydration carries across (`DictionarySpec.sorted`). */
     readonly kind: 'dictionary' | 'list' = 'dictionary',
+    readonly parts?: PairParts,
   ) {
     this.compare = compare;
     // Added, as a constructor and a collection initializer add: a key already there is refused (#440).
@@ -620,8 +622,15 @@ export class SortedMap<K, V> implements Iterable<Pair<K, V>> {
   add(key: K, value: V): this {
     if (this.has(key)) {
       if (this.kind === 'dictionary') this.version++;
-      const named = this.kind === 'list' ? `${keyText(key)} (Parameter 'key')` : `[${keyText(key)}, ${value == null ? '' : keyText(value)}]`;
-      throw exception('System.ArgumentException', `An item with the same key has already been added. Key: ${named}`);
+      const written = keyText(key, this.parts?.[0]);
+      const named =
+        this.kind === 'list'
+          ? `${written} (Parameter 'key')`
+          : `[${written}, ${keyText(value, this.parts?.[1])}]`;
+      throw exception(
+        'System.ArgumentException',
+        `An item with the same key has already been added. Key: ${named}`,
+      );
     }
     return this.set(key, value);
   }
@@ -770,9 +779,10 @@ export function sortedDictionary<K, V>(
   initial?: Iterable<readonly [K, V]> | null,
   compare?: ((a: K, b: K) => number) | Ordering,
   dictionary?: string,
+  parts?: PairParts,
 ): SortedMap<K, V> {
   if (dictionary !== undefined && initial == null) throw argumentNull(dictionary);
-  return new SortedMap<K, V>(initial ?? undefined, orderOf(compare));
+  return new SortedMap<K, V>(initial ?? undefined, orderOf(compare), 'dictionary', parts);
 }
 
 /** `SortedList<TKey, TValue>` — same observable (key-sorted) behavior as `SortedDictionary` here. */
@@ -780,7 +790,8 @@ export function sortedList<K, V>(
   initial?: Iterable<readonly [K, V]> | null,
   compare?: ((a: K, b: K) => number) | Ordering,
   dictionary?: string,
+  parts?: PairParts,
 ): SortedMap<K, V> {
   if (dictionary !== undefined && initial == null) throw argumentNull(dictionary);
-  return new SortedMap<K, V>(initial ?? undefined, orderOf(compare), 'list');
+  return new SortedMap<K, V>(initial ?? undefined, orderOf(compare), 'list', parts);
 }

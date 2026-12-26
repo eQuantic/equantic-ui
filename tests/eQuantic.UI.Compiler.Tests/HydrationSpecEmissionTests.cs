@@ -591,6 +591,46 @@ public class HydrationSpecEmissionTests
         Assert.Contains("_ranks: { dict: null, sorted: 'list', order: 'text' }", map);
     }
 
+    /// <summary>
+    /// A dictionary that crosses is told how its key is written, as one built in the browser is, so it refuses a key in the same
+    /// words. The text is a call into <c>$eq</c>, which the module then imports, and an integer or a string key says nothing.
+    /// </summary>
+    [Fact]
+    public void ADictionarysSpec_SaysHowItsKeyIsWritten_AndImportsTheRuntimeItCalls()
+    {
+        const string source = """
+            using System.Collections.Generic;
+            using eQuantic.UI.Primitives;
+
+            public enum Hue { Red = 1, DeepBlue = 2 }
+
+            [Page("/hues")]
+            public sealed class Hues : StatefulComponent, IServerPrefetch
+            {
+                [ServerOnly]
+                public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
+                    => System.Threading.Tasks.Task.CompletedTask;
+
+                private Dictionary<Hue, int> _hues;
+                private Dictionary<(int, int), int> _cells;
+                private SortedDictionary<int, Hue> _ranked;
+                private Dictionary<int, Hue> _byId;
+
+                public override VisualNode Build(ComponentContext context)
+                    => new Text("", TypeRole.BodyM, context.Theme.TextPrimary);
+            }
+            """;
+        var compiler = new ComponentCompiler();
+        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Hues.cs"));
+        var page = compiler.CompileSource(source, "Hues.cs").Single(r => r.ComponentName == "Hues");
+        Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
+        Assert.Matches(@"_hues: \{ dict: null, key: 'enum', parts: \[\(\$v: any\) => \$eq\.[^\n]*'DeepBlue'", page.TypeScript);
+        Assert.Matches(@"_cells: \{[^\n]*parts: \[\(\$v: any\) => \$eq\.text\.tuple\(\$v, \['int32', 'int32'\]\)\]", page.TypeScript);
+        Assert.Matches(@"_ranked: \{[^\n]*parts: \[null, \(\$v: any\) => \$eq\.", page.TypeScript);
+        Assert.Contains("_byId: { dict: 'enum', key: 'number' }", page.TypeScript);
+        Assert.Matches(@"import \{[^}]*\$eq\b[^}]*\} from ""@equantic/runtime""", page.TypeScript);
+    }
+
     [Fact]
     public void AGeneratedEquality_ImportsTheRuntimeItCalls()
     {
