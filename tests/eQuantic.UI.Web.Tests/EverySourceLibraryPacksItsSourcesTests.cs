@@ -68,6 +68,15 @@ public class EverySourceLibraryPacksItsSourcesTests
                 .Select(file => Path.GetRelativePath(folder, file).Replace('\\', '/'))
                 .Where(file => !file.StartsWith("obj/") && !file.StartsWith("bin/"));
             named.Should().Contain(held, "the marker lists each source the project compiles");
+
+            // A string file travels beside the class that reads it, where eqc looks for it, and is no line of the marker:
+            // without it the app's catalogues hold none of the library's strings (#2213).
+            var strings = Directory.EnumerateFiles(folder, "*.resx", SearchOption.AllDirectories)
+                .Select(file => Path.GetRelativePath(folder, file).Replace('\\', '/'))
+                .Where(file => !file.StartsWith("obj/") && !file.StartsWith("bin/"));
+            foreach (var file in strings)
+                zip.GetEntry("tools/source/" + file).Should().NotBeNull($"the package carries the strings of '{file}'");
+            named.Should().NotContain(path => path.EndsWith(".resx", StringComparison.Ordinal), "the marker names what is compiled");
         }
         finally
         {

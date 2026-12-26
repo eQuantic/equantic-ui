@@ -20,6 +20,7 @@ import { comparerOf, type Ordering } from './ordering';
 import { LinkedList, Queue, Stack } from './collections';
 import { hashSet } from './hash-set';
 import type { KeyEquality } from './key-equality';
+import { RectangularArray } from './rectangular-array';
 
 /**
  * TYPED hydration — the boundary where a value from the server (SSR state, a Server Action result)
@@ -40,6 +41,8 @@ import type { KeyEquality } from './key-equality';
  *    array becomes the runtime's `HashSet` (its elements found as `byValue` says), `SortedSet` (in its
  *    element type's `order`), `Queue`, `Stack` or `LinkedList`, each element hydrated by `of` (null
  *    when elements arrive as they are);
+ *  - `{ rectangular }` — a rectangular array (`int[,]`): its lengths and its elements become the runtime's
+ *    `RectangularArray`, each element hydrated by the inner spec (null when elements arrive as they are);
  *  - `{ dict: spec, key, keyOf, byValue, sorted, order }` — a dictionary: its `[key, value]` pairs (or a
  *    JSON object) become the runtime's `Dictionary` (a `SortedMap` in its key type's `order` when
  *    `sorted`), each key revived by `key`, or hydrated by `keyOf` where it is no scalar, and each value
@@ -115,7 +118,7 @@ export interface HydratableConstructor {
   readonly $hydration?: Readonly<Record<string, HydrationSpec>>;
   /** The members that hold the specs of the type arguments it revives, in their parameters' order. */
   readonly $typeArguments?: readonly string[];
-  /** A record's primary constructor's members, where it holds what the wire does not carry. */
+  /** The members the constructor a record is built through takes, where it holds what the wire does not carry. */
   readonly $primary?: readonly string[];
   /** A struct's zero, which holds what the wire does not carry: every member the server does not write. */
   readonly $zero?: () => object;
@@ -132,6 +135,7 @@ export type HydrationSpec =
   | DictionarySpec
   | CollectionSpec
   | { readonly tuple: readonly (HydrationSpec | null)[] }
+  | { readonly rectangular: HydrationSpec | null }
   | {
       readonly members: Readonly<Record<string, HydrationSpec>>;
       readonly of?: HydratableConstructor;
@@ -195,6 +199,8 @@ export function hydrate(incoming: unknown, spec: HydrationSpec): unknown {
   }
   if ('dict' in (spec as DictionarySpec)) return dictionary(incoming, spec as DictionarySpec);
   if ('collection' in (spec as CollectionSpec)) return collection(incoming, spec as CollectionSpec);
+  if ('rectangular' in (spec as object))
+    return rectangularArray(incoming, (spec as { rectangular: HydrationSpec | null }).rectangular);
   return incoming;
 }
 
@@ -227,6 +233,17 @@ function collection(incoming: unknown, spec: CollectionSpec): unknown {
     case 'linkedList':
       return new LinkedList(items);
   }
+}
+
+/** A rectangular array from the lengths and the elements the server writes for it; one already built passes through. */
+function rectangularArray(incoming: unknown, element: HydrationSpec | null): unknown {
+  if (incoming instanceof RectangularArray) return incoming;
+  const { lengths, items } = incoming as { lengths?: number[]; items?: unknown[] };
+  if (!Array.isArray(lengths) || !Array.isArray(items)) return incoming;
+  return new RectangularArray(
+    lengths,
+    element === null ? items : items.map((item) => hydrate(item, element)),
+  );
 }
 
 /**
@@ -372,8 +389,8 @@ function once(read: (key: string) => unknown): (key: string) => unknown {
 
 /**
  * The value a twin's members are adopted onto. The wire carries what `EqJson` writes, the public properties, so
- * what it does not has to come from the twin: a record that holds more is built through its primary constructor,
- * whose field initializers may read the parameters, and a struct from its zero (#590). A private field the server
+ * what it does not has to come from the twin: a record that holds more is built through its constructor, whose
+ * field initializers may read the parameters, and a struct from its zero (#590). A private field the server
  * changed does not cross, so it is what its initializer says here. Anything else is the bare prototype.
  */
 function blank(ctor: HydratableConstructor, source: object, member: (key: string) => unknown): object {

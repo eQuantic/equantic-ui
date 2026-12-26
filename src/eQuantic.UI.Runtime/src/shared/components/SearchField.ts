@@ -12,11 +12,6 @@ export class SearchField extends StatelessComponent {
 
     constructor(query?: any, onChanged: any = null, placeholder: any = null, onSubmit: any = null, style: any = null, props?: any) {
         super();
-        if (query !== undefined) this.query = query;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (placeholder !== undefined) this.placeholder = placeholder;
-        if (onSubmit !== undefined) this.onSubmit = onSubmit;
-        if (style !== undefined) this.style = style;
         this.query = query;
         this.onChanged = onChanged;
         this.placeholder = placeholder ?? SdkStrings.searchPlaceholder;

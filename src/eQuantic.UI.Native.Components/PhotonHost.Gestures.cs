@@ -117,6 +117,7 @@ public sealed partial class PhotonHost
     private void JoinBuiltIns(PointerKind kind)
     {
         if (_pressed is not null && _pressedAt is { } pressedAt) Join(BuiltInGestureKind.Press, pressedAt, kind);
+        else if (_pressedLink is { } link) Join(BuiltInGestureKind.Press, link.At, kind);
         if (_drag is { } drag) Join(BuiltInGestureKind.Drag, drag.Element, kind);
         if (_sort is { ByKeyboard: false } sort) Join(BuiltInGestureKind.Sort, sort.Item, kind);
         else if (_zone is { ByKeyboard: false } zone) Join(BuiltInGestureKind.Sort, zone.Item, kind);
@@ -252,6 +253,7 @@ public sealed partial class PhotonHost
             case BuiltInGestureKind.Press:
                 _pressed = null;
                 _pressedAt = null;
+                _pressedLink = null;
                 break;
             case BuiltInGestureKind.Drag:
                 _drag = null;

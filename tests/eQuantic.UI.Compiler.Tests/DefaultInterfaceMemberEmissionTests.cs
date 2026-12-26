@@ -102,6 +102,18 @@ public class DefaultInterfaceMemberEmissionTests
             }
             public sealed class Vector : IVector<int> { public int N; }
             """,
+        // One whose condition asks a generic interface's own `operator true`, which no syntax says at all.
+        ["Verdict.cs"] = """
+            namespace App;
+            public interface IVerdict<T>
+            {
+                static int Asked;
+                static bool operator true(IVerdict<T> a) { Asked++; return true; }
+                static bool operator false(IVerdict<T> a) => false;
+                string Say() => this ? "yes" : "no";
+            }
+            public sealed class Verdict : IVerdict<int> { public int N; }
+            """,
         // One that applies an operator of an interface that keeps one set of statics.
         ["Coin.cs"] = """
             namespace App;
@@ -474,6 +486,13 @@ public class DefaultInterfaceMemberEmissionTests
             .Which.Message.Should().Contain("a static member of a generic interface").And.Contain("Declare Twice in Vector");
         Compile("Coin").TypeScript.Should().Contain("ICoin.opAdd(this, this)");
     }
+
+    /// <summary>A condition asks <c>operator true</c> of a value and no syntax says so, the same static as any other operator:
+    /// the copy of the default called it on the interface's module, which a generic interface does not have (#2898).</summary>
+    [Fact]
+    public void ADefaultWhoseConditionAsksItsInterfacesOperatorTrue_IsRefused() =>
+        Compile("Verdict", succeeds: false).Errors.Should().ContainSingle(error => error.Code == "EQ1008")
+            .Which.Message.Should().Contain("a static member of a generic interface").And.Contain("Declare Say in Verdict");
 
     /// <summary>A static each type has of its own is refused in a default, though its interface has a module for another
     /// static of it: the copy in the class wrote <c>T.zero</c>, a name nothing defines, and the build said nothing.</summary>

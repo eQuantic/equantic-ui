@@ -136,29 +136,26 @@ public class CSharpToJsConverter
         _context.FallbackRuntimeTypes = runtimeTypes;
     }
 
-    /// <summary>Names the array an ITERATOR method is filling — null outside one.</summary>
-    /// <summary>See <see cref="ConversionContext.ConstructorParametersInScope"/>.</summary>
     /// <summary>
-    /// Converts with a constructor's parameters in scope as bare names (see
-    /// <see cref="ConversionContext.ConstructorParametersInScope"/>), and puts back the scope in
-    /// force before: a record's member defaults and its base clause both run where no member of the
-    /// instance is set yet, and a base clause runs before <c>super()</c>, where reading
-    /// <c>this</c> throws.
+    /// Converts what a constructor runs besides its body, an initializer or a base clause's argument, with a
+    /// primary constructor's parameters read as <paramref name="phase"/> reads them, and puts back the phase in
+    /// force before.
     /// </summary>
-    public T WithConstructorParametersInScope<T>(Func<T> convert)
+    internal T InConstructor<T>(ConstructorPhase phase, Func<T> convert)
     {
-        var previous = _context.ConstructorParametersInScope;
-        _context.ConstructorParametersInScope = true;
+        var previous = _context.Constructing;
+        _context.Constructing = phase;
         try
         {
             return convert();
         }
         finally
         {
-            _context.ConstructorParametersInScope = previous;
+            _context.Constructing = previous;
         }
     }
 
+    /// <summary>Names the array an ITERATOR method is filling — null outside one.</summary>
     public void SetIteratorBuffer(string? buffer)
     {
         _context.IteratorBuffer = buffer;
@@ -328,6 +325,7 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<TupleMemberAccessStrategy>();
         _strategyRegistry.Register<CheckedExpressionStrategy>();
         _strategyRegistry.Register<GuidTypeStrategy>();
+        _strategyRegistry.Register<RandomStrategy>(); // a draw from Random.Shared, the browser's own (#989)
         _strategyRegistry.Register<TimeParseStrategy>(); // Priority 16
         _strategyRegistry.Register<NamespaceRemovalStrategy>();
         _strategyRegistry.Register<NameofStrategy>(); // Priority 15
@@ -427,6 +425,7 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<ArgumentGuardStrategy>(); // the ThrowIf guards of the argument exceptions (#1202)
         _strategyRegistry.Register<RuntimeTypeEqualityStrategy>(); // GetType() == GetType() and typeof (#1202)
         _strategyRegistry.Register<QueueStackStrategy>();
+        _strategyRegistry.Register<RectangularArrayStrategy>();
         _strategyRegistry.Register<DictionaryStrategy>(); // Priority 25 - every dictionary, a runtime class
         _strategyRegistry.Register<RegexStrategy>();
         _strategyRegistry.Register<HashSetStrategy>();
@@ -551,7 +550,7 @@ public class CSharpToJsConverter
         var (converted, bound) = _context.Temporaries.In(convert);
         var declared = ExpressionVariables(expression, typeAnnotations)
             + _context.Temporaries.Declarations(bound, typeAnnotations);
-        return declared.Length == 0 ? converted : $"(() => {{ {declared}return {converted}; }})()";
+        return Temporaries.Around(declared, converted);
     }
 
     /// <summary>
@@ -642,6 +641,8 @@ public class CSharpToJsConverter
                 result = strategy is IExpressionIrStrategy ir
                     ? StampIr(expression, ir.ConvertIr(expression, _context))
                     : JsExpr.Opaque(Stamp(expression, strategy.Convert(expression, _context)));
+                // A call C# runs on a copy of a value runs on one here, whichever strategy wrote it (#2672).
+                result = ValueCopies.OnACopy(expression, result, _context);
                 // The bound tree has the last word: the implicit conversion C# applied around this
                 // expression, the string it flows into — settled once here, for every site.
                 result = ValueFlow.Settle(expression, result, _context);

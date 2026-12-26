@@ -66,6 +66,28 @@ public class InlineLinkTests
         html.Should().Contain("--eq-font-mono", "the linked API run was mono");
     }
 
+    /// <summary>A run that links takes the pointer on its own element, as every node that takes it does: its paragraph
+    /// inherits the <c>none</c> of a row or a column that paints nothing, and the browser clicked what was behind the
+    /// link (#2825). A run that links nowhere takes none, one whose scheme no href carries among them.</summary>
+    [Fact]
+    public void ALinkedRun_TakesThePointer_WhereverItsParagraphStands()
+    {
+        var html = Render(new Column
+        {
+            new Text("", TypeRole.BodyM, spans:
+            [
+                new TextRun("Read the "),
+                new TextRun("terms") { Destination = "/terms" },
+                new TextRun(", not "),
+                new TextRun("this") { Destination = "javascript:alert(1)" },
+            ]),
+        });
+
+        html.Should().Contain("pointer-events: none", "the column paints nothing");
+        System.Text.RegularExpressions.Regex.Matches(html, "<(a|span)[^>]*pointer-events: auto[^>]*>").Should()
+            .ContainSingle().Which.Value.Should().StartWith("<a ").And.Contain("/terms");
+    }
+
     /// <summary>Everything still flows in ONE paragraph — the anchors are inline, so the line breaks
     /// between words rather than at the links.</summary>
     [Fact]

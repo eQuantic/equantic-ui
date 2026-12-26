@@ -8,10 +8,10 @@ using Xunit;
 namespace eQuantic.UI.Web.Tests;
 
 /// <summary>
-/// A constant outside the values a parameter allows is a build error (EQ3106, #1776): an <c>Icon</c> of
-/// 22 dp built, rendered on the server and failed only where a browser built it, and the app guarded
-/// it with a test that scanned its own sources. The values are the parameter's <c>[AllowedValues]</c>,
-/// so the vocabulary's mark and an app's own are read alike.
+/// A constant outside the values a parameter allows is a build error (EQ3106, #1776): a value a component refused when
+/// it was built rendered on the server and failed only where a browser built it, and the app guarded it with a test that
+/// scanned its own sources. The values are the parameter's <c>[AllowedValues]</c>, so an app's own mark and a package's
+/// are read alike. An <c>Icon</c> was the first such parameter, and takes any size above zero since #2571.
 /// </summary>
 public class AllowedValueAnalyzerTests
 {
@@ -31,23 +31,38 @@ public class AllowedValueAnalyzerTests
         return await compilation.WithAnalyzers([new AllowedValueAnalyzer()]).GetAnalyzerDiagnosticsAsync();
     }
 
+    /// <summary>A page over a parameter marked as the app marks its own: the values of a scale, null among them, and
+    /// words that say why.</summary>
     private static string Page(string body) => $$"""
+        #nullable enable
+        using System.ComponentModel.DataAnnotations;
         using eQuantic.UI.Primitives;
         using static eQuantic.UI.Components.UI;
 
         public static class Probe
         {
             public static VisualNode Of(float runtimeSize) => {{body}};
+
+            public static VisualNode Sized(
+                [AllowedValues(null, IconSize.Sm, IconSize.Dense, IconSize.Md, IconSize.Lg,
+                    ErrorMessage = "A glyph in a box of another size is a Vector.")] float? size = null) =>
+                new Icon(Icons.Search, size);
+
+            public sealed class Glyph(
+                [AllowedValues(null, IconSize.Sm, IconSize.Dense, IconSize.Md, IconSize.Lg,
+                    ErrorMessage = "A glyph in a box of another size is a Vector.")] float? size = null);
+
+            public static VisualNode Built(Glyph glyph) => new Icon(Icons.Search);
         }
         """;
 
     [Theory]
-    [InlineData("new Icon(Icons.Search, 22)", "22")]
-    [InlineData("Icon(Icons.Search, 22)", "22")]
-    [InlineData("Icon(Icons.Search, size: 18f)", "18")]
-    [InlineData("new Icon(Icons.Search, 22.5f)", "22.5")]
-    [InlineData("Icon(Icons.Search, (float?)22)", "22")]
-    public async Task AnIconOfASizeOffTheScale_IsABuildError(string construction, string written)
+    [InlineData("Built(new Glyph(22))", "22")]
+    [InlineData("Sized(22)", "22")]
+    [InlineData("Sized(size: 18f)", "18")]
+    [InlineData("Built(new Glyph(22.5f))", "22.5")]
+    [InlineData("Sized((float?)22)", "22")]
+    public async Task AValueOffTheMarkedScale_IsABuildError(string construction, string written)
     {
         var diagnostics = await AnalyzeAsync(Page(construction));
 
@@ -57,24 +72,38 @@ public class AllowedValueAnalyzerTests
         var message = error.GetMessage();
         message.Should().StartWith(written + " is not a value 'size' of ");
         message.Should().Contain("it takes null, 16, 20, 24 or 32",
-            "the message names what the parameter takes, null for the size the box around the icon states included");
-        message.Should().Contain("Vector", "and where a glyph of another size goes, from the mark's own words");
+            "the message names what the parameter takes, null included");
+        message.Should().Contain("Vector", "and what else to write, from the mark's own words");
     }
 
     [Theory]
-    [InlineData("new Icon(Icons.Search, 20)")]
-    [InlineData("Icon(Icons.Search, 16)")]
-    [InlineData("Icon(Icons.Search, (float)32d)")]
-    [InlineData("Icon(Icons.Search, IconSize.Lg)")]
-    [InlineData("Icon(Icons.Search)")]
-    [InlineData("Icon(Icons.Search, size: null)")]
-    [InlineData("new Icon(Icons.Search, runtimeSize)")]
-    public async Task AnIconOnTheScale_OrOfASizeOnlyTheRunKnows_IsLeftAlone(string construction)
+    [InlineData("Built(new Glyph(20))")]
+    [InlineData("Sized(16)")]
+    [InlineData("Sized((float)32d)")]
+    [InlineData("Sized(IconSize.Lg)")]
+    [InlineData("Sized()")]
+    [InlineData("Sized(size: null)")]
+    [InlineData("Built(new Glyph(runtimeSize))")]
+    public async Task AValueOnTheScale_OrOneOnlyTheRunKnows_IsLeftAlone(string construction)
     {
         var diagnostics = await AnalyzeAsync(Page(construction));
 
         diagnostics.Should().BeEmpty("a step of the scale is a value the parameter allows, written as an int, a float, "
-            + "a token or the default, and a size only known when the code runs is the constructor's to refuse");
+            + "a token or the default, and a value only known when the code runs is the constructor's to refuse");
+    }
+
+    /// <summary>An icon takes any size above zero (#2571), so the SDK marks no parameter of its own with four sizes.</summary>
+    [Theory]
+    [InlineData("new Icon(Icons.Search, 22)")]
+    [InlineData("Icon(Icons.Search, 22)")]
+    [InlineData("Icon(Icons.Search, size: 18f)")]
+    [InlineData("new Icon(Icons.Search, 22.5f)")]
+    [InlineData("Icon(Icons.Search, (float?)22)")]
+    public async Task AnIconOfAnySize_IsLeftAlone(string construction)
+    {
+        var diagnostics = await AnalyzeAsync(Page(construction));
+
+        diagnostics.Should().BeEmpty("any size above zero is an icon's");
     }
 
     [Fact]
