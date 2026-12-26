@@ -116,6 +116,10 @@ const int RimEdge = 36;
 (string Id, int Edge)[] ShadowScenes = [("shadow-definition", ShadowEdge), ("shadow-polaris", RimEdge),
     ("shadow-drawer", ShadowEdge), ("shadow-fluent", ShadowEdge), ("shadow-material", ShadowEdge),
     ("shadow-stamp", RimEdge)];
+// The borders design languages state (#712), on /borders, held as the shadows are: a browser dashes a line as Photon does
+// in Chrome, whose rule Photon draws, and the two antialias a rounded corner each their own way.
+(string Id, int Edge)[] BorderScenes = [("border-fluent-input", RimEdge), ("border-material-field", RimEdge),
+    ("border-dashes", RimEdge), ("border-accents", RimEdge)];
 // The slabs, each held as the hero is, with its own edge bound.
 string[] Slabs = ["azulejo-quote", "azulejo-pre-registration", "azulejo-get-started"];
 // The run's own limit, which a run slow at every wait reaches before the CI step's 10 minutes (#2402): the step measured
@@ -233,6 +237,7 @@ try
         Compare(slab, await Photograph(page, slab), Golden(slab), alpha: false, edge: SlabEdge);
 
     await CheckShadowScenes();
+    await CheckBorderScenes();
     await CheckSheetScenes();
 }
 catch (Exception ex) when (ex is TimeoutException or InvalidOperationException or HttpRequestException)
@@ -263,6 +268,21 @@ async Task CheckShadowScenes()
         "two frames after /shadows loaded", awaitPromise: true);
     Say("/shadows loaded");
     foreach (var (scene, edge) in ShadowScenes)
+        Compare(scene, await Photograph(page, scene), Golden(scene), alpha: false, edge: edge);
+}
+
+// ---- the borders ------------------------------------------------------------------------------
+
+async Task CheckBorderScenes()
+{
+    await page!.Send("Page.navigate", new { url = $"{url}/borders" }, "the navigation to /borders");
+    var there = string.Join(" && ", BorderScenes.Select(scene => $"!!document.getElementById('{scene.Id}')"));
+    await Until(async () => await page.Evaluate($"document.readyState === 'complete' && {there}", "whether /borders has loaded")
+        is JsonValue loaded && loaded.GetValue<bool>(), TimeSpan.FromMinutes(1), "/borders to load with every scene");
+    await page.Evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))",
+        "two frames after /borders loaded", awaitPromise: true);
+    Say("/borders loaded");
+    foreach (var (scene, edge) in BorderScenes)
         Compare(scene, await Photograph(page, scene), Golden(scene), alpha: false, edge: edge);
 }
 
