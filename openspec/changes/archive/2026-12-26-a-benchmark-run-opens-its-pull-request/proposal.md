@@ -41,5 +41,5 @@ data is committed beside them.
 ## Impact
 
 `.github/workflows/benchmarks.yml` gains two jobs. The one that opens the pull request is the only one with write
-permissions (`contents`, `pull-requests`), and it builds nothing. The site's half, building again when a new report reaches
-`main`, is a change of the site's own repository and needs no credential of this one.
+permissions (`contents`, `pull-requests`), and it builds nothing. The site's half is a change of the site's own repository: it
+reads the report on `main` again while it runs, so a merged run needs no deploy there and no credential here.
