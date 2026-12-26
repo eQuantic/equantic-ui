@@ -10,11 +10,6 @@ export class Tabs extends StatelessComponent {
 
     constructor(labels?: any, selected?: any, onSelect: any = null, style: any = null, tabBuilder: any = null, props?: any) {
         super();
-        if (labels !== undefined) this.labels = labels;
-        if (selected !== undefined) this.selected = selected;
-        if (onSelect !== undefined) this.onSelect = onSelect;
-        if (style !== undefined) this.style = style;
-        if (tabBuilder !== undefined) this.tabBuilder = tabBuilder;
         if (this.selected === undefined) this.selected = 0;
         this.labels = labels;
         this.selected = selected;

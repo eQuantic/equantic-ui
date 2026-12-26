@@ -37,12 +37,6 @@ export class Avatar extends StatelessComponent {
 
     constructor(child: any = null, size: any = 'medium', name: any = null, style: any = null, imageSource: any = null, status: any = 'none', props?: any) {
         super();
-        if (child !== undefined) this.child = child;
-        if (size !== undefined) this.size = size;
-        if (name !== undefined) this.name = name;
-        if (style !== undefined) this.style = style;
-        if (imageSource !== undefined) this.imageSource = imageSource;
-        if (status !== undefined) this.status = status;
         if (this.size === undefined) this.size = 'small';
         if (this.status === undefined) this.status = 'none';
         this.imageSource = imageSource;

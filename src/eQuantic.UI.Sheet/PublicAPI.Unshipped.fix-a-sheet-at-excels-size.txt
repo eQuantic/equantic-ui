@@ -1,0 +1,15 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Sheet.SheetController.Delete(eQuantic.UI.Sheet.SheetAxis axis, int at, int count = 1) -> void
+*REMOVED*eQuantic.UI.Sheet.SheetController.Insert(eQuantic.UI.Sheet.SheetAxis axis, int at, int count = 1) -> void
+eQuantic.UI.Sheet.SheetController.Delete(eQuantic.UI.Sheet.SheetAxis axis, int at, int count = 1) -> bool
+eQuantic.UI.Sheet.SheetController.Insert(eQuantic.UI.Sheet.SheetAxis axis, int at, int count = 1) -> bool
+eQuantic.UI.Sheet.SheetEdit.ColsAfter.get -> int?
+eQuantic.UI.Sheet.SheetEdit.ColsAfter.set -> void
+eQuantic.UI.Sheet.SheetEdit.ColsBefore.get -> int?
+eQuantic.UI.Sheet.SheetEdit.ColsBefore.init -> void
+eQuantic.UI.Sheet.SheetEdit.RemovedSizes.get -> System.Collections.Generic.Dictionary<int, float>!
+eQuantic.UI.Sheet.SheetEdit.RemovedSizes.init -> void
+eQuantic.UI.Sheet.SheetEdit.RowsAfter.get -> int?
+eQuantic.UI.Sheet.SheetEdit.RowsAfter.set -> void
+eQuantic.UI.Sheet.SheetEdit.RowsBefore.get -> int?
+eQuantic.UI.Sheet.SheetEdit.RowsBefore.init -> void

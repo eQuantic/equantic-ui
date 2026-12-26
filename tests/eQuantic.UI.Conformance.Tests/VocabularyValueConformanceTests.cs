@@ -175,6 +175,16 @@ public class VocabularyValueConformanceTests
         ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
     }
 
+    /// <summary>Whether a type declares a method, or a static, of its own: what C# writes for a record is not.</summary>
+    private static bool HasItsOwnToCall(Type type) =>
+        type.GetMembers(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly).Any(member => member switch
+        {
+            MethodInfo { IsSpecialName: false } method => !method.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false),
+            PropertyInfo property => property.GetMethod is { IsStatic: true },
+            FieldInfo field => field.IsStatic,
+            _ => false,
+        });
+
     [SkippableFact]
     public void EveryValueTypeOfTheVocabulary_IsDataInTheBrowser_ExactlyWhenItSaysSo()
     {
@@ -186,7 +196,9 @@ public class VocabularyValueConformanceTests
             .ToList();
         var marked = values.Where(IsData).ToList();
         marked.Should().NotBeEmpty("Color is plain data in the browser");
-        marked.Select(type => type.Name).Should().BeSubsetOf(exports, "a value the browser holds as data has a companion to call");
+        // One that is its members alone, a FrameTick, has nothing to call: its text, its equality and its construction are
+        // written from its data.
+        marked.Where(HasItsOwnToCall).Select(type => type.Name).Should().BeSubsetOf(exports, "a value the browser holds as data has a companion to call");
 
         // Every one of them, with no exception left to list: `Curve` was the last value type whose
         // twin was neither a class nor the record's data (#518), and the list that excused it could

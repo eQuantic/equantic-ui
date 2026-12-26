@@ -44,6 +44,11 @@ public class HostHandTests
         return (string.Concat(driver.GetRunResult().Results.Single().GeneratedSources.Select(source => source.SourceText)), reported);
     }
 
+    /// <summary>The members the page's data carries. The manifest names what a parent hands a component too, a hand of the
+    /// host among it, for the test that draws the component again with what it was handed (#2726).</summary>
+    private static string Crossed(string manifest) =>
+        string.Join('\n', manifest.Split('\n').Where(line => line.Contains(".HydratedMember(")));
+
     private static string Page(string fields, string prefetch = "", string rest = "") => $$"""
         public sealed class Editor : StatefulComponent, IServerPrefetch
         {
@@ -143,7 +148,7 @@ public class HostHandTests
             }
             """);
 
-        manifest.Should().Contain("\"title\"").And.NotContain("\"navigator\"").And.NotContain("\"Focus\"");
+        Crossed(manifest).Should().Contain("\"title\"").And.NotContain("\"navigator\"").And.NotContain("\"Focus\"");
     }
 
     /// <summary>A type parameter held to one is one, whatever the app makes it.</summary>
@@ -366,7 +371,7 @@ public class HostHandTests
             """);
 
         reported.Should().BeEmpty();
-        manifest.Should().Contain("\"_loaded\"").And.NotContain("store");
+        Crossed(manifest).Should().Contain("\"_loaded\"").And.NotContain("store");
     }
 
     /// <summary>A prefetch is what the server calls, with no attribute to say so.</summary>
@@ -544,11 +549,8 @@ public class HostHandTests
         ]),
         ("the server's own: its options, and what it answers a request with",
         [
-            "eQuantic.UI.Gtm.GtmOptions", "eQuantic.UI.Images.ImageOptimizationOptions", "eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult",
-            "eQuantic.UI.Server.FrameHostOptions", "eQuantic.UI.Server.HtmlTag", "eQuantic.UI.Server.Metadata.LinkTag",
-            "eQuantic.UI.Server.Metadata.MetaTag", "eQuantic.UI.Server.Metadata.NameMetaTag", "eQuantic.UI.Server.Metadata.PropertyMetaTag",
-            "eQuantic.UI.Server.Rendering.ServerRenderResult", "eQuantic.UI.Server.SsrCultureController", "eQuantic.UI.Server.SsrThemeController",
-            "eQuantic.UI.Server.SsrUiDispatcher", "eQuantic.UI.Server.TemplateContext", "eQuantic.UI.Web.RenderContext",
+            "eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult", "eQuantic.UI.Server.FrameHostOptions",
+            "eQuantic.UI.Server.HtmlTag", "eQuantic.UI.Web.RenderContext",
         ]),
     ];
 

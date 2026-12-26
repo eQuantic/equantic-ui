@@ -257,6 +257,25 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     expect(effectiveStyle(runs[0])).not.toContain('font-size');
   });
 
+  /** #2825 (C# twin: InlineLinkTests): the paragraph inherits the `none` of a row or a column that paints nothing. */
+  it('a run that links takes the pointer, and one that links nowhere takes none', () => {
+    const text: VisualNodeValue = {
+      nodeKind: 'text',
+      content: '',
+      role: 'bodyM',
+      maxLines: 0,
+      spans: [
+        { content: 'Read the ' },
+        { content: 'terms', destination: '/terms' },
+        { content: ', not ' },
+        { content: 'this', destination: 'javascript:alert(1)' },
+      ],
+    } as VisualNodeValue;
+
+    const runs = lowerVisualNode(text, ctx).children;
+    expect(runs.map((run) => effectiveStyle(run).includes('pointer-events: auto'))).toEqual([false, true, false, false]);
+  });
+
   it('Pressable lowers to a neutralized button wiring onPressed to click', () => {
     let fired = false;
     const pressable: VisualNodeValue = {

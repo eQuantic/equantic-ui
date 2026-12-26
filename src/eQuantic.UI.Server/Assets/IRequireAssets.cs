@@ -24,7 +24,8 @@ public interface IRequireAssets
 {
     /// <summary>
     /// Declares the assets required by this component.
-    /// Called once per component type per page render (deduplicated).
+    /// Called once per component type per page render (deduplicated), on the server alone: nothing of it reaches the browser.
     /// </summary>
+    [Primitives.ServerOnly]
     void ConfigureAssets(AssetBuilder assets);
 }
