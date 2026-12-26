@@ -104,6 +104,6 @@ promotion/wallet-video/tools/winrec
 .claude/pipelines/
 
 # The benchmark's published apps and the output of its smoke runs. Only a published run is kept, under
-# benchmarks/results/, by a person who read it.
+# benchmarks/results/, by a pull request a person read (benchmarks/publish-run.sh).
 benchmarks/.artifacts/
 benchmarks/.smoke/
