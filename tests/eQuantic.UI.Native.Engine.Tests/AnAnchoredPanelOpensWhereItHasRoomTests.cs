@@ -35,6 +35,19 @@ public class AnAnchoredPanelOpensWhereItHasRoomTests
         for (var i = 0; i < 3; i++) host.RenderFrame(new DisplayListBuilder(), at + i * 16);
     }
 
+    /// <summary>Draws from <paramref name="at"/> until what the wheel sent has arrived, and says when that is: a frame moves
+    /// a glide by its own step, whatever the pause before it.</summary>
+    private static float Glide(PhotonHost host, float at)
+    {
+        for (var frame = 0; frame < 3 || (frame < 300 && host.WantsFrame(at)); frame++, at += 16)
+        {
+            host.RenderFrame(new DisplayListBuilder(), at);
+        }
+
+        host.WantsFrame(at).Should().BeFalse("the glide ends");
+        return at;
+    }
+
     /// <summary>An anchor 200 by <paramref name="tall"/> whose top is <paramref name="top"/> down the window, with
     /// <paramref name="panel"/> open on it.</summary>
     private static VisualNode Hung(float top, VisualNode panel, AnchorPlacement placement = AnchorPlacement.BottomStart,
@@ -114,7 +127,7 @@ public class AnAnchoredPanelOpensWhereItHasRoomTests
         pressed.Should().BeEmpty("a row past the panel's foot is drawn nowhere, so nothing presses it");
 
         host.ScrollBy(100, 300, 0, 1000).Should().BeTrue("the wheel scrolls what the panel holds");
-        Frames(host, 1000);
+        Glide(host, 1000);
         Shown(host).Should().Be(shown, "the panel stays where it is, and its rows move");
         Press(host, 20, shown.Bottom - 10);
         pressed.Should().Equal(11);
@@ -129,7 +142,7 @@ public class AnAnchoredPanelOpensWhereItHasRoomTests
 
         Shown(host).Bottom.Should().Be(Height - Inset);
         host.ScrollBy(100, 300, 0, 1000);
-        Frames(host, 1000);
+        Glide(host, 1000);
         Press(host, 20, Height - Inset - 10);
         pressed.Should().Equal(11);
     }
@@ -189,7 +202,7 @@ public class AnAnchoredPanelOpensWhereItHasRoomTests
         for (var press = 0; press <= count; press++) Reach(() => host.FocusNext());
         for (var press = 0; press <= count; press++) Reach(() => host.FocusPrevious());
         host.ScrollBy(60, 200, 0, -5000).Should().BeTrue("the last control has the focus, at the panel's end");
-        Frames(host, at += 500);
+        at = Glide(host, at + 500);
         Reach(() => host.FocusPrevious());
         seen.Should().HaveCount(count);
     }
@@ -255,11 +268,11 @@ public class AnAnchoredPanelOpensWhereItHasRoomTests
     {
         var host = OpenSelect(0);
         host.ScrollBy(100, 300, 0, 5000).Should().BeTrue();
-        Frames(host, 1000);
+        var landed = Glide(host, 1000);
         var last = Row(host, 29);
 
         last.Bottom.Should().BeLessThanOrEqualTo(Shown(host).Bottom, "the wheel took the list to its end");
-        Frames(host, 2000);
+        Frames(host, landed + 1000);
         Row(host, 29).Should().Be(last);
     }
 }
