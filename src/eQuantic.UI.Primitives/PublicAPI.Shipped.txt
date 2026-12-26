@@ -416,23 +416,13 @@ eQuantic.UI.Primitives.BuildOwner.WaitsForALayer.get -> bool
 eQuantic.UI.Primitives.ButtonTheme
 eQuantic.UI.Primitives.ButtonTheme.<Clone>$() -> eQuantic.UI.Primitives.ButtonTheme!
 eQuantic.UI.Primitives.ButtonTheme.ButtonTheme() -> void
+eQuantic.UI.Primitives.ButtonTheme.Container.get -> eQuantic.UI.Primitives.VariantStyles?
+eQuantic.UI.Primitives.ButtonTheme.Container.init -> void
 eQuantic.UI.Primitives.ButtonTheme.Controls.get -> eQuantic.UI.Primitives.ControlsTheme?
 eQuantic.UI.Primitives.ButtonTheme.Controls.init -> void
 eQuantic.UI.Primitives.ButtonTheme.Equals(eQuantic.UI.Primitives.ButtonTheme? other) -> bool
-eQuantic.UI.Primitives.ButtonTheme.LabelTracking.get -> float?
-eQuantic.UI.Primitives.ButtonTheme.LabelTracking.init -> void
-eQuantic.UI.Primitives.ButtonTheme.LabelWeight.get -> eQuantic.UI.Primitives.FontWeight?
-eQuantic.UI.Primitives.ButtonTheme.LabelWeight.init -> void
-eQuantic.UI.Primitives.ButtonTheme.LinkPaddingX.get -> float?
-eQuantic.UI.Primitives.ButtonTheme.LinkPaddingX.init -> void
 eQuantic.UI.Primitives.ButtonTheme.MinWidth.get -> float?
 eQuantic.UI.Primitives.ButtonTheme.MinWidth.init -> void
-eQuantic.UI.Primitives.ButtonTheme.OutlineColor.get -> eQuantic.UI.Primitives.ColorToken?
-eQuantic.UI.Primitives.ButtonTheme.OutlineColor.init -> void
-eQuantic.UI.Primitives.ButtonTheme.OutlineWidth.get -> float?
-eQuantic.UI.Primitives.ButtonTheme.OutlineWidth.init -> void
-eQuantic.UI.Primitives.ButtonTheme.QuietFill.get -> eQuantic.UI.Primitives.ColorToken?
-eQuantic.UI.Primitives.ButtonTheme.QuietFill.init -> void
 eQuantic.UI.Primitives.CalendarNames
 eQuantic.UI.Primitives.CalendarTheme
 eQuantic.UI.Primitives.CalendarTheme.<Clone>$() -> eQuantic.UI.Primitives.CalendarTheme!
@@ -623,9 +613,35 @@ eQuantic.UI.Primitives.Color.Equals(eQuantic.UI.Primitives.Color other) -> bool
 eQuantic.UI.Primitives.Color.G.get -> byte
 eQuantic.UI.Primitives.Color.G.init -> void
 eQuantic.UI.Primitives.Color.MidpointWith(eQuantic.UI.Primitives.Color other) -> eQuantic.UI.Primitives.Color
+eQuantic.UI.Primitives.Color.Over(eQuantic.UI.Primitives.Color under) -> eQuantic.UI.Primitives.Color
 eQuantic.UI.Primitives.Color.R.get -> byte
 eQuantic.UI.Primitives.Color.R.init -> void
 eQuantic.UI.Primitives.Color.WithOpacity(float opacity) -> eQuantic.UI.Primitives.Color
+eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Background = 0 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Base = 17 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Border = 4 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.BorderStrong = 5 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.FocusRing = 10 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Hover = 22 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.LinkColor = 11 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.OnBase = 18 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.OnSubtle = 21 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Placeholder = 14 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Pressed = 19 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Scrim = 12 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.ScrollbarThumb = 15 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.ScrollbarTrack = 16 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Selection = 13 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Subtle = 20 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.Surface = 1 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.SurfaceHighlight = 3 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.SurfaceSubtle = 2 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.TextInverse = 9 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.TextMuted = 8 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.TextPrimary = 6 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRole.TextSecondary = 7 -> eQuantic.UI.Primitives.ColorRole
+eQuantic.UI.Primitives.ColorRoleExtensions
 eQuantic.UI.Primitives.ColorToken
 eQuantic.UI.Primitives.ColorToken.ColorToken() -> void
 eQuantic.UI.Primitives.ColorToken.ColorToken(eQuantic.UI.Primitives.Color Light, eQuantic.UI.Primitives.Color Dark) -> void
@@ -643,6 +659,7 @@ eQuantic.UI.Primitives.ColorToken.MediumLight.get -> eQuantic.UI.Primitives.Colo
 eQuantic.UI.Primitives.ColorToken.MidpointWith(eQuantic.UI.Primitives.ColorToken other) -> eQuantic.UI.Primitives.ColorToken
 eQuantic.UI.Primitives.ColorToken.MoreDark.get -> eQuantic.UI.Primitives.Color
 eQuantic.UI.Primitives.ColorToken.MoreLight.get -> eQuantic.UI.Primitives.Color
+eQuantic.UI.Primitives.ColorToken.Over(eQuantic.UI.Primitives.ColorToken under) -> eQuantic.UI.Primitives.ColorToken
 eQuantic.UI.Primitives.ColorToken.Resolve(eQuantic.UI.Primitives.ThemeMode mode, eQuantic.UI.Primitives.ContrastLevel contrast) -> eQuantic.UI.Primitives.Color
 eQuantic.UI.Primitives.ColorToken.WithMedium(eQuantic.UI.Primitives.Color light, eQuantic.UI.Primitives.Color dark) -> eQuantic.UI.Primitives.ColorToken
 eQuantic.UI.Primitives.ColorToken.WithMore(eQuantic.UI.Primitives.Color light, eQuantic.UI.Primitives.Color dark) -> eQuantic.UI.Primitives.ColorToken
@@ -666,7 +683,8 @@ eQuantic.UI.Primitives.ComponentBoundary.Report.get -> System.Action<eQuantic.UI
 eQuantic.UI.Primitives.ComponentBoundary.Report.set -> void
 eQuantic.UI.Primitives.ComponentBoundary.StructuralOwner() -> eQuantic.UI.Primitives.BuildOwner!
 eQuantic.UI.Primitives.ComponentContext
-eQuantic.UI.Primitives.ComponentContext.ComponentContext(eQuantic.UI.Primitives.IAppTheme! theme, float typeScale = 1, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, System.Func<string!, eQuantic.UI.Primitives.TypeStyle, float>? measureText = null, eQuantic.UI.Primitives.RouteValues? route = null, bool inFlow = false, bool reducedMotion = false) -> void
+eQuantic.UI.Primitives.ComponentContext.AppMode.get -> eQuantic.UI.Primitives.ThemeMode
+eQuantic.UI.Primitives.ComponentContext.ComponentContext(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.TypeScale? typeScale = null, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, System.Func<string!, eQuantic.UI.Primitives.TypeStyle, float>? measureText = null, eQuantic.UI.Primitives.RouteValues? route = null, bool inFlow = false, bool reducedMotion = false, eQuantic.UI.Primitives.ThemeMode appMode = eQuantic.UI.Primitives.ThemeMode.Light) -> void
 eQuantic.UI.Primitives.ComponentContext.Density.get -> eQuantic.UI.Primitives.Density
 eQuantic.UI.Primitives.ComponentContext.DependOn<T>() -> T?
 eQuantic.UI.Primitives.ComponentContext.Find<T>() -> T?
@@ -678,7 +696,7 @@ eQuantic.UI.Primitives.ComponentContext.ReducedMotion.get -> bool
 eQuantic.UI.Primitives.ComponentContext.Route.get -> eQuantic.UI.Primitives.RouteValues!
 eQuantic.UI.Primitives.ComponentContext.TextDirection.get -> eQuantic.UI.Primitives.TextDirection
 eQuantic.UI.Primitives.ComponentContext.Theme.get -> eQuantic.UI.Primitives.IAppTheme!
-eQuantic.UI.Primitives.ComponentContext.TypeScale.get -> float
+eQuantic.UI.Primitives.ComponentContext.TypeScale.get -> eQuantic.UI.Primitives.TypeScale!
 eQuantic.UI.Primitives.ComponentElement
 eQuantic.UI.Primitives.ComponentElement.Component.get -> eQuantic.UI.Primitives.UiComponent!
 eQuantic.UI.Primitives.ComponentElement.MarkNeedsBuild() -> void
@@ -1058,9 +1076,12 @@ eQuantic.UI.Primitives.FocusAttachment.Node.init -> void
 eQuantic.UI.Primitives.FocusAttachment.OnFocusChange.get -> System.Action<bool>?
 eQuantic.UI.Primitives.FocusAttachment.OnFocusChange.init -> void
 eQuantic.UI.Primitives.FocusManager
-eQuantic.UI.Primitives.FocusManager.Attach(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TraversalStop>! stops, eQuantic.UI.Primitives.FocusScopeNode? modal = null, object? modalPosition = null) -> void
+eQuantic.UI.Primitives.FocusManager.Attach(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TraversalStop>! stops, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.ModalLayer>? layers = null) -> void
+eQuantic.UI.Primitives.FocusManager.EnterLayer() -> eQuantic.UI.Primitives.FocusMove?
 eQuantic.UI.Primitives.FocusManager.FocusManager(bool leavesViewAtRoot, System.Func<object!, eQuantic.UI.Primitives.Rect>! boundsOf) -> void
 eQuantic.UI.Primitives.FocusManager.Focused(object? position) -> void
+eQuantic.UI.Primitives.FocusManager.KeepsAnOpener.get -> bool
+eQuantic.UI.Primitives.FocusManager.Openers.get -> System.Collections.Generic.IReadOnlyList<object!>!
 eQuantic.UI.Primitives.FocusManager.PrimaryFocus.get -> eQuantic.UI.Primitives.FocusNode?
 eQuantic.UI.Primitives.FocusManager.PrimaryPosition.get -> object?
 eQuantic.UI.Primitives.FocusManager.RequestAsked -> System.Action?
@@ -1068,12 +1089,16 @@ eQuantic.UI.Primitives.FocusManager.TakeRequest() -> eQuantic.UI.Primitives.Focu
 eQuantic.UI.Primitives.FocusManager.Traverse(bool forward) -> eQuantic.UI.Primitives.FocusMove
 eQuantic.UI.Primitives.FocusManager.Walks(object? position) -> bool
 eQuantic.UI.Primitives.FocusMove
-eQuantic.UI.Primitives.FocusMove.Deconstruct(out object? To, out bool LeavesView, out bool Reveals) -> void
+eQuantic.UI.Primitives.FocusMove.Deconstruct(out object? To, out bool LeavesView, out bool Reveals, out bool Enters, out object? Opener) -> void
+eQuantic.UI.Primitives.FocusMove.Enters.get -> bool
+eQuantic.UI.Primitives.FocusMove.Enters.init -> void
 eQuantic.UI.Primitives.FocusMove.Equals(eQuantic.UI.Primitives.FocusMove other) -> bool
 eQuantic.UI.Primitives.FocusMove.FocusMove() -> void
-eQuantic.UI.Primitives.FocusMove.FocusMove(object? To, bool LeavesView, bool Reveals) -> void
+eQuantic.UI.Primitives.FocusMove.FocusMove(object? To, bool LeavesView, bool Reveals, bool Enters = false, object? Opener = null) -> void
 eQuantic.UI.Primitives.FocusMove.LeavesView.get -> bool
 eQuantic.UI.Primitives.FocusMove.LeavesView.init -> void
+eQuantic.UI.Primitives.FocusMove.Opener.get -> object?
+eQuantic.UI.Primitives.FocusMove.Opener.init -> void
 eQuantic.UI.Primitives.FocusMove.Reveals.get -> bool
 eQuantic.UI.Primitives.FocusMove.Reveals.init -> void
 eQuantic.UI.Primitives.FocusMove.To.get -> object?
@@ -1211,13 +1236,13 @@ eQuantic.UI.Primitives.FramePost.Kind.init -> void
 eQuantic.UI.Primitives.FramePost.Version.get -> int
 eQuantic.UI.Primitives.FramePost.Version.init -> void
 eQuantic.UI.Primitives.FrameTick
-eQuantic.UI.Primitives.FrameTick.Deconstruct(out float TimeMs, out float DeltaMs) -> void
+eQuantic.UI.Primitives.FrameTick.Deconstruct(out double TimeMs, out float DeltaMs) -> void
 eQuantic.UI.Primitives.FrameTick.DeltaMs.get -> float
 eQuantic.UI.Primitives.FrameTick.DeltaMs.init -> void
 eQuantic.UI.Primitives.FrameTick.Equals(eQuantic.UI.Primitives.FrameTick other) -> bool
 eQuantic.UI.Primitives.FrameTick.FrameTick() -> void
-eQuantic.UI.Primitives.FrameTick.FrameTick(float TimeMs, float DeltaMs) -> void
-eQuantic.UI.Primitives.FrameTick.TimeMs.get -> float
+eQuantic.UI.Primitives.FrameTick.FrameTick(double TimeMs, float DeltaMs) -> void
+eQuantic.UI.Primitives.FrameTick.TimeMs.get -> double
 eQuantic.UI.Primitives.FrameTick.TimeMs.init -> void
 eQuantic.UI.Primitives.GeoLocation
 eQuantic.UI.Primitives.GeoLocation.AccuracyMeters.get -> double
@@ -1321,6 +1346,11 @@ eQuantic.UI.Primitives.Group
 eQuantic.UI.Primitives.Group.Group(eQuantic.UI.Primitives.VisualNode! child) -> void
 eQuantic.UI.Primitives.Group.Label.get -> string!
 eQuantic.UI.Primitives.Group.Label.init -> void
+eQuantic.UI.Primitives.HandedMemberAttribute
+eQuantic.UI.Primitives.HandedMemberAttribute.Component.get -> string!
+eQuantic.UI.Primitives.HandedMemberAttribute.DeclaringType.get -> string!
+eQuantic.UI.Primitives.HandedMemberAttribute.HandedMemberAttribute(string! component, string! declaringType, string! member) -> void
+eQuantic.UI.Primitives.HandedMemberAttribute.Member.get -> string!
 eQuantic.UI.Primitives.HitTestBehavior
 eQuantic.UI.Primitives.HitTestBehavior.DeferToChild = 0 -> eQuantic.UI.Primitives.HitTestBehavior
 eQuantic.UI.Primitives.HitTestBehavior.Opaque = 1 -> eQuantic.UI.Primitives.HitTestBehavior
@@ -1436,10 +1466,11 @@ eQuantic.UI.Primitives.ICodeSurfaceModel.CursorAt(eQuantic.UI.Primitives.Point p
 eQuantic.UI.Primitives.ICodeSurfaceModel.Cut() -> string!
 eQuantic.UI.Primitives.ICodeSurfaceModel.FocusChanged(bool focused) -> void
 eQuantic.UI.Primitives.ICodeSurfaceModel.FocusVersion.get -> int
-eQuantic.UI.Primitives.ICodeSurfaceModel.HandleKey(string! key, eQuantic.UI.Primitives.KeyModifiers modifiers, eQuantic.UI.Primitives.KeyboardConvention convention, eQuantic.UI.Primitives.ITextClipboard? clipboard) -> bool
+eQuantic.UI.Primitives.ICodeSurfaceModel.HandleKey(string! key, eQuantic.UI.Primitives.KeyModifiers modifiers, eQuantic.UI.Primitives.KeyboardConvention convention, eQuantic.UI.Primitives.ITextClipboard? clipboard, string? unmodified = null) -> bool
 eQuantic.UI.Primitives.ICodeSurfaceModel.HandlePointer(eQuantic.UI.Primitives.PointerPhase phase, eQuantic.UI.Primitives.Point position, eQuantic.UI.Primitives.KeyModifiers modifiers, int clicks) -> bool
 eQuantic.UI.Primitives.ICodeSurfaceModel.HandleText(string! text) -> bool
 eQuantic.UI.Primitives.ICodeSurfaceModel.Paste(string! text) -> bool
+eQuantic.UI.Primitives.ICodeSurfaceModel.ReadWhole() -> eQuantic.UI.Primitives.WholeReading
 eQuantic.UI.Primitives.ICodeSurfaceModel.Reading.get -> eQuantic.UI.Primitives.TextReading
 eQuantic.UI.Primitives.ICodeSurfaceModel.RevealVersion.get -> int
 eQuantic.UI.Primitives.ICodeSurfaceModel.SetComposition(string! text) -> bool
@@ -1561,8 +1592,7 @@ eQuantic.UI.Primitives.ITextInputFormatter.IsLiteral(string! text, int index) ->
 eQuantic.UI.Primitives.ITextInputFormatter.Overwriting.get -> bool
 eQuantic.UI.Primitives.ITextInputFormatter.Prose.get -> bool
 eQuantic.UI.Primitives.IThemeController
-eQuantic.UI.Primitives.IThemeController.Apply(eQuantic.UI.Primitives.ThemeMode mode) -> void
-eQuantic.UI.Primitives.IThemeController.Mode.get -> eQuantic.UI.Primitives.ThemeMode
+eQuantic.UI.Primitives.IThemeController.Apply(eQuantic.UI.Primitives.ThemeMode? mode) -> void
 eQuantic.UI.Primitives.IUiDispatcher
 eQuantic.UI.Primitives.IUiDispatcher.IsOnUiThread.get -> bool
 eQuantic.UI.Primitives.IUiDispatcher.Post(System.Action! work) -> void
@@ -1875,16 +1905,11 @@ eQuantic.UI.Primitives.LinearOpacityGradient.Equals(eQuantic.UI.Primitives.Linea
 eQuantic.UI.Primitives.LinearOpacityGradient.LinearOpacityGradient(float angle, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.OpacityStop>! stops) -> void
 eQuantic.UI.Primitives.Link
 eQuantic.UI.Primitives.Link.Current.get -> bool
-eQuantic.UI.Primitives.Link.Current.init -> void
 eQuantic.UI.Primitives.Link.Destination.get -> string!
-eQuantic.UI.Primitives.Link.Destination.init -> void
 eQuantic.UI.Primitives.Link.KeepsPosition.get -> bool
-eQuantic.UI.Primitives.Link.KeepsPosition.init -> void
 eQuantic.UI.Primitives.Link.Label.get -> string?
-eQuantic.UI.Primitives.Link.Label.init -> void
-eQuantic.UI.Primitives.Link.Link(string! destination, eQuantic.UI.Primitives.VisualNode! child) -> void
+eQuantic.UI.Primitives.Link.Link(string! destination, eQuantic.UI.Primitives.VisualNode! child, string? label = null, bool current = false, bool opensBeside = false, bool keepsPosition = false) -> void
 eQuantic.UI.Primitives.Link.OpensBeside.get -> bool
-eQuantic.UI.Primitives.Link.OpensBeside.init -> void
 eQuantic.UI.Primitives.ListTheme
 eQuantic.UI.Primitives.ListTheme.<Clone>$() -> eQuantic.UI.Primitives.ListTheme!
 eQuantic.UI.Primitives.ListTheme.ChevronColor.get -> eQuantic.UI.Primitives.ColorToken?
@@ -2117,6 +2142,17 @@ eQuantic.UI.Primitives.MenuTheme.TooltipText.init -> void
 eQuantic.UI.Primitives.MergeSemantics
 eQuantic.UI.Primitives.MergeSemantics.HeadingLevel.get -> int?
 eQuantic.UI.Primitives.MergeSemantics.MergeSemantics(eQuantic.UI.Primitives.VisualNode! child, int? headingLevel = null) -> void
+eQuantic.UI.Primitives.ModalLayer
+eQuantic.UI.Primitives.ModalLayer.Deconstruct(out eQuantic.UI.Primitives.FocusScopeNode! Scope, out object? Position, out bool OnScreen) -> void
+eQuantic.UI.Primitives.ModalLayer.Equals(eQuantic.UI.Primitives.ModalLayer other) -> bool
+eQuantic.UI.Primitives.ModalLayer.ModalLayer() -> void
+eQuantic.UI.Primitives.ModalLayer.ModalLayer(eQuantic.UI.Primitives.FocusScopeNode! Scope, object? Position, bool OnScreen) -> void
+eQuantic.UI.Primitives.ModalLayer.OnScreen.get -> bool
+eQuantic.UI.Primitives.ModalLayer.OnScreen.init -> void
+eQuantic.UI.Primitives.ModalLayer.Position.get -> object?
+eQuantic.UI.Primitives.ModalLayer.Position.init -> void
+eQuantic.UI.Primitives.ModalLayer.Scope.get -> eQuantic.UI.Primitives.FocusScopeNode!
+eQuantic.UI.Primitives.ModalLayer.Scope.init -> void
 eQuantic.UI.Primitives.ModalTheme
 eQuantic.UI.Primitives.ModalTheme.<Clone>$() -> eQuantic.UI.Primitives.ModalTheme!
 eQuantic.UI.Primitives.ModalTheme.BottomSheetElevation.get -> int?
@@ -2195,20 +2231,13 @@ eQuantic.UI.Primitives.MultiChildLayoutDelegate.MultiChildLayoutDelegate() -> vo
 eQuantic.UI.Primitives.MultiChildLayoutDelegate.PositionChild(object! id, eQuantic.UI.Primitives.Point offset) -> void
 eQuantic.UI.Primitives.Navigable
 eQuantic.UI.Primitives.Navigable.ActiveCell.get -> (int Row, int Item)?
-eQuantic.UI.Primitives.Navigable.ActiveCell.init -> void
 eQuantic.UI.Primitives.Navigable.HasHeaderRow.get -> bool
-eQuantic.UI.Primitives.Navigable.HasHeaderRow.init -> void
 eQuantic.UI.Primitives.Navigable.Label.get -> string!
-eQuantic.UI.Primitives.Navigable.Label.init -> void
-eQuantic.UI.Primitives.Navigable.Navigable(System.Action<eQuantic.UI.Primitives.NavigableMove>! onMove, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.VisualNode!>! rows) -> void
+eQuantic.UI.Primitives.Navigable.Navigable(System.Action<eQuantic.UI.Primitives.NavigableMove>! onMove, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.VisualNode!>! rows, string! label = "", eQuantic.UI.Primitives.NavigableRole role = eQuantic.UI.Primitives.NavigableRole.Grid, bool hasHeaderRow = false, (int Row, int Item)? activeCell = null, System.Action<string!>? onTextSearch = null) -> void
 eQuantic.UI.Primitives.Navigable.OnMove.get -> System.Action<eQuantic.UI.Primitives.NavigableMove>!
-eQuantic.UI.Primitives.Navigable.OnMove.init -> void
 eQuantic.UI.Primitives.Navigable.OnTextSearch.get -> System.Action<string!>?
-eQuantic.UI.Primitives.Navigable.OnTextSearch.init -> void
 eQuantic.UI.Primitives.Navigable.Role.get -> eQuantic.UI.Primitives.NavigableRole
-eQuantic.UI.Primitives.Navigable.Role.init -> void
 eQuantic.UI.Primitives.Navigable.Rows.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.VisualNode!>!
-eQuantic.UI.Primitives.Navigable.Rows.init -> void
 eQuantic.UI.Primitives.NavigableKeys
 eQuantic.UI.Primitives.NavigableMove
 eQuantic.UI.Primitives.NavigableMove.NextItem = 1 -> eQuantic.UI.Primitives.NavigableMove
@@ -2374,6 +2403,8 @@ eQuantic.UI.Primitives.NodeElement.PartId(int part) -> int
 eQuantic.UI.Primitives.NodeElement.ShowDeferred(eQuantic.UI.Primitives.VisualNode! configuration) -> eQuantic.UI.Primitives.Element!
 eQuantic.UI.Primitives.NodeElement.State.get -> object?
 eQuantic.UI.Primitives.NodeElement.State.set -> void
+eQuantic.UI.Primitives.NotAServiceAttribute
+eQuantic.UI.Primitives.NotAServiceAttribute.NotAServiceAttribute() -> void
 eQuantic.UI.Primitives.Nothing
 eQuantic.UI.Primitives.Nothing.Nothing() -> void
 eQuantic.UI.Primitives.NoticeTheme
@@ -2459,12 +2490,69 @@ eQuantic.UI.Primitives.Overlay.Overlay(eQuantic.UI.Primitives.VisualNode! child,
 eQuantic.UI.Primitives.PageAttribute
 eQuantic.UI.Primitives.PageAttribute.Description.get -> string?
 eQuantic.UI.Primitives.PageAttribute.Description.set -> void
-eQuantic.UI.Primitives.PageAttribute.DisableSsr.get -> bool
-eQuantic.UI.Primitives.PageAttribute.DisableSsr.set -> void
 eQuantic.UI.Primitives.PageAttribute.PageAttribute(string! route) -> void
 eQuantic.UI.Primitives.PageAttribute.Route.get -> string!
+eQuantic.UI.Primitives.PageAttribute.ServerRendering.get -> bool
+eQuantic.UI.Primitives.PageAttribute.ServerRendering.set -> void
 eQuantic.UI.Primitives.PageAttribute.Title.get -> string?
 eQuantic.UI.Primitives.PageAttribute.Title.set -> void
+eQuantic.UI.Primitives.PanelPlacement
+eQuantic.UI.Primitives.PartDiff
+eQuantic.UI.Primitives.PartDiff.<Clone>$() -> eQuantic.UI.Primitives.PartDiff!
+eQuantic.UI.Primitives.PartDiff.Background.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.PartDiff.Background.init -> void
+eQuantic.UI.Primitives.PartDiff.BorderColor.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.PartDiff.BorderColor.init -> void
+eQuantic.UI.Primitives.PartDiff.BorderWidth.get -> float?
+eQuantic.UI.Primitives.PartDiff.BorderWidth.init -> void
+eQuantic.UI.Primitives.PartDiff.Elevation.get -> int?
+eQuantic.UI.Primitives.PartDiff.Elevation.init -> void
+eQuantic.UI.Primitives.PartDiff.Equals(eQuantic.UI.Primitives.PartDiff? other) -> bool
+eQuantic.UI.Primitives.PartDiff.Foreground.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.PartDiff.Foreground.init -> void
+eQuantic.UI.Primitives.PartDiff.Opacity.get -> float?
+eQuantic.UI.Primitives.PartDiff.Opacity.init -> void
+eQuantic.UI.Primitives.PartDiff.PartDiff() -> void
+eQuantic.UI.Primitives.PartDiff.Resolve(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary) -> eQuantic.UI.Primitives.StyleDiff!
+eQuantic.UI.Primitives.PartStyle
+eQuantic.UI.Primitives.PartStyle.<Clone>$() -> eQuantic.UI.Primitives.PartStyle!
+eQuantic.UI.Primitives.PartStyle.ApplyTo(eQuantic.UI.Primitives.BoxStyle box, eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary, bool disabled = false) -> eQuantic.UI.Primitives.BoxStyle
+eQuantic.UI.Primitives.PartStyle.Background.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.PartStyle.Background.init -> void
+eQuantic.UI.Primitives.PartStyle.BorderColor.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.PartStyle.BorderColor.init -> void
+eQuantic.UI.Primitives.PartStyle.BorderWidth.get -> float?
+eQuantic.UI.Primitives.PartStyle.BorderWidth.init -> void
+eQuantic.UI.Primitives.PartStyle.CornerRadius.get -> eQuantic.UI.Primitives.CornerRadii?
+eQuantic.UI.Primitives.PartStyle.CornerRadius.init -> void
+eQuantic.UI.Primitives.PartStyle.Disabled.get -> eQuantic.UI.Primitives.PartDiff?
+eQuantic.UI.Primitives.PartStyle.Disabled.init -> void
+eQuantic.UI.Primitives.PartStyle.Elevation.get -> int?
+eQuantic.UI.Primitives.PartStyle.Elevation.init -> void
+eQuantic.UI.Primitives.PartStyle.Equals(eQuantic.UI.Primitives.PartStyle? other) -> bool
+eQuantic.UI.Primitives.PartStyle.Focus.get -> eQuantic.UI.Primitives.PartDiff?
+eQuantic.UI.Primitives.PartStyle.Focus.init -> void
+eQuantic.UI.Primitives.PartStyle.Foreground.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.PartStyle.Foreground.init -> void
+eQuantic.UI.Primitives.PartStyle.Hover.get -> eQuantic.UI.Primitives.PartDiff?
+eQuantic.UI.Primitives.PartStyle.Hover.init -> void
+eQuantic.UI.Primitives.PartStyle.IconSize.get -> float?
+eQuantic.UI.Primitives.PartStyle.IconSize.init -> void
+eQuantic.UI.Primitives.PartStyle.Opacity.get -> float?
+eQuantic.UI.Primitives.PartStyle.Opacity.init -> void
+eQuantic.UI.Primitives.PartStyle.Padding.get -> eQuantic.UI.Primitives.EdgeInsets?
+eQuantic.UI.Primitives.PartStyle.Padding.init -> void
+eQuantic.UI.Primitives.PartStyle.PartStyle() -> void
+eQuantic.UI.Primitives.PartStyle.Pressed.get -> eQuantic.UI.Primitives.PartDiff?
+eQuantic.UI.Primitives.PartStyle.Pressed.init -> void
+eQuantic.UI.Primitives.PartStyle.Role.get -> eQuantic.UI.Primitives.TypeRole?
+eQuantic.UI.Primitives.PartStyle.Role.init -> void
+eQuantic.UI.Primitives.PartStyle.Shape.get -> eQuantic.UI.Primitives.ShapeScale?
+eQuantic.UI.Primitives.PartStyle.Shape.init -> void
+eQuantic.UI.Primitives.PartStyle.Transition.get -> eQuantic.UI.Primitives.TransitionSpec?
+eQuantic.UI.Primitives.PartStyle.Transition.init -> void
+eQuantic.UI.Primitives.PartStyle.Type.get -> eQuantic.UI.Primitives.TypeStyle?
+eQuantic.UI.Primitives.PartStyle.Type.init -> void
 eQuantic.UI.Primitives.PasskeyOutcome
 eQuantic.UI.Primitives.PasskeyOutcome.AlreadyRegistered = 3 -> eQuantic.UI.Primitives.PasskeyOutcome
 eQuantic.UI.Primitives.PasskeyOutcome.Cancelled = 2 -> eQuantic.UI.Primitives.PasskeyOutcome
@@ -2653,26 +2741,15 @@ eQuantic.UI.Primitives.PresenceMotion.Fade = 0 -> eQuantic.UI.Primitives.Presenc
 eQuantic.UI.Primitives.PresenceMotion.SlideUp = 1 -> eQuantic.UI.Primitives.PresenceMotion
 eQuantic.UI.Primitives.Pressable
 eQuantic.UI.Primitives.Pressable.CanRequestFocus.get -> bool
-eQuantic.UI.Primitives.Pressable.CanRequestFocus.init -> void
 eQuantic.UI.Primitives.Pressable.Disabled.get -> bool
-eQuantic.UI.Primitives.Pressable.Disabled.init -> void
 eQuantic.UI.Primitives.Pressable.Expanded.get -> bool?
-eQuantic.UI.Primitives.Pressable.Expanded.init -> void
-eQuantic.UI.Primitives.Pressable.InitialFocus.get -> bool
-eQuantic.UI.Primitives.Pressable.InitialFocus.init -> void
 eQuantic.UI.Primitives.Pressable.Label.get -> string?
-eQuantic.UI.Primitives.Pressable.Label.init -> void
 eQuantic.UI.Primitives.Pressable.Mixed.get -> bool
-eQuantic.UI.Primitives.Pressable.Mixed.init -> void
 eQuantic.UI.Primitives.Pressable.OnPressed.get -> System.Action?
-eQuantic.UI.Primitives.Pressable.OnPressed.init -> void
-eQuantic.UI.Primitives.Pressable.Pressable(eQuantic.UI.Primitives.VisualNode! child, System.Action? onPressed = null) -> void
+eQuantic.UI.Primitives.Pressable.Pressable(eQuantic.UI.Primitives.VisualNode! child, System.Action? onPressed = null, string? label = null, bool? selected = null, bool disabled = false, bool? expanded = null, eQuantic.UI.Primitives.PressableRole role = eQuantic.UI.Primitives.PressableRole.Button, bool canRequestFocus = true, bool mixed = false, eQuantic.UI.Primitives.TreePlace? treePlace = null) -> void
 eQuantic.UI.Primitives.Pressable.Role.get -> eQuantic.UI.Primitives.PressableRole
-eQuantic.UI.Primitives.Pressable.Role.init -> void
 eQuantic.UI.Primitives.Pressable.Selected.get -> bool?
-eQuantic.UI.Primitives.Pressable.Selected.init -> void
 eQuantic.UI.Primitives.Pressable.TreePlace.get -> eQuantic.UI.Primitives.TreePlace?
-eQuantic.UI.Primitives.Pressable.TreePlace.init -> void
 eQuantic.UI.Primitives.PressableRole
 eQuantic.UI.Primitives.PressableRole.Button = 0 -> eQuantic.UI.Primitives.PressableRole
 eQuantic.UI.Primitives.PressableRole.Checkbox = 2 -> eQuantic.UI.Primitives.PressableRole
@@ -2829,6 +2906,8 @@ eQuantic.UI.Primitives.Row
 eQuantic.UI.Primitives.Row.Row(float gap = 0, eQuantic.UI.Primitives.MainAlign main = eQuantic.UI.Primitives.MainAlign.Start, eQuantic.UI.Primitives.CrossAlign cross = eQuantic.UI.Primitives.CrossAlign.Center, bool wrap = false, float? runGap = null, eQuantic.UI.Primitives.EdgeInsets? padding = null) -> void
 eQuantic.UI.Primitives.Rules
 eQuantic.UI.Primitives.RuntimeProvidedAttribute
+eQuantic.UI.Primitives.RuntimeProvidedAttribute.IsShape.get -> bool
+eQuantic.UI.Primitives.RuntimeProvidedAttribute.IsShape.init -> void
 eQuantic.UI.Primitives.RuntimeProvidedAttribute.RuntimeProvidedAttribute() -> void
 eQuantic.UI.Primitives.SafeArea
 eQuantic.UI.Primitives.SafeArea.Edges.get -> eQuantic.UI.Primitives.SafeEdges
@@ -2960,7 +3039,7 @@ eQuantic.UI.Primitives.SemanticNode.Checked.get -> eQuantic.UI.Primitives.Semant
 eQuantic.UI.Primitives.SemanticNode.Checked.init -> void
 eQuantic.UI.Primitives.SemanticNode.Current.get -> bool
 eQuantic.UI.Primitives.SemanticNode.Current.init -> void
-eQuantic.UI.Primitives.SemanticNode.Deconstruct(out eQuantic.UI.Primitives.SemanticRole Role, out int Id, out eQuantic.UI.Primitives.Rect Bounds, out string! Label, out string? Value, out bool Disabled, out eQuantic.UI.Primitives.SemanticCheck? Checked, out bool? Expanded, out bool Current, out bool? Selected, out int HeadingLevel, out eQuantic.UI.Primitives.LiveRegionUrgency? Live, out eQuantic.UI.Primitives.RangeValue? Range, out eQuantic.UI.Primitives.TableRange? Place, out eQuantic.UI.Primitives.TableRange? Extent, out eQuantic.UI.Primitives.TreePlace? TreePlace, out bool Invalid, out string? Description, out eQuantic.UI.Primitives.TextSelection? Selection, out bool Obscured) -> void
+eQuantic.UI.Primitives.SemanticNode.Deconstruct(out eQuantic.UI.Primitives.SemanticRole Role, out int Id, out eQuantic.UI.Primitives.Rect Bounds, out string! Label, out string? Value, out bool Disabled, out eQuantic.UI.Primitives.SemanticCheck? Checked, out bool? Expanded, out bool Current, out bool? Selected, out int HeadingLevel, out eQuantic.UI.Primitives.LiveRegionUrgency? Live, out eQuantic.UI.Primitives.RangeValue? Range, out eQuantic.UI.Primitives.TableRange? Place, out eQuantic.UI.Primitives.TableRange? Extent, out eQuantic.UI.Primitives.TreePlace? TreePlace, out bool Invalid, out string? Description, out eQuantic.UI.Primitives.TextSelection? Selection, out bool Obscured, out eQuantic.UI.Primitives.WholeReading? Whole) -> void
 eQuantic.UI.Primitives.SemanticNode.Description.get -> string?
 eQuantic.UI.Primitives.SemanticNode.Description.init -> void
 eQuantic.UI.Primitives.SemanticNode.Disabled.get -> bool
@@ -2993,11 +3072,13 @@ eQuantic.UI.Primitives.SemanticNode.Selected.init -> void
 eQuantic.UI.Primitives.SemanticNode.Selection.get -> eQuantic.UI.Primitives.TextSelection?
 eQuantic.UI.Primitives.SemanticNode.Selection.init -> void
 eQuantic.UI.Primitives.SemanticNode.SemanticNode() -> void
-eQuantic.UI.Primitives.SemanticNode.SemanticNode(eQuantic.UI.Primitives.SemanticRole Role, int Id, eQuantic.UI.Primitives.Rect Bounds, string! Label, string? Value, bool Disabled, eQuantic.UI.Primitives.SemanticCheck? Checked = null, bool? Expanded = null, bool Current = false, bool? Selected = null, int HeadingLevel = 0, eQuantic.UI.Primitives.LiveRegionUrgency? Live = null, eQuantic.UI.Primitives.RangeValue? Range = null, eQuantic.UI.Primitives.TableRange? Place = null, eQuantic.UI.Primitives.TableRange? Extent = null, eQuantic.UI.Primitives.TreePlace? TreePlace = null, bool Invalid = false, string? Description = null, eQuantic.UI.Primitives.TextSelection? Selection = null, bool Obscured = false) -> void
+eQuantic.UI.Primitives.SemanticNode.SemanticNode(eQuantic.UI.Primitives.SemanticRole Role, int Id, eQuantic.UI.Primitives.Rect Bounds, string! Label, string? Value, bool Disabled, eQuantic.UI.Primitives.SemanticCheck? Checked = null, bool? Expanded = null, bool Current = false, bool? Selected = null, int HeadingLevel = 0, eQuantic.UI.Primitives.LiveRegionUrgency? Live = null, eQuantic.UI.Primitives.RangeValue? Range = null, eQuantic.UI.Primitives.TableRange? Place = null, eQuantic.UI.Primitives.TableRange? Extent = null, eQuantic.UI.Primitives.TreePlace? TreePlace = null, bool Invalid = false, string? Description = null, eQuantic.UI.Primitives.TextSelection? Selection = null, bool Obscured = false, eQuantic.UI.Primitives.WholeReading? Whole = null) -> void
 eQuantic.UI.Primitives.SemanticNode.TreePlace.get -> eQuantic.UI.Primitives.TreePlace?
 eQuantic.UI.Primitives.SemanticNode.TreePlace.init -> void
 eQuantic.UI.Primitives.SemanticNode.Value.get -> string?
 eQuantic.UI.Primitives.SemanticNode.Value.init -> void
+eQuantic.UI.Primitives.SemanticNode.Whole.get -> eQuantic.UI.Primitives.WholeReading?
+eQuantic.UI.Primitives.SemanticNode.Whole.init -> void
 eQuantic.UI.Primitives.SemanticRole
 eQuantic.UI.Primitives.SemanticRole.AlertDialog = 21 -> eQuantic.UI.Primitives.SemanticRole
 eQuantic.UI.Primitives.SemanticRole.Button = 1 -> eQuantic.UI.Primitives.SemanticRole
@@ -3163,11 +3244,12 @@ eQuantic.UI.Primitives.SheetTheme.SheetTheme() -> void
 eQuantic.UI.Primitives.Shortcut
 eQuantic.UI.Primitives.Shortcut.Chord.get -> eQuantic.UI.Primitives.KeyChord
 eQuantic.UI.Primitives.Shortcut.Chord.init -> void
+eQuantic.UI.Primitives.Shortcut.Convention.get -> eQuantic.UI.Primitives.KeyboardConvention?
 eQuantic.UI.Primitives.Shortcut.Enabled.get -> bool
 eQuantic.UI.Primitives.Shortcut.FocusScoped.get -> bool
 eQuantic.UI.Primitives.Shortcut.OnPressed.get -> System.Action!
 eQuantic.UI.Primitives.Shortcut.OnPressed.init -> void
-eQuantic.UI.Primitives.Shortcut.Shortcut(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.KeyChord chord, System.Action! onPressed, bool focusScoped = false, bool enabled = true) -> void
+eQuantic.UI.Primitives.Shortcut.Shortcut(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.KeyChord chord, System.Action! onPressed, bool focusScoped = false, bool enabled = true, eQuantic.UI.Primitives.KeyboardConvention? convention = null) -> void
 eQuantic.UI.Primitives.Simulated
 eQuantic.UI.Primitives.Simulated.Simulated(eQuantic.UI.Primitives.SimulatedState state, eQuantic.UI.Primitives.VisualNode! child) -> void
 eQuantic.UI.Primitives.Simulated.State.get -> eQuantic.UI.Primitives.SimulatedState
@@ -3458,7 +3540,7 @@ eQuantic.UI.Primitives.SystemSettings.Mode.init -> void
 eQuantic.UI.Primitives.SystemSettings.ReducedMotion.get -> bool
 eQuantic.UI.Primitives.SystemSettings.ReducedMotion.init -> void
 eQuantic.UI.Primitives.SystemSettings.SystemSettings() -> void
-eQuantic.UI.Primitives.SystemSettings.TypeScale.get -> float
+eQuantic.UI.Primitives.SystemSettings.TypeScale.get -> eQuantic.UI.Primitives.TypeScale!
 eQuantic.UI.Primitives.SystemSettings.TypeScale.init -> void
 eQuantic.UI.Primitives.TableCellRole
 eQuantic.UI.Primitives.TableCellRole.Cell = 0 -> eQuantic.UI.Primitives.TableCellRole
@@ -3548,20 +3630,14 @@ eQuantic.UI.Primitives.TableTheme.TableTheme() -> void
 eQuantic.UI.Primitives.TableViewCell
 eQuantic.UI.Primitives.TableViewCell.Column.get -> int
 eQuantic.UI.Primitives.TableViewCell.Columns.get -> int
-eQuantic.UI.Primitives.TableViewCell.Columns.init -> void
 eQuantic.UI.Primitives.TableViewCell.Current.get -> bool
-eQuantic.UI.Primitives.TableViewCell.Current.init -> void
 eQuantic.UI.Primitives.TableViewCell.Glide.get -> eQuantic.UI.Primitives.MotionSpec?
-eQuantic.UI.Primitives.TableViewCell.Glide.init -> void
 eQuantic.UI.Primitives.TableViewCell.Mark.get -> bool
 eQuantic.UI.Primitives.TableViewCell.Role.get -> eQuantic.UI.Primitives.TableCellRole
-eQuantic.UI.Primitives.TableViewCell.Role.init -> void
 eQuantic.UI.Primitives.TableViewCell.Row.get -> int
 eQuantic.UI.Primitives.TableViewCell.Rows.get -> int
-eQuantic.UI.Primitives.TableViewCell.Rows.init -> void
 eQuantic.UI.Primitives.TableViewCell.Selected.get -> bool
-eQuantic.UI.Primitives.TableViewCell.Selected.init -> void
-eQuantic.UI.Primitives.TableViewCell.TableViewCell(int row, int column, eQuantic.UI.Primitives.VisualNode! child, bool mark = false) -> void
+eQuantic.UI.Primitives.TableViewCell.TableViewCell(int row, int column, eQuantic.UI.Primitives.VisualNode! child, bool mark = false, int rows = 1, int columns = 1, eQuantic.UI.Primitives.TableCellRole role = eQuantic.UI.Primitives.TableCellRole.Cell, bool selected = false, bool current = false, eQuantic.UI.Primitives.MotionSpec? glide = null) -> void
 eQuantic.UI.Primitives.TableViewport
 eQuantic.UI.Primitives.TableViewport.Add(eQuantic.UI.Primitives.TableViewCell! cell) -> void
 eQuantic.UI.Primitives.TableViewport.CanRequestFocus.get -> bool
@@ -3748,6 +3824,20 @@ eQuantic.UI.Primitives.TextSelection.TextSelection(int Anchor, int Focus) -> voi
 eQuantic.UI.Primitives.Theme
 eQuantic.UI.Primitives.Theme.Theme(eQuantic.UI.Primitives.IAppTheme! value, eQuantic.UI.Primitives.VisualNode! child) -> void
 eQuantic.UI.Primitives.Theme.Value.get -> eQuantic.UI.Primitives.IAppTheme!
+eQuantic.UI.Primitives.ThemeColor
+eQuantic.UI.Primitives.ThemeColor.Equals(eQuantic.UI.Primitives.ThemeColor other) -> bool
+eQuantic.UI.Primitives.ThemeColor.IsNone.get -> bool
+eQuantic.UI.Primitives.ThemeColor.Layer.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.ThemeColor.Opacity.get -> float
+eQuantic.UI.Primitives.ThemeColor.Over(eQuantic.UI.Primitives.ThemeColor under) -> eQuantic.UI.Primitives.ThemeColor
+eQuantic.UI.Primitives.ThemeColor.Resolve(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary) -> eQuantic.UI.Primitives.ColorToken?
+eQuantic.UI.Primitives.ThemeColor.Role.get -> eQuantic.UI.Primitives.ColorRole?
+eQuantic.UI.Primitives.ThemeColor.RoleVariant.get -> eQuantic.UI.Primitives.Variant?
+eQuantic.UI.Primitives.ThemeColor.ThemeColor() -> void
+eQuantic.UI.Primitives.ThemeColor.ThemeColor(eQuantic.UI.Primitives.ColorToken? token, eQuantic.UI.Primitives.ColorRole? role, eQuantic.UI.Primitives.Variant? roleVariant, eQuantic.UI.Primitives.ThemeColor? layer, float opacity = 1, eQuantic.UI.Primitives.ThemeColor? under = null) -> void
+eQuantic.UI.Primitives.ThemeColor.Token.get -> eQuantic.UI.Primitives.ColorToken?
+eQuantic.UI.Primitives.ThemeColor.Under.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.ThemeColor.WithOpacity(float opacity) -> eQuantic.UI.Primitives.ThemeColor
 eQuantic.UI.Primitives.ThemeMode
 eQuantic.UI.Primitives.ThemeMode.Dark = 1 -> eQuantic.UI.Primitives.ThemeMode
 eQuantic.UI.Primitives.ThemeMode.Light = 0 -> eQuantic.UI.Primitives.ThemeMode
@@ -3769,6 +3859,8 @@ eQuantic.UI.Primitives.TileRepeat.Fitted = 3 -> eQuantic.UI.Primitives.TileRepea
 eQuantic.UI.Primitives.TileRepeat.Once = 1 -> eQuantic.UI.Primitives.TileRepeat
 eQuantic.UI.Primitives.TileRepeat.Repeat = 0 -> eQuantic.UI.Primitives.TileRepeat
 eQuantic.UI.Primitives.TileRepeat.Spaced = 2 -> eQuantic.UI.Primitives.TileRepeat
+eQuantic.UI.Primitives.ToldByWhatItHoldsAttribute
+eQuantic.UI.Primitives.ToldByWhatItHoldsAttribute.ToldByWhatItHoldsAttribute() -> void
 eQuantic.UI.Primitives.Touch
 eQuantic.UI.Primitives.Transform2D
 eQuantic.UI.Primitives.Transform2D.Deconstruct(out float TranslateX, out float TranslateY, out float RotationDegrees, out float ScaleX, out float ScaleY, out float TranslateFractionX, out float TranslateFractionY) -> void
@@ -3853,9 +3945,36 @@ eQuantic.UI.Primitives.TypeRole.LabelSmall = 8 -> eQuantic.UI.Primitives.TypeRol
 eQuantic.UI.Primitives.TypeRole.Overline = 9 -> eQuantic.UI.Primitives.TypeRole
 eQuantic.UI.Primitives.TypeRole.Title = 2 -> eQuantic.UI.Primitives.TypeRole
 eQuantic.UI.Primitives.TypeRole.TitleSmall = 7 -> eQuantic.UI.Primitives.TypeRole
+eQuantic.UI.Primitives.TypeScale
+eQuantic.UI.Primitives.TypeScale.<Clone>$() -> eQuantic.UI.Primitives.TypeScale!
+eQuantic.UI.Primitives.TypeScale.Equals(eQuantic.UI.Primitives.TypeScale? other) -> bool
+eQuantic.UI.Primitives.TypeScale.Factor.get -> float
+eQuantic.UI.Primitives.TypeScale.SizeOf(float size) -> float
+eQuantic.UI.Primitives.TypeScaling
+eQuantic.UI.Primitives.TypeScaling.Ceiling.get -> float?
+eQuantic.UI.Primitives.TypeScaling.Equals(eQuantic.UI.Primitives.TypeScaling other) -> bool
+eQuantic.UI.Primitives.TypeScaling.Growth.get -> float
+eQuantic.UI.Primitives.TypeScaling.Kind.get -> eQuantic.UI.Primitives.TypeScalingKind
+eQuantic.UI.Primitives.TypeScaling.Table.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TypeStop>?
+eQuantic.UI.Primitives.TypeScaling.TypeScaling() -> void
+eQuantic.UI.Primitives.TypeScalingKind
+eQuantic.UI.Primitives.TypeScalingKind.Linear = 1 -> eQuantic.UI.Primitives.TypeScalingKind
+eQuantic.UI.Primitives.TypeScalingKind.Platform = 0 -> eQuantic.UI.Primitives.TypeScalingKind
+eQuantic.UI.Primitives.TypeScalingKind.Stops = 2 -> eQuantic.UI.Primitives.TypeScalingKind
+eQuantic.UI.Primitives.TypeStop
+eQuantic.UI.Primitives.TypeStop.Deconstruct(out float Scale, out float Size, out float LineHeight) -> void
+eQuantic.UI.Primitives.TypeStop.Equals(eQuantic.UI.Primitives.TypeStop other) -> bool
+eQuantic.UI.Primitives.TypeStop.LineHeight.get -> float
+eQuantic.UI.Primitives.TypeStop.LineHeight.init -> void
+eQuantic.UI.Primitives.TypeStop.Scale.get -> float
+eQuantic.UI.Primitives.TypeStop.Scale.init -> void
+eQuantic.UI.Primitives.TypeStop.Size.get -> float
+eQuantic.UI.Primitives.TypeStop.Size.init -> void
+eQuantic.UI.Primitives.TypeStop.TypeStop() -> void
+eQuantic.UI.Primitives.TypeStop.TypeStop(float Scale, float Size, float LineHeight) -> void
 eQuantic.UI.Primitives.TypeStyle
-eQuantic.UI.Primitives.TypeStyle.AtWindow(float windowWidth) -> eQuantic.UI.Primitives.TypeStyle
-eQuantic.UI.Primitives.TypeStyle.Deconstruct(out float Size, out float LineHeight, out eQuantic.UI.Primitives.FontWeight Weight, out float Tracking, out float MaxScale, out bool Mono, out bool Italic, out eQuantic.UI.Primitives.FontFamily? Family) -> void
+eQuantic.UI.Primitives.TypeStyle.AtWindow(float windowWidth, eQuantic.UI.Primitives.TypeScale! scale) -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Primitives.TypeStyle.Deconstruct(out float Size, out float LineHeight, out eQuantic.UI.Primitives.FontWeight Weight, out float Tracking, out eQuantic.UI.Primitives.TypeScaling Scaling, out bool Mono, out bool Italic, out eQuantic.UI.Primitives.FontFamily? Family) -> void
 eQuantic.UI.Primitives.TypeStyle.Equals(eQuantic.UI.Primitives.TypeStyle other) -> bool
 eQuantic.UI.Primitives.TypeStyle.Family.get -> eQuantic.UI.Primitives.FontFamily?
 eQuantic.UI.Primitives.TypeStyle.Family.init -> void
@@ -3865,22 +3984,24 @@ eQuantic.UI.Primitives.TypeStyle.Italic.get -> bool
 eQuantic.UI.Primitives.TypeStyle.Italic.init -> void
 eQuantic.UI.Primitives.TypeStyle.LineHeight.get -> float
 eQuantic.UI.Primitives.TypeStyle.LineHeight.init -> void
-eQuantic.UI.Primitives.TypeStyle.MaxScale.get -> float
-eQuantic.UI.Primitives.TypeStyle.MaxScale.init -> void
 eQuantic.UI.Primitives.TypeStyle.Mono.get -> bool
 eQuantic.UI.Primitives.TypeStyle.Mono.init -> void
-eQuantic.UI.Primitives.TypeStyle.ScaledLineHeight(float osFactor) -> float
-eQuantic.UI.Primitives.TypeStyle.ScaledSize(float osFactor) -> float
+eQuantic.UI.Primitives.TypeStyle.ScaledLineHeight(eQuantic.UI.Primitives.TypeScale! scale) -> float
+eQuantic.UI.Primitives.TypeStyle.ScaledSize(eQuantic.UI.Primitives.TypeScale! scale) -> float
+eQuantic.UI.Primitives.TypeStyle.ScaledTracking(eQuantic.UI.Primitives.TypeScale! scale) -> float
+eQuantic.UI.Primitives.TypeStyle.Scaling.get -> eQuantic.UI.Primitives.TypeScaling
+eQuantic.UI.Primitives.TypeStyle.Scaling.init -> void
 eQuantic.UI.Primitives.TypeStyle.Size.get -> float
 eQuantic.UI.Primitives.TypeStyle.Size.init -> void
 eQuantic.UI.Primitives.TypeStyle.Tracking.get -> float
 eQuantic.UI.Primitives.TypeStyle.Tracking.init -> void
 eQuantic.UI.Primitives.TypeStyle.TypeStyle() -> void
-eQuantic.UI.Primitives.TypeStyle.TypeStyle(float Size, float LineHeight, eQuantic.UI.Primitives.FontWeight Weight, float Tracking, float MaxScale, bool Mono = false, bool Italic = false, eQuantic.UI.Primitives.FontFamily? Family = null) -> void
+eQuantic.UI.Primitives.TypeStyle.TypeStyle(float Size, float LineHeight, eQuantic.UI.Primitives.FontWeight Weight, float Tracking, eQuantic.UI.Primitives.TypeScaling Scaling, bool Mono = false, bool Italic = false, eQuantic.UI.Primitives.FontFamily? Family = null) -> void
 eQuantic.UI.Primitives.TypeStyle.Weight.get -> eQuantic.UI.Primitives.FontWeight
 eQuantic.UI.Primitives.TypeStyle.Weight.init -> void
 eQuantic.UI.Primitives.TypeStyle.WithFluidSize(float min, float percentOfWindow, float max) -> eQuantic.UI.Primitives.TypeStyle
 eQuantic.UI.Primitives.TypeStyle.WithSize(float size) -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Primitives.TypeStyle.WithStops(params System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TypeStop>! stops) -> eQuantic.UI.Primitives.TypeStyle
 eQuantic.UI.Primitives.UiComponent
 eQuantic.UI.Primitives.UiComponent.GetService<T>() -> T?
 eQuantic.UI.Primitives.UiComponent.UiComponent() -> void
@@ -3956,6 +4077,33 @@ eQuantic.UI.Primitives.VariantColors.Subtle.get -> eQuantic.UI.Primitives.ColorT
 eQuantic.UI.Primitives.VariantColors.Subtle.init -> void
 eQuantic.UI.Primitives.VariantColors.VariantColors() -> void
 eQuantic.UI.Primitives.VariantColors.VariantColors(eQuantic.UI.Primitives.ColorToken Base, eQuantic.UI.Primitives.ColorToken OnBase, eQuantic.UI.Primitives.ColorToken Pressed, eQuantic.UI.Primitives.ColorToken Subtle, eQuantic.UI.Primitives.ColorToken OnSubtle) -> void
+eQuantic.UI.Primitives.VariantStyles
+eQuantic.UI.Primitives.VariantStyles.<Clone>$() -> eQuantic.UI.Primitives.VariantStyles!
+eQuantic.UI.Primitives.VariantStyles.All.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.All.init -> void
+eQuantic.UI.Primitives.VariantStyles.Destructive.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Destructive.init -> void
+eQuantic.UI.Primitives.VariantStyles.Equals(eQuantic.UI.Primitives.VariantStyles? other) -> bool
+eQuantic.UI.Primitives.VariantStyles.Ghost.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Ghost.init -> void
+eQuantic.UI.Primitives.VariantStyles.Info.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Info.init -> void
+eQuantic.UI.Primitives.VariantStyles.Link.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Link.init -> void
+eQuantic.UI.Primitives.VariantStyles.Of(eQuantic.UI.Primitives.Variant variant) -> eQuantic.UI.Primitives.PartStyle!
+eQuantic.UI.Primitives.VariantStyles.Outline.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Outline.init -> void
+eQuantic.UI.Primitives.VariantStyles.Primary.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Primary.init -> void
+eQuantic.UI.Primitives.VariantStyles.Secondary.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Secondary.init -> void
+eQuantic.UI.Primitives.VariantStyles.Success.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Success.init -> void
+eQuantic.UI.Primitives.VariantStyles.Tertiary.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Tertiary.init -> void
+eQuantic.UI.Primitives.VariantStyles.VariantStyles() -> void
+eQuantic.UI.Primitives.VariantStyles.Warning.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.VariantStyles.Warning.init -> void
 eQuantic.UI.Primitives.Vector
 eQuantic.UI.Primitives.Vector.Color.get -> eQuantic.UI.Primitives.ColorToken?
 eQuantic.UI.Primitives.Vector.Color.init -> void
@@ -4128,6 +4276,19 @@ eQuantic.UI.Primitives.WebSandbox.Payment = 16 -> eQuantic.UI.Primitives.WebSand
 eQuantic.UI.Primitives.WebSandbox.Popups = 8 -> eQuantic.UI.Primitives.WebSandbox
 eQuantic.UI.Primitives.WebSandbox.SameOrigin = 2 -> eQuantic.UI.Primitives.WebSandbox
 eQuantic.UI.Primitives.WebSandbox.Scripts = 1 -> eQuantic.UI.Primitives.WebSandbox
+eQuantic.UI.Primitives.WholeReading
+eQuantic.UI.Primitives.WholeReading.Anchor.get -> int
+eQuantic.UI.Primitives.WholeReading.Anchor.init -> void
+eQuantic.UI.Primitives.WholeReading.Deconstruct(out string! Text, out int Anchor, out int Focus, out System.Collections.Generic.IReadOnlyList<System.Range>? Hidden) -> void
+eQuantic.UI.Primitives.WholeReading.Equals(eQuantic.UI.Primitives.WholeReading other) -> bool
+eQuantic.UI.Primitives.WholeReading.Focus.get -> int
+eQuantic.UI.Primitives.WholeReading.Focus.init -> void
+eQuantic.UI.Primitives.WholeReading.Hidden.get -> System.Collections.Generic.IReadOnlyList<System.Range>?
+eQuantic.UI.Primitives.WholeReading.Hidden.init -> void
+eQuantic.UI.Primitives.WholeReading.Text.get -> string!
+eQuantic.UI.Primitives.WholeReading.Text.init -> void
+eQuantic.UI.Primitives.WholeReading.WholeReading() -> void
+eQuantic.UI.Primitives.WholeReading.WholeReading(string! Text, int Anchor, int Focus, System.Collections.Generic.IReadOnlyList<System.Range>? Hidden = null) -> void
 eQuantic.UI.Primitives.WindowChrome
 eQuantic.UI.Primitives.WindowChrome.Standard = 0 -> eQuantic.UI.Primitives.WindowChrome
 eQuantic.UI.Primitives.WindowChrome.Unified = 1 -> eQuantic.UI.Primitives.WindowChrome
@@ -4330,6 +4491,7 @@ override eQuantic.UI.Primitives.MenuTheme.Equals(object? obj) -> bool
 override eQuantic.UI.Primitives.MenuTheme.GetHashCode() -> int
 override eQuantic.UI.Primitives.MenuTheme.ToString() -> string!
 override eQuantic.UI.Primitives.MergeSemantics.NodeKind.get -> string!
+override eQuantic.UI.Primitives.ModalLayer.GetHashCode() -> int
 override eQuantic.UI.Primitives.ModalTheme.Equals(object? obj) -> bool
 override eQuantic.UI.Primitives.ModalTheme.GetHashCode() -> int
 override eQuantic.UI.Primitives.ModalTheme.ToString() -> string!
@@ -4352,6 +4514,12 @@ override eQuantic.UI.Primitives.OpacityGradient.ToString() -> string!
 override eQuantic.UI.Primitives.OpacityMask.NodeKind.get -> string!
 override eQuantic.UI.Primitives.OpacityStop.GetHashCode() -> int
 override eQuantic.UI.Primitives.Overlay.NodeKind.get -> string!
+override eQuantic.UI.Primitives.PartDiff.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.PartDiff.GetHashCode() -> int
+override eQuantic.UI.Primitives.PartDiff.ToString() -> string!
+override eQuantic.UI.Primitives.PartStyle.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.PartStyle.GetHashCode() -> int
+override eQuantic.UI.Primitives.PartStyle.ToString() -> string!
 override eQuantic.UI.Primitives.PasskeyResult.GetHashCode() -> int
 override eQuantic.UI.Primitives.Pattern.Equals(object? obj) -> bool
 override eQuantic.UI.Primitives.Pattern.GetHashCode() -> int
@@ -4455,13 +4623,23 @@ override eQuantic.UI.Primitives.TextRun.Equals(object? obj) -> bool
 override eQuantic.UI.Primitives.TextRun.GetHashCode() -> int
 override eQuantic.UI.Primitives.TextRun.ToString() -> string!
 override eQuantic.UI.Primitives.TextSelection.GetHashCode() -> int
+override eQuantic.UI.Primitives.ThemeColor.GetHashCode() -> int
 override eQuantic.UI.Primitives.TileLength.GetHashCode() -> int
 override eQuantic.UI.Primitives.Transform2D.GetHashCode() -> int
 override eQuantic.UI.Primitives.TransitionSpec.GetHashCode() -> int
 override eQuantic.UI.Primitives.TraversalStop.GetHashCode() -> int
 override eQuantic.UI.Primitives.TreePlace.GetHashCode() -> int
+override eQuantic.UI.Primitives.TypeScale.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.TypeScale.GetHashCode() -> int
+override eQuantic.UI.Primitives.TypeScale.ToString() -> string!
+override eQuantic.UI.Primitives.TypeScaling.GetHashCode() -> int
+override eQuantic.UI.Primitives.TypeScaling.ToString() -> string!
+override eQuantic.UI.Primitives.TypeStop.GetHashCode() -> int
 override eQuantic.UI.Primitives.TypeStyle.GetHashCode() -> int
 override eQuantic.UI.Primitives.VariantColors.GetHashCode() -> int
+override eQuantic.UI.Primitives.VariantStyles.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.VariantStyles.GetHashCode() -> int
+override eQuantic.UI.Primitives.VariantStyles.ToString() -> string!
 override eQuantic.UI.Primitives.VectorDrawing.Equals(object? obj) -> bool
 override eQuantic.UI.Primitives.VectorDrawing.GetHashCode() -> int
 override eQuantic.UI.Primitives.VectorDrawing.ToString() -> string!
@@ -4471,6 +4649,7 @@ override eQuantic.UI.Primitives.VectorSegment.GetHashCode() -> int
 override eQuantic.UI.Primitives.VectorShape.GetHashCode() -> int
 override eQuantic.UI.Primitives.VectorStop.GetHashCode() -> int
 override eQuantic.UI.Primitives.WebContent.GetHashCode() -> int
+override eQuantic.UI.Primitives.WholeReading.GetHashCode() -> int
 override eQuantic.UI.Primitives.ZoneAnnouncements.Equals(object? obj) -> bool
 override eQuantic.UI.Primitives.ZoneAnnouncements.GetHashCode() -> int
 override eQuantic.UI.Primitives.ZoneAnnouncements.ToString() -> string!
@@ -4584,6 +4763,7 @@ static eQuantic.UI.Primitives.BoxConstraints.operator ==(eQuantic.UI.Primitives.
 static eQuantic.UI.Primitives.BoxStyle.operator !=(eQuantic.UI.Primitives.BoxStyle left, eQuantic.UI.Primitives.BoxStyle right) -> bool
 static eQuantic.UI.Primitives.BoxStyle.operator ==(eQuantic.UI.Primitives.BoxStyle left, eQuantic.UI.Primitives.BoxStyle right) -> bool
 static eQuantic.UI.Primitives.BuildOwner.Structural(System.Func<eQuantic.UI.Primitives.UiComponent!, eQuantic.UI.Primitives.ComponentContext!, int, eQuantic.UI.Primitives.VisualNode!>! buildComponent, bool holdsEveryArm = false, eQuantic.UI.Primitives.ElementIds? ids = null) -> eQuantic.UI.Primitives.BuildOwner!
+static eQuantic.UI.Primitives.ButtonTheme.Default.get -> eQuantic.UI.Primitives.ButtonTheme!
 static eQuantic.UI.Primitives.ButtonTheme.Merge(eQuantic.UI.Primitives.ButtonTheme? under, eQuantic.UI.Primitives.ButtonTheme? over) -> eQuantic.UI.Primitives.ButtonTheme?
 static eQuantic.UI.Primitives.ButtonTheme.operator !=(eQuantic.UI.Primitives.ButtonTheme? left, eQuantic.UI.Primitives.ButtonTheme? right) -> bool
 static eQuantic.UI.Primitives.ButtonTheme.operator ==(eQuantic.UI.Primitives.ButtonTheme? left, eQuantic.UI.Primitives.ButtonTheme? right) -> bool
@@ -4614,6 +4794,9 @@ static eQuantic.UI.Primitives.Color.FromRgb(byte r, byte g, byte b) -> eQuantic.
 static eQuantic.UI.Primitives.Color.FromRgba(byte r, byte g, byte b, byte a) -> eQuantic.UI.Primitives.Color
 static eQuantic.UI.Primitives.Color.operator !=(eQuantic.UI.Primitives.Color left, eQuantic.UI.Primitives.Color right) -> bool
 static eQuantic.UI.Primitives.Color.operator ==(eQuantic.UI.Primitives.Color left, eQuantic.UI.Primitives.Color right) -> bool
+static eQuantic.UI.Primitives.ColorRoleExtensions.Over(this eQuantic.UI.Primitives.ColorRole role, eQuantic.UI.Primitives.ThemeColor under) -> eQuantic.UI.Primitives.ThemeColor
+static eQuantic.UI.Primitives.ColorRoleExtensions.Resolve(this eQuantic.UI.Primitives.ColorRole role, eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.Variant variant = eQuantic.UI.Primitives.Variant.Primary) -> eQuantic.UI.Primitives.ColorToken
+static eQuantic.UI.Primitives.ColorRoleExtensions.WithOpacity(this eQuantic.UI.Primitives.ColorRole role, float opacity) -> eQuantic.UI.Primitives.ThemeColor
 static eQuantic.UI.Primitives.ColorToken.operator !=(eQuantic.UI.Primitives.ColorToken left, eQuantic.UI.Primitives.ColorToken right) -> bool
 static eQuantic.UI.Primitives.ColorToken.operator ==(eQuantic.UI.Primitives.ColorToken left, eQuantic.UI.Primitives.ColorToken right) -> bool
 static eQuantic.UI.Primitives.ComponentBoundary.Enter(eQuantic.UI.Primitives.UiComponent! component) -> eQuantic.UI.Primitives.ComponentBoundary.Expansion
@@ -4663,7 +4846,7 @@ static eQuantic.UI.Primitives.EdgeInsets.operator !=(eQuantic.UI.Primitives.Edge
 static eQuantic.UI.Primitives.EdgeInsets.operator ==(eQuantic.UI.Primitives.EdgeInsets left, eQuantic.UI.Primitives.EdgeInsets right) -> bool
 static eQuantic.UI.Primitives.EffectiveTypeStyle.Resolve(this eQuantic.UI.Primitives.Text! text, eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.IAppTheme! faces, eQuantic.UI.Primitives.ContentStyle? around) -> eQuantic.UI.Primitives.TypeStyle
 static eQuantic.UI.Primitives.EffectiveTypeStyle.Resolve(this eQuantic.UI.Primitives.TextEntry! entry, eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.IAppTheme! faces) -> eQuantic.UI.Primitives.TypeStyle
-static eQuantic.UI.Primitives.EffectiveTypeStyle.Resolve(this eQuantic.UI.Primitives.TextRun! run, eQuantic.UI.Primitives.TypeStyle paragraph, eQuantic.UI.Primitives.IAppTheme! theme) -> eQuantic.UI.Primitives.TypeStyle
+static eQuantic.UI.Primitives.EffectiveTypeStyle.Resolve(this eQuantic.UI.Primitives.TextRun! run, eQuantic.UI.Primitives.TypeStyle paragraph, eQuantic.UI.Primitives.TypeStyle original, eQuantic.UI.Primitives.IAppTheme! theme) -> eQuantic.UI.Primitives.TypeStyle
 static eQuantic.UI.Primitives.EffectiveTypeStyle.WithThemeFace(this eQuantic.UI.Primitives.TypeStyle style, eQuantic.UI.Primitives.IAppTheme! theme) -> eQuantic.UI.Primitives.TypeStyle
 static eQuantic.UI.Primitives.FaceName.IsWellFormed(string? family) -> bool
 static eQuantic.UI.Primitives.FaceName.Usable(string? family) -> string?
@@ -4701,7 +4884,7 @@ static eQuantic.UI.Primitives.GridPattern.operator ==(eQuantic.UI.Primitives.Gri
 static eQuantic.UI.Primitives.GridTrack.Auto.get -> eQuantic.UI.Primitives.GridTrack
 static eQuantic.UI.Primitives.GridTrack.AutoFill(float min, float weight = 1) -> eQuantic.UI.Primitives.GridTrack
 static eQuantic.UI.Primitives.GridTrack.Fixed(float dp) -> eQuantic.UI.Primitives.GridTrack
-static eQuantic.UI.Primitives.GridTrack.Flex(float weight = 1) -> eQuantic.UI.Primitives.GridTrack
+static eQuantic.UI.Primitives.GridTrack.Flex(float weight = 1, float min = 0) -> eQuantic.UI.Primitives.GridTrack
 static eQuantic.UI.Primitives.GridTrack.Repeat(int count, eQuantic.UI.Primitives.GridTrack track) -> eQuantic.UI.Primitives.GridTrack[]!
 static eQuantic.UI.Primitives.GridTrack.operator !=(eQuantic.UI.Primitives.GridTrack left, eQuantic.UI.Primitives.GridTrack right) -> bool
 static eQuantic.UI.Primitives.GridTrack.operator ==(eQuantic.UI.Primitives.GridTrack left, eQuantic.UI.Primitives.GridTrack right) -> bool
@@ -4745,6 +4928,8 @@ static eQuantic.UI.Primitives.Matrix2D.operator ==(eQuantic.UI.Primitives.Matrix
 static eQuantic.UI.Primitives.MenuTheme.Merge(eQuantic.UI.Primitives.MenuTheme? under, eQuantic.UI.Primitives.MenuTheme? over) -> eQuantic.UI.Primitives.MenuTheme?
 static eQuantic.UI.Primitives.MenuTheme.operator !=(eQuantic.UI.Primitives.MenuTheme? left, eQuantic.UI.Primitives.MenuTheme? right) -> bool
 static eQuantic.UI.Primitives.MenuTheme.operator ==(eQuantic.UI.Primitives.MenuTheme? left, eQuantic.UI.Primitives.MenuTheme? right) -> bool
+static eQuantic.UI.Primitives.ModalLayer.operator !=(eQuantic.UI.Primitives.ModalLayer left, eQuantic.UI.Primitives.ModalLayer right) -> bool
+static eQuantic.UI.Primitives.ModalLayer.operator ==(eQuantic.UI.Primitives.ModalLayer left, eQuantic.UI.Primitives.ModalLayer right) -> bool
 static eQuantic.UI.Primitives.ModalTheme.Merge(eQuantic.UI.Primitives.ModalTheme? under, eQuantic.UI.Primitives.ModalTheme? over) -> eQuantic.UI.Primitives.ModalTheme?
 static eQuantic.UI.Primitives.ModalTheme.operator !=(eQuantic.UI.Primitives.ModalTheme? left, eQuantic.UI.Primitives.ModalTheme? right) -> bool
 static eQuantic.UI.Primitives.ModalTheme.operator ==(eQuantic.UI.Primitives.ModalTheme? left, eQuantic.UI.Primitives.ModalTheme? right) -> bool
@@ -4770,6 +4955,15 @@ static eQuantic.UI.Primitives.OpacityGradient.operator ==(eQuantic.UI.Primitives
 static eQuantic.UI.Primitives.OpacityStop.operator !=(eQuantic.UI.Primitives.OpacityStop left, eQuantic.UI.Primitives.OpacityStop right) -> bool
 static eQuantic.UI.Primitives.OpacityStop.operator ==(eQuantic.UI.Primitives.OpacityStop left, eQuantic.UI.Primitives.OpacityStop right) -> bool
 static eQuantic.UI.Primitives.OpenUrlPolicy.Web.get -> eQuantic.UI.Primitives.OpenUrlPolicy!
+static eQuantic.UI.Primitives.PanelPlacement.Across(float start, float extent, float window) -> float
+static eQuantic.UI.Primitives.PanelPlacement.Down(float top, float bottom, bool above, float gap, float extent, float window) -> (float Top, float Height)
+static eQuantic.UI.Primitives.PanelPlacement.Edges(float height, float at) -> (float Top, float Bottom)
+static eQuantic.UI.Primitives.PartDiff.Merge(eQuantic.UI.Primitives.PartDiff? under, eQuantic.UI.Primitives.PartDiff? over) -> eQuantic.UI.Primitives.PartDiff?
+static eQuantic.UI.Primitives.PartDiff.operator !=(eQuantic.UI.Primitives.PartDiff? left, eQuantic.UI.Primitives.PartDiff? right) -> bool
+static eQuantic.UI.Primitives.PartDiff.operator ==(eQuantic.UI.Primitives.PartDiff? left, eQuantic.UI.Primitives.PartDiff? right) -> bool
+static eQuantic.UI.Primitives.PartStyle.Merge(eQuantic.UI.Primitives.PartStyle? under, eQuantic.UI.Primitives.PartStyle? over) -> eQuantic.UI.Primitives.PartStyle?
+static eQuantic.UI.Primitives.PartStyle.operator !=(eQuantic.UI.Primitives.PartStyle? left, eQuantic.UI.Primitives.PartStyle? right) -> bool
+static eQuantic.UI.Primitives.PartStyle.operator ==(eQuantic.UI.Primitives.PartStyle? left, eQuantic.UI.Primitives.PartStyle? right) -> bool
 static eQuantic.UI.Primitives.PasskeyResult.operator !=(eQuantic.UI.Primitives.PasskeyResult left, eQuantic.UI.Primitives.PasskeyResult right) -> bool
 static eQuantic.UI.Primitives.PasskeyResult.operator ==(eQuantic.UI.Primitives.PasskeyResult left, eQuantic.UI.Primitives.PasskeyResult right) -> bool
 static eQuantic.UI.Primitives.Pattern.operator !=(eQuantic.UI.Primitives.Pattern? left, eQuantic.UI.Primitives.Pattern? right) -> bool
@@ -4922,6 +5116,12 @@ static eQuantic.UI.Primitives.TextRun.operator !=(eQuantic.UI.Primitives.TextRun
 static eQuantic.UI.Primitives.TextRun.operator ==(eQuantic.UI.Primitives.TextRun? left, eQuantic.UI.Primitives.TextRun? right) -> bool
 static eQuantic.UI.Primitives.TextSelection.operator !=(eQuantic.UI.Primitives.TextSelection left, eQuantic.UI.Primitives.TextSelection right) -> bool
 static eQuantic.UI.Primitives.TextSelection.operator ==(eQuantic.UI.Primitives.TextSelection left, eQuantic.UI.Primitives.TextSelection right) -> bool
+static eQuantic.UI.Primitives.ThemeColor.None.get -> eQuantic.UI.Primitives.ThemeColor
+static eQuantic.UI.Primitives.ThemeColor.Of(eQuantic.UI.Primitives.ColorRole role, eQuantic.UI.Primitives.Variant variant) -> eQuantic.UI.Primitives.ThemeColor
+static eQuantic.UI.Primitives.ThemeColor.implicit operator eQuantic.UI.Primitives.ThemeColor(eQuantic.UI.Primitives.ColorRole role) -> eQuantic.UI.Primitives.ThemeColor
+static eQuantic.UI.Primitives.ThemeColor.implicit operator eQuantic.UI.Primitives.ThemeColor(eQuantic.UI.Primitives.ColorToken token) -> eQuantic.UI.Primitives.ThemeColor
+static eQuantic.UI.Primitives.ThemeColor.operator !=(eQuantic.UI.Primitives.ThemeColor left, eQuantic.UI.Primitives.ThemeColor right) -> bool
+static eQuantic.UI.Primitives.ThemeColor.operator ==(eQuantic.UI.Primitives.ThemeColor left, eQuantic.UI.Primitives.ThemeColor right) -> bool
 static eQuantic.UI.Primitives.ThemeValues.None.get -> eQuantic.UI.Primitives.ThemeValues!
 static eQuantic.UI.Primitives.ThemeValues.Of(params object![]! records) -> eQuantic.UI.Primitives.ThemeValues!
 static eQuantic.UI.Primitives.TileLength.Fraction(float fraction) -> eQuantic.UI.Primitives.TileLength
@@ -4945,13 +5145,31 @@ static eQuantic.UI.Primitives.TraversalStop.operator !=(eQuantic.UI.Primitives.T
 static eQuantic.UI.Primitives.TraversalStop.operator ==(eQuantic.UI.Primitives.TraversalStop left, eQuantic.UI.Primitives.TraversalStop right) -> bool
 static eQuantic.UI.Primitives.TreePlace.operator !=(eQuantic.UI.Primitives.TreePlace left, eQuantic.UI.Primitives.TreePlace right) -> bool
 static eQuantic.UI.Primitives.TreePlace.operator ==(eQuantic.UI.Primitives.TreePlace left, eQuantic.UI.Primitives.TreePlace right) -> bool
-static eQuantic.UI.Primitives.TypeStyle.OfSize(float size, eQuantic.UI.Primitives.FontWeight weight, float tracking = 0, float maxScale = 1.3) -> eQuantic.UI.Primitives.TypeStyle
+static eQuantic.UI.Primitives.TypeScale.None.get -> eQuantic.UI.Primitives.TypeScale!
+static eQuantic.UI.Primitives.TypeScale.OfPlatform(float factor, System.Func<float, float>! size) -> eQuantic.UI.Primitives.TypeScale!
+static eQuantic.UI.Primitives.TypeScale.Proportional(float factor) -> eQuantic.UI.Primitives.TypeScale!
+static eQuantic.UI.Primitives.TypeScale.operator !=(eQuantic.UI.Primitives.TypeScale? left, eQuantic.UI.Primitives.TypeScale? right) -> bool
+static eQuantic.UI.Primitives.TypeScale.operator ==(eQuantic.UI.Primitives.TypeScale? left, eQuantic.UI.Primitives.TypeScale? right) -> bool
+static eQuantic.UI.Primitives.TypeScaling.Fixed.get -> eQuantic.UI.Primitives.TypeScaling
+static eQuantic.UI.Primitives.TypeScaling.Linear(float growth, float ceiling = Infinity) -> eQuantic.UI.Primitives.TypeScaling
+static eQuantic.UI.Primitives.TypeScaling.Platform.get -> eQuantic.UI.Primitives.TypeScaling
+static eQuantic.UI.Primitives.TypeScaling.Stops(params System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TypeStop>! stops) -> eQuantic.UI.Primitives.TypeScaling
+static eQuantic.UI.Primitives.TypeScaling.operator !=(eQuantic.UI.Primitives.TypeScaling left, eQuantic.UI.Primitives.TypeScaling right) -> bool
+static eQuantic.UI.Primitives.TypeScaling.operator ==(eQuantic.UI.Primitives.TypeScaling left, eQuantic.UI.Primitives.TypeScaling right) -> bool
+static eQuantic.UI.Primitives.TypeStop.operator !=(eQuantic.UI.Primitives.TypeStop left, eQuantic.UI.Primitives.TypeStop right) -> bool
+static eQuantic.UI.Primitives.TypeStop.operator ==(eQuantic.UI.Primitives.TypeStop left, eQuantic.UI.Primitives.TypeStop right) -> bool
+static eQuantic.UI.Primitives.TypeStyle.OfSize(float size, eQuantic.UI.Primitives.FontWeight weight, float tracking, eQuantic.UI.Primitives.TypeScaling scaling) -> eQuantic.UI.Primitives.TypeStyle
 static eQuantic.UI.Primitives.TypeStyle.operator !=(eQuantic.UI.Primitives.TypeStyle left, eQuantic.UI.Primitives.TypeStyle right) -> bool
 static eQuantic.UI.Primitives.TypeStyle.operator ==(eQuantic.UI.Primitives.TypeStyle left, eQuantic.UI.Primitives.TypeStyle right) -> bool
 static eQuantic.UI.Primitives.UiDispatcher.Current.get -> eQuantic.UI.Primitives.IUiDispatcher?
 static eQuantic.UI.Primitives.UiDispatcher.Current.set -> void
 static eQuantic.UI.Primitives.VariantColors.operator !=(eQuantic.UI.Primitives.VariantColors left, eQuantic.UI.Primitives.VariantColors right) -> bool
 static eQuantic.UI.Primitives.VariantColors.operator ==(eQuantic.UI.Primitives.VariantColors left, eQuantic.UI.Primitives.VariantColors right) -> bool
+static eQuantic.UI.Primitives.VariantStyles.Every(eQuantic.UI.Primitives.PartStyle! look) -> eQuantic.UI.Primitives.VariantStyles!
+static eQuantic.UI.Primitives.VariantStyles.LookOf(eQuantic.UI.Primitives.VariantStyles? under, eQuantic.UI.Primitives.VariantStyles? over, eQuantic.UI.Primitives.Variant variant) -> eQuantic.UI.Primitives.PartStyle!
+static eQuantic.UI.Primitives.VariantStyles.Merge(eQuantic.UI.Primitives.VariantStyles? under, eQuantic.UI.Primitives.VariantStyles? over) -> eQuantic.UI.Primitives.VariantStyles?
+static eQuantic.UI.Primitives.VariantStyles.operator !=(eQuantic.UI.Primitives.VariantStyles? left, eQuantic.UI.Primitives.VariantStyles? right) -> bool
+static eQuantic.UI.Primitives.VariantStyles.operator ==(eQuantic.UI.Primitives.VariantStyles? left, eQuantic.UI.Primitives.VariantStyles? right) -> bool
 static eQuantic.UI.Primitives.VectorDrawing.operator !=(eQuantic.UI.Primitives.VectorDrawing? left, eQuantic.UI.Primitives.VectorDrawing? right) -> bool
 static eQuantic.UI.Primitives.VectorDrawing.operator ==(eQuantic.UI.Primitives.VectorDrawing? left, eQuantic.UI.Primitives.VectorDrawing? right) -> bool
 static eQuantic.UI.Primitives.VectorGradient.operator !=(eQuantic.UI.Primitives.VectorGradient left, eQuantic.UI.Primitives.VectorGradient right) -> bool
@@ -4978,6 +5196,9 @@ static eQuantic.UI.Primitives.WebContent.Document(string! markup) -> eQuantic.UI
 static eQuantic.UI.Primitives.WebContent.Url(string! address) -> eQuantic.UI.Primitives.WebContent
 static eQuantic.UI.Primitives.WebContent.operator !=(eQuantic.UI.Primitives.WebContent left, eQuantic.UI.Primitives.WebContent right) -> bool
 static eQuantic.UI.Primitives.WebContent.operator ==(eQuantic.UI.Primitives.WebContent left, eQuantic.UI.Primitives.WebContent right) -> bool
+static eQuantic.UI.Primitives.WholeReading.Of(eQuantic.UI.Primitives.TextReading reading) -> eQuantic.UI.Primitives.WholeReading
+static eQuantic.UI.Primitives.WholeReading.operator !=(eQuantic.UI.Primitives.WholeReading left, eQuantic.UI.Primitives.WholeReading right) -> bool
+static eQuantic.UI.Primitives.WholeReading.operator ==(eQuantic.UI.Primitives.WholeReading left, eQuantic.UI.Primitives.WholeReading right) -> bool
 static eQuantic.UI.Primitives.WindowSizeClasses.FromWidth(float dp) -> eQuantic.UI.Primitives.WindowSizeClass
 static eQuantic.UI.Primitives.ZoneAnnouncements.operator !=(eQuantic.UI.Primitives.ZoneAnnouncements? left, eQuantic.UI.Primitives.ZoneAnnouncements? right) -> bool
 static eQuantic.UI.Primitives.ZoneAnnouncements.operator ==(eQuantic.UI.Primitives.ZoneAnnouncements? left, eQuantic.UI.Primitives.ZoneAnnouncements? right) -> bool
@@ -5088,6 +5309,8 @@ virtual eQuantic.UI.Primitives.UploadedFile.OpenRead(System.Threading.Cancellati
 ~override eQuantic.UI.Primitives.LinearGradient.ToString() -> string
 ~override eQuantic.UI.Primitives.Matrix2D.Equals(object obj) -> bool
 ~override eQuantic.UI.Primitives.Matrix2D.ToString() -> string
+~override eQuantic.UI.Primitives.ModalLayer.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.ModalLayer.ToString() -> string
 ~override eQuantic.UI.Primitives.MotionReading.Equals(object obj) -> bool
 ~override eQuantic.UI.Primitives.MotionReading.ToString() -> string
 ~override eQuantic.UI.Primitives.MotionSpec.Equals(object obj) -> bool
@@ -5146,6 +5369,8 @@ virtual eQuantic.UI.Primitives.UploadedFile.OpenRead(System.Threading.Cancellati
 ~override eQuantic.UI.Primitives.TextReading.ToString() -> string
 ~override eQuantic.UI.Primitives.TextSelection.Equals(object obj) -> bool
 ~override eQuantic.UI.Primitives.TextSelection.ToString() -> string
+~override eQuantic.UI.Primitives.ThemeColor.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.ThemeColor.ToString() -> string
 ~override eQuantic.UI.Primitives.TileLength.Equals(object obj) -> bool
 ~override eQuantic.UI.Primitives.TileLength.ToString() -> string
 ~override eQuantic.UI.Primitives.Transform2D.Equals(object obj) -> bool
@@ -5156,6 +5381,9 @@ virtual eQuantic.UI.Primitives.UploadedFile.OpenRead(System.Threading.Cancellati
 ~override eQuantic.UI.Primitives.TraversalStop.ToString() -> string
 ~override eQuantic.UI.Primitives.TreePlace.Equals(object obj) -> bool
 ~override eQuantic.UI.Primitives.TreePlace.ToString() -> string
+~override eQuantic.UI.Primitives.TypeScaling.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.TypeStop.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.TypeStop.ToString() -> string
 ~override eQuantic.UI.Primitives.TypeStyle.Equals(object obj) -> bool
 ~override eQuantic.UI.Primitives.TypeStyle.ToString() -> string
 ~override eQuantic.UI.Primitives.VariantColors.Equals(object obj) -> bool
@@ -5172,3 +5400,5 @@ virtual eQuantic.UI.Primitives.UploadedFile.OpenRead(System.Threading.Cancellati
 ~override eQuantic.UI.Primitives.VectorStop.ToString() -> string
 ~override eQuantic.UI.Primitives.WebContent.Equals(object obj) -> bool
 ~override eQuantic.UI.Primitives.WebContent.ToString() -> string
+~override eQuantic.UI.Primitives.WholeReading.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.WholeReading.ToString() -> string
