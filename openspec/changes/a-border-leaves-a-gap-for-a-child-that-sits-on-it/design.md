@@ -62,10 +62,21 @@ anchors. No script, so the server's first paint has the gap.
   that edge making it nothing where the child lies across it.
 
 The line's widths, lines, colours, radius and place are custom properties of the box, which its state rules set, so
-a state's border is the four sides' as #712 draws it. `--eq-cut-p`, registered as a number, is the gap's progress and
-glides with the transition. The rules are the shell's static sheet, so a box's classes hold the variables alone.
+a state's border is the four sides' as #712 draws it. The corners are written apart from the line, each radius as
+`calc(radius + var(--eq-cut-o))`: a state of the corners or the size alone writes no line property, and a radius
+follows how far the active border reaches outside. A collapsed look blends the two colour properties the pieces
+read, and the pieces leave out of their transition what the box leaves out of its own (`--eq-cut-glide`): without
+that, measured in Chromium, the line's colour glided behind the scroll while a plain border's followed it.
+`--eq-cut-p`, registered as a number, is the gap's progress and glides with the transition. The rules are the shell's
+static sheet, so a box's classes hold the variables alone.
+
+A line drawn inside the edge lies under the box's content, as a plain border does, so its pieces go behind it
+(`--eq-cut-z: -1`) and the box must be a stacking context. Only such a box is isolated (`eq-cut-under`, written when
+its border at rest or in a state is inside the edge): isolating every cut box would hold a raised child under what
+follows the box. A box that is isolated does hold one there, which a plain box does not.
 Bytes: a cut-out box writes 9 empty elements (the five pieces, four of them holding a copy of the line) and its
-variables; the sheet grows by the rules once.
+variables; the sheet grows by the rules once, 22 of them: 4,165 bytes, 722 gzipped, in the sample's served shell, which
+an app that never cuts a border pays too.
 
 What differs from a plain border on the web, each measured:
 
@@ -76,6 +87,13 @@ What differs from a plain border on the web, each measured:
   Chrome or Firefox. #815's label moves vertically only at its raised place, so the gap is where it is.
 - A box with `Clip` clips a centred or outside line, which a plain `outline` is not.
 - A browser without anchor positioning draws the border whole (`@supports not (anchor-scope: --a)`).
+
+**Four different sides, and a side of no width** (the sheet's `round(down, …, 0px)` for one), measured on the sample's
+`border-cutout-sides`: both targets draw the four widths, the dashed and the solid, and no line where a side has no
+width. A corner that tapers into nothing ends in a point the two antialias each their own way: Chrome is 55/255 from
+Photon at worst, 90 of 168,960 pixels beyond 4/255 (Firefox 162 53/255 and 132 pixels, WebKit 27.2 60/255 and 101).
+Chrome draws the cut box's two such corners as it draws a plain box's of the same border (0/255 over 1,152 pixels), so
+the difference is the border's own, and the cross-target check holds that scene by a bound of its own.
 
 ### Photon
 
@@ -93,8 +111,9 @@ interval's coverage only where a side is cut.
 
 ## Measured, and not
 
-Measured: the three techniques above; the Reference backend's frame; the accessibility tree of the pieces (empty
-elements) and of a `fieldset`. Not measured: Safari itself (WebKit's build stands for it), a high contrast mode, the GPU backends' frame.
+Measured: the three techniques above; the Reference backend's frame; Metal against the Reference on cut boxes
+(`TreeGpuParityTests`); the accessibility tree of the pieces (empty elements) and of a `fieldset`. Not measured: Safari
+itself (WebKit's build stands for it), a high contrast mode, Vulkan's picture of a cut, the GPU backends' frame.
 
 ## Open, the owner's
 
