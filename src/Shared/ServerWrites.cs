@@ -18,9 +18,10 @@ internal sealed partial class ServerWrites
     private readonly MemberWrites _writes;
 
     /// <param name="chain">The component and its app-declared bases.</param>
-    public ServerWrites(ComponentChain chain)
+    /// <param name="compilation">The compilation the component is declared in.</param>
+    public ServerWrites(ComponentChain chain, Compilation compilation)
     {
-        _writes = new MemberWrites(chain);
+        _writes = new MemberWrites(chain, compilation);
         var onTheServer = chain.Types.SelectMany(type => type.GetMembers()).OfType<IMethodSymbol>()
             .Where(method => IsPrefetch(method) || ServerContract.IsMarked(method) || ServerContract.IsFulfilledBy(method)).ToList();
         foreach (var method in onTheServer) _writes.Read(method);

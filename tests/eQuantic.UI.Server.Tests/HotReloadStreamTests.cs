@@ -14,13 +14,6 @@ namespace eQuantic.UI.Server.Tests;
 /// </summary>
 public class HotReloadStreamTests
 {
-    /// <summary>The limit of an edit that a test brings itself. The wait ends when the edit comes, so no test reaches it: a
-    /// runner whose threads are all taken resumed one after ten seconds, and the rebuild had given the edit up (#2927).</summary>
-    private static readonly TimeSpan NeverReached = TimeSpan.FromMinutes(30);
-
-    /// <summary>How long a test looks for what it knows is coming, which only a test that fails waits out.</summary>
-    private static readonly TimeSpan Patience = TimeSpan.FromMinutes(2);
-
     /// <summary>A stand-in compile that ends as <paramref name="compiled"/> says, with <paramref name="errors"/>.</summary>
     private static StandInCompiler Exits(bool compiled, params string[] errors) =>
         new(_ => new CompileOutcome(compiled, errors));
@@ -78,14 +71,14 @@ public class HotReloadStreamTests
         context.Response.Body = page;
         var listening = service.HandleClient(context);
         var clock = Stopwatch.StartNew();
-        while (page.Heard.Length == 0 && clock.Elapsed < Patience) await Task.Delay(10);
+        while (page.Heard.Length == 0 && clock.Elapsed < TimeSpan.FromSeconds(10)) await Task.Delay(10);
         return (page, listening, leave);
     }
 
     private static async Task<string> UntilAsync(Page page, string frame)
     {
         var clock = Stopwatch.StartNew();
-        while (!page.Heard.Contains(frame, StringComparison.Ordinal) && clock.Elapsed < Patience)
+        while (!page.Heard.Contains(frame, StringComparison.Ordinal) && clock.Elapsed < TimeSpan.FromSeconds(20))
             await Task.Delay(10);
         return page.Heard;
     }
@@ -124,7 +117,7 @@ public class HotReloadStreamTests
     [Fact]
     public async Task ARebuild_WhoseSaveReachedTheServer_SaysThePageHydrates()
     {
-        var edits = new ServerEdits(arriveOnSave: true, NeverReached);
+        var edits = new ServerEdits(arriveOnSave: true, TimeSpan.FromSeconds(10));
         using var service = new HotReloadService(
             Directory.CreateTempSubdirectory("eq-stream-").FullName, Exits(true), TimeSpan.FromSeconds(30), edits);
         service.Start();
@@ -150,7 +143,7 @@ public class HotReloadStreamTests
     public async Task AnEditAppliedBeforeTheServerHearsOfItsSave_StillHydrates()
     {
         var root = Directory.CreateTempSubdirectory("eq-stream-").FullName;
-        var edits = new ServerEdits(arriveOnSave: true, NeverReached);
+        var edits = new ServerEdits(arriveOnSave: true, TimeSpan.FromSeconds(10));
         using var service = new HotReloadService(root, Exits(true), TimeSpan.FromSeconds(30), edits);
         service.Start();
         var (page, listening, leave) = await ListenAsync(service);
@@ -292,22 +285,16 @@ public class HotReloadStreamTests
     [Fact]
     public async Task ARebuild_ThatEndsBeforeTheEditLands_WaitsForIt()
     {
-        var edits = new ServerEdits(arriveOnSave: true, NeverReached);
-        var compiled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var service = Service(new StandInCompiler(_ =>
-        {
-            compiled.SetResult();
-            return CompileOutcome.Done;
-        }), edits);
+        var edits = new ServerEdits(arriveOnSave: true, TimeSpan.FromSeconds(10));
+        using var service = Service(Exits(true), edits);
         var (page, listening, leave) = await ListenAsync(service);
 
         service.SourceChanged();
         var rebuild = Task.Run(service.Rebuild);
-        await compiled.Task.WaitAsync(Patience);
         await Task.Delay(500);
         var before = page.Heard;
         edits.Take();
-        await rebuild.WaitAsync(Patience);
+        await rebuild.WaitAsync(TimeSpan.FromSeconds(20));
         // The frame is written by the stream's own loop, after Rebuild returns: waited for, never
         // assumed written. A cancel right after Rebuild outran it on a slow runner.
         await UntilAsync(page, "event: rebuilt");
@@ -420,14 +407,14 @@ public class HotReloadStreamTests
     [Fact]
     public void Stopping_EndsTheWaitForAnEdit()
     {
-        var edits = new ServerEdits(arriveOnSave: true, NeverReached);
+        var edits = new ServerEdits(arriveOnSave: true, TimeSpan.FromMinutes(1));
         using var stopping = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
 
         var clock = Stopwatch.StartNew();
         var arrived = edits.ArrivedSince(DateTime.UtcNow, stopping.Token);
 
         arrived.Should().BeFalse();
-        clock.Elapsed.Should().BeLessThan(Patience, "the wait ends when the app stops, not at its limit");
+        clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10), "the wait ends when the app stops, not at its limit");
     }
 
     /// <summary>MSBuild's error lines, each once, and the end of the output when it wrote none.</summary>

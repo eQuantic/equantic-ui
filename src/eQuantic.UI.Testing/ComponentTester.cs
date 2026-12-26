@@ -74,7 +74,7 @@ public sealed class ComponentTester : IDisposable
         Mode = mode;
         // No font to measure with, as on the server: a component that asks is answered 0, and the
         // markup is the markup the server writes for it.
-        _host = new MarkupHost(Theme, 1f, density, reducedMotion: reducedMotion, appMode: mode);
+        _host = new MarkupHost(Theme, TypeScale.None, density, reducedMotion: reducedMotion, appMode: mode);
     }
 
     /// <summary>The theme every component builds with.</summary>

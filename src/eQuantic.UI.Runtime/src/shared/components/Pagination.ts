@@ -44,7 +44,7 @@ export class Pagination extends StatelessComponent {
         if (pageCount <= 0) return [];
         if (pageCount <= Pagination.alwaysShow) {
             let all = new Array(pageCount).fill(0);
-            for (let page = 1; page <= pageCount; page = page + 1 | 0) all[page - 1 | 0] = page;
+            for (let page = 1; page <= pageCount; page = page + 1 | 0) $eq.collections.arraySet(all, page - 1 | 0, page);
             return all;
         }
         let current = $eq.num.clamp(currentPage, 1, pageCount, 'int32');
@@ -52,7 +52,7 @@ export class Pagination extends StatelessComponent {
         for (let page = current - Pagination.window | 0; page <= (current + Pagination.window | 0); page = page + 1 | 0) if (page > 1 && page < pageCount && !pages.includes(page)) $eq.collections.listAdd(pages, page);
         if (pageCount > 1) $eq.collections.listAdd(pages, pageCount);
         let ordered = new Array(pages.length).fill(0);
-        for (let i = 0; i < pages.length; i = i + 1 | 0) ordered[i] = pages[i];
+        for (let i = 0; i < pages.length; i = i + 1 | 0) $eq.collections.arraySet(ordered, i, pages[i]);
         return ordered;
     }
 

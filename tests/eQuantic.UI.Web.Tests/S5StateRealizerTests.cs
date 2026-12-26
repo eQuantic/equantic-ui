@@ -22,7 +22,7 @@ public class S5StateRealizerTests
             Background = Theme.Surface,
             Hover = new StyleDiff { Background = Theme.SurfaceSubtle, Elevation = 2 },
             Width = 10, Height = 10,
-        }), Theme, 1f, sink);
+        }), Theme, TypeScale.None, sink);
 
         var subtle = TokenCss.Value(Theme.SurfaceSubtle);
         sink.Css.Should().Contain($":hover{{background-color:var(--eq-color-surface-subtle, {subtle})}}");
@@ -55,7 +55,7 @@ public class S5StateRealizerTests
         {
             Focus = new StyleDiff { BorderWidth = 2, BorderColor = Theme.FocusRing },
             Width = 10, Height = 10,
-        }), Theme, 1f, sink);
+        }), Theme, TypeScale.None, sink);
 
         sink.Css.Should().MatchRegex(
             $@"\.eq-pressable:focus-visible \.eq-[0-9a-z]+[^{{}}]*\{{border:2px solid var\(--eq-color-focus, {System.Text.RegularExpressions.Regex.Escape(TokenCss.Value(Theme.FocusRing))}\)\}}");
@@ -71,7 +71,7 @@ public class S5StateRealizerTests
         {
             Pressed = new StyleDiff { Transform = Transform2D.Scale(0.985f) },
             Width = 10, Height = 10,
-        }), Theme, 1f, sink);
+        }), Theme, TypeScale.None, sink);
 
         sink.Css.Should().MatchRegex(@"\.eq-pressable\.eq-pressable:active:not\(:where\(:has\(\.eq-pressable:active\)\)\) \.eq-[0-9a-z]+[^{}]*\{transform:scale\(0\.985\)\}");
     }
@@ -91,7 +91,7 @@ public class S5StateRealizerTests
             Focus = new StyleDiff { Opacity = 0.6f },
             Pressed = new StyleDiff { Opacity = 0.4f },
             Width = 10, Height = 10,
-        }), Theme, 1f, sink);
+        }), Theme, TypeScale.None, sink);
 
         int SpecificityOf(string declaration)
         {
@@ -140,7 +140,7 @@ public class S5StateRealizerTests
     private static string Css(BoxStyle style)
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(new Primitives.Box(style with { Width = 10, Height = 10 }), Theme, 1f, sink);
+        WebRealizer.Lower(new Primitives.Box(style with { Width = 10, Height = 10 }), Theme, TypeScale.None, sink);
         return sink.Css;
     }
 
@@ -227,7 +227,7 @@ public class S5StateRealizerTests
         {
             Width = 10, Height = 10,
             Hover = new StyleDiff { BackdropBlur = 8 },
-        }), Theme, 1f, sink);
+        }), Theme, TypeScale.None, sink);
 
         sink.Css.Should().Contain(":hover{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}");
         element.ClassName!.Split(' ').Should().OnlyHaveUniqueItems(

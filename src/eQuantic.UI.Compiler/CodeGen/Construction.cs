@@ -60,7 +60,7 @@ internal sealed class Construction
 
         HashSet<ISymbol> ChangedBy(IEnumerable<IMethodSymbol> methods, Func<HeldWork, bool> counts)
         {
-            var writes = new MemberWrites(chain);
+            var writes = new MemberWrites(chain, compilation);
             foreach (var method in methods) writes.Read(method);
             return writes.Work
                 .Where(work => !work.At.IsKind(SyntaxKind.CoalesceAssignmentExpression) && changes.MayChange(work) && counts(work))
