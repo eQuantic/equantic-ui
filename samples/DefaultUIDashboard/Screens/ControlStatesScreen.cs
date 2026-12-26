@@ -9,6 +9,7 @@ namespace eQuantic.Samples;
 /// nodes inside a <c>Control</c>, whose label, box and line follow the entry's focus, beside a button that is a
 /// part of it and one that is a control of its own. The same controls are pictured with <c>Simulated</c>. A button at
 /// each of the five sizes stands between them (#2570), its corners morphing under a press where the theme states it.
+/// The catalog's own checkbox and switch, their parts stated, stand under them (#2998).
 /// <para>
 /// One file, compiled into both samples: the dashboard's <c>/control-states</c> page and the Studio's gallery.
 /// </para>
@@ -32,8 +33,8 @@ public sealed class ControlStatesScreen : StatefulComponent
             Text(Title, TypeRole.Heading, headingLevel: 1),
             Row(gap: Space.S4, cross: CrossAlign.Center, children:
             [
-                Switch(theme, primary, "Sync", _on, () => SetState(() => _on = !_on)),
-                Simulated(SimulatedState.Pressed, Switch(theme, primary, "Pictured pressed", _on, () => { })),
+                ComposedSwitch(theme, primary, "Sync", _on, () => SetState(() => _on = !_on)),
+                Simulated(SimulatedState.Pressed, ComposedSwitch(theme, primary, "Pictured pressed", _on, () => { })),
             ]),
             Row(gap: Space.S3, cross: CrossAlign.Center, children:
             [
@@ -49,6 +50,13 @@ public sealed class ControlStatesScreen : StatefulComponent
                 Button("Large", size: SizeVariant.Large, onPressed: () => { }),
                 Button("Extra large", size: SizeVariant.XLarge, onPressed: () => { }),
             ]),
+            // The catalog's checkbox and switch with their parts stated (#2998): a state layer of 40 about the box, and
+            // a handle that grows under a press.
+            Row(gap: Space.S6, cross: CrossAlign.Center, children:
+            [
+                Checkbox(_on, () => SetState(() => _on = !_on), "Layered", Layered),
+                Switch(_on, () => SetState(() => _on = !_on), Dragged, label: "Dragged"),
+            ]),
             Field(theme, primary),
             Simulated(SimulatedState.Focused, Field(theme, primary)),
             Button(_locked ? "Unlock the field" : "Lock the field", Variant.Outline,
@@ -56,8 +64,30 @@ public sealed class ControlStatesScreen : StatefulComponent
         ]);
     }
 
+    private static SelectionControlsTheme Layered => new()
+    {
+        Checkbox = new()
+        {
+            Rest = new()
+            {
+                StateLayer = new PartStyle
+                {
+                    Width = 40,
+                    Height = 40,
+                    Shape = ShapeScale.Full,
+                    Hover = new PartDiff { Background = ThemeColor.Of(ColorRole.Base, Variant.Primary).WithOpacity(0.08f) },
+                },
+            },
+        },
+    };
+
+    private static SelectionControlsTheme Dragged => new()
+    {
+        Switch = new() { Rest = new() { Handle = new PartStyle { Pressed = new PartDiff { Width = 30, Height = 30 } } } },
+    };
+
     /// <summary>A track of 52 by 32 and its handle, which a press grows about its own centre.</summary>
-    private static VisualNode Switch(IAppTheme theme, VariantColors primary, string label, bool on, Action toggle)
+    private static VisualNode ComposedSwitch(IAppTheme theme, VariantColors primary, string label, bool on, Action toggle)
     {
         var size = on ? 24 : 16;
         var inset = on ? 4 : 8;

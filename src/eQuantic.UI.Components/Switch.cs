@@ -4,8 +4,8 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Components;
 
 /// <summary>
-/// The design system's Switch (spec B12), CONTROLLED: track 52×32 Radius.Full (off = BorderStrong
-/// fill, on = Primary), thumb 26dp white with a 3dp inset, realized through Stack + Positioned.
+/// The design system's Switch (spec B12), CONTROLLED: a track, a handle and a state layer, the parts of its slot
+/// (<see cref="SwitchTheme"/>), off and on, realized through Stack + Positioned, the handle placed by its centre.
 /// The effect is immediate — a Switch never needs a Save button. The thumb DRAGS as well as taps:
 /// a switch that only takes taps feels dead under a thumb that is already sliding. The limits are
 /// signed by state — off travels forward, on travels back — so the reported offset is always the
@@ -20,8 +20,6 @@ public sealed class Switch : StatelessComponent
         OnChanged = onChanged;
         Style = style;
     }
-
-    /// <summary>Track 52, thumb 26, inset 3 each side — what is left is what the thumb can cross.</summary>
 
     public bool On { get; init; }
     public Action? OnChanged { get; init; }
@@ -42,39 +40,23 @@ public sealed class Switch : StatelessComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        // The switch's own style over the theme's Selection slot, then the component's own (§3.10); the
-        // track and the knob vary by density alone, and the knob travels the track's slack.
-        var slot = SelectionControlsTheme.Merge(theme.SelectionControls, Style);
-        var trackFill = On ? theme.Colors(Variant.Primary).Base : slot?.SwitchOffTrack ?? theme.BorderStrong;
-        if (Disabled) trackFill = trackFill.WithOpacity(theme.DisabledOpacity);
+        var layers = SelectionParts.Layers(theme, Style, slot => slot.Switch);
+        var parts = SelectionParts.Lay(layers, context.Density == Density.Compact,
+            set => set.Rest, set => set.Compact, SwitchParts.Merge,
+            On ? set => set.Selected : null);
 
-        // The ladder comes from the TOKEN LAYER, resolved for this target's density — a switch is
-        // 52×32 under a thumb and 44×26 under a pointer, and neither number is written here.
-        var density = context.Density;
-        var width = ControlMetrics.AtDensity(slot?.SwitchWidth, density) ?? Sizing.SwitchWidth(density);
-        var height = ControlMetrics.AtDensity(slot?.SwitchHeight, density) ?? Sizing.SwitchHeight(density);
-        var knob = ControlMetrics.AtDensity(slot?.SwitchThumb, density) ?? Sizing.SwitchThumb(density);
-        var inset = slot?.SwitchInset ?? Sizing.SwitchInset;
-        var travel = width - knob - inset * 2;
+        var track = (parts?.Track ?? new PartStyle()).ApplyTo(new BoxStyle(), theme, Variant.Primary, Disabled);
+        var handle = (parts?.Handle ?? new PartStyle()).ApplyTo(new BoxStyle(), theme, Variant.Primary, Disabled);
+        var width = track.Width.Value;
+        var height = track.Height.Value;
+        // The handle rests with its centre half the track's height from the end, whatever its size, and travels the
+        // track's width less its height.
+        var side = (height - handle.Width.Value) / 2;
+        var top = (height - handle.Height.Value) / 2;
+        var travel = width - height;
 
-        var track = new Box(new BoxStyle
-        {
-            Width = width,
-            Height = height,
-            Background = trackFill,
-            CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
-        });
-
-        var thumb = new Box(new BoxStyle
-        {
-            Width = knob,
-            Height = knob,
-            Background = slot?.ThumbFill ?? theme.Surface,
-            CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
-            Elevation = slot?.SwitchThumbElevation ?? 1,
-        });
-
-        // The thumb travels the track's slack: the width, less the thumb, less both insets.
+        var thumb = SelectionParts.Around(new Box(handle), handle.Width.Value, handle.Height.Value,
+            parts?.StateLayer, theme, Disabled);
         VisualNode draggableThumb = Disabled ? thumb : new Draggable(thumb, offset => Release(offset, travel),
             axis: DragAxis.Horizontal,
             // Signed by state, so the thumb never drags off the end it is already resting against.
@@ -82,10 +64,10 @@ public sealed class Switch : StatelessComponent
             max: On ? 0 : travel);
 
         var stack = new Stack();
-        stack.Add(track);
+        stack.Add(new Box(track));
         stack.Add(On
-            ? new Positioned(draggableThumb, top: inset, end: inset)
-            : new Positioned(draggableThumb, top: inset, start: inset));
+            ? new Positioned(draggableThumb, top: top, end: side)
+            : new Positioned(draggableThumb, top: top, start: side));
 
         // The STATE goes in aria-checked (role: switch), never in the name — "On, switch" said the
         // same thing twice, and the name changing with the state read as a different control. What

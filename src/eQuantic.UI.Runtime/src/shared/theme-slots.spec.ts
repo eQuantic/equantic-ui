@@ -20,6 +20,8 @@ import {
   ThemeShadow,
   VariantStyles,
   mergeSlot,
+  SelectionControlsTheme,
+  selectionControlsTheme,
   sheetTheme,
   slotThemeColor,
   ThemeBorder,
@@ -512,5 +514,33 @@ describe('the icon button and the chip slots', () => {
     expect(photonTheme.iconButton).toBe(IconButtonTheme.default);
     expect(photonTheme.chip).toBe(ChipTheme.default);
     expect(IconButtonTheme.default.container!.of('tonal').hover!.background).toBeDefined();
+  });
+});
+
+describe('the selection controls\' slot (#2998)', () => {
+  it('reads each control\'s parts by set, and Photon\'s slot is its default', () => {
+    const read = selectionControlsTheme({
+      checkbox: { selectedError: { box: { width: 18 } }, gap: 5 },
+      slider: { handle: { pressed: { width: 2 } }, handleGap: 6 },
+    });
+
+    expect(read.checkbox!.selectedError!.box).toBeInstanceOf(PartStyle);
+    expect(read.checkbox!.gap).toBe(5);
+    expect(read.slider!.handle!.pressed).toBeInstanceOf(PartDiff);
+    expect(read.slider!.handleGap).toBe(6);
+    expect(photonTheme.selectionControls).toBe(SelectionControlsTheme.default);
+  });
+
+  it('reads an empty disabled diff back as one, not as none: the part is drawn as at rest (2.5)', () => {
+    const read = selectionControlsTheme({ switch: { rest: { handle: { disabled: {} }, track: {} } } });
+    const handle = read.switch!.rest!.handle!;
+
+    expect(handle.disabled).toBeInstanceOf(PartDiff);
+    expect(read.switch!.rest!.track!.disabled).toBeNull();
+    const fill = photonTheme.surface;
+    const drawn = new PartStyle({ background: ThemeBrush.fromColorToken(fill), disabled: handle.disabled })
+      .applyTo(new BoxStyle(), photonTheme, 'primary', true);
+    expect((drawn.background as SolidBrush).color).toEqual(fill);
+    expect(drawn.opacity ?? 1).toBe(1);
   });
 });

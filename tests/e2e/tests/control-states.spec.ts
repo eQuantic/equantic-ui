@@ -268,3 +268,46 @@ test('a press or a focus in a disabled control inside a field is not the field\'
   await nextFrames(page);
   expect(await style(label, 'color'), 'a focus in the disabled control').toBe(ink);
 });
+
+/** The descendants of a control that are this big, its own parts found by the size their look states (#2998). */
+const sized = async (control: Locator, side: number) => (await control.evaluateHandle((node, size) =>
+  [...node.querySelectorAll('*')].find((e) => {
+    const r = e.getBoundingClientRect();
+    return Math.abs(r.width - size) < 0.5 && Math.abs(r.height - size) < 0.5;
+  })!, side)).asElement()!;
+
+test('a checkbox shows its state layer about its box under a real pointer, and moves nothing', async ({ page }) => {
+  await drawn(page);
+  const control = page.getByRole('checkbox', { name: 'Layered' });
+  const box = await sized(control, 22);
+  const layer = await sized(control, 40);
+  const fill = () => layer.evaluate((node) => getComputedStyle(node as Element).backgroundColor);
+  const at = (await box.boundingBox())!;
+  const room = await rect(control);
+  expect(await fill()).toBe('rgba(0, 0, 0, 0)');
+
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await expect.poll(fill).not.toBe('rgba(0, 0, 0, 0)');
+  const covering = (await layer.boundingBox())!;
+  expect(covering.x).toBeCloseTo(at.x - 9, 1);
+  expect(covering.y).toBeCloseTo(at.y - 9, 1);
+  expect(await rect(control)).toEqual(room);
+});
+
+test('a switch keeps its pressed handle while the handle is dragged', async ({ page }) => {
+  await drawn(page);
+  const control = page.getByRole('switch', { name: 'Dragged' });
+  const handle = await sized(control, 26);
+  const width = async () => (await handle.boundingBox())!.width;
+  const at = (await handle.boundingBox())!;
+
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await expect.poll(width).toBeCloseTo(30, 0);
+  await page.mouse.move(at.x + at.width / 2 + 12, at.y + at.height / 2, { steps: 4 });
+  await nextFrames(page);
+  // The drag has the handle, so it moved with the pointer, and the press is still on it.
+  expect((await handle.boundingBox())!.x + (await width()) / 2).toBeGreaterThan(at.x + at.width / 2 + 6);
+  expect(await width()).toBeCloseTo(30, 0);
+  await page.mouse.up();
+});

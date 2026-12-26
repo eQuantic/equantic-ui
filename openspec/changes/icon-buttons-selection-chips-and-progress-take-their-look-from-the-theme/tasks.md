@@ -56,28 +56,8 @@ Delivered by `an-icon-button-and-a-chip-take-their-look-from-the-theme` (#2997),
 
 ## 4. The checkbox, the radio, the switch and the slider
 
-- [ ] 4.1 `CheckboxParts` and `CheckboxTheme`, `RadioParts` and `RadioTheme`, `SwitchParts` and `SwitchTheme`,
-      `SliderTheme`, each with its `Merge`; `SelectionControlsTheme` holds the four and its `Default`; its 22
-      loose members go, and `DensityPair` and `ControlMetrics.AtDensity` with them. Their twins, and the bridge's
-      pin read line by line.
-- [ ] 4.2 The one order a control lays its sets in (rest, compact, each condition, a combination last), written
-      once for the four components.
-- [ ] 4.3 `Checkbox.Build` and `RadioGroup.Build`: the parts from the sets; the state layer placed about the mark
-      where a layer states one, and no node added where none does; the label a part.
-- [ ] 4.4 `Switch.Build`: the handle by its centre, half the track's height from the end it rests at, its travel
-      the track's width less its height; the state layer about the handle. `SwitchInset` is gone.
-- [ ] 4.5 `Slider.Build`: its five parts, `HandleGap` as the row's gap, the group's disabled opacity read from
-      `Container.Disabled`, then from the theme.
-- [ ] 4.6 `PhotonTheme` answers the default. Regenerate the pins; read the diffs.
-- [ ] 4.7 `MaterialTheme`: the checkbox, the radio button, the switch and the slider from the design's tables and
-      1.4's numbers, built per theme.
-- [ ] 4.8 Proof: the matrix's four files and their parity entries are byte for byte what 1.1 kept; a cross-pin
-      reads the switch's handle on both targets under `MaterialTheme`, off, on and pressed each way (16, 24, 28
-      and 28 across, about one centre per side, the track and its siblings still); a test asserts a checkbox that
-      is selected and in error is filled with the error role under Material and fails with `SelectedError` left
-      out; 1.2's test passes on the real checkbox, radio and switch; goldens on both targets of each control in
-      each set and state, with an assertion beside each; a browser test hovers a Material checkbox and reads the
-      layer's rectangle and fill.
+Delivered by `a-selection-control-takes-its-look-from-the-theme` (#2998), with 1.2, 1.3, 2.5 and the `StateLayer`
+part.
 
 ## 5. Progress, refresh and the skeleton
 

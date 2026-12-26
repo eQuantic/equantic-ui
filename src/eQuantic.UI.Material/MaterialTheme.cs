@@ -24,6 +24,7 @@ public sealed class MaterialTheme : IAppTheme
         _colors = colors;
         Values = ThemeValues.Of(colors.Roles, Scale);
         IconButton = MaterialIconButtons.Slot(colors.Roles);
+        SelectionControls = MaterialSelectionControls.Slot(colors.Roles);
     }
 
     // Material's type scale (TypeScaleTokens, 41.1.19), seed-independent. Declared ahead of Instance, which reads it.
@@ -242,30 +243,10 @@ public sealed class MaterialTheme : IAppTheme
         PanelRowHeight = 48,
     };
 
-    /// <summary>
-    /// M3's selection controls (Checkbox, Radio button, Switch and Slider, Specs): an 18dp checkbox with
-    /// a 2dp border and a 2dp corner, a 20dp radio around a 10dp dot, each in a 48dp row; a 52 by 32
-    /// switch whose 24dp handle sits 4dp inside the track; and a slider's 4dp track under a 20dp handle
-    /// at elevation 1, with no ring. Material 3 does not shrink them for a dense layout, so the compact
-    /// side is the same.
-    /// </summary>
-    public SelectionControlsTheme? SelectionControls { get; } = new()
-    {
-        Box = new DensityPair { Comfortable = 18, Compact = 18 },
-        RadioSize = new DensityPair { Comfortable = 20, Compact = 20 },
-        BorderWidth = 2,
-        CheckboxRadius = 2,
-        RadioDot = new DensityPair { Comfortable = 10, Compact = 10 },
-        RadioRowHeight = 48,
-        SwitchWidth = new DensityPair { Comfortable = 52, Compact = 52 },
-        SwitchHeight = new DensityPair { Comfortable = 32, Compact = 32 },
-        SwitchThumb = new DensityPair { Comfortable = 24, Compact = 24 },
-        SwitchInset = 4,
-        SliderTrackHeight = 4,
-        SliderThumbSize = 20,
-        SliderThumbBorder = 0,
-        SliderThumbElevation = 1,
-    };
+    /// <summary>M3's checkbox, radio button, switch and slider, from their token files
+    /// (<see cref="MaterialSelectionControls"/>). Material 3 does not shrink them for a dense layout, so a compact target
+    /// draws what a comfortable one does.</summary>
+    public SelectionControlsTheme? SelectionControls { get; }
 
     /// <summary>
     /// M3's segmented button (Segmented buttons, Specs): 40dp tall, fully rounded, its label in Label

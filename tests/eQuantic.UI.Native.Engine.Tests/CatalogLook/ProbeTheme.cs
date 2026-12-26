@@ -56,7 +56,7 @@ internal class ProbeTheme : IAppTheme
     public ButtonTheme? Button => Slot(Basis.Button);
     public IconButtonTheme? IconButton => Slot(Basis.IconButton);
     public InputTheme? Input => Slot(Basis.Input);
-    public SelectionControlsTheme? SelectionControls => Slot(Basis.SelectionControls);
+    public SelectionControlsTheme? SelectionControls => Slot(SelectionAnatomy);
     public SegmentedTheme? Segmented => Slot(Basis.Segmented);
     public ChipTheme? Chip => Slot(Basis.Chip);
     public ModalTheme? Modal => Slot(Basis.Modal);
@@ -71,6 +71,22 @@ internal class ProbeTheme : IAppTheme
     public CalendarTheme? Calendar => Slot(Basis.Calendar);
     public MarkdownTheme? Markdown => Slot(Basis.Markdown);
     public SortableTheme? Sortable => Slot(Basis.Sortable);
+
+    /// <summary>
+    /// Photon's selection controls with the parts a component draws only where a slot states them stated (#2998): the state
+    /// layers, the slider's stop and a state of its handle. So the tree under this theme and the one under a moved theme
+    /// hold the same nodes, and a value moved on one of those parts is read where it stands.
+    /// </summary>
+    private static readonly SelectionControlsTheme SelectionAnatomy = SelectionControlsTheme.Merge(Basis.SelectionControls,
+        new SelectionControlsTheme
+        {
+            Checkbox = new() { Rest = new() { StateLayer = Layer } },
+            Radio = new() { Rest = new() { StateLayer = Layer } },
+            Switch = new() { Rest = new() { StateLayer = Layer } },
+            Slider = new() { Handle = new() { Hover = new PartDiff() }, Stop = new() { Width = 4, Height = 4 } },
+        })!;
+
+    private static PartStyle Layer => new() { Width = 40, Height = 40 };
 
     private T? Slot<T>(T? stated, [CallerMemberName] string name = "") where T : class => Answer(stated, name);
 }
