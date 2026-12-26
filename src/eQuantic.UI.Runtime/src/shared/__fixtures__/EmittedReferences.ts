@@ -109,6 +109,26 @@ export class EmittedReferences {
         return EmittedReferences.read({ get v() { return meter; }, set v($v) { meter = $v; } }, { get v() { return meter; } }) + (meter = meter.$clone(), meter.raise()) | 0;
     }
 
+    static grown(count: number) {
+        let items = new Array(1).fill(0);
+        (($0) => ($0.v = $eq.collections.arrayResize(Math.imul(count, 2), $0.v, () => 0)))((items = items! as number[], { get v() { return items; }, set v($v) { items = $v; } }));
+        let cells = $eq.collections.rectangular([1, 2], () => 0);
+        EmittedReferences.step((($r0) => ({ get v() { return $r0[0][$r0[1]]; }, set v($v) { $r0[0][$r0[1]] = $v; } }))(([cells.items, cells.at(0, 1)] as const)));
+        return items.length + cells.item(0, 1) | 0;
+    }
+
+    static step(number: { v: number }) {
+        return (($0) => (($old) => ($0.v = $old + 1 | 0, $old))($0.v))(number);
+    }
+
+    static asked(ask: { v: (value: number) => number }, first: { v: number } = { v: 1 }, then: { v: number } = { v: 2 }) {
+        return ask.v(first.v) + then.v | 0;
+    }
+
+    static ask(seed: number) {
+        return EmittedReferences.asked({ v: (number: number) => Math.imul(number, 2) }, { v: 1 }, { v: Math.imul(seed, 31) });
+    }
+
     static told(reading: (text: string, number: { v: number }) => boolean) {
         let number: any; 
         return reading('4', { get v() { return number; }, set v($v) { number = $v; } }) ? number : 0;
