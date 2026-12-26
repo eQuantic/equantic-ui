@@ -30,13 +30,13 @@ public readonly record struct SheetValue
     public double Number { get; }
 
     /// <summary>A text's characters; empty for the other kinds, and for a value never built. No characters are kept as
-    /// none, so <c>default</c> is <see cref="Empty"/>, to equality as to every member. The setter is the way a value the
-    /// server loaded gets its text back in the browser, which writes what the wire carries by the names a value shows: kept
-    /// in a field of its own, the text arrived and nothing took it (#3001).</summary>
+    /// none, so <c>default</c> is <see cref="Empty"/>, to equality as to every member.</summary>
     public string Text
     {
         get => field ?? "";
-        private init => field = string.IsNullOrEmpty(value) ? null : value;
+        // The browser fills a value the server loaded by the names it shows, so the text needs a setter to come back
+        // through: kept in a field of its own, it arrived and nothing took it (#3001).
+        private init => field = string.IsNullOrEmpty(value) ? null! : value;
     }
 
     /// <summary>An error's code; <see cref="SheetError.None"/> for the other kinds.</summary>

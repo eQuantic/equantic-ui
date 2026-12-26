@@ -40,8 +40,8 @@ public sealed class CrossingSheetValuesPage : StatefulComponent, IServerPrefetch
         page.Add(new Text($"field {Told(_kept, SheetValue.FromText("kept"))}", TypeRole.BodyM));
         page.Add(new Text($"unset {Told(_none, SheetValue.Empty)} {_none == default}", TypeRole.BodyM));
         page.Add(new Text($"step {(_step is null ? "none" : Told(_step.After[0].Value, SheetValue.FromText("kept")))}", TypeRole.BodyM));
-        page.Add(new Text($"loaded {Told(_loaded)}", TypeRole.BodyM));
-        page.Add(new Text($"answered {Told(_answered)}.", TypeRole.BodyM));
+        page.Add(new Text($"loaded {AllTold(_loaded)}", TypeRole.BodyM));
+        page.Add(new Text($"answered {AllTold(_answered)}.", TypeRole.BodyM));
         return page;
     }
 
@@ -51,7 +51,7 @@ public sealed class CrossingSheetValuesPage : StatefulComponent, IServerPrefetch
         SheetValue.FromBoolean(true), SheetValue.FromSerial(2), SheetValue.FromError(SheetError.Name),
     ];
 
-    private static string Told(List<SheetValue> values)
+    private static string AllTold(List<SheetValue> values)
     {
         var own = OfEachKind();
         var told = "";

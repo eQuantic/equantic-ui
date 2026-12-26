@@ -530,9 +530,10 @@ public class HostHandTests
         [
             "eQuantic.UI.Primitives.OpacityGradient._resolved", "eQuantic.UI.Primitives.OpacityGradient._stops",
         ]),
-        ("the twin holds what the wire writes of it: whether a side is auto, and a document's address or its markup",
+        ("the twin holds the members the wire writes, which each of them shows",
         [
-            "eQuantic.UI.Primitives.TileLength._given", "eQuantic.UI.Primitives.WebContent._value",
+            "eQuantic.UI.Primitives.ThemeColor._node", "eQuantic.UI.Primitives.TileLength._given",
+            "eQuantic.UI.Primitives.WebContent._value",
         ]),
         ("a scope one build opens and closes, which no page keeps",
         [
