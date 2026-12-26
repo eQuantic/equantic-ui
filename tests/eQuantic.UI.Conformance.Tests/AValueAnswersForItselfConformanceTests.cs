@@ -78,7 +78,8 @@ public class AValueAnswersForItselfConformanceTests
         ConformanceRunner.AssertStatementsSameAsDotNet(statements);
     }
 
-    /// <summary>The sign a range guard refuses, of every kind of number that has one.</summary>
+    /// <summary>The sign a range guard refuses, of every kind of number that has one. The message's lines end as the host's do in
+    /// .NET, <c>\r\n</c> on Windows, and with <c>\n</c> in a browser, so they are compared by what they say.</summary>
     [SkippableTheory]
     [InlineData("-0.10m")]
     [InlineData("0.00m")]
@@ -94,7 +95,7 @@ public class AValueAnswersForItselfConformanceTests
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(
-            $"var n = {value}; string Run(Action act) {{ try {{ act(); return \"passed\"; }} catch (ArgumentOutOfRangeException e) {{ return e.ParamName + \"|\" + e.ActualValue + \"|\" + e.Message; }} }} "
+            $"var n = {value}; string Run(Action act) {{ try {{ act(); return \"passed\"; }} catch (ArgumentOutOfRangeException e) {{ return e.ParamName + \"|\" + e.ActualValue + \"|\" + e.Message.Replace(\"\\r\\n\", \"\\n\"); }} }} "
             + "return Run(() => ArgumentOutOfRangeException.ThrowIfNegative(n)) + \"\\n\" + Run(() => ArgumentOutOfRangeException.ThrowIfZero(n)) + \"\\n\" + Run(() => ArgumentOutOfRangeException.ThrowIfNegativeOrZero(n));");
     }
 
