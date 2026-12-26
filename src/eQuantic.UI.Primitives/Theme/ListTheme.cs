@@ -84,8 +84,7 @@ public sealed record ListTheme
     /// <summary>The gap between a header's title and its chevron (8).</summary>
     public float? HeaderGap { get; init; }
 
-    /// <summary>The chevron's size (16), a size on the §07 whitelist (16, 20, 24 or 32): an icon of any
-    /// other size throws when it is built.</summary>
+    /// <summary>The chevron's size (16), in dp.</summary>
     public float? ChevronSize { get; init; }
 
     /// <summary>The chevron's colour (<see cref="IAppTheme.TextSecondary"/>).</summary>
@@ -99,7 +98,7 @@ public sealed record ListTheme
     /// <summary>The gap between the action's glyph and its label (3).</summary>
     public float? SwipeActionGap { get; init; }
 
-    /// <summary>The action's glyph size (20), on the §07 whitelist.</summary>
+    /// <summary>The action's glyph size (20).</summary>
     public float? SwipeIconSize { get; init; }
 
     /// <summary>The surface of the row that slides over the action (<see cref="IAppTheme.Surface"/>).</summary>

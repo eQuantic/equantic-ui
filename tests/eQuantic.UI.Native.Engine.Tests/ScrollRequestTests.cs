@@ -315,8 +315,9 @@ public class ScrollRequestTests
         ScrolledBy(host.RenderFrame(new DisplayListBuilder(), now += 16)).Should().Be(600);
 
         host.ScrollBy(Width / 2, Height / 2, 0, -100).Should().BeTrue();
+        ScrolledBy(host.RenderFrame(new DisplayListBuilder(), now += 16)).Should().Be(600, "it starts at the end");
         ScrolledBy(host.RenderFrame(new DisplayListBuilder(), now += 16))
-            .Should().BeLessThan(600, "the glide leaves the end on its first frame");
+            .Should().BeLessThan(600, "and leaves it on the next frame");
         for (var i = 0; i < 60; i++) host.RenderFrame(new DisplayListBuilder(), now += 16);
         ScrolledBy(host.RenderFrame(new DisplayListBuilder(), now += 16)).Should().BeApproximately(500, 1);
     }
