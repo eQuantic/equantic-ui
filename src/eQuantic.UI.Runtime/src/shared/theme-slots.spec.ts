@@ -6,6 +6,10 @@ import { Border, Color, ColorToken, CornerRadii, EdgeInsets, NO_COLOR, TypeScali
 import {
   AppThemeExtensions,
   ButtonTheme,
+  ChipStyles,
+  ChipTheme,
+  IconButtonStyles,
+  IconButtonTheme,
   ColorRoleExtensions,
   ControlsTheme,
   DensityLadder,
@@ -475,5 +479,37 @@ describe('theme slots: a shadow that names a role is read from the theme', () =>
 
     expect(() => new BoxStyle({ shadows: negative })).toThrow("A shadow's blur is zero or more. (Parameter 'Shadows')");
     expect(() => new StyleDiff({ shadows: negative })).toThrow("A shadow's blur is zero or more. (Parameter 'Shadows')");
+  });
+});
+
+// #2997: the icon button's and the chip's tables of kinds, their generated defaults, and the midpoint Photon's tonal hover
+// is, which the bridge writes as `mid`.
+describe('the icon button and the chip slots', () => {
+  it('a midpoint resolves as the tokens’ own, and crosses as `mid`', () => {
+    const colors = photonTheme.colors('primary');
+    const written = slotThemeColor({ role: 'subtle', mid: { role: 'base' } })!;
+
+    expect(written.equals(ColorRoleExtensions.midpointWith('subtle', ThemeColor.fromColorRole('base')))).toBe(true);
+    expect(written.resolve(photonTheme, 'primary')).toEqual(colors.subtle.midpointWith(colors.base));
+    expect(written.withOpacity(0.5).resolve(photonTheme, 'primary')).toEqual(
+      colors.subtle.midpointWith(colors.base).withOpacity(0.5),
+    );
+    expect(ThemeColor.fromColorRole('base').midpointWith(written).equals(written)).toBe(false);
+  });
+
+  it('a table gives a kind its own look over all, and the nearest layer wins whole', () => {
+    const under = new ChipStyles({ all: new PartStyle({ elevation: 1 }), filter: new PartStyle({ elevation: 2, opacity: 0.5 }) });
+    const merged = ChipStyles.merge(under, new ChipStyles({ all: new PartStyle({ elevation: 3 }) }))!;
+
+    expect(merged.of('filter').elevation).toBe(3);
+    expect(merged.of('filter').opacity).toBe(0.5);
+    expect(IconButtonStyles.every(new PartStyle({ elevation: 4 })).of('outline').elevation).toBe(4);
+    expect(() => new IconButtonStyles().of('nothing' as never)).toThrow();
+  });
+
+  it('the generated design system hands each record its default, which Photon’s slots are', () => {
+    expect(photonTheme.iconButton).toBe(IconButtonTheme.default);
+    expect(photonTheme.chip).toBe(ChipTheme.default);
+    expect(IconButtonTheme.default.container!.of('tonal').hover!.background).toBeDefined();
   });
 });

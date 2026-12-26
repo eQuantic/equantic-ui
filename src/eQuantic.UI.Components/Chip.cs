@@ -3,20 +3,10 @@ using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
 
-/// <summary>Chip kinds (spec B8): Filter toggles, removable Inputs, non-interactive status Tags.</summary>
-public enum ChipKind : byte
-{
-    Filter = 0,
-    Input = 1,
-    Tag = 2,
-}
-
 /// <summary>
-/// The design system's Chip / Tag (spec B8): height 32, Radius.Full, 12dp X padding, 13/600 label —
-/// one size (chips don't scale with the Size enum). Filter selected = Primary-subtle fill + Primary
-/// border; Filter unselected = outlined, BorderStrong edge and no fill; Input = SurfaceSubtle;
-/// Tag = Subtle pair per variant. Filter selected shows the check (Sm 16);
-/// Input close is a real glyph (20dp visual, 48dp hit through Pressable).
+/// The design system's Chip / Tag (spec B8): one size (chips don't scale with the Size enum), drawn from the recipes of its
+/// slot (<see cref="ChipTheme"/>, <see cref="ChipTheme.Default"/>). Filter chips toggle and show a check while selected;
+/// Input chips remove their value through a real glyph (48dp hit through Pressable); Tags are annotations.
 /// </summary>
 public sealed class Chip : StatelessComponent
 {
@@ -51,6 +41,9 @@ public sealed class Chip : StatelessComponent
     public Action? OnPressed { get; init; }
     public Action? OnRemove { get; init; }
 
+    /// <summary>A disabled chip is not pressed, nor its value removed, and takes its look's disabled state.</summary>
+    public bool Disabled { get; init; }
+
     /// <summary>Status tint for Tag chips (Subtle pair); ignored by Filter (Primary-driven).</summary>
     public Variant Variant { get; init; } = Variant.Secondary;
 
@@ -63,96 +56,54 @@ public sealed class Chip : StatelessComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var primary = theme.Colors(Variant.Primary);
-        var tint = theme.Colors(Variant);
-        // The chip's own style over the theme's Chip slot, then its control ladder, then the
-        // component's own (§3.10).
-        var slot = ChipTheme.Merge(theme.Chip, Style);
-        var quietFill = slot?.Fill ?? theme.SurfaceSubtle;
+        // Three layers of recipes, the nearest last: the SDK's own (where the theme's slot is not it), the theme's Chip
+        // slot and the chip's own style.
+        var slot = theme.Chip;
+        var own = ChipTheme.Default;
+        var floor = ReferenceEquals(slot, own) ? null : own;
+        var compact = context.Density == Density.Compact;
 
-        // B8's frames: an unselected filter chip is OUTLINED (no fill, a BorderStrong edge), and the
-        // only chip that rests on SurfaceSubtle is the removable Input chip.
-        ColorToken? fill = Kind switch
+        var laid = Rest(floor, null, compact);
+        laid = Rest(slot, laid, compact);
+        laid = Rest(Style, laid, compact);
+        var lead = PartStyle.Merge(PartStyle.Merge(floor?.Icon?.Of(Kind), slot?.Icon?.Of(Kind)), Style?.Icon?.Of(Kind));
+        if (Selected)
         {
-            ChipKind.Filter when Selected => primary.Subtle,
-            ChipKind.Filter => null,
-            ChipKind.Tag => tint.Subtle,
-            _ => quietFill,
-        };
-        var textColor = Kind switch
-        {
-            ChipKind.Filter when Selected => primary.OnSubtle,
-            ChipKind.Tag => tint.OnSubtle,
-            _ => theme.TextPrimary,
-        };
-
-        // The chip's label look, which the box states for whatever the child and the avatar are (#1607): a
-        // string or a bare Text is drawn as the label always was, an Icon at the size the check takes.
-        var iconSize = slot?.IconSize ?? IconSize.Sm;
-        var look = new ContentStyle
-        {
-            Role = TypeRole.Caption,
-            Type = new TypeStyle(slot?.LabelSize ?? 13, slot?.LabelLineHeight ?? 16,
-                slot?.LabelWeight ?? FontWeight.SemiBold, slot?.LabelTracking ?? 0, TypeScaling.Linear(1, 1.3f)),
-            MaxLines = 1,
-            IconSize = iconSize,
-        };
-
-        var content = new Row(gap: slot?.Gap ?? 6) { Main = MainAlign.Center, Height = SizeValue.Fill };
-        if (Kind == ChipKind.Filter && Selected)
-        {
-            // The check takes the avatar's place, as Flutter's FilterChip draws it.
-            content.Add(new Icon(Icons.Check, iconSize, textColor));
+            laid = PartStyle.Merge(laid, floor?.Selected?.Of(Kind));
+            laid = PartStyle.Merge(laid, slot?.Selected?.Of(Kind));
+            laid = PartStyle.Merge(laid, Style?.Selected?.Of(Kind));
+            lead = PartStyle.Merge(lead, floor?.SelectedIcon?.Of(Kind));
+            lead = PartStyle.Merge(lead, slot?.SelectedIcon?.Of(Kind));
+            lead = PartStyle.Merge(lead, Style?.SelectedIcon?.Of(Kind));
         }
-        else if (Avatar is { } avatar)
+
+        // The box states what a chip is (one line, as tall as its look says or else a small control); the look is laid
+        // over it, and states the label's type and ink for whatever the child and the avatar are (#1607).
+        var pressable = Kind == ChipKind.Filter && OnPressed != null;
+        var drawn = (laid ?? new PartStyle()).ApplyTo(new BoxStyle
         {
-            content.Add(avatar);
-        }
+            Height = ControlMetrics.Height(context, SizeVariant.Small),
+            Content = new ContentStyle { MaxLines = 1 },
+        }, theme, Variant, Disabled);
+        // Only what is pressed reacts: a cursor over a label that answers is a promise of a press that never comes.
+        if (!pressable) drawn = drawn with { Hover = null, Focus = null, Pressed = null };
+
+        var content = new Row(gap: Style?.Gap ?? slot?.Gap ?? own.Gap ?? 0) { Main = MainAlign.Center, Height = SizeValue.Fill };
+        // The check takes the avatar's place, as Flutter's FilterChip draws it.
+        var looked = lead ?? new PartStyle();
+        var leading = Kind == ChipKind.Filter && Selected
+            ? new Icon(Icons.Check, drawn.Content?.IconSize, looked.StatesNothing() ? drawn.Foreground : null)
+            : Avatar;
+        if (leading is not null)
+            content.Add(looked.StatesNothing() ? leading : new Box(looked.ApplyTo(new BoxStyle(), theme, Variant, Disabled), leading));
         content.Add(Child);
-        if (Kind == ChipKind.Input && OnRemove != null)
-        {
-            // B8's frame draws the ✕ a tier below the label, TextMuted, so the name reads first.
-            content.Add(new Pressable(new Icon(Icons.Close, slot?.RemoveIconSize ?? IconSize.Dense, theme.TextMuted), OnRemove)
-            {
-                Label = SdkStrings.Remove,
-            });
-        }
+        if (Kind == ChipKind.Input && OnRemove != null) content.Add(Removal(theme, floor?.Remove, slot?.Remove));
 
-        // §10 hover, pointer-only. B8: "outlined/quiet chips = SurfaceSubtle; filled chips =
-        // fill→pressed midpoint". The outlined chip hovers where an outline Button does. Only
-        // pressable kinds hover at all — a Tag is an annotation, and a cursor over a label that
-        // reacts is a promise of a press that never comes.
-        var hoverFill = Kind == ChipKind.Filter && OnPressed != null
-            ? Selected
-                ? primary.Subtle.MidpointWith(primary.Base)
-                : quietFill
-            : (ColorToken?)null;
-
-        // Spec B8 pressed: "fill shift (SurfaceSubtle / Pressed-subtle)", on the chip's own surface, and
-        // only for the kind that is pressed at all. The outlined chip gains SurfaceSubtle from no fill,
-        // the fill its hover already shows, as an outline Button's press does (tokens.json, §10).
-        var pressedFill = Kind == ChipKind.Filter && OnPressed != null
-            ? Selected ? primary.Pressed.WithOpacity(slot?.PressOpacity ?? 0.24f) : quietFill
-            : (ColorToken?)null;
-
-        var box = new Box(new BoxStyle
-        {
-            Height = ControlMetrics.Height(context, SizeVariant.Small, slot?.Controls),
-            Padding = EdgeInsets.Symmetric(slot?.PaddingX ?? Space.S3, 0),
-            Background = fill,
-            CornerRadius = new CornerRadii(slot?.Radius ?? theme.Shape(ShapeScale.Full)),
-            Border = new Border(
-                Kind == ChipKind.Filter ? Selected ? slot?.SelectedBorderWidth ?? 1f : slot?.OutlineWidth ?? 1f : 0f,
-                Selected ? primary.Base : slot?.OutlineColor ?? theme.BorderStrong),
-            Foreground = textColor,
-            Content = look,
-            Hover = hoverFill is null ? null : new StyleDiff { Background = hoverFill },
-            Pressed = pressedFill is null ? null : new StyleDiff { Background = pressedFill },
-        }, content);
+        var box = new Box(drawn, content);
 
         // Filter chips toggle; Tags are static annotations; Input chips act through the remove glyph.
-        return Kind == ChipKind.Filter && OnPressed != null
-            ? new Pressable(box, OnPressed)
+        return pressable
+            ? new Pressable(box, Disabled ? null : OnPressed)
             {
                 // No Label: the chip is named by the words of its child, as both targets name a control that
                 // states none (#1607).
@@ -160,7 +111,33 @@ public sealed class Chip : StatelessComponent
                 // always carries selection (that is what makes it a filter), so false is the honest
                 // answer for an unselected one rather than silence.
                 Selected = Selected,
+                Disabled = Disabled,
             }
             : box;
+    }
+
+    /// <summary>One layer of the look at rest laid over <paramref name="under"/>: its look of the kind, and on a compact
+    /// target its compact one over it.</summary>
+    private PartStyle? Rest(ChipTheme? layer, PartStyle? under, bool compact)
+    {
+        var look = PartStyle.Merge(under, layer?.Container?.Of(Kind));
+        return compact ? PartStyle.Merge(look, layer?.CompactContainer?.Of(Kind)) : look;
+    }
+
+    /// <summary>The input chip's remove glyph: B8's frame draws it a tier below the label, so the name reads first. A look
+    /// that states more than an ink and a size draws it in a box of that look.</summary>
+    private VisualNode Removal(IAppTheme theme, PartStyle? floor, PartStyle? slot)
+    {
+        var look = PartStyle.Merge(PartStyle.Merge(floor, slot), Style?.Remove) ?? new PartStyle();
+        var onlyInk = (look with { Foreground = null, IconSize = null }).StatesNothing();
+        var ink = Disabled ? null : look.Foreground?.Resolve(theme, Variant);
+        VisualNode glyph = onlyInk
+            ? new Icon(Icons.Close, look.IconSize, ink)
+            : new Box(look.ApplyTo(new BoxStyle(), theme, Variant, Disabled), new Icon(Icons.Close, look.IconSize));
+        return new Pressable(glyph, Disabled ? null : OnRemove)
+        {
+            Label = SdkStrings.Remove,
+            Disabled = Disabled,
+        };
     }
 }

@@ -500,6 +500,12 @@ public static class ThemeBridge
             // The shortest text that reads back as the same float: four decimals of a third are another single.
             sb.Append(Exact(color.Opacity));
         }
+        if (color.Midpoint is { } midpoint)
+        {
+            Comma(sb, ref first);
+            Key(sb, "mid");
+            ThemeColorJson(sb, midpoint);
+        }
         if (color.Under is { } under)
         {
             Comma(sb, ref first);

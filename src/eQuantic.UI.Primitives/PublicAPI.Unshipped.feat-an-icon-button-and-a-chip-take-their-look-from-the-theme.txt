@@ -1,0 +1,120 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.IconButtonTheme.GlyphColor.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.IconButtonTheme.GlyphColor.init -> void
+*REMOVED*eQuantic.UI.Primitives.IconButtonTheme.IconSize.get -> eQuantic.UI.Primitives.SizeLadder?
+*REMOVED*eQuantic.UI.Primitives.IconButtonTheme.IconSize.init -> void
+*REMOVED*eQuantic.UI.Primitives.IconButtonTheme.OutlineColor.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.IconButtonTheme.OutlineColor.init -> void
+*REMOVED*eQuantic.UI.Primitives.IconButtonTheme.OutlineWidth.get -> float?
+*REMOVED*eQuantic.UI.Primitives.IconButtonTheme.OutlineWidth.init -> void
+*REMOVED*eQuantic.UI.Primitives.IconButtonTheme.QuietFill.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.IconButtonTheme.QuietFill.init -> void
+*REMOVED*eQuantic.UI.Primitives.IconButtonTheme.Radius.get -> float?
+*REMOVED*eQuantic.UI.Primitives.IconButtonTheme.Radius.init -> void
+*REMOVED*eQuantic.UI.Primitives.IconButtonTheme.TonalPressOpacity.get -> float?
+*REMOVED*eQuantic.UI.Primitives.IconButtonTheme.TonalPressOpacity.init -> void
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.Controls.get -> eQuantic.UI.Primitives.ControlsTheme?
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.Controls.init -> void
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.Fill.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.Fill.init -> void
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.IconSize.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.IconSize.init -> void
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.LabelLineHeight.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.LabelLineHeight.init -> void
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.LabelSize.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.LabelSize.init -> void
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.LabelTracking.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.LabelTracking.init -> void
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.LabelWeight.get -> eQuantic.UI.Primitives.FontWeight?
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.LabelWeight.init -> void
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.OutlineColor.get -> eQuantic.UI.Primitives.ColorToken?
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.OutlineColor.init -> void
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.OutlineWidth.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.OutlineWidth.init -> void
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.PaddingX.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.PaddingX.init -> void
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.PressOpacity.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.PressOpacity.init -> void
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.Radius.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.Radius.init -> void
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.RemoveIconSize.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.RemoveIconSize.init -> void
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.SelectedBorderWidth.get -> float?
+*REMOVED*eQuantic.UI.Primitives.ChipTheme.SelectedBorderWidth.init -> void
+eQuantic.UI.Primitives.ChipKind
+eQuantic.UI.Primitives.ChipKind.Filter = 0 -> eQuantic.UI.Primitives.ChipKind
+eQuantic.UI.Primitives.ChipKind.Input = 1 -> eQuantic.UI.Primitives.ChipKind
+eQuantic.UI.Primitives.ChipKind.Tag = 2 -> eQuantic.UI.Primitives.ChipKind
+eQuantic.UI.Primitives.ChipStyles.All.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.ChipStyles.All.init -> void
+eQuantic.UI.Primitives.ChipStyles.Filter.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.ChipStyles.Filter.init -> void
+eQuantic.UI.Primitives.ChipStyles.Input.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.ChipStyles.Input.init -> void
+eQuantic.UI.Primitives.ChipStyles.Tag.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.ChipStyles.Tag.init -> void
+eQuantic.UI.Primitives.ChipStyles.Of(eQuantic.UI.Primitives.ChipKind kind) -> eQuantic.UI.Primitives.PartStyle!
+static eQuantic.UI.Primitives.ChipStyles.Every(eQuantic.UI.Primitives.PartStyle! look) -> eQuantic.UI.Primitives.ChipStyles!
+static eQuantic.UI.Primitives.ChipStyles.Merge(eQuantic.UI.Primitives.ChipStyles? under, eQuantic.UI.Primitives.ChipStyles? over) -> eQuantic.UI.Primitives.ChipStyles?
+eQuantic.UI.Primitives.ChipStyles
+eQuantic.UI.Primitives.ChipStyles.<Clone>$() -> eQuantic.UI.Primitives.ChipStyles!
+eQuantic.UI.Primitives.ChipStyles.ChipStyles() -> void
+eQuantic.UI.Primitives.ChipStyles.Equals(eQuantic.UI.Primitives.ChipStyles? other) -> bool
+override eQuantic.UI.Primitives.ChipStyles.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.ChipStyles.GetHashCode() -> int
+override eQuantic.UI.Primitives.ChipStyles.ToString() -> string!
+static eQuantic.UI.Primitives.ChipStyles.operator !=(eQuantic.UI.Primitives.ChipStyles? left, eQuantic.UI.Primitives.ChipStyles? right) -> bool
+static eQuantic.UI.Primitives.ChipStyles.operator ==(eQuantic.UI.Primitives.ChipStyles? left, eQuantic.UI.Primitives.ChipStyles? right) -> bool
+eQuantic.UI.Primitives.ChipTheme.Container.get -> eQuantic.UI.Primitives.ChipStyles?
+eQuantic.UI.Primitives.ChipTheme.Container.init -> void
+eQuantic.UI.Primitives.ChipTheme.CompactContainer.get -> eQuantic.UI.Primitives.ChipStyles?
+eQuantic.UI.Primitives.ChipTheme.CompactContainer.init -> void
+eQuantic.UI.Primitives.ChipTheme.Selected.get -> eQuantic.UI.Primitives.ChipStyles?
+eQuantic.UI.Primitives.ChipTheme.Selected.init -> void
+eQuantic.UI.Primitives.ChipTheme.Icon.get -> eQuantic.UI.Primitives.ChipStyles?
+eQuantic.UI.Primitives.ChipTheme.Icon.init -> void
+eQuantic.UI.Primitives.ChipTheme.SelectedIcon.get -> eQuantic.UI.Primitives.ChipStyles?
+eQuantic.UI.Primitives.ChipTheme.SelectedIcon.init -> void
+eQuantic.UI.Primitives.ChipTheme.Remove.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.ChipTheme.Remove.init -> void
+static eQuantic.UI.Primitives.ChipTheme.Default.get -> eQuantic.UI.Primitives.ChipTheme!
+static eQuantic.UI.Primitives.ColorRoleExtensions.MidpointWith(this eQuantic.UI.Primitives.ColorRole role, eQuantic.UI.Primitives.ThemeColor other) -> eQuantic.UI.Primitives.ThemeColor
+eQuantic.UI.Primitives.ControlsTheme.Selected.get -> eQuantic.UI.Primitives.SizeStyles?
+eQuantic.UI.Primitives.ControlsTheme.Selected.init -> void
+eQuantic.UI.Primitives.IconButtonKind.Filled = 2 -> eQuantic.UI.Primitives.IconButtonKind
+eQuantic.UI.Primitives.IconButtonKind.Outline = 3 -> eQuantic.UI.Primitives.IconButtonKind
+eQuantic.UI.Primitives.IconButtonKind
+eQuantic.UI.Primitives.IconButtonKind.Standard = 0 -> eQuantic.UI.Primitives.IconButtonKind
+eQuantic.UI.Primitives.IconButtonKind.Tonal = 1 -> eQuantic.UI.Primitives.IconButtonKind
+eQuantic.UI.Primitives.IconButtonStyles.All.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.IconButtonStyles.All.init -> void
+eQuantic.UI.Primitives.IconButtonStyles.Standard.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.IconButtonStyles.Standard.init -> void
+eQuantic.UI.Primitives.IconButtonStyles.Tonal.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.IconButtonStyles.Tonal.init -> void
+eQuantic.UI.Primitives.IconButtonStyles.Filled.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.IconButtonStyles.Filled.init -> void
+eQuantic.UI.Primitives.IconButtonStyles.Outline.get -> eQuantic.UI.Primitives.PartStyle?
+eQuantic.UI.Primitives.IconButtonStyles.Outline.init -> void
+eQuantic.UI.Primitives.IconButtonStyles.Of(eQuantic.UI.Primitives.IconButtonKind kind) -> eQuantic.UI.Primitives.PartStyle!
+static eQuantic.UI.Primitives.IconButtonStyles.Every(eQuantic.UI.Primitives.PartStyle! look) -> eQuantic.UI.Primitives.IconButtonStyles!
+static eQuantic.UI.Primitives.IconButtonStyles.Merge(eQuantic.UI.Primitives.IconButtonStyles? under, eQuantic.UI.Primitives.IconButtonStyles? over) -> eQuantic.UI.Primitives.IconButtonStyles?
+eQuantic.UI.Primitives.IconButtonStyles
+eQuantic.UI.Primitives.IconButtonStyles.<Clone>$() -> eQuantic.UI.Primitives.IconButtonStyles!
+eQuantic.UI.Primitives.IconButtonStyles.Equals(eQuantic.UI.Primitives.IconButtonStyles? other) -> bool
+eQuantic.UI.Primitives.IconButtonStyles.IconButtonStyles() -> void
+override eQuantic.UI.Primitives.IconButtonStyles.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.IconButtonStyles.GetHashCode() -> int
+override eQuantic.UI.Primitives.IconButtonStyles.ToString() -> string!
+static eQuantic.UI.Primitives.IconButtonStyles.operator !=(eQuantic.UI.Primitives.IconButtonStyles? left, eQuantic.UI.Primitives.IconButtonStyles? right) -> bool
+static eQuantic.UI.Primitives.IconButtonStyles.operator ==(eQuantic.UI.Primitives.IconButtonStyles? left, eQuantic.UI.Primitives.IconButtonStyles? right) -> bool
+eQuantic.UI.Primitives.IconButtonTheme.Container.get -> eQuantic.UI.Primitives.IconButtonStyles?
+eQuantic.UI.Primitives.IconButtonTheme.Container.init -> void
+eQuantic.UI.Primitives.IconButtonTheme.Unselected.get -> eQuantic.UI.Primitives.IconButtonStyles?
+eQuantic.UI.Primitives.IconButtonTheme.Unselected.init -> void
+eQuantic.UI.Primitives.IconButtonTheme.Selected.get -> eQuantic.UI.Primitives.IconButtonStyles?
+eQuantic.UI.Primitives.IconButtonTheme.Selected.init -> void
+static eQuantic.UI.Primitives.IconButtonTheme.Default.get -> eQuantic.UI.Primitives.IconButtonTheme!
+eQuantic.UI.Primitives.ThemeColor.Midpoint.get -> eQuantic.UI.Primitives.ThemeColor?
+eQuantic.UI.Primitives.ThemeColor.ThemeColor(eQuantic.UI.Primitives.ColorToken? token, eQuantic.UI.Primitives.ColorRole? role, eQuantic.UI.Primitives.Variant? roleVariant, eQuantic.UI.Primitives.ThemeColor? layer, float opacity = 1, eQuantic.UI.Primitives.ThemeColor? under = null, eQuantic.UI.Primitives.ThemeColor? midpoint = null) -> void
+eQuantic.UI.Primitives.ThemeColor.MidpointWith(eQuantic.UI.Primitives.ThemeColor other) -> eQuantic.UI.Primitives.ThemeColor

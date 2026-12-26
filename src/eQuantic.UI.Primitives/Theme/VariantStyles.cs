@@ -81,24 +81,15 @@ public sealed record VariantStyles
         under is null ? over : over is null ? under : new VariantStyles
         {
             All = PartStyle.Merge(under.All, over.All),
-            Primary = Layered(under.Primary, over.All, over.Primary),
-            Secondary = Layered(under.Secondary, over.All, over.Secondary),
-            Destructive = Layered(under.Destructive, over.All, over.Destructive),
-            Outline = Layered(under.Outline, over.All, over.Outline),
-            Ghost = Layered(under.Ghost, over.All, over.Ghost),
-            Link = Layered(under.Link, over.All, over.Link),
-            Success = Layered(under.Success, over.All, over.Success),
-            Warning = Layered(under.Warning, over.All, over.Warning),
-            Info = Layered(under.Info, over.All, over.Info),
-            Tertiary = Layered(under.Tertiary, over.All, over.Tertiary),
+            Primary = PartStyle.Layered(under.Primary, over.All, over.Primary),
+            Secondary = PartStyle.Layered(under.Secondary, over.All, over.Secondary),
+            Destructive = PartStyle.Layered(under.Destructive, over.All, over.Destructive),
+            Outline = PartStyle.Layered(under.Outline, over.All, over.Outline),
+            Ghost = PartStyle.Layered(under.Ghost, over.All, over.Ghost),
+            Link = PartStyle.Layered(under.Link, over.All, over.Link),
+            Success = PartStyle.Layered(under.Success, over.All, over.Success),
+            Warning = PartStyle.Layered(under.Warning, over.All, over.Warning),
+            Info = PartStyle.Layered(under.Info, over.All, over.Info),
+            Tertiary = PartStyle.Layered(under.Tertiary, over.All, over.Tertiary),
         };
-
-    /// <summary>
-    /// One variant's member after the merge: what the layer beneath states for it, then what the layer over states for every
-    /// variant, then what that layer states for it. Read with the merged <see cref="All"/> beneath it, the look is the same
-    /// as the four layers laid in order. Where the layer beneath states nothing for the variant, the layer over's own member
-    /// stands, its <see cref="All"/> reaching the variant through the merged one.
-    /// </summary>
-    private static PartStyle? Layered(PartStyle? beneath, PartStyle? overAll, PartStyle? overOwn) =>
-        PartStyle.Merge(beneath is null ? null : PartStyle.Merge(beneath, overAll), overOwn);
 }

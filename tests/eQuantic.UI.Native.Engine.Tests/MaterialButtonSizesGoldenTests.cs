@@ -29,16 +29,16 @@ public class MaterialButtonSizesGoldenTests
         new(SizeVariant.XLarge, 136, 3, 16, 28),
     ];
 
-    private static readonly (string Name, Func<bool, Button> Make)[] FilledAndOutlined =
+    private static readonly (string Name, Func<bool, VisualNode> Make)[] FilledAndOutlined =
     [
         .. Tokens.Select(token => Kind("Filled", token.Size, Variant.Primary)),
         .. Tokens.Select(token => Kind("Outlined", token.Size, Variant.Outline)),
     ];
 
-    private static readonly (string Name, Func<bool, Button> Make)[] Square =
+    private static readonly (string Name, Func<bool, VisualNode> Make)[] Square =
         [.. Tokens.Select(token => Kind("Square", token.Size, Variant.Primary, MaterialButtons.Square))];
 
-    private static (string, Func<bool, Button>) Kind(string kind, SizeVariant size, Variant variant, ButtonTheme? style = null)
+    private static (string, Func<bool, VisualNode>) Kind(string kind, SizeVariant size, Variant variant, ButtonTheme? style = null)
     {
         var name = $"{kind} {size}";
         return (name, disabled => new Button(name, variant, size, style: style) { Disabled = disabled });
@@ -47,7 +47,7 @@ public class MaterialButtonSizesGoldenTests
     /// <summary>A canvas the buttons of five sizes fit, one under the other: their heights, the gaps and the edge.</summary>
     private static float Canvas(int columns) => columns * Tokens.Sum(token => token.Height) + 8 * (columns * Tokens.Length + 1);
 
-    private static ButtonSheet Sheet((string, Func<bool, Button>)[] kinds, ButtonLook look) =>
+    private static ButtonSheet Sheet((string, Func<bool, VisualNode>)[] kinds, ButtonLook look) =>
         new(M, kinds, look, width: 520, height: Canvas(kinds.Length / Tokens.Length));
 
     [Theory]

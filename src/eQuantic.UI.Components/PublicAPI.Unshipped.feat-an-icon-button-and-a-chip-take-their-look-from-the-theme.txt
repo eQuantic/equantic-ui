@@ -1,0 +1,22 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Components.Chip.Chip(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Components.ChipKind kind = eQuantic.UI.Components.ChipKind.Filter, bool selected = false, System.Action? onPressed = null, System.Action? onRemove = null, eQuantic.UI.Primitives.VisualNode? avatar = null, eQuantic.UI.Primitives.ChipTheme? style = null) -> void
+*REMOVED*eQuantic.UI.Components.Chip.Kind.get -> eQuantic.UI.Components.ChipKind
+*REMOVED*eQuantic.UI.Components.ChipKind
+*REMOVED*eQuantic.UI.Components.ChipKind.Filter = 0 -> eQuantic.UI.Components.ChipKind
+*REMOVED*eQuantic.UI.Components.ChipKind.Input = 1 -> eQuantic.UI.Components.ChipKind
+*REMOVED*eQuantic.UI.Components.ChipKind.Tag = 2 -> eQuantic.UI.Components.ChipKind
+*REMOVED*static eQuantic.UI.Components.UI.Chip(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Components.ChipKind kind = eQuantic.UI.Components.ChipKind.Filter, bool selected = false, System.Action? onPressed = null, System.Action? onRemove = null, eQuantic.UI.Primitives.VisualNode? avatar = null, eQuantic.UI.Primitives.ChipTheme? style = null, string? key = null) -> eQuantic.UI.Components.Chip!
+*REMOVED*eQuantic.UI.Components.IconButton.Kind.get -> eQuantic.UI.Components.IconButtonKind
+*REMOVED*eQuantic.UI.Components.IconButtonKind
+*REMOVED*eQuantic.UI.Components.IconButtonKind.Filled = 2 -> eQuantic.UI.Components.IconButtonKind
+*REMOVED*eQuantic.UI.Components.IconButtonKind.Outline = 3 -> eQuantic.UI.Components.IconButtonKind
+*REMOVED*eQuantic.UI.Components.IconButtonKind.Standard = 0 -> eQuantic.UI.Components.IconButtonKind
+*REMOVED*eQuantic.UI.Components.IconButtonKind.Tonal = 1 -> eQuantic.UI.Components.IconButtonKind
+eQuantic.UI.Components.Chip.Chip(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.ChipKind kind = eQuantic.UI.Primitives.ChipKind.Filter, bool selected = false, System.Action? onPressed = null, System.Action? onRemove = null, eQuantic.UI.Primitives.VisualNode? avatar = null, eQuantic.UI.Primitives.ChipTheme? style = null) -> void
+eQuantic.UI.Components.Chip.Kind.get -> eQuantic.UI.Primitives.ChipKind
+eQuantic.UI.Components.Chip.Disabled.get -> bool
+eQuantic.UI.Components.Chip.Disabled.init -> void
+eQuantic.UI.Components.IconButton.IconButton(eQuantic.UI.Primitives.VisualNode! icon, string! label, eQuantic.UI.Primitives.IconButtonKind kind = eQuantic.UI.Primitives.IconButtonKind.Standard, eQuantic.UI.Primitives.SizeVariant? size = null, System.Action? onPressed = null, eQuantic.UI.Primitives.IconButtonTheme? style = null, eQuantic.UI.Primitives.VisualNode? selectedIcon = null) -> void
+eQuantic.UI.Components.IconButton.Kind.get -> eQuantic.UI.Primitives.IconButtonKind
+static eQuantic.UI.Components.UI.Chip(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.ChipKind kind = eQuantic.UI.Primitives.ChipKind.Filter, bool selected = false, System.Action? onPressed = null, System.Action? onRemove = null, eQuantic.UI.Primitives.VisualNode? avatar = null, eQuantic.UI.Primitives.ChipTheme? style = null, string? key = null) -> eQuantic.UI.Components.Chip!
+static eQuantic.UI.Components.UI.IconButton(eQuantic.UI.Primitives.VisualNode! icon, string! label, eQuantic.UI.Primitives.IconButtonKind kind = eQuantic.UI.Primitives.IconButtonKind.Standard, eQuantic.UI.Primitives.SizeVariant? size = null, System.Action? onPressed = null, eQuantic.UI.Primitives.IconButtonTheme? style = null, eQuantic.UI.Primitives.VisualNode? selectedIcon = null, string? key = null) -> eQuantic.UI.Components.IconButton!

@@ -40,9 +40,11 @@ import { ContentStyle } from './content-style';
 import { SheetTheme } from './sheet-theme';
 import type { BoxStyle, Brush, SolidBrush } from './vocabulary';
 import type {
+  ChipKindValue,
   ColorRoleValue,
   DensityValue,
   FontWeightValue,
+  IconButtonKindValue,
   ShapeScaleValue,
   SizeVariantValue,
   TypeRoleValue,
@@ -119,6 +121,7 @@ export class ControlsTheme {
   outlineWidth: SizeLadder | null = null;
   container: SizeStyles | null = null;
   compactContainer: SizeStyles | null = null;
+  selected: SizeStyles | null = null;
 
   constructor(config?: Partial<ControlsTheme>) {
     if (config) Object.assign(this, config);
@@ -301,6 +304,7 @@ interface ThemeColorParts {
   layer?: ThemeColor | null;
   opacity?: number;
   under?: ThemeColor | null;
+  midpoint?: ThemeColor | null;
 }
 
 /**
@@ -315,6 +319,7 @@ export class ThemeColor {
   readonly layer: ThemeColor | null;
   readonly opacity: number;
   readonly under: ThemeColor | null;
+  readonly midpoint: ThemeColor | null;
 
   /**
    * The C# constructor, by position, as a page's own `new ThemeColor(…)` is written: a token, a role or a layer, and
@@ -327,10 +332,12 @@ export class ThemeColor {
     layer: ThemeColor | null = null,
     opacity = 1,
     under: ThemeColor | null = null,
+    midpoint: ThemeColor | null = null,
   ) {
     // A layer or a colour beneath that is none is not stated.
     const layered = layer === null || layer.isNone ? null : layer;
     const beneath = under === null || under.isNone ? null : under;
+    const halfway = midpoint === null || midpoint.isNone ? null : midpoint;
     const stated = [token, role, layered].filter(part => part !== null).length;
     if (stated > 1) {
       throw exception(
@@ -338,7 +345,7 @@ export class ThemeColor {
         "A colour is a token, a role or a layer, not several of them. (Parameter 'token')",
       );
     }
-    if (stated === 0 && (opacity !== 1 || beneath !== null || roleVariant !== null)) {
+    if (stated === 0 && (opacity !== 1 || beneath !== null || halfway !== null || roleVariant !== null)) {
       throw exception(
         'System.ArgumentException',
         "A colour with no token, role or layer has no opacity, variant or colour beneath it. (Parameter 'token')",
@@ -350,11 +357,12 @@ export class ThemeColor {
     this.layer = layered;
     this.opacity = opacity;
     this.under = beneath;
+    this.midpoint = halfway;
   }
 
   /** A colour from the members it is made of, by name: what the operations and the bridge's reader build one with. */
   static from(parts: ThemeColorParts): ThemeColor {
-    return new ThemeColor(parts.token, parts.role, parts.roleVariant, parts.layer, parts.opacity, parts.under);
+    return new ThemeColor(parts.token, parts.role, parts.roleVariant, parts.layer, parts.opacity, parts.under, parts.midpoint);
   }
 
   /** C# `ThemeColor.None`: no colour. */
@@ -363,13 +371,14 @@ export class ThemeColor {
   /**
    * What a colour that crossed the wire (a part look in a page's state, a Server Action's result or a theme's own record) is
    * revived by, as an in-source record's own `$hydration` is: the members EqJson writes (the C# constructor's own, `Token`,
-   * `Role`, `RoleVariant`, `Layer`, `Opacity`, `Under`), the token and the two colours it holds on this twin again, however
+   * `Role`, `RoleVariant`, `Layer`, `Opacity`, `Under`, `Midpoint`), the token and the colours it holds on this twin again, however
    * deep they nest, and the opacity as the single it is. The compiler names this twin for a type that holds itself.
    */
   static readonly $hydration: Readonly<Record<string, HydrationSpec>> = {
     token: ColorToken,
     layer: ThemeColor,
     under: ThemeColor,
+    midpoint: ThemeColor,
     opacity: 'single',
   };
 
@@ -415,12 +424,23 @@ export class ThemeColor {
     return ThemeColor.from({ layer: this, under });
   }
 
+  /** C# `MidpointWith`: half way between the two, leg by leg. A midpoint with no colour is the other one. */
+  midpointWith(other: ThemeColor): ThemeColor {
+    if (other.isNone) return this;
+    if (this.isNone) return other;
+    if (this.token !== null && this.under === null && other.token !== null && other.under === null) {
+      return ThemeColor.from({ token: this.token.midpointWith(other.token) });
+    }
+    return ThemeColor.from({ layer: this, midpoint: other });
+  }
+
   /** C# `Resolve(theme, variant)`: the token this colour is under the theme, null for none. */
   resolve(theme: AppTheme, variant: VariantValue = 'primary'): ColorToken | null {
     if (this.isNone) return null;
     let colour =
       this.token ??
       (this.role !== null ? resolveRole(this.role, theme, this.roleVariant ?? variant) : this.layer!.resolve(theme, variant)!);
+    if (this.midpoint !== null) colour = colour.midpointWith(this.midpoint.resolve(theme, variant)!);
     if (this.opacity !== 1) colour = colour.withOpacity(this.opacity);
     return this.under !== null ? colour.over(this.under.resolve(theme, variant)!) : colour;
   }
@@ -434,7 +454,8 @@ export class ThemeColor {
       this.roleVariant === other.roleVariant &&
       this.opacity === other.opacity &&
       (this.layer?.equals(other.layer) ?? other.layer === null) &&
-      (this.under?.equals(other.under) ?? other.under === null)
+      (this.under?.equals(other.under) ?? other.under === null) &&
+      (this.midpoint?.equals(other.midpoint) ?? other.midpoint === null)
     );
   }
 
@@ -446,6 +467,7 @@ export class ThemeColor {
       layer: this.layer,
       opacity: this.opacity,
       under: this.under,
+      midpoint: this.midpoint,
       ...parts,
     });
   }
@@ -470,6 +492,11 @@ export class ColorRoleExtensions {
 
   static over(role: ColorRoleValue, under: ThemeColor): ThemeColor {
     return ThemeColor.fromColorRole(role).over(under);
+  }
+
+  /** C# `role.MidpointWith(other)`. */
+  static midpointWith(role: ColorRoleValue, other: ThemeColor): ThemeColor {
+    return ThemeColor.fromColorRole(role).midpointWith(other);
   }
 }
 
@@ -979,6 +1006,85 @@ export class VariantStyles {
   static readonly afterMerge = nearestWins;
 }
 
+/** C# `IconButtonStyles`: a part look per kind of icon button and one laid under them all (#2997). */
+export class IconButtonStyles {
+  all: PartStyle | null = null;
+  standard: PartStyle | null = null;
+  tonal: PartStyle | null = null;
+  filled: PartStyle | null = null;
+  outline: PartStyle | null = null;
+
+  constructor(config?: Partial<IconButtonStyles>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `Of(kind)`: the kind's own member laid over `all`, never null; a value that is no kind is refused. */
+  of(kind: IconButtonKindValue): PartStyle {
+    switch (kind) {
+      case 'standard':
+      case 'tonal':
+      case 'filled':
+      case 'outline':
+        return PartStyle.merge(this.all, this[kind]) ?? new PartStyle();
+      default:
+        throw noKind(kind);
+    }
+  }
+
+  /** C# `Every(look)`: a table with the look in every kind's member. */
+  static every(look: PartStyle): IconButtonStyles {
+    return new IconButtonStyles({ standard: look, tonal: look, filled: look, outline: look });
+  }
+
+  /** C# `IconButtonStyles.Merge` (`mergeSlot`, then `afterMerge`): the nearest layer wins whole. */
+  static merge(
+    under: IconButtonStyles | null | undefined,
+    over: IconButtonStyles | null | undefined,
+  ): IconButtonStyles | null {
+    return mergeSlot(under, over);
+  }
+
+  static readonly afterMerge = nearestWins;
+}
+
+/** C# `ChipStyles`: a part look per kind of chip and one laid under them all (#2997). */
+export class ChipStyles {
+  all: PartStyle | null = null;
+  filter: PartStyle | null = null;
+  input: PartStyle | null = null;
+  tag: PartStyle | null = null;
+
+  constructor(config?: Partial<ChipStyles>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `Of(kind)`: the kind's own member laid over `all`, never null; a value that is no kind is refused. */
+  of(kind: ChipKindValue): PartStyle {
+    switch (kind) {
+      case 'filter':
+      case 'input':
+      case 'tag':
+        return PartStyle.merge(this.all, this[kind]) ?? new PartStyle();
+      default:
+        throw noKind(kind);
+    }
+  }
+
+  /** C# `Every(look)`: a table with the look in every kind's member. */
+  static every(look: PartStyle): ChipStyles {
+    return new ChipStyles({ filter: look, input: look, tag: look });
+  }
+
+  /** C# `ChipStyles.Merge` (`mergeSlot`, then `afterMerge`): the nearest layer wins whole. */
+  static merge(under: ChipStyles | null | undefined, over: ChipStyles | null | undefined): ChipStyles | null {
+    return mergeSlot(under, over);
+  }
+
+  static readonly afterMerge = nearestWins;
+}
+
+const noKind = (kind: string): Error => refusedValue('kind', kind, 'A kind this table has no member for.', String);
+
 /** A table's members after a merge, as C# `VariantStyles.Merge` and `SizeStyles.Merge` lay them: each is the layer
  * under's, laid under by the layer over's `all`, then the layer over's own. */
 function nearestWins(merged: object, under: object, over: object): void {
@@ -994,6 +1100,8 @@ slotClasses.add(PartDiff);
 slotClasses.add(PartStyle);
 slotClasses.add(VariantStyles);
 slotClasses.add(SizeStyles);
+slotClasses.add(IconButtonStyles);
+slotClasses.add(ChipStyles);
 
 /** A number per density, each side optional, for a control that varies by density alone (E6b). */
 export class DensityPair {
@@ -1011,19 +1119,28 @@ export class DensityPair {
 }
 slotClasses.add(DensityPair);
 
-/** The IconButton's slot (E6b, #1242). */
+/** The IconButton's slot (C# `IconButtonTheme`): its ladder and the look of each kind, at rest, off and on (#2997). */
 export class IconButtonTheme {
   controls: ControlsTheme | null = null;
-  iconSize: SizeLadder | null = null;
-  radius: number | null = null;
-  outlineWidth: number | null = null;
-  outlineColor: ColorToken | null = null;
-  glyphColor: ColorToken | null = null;
-  quietFill: ColorToken | null = null;
-  tonalPressOpacity: number | null = null;
+  container: IconButtonStyles | null = null;
+  unselected: IconButtonStyles | null = null;
+  selected: IconButtonStyles | null = null;
 
   constructor(config?: Partial<IconButtonTheme>) {
     if (config) Object.assign(this, config);
+  }
+
+  /** C# `IconButtonTheme.Default`, the generated design system's copy of the C# value. */
+  static get default(): IconButtonTheme {
+    if (defaultIconButtonTheme === null) {
+      throw new Error("IconButtonTheme.default was read before the design system defined it: import './design-system.generated'.");
+    }
+    return defaultIconButtonTheme;
+  }
+
+  /** The generated design system hands the twin of C# `IconButtonTheme.Default` over, once. */
+  static defineDefault(theme: IconButtonTheme): void {
+    defaultIconButtonTheme = theme;
   }
 
   /** C# `IconButtonTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1031,6 +1148,8 @@ export class IconButtonTheme {
     return mergeSlot(under, over);
   }
 }
+
+let defaultIconButtonTheme: IconButtonTheme | null = null;
 
 /** The fields' slot: TextInput, SearchField, Select and TimePicker (E6b, #1242). */
 export class InputTheme {
@@ -1124,26 +1243,31 @@ export class SegmentedTheme {
   }
 }
 
-/** The Chip's slot (E6b, #1242). */
+/** The Chip's slot (C# `ChipTheme`): the look of each kind, at rest and selected, and of what it holds (#2997). */
 export class ChipTheme {
-  controls: ControlsTheme | null = null;
-  paddingX: number | null = null;
   gap: number | null = null;
-  labelSize: number | null = null;
-  labelLineHeight: number | null = null;
-  labelWeight: string | null = null;
-  labelTracking: number | null = null;
-  radius: number | null = null;
-  fill: ColorToken | null = null;
-  selectedBorderWidth: number | null = null;
-  outlineWidth: number | null = null;
-  outlineColor: ColorToken | null = null;
-  pressOpacity: number | null = null;
-  iconSize: number | null = null;
-  removeIconSize: number | null = null;
+  container: ChipStyles | null = null;
+  compactContainer: ChipStyles | null = null;
+  selected: ChipStyles | null = null;
+  icon: ChipStyles | null = null;
+  selectedIcon: ChipStyles | null = null;
+  remove: PartStyle | null = null;
 
   constructor(config?: Partial<ChipTheme>) {
     if (config) Object.assign(this, config);
+  }
+
+  /** C# `ChipTheme.Default`, the generated design system's copy of the C# value. */
+  static get default(): ChipTheme {
+    if (defaultChipTheme === null) {
+      throw new Error("ChipTheme.default was read before the design system defined it: import './design-system.generated'.");
+    }
+    return defaultChipTheme;
+  }
+
+  /** The generated design system hands the twin of C# `ChipTheme.Default` over, once. */
+  static defineDefault(theme: ChipTheme): void {
+    defaultChipTheme = theme;
   }
 
   /** C# `ChipTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -1151,6 +1275,8 @@ export class ChipTheme {
     return mergeSlot(under, over);
   }
 }
+
+let defaultChipTheme: ChipTheme | null = null;
 
 /** The modal surfaces' slot: Dialog, BottomSheet and Drawer (E6c, #1243). */
 export class ModalTheme {
@@ -1741,6 +1867,7 @@ export function controlsTheme(data: SlotData): ControlsTheme {
     outlineWidth: slotSizeLadder(data.outlineWidth),
     container: slotSizeStyles(data.container),
     compactContainer: slotSizeStyles(data.compactContainer),
+    selected: slotSizeStyles(data.selected),
   });
 }
 
@@ -1771,6 +1898,7 @@ export function slotThemeColor(data: unknown): ThemeColor | null {
     // A float the server wrote in decimals, read as the single it was (C# holds the opacity as a float).
     opacity: typeof parts.opacity === 'number' ? Math.fround(parts.opacity) : 1,
     under: slotThemeColor(parts.over),
+    midpoint: slotThemeColor(parts.mid),
   });
 }
 
@@ -1927,13 +2055,34 @@ const slotControls = (data: unknown): ControlsTheme | null => (data ? controlsTh
 export function iconButtonTheme(data: SlotData): IconButtonTheme {
   return new IconButtonTheme({
     controls: slotControls(data.controls),
-    iconSize: slotSizeLadder(data.iconSize),
-    radius: slotValue<number>(data.radius),
-    outlineWidth: slotValue<number>(data.outlineWidth),
-    outlineColor: slotToken(data.outlineColor),
-    glyphColor: slotToken(data.glyphColor),
-    quietFill: slotToken(data.quietFill),
-    tonalPressOpacity: slotValue<number>(data.tonalPressOpacity),
+    container: slotIconButtonStyles(data.container),
+    unselected: slotIconButtonStyles(data.unselected),
+    selected: slotIconButtonStyles(data.selected),
+  });
+}
+
+/** A table of part looks, one per kind of icon button, as the bridge wrote it. */
+export function slotIconButtonStyles(data: unknown): IconButtonStyles | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new IconButtonStyles({
+    all: slotPartStyle(d.all),
+    standard: slotPartStyle(d.standard),
+    tonal: slotPartStyle(d.tonal),
+    filled: slotPartStyle(d.filled),
+    outline: slotPartStyle(d.outline),
+  });
+}
+
+/** A table of part looks, one per kind of chip, as the bridge wrote it. */
+export function slotChipStyles(data: unknown): ChipStyles | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new ChipStyles({
+    all: slotPartStyle(d.all),
+    filter: slotPartStyle(d.filter),
+    input: slotPartStyle(d.input),
+    tag: slotPartStyle(d.tag),
   });
 }
 
@@ -2011,21 +2160,13 @@ export function segmentedTheme(data: SlotData): SegmentedTheme {
 /** The Chip slot the bridge wrote. */
 export function chipTheme(data: SlotData): ChipTheme {
   return new ChipTheme({
-    controls: slotControls(data.controls),
-    paddingX: slotValue<number>(data.paddingX),
     gap: slotValue<number>(data.gap),
-    labelSize: slotValue<number>(data.labelSize),
-    labelLineHeight: slotValue<number>(data.labelLineHeight),
-    labelWeight: slotValue<string>(data.labelWeight),
-    labelTracking: slotValue<number>(data.labelTracking),
-    radius: slotValue<number>(data.radius),
-    fill: slotToken(data.fill),
-    selectedBorderWidth: slotValue<number>(data.selectedBorderWidth),
-    outlineWidth: slotValue<number>(data.outlineWidth),
-    outlineColor: slotToken(data.outlineColor),
-    pressOpacity: slotValue<number>(data.pressOpacity),
-    iconSize: slotValue<number>(data.iconSize),
-    removeIconSize: slotValue<number>(data.removeIconSize),
+    container: slotChipStyles(data.container),
+    compactContainer: slotChipStyles(data.compactContainer),
+    selected: slotChipStyles(data.selected),
+    icon: slotChipStyles(data.icon),
+    selectedIcon: slotChipStyles(data.selectedIcon),
+    remove: slotPartStyle(data.remove),
   });
 }
 
@@ -2192,6 +2333,8 @@ export const slotBuilders: Record<string, (data: SlotData) => unknown> = {
  */
 export const slotDefaults: Record<string, () => unknown> = {
   button: () => ButtonTheme.default,
+  iconButton: () => IconButtonTheme.default,
+  chip: () => ChipTheme.default,
 };
 
 /**

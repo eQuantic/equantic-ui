@@ -126,7 +126,7 @@ public class GlyphSlotsTakeTheDevelopersNodeTests
     [Fact]
     public void AnIconButtonsIcon_TakesItsStepInItsKindsTint_OnBothTargets()
     {
-        var style = new IconButtonTheme { IconSize = new SizeLadder { Medium = Step }, GlyphColor = Theme.TextPrimary };
+        var style = new IconButtonTheme { Container = IconButtonStyles.Every(new PartStyle { IconSize = Step, Foreground = Theme.TextPrimary }) };
         TheBareIconDrawsAsTheNamedOne(
             icon => new IconButton(icon, "Close", style: style),
             new Icon(Icons.Close, Step, Theme.TextPrimary),
@@ -163,7 +163,7 @@ public class GlyphSlotsTakeTheDevelopersNodeTests
     {
         // The icon button used to take the node apart for its glyph and draw it in its own tint: a colour the
         // developer named was thrown away.
-        var style = new IconButtonTheme { IconSize = new SizeLadder { Medium = Step }, GlyphColor = Theme.TextPrimary };
+        var style = new IconButtonTheme { Container = IconButtonStyles.Every(new PartStyle { IconSize = Step, Foreground = Theme.TextPrimary }) };
         var own = () => new IconButton(new Icon(Icons.Close, Step, Own), "Close", style: style);
         var tinted = () => new IconButton(new Icon(Icons.Close, Step, Theme.TextPrimary), "Close", style: style);
 
