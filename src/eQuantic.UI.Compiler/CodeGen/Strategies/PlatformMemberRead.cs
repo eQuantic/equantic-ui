@@ -232,21 +232,14 @@ internal static class PlatformMemberRead
     /// Not the nearest conditional access: <c>a?.B?.C</c> is <c>a?.(.B?.C)</c>, and <c>.B</c> is the inner
     /// one's receiver, not part of its tail.
     /// </summary>
-    private static SyntaxNode? ReceiverOf(SyntaxNode read) => Bare(read switch
+    private static SyntaxNode? ReceiverOf(SyntaxNode read) => (read switch
     {
         InvocationExpressionSyntax invocation => ReceiverOf(invocation.Expression) as ExpressionSyntax,
         MemberAccessExpressionSyntax access => access.Expression,
         MemberBindingExpressionSyntax binding => binding.Ancestors().OfType<ConditionalAccessExpressionSyntax>()
             .FirstOrDefault(conditional => conditional.WhenNotNull.Span.Contains(binding.Span))?.Expression,
         _ => null,
-    });
-
-    private static ExpressionSyntax? Bare(ExpressionSyntax? expression) => expression switch
-    {
-        ParenthesizedExpressionSyntax parenthesized => Bare(parenthesized.Expression),
-        PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } suppressed => Bare(suppressed.Operand),
-        _ => expression,
-    };
+    })?.Bare();
 
     /// <summary>The type that declares the member first, by its metadata name, and the member's name.</summary>
     private static (string Type, string Member) Root(ISymbol symbol)

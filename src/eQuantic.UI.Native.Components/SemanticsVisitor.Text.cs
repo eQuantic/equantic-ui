@@ -95,6 +95,8 @@ internal sealed partial class SemanticsVisitor
         // the selection stands in the text it hands a reader, which the model keeps whether or not the surface has the
         // keyboard (#2180).
         var reading = node.Model.Reading;
+        // And the whole text those lines are a part of, for the platforms whose readers fetch it themselves (#2262).
+        var whole = node.Model.ReadWhole();
         // A surface a listbox hangs from is an editable combobox, as a text entry is (#989): a formula bar's field,
         // whose list stands outside its clip, with whether its list is open.
         var listbox = ListboxFieldOf(laidOut);
@@ -102,7 +104,8 @@ internal sealed partial class SemanticsVisitor
             laidOut.Bounds, node.Label ?? "", reading.Text, false, Expanded: listbox?.Open, Invalid: node.Invalid,
             Description: node.Description is { Length: > 0 } words ? words : null,
             Selection: new TextSelection(Math.Clamp(reading.Anchor, 0, reading.Text.Length),
-                Math.Clamp(reading.Focus, 0, reading.Text.Length))));
+                Math.Clamp(reading.Focus, 0, reading.Text.Length)),
+            Whole: whole.Text.Length == reading.Text.Length && whole.Hidden is null ? null : whole));
         // What the surface OFFERS at its caret is no part of the code's text: after the field it
         // belongs to, its rows announce as options, the one the keyboard is on selected.
         for (var i = 1; i < laidOut.Children.Count; i++) SemanticsTree.Walk(laidOut.Children[i], this);

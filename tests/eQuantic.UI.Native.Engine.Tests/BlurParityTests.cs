@@ -58,7 +58,7 @@ public class BlurParityTests
         referenceBackend.Render(displayList, referenceSurface);
         var premultiplied = new BlurImage(GoldenScenes.Width, GoldenScenes.Height);
         referenceSurface.ReadPixelsPremultipliedSrgb(premultiplied.PremultipliedSrgb);
-        var cpuBlurred = Blur.Apply(premultiplied, Radius);
+        var cpuBlurred = Blur.Apply(premultiplied, BlurKernel.Backdrop(Radius));
         var cpu = new byte[cpuBlurred.PremultipliedSrgb.Length];
         RhiReadback.UnpremultiplySrgb(cpuBlurred.PremultipliedSrgb, cpu);
 
@@ -66,7 +66,7 @@ public class BlurParityTests
         var renderer = new RhiRenderer(device);
         var source = device.CreateRenderTarget(GoldenScenes.Width, GoldenScenes.Height);
         renderer.Render(displayList, source);
-        var blurred = renderer.Blur(source, Radius);
+        var blurred = renderer.Blur(source, BlurKernel.Backdrop(Radius));
         var gpu = new byte[GoldenScenes.Width * GoldenScenes.Height * 4];
         blurred.ReadPixelsSrgb(gpu);
         source.Dispose();   // the blurred copy is the renderer's pool's, released with it

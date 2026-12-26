@@ -856,6 +856,14 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         }
     }
 
+    /// <inheritdoc />
+    [ServerOnly]
+    public WholeReading ReadWhole()
+    {
+        var (text, hidden) = CodeEditorWholeText.Of(this);
+        return new(text, _document.OffsetOf(_selection.Anchor), _document.OffsetOf(_selection.Focus), hidden);
+    }
+
     /// <summary>
     /// Asks for the keyboard: whichever host draws this editor gives it to the surface, as a click
     /// would, on its next frame (or its first, if it has not drawn it yet). What an IDE calls when a

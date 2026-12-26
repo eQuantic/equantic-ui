@@ -5,7 +5,7 @@
  * The classes are moved unchanged from `vocabulary.ts`, which imports none of them.
  */
 import { CornerRadii, FrameMessage, FramePost, SizeValue, WebContent } from './value-types';
-import { VisualNode, type VisualNodeConfig } from './vocabulary';
+import { assignSized, VisualNode, type VisualNodeConfig } from './vocabulary';
 import './lowering/web-frame';
 
 /**
@@ -21,9 +21,9 @@ export class WebFrame extends VisualNode {
   content: WebContent;
   title: string;
   sandbox = 1;
-  width: SizeValue | number = SizeValue.fill;
-  height: SizeValue | number = SizeValue.fill;
-  cornerRadius?: CornerRadii;
+  width: SizeValue = SizeValue.fill;
+  height: SizeValue = SizeValue.fill;
+  cornerRadius: CornerRadii = new CornerRadii();
   /** What the framed document posts, from the frame's own origin only (C# `WebFrame.OnMessage`, #2078). */
   onMessage: ((message: FrameMessage) => void) | null = null;
   /** A message for the framed document, posted once per version (C# `WebFrame.Post`, #2078). */
@@ -44,8 +44,8 @@ export class WebFrame extends VisualNode {
     super();
     this.content = WebContent.from(content);
     this.title = title;
-    if (config) Object.assign(this, config);
-    this.width = SizeValue.from(this.width)!;
-    this.height = SizeValue.from(this.height)!;
+    assignSized(this, config);
+    // The factory hands over what it was given, and C#'s default of a struct is a value.
+    this.cornerRadius ??= new CornerRadii();
   }
 }
