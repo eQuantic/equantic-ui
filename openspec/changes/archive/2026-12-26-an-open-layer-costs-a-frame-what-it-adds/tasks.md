@@ -1,0 +1,23 @@
+# Tasks
+
+## 1. The layer
+
+- [x] 1.1 One `FrameInput` a frame, read by the page's scope and by every layer's
+- [x] 1.2 `PressScope` holds what the walk pushes and restores, and nothing else
+
+## 2. The rulers
+
+- [x] 2.1 The four rulers of a scene (dense, stateful, gliding, layered) read a steady frame
+- [x] 2.2 Each ceiling is set against the steady value, with the margin and the date beside it
+
+## 3. Proof
+
+- [x] 3.1 The September code, compiled again and read by the same program: 506 bytes a layer as the test read it, 432 steady
+- [x] 3.2 The bytes of a layer by type, in September and today, from the runtime's own allocation samples
+- [x] 3.3 With the scope as it was, the layer's ruler fails
+- [x] 3.4 Six runs on Windows, six on Linux and six on a Mac
+- [x] 3.5 The native suites that draw a press, a focus, a hover, a caret, a selection, a composition, a pinned header and a carried copy pass
+
+## 4. Documentation
+
+- [x] 4.1 One entry under `docs/ledger/`

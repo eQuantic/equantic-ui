@@ -250,8 +250,13 @@ public class PerfHarnessTests
     /// from 64.2 KB on main the same day. The margin is the one the ruler has kept since it was
     /// pinned, about a tenth, because three runners measure it and this number was read on one.
     /// </para>
+    /// <para>
+    /// LOWERED to 39 KB on 2026-12-26 (#3021), when it began to read a steady frame
+    /// (<see cref="SteadyBytesPerFrame"/>): 35.1 KB, where ten frames of warm-up read 36.2 of the code before, the
+    /// rest being the JIT's first tiers.
+    /// </para>
     /// </summary>
-    private const long PooledAllocationCeilingBytesPerFrame = 42 * 1024;
+    private const long PooledAllocationCeilingBytesPerFrame = 39 * 1024;
 
     /// <summary>
     /// What an open LAYER costs a frame, with the shells' configuration (#290). <see cref="DenseScene"/>
@@ -267,14 +272,17 @@ public class PerfHarnessTests
     /// where a path built every frame hid in an average over eight layers inside it.
     /// </para>
     /// <para>
-    /// Measured 2026-09-23: 88,347 and 92,402 bytes a frame, 506 bytes a layer. The ceiling leaves
-    /// less than the smallest object .NET allocates (24 bytes), so one more object per layer fails
-    /// here, and so does a path built past the table (538). For the record, the dense scene is 75,746
-    /// bytes and the eight-layer one 79,938, from 80,194 before each layer's root path came from a
-    /// table. Between them the two rulers bound a frame with layers open.
+    /// Measured 2026-09-23 after ten frames of warm-up: 506 bytes a layer, under a ceiling of 528. By 2026-12-26 it
+    /// read 523 on a Mac and 531 on the queue's Windows runner, over it, for a pull request that touched no layer
+    /// (#3021). About 75 of those bytes were never a layer's: the JIT's first tiers allocate on the heap what its last
+    /// keeps on the stack, and how many of them a run catches is the machine's. A steady frame said 432 in September
+    /// and 448 in December, and what added the 16 was a layer's <see cref="PressScope"/>, 144 bytes then and 192 now,
+    /// less the path a layer no longer builds. Most of it was the frame's and not the layer's, so it is one
+    /// <see cref="FrameInput"/> a frame now, and a layer adds 336 bytes: six readings of six on a Mac and on Linux,
+    /// and 332 to 336 on Windows. The ceiling leaves less than the smallest object .NET allocates (24 bytes).
     /// </para>
     /// </summary>
-    private const long PooledLayerCeilingBytesPerFrame = 528;
+    private const long PooledLayerCeilingBytesPerFrame = 352;
 
     /// <summary>Managed bytes a steady frame of <paramref name="scene"/> allocates with RecycleFrames
     /// on, the way the shells run, with one builder reset per frame.</summary>
@@ -306,9 +314,10 @@ public class PerfHarnessTests
     /// The stateful scene's steady frame, with the shells' configuration. Measured 2026-10-17 (#950):
     /// 98,480 bytes on main, where every frame rebuilt the page and its 24 cards and keyed each card
     /// by a string; 94,110 with the element tree building each once a frame; 28,742 once a frame drawn
-    /// only for motion builds nothing. The ceiling is that last number and about a tenth.
+    /// only for motion builds nothing. Read from a steady frame since 2026-12-26 (#3021), 24,144, and the ceiling is
+    /// that number and about a tenth.
     /// </summary>
-    private const long PooledStatefulCeilingBytesPerFrame = 32 * 1024;
+    private const long PooledStatefulCeilingBytesPerFrame = 26 * 1024;
 
     [Fact]
     public void AStatefulScene_ItsSteadyFrameStaysUnderItsCeiling()
@@ -325,9 +334,10 @@ public class PerfHarnessTests
     /// The gliding scene's steady frame, with the shells' configuration. Measured 2026-10-18 (#975):
     /// 73,669 bytes on main, where every track of every card was found by a string formed that frame
     /// (the node's path and a channel, about twenty-five a card), and 39,133 once the tracks live on
-    /// each card's position under a key that is a value. The ceiling is that number and about a tenth.
+    /// each card's position under a key that is a value. Read from a steady frame since 2026-12-26 (#3021), 35,856,
+    /// and the ceiling is that number and about a tenth.
     /// </summary>
-    private const long PooledGlidingCeilingBytesPerFrame = 43 * 1024;
+    private const long PooledGlidingCeilingBytesPerFrame = 39 * 1024;
 
     [Fact]
     public void AGlidingScene_ItsSteadyFrameStaysUnderItsCeiling()
