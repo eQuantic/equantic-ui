@@ -121,6 +121,12 @@ public static class DefaultValue
             && pair.ContainingNamespace?.ToDisplayString() == "System.Collections.Generic")
             return $"{Eq.Pair}({Of(key, named, typeParameter)}, {Of(value, named, typeParameter)})";
 
+        // A span is what it is over, an array or a text, and its default is over nothing: empty, and never null. The factory of
+        // a component whose constructor ends in `params ReadOnlySpan<int>` hands it on where its caller leaves it out (#2744).
+        if (type is INamedTypeSymbol { OriginalDefinition.MetadataName: "Span`1" or "ReadOnlySpan`1", TypeArguments: [var element] } span
+            && span.ContainingNamespace?.ToDisplayString() == "System")
+            return element.SpecialType == SpecialType.System_Char ? "''" : "[]";
+
         // An enum's default is the value 0 as the browser holds it (Types.EnumShape.HeldLiteral): an
         // ordinary enum's member whose value is 0, by its key, and a [Flags] enum's number, a 64-bit
         // enum's a BigInt (#551); .NET still yields the value 0 when the enum declares no such member.

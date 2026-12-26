@@ -183,6 +183,19 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     }
 
     [Fact]
+    public async Task ARectangularArray_CrossesWithItsLengths()
+    {
+        // System.Text.Json refuses the type, so the document left the field out and the first build read the
+        // initializer's array (#2651).
+        var (html, drawn) = await CrossAsync("/crossing-grid", nameof(CrossingGridPage));
+
+        var expected = "cells ,1,2,3,4,5,6 4 6 3 | wide 9007199254740994 3 | point True | none True".Split(" | ");
+        foreach (var line in expected) html.Should().Contain(line);
+        drawn[0].Split(" | ").Should().Equal(expected);
+        drawn[1].Should().Be(drawn[0]);
+    }
+
+    [Fact]
     public async Task AnUnnamedValueOfAnEnum_CrossesAsTheBrowserHoldsIt()
     {
         // A value no member names, of an enum that is not a flags one, as a field, a dictionary's key and a
@@ -206,6 +219,21 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
 
         var expected = "scores ,3=c,5=e,2=b | codes ,b=1,10=2,9=3".Split(" | ");
         foreach (var line in expected) html.Should().Contain(line);
+        drawn[0].Split(" | ").Should().Equal(expected);
+        drawn[1].Should().Be(drawn[0]);
+    }
+
+    [Fact]
+    public async Task WhatIsNoData_StaysWithTheSideThatMadeIt()
+    {
+        // The navigator, an editor's controller, a form's and a node of the tree, kept in fields: each arrived as the
+        // public properties the serializer writes, over the one the browser's own field had made (#2771).
+        var (html, drawn) = await CrossAsync("/crossing-hands", nameof(CrossingHandsPage));
+
+        var expected = "data loaded | editor 2 7 | form True 0 | navigator held | mark".Split(" | ");
+        foreach (var line in expected) html.Should().Contain(line);
+        html.Should().Contain("\"_loaded\"").And.NotContain("\"_navigator\"").And.NotContain("\"_editor\"")
+            .And.NotContain("\"_form\"").And.NotContain("\"_mark\"");
         drawn[0].Split(" | ").Should().Equal(expected);
         drawn[1].Should().Be(drawn[0]);
     }
@@ -254,6 +282,6 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         navigation.Should().NotContain(ApiKey).And.NotContain("crossing-tenant");
         using var state = JsonDocument.Parse(navigation);
 
-        return (html, twins.Draw(page, served.Groups[1].Value, state.RootElement.GetProperty("state").GetRawText()));
+        return (html, twins.Draw(page, path, served.Groups[1].Value, state.RootElement.GetProperty("state").GetRawText()));
     }
 }

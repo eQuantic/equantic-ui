@@ -117,6 +117,7 @@ import { Menu } from './components/Menu';
 import { MenuItem } from './components/MenuItem';
 import { Dialog } from './components/Dialog';
 import { DialogAction } from './components/DialogAction';
+import { ListDetail } from './components/ListDetail';
 import { ListItem } from './components/ListItem';
 import { List } from './components/List';
 import { ListView } from './components/ListView';
@@ -150,6 +151,7 @@ import { installCulture } from '../utils/culture';
 import { calendarFormat } from './__fixtures__/calendar-format';
 import calendarNames from './calendar-names.fixture.json';
 import { ListTheme, SortableTheme, TableTheme } from './theme-slots';
+import { withPatch } from '../eq';
 
 setPhotonTheme(photonTheme);
 
@@ -408,8 +410,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         gradient: new LinearGradient(photonTheme.scrim, new ColorToken(Color.transparent)),
         glow: new RadialGradient(photonTheme.colors('info').base, new ColorToken(Color.transparent), 0.5, 0.5, 200, 120),
         patterns: [
-          new GridPattern(24, photonTheme.border, 2, { area: 'border', clipTo: 'padding', attachment: 'window' }),
-          new DrawingPattern(tileArt, TileLength.fraction(0.25), 40, new ColorToken(Color.fromRgb(0x33, 0x44, 0x55)), {
+          withPatch(new GridPattern(24, photonTheme.border, 2), { area: 'border', clipTo: 'padding', attachment: 'window' }),
+          withPatch(new DrawingPattern(tileArt, TileLength.fraction(0.25), 40, new ColorToken(Color.fromRgb(0x33, 0x44, 0x55))), {
             horizontalRepeat: 'once',
             verticalRepeat: 'spaced',
             anchor: new Point(0.5, 1),
@@ -419,7 +421,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             attachment: 'window',
             opacity: 0.5,
           }),
-          new ImagePattern('img/a"b.png', undefined, undefined, {
+          withPatch(new ImagePattern('img/a"b.png', undefined, undefined), {
             fit: 'cover',
             horizontalRepeat: 'fitted',
             anchor: new Point(1, 0),
@@ -437,7 +439,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         patterns: [
           new DrawingPattern(tileArt, 48),
           new DrawingPattern(tileArt, 48, undefined, photonTheme.textMuted),
-          new ImagePattern('img/linen.png', 120, undefined, { darkSource: 'img/linen-dark.png' }),
+          withPatch(new ImagePattern('img/linen.png', 120, undefined), { darkSource: 'img/linen-dark.png' }),
         ],
       }),
     );
@@ -998,7 +1000,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'merge-a-heading-that-is-a-link': still(
       new MergeSemantics(
         new Text('', 'title', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
-          new TextRun('Acme', null, false, { destination: '/home' }),
+          withPatch(new TextRun('Acme', null, false), { destination: '/home' }),
         ]),
         1,
       ),
@@ -1045,7 +1047,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new MergeSemantics(
           new Text('', 'title', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
             new TextRun('Welcome to '),
-            new TextRun('Acme', null, false, { destination: '/home' }),
+            withPatch(new TextRun('Acme', null, false), { destination: '/home' }),
           ]),
         ),
         1,
@@ -1056,6 +1058,15 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new IconButton(new Icon(IconGlyph.fromIcons('search')), 'Search'),
         new Text('Help'),
       ]),
+    ),
+    'list-detail-titles': still(
+      new ListDetail(
+        () => new Text('The list'),
+        () => new Text('The message'),
+        null,
+        () => VisualNode.fromString('Inbox'),
+        () => VisualNode.fromString('Message'),
+      ),
     ),
     'bottom-navigation-node-icons': still(
       new BottomNavigation(
@@ -1243,12 +1254,12 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new Link(' JaVa\tScRiPt:alert(1)', new Text('folded', 'bodyM', photonTheme.textPrimary)),
         new Link('mailto:team@example.com', new Text('mail', 'bodyM', photonTheme.textPrimary)),
         new Text('', 'bodyM', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
-            new TextRun('data', null, false, { destination: 'data:text/html,<script>alert(1)</script>' }),
-            new TextRun('vb', null, false, { destination: 'VBSCRIPT:msgbox' }),
-            new TextRun('call', null, false, { destination: 'tel:+351210000000' }),
-            new TextRun('web', null, false, { destination: 'HTTPS://example.com' }),
-            new TextRun('here', null, false, { destination: '#top' }),
-            new TextRun('next', null, false, { destination: 'docs/next?page=2' }),
+            withPatch(new TextRun('data', null, false), { destination: 'data:text/html,<script>alert(1)</script>' }),
+            withPatch(new TextRun('vb', null, false), { destination: 'VBSCRIPT:msgbox' }),
+            withPatch(new TextRun('call', null, false), { destination: 'tel:+351210000000' }),
+            withPatch(new TextRun('web', null, false), { destination: 'HTTPS://example.com' }),
+            withPatch(new TextRun('here', null, false), { destination: '#top' }),
+            withPatch(new TextRun('next', null, false), { destination: 'docs/next?page=2' }),
         ]),
         new Markdown(
           "[click](javascript:location='//evil.example/?'+document.cookie) and [docs](https://example.com/docs)",
@@ -1262,11 +1273,11 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         new Link('//cdn.example.com/x', new Text('cdn', 'bodyM', photonTheme.textPrimary)),
         new Text('', 'bodyM', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
             new TextRun('Read the '),
-            new TextRun('terms', null, false, { destination: '/terms' }),
+            withPatch(new TextRun('terms', null, false), { destination: '/terms' }),
             new TextRun(', the '),
-            new TextRun('docs', null, false, { destination: 'https://example.com/docs' }),
+            withPatch(new TextRun('docs', null, false), { destination: 'https://example.com/docs' }),
             new TextRun(' and the '),
-            new TextRun('cdn', null, false, { destination: '//cdn.example.com/x' }),
+            withPatch(new TextRun('cdn', null, false), { destination: '//cdn.example.com/x' }),
         ]),
       ),
     ),
@@ -1326,8 +1337,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'drawing-with-input-shapes': still(
       new Drawing(
         new VectorDrawing(0, 0, 100, 100, [
-          new VectorShape('M0 0 L100 0 L0 100 Z', VectorPaint.solid({ r: 17, g: 24, b: 39, a: 255 }), undefined, undefined,
-            undefined, undefined, {
+          withPatch(new VectorShape('M0 0 L100 0 L0 100 Z', VectorPaint.solid({ r: 17, g: 24, b: 39, a: 255 }), undefined, undefined,
+            undefined, undefined), {
               label: 'Porto',
               onPressed: () => {},
               selected: true,
@@ -1338,7 +1349,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
                 opacity: 0.9,
               }),
             }),
-          new VectorShape('M100 0 L100 100 L0 100 Z', VectorPaint.inherit, undefined, undefined, undefined, undefined, {
+          withPatch(new VectorShape('M100 0 L100 100 L0 100 Z', VectorPaint.inherit, undefined, undefined, undefined, undefined), {
             label: 'Matosinhos',
             onPressed: () => {},
           }),
@@ -1516,20 +1527,12 @@ function inLinkLanguage<T>(name: string, lower: () => T): T {
   }
 }
 
-/**
- * A generated ID reduced to its shape. An anchored panel's id is a HASH, and the two sides hash
- * different inputs — safe today only because an open panel never comes from SSR, so the two never
- * meet in one document. Comparing the hashes would fail on a difference the product allows; not
- * comparing them would hide a reference pointing at nothing, which `referencesResolve` checks
- * separately on the un-normalised tree.
- */
+/** An attribute's value as the two sides are compared by it. */
 function normalize(attribute: string, value: string): string {
   // CLASS is compared as a SET: attribute order does not enter the CSS cascade — the stylesheet's
   // does — and the two sides do build the list in a different order. WHICH classes are there is
   // what carries meaning, since each is a hash of a declaration, and that stays pinned.
-  const normalised =
-    attribute === 'class' ? value.split(' ').filter(Boolean).sort().join(' ') : value;
-  return normalised.replace(/eq-panel-[a-z0-9]+/g, 'eq-panel-#');
+  return attribute === 'class' ? value.split(' ').filter(Boolean).sort().join(' ') : value;
 }
 
 /**

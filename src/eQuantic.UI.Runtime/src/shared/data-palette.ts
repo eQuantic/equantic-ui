@@ -14,6 +14,7 @@
  */
 import type { ColorToken } from './value-types';
 import { hashesByValue } from '../utils/hash';
+import { invalidArgument, refusedInt32 } from '../utils/guards';
 
 /** C# `DivergingScale`: two poles that read as opposite, and a midpoint that reads as nothing. */
 export class DivergingScale {
@@ -51,18 +52,21 @@ export class DataPalette {
     readonly status: StatusScale,
   ) {
     if (series.length !== DataPalette.seriesCeiling) {
-      throw new RangeError(
+      throw invalidArgument(
         `A data palette carries exactly ${DataPalette.seriesCeiling} series slots in a fixed order (it has ${series.length}). ` +
           'The order is the colour-vision-safety mechanism; fewer slots is a palette that cannot serve a chart with that many series, more is a ninth hue nobody can tell apart.',
+        'series',
       );
     }
-    if (sequential.length < 2) throw new RangeError('A sequential ramp needs at least two steps.');
+    if (sequential.length < 2) throw invalidArgument('A sequential ramp needs at least two steps.', 'sequential');
   }
 
   /** The colour of the series at `index` (0-based), or an exception by name past the ceiling. */
   seriesColor(index: number): ColorToken {
     if (index < 0 || index >= this.series.length) {
-      throw new RangeError(
+      throw refusedInt32(
+        'index',
+        index,
         `A chart carries at most ${DataPalette.seriesCeiling} series colours. Fold the tail into Other, facet into small multiples, ` +
           'or encode a second channel (shape) — a ninth hue is indistinguishable from an existing one under colour-vision deficiency.',
       );

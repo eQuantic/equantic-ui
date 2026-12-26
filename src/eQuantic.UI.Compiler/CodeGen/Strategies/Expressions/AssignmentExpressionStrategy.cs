@@ -135,13 +135,34 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
             : ReadModifyWrite.Assign(
                 leftIr!, [rightIr], (current, operands) => next(current, operands[0]), answerOld: false, context);
 
+        if (Next(assignment, context) is { } computed) return Compound(computed);
+
+        // A place has no operator of its own to fall back on: a dictionary entry's read is the guard,
+        // and an indexer's read and write are methods.
+        if (place is not null)
+            return Compound((current, operand) => JsExpr.Binary(current, op[..^1], operand));
+
+        // An assignment NODE: right-associative at the loosest level, so `a = b = c` chains and
+        // an assignment used as an operand is fenced by whoever places it.
+        return JsExpr.Binary(leftIr!, op, rightIr);
+    }
+
+    /// <summary>
+    /// The value a compound assignment writes, over the one its target holds and the operand, or null where JavaScript's own
+    /// <c>op=</c> writes C#'s. The one decision for a name, a member, a <see cref="Place"/> and a place behind <c>?.</c>
+    /// (<see cref="NullConditionalAssignment"/>).
+    /// </summary>
+    internal static Func<JsExpr, JsExpr, JsExpr>? Next(AssignmentExpressionSyntax assignment, ConversionContext context)
+    {
+        var op = assignment.OperatorToken.Text;
+
         // COMPOUND assignment through a USER-DEFINED operator: `m += other` is `m = Money.opAdd(m, other)`,
         // lifted where the bound tree lifts it, a nullable target or value answering null (#948). The call is
         // decided once and written over what the place reads.
         if (context.SemanticHelper.GetOperation(assignment) is Microsoft.CodeAnalysis.Operations.ICompoundAssignmentOperation
             { OperatorMethod: { } compoundMethod } compound
             && UserDefinedOperators.BinaryCall(compoundMethod, op[..^1], compound.IsLifted, context) is { } compoundCall)
-            return Compound(compoundCall);
+            return compoundCall;
 
         var leftType = context.SemanticHelper.GetType(assignment.Left);
 
@@ -167,10 +188,9 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
                     // whose writer is the one that writes every arrow, holding no C# of its own.
                     var body = BinaryExpressionStrategy.ConvertDateTimeOrTimeSpan("$a", "$b", op[..^1], bound.Left, bound.Right);
                     var lifted = JsExpr.Arrow("$a, $b", JsExpr.Opaque(body!));
-                    return Compound((current, operand) =>
-                        JsExpr.Call(JsExpr.Identifier(Eq.LiftArith), current, operand, lifted));
+                    return (current, operand) => JsExpr.Call(JsExpr.Identifier(Eq.LiftArith), current, operand, lifted);
                 }
-                return Compound((current, operand) => JsExpr.Template(compat, [current, operand]));
+                return (current, operand) => JsExpr.Template(compat, [current, operand]);
             }
         }
 
@@ -181,9 +201,9 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
             // inside the lift: JavaScript's `|=` answered a uint flag's high bit negative and `+=` on a
             // non-flags enum concatenated its key (#555).
             if (Types.EnumOperators.Compound(binaryOp, leftType, assignment, context) is { } enumRule)
-                return Compound(leftType.IsNullableValue()
+                return leftType.IsNullableValue()
                     ? (current, operand) => NullableLift.Binary(current, operand, enumRule, context)
-                    : enumRule);
+                    : enumRule;
             // A NULLABLE number follows its type's rule inside the lift, as C#'s lifted operator
             // does (#372): a null target or a null value answers null, and a value is computed
             // exactly as the underlying type computes it. JavaScript's own `op=` read a null target
@@ -193,22 +213,13 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
             {
                 var rule = Rule(binaryOp, value, assignment, context)
                     ?? ((current, operand) => JsExpr.Binary(current, binaryOp, operand));
-                return Compound((current, operand) => NullableLift.Binary(current, operand, rule, context));
+                return (current, operand) => NullableLift.Binary(current, operand, rule, context);
             }
-            if (Rule(binaryOp, leftType, assignment, context) is { } typed) return Compound(typed);
+            if (Rule(binaryOp, leftType, assignment, context) is { } typed) return typed;
         }
 
         // A text added to a target that may hold none starts from the empty one, as C#'s does (#2665).
-        if (StringConversion.Appending(assignment, context) is { } appended) return Compound(appended);
-
-        // A place has no operator of its own to fall back on: a dictionary entry's read is the guard,
-        // and an indexer's read and write are methods.
-        if (place is not null)
-            return Compound((current, operand) => JsExpr.Binary(current, op[..^1], operand));
-
-        // An assignment NODE: right-associative at the loosest level, so `a = b = c` chains and
-        // an assignment used as an operand is fenced by whoever places it.
-        return JsExpr.Binary(leftIr!, op, rightIr);
+        return StringConversion.Appending(assignment, context);
     }
 
     /// <summary>
@@ -318,14 +329,16 @@ internal static class NullConditionalAssignment
 
         // An entry written by its key, a Place over the guarded value: a dictionary's through its
         // class's `set`, by $eq.mapSet, never by index, and one an indexer the twin carries holds
-        // through its `setItem` (#427). Its keys and its value are evaluated behind the guard, as C#
-        // evaluates them only for a value that is there. A compound write reads the entry first, which
-        // this lowering has no form for: null, and the caller reports it.
+        // through its `setItem` (#427), as an element of a rectangular array is (#2651). Its keys and its value are
+        // evaluated behind the guard, as C# evaluates them only for a value that is there, and a compound reads the
+        // entry first, the keys once.
         if (assignment.Left is ElementBindingExpressionSyntax entry
             && Place.Of(entry, JsExpr.Identifier(t), context) is { } place)
         {
-            if (!assignment.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleAssignmentExpression)) return null;
-            return Guard(parameter, t, JsExprWriter.Write(place.Write(context.Converter.ConvertIr(assignment.Right))), receiver);
+            var value = context.Converter.ConvertIr(assignment.Right);
+            return Guard(parameter, t, JsExprWriter.Write(assignment.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleAssignmentExpression)
+                ? place.Write(value)
+                : place.Modify([value], (current, operands) => Entered(assignment, current, operands[0], context), answerOld: false)), receiver);
         }
 
         // `s?.Fired += h`: the subscription a plain `+=` on the event is, read off the guarded value (#1445).
@@ -340,12 +353,29 @@ internal static class NullConditionalAssignment
 
         var once = ValueCopies.ReadOnce(assignment, context);
         if (Bound(assignment.Left, t, once, context) is not { } target) return null;
-        var write = ValueCopies.BehindAGuard(assignment, Written(assignment, target, context), part => Bound(part, t, once, context), context);
+        var write = ValueCopies.BehindAGuard(assignment, Written(assignment, target, context), part => Held(part, t, once, context), context);
         if (once is null) return Guard(parameter, t, $"({JsExprWriter.Write(write)})", receiver);
         var read = JsExpr.Binary(JsExpr.Identifier(Once), "=", Bound(once, t, null, context) ?? Position(once, t, context));
         return Guard(context.TypeAnnotations ? $"({t}: any, {Once}?: any)" : $"({t}, {Once})", t,
             $"({JsExprWriter.Write(JsExpr.Binary(read, ",", write))})", receiver);
     }
+
+    /// <summary>What a compound writes to an entry behind the guard, over the value read: the plain place's own, a bool's
+    /// logical operator among them.</summary>
+    private static JsExpr Entered(AssignmentExpressionSyntax assignment, JsExpr current, JsExpr operand, ConversionContext context)
+    {
+        var op = assignment.OperatorToken.Text[..^1];
+        return BoolLogic.OnBools(assignment, context)
+            ? BoolLogic.Lower(assignment, op, current, operand, context)!
+            : AssignmentExpressionStrategy.Next(assignment, context)?.Invoke(current, operand) ?? JsExpr.Binary(current, op, operand);
+    }
+
+    /// <summary>A part of the path that holds a value, and what writes it where JavaScript assigns no such one: an element of a
+    /// rectangular array, through the class that holds it.</summary>
+    private static (JsExpr Read, Place? Writer)? Held(ExpressionSyntax part, string t, ExpressionSyntax? once, ConversionContext context) =>
+        Bound(part, t, once, context) is { } read
+            ? (read, part is ElementBindingExpressionSyntax { ArgumentList.Arguments.Count: > 1 } cell ? Place.Of(cell, JsExpr.Identifier(t), context) : null)
+            : null;
 
     /// <summary>What a write of a value reads once (<see cref="ValueCopies.ReadOnce"/>), a parameter of the guard's own that
     /// nothing is passed for, so the write needs no function of its own around it.</summary>

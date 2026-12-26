@@ -190,6 +190,31 @@ public class ListDetailTests
     }
 
     /// <summary>
+    /// In each shape a pane is built before its title, so a title may say what its pane's builder just found (#2675):
+    /// here the list counts its rows, and the bar over it reads that count and not the one of the build before.
+    /// </summary>
+    [Theory]
+    [InlineData(false, "list 1, over list 1, list 2, over list 2, over nothing")]
+    [InlineData(true, "detail 1, over detail 1, list 1, over list 1, detail 2, over detail 2")]
+    public void InEachShape_APaneIsBuiltBeforeItsTitle(bool chosen, string expected)
+    {
+        var order = new List<string>();
+        var (lists, details) = (0, 0);
+
+        VisualNode Built(string name)
+        {
+            order.Add(name);
+            return new Text(name);
+        }
+
+        new ListDetail(() => Built($"list {++lists}"), chosen ? () => Built($"detail {++details}") : null,
+            listTitle: () => Built($"over list {lists}"),
+            title: () => Built(details == 0 ? "over nothing" : $"over detail {details}")).BuildContainedAlone(Context());
+
+        string.Join(", ", order).Should().Be(expected);
+    }
+
+    /// <summary>
     /// A title of the app's own, a glyph beside the words, is the bar's title in each shape, and the bar makes it
     /// the screen's one heading, named by its words: a row is a box, so the heading is a <c>div</c> with
     /// <c>role="heading"</c> at level 1 holding the glyph and the words.
@@ -234,6 +259,45 @@ public class ListDetailTests
 
         Walk(html).Where(node => node.Tag == "h1").Should().BeEmpty("no shape has a title to head it with");
         TextsIn(html).Should().Contain("First message", "the list itself is still drawn");
+    }
+
+    /// <summary>
+    /// A screen has ONE level-1 heading, and the wide shape has both bars on screen (#2675): each was an <c>h1</c>, so a
+    /// reader and a crawler met two names for one page. The list's names it and the detail's is one level under. The compact
+    /// shape shows one pane, so its title is the name; so is the detail's where the list has none, a builder that returns
+    /// nothing included, or one that returns a text with no words, which is no heading on either target.
+    /// </summary>
+    [Theory]
+    [InlineData("Inbox", 1, "h1 Message detail", "h1 Inbox, h2 Message detail")]
+    [InlineData(null, 1, "h1 Message detail", "h1 Message detail")]
+    [InlineData("", 1, "h1 Message detail", "h1 Message detail")]
+    [InlineData(" ", 1, "h1 Message detail", "h1 Message detail")]
+    [InlineData("Inbox", 2, "h2 Message detail", "h2 Inbox, h3 Message detail")]
+    [InlineData(null, 2, "h2 Message detail", "h2 Message detail")]
+    [InlineData("Inbox", 6, "h6 Message detail", "h6 Inbox, h6 Message detail")]
+    public void InEachShape_OneTitleNamesTheScreen_AndTheOtherIsUnderIt(string? listTitle, int level, string compact, string wide)
+    {
+        var shape = (AdaptiveNode)new ListDetail(Inbox, () => new Text("The message body"), onBack: () => { },
+            listTitle: () => listTitle, title: () => "Message detail", headingLevel: level).BuildContainedAlone(Context());
+
+        static string Headings(HtmlNode html) => string.Join(", ", Walk(html)
+            .Where(node => node.Tag is ['h', >= '1' and <= '6'])
+            .Select(node => $"{node.Tag} {string.Concat(TextsIn(node))}"));
+
+        Headings(Render(shape.Compact)).Should().Be(compact);
+        Headings(Render(shape.Expanded!)).Should().Be(wide);
+    }
+
+    /// <summary>With no detail title the list's stays the name, and with nothing chosen the detail's bar over the
+    /// placeholder is under it as well.</summary>
+    [Fact]
+    public void TheWideDetailBarIsUnderTheListsTitle_WithNothingChosenToo()
+    {
+        var wide = ((AdaptiveNode)new ListDetail(Inbox, listTitle: () => "Inbox", title: () => "Nothing open")
+            .BuildContainedAlone(Context())).Expanded!;
+
+        Walk(Render(wide)).Where(node => node.Tag is "h1" or "h2").Select(node => $"{node.Tag} {string.Concat(TextsIn(node))}")
+            .Should().Equal("h1 Inbox", "h2 Nothing open");
     }
 
     /// <summary>An <c>onBack</c> passed by position stays the way back. A lambda whose value is a string, such as

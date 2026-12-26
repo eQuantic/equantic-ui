@@ -204,8 +204,8 @@ public sealed class DesignSession
             ? Path.GetFileNameWithoutExtension(csproj)
             : "DesignAssembly";
 
-        var compilation = WithDocumentation(ProjectCompilationHelper.CreateCompilationFromSources(
-            sources, references, assemblyName: assemblyName, addStandardReferences: false));
+        var compilation = WithoutInterceptors(WithDocumentation(ProjectCompilationHelper.CreateCompilationFromSources(
+            sources, references, assemblyName: assemblyName, addStandardReferences: false)));
 
         // Taken together, now that nothing can refuse the project: one that fails to open leaves the session on the one
         // it had. What belonged to the last project goes, its unsaved buffers among it.
@@ -251,6 +251,26 @@ public sealed class DesignSession
     /// </summary>
     public string Theme() => eQuantic.UI.Web.ThemeBridge.SerializeJson(eQuantic.UI.Material.MaterialTheme.Instance,
         record => System.Text.Json.JsonSerializer.Serialize(record, record.GetType(), eQuantic.UI.Server.Json.EqJson.Options));
+
+    /// <summary>
+    /// Leaves out the files that take the place of calls in the app's own files: .NET's configuration binder writes one
+    /// for <c>Configuration.Get&lt;T&gt;()</c>, and the request delegate generator another. An interceptor names the call
+    /// it replaces by the content of the file the call is in, so it answers for the build that wrote it and for no
+    /// buffer edited since, and a compilation that holds one emits only where the project has allowed its namespace.
+    /// The calls stay the ones the app wrote, which is what each of them means.
+    /// </summary>
+    private static Compilation WithoutInterceptors(Compilation compilation) =>
+        compilation.RemoveSyntaxTrees(compilation.SyntaxTrees.Where(tree => tree.GetRoot().DescendantNodes()
+            .OfType<AttributeSyntax>().Any(attribute => attribute.Parent?.Parent is MethodDeclarationSyntax
+                && LastName(attribute.Name) is "InterceptsLocation" or "InterceptsLocationAttribute")));
+
+    private static string LastName(NameSyntax name) => name switch
+    {
+        QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
+        AliasQualifiedNameSyntax aliased => aliased.Name.Identifier.ValueText,
+        SimpleNameSyntax simple => simple.Identifier.ValueText,
+        _ => "",
+    };
 
     /// <summary>
     /// Re-attaches each reference's XML documentation, so the inspector can describe a framework
@@ -865,6 +885,13 @@ public sealed class DesignSession
                     && unit.Members.Any(member => member is GlobalStatementSyntax)))
                 compilation = compilation.WithOptions(compilation.Options.WithOutputKind(OutputKind.ConsoleApplication));
 
+            // What a project allows itself is its build's to say, and the build has said it: the unsafe code a generator
+            // writes, [LibraryImport]'s above all, and the warnings it silences. An [Experimental] API is one of those, a
+            // warning that stops a compilation until the project says it means to, and every Photon app's Program.cs uses
+            // one, which its SDK says for it. No warning stops a frame, so none is asked for.
+            compilation = compilation.WithOptions(
+                ((CSharpCompilationOptions)compilation.Options).WithAllowUnsafe(true).WithWarningLevel(0));
+
             var assemblyPath = Path.Combine(work, "page.dll");
             var emitted = compilation.Emit(assemblyPath);
             if (!emitted.Success)
@@ -1391,12 +1418,24 @@ public sealed class DesignSession
             .ToArray();
     }
 
-    /// <summary>The smallest call of a factory that compiles, or null when one cannot be written.</summary>
+    /// <summary>
+    /// The smallest call of a factory that compiles, or null when one cannot be written. A list of components is
+    /// written empty even where the call could leave it out: a container is added to be filled, and an edit goes
+    /// into a list the file writes (<see cref="ListArgument"/>), never into one it does not.
+    /// </summary>
     private static string? Snippet(IMethodSymbol factory, string? call = null)
     {
         var arguments = new List<string>();
         foreach (var parameter in factory.Parameters)
         {
+            if (ElementOf(parameter.Type).IsVisualNode() && TakesACollectionExpression(parameter.Type))
+            {
+                // A symbol's name has no `@`, which a parameter called by a keyword is written with.
+                var name = SyntaxFacts.GetKeywordKind(parameter.Name) == SyntaxKind.None ? parameter.Name : "@" + parameter.Name;
+                arguments.Add($"{name}: []");
+                continue;
+            }
+
             if (parameter.HasExplicitDefaultValue || parameter.IsParams) continue;
 
             // A constructor's own Name is ".ctor", so a value takes its type's name. A factory is
@@ -1413,6 +1452,36 @@ public sealed class DesignSession
 
         return $"{call ?? factory.Name}({string.Join(", ", arguments)})";
     }
+
+    /// <summary>What a list's elements are: an array's, or those of a type with one type argument.</summary>
+    private static ITypeSymbol? ElementOf(ITypeSymbol? type) => type switch
+    {
+        IArrayTypeSymbol array => array.ElementType,
+        INamedTypeSymbol { TypeArguments: [var single] } => single,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Whether <c>[]</c> can be written for a type of one element type. A callback that answers a component has one
+    /// too (<c>Func&lt;VisualNode&gt;</c>), so the type itself is asked: an array, an interface a list is read
+    /// through, or a collection C# can create and add to.
+    /// </summary>
+    private static bool TakesACollectionExpression(ITypeSymbol type) => type switch
+    {
+        IArrayTypeSymbol array => array.Rank == 1,
+        INamedTypeSymbol { TypeKind: TypeKind.Interface } face => face.OriginalDefinition.SpecialType is
+            SpecialType.System_Collections_Generic_IEnumerable_T
+            or SpecialType.System_Collections_Generic_IReadOnlyCollection_T
+            or SpecialType.System_Collections_Generic_IReadOnlyList_T
+            or SpecialType.System_Collections_Generic_ICollection_T
+            or SpecialType.System_Collections_Generic_IList_T,
+        INamedTypeSymbol { IsAbstract: false } collection =>
+            collection.InstanceConstructors.Any(constructor =>
+                constructor is { DeclaredAccessibility: Accessibility.Public, Parameters.IsEmpty: true })
+            && collection.AllInterfaces.Any(face =>
+                face.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_ICollection_T),
+        _ => false,
+    };
 
     /// <summary>
     /// A literal for a required parameter. Deliberately narrow: a type this cannot write is a
@@ -1509,13 +1578,7 @@ public sealed class DesignSession
         if (Locate(path, text, origin) is not var (_, _, construction, model) || construction is null) return null;
         if (model.GetSymbolInfo(construction).Symbol is not IMethodSymbol symbol) return null;
 
-        var parameter = symbol.Parameters.FirstOrDefault(p => p.Name == list);
-        return parameter?.Type switch
-        {
-            IArrayTypeSymbol array => array.ElementType,
-            INamedTypeSymbol { TypeArguments: [var single] } => single,
-            _ => null,
-        };
+        return ElementOf(symbol.Parameters.FirstOrDefault(p => p.Name == list)?.Type);
     }
 
     /// <summary>
@@ -1680,13 +1743,7 @@ public sealed class DesignSession
         {
             if (ListArgument(symbol, arguments, parameter.Name) is not { } list) continue;
 
-            var element = parameter.Type switch
-            {
-                IArrayTypeSymbol array => array.ElementType,
-                INamedTypeSymbol { TypeArguments: [var single] } => single,
-                _ => null,
-            };
-            if (element is null) continue;
+            if (ElementOf(parameter.Type) is not { } element) continue;
 
             var visual = element.IsVisualNode();
             found.Add(new NodeList(

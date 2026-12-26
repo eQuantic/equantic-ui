@@ -417,9 +417,9 @@ export class CodeEditorController {
         if (top == null && left == null) return;
         this._scrollVersion = this._scrollVersion + 1 | 0;
         let down: any; 
-        if ((down = top) != null) this.verticalScroll = new ScrollRequest(this._scrollVersion, { offset: down });
+        if ((down = top) != null) this.verticalScroll = $eq.withPatch(new ScrollRequest(this._scrollVersion), { offset: down });
         let across: any; 
-        if ((across = left) != null) this.horizontalScroll = new ScrollRequest(this._scrollVersion, { offset: across });
+        if ((across = left) != null) this.horizontalScroll = $eq.withPatch(new ScrollRequest(this._scrollVersion), { offset: across });
         this.scrollRequested?.();
     }
 

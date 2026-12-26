@@ -70,7 +70,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         // child nor above it. A frame with neither records nothing.
         if (node.Source is Listener or RawGestureDetector && s.Input.Targets is null) s.Input.StartTargets();
         var targets = s.Input.Targets;
-        // Spec S1 — group opacity + static transform wrap the WHOLE box (chrome and children):
+        // Spec S1 — group opacity, the box's own blur and its static transform wrap the WHOLE box (chrome and children):
         // opacity is one PushLayer composite (overlaps never double-blend); the transform is the
         // center-anchored Matrix2D twin of the CSS list, paint-only (layout already ran).
         // Spec S6: when the box declares a Transition, the layer's alpha and the transform's
@@ -93,19 +93,20 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         };
         var style = styled ?? default;
         var opacityNow = style.Opacity ?? 1f;
+        var blurNow = style.Blur;
         // A fraction is of the box as laid out: units from here on, the glide included (#614).
         var transformNow = (style.Transform ?? IdentityTransform).Resolved(node.Bounds.Width, node.Bounds.Height);
         if (styled is not null && style.Transition is { } glide && s.Motion.Transitions is { } store)
         {
             if ((glide.Channels & StyleChannels.Opacity) != 0)
                 opacityNow = store.Resolve(node.Element, GlideChannel.Opacity, opacityNow, s.Motion.TimeMs, glide, s.Motion.Reduced);
+            if ((glide.Channels & StyleChannels.Filters) != 0)
+                blurNow = store.Resolve(node.Element, GlideChannel.Blur, blurNow, s.Motion.TimeMs, glide, s.Motion.Reduced);
             if ((glide.Channels & StyleChannels.Transform) != 0)
                 transformNow = GlideTransform(store, node.Element, transformNow, s.Motion.TimeMs, glide, s.Motion.Reduced);
         }
-        if (styled is not null && (opacityNow < 1f || !transformNow.IsIdentity))
+        if (styled is not null && (opacityNow < 1f || blurNow > 0f || !transformNow.IsIdentity))
         {
-            var opacity = opacityNow < 1f ? opacityNow : (float?)null;
-            if (opacity is { } layerAlpha) s.Builder.PushLayer(layerAlpha);
             var transformed = !transformNow.IsIdentity;
             var drawn = s;
             if (transformed)
@@ -116,6 +117,10 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
                 // And a window-attached pattern inside is placed in its own box (#1937).
                 drawn = s with { Input = s.Input.Under(matrix), UnderTransform = true };
             }
+            // Inside the transform, which scales a blur as it scales the box (#2914): what the box draws is blurred, then
+            // faded, then cut by what is around it, the order CSS gives a `filter`.
+            var layered = opacityNow < 1f || blurNow > 0f;
+            if (layered) s.Builder.PushLayer(MathF.Min(opacityNow, 1f), blurNow);
 
             // Neither the layer nor the transform is paint of the node around this one: settled past both, whatever
             // each writes (today the layer writes a command and the transform none).
@@ -124,8 +129,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             Dispatch(drawn);
             targets?.Leave(s.Builder.CommandCount);
 
+            if (layered) s.Builder.PopLayer();
             if (transformed) s.Builder.Pop();
-            if (opacity is not null) s.Builder.PopLayer();
             targets?.Settle(s.Builder.CommandCount);
             return;
         }

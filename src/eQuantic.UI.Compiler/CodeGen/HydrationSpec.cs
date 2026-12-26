@@ -69,6 +69,9 @@ public static class HydrationSpec
         if (type is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType)
             return EnumTag(enumType, flagsNarrow: null);
 
+        // A rectangular array crosses as its lengths and its elements (EqJson), and is rebuilt as its class (#2651).
+        if (type is IArrayTypeSymbol { Rank: > 1 } rectangular)
+            return $"{{ rectangular: {Of(rectangular.ElementType, referenced, visiting) ?? "null"} }}";
         if (type is IArrayTypeSymbol array)
             return List(array.ElementType, referenced, visiting);
 
@@ -129,7 +132,7 @@ public static class HydrationSpec
             // `$hydration` cannot know what T is: `Box<long>`'s value arrived as the text the wire
             // writes. Its own members, T substituted, describe it on that twin. A record that holds
             // itself is described once, and below that by its twin's own map.
-            if (!SymbolEqualityComparer.Default.Equals(named, named.OriginalDefinition) && visiting.Add(named))
+            if (!SymbolEqualityComparer.Default.Equals(named, named.OriginalDefinition) && Enter(named, visiting))
             {
                 try
                 {
@@ -199,7 +202,7 @@ public static class HydrationSpec
         // types whose members are not payload.
         if (!named.Locations.Any(location => location.IsInSource)
             && !BoundaryShape.IsPlatform(named)
-            && visiting.Add(named))
+            && Enter(named, visiting))
         {
             // A recursion STACK, not a memo: the mark exists so a self-referential foreign type
             // cannot recurse forever, and it comes off on the way out — left on, the SECOND field
@@ -221,6 +224,14 @@ public static class HydrationSpec
 
         return null;
     }
+
+    /// <summary>Whether the walk goes into <paramref name="named"/>'s members: not where it is there already, and not where
+    /// a generic type holds itself with a longer argument each time (<c>Tree&lt;T&gt;</c> with a
+    /// <c>Tree&lt;List&lt;T&gt;&gt;</c>), which is never there already and has no end. A value nested that deep is
+    /// described as far as this, where the walk overflowed the stack and took the build with it.</summary>
+    private static bool Enter(INamedTypeSymbol named, HashSet<INamedTypeSymbol> visiting) =>
+        visiting.Count(one => SymbolEqualityComparer.Default.Equals(one.OriginalDefinition, named.OriginalDefinition)) < 8
+        && visiting.Add(named);
 
     /// <summary>Whether an abstract base names the kind of each of its types as data: a public abstract property of
     /// an enum type, which every kind answers and EqJson writes, as <c>OpacityGradient.GradientKind</c> does.</summary>
@@ -426,9 +437,7 @@ public static class HydrationSpec
         named.GetMembers().Where(m => m is { DeclaredAccessibility: Accessibility.Public, IsStatic: false })
             .Select(m => m switch
             {
-                IPropertySymbol { IsIndexer: false, SetMethod: not null } property => (property.Name, property.Type),
-                IPropertySymbol { IsIndexer: false } property when property.HoldsWhatItWasBuiltWith(builtAs) =>
-                    (property.Name, property.Type),
+                IPropertySymbol { IsIndexer: false } property when property.IsStored(builtAs) => (property.Name, property.Type),
                 IFieldSymbol { IsImplicitlyDeclared: false } field => (field.Name, field.Type),
                 _ => default((string, ITypeSymbol)?),
             })

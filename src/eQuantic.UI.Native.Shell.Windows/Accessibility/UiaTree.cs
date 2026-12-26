@@ -279,8 +279,8 @@ internal sealed class UiaTree
             // moved changes no property, and Narrator reads the move from the selection-changed event alone.
             if (now.Supports(UiaPattern.Text))
             {
-                if (element.Reported.Value != element.Node.Value) _textEvents.Add((element, UiaCore.TextChangedEvent));
-                if (element.Reported.Selection != element.Node.Selection)
+                if (before.Value != now.Value) _textEvents.Add((element, UiaCore.TextChangedEvent));
+                if (before.Selection != now.Selection)
                     _textEvents.Add((element, UiaCore.TextSelectionChangedEvent));
             }
             element.Reported = element.Node;

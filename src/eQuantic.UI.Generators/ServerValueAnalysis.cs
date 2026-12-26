@@ -877,14 +877,7 @@ internal sealed class ServerValueAnalysis
     {
         var syntax = at.Syntax;
         if (!_stopped.Add($"{syntax.SyntaxTree.FilePath}:{syntax.SpanStart}:{syntax.Span.Length}:{reason}")) return;
-        _stops.Add(new BoundaryStop(syntax.GetLocation(), _page.Name, root.Name, Expression(syntax), reason));
-    }
-
-    private static string Expression(SyntaxNode syntax)
-    {
-        var text = string.Join(" ", syntax.ToString().Split(
-            new[] { ' ', '\t', '\r', '\n' }, System.StringSplitOptions.RemoveEmptyEntries));
-        return text.Length <= 80 ? text : text.Substring(0, 77) + "...";
+        _stops.Add(new BoundaryStop(syntax.GetLocation(), _page.Name, root.Name, BoundaryStop.Quote(syntax), reason));
     }
 
     /// <summary>
