@@ -110,6 +110,13 @@ name SHALL be answered by the class the app registered.
 - **WHEN** a page of the app's is called `WebCamera` and takes `ICamera`
 - **THEN** it is handed the browser's camera, and never one of itself
 
+#### Scenario: An answer registered for the server
+
+- **WHEN** an app registers `AddScoped<IAppStorage, SessionStorage>()`, a class marked `[ServerOnly]`, and a page takes
+  `IAppStorage`
+- **THEN** the server renders the page with `SessionStorage`, the browser runs it with its own storage, and `SessionStorage` is
+  not compiled for the browser
+
 #### Scenario: A capability no browser has
 
 - **WHEN** a page takes `ISecretStore? secrets`
