@@ -55,7 +55,7 @@ public class LocalFunctionStatementStrategy : IStatementStrategy
         // forms read and map the same — and what the expression declares is declared in front of
         // the return, inside the function, where each call has its own.
         var body = localFn.Body != null
-            ? context.Converter.ConvertBlockIr(localFn.Body)
+            ? FunctionBody.Of(localFn.Body, context.Converter)
             : context.Converter.ConvertExpressionBodyIr(localFn.ExpressionBody!.Expression, returns: true);
 
         // The `async` has to cross (read above). A C# local function that awaits becomes a JS arrow

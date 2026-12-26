@@ -155,10 +155,21 @@ public class CSharpToJsConverter
         }
     }
 
-    /// <summary>Names the array an ITERATOR method is filling — null outside one.</summary>
-    public void SetIteratorBuffer(string? buffer)
+    /// <summary>Converts an iterator's body with the array it fills named
+    /// (<see cref="ConversionContext.IteratorBuffer"/>), and puts back the one in force before: an iterator may hold
+    /// another, and goes on filling its own after it.</summary>
+    internal T WithIteratorBuffer<T>(string buffer, Func<T> convert)
     {
+        var previous = _context.IteratorBuffer;
         _context.IteratorBuffer = buffer;
+        try
+        {
+            return convert();
+        }
+        finally
+        {
+            _context.IteratorBuffer = previous;
+        }
     }
 
     /// <summary>

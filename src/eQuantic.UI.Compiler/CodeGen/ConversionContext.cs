@@ -175,10 +175,11 @@ public class ConversionContext
     internal MatchParts MatchParts { get; } = new();
 
     /// <summary>
-    /// Set while converting an ITERATOR method's body. A C# iterator yields a sequence, and every
-    /// sequence in the emitted world is an ARRAY — so the method fills this buffer and returns it,
+    /// Set while converting an ITERATOR's body, whatever declares it. A C# iterator yields a sequence, and every
+    /// sequence in the emitted world is an ARRAY — so the function fills this buffer and returns it,
     /// instead of becoming a JS generator whose result `.length` reads as undefined the moment any
-    /// LINQ operator touches it. Laziness is the trade, and it only matters for infinite sequences.
+    /// LINQ operator touches it. Laziness is the trade: the body runs when it is called, to its end, so one
+    /// that never ends is refused (EQ2005).
     /// </summary>
     public string? IteratorBuffer { get; set; }
 

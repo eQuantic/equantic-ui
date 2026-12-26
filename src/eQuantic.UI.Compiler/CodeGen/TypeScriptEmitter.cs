@@ -2534,12 +2534,12 @@ public class TypeScriptEmitter
     private JsStatement? OperatorBody(BaseMethodDeclarationSyntax op) =>
         op.Body is null && op.ExpressionBody is null
             ? null
-            : Lowering.Body(op.Body, op.ExpressionBody?.Expression, isIterator: false, byReference: []);
+            : Lowering.Body(op.Body, op.ExpressionBody?.Expression, byReference: []);
 
     /// <summary>An extension property's or indexer's getter: its expression, or its block lowered as
     /// an accessor's is, an iterator's included (#432).</summary>
     private JsStatement ExtensionGetter(BlockSyntax? block, ExpressionSyntax? expression) =>
-        block is not null ? Lowering.AccessorBody(block) : Lowering.Body(null, expression, isIterator: false, []);
+        block is not null ? Lowering.AccessorBody(block) : Lowering.Body(null, expression, []);
 
     /// <summary>
     /// C# 14 extension blocks (<c>extension(T receiver) { … }</c>): every member lowers to a
@@ -3678,12 +3678,6 @@ public class TypeScriptEmitter
         var isAsync = method.SyntaxNode is { } declaration
             ? Lowering.IsAsync(declaration)
             : method.ReturnType != null && method.ReturnType.StartsWith("Task");
-        // An iterator method (yield in its OWN body — nested lambdas/local functions don't count)
-        // MATERIALISES: it fills an array and returns it. A JS generator would look right and then
-        // read as undefined the moment a LINQ operator touched the result, because every sequence
-        // in the emitted world is an array. See ConversionContext.IteratorBuffer.
-        var isIterator = method.SyntaxNode?.Body.IsIteratorBody() == true;
-        if (isIterator) Lowering.ReportIfEndless(method.SyntaxNode!.Body);
         var asyncPrefix = isAsync ? "async " : "";
         var promiseReturnType = isAsync && returnType == "void" ? "Promise<void>" : 
                                  isAsync ? $"Promise<{returnType}>" : returnType;
@@ -3691,7 +3685,7 @@ public class TypeScriptEmitter
         if (method.SyntaxNode != null)
         {
             _converter.SetCurrentClass(className);
-            var body = Lowering.Body(method.SyntaxNode.Body, method.SyntaxNode.ExpressionBody?.Expression, isIterator, byReference);
+            var body = Lowering.Body(method.SyntaxNode.Body, method.SyntaxNode.ExpressionBody?.Expression, byReference);
             c.Member(JsClassMember.Method((method.IsStatic ? "static " : "") + asyncPrefix, methodName,
                 Lowering.TypeParameters(method.SyntaxNode), parameters,
                 Lowering.Returns(method.SyntaxNode, DeclaredType, TupleReturn), body), method.SyntaxNode);

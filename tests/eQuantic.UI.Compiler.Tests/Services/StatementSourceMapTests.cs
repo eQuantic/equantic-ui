@@ -590,8 +590,8 @@ public class StatementSourceMapTests
     [Theory]
     [InlineData("const $r = ", "public bool TryHalf(int value, out int half)", "Halves.cs")]
     [InlineData("return { $: $r, half };", "public bool TryHalf(int value, out int half)", "Halves.cs")]
-    [InlineData("const _seq = [];", "public IEnumerable<int> Evens(int limit)", "Sequences.cs")]
-    [InlineData("return _seq;", "public IEnumerable<int> Evens(int limit)", "Sequences.cs")]
+    [InlineData("const $seq$ = [];", "public IEnumerable<int> Evens(int limit)", "Sequences.cs")]
+    [InlineData("return $seq$;", "public IEnumerable<int> Evens(int limit)", "Sequences.cs")]
     [InlineData("let doubled = Math.imul(i, 2);", "var doubled = i * 2;", "Sequences.cs")]
     public void ALineAWrapperAdds_MapsToTheDeclarationWhoseBodyItWraps(string emitted, string written, string file)
     {
