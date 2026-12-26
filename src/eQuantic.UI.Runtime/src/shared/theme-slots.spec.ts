@@ -19,14 +19,23 @@ import {
   ThemeColor,
   ThemeShadow,
   VariantStyles,
+  SizeStyles,
   mergeSlot,
   sheetTheme,
+  slotBuilders,
+  slotChipStyles,
+  slotIconButtonStyles,
+  slotPartDiff,
+  slotPartStyle,
+  slotSizeStyles,
   slotThemeColor,
+  slotVariantStyles,
   ThemeBorder,
   ThemeBrush,
   slotToken,
   wireToken,
 } from './theme-slots';
+import type { SlotData } from './theme-slots';
 import type { SolidBrush } from './vocabulary';
 import { BoxStyle, ShadowSpec, StyleDiff } from './vocabulary';
 import { hydrate } from '../utils/hydrate';
@@ -512,5 +521,37 @@ describe('the icon button and the chip slots', () => {
     expect(photonTheme.iconButton).toBe(IconButtonTheme.default);
     expect(photonTheme.chip).toBe(ChipTheme.default);
     expect(IconButtonTheme.default.container!.of('tonal').hover!.background).toBeDefined();
+  });
+});
+
+// A member a record declares and its reader leaves out reads as null in the browser, so the look the server drew goes when
+// the page's code takes over, and only under a theme that states that member. The readers
+// of the slots are listed here, and those of the records a slot nests.
+describe('a slot is read whole', () => {
+  const nested: Record<string, [object, (data: SlotData) => unknown]> = {
+    PartStyle: [new PartStyle(), slotPartStyle],
+    PartDiff: [new PartDiff(), slotPartDiff],
+    VariantStyles: [new VariantStyles(), slotVariantStyles],
+    SizeStyles: [new SizeStyles(), slotSizeStyles],
+    IconButtonStyles: [new IconButtonStyles(), slotIconButtonStyles],
+    ChipStyles: [new ChipStyles(), slotChipStyles],
+  };
+  const slots = Object.entries(slotBuilders).map(
+    ([name, read]) => [name, Object.keys(read({}) as object), read] as const,
+  );
+  const records = Object.entries(nested).map(([name, [record, read]]) => [name, Object.keys(record), read] as const);
+
+  it.each([...slots, ...records])('%s: its reader asks the wire for every member it declares', (_, members, read) => {
+    const asked = new Set<PropertyKey>();
+    read(
+      new Proxy({} as SlotData, {
+        get: (_target, name) => void asked.add(name),
+        ownKeys: () => [...members],
+        getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }),
+      }),
+    );
+
+    expect(members.length).toBeGreaterThan(0);
+    expect(members.filter((member) => !asked.has(member))).toEqual([]);
   });
 });
