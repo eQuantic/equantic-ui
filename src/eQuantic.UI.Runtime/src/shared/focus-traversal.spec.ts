@@ -40,6 +40,8 @@ interface FrameSpec {
   stops: string[][];
   layers?: [scope: string, at?: string | null, hidden?: 'hidden'][];
   autofocus?: string[];
+  takesText?: string[];
+  skipped?: string[];
   boxes?: Record<string, [number, number, number, number]>;
 }
 
@@ -65,6 +67,8 @@ interface StepSpec {
   adds?: string;
   remove?: string;
   knob?: string;
+  suspend?: boolean;
+  resume?: boolean;
   canRequestFocus?: boolean;
   skipTraversal?: boolean;
   move?: string;
@@ -158,6 +162,8 @@ class Run {
     else if (step.enter) this.applied(this.manager.enterLayer());
     else if (step.add) this.probe(step.add).add(step.handler!, step.removes ?? null, step.adds ?? null);
     else if (step.remove) this.probe(step.remove).remove(step.handler!);
+    else if (step.suspend) this.manager.suspend();
+    else if (step.resume) this.manager.resume();
     else if (step.knob) {
       const node = this.node(step.knob);
       if (step.canRequestFocus !== undefined) node.canRequestFocus = step.canRequestFocus;
@@ -189,7 +195,8 @@ class Run {
     const autofocus = new Set(frame.autofocus ?? []);
     const stops = frame.stops.map((parts) => {
       const chain = parts.slice(1).map((name) => new FocusAttachment(this.node(name), this.probe(name).onFocusChange, autofocus.has(name)));
-      return new TraversalStop(this.spot(parts[0]), chain);
+      const [name] = parts;
+      return new TraversalStop(this.spot(name), chain, frame.takesText?.includes(name) ?? false, frame.skipped?.includes(name) ?? false);
     });
     if (frame.boxes) {
       this.boxes.clear();

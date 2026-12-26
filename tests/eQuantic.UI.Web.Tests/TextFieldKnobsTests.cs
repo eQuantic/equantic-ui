@@ -16,12 +16,11 @@ public sealed class TextFieldKnobsTests
     {
         Action<string> changed = _ => { };
         Action submit = () => { };
-        Action<bool> focus = _ => { };
         var formatter = new MaskFormatter("000");
 
         var entry = Components.UI.TextEntry("v", changed, label: "Name", placeholder: "Type", disabled: true, obscure: true,
-            description: "Required", invalid: true, onSubmit: submit, onFocusChanged: focus, kind: TextEntryKind.Email,
-            formatter: formatter, role: TypeRole.BodyM, autofocus: true, selectOnFocus: true, lines: 3);
+            description: "Required", invalid: true, onSubmit: submit, kind: TextEntryKind.Email,
+            formatter: formatter, role: TypeRole.BodyM, selectOnFocus: true, lines: 3);
 
         entry.Value.Should().Be("v");
         entry.OnChanged.Should().BeSameAs(changed);
@@ -32,11 +31,9 @@ public sealed class TextFieldKnobsTests
         entry.Description.Should().Be("Required");
         entry.Invalid.Should().BeTrue();
         entry.OnSubmit.Should().BeSameAs(submit);
-        entry.OnFocusChanged.Should().BeSameAs(focus);
         entry.Kind.Should().Be(TextEntryKind.Email);
         entry.Formatter.Should().BeSameAs(formatter);
         entry.Role.Should().Be(TypeRole.BodyM);
-        entry.Autofocus.Should().BeTrue();
         entry.SelectOnFocus.Should().BeTrue();
         entry.Lines.Should().Be(3);
     }
@@ -54,11 +51,9 @@ public sealed class TextFieldKnobsTests
         entry.Description.Should().BeNull();
         entry.Invalid.Should().BeFalse();
         entry.OnSubmit.Should().BeNull();
-        entry.OnFocusChanged.Should().BeNull();
         entry.Kind.Should().Be(TextEntryKind.Text);
         entry.Formatter.Should().BeNull();
         entry.Role.Should().Be(TypeRole.BodyL, "an entry rides BodyL unless it names another role");
-        entry.Autofocus.Should().BeFalse();
         entry.SelectOnFocus.Should().BeFalse();
         entry.Lines.Should().Be(1, "an entry is a single line unless it names more");
     }
@@ -66,19 +61,19 @@ public sealed class TextFieldKnobsTests
     [Fact]
     public void TheTextInputFactory_GivesTheFieldItsFourKnobs()
     {
-        Action<bool> focus = _ => { };
+        var focus = new FocusNode();
 
-        var given = Components.UI.TextInput("v", disabled: true, autofocus: true, obscure: true, onFocusChanged: focus);
+        var given = Components.UI.TextInput("v", disabled: true, autofocus: true, obscure: true, focusNode: focus);
         given.Disabled.Should().BeTrue();
         given.Autofocus.Should().BeTrue();
         given.Obscure.Should().BeTrue();
-        given.OnFocusChanged.Should().BeSameAs(focus);
+        given.FocusNode.Should().BeSameAs(focus);
 
         var left = Components.UI.TextInput("v");
         left.Disabled.Should().BeFalse();
         left.Autofocus.Should().BeFalse();
         left.Obscure.Should().BeFalse();
-        left.OnFocusChanged.Should().BeNull();
+        left.FocusNode.Should().BeNull("the field keeps one at its place");
     }
 
     [Fact]
@@ -94,12 +89,12 @@ public sealed class TextFieldKnobsTests
     public void AFieldKeptAcrossARebuild_TakesTheFreshKnobs()
     {
         var kept = Components.UI.TextInput("v", disabled: false, autofocus: false, obscure: false);
-        Action<bool> focus = _ => { };
-        kept.AdoptConfig(Components.UI.TextInput("v", disabled: true, autofocus: true, obscure: true, onFocusChanged: focus));
+        var focus = new FocusNode();
+        kept.AdoptConfig(Components.UI.TextInput("v", disabled: true, autofocus: true, obscure: true, focusNode: focus));
         kept.Disabled.Should().BeTrue("the parent rebuilt it disabled");
         kept.Autofocus.Should().BeTrue();
         kept.Obscure.Should().BeTrue();
-        kept.OnFocusChanged.Should().BeSameAs(focus);
+        kept.FocusNode.Should().BeSameAs(focus);
 
         var number = Components.UI.NumberInput(3, _ => { }, "Quantity");
         number.AdoptConfig(Components.UI.NumberInput(3, _ => { }, "Quantity", disabled: true));

@@ -87,7 +87,7 @@ import { Listener } from './listener-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
 import { Sortable, SortableItem } from './sortable-nodes';
 import { TableViewCell } from './table-nodes';
-import { Color, ColorToken, EdgeInsets, FontFamily, Point, SizeValue, SortAnnouncements, SpaceScale, StyleChannels, TableRange, Transform2D, type AppTheme, TypeScale } from './value-types';
+import { Color, ColorToken, EdgeInsets, FontFamily, Point, SizeValue, SortAnnouncements, SpaceScale, StyleChannels, TableRange, Transform2D, TreePlace, type AppTheme, TypeScale } from './value-types';
 import { Accordion } from './components/Accordion';
 import { AccordionItem } from './components/AccordionItem';
 import { ContextMenu } from './components/ContextMenu';
@@ -154,6 +154,7 @@ import { installCulture } from '../utils/culture';
 import { calendarFormat } from './__fixtures__/calendar-format';
 import calendarNames from './calendar-names.fixture.json';
 import { ListTheme, SortableTheme, TableTheme } from './theme-slots';
+import { TestKeyboard } from './test-keyboard';
 import { withPatch } from '../eq';
 
 setPhotonTheme(photonTheme);
@@ -186,11 +187,10 @@ const lower = (node: unknown): HtmlNode =>
 function namedNothing(): SheetController {
   const sheet = new SheetController(30, 6);
   const box = sheet.nameBox as unknown as {
-    focusChanged(focused: boolean): void;
     handleText(text: string): boolean;
     handleKey(key: string, modifiers: number, convention: string, clipboard: unknown): boolean;
   };
-  box.focusChanged(true);
+  TestKeyboard.on(sheet.nameBox.focusNode);
   box.handleText('B0');
   box.handleKey('Enter', 0, 'standard', null);
   return sheet;
@@ -563,6 +563,22 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'raw-gesture-detector': still(new RawGestureDetector(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })), [])),
     focus: still(new Focus(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })))),
     'focus-around-a-control': still(new Focus(new Pressable(new Box(new BoxStyle({ width: 40, height: 40 })), () => {}))),
+    // A field that asks for the keyboard, and a focus around a control nobody can use now (#1900, C# cases of the same names).
+    'focus-autofocus-on-a-field': still(new Focus(new TextEntry('', null, 'Name'), null, true)),
+    'focus-autofocus-on-a-field-that-may-not-take-it': still(new Focus(new TextEntry('', null, 'Name'), null, true, null, false)),
+    'focus-around-a-disabled-field': still(new Focus(new TextEntry('', null, 'Name', null, true))),
+    'focus-around-a-disabled-button': still(
+      new Focus(new Pressable(new Box(new BoxStyle({ width: 40, height: 40 })), () => {}, { disabled: true })),
+    ),
+    'focus-around-a-disabled-tree-item': still(
+      new Focus(
+        new Pressable(new Box(new BoxStyle({ width: 40, height: 40 })), () => {}, {
+          disabled: true,
+          role: 'treeItem',
+          treePlace: new TreePlace(1, 1, 1),
+        }),
+      ),
+    ),
     'focus-scope': still(new FocusScope(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })))),
     'focus-that-may-not-take-the-focus': still(new Focus(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })), null, false, null, false)),
     // A subtree faded along a gradient (#1938): the C# cases of the same names, written by `opacityGradientCss`.
@@ -835,7 +851,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         8,
         new Pressable(new TextEntry('Lisbon', () => {}), () => {}),
         new Pressable(
-          new TextEntry('Lisbon', () => {}, null, null, false, false, null, false, null, null, 'text', null, 'bodyL', false, false, 3),
+          new TextEntry('Lisbon', () => {}, null, null, false, false, null, false, null, 'text', null, 'bodyL', false, 3),
           () => {},
         ),
         new Pressable(new TextInput('Lisbon', () => {}), () => {}),
@@ -1556,6 +1572,12 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             { expandedFrom: 980 },
           ),
         ),
+    ),
+    'fields-in-the-corners-of-a-stack': still(
+      new Stack()
+        .with(new Box(new BoxStyle({ width: 300, height: 400 })))
+        .with(new Positioned(new TextEntry('', null, 'Bare'), 8, null, null, 8))
+        .with(new Positioned(new Focus(new TextEntry('', null, 'Focused')), 80, null, null, 8)),
     ),
   };
 }

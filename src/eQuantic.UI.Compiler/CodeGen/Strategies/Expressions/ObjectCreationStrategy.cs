@@ -699,7 +699,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
     private static IReadOnlyList<JsExpr> OrderedArguments(BaseObjectCreationExpressionSyntax creation, ConversionContext context)
     {
         var args = creation.ArgumentList!.Arguments;
-        var symbol = context.SemanticHelper.GetSymbol(creation) as IMethodSymbol;
+        var symbol = context.SemanticHelper.GetConstructor(creation);
 
         // A COMPONENT's constructor loses its dependencies on the way out — the emitted one resolves
         // them from the container instead — so every argument standing in a dependency's place has

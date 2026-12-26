@@ -899,7 +899,7 @@ describe('§10 what an app says about the focus of a layer', () => {
 
   /** A text field that takes the keyboard as it appears. */
   const field = (label: string) =>
-    new TextEntry('', null, label, null, false, false, null, false, null, null, 'text', null, 'bodyL', true);
+    new Focus(new TextEntry('', null, label), null, true);
 
   it('a dialog with an autofocused field starts in the field, not on its safe action', async () => {
     setPhotonTheme(photonTheme);

@@ -10,6 +10,7 @@ import { CodeLocation } from "./CodeLocation";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeSymbol } from "./CodeSymbol";
+import { FocusNode } from "./FocusNode";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
 
@@ -42,6 +43,7 @@ export class CodeGoTo {
         this._placesGeneration = 0;
         this._placesRequest = null;
         this.pageSize = 10;
+        this.focusNode = new FocusNode();
         this.changed = null;
         this._editor = editor;
         editor.changed = $eq.delegates.combine(editor.changed, $eq.delegates.bound(this, this.carry));
@@ -75,6 +77,7 @@ export class CodeGoTo {
     _placesGeneration!: number;
     _placesRequest!: CancellationTokenSource | null;
     pageSize!: number;
+    focusNode!: FocusNode;
     changed!: (() => void) | null;
 
     get isOpen(): boolean {
@@ -137,6 +140,7 @@ export class CodeGoTo {
     }
 
     begin() {
+        this.focusNode.requestFocus();
         if (this._open) return;
         this._open = true;
         this._view = this._editor.view;
@@ -186,7 +190,7 @@ export class CodeGoTo {
             this.end();
             this._placeAt = index;
             this.goToPlace(this._places[index], view);
-            this._editor.requestFocus();
+            this._editor.focusNode.requestFocus();
             this.changed?.();
             return true;
         }
@@ -196,7 +200,7 @@ export class CodeGoTo {
         this.end();
         this._editor.jumpList.jump(() => this._editor.selection = new CodeRange(to));
         this._editor.revealInCenter(to);
-        this._editor.requestFocus();
+        this._editor.focusNode.requestFocus();
         this.changed?.();
         return true;
     }
@@ -205,7 +209,7 @@ export class CodeGoTo {
         if (!this._open) return false;
         this.end();
         this._editor.scrollTo(this._view);
-        this._editor.requestFocus();
+        this._editor.focusNode.requestFocus();
         this.changed?.();
         return true;
     }

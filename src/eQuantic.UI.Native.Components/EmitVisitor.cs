@@ -210,6 +210,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         {
             press.Simulated &= ~(SimulatedState.Pressed | SimulatedState.Focused);
             press.InDisabledControl = true;
+            s.Input.AddDisabled();
             // A disabled control's boxes keep their own hover, as before.
             press.ControlHovered = null;
         }

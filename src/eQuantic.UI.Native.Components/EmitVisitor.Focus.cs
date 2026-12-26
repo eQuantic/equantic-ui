@@ -25,9 +25,12 @@ internal sealed partial class EmitVisitor
 
         var inside = s.Input.UnderFocus(new FocusAttachment(node, focus.OnFocusChange, focus.Autofocus));
         var stops = s.Input.StopCount;
+        var disabled = s.Input.DisabledCount;
         foreach (var child in s.Node)
             Emit(s with { Node = child, Input = inside });
-        if (s.Input.StopCount != stops) return;
+        // Around a control nobody can use now it holds a control all the same, and Tab goes past it as it goes past the
+        // control. A node that may not take the focus makes no stop either. On the web the host gets no tabindex for both.
+        if (s.Input.StopCount != stops || s.Input.DisabledCount != disabled || !node.CanRequestFocus) return;
 
         // The stop is the child's position when the node has one, so a shortcut wrapping the child, or the child
         // itself, is the subtree the keyboard is in. Registered through the sink, which refuses it where a
@@ -43,6 +46,21 @@ internal sealed partial class EmitVisitor
             s.Press.PendingFocusRing = false;
             FocusRing(s, s.Node.Bounds, default);
         }
+    }
+
+    /// <summary>
+    /// Where a code surface or a sheet registers: under the node its model holds (#1900), which the app asks for the keyboard
+    /// and the model hears. The surface's own stop alone stands under it: a control in a note the surface draws has a focus
+    /// that is not the text's. Its handler hears the keyboard come and go through the host, as it hears a key.
+    /// </summary>
+    private static InputSink UnderSurface(EmitState s, FocusNode node, Action? onChanged)
+    {
+        var changed = s.Input.SurfaceChanged;
+        return s.Input.UnderFocus(new FocusAttachment(node, _ =>
+        {
+            if (changed is not null) changed(onChanged);
+            else onChanged?.Invoke();
+        }, false));
     }
 
     /// <summary>A <see cref="FocusScope"/> draws nothing and is no stop: the stops under it stand under its scope,
