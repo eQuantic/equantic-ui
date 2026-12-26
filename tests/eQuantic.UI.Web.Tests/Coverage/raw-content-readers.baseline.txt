@@ -7,4 +7,4 @@
 # The PATH moved twice while the web realizer's dispatch became a visitor and then split by family;
 # the read did not change either time. Edited by hand rather than regenerated, because regenerating
 # is for a REMOVAL and this set has never shrunk — which is also why it caught both moves.
-src/eQuantic.UI.Web/WebLoweringVisitor.Text.cs  InnerHtml = text.Spans is null ? text.Content : null,
+src/eQuantic.UI.Web/WebLoweringVisitor.Text.cs  InnerHtml = text.Spans is { Count: > 0 } ? null : text.Content,

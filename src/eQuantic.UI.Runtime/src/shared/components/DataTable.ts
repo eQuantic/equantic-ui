@@ -1,4 +1,4 @@
-import { $eq, $TextAlignmentValue, Adjustable, Box, BoxStyle, BuildContext, Column, ContentStyle, Draggable, EdgeInsets, Grid, GridTrack, Icon, IconGlyph, Motion, Positioned, Pressable, RangeValue, Row, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, TableTheme, Text, TransitionSpec, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $TextAlignmentValue, Adjustable, Box, BoxStyle, BuildContext, Column, ContentStyle, Draggable, EdgeInsets, Grid, GridTrack, Icon, IconGlyph, Motion, Positioned, Pressable, RangeValue, Row, ScrollView, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, TableTheme, Text, TransitionSpec, UiComponent, VisualNode } from "../runtime-exports";
 import { Checkbox } from "./Checkbox";
 import { DataColumn } from "./DataColumn";
 import { DataRow } from "./DataRow";
@@ -56,17 +56,17 @@ export class DataTable extends StatefulComponent {
 
     build(context: BuildContext) {
         let theme = context.theme;
+        let slot = this.slot(theme);
         let order = this.drawnOrder();
-        let tracks = this.tracks(this.slot(theme), order);
+        let tracks = this.tracks(slot, order);
+        let rows = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        rows.add(this.header(theme, tracks, order));
+        for (let i = 0; i < $eq.collections.count(this._config.rows); i = i + 1 | 0) rows.add(this.body(theme, tracks, order, $eq.collections.item(this._config.rows, i), i));
+        for (let i = 0; i < this._config.pendingRows; i = i + 1 | 0) rows.add(this.pending(theme, tracks, order, i));
         let table = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        table.add(this.header(theme, tracks, order));
+        table.add(DataTable.scrolled(rows, this.leastWidth(slot, order)));
         let empty: any; 
-        if ($eq.collections.count(this._config.rows) === 0 && this._config.pendingRows === 0 && (empty = this._config.empty) != null) {
-            table.add(empty);
-            return table;
-        }
-        for (let i = 0; i < $eq.collections.count(this._config.rows); i = i + 1 | 0) table.add(this.body(theme, tracks, order, $eq.collections.item(this._config.rows, i), i));
-        for (let i = 0; i < this._config.pendingRows; i = i + 1 | 0) table.add(this.pending(theme, tracks, order, i));
+        if ($eq.collections.count(this._config.rows) === 0 && this._config.pendingRows === 0 && (empty = this._config.empty) != null) table.add(empty);
         return table;
     }
 
@@ -77,6 +77,24 @@ export class DataTable extends StatefulComponent {
 
     slot(theme: any) {
         return TableTheme.merge(theme.table, this._config.style);
+    }
+
+    static scrolled(rows: VisualNode, least: number) {
+        return new Box(new BoxStyle({ width: SizeValue.fill }), new ScrollView(new Box(new BoxStyle({ width: SizeValue.fill, minWidth: least }), rows), 'horizontal', { width: SizeValue.fill, fillViewport: true }));
+    }
+
+    leastWidth(slot: any, order: number[]) {
+        let least = Math.fround(2 * (slot?.borderWidth ?? 1));
+        if (this.selectable) least = Math.fround(least + (slot?.selectionColumnWidth ?? 44));
+        for (const index of $eq.collections.listWalk(order)) {
+            let column = $eq.collections.item(this._config.columns, index);
+            least = Math.fround(least + (column.track.kind === 'fixed' ? column.track.value : DataTable.least(column)));
+        }
+        return least;
+    }
+
+    static least(column: DataColumn) {
+        return Math.max(column.track.min, column.minWidth);
     }
 
     drawnOrder() {
@@ -97,8 +115,12 @@ export class DataTable extends StatefulComponent {
         let tracks = new Array(order.length + (this.selectable ? 1 : 0) | 0).fill(undefined);
         let offset = 0;
         if (this.selectable) $eq.collections.arraySet(tracks, (($old) => (offset = $old + 1 | 0, $old))(offset), GridTrack.fixed(slot?.selectionColumnWidth ?? 44));
-        for (let i = 0; i < order.length; i = i + 1 | 0) $eq.collections.arraySet(tracks, offset + i | 0, $eq.collections.item(this._config.columns, order[i]).track);
+        for (let i = 0; i < order.length; i = i + 1 | 0) $eq.collections.arraySet(tracks, offset + i | 0, DataTable.track($eq.collections.item(this._config.columns, order[i])));
         return tracks;
+    }
+
+    static track(column: DataColumn) {
+        return column.track.kind === 'fill' && !column.track.repeats ? GridTrack.flex(column.track.value, DataTable.least(column)) : column.track;
     }
 
     header(theme: any, tracks: GridTrack[], order: number[]) {
