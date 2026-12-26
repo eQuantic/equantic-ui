@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PanelPlacement$across } from '../shared/components/PanelPlacement$across';
 import { commitAnchoredPanels, hangCopied, placePanel, placePanelsIn } from './anchor-panels';
+import { RING, installFocusRing, resetFocusRing } from './focus-ring';
 import { keepOnTop } from './top-layer';
 
 /** What a case says of a panel: its anchor, where its placement hangs it, and its box. */
@@ -1202,5 +1203,48 @@ describe('an open list shows the option the keyboard is on (#2696)', () => {
     go(null);
     go(9);
     expect(box.scrollTop).toBe(400 - 228);
+  });
+});
+
+describe('a control that had the focus before its panel went up (#2807)', () => {
+  afterEach(resetFocusRing);
+
+  /** A panel in a card that cuts it at the control's own sides, whose control takes the focus before the panel is placed. */
+  function focused(): { control: HTMLElement; panel: HTMLElement; host: HTMLElement } {
+    const { panel, box, host } = hang({ left: 40, width: 200 });
+    const card = document.createElement('div');
+    card.setAttribute('style', 'position: relative; overflow-x: hidden; overflow-y: hidden');
+    card.getBoundingClientRect = () => rect(40, 100, 200, 40);
+    for (const [name, value] of Object.entries({ clientWidth: 200, clientHeight: 40, offsetWidth: 200, offsetHeight: 40 }))
+      Object.defineProperty(card, name, { value });
+    // What a browser computes where nothing is written, which this DOM leaves empty.
+    for (const axis of ['overflow-x', 'overflow-y'])
+      for (const each of [panel, box, host]) each.style.setProperty(axis, 'visible');
+    const control = document.createElement('button');
+    control.className = 'eq-pressable';
+    control.append(document.createElement('div'));
+    for (const each of [control, control.firstElementChild!])
+      each.getBoundingClientRect = () => rect(40, 144, 200, 40);
+    box.append(control);
+    document.body.append(card);
+    card.append(host);
+    installFocusRing();
+    control.focus();
+    return { control, panel, host };
+  }
+
+  it('is measured again where the panel stands, and again once it is back in the page', () => {
+    const { control, panel, host } = focused();
+    expect(control.getAttribute(RING)).toBe('over');
+
+    commitAnchoredPanels();
+    expect(topLayer.has(panel)).toBe(true);
+    expect(control.hasAttribute(RING)).toBe(false);
+
+    // The anchor has no box any more, so the panel is in the page, under the card's clip.
+    host.getBoundingClientRect = () => rect(40, 100, 0, 0);
+    placePanel(panel);
+    expect(panel.hasAttribute('popover')).toBe(false);
+    expect(control.getAttribute(RING)).toBe('over');
   });
 });
