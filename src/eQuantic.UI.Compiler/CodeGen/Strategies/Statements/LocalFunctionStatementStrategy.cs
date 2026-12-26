@@ -142,7 +142,7 @@ public class LocalFunctionStatementStrategy : IStatementStrategy
         if (rest) return $"...{name_}";
         if (parameter.Default is null) return name_;
 
-        var value = context.Converter.ConvertExpression(parameter.Default.Value);
+        var value = VariableReference.Default(parameter, context.Converter.ConvertExpression(parameter.Default.Value));
         if (value is "undefined" or "null")
             return context.TypeAnnotations ? $"{name}?: {type}" : $"{name} = {value}";
         return $"{name_} = {value}";

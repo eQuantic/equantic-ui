@@ -17,7 +17,6 @@
 # Regenerate with EQ_UPDATE_INTRODUCED_FUNCTIONS=1 after a REMOVAL. It carries every reason across
 # and writes "not looked at yet" for a file new to the list, which is not an approval.
 src/eQuantic.UI.Compiler/CodeGen/BrowserServices.cs  1  no C# inside: the factory of an app's registered service, a new of its class with each dependency resolved, written from its symbols and never from the app's C# (#1335)
-src/eQuantic.UI.Compiler/CodeGen/CSharpToJsConverter.cs  1  no statement there: the arrow an initializer is converted in, which declares what it declares and binds (ConvertInitializer, #1201)
 src/eQuantic.UI.Compiler/CodeGen/Ir/JsExprWriter.cs  4  the IR's writer, and the two patterns that find the names a template's own arrows declare
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Async/TaskMethodStrategy.cs  1  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/DictionaryLookup.cs  1  not looked at yet
@@ -27,7 +26,6 @@ src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/AssignmentExpressionStra
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/BinaryExpressionStrategy.cs  4  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ConditionalAccessStrategy.cs  1  no statement there
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/InitializerExpressionStrategy.cs  1  not looked at yet
-src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/IsPatternStrategy.cs  1  no statement there
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/ObjectCreationStrategy.cs  2  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/SwitchExpressionStrategy.cs  1  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Expressions/TupleEquality.cs  1  arguments only
@@ -48,5 +46,6 @@ src/eQuantic.UI.Compiler/CodeGen/Strategies/Primitives/StringStaticStrategy.cs  
 src/eQuantic.UI.Compiler/CodeGen/Strategies/ReadModifyWrite.cs  1  not looked at yet
 src/eQuantic.UI.Compiler/CodeGen/Strategies/Types/EnumMethodStrategy.cs  1  arguments only
 src/eQuantic.UI.Compiler/CodeGen/Strategies/ValueFlow.cs  1  not looked at yet
+src/eQuantic.UI.Compiler/CodeGen/Temporaries.cs  1  no statement there: the one arrow that declares what a value reads through, for an initializer, a pattern's test and a constructor's base call (Around, #1201, #2651)
 src/eQuantic.UI.Compiler/CodeGen/TsStandIn.cs  2  a type, not a function
 src/eQuantic.UI.Compiler/CodeGen/TypeScriptEmitter.cs  7  not looked at yet

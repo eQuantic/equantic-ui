@@ -139,6 +139,37 @@ public class OutParameterTests
         js.Should().Contain("this.bump({ get v() { return total; }, set v($v) { total = $v; } })");
     }
 
+    /// <summary>An `in` is the same reference with nothing to write, and a value of its own where the call names no variable
+    /// (#2960).</summary>
+    [Fact]
+    public void AnInParameter_IsAReferenceThatOnlyReads()
+    {
+        var js = Convert("""
+            public int Read(in int count, ref readonly int by, in int step = 2) => count * by + step;
+
+            public int Use(int total) => Read(in total, ref total) + Read(3, total);
+            """);
+
+        js.Should().Contain("read(count: { v: number }, by: { v: number }, step: { v: number } = { v: 2 })");
+        js.Should().Contain("this.read({ get v() { return total; } }, { get v() { return total; } })");
+        js.Should().Contain("this.read({ v: 3 }, { get v() { return total; } })");
+    }
+
+    /// <summary>A constructor's `in` is a value: the runtime calls it too, with the page's data.</summary>
+    [Fact]
+    public void AConstructorsInParameter_TakesTheValue()
+    {
+        var js = Convert("""
+            public Sample(in int count) { Seen = count; }
+
+            public int Seen { get; }
+
+            public static int Of(int total) => new Sample(in total).Seen;
+            """);
+
+        js.Should().Contain("new Sample(total)").And.NotContain("{ v").And.NotContain("get v()");
+    }
+
     /// <summary>A place that is no plain name is taken once, before the call, as C# takes it, and read and written
     /// through what was taken.</summary>
     [Fact]

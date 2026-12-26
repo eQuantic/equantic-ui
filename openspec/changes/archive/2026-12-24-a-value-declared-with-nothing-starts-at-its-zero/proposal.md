@@ -45,7 +45,10 @@ takes the row that was left.
   an `out` counted from the end after an argument that runs code. The last four were build errors.
 - `this` as a target or the target of the struct's own operator is written in place, and leaves the member as a copy wherever
   it is kept. Handed by reference, it is the struct itself, written in place too.
-- A call that holds a value by two names, the struct its method runs on or an `in` beside a `ref` of the same variable, has
+- An `in` and a `ref readonly` parameter are the caller's variable too, a reference that only reads, and a value of their own
+  where the argument names no variable (#2960). They were the value the variable held when the call was made. A constructor's,
+  an operator's, a conversion's and an indexer's stay a value: the runtime builds a record from its values.
+- A call that holds a value by two names, the struct its method runs on and `this` by reference, has
   one variable: the variable gets a copy of its own before the call, and while it still holds that object a write through the
   reference is made into it. Which variable is which is asked when the call runs, since `cells[i].Take(ref cells[j])` is one
   only where the indexes are. A value inside the variable handed, and one a body generic over its type under a constraint

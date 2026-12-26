@@ -872,8 +872,8 @@ one value whatever expression it is written as.
 #### Scenario: An out target after code
 
 - **WHEN** `Put(Swap(), out a[^1])` runs, `Swap` assigning another array to `a`
-- **THEN** the element of the array `a` holds after `Swap` ran is written, as in .NET, where the build failed with
-  EQ1004
+- **THEN** the last element of the array `a` holds after `Swap` ran is written, as in .NET, since the element is taken
+  after it; the build refused it
 
 ### Requirement: An explicit cast of a double or a float saturates as .NET does
 
@@ -1126,7 +1126,13 @@ Two delegates SHALL be equal when they have the same target and the same method,
 
 ### Requirement: A ref or out argument's element is taken once
 
-An element of an array passed as a `ref` or `out` argument SHALL have its receiver and its position evaluated once, before the call, in the order C# evaluates the arguments, and every read and write of the parameter SHALL go through that one receiver and position, whether the element is counted from the end or from the start.
+A place passed as a `ref`, an `out` or an `in` argument, an element of an array of any rank, a field or an item of a
+tuple, with a `!` after it or none, SHALL have its receiver and its position evaluated once, where the argument is
+written, and every read and write of the parameter SHALL go through that one receiver and position, whether an element is
+counted from the end or from the start, and whatever the method, another argument or a function it reaches does to the
+names the place is written with. What the call evaluates before it, the receiver, the delegate it calls and the arguments
+written ahead of it, SHALL be evaluated before it where one of them runs code or reads what a later one changes, and what
+an argument written after it writes in that place SHALL be what the method reads there.
 
 #### Scenario: A ref element counted from the end
 
@@ -1142,6 +1148,48 @@ An element of an array passed as a `ref` or `out` argument SHALL have its receiv
 
 - **WHEN** `Swap(ref Get()[^1], ref Get()[0])` runs over `{ 1, 2, 3 }`
 - **THEN** the array holds `3,2,1` and `Get` ran twice, in order, as in .NET
+
+#### Scenario: A method that moves the index
+
+- **WHEN** `Step(ref Line[N])` runs with `N` at 0, `Step` raising `N` and adding 5 to its parameter
+- **THEN** `Line[0]` is 5, as in .NET; the call wrote `Line[1]`
+
+#### Scenario: A method that replaces the object
+
+- **WHEN** `Replace(ref Cell.V)` runs, `Replace` assigning another object to `Cell`
+- **THEN** the object the call named is written, as in .NET; the new one was
+
+#### Scenario: A call written before the place
+
+- **WHEN** `Add(Next(), ref Line[N])` runs, `Next` raising `N`
+- **THEN** the element at the raised `N` is written, as in .NET, and the same of `Put(Next(), out a[^1])` and of
+  `Take(i, ref g[0, i--])` over a rectangular array, which failed the build with EQ1004
+
+#### Scenario: A delegate an argument replaces
+
+- **WHEN** `step(Next(), ref a[i])` runs, `Next` assigning another delegate to `step` and raising `i`
+- **THEN** the delegate `step` held before `Next` ran is called, as in .NET, and the same of a delegate in a field or a
+  property
+
+#### Scenario: An item of a tuple
+
+- **WHEN** `Step(ref Pairs[N].A)` runs with `N` at 0 over an array of `(int A, int B)`, `Step` raising `N`
+- **THEN** the item of `Pairs[0]` is written, as in .NET; the one of `Pairs[1]` was
+
+#### Scenario: An element said not to be null
+
+- **WHEN** `named.TryGetValue("a", out names[0, 1]!)` runs over a `string[,]`
+- **THEN** the element is written, as it is without the `!`
+
+#### Scenario: A call written after a reference
+
+- **WHEN** `AddTo(ref Line[1], Bump())` runs, `Bump` writing `Line[1]`
+- **THEN** the method reads the value `Bump` wrote, as in .NET; it read the one before
+
+#### Scenario: A place nothing moves
+
+- **WHEN** `Swap(ref cells[i], ref cells[j])` runs over locals no other code writes
+- **THEN** the call is one expression that evaluates each name once, and holds nothing before it
 
 ### Requirement: A value held as object keeps the type its answers depend on
 
@@ -1359,6 +1407,63 @@ SHALL be refused with the call's diagnostic, reported where the group is written
 - **WHEN** `Func<Tints> read = context.Theme.Value<Tints>` is made over a record of a package that
   carries no sources
 - **THEN** the build fails with EQ2020 at the group
+
+### Requirement: A rectangular array holds every element
+
+A rectangular array, `T[,]` and every higher rank, SHALL hold one element for each place its dimensions name. Created by
+its sizes, each element SHALL be its type's default, a struct's each its own. Created by its values, each SHALL be the
+value written at its place, and a size written beside them SHALL be its dimension's length where no row says it. Every form C# reads or writes an element by SHALL reach that element alone, its receiver and
+its indexes evaluated once: a read, an assignment, a compound one, a step, `??=`, `?[…]`, a deconstruction's target, and
+a `ref` or an `out` argument. An index outside its own dimension SHALL throw `IndexOutOfRangeException`, and a negative
+size `OverflowException`, in .NET's words.
+
+#### Scenario: Created by its sizes, then written
+
+- **WHEN** `var g = new int[2, 3]; g[1, 2] = 5; return g[1, 2] + "|" + g[0, 2];`
+- **THEN** it answers `5|0`, as .NET does, where the write threw
+
+#### Scenario: A size beside no row
+
+- **WHEN** `var g = new int[0, 3] { }; return g.GetLength(0) + "|" + g.GetLength(1);`
+- **THEN** it answers `0|3`, as .NET does
+
+#### Scenario: An array of structs
+
+- **WHEN** `var g = new Dot[2, 2]; g[0, 0].X = 4; return g[0, 0].X + "|" + g[0, 1].X;` over a struct `Dot`
+- **THEN** it answers `4|0`
+
+#### Scenario: Indexes that run code
+
+- **WHEN** `g[Next(), Next()] += 10` over `{ { 1, 2, 3 }, { 4, 5, 6 } }`, `Next` answering 0 and then 1
+- **THEN** `g[0, 1]` is 12, and `Next` ran twice
+
+#### Scenario: An element handed by reference
+
+- **WHEN** `int.TryParse("12", out g[0, 1])` and `Swap(ref g[0, 0], ref g[0, 1])`
+- **THEN** each writes the element it names
+
+#### Scenario: A column past its row
+
+- **WHEN** `g[0, 3]` of a `new int[2, 3]`
+- **THEN** it throws `IndexOutOfRangeException`, where a flat position alone would answer the next row's first element
+
+### Requirement: A type test of a rectangular array asks what the value is held as
+
+A type test of an array of more than one dimension, by `is`, `as`, a pattern or `OfType`, SHALL answer whether the value is
+null where the type it is held as is that array's, or one C# converts to it by reference (`string[,]` asked for
+`object[,]`), and SHALL never ask for a JavaScript array, which the runtime's class is not. Over any other value it SHALL
+fail the build with EQ2004 naming the type, as a test of an array of one dimension does over a value that does not say what
+its elements are.
+
+#### Scenario: A member that may be null
+
+- **WHEN** `Late is int[,] grid` over a member `int[,]? Late` that holds `{ { 1, 2 } }`
+- **THEN** it is true and `grid[0, 1]` is 2, and it is false while the member holds null
+
+#### Scenario: A test over an object
+
+- **WHEN** a component writes `o is int[,]` or `o as int[,]` of an `object`
+- **THEN** the build fails with EQ2004 naming the type and saying why no test can tell it, where the refusal named a package
 
 ### Requirement: A text added to a target that holds none starts from the empty text
 
@@ -1585,13 +1690,12 @@ what the body writes, a member or the whole, SHALL be in that variable at once, 
 body runs and however the body ends, and what it reads SHALL be what the variable holds then. The receiver and the index
 the variable is reached through SHALL be evaluated once, in the argument's place among the others. No other name that held
 the variable's value SHALL change. A body that hands the parameter on SHALL hand on the same variable. An `out` of a
-mutable struct or of a tuple SHALL start as its type's zero whatever the variable held. An `in` and a `ref readonly`
-parameter are only read, and SHALL take the value, through a delegate whose own parameter is a `ref` too. A static member
-of an extension block SHALL take no receiver.
+mutable struct or of a tuple SHALL start as its type's zero whatever the variable held. A static member of an extension
+block SHALL take no receiver.
 
 A mutable struct or a tuple the body of a call holds by another name than the reference SHALL be one variable with it: the
-struct a method runs on, `this` handed by reference, and an `in` or a `ref readonly` of the same call, where the reference
-names the same variable when the call runs, or a member of it. What is written by one name SHALL be read by the other while
+struct a method runs on and `this` handed by reference, where the reference names the same variable when the call runs, or
+a member of it. What is written by one name SHALL be read by the other while
 the body runs, and no name outside the call SHALL change. Two forms SHALL be a build error (EQ2008), each with a local to
 hand instead: a reference to a variable the held value is a member of, as in `box.Cell.Both(ref box)`, and one handed to a
 parameter whose type is a type parameter under a constraint, since the body may change the value through an interface.
@@ -1692,3 +1796,57 @@ parameter whose type is a type parameter under a constraint, since the body may 
 
 - **WHEN** `public void Go() { new Wrote(ref this); }` runs a constructor that writes `s.X = 4` through its `ref`
 - **THEN** the value `Go` was called on holds 4, and another name that held it before does not
+
+### Requirement: A parameter that is only read is the caller's variable too
+
+An `in` and a `ref readonly` parameter of a method, a local function, a lambda and a delegate, and the receiver of an
+extension over `in`, a classic one's or an extension block's member's, SHALL read what the caller's variable holds when it
+is read, whoever wrote it since the call began: the body by a `ref` or by the variable's own name, a function it calls, or
+an argument written after it. The receiver and the index the variable is reached through SHALL be evaluated once, in the
+argument's place among the others. An argument that names no variable (a literal, a constant, a sum, a call's or a
+property's answer, one a conversion changes) and one left out SHALL be a value of the parameter's own, evaluated once,
+when the call is made. What the body keeps of a mutable value, or calls a method that writes on, SHALL be a copy. The `in`
+of a constructor, an operator, a conversion and an indexer SHALL take the value the variable holds when the call is made.
+
+#### Scenario: A variable the call also writes
+
+- **WHEN** `int Twice(ref int n, in int m) { n++; var was = m; n++; return was * 10 + m; }` runs as `Twice(ref n, in n)`,
+  or as `Twice(ref n, n)`, over an `n` of 1
+- **THEN** it answers 23, as in .NET; it answered 11
+
+#### Scenario: A static the body writes by its own name
+
+- **WHEN** `void Read(in Cell cell) { At.Value = 40; Seen = cell.Value; }` runs as `Read(in At)`
+- **THEN** `Seen` is 40, as in .NET
+
+#### Scenario: An argument written after it
+
+- **WHEN** `Both(in i, ++i)` and `Both(i + 1, ++i)` run over an `i` of 1, `Both` answering its two parameters
+- **THEN** the first answers 2 and 2, and the second 2 and 2, one because `i` is read when the method reads it and the
+  other because the sum was made first
+
+#### Scenario: An element whose index the body moves
+
+- **WHEN** `Read(in a[i])` runs a function that steps `i`, writes `a[0]` and answers its parameter, over an `i` of 0
+- **THEN** it answers what was written in `a[0]`
+
+#### Scenario: An argument left out
+
+- **WHEN** `int By(in int by = 5) => by * 2;` runs as `By()` and as `By(3)`
+- **THEN** they answer 10 and 6
+
+#### Scenario: A value kept by a generic body
+
+- **WHEN** `T Kept<T>(in T value, Action change) { var kept = value; change(); return kept; }` runs over a mutable struct
+  that `change` writes a member of
+- **THEN** it answers the value from before the write, as in .NET
+
+#### Scenario: An extension's receiver that is only read
+
+- **WHEN** `cell.Asked(() => cell.Value = 4)` runs `static int Asked(this in Cell c, Action change) { change(); return c.Value; }`
+- **THEN** it answers 4, and over a `new Cell { Value = 2 }` it answers 2
+
+#### Scenario: A collection's Add that takes its element by in
+
+- **WHEN** `new Bag { 1, 2 }` runs over a `Bag` whose `Add(in int item)` keeps the double of what it is given
+- **THEN** the bag holds 2 and 4

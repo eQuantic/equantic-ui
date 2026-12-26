@@ -309,6 +309,7 @@ public class DeconstructionConformanceTests
     [InlineData("var put = new Put(new Cell { Value = 1 }, 5); void Set(ref Cell c) { (c, c.Value) = (put.At, 5); } var cell = new Cell(); Set(ref cell); return put.At.Value * 10 + cell.Value;")] // 15: a ref parameter, handed back
     [InlineData("var put = new Put(new Cell { Value = 1 }, 5); void Set(out Cell c) { (c, c.Value) = (put.At, 5); } Set(out var cell); return put.At.Value * 10 + cell.Value;")] // 15: an out one
     [InlineData("var low = new Low(); return low.Fill();")] // 3485: a base's field, by its members and whole
+    [InlineData("var g = new Cell[1, 2]; var p = new Cell { Value = 1 }; (g[0, 0], g[0, 0].Value) = (p, 5); return g[0, 0].Value * 100 + g[0, 1].Value * 10 + p.Value;")] // 501: an element of a rectangular array
     public void ATargetInsideAValue_IsWrittenWhereItsVariableStands(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");

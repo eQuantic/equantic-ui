@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 using eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
+using eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 
@@ -25,6 +26,10 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// is a part read once, where text named it twice (#394).
 /// </para>
 /// <para>
+/// So is an element of a rectangular array (<c>grid[row, column]</c>), which the runtime holds as a class
+/// whose <c>item</c> and <c>setItem</c> take one index for each dimension (#2651).
+/// </para>
+/// <para>
 /// Its parts are what C# evaluates, in the order it evaluates them: the receiver, then the keys as they
 /// are written, and after them the constants the call passes without evaluating anything. A writer
 /// builds a template over them (<see cref="JsTemplate"/>), whose writer binds a part once where it is
@@ -39,7 +44,8 @@ internal sealed class Place
         /// <summary>A dictionary's, through <c>$eq.mapGet</c> and <c>$eq.mapSet</c>.</summary>
         Entry,
 
-        /// <summary>An indexer's a twin carries, through its own <c>item</c> and <c>setItem</c>.</summary>
+        /// <summary>An indexer's a twin carries, through its own <c>item</c> and <c>setItem</c>, and an element of a
+        /// rectangular array, through the class's.</summary>
         Indexer,
 
         /// <summary>A list face's, through the runtime's <c>item</c> and <c>setItem</c>, handed the
@@ -84,18 +90,18 @@ internal sealed class Place
         _context = context;
     }
 
-    /// <summary>The place <paramref name="target"/> names, through its parentheses: a dictionary's
+    /// <summary>The place <paramref name="target"/> names, through its parentheses and its <c>!</c>: a dictionary's
     /// entry, an entry of an indexer a twin carries, or a list face's; null for any other target, whose
     /// writers keep JavaScript's own assignment.</summary>
     public static Place? Of(ExpressionSyntax target, ConversionContext context)
     {
-        var node = target;
-        while (node is ParenthesizedExpressionSyntax parenthesized) node = parenthesized.Expression;
-        if (node is not ElementAccessExpressionSyntax access) return null;
+        if (target.Bare() is not ElementAccessExpressionSyntax access) return null;
         if (DictionaryEntry.Of(access, context) is not null)
             return Entry(context.Converter.ConvertIr(access.Expression), access.ArgumentList.Arguments[0].Expression, context);
         if (Indexer.LoweredAt(access, context) is not null)
             return Indexed(access, access.ArgumentList, context.Converter.ConvertIr(access.Expression), context);
+        if (IsRectangular(access, access.Expression, context))
+            return Rectangular(access, access.ArgumentList, context.Converter.ConvertIr(access.Expression), context);
         if (IndexFromEndStrategy.FromTheEnd(access) is { } hat)
             return Subscripted(access, context.Converter.ConvertIr(access.Expression), hat, IsAList(access.Expression, context), context);
         if (!IsAList(access.Expression, context) || access.ArgumentList.Arguments is not [{ Expression: var key }]) return null;
@@ -108,6 +114,25 @@ internal sealed class Place
     private static bool IsAList(ExpressionSyntax receiver, ConversionContext context) =>
         context.SemanticHelper.GetType(receiver)?.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>";
 
+    /// <summary>
+    /// Whether an access names an element of a rectangular array: by the receiver's type, since the bound tree
+    /// names no indexer for an array, and, where no model can be asked, by its keys, which only such an array and
+    /// an indexer take more than one of, both read by <c>item</c>.
+    /// </summary>
+    private static bool IsRectangular(ExpressionSyntax access, ExpressionSyntax? receiver, ConversionContext context) =>
+        receiver is not null && context.SemanticHelper.GetType(receiver) is { } type
+            ? RectangularArrayStrategy.IsOne(type)
+            : ArgumentsOf(access) is { Arguments.Count: > 1 } && context.SemanticHelper.GetOperation(access) is null;
+
+    /// <summary>An element of a rectangular array, one index for each dimension, in their order.</summary>
+    private static Place? Rectangular(ExpressionSyntax access, BracketedArgumentListSyntax arguments, JsExpr receiver,
+        ConversionContext context)
+    {
+        List<JsExpr> parts = [receiver, .. arguments.Arguments.Select(argument => context.Converter.ConvertIr(argument.Expression))];
+        return Made(Kind.Indexer, parts, parts.Count, [.. Enumerable.Range(1, parts.Count - 1).Select(Hole)], computed: false,
+            (Indexer.Get, Indexer.Set), access, context);
+    }
+
     /// <summary>The place an element named without its receiver is, the writer holding the
     /// <paramref name="receiver"/>: a null-conditional's binding (<c>a?[k] = v</c>, over its guarded
     /// value) and an object initializer's entry (<c>[k] = v</c>, over the object it applies to).</summary>
@@ -118,6 +143,9 @@ internal sealed class Place
             && indexer.ContainingType.IsDictionary() && arguments.Arguments.Count == 1)
             return Entry(receiver, arguments.Arguments[0].Expression, context);
         if (Indexer.LoweredAt(target, context) is not null) return Indexed(target, arguments, receiver, context);
+        if (target is ElementBindingExpressionSyntax
+            && IsRectangular(target, target.FirstAncestorOrSelf<ConditionalAccessExpressionSyntax>()?.Expression, context))
+            return Rectangular(target, arguments, receiver, context);
         // An initializer's `[^1] = v` is fenced before it gets here (EQ2008): only `a?[^1]` is left.
         return arguments.Arguments is [{ Expression: PrefixUnaryExpressionSyntax hat }] && hat.IsKind(SyntaxKind.IndexExpression)
             ? Subscripted(target, receiver, hat,
@@ -152,11 +180,16 @@ internal sealed class Place
     /// <summary>
     /// What an <c>out</c> or a <c>ref</c> argument writes back through when the write comes after the
     /// call: the one value a computed place evaluates to, the receiver and the position, taken before the
-    /// call. <see cref="ThroughHeld"/> writes the place over it.
+    /// call. <see cref="ThroughHeld"/> writes the place over it. A rectangular array's element is its place in
+    /// the array the class holds its elements in, checked before the call, as C# checks it.
     /// </summary>
     public static JsExpr? HeldFor(ExpressionSyntax target, ConversionContext context)
     {
-        while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
+        target = target.Bare();
+        if (target is ElementAccessExpressionSyntax cell && RectangularArrayStrategy.IsOne(context.SemanticHelper.GetType(cell.Expression)))
+            return Rectangular(cell, cell.ArgumentList, context.Converter.ConvertIr(cell.Expression), context) is { } element
+                ? element.Template($"[{{0}}.items, {{0}}.at({string.Join(", ", element._keys)})]", element._parts)
+                : null;
         return target is ElementAccessExpressionSyntax access && IndexFromEndStrategy.HatOf(access, context) is not null
             && Of(access, context) is { _computed: true } place
             ? place.Evaluated[0]

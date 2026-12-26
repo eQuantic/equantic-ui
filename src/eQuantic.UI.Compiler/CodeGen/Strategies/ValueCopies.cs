@@ -79,50 +79,54 @@ internal static class ValueCopies
 
         // A deconstruction into members of values (`(a.X, a.Y) = (1, 2)`) copies each one where it writes it, after
         // the values are read and the targets before it are written (DeconstructionPattern, #2653).
-        // An out that names a member of a value (`p.Deconstruct(out next.X, out next.Y)`) writes it
-        // when the call answers, as an assignment does (#2561). What an earlier out of the call replaces first
-        // is copied where it is written (CopiedAtTheWrite). Where the call takes a reference, that is what copies it
-        // (VariableReference).
+        // An out or a ref that names a member of a value (`int.TryParse(text, out next.X)`) writes it, as an
+        // assignment does (#2561). Where the call takes a reference, that is what copies it (VariableReference), and a
+        // record's own Deconstruct copies where it writes each (AtTheWrites).
         var holders = new List<Holder>();
-        if (operation is IInvocationOperation handing
-            && (DeconstructionPattern.IsTheCompilers(handing.TargetMethod) || !VariableReference.TakenBy(handing.TargetMethod)))
-            foreach (var argument in handing.Arguments.Where(argument => handing.Syntax is InvocationExpressionSyntax call
-                         && call.ArgumentList.Span.Contains(argument.Syntax.Span)))
-            {
-                var written = HoldersOf(argument, context);
-                holders.AddRange(written.Take(CopiedBeforeTheCall(argument, written)));
-            }
+        if (operation is IInvocationOperation handing && !VariableReference.TakenBy(handing.TargetMethod))
+            foreach (var argument in handing.Arguments)
+                holders.AddRange(HoldersOf(argument, context));
 
         // What the body holds by its object and may write through a reference too is a value of its variable's own.
         foreach (var held in HeldValues.Of(operation, context))
             if (HoldersOf(held, node, context) is { } own) holders.AddRange(own);
 
-        if (Written(operation, context) is { } owner && IsMutableValue(owner.Type))
+        if (Written(operation, context) is { } owner && IsMutableValue(owner.Type) && RunsOnACopy(operation, node, context) is null)
         {
-            // A mutating call on a temporary (a property's or a call's result), or on storage C# never writes
-            // through (a foreach or using variable, an `in` parameter, a readonly field outside its
-            // constructor), runs on a copy, as C# runs it on the temporary or on a defensive copy.
-            if (operation is IInvocationOperation
-                && (owner is IPropertyReferenceOperation or IInvocationOperation || ReadOnlyStorage(owner, node, context))
-                && translated is JsCall { Target: JsMember callee } call)
-            {
-                translated = call with { Target = callee with { Target = Copy(owner.Type!, callee.Target) } };
-            }
-            else
-            {
-                var path = new List<Holder>();
-                if (HoldersBefore(owner, node, path, context)) holders.AddRange(path);
-            }
+            var path = new List<Holder>();
+            if (HoldersBefore(owner, node, path, context)) holders.AddRange(path);
         }
         return Sequence(holders, translated);
     }
+
+    /// <summary>
+    /// The call of a method that writes its own value, <paramref name="call"/>, on a copy of what it is called on where C#
+    /// runs it on one: a temporary (a property's or a call's result), and storage C# never writes through (a foreach or
+    /// using variable, an <c>in</c> parameter, a readonly field outside its constructor). Taken where the call is made, before
+    /// what a reference writes back is written around it: settled after, a call that hands anything by reference was no call
+    /// any more, and ran on the property's own value (#2672). The converter asks it again of every strategy's answer, before
+    /// that answer is made text or boxed, since a value's own <c>Equals(object)</c> is written by a strategy of its own; a
+    /// call that has its copy already is left as it is.
+    /// </summary>
+    internal static JsExpr OnACopy(ExpressionSyntax node, JsExpr call, ConversionContext context) =>
+        call is JsCall { Target: JsMember { Target: not JsCall { Target: JsMember { Name: Clone } } } callee } made
+        && context.SemanticHelper.GetOperation(node) is { } operation
+        && RunsOnACopy(operation, node, context) is { } value
+            ? made with { Target = callee with { Target = Copy(value, callee.Target) } }
+            : call;
+
+    /// <summary>The type of the value a call runs on a copy of, or null where it runs on the value itself.</summary>
+    private static ITypeSymbol? RunsOnACopy(IOperation operation, SyntaxNode node, ConversionContext context) =>
+        operation is IInvocationOperation && Written(operation, context) is { } owner && IsMutableValue(owner.Type)
+        && (owner is IPropertyReferenceOperation or IInvocationOperation || ReadOnlyStorage(owner, node, context))
+            ? owner.Type : null;
 
     /// <summary>
     /// A write behind <c>?.</c>, after the copies the values along its path need: <c>b?.Pair.N = 2</c> leaves another name of the
     /// pair as it was, as the same write with no guard does (#2665). <paramref name="place"/> writes a part of the path over the
     /// guarded value, over what was read once already.
     /// </summary>
-    internal static JsExpr BehindAGuard(AssignmentExpressionSyntax assignment, JsExpr write, Func<ExpressionSyntax, JsExpr?> place, ConversionContext context)
+    internal static JsExpr BehindAGuard(AssignmentExpressionSyntax assignment, JsExpr write, Func<ExpressionSyntax, (JsExpr Read, Place? Writer)?> place, ConversionContext context)
     {
         if (context.SemanticHelper.GetOperation(assignment) is not { } operation
             || Written(operation, context) is not { } owner || !IsMutableValue(owner.Type)) return write;
@@ -148,12 +152,12 @@ internal static class ValueCopies
         };
     }
 
-    /// <summary>What holds a value one of whose members is written: the value's type, and the place that is given a copy
-    /// of it.</summary>
-    internal readonly record struct Holder(ITypeSymbol Type, JsExpr Place)
+    /// <summary>What holds a value one of whose members is written: the value's type, the place that is given a copy
+    /// of it, and what writes that place where JavaScript assigns no such one.</summary>
+    internal readonly record struct Holder(ITypeSymbol Type, JsExpr Place, Place? Writer = null)
     {
         /// <summary>The place given a copy of the value it holds.</summary>
-        public JsExpr Copied => JsExpr.Binary(Place, "=", Copy(Type, Place));
+        public JsExpr Copied => Writer is { } writer ? writer.Write(Copy(Type, Place)) : JsExpr.Binary(Place, "=", Copy(Type, Place));
     }
 
     /// <summary>
@@ -184,15 +188,8 @@ internal static class ValueCopies
     /// written in place (<see cref="HoldersBefore"/>).
     /// </summary>
     internal static bool WritesACopy(ExpressionSyntax target, ConversionContext context) =>
-        context.SemanticHelper.GetOperation(Bare(target)) is { } operation && Owner(operation) is { } owner
+        context.SemanticHelper.GetOperation(target.Bare()) is { } operation && Owner(operation) is { } owner
         && IsMutableValue(owner.Type) && HoldersBefore(owner, target, holders: null, context);
-
-    /// <summary>A target without the parentheses around it, which are no operation of their own.</summary>
-    private static ExpressionSyntax Bare(ExpressionSyntax target)
-    {
-        while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
-        return target;
-    }
 
     /// <summary>Whether a value of <paramref name="written"/> can be the very one a place of <paramref name="held"/>
     /// holds, so that writing it may replace what the place was given: a struct of the same type, or a tuple.</summary>
@@ -200,45 +197,31 @@ internal static class ValueCopies
         written is not null && (written.IsTupleType && held.IsTupleType || SymbolEqualityComparer.Default.Equals(written, held));
 
     /// <summary>
-    /// The copies the write of <paramref name="argument"/> takes once the outs before it have theirs: one of them can have
-    /// replaced the value it writes a member of with one another name still holds. After
-    /// <c>put.Deconstruct(out cell, out cell.Value)</c> assigns <c>cell</c>, it is the very object <c>put.At</c> is, where C#
-    /// assigned a copy. Each is followed by the comma the write stands after.
+    /// The copies the outs and the refs of ONE call take, each where it is written, once the call answered: the value it
+    /// is a member of is what the place holds then, which the call itself can have shared, and which an earlier out can
+    /// have replaced. After <c>put.Deconstruct(out cell, out cell.Value)</c> assigns <c>cell</c>, it is the very object
+    /// <c>put.At</c> is, where C# assigned a copy. A value this call copied already is its own until something replaces it.
     /// </summary>
-    /// <param name="argument">The out or the ref.</param>
-    /// <param name="holders">The values it writes a member of, by the places the write names.</param>
-    /// <param name="context">The conversion the call is part of.</param>
-    internal static string CopiedAtTheWrite(IArgumentOperation argument, IReadOnlyList<Holder> holders, ConversionContext context)
+    internal sealed class AtTheWrites
     {
-        // Ahead of the call a place whose evaluation has effects is given no copy (HoldersOf), so all of its are taken here.
-        var before = HoldersOf(argument, context).Count > 0 ? CopiedBeforeTheCall(argument, holders) : 0;
-        return string.Concat(holders.Skip(before).Select(holder => $"{JsExprWriter.Write(holder.Copied)}, "));
-    }
+        private readonly Dictionary<string, ITypeSymbol> _own = [];
 
-    /// <summary>
-    /// How many of the values an out or a ref writes a member of are given their copy before the call: those outside the
-    /// first one an earlier out can replace, whose type is its own, and none of a variable the call itself declares
-    /// (<c>out Cell cell, out cell.Value</c>), which holds nothing yet.
-    /// </summary>
-    private static int CopiedBeforeTheCall(IArgumentOperation argument, IReadOnlyList<Holder> holders)
-    {
-        if (holders.Count == 0 || argument.Parent is not IInvocationOperation call) return holders.Count;
-        var storage = argument.Value;
-        while (Owner(storage) is { } owner) storage = owner;
-        if (storage is ILocalReferenceOperation { Local: var local }
-            && local.ReadDeclarations().Any(reference => call.Syntax.Span.Contains(reference.Span)))
-            return 0;
-
-        // A record's own Deconstruct assigns its parts in the record's order, any other call as they are written.
-        var inTheRecordsOrder = DeconstructionPattern.IsTheCompilers(call.TargetMethod);
-        var assigned = call.Arguments
-            .Where(other => other.Parameter?.RefKind is RefKind.Out or RefKind.Ref && other.Value is not IDiscardOperation
-                && (inTheRecordsOrder
-                    ? other.Parameter.Ordinal < argument.Parameter!.Ordinal
-                    : other.Syntax.SpanStart < argument.Syntax.SpanStart))
-            .Select(other => other.Parameter!.Type)
-            .ToList();
-        return holders.TakeWhile(holder => !assigned.Any(type => Replaces(type, holder.Type))).Count();
+        /// <summary>The copies before a value of <paramref name="written"/> is assigned to a member of what
+        /// <paramref name="holders"/> hold, outermost first, each followed by the comma the write stands after.</summary>
+        public string Before(ITypeSymbol written, IReadOnlyList<Holder> holders)
+        {
+            var copies = new List<string>();
+            foreach (var holder in holders)
+            {
+                // A copy is shallow, so what a value copied here holds is shared still.
+                var copied = JsExprWriter.Write(holder.Copied);
+                if (copies.Count > 0 || !_own.ContainsKey(copied)) copies.Add($"{copied}, ");
+                _own[copied] = holder.Type;
+            }
+            foreach (var (replaced, _) in _own.Where(own => Replaces(written, own.Value)).ToList())
+                _own.Remove(replaced);
+            return string.Concat(copies);
+        }
     }
 
     /// <summary>The copies, then the write, as one expression. Fenced in its own parentheses: a strategy
@@ -294,7 +277,10 @@ internal static class ValueCopies
     internal static JsExpr Copy(ITypeSymbol type, JsExpr value) =>
         type.IsTupleType
             ? JsExpr.Array([JsExpr.Spread(value)])
-            : JsExpr.Call(JsExpr.Member(value, "$clone"));
+            : JsExpr.Call(JsExpr.Member(value, Clone));
+
+    /// <summary>The method of a struct's twin that answers a copy of it.</summary>
+    private const string Clone = "$clone";
 
     /// <summary>Whether <paramref name="operation"/> assigns <c>this</c> and answers what it assigned: an assignment, a
     /// compound one, and a step written in front.</summary>
@@ -334,10 +320,10 @@ internal static class ValueCopies
     /// <param name="holders">Given each value to copy, by its place; null where the caller has evaluated each part of the
     /// path once and names the places itself, so an evaluation with effects is no reason to write in place.</param>
     /// <param name="context">The conversion the write is part of.</param>
-    /// <param name="guarded">Writes a part of a path behind <c>?.</c>, whose receiver is read once already; null for a path
-    /// with no guard.</param>
+    /// <param name="guarded">Reads a part of a path behind <c>?.</c>, whose receiver is read once already, and says what writes
+    /// it where JavaScript assigns no such one; null for a path with no guard.</param>
     private static bool HoldersBefore(IOperation storage, SyntaxNode at, List<Holder>? holders, ConversionContext context,
-        Func<ExpressionSyntax, JsExpr?>? guarded = null)
+        Func<ExpressionSyntax, (JsExpr Read, Place? Writer)?>? guarded = null)
     {
         // Behind a guard what could not be read twice was read once already (ReadOnce).
         bool Reads(IOperation part) => holders is null || guarded is not null || Pure(part);
@@ -359,21 +345,25 @@ internal static class ValueCopies
                     else if (!Reads(instance)) return false;
                 }
                 break;
-            case IArrayElementReferenceOperation element when Reads(element.ArrayReference) && element.Indices.All(Reads):
+            // What a guard reads once is one index alone (ReadOnce): a rectangular array's have to answer the same twice.
+            case IArrayElementReferenceOperation element when Reads(element.ArrayReference)
+                && element.Indices.All(element.Indices.Length > 1 && guarded is not null ? Pure : Reads):
                 break;
             default:
                 return false;
         }
         if (storage.Syntax is not ExpressionSyntax syntax) return false;
         if (holders is null) return true;
-        if ((guarded is null ? context.Converter.ConvertIr(syntax) : guarded(syntax)) is not { } held) return false;
-        holders.Add(new Holder(storage.Type!, held));
+        if ((guarded is null ? (Read: context.Converter.ConvertIr(syntax), Writer: null) : guarded(syntax)) is not var (held, writer)) return false;
+        // An element of a rectangular array is written through the class that holds it (#2651).
+        if (guarded is null && storage is IArrayElementReferenceOperation { Indices.Length: > 1 }) writer = Strategies.Place.Of(syntax, context);
+        holders.Add(new Holder(storage.Type!, held, writer));
         return true;
     }
 
     /// <summary>Whether a target, in parentheses or not, is <c>this</c>, which only a member of a struct writes, and in
     /// place: JavaScript gives <c>this</c> no other value.</summary>
-    internal static bool IsThis(ExpressionSyntax target) => Bare(target) is ThisExpressionSyntax;
+    internal static bool IsThis(ExpressionSyntax target) => target.Bare() is ThisExpressionSyntax;
 
     /// <summary><paramref name="place"/> given <paramref name="value"/>: assigned, and <c>this</c> given its state.</summary>
     internal static string Assigned(ExpressionSyntax target, string place, string value) =>
@@ -390,6 +380,11 @@ internal static class ValueCopies
             && model.GetDeclaredSymbol(owner) is INamedTypeSymbol declared
             && SymbolEqualityComparer.Default.Equals(declared, field.Field.ContainingType);
     }
+
+    /// <summary>Whether <paramref name="expression"/> only names storage and constants, so that naming it again reads the same
+    /// (<see cref="Pure"/>).</summary>
+    internal static bool IsStill(ExpressionSyntax expression, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(expression.Bare()) is { } operation && Pure(operation);
 
     /// <summary>Whether evaluating <paramref name="operation"/> twice reads the same storage and does
     /// nothing else: a local, a parameter, <c>this</c>, a constant, and a field or an element of them.</summary>
@@ -414,9 +409,9 @@ internal static class ValueCopies
     /// <summary>
     /// Whether <c>this</c>, or what a parameter by reference names, leaves the member for somewhere that keeps it: a variable,
     /// an argument, a return, a tuple, an array, a collection or a boxing, each of which C# copies it into, through whatever
-    /// chooses it. An argument by <c>in</c> is the variable itself, which the method called copies where it keeps it, unless
-    /// the method is generic over its type and cannot. One by <c>ref</c> is a reference to it
-    /// (<see cref="VariableReference"/>). A text reads it at once and keeps nothing.
+    /// chooses it. An argument by <c>ref</c> or <c>in</c> is a reference to it (<see cref="VariableReference"/>), and a
+    /// constructor's by <c>in</c> the variable's own value, which the constructor copies where it keeps it, unless it is
+    /// generic over its type and cannot. A text reads it at once and keeps nothing.
     /// </summary>
     private static bool FlowsAway(IOperation value)
     {
@@ -426,7 +421,7 @@ internal static class ValueCopies
             IVariableInitializerOperation => true,
             ISimpleAssignmentOperation assignment => ReferenceEquals(assignment.Value, value),
             IArgumentOperation { Parameter: { RefKind: RefKind.In or RefKind.RefReadOnlyParameter, ContainingSymbol: IMethodSymbol taker } parameter } =>
-                parameter.OriginalDefinition.Type is ITypeParameterSymbol || !VariableReference.TakenBy(taker),
+                !VariableReference.TakenBy(taker) || !VariableReference.Is(parameter) && parameter.OriginalDefinition.Type is ITypeParameterSymbol,
             IArgumentOperation { Parameter.RefKind: RefKind.None or RefKind.In or RefKind.RefReadOnlyParameter } => true,
             IReturnOperation or IArrayInitializerOperation or ICollectionExpressionOperation => true,
             // A delegate made from one of its methods is made over a box of it.

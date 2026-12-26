@@ -33,13 +33,12 @@ what the body writes, a member or the whole, SHALL be in that variable at once, 
 body runs and however the body ends, and what it reads SHALL be what the variable holds then. The receiver and the index
 the variable is reached through SHALL be evaluated once, in the argument's place among the others. No other name that held
 the variable's value SHALL change. A body that hands the parameter on SHALL hand on the same variable. An `out` of a
-mutable struct or of a tuple SHALL start as its type's zero whatever the variable held. An `in` and a `ref readonly`
-parameter are only read, and SHALL take the value, through a delegate whose own parameter is a `ref` too. A static member
-of an extension block SHALL take no receiver.
+mutable struct or of a tuple SHALL start as its type's zero whatever the variable held. A static member of an extension
+block SHALL take no receiver.
 
 A mutable struct or a tuple the body of a call holds by another name than the reference SHALL be one variable with it: the
-struct a method runs on, `this` handed by reference, and an `in` or a `ref readonly` of the same call, where the reference
-names the same variable when the call runs, or a member of it. What is written by one name SHALL be read by the other while
+struct a method runs on and `this` handed by reference, where the reference names the same variable when the call runs, or
+a member of it. What is written by one name SHALL be read by the other while
 the body runs, and no name outside the call SHALL change. Two forms SHALL be a build error (EQ2008), each with a local to
 hand instead: a reference to a variable the held value is a member of, as in `box.Cell.Both(ref box)`, and one handed to a
 parameter whose type is a type parameter under a constraint, since the body may change the value through an interface.
@@ -140,6 +139,60 @@ parameter whose type is a type parameter under a constraint, since the body may 
 
 - **WHEN** `public void Go() { new Wrote(ref this); }` runs a constructor that writes `s.X = 4` through its `ref`
 - **THEN** the value `Go` was called on holds 4, and another name that held it before does not
+
+### Requirement: A parameter that is only read is the caller's variable too
+
+An `in` and a `ref readonly` parameter of a method, a local function, a lambda and a delegate, and the receiver of an
+extension over `in`, a classic one's or an extension block's member's, SHALL read what the caller's variable holds when it
+is read, whoever wrote it since the call began: the body by a `ref` or by the variable's own name, a function it calls, or
+an argument written after it. The receiver and the index the variable is reached through SHALL be evaluated once, in the
+argument's place among the others. An argument that names no variable (a literal, a constant, a sum, a call's or a
+property's answer, one a conversion changes) and one left out SHALL be a value of the parameter's own, evaluated once,
+when the call is made. What the body keeps of a mutable value, or calls a method that writes on, SHALL be a copy. The `in`
+of a constructor, an operator, a conversion and an indexer SHALL take the value the variable holds when the call is made.
+
+#### Scenario: A variable the call also writes
+
+- **WHEN** `int Twice(ref int n, in int m) { n++; var was = m; n++; return was * 10 + m; }` runs as `Twice(ref n, in n)`,
+  or as `Twice(ref n, n)`, over an `n` of 1
+- **THEN** it answers 23, as in .NET; it answered 11
+
+#### Scenario: A static the body writes by its own name
+
+- **WHEN** `void Read(in Cell cell) { At.Value = 40; Seen = cell.Value; }` runs as `Read(in At)`
+- **THEN** `Seen` is 40, as in .NET
+
+#### Scenario: An argument written after it
+
+- **WHEN** `Both(in i, ++i)` and `Both(i + 1, ++i)` run over an `i` of 1, `Both` answering its two parameters
+- **THEN** the first answers 2 and 2, and the second 2 and 2, one because `i` is read when the method reads it and the
+  other because the sum was made first
+
+#### Scenario: An element whose index the body moves
+
+- **WHEN** `Read(in a[i])` runs a function that steps `i`, writes `a[0]` and answers its parameter, over an `i` of 0
+- **THEN** it answers what was written in `a[0]`
+
+#### Scenario: An argument left out
+
+- **WHEN** `int By(in int by = 5) => by * 2;` runs as `By()` and as `By(3)`
+- **THEN** they answer 10 and 6
+
+#### Scenario: A value kept by a generic body
+
+- **WHEN** `T Kept<T>(in T value, Action change) { var kept = value; change(); return kept; }` runs over a mutable struct
+  that `change` writes a member of
+- **THEN** it answers the value from before the write, as in .NET
+
+#### Scenario: An extension's receiver that is only read
+
+- **WHEN** `cell.Asked(() => cell.Value = 4)` runs `static int Asked(this in Cell c, Action change) { change(); return c.Value; }`
+- **THEN** it answers 4, and over a `new Cell { Value = 2 }` it answers 2
+
+#### Scenario: A collection's Add that takes its element by in
+
+- **WHEN** `new Bag { 1, 2 }` runs over a `Bag` whose `Add(in int item)` keeps the double of what it is given
+- **THEN** the bag holds 2 and 4
 
 ## MODIFIED Requirements
 

@@ -138,6 +138,7 @@ internal static class DeconstructionPattern
             extension.ReportIfHostOnly(at, context);
             extension.ContainingType.ReportIfKeptOut(at, context);
             // A home that crosses as functions has no class: its function takes the value (#2196).
+            value = VariableReference.Given(extension.Parameters[0], value);
             if (extension.HasFunction(context)) return JsExpr.Call(extension.Reach(context), [value, .. outs]);
             extension.ContainingType.RegisterIntroduced(context);
             return JsExpr.Call(JsExpr.Member(JsExpr.Identifier(extension.ContainingType.TwinReference()), name), [value, .. outs]);
@@ -147,6 +148,7 @@ internal static class DeconstructionPattern
             called.ReportIfHostOnly(at, context);
             home.ReportIfKeptOut(at, context);
             home.RegisterIntroduced(context);
+            value = VariableReference.Given(called.ExtensionBlockReceiver(), value);
             return JsExpr.Call(JsExpr.Member(JsExpr.Identifier(home.TwinReference()), name), [value, .. outs]);
         }
         called.ReportIfHostOnly(at, context, receiver);

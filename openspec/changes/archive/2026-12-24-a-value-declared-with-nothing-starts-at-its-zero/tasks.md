@@ -20,6 +20,8 @@
 - [x] 2.9 A property the base keeps, what a chain and its body share and what a switch's section declares. Verify: `AMemberOfTheBaseAndALocalOfASwitch_AreReached`, `AChainAndItsBody_HaveOneVariable`, and the rows over `Rooted` and `Ranked`
 - [x] 2.10 The TypeScript of all of it passes the strict type check. Verify: the runtime's own `tsc` over the shapes `EmittedReferences` and `EmittedMeter` and over the transpiled engines
 
+- [x] 2.11 An `in` and a `ref readonly` parameter read the caller's variable (#2960). Verify: `InParameterConformanceTests` fails when the parameter takes the value, when an argument that names no variable is read again, when a generic body keeps the variable itself, and when a collection's `Add` is handed the bare element
+
 ## 3. An empty nullable's default (#408)
 
 - [x] 3.1 `GetValueOrDefault()` asks the one table. Verify: `AnEmptyNullablesDefault_IsItsTypesZero` fails on main's transpiler

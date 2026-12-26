@@ -16,4 +16,7 @@
   that no issue named: a delegate's `ref` under another name, a property read through `base`, a parameter a `:
   this(…)` writes, and a local two sections of a `switch` share. And `GetValueOrDefault()` on an empty date, `Guid`,
   `char` or struct answered null from a table of its own, the last of the four sites of
-  [#408](https://github.com/eQuantic/equantic-ui/issues/408): the other three had been mended one by one.
+  [#408](https://github.com/eQuantic/equantic-ui/issues/408): the other three had been mended one by one. An `in`
+  parameter came last, written as the value it was handed, so a method that wrote its variable by a `ref` of the same
+  call read the old one: it is a reference that only reads
+  ([#2960](https://github.com/eQuantic/equantic-ui/issues/2960)).

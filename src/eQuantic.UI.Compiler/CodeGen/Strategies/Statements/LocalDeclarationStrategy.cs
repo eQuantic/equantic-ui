@@ -173,13 +173,13 @@ public class LocalDeclarationStrategy : IStatementStrategy
         return DeclaredTypeAnnotation(declaration, variable.Initializer.Value, context);
     }
 
-    /// <summary>Whether a call of the local's block is handed it by <c>out</c> or <c>ref</c>, or is an extension's over
-    /// <c>ref</c> it is the receiver of.</summary>
+    /// <summary>Whether a call of the local's block is handed it by reference, or is an extension's over one it is the
+    /// receiver of.</summary>
     private static bool IsHandedByReference(VariableDeclaratorSyntax variable, ConversionContext context) =>
         context.SemanticHelper.GetDeclaredSymbol(variable) is ILocalSymbol local
         && variable.FirstAncestorOrSelf<BlockSyntax>() is { } scope
         && scope.DescendantNodes().OfType<IdentifierNameSyntax>().Any(name => name.Identifier.ValueText == local.Name
-            && context.SemanticHelper.GetOperation(name)?.Parent is IArgumentOperation { Parameter.RefKind: RefKind.Out or RefKind.Ref }
+            && context.SemanticHelper.GetOperation(name)?.Parent is IArgumentOperation { Parameter: var parameter } && VariableReference.Is(parameter)
             && SymbolEqualityComparer.Default.Equals(context.SemanticHelper.GetSymbol(name), local));
 
     /// <summary>

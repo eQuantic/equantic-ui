@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
@@ -77,9 +78,9 @@ internal static class OutArgument
     /// itself where nothing is given: a function or an accessor the place is read in may have a <c>this</c> of its
     /// own.</summary>
     internal static string Place(ExpressionSyntax target, ConversionContext context, Func<JsExpr, string> hole,
-        List<ValueCopies.Holder>? holders, Func<string>? self = null)
+        List<ValueCopies.Holder>? holders = null, Func<string>? self = null)
     {
-        while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
+        target = target.Bare();
         // Never the copy `this` leaves as where it is handed by ref: it is what the write goes to.
         if (target is ThisExpressionSyntax) return self?.Invoke() ?? "this";
         if (target is DeclarationExpressionSyntax { Designation: SingleVariableDesignationSyntax declared })

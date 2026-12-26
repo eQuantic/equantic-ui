@@ -599,9 +599,10 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         var node = JsExpr.Identifier("$n");
         var adds = context.Converter.InBlock(() => initializer.Expressions
             .Select(element => JsStatement.Expression(JsExpr.Call(JsExpr.Member(node, "add"),
-                element is InitializerExpressionSyntax pair
-                    ? pair.Expressions.Select(e => context.Converter.ConvertIr(e)).ToList()
-                    : [context.Converter.ConvertIr(element)])) with { Origin = element })
+                VariableReference.Given(context.SemanticHelper.CollectionInitializerMethod(element),
+                    element is InitializerExpressionSyntax pair
+                        ? pair.Expressions.Select(e => context.Converter.ConvertIr(e))
+                        : [context.Converter.ConvertIr(element)]))) with { Origin = element })
             .ToList());
         return JsExpr.Call(JsExpr.ArrowBlock("$n", JsStatement.Block([.. adds, JsStatement.Return(node)]),
             context.Layout, context.Depth), construction);

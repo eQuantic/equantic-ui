@@ -433,6 +433,7 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<ArgumentGuardStrategy>(); // the ThrowIf guards of the argument exceptions (#1202)
         _strategyRegistry.Register<RuntimeTypeEqualityStrategy>(); // GetType() == GetType() and typeof (#1202)
         _strategyRegistry.Register<QueueStackStrategy>();
+        _strategyRegistry.Register<RectangularArrayStrategy>();
         _strategyRegistry.Register<DictionaryStrategy>(); // Priority 25 - every dictionary, a runtime class
         _strategyRegistry.Register<RegexStrategy>();
         _strategyRegistry.Register<HashSetStrategy>();
@@ -557,7 +558,7 @@ public class CSharpToJsConverter
         var (converted, bound) = _context.Temporaries.In(convert);
         var declared = ExpressionVariables(expression, typeAnnotations)
             + _context.Temporaries.Declarations(bound, typeAnnotations);
-        return declared.Length == 0 ? converted : $"(() => {{ {declared}return {converted}; }})()";
+        return Temporaries.Around(declared, converted);
     }
 
     /// <summary>
@@ -633,6 +634,8 @@ public class CSharpToJsConverter
                 result = strategy is IExpressionIrStrategy ir
                     ? StampIr(expression, ir.ConvertIr(expression, _context))
                     : JsExpr.Opaque(Stamp(expression, strategy.Convert(expression, _context)));
+                // A call C# runs on a copy of a value runs on one here, whichever strategy wrote it (#2672).
+                result = ValueCopies.OnACopy(expression, result, _context);
                 // A function whose parameter is no reference, made a delegate whose own is one, or the other way round.
                 result = VariableReference.Adapted(expression, result, _context);
                 // `this` of a struct leaves the member that writes it in place as a copy (#560).

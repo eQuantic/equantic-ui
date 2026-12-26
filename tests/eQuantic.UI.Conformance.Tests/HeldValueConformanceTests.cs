@@ -117,14 +117,12 @@ public class HeldValueConformanceTests
     /// generic over its type may change through an interface, are refused: each has a local to hand instead.</summary>
     [Theory]
     [InlineData("var b = new Outer(); b.In.Of(ref b); return b.In.Value;")]
-    [InlineData("var b = new Outer(); Moves.Two(ref b, in b.In); return b.In.Value;")]
     [InlineData("var b = new Outer(); b.Meet(ref b); return b.In.Value;")]
     public void AValueInsideTheVariableHanded_IsRefused(string statements) =>
         ConformanceRunner.AssertStatementsRefusedByTheBuild(statements, "EQ2008", """
             public interface IStep { void Step(); }
             public struct Inner { public int Value; public void Of(ref Outer o) { Value++; o.In.Value += 10; Value++; } }
             public struct Outer : IStep { public Inner In; public void Step() { In.Value++; } public void Meet<T>(ref T o) where T : IStep { In.Value++; o.Step(); } }
-            public static class Moves { public static void Two(ref Outer o, in Inner i) { o.In.Value = i.Value + 1; } }
             """);
 
     private static void Same(string statements)

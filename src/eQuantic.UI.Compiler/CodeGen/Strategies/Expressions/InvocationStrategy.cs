@@ -32,9 +32,9 @@ public class InvocationStrategy : IExpressionIrStrategy
         var symbol = context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol;
         // A record's own Deconstruct has no method on its twin (#2561). In `?.` binding shape it is a transit, which its
         // conditional access rebuilds.
-        return symbol is not null && DeconstructionPattern.IsTheCompilers(symbol) && !invocation.IsNullConditional()
-            ? Deconstructed(invocation, symbol, context)
-            : Closed(ConvertCall(invocation, symbol, context), symbol, context);
+        if (symbol is not null && DeconstructionPattern.IsTheCompilers(symbol) && !invocation.IsNullConditional())
+            return Deconstructed(invocation, symbol, context);
+        return Closed(ValueCopies.OnACopy(invocation, ConvertCall(invocation, symbol, context), context), symbol, context);
     }
 
     /// <summary>A generic method builds its record where the type arguments are only known at run time, and the value comes
@@ -56,21 +56,28 @@ public class InvocationStrategy : IExpressionIrStrategy
     /// order they are written, so all of them are arguments here, and only then does the method read its parts and assign
     /// them, in the record's order whatever order names them: <c>p.Deconstruct(Y: out xs[i++], X: out xs[i++])</c> is
     /// <c>(($o, $p1, $p2, $p3, $p4) => ($p3[$p4] = $o.x, $p1[$p2] = $o.y))(p, xs, i++, xs, i++)</c>. A discarded part is
-    /// read too, since its getter runs. The fences ask what they ask of any call, and of each member the call reads, which
-    /// the source does not name.
+    /// read too, since its getter runs. A value that is a variable is read where it stands, part by part, since the method
+    /// runs on the variable itself: <c>turn.Deconstruct(Y: out turn.X, X: out turn.Y)</c> reads the <c>Y</c> its first
+    /// assignment wrote. The fences ask what they ask of any call, and of each member the call reads, which the source does
+    /// not name.
     /// </summary>
     private static JsExpr Deconstructed(InvocationExpressionSyntax invocation, IMethodSymbol deconstruct, ConversionContext context)
     {
         ReportIfUntranslatable(deconstruct, deconstruct.Name, invocation, context);
-        List<JsExpr> taken = [invocation.Expression is MemberAccessExpressionSyntax { Expression: not BaseExpressionSyntax } access
-            ? context.Converter.ConvertIr(access.Expression)
-            : JsExpr.This];
+        var called = invocation.Expression is MemberAccessExpressionSyntax { Expression: not BaseExpressionSyntax } access ? access.Expression : null;
+        var taken = new List<(string Name, JsExpr Part)>();
+        var parts = 0;
         string Taken(JsExpr part)
         {
             if (JsExprWriter.IsFixed(part)) return JsExprWriter.Write(part);
-            taken.Add(part);
-            return $"$p{taken.Count - 1}";
+            taken.Add(($"$p{++parts}", part));
+            return taken[^1].Name;
         }
+        var record = "$o";
+        if (called is not null && IsAVariableOfAValue(called, context) && invocation.ArgumentList.Arguments.Any(argument =>
+                context.SemanticHelper.GetOperation(argument) is IArgumentOperation handed && ValueCopies.HoldersOf(handed, context).Count > 0))
+            record = OutArgument.Place(called, context, Taken);
+        else taken.Add((record, called is null ? JsExpr.This : context.Converter.ConvertIr(called)));
         var places = new (ArgumentSyntax Argument, string Target, List<ValueCopies.Holder> Holders)[deconstruct.Parameters.Length];
         foreach (var argument in invocation.ArgumentList.Arguments)
         {
@@ -79,22 +86,27 @@ public class InvocationStrategy : IExpressionIrStrategy
                 ? ""
                 : OutArgument.Place(argument, context, Taken, holders), holders);
         }
-        // The value a part is written into is given its copy here, by the places taken, where an earlier part replaces it.
-        string Copied(IParameterSymbol part) =>
-            ValueCopies.WritesACopy(places[part.Ordinal].Argument.Expression, context)
-            && context.SemanticHelper.GetArgument(places[part.Ordinal].Argument) is { } handed
-                ? ValueCopies.CopiedAtTheWrite(handed, places[part.Ordinal].Holders, context)
-                : "";
+        // The value a part is written into is given its copy here, by the places taken.
+        var copies = new ValueCopies.AtTheWrites();
         var assigned = deconstruct.Parameters.Select(part =>
         {
             DeconstructionPattern.PartMember(deconstruct, part)?.ReportIfHostOnly(invocation, context);
-            var (argument, target, _) = places[part.Ordinal];
-            var read = $"$o.{part.Name.ToCamelCase()}";
-            return $"{Copied(part)}{(target.Length == 0 ? read : ValueCopies.Assigned(argument.Expression, target, read))}";
-        });
-        var names = string.Join(", ", taken.Select((_, at) => at == 0 ? "$o" : $"$p{at}"));
-        return JsExpr.Call(JsExpr.Arrow(names, JsExpr.Opaque($"({string.Join(", ", assigned)})")), taken);
+            var (argument, target, holders) = places[part.Ordinal];
+            var read = $"{record}.{part.Name.ToCamelCase()}";
+            if (target.Length == 0) return read;
+            var copied = copies.Before(part.Type, ValueCopies.WritesACopy(argument.Expression, context) ? holders : []);
+            return copied + ValueCopies.Assigned(argument.Expression, target, read);
+        }).ToList();
+        return JsExpr.Call(JsExpr.Arrow(string.Join(", ", taken.Select(part => part.Name)), JsExpr.Opaque($"({string.Join(", ", assigned)})")),
+            taken.Select(part => part.Part).ToList());
     }
+
+    /// <summary>Whether <paramref name="expression"/> names a variable that holds a mutable value, which a method called on
+    /// it runs on, rather than a value a call or a property answers.</summary>
+    private static bool IsAVariableOfAValue(ExpressionSyntax expression, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(expression) is ILocalReferenceOperation or IParameterReferenceOperation
+            or IFieldReferenceOperation or IArrayElementReferenceOperation
+        && ValueCopies.IsMutableValue(context.SemanticHelper.GetType(expression));
 
     /// <summary>The part of a record's own <c>Deconstruct</c> that <paramref name="argument"/> takes: the one it names,
     /// or the one at its place in the list.</summary>

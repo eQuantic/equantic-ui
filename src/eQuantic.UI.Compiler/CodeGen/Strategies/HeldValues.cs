@@ -7,7 +7,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 
 /// <summary>
 /// The values a body holds by their object while it may write the same variable through a <c>ref</c> of the call: the struct
-/// its method runs on, which is its <c>this</c>, and each <c>in</c> argument. In C# each of them IS the variable, so
+/// its method runs on, which is its <c>this</c>, and each <c>in</c> argument that crosses as a value, a constructor's
+/// (<see cref="VariableReference.Is(ISymbol)"/>). In C# each of them IS the variable, so
 /// <c>cell.Both(ref cell)</c> reads through <c>this</c> what it writes through the <c>ref</c>. In JavaScript a write gives
 /// the variable a new object, which leaves every other name of the value as it was (<see cref="ValueCopies"/>), and would
 /// leave these two behind with them (#2652).
@@ -78,12 +79,12 @@ internal static class HeldValues
         for (IOperation? at = variable; at is not null; at = ValueCopies.Owner(at)) yield return at;
     }
 
-    /// <summary>The struct a method runs on and the <c>in</c> arguments, where what the body is handed is the variable's own
+    /// <summary>The struct a method runs on and the <c>in</c> arguments that cross as values, where what the body is handed is the variable's own
     /// object: a value no variable holds, and one C# runs the method on a copy of, are nobody else's.</summary>
     private static IEnumerable<IOperation> Held(IOperation call, ConversionContext context)
     {
         var values = ArgumentsOf(call)
-            .Where(argument => argument.Parameter?.RefKind is RefKind.In or RefKind.RefReadOnlyParameter)
+            .Where(argument => argument.Parameter?.RefKind is RefKind.In or RefKind.RefReadOnlyParameter && !VariableReference.Is(argument.Parameter))
             .Select(argument => argument.Value);
         if (call is IInvocationOperation { Instance: { } receiver, TargetMethod: var method } && ValueCopies.IsMutableValue(method.ContainingType))
             values = values.Prepend(receiver);

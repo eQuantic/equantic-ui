@@ -86,7 +86,7 @@ internal sealed class MethodLowering
                 return ParamWithDefault(name, Strategies.VariableReference.Type(parameter, declaredType(parameter.Type)),
                     parameter.Default is null
                         ? null
-                        : _converter.ConvertExpression(parameter.Default.Value, parameter.Type?.ValueText()),
+                        : Strategies.VariableReference.Default(parameter, _converter.ConvertExpression(parameter.Default.Value, parameter.Type?.ValueText())),
                     Strategies.BoundArguments.IsRest(parameter, _converter.Compilation));
             }));
 

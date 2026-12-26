@@ -8,8 +8,8 @@ using eQuantic.UI.Compiler.CodeGen.Ir;
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 
 /// <summary>
-/// A <c>ref</c> or an <c>out</c>, which JavaScript does not have. What a call hands by reference is a REFERENCE to the
-/// caller's variable, as C# hands it one: an object whose one property reads and writes that variable. The body reads and
+/// A <c>ref</c>, an <c>out</c> or an <c>in</c>, which JavaScript does not have. What a call hands by reference is a REFERENCE
+/// to the caller's variable, as C# hands it one: an object whose one property reads and writes that variable. The body reads and
 /// writes the parameter through it, wherever its name stands (<see cref="Expressions.IdentifierStrategy"/>):
 /// <code>
 /// // C#:  var next = document.Replace(range, text, out var caret);
@@ -26,6 +26,11 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// not, and a constructor, whose <c>new</c> gives the object it made, had no answer to hand them back in (#2652).
 /// </para>
 /// <para>
+/// An <c>in</c> and a <c>ref readonly</c> are the same variable, only read: handed as the value the variable had at the call,
+/// a body that changed the variable another way, or called what did, went on with the old one (#2960). What is no variable,
+/// a literal or a call's answer, is held by the reference alone, as C# holds it in a temporary.
+/// </para>
+/// <para>
 /// A method the platform declares has no body here: the strategy that lowers it writes its <c>out</c> itself
 /// (<see cref="OutArgument"/>).
 /// </para>
@@ -35,15 +40,32 @@ internal static class VariableReference
     /// <summary>The one property of a reference.</summary>
     private const string Value = "v";
 
-    /// <summary>Whether <paramref name="symbol"/> is a parameter whose body holds a reference: an <c>out</c> or a <c>ref</c>
-    /// one. A <c>ref readonly</c> one is only read, so it is a value like an <c>in</c> one, whichever keyword a call hands it
-    /// with.</summary>
-    public static bool Is(ISymbol? symbol) => symbol is IParameterSymbol { RefKind: RefKind.Ref or RefKind.Out };
+    /// <summary>
+    /// Whether <paramref name="symbol"/> is a parameter whose body holds a reference: an <c>out</c> or a <c>ref</c> one, and an
+    /// <c>in</c> or a <c>ref readonly</c> one of a method, a local function, a lambda, a delegate or an extension block. One
+    /// that is only read stays a value where something other than a call the build writes hands it: a constructor's, which the
+    /// runtime builds a value from the page's data with, an operator's, an indexer's and a server action's, whose value goes
+    /// to the server.
+    /// </summary>
+    public static bool Is(ISymbol? symbol) => symbol is IParameterSymbol parameter
+        && (parameter.RefKind is RefKind.Ref or RefKind.Out || IsOnlyRead(parameter) && parameter.ContainingSymbol switch
+        {
+            IMethodSymbol { MethodKind: MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation or MethodKind.ReducedExtension
+                or MethodKind.LocalFunction or MethodKind.AnonymousFunction or MethodKind.DelegateInvoke } method => !Services.PlainClassModule.IsServerAction(method),
+            INamedTypeSymbol { IsExtension: true } => true,
+            _ => false,
+        });
 
     /// <summary>The same, of a parameter as it is written.</summary>
     public static bool Is(ParameterSyntax parameter) =>
         parameter.Modifiers.Any(SyntaxKind.OutKeyword)
-        || parameter.Modifiers.Any(SyntaxKind.RefKeyword) && !parameter.Modifiers.Any(SyntaxKind.ReadOnlyKeyword);
+        || (parameter.Modifiers.Any(SyntaxKind.InKeyword) || parameter.Modifiers.Any(SyntaxKind.RefKeyword) && parameter.Modifiers.Any(SyntaxKind.ReadOnlyKeyword)
+            ? parameter.Parent?.Parent is MethodDeclarationSyntax or LocalFunctionStatementSyntax or AnonymousFunctionExpressionSyntax
+                or DelegateDeclarationSyntax or ExtensionBlockDeclarationSyntax
+            : parameter.Modifiers.Any(SyntaxKind.RefKeyword));
+
+    /// <summary>Whether <paramref name="parameter"/> is another name for a variable that its body only reads.</summary>
+    private static bool IsOnlyRead(IParameterSymbol parameter) => parameter.RefKind is RefKind.In or RefKind.RefReadOnlyParameter;
 
     /// <summary>What the parameter named <paramref name="parameter"/> stands for: the variable it refers to.</summary>
     public static JsExpr Variable(string parameter) => JsExpr.Member(JsExpr.Identifier(parameter), Value);
@@ -52,6 +74,19 @@ internal static class VariableReference
     /// to a variable of it where the parameter is one.</summary>
     public static string Type(ParameterSyntax? parameter, string type) =>
         parameter is null || !Is(parameter) ? type : TypeOf(type);
+
+    /// <summary>What an optional parameter left out starts as: a reference to <paramref name="value"/>, its default, where it
+    /// is one (<c>in int by = 5</c>).</summary>
+    public static string Default(ParameterSyntax parameter, string value) => Is(parameter) ? $"{{ {Value}: {value} }}" : value;
+
+    /// <summary>What <paramref name="parameter"/> takes for <paramref name="value"/>, in a call no C# spells: a collection
+    /// initializer's <c>Add</c>, and the extension a deconstruction calls. Nothing else names the value there.</summary>
+    public static JsExpr Given(IParameterSymbol? parameter, JsExpr value) =>
+        Is(parameter) ? JsExpr.Opaque($"{{ {Value}: {JsExprWriter.WriteIn(value, JsPrecedence.Assignment)} }}") : value;
+
+    /// <summary>The same, of every value <paramref name="method"/> takes there, in its parameters' order.</summary>
+    public static IReadOnlyList<JsExpr> Given(IMethodSymbol? method, IEnumerable<JsExpr> values) =>
+        [.. values.Select((value, at) => Given(method?.Parameters.ElementAtOrDefault(at), value))];
 
     /// <summary>The TypeScript of a reference to a variable of <paramref name="type"/>.</summary>
     public static string TypeOf(string type) => $"{{ {Value}: {type} }}";
@@ -76,10 +111,10 @@ internal static class VariableReference
         SyntaxNode written = argument;
         while (written.Parent is ParenthesizedExpressionSyntax around) written = around;
         if (written.Parent is not ArgumentSyntax handed
-            || !handed.RefKindKeyword.IsKind(SyntaxKind.RefKeyword) && !handed.RefKindKeyword.IsKind(SyntaxKind.OutKeyword)
             || context.SemanticHelper.GetArgument(handed)?.Parameter is not { ContainingSymbol: IMethodSymbol taker } parameter
             || !Is(parameter) || !TakenBy(taker))
             return null;
+        if (IsOnlyRead(parameter)) return Read(argument, parameter, context);
 
         var zero = parameter.RefKind == RefKind.Out
             ? ValueCopies.Unassigned(context.SemanticHelper.GetType(argument), context)
@@ -96,13 +131,25 @@ internal static class VariableReference
             ? JsExpr.Identifier(declaration.Designation.ToString().ToJsIdentifier())
             : context.Converter.ConvertIr(argument));
 
-    /// <summary>What an extension over <c>ref</c>, a classic one or an extension block's member, is called on: a reference to
-    /// the variable <paramref name="receiver"/> names. Null for any other member, which takes the value.</summary>
+    /// <summary>What an extension over <c>ref</c> or <c>in</c>, a classic one or an extension block's member, is called on: a
+    /// reference to the variable <paramref name="receiver"/> names. Null for any other member, which takes the value.</summary>
     public static JsExpr? Receiver(ExpressionSyntax receiver, ISymbol? member, ConversionContext context) =>
-        ((member as IMethodSymbol)?.ReducedFrom?.Parameters.FirstOrDefault() ?? member?.ExtensionBlockReceiver())
-            is { RefKind: RefKind.Ref } parameter
-            ? Of(receiver, parameter, zero: null, context)
-            : null;
+        ReceiverOf(member) is not { } parameter || !Is(parameter) ? null
+        : IsOnlyRead(parameter) ? Read(receiver, parameter, context)
+        : Of(receiver, parameter, zero: null, context);
+
+    /// <summary>The parameter an extension, a classic one or an extension block's member, takes what it is called on by.</summary>
+    public static IParameterSymbol? ReceiverOf(ISymbol? member) =>
+        (member as IMethodSymbol)?.ReducedFrom?.Parameters.FirstOrDefault() ?? member?.ExtensionBlockReceiver();
+
+    /// <summary>What a parameter that is only read is handed: the variable <paramref name="argument"/> names, or a value of its
+    /// own where it names none, a literal, a call's answer, a property and a variable of another type among them.</summary>
+    private static JsExpr Read(ExpressionSyntax argument, IParameterSymbol parameter, ConversionContext context) =>
+        context.SemanticHelper.GetOperation(argument.Bare()) is { ConstantValue.HasValue: false, Parent: not IConversionOperation } value
+            && value is ILocalReferenceOperation or IParameterReferenceOperation or IFieldReferenceOperation or IArrayElementReferenceOperation
+                or IInstanceReferenceOperation { Type.IsValueType: true }
+            ? Of(argument, parameter, zero: null, context)
+            : Given(parameter, context.Converter.ConvertIr(argument));
 
     /// <summary>A reference to a variable of its own, which nothing else reads: a discard, and a part a deconstruction
     /// takes (<see cref="DeconstructionPattern"/>). It starts as <paramref name="zero"/> where the body may fill it a member
@@ -140,20 +187,28 @@ internal static class VariableReference
             JsExpr.Call(JsExpr.Identifier("$f"), [.. handed]))), translated);
     }
 
+    /// <summary>A reference to <paramref name="variable"/> for a method the platform declares, whose lowering reads and writes
+    /// it (<c>Array.Resize</c>).</summary>
+    public static JsExpr Handed(ExpressionSyntax variable, IParameterSymbol parameter, ConversionContext context) =>
+        Of(variable, parameter, zero: null, context);
+
     private static JsExpr Of(ExpressionSyntax variable, IParameterSymbol parameter, JsExpr? zero, ConversionContext context)
     {
-        var target = variable;
-        while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
+        var target = variable.Bare();
         // `ref (first ? ref a : ref b)` hands the variable it chooses.
         if (target is ConditionalExpressionSyntax { WhenTrue: RefExpressionSyntax whenTrue, WhenFalse: RefExpressionSyntax whenFalse } choice)
             return JsExpr.Conditional(context.Converter.ConvertIr(choice.Condition), Of(whenTrue.Expression, parameter, zero, context),
                 Of(whenFalse.Expression, parameter, zero, context));
-        var held = Held(target, parameter, context);
+        var onlyRead = IsOnlyRead(parameter);
+        var whole = context.SemanticHelper.GetType(target);
+        var held = onlyRead ? [] : Held(target, parameter, context);
+        // A body generic over the variable's type cannot copy what it keeps of it, so what it reads is a copy already.
+        var readsACopy = (onlyRead || held.Count > 0) && parameter.OriginalDefinition.Type is ITypeParameterSymbol && ValueCopies.IsMutableValue(whole);
         // The member that hands it may run on the very variable, which its `this` then goes on naming.
-        var self = target is not ThisExpressionSyntax && context.SemanticHelper.GetOperation(target) is { } handed ? HeldValues.Around(handed) : null;
+        var self = !onlyRead && target is not ThisExpressionSyntax && context.SemanticHelper.GetOperation(target) is { } handed ? HeldValues.Around(handed) : null;
         // A parameter that is a reference is handed on as it is.
-        if (held.Count == 0 && self is null && Is(context.SemanticHelper.GetSymbol(target)) && context.Converter.ConvertIr(target) is JsMember { Target: var reference })
-            return Widened(target, parameter, reference, context);
+        if (held.Count == 0 && self is null && !readsACopy && Is(context.SemanticHelper.GetSymbol(target)) && context.Converter.ConvertIr(target) is JsMember { Target: var reference })
+            return onlyRead ? reference : Widened(target, parameter, reference, context);
 
         var names = new List<string>();
         var taken = new List<JsExpr>();
@@ -176,31 +231,45 @@ internal static class VariableReference
             held.Where(value => ValueCopies.Replaces(type, value.Type!)).Select(Object)
                 .Concat(self is not null && ValueCopies.Replaces(type, self) ? [own ??= Taken(JsExpr.This)] : [])
                 .Distinct().Select(name => $"{variable} === {name}"));
+        var read = readsACopy ? JsExprWriter.Write(ValueCopies.Copy(whole!, JsExpr.Identifier(place))) : place;
+        if (onlyRead)
+        {
+            // TypeScript does not carry into an accessor that the variable was found not to be null before the call.
+            var found = context.TypeAnnotations && parameter.Type is { IsReferenceType: true, NullableAnnotation: not NullableAnnotation.Annotated }
+                && MayHoldANull(target, context) ? "!" : "";
+            return Taking(names, $"{{ get {Value}() {{ return {read}{found}; }} }}", taken);
+        }
         var copies = ValueCopies.WritesACopy(target, context)
             ? string.Concat(holders.Select(holder => JsExprWriter.Write(holder.Place) is var name && Holds(name, holder.Type) is { Length: > 0 } holds
                 ? $"if (!({holds})) {JsExprWriter.Write(holder.Copied)}; "
                 : $"{JsExprWriter.Write(holder.Copied)}; "))
             : "";
-        var whole = context.SemanticHelper.GetType(target);
         // `this` has no other value in JavaScript: what is written there is its state.
         var write = target is ThisExpressionSyntax ? $"Object.assign({place}, $v);"
             : whole is not null && Holds(place, whole) is { Length: > 0 } one ? $"if ({one}) Object.assign({place}, $v); else {{ {copies}{place} = $v; }}"
             : $"{copies}{place} = $v;";
-        // A body generic over the variable's type cannot copy what it keeps of it, so what it reads is a copy already.
-        var read = held.Count > 0 && parameter.OriginalDefinition.Type is ITypeParameterSymbol && ValueCopies.IsMutableValue(whole)
-            ? JsExprWriter.Write(ValueCopies.Copy(whole!, JsExpr.Identifier(place)))
-            : place;
         if (zero is not null && target is not ThisExpressionSyntax)
         {
             (read, write) = ($"$z ?? {read}", $"$z = null; {write}");
             names.Add(context.TypeAnnotations ? "$z: any" : "$z");
             taken.Add(zero);
         }
-        var text = $"{{ get {Value}() {{ return {read}; }}, set {Value}($v) {{ {write} }} }}";
-        return Widened(target, parameter, taken.Count == 0
-            ? JsExpr.Opaque(text)
-            : JsExpr.Call(JsExpr.Arrow(string.Join(", ", names), JsExpr.Opaque($"({text})")), taken), context);
+        return Widened(target, parameter, Taking(names, $"{{ get {Value}() {{ return {read}; }}, set {Value}($v) {{ {write} }} }}", taken), context);
     }
+
+    /// <summary>The reference <paramref name="text"/> writes, over what the variable is reached through, evaluated here.</summary>
+    private static JsExpr Taking(List<string> names, string text, List<JsExpr> taken) =>
+        taken.Count == 0 ? JsExpr.Opaque(text) : JsExpr.Call(JsExpr.Arrow(string.Join(", ", names), JsExpr.Opaque($"({text})")), taken);
+
+    /// <summary>Whether the variable <paramref name="target"/> names is declared to admit a null, or nothing says it does
+    /// not.</summary>
+    private static bool MayHoldANull(ExpressionSyntax target, ConversionContext context) => context.SemanticHelper.GetSymbol(target) switch
+    {
+        ILocalSymbol local => local.NullableAnnotation,
+        IParameterSymbol declared => declared.NullableAnnotation,
+        IFieldSymbol field => field.NullableAnnotation,
+        _ => NullableAnnotation.None,
+    } != NullableAnnotation.NotAnnotated;
 
     /// <summary>
     /// The values the call's body holds by their object that this reference may write (<see cref="HeldValues"/>), <c>this</c>

@@ -221,6 +221,7 @@ public class MethodGroupStrategy : IExpressionIrStrategy
     {
         RefKind.Out => [SyntaxFactory.Token(SyntaxKind.OutKeyword)],
         RefKind.Ref => [SyntaxFactory.Token(SyntaxKind.RefKeyword)],
+        RefKind.In or RefKind.RefReadOnlyParameter => [SyntaxFactory.Token(SyntaxKind.InKeyword)],
         _ => [],
     };
 
