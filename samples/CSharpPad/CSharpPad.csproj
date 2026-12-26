@@ -1,0 +1,20 @@
+<Project>
+    <!-- The desktop head of the same SDK a phone app builds through. -->
+    <Import Project="../../src/eQuantic.UI.Sdk.Native/Sdk/Sdk.props" />
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <OutputType>Exe</OutputType>
+        <ApplicationTitle>C# Pad</ApplicationTitle>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Roslyn behind the editor, the opt-in package. An app outside this repository writes
+             <PackageReference Include="eQuantic.UI.Code.CSharp" /> in its place. -->
+        <ProjectReference Include="../../src/eQuantic.UI.Code.CSharp/eQuantic.UI.Code.CSharp.csproj" />
+    </ItemGroup>
+
+    <!-- What NuGet imports by itself from the package: Roslyn whole in a trimmed app, and the .NET it completes from. -->
+    <Import Project="../../src/eQuantic.UI.Code.CSharp/buildTransitive/eQuantic.UI.Code.CSharp.targets" />
+    <Import Project="../../src/eQuantic.UI.Sdk.Native/Sdk/Sdk.targets" />
+</Project>

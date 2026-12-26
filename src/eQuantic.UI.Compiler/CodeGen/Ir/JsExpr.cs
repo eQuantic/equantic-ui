@@ -81,6 +81,11 @@ public abstract record JsExpr
     public static JsExpr ArrowBlock(string parameters, JsStatement block, JsLayout layout, int depth, bool isAsync = false, string returns = "") =>
         new JsArrowBlock(parameters, block, isAsync, layout, depth, returns);
 
+    /// <summary>A function with a <c>this</c> of its own, <c>function (parameters) { … }</c>, laid out as
+    /// <see cref="ArrowBlock"/> lays an arrow out.</summary>
+    public static JsExpr FunctionBlock(string parameters, JsStatement block, JsLayout layout, int depth, bool isAsync = false) =>
+        new JsArrowBlock(parameters, block, isAsync, layout, depth) { HasItsOwnThis = true };
+
     /// <summary>An array literal of <paramref name="elements"/>, a <see cref="JsSpread"/> among them
     /// spreading a sequence in.</summary>
     public static JsExpr Array(IReadOnlyList<JsExpr> elements) => new JsArray(elements);

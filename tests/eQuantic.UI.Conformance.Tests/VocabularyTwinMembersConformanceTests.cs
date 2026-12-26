@@ -25,6 +25,9 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("var p = new Point(1, 2) { X = 3 }; return p.X + \"|\" + p.Y + \"|\" + (p == new Point(3, 2));")]
     [InlineData("var r = new Rect(1, 2, 3, 4) { Width = 9 }; return r.X + \"|\" + r.Y + \"|\" + r.Width + \"|\" + r.Height;")]
     [InlineData("var c = new CornerRadii(20) { TopLeft = 0 } with { TopRight = 5 }; return c.TopLeft + \"|\" + c.TopRight + \"|\" + c.BottomRight;")]
+    // ---- a flexible track's least width, a part of the value ----
+    [InlineData("return GridTrack.Flex(1, 64).Min + \"|\" + GridTrack.Flex().Min + \"|\" + GridTrack.Fixed(64).Min;")]
+    [InlineData("return (GridTrack.Flex(1, 64) == GridTrack.Flex(1, 64)) + \"|\" + (GridTrack.Flex(1, 64) == GridTrack.Flex(1, 200)) + \"|\" + (GridTrack.Flex() == GridTrack.Flex(1, 0));")]
     // ---- the alpha of a colour's two modes, held in a byte ----
     [InlineData("return new ColorToken(new Color(1, 2, 3, 200), new Color(4, 5, 6, 100)).WithOpacity(2).Light.A;")]
     [InlineData("return new ColorToken(new Color(1, 2, 3, 200), new Color(4, 5, 6, 100)).WithOpacity(-1).Dark.A;")]

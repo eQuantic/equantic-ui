@@ -2,6 +2,8 @@ using System;
 
 namespace eQuantic.UI.Server.Metadata;
 
+/// <summary>What a page states of itself for the document's head: its title, its description and its tags.</summary>
+[Primitives.ServerOnly]
 public class SeoBuilder
 {
     private readonly MetadataCollection _collection;

@@ -49,7 +49,7 @@ public class InvocationStrategy : IExpressionIrStrategy
             return Deconstructed(invocation, symbol, context);
         var handsBack = OutParameters.HandsBack(symbol);
         var taken = handsBack ? TakenArguments.Of(invocation, context) : TakenArguments.None;
-        var call = ValueCopies.OnACopy(invocation, ConvertCall(invocation, context, taken), context);
+        var call = ValueCopies.OnACopyOfThis(invocation, ConvertCall(invocation, context, taken), context);
 
         // A generic method builds its record where the type arguments are only known at run time, and the value
         // comes back unmarked to the code that knows them: the call's own type closes it (#687).
@@ -248,6 +248,12 @@ public class InvocationStrategy : IExpressionIrStrategy
                 ReportIfUntranslatable(symbol, methodName, invocation, context);
                 return JsExpr.Call(symbol.Reach(context), argIrs);
             }
+            // A DELEGATE a member holds is called as the value a read of that member gives: a tuple's item is an element
+            // of an array on the other side, and `t.F(4)` read a member of that name off it (#2847).
+            if (symbol is { MethodKind: MethodKind.DelegateInvoke }
+                && context.SemanticHelper.GetSymbol(genAccess.Name) is IFieldSymbol or IPropertySymbol or IEventSymbol)
+                return JsExpr.Call(context.Converter.ConvertIr(genAccess), argIrs);
+
             var callerIr = taken.Receiver ?? context.Converter.ConvertIr(genAccess.Expression);
             var caller = JsExprWriter.WriteIn(callerIr, JsPrecedence.Call);
 
@@ -279,14 +285,9 @@ public class InvocationStrategy : IExpressionIrStrategy
                 return extension;
 
             ReportIfUntranslatable(symbol, methodName, invocation, context);
-            // The member called is named as the member it binds: a delegate FIELD in its slot, which
-            // moves a case apart from a method (#396), so `other.check(n)` beside `Check(int)` called the
-            // method, and a method by the name it holds on its twin, which one that hides a member holds
-            // of its own, so a call bound to the hidden one keeps reaching it (#563).
-            var called = context.SemanticHelper.GetSymbol(genAccess.Name) is IFieldSymbol calledField
-                ? calledField.TwinSlot()
-                : TwinMethodName.Of(symbol, methodName);
-            return JsExpr.Call(JsExpr.Member(callerIr, called), argIrs);
+            // The method by the name it holds on its twin, which one that hides a member holds of its own, so a
+            // call bound to the hidden one keeps reaching it (#563).
+            return JsExpr.Call(JsExpr.Member(callerIr, TwinMethodName.Of(symbol, methodName)), argIrs);
         }
 
         // Invoking a DELEGATE VALUE by bare name (`configure(node)`, `OnSelect(i)`): the invocation
@@ -300,7 +301,11 @@ public class InvocationStrategy : IExpressionIrStrategy
             var delegateTarget = context.SemanticHelper.GetSymbol(delegateIdentifier);
             // …but a PRIMARY-CONSTRUCTOR parameter is neither: Roslyn models it as a parameter and
             // it behaves like an instance field, so emitting it bare compiles and then throws a
-            // ReferenceError the moment the callback runs — long after the page looked fine.
+            // ReferenceError the moment the callback runs — long after the page looked fine. Where the
+            // constructor runs, it may be the parameter itself, as any read of it is (IdentifierStrategy):
+            // `_commit = () => onSave("saved")` called a `this.onSave` nothing held (#2772).
+            if (delegateTarget.IsPrimaryConstructorParameter())
+                return JsExpr.Call(context.Converter.ConvertIr(delegateIdentifier), argIrs);
             // The binding's name is the one its declaration took, the JS-identifier rename
             // included: the source text called `Func<int> package` as `package()`, which a module
             // refuses as a reserved word, beside the `package$` it had declared.
@@ -528,13 +533,16 @@ public class InvocationStrategy : IExpressionIrStrategy
             // This stays the first VERDICT: it is the one `BclSurfaceAuditTests` records for the
             // BCL's own extensions, and reordering it around the clause below silently turned
             // `Enumerable.Index` and `Enumerable.Shuffle` from fenced into emitted. Measured.
-            if (!declaredHere && !symbol.ContainingType.IsFramework())
+            if (!declaredHere && !symbol.ContainingType.HasARuntimeTwin())
             {
                 // A method GROUP (`Func<bool> any = list.Any`) reports at its member access, and what
                 // its developer writes instead is the lambda that calls it: a strategy translates the
                 // call where one exists, and nothing can translate a bare function value.
-                context.Report(at, ConversionSeverity.Error, "EQ2004",
-                    $"'{symbol.ContainingType.ToDisplayString()}.{symbol.Name}' is an extension "
+                context.Report(at, ConversionSeverity.Error, "EQ2004", symbol.ContainingType.IsPackages()
+                    // A package's home: the refusal names where it comes from, as a call of its static does (#2552).
+                    ? $"'{symbol.ContainingType.ToDisplayString()}.{symbol.Name}' has no JavaScript translation: "
+                        + $"{symbol.ContainingType.PackageReason()}. {symbol.ContainingType.PackageRemedy()}"
+                    : $"'{symbol.ContainingType.ToDisplayString()}.{symbol.Name}' is an extension "
                     + "method with no JavaScript translation — the class that declares it is not "
                     + "part of this compilation, so nothing emits it. "
                     + (at is MemberAccessExpressionSyntax
@@ -652,13 +660,13 @@ public class InvocationStrategy : IExpressionIrStrategy
         // Declared in this compilation → it becomes a module of its own.
         if (declaring.Locations.Any(location => location.IsInSource)) return;
         // The SDK's own twins, asked of the one predicate the other fences ask (TwinlessTypeExtensions).
-        if (declaring.IsFramework()) return;
+        if (declaring.HasARuntimeTwin()) return;
 
         PlatformMemberRead.RecordRefused(node, context);
         context.Report(node, ConversionSeverity.Error, "EQ2004", declaring.IsPackages()
             // A package's type: the build has no source for it and the runtime no twin of it (#822).
             ? $"'{declaring.ToDisplayString()}.{symbol.Name}' has no JavaScript translation: {declaring.PackageReason()}. "
-                + TwinlessTypeExtensions.PackageRemedy
+                + declaring.PackageRemedy()
             : $"'{declaring.ToDisplayString()}.{symbol.Name}' has no JavaScript translation. "
             + "The transpiler only knows the constructs it maps explicitly; add a strategy for it, "
             + "move the call behind a [ServerAction], or — if the class this call sits in only ever "

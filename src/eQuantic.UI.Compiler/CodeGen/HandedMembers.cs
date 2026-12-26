@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen;
@@ -58,8 +59,8 @@ internal static class HandedMembers
             }
 
             // A parameter no member reads is no member of the twin, and the manifest names the ones that are.
-            foreach (var parameter in PrimaryParameters(declared))
-                if (carried.Contains(parameter.Name.ToCamelCase())) Add(parameter.Name.ToCamelCase(), parameter);
+            foreach (var parameter in declared.PrimaryParameters())
+                if (carried.Contains(parameter.HeldSlot())) Add(parameter.HeldSlot(), parameter);
         }
 
         return handed.GroupBy(member => member.Name, StringComparer.Ordinal)
@@ -74,20 +75,23 @@ internal static class HandedMembers
     }
 
     /// <summary>
-    /// The slot the twin keeps an auto-property's value in, or null for a property that keeps none: the
-    /// property's name, or its store's where its accessors read it through <c>field</c>, which is what
-    /// the hydration manifest says of one (<c>HydratedMemberKind.BackingField</c>).
+    /// The slot the twin keeps a property's value in, or null for a property that keeps none: the
+    /// property's name, or its store's where its accessors read it through <c>field</c> or a derived type can
+    /// override it, which is what the hydration manifest says of one (<c>HydratedMemberKind.BackingField</c>).
+    /// An override has a store of its own, whose slot names its type (<see cref="PropertyStore"/>).
     /// </summary>
     internal static string? StoreOf(IPropertySymbol property)
     {
         var keeps = property.ContainingType.GetMembers().OfType<IFieldSymbol>().Any(field =>
             field.IsImplicitlyDeclared && SymbolEqualityComparer.Default.Equals(field.AssociatedSymbol, property));
         if (!keeps) return null;
-        var guarded = property.ReadDeclarations().Select(reference => reference.GetSyntax())
+        var guarded = property.IsVirtual || property.IsOverride || property.ReadDeclarations().Select(reference => reference.GetSyntax())
             .OfType<PropertyDeclarationSyntax>()
             .Any(declaration => declaration.ExpressionBody is not null
                 || declaration.AccessorList?.Accessors.Any(a => a.Body is not null || a.ExpressionBody is not null) == true);
-        return guarded ? eQuantic.UI.TwinName.BackingSlot(property.Name) : property.Name.ToCamelCase();
+        return guarded
+            ? eQuantic.UI.TwinName.BackingSlot(property.Name, property.IsOverride ? property.ContainingType.TwinTypeName() : null)
+            : property.Name.ToCamelCase();
     }
 
     /// <summary>Whether code outside the component can set <paramref name="property"/>, in an initializer included.</summary>
@@ -96,10 +100,4 @@ internal static class HandedMembers
 
     private static bool IsReachable(Accessibility accessibility) =>
         accessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal;
-
-    /// <summary>The primary constructor's parameters.</summary>
-    private static IEnumerable<IParameterSymbol> PrimaryParameters(INamedTypeSymbol type) =>
-        type.InstanceConstructors
-            .Where(constructor => constructor.ReadDeclarations().Any(reference => reference.GetSyntax() is TypeDeclarationSyntax))
-            .SelectMany(constructor => constructor.Parameters);
 }

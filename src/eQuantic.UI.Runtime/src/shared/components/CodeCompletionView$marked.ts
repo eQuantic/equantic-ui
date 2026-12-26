@@ -3,7 +3,7 @@ import { $eq, ColorToken, TextRun } from "../runtime-exports";
 export function CodeCompletionView$marked(label: string, marks: number[], ink: ColorToken, accent: ColorToken) {
     let marked = new Array(label.length).fill(false);
     for (const at of $eq.collections.sequenceWalk(marks)) {
-        if (at >= 0 && at < label.length) marked[at] = true;
+        if (at >= 0 && at < label.length) $eq.collections.arraySet(marked, at, true);
     }
     let runs: TextRun[] = [];
     let from = 0;

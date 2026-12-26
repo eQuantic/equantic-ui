@@ -19,12 +19,14 @@
 import { placePanelsIn } from '../dom/anchor-panels';
 import { joinGestureArena, type ArenaMembership } from '../dom/arena-membership';
 import { clickGuards, type ClickGuards } from '../dom/click-guard';
+import { pointIn } from '../dom/point-in';
 import { logger } from '../utils/logger';
 import { reducedMotion } from '../utils/reduced-motion';
 import { modifiersOf } from './css-values';
 import type { TableScrollModelLike, TableViewCellNode, TableViewportNode } from './nodes';
 import type { Element as Position } from './components/Element';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
+import { Point, Rect, Size } from './value-types';
 
 /** What the latest pass said about one viewport. */
 export interface TableViewportDeclaration {
@@ -298,7 +300,7 @@ function arrange(view: TableElement, decide: boolean): void {
   const height = fit(view, node, 'height', decide);
   const reduceMotion = reducedMotion();
   node.scroll.arrange(
-    { width, height },
+    new Size(width, height),
     node.columns.total,
     node.rows.total,
     declaration.pinnedAcross,
@@ -504,10 +506,7 @@ function listen(view: TableElement): void {
     { passive: false },
   );
 
-  const local = (event: PointerEvent) => {
-    const box = view.getBoundingClientRect();
-    return { x: event.clientX - box.left, y: event.clientY - box.top };
-  };
+  const local = (event: PointerEvent) => pointIn(view, event.clientX, event.clientY);
   const kindOf = (event: PointerEvent) =>
     event.pointerType === 'touch' ? 'touch' : event.pointerType === 'pen' ? 'stylus' : 'mouse';
 
@@ -519,7 +518,7 @@ function listen(view: TableElement): void {
   // what the table cannot follow (#1007).
   let press: {
     id: number;
-    start: { x: number; y: number };
+    start: Point;
     client: { x: number; y: number };
     kind: string;
     time: number;
@@ -546,11 +545,9 @@ function listen(view: TableElement): void {
     report(view);
   };
 
-  /** Where the pan stands in the table's own space: where it began, plus the finger's travel since. */
-  const followed = (event: PointerEvent) =>
-    press
-      ? { x: press.start.x + event.clientX - press.client.x, y: press.start.y + event.clientY - press.client.y }
-      : local(event);
+  /** Where a pan stands in the table's own space: where it began, plus the finger's travel since. */
+  const followed = ({ start, client }: NonNullable<typeof press>, event: PointerEvent) =>
+    new Point(start.x + event.clientX - client.x, start.y + event.clientY - client.y);
 
   const onScrollbar = (scroll: TableScrollModelLike, at: { x: number; y: number }) =>
     [scroll.trackOf('vertical'), scroll.trackOf('horizontal')].some(
@@ -593,7 +590,7 @@ function listen(view: TableElement): void {
     const declaration = view.__eqTableState?.declaration;
     if (!declaration) return;
     const scroll = declaration.node.scroll;
-    const at = followed(event);
+    const at = followed(press, event);
     if (!press.active) {
       if (Math.max(Math.abs(at.x - press.start.x), Math.abs(at.y - press.start.y)) <= PRESS_SLOP) return;
       if (!scroll.pointer('down', press.start, press.kind, press.time)) {
@@ -623,12 +620,7 @@ function listen(view: TableElement): void {
     if (!ended.active) return;
     const declaration = view.__eqTableState?.declaration;
     if (!declaration) return;
-    declaration.node.scroll.pointer(
-      phase,
-      { x: ended.start.x + event.clientX - ended.client.x, y: ended.start.y + event.clientY - ended.client.y },
-      ended.kind,
-      performance.now(),
-    );
+    declaration.node.scroll.pointer(phase, followed(ended, event), ended.kind, performance.now());
     if (phase === 'up' && ended.around) flingOn(ended.around);
     // Handled: the release of a pan is no tap, and what composes the table reads it so (a spreadsheet's
     // surface tells its engine the press was taken away).
@@ -666,7 +658,7 @@ function listen(view: TableElement): void {
     if (band < 0) return;
     const box = view.getBoundingClientRect();
     const at = target.getBoundingClientRect();
-    const area = { x: at.left - box.left, y: at.top - box.top, width: at.width, height: at.height };
+    const area = new Rect(at.left - box.left, at.top - box.top, at.width, at.height);
     if (declaration.node.scroll.reveal(area, band === 0 || band === 2, band === 0 || band === 1)) {
       paint(view);
       report(view);

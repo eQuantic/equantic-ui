@@ -18,7 +18,7 @@ attributes. When the app writes no policy, nothing reads a nonce, and the shell 
 
 #### Scenario: A page with GTM, the app's CSS and a head script
 
-- **WHEN** an app with `UseContentSecurityPolicy()`, `UseGtm(...).WithConsent()`, `AddStyles`, `AddScript` and an
+- **WHEN** an app with `UseContentSecurityPolicy()`, `UseGtm(...)`, `AddStyles`, `AddScript` and an
   inline head tag serves a page, in Production or in Development, rendered on the server or not
 - **THEN** every `<script>` and `<style>` start tag and every stylesheet link of the document
   carries one and the same nonce

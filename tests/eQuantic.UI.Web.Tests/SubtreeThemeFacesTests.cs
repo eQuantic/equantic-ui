@@ -9,7 +9,7 @@ namespace eQuantic.UI.Web.Tests;
 /// A theme over part of a screen sets the faces of the text under it (#2300): the server writes a face
 /// scope on its child's own element, <c>eq-face-scope</c> and the two face variables as atomic classes,
 /// and nothing at all where its faces are the ones already in effect. Every case runs twice, drawn once
-/// with no frame (<see cref="WebRealizer.Lower(VisualNode, IAppTheme, float, StyleSink?, Density, ComponentBoundary?)"/>)
+/// with no frame (<see cref="WebRealizer.Lower(VisualNode, IAppTheme, TypeScale?, StyleSink?, Density, ComponentBoundary?)"/>)
 /// and drawn in a frame of a live tree (<see cref="MarkupHost"/>), since a <see cref="Theme"/> swapped the
 /// components' context only without a frame.
 /// </summary>
@@ -411,7 +411,7 @@ public class SubtreeThemeFacesTests
         if (!framed && !collect)
         {
             var sink = new StyleSink();
-            return (WebRealizer.Lower(node, App, 1f, sink).Render(), sink.Css, []);
+            return (WebRealizer.Lower(node, App, TypeScale.None, sink).Render(), sink.Css, []);
         }
         var channels = new RenderChannels(App);
         if (framed)
@@ -423,7 +423,7 @@ public class SubtreeThemeFacesTests
             host.Owner.UnmountAll();
             return (lowered, channels.Styles.Css, channels.Faces.Families);
         }
-        return (MarkupHost.DrawOnce(node, App, 1f, channels).Render(), channels.Styles.Css, channels.Faces.Families);
+        return (MarkupHost.DrawOnce(node, App, TypeScale.None, channels).Render(), channels.Styles.Css, channels.Faces.Families);
     }
 
     /// <summary>The declarations of the atomic classes on the root of <paramref name="node"/>'s lowering.</summary>

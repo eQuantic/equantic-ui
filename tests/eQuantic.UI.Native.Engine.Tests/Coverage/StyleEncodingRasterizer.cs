@@ -16,7 +16,7 @@ namespace eQuantic.UI.Native.Engine.Tests.Coverage;
 /// </summary>
 internal sealed class StyleEncodingRasterizer : ITextRasterizer
 {
-    public TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines,
+    public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines,
         float scale, TextAlignment align)
     {
         if (string.IsNullOrEmpty(content)) return null;
@@ -29,7 +29,7 @@ internal sealed class StyleEncodingRasterizer : ITextRasterizer
         var height = Math.Max(1, (int)(lines * style.LineHeight * scale));
 
         var seed = HashCode.Combine(
-            HashCode.Combine(content, style.Size, style.LineHeight, style.Weight, style.Tracking, style.MaxScale, style.Mono, style.Italic),
+            HashCode.Combine(content, style.Size, style.LineHeight, style.Weight, style.Tracking, style.Scaling, style.Mono, style.Italic),
             style.Family?.Name, style.Fluid, typeScale, maxLines, align, lines);
         // Every pixel lit or not by a hash of the seed and its place: two hand-overs that differ in anything draw
         // different coverage everywhere, however short the block. One pixel in eight, so the block hides little of what

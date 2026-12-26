@@ -521,6 +521,31 @@ describe('the gesture arena, in the browser', () => {
     expect(document.documentElement.style.userSelect).toBe('');
   });
 
+  it('keeps the browser from dragging a picture while a recognizer competes for the pointer, and only then', () => {
+    const picture = document.createElement('img');
+    const d = detector([factoryOf(() => new Probe(log, { primaryOnly: true }))], picture);
+    document.body.appendChild(d);
+    placeAt(d, 0, 0);
+    under(picture, d);
+    const dragged = (): boolean => {
+      const event = new Event('dragstart', { bubbles: true, cancelable: true });
+      picture.dispatchEvent(event);
+      return !event.defaultPrevented;
+    };
+
+    expect(dragged()).toBe(true);
+    pointer(picture, 'pointerdown', 20, 20);
+    pointer(document, 'pointermove', 24, 20);
+    expect(dragged()).toBe(false);
+    pointer(document, 'pointerup', 24, 20);
+    expect(dragged()).toBe(true);
+
+    // A pointer its recognizer does not allow is not its to keep.
+    pointer(picture, 'pointerdown', 20, 20, { buttons: 2, button: 2 });
+    expect(dragged()).toBe(true);
+    pointer(document, 'pointerup', 20, 20);
+  });
+
   // The arena closes in the window's bubble phase, after every listener of the document. "Not a microtask" cannot be pinned here: jsdom runs no microtask between the listeners of a dispatched event.
   it("gives a mouse's press to a recognizer alone under it at once, so the drag that follows selects no text", () => {
     const card = document.createElement('div');

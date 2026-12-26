@@ -880,7 +880,7 @@ internal sealed partial class WebLoweringVisitor
             // screen reader says a wall appeared but not which.
             element.Role = overlay.Alert ? "alertdialog" : "dialog";
             element.AriaModal = true;
-            element.AriaLabel = overlay.Label;
+            element.AriaLabel = Name(overlay.Label);
             element.TabIndex = -1;
             element.RawAttributes = new Dictionary<string, string> { ["data-eq-trap"] = "" };
         }
@@ -1557,10 +1557,11 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement? Arm(VisualNode arm, Func<VisualNode, HtmlElement?> place, int index) =>
         At(LoweringPath.Item(index), () => place(arm));
 
-    /// <summary>Spec S4: CSS Grid — tracks as "px | minmax(0, Nfr) | auto" or one auto-fill repeat, the gap pair, spans
+    /// <summary>Spec S4: CSS Grid — tracks as "px | minmax(min, Nfr) | auto" or one auto-fill repeat, the gap pair, spans
     /// per child.</summary>
     private HtmlElement LowerGrid(Grid grid)
     {
+        var unit = WeightUnit(grid.Columns);
         var tracks = string.Join(" ", grid.Columns.Select(t => t.Kind switch
         {
             // An auto-fill track is the whole list: as many columns as fit the minimum, sharing the rest.
@@ -1568,9 +1569,9 @@ internal sealed partial class WebLoweringVisitor
             // Photon draws it, rather than the minimum overflowing it.
             _ when t.Repeats => $"repeat(auto-fill, minmax(min({TokenCss.Px(t.Min)}, 100%), {TokenCss.Number(t.Value)}fr))",
             SizeKind.Fixed => TokenCss.Px(t.Value),
-            // `minmax(0, …)`: a bare `fr` is `minmax(auto, fr)`, and a child wider than its share widened the track and
-            // shrank the others, where Photon holds every flexible track to its share (#2554).
-            SizeKind.Fill => $"minmax(0, {TokenCss.Number(t.Value)}fr)",
+            // `minmax(0, …)`, or the track's own minimum: a bare `fr` is `minmax(auto, fr)`, and a child wider than its
+            // share widened the track and shrank the others, where Photon holds every flexible track to its share (#2554).
+            SizeKind.Fill => $"minmax({(t.Min > 0 ? TokenCss.Px(t.Min) : "0")}, {TokenCss.Number(t.Value / unit)}fr)",
             _ => "auto",
         }));
         var rowGap = grid.RowGap ?? grid.Gap;
@@ -1598,6 +1599,19 @@ internal sealed partial class WebLoweringVisitor
             if (At(LoweringPath.Item(index), () => Place(child, LowerGridItem)) is { } lowered) element.Children.Add(lowered);
         }
         return element;
+    }
+
+    /// <summary>
+    /// What a grid's weights are divided by, so that the least of them is written as <c>1fr</c> at least: CSS counts weights
+    /// that add up to less than 1 as 1, and once a track is held at its minimum the ones left can, so a part of the width
+    /// went to no column, where Photon shares it all (#2722, TS twin: <c>weightUnit</c>).
+    /// </summary>
+    private static float WeightUnit(IReadOnlyList<GridTrack> tracks)
+    {
+        var unit = 1f;
+        foreach (var track in tracks)
+            if (track is { Kind: SizeKind.Fill, Value: > 0 }) unit = MathF.Min(unit, track.Value);
+        return unit;
     }
 
     /// <summary>One cell of a grid: the child, spanning as many columns as it asks for (spec S4).</summary>

@@ -110,7 +110,7 @@ internal sealed unsafe class WindowsSettings : IDisposable
         Mode = appsUseLightTheme is int light && light == 0 ? ThemeMode.Dark : ThemeMode.Light,
         Contrast = (highContrastFlags & HCF_HIGHCONTRASTON) != 0 ? ContrastLevel.More : ContrastLevel.Standard,
         ReducedMotion = !clientAreaAnimation,
-        TypeScale = double.IsFinite(textScaleFactor) && textScaleFactor >= 1 ? (float)textScaleFactor : 1,
+        TypeScale = TypeScale.Proportional(double.IsFinite(textScaleFactor) && textScaleFactor >= 1 ? (float)textScaleFactor : 1),
     };
 
     /// <summary>The event's call, on the thread the system raised it on: handed on as it came.</summary>

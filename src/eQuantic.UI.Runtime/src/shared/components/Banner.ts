@@ -1,4 +1,4 @@
-import { $IconsValue, $VariantValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, Icon, IconGlyph, LiveRegion, NoticeTheme, Pressable, Row, SizeValue, StatelessComponent, TypeStyle, VisualNode } from "../runtime-exports";
+import { $IconsValue, $VariantValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, Icon, IconGlyph, LiveRegion, NoticeTheme, Pressable, Row, SizeValue, StatelessComponent, TypeScaling, TypeStyle, VisualNode } from "../runtime-exports";
 import { SdkStrings } from "./SdkStrings";
 
 export class Banner extends StatelessComponent {
@@ -13,13 +13,6 @@ export class Banner extends StatelessComponent {
 
     constructor(status?: any, title?: any, content: any = null, style: any = null, primaryAction: any = null, secondaryAction: any = null, onDismiss: any = null, props?: any) {
         super();
-        if (status !== undefined) this.status = status;
-        if (title !== undefined) this.title = title;
-        if (content !== undefined) this.content = content;
-        if (style !== undefined) this.style = style;
-        if (primaryAction !== undefined) this.primaryAction = primaryAction;
-        if (secondaryAction !== undefined) this.secondaryAction = secondaryAction;
-        if (onDismiss !== undefined) this.onDismiss = onDismiss;
         if (this.status === undefined) this.status = 'primary';
         this.primaryAction = primaryAction;
         this.secondaryAction = secondaryAction;
@@ -38,10 +31,10 @@ export class Banner extends StatelessComponent {
         let lineHeight = slot?.bannerLineHeight ?? 18;
         let glyph: $IconsValue = (() => { const $s = this.status; if ($s === 'success') return 'checkCircle'; if ($s === 'warning') return 'warning'; if ($s === 'destructive') return 'error'; return 'info'; })();
         let column = new Column(slot?.bannerGap ?? 4);
-        column.add(new Box(new BoxStyle({ foreground: tint.onSubtle, content: new ContentStyle({ role: 'caption', type: new TypeStyle(textSize, lineHeight, slot?.bannerTitleWeight ?? 'semiBold', 0, Math.fround(1.3)), maxLines: 2 }) }), this.title));
+        column.add(new Box(new BoxStyle({ foreground: tint.onSubtle, content: new ContentStyle({ role: 'caption', type: new TypeStyle(textSize, lineHeight, slot?.bannerTitleWeight ?? 'semiBold', 0, TypeScaling.linear(1, Math.fround(1.3))), maxLines: 2 }) }), this.title));
         let lead: any; 
         if ((lead = this.content) != null) {
-            column.add(new Box(new BoxStyle({ foreground: tint.onSubtle, content: new ContentStyle({ role: 'caption', type: new TypeStyle(textSize, lineHeight, slot?.bannerBodyWeight ?? 'regular', 0, Math.fround(1.3)), maxLines: 4 }) }), lead));
+            column.add(new Box(new BoxStyle({ foreground: tint.onSubtle, content: new ContentStyle({ role: 'caption', type: new TypeStyle(textSize, lineHeight, slot?.bannerBodyWeight ?? 'regular', 0, TypeScaling.linear(1, Math.fround(1.3))), maxLines: 4 }) }), lead));
         }
         if (this.primaryAction != null || this.secondaryAction != null) {
             let actions = new Row(8);

@@ -78,6 +78,7 @@ import {
 import { Curve, Motion } from './design-system.generated';
 import { bindStyleClasses } from './theme-slots';
 import type { ContentStyle } from './content-style';
+import { requireIconSize } from './icon-size';
 import type { MotionSpec } from './primitive-values';
 import { hashesByValue } from '../utils/hash';
 
@@ -659,7 +660,7 @@ export class LayoutId extends VisualNode {
 
 /** Mirror of the C# `GridTrack` statics. */
 export class GridTrack {
-  /** The narrowest an auto-fill track may be, in dp; 0 for every other track. */
+  /** The narrowest a flexible or an auto-fill track may be, in dp; 0 for every other track. */
   readonly min: number = 0;
   /** Whether this track repeats as often as it fits (`autoFill`). */
   readonly repeats: boolean = false;
@@ -672,8 +673,10 @@ export class GridTrack {
   static fixed(dp: number): GridTrack {
     return new GridTrack('fixed', dp);
   }
-  static flex(weight = 1): GridTrack {
-    return new GridTrack('fill', weight);
+  static flex(weight = 1, min = 0): GridTrack {
+    // The C# refusal, word for word.
+    if (!(min >= 0) || !Number.isFinite(min)) throw refused('min', 'A flexible track needs a finite minimum of at least 0dp.');
+    return Object.assign(new GridTrack('fill', weight), { min });
   }
   static get auto(): GridTrack {
     return new GridTrack('hug', 0);
@@ -2253,19 +2256,6 @@ export class IconGlyph {
   }
 }
 
-/** Refuses a size off the §07 whitelist, which `Icon` and `Spinner` share, in the words of the C# constructors. */
-function refuseOffTheScale(node: string, size: number): void {
-  if (size === 16 || size === 20 || size === 24 || size === 32) return;
-  throw refused(
-    'size',
-    `${node} size ${singleText(size)} is not on the §07 whitelist (16/20/24/32 — IconSize.Sm/Dense/Md/Lg). `
-      + 'The scale is for CONTENT. Window chrome is sized by the platform, not by it — a title '
-      + "bar's glyphs at 11 or 13dp are the OS's numbers — and the sanctioned route there is "
-      + '`Vector`, which draws a glyph in a box the caller owns. Rounding 11 up to 16 changes '
-      + 'the design instead of the code.',
-  );
-}
-
 export class Icon extends VisualNode {
   readonly nodeKind = 'icon';
   glyph: IconGlyph;
@@ -2282,7 +2272,7 @@ export class Icon extends VisualNode {
     config?: EqConfig,
   ) {
     super();
-    if (size !== null) refuseOffTheScale('Icon', size);
+    if (size !== null) requireIconSize(size, 'size');
     // A curated glyph arrives through its conversion (`IconGlyph.fromIcons`), a pack glyph as the
     // glyph it is: either way, an IconGlyph.
     this.glyph = glyph;
@@ -2312,8 +2302,8 @@ export class Vector extends VisualNode {
     config?: EqConfig,
   ) {
     super();
-    if (size <= 0) throw refused('size', 'A vector needs a positive size.');
-    if (height < 0) throw refused('height', "A vector's height cannot be negative.");
+    if (!Number.isFinite(size) || size <= 0) throw refused('size', 'A vector needs a positive size.');
+    if (!Number.isFinite(height) || height < 0) throw refused('height', "A vector's height cannot be negative.");
     this.glyph = glyph;
     this.size = size;
     this.height = height > 0 ? height : size;
@@ -2697,7 +2687,7 @@ export class Spinner extends VisualNode {
 
   constructor(size = 20, color: ColorTokenValue | null = null, config?: EqConfig) {
     super();
-    refuseOffTheScale('Spinner', size);
+    requireIconSize(size, 'size');
     this.size = size;
     this.color = color;
     if (config) Object.assign(this, config);

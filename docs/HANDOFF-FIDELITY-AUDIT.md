@@ -1270,8 +1270,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  src/eQuantic.UI.Primitives/Theme/Typography.cs  var scaled = Size * MathF.Min(MathF.Max(osFactor, 0.5f), MaxScale);
-  src/eQuantic.UI.Primitives/Theme/Typography.cs  var scaled = LineHeight * MathF.Min(MathF.Max(osFactor, 0.5f), MaxScale);
+  src/eQuantic.UI.Primitives/Theme/Typography.cs  var k = MathF.Min(Scaling.Limit, 1f + Scaling.Growth * (MathF.Max(scale.Factor, 0.5f) - 1f));
   ```
 
 ### A8 Text · behaviour · **unverified**
@@ -1437,7 +1436,7 @@ the pill's 40 down.
 
   ```
   ListItem.cs  // No Label: the row is named by the words of its title and its subtitle, as both targets name a
-  WebLoweringVisitor.Interaction.cs  AriaLabel = lent is null ? pressable.Label : null,
+  WebLoweringVisitor.Interaction.cs  AriaLabel = lent is null ? Name(pressable.Label) : null,
   ```
 
 ### B2 List · ListItem · semantics · **CONFIRMED**
@@ -1717,7 +1716,7 @@ the pill's 40 down.
   ```
   BottomNavigation.cs  var iconNode = item.BadgeCount > 0 ? Badge.Over(icon, item.BadgeCount) : (VisualNode)icon;
   BottomNavigation.cs  Label = item.Label,
-  WebLoweringVisitor.Interaction.cs  AriaLabel = lent is null ? pressable.Label : null,
+  WebLoweringVisitor.Interaction.cs  AriaLabel = lent is null ? Name(pressable.Label) : null,
   ```
 
 ### B8 Chip · semantics · **CONFIRMED**

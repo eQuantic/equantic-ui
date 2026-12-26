@@ -25,14 +25,12 @@ import { getPhotonTheme } from '../shared/photon-context';
 import type { SortableTheme } from '../shared/theme-slots';
 import { hangCopied } from './anchor-panels';
 import type { ClickGuards } from './click-guard';
+import { FIELD } from './field';
 import { followPointer, pointerDownDelegate } from './pointer-gesture';
 import { holdShortcuts } from './shortcuts';
 import { keepSectionValues } from './section-values';
 import { keepOnTop } from './top-layer';
 import { reducedMotion } from '../utils/reduced-motion';
-
-/** What can hold a field the item's own pointer belongs to. */
-export const FIELD = 'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
 
 /** The copy's shadow: the theme's for the look's elevation level, in the C# `TokenCss.Shadow` spelling. */
 function shadowOf(level: number): string {

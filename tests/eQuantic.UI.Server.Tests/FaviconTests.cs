@@ -33,7 +33,7 @@ public class FaviconTests
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { WebRootPath = webRoot });
         builder.WebHost.UseTestServer();
-        builder.Services.AddUI(options => options.EnableSsr = false);
+        builder.Services.AddUI(options => options.ServerRendering = false);
 
         var app = builder.Build();
         if (asset)

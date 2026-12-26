@@ -1,3 +1,4 @@
+import { TypeScale } from './value-types';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CultureCalendar } from './culture-calendar';
 import { CalendarNames } from './calendar-names';
@@ -59,7 +60,7 @@ function lower(node: unknown): HtmlNode {
   setPhotonTheme(photonTheme);
   return lowerVisualNode(node as never, {
     textPrimary: photonTheme.textPrimary,
-    componentContext: { theme: photonTheme, typeScale: 1, measureText: measurePhotonText },
+    componentContext: { theme: photonTheme, typeScale: TypeScale.none, measureText: measurePhotonText },
   });
 }
 

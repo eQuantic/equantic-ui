@@ -14,9 +14,11 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// </summary>
 public class ATablesCellIsCutAtItsColumnTests
 {
+    /// <summary>The customers' column states no least width, so it shrinks to nothing, and a room under the 546 of the others and
+    /// the border scrolls (#2722).</summary>
     private static readonly DataColumn[] Payments =
     [
-        new("Customer", GridTrack.Flex(), Sortable: true),
+        new("Customer", GridTrack.Flex(), Sortable: true, MinWidth: 0),
         new("Method", GridTrack.Fixed(120)),
         new("Date", GridTrack.Fixed(120), Sortable: true),
         new("Status", GridTrack.Fixed(120), Sortable: true),
@@ -60,10 +62,10 @@ public class ATablesCellIsCutAtItsColumnTests
     {
         public Dictionary<byte[], string> TextOf { get; } = [];
 
-        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines) =>
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines) =>
             ApproximateTextMeasurer.Instance.Measure(content, style, typeScale, maxWidth, maxLines);
 
-        public TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines, float scale,
+        public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines, float scale,
             TextAlignment align)
         {
             var measured = Measure(content, style, typeScale, maxWidth, maxLines);
@@ -136,7 +138,9 @@ public class ATablesCellIsCutAtItsColumnTests
                     text.Shown.Left.Should().BeGreaterThanOrEqualTo(cell.Bounds.Left - 0.01f, $"\"{text.Text}\" starts in its column");
                     text.Shown.Right.Should().BeLessThanOrEqualTo(cell.Bounds.Right + 0.01f, $"\"{text.Text}\" ends in its column");
                 }
-                // A column that holds its content cuts nothing, and one of no width shows nothing.
+                // A column that holds its content cuts nothing, and one of no width shows nothing. One past the room is out of
+                // the view that scrolls to it.
+                if (cell.Bounds.Right > table) continue;
                 if (column != 1 || customer > 400) frame.In(cell).Where(text => text.IsCut).Should().BeEmpty();
                 else if (customer == 0) frame.In(cell).Where(text => text.Shown.Width > 0).Should().BeEmpty();
             }
@@ -225,9 +229,10 @@ public class ATablesCellIsCutAtItsColumnTests
         }
     }
 
-    /// <summary>The selection column's checkboxes keep the whole target a finger is given, which is taller than a heading.</summary>
+    /// <summary>No cell cuts the target a checkbox of the selection column gives a finger, which is taller than a heading. The view
+    /// that scrolls the table does cut what would stand above it (#2722), so the heading's keeps 44 of its 48.</summary>
     [Fact]
-    public void TheHeadersCheckbox_KeepsItsWholeTouchTarget()
+    public void TheHeadersCheckbox_KeepsTheTouchTargetThatIsInsideTheTable()
     {
         var open = Open(PaymentsTable(), 980);
         var root = open.Host.RenderFrame(new DisplayListBuilder(), 0);
@@ -236,7 +241,8 @@ public class ATablesCellIsCutAtItsColumnTests
         var target = root.HitRegions.First(region => region.Bounds.Contains(heading.Center)).Bounds;
 
         heading.Height.Should().BeLessThan(Touch.MinTarget);
-        target.Height.Should().Be(Touch.MinTarget);
+        target.Bottom.Should().Be(heading.Center.Y + Touch.MinTarget / 2, "below the heading it is whole");
+        target.Height.Should().Be(44, "above it the target ends where the table does");
         target.Width.Should().BeGreaterThanOrEqualTo(heading.Width);
     }
 }

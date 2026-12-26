@@ -17,7 +17,7 @@ namespace eQuantic.UI.Primitives;
 /// </para>
 ///
 /// <para>
-/// The rule is deliberately narrow, the way <see cref="Icon"/>'s size whitelist is: a real family
+/// The rule is deliberately narrow: a real family
 /// name is letters, digits, spaces and a little punctuation ("IBM Plex Sans", "JetBrainsMono Nerd
 /// Font", ".AppleSystemUIFont", "Noto Sans CJK JP"). Anything else is not a family this can spell,
 /// and a family it cannot spell is reported rather than embedded — the same outcome CoreText

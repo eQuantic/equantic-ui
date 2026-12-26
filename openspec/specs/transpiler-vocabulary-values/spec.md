@@ -59,15 +59,33 @@ symbol. An app's own type that shares the name SHALL be built as the app's type.
 
 ### Requirement: A TypeStyle scales as .NET scales it
 
-`TypeStyle.ScaledSize` and `TypeStyle.ScaledLineHeight` SHALL answer in the browser what they answer in
-.NET: the factor clamped from 0.5 to the style's `MaxScale`, and the result snapped to the 0.5dp step,
-half to even, in single precision.
+`TypeStyle.ScaledSize`, `TypeStyle.ScaledLineHeight` and `TypeStyle.ScaledTracking` SHALL answer in
+the browser what they answer in .NET, in single precision, for each way a style states its growth:
+the platform's own size with the line box and the tracking at the style's ratio, a linear growth
+whose factor is never read under 0.5 nor over the scaling's ceiling, and the straight line between
+two stops. Neither side SHALL round an answer to a step. `TypeScaling`, `TypeStop` and `TypeScale`
+SHALL be values a component builds and reads in the browser as it does in .NET, each refusing what
+.NET refuses, in the same words.
 
 #### Scenario: A style of 13 on 16.5, scaled
 
-- **WHEN** a `TypeStyle` of size 13, line height 16.5 and `MaxScale` 1.3 is scaled by 0.2, 1.15,
-  1.237 and 3
-- **THEN** its size is 6.5, 15, 16 and 17, and its line height 8, 19, 20.5 and 21.5, as in .NET
+- **WHEN** a `TypeStyle` of size 13 and line height 16.5 that grows by `TypeScaling.Linear(1, 1.3f)` is scaled by `TypeScale.Proportional` of 0.2, 1.15, 1.237 and 3
+- **THEN** its size is 6.5, 14.95, 16.081 and 16.9, and its line height 8.25, 18.975, 20.4105 and 21.45, each the single .NET answers
+
+#### Scenario: A table of stops, scaled
+
+- **WHEN** a component evaluates `TypeScaling.Stops(new(0.5f, 10, 12), new(1, 16, 20), new(2, 24, 28))` on a style of 16 on 20, at factors of 0.75, 1 and 1.5
+- **THEN** the size is 13, 16 and 20, and the line height 16, 20 and 24, on both sides
+
+#### Scenario: A theme's record that holds a table of stops
+
+- **WHEN** a theme carries a record whose style of 13.6 on 16.4 grows by `TypeScaling.Stops(new(14f / 17, 11.2f, 14.1f), new(1, 13.6f, 16.4f), new(53f / 17, 43.3f, 50.2f))`, and the browser reads the record
+- **THEN** each number of the table is the single .NET holds, and the scaling equals one built in the browser from the same stops
+
+#### Scenario: A style a component builds
+
+- **WHEN** a component builds `new TypeStyle(13, 18, FontWeight.SemiBold, 0, TypeScaling.Linear(1, 1.3f))` and reads `Scaling.Kind`, `Scaling.Growth` and `Scaling.Ceiling`
+- **THEN** it reads `Linear`, 1 and 1.3 in the browser, as in .NET
 
 ### Requirement: A curve is the record C# reads, wherever the browser holds one
 
@@ -254,6 +272,27 @@ initializer or a `with` assigns, where the twin normalizes it itself.
 - **WHEN** it evaluates `return new BoxStyle { Width = 120 }.Width.Kind;`
 - **THEN** it answers `Fixed`, as in .NET, the number handed to the twin as it is
 
+### Requirement: A value the browser measures reaches C# as .NET holds it
+
+Where C# declares a `float`, or a value of the vocabulary with a `float` inside it, what the runtime hands C# code SHALL
+be the nearest single to what the browser measured. It holds for what a node's callback takes, for what an interface of the
+vocabulary hands whoever subscribes to it, and for what the runtime tells a model of the shared library.
+
+#### Scenario: A frame's delta
+
+- **WHEN** a component subscribed to `IFrameTicker` hears two frames whose times are 0.1 ms apart
+- **THEN** the second tick's `DeltaMs` is `0.1f`
+
+#### Scenario: A pointer over the code
+
+- **WHEN** a mouse rests on a code editor and presses it at a point 0.1 px from its corner on each axis
+- **THEN** the editor's model is told of a hover and of a press at `new Point(0.1f, 0.1f)`
+
+#### Scenario: A finger that pans a table
+
+- **WHEN** a finger pans a table from a point 0.1 px from its corner
+- **THEN** each place the table's scroll is told of is a `Point` of singles
+
 ### Requirement: Every member of a vocabulary type is on its twin, in its shape
 
 Every public member of a vocabulary type whose twin is written by hand SHALL be on that twin, instance and static,
@@ -332,9 +371,9 @@ same parameter's name, an actual value where .NET's has one, and the same messag
 constructor, an object initializer, a `with` expression or a static method. An argument SHALL be refused though an object
 initializer sets the same member after it, since C# runs the constructor first.
 
-#### Scenario: A size off the scale
+#### Scenario: A size below zero
 
-- **WHEN** a component's browser-side code catches `ArgumentException` around `new Icon(Icons.Search, 18.5f)`
+- **WHEN** a component's browser-side code catches `ArgumentException` around `new Icon(Icons.Search, -0.5f)`
 - **THEN** the clause takes it, as in .NET, where a `RangeError` went past it
 
 #### Scenario: A value the exception states
@@ -360,5 +399,5 @@ initializer sets the same member after it, since C# runs the constructor first.
 
 #### Scenario: A type that refused nothing
 
-- **WHEN** it evaluates `new Spinner(18)`
-- **THEN** it throws the `ArgumentOutOfRangeException` .NET throws, where a spinner of 18 was drawn after hydration
+- **WHEN** it evaluates `new Spinner(-1)`
+- **THEN** it throws the `ArgumentOutOfRangeException` .NET throws, where a spinner was built

@@ -6,7 +6,8 @@
 import type { HtmlNode } from '../../core/types';
 import { directionSetBy, faceNames, getPhotonTheme, sameFaces, spaceScaleOf, themeSetBy, type FaceNames } from '../photon-context';
 import type { InheritedNode, VisualNodeValue } from '../nodes';
-import type { AppTheme, SpaceScale } from '../value-types';
+import type { AppTheme, SpaceScale, TypeScale } from '../value-types';
+import { px, REM_VARIABLE } from '../css-values';
 import { declareFamily } from '../face-declarations';
 import { faceVariable, FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from '../face-stacks';
 import { reachedInto, writeByRule } from '../lowered-records';
@@ -79,6 +80,19 @@ export function scopeWhereFacesDiffer(element: HtmlNode | null, theme: AppTheme,
   reachedInto(element);
   if (carries(element, FACE_SCOPE)) return element;
   scopeFaces(element, theme, faces);
+  return element;
+}
+
+/**
+ * The root of a tree lowered at a text size its host STATED: `--eq-rem` written on it as 16 × factor px, so the parameter
+ * means on the web what it means on Photon, whatever the browser's own font size (C# twin: `ScopeTypeScale`). A bridge
+ * handed `TypeScale.Proportional(1.3f)` wrote it on the server, and this is what keeps the client's render from dropping it.
+ * A tree at the platform's default, or at none stated, writes nothing: the theme's stylesheet declares `1rem`.
+ */
+export function scopeTypeScale(element: HtmlNode | null, scale: TypeScale | undefined): HtmlNode | null {
+  if (!element || element.tag === '#text' || !scale || scale.factor === 1) return element;
+  reachedInto(element);
+  mergeAtomicDeclaration(element, REM_VARIABLE, px(Math.fround(16 * scale.factor)));
   return element;
 }
 

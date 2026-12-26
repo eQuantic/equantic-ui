@@ -34,13 +34,37 @@ public static class HydrationSpec
     /// source the spec writes by name, once for each time it writes it, for a caller that writes the spec
     /// into a module (#830).</summary>
     public static string? Of(ITypeSymbol? type, ISet<string> referenced, ISet<string> runtime, Action<INamedTypeSymbol>? wrote = null) =>
-        Of(type, new References(referenced, runtime, wrote), new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default));
+        Written(type, table => new References(referenced, runtime, wrote, table));
+
+    /// <summary>The spec with each class it describes written once. One that names itself calls the runtime
+    /// (<see cref="NamesItself"/>), which the module that holds it imports.</summary>
+    private static string? Written(ITypeSymbol? type, Func<SpecTable, References> referencedIn)
+    {
+        var table = new SpecTable();
+        return Of(type, referencedIn(table), new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default)) is { } spec ? table.Written(spec) : null;
+    }
+
+    /// <summary>Whether a spec, or a map of them, calls <c>$eq</c>.</summary>
+    internal static bool NamesItself(string spec) => spec.Contains(Eq.NestedSpec, StringComparison.Ordinal);
+
+    /// <summary>
+    /// What a component is told of a value it holds, or that its Server Action answers with, which says too how a plain
+    /// class of the app's is made again (<see cref="ClassTwin"/>): on its twin where the browser runs its code, and as the
+    /// data it is where nothing does, whose module the page then never loads. <paramref name="held"/> answers which
+    /// (<see cref="HeldObjects.Runs"/>). Where a member holds an object already (<paramref name="isHeld"/>), that data is said
+    /// to be data even with nothing in it to coerce: with no spec the object held would be kept, and given what arrived.
+    /// </summary>
+    internal static string? For(ITypeSymbol? type, ISet<string> referenced, ISet<string> runtime, Action<INamedTypeSymbol>? wrote,
+        HeldObjects held, bool isHeld) => Written(type, table => new References(referenced, runtime, wrote, table, held, isHeld));
 
     /// <summary>Where the names a spec mentions come from: <c>InSource</c> are this compilation's
     /// own twins, sibling modules; <c>Runtime</c> are the vocabulary's, which only
     /// <c>@equantic/runtime</c> exports. A caller that imported a runtime twin from a sibling module
-    /// emitted `import { Rect } from "./Rect"`, a module that exists nowhere.</summary>
-    private readonly record struct References(ISet<string> InSource, ISet<string> Runtime, Action<INamedTypeSymbol>? Wrote);
+    /// emitted `import { Rect } from "./Rect"`, a module that exists nowhere. <c>Held</c> says of a plain
+    /// class whether the browser runs its code, for a component's values, and is null elsewhere. <c>Table</c> keeps the spec
+    /// of each class, which one that holds its own kind names, and is null for a record its own twin describes.</summary>
+    private readonly record struct References(ISet<string> InSource, ISet<string> Runtime, Action<INamedTypeSymbol>? Wrote, SpecTable? Table,
+        HeldObjects? Held = null, bool IsHeld = false);
 
     private static string? Of(ITypeSymbol? type, References referenced, HashSet<INamedTypeSymbol> visiting)
     {
@@ -127,28 +151,31 @@ public static class HydrationSpec
         if (IsEmittedValueType(named) && !named.IsHostOnly())
         {
             referenced.InSource.Add(named.TwinTypeName());
-            referenced.Wrote?.Invoke(named);
             // A CONSTRUCTED generic record shares its twin with the open declaration, whose
             // `$hydration` cannot know what T is: `Box<long>`'s value arrived as the text the wire
             // writes. Its own members, T substituted, describe it on that twin. A record that holds
-            // itself is described once, and below that by its twin's own map.
-            if (!SymbolEqualityComparer.Default.Equals(named, named.OriginalDefinition) && Enter(named, visiting))
-            {
-                try
+            // itself is described once, and below that by its twin's own map. So is one that holds a plain class the
+            // browser runs the code of, which the record's own map, written without a component to ask, cannot say.
+            var described = !SymbolEqualityComparer.Default.Equals(named, named.OriginalDefinition) || HoldsAClassThatRuns(named, referenced)
+                ? Described(named, referenced.Held is null ? referenced with { Table = null } : referenced, visiting, () =>
                 {
+                    referenced.Wrote?.Invoke(named);
                     // What it was built as travels in the spec: the wire says nothing of it (#687).
                     var closed = Strategies.Expressions.ObjectCreationStrategy.ClosureOf(named) is { } typeArguments
                         ? $", closed: '{typeArguments}'"
                         : "";
                     return $"{{ of: {named.TwinTypeName()}, members: {MemberMap(MemberEntries(named, referenced, visiting))}{closed} }}";
-                }
-                finally
-                {
-                    visiting.Remove(named);
-                }
-            }
+                })
+                : null;
+            if (described is not null) return described;
+            referenced.Wrote?.Invoke(named);
             return named.TwinTypeName();
         }
+
+        // Where no component says what the browser runs of it, in a record's own map or a topic's payload, it is the data the
+        // wire wrote all the same, whose long is no text (#2922).
+        if (OwnState.IsAClassOfTheSource(named) && (referenced.Held is not null || IsAPlainClass(named)) || referenced.Held is not null && OwnState.IsUnnamed(named))
+            return Described(named, referenced, visiting, () => ClassSpec(named, referenced.Held?.Runs(named) == true, referenced, visiting));
 
         // A type the runtime ships no export for is fenced (EQ2010) wherever a component names it,
         // and a map that described it would put its name, or its members', in the emitted module.
@@ -210,9 +237,9 @@ public static class HydrationSpec
             try
             {
                 // A data twin's export is a companion of functions, never a prototype to build on, and an interface
-                // has no twin at all: the runtime exports no value of its name to build on.
+                // or a shape has no twin at all: the runtime exports no value of its name to build on.
                 return MembersSpec(named, referenced, visiting,
-                    twin: named.IsRuntimeProvided() && !named.TwinIsData() && named.TypeKind != TypeKind.Interface
+                    twin: named.IsRuntimeProvided() && !named.TwinIsData() && !named.IsAShape() && named.TypeKind != TypeKind.Interface
                         ? named.Name
                         : null);
             }
@@ -225,12 +252,84 @@ public static class HydrationSpec
         return null;
     }
 
+    private static bool HoldsAClassThatRuns(INamedTypeSymbol named, References referenced) => referenced.Held is { } held
+        && OwnState.ReachedBy(named).Any(type => OwnState.IsAClassOfTheSource(type) && held.Runs(type));
+
+    /// <summary>Whether a class stands on no other but those of the source: a component, or an exception, is no data.</summary>
+    private static bool IsAPlainClass(INamedTypeSymbol named) => OwnState.ChainOf(named).Last().BaseType?.SpecialType == SpecialType.System_Object;
+
+    /// <summary>
+    /// <c>{ of: Order, own: true, with: ['id'], members: { … }, stores: { lines: '_lines' } }</c>: a plain class's value, which
+    /// the object the browser holds stays, given each member that arrived, or the field it answers with where <c>stores</c>
+    /// names one, and nothing where it names <c>null</c>. Where it holds none, one is made by its constructor from the
+    /// members <c>with</c> names. <c>own</c> with no <c>of</c> where nothing says which class to make: an interface's, an
+    /// abstract class's. <c>{ members: { … } }</c>, which is the data the wire wrote, where the browser runs none of its code.
+    /// </summary>
+    private static string? ClassSpec(INamedTypeSymbol named, bool runs, References referenced, HashSet<INamedTypeSymbol> visiting)
+    {
+        var hasStores = runs || referenced.IsHeld;
+        var shown = ShownBy(named).ToList();
+        // The server writes what a member of the component holds as the class it is, which may show more than this one.
+        if (referenced.Held is { } held)
+            foreach (var member in held.Below(named).SelectMany(ShownBy))
+                if (!shown.Any(known => known.Key == member.Key)) shown.Add(member);
+        var nothing = shown.Where(member => member.IsAlone || hasStores && IsACollectionThatRuns(member.Type, referenced)).Select(member => member.Key).ToHashSet(StringComparer.Ordinal);
+        var members = MemberMap(shown
+            .Where(member => !nothing.Contains(member.Key))
+            .Select(member => (member.Key, Spec: Of(member.Store?.Type ?? member.Type, referenced, visiting)))
+            .Where(member => member.Spec is not null)
+            .Select(member => $"{member.Key}: {member.Spec}").ToList());
+        var stores = shown.Where(member => member.Store is not null && !nothing.Contains(member.Key)).Select(member => $"{member.Key}: '{member.Store!.Value.Slot}'")
+            .Concat(shown.Where(member => nothing.Contains(member.Key)).Select(member => $"{member.Key}: null")).ToList();
+        var given = stores.Count > 0 ? $", stores: {MemberMap(stores)}" : "";
+        if (!runs) return members == "{}" && !referenced.IsHeld ? null : $"{{ members: {members}{given} }}";
+        if (OwnState.IsUnnamed(named)) return $"{{ own: true, members: {members}{given} }}";
+
+        referenced.InSource.Add(named.TwinTypeName());
+        referenced.Wrote?.Invoke(named);
+        var with = ClassTwin.ConstructorOf(named)?.Parameters.Select(parameter => ClassTwin.MemberOf(parameter, named)!.Name.ToCamelCase()).ToList() is { } taken
+            && !taken.Any(nothing.Contains) ? $", with: [{string.Join(", ", taken.Select(name => $"'{name}'"))}]" : "";
+        var closed = Strategies.Expressions.ObjectCreationStrategy.ClosureOf(named) is { } typeArguments ? $", closed: '{typeArguments}'" : "";
+        return $"{{ of: {named.TwinTypeName()}, own: true{with}, members: {members}{given}{closed} }}";
+
+        IEnumerable<(string Key, ITypeSymbol Type, (string Slot, ITypeSymbol Type)? Store, bool IsAlone)> ShownBy(INamedTypeSymbol type)
+        {
+            var alone = runs ? ClassTwin.AnsweredAlone(type) : [];
+            return OwnState.Shown(type).Select(property => (Key: property.Name.ToCamelCase(), property.Type, Store: hasStores ? ClassTwin.StoreOf(property) : null, Property: property))
+                .Select(member => (member.Key, member.Type, member.Store, IsAlone: member.Store is null && alone.Contains(member.Property, SymbolEqualityComparer.Default)))
+                .Concat(OwnState.ShownFields(type).Select(field => (Key: field.Name.ToCamelCase(), field.Type, Store: hasStores ? ClassTwin.StoreOf(field) : null, IsAlone: false)));
+        }
+    }
+
+    /// <summary>Whether a member holds a collection of the app's own whose code the browser runs, itself or in a list: it
+    /// crosses as the items it has, which nothing makes one of, so the object keeps its own.</summary>
+    private static bool IsACollectionThatRuns(ITypeSymbol type, References referenced) =>
+        referenced.Held is { } held && OwnState.CollectionsIn(type).Any(held.Runs);
+
+    /// <summary>
+    /// The spec <paramref name="describe"/> writes for a type, or the name the table keeps it under, each class once however
+    /// many members hold it. Null where the walk is in the type already and there is no table, and where it has gone as deep as it goes (<see cref="Enter"/>).
+    /// </summary>
+    private static string? Described(INamedTypeSymbol named, References referenced, HashSet<INamedTypeSymbol> visiting, Func<string?> describe)
+    {
+        if (referenced.Table is { } table && table.Knows(named, out var known)) return known;
+        if (!Enter(named, visiting)) return null;
+        try
+        {
+            return referenced.Table is { } specs ? specs.Add(named, describe) : describe();
+        }
+        finally
+        {
+            visiting.Remove(named);
+        }
+    }
+
     /// <summary>Whether the walk goes into <paramref name="named"/>'s members: not where it is there already, and not where
     /// a generic type holds itself with a longer argument each time (<c>Tree&lt;T&gt;</c> with a
     /// <c>Tree&lt;List&lt;T&gt;&gt;</c>), which is never there already and has no end. A value nested that deep is
     /// described as far as this, where the walk overflowed the stack and took the build with it.</summary>
     private static bool Enter(INamedTypeSymbol named, HashSet<INamedTypeSymbol> visiting) =>
-        visiting.Count(one => SymbolEqualityComparer.Default.Equals(one.OriginalDefinition, named.OriginalDefinition)) < 8
+        visiting.Count(one => SymbolEqualityComparer.Default.Equals(one.OriginalDefinition, named.OriginalDefinition)) < OwnState.Deepest
         && visiting.Add(named);
 
     /// <summary>Whether an abstract base names the kind of each of its types as data: a public abstract property of
@@ -246,7 +345,7 @@ public static class HydrationSpec
     /// </summary>
     private static string? KindsSpec(INamedTypeSymbol named, References referenced, HashSet<INamedTypeSymbol> visiting)
     {
-        var kinds = TypesOf(named.ContainingAssembly.GlobalNamespace)
+        var kinds = named.ContainingAssembly.GlobalNamespace.TypesWithin()
             .Where(type => type is { IsAbstract: false, TypeKind: TypeKind.Class } && DerivesFrom(type, named)
                 && type.IsRuntimeProvided() && !type.IsHostOnly())
             .OrderBy(type => type.Name, System.StringComparer.Ordinal)
@@ -268,9 +367,6 @@ public static class HydrationSpec
             if (SymbolEqualityComparer.Default.Equals(at, root)) return true;
         return false;
     }
-
-    private static IEnumerable<INamedTypeSymbol> TypesOf(INamespaceSymbol space) =>
-        space.GetTypeMembers().Concat(space.GetNamespaceMembers().SelectMany(TypesOf));
 
     /// <summary>The structural member map for a type from a referenced assembly, or null when it has no
     /// twin and no member needs coercion. Names are camelCased exactly as EqJson writes them. A type the

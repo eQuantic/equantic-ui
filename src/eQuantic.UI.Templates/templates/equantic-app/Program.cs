@@ -8,7 +8,7 @@ builder.Services.AddUI(options =>
     options.ScanAssembly(typeof(Program).Assembly)
            // ONE line rebrands every component (SSR + client). Try MaterialTheme.FromSeed(...).
            .UseTheme(PhotonTheme.Instance)
-           .ConfigureHtmlShell(shell => shell.SetTitle("EQuanticApp"));
+           .ConfigureHtmlShell(shell => shell.Title = "EQuanticApp");
 });
 
 var app = builder.Build();

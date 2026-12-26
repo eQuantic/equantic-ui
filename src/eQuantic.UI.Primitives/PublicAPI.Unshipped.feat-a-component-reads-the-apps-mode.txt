@@ -3,5 +3,4 @@
 *REMOVED*eQuantic.UI.Primitives.IThemeController.Apply(eQuantic.UI.Primitives.ThemeMode mode) -> void
 *REMOVED*eQuantic.UI.Primitives.IThemeController.Mode.get -> eQuantic.UI.Primitives.ThemeMode
 eQuantic.UI.Primitives.ComponentContext.AppMode.get -> eQuantic.UI.Primitives.ThemeMode
-eQuantic.UI.Primitives.ComponentContext.ComponentContext(eQuantic.UI.Primitives.IAppTheme! theme, float typeScale = 1, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, System.Func<string!, eQuantic.UI.Primitives.TypeStyle, float>? measureText = null, eQuantic.UI.Primitives.RouteValues? route = null, bool inFlow = false, bool reducedMotion = false, eQuantic.UI.Primitives.ThemeMode appMode = eQuantic.UI.Primitives.ThemeMode.Light) -> void
 eQuantic.UI.Primitives.IThemeController.Apply(eQuantic.UI.Primitives.ThemeMode? mode) -> void

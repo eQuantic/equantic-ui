@@ -10,9 +10,6 @@ export class PullToRefresh extends StatelessComponent {
 
     constructor(child?: any, onRefresh: any = null, style: any = null, props?: any) {
         super();
-        if (child !== undefined) this.child = child;
-        if (onRefresh !== undefined) this.onRefresh = onRefresh;
-        if (style !== undefined) this.style = style;
         if (this.refreshing === undefined) this.refreshing = false;
         this.child = child;
         this.onRefresh = onRefresh;

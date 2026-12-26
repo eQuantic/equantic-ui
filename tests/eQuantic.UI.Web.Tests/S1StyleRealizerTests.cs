@@ -72,7 +72,7 @@ public class S1StyleRealizerTests
             Transform = Transform2D.Rotate(8),
             AspectRatio = 1f,
             Width = SizeValue.Fill,
-        }), Theme, 1f, sink);
+        }), Theme, TypeScale.None, sink);
 
         sink.Css.Should().Contain("{opacity:0.5}")
             .And.Contain("{transform:rotate(8deg)}")

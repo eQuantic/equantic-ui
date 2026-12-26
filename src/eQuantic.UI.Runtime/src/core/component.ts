@@ -281,13 +281,8 @@ function applyServerFields(
     if (!Object.prototype.hasOwnProperty.call(specs, key) || typeof payload[key] === 'function') continue;
     if (!accepts(key)) continue;
     const spec = specs[key];
-    adoptMember(
-      target,
-      key,
-      spec === 'declared'
-        ? hydrateValue((target as Record<string, unknown>)[key], payload[key])
-        : hydrate(payload[key], spec),
-    );
+    const held = (target as Record<string, unknown>)[key];
+    adoptMember(target, key, spec === 'declared' ? hydrateValue(held, payload[key]) : hydrate(payload[key], spec, held));
     adopted = true;
   }
   // NOT DELETED once read, which the flat payload did: it was a single-render handoff to one owner,
@@ -377,8 +372,8 @@ function pageContext(serviceProvider: ServiceProvider, roots: ElementRoots): Ren
       return appMode();
     },
     // No `Theme` stands above a page, so its faces are the active theme's (#2300).
-    measureText: (text, style, faces) => measurePhotonText(text, style, 1, faces ?? getPhotonTheme()),
-    monoAdvance: (style) => photonMonoAdvance(style, 1, getPhotonTheme()),
+    measureText: (text, style, faces) => measurePhotonText(text, style, getPhotonTypeScale(), faces ?? getPhotonTheme()),
+    monoAdvance: (style) => photonMonoAdvance(style, getPhotonTypeScale(), getPhotonTheme()),
   };
 }
 

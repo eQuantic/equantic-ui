@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Components.TextRasterCache.Get(eQuantic.UI.Native.Framework.ITextRasterizer! rasterizer, string! content, eQuantic.UI.Primitives.TypeStyle style, float typeScale, float maxWidth, int maxLines, float scale, eQuantic.UI.Primitives.TextAlignment align) -> eQuantic.UI.Native.Components.TextRasterCache.Entry?
+[EQX0001]eQuantic.UI.Native.Components.TextRasterCache.Get(eQuantic.UI.Native.Framework.ITextRasterizer! rasterizer, string! content, eQuantic.UI.Primitives.TypeStyle style, eQuantic.UI.Primitives.TypeScale! typeScale, float maxWidth, int maxLines, float scale, eQuantic.UI.Primitives.TextAlignment align) -> eQuantic.UI.Native.Components.TextRasterCache.Entry?
