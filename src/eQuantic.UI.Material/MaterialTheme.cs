@@ -145,7 +145,7 @@ public sealed class MaterialTheme : IAppTheme
             {
                 Role = TypeRole.Label,
                 Type = TypeStyle.OfSize(14, FontWeight.Medium, 0.1f, TypeScaling.Platform),
-                Transition = MaterialButtons.Morph,
+                Transition = MaterialButtons.Rest,
                 Pressed = new PartDiff { Shape = MaterialButtons.PressedShape },
             },
             Primary = MaterialButtons.Filled,
