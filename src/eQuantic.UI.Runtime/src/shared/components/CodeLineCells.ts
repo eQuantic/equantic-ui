@@ -16,12 +16,12 @@ export class CodeLineCells {
         for (let i = 0; i < starts.length; i = i + 1 | 0) {
             let start = starts[i];
             let end = (i + 1 | 0) < starts.length ? starts[i + 1 | 0] : text.length;
-            this._columns[i] = start;
-            this._cells[i] = cell;
+            $eq.collections.arraySet(this._columns, i, start);
+            $eq.collections.arraySet(this._cells, i, cell);
             cell = cell + this.elementWidth(text, start, end, cell) | 0;
         }
-        this._columns[starts.length] = text.length;
-        this._cells[starts.length] = cell;
+        $eq.collections.arraySet(this._columns, starts.length, text.length);
+        $eq.collections.arraySet(this._cells, starts.length, cell);
     }
 
     _columns!: number[];

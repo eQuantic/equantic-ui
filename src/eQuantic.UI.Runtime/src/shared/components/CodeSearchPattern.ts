@@ -4,7 +4,8 @@ import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeRewrite } from "./CodeRewrite";
 import { CodeSearch } from "./CodeSearch";
-import { Regex, RegexMatch } from "../../utils/regex";
+import { Regex } from "../../utils/regex";
+import { RegexMatch } from "../../utils/regex";
 
 export class CodeSearchPattern {
     constructor(search: CodeSearch) {

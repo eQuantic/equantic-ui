@@ -32,7 +32,7 @@ public class KeyedPositionTests
     }
 
     private static Pressable Button(string label, string? key = null) =>
-        new(new Text(label, TypeRole.BodyM, Theme.TextPrimary), () => { }) { Label = label, Key = key };
+        new(new Text(label, TypeRole.BodyM, Theme.TextPrimary), () => { }, label: label) { Key = key };
 
     /// <summary>The position of the control labelled <paramref name="label"/> before the tree slides
     /// and after, in one host.</summary>

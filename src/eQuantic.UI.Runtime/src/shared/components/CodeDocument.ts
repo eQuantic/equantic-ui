@@ -128,30 +128,26 @@ export class CodeDocument {
         return text.toString();
     }
 
-    replace(range: CodeRange, text: string) {
-        let caret!: CodePosition;
-        const $r = (() => {
-            let start = this.clamp(range.start);
-            let end = this.clamp(range.end);
-            let inserted = CodeDocument.fromText(text);
-            let lines: string[] = ($eq.collections.listCapacity(this._lines.length + inserted.lineCount | 0), []);
-            for (let i = 0; i < start.line; i = i + 1 | 0) $eq.collections.listAdd(lines, this._lines[i]);
-            let head = this._lines[start.line].slice(0, start.column);
-            let tail = this._lines[end.line].slice(end.column);
-            if (inserted.lineCount === 1) {
-                $eq.collections.listAdd(lines, head + inserted.line(0) + tail);
-                caret = new CodePosition(start.line, start.column + inserted.line(0).length | 0);
-            } else {
-                $eq.collections.listAdd(lines, head + inserted.line(0));
-                for (let i = 1; i < (inserted.lineCount - 1 | 0); i = i + 1 | 0) $eq.collections.listAdd(lines, inserted.line(i));
-                let last = inserted.line(inserted.lineCount - 1 | 0);
-                $eq.collections.listAdd(lines, last + tail);
-                caret = new CodePosition((start.line + inserted.lineCount | 0) - 1 | 0, last.length);
-            }
-            for (let i = end.line + 1 | 0; i < this._lines.length; i = i + 1 | 0) $eq.collections.listAdd(lines, this._lines[i]);
-            return new CodeDocument(lines);
-        })();
-        return { $: $r, caret };
+    replace(range: CodeRange, text: string, caret: { v: CodePosition }) {
+        let start = this.clamp(range.start);
+        let end = this.clamp(range.end);
+        let inserted = CodeDocument.fromText(text);
+        let lines: string[] = ($eq.collections.listCapacity(this._lines.length + inserted.lineCount | 0), []);
+        for (let i = 0; i < start.line; i = i + 1 | 0) $eq.collections.listAdd(lines, this._lines[i]);
+        let head = this._lines[start.line].slice(0, start.column);
+        let tail = this._lines[end.line].slice(end.column);
+        if (inserted.lineCount === 1) {
+            $eq.collections.listAdd(lines, head + inserted.line(0) + tail);
+            caret.v = new CodePosition(start.line, start.column + inserted.line(0).length | 0);
+        } else {
+            $eq.collections.listAdd(lines, head + inserted.line(0));
+            for (let i = 1; i < (inserted.lineCount - 1 | 0); i = i + 1 | 0) $eq.collections.listAdd(lines, inserted.line(i));
+            let last = inserted.line(inserted.lineCount - 1 | 0);
+            $eq.collections.listAdd(lines, last + tail);
+            caret.v = new CodePosition((start.line + inserted.lineCount | 0) - 1 | 0, last.length);
+        }
+        for (let i = end.line + 1 | 0; i < this._lines.length; i = i + 1 | 0) $eq.collections.listAdd(lines, this._lines[i]);
+        return new CodeDocument(lines);
     }
 
     lineStart(position: CodePosition) {

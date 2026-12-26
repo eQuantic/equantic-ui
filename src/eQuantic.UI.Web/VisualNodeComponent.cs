@@ -24,9 +24,9 @@ public sealed class VisualNodeComponent : HtmlElement
 {
     /// <summary>The bridge's own theme, or null for one drawn in the document's (#2300).</summary>
     private readonly IAppTheme? _theme;
-    private readonly float _typeScale;
+    private readonly TypeScale? _typeScale;
 
-    public VisualNodeComponent(VisualNode node, IAppTheme? theme = null, float typeScale = 1f)
+    public VisualNodeComponent(VisualNode node, IAppTheme? theme = null, TypeScale? typeScale = null)
     {
         Node = node;
         _theme = theme;

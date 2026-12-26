@@ -30,10 +30,25 @@ public class MemberKeyConformanceTests
             public partial int this[int i] { get; }
             public partial int this[int i] { get => i * 2; }
         }
+        public sealed partial class Started
+        {
+            private static int calls;
+            public partial int First { get; set; } = ++calls;
+            private readonly int second = ++calls;
+            public partial int First { get => field; set => field = value; }
+            public override string ToString() => $"{First}|{second}";
+        }
+        public sealed partial record StartedRecord(int N)
+        {
+            public partial int Level { get; set; } = 7;
+            public partial int Level { get => field; set => field = value; }
+        }
         public static partial class Dial
         {
             public static partial int Level { get; set; }
             public static partial int Level { get => field; set => field = value + 1; }
+            public static partial int Started { get; set; } = 5;
+            public static partial int Started { get => field; set => field = value; }
         }
         public static class Counter
         {
@@ -75,6 +90,8 @@ public class MemberKeyConformanceTests
             + "return a.Level + \"|\" + a.Equals(b) + \"|\" + a.Equals(new Meter(1)) + \"|\" + a;"),
         ("a partial indexer", "return new Grid()[4];"),
         ("a static partial property", "Dial.Level = 3; return Dial.Level;"),
+        ("a static partial property its defining half starts", "return Dial.Started;"),
+        ("a class's and a record's partial properties their defining halves start, in the order they stand", "return $\"{new Started()} {new StartedRecord(1)}\";"),
         ("a static field behind a setter with logic", "Counter.Count = 3; return Counter.Count;"),
         ("a static field beside the method that counts it",
             "var a = Seq.Next(); var b = Seq.Next(); return (b - a) + \"|\" + (Seq.Peek == b);"),

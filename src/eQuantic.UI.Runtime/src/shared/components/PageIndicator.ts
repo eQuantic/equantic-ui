@@ -11,11 +11,6 @@ export class PageIndicator extends StatelessComponent {
 
     constructor(count?: any, currentIndex?: any, onSelected: any = null, style: any = null, variant: any = 'primary', props?: any) {
         super();
-        if (count !== undefined) this.count = count;
-        if (currentIndex !== undefined) this.currentIndex = currentIndex;
-        if (onSelected !== undefined) this.onSelected = onSelected;
-        if (style !== undefined) this.style = style;
-        if (variant !== undefined) this.variant = variant;
         if (this.count === undefined) this.count = 0;
         if (this.currentIndex === undefined) this.currentIndex = 0;
         if (this.variant === undefined) this.variant = 'primary';
@@ -41,7 +36,7 @@ export class PageIndicator extends StatelessComponent {
             let index = i;
             let current = index === this.currentIndex;
             let dot = new Box(new BoxStyle({ width: current ? slot?.currentDotWidth ?? 18 : dotSize, height: dotSize, background: current ? active : slot?.dotColor ?? theme.borderStrong, cornerRadius: new CornerRadii(slot?.dotRadius ?? theme.shape('full')), transition: TransitionSpec.of(1 | 32, Motion.state) }));
-            row.add(this.onSelected == null ? dot : new Pressable(PageIndicator.hitPadded(dot), () => this.onSelected!(index), { label: `Page ${$eq.text.format(index + 1 | 0, null, undefined, undefined, 'int32')}`, selected: current }));
+            row.add(this.onSelected == null ? dot : new Pressable(PageIndicator.hitPadded(dot), () => this.onSelected!(index), `Page ${$eq.text.format(index + 1 | 0, null, undefined, undefined, 'int32')}`, current));
         }
         return row;
     }

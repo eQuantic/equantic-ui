@@ -235,14 +235,17 @@ public sealed class CodeBlock : StatelessComponent
     public static CodeMetrics MetricsFor(ComponentContext context, SizeVariant size,
         bool showLineNumbers, int lastLineNumber)
     {
+        // Grows with the person's text size up to 1.3, as every other control's type does. The row grows with it: the
+        // gutter, the caret, the selection and the folds all read the one number, the code's own line box times 1.15, at
+        // the text size the frame states, which is what the text is drawn at (on the web, the browser's own).
         var style = TypeStyle.OfSize(ControlMetrics.LabelSize(context, size),
-            FontWeight.Regular) with { Mono = true };
+            FontWeight.Regular, 0f, TypeScaling.Linear(1, 1.3f)) with { Mono = true };
         // The gutter is as wide as its widest number — measured, not guessed, because a file with
         // 1000 lines needs a column a file with 10 does not.
         var gutter = showLineNumbers
             ? MathF.Ceiling(context.MeasureText(lastLineNumber.ToString() + "0", style)) + Space.S3
             : 0;
-        return new CodeMetrics(style, MathF.Round(style.LineHeight * 1.15f),
+        return new CodeMetrics(style, MathF.Round(style.ScaledLineHeight(context.TypeScale) * 1.15f),
             context.MonoAdvance(style), gutter);
     }
 
@@ -552,7 +555,7 @@ public sealed class CodeBlock : StatelessComponent
         // and go.
         if (Folds.Count == 0 && OnFoldPressed is null)
             return isLine && OnGutterPressed is { } pressed
-                ? new Pressable(cell, () => pressed(index)) { Label = SdkStrings.LineNumbered(FirstLineNumber + index) }
+                ? new Pressable(cell, () => pressed(index), label: SdkStrings.LineNumbered(FirstLineNumber + index))
                 : cell;
 
         // With regions, the chevron stands beside the number in a slot of its own, never inside the number's own
@@ -569,7 +572,8 @@ public sealed class CodeBlock : StatelessComponent
             Height = SizeValue.Fill,
         }, numbers);
         if (isLine && OnGutterPressed is { } press)
-            numbered = new Pressable(numbered, () => press(index)) { Label = SdkStrings.LineNumbered(FirstLineNumber + index) };
+            numbered = new Pressable(numbered, () => press(index),
+                label: SdkStrings.LineNumbered(FirstLineNumber + index));
         slot.Add(numbered);
         slot.Add(FoldChevron(isLine ? FoldAt(index) : null, metrics, theme));
         return new Box(new BoxStyle
@@ -627,14 +631,12 @@ public sealed class CodeBlock : StatelessComponent
             Inverse ? CodeInkMuted : theme.TextMuted));
         VisualNode box = slot;
         return OnFoldPressed is { } pressed
-            ? new Pressable(box, () => pressed(fold.StartLine))
-            {
-                Label = folded ? SdkStrings.UnfoldLines(from, to) : SdkStrings.FoldLines(from, to),
-                Expanded = !folded,
+            ? new Pressable(box, () => pressed(fold.StartLine),
+                label: folded ? SdkStrings.UnfoldLines(from, to) : SdkStrings.FoldLines(from, to),
+                expanded: !folded,
                 // The keyboard stays with the code, as a press on VS Code's chevrons leaves it in the editor: a
                 // press that took it left ⌘K ⌘J and every other key of the editor reaching a button.
-                CanRequestFocus = false,
-            }
+                canRequestFocus: false)
             : box;
     }
 
@@ -684,7 +686,7 @@ public sealed class CodeBlock : StatelessComponent
             Background = FillerColor,
         }, row);
         return OnPlaceholderPressed is { } pressed
-            ? new Pressable(box, () => pressed(shown.Line)) { Label = label }
+            ? new Pressable(box, () => pressed(shown.Line), label: label)
             : box;
     }
 
@@ -709,13 +711,11 @@ public sealed class CodeBlock : StatelessComponent
         }, Muted(MarkerOf(fold), metrics, theme)));
         VisualNode marker = spaced;
         return OnFoldPressed is { } pressed
-            ? new Pressable(marker, () => pressed(fold.StartLine))
-            {
-                Label = SdkStrings.UnfoldLines(FirstLineNumber + fold.StartLine, FirstLineNumber + fold.EndLine),
-                Expanded = false,
+            ? new Pressable(marker, () => pressed(fold.StartLine),
+                label: SdkStrings.UnfoldLines(FirstLineNumber + fold.StartLine, FirstLineNumber + fold.EndLine),
+                expanded: false,
                 // As the chevron: the keyboard stays with the code.
-                CanRequestFocus = false,
-            }
+                canRequestFocus: false)
             : marker;
     }
 

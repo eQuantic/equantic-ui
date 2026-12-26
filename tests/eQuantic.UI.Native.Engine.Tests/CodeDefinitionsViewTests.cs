@@ -214,6 +214,34 @@ public class CodeDefinitionsViewTests : IDisposable
         return new Point(region.Bounds.X + at.X + 2, region.Bounds.Y + at.Y + at.Height / 2);
     }
 
+    /// <summary>
+    /// A diff lists nothing, so several answers move its caret, and they arrive after the key that asked: the diff is drawn
+    /// again for them. Nothing drew it, and what was typed next went in at a line the person could not see (#2640).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnPhoton_AnAnswerThatArrivesLater_DrawsADiffAgain(bool patch)
+    {
+        var waiting = new Waiting();
+        var diff = patch
+            ? CodeDiff.OfPatch(CodePatch.Parse("--- a/x.cs\n+++ b/x.cs\n@@ -1,3 +1,3 @@\n total\n-one\n+two\n total\n")[0], "csharp")
+            : new CodeDiff("total\none\ntotal", "total\ntwo\ntotal", "csharp");
+        var host = new PhotonHost(diff, PhotonTheme.Instance, TestSettings.Light, 640, 400) { SmoothScroll = false };
+        Settle(host);
+        diff.Editor.Definitions.Providers.Add(waiting);
+        diff.Editor.Selection = new CodeRange(At(1, 0));
+        diff.Editor.Execute(CodeCommand.GoToDefinition).Should().BeTrue();
+        Settle(host);
+        host.NeedsRender.Should().BeFalse("nothing has been answered");
+
+        waiting.Answer.SetResult(
+            [new CodeLocation(new CodeRange(At(0, 0), At(0, 5))), new CodeLocation(new CodeRange(At(2, 0), At(2, 5)))]);
+
+        diff.Editor.Selection.Should().Be(new CodeRange(At(0, 0)));
+        host.NeedsRender.Should().BeTrue("the caret has to be seen where it went");
+    }
+
     [Fact]
     public void OnPhoton_CommandPressedAtRest_IsAHandOverTheName_AndAClickGoesToItsDefinition()
     {

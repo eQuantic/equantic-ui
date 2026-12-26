@@ -74,11 +74,14 @@ public class OverlayDialogRealizerTests
         card.Attributes["style"].Should().Contain($"box-shadow: {TokenCss.RingSlot}, {TokenCss.Shadow(Theme.Elevation(5))}");
         card.Attributes["style"].Should().Contain("padding: 20px 20px 20px 20px");
 
-        // Actions: right-aligned Medium buttons — Ghost first, Destructive commits.
+        // Actions: right-aligned Medium buttons, Ghost first, Destructive commits. The Ghost stands in the Focus the
+        // dialog starts on, a box of no size of its own.
         var actionsRow = Find(node, n =>
             n.Tag == "div" && n.Attributes.TryGetValue("style", out var s) && s!.Contains("justify-content: safe flex-end"))!;
-        var buttons = actionsRow.Children.Where(c => c.Tag == "button").ToList();
-        buttons.Should().HaveCount(2);
+        actionsRow.Children.Should().HaveCount(2);
+        actionsRow.Children.Select(action => Find(action, n => n.Tag == "button")).Should().OnlyContain(button => button != null);
+        actionsRow.Children[0].Tag.Should().NotBe("button", "the safe action is the one the dialog starts on");
+        actionsRow.Children[1].Tag.Should().Be("button");
     }
 
     [Fact]

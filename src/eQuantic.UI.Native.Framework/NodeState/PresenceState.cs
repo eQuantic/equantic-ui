@@ -14,7 +14,7 @@ internal sealed class PresenceState : IDisposable
     public PresenceClock? Clock;
 
     /// <summary>The frame time the entrance began at, or NaN before the first measure.</summary>
-    public float EnteredAtMs = float.NaN;
+    public double EnteredAtMs = double.NaN;
 
     /// <summary>How the subtree enters, and so how its exit leaves.</summary>
     public PresenceMotion Kind;

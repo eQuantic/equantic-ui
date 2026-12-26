@@ -102,12 +102,14 @@ internal static class FieldSlotExtensions
 
     /// <summary>A field of a type the source declares, whose twin eqc writes by this same rule (a
     /// framework type's twin is the runtime's, and names its members as they are): an instance field of
-    /// a plain class, and a static of a class, a record or a struct, a constant's included (#1175). A
+    /// a plain class, and a static of a class, a record, a struct or an interface whose statics are written
+    /// (<see cref="InterfaceStatics"/>, #2655), a constant's included (#1175). A
     /// static of a type the runtime provides stays where it is: the runtime's twin is written by a build
     /// that never reads an app's types derived from it, which an app's build would move it for.</summary>
     private static bool Movable(IFieldSymbol field) =>
         !field.IsImplicitlyDeclared
-        && field.ContainingType is { TypeKind: TypeKind.Class or TypeKind.Struct } type
+        && field.ContainingType is { } type
+        && (type.TypeKind is TypeKind.Class or TypeKind.Struct || field.IsStatic && InterfaceStatics.AreWritten(type))
         && type.Locations.Any(location => location.IsInSource)
         && (field.IsStatic
             ? !type.IsRuntimeProvided()
@@ -162,7 +164,7 @@ internal static class FieldSlotExtensions
     private static Dictionary<(INamedTypeSymbol, bool), HashSet<string>> IndexDescendants(IAssemblySymbol assembly)
     {
         var index = new Dictionary<(INamedTypeSymbol, bool), HashSet<string>>(Keys.Instance);
-        foreach (var type in TypesIn(assembly.GlobalNamespace))
+        foreach (var type in assembly.GlobalNamespace.TypesWithin())
         {
             foreach (var named in type.GetMembers().Where(member => !member.IsImplicitlyDeclared && HoldsAName(member))
                          .GroupBy(member => member.IsStatic))
@@ -191,17 +193,6 @@ internal static class FieldSlotExtensions
 
         public int GetHashCode((INamedTypeSymbol Type, bool Statics) key) =>
             HashCode.Combine(SymbolEqualityComparer.Default.GetHashCode(key.Type), key.Statics);
-    }
-
-    /// <summary>Every type a namespace declares, its nested ones and those of its namespaces included.</summary>
-    private static IEnumerable<INamedTypeSymbol> TypesIn(INamespaceOrTypeSymbol container)
-    {
-        foreach (var member in container.GetMembers())
-        {
-            if (member is not INamespaceOrTypeSymbol inner) continue;
-            if (inner is INamedTypeSymbol type) yield return type;
-            foreach (var nested in TypesIn(inner)) yield return nested;
-        }
     }
 
     /// <summary>A member a twin holds under a name on each instance besides its fields: a property, an

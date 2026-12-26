@@ -29,7 +29,7 @@ export class CodeDiff extends StatefulComponent {
     _comparedModified: any = null;
     _layout: any = null;
     _toldDocument: any = null;
-    _expanded: any = $eq.collections.hashSet<number>();
+    _expanded!: any;
     _inlineChosen: boolean = false;
     _inlineChoice: boolean = false;
     _offset: number = 0;
@@ -67,12 +67,11 @@ export class CodeDiff extends StatefulComponent {
 
     constructor(original: any = '', modified: any = '', language: any = null, props?: any) {
         super();
-        if (original !== undefined) this.original = original;
-        if (modified !== undefined) this.modified = modified;
+        this._expanded = $eq.collections.hashSet<number>();
+        this.height = SizeValue.hug;
         if (this.inline === undefined) this.inline = false;
         if (this.context === undefined) this.context = 3;
         if (this.readOnly === undefined) this.readOnly = false;
-        if (this.height === undefined) this.height = SizeValue.hug;
         if (this.maxHeight === undefined) this.maxHeight = 0;
         if (this.size === undefined) this.size = 'small';
         if (this.inverse === undefined) this.inverse = false;
@@ -209,7 +208,7 @@ export class CodeDiff extends StatefulComponent {
             let $n0: CodeEditorController; 
             this._original = ($n0 = new CodeEditorController(undefined, language), $n0.readOnly = true, $n0.document = source.original, $n0);
             let $n1: CodeEditorController; 
-            this._modified = ($n1 = new CodeEditorController(undefined, language), $n1.readOnly = true, $n1.document = source.modified, $n1);
+            this._modified = this.drawn(($n1 = new CodeEditorController(undefined, language), $n1.readOnly = true, $n1.document = source.modified, $n1));
             this._openedPatch = patch;
             this._source = source;
             this._comparedOriginal = null;
@@ -227,7 +226,7 @@ export class CodeDiff extends StatefulComponent {
             opened = true;
         }
         if (this._modified == null || !(this._openedPatch == null) || !this.editable && this.modified !== this._openedModified) {
-            this._modified = new CodeEditorController(this.modified, language);
+            this._modified = this.drawn(new CodeEditorController(this.modified, language));
             this._openedModified = this.modified;
             this._toldDocument = this._modified.document;
             opened = true;
@@ -235,6 +234,11 @@ export class CodeDiff extends StatefulComponent {
         this._openedPatch = null;
         this._modified.readOnly = !this.editable;
         if (opened) this.startAtTheFirstChange(this.sourceOf());
+    }
+
+    drawn(editor: CodeEditorController) {
+        editor.goTo.changed = $eq.delegates.combine(editor.goTo.changed, () => this.setState(() => {}));
+        return editor;
     }
 
     sourceOf() {
@@ -280,9 +284,9 @@ export class CodeDiff extends StatefulComponent {
         bar.add(new Text(`+${$eq.text.format(addedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('success').base, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
         bar.add(new Text(`−${$eq.text.format(removedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('destructive').base, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
         let none = $eq.collections.count(source.changes) === 0;
-        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousChange, 'standard', 'medium', null, null, null, { size: 'small', disabled: none, onPressed: () => this.stepTo(false) }));
-        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextChange, 'standard', 'medium', null, null, null, { size: 'small', disabled: none, onPressed: () => this.stepTo(true) }));
-        bar.add(new Button(VisualNode.fromString(inline ? SdkStrings.showSideBySide : SdkStrings.showInline), 'ghost', 'small', null, null, null, { onPressed: () => this.setState(() => {
+        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousChange, 'standard', 'medium', null, null, null, none, false, { size: 'small', onPressed: () => this.stepTo(false) }));
+        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextChange, 'standard', 'medium', null, null, null, none, false, { size: 'small', onPressed: () => this.stepTo(true) }));
+        bar.add(new Button(VisualNode.fromString(inline ? SdkStrings.showSideBySide : SdkStrings.showInline), 'ghost', 'small', null, null, null, false, false, false, { onPressed: () => this.setState(() => {
             this._inlineChosen = true;
             this._inlineChoice = !inline;
         }) }));

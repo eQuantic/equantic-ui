@@ -1,4 +1,3 @@
-using System.Globalization;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Native.Framework;
@@ -31,14 +30,14 @@ public sealed class PortableIconRasterizer : IIconRasterizer
     public TextRaster? Rasterize(IconGlyph glyph, float widthDp, float heightDp, float scale)
     {
         var segments = VectorPath.Parse(glyph.Path);
-        if (segments.Count == 0 || !TryViewBox(glyph.ViewBox, out var minX, out var minY, out var unitW, out var unitH))
+        if (segments.Count == 0 || !GlyphViewBox.TryRead(glyph.ViewBox, out var box))
             return null;
 
         var width = Math.Max(1, (int)MathF.Ceiling(widthDp * scale));
         var height = Math.Max(1, (int)MathF.Ceiling(heightDp * scale));
-        var sx = width / unitW;
-        var sy = height / unitH;
-        Point ToPixels(Point p) => new((p.X - minX) * sx, (p.Y - minY) * sy);
+        var sx = width / box.Width;
+        var sy = height / box.Height;
+        Point ToPixels(Point p) => new((p.X - box.MinX) * sx, (p.Y - box.MinY) * sy);
 
         var paths = Flatten(segments, MathF.Max(sx, sy));
         var canvas = new Coverage(width, height);
@@ -55,19 +54,6 @@ public sealed class PortableIconRasterizer : IIconRasterizer
 
         // A stroke is a union, which only the nonzero rule gives; a fill takes the glyph's own rule (#1210).
         return new TextRaster(width, height, canvas.ToAlpha(glyph.Style == IconGlyphStyle.Fill && glyph.EvenOdd));
-    }
-
-    /// <summary>The viewBox as numbers, "minX minY width height", invariant: a comma is SVG's separator.</summary>
-    private static bool TryViewBox(string viewBox, out float minX, out float minY, out float width, out float height)
-    {
-        minX = minY = width = height = 0;
-        var parts = viewBox.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length == 4
-            && float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out minX)
-            && float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out minY)
-            && float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out width)
-            && float.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out height)
-            && width > 0 && height > 0;
     }
 
     /// <summary>A subpath as points in the glyph's units, and whether it was closed.</summary>

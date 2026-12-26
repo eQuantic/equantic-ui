@@ -162,7 +162,7 @@ public sealed class CodeDiff : StatefulComponent
             // a patch keeps a bare carriage return inside its line, which a text read again splits,
             // and the editor then had a line more than the rows and the numbers were counted on.
             _original = new CodeEditorController(language: language) { ReadOnly = true, Document = source.Original };
-            _modified = new CodeEditorController(language: language) { ReadOnly = true, Document = source.Modified };
+            _modified = Drawn(new CodeEditorController(language: language) { ReadOnly = true, Document = source.Modified });
             _openedPatch = patch;
             _source = source;
             _comparedOriginal = null;
@@ -181,7 +181,7 @@ public sealed class CodeDiff : StatefulComponent
         }
         if (_modified is null || _openedPatch is not null || (!Editable && Modified != _openedModified))
         {
-            _modified = new CodeEditorController(Modified, language);
+            _modified = Drawn(new CodeEditorController(Modified, language));
             _openedModified = Modified;
             _toldDocument = _modified.Document;
             opened = true;
@@ -189,6 +189,17 @@ public sealed class CodeDiff : StatefulComponent
         _openedPatch = null;
         _modified.ReadOnly = !Editable;
         if (opened) StartAtTheFirstChange(SourceOf());
+    }
+
+    /// <summary>
+    /// The modified side's editor, the one an app gives providers, whose go-to draws the diff again: what a provider
+    /// answers arrives after the key that asked, and it moves the caret with nothing else to show that it went, or to
+    /// open the fold it went into (#2640).
+    /// </summary>
+    private CodeEditorController Drawn(CodeEditorController editor)
+    {
+        editor.GoTo.Changed += () => SetState(() => { });
+        return editor;
     }
 
     /// <summary>What the two sides are, compared again only when a document changed.</summary>
@@ -470,16 +481,14 @@ public sealed class CodeDiff : StatefulComponent
         bar.Add(new Text($"+{addedLines}", TypeRole.LabelSmall, theme.Colors(Variant.Success).Base, maxLines: 1) { Tabular = true });
         bar.Add(new Text($"−{removedLines}", TypeRole.LabelSmall, theme.Colors(Variant.Destructive).Base, maxLines: 1) { Tabular = true });
         var none = source.Changes.Count == 0;
-        bar.Add(new IconButton(new Icon(Icons.ChevronUp), SdkStrings.PreviousChange)
+        bar.Add(new IconButton(new Icon(Icons.ChevronUp), SdkStrings.PreviousChange, disabled: none)
         {
             Size = SizeVariant.Small,
-            Disabled = none,
             OnPressed = () => StepTo(false),
         });
-        bar.Add(new IconButton(new Icon(Icons.ChevronDown), SdkStrings.NextChange)
+        bar.Add(new IconButton(new Icon(Icons.ChevronDown), SdkStrings.NextChange, disabled: none)
         {
             Size = SizeVariant.Small,
-            Disabled = none,
             OnPressed = () => StepTo(true),
         });
         bar.Add(new Button(inline ? SdkStrings.ShowSideBySide : SdkStrings.ShowInline, Variant.Ghost, SizeVariant.Small)

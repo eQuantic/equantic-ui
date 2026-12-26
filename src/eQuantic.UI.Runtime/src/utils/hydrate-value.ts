@@ -85,7 +85,13 @@ export function hydrateValue(current: unknown, incoming: unknown): unknown {
   // arrived, the value a pair holds or a property name; every field the compiler types carries
   // `{ dict, key }` and never reaches this.
   if (current instanceof Dictionary || current instanceof SortedMap) {
-    return hydrate(incoming, current instanceof SortedMap ? { dict: null, sorted: current.kind } : { dict: null });
+    const { parts } = current;
+    return hydrate(
+      incoming,
+      current instanceof SortedMap
+        ? { dict: null, sorted: current.kind, parts }
+        : { dict: null, parts },
+    );
   }
 
   // Record/struct field: SSR sends the value as a plain JSON object, which loses the class prototype

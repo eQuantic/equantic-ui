@@ -61,6 +61,9 @@ public class LinqTableStrategy : IExpressionIrStrategy
         foreach (var comparer in KeyComparers(name.Identifier.ValueText, invocation, context))
             if (comparer.RefusesAsUntranslatable(name.Identifier.ValueText, context)) return JsExpr.Opaque(invocation.ToString());
         var shaped = Shaped(name.Identifier.ValueText, invocation, context);
+        // The two whose shape reads the key of both sides at each comparison.
+        if (name.Identifier.ValueText is "MinBy" or "MaxBy")
+            foreach (var argument in shaped) argument.Expression.RefuseADraw(context);
 
         // A deferred operator reads its source one element at a time, when it is walked (#685): the source
         // is handed over as it is, and the runtime walks it, a list through its version.
@@ -234,13 +237,14 @@ public class LinqTableStrategy : IExpressionIrStrategy
     private static (string? Template, string? Refusal)? ToDictionary(InvocationExpressionSyntax invocation, int selectors,
         ConversionContext context)
     {
-        if (context.SemanticHelper.GetSymbol(invocation) is not IMethodSymbol { TypeArguments: [_, var key, ..] })
+        if (context.SemanticHelper.GetSymbol(invocation) is not IMethodSymbol { TypeArguments: [_, var key, ..] } method)
             return null;
         var holes = selectors == 2 ? "{1}, {2}" : "{1}";
-        var byValue = ElementEquality.Of(key, invocation, context) is { } equality
-            ? selectors == 2 ? $", {equality}" : $", null, {equality}"
-            : "";
-        return ($"{Eq.LinqToDictionary}({{0}}, {holes}{byValue})", null);
+        var equality = ElementEquality.Of(key, invocation, context);
+        // What a constructed dictionary of the type is told of its key's text (StringConversion.PairParts).
+        var parts = StringConversion.PairParts(method.ReturnType, context) is { } written ? JsExprWriter.Write(written) : null;
+        var rest = equality is null && parts is null ? "" : $"{(selectors == 2 ? "" : ", null")}, {equality ?? "false"}";
+        return ($"{Eq.LinqToDictionary}({{0}}, {holes}{rest}{(parts is null ? "" : $", {parts}")})", null);
     }
 
     private static bool IsToDictionaryWithAComparer(string name, int argCount) => name == "ToDictionary" && argCount == 3;

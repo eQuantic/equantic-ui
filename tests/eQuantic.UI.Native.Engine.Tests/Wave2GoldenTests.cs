@@ -24,7 +24,8 @@ public class Wave2GoldenTests
 
         var iconRow = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
         iconRow.Add(new IconButton(new Icon(Icons.Search), "Search"));
-        iconRow.Add(new IconButton(new Icon(Icons.Heart), "Favorite", IconButtonKind.Tonal, selectedIcon: new Icon(Icons.HeartFilled)) { Selected = true });
+        iconRow.Add(new IconButton(new Icon(Icons.Heart), "Favorite", IconButtonKind.Tonal, selectedIcon: new Icon(Icons.HeartFilled),
+            selected: true));
         iconRow.Add(new IconButton(new Icon(Icons.Mail), "Mail", IconButtonKind.Filled));
         iconRow.Add(new IconButton(new Icon(Icons.Close), "Close", IconButtonKind.Outline));
         column.Add(iconRow);
@@ -40,12 +41,10 @@ public class Wave2GoldenTests
 
         column.Add(new List(
         [
-            new ListItem("Wi-Fi", "Photon-5G", onPressed: () => { })
-            {
-                Leading = new Icon(Icons.Notifications, IconSize.Md),
-                Trailing = new Icon(Icons.ChevronRight, IconSize.Dense),
-            },
-            new ListItem("Notifications") { Trailing = new Switch(true) },
+            new ListItem("Wi-Fi", "Photon-5G", onPressed: () => { },
+                leading: new Icon(Icons.Notifications, IconSize.Md),
+                trailing: new Icon(Icons.ChevronRight, IconSize.Dense)),
+            new ListItem("Notifications", trailing: new Switch(true)),
         ]));
 
         return column;

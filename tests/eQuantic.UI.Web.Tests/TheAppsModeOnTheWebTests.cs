@@ -74,6 +74,6 @@ public class TheAppsModeOnTheWebTests
     {
         var channels = new RenderChannels(Theme, appMode: mode);
 
-        Html(MarkupHost.DrawOnce(new ModeReader("bridge"), Theme, 1f, channels)).Should().Contain($"bridge {mode}");
+        Html(MarkupHost.DrawOnce(new ModeReader("bridge"), Theme, TypeScale.None, channels)).Should().Contain($"bridge {mode}");
     }
 }

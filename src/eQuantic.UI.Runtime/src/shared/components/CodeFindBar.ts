@@ -111,7 +111,7 @@ export class CodeFindBar {
     }
 
     static choice(mark: string, label: string, on: boolean, pressed: () => void) {
-        return new IconButton(new Text(mark, 'labelSmall'), label, on ? 'tonal' : 'standard', 'small', pressed, null, new Text(mark, 'labelSmall'), { selected: on });
+        return new IconButton(new Text(mark, 'labelSmall'), label, on ? 'tonal' : 'standard', 'small', pressed, null, new Text(mark, 'labelSmall'), false, on);
     }
 }
 

@@ -51,6 +51,31 @@ public sealed class FontCatalogSdkTests : IDisposable
     }
 
     /// <summary>
+    /// The catalog of the faces is written again when the app takes another version of the SDK, and a clean removes it, as
+    /// the vectors' is (#2762): a package's eqicon.dll is older than a catalog the app built since it was packed.
+    /// </summary>
+    [Theory]
+    [InlineData("eQuantic.UI.Sdk")]
+    [InlineData("eQuantic.UI.Sdk.Native")]
+    public void AnotherVersionOfTheSdk_WritesTheCatalogAgain_AndACleanRemovesIt(string sdk)
+    {
+        Font("Probe-Regular.ttf", TestFont.Build("Acme Probe"));
+        var catalog = Path.Combine(_dir, "obj", "Debug", "net10.0", "generated", "eQuantic.UI.Fonts", "Fonts.g.cs");
+        RunFontStep(sdk, "-p:_EqSdkVersion=1.0.0").Exit.Should().Be(0);
+        File.WriteAllText(catalog, "// what the older SDK wrote");
+        var (_, skipped) = RunFontStep(sdk, "-p:_EqSdkVersion=1.0.0", "-getItem:FileWrites");
+        File.ReadAllText(catalog).Should().StartWith("// what", "nothing the catalog is made from changed, so this test is about the version alone");
+        using var json = JsonDocument.Parse(skipped[skipped.IndexOf('{')..]);
+        json.RootElement.GetProperty("Items").GetProperty("FileWrites").EnumerateArray()
+            .Select(item => item.GetProperty("Filename").GetString())
+            .Should().Contain("Fonts.g", "a clean after a build that skips the catalog removes it too");
+
+        RunFontStep(sdk, "-p:_EqSdkVersion=1.0.1").Exit.Should().Be(0);
+
+        File.ReadAllText(catalog).Should().Contain("FontFamily AcmeProbe", "the SDK the app has now writes its own catalog");
+    }
+
+    /// <summary>
     /// An intermediate path that is absolute, as .NET's artifacts layout or a shared obj folder makes
     /// it: the list and the catalog are where MSBuild put them, not under the project. Joined to the
     /// project unconditionally, eqicon was asked for a file nobody wrote.

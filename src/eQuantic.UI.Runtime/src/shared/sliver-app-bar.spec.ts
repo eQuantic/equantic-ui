@@ -54,6 +54,7 @@ const bar = (
     leading?: unknown;
     actions?: unknown;
     style?: NavigationTheme | null;
+    headingLevel?: number;
   } = {},
 ) =>
   new SliverAppBar(
@@ -64,6 +65,7 @@ const bar = (
     options.expandedHeight ?? 200,
     options.pinned ?? true,
     options.style ?? null,
+    options.headingLevel,
   );
 
 const built = (appBar: SliverAppBar, overlap = 0) =>
@@ -114,6 +116,30 @@ describe('a pinned bar, transpiled', () => {
 
     expect(shape(short.layout(at(0), context))).toEqual([56, 56, 0, 0, 56]);
     expect(built(short).collapseExtent).toBe(0);
+  });
+});
+
+describe('the level of the title, transpiled', () => {
+  // With a cover the title is the region's, without one it is the toolbar's: two trees, one heading each (#2675).
+  it.each([
+    [undefined, 1, true],
+    [undefined, 1, false],
+    [2, 2, true],
+    [2, 2, false],
+  ])(
+    'a bar told %s has one heading, of level %d (with a cover: %s)',
+    (headingLevel, level, withCover) => {
+      const flexibleSpace = withCover ? new FlexibleSpaceBar(cover()) : null;
+      const headings = walk(built(bar({ headingLevel, flexibleSpace }))).filter(
+        (node) => node instanceof MergeSemantics,
+      ) as MergeSemantics[];
+
+      expect(headings.map((heading) => heading.headingLevel)).toEqual([level]);
+    },
+  );
+
+  it.each([0, 7])('refuses %d where it is written', (headingLevel) => {
+    expect(() => bar({ headingLevel })).toThrow(/headingLevel/);
   });
 });
 
@@ -331,9 +357,11 @@ describe('the tree of a bar, transpiled', () => {
 });
 
 describe('the background of a bar, transpiled', () => {
-  const background = (mode: 'parallax' | 'pin' | 'none') =>
+  /** The box that cuts the background at the bar's edges. */
+  const cut = (mode: 'parallax' | 'pin' | 'none') =>
     theStack(built(bar({ flexibleSpace: new FlexibleSpaceBar(cover(), mode as never) })))
       .children[0] as unknown as Box;
+  const background = (mode: 'parallax' | 'pin' | 'none') => cut(mode).child as unknown as Box;
 
   it('fills the bar behind the toolbar and fades as the bar collapses', () => {
     const layer = background('pin');
@@ -345,6 +373,17 @@ describe('the background of a bar, transpiled', () => {
     expect(theStack(built(bar({ flexibleSpace: new FlexibleSpaceBar() }))).children).toHaveLength(
       1,
     );
+  });
+
+  it("is cut at the bar's edges by a box of the bar's size, and the bar itself is not cut", () => {
+    const box = cut('parallax');
+
+    expect(box.style.clip).toBe(true);
+    expect(box.style.width).toEqual(SizeValue.fill);
+    expect(box.style.height).toEqual(SizeValue.fill);
+    expect(box.style.collapsed ?? null).toBeNull();
+    const pinned = built(bar({ flexibleSpace: new FlexibleSpaceBar(cover()) }));
+    expect(theBar(pinned).style.clip ?? false).toBe(false);
   });
 
   // The bar's top is at -144 once it has collapsed by 144: the background's top is that and its translate.
