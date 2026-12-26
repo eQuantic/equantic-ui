@@ -19,7 +19,7 @@ import { installScrolledController } from '../scrolled-pinned';
 import { declareScrollViewport, scrollOffsetOf } from '../scroll-viewports';
 import { ContentStyle } from '../content-style';
 import { LAYOUT_BOX } from '../layout-box';
-import { ROOM } from '../word-room';
+import { CORNER, ROOM } from '../word-room';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
@@ -188,7 +188,6 @@ export function lowerStack(node: StackNode, context: LoweringContext, path: stri
       path + '/' + i,
       cellJustify,
       cellAlign,
-      sizeValue(node.width) !== undefined,
     );
     if (layer) children.push(layer);
   }
@@ -220,7 +219,6 @@ function lowerLayer(
   path: string,
   cellJustify: string,
   cellAlign: string,
-  declaresItsWidth: boolean,
 ): HtmlNode | null {
   // Through the COMPONENT to what it builds, exactly as the C# realizer does — `Positioned` is a
   // contract with the parent, and one returned by a component was not recognised. Read from the
@@ -229,7 +227,7 @@ function lowerLayer(
   if (!resolved) return null;
   // What the component built is lowered inside its position, as its own lowering lowers it.
   return frameOf(context).within(resolved.position, () =>
-    lowerResolvedLayer(raw, resolved.node, depth, context, path, cellJustify, cellAlign, declaresItsWidth),
+    lowerResolvedLayer(raw, resolved.node, depth, context, path, cellJustify, cellAlign),
   );
 }
 
@@ -242,7 +240,6 @@ function lowerResolvedLayer(
   path: string,
   cellJustify: string,
   cellAlign: string,
-  declaresItsWidth: boolean,
 ): HtmlNode | null {
   // A component the stack expanded is decorated as the funnel decorates one, on the element of what
   // it built, after that node's own (C# twin, #940).
@@ -253,7 +250,7 @@ function lowerResolvedLayer(
     // then the layers of the stack the component stands in.
     return asComponent(
       placeChild(child, path, context, (arm, armPath) =>
-        lowerLayer(arm, depth, context, armPath, cellJustify, cellAlign, declaresItsWidth),
+        lowerLayer(arm, depth, context, armPath, cellJustify, cellAlign),
       ),
     );
   }
@@ -298,8 +295,9 @@ function lowerResolvedLayer(
           : lowered,
       ],
     );
-    // The stack is the box's room where it says how wide it is and the box has the whole of it (C# twin, #2930).
-    if (declaresItsWidth && ((start && end) || (start ?? end ?? '0') === '0')) prependClass(anchor, ROOM);
+    // The box has the room the stack has where it has the whole of the stack (C# twin, #2930).
+    if (start && end) prependClass(anchor, ROOM);
+    else if ((start ?? end ?? '0') === '0') prependClass(anchor, CORNER);
     // The ANCHOR is the Positioned's element, so it carries what the funnel writes on every node's
     // element: its key, its bookmark and its origin (C# twin, #940).
     return asComponent(decorate(positioned, anchor));
@@ -1411,6 +1409,8 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
     // Spec S6 (C# twin): the scrolled swap GLIDES instead of flipping in one frame.
     transition: node.transition ? transitionValue(node.transition) : undefined,
   });
+  // Fixed to both edges of the window, it has the whole of it (C# twin, #2930).
+  if (float) prependClass(wrapper, ROOM);
 
   // SCROLL-LINKED diff (C# twin, #506): every member of it, through the builder a box's states
   // use, over the header's own base. The variant applies while the runtime marks the header

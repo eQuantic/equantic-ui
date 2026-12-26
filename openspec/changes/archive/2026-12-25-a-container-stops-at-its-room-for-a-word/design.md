@@ -12,45 +12,53 @@ So a word has two right answers, by where it stands, and nothing in the text say
 
 ## Decisions
 
-### A line says it is one, and what stands in it reads that
+### Two things are inherited: a line, and a width that comes from what an element holds
 
-`--eq-line` is empty in a line and not there anywhere else, so `var(--eq-line) break-word` is the whole word in a line and no value
-out of one, where a text falls back to `anywhere`. A custom property inherits, so a line says it once for all it holds, however
-deep: the line asks for all of it. What says it is the declaration that settles the width, in the declaration's own atomic rule:
+`--eq-line` is empty where a word may be asked how narrow it can be, and not there anywhere else, so `var(--eq-line) break-word` is
+the whole word in a line and no value out of one, where a text falls back to `anywhere`. `--eq-hugs` is empty where an element is as
+wide as what it holds. Both are custom properties, which inherit, so what settles a width says it once for all it holds, however
+deep.
 
-| declaration | what it says | why |
-|---|---|---|
-| `flex-direction: row`, a grid with an `auto` column | a line, to each item that has another beside it | the line takes from an item down to its min-content width |
-| `position: absolute` or `fixed` | a line, to what is in it | what is left past its edge may be less than a word |
-| `flex-wrap: wrap` | what the row itself was told, to each item | an item too wide has a line of its own, and nothing is taken |
-| `min-width: 0` | what its line was told, to what is in it | the line does not ask it, and a line around that one does |
-| `width: <n>px`, of the window, `overflow-x: auto` | no line, to what is in it | no word takes part in that width |
+One of them was not enough. A share of a line is given its width by the line, so what stands in it has a room, unless the line
+itself is as wide as what it holds. Two parts of a row that shares itself out, "OK" and "Settings" in a column that starts its
+children, are as wide as the row's words make them, and "Settings" broke in a part of 57 with the page empty beside it. So a share
+reads `--eq-hugs`, its line's own answer, and is a room only where the width came from the window or from a width in pixels all the
+way down.
 
-A share (`min-width: 0`) said "a room" in the first version, and that is not enough: a row beside a sentence, with "Total" in a
-`Flexible` in it, is measured by the outer row, which asked the word and got a letter. So the share takes what its own line was
-told, and only a width no word takes part in ends a line.
+| what settles a width | what it says |
+|---|---|
+| a row, to its items | each hugs, and each with another beside it stands in a line |
+| `flex-wrap: wrap`, to its items | the line the row itself stands in: an item too wide has a line of its own |
+| the shares of a row, `min-width: 0` | they hug where the row does, and stand in a line where it does |
+| a grid with an `auto` column, to its items | they hug, in a line |
+| `align-items`, and `align-self` over it | the items hug, or are as their column is where it stretches them |
+| a stack, to the layers in its one cell | they hug |
+| `width: 100%` | as what holds it |
+| `width: fit-content`, what a view scrolls to | it hugs |
+| `position: absolute` or `fixed` | it hugs, in a line: what is left past its edge may be less than a word |
+| a width of the window | its own, and in a line the line takes from it down to its words |
+| `width: <n>px` | its own, and what is in it stands in no line |
 
-### In a line, a cap where a room is settled
+### Out of the flow
 
-Where a share stands in two lines its word answers with itself, and a container in it is as wide as that word again. `--eq-cap` is
-`100%` from where a room is settled inside a line (a share, a cap in pixels, a grid's column) down to the next line, and
-`max-width: var(--eq-line) var(--eq-cap)` on every element of ours stops at what holds it. It counts only in a line, because a
-container of a box 500 wide is as wide as the box on Photon, past its room, and outside a line `anywhere` needs no cap. A stack's
-one cell takes the same bound.
+A `Positioned` has what is left of the stack past its edge, which is little for a badge on an icon or a label near the far edge, so
+its word is whole and runs past, as it did. One with both edges has the whole of its stack and is what the stack is (`eq-room`, and a
+floating header is the same in the window). One with its only edge at zero has it to grow into, so it is a room of what the stack is
+and what stands in it hugs (`eq-corner`). An overlay and a panel say it afresh, whatever line opened them.
 
-### What stands out of the flow
+### An app's own markup keeps what it had
 
-A `Positioned` has what is left of the stack past its edge, which is little for a badge on an icon or a label near the far edge, and
-its short word was broken into letters. So it says a line, as a row does, and its word is whole and runs past, as it did. Where
-the stack declares a width and the box has all of it, from both edges or from one at zero, the stack is its room: the anchor has
-the class `eq-room`, which ends the line. A panel and an overlay end it too, whatever line opened them.
+An element of `HtmlElement` may be a line, a table or a column of any width, and its style is the app's to write. An element with
+no class of ours is a line that hugs, so a text in it is drawn as its words ask, as before.
 
-### Written after the declaration, in the rule the declaration has
+### Written once, by the class the declaration has
 
-Both atomizers write a class for each declaration already, and the class's rule is the one place every element with that
-declaration has, so an element gains nothing. One element may hold several of these, and its classes come in no order, so each has
-a weight of its own through `:where` and `:not`: what a line says of its items, what a wrapping row says of them, a share, a
-width of its own.
+Both atomizers give a declaration a class, always the same for the same text, so what a declaration of one text says is written
+once, in the theme's sheet, and finds the elements by that class: an element gains nothing, and the browser's twin has nothing to
+repeat. A width in pixels, a part of the window and a grid's columns have a size in them, so those three say it in their own atomic
+rule, on both sides. One element may meet several of these and its classes come in no order, so each has a weight of its own
+through `:where` and `:not`, in the order of the table's precedence: the items' alignment, an item's own, a width of all of it, the
+line's items, a share, a width in pixels.
 
 ## Rejected
 
@@ -62,10 +70,22 @@ width of its own.
   shadow and focus ring with it.
 - **`min-width: 0` on every item of a line.** The line then squeezes the short word, which is #2912's own refusal.
 - **`contain: inline-size` on the text.** Its container would take no width from it at all.
+- **A cap, `max-width: 100%`, on what stands in a room inside a line.** The second version had it. A picture wider than its part of
+  a line moved in it, a stack of a fixed width was cut to its column, and the cap knew nothing of where the row's own width came
+  from.
+- **Each declaration's part in its own atomic rule**, on both sides. It is 300 bytes less in a page and 300 more in the runtime,
+  with the whole table written twice.
+
+## What stays as it was
+
+- A box that says no more than how wide it may be (`MaxWidth`), or a width of the window, inside a line: the line takes from it, so
+  a word in it is whole.
+- A share with no width left breaks a short word, as a text alone in one did.
+- On Photon a badge on a stack that says its width breaks at what is left of it. On the web it runs past.
 
 ## Risks
 
-A browser without nested rules drops the line's part, and a short word beside a long sentence would break there. The form written
-here asks for Chrome 112, Safari 16.5 and Firefox 117, and `light-dark()`, which the theme's own rules use, for newer ones.
+The parts in the atomic rules are nested rules: Chrome 112, Safari 16.5 and Firefox 117. `light-dark()`, which the theme's own rules
+use, asks for newer ones.
 
-A page styled whole again takes 0.4 µs more for each element: 24,000 of them went from 19 ms to 29.
+A page styled whole again takes 0.25 µs more for each element: 24,000 of them went from 13 ms to 19.

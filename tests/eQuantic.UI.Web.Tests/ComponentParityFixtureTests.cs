@@ -1045,6 +1045,13 @@ public class ComponentParityFixtureTests
         column.Add(new Pressable(Padded(), () => { }));
         column.Add(Line(false, Padded(), new Flexible(Padded()), new Box(new BoxStyle { Width = 120 }, Padded())));
         column.Add(Line(true, Padded(), Padded()));
+        var stack = new Stack();
+        stack.Add(Padded());
+        stack.Add(new Positioned(Padded(), start: 0, end: 0));
+        stack.Add(new Positioned(Padded(), top: 0, end: 0));
+        stack.Add(new Positioned(Padded(), top: 0, end: 8));
+        column.Add(stack);
+        column.Add(new Pinned(Padded()) { Float = true });
         return column;
     }
 

@@ -281,6 +281,14 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     node.add(new Pressable(padded(), () => {}));
     node.add(line(false, padded(), new Flexible(padded()), new Box(new BoxStyle({ width: 120 }), padded())));
     node.add(line(true, padded(), padded()));
+    node.add(
+      new Stack()
+        .with(padded())
+        .with(new Positioned(padded(), null, 0, null, 0))
+        .with(new Positioned(padded(), 0, 0))
+        .with(new Positioned(padded(), 0, 8)),
+    );
+    node.add(new Pinned(padded(), 0, { float: true }));
     return node;
   };
   // The C# CollapsedBoxes: a collapsing header over a box that names every member a collapsed look can, over a resting

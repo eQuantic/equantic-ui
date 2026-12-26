@@ -163,7 +163,7 @@ internal sealed partial class MeasureVisitor
                 }
 
                 // A word wider than a whole line is broken inside it, on a line of its own, as each shell
-                // breaks a plain text's and as the web does (overflow-wrap, #2912). It ran out of
+                // breaks a plain text's and as the web does (WordRoom, #2912). It ran out of
                 // its line, and the realizer clipped what was past the room.
                 if (Passes(width) && !IsLastLine())
                 {

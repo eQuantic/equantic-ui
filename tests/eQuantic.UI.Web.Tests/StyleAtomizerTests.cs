@@ -148,18 +148,14 @@ public class StyleAtomizerTests
         // beside each the ones that look like it and say nothing.
         (string? Family, string Prop, string Value)[] ofWords =
         [
-            (null, "flex-direction", "row"), (null, "flex-direction", "column"),
-            (null, "flex-wrap", "wrap"),
             (null, "grid-template-columns", "auto minmax(0, 1fr)"), (null, "grid-template-columns", "40px auto"),
             (null, "grid-template-columns", "40px auto 40px"), (null, "grid-template-columns", "auto"),
             (null, "grid-template-columns", "minmax(0, 1fr) 40px"),
             (null, "grid-template-columns", "repeat(auto-fill, minmax(min(120px, 100%), 1fr))"),
-            (null, "min-width", "0"), (null, "min-width", "120px"),
-            (null, "max-width", "200px"), (null, "max-width", "calc(100vw - 88px)"), (null, "max-width", "100%"),
-            (null, "width", "240px"), (null, "width", "12.5px"), (null, "width", "100%"), (":hover", "width", "240px"),
-            (null, "width", "100vw"), (null, "width", "calc(100vw - 120px)"), (null, "width", "fit-content"),
-            (null, "overflow-x", "auto"), (null, "overflow-x", "hidden"),
-            (null, "position", "absolute"), (null, "position", "fixed"), (null, "position", "relative"),
+            (null, "width", "240px"), (null, "width", "12.5px"), (null, "width", "100%"), (null, "width", "50%"),
+            (":hover", "width", "240px"),
+            (null, "width", "100vw"), (null, "width", "calc(100vw - 120px)"), (null, "width", "calc(100% - 8px)"),
+            (null, "width", "fit-content"),
         ];
         foreach (var (family, prop, value) in ofWords)
         {

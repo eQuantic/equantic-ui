@@ -3,11 +3,12 @@
 ### Requirement: A container is no wider than its room for a word
 
 On every target a container that takes the width of what it holds SHALL be no wider than the room it stands in when what is
-wider is a word, and the word SHALL be broken inside it. The room is a column's, a stack's, a share of a row, a cap or a width in
-pixels or of the window, and for a `Positioned` the whole of a stack that says how wide it is. A word that fits its line SHALL
-be whole where a line takes what it lacks from what it holds: in a row, in a grid's column as wide as what it holds, in a line
-inside another, and in a `Positioned` with little of its stack left past its edge. A container of something meant to be wider
-than the room, a box of a fixed width or what a scroll view scrolls to, SHALL be as wide as it.
+wider is a word, and the word SHALL be broken inside it. The room is a column's, a stack's, a share of a row whose own width is
+given to it, a width in pixels or of the window, and for a `Positioned` the whole of its stack. A word that fits its line SHALL be
+whole where a width is asked of the words: in a row, in a grid's column as wide as what it holds, in a line inside another, in the
+parts of a row that is as wide as what it holds, and on the web in a `Positioned` with little of its stack left past its edge. A
+container of something meant to be wider than the room, a box of a fixed width or what a scroll view scrolls to, SHALL be as wide
+as it, and SHALL stand where it stood.
 
 #### Scenario: A container in a column that starts its children
 
@@ -23,13 +24,15 @@ than the room, a box of a fixed width or what a scroll view scrolls to, SHALL be
 #### Scenario: A share of a row
 
 - **WHEN** a row 342 wide holds a block of 40 and a box, a `Pressable`, a `Stack` or a row that wraps with that word, in a
-  `Flexible`, or a box with it in one 280 wide, in one no wider than 200 or in one that is the window less 120
+  `Flexible`, or a box with it in one 280 wide, and when such a row fills a box, or a column that starts its children by its own
+  alignment, or stands in a box as wide as the window less an inset
 - **THEN** the word is broken inside that share
 
-#### Scenario: A value beside its label in a grid
+#### Scenario: Equal parts of a row as wide as what it holds
 
-- **WHEN** a grid with a column as wide as its label and a flexible one has a box with that word in the second
-- **THEN** the word is broken inside the second column
+- **WHEN** a row with "OK" and "Settings" in a `Flexible` each stands in a column that starts its children, beside a text in
+  another row, in a `Pressable`, in a corner of a stack, in an open panel or in a view that scrolls sideways
+- **THEN** each word is on one line
 
 #### Scenario: An open panel beside a sentence
 
@@ -57,9 +60,19 @@ than the room, a box of a fixed width or what a scroll view scrolls to, SHALL be
 
 - **WHEN** a `Stack` as wide as the icon of 24 it holds has a `Positioned` with "Beta", or a stack 342 wide has one 300 from its
   start with "December"
-- **THEN** the word is on one line, and runs past the stack
+- **THEN** on the web the word is on one line, and runs past the stack
 
 #### Scenario: Something meant to be wider
 
 - **WHEN** a box with padding of 8 holds one of a fixed width of 500 in a column 342 wide
 - **THEN** it is 516 wide
+
+#### Scenario: A box wider than its part of a line
+
+- **WHEN** a row holds a stack 100 wide at most with a block of 200 in it, centred, after a block of 16 and a gap of 8
+- **THEN** the block starts at 24, where the part does
+
+#### Scenario: A text in markup of the app's own
+
+- **WHEN** a text stands in an element an app writes with `HtmlElement` in a line of its own style
+- **THEN** it is drawn as its words ask, as with no rule of this requirement

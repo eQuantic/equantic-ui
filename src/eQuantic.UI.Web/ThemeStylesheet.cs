@@ -192,16 +192,21 @@ public static class ThemeStylesheet
 
         // A word wider than its text breaks inside it, as Photon's and Flutter's do (#2912): CSS lets it run out of the box.
         // Whether the word also gives way to what holds it, `anywhere`, or answers with itself, `break-word`, is where it
-        // stands to say (WordRoom, #2930), and so is whether what stands in a room may be wider than it, a stack's one cell
-        // included: only what states a width in pixels, a picture or a drawing. A text is no wider than what holds it anywhere:
-        // in a line, or at the start of a column, it is as wide as its longest word, and there is then nothing to break.
-        // A field's entry breaks a long word as its own box does in every browser already, and a text of one line, which does
-        // not wrap, ends in its ellipsis at that bound. One rule for every role's class, in the file every page shares.
-        css.AppendLine($":where([class*=eq-]) {{ max-width: {WordRoom.CapInALine}; grid-template-columns: minmax(auto, {WordRoom.CapInALine}); }}");
+        // stands to say (WordRoom, #2930). A text is no wider than what holds it anywhere: in a line, or at the start of a
+        // column, it is as wide as its longest word, and there is then nothing to break. A field's entry breaks a long word as
+        // its own box does in every browser already, and a text of one line, which does not wrap, ends in its ellipsis at that
+        // bound. One rule for every role's class, in the file every page shares.
         css.AppendLine($"[class*=eq-type-] {{ max-width: 100%; --eq-wrap: var({WordRoom.InALine}) break-word; overflow-wrap: var(--eq-wrap, anywhere); }}");
-        // A room of its own wherever it stands: a panel and an overlay, whatever line opened them, and a box that has the
-        // whole of a stack that says how wide it is.
-        css.AppendLine($".{WordRoom.RoomClass}, .eq-anchor-panel, .eq-overlay {{ {WordRoom.InALine}: initial; }}");
+        css.AppendLine(WordRoom.Rules());
+        // Whatever line opened them, a layer over the page has the window's width, and a panel is as wide as what it holds. A
+        // box out of the flow that has the whole width of what it stands in is a room where that is one. An element of the
+        // app's own markup may be a line, a table or a column of any width, so a text in it is drawn as its words ask.
+        css.AppendLine($".eq-overlay, .eq-anchor-panel {{ {WordRoom.InALine}: initial; {WordRoom.Hugs}: initial; }}");
+        css.AppendLine($".eq-anchor-panel {{ {WordRoom.Hugs}: ; }}");
+        css.AppendLine($".{WordRoom.RoomClass}, .{WordRoom.CornerClass} {{ {WordRoom.Hugs}: inherit; {WordRoom.InALine}: var({WordRoom.Hugs}); }}");
+        // A button in a block is as wide as what it holds, unless what holds it stretches it.
+        css.AppendLine($":where(.{WordRoom.CornerClass} > *, button.eq-pressable) {{ {WordRoom.Hugs}: ; }}");
+        css.AppendLine($":where(:not([class*=eq-], html, body, #app)) {{ {WordRoom.InALine}: ; {WordRoom.Hugs}: ; }}");
 
         // Type roles (§02) — one class per role; components reference the class, never raw sizes.
         //

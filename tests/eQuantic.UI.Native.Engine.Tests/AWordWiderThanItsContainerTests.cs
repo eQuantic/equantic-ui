@@ -34,13 +34,20 @@ public class AWordWiderThanItsContainerTests
 
     private static VisualNode Hugging(params VisualNode[] children) => Into(new Column(cross: CrossAlign.Start), children);
 
-    private static VisualNode Cells(params VisualNode[] children) => Cells([GridTrack.Flex(), GridTrack.Fixed(40)], children);
-
-    private static VisualNode Cells(GridTrack[] tracks, params VisualNode[] children)
+    private static VisualNode Cells(params VisualNode[] children)
     {
-        var grid = new Grid(tracks);
+        var grid = new Grid([GridTrack.Flex(), GridTrack.Fixed(40)]);
         foreach (var child in children) grid.Add(child);
         return grid;
+    }
+
+    /// <summary>A line whose share holds a container as wide as the word.</summary>
+    private static Row Shared(VisualNode? inTheShare = null, CrossAlign? itself = null)
+    {
+        var line = new Row { AlignSelf = itself };
+        line.Add(Block(40));
+        line.Add(new Flexible(inTheShare ?? Hugging(Padded(Word()))));
+        return line;
     }
 
     private static readonly Dictionary<string, Func<VisualNode>> Containers = new()
@@ -53,16 +60,16 @@ public class AWordWiderThanItsContainerTests
         ["placed"] = () => Over(new Stack { Width = SizeValue.Fill, Height = 200 }, new Positioned(Padded(Word()), top: 0, start: 0)),
         ["alone"] = () => Into(new Row(), Padded(Word())),
         ["wrapped"] = () => Into(new Row(gap: 8, wrap: true), Padded(Word()), Block(40)),
-        ["share"] = () => Into(new Row(), Block(40), new Flexible(Starting(Padded(Word())))),
+        ["share"] = () => Shared(Starting(Padded(Word()))),
         ["fixed"] = () => Into(new Row(), Block(40), new Box(new BoxStyle { Width = 280 }, new Pressable(Padded(Word()), () => { }))),
-        ["cell"] = () => Cells(Starting(Padded(Word())), Block(40)),
-        ["window"] = () => Into(new Row(), Block(40), new Box(new BoxStyle { Width = 270 }, Hugging(Padded(Word())))),
-        ["capped"] = () => Into(new Row(), Block(40), new Box(new BoxStyle { MaxWidth = 200 }, Hugging(Padded(Word())))),
-        ["cappedStack"] = () => Into(new Row(), Block(40), new Box(new BoxStyle { MaxWidth = 200 }, Hugging(Over(new Stack(Alignment.Center), Padded(Word()))))),
-        ["pressedShare"] = () => Into(new Row(), Block(40), new Flexible(Hugging(new Pressable(Padded(Word()), () => { })))),
-        ["stackedShare"] = () => Into(new Row(), Block(40), new Flexible(Hugging(Over(new Stack(Alignment.Center), Padded(Word()))))),
-        ["wrappedShare"] = () => Into(new Row(), Block(40), new Flexible(Into(new Row(gap: 8, wrap: true), Padded(Word()), Block(40)))),
-        ["labelled"] = () => Cells([GridTrack.Fixed(60), GridTrack.Auto, GridTrack.Flex()], Block(60), Block(40), Hugging(Padded(Word()))),
+        ["track"] = () => Cells(Starting(Padded(Word())), Block(40)),
+        ["window"] = () => Starting(new Box(new BoxStyle { Width = SizeValue.WindowMinus(Room - 270) }, Shared()), Block(20)),
+        ["pressedShare"] = () => Shared(Hugging(new Pressable(Padded(Word()), () => { }))),
+        ["stackedShare"] = () => Shared(Hugging(Over(new Stack(Alignment.Center), Padded(Word())))),
+        ["wrappedShare"] = () => Shared(Into(new Row(gap: 8, wrap: true), Padded(Word()), Block(40))),
+        ["filledShare"] = () => Starting(new Box(new BoxStyle { Width = SizeValue.Fill }, Shared())),
+        ["stretchedShare"] = () => Starting(Shared(itself: CrossAlign.Stretch)),
+        ["pressedRow"] = () => Into(new Column { Width = SizeValue.Fill }, new Pressable(Shared(), () => { })),
     };
 
     public static TheoryData<string> Names() => new(Containers.Keys);

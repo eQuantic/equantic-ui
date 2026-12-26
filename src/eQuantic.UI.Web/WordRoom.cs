@@ -3,23 +3,26 @@ using System.Text.RegularExpressions;
 namespace eQuantic.UI.Web;
 
 /// <summary>
-/// Whether a word may be broken to fit the room its container has (#2930), said by the declarations that settle it and
-/// written in their own atomic rules. The TypeScript twin is <c>word-room.ts</c>.
+/// Whether a word may be broken to fit the room its container has (#2930), said by the declarations that settle it.
 /// <para>
 /// CSS asks a word how narrow it can be, and a container as wide as what it holds is never under the answer. With
 /// <c>overflow-wrap: anywhere</c> the answer is a letter, so the container stops at its room and the word breaks in it, as
 /// Photon's and Flutter's do, while a box of a fixed width in it still makes it as wide as the box. It is the wrong answer
 /// where a width is settled by what the words ask for: a line whose items share what is short takes from each one down to that
 /// width, and a short word beside a long sentence was squeezed to a letter a line (#2912). There a word answers with itself,
-/// <c>break-word</c>.
+/// <c>break-word</c>, and the line is drawn as it always was.
 /// </para>
 /// <para>
-/// So <see cref="InALine"/> is whether one is asked: a row, a grid with a column as wide as what it holds and an element out of
-/// the flow say it to what they hold, however deep, since the line asks for all of it. A share, whose minimum is zero, is not
-/// asked by the line it stands in, only by one that line stands in, so it takes what its own line was told. A width that no
-/// word takes part in (one in pixels, one of the window, a view that scrolls across) ends it. In a line a container would be as
-/// wide as its longest word again, so where a room is settled inside one (a share of it, a cap in pixels, a grid's column)
-/// <see cref="Cap"/> says that nothing in it is wider than what holds it, until the next line.
+/// <see cref="InALine"/> is whether one is asked: a row, a grid with a column as wide as what it holds and an element out of
+/// the flow say it to what they hold, however deep. A share of a line, and a box that has the whole of its stack, are given
+/// their width instead of asking for it, and are a room of their own when what gives it was given its own in turn:
+/// <see cref="Hugs"/> is whether an element is as wide as what it holds, which a row shared out in equal parts must not be, or
+/// the part of a short word is narrower than the word with the page empty beside it. A width in pixels is nobody's to ask.
+/// </para>
+/// <para>
+/// A declaration that is always the same text has always the same class, so what it says is written once, in the file every page
+/// shares (<see cref="Rules"/>). One with a size in it, a width or a grid's columns, says it in its own atomic rule
+/// (<see cref="After"/>), whose TypeScript twin is <c>word-room.ts</c>.
 /// </para>
 /// </summary>
 internal static partial class WordRoom
@@ -28,46 +31,58 @@ internal static partial class WordRoom
     /// (<c>var(--eq-line) break-word</c>) says the value in a line and nothing outside.</summary>
     public const string InALine = "--eq-line";
 
-    /// <summary>The custom property of how wide what stands in a room may be, read after <see cref="InALine"/>.</summary>
-    public const string Cap = "--eq-cap";
+    /// <summary>The custom property that is empty where an element is as wide as what it holds, and not there where its width
+    /// comes from what holds it, all the way from the window or from a width in pixels.</summary>
+    public const string Hugs = "--eq-hugs";
 
-    /// <summary>The class of an element that is a room of its own wherever it stands: its width is not asked of its words.</summary>
+    /// <summary>The class of an element out of the flow that has the whole width of what it stands in.</summary>
     public const string RoomClass = "eq-room";
 
-    /// <summary>The value of <see cref="Cap"/> in a line, and no value out of one.</summary>
-    public const string CapInALine = $"var({InALine}) var({Cap})";
+    /// <summary>The class of one that has it to grow into, and is as wide as what it holds.</summary>
+    public const string CornerClass = "eq-corner";
 
-    // Four weights, since one element may hold several of these and its classes come in no order: what a line says of its
-    // items weighs nothing, then what a row that wraps says of them, then a share, then a width of the element's own.
-    private const string ItemsOfARow = $";:where(&>:not(:only-child)){{{InALine}: ;{Cap}:initial}}";
-    private const string ItemsOfAGrid = $";:where(&>:not(:only-child)){{{InALine}: ;{Cap}:100%}}";
-    private const string OutOfTheFlow = $";:where(&){{{InALine}: ;{Cap}:initial}}";
+    /// <summary>
+    /// What each declaration of one text says, for the file every page shares. What an element says of those it holds and what
+    /// each says of itself meet on one element, so each has a weight of its own: that its items hug, that they have all of it,
+    /// what an item says for itself, a width of all of it, what a line says of its items, a share of the line, and past them
+    /// all a width in pixels (<see cref="After"/>).
+    /// </summary>
+    public static string Rules()
+    {
+        // The shares of a row are the items whose minimum is nothing, a Flexible and what fills.
+        var (row, share) = (Of("flex-direction:row"), Of("min-width:0"));
+        return string.Concat(
+            $":where({Of("align-items:flex-start", "align-items:center", "align-items:flex-end", "grid-area:1 / 1")})>*{{{Hugs}: }}",
+            $":where({Of("align-items:stretch")})>:not(x){{{Hugs}:inherit}}",
+            // An item of a row that wraps has a line of its own when it is too wide, so nothing is taken from it.
+            $":where({Of("flex-wrap:wrap")})>:not(x){{{InALine}:inherit}}",
+            $":where({Of("align-self:flex-start", "align-self:center", "align-self:flex-end")}):not(x y){{{Hugs}: }}",
+            $":where({Of("align-self:stretch")}):not(x y){{{Hugs}:inherit}}",
+            $":where({Of("width:100%")}):not(x y z){{{Hugs}:inherit}}",
+            $":where({row}>*,{Of("width:fit-content", "flex:1 0 max-content")}):not(x y z w){{{Hugs}: }}",
+            $":where({row}>:not(:only-child)){{{InALine}: }}",
+            $":where({row})>{share}{{{Hugs}:inherit}}",
+            $":where({row})>{share}:not(:only-child){{{InALine}:var({Hugs})}}",
+            $":where({Of("position:absolute", "position:fixed")}){{{Hugs}: ;{InALine}: }}");
+    }
 
-    // An item of a row that wraps has a line of its own when it is too wide, so nothing is taken from it: it stands where the
-    // row does.
-    private const string ItemsThatWrap = $";:where(&)>:not(x){{{InALine}:inherit;{Cap}:inherit}}";
-
-    private const string AShare = $";:where(&):not(x y){{{InALine}:inherit;{Cap}:100%}}";
+    private static string Of(params string[] declarations) =>
+        string.Join(",", declarations.Select(declaration => $".eq-{StyleAtomizer.Hash(declaration)}"));
 
     /// <summary>What the rule of <paramref name="declaration"/> says after it, or nothing.</summary>
-    public static string After(string declaration) => declaration switch
-    {
-        "flex-direction:row" => ItemsOfARow,
-        "flex-wrap:wrap" => ItemsThatWrap,
-        "position:absolute" or "position:fixed" => OutOfTheFlow,
-        "min-width:0" => AShare,
-        _ when AsWideAsWhatItHolds().IsMatch(declaration) => ItemsOfAGrid,
-        _ when AWidthNoWordTakesPartIn().IsMatch(declaration) => $";{InALine}:initial",
-        _ when ACapNoWordTakesPartIn().IsMatch(declaration) => $";{Cap}:100%",
-        _ => "",
-    };
+    public static string After(string declaration) =>
+        AColumnAsWideAsWhatItHolds().IsMatch(declaration) ? $";:where(&>*):not(x y z w){{{Hugs}: ;{InALine}: }}"
+        // Out of a line it is given by the window, and in one the line takes from it down to its words.
+        : APartOfTheWindow().IsMatch(declaration) ? $";{Hugs}:var({InALine})"
+        : AWidthInPixels().IsMatch(declaration) ? $";&&&{{{Hugs}:initial;{InALine}:initial}}"
+        : "";
 
-    [GeneratedRegex("^grid-template-columns:(auto .*|.* auto( .*)?)$", RegexOptions.CultureInvariant)]
-    private static partial Regex AsWideAsWhatItHolds();
+    [GeneratedRegex("^grid-template-columns:(.* )?auto( .*)?$", RegexOptions.CultureInvariant)]
+    private static partial Regex AColumnAsWideAsWhatItHolds();
 
-    [GeneratedRegex(@"^(width:([0-9.]+(px|vw)|calc\([^%]+\))|overflow-x:auto)$", RegexOptions.CultureInvariant)]
-    private static partial Regex AWidthNoWordTakesPartIn();
+    [GeneratedRegex(@"^width:([0-9.]+vw|calc\([^%]+\))$", RegexOptions.CultureInvariant)]
+    private static partial Regex APartOfTheWindow();
 
-    [GeneratedRegex(@"^max-width:([0-9.]+(px|vw)|calc\([^%]+\))$", RegexOptions.CultureInvariant)]
-    private static partial Regex ACapNoWordTakesPartIn();
+    [GeneratedRegex(@"^width:[0-9.]+px$", RegexOptions.CultureInvariant)]
+    private static partial Regex AWidthInPixels();
 }

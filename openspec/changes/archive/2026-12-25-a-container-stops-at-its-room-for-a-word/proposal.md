@@ -28,19 +28,21 @@ Photon follows Flutter already, and the web follows here.
 - A row, and a grid with a column as wide as what it holds, keep a word whole when what they hold stands side by side, as they
   did: "Total" beside a long sentence is still "Total", in a row inside that row too. So is a label on an icon, or near the far
   edge of a stack.
+- So are the parts of a row that shares itself out and is as wide as what it holds: a "Settings" beside an "OK" with the page free.
 - What is meant to be wider than the room, a box of a fixed width, a canvas or what a horizontal `ScrollView` scrolls to, is as
-  wide as it was.
+  wide as it was, and stands where it stood. So is what an app draws in markup of its own.
 
 ## What it does not do
 
 - A row whose texts do not fit it, with no `Flexible` among them, still runs past its end, on the web as on Photon, and so
   does a box around a long word that is an item of a row and no share of it.
-- A `Positioned` is a room of its stack only where the stack says how wide it is and the box has the whole of it. Elsewhere it is
-  as wide as its longest word, as it was, where Photon breaks the word at the room the stack has.
+- A `Positioned` with an offset of its own is as wide as its longest word, as it was, where Photon breaks the word at what the stack
+  has left.
+- A box with no more than a `MaxWidth`, inside a row and no share of it, keeps a word whole, as it did.
 
 ## Impact
 
-- `src/eQuantic.UI.Web`: the theme's rules for a text and for what stands in a room, the atomic rules of the few declarations
-  that settle a width, and a class on a `Positioned` that has the whole of its stack
+- `src/eQuantic.UI.Web`: the theme's rules for a text and for each declaration that settles a width, the atomic rules of the
+  three with a size in them, and a class on a `Positioned` that has the whole of its stack and on a floating header
 - `src/eQuantic.UI.Runtime/src/shared`: their twin
 - `openspec/specs/typography`

@@ -138,12 +138,13 @@ internal sealed partial class WebLoweringVisitor
             var start = TokenCss.Edge(positioned.Start, positioned.StartFraction) ?? (spanX ? "0" : null);
             var end = TokenCss.Edge(positioned.End, positioned.EndFraction) ?? (spanX ? "0" : null);
             // Out of the flow a box has what is left of the stack past its edge, and a word of its own is not broken for that:
-            // a label near the far edge, or on a stack as wide as the icon it marks, runs past it, as on Photon. Where the
-            // stack says how wide it is and the box has the whole of it, the stack is its room (WordRoom, #2930).
-            var room = Size(stack.Width) is not null && (start is not null && end is not null || (start ?? end ?? "0") == "0");
+            // a label near the far edge, or on a stack as wide as the icon it marks, runs past it. Where the box has the whole
+            // of the stack, it has the room the stack has (WordRoom, #2930).
+            var room = start is not null && end is not null ? WordRoom.RoomClass
+                : (start ?? end ?? "0") == "0" ? WordRoom.CornerClass : null;
             var anchor = new RealizedElement("div")
             {
-                ClassName = room ? WordRoom.RoomClass : null,
+                ClassName = room,
                 Style = new HtmlStyle
                 {
                     Position = Position.Absolute,
@@ -716,6 +717,8 @@ internal sealed partial class WebLoweringVisitor
         var collapses = !pinned.Float && pinned.CollapseExtent > 0;
         var element = new RealizedElement("div")
         {
+            // Fixed to both edges of the window, it has the whole of it (WordRoom, #2930).
+            ClassName = pinned.Float ? WordRoom.RoomClass : null,
             Style = new HtmlStyle
             {
                 // FLOATING chrome (the fixed header) paints above the page and takes no layout

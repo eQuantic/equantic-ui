@@ -93,23 +93,28 @@ test('and a padded box as wide as its words stops at the column it stands in, as
 });
 
 type Scene = 'stretched' | 'start' | 'heading' | 'linked' | 'clamped' | 'line' | 'row' | 'beside' | 'fits' | 'words' | 'cell' | 'scrolled' | 'scrolledShare'
-  | (typeof CONTAINERS)[number] | (typeof WHOLE)[number] | (typeof WIDE)[number][0] | 'panel';
+  | (typeof CONTAINERS)[number] | (typeof WHOLE)[number] | (typeof WIDE)[number][0] | (typeof STILL)[number][0] | 'panel' | 'pinned' | 'covering';
 
 /** Containers as wide as what they hold, each in a column of 342 that starts its children, or in what that line says. */
 const CONTAINERS = ['column', 'padded', 'pressed', 'stacked', 'centred', 'placed', 'alone', 'wrapped', 'share', 'fixed', 'track',
-  'window', 'capped', 'pressedShare', 'stackedShare', 'wrappedShare', 'labelled', 'cappedStack'] as const;
+  'window', 'pressedShare', 'stackedShare', 'wrappedShare', 'filledShare', 'stretchedShare', 'pressedRow'] as const;
 
-/** Where what is short is taken from the words, or a box has little of its stack left: a short word stays on its line. */
-const WHOLE = ['words', 'badges', 'auto', 'autos', 'nested', 'nestedFill', 'nestedBox', 'nestedWrap', 'cells', 'mark', 'markStart', 'edge'] as const;
+/** Where a width is asked of the words, or a box has little of its stack left: a short word stays on its line. */
+const WHOLE = ['words', 'badges', 'auto', 'autos', 'nested', 'nestedFill', 'nestedBox', 'nestedWrap', 'cells', 'mark', 'markStart', 'edge',
+  'windowBeside', 'filledMark',
+  'equal', 'equalAlone', 'equalBeside', 'equalPlaced', 'equalPressed', 'equalScrolled', 'equalStarted', 'equalPanel'] as const;
+
+/** Boxes of a width of their own that stand in a line past the part they are given, and where each starts. */
+const STILL = [['cappedPicture', 24], ['cappedColumn', 32], ['shownPicture', 0]] as const;
 
 /** Containers of a box 500 wide, and how far each reaches: as wide as it, and what stands beside it after its end. */
 const WIDE = [['wide', 516], ['wideStack', 500], ['widePlaced', 516], ['wideItem', 556], ['widePicture', 540]] as const;
 
 async function mount(page: Page, scene: Scene): Promise<void> {
   await page.evaluate(async ([scene, word]) => {
-    const { StatelessComponent, Text, TextRun, SizeValue, Column, Row, Box, BoxStyle, Flexible, EdgeInsets, Pressable, Stack, Positioned, Grid, GridTrack, ScrollView, Anchored, Image } =
+    const { StatelessComponent, Text, TextRun, SizeValue, Column, Row, Box, BoxStyle, Flexible, EdgeInsets, Pressable, Stack, Positioned, Grid, GridTrack, ScrollView, Anchored, Image, Pinned } =
       (await import('@equantic/runtime')) as Record<string, any>;
-    const [{ DataTable }, { DataColumn }, { DataRow }] = await Promise.all(['DataTable', 'DataColumn', 'DataRow'].map(
+    const [{ DataTable }, { DataColumn }, { DataRow }, { Overlay }] = await Promise.all(['DataTable', 'DataColumn', 'DataRow', 'overlay-nodes'].map(
       async (name) => (await import(`@equantic/runtime/${name}.js`)) as Record<string, any>));
     const text = (words: string, more: object = {}) => Object.assign(new Text(words, 'display'), more);
     const into = (made: any, ...children: any[]) => {
@@ -120,6 +125,8 @@ async function mount(page: Page, scene: Scene): Promise<void> {
     const block = (width: number) => new Box(new BoxStyle({ width: SizeValue.fixed(width), height: SizeValue.fixed(20) }));
     const padded = (child: any) => new Box(new BoxStyle({ padding: EdgeInsets.all(8) }), child);
     const hugging = (...children: any[]) => into(new Column(0, 'start', 'start'), ...children);
+    const equal = (...names: string[]) => into(new Row(0, 'start', 'stretch'), ...names.map((name) => new Flexible(into(new Stack(), text(name)))));
+    const capped = (child: any) => new Box(new BoxStyle({ maxWidth: SizeValue.fixed(100) }), child);
     const sentence = 'the words of a sentence that is longer than the line it stands in';
     const across = () => new Stack('topStart', { width: SizeValue.fill, height: 200 });
     const scenes: Record<string, () => any> = {
@@ -150,14 +157,14 @@ async function mount(page: Page, scene: Scene): Promise<void> {
       autos: () => into(new Grid([GridTrack.auto, GridTrack.auto, GridTrack.auto]), ...[1, 2, 3].map(() => text('Bruttoinlandsprodukt'))),
       scrolled: () => column('start', new ScrollView(padded(text(word)), 'horizontal', { height: 80 }), block(20)),
       scrolledShare: () => into(new Row(), block(40), into(new Row(), block(16), new Flexible(new ScrollView(padded(text(word)), 'horizontal', { height: 80 })))),
-      // A room settled inside a line: by the window, by a cap, by a share of the line, by a column beside one of its words.
-      window: () => into(new Row(), block(40), new Box(new BoxStyle({ width: SizeValue.windowMinus(120) }), hugging(padded(text(word))))),
-      capped: () => into(new Row(), block(40), new Box(new BoxStyle({ maxWidth: SizeValue.fixed(200) }), hugging(padded(text(word))))),
+      // A room settled by the window, and by a share of a line.
+      window: () => column('start', new Box(new BoxStyle({ width: SizeValue.windowMinus(innerWidth - 270) }), into(new Row(), block(40), new Flexible(hugging(padded(text(word)))))), block(20)),
       pressedShare: () => into(new Row(), block(40), new Flexible(hugging(new Pressable(padded(text(word)))))),
       stackedShare: () => into(new Row(), block(40), new Flexible(hugging(into(new Stack('center'), padded(text(word)))))),
       wrappedShare: () => into(new Row(), block(40), new Flexible(into(new Row(8, 'start', 'start', true), padded(text(word)), block(40)))),
-      labelled: () => into(new Grid([GridTrack.fixed(60), GridTrack.auto, GridTrack.flex()], 0, 0, { width: SizeValue.fill }), block(60), block(40), hugging(padded(text(word)))),
-      cappedStack: () => into(new Row(), block(40), new Box(new BoxStyle({ maxWidth: SizeValue.fixed(200) }), hugging(into(new Stack('center'), padded(text(word)))))),
+      filledShare: () => column('start', new Box(new BoxStyle({ width: SizeValue.fill }), into(new Row(), block(40), new Flexible(hugging(padded(text(word))))))),
+      stretchedShare: () => column('start', Object.assign(into(new Row(), block(40), new Flexible(hugging(padded(text(word))))), { alignSelf: 'stretch' })),
+      pressedRow: () => column('stretch', new Pressable(into(new Row(), block(40), new Flexible(hugging(padded(text(word))))))),
       // A line inside a line: what is short in the outer one is taken from all that stands in it.
       nested: () => into(new Row(8), text(sentence), into(new Row(8), block(16), new Flexible(text('Total')))),
       nestedFill: () => into(new Row(), text(sentence), into(new Column(), new Box(new BoxStyle({ width: SizeValue.fill, padding: EdgeInsets.all(8) }), text('Total')))),
@@ -169,10 +176,28 @@ async function mount(page: Page, scene: Scene): Promise<void> {
       mark: () => column('start', into(new Stack(), block(24), new Positioned(padded(text('Beta')), -4, -8, null, null))),
       markStart: () => column('start', into(new Stack(), block(24), new Positioned(text('Settings'), 26, null, null, 0))),
       edge: () => into(across(), new Positioned(padded(text('December')), 0, null, null, 300)),
+      // Equal parts of a row as wide as what it holds: each is as wide as the row's words make it, with the page free beside it.
+      equal: () => column('start', equal('OK', 'Settings')),
+      equalAlone: () => into(new Row(0, 'start', 'stretch'), equal('OK', 'Settings')),
+      equalBeside: () => into(new Row(), text('Name'), equal('OK', 'Total')),
+      equalPlaced: () => into(across(), new Positioned(equal('OK', 'Settings'), 0, null, null, 0)),
+      equalPressed: () => column('stretch', padded(new Pressable(equal('OK', 'Settings')))),
+      equalScrolled: () => new ScrollView(equal('OK', 'Settings', 'Datenschutz'), 'horizontal', { height: 80 }),
+      equalStarted: () => column('stretch', Object.assign(equal('OK', 'Settings'), { alignSelf: 'start' })),
+      // A width of the window in a line gives way to what is beside it, down to its words.
+      windowBeside: () => into(new Row(), block(300), new Box(new BoxStyle({ width: SizeValue.windowMinus(innerWidth - 342) }), new Pressable(padded(text('Total'))))),
+      // A stack that fills one as wide as the icon it marks.
+      filledMark: () => column('start', padded(into(new Stack('topStart', { width: SizeValue.fill }), block(24), new Positioned(text('Beta'), 0, 0, null, null)))),
+      cappedPicture: () => into(new Row(8), block(16), capped(into(new Stack('center'), block(200), text('OK'))), text('Name')),
+      cappedColumn: () => into(new Row(8), block(16), capped(hugging(padded(block(200)))), text('Name')),
+      shownPicture: () => into(new Grid([GridTrack.fixed(120), GridTrack.auto]), into(new Stack('center'), block(200)), text('Name')),
+      pinned: () => column('start', new Pinned(hugging(padded(text(word))), 0, { float: true })),
       wide: () => column('start', padded(block(500)), block(20)),
       wideStack: () => column('start', into(new Stack(), block(500)), block(20)),
       widePlaced: () => into(across(), new Positioned(padded(block(500)), 0, null, null, 0)),
       panel: () => into(new Row(8), new Anchored(block(24), hugging(padded(text(word))), 'bottomStart', null, 4, true), text(sentence)),
+      equalPanel: () => into(new Row(8), new Anchored(block(24), equal('OK', 'Settings'), 'bottomStart', null, 4, true), block(40)),
+      covering: () => into(new Row(), text(sentence), new Overlay(hugging(padded(text(word))))),
       wideItem: () => into(new Row(), padded(block(500)), block(40)),
       widePicture: () => into(new Row(), block(40), new Flexible(hugging(new Image('/favicon.ico', 500, 20)))),
       cell: () => new DataTable([new DataColumn('Name', GridTrack.flex()), new DataColumn('Total', GridTrack.fixed(72), 'end')],
@@ -186,6 +211,8 @@ async function mount(page: Page, scene: Scene): Promise<void> {
     document.getElementById('scene')?.remove();
     const host = document.createElement('div');
     host.id = 'scene';
+    // The SDK's own, as the root of a page is: in markup of the app's own a text is drawn as its words ask.
+    host.className = 'eq-scene';
     host.style.cssText = 'position: absolute; left: 20px; top: 20px; width: 342px; background: white;';
     document.body.appendChild(host);
     new Probe().mount(host);
@@ -293,6 +320,68 @@ test('a short word is whole where its room is asked of the words, and where a bo
     }));
     expect(words.length, `${scene}: it holds a word`).toBeGreaterThan(0);
     for (const word of words) expect(word, scene).toMatch(/ 1$/);
+  }
+});
+
+test('a box of a width of its own, wider than its part of a line, starts where the part does (#2930)', async ({ page }) => {
+  await open(page, '/');
+  await hydration(page);
+  for (const [scene, start] of STILL) {
+    await mount(page, scene);
+    const box = await page.locator('#scene').evaluate((scene) => {
+      const boxes = [...scene.querySelectorAll('*')].map((element) => element.getBoundingClientRect());
+      const box = boxes.findLast(({ width, height }) => width === 200 && height === 20)!;
+      return box.left - scene.getBoundingClientRect().left;
+    });
+    expect(box, scene).toBe(start);
+  }
+});
+
+test('a text in markup of the app\'s own is drawn as its words ask (#2930)', async ({ page }) => {
+  await open(page, '/');
+  await hydration(page);
+  const drawn = await page.evaluate(async () => {
+    const { StatelessComponent, Text } = (await import('@equantic/runtime')) as Record<string, any>;
+    const markups = {
+      line: '<div style="display: flex; gap: 8px"><div></div><div></div></div>',
+      table: '<table><tbody><tr><td></td><td></td></tr></tbody></table>',
+      narrow: '<div style="width: min-content"><div></div><div></div></div>',
+    };
+    return Object.entries(markups).map(([name, markup]) => {
+      const host = document.createElement('div');
+      host.className = 'eq-scene';
+      host.style.cssText = 'position: absolute; left: 20px; top: 20px; width: 342px';
+      host.innerHTML = markup;
+      document.body.appendChild(host);
+      const cells = [...host.querySelectorAll('td, div:empty')];
+      ['Settings', 'the words of a sentence that is longer than the line it stands in'].forEach((words, at) => {
+        class Probe extends StatelessComponent {
+          build() {
+            return new Text(words, 'bodyM');
+          }
+        }
+        new Probe().mount(cells[at]);
+      });
+      const text = host.querySelector('[class*="eq-type-"]')!;
+      const lines = Math.round(text.clientHeight / parseFloat(getComputedStyle(text).lineHeight));
+      host.remove();
+      return `${name}: ${text.textContent} on ${lines}`;
+    });
+  });
+  expect(drawn).toEqual(['line: Settings on 1', 'table: Settings on 1', 'narrow: Settings on 1']);
+});
+
+test('what covers the page has the whole window, whatever line opened it, and a word breaks in it (#2930)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page, '/');
+  await hydration(page);
+  for (const scene of ['pinned', 'covering'] as const) {
+    await mount(page, scene);
+    const word = page.locator(TEXT, { hasText: WORD });
+    await word.evaluate((text) => (text.id = 'over'));
+    holds(await drawn(page, '#over'), scene);
+    const right = await word.evaluate((text) => text.parentElement!.getBoundingClientRect().right);
+    expect(right, `${scene}: nothing passes the window`).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth));
   }
 });
 
