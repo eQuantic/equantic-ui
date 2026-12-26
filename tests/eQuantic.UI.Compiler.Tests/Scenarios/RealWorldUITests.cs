@@ -354,6 +354,7 @@ public class RealWorldUITests
         // Pattern: filter by type then by property
         var code = @"
             var activeUsers = items
+                .Cast<object>()
                 .OfType<User>()
                 .Where(u => u.IsActive)
                 .OrderBy(u => u.Name);
@@ -361,7 +362,7 @@ public class RealWorldUITests
 
         var result = TestHelper.ConvertCodeBlock(code);
 
-        result.Should().Contain("filter(($x) => $x instanceof User)");
+        result.Should().Contain("$eq.query.where(this.items, ($x) => $x instanceof User)");
         result.Should().Contain("$eq.query.where(").And.Contain(", (u) => u.isActive)");
         result.Should().Contain("sort");
     }

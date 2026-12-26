@@ -1,0 +1,76 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.TypeStyle.AtWindow(float windowWidth) -> eQuantic.UI.Primitives.TypeStyle
+*REMOVED*eQuantic.UI.Primitives.TypeStyle.Deconstruct(out float Size, out float LineHeight, out eQuantic.UI.Primitives.FontWeight Weight, out float Tracking, out float MaxScale, out bool Mono, out bool Italic, out eQuantic.UI.Primitives.FontFamily? Family) -> void
+*REMOVED*eQuantic.UI.Primitives.TypeStyle.MaxScale.get -> float
+*REMOVED*eQuantic.UI.Primitives.TypeStyle.MaxScale.init -> void
+*REMOVED*eQuantic.UI.Primitives.TypeStyle.ScaledLineHeight(float osFactor) -> float
+*REMOVED*eQuantic.UI.Primitives.TypeStyle.ScaledSize(float osFactor) -> float
+*REMOVED*eQuantic.UI.Primitives.TypeStyle.TypeStyle(float Size, float LineHeight, eQuantic.UI.Primitives.FontWeight Weight, float Tracking, float MaxScale, bool Mono = false, bool Italic = false, eQuantic.UI.Primitives.FontFamily? Family = null) -> void
+*REMOVED*static eQuantic.UI.Primitives.TypeStyle.OfSize(float size, eQuantic.UI.Primitives.FontWeight weight, float tracking = 0, float maxScale = 1.3) -> eQuantic.UI.Primitives.TypeStyle
+*REMOVED*eQuantic.UI.Primitives.ComponentContext.TypeScale.get -> float
+eQuantic.UI.Primitives.ComponentContext.TypeScale.get -> eQuantic.UI.Primitives.TypeScale!
+eQuantic.UI.Primitives.SystemSettings.TypeScale.get -> eQuantic.UI.Primitives.TypeScale!
+eQuantic.UI.Primitives.TypeScale
+eQuantic.UI.Primitives.TypeScale.<Clone>$() -> eQuantic.UI.Primitives.TypeScale!
+eQuantic.UI.Primitives.TypeScale.Equals(eQuantic.UI.Primitives.TypeScale? other) -> bool
+override eQuantic.UI.Primitives.TypeScale.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.TypeScale.GetHashCode() -> int
+override eQuantic.UI.Primitives.TypeScale.ToString() -> string!
+static eQuantic.UI.Primitives.TypeScale.operator !=(eQuantic.UI.Primitives.TypeScale? left, eQuantic.UI.Primitives.TypeScale? right) -> bool
+static eQuantic.UI.Primitives.TypeScale.operator ==(eQuantic.UI.Primitives.TypeScale? left, eQuantic.UI.Primitives.TypeScale? right) -> bool
+static eQuantic.UI.Primitives.TypeScale.None.get -> eQuantic.UI.Primitives.TypeScale!
+static eQuantic.UI.Primitives.TypeScale.Proportional(float factor) -> eQuantic.UI.Primitives.TypeScale!
+static eQuantic.UI.Primitives.TypeScale.OfPlatform(float factor, System.Func<float, float>! size) -> eQuantic.UI.Primitives.TypeScale!
+eQuantic.UI.Primitives.TypeScale.Factor.get -> float
+eQuantic.UI.Primitives.TypeScale.SizeOf(float size) -> float
+eQuantic.UI.Primitives.TypeScaling.Kind.get -> eQuantic.UI.Primitives.TypeScalingKind
+eQuantic.UI.Primitives.TypeScaling.Growth.get -> float
+eQuantic.UI.Primitives.TypeScaling.Ceiling.get -> float?
+eQuantic.UI.Primitives.TypeScaling.Table.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TypeStop>?
+eQuantic.UI.Primitives.TypeScaling.Equals(eQuantic.UI.Primitives.TypeScaling other) -> bool
+override eQuantic.UI.Primitives.TypeScaling.GetHashCode() -> int
+override eQuantic.UI.Primitives.TypeScaling.ToString() -> string!
+eQuantic.UI.Primitives.TypeScaling
+eQuantic.UI.Primitives.TypeScaling.TypeScaling() -> void
+static eQuantic.UI.Primitives.TypeScaling.operator !=(eQuantic.UI.Primitives.TypeScaling left, eQuantic.UI.Primitives.TypeScaling right) -> bool
+static eQuantic.UI.Primitives.TypeScaling.operator ==(eQuantic.UI.Primitives.TypeScaling left, eQuantic.UI.Primitives.TypeScaling right) -> bool
+~override eQuantic.UI.Primitives.TypeScaling.Equals(object obj) -> bool
+static eQuantic.UI.Primitives.TypeScaling.Platform.get -> eQuantic.UI.Primitives.TypeScaling
+static eQuantic.UI.Primitives.TypeScaling.Fixed.get -> eQuantic.UI.Primitives.TypeScaling
+static eQuantic.UI.Primitives.TypeScaling.Linear(float growth, float ceiling = Infinity) -> eQuantic.UI.Primitives.TypeScaling
+static eQuantic.UI.Primitives.TypeScaling.Stops(params System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TypeStop>! stops) -> eQuantic.UI.Primitives.TypeScaling
+eQuantic.UI.Primitives.TypeScalingKind.Platform = 0 -> eQuantic.UI.Primitives.TypeScalingKind
+eQuantic.UI.Primitives.TypeScalingKind.Linear = 1 -> eQuantic.UI.Primitives.TypeScalingKind
+eQuantic.UI.Primitives.TypeScalingKind.Stops = 2 -> eQuantic.UI.Primitives.TypeScalingKind
+eQuantic.UI.Primitives.TypeScalingKind
+eQuantic.UI.Primitives.TypeStop
+eQuantic.UI.Primitives.TypeStop.Deconstruct(out float Scale, out float Size, out float LineHeight) -> void
+eQuantic.UI.Primitives.TypeStop.Equals(eQuantic.UI.Primitives.TypeStop other) -> bool
+eQuantic.UI.Primitives.TypeStop.TypeStop() -> void
+eQuantic.UI.Primitives.TypeStop.TypeStop(float Scale, float Size, float LineHeight) -> void
+override eQuantic.UI.Primitives.TypeStop.GetHashCode() -> int
+static eQuantic.UI.Primitives.TypeStop.operator !=(eQuantic.UI.Primitives.TypeStop left, eQuantic.UI.Primitives.TypeStop right) -> bool
+static eQuantic.UI.Primitives.TypeStop.operator ==(eQuantic.UI.Primitives.TypeStop left, eQuantic.UI.Primitives.TypeStop right) -> bool
+~override eQuantic.UI.Primitives.TypeStop.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.TypeStop.ToString() -> string
+eQuantic.UI.Primitives.TypeStop.Scale.get -> float
+eQuantic.UI.Primitives.TypeStop.Scale.init -> void
+eQuantic.UI.Primitives.TypeStop.Size.get -> float
+eQuantic.UI.Primitives.TypeStop.Size.init -> void
+eQuantic.UI.Primitives.TypeStop.LineHeight.get -> float
+eQuantic.UI.Primitives.TypeStop.LineHeight.init -> void
+eQuantic.UI.Primitives.TypeStyle.Scaling.get -> eQuantic.UI.Primitives.TypeScaling
+eQuantic.UI.Primitives.TypeStyle.Scaling.init -> void
+eQuantic.UI.Primitives.TypeStyle.ScaledSize(eQuantic.UI.Primitives.TypeScale! scale) -> float
+eQuantic.UI.Primitives.TypeStyle.ScaledLineHeight(eQuantic.UI.Primitives.TypeScale! scale) -> float
+eQuantic.UI.Primitives.TypeStyle.ScaledTracking(eQuantic.UI.Primitives.TypeScale! scale) -> float
+eQuantic.UI.Primitives.TypeStyle.WithStops(params System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TypeStop>! stops) -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Primitives.TypeStyle.AtWindow(float windowWidth, eQuantic.UI.Primitives.TypeScale! scale) -> eQuantic.UI.Primitives.TypeStyle
+static eQuantic.UI.Primitives.TypeStyle.OfSize(float size, eQuantic.UI.Primitives.FontWeight weight, float tracking, eQuantic.UI.Primitives.TypeScaling scaling) -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Primitives.TypeStyle.Deconstruct(out float Size, out float LineHeight, out eQuantic.UI.Primitives.FontWeight Weight, out float Tracking, out eQuantic.UI.Primitives.TypeScaling Scaling, out bool Mono, out bool Italic, out eQuantic.UI.Primitives.FontFamily? Family) -> void
+eQuantic.UI.Primitives.TypeStyle.TypeStyle(float Size, float LineHeight, eQuantic.UI.Primitives.FontWeight Weight, float Tracking, eQuantic.UI.Primitives.TypeScaling Scaling, bool Mono = false, bool Italic = false, eQuantic.UI.Primitives.FontFamily? Family = null) -> void
+*REMOVED*static eQuantic.UI.Primitives.EffectiveTypeStyle.Resolve(this eQuantic.UI.Primitives.TextRun! run, eQuantic.UI.Primitives.TypeStyle paragraph, eQuantic.UI.Primitives.IAppTheme! theme) -> eQuantic.UI.Primitives.TypeStyle
+static eQuantic.UI.Primitives.EffectiveTypeStyle.Resolve(this eQuantic.UI.Primitives.TextRun! run, eQuantic.UI.Primitives.TypeStyle paragraph, eQuantic.UI.Primitives.TypeStyle original, eQuantic.UI.Primitives.IAppTheme! theme) -> eQuantic.UI.Primitives.TypeStyle
+*REMOVED*eQuantic.UI.Primitives.SystemSettings.TypeScale.get -> float
+*REMOVED*eQuantic.UI.Primitives.ComponentContext.ComponentContext(eQuantic.UI.Primitives.IAppTheme! theme, float typeScale = 1, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, System.Func<string!, eQuantic.UI.Primitives.TypeStyle, float>? measureText = null, eQuantic.UI.Primitives.RouteValues? route = null, bool inFlow = false, bool reducedMotion = false) -> void
+eQuantic.UI.Primitives.ComponentContext.ComponentContext(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.TypeScale? typeScale = null, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, System.Func<string!, eQuantic.UI.Primitives.TypeStyle, float>? measureText = null, eQuantic.UI.Primitives.RouteValues? route = null, bool inFlow = false, bool reducedMotion = false, eQuantic.UI.Primitives.ThemeMode appMode = eQuantic.UI.Primitives.ThemeMode.Light) -> void

@@ -1,10 +1,8 @@
 import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, CornerRadii, Directionality, Flexible, KeyChord, Point, Positioned, Rect, Row, ScrollView, Shortcut, Size, SizeValue, Stack, StatefulComponent, UiComponent, VisualNode } from "../runtime-exports";
-import { CodeActionView } from "./CodeActionView";
 import { CodeBlock } from "./CodeBlock";
 import { CodeCompletion } from "./CodeCompletion";
 import { CodeDecoration } from "./CodeDecoration";
 import { CodeDiagnostic } from "./CodeDiagnostic";
-import { CodeDocumentEdit } from "./CodeDocumentEdit";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeFindBar } from "./CodeFindBar";
 import { CodeFold } from "./CodeFold";
@@ -19,7 +17,6 @@ import { CodeLanguages } from "./CodeLanguages";
 import { CodeLocation } from "./CodeLocation";
 import { CodeOffers } from "./CodeOffers";
 import { CodeRange } from "./CodeRange";
-import { CodeRenameField$build } from "./CodeRenameField$build";
 import { CodeWordCompletionProvider } from "./CodeWordCompletionProvider";
 import { FocusNode } from "./FocusNode";
 import { SdkStrings } from "./SdkStrings";
@@ -28,36 +25,28 @@ import { CodeSurface } from "../code-surface-node";
 export class CodeEditor extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CodeEditor';
     _editor: any = null;
-    _findField: FocusNode = new FocusNode();
-    _renameField: FocusNode = new FocusNode();
+    _findField!: FocusNode;
     _offset: number = 0;
     _viewport: number = 0;
     _viewportWidth: number = 0;
     _scrollX: number = 0;
-    _offers: CodeOffers = new CodeOffers();
-    _fromBulb: boolean = false;
+    _offers!: CodeOffers;
     _goToTop: number = 0;
     _handed: any = null;
     _handedAny: boolean = false;
-    _put: any[] = [];
+    _put!: any[];
     _reported: any = null;
-    _diagnosers: any[] = [];
-    _explainers: any[] = [];
-    _signers: any[] = [];
-    _declarers: any[] = [];
-    _definers: any[] = [];
-    _referrers: any[] = [];
-    _folders: any[] = [];
-    _finders: any[] = [];
-    _renamers: any[] = [];
-    _advisers: any[] = [];
-    _formatters: any[] = [];
-    _namers: any[] = [];
-    _annotators: any[] = [];
-    _bindings: CodeKeyBinding[] = [];
+    _diagnosers!: any[];
+    _explainers!: any[];
+    _signers!: any[];
+    _declarers!: any[];
+    _definers!: any[];
+    _referrers!: any[];
+    _folders!: any[];
+    _bindings!: CodeKeyBinding[];
     _toldDocument: any = null;
     _toldSelection: CodeRange = CodeRange.$zero();
-    _matches: CodeRange[] = [];
+    _matches!: CodeRange[];
     _matchedIn: any = null;
     _matchedFor: any = null;
     declare initialCode: string;
@@ -87,15 +76,6 @@ export class CodeEditor extends StatefulComponent {
     declare definitionProviders: any[];
     declare referenceProviders: any[];
     declare foldProviders: any[];
-    declare highlightOccurrences: boolean;
-    declare occurrenceProviders: any[];
-    declare renameProviders: any[];
-    declare actionProviders: any[];
-    declare formattingProviders: any[];
-    declare semanticTokenProviders: any[];
-    declare inlayHintProviders: any[];
-    declare showInlayHints: boolean;
-    declare onEditRequested: ((value: CodeDocumentEdit[]) => void) | null;
     declare onOpenRequested: ((codeLocation: CodeLocation) => void) | null;
     declare keyBindings: CodeKeyBinding[];
 
@@ -105,34 +85,38 @@ export class CodeEditor extends StatefulComponent {
 
     constructor(code: any = '', language: any = null, props?: any) {
         super();
+        this._findField = new FocusNode();
+        this._offers = new CodeOffers();
+        this.height = SizeValue.hug;
+        this.gutterMarkers = [];
+        this.decorations = [];
+        this.diagnostics = [];
+        this.diagnosticProviders = [];
+        this.hoverProviders = [];
+        this.signatureProviders = [];
+        this.symbolProviders = [];
+        this.definitionProviders = [];
+        this.referenceProviders = [];
+        this.foldProviders = [];
+        this.keyBindings = [];
+        this._put = [];
+        this._diagnosers = [];
+        this._explainers = [];
+        this._signers = [];
+        this._declarers = [];
+        this._definers = [];
+        this._referrers = [];
+        this._folders = [];
+        this._bindings = [];
+        this._matches = [];
         if (this.showLineNumbers === undefined) this.showLineNumbers = true;
         if (this.firstLineNumber === undefined) this.firstLineNumber = 1;
-        if (this.height === undefined) this.height = SizeValue.hug;
         if (this.maxHeight === undefined) this.maxHeight = 0;
         if (this.size === undefined) this.size = 'small';
         if (this.inverse === undefined) this.inverse = false;
         if (this.readOnly === undefined) this.readOnly = false;
         if (this.autofocus === undefined) this.autofocus = false;
-        if (this.gutterMarkers === undefined) this.gutterMarkers = [];
-        if (this.decorations === undefined) this.decorations = [];
         if (this.matchBrackets === undefined) this.matchBrackets = true;
-        if (this.diagnostics === undefined) this.diagnostics = [];
-        if (this.diagnosticProviders === undefined) this.diagnosticProviders = [];
-        if (this.hoverProviders === undefined) this.hoverProviders = [];
-        if (this.signatureProviders === undefined) this.signatureProviders = [];
-        if (this.symbolProviders === undefined) this.symbolProviders = [];
-        if (this.definitionProviders === undefined) this.definitionProviders = [];
-        if (this.referenceProviders === undefined) this.referenceProviders = [];
-        if (this.foldProviders === undefined) this.foldProviders = [];
-        if (this.highlightOccurrences === undefined) this.highlightOccurrences = true;
-        if (this.occurrenceProviders === undefined) this.occurrenceProviders = [];
-        if (this.renameProviders === undefined) this.renameProviders = [];
-        if (this.actionProviders === undefined) this.actionProviders = [];
-        if (this.formattingProviders === undefined) this.formattingProviders = [];
-        if (this.semanticTokenProviders === undefined) this.semanticTokenProviders = [];
-        if (this.inlayHintProviders === undefined) this.inlayHintProviders = [];
-        if (this.showInlayHints === undefined) this.showInlayHints = true;
-        if (this.keyBindings === undefined) this.keyBindings = [];
         this.initialCode = code;
         this.languageName = language;
         if (props && typeof props === 'object') Object.assign(this, props);
@@ -160,22 +144,20 @@ export class CodeEditor extends StatefulComponent {
         let [firstRow, lastRow] = CodeBlock.windowOf(rowCount, metrics.lineHeight, this._offset, this._viewport);
         let [first, last] = shown?.linesIn(firstRow, lastRow) ?? [firstRow, lastRow];
         let matches = this.marked(editor);
-        let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last), onGutterPressed: this.onGutterPressed, rows: shown, folds: folds, foldedLines: CodeEditor.foldedLines(editor, folds), onFoldPressed: (line: number) => editor.folding.toggle(line), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: this._viewport, viewportWidth: this._viewportWidth, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine, lineCells: (line: number) => editor.cellsOf(line) });
+        let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last), onGutterPressed: this.onGutterPressed, rows: shown, folds: folds, foldedLines: CodeEditor.foldedLines(editor, folds), onFoldPressed: (line: number) => editor.folding.toggle(line), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: this._viewport, viewportWidth: this._viewportWidth, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine });
         let codeHeight = Math.fround(Math.fround(2 * metrics.contentTop) + Math.fround(Math.fround(rowCount) * metrics.lineHeight));
         let surfaceHeight = bounded ? Math.max(codeHeight, this._viewport) : codeHeight;
         let viewTop = windowed ? this._offset : 0;
         let viewBottom = windowed && this._viewport > 0 ? Math.min(Math.fround(this._offset + this._viewport), surfaceHeight) : surfaceHeight;
         this.reportView(editor, windowed);
-        let bulb = editor.actions.isOffering ? CodeActionView.bulbAt(editor, metrics, new Rect(this._scrollX, viewTop, this._viewportWidth, Math.fround(viewBottom - viewTop))) : null;
-        if (!editor.actions.isOpen) this._fromBulb = false;
-        let offers = this._offers.build(context, editor, metrics, viewTop, viewBottom, this._scrollX, this._viewportWidth, true, false, null, null, (index: number) => this.pick(editor, index), this._fromBulb ? bulb : null);
+        let offers = this._offers.build(context, editor, metrics, viewTop, viewBottom, this._scrollX, this._viewportWidth, true, false, null, null, (index: number) => this.pick(editor, index));
         let surface: VisualNode = new CodeSurface(block, editor, { autofocus: this.autofocus, label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3] });
         let viewport: VisualNode = new ScrollView(surface, 'horizontal', { width: SizeValue.fill, fillViewport: true, onViewportChanged: (viewport) => {
             if (Math.abs(Math.fround(viewport.width - this._viewportWidth)) < 1) return;
             this.setState(() => this._viewportWidth = viewport.width);
         }, onScrolled: (offset: number) => {
             if (Math.abs(Math.fround(offset - this._scrollX)) < 1) return;
-            if (editor.completion.isOpen || editor.hover.isOpen || editor.signatureHelp.isOpen || editor.rename.isOpen || editor.actions.isOffering || editor.actions.isOpen) this.setState(() => this._scrollX = offset); else this._scrollX = offset;
+            if (editor.completion.isOpen || editor.hover.isOpen || editor.signatureHelp.isOpen) this.setState(() => this._scrollX = offset); else this._scrollX = offset;
             this.reportView(editor, windowed);
         }, request: editor.horizontalScroll });
         let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, cross: 'stretch' });
@@ -199,17 +181,6 @@ export class CodeEditor extends StatefulComponent {
         let corner: any; 
         if ((corner = CodeBlock.corner(this.caption, null, this.inverse, context.theme)) != null) layers.add(corner);
         if (editor.find.isOpen) layers.add(new Positioned(CodeFindBar.build(context, editor, this._viewportWidth, this._findField, $eq.delegates.bound(this, this.act)), 8, 8));
-        let lit: any; 
-        if ((lit = bulb) != null) layers.add(new Positioned(CodeActionView.button(context.theme, metrics, () => this.act(() => {
-            if (editor.actions.close()) return;
-            this._fromBulb = editor.actions.open();
-        })), Math.fround(lit.y - viewTop), null, null, Math.fround(Math.fround((this.showLineNumbers ? metrics.gutterWidth : 0) + lit.x) - this._scrollX)));
-        let renamed: any; 
-        if ((renamed = editor.rename.range) != null && editor.rename.isOpen) {
-            let name = editor.caretRect(renamed.start);
-            let gutter = this.showLineNumbers ? metrics.gutterWidth : 0;
-            layers.add(CodeRenameField$build(context, editor.rename, this._renameField, new Point(Math.fround(Math.fround(gutter + name.x) - this._scrollX), Math.fround(name.y - viewTop)), name.height, new Size(this._viewportWidth > 0 ? Math.fround(gutter + this._viewportWidth) : 0, Math.fround(viewBottom - viewTop)), $eq.delegates.bound(this, this.act)));
-        }
         let goTo = editor.goTo;
         if (goTo.isOpen) {
             let width = this._viewportWidth > 0 ? Math.min(560, Math.max(Math.fround(16 * 12), Math.fround(this._viewportWidth - Math.fround(2 * 16)))) : 560;
@@ -259,27 +230,14 @@ export class CodeEditor extends StatefulComponent {
         editor.find.hasBar = true;
         editor.find.changed = $eq.delegates.combine(editor.find.changed, () => this.setState(() => this.notify(editor)));
         editor.find.opened = $eq.delegates.combine(editor.find.opened, () => this._findField.requestFocus());
-        editor.occurrences.changed = $eq.delegates.combine(editor.occurrences.changed, () => this.setState(() => {}));
-        editor.rename.hasField = true;
-        editor.rename.changed = $eq.delegates.combine(editor.rename.changed, () => this.setState(() => this.notify(editor)));
-        editor.rename.opened = $eq.delegates.combine(editor.rename.opened, () => this._renameField.requestFocus());
-        editor.actions.enabled = true;
-        editor.actions.changed = $eq.delegates.combine(editor.actions.changed, () => this.setState(() => this.notify(editor)));
-        editor.formatting.changed = $eq.delegates.combine(editor.formatting.changed, () => this.setState(() => this.notify(editor)));
-        editor.semanticTokens.changed = $eq.delegates.combine(editor.semanticTokens.changed, () => this.setState(() => {}));
-        editor.inlayHints.changed = $eq.delegates.combine(editor.inlayHints.changed, () => this.setState(() => {}));
         editor.pasted = $eq.delegates.combine(editor.pasted, () => this.setState(() => this.notify(editor)));
+        editor.completion.acceptedLate = $eq.delegates.combine(editor.completion.acceptedLate, () => this.setState(() => this.notify(editor)));
         editor.openRequested = $eq.delegates.combine(editor.openRequested, $eq.delegates.bound(this, this.opened));
-        editor.editRequested = $eq.delegates.combine(editor.editRequested, $eq.delegates.bound(this, this.edited));
         return editor;
     }
 
     opened(place: CodeLocation) {
         return this.onOpenRequested?.(place);
-    }
-
-    edited(edits: CodeDocumentEdit[]) {
-        return this.onEditRequested?.(edits);
     }
 
     handIntelligence(editor: CodeEditorController) {
@@ -288,87 +246,65 @@ export class CodeEditor extends StatefulComponent {
             editor.diagnostics.report(this._reported);
         }
         if (!CodeEditor.sameProviders(this.diagnosticProviders, this._diagnosers)) {
-            CodeEditor.takeOut(editor.diagnostics.providers, this._diagnosers, (at: number) => $eq.collections.listRemoveAt(editor.diagnostics.providers, at));
+            for (const provider of $eq.collections.listWalk(this._diagnosers)) {
+                let at = CodeEditor.indexOfInstance(editor.diagnostics.providers, provider);
+                if (at >= 0) $eq.collections.listRemoveAt(editor.diagnostics.providers, at);
+            }
             this._diagnosers = [...this.diagnosticProviders];
             for (const provider of $eq.collections.listWalk(this._diagnosers)) $eq.collections.add(editor.diagnostics.providers, provider);
             editor.diagnostics.check();
         }
         if (!CodeEditor.sameProviders(this.hoverProviders, this._explainers)) {
-            CodeEditor.takeOut(editor.hover.providers, this._explainers, (at: number) => $eq.collections.listRemoveAt(editor.hover.providers, at));
+            for (const provider of $eq.collections.listWalk(this._explainers)) {
+                let at = CodeEditor.indexOfInstance(editor.hover.providers, provider);
+                if (at >= 0) $eq.collections.listRemoveAt(editor.hover.providers, at);
+            }
             this._explainers = [...this.hoverProviders];
             for (const provider of $eq.collections.listWalk(this._explainers)) $eq.collections.add(editor.hover.providers, provider);
             editor.hover.dismiss();
         }
         if (!CodeEditor.sameProviders(this.signatureProviders, this._signers)) {
-            CodeEditor.takeOut(editor.signatureHelp.providers, this._signers, (at: number) => $eq.collections.listRemoveAt(editor.signatureHelp.providers, at));
+            for (const provider of $eq.collections.listWalk(this._signers)) {
+                let at = CodeEditor.indexOfInstance(editor.signatureHelp.providers, provider);
+                if (at >= 0) $eq.collections.listRemoveAt(editor.signatureHelp.providers, at);
+            }
             this._signers = [...this.signatureProviders];
             for (const provider of $eq.collections.listWalk(this._signers)) $eq.collections.add(editor.signatureHelp.providers, provider);
             editor.signatureHelp.dismiss();
         }
         if (!CodeEditor.sameProviders(this.symbolProviders, this._declarers)) {
-            CodeEditor.takeOut(editor.symbols.providers, this._declarers, (at: number) => $eq.collections.listRemoveAt(editor.symbols.providers, at));
+            for (const provider of $eq.collections.listWalk(this._declarers)) {
+                let at = CodeEditor.indexOfInstance(editor.symbols.providers, provider);
+                if (at >= 0) $eq.collections.listRemoveAt(editor.symbols.providers, at);
+            }
             this._declarers = [...this.symbolProviders];
             for (const provider of $eq.collections.listWalk(this._declarers)) $eq.collections.add(editor.symbols.providers, provider);
         }
         if (!CodeEditor.sameProviders(this.definitionProviders, this._definers)) {
-            CodeEditor.takeOut(editor.definitions.providers, this._definers, (at: number) => $eq.collections.listRemoveAt(editor.definitions.providers, at));
+            for (const provider of $eq.collections.listWalk(this._definers)) {
+                let at = CodeEditor.indexOfInstance(editor.definitions.providers, provider);
+                if (at >= 0) $eq.collections.listRemoveAt(editor.definitions.providers, at);
+            }
             this._definers = [...this.definitionProviders];
             for (const provider of $eq.collections.listWalk(this._definers)) $eq.collections.add(editor.definitions.providers, provider);
             editor.definitions.clearLink();
         }
         if (!CodeEditor.sameProviders(this.referenceProviders, this._referrers)) {
-            CodeEditor.takeOut(editor.references.providers, this._referrers, (at: number) => $eq.collections.listRemoveAt(editor.references.providers, at));
+            for (const provider of $eq.collections.listWalk(this._referrers)) {
+                let at = CodeEditor.indexOfInstance(editor.references.providers, provider);
+                if (at >= 0) $eq.collections.listRemoveAt(editor.references.providers, at);
+            }
             this._referrers = [...this.referenceProviders];
             for (const provider of $eq.collections.listWalk(this._referrers)) $eq.collections.add(editor.references.providers, provider);
         }
         if (!CodeEditor.sameProviders(this.foldProviders, this._folders)) {
-            CodeEditor.takeOut(editor.folding.providers, this._folders, (at: number) => $eq.collections.listRemoveAt(editor.folding.providers, at));
+            for (const provider of $eq.collections.listWalk(this._folders)) {
+                let at = CodeEditor.indexOfInstance(editor.folding.providers, provider);
+                if (at >= 0) $eq.collections.listRemoveAt(editor.folding.providers, at);
+            }
             this._folders = [...this.foldProviders];
             for (const provider of $eq.collections.listWalk(this._folders)) $eq.collections.add(editor.folding.providers, provider);
             editor.folding.check();
-        }
-        editor.occurrences.enabled = this.highlightOccurrences;
-        if (!CodeEditor.sameProviders(this.occurrenceProviders, this._finders)) {
-            CodeEditor.takeOut(editor.occurrences.providers, this._finders, (at: number) => $eq.collections.listRemoveAt(editor.occurrences.providers, at));
-            this._finders = [...this.occurrenceProviders];
-            for (const provider of $eq.collections.listWalk(this._finders)) $eq.collections.add(editor.occurrences.providers, provider);
-            editor.occurrences.check();
-        }
-        if (!CodeEditor.sameProviders(this.renameProviders, this._renamers)) {
-            CodeEditor.takeOut(editor.rename.providers, this._renamers, (at: number) => $eq.collections.listRemoveAt(editor.rename.providers, at));
-            this._renamers = [...this.renameProviders];
-            for (const provider of $eq.collections.listWalk(this._renamers)) $eq.collections.add(editor.rename.providers, provider);
-        }
-        if (!CodeEditor.sameProviders(this.actionProviders, this._advisers)) {
-            CodeEditor.takeOut(editor.actions.providers, this._advisers, (at: number) => $eq.collections.listRemoveAt(editor.actions.providers, at));
-            this._advisers = [...this.actionProviders];
-            for (const provider of $eq.collections.listWalk(this._advisers)) $eq.collections.add(editor.actions.providers, provider);
-            editor.actions.check();
-        }
-        if (!CodeEditor.sameProviders(this.formattingProviders, this._formatters)) {
-            CodeEditor.takeOut(editor.formatting.providers, this._formatters, (at: number) => $eq.collections.listRemoveAt(editor.formatting.providers, at));
-            this._formatters = [...this.formattingProviders];
-            for (const provider of $eq.collections.listWalk(this._formatters)) $eq.collections.add(editor.formatting.providers, provider);
-        }
-        if (!CodeEditor.sameProviders(this.semanticTokenProviders, this._namers)) {
-            CodeEditor.takeOut(editor.semanticTokens.providers, this._namers, (at: number) => $eq.collections.listRemoveAt(editor.semanticTokens.providers, at));
-            this._namers = [...this.semanticTokenProviders];
-            for (const provider of $eq.collections.listWalk(this._namers)) $eq.collections.add(editor.semanticTokens.providers, provider);
-            editor.semanticTokens.check();
-        }
-        editor.inlayHints.enabled = this.showInlayHints;
-        if (!CodeEditor.sameProviders(this.inlayHintProviders, this._annotators)) {
-            CodeEditor.takeOut(editor.inlayHints.providers, this._annotators, (at: number) => $eq.collections.listRemoveAt(editor.inlayHints.providers, at));
-            this._annotators = [...this.inlayHintProviders];
-            for (const provider of $eq.collections.listWalk(this._annotators)) $eq.collections.add(editor.inlayHints.providers, provider);
-            editor.inlayHints.check();
-        }
-    }
-
-    static takeOut(held: any[], put: any[], removeAt: (int: number) => void) {
-        for (const provider of $eq.collections.sequenceWalk(put)) {
-            let at = CodeEditor.indexOfInstance(held, provider);
-            if (at >= 0) removeAt(at);
         }
     }
 
@@ -427,7 +363,10 @@ export class CodeEditor extends StatefulComponent {
         if (this._handedAny && CodeEditor.sameProviders(this.completions, this._handed)) return;
         this._handedAny = true;
         let providers = completion.providers;
-        CodeEditor.takeOut(providers, this._put, (at: number) => $eq.collections.listRemoveAt(providers, at));
+        for (const provider of $eq.collections.listWalk(this._put)) {
+            let at = CodeEditor.indexOfInstance(providers, provider);
+            if (at >= 0) $eq.collections.listRemoveAt(providers, at);
+        }
         this._put = this.completions == null ? [new CodeKeywordCompletionProvider(), new CodeWordCompletionProvider()] : [...this.completions];
         this._handed = this.completions == null ? null : this._put;
         for (const provider of $eq.collections.listWalk(this._put)) $eq.collections.add(providers, provider);
@@ -453,7 +392,7 @@ export class CodeEditor extends StatefulComponent {
 
     pick(editor: CodeEditorController, index: number) {
         return this.setState(() => {
-            if (editor.completion.select(index)) editor.completion.accept(); else if (editor.actions.select(index)) editor.actions.accept();
+            if (editor.completion.select(index)) editor.completion.accept();
             this.notify(editor);
         });
     }
@@ -501,37 +440,32 @@ export class CodeEditor extends StatefulComponent {
 
     marks(editor: CodeEditorController, matches: CodeRange[], first: number, last: number, theme: any) {
         let problems = editor.diagnostics.items;
-        let occurrences = editor.occurrences.items;
-        if ($eq.collections.count(matches) === 0 && $eq.collections.count(occurrences) === 0 && !this.matchBrackets && editor.composition == null && $eq.collections.count(problems) === 0 && !editor.snippet.isActive && editor.goTo.preview == null && editor.definitions.link == null) return this.decorations;
+        if ($eq.collections.count(matches) === 0 && !this.matchBrackets && editor.composition == null && $eq.collections.count(problems) === 0 && !editor.snippet.isActive && editor.goTo.preview == null && editor.definitions.link == null) return this.decorations;
         let marks: CodeDecoration[] = $eq.collections.listCopy(this.decorations);
         let previewed: any; 
         if ((previewed = editor.goTo.preview) != null && previewed.end.line >= first && previewed.start.line <= last) {
-            let $n5: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n5 = new CodeDecoration(previewed, 'line'), $n5.color = theme.colors('info').subtle, $n5));
+            let $n4: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n4 = new CodeDecoration(previewed, 'line'), $n4.color = theme.colors('info').subtle, $n4));
         }
         let link: any; 
         if ((link = editor.definitions.link) != null && link.end.line >= first && link.start.line <= last) {
-            let $n6: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n6 = new CodeDecoration(link, 'underline'), $n6.color = theme.colors('primary').base, $n6));
+            let $n5: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n5 = new CodeDecoration(link, 'underline'), $n5.color = theme.colors('primary').base, $n5));
         }
         for (const placeholder of $eq.collections.sequenceWalk(editor.snippet.placeholdersIn(first, last))) {
-            let $n7: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n7 = new CodeDecoration(placeholder, 'highlight'), $n7.color = theme.colors('info').subtle, $n7));
+            let $n6: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n6 = new CodeDecoration(placeholder, 'highlight'), $n6.color = theme.colors('info').subtle, $n6));
         }
         for (const problem of $eq.collections.sequenceWalk(problems)) {
             if (problem.range.end.line < first || problem.range.start.line > last) continue;
-            let $n8: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n8 = new CodeDecoration(problem.range, problem.severity === 'hint' ? 'dots' : 'squiggle'), $n8.color = CodeHoverCard$severityColor(theme, problem.severity), $n8));
+            let $n7: CodeDecoration; 
+            $eq.collections.listAdd(marks, ($n7 = new CodeDecoration(problem.range, problem.severity === 'hint' ? 'dots' : 'squiggle'), $n7.color = CodeHoverCard$severityColor(theme, problem.severity), $n7));
         }
         let composition: any; 
         if ((composition = editor.composition) != null) $eq.collections.listAdd(marks, new CodeDecoration(composition, 'underline'));
-        for (let i = CodeEditor.firstEndingOnOrAfter($eq.collections.count(occurrences), (at: number) => $eq.collections.item(occurrences, at).range.end.line, first); i < $eq.collections.count(occurrences) && $eq.collections.item(occurrences, i).range.start.line <= last; i = i + 1 | 0) {
-            let $n9: CodeDecoration; 
-            $eq.collections.listAdd(marks, ($n9 = new CodeDecoration($eq.collections.item(occurrences, i).range, 'highlight'), $n9.color = CodeBlock.occurrenceFor(this.inverse, theme, $eq.collections.item(occurrences, i).kind), $n9));
-        }
         if ($eq.collections.count(matches) > 0) {
             let current = editor.selection;
-            for (let i = CodeEditor.firstEndingOnOrAfter($eq.collections.count(matches), (at: number) => $eq.collections.item(matches, at).end.line, first); i < $eq.collections.count(matches) && $eq.collections.item(matches, i).start.line <= last; i = i + 1 | 0) {
+            for (let i = CodeEditor.firstEndingOnOrAfter(matches, first); i < $eq.collections.count(matches) && $eq.collections.item(matches, i).start.line <= last; i = i + 1 | 0) {
                 let match = $eq.collections.item(matches, i);
                 $eq.collections.listAdd(marks, new CodeDecoration(match, $eq.equals(match.start, current.start) && $eq.equals(match.end, current.end) ? 'outline' : 'highlight'));
             }
@@ -573,15 +507,6 @@ export class CodeEditor extends StatefulComponent {
         this.definitionProviders = fresh.definitionProviders;
         this.referenceProviders = fresh.referenceProviders;
         this.foldProviders = fresh.foldProviders;
-        this.highlightOccurrences = fresh.highlightOccurrences;
-        this.occurrenceProviders = fresh.occurrenceProviders;
-        this.renameProviders = fresh.renameProviders;
-        this.actionProviders = fresh.actionProviders;
-        this.formattingProviders = fresh.formattingProviders;
-        this.semanticTokenProviders = fresh.semanticTokenProviders;
-        this.inlayHintProviders = fresh.inlayHintProviders;
-        this.showInlayHints = fresh.showInlayHints;
-        this.onEditRequested = fresh.onEditRequested;
         this.onOpenRequested = fresh.onOpenRequested;
         this.keyBindings = fresh.keyBindings;
     }
@@ -598,12 +523,12 @@ export class CodeEditor extends StatefulComponent {
         return this._matches;
     }
 
-    static firstEndingOnOrAfter(count: number, endLine: (value: number) => number, line: number) {
+    static firstEndingOnOrAfter(matches: CodeRange[], line: number) {
         let low = 0;
-        let high = count;
+        let high = $eq.collections.count(matches);
         while (low < high) {
             let middle = Math.trunc((low + high | 0) / 2);
-            if (endLine(middle) < line) low = middle + 1 | 0; else high = middle;
+            if ($eq.collections.item(matches, middle).end.line < line) low = middle + 1 | 0; else high = middle;
         }
         return low;
     }

@@ -1,0 +1,77 @@
+#nullable enable
+*REMOVED*[EQX0001]static eQuantic.UI.Native.Components.FieldEdits.Edited(string! before, string! after, int? caret, bool windowed) -> (int From, int Removed, int Added)?
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.Selection.get -> eQuantic.UI.Primitives.TextSelection?
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.Selection.init -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldChange
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.Equals(eQuantic.UI.Native.Components.FieldChange other) -> bool
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.FieldChange() -> void
+[EQX0001]override eQuantic.UI.Native.Components.FieldChange.GetHashCode() -> int
+[EQX0001]static eQuantic.UI.Native.Components.FieldChange.operator !=(eQuantic.UI.Native.Components.FieldChange left, eQuantic.UI.Native.Components.FieldChange right) -> bool
+[EQX0001]static eQuantic.UI.Native.Components.FieldChange.operator ==(eQuantic.UI.Native.Components.FieldChange left, eQuantic.UI.Native.Components.FieldChange right) -> bool
+~[EQX0001]override eQuantic.UI.Native.Components.FieldChange.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Components.FieldChange.ToString() -> string
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.Text.get -> string!
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.Text.init -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.Edit.get -> eQuantic.UI.Native.Components.FieldEdit?
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.Edit.init -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.Carried.get -> eQuantic.UI.Primitives.TextSelection?
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.Carried.init -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldEdit
+[EQX0001]eQuantic.UI.Native.Components.FieldEdit.Deconstruct(out string! Before, out int From, out int Removed, out int Added) -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldEdit.Equals(eQuantic.UI.Native.Components.FieldEdit other) -> bool
+[EQX0001]eQuantic.UI.Native.Components.FieldEdit.FieldEdit() -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldEdit.FieldEdit(string! Before, int From, int Removed, int Added) -> void
+[EQX0001]override eQuantic.UI.Native.Components.FieldEdit.GetHashCode() -> int
+[EQX0001]static eQuantic.UI.Native.Components.FieldEdit.operator !=(eQuantic.UI.Native.Components.FieldEdit left, eQuantic.UI.Native.Components.FieldEdit right) -> bool
+[EQX0001]static eQuantic.UI.Native.Components.FieldEdit.operator ==(eQuantic.UI.Native.Components.FieldEdit left, eQuantic.UI.Native.Components.FieldEdit right) -> bool
+~[EQX0001]override eQuantic.UI.Native.Components.FieldEdit.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Components.FieldEdit.ToString() -> string
+[EQX0001]eQuantic.UI.Native.Components.FieldEdit.Before.get -> string!
+[EQX0001]eQuantic.UI.Native.Components.FieldEdit.Before.init -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldEdit.From.get -> int
+[EQX0001]eQuantic.UI.Native.Components.FieldEdit.From.init -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldEdit.Removed.get -> int
+[EQX0001]eQuantic.UI.Native.Components.FieldEdit.Removed.init -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldEdit.Added.get -> int
+[EQX0001]eQuantic.UI.Native.Components.FieldEdit.Added.init -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldPart
+[EQX0001]eQuantic.UI.Native.Components.FieldPart.Deconstruct(out string! Text, out int Start) -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldPart.Equals(eQuantic.UI.Native.Components.FieldPart other) -> bool
+[EQX0001]eQuantic.UI.Native.Components.FieldPart.FieldPart() -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldPart.FieldPart(string! Text, int Start) -> void
+[EQX0001]override eQuantic.UI.Native.Components.FieldPart.GetHashCode() -> int
+[EQX0001]static eQuantic.UI.Native.Components.FieldPart.operator !=(eQuantic.UI.Native.Components.FieldPart left, eQuantic.UI.Native.Components.FieldPart right) -> bool
+[EQX0001]static eQuantic.UI.Native.Components.FieldPart.operator ==(eQuantic.UI.Native.Components.FieldPart left, eQuantic.UI.Native.Components.FieldPart right) -> bool
+~[EQX0001]override eQuantic.UI.Native.Components.FieldPart.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Components.FieldPart.ToString() -> string
+[EQX0001]eQuantic.UI.Native.Components.FieldPart.Text.get -> string!
+[EQX0001]eQuantic.UI.Native.Components.FieldPart.Text.init -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldPart.Start.get -> int
+[EQX0001]eQuantic.UI.Native.Components.FieldPart.Start.init -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldReading
+[EQX0001]const eQuantic.UI.Native.Components.FieldReading.AndroidLimit = 32000 -> int
+[EQX0001]static eQuantic.UI.Native.Components.FieldReading.Of(eQuantic.UI.Primitives.SemanticNode node) -> (string! Text, eQuantic.UI.Primitives.TextSelection? Selection)
+[EQX0001]static eQuantic.UI.Native.Components.FieldReading.ValueStart(eQuantic.UI.Primitives.SemanticNode node) -> int
+[EQX0001]static eQuantic.UI.Native.Components.FieldReading.PartOf(string! text, int caret, int limit) -> eQuantic.UI.Native.Components.FieldPart
+[EQX0001]static eQuantic.UI.Native.Components.FieldReading.PartOf(eQuantic.UI.Primitives.SemanticNode node, int limit) -> (eQuantic.UI.Native.Components.FieldPart Part, eQuantic.UI.Primitives.TextSelection? Selection)
+[EQX0001]static eQuantic.UI.Native.Components.FieldReading.Between(eQuantic.UI.Primitives.SemanticNode before, eQuantic.UI.Primitives.SemanticNode now, int limit) -> eQuantic.UI.Native.Components.FieldChange?
+[EQX0001]static eQuantic.UI.Native.Components.FieldReading.Told(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.SemanticNode>! before, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.SemanticNode>! now, int? focused, int limit) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Native.Components.FieldTold>!
+[EQX0001]static eQuantic.UI.Native.Components.FieldReading.TypedInto(eQuantic.UI.Primitives.SemanticNode node) -> bool
+[EQX0001]eQuantic.UI.Native.Components.FieldTold
+[EQX0001]eQuantic.UI.Native.Components.FieldTold.Deconstruct(out int Index, out eQuantic.UI.Native.Components.FieldChange Change) -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldTold.Equals(eQuantic.UI.Native.Components.FieldTold other) -> bool
+[EQX0001]eQuantic.UI.Native.Components.FieldTold.FieldTold() -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldTold.FieldTold(int Index, eQuantic.UI.Native.Components.FieldChange Change) -> void
+[EQX0001]override eQuantic.UI.Native.Components.FieldTold.GetHashCode() -> int
+[EQX0001]static eQuantic.UI.Native.Components.FieldTold.operator !=(eQuantic.UI.Native.Components.FieldTold left, eQuantic.UI.Native.Components.FieldTold right) -> bool
+[EQX0001]static eQuantic.UI.Native.Components.FieldTold.operator ==(eQuantic.UI.Native.Components.FieldTold left, eQuantic.UI.Native.Components.FieldTold right) -> bool
+~[EQX0001]override eQuantic.UI.Native.Components.FieldTold.Equals(object obj) -> bool
+~[EQX0001]override eQuantic.UI.Native.Components.FieldTold.ToString() -> string
+[EQX0001]eQuantic.UI.Native.Components.FieldTold.Index.get -> int
+[EQX0001]eQuantic.UI.Native.Components.FieldTold.Index.init -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldTold.Change.get -> eQuantic.UI.Native.Components.FieldChange
+[EQX0001]eQuantic.UI.Native.Components.FieldTold.Change.init -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.Deconstruct(out string! Text, out eQuantic.UI.Native.Components.FieldEdit? Edit, out eQuantic.UI.Primitives.TextSelection? Carried, out eQuantic.UI.Primitives.TextSelection? Selection, out string? Heard) -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.FieldChange(string! Text, eQuantic.UI.Native.Components.FieldEdit? Edit, eQuantic.UI.Primitives.TextSelection? Carried, eQuantic.UI.Primitives.TextSelection? Selection, string? Heard = null) -> void
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.Heard.get -> string?
+[EQX0001]eQuantic.UI.Native.Components.FieldChange.Heard.init -> void

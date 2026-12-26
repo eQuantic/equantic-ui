@@ -80,6 +80,6 @@ public class ReducedMotionOnTheWebTests
     {
         var channels = new RenderChannels(Theme, reducedMotion: reducedMotion);
 
-        Html(MarkupHost.DrawOnce(new MotionReader("bridge"), Theme, 1f, channels)).Should().Contain($"bridge {reducedMotion}");
+        Html(MarkupHost.DrawOnce(new MotionReader("bridge"), Theme, TypeScale.None, channels)).Should().Contain($"bridge {reducedMotion}");
     }
 }

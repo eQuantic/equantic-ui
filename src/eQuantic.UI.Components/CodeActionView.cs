@@ -74,11 +74,7 @@ internal static class CodeActionView
         {
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.ExtraSmall)),
             Hover = new StyleDiff { Background = theme.SurfaceSubtle },
-        }, cell), pressed)
-        {
-            CanRequestFocus = false,
-            Label = SdkStrings.ShowCodeActions,
-        };
+        }, cell), pressed, canRequestFocus: false, label: SdkStrings.ShowCodeActions);
     }
 
     /// <summary>

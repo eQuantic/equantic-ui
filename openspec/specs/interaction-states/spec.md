@@ -115,7 +115,8 @@ SHALL leave the control around it unpressed. A disabled control SHALL show no pr
 
 #### Scenario: A picture of a row around a control
 
-- **WHEN** that row is drawn inside `Simulated(SimulatedState.Pressed | SimulatedState.Focused, …)`
+- **WHEN** that row, with a text beside the control, is drawn inside
+  `Simulated(SimulatedState.Pressed | SimulatedState.Focused, …)`
 - **THEN** both targets picture the row pressed and focused, ring included, and the control in it
   neither pressed nor focused, keeping its real press and focus rules on the web
 
@@ -442,3 +443,17 @@ member: a gradient does not interpolate, and a border width moves layout.
 
 - **WHEN** a `BoxStyle` is written with `Collapsed = new StyleDiff { Gradient = … }`
 - **THEN** the construction throws an `ArgumentException` naming `Gradient`
+
+### Requirement: A pictured focus rings the control a focus reaches
+
+A focus pictured by `Simulated(SimulatedState.Focused, …)` SHALL ring the control a real focus lands on. For a pressable whose content is one control, and which lends itself to it, that is the control. For every other pressable it is the pressable itself, one that holds a control among other things included. The server and the browser SHALL write the same tree.
+
+#### Scenario: A menu around the button that opens it
+
+- **WHEN** a `Menu` around an `IconButton` is drawn inside `Simulated(SimulatedState.Focused, …)`
+- **THEN** the ring is the button's, on the web and on Photon, and the element around it has none
+
+#### Scenario: A pressable row that holds a button
+
+- **WHEN** a pressable row of a text and a button is drawn inside the same picture
+- **THEN** the ring is the row's

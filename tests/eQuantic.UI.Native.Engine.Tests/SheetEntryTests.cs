@@ -228,7 +228,7 @@ public class SheetEntryTests
             CultureInfo.CurrentCulture = culture;
             var sheet = Sheet();
             var moment = new DateTime(2026, 10, 25, 15, 45, 0);
-            sheet.Now = () => moment;
+            sheet.Document.Now = () => moment;
             var (date, time) = convention == KeyboardConvention.Apple
                 ? (KeyModifiers.Control, KeyModifiers.Command)
                 : (KeyModifiers.Command, KeyModifiers.Command | KeyModifiers.Shift);

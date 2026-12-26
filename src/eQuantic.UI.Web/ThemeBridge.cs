@@ -186,7 +186,7 @@ public static class ThemeBridge
         {
             sb.Append(',');
             Key(sb, name);
-            sb.Append(SlotJson(slot));
+            sb.Append(IsItsRecordsDefault(slot) ? $"\"{DefaultMarker}\"" : SlotJson(slot));
         }
 
         // The theme's own values (IAppTheme.Values), each under its type's full name, which is how the browser's
@@ -228,19 +228,20 @@ public static class ThemeBridge
 
     /// <summary>
     /// A type style as the browser rebuilds it, a role of the scale and a slot's member alike:
-    /// <c>[size, lineHeight, weight, tracking, maxScale]</c>, then its mono flag, its slant, its face and its fluid size
-    /// when it has any of them.
+    /// <c>[size, lineHeight, weight, tracking, scaling]</c>, then its mono flag, its slant, its face and its fluid size
+    /// when it has any of them. The scaling is <c>0</c> for the platform's own curve, <c>[growth, ceiling]</c> for a
+    /// linear one (<c>null</c> for no ceiling), and the list of its stops, each <c>[scale, size, lineHeight]</c>.
     /// </summary>
     private static void TypeStyleJson(StringBuilder sb, TypeStyle s)
     {
-        // A fluid role's size, line box and tracking cross whole: the browser divides them into
-        // the unitless line height and the em tracking, and four decimals of each are enough to
-        // move the quotient's last digit and the class it lands in. A fixed role keeps four, so
-        // the common payload stays byte-identical.
-        Func<float, string> exact = s.Fluid is null ? Num : Exact;
-        sb.Append('[').Append(exact(s.Size)).Append(',').Append(exact(s.LineHeight))
+        // Every number of a style crosses whole: the browser divides them into the share of the text size, the
+        // unitless line height and the em tracking, and compares a table's stop at 1 with the style's own size.
+        // Four decimals of each moved the quotient's last digit and the class it lands in, and refused the table.
+        // A size of four decimals or fewer reads the same either way.
+        sb.Append('[').Append(Exact(s.Size)).Append(',').Append(Exact(s.LineHeight))
           .Append(",\"").Append(Camel(s.Weight.ToString())).Append("\",")
-          .Append(exact(s.Tracking)).Append(',').Append(Num(s.MaxScale));
+          .Append(Exact(s.Tracking)).Append(',');
+        Scaling(sb, s.Scaling);
         // The TAIL rides only when it says something. Five values were lossless for a theme
         // whose roles are all proportional, upright and unnamed — which every shipped one is —
         // and lossy for the first branded theme, which is the whole point of a face. Appended
@@ -261,11 +262,38 @@ public static class ThemeBridge
             if (s.Fluid is { } fluid)
             {
                 if (face is null) sb.Append(",null");
-                sb.Append(",[").Append(Num(fluid.Min)).Append(',').Append(Num(fluid.PercentOfWindow))
-                  .Append(',').Append(Num(fluid.Max)).Append(']');
+                sb.Append(",[").Append(Exact(fluid.Min)).Append(',').Append(Exact(fluid.PercentOfWindow))
+                  .Append(',').Append(Exact(fluid.Max)).Append(']');
             }
         }
         sb.Append(']');
+    }
+
+    /// <summary>A scaling as the browser rebuilds it. A growth, a ceiling and a stop cross whole, as a fluid size does:
+    /// a stop's factor is a quotient (<c>14 / 17</c>) the browser compares against the one it computes.</summary>
+    private static void Scaling(StringBuilder sb, TypeScaling scaling)
+    {
+        switch (scaling.Kind)
+        {
+            case TypeScalingKind.Linear:
+                sb.Append('[').Append(Exact(scaling.Growth)).Append(',')
+                  .Append(scaling.Ceiling is { } ceiling ? Exact(ceiling) : "null").Append(']');
+                break;
+            case TypeScalingKind.Stops:
+                sb.Append('[');
+                for (var i = 0; i < scaling.Table!.Count; i++)
+                {
+                    var stop = scaling.Table[i];
+                    if (i > 0) sb.Append(',');
+                    sb.Append('[').Append(Exact(stop.Scale)).Append(',').Append(Exact(stop.Size)).Append(',')
+                      .Append(Exact(stop.LineHeight)).Append(']');
+                }
+                sb.Append(']');
+                break;
+            default:
+                sb.Append('0');
+                break;
+        }
     }
 
     /// <summary>Every slot the theme answers, by the name the browser reads it under: each member of
@@ -278,6 +306,30 @@ public static class ThemeBridge
             .Select(property => (Camel(property.Name), property.GetValue(theme)))
             .Where(slot => slot.Item2 is not null)
             .Select(slot => (slot.Item1, slot.Item2!));
+
+    /// <summary>What a slot that IS its record's default is written as: the browser reads it as that default
+    /// (<c>slotDefaults</c> in <c>theme-slots.ts</c>), where a slot left out is a theme that answers none.</summary>
+    internal const string DefaultMarker = "default";
+
+    /// <summary>
+    /// The slot records that state a fallback of their own: a record with a public static <c>Default</c> of its own type
+    /// (<see cref="ButtonTheme.Default"/>). The browser holds the same value, written once from the C# one by the design
+    /// system's generator, and a component merges it under whatever the theme's slot states.
+    /// </summary>
+    internal static IEnumerable<object> Defaults() =>
+        SlotProperties()
+            .Select(slot => slot.PropertyType.GetProperty("Default", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+            .Where(fallback => fallback is not null && SlotProperties().Any(slot => slot.PropertyType == fallback.PropertyType))
+            .Select(fallback => fallback!.GetValue(null)!);
+
+    /// <summary>
+    /// Whether the slot IS its record's <c>Default</c>. Its members are not written, since the browser holds the same value
+    /// (<see cref="Defaults"/>); the slot is written as <see cref="DefaultMarker"/>, which the browser reads as that value, so
+    /// a theme that answers it and a theme that answers none (a slot left out) stay told apart.
+    /// </summary>
+    internal static bool IsItsRecordsDefault(object slot) =>
+        slot.GetType().GetProperty("Default", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static) is { } fallback
+        && fallback.PropertyType == slot.GetType() && slot.Equals(fallback.GetValue(null));
 
     /// <summary>The members of <see cref="IAppTheme"/> that are slots: a record of the vocabulary named
     /// for what it styles (<c>ButtonTheme</c>, <c>SheetTheme</c>…).</summary>
@@ -302,7 +354,8 @@ public static class ThemeBridge
         var sb = new StringBuilder();
         sb.Append('{');
         var first = true;
-        foreach (var property in record.GetType().GetProperties()
+        // The members of the value: a record's static fallback (ButtonTheme.Default) is no member of any one of them.
+        foreach (var property in record.GetType().GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
                      .Where(property => property.GetMethod is { IsPublic: true } && property.GetIndexParameters().Length == 0))
         {
             if (property.GetValue(record) is not { } value) continue;
@@ -336,6 +389,21 @@ public static class ThemeBridge
             case IReadOnlyList<ColorToken> tokens:
                 Tokens(sb, tokens);
                 break;
+            case ThemeColor themeColor:
+                ThemeColorJson(sb, themeColor);
+                break;
+            case CornerRadii corners:
+                sb.Append('[').Append(Num(corners.TopLeft)).Append(',').Append(Num(corners.TopRight)).Append(',')
+                  .Append(Num(corners.BottomRight)).Append(',').Append(Num(corners.BottomLeft)).Append(']');
+                break;
+            case TransitionSpec transition:
+                sb.Append("{\"channels\":").Append(((int)transition.Channels).ToString(CultureInfo.InvariantCulture))
+                  .Append(",\"durationMs\":").Append(Num(transition.DurationMs))
+                  .Append(",\"delayMs\":").Append(Num(transition.DelayMs))
+                  .Append(",\"easing\":{\"x1\":").Append(Exact(transition.Easing.X1)).Append(",\"y1\":").Append(Exact(transition.Easing.Y1))
+                  .Append(",\"x2\":").Append(Exact(transition.Easing.X2)).Append(",\"y2\":").Append(Exact(transition.Easing.Y2)).Append('}')
+                  .Append('}');
+                break;
             case EdgeInsets insets:
                 sb.Append('[').Append(Num(insets.Start)).Append(',').Append(Num(insets.Top)).Append(',')
                   .Append(Num(insets.End)).Append(',').Append(Num(insets.Bottom)).Append(']');
@@ -354,6 +422,65 @@ public static class ThemeBridge
                     $"A slot member of type {value.GetType().Name} has no form in the theme's JSON: a slot holds "
                     + "numbers, enums, colours and lists of them, insets, type styles and records of them.");
         }
+    }
+
+    /// <summary>
+    /// A part look's colour: a literal as the tuple a slot colour always was, so its bytes do not change; none as
+    /// <c>"none"</c>; and anything else as an object, a role (<c>role</c>, with <c>of</c> for the variant it names) or a
+    /// colour it was made of (<c>color</c>), at an <c>opacity</c> and laid <c>over</c> another. The browser reads each as the
+    /// server resolves it (<c>slotThemeColor</c>).
+    /// </summary>
+    private static void ThemeColorJson(StringBuilder sb, ThemeColor color)
+    {
+        if (color.IsNone)
+        {
+            sb.Append("\"none\"");
+            return;
+        }
+        if (color is { Token: { } literal, Under: null } && color.Opacity == 1f)
+        {
+            Token(sb, literal);
+            return;
+        }
+
+        sb.Append('{');
+        var first = true;
+        if (color.Role is { } role)
+        {
+            Comma(sb, ref first);
+            Key(sb, "role");
+            sb.Append('"').Append(Camel(role.ToString())).Append('"');
+            if (color.RoleVariant is { } variant)
+            {
+                sb.Append(",\"of\":\"").Append(Camel(variant.ToString())).Append('"');
+            }
+        }
+        else if (color.Token is { } token)
+        {
+            Comma(sb, ref first);
+            Key(sb, "color");
+            Token(sb, token);
+        }
+        else if (color.Layer is { } layer)
+        {
+            Comma(sb, ref first);
+            Key(sb, "color");
+            ThemeColorJson(sb, layer);
+        }
+        if (color.Opacity != 1f)
+        {
+            Comma(sb, ref first);
+            Key(sb, "opacity");
+            // The shortest text that reads back as the same float: four decimals of a third are another single.
+            sb.Append(Exact(color.Opacity));
+        }
+        if (color.Under is { } under)
+        {
+            Comma(sb, ref first);
+            Key(sb, "over");
+            ThemeColorJson(sb, under);
+        }
+        sb.Append('}');
     }
 
     private static void Comma(ref bool first, StringBuilder sb) => Comma(sb, ref first);

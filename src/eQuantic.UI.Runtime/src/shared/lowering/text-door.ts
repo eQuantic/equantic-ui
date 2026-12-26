@@ -6,26 +6,11 @@
 import type { EventHandler, HtmlNode } from '../../core/types';
 import { ClipboardRefused, CodeSurfaceClipboard, browserPastesOn } from '../code-surface-clipboard';
 import { modifiersOf } from '../css-values';
-import type { TextReadingLike } from '../nodes';
+import type { TextDoorModelLike, TextReadingLike } from '../nodes';
 import type { KeyboardConventionValue } from '../enums.generated';
-import { keyboardConvention } from '../../dom/keyboard-convention';
+import { keyboardConvention, unmodifiedKey } from '../../dom/keyboard';
 import { TAKES_KEY_FIRST } from '../../dom/shortcuts';
 import { px } from './styles';
-
-/**
- * The model a TEXT DOOR feeds (C# twins: `ICodeSurfaceModel`, `ISheetSurfaceModel`): what a key, some text,
- * a composition, the clipboard's events and focus are told, the same members on both surfaces.
- */
-interface TextDoorModel {
-  handleKey(key: string, modifiers: number, convention: KeyboardConventionValue, clipboard: unknown): boolean;
-  handleText(text: string): boolean;
-  setComposition(text: string): boolean;
-  copyText(): string;
-  cut(): string;
-  paste(text: string): boolean;
-  focusChanged(focused: boolean): void;
-  claimsEscape(convention: KeyboardConventionValue): boolean;
-}
 
 /**
  * THE TEXT DOOR, one for every surface that keeps its text to itself: the code surface and the sheet
@@ -45,7 +30,7 @@ interface TextDoorModel {
  */
 export function openTextDoor(
   input: HtmlNode,
-  model: TextDoorModel,
+  model: TextDoorModelLike,
   changed: () => void,
   clipboard: CodeSurfaceClipboard | null,
   leftToBrowser: (event: KeyboardEvent) => boolean,
@@ -69,7 +54,7 @@ export function openTextDoor(
     }
     let claimed: boolean;
     try {
-      claimed = model.handleKey(event.key, modifiers(event, convention), convention, clipboard);
+      claimed = model.handleKey(event.key, modifiers(event, convention), convention, clipboard, unmodifiedKey(event));
     } catch (error) {
       if (!(error instanceof ClipboardRefused)) throw error;
       claimed = false;

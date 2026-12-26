@@ -57,11 +57,7 @@ internal static class ComponentCatalog
                 Children = [new TreeNode("src/App.cs", "App.cs") { IsLeaf = true }, new TreeNode("src/Ui.cs", "Ui.cs") { IsLeaf = true }],
             },
             new TreeNode("docs", "docs") { Children = [new TreeNode("docs/intro.md", "intro.md") { IsLeaf = true }] },
-        ], "src/Ui.cs")
-        {
-            Label = "Files",
-            ExpandedKeys = ["src"],
-        },
+        ], "src/Ui.cs", label: "Files", expandedKeys: ["src"]),
     };
 
     /// <summary>A sliver list's item: its words in a box of the extent the list states for it.</summary>

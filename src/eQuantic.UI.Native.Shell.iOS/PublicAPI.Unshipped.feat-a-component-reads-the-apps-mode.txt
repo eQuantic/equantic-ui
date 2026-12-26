@@ -1,0 +1,5 @@
+#nullable enable
+*REMOVED*[EQX0001]static eQuantic.UI.Native.Shell.iOS.PhotonApp.Run(string![]! args, System.Func<eQuantic.UI.Primitives.VisualNode!>! root, eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.ThemeMode? forcedMode = null, int maxFrames = 0, bool smoothScroll = true, eQuantic.UI.Primitives.ComponentBoundary? boundary = null) -> void
+[EQX0001]eQuantic.UI.Native.Shell.iOS.PhotonViewController.ThemeController.get -> eQuantic.UI.Native.Hosting.PhotonThemeController?
+[EQX0001]eQuantic.UI.Native.Shell.iOS.PhotonViewController.ThemeController.init -> void
+[EQX0001]static eQuantic.UI.Native.Shell.iOS.PhotonApp.Run(string![]! args, System.Func<eQuantic.UI.Primitives.VisualNode!>! root, eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.ThemeMode? forcedMode = null, int maxFrames = 0, bool smoothScroll = true, eQuantic.UI.Primitives.ComponentBoundary? boundary = null, eQuantic.UI.Native.Hosting.PhotonThemeController? themeController = null) -> void

@@ -19,7 +19,7 @@
  */
 import { collectionModified } from './dictionary';
 import { exception } from './exceptions';
-import { throwIfNegativeCount } from './guards';
+import { refusedCapacity, throwIfNegativeCount } from './guards';
 import { sameEquality, type KeyEquality } from './key-equality';
 import { collectionCount, expandPrime, getPrime, SlotTable } from './slots';
 
@@ -373,10 +373,7 @@ export class HashSet<T> implements Set<T> {
    *  capacity they need is smaller than the one there is. */
   trimExcess(capacity: number = this.size): void {
     if (capacity < this.size) {
-      throw exception(
-        'System.ArgumentOutOfRangeException',
-        `capacity ('${capacity}') must be greater than or equal to '${this.size}'. (Parameter 'capacity')\nActual value was ${capacity}.`,
-      );
+      throw refusedCapacity(capacity, this.size);
     }
     const newSize = getPrime(capacity);
     if (newSize >= this.table.capacity) return;

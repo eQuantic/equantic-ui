@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using eQuantic.UI.Native.Shell.MacOS;
+using eQuantic.UI.Primitives;
 using FluentAssertions;
 using Xunit;
 
@@ -55,4 +56,36 @@ public class MacKeysTests
     [InlineData(0UL, eQuantic.UI.Primitives.KeyModifiers.None)]
     public void TheModifierFlags_AreReadApart(ulong flags, eQuantic.UI.Primitives.KeyModifiers expected) =>
         MacKeys.ModifiersOf(flags).Should().Be(expected);
+
+    /// <summary>What names a press whose key has no name of its own, as AppKit reports it on several layouts (#2629): the
+    /// character it types, the letter where ⌃ made that a control character, and beside it the key ⌥ changed the
+    /// character of. The characters are the layouts' own, read with UCKeyTranslate.</summary>
+    [MacTheory]
+    [InlineData((ushort)8, KeyModifiers.Alt | KeyModifiers.Command, "ç", "c", "c", "c", "ç", "c")]
+    [InlineData((ushort)33, KeyModifiers.Alt | KeyModifiers.Command, "“", "[", "[", "[", "“", "[")]
+    [InlineData((ushort)33, KeyModifiers.Alt | KeyModifiers.Shift | KeyModifiers.Command, "”", "{", "[", "[", "”", "[")]
+    [InlineData((ushort)23, KeyModifiers.Alt | KeyModifiers.Command, "[", "5", "5", "5", "[", "5")] // German
+    [InlineData((ushort)33, KeyModifiers.Alt | KeyModifiers.Command, "•", "ü", "ü", "ü", "•", "ü")]
+    [InlineData((ushort)19, KeyModifiers.Alt | KeyModifiers.Command, "ë", "é", "é", "é", "ë", "2")] // French
+    [InlineData((ushort)0, KeyModifiers.Alt | KeyModifiers.Command, "‡", "q", "q", "q", "‡", "q")]
+    [InlineData((ushort)8, KeyModifiers.Alt | KeyModifiers.Command, "c", "с", "с", "c", "c", null)] // Russian
+    [InlineData((ushort)8, KeyModifiers.Alt | KeyModifiers.Control, "\u0003", "с", "с", "c", "с", "c")]
+    [InlineData((ushort)8, KeyModifiers.Alt, "≠", "с", "с", "c", "≠", "c")]
+    [InlineData((ushort)8, KeyModifiers.Alt | KeyModifiers.Command, "c", "j", "j", "c", "c", null)] // Dvorak, QWERTY under ⌘
+    [InlineData((ushort)8, KeyModifiers.Alt, "∆", "j", "j", "c", "∆", "j")]
+    [InlineData((ushort)5, KeyModifiers.Control, "\u0007", "g", "g", "g", "g", null)]
+    [InlineData((ushort)27, KeyModifiers.Control | KeyModifiers.Shift, "\u001F", "_", "-", "-", "_", null)]
+    [InlineData((ushort)8, KeyModifiers.Alt | KeyModifiers.Control, "\u0003", "c", "c", "c", "c", null)]
+    [InlineData((ushort)40, KeyModifiers.Command, "k", "k", "k", "k", "k", null)]
+    [InlineData((ushort)28, KeyModifiers.Shift, "*", "*", "8", "8", "*", null)]
+    [InlineData((ushort)123, KeyModifiers.Alt, "\uF702", "\uF702", "\u001C", "\u001C", "ArrowLeft", null)]
+    [InlineData((ushort)98, KeyModifiers.Alt, "\uF70A", "\uF70A", "\u0010", "\u0010", "F7", null)]
+    public void APressIsNamedByWhatItTypes_AndByTheKeyOptionChanged(ushort keyCode, KeyModifiers modifiers,
+        string characters, string ignoringModifiers, string unmodified, string commanded, string name, string? key)
+    {
+        var named = MacKeys.NameOf(keyCode, MacKeys.CharacterOf(characters, ignoringModifiers));
+
+        named.Should().Be(name);
+        MacKeys.UnmodifiedOf(keyCode, modifiers, named, unmodified, commanded).Should().Be(key);
+    }
 }

@@ -27,7 +27,7 @@ public class DocumentShellTests
         public override VisualNode Build(ComponentContext context) => new Text("document", TypeRole.BodyM);
     }
 
-    [Page("/document-client-only", DisableSsr = true)]
+    [Page("/document-client-only", ServerRendering = false)]
     public sealed class ClientOnlyDocumentPage : StatelessComponent
     {
         public override VisualNode Build(ComponentContext context) => new Text("client", TypeRole.BodyM);
@@ -143,7 +143,7 @@ public class DocumentShellTests
             .UseTheme(PhotonTheme.Instance)
             .ConfigureHtmlShell(shell => shell
                 .AddStyles("body { background: white; }")
-                .AddStylesheet(new Uri("https://example.com/app.css"))));
+                .AddStylesheet("https://example.com/app.css")));
         var head = HeadOf(page);
 
         sheet.IndexOf("#app { height", StringComparison.Ordinal).Should().BeGreaterThanOrEqualTo(0)

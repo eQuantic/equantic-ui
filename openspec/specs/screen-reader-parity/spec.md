@@ -419,6 +419,13 @@ SHALL be the heading, named by the parts it hides: an `h{level}` when every elem
 content (a `span`, an `a`, a `br`, an `img`, an `svg` with its descendants), and a `div` with `role="heading"` and
 `aria-level` otherwise, decided from the realizer's own output, and the same on the server and in the browser.
 No `Text` inside SHALL be a heading of its own unless it names a level itself.
+A merge none of whose parts says anything SHALL be no heading on any target: the web SHALL write neither the heading's tag
+nor its role and level, and what the merge draws SHALL not change. A name of spaces says nothing. The words of a linked
+run are the words of the text that holds it: they name the heading, and the link stays a stop after it. A group its
+author named, and a part named over a control, name the heading by that name. The web SHALL hide none of the three while
+it holds a control, since that would hide the control with it, and SHALL hide a named group that holds none, so a reader
+does not hear its name again. What an inner merge already made one control of SHALL name no heading around it, and a
+control inside a part its author named makes no such control, since Photon hears the part whole.
 
 #### Scenario: Two texts are one heading
 
@@ -443,6 +450,47 @@ No `Text` inside SHALL be a heading of its own unless it names a level itself.
   read on both targets
 - **THEN** the readings are `StaticText "Inbox" (level 2)` and then `Button "Close"`, and pressing the button calls
   its handler
+
+#### Scenario: A title with nothing to say
+
+- **WHEN** `AppBar("", leading: IconButton(Icon(Icons.ChevronLeft), "Back"))` is read on both targets
+- **THEN** both readings are `Button "Back"` alone, and the web has no `h1` and no `role="heading"`
+- **AND** a title of spaces reads the same
+
+#### Scenario: A title made only of controls
+
+- **WHEN** `MergeSemantics(Row[Button("Choose an account")], headingLevel: 1)` is read on both targets
+- **THEN** both readings are `Button "Choose an account"` alone, and the web writes no `role="heading"` and no `aria-level`
+
+#### Scenario: A title that is a link
+
+- **WHEN** `MergeSemantics(Text("", spans: [TextRun("Acme", destination: "/home")]), headingLevel: 1)` is read on both
+  targets
+- **THEN** both readings are `StaticText "Acme" (level 1)` and then `Link "Acme"`, and the web hides neither
+
+#### Scenario: A title its author named over a control
+
+- **WHEN** `AppBar(Semantics(Link("/", Image(logo))) { Label = "Acme" })`, or the same with a `Group`, is read on both
+  targets
+- **THEN** both readings start with `StaticText "Acme" (level 1)`, and the web does not hide the part
+
+#### Scenario: A named group with no control in it
+
+- **WHEN** `AppBar(Group(Image(logo)) { Label = "Acme" })` is read on both targets
+- **THEN** both readings are `StaticText "Acme" (level 1)` alone
+
+#### Scenario: A picture named with spaces
+
+- **WHEN** a heading merge holds `Image(logo, label: "  ")` alone
+- **THEN** neither target reads a heading or a picture
+
+#### Scenario: What an inner merge took
+
+- **WHEN** a heading merge holds a merge with no level around `Text("", spans: ["Welcome to ", link "Acme"])`
+- **THEN** both targets read the link and no heading, and the web names the link "Welcome to Acme"
+- **AND** a merge with no level around a named group over a button gives the heading around it no name either
+- **AND** a merge with no level around `Semantics(Link("/", Image(logo))) { Label = "Acme" }` leaves the heading around it
+  named "Acme"
 
 #### Scenario: A level outside the six is refused
 
@@ -545,7 +593,11 @@ The pair SHALL hold the keyboard at its one stop: a pointer that presses the con
 wrapper with no press of its own around a control that has one SHALL be a stop, which runs the control's. A pair whose
 control may not take the keyboard (`CanRequestFocus = false`) SHALL be no stop, whatever presses the wrappers have, and a
 pointer that presses it SHALL NOT bring the keyboard to it. The control that decides SHALL be the innermost one: a wrapper
-in between that may not take the keyboard SHALL NOT take the pair out of the Tab order when the control it holds may.
+that may not take the keyboard itself, the outermost one or one in between, SHALL be read as the control all the same and
+SHALL NOT take the pair out of the Tab order when the control may take it (#2646). A pointer that presses the control SHALL
+then leave the focus on the pair, and one that presses what such a wrapper shows around it, another wrapper inside it
+included, SHALL leave the focus where it was. A pressable that may not take the keyboard and is not the one control it holds,
+a menu's item, SHALL go on keeping every press inside it from moving the focus on the web (#1812).
 Where a wrapper stands around another, every press SHALL run from the control out, and the outermost one's label, state
 and id SHALL stand, an inner one filling only what those around it left unsaid (#2492).
 
@@ -581,9 +633,68 @@ and id SHALL stand, an inner one filling only what those around it left unsaid (
 - **WHEN** a pressable with a press of its own stands around a pressable whose `CanRequestFocus` is false
 - **THEN** Tab passes the pair by on both targets, and a tap on the control runs its press and then the wrapper's
 
+#### Scenario: A pressable that may not take the keyboard around a button that may
+
+- **WHEN** a card whose `CanRequestFocus` is false, with a press of its own and padding, stands around a button between two
+  other buttons
+- **THEN** Tab stops at the pair, Enter and a press on the button run the button's press and then the card's, the press
+  leaves the focus on the pair, and a press on the padding runs the card's alone and leaves the focus where it was, on both
+  targets
+
+#### Scenario: A wrapper in between, inside one that may not take the keyboard
+
+- **WHEN** a pressable with padding stands around a button, inside a pressable whose `CanRequestFocus` is false, and the
+  padding is pressed
+- **THEN** the focus stays where it was, on both targets, and a press on the button leaves it on the pair
+
+#### Scenario: A button drawn in a menu's item
+
+- **WHEN** a menu's item whose content holds a button is pressed on that button on the web
+- **THEN** the button's press runs, then the item's, and the keyboard stays on the menu's trigger
+
 #### Scenario: Two pressables around one button
 
 - **WHEN** a pressable labelled `Outer` stands around a pressable labelled `Inner` around an icon button, each with a
   press of its own, and the button is activated by a key, by a reader or by a tap on Photon
 - **THEN** the button's press runs, then the inner pressable's, then the outer one's, and both targets name the one
   button `Outer`
+
+### Requirement: What a page says once is not left on it
+
+On the web, a move of a spreadsheet and a step of a keyboard's carry SHALL be said through a polite live region that holds
+the words only while they are said: half a second after the last words are written the region SHALL be empty, so a reader
+who walks the page meets none of them.
+
+#### Scenario: A step of a carry
+
+- **WHEN** the reader hears that a carried item is at position 2 of 4, and half a second passes
+- **THEN** the page's live region is empty
+
+#### Scenario: Two steps in a row
+
+- **WHEN** a second step is said 400 milliseconds after the first
+- **THEN** the region holds the second step for its own half second
+
+### Requirement: The steps of a keyboard's carry are heard from the first one
+
+On the web, the polite live region the steps of a keyboard's carry are said through SHALL be in the page, empty, from the
+moment the focus is on an item the keyboard can carry, before the key that picks the item up. It SHALL stand inside the
+modal dialog the item is in, and at the page's root for an item that is in none. An item that had the focus before the
+page's code ran SHALL have its region, and the description that names its keys, once the page is alive.
+
+#### Scenario: The first step
+
+- **WHEN** the focus comes to card `a` of a sortable list, and the person presses Space
+- **THEN** an empty region with `aria-live="polite"` was in the page before the key, and the same element says that `a` was
+  picked up
+
+#### Scenario: A list in a modal dialog
+
+- **WHEN** a sortable list stands in an element with `aria-modal="true"`, the focus comes to its card `a`, and the person
+  presses Space and ArrowDown
+- **THEN** the steps are said through a region that is a child of that element, and the page's own region says nothing
+
+#### Scenario: A card focused before the page is alive
+
+- **WHEN** the person stands on a card the server drew, and the page's code runs after
+- **THEN** the region is in the page, empty, and the card is described by its list's instructions

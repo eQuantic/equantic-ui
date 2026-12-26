@@ -6,9 +6,12 @@ namespace eQuantic.UI.Sheet.Formulas;
 internal static class RoundDownFunction
 {
     public static FormulaFunction Create() =>
-        new("ROUNDDOWN", [new FormulaParameter("number"), new FormulaParameter("num_digits")], Evaluate, FormulaCategory.Math);
+        new("ROUNDDOWN", [new FormulaParameter("number"), new FormulaParameter("num_digits")], Evaluate, FormulaCategory.Math)
+        {
+            LocalName = () => FormulaNames.ROUNDDOWN,
+        };
 
-    private static SheetValue Evaluate(FormulaArguments args)
+    private static FormulaOperand Evaluate(FormulaArguments args)
     {
         return SheetValue.FromNumber(new FormulaDecimal(args.Number(0)).RoundDown(args.Number(1)));
     }

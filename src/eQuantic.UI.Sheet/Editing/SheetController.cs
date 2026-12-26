@@ -1107,17 +1107,14 @@ public sealed class SheetController : ISheetSurfaceModel
         return true;
     }
 
-    /// <summary>The clock the date and time chords read. A test names its own moment.</summary>
-    public Func<DateTime> Now { get; set; } = () => DateTime.Now;
-
     /// <summary>
     /// Today's date, or the time, written by the culture's short date or short time pattern: what Excel's
     /// date and time chords type. At rest the text begins an entry in Enter mode; while editing it goes in
-    /// at the caret.
+    /// at the caret. The moment is the document's clock's (<see cref="SheetDocument.Now"/>).
     /// </summary>
     public void TypeNow(bool time)
     {
-        var text = Now().ToString(time ? "t" : "d", CultureInfo.CurrentCulture);
+        var text = Document.Now().ToString(time ? "t" : "d", CultureInfo.CurrentCulture);
         if (!Editing) BeginEdit(text, SheetEditMode.Enter);
         else
         {
@@ -1153,6 +1150,8 @@ public sealed class SheetController : ISheetSurfaceModel
             Kind = SheetEditKind.SetCells,
             Before = new List<SheetCellSnapshot> { old },
             After = new List<SheetCellSnapshot> { Document.Snapshot(cell) },
+            RowsBefore = Document.Rows,
+            ColsBefore = Document.Cols,
             SelectionBefore = selected,
             SelectionAfter = selected,
         };
@@ -1187,16 +1186,29 @@ public sealed class SheetController : ISheetSurfaceModel
 
     // ---- structure -------------------------------------------------------------------------------
 
-    public void Insert(SheetAxis axis, int at, int count = 1)
+    /// <summary>
+    /// Inserts <paramref name="count"/> rows or columns before the line <paramref name="at"/>, as one undo step. An insert
+    /// that would push a cell that holds something off the sheet's last row or column is refused, as Excel refuses it:
+    /// nothing changes, and the answer is false.
+    /// </summary>
+    public bool Insert(SheetAxis axis, int at, int count = 1)
     {
-        if (count < 1) return;
+        if (count < 1 || at < 0 || !Document.HasRoom(axis, at, count)) return false;
         Restructure(axis, at, count);
+        return true;
     }
 
-    public void Delete(SheetAxis axis, int at, int count = 1)
+    /// <summary>
+    /// Deletes <paramref name="count"/> rows or columns from the line <paramref name="at"/>, as one undo step: as many of
+    /// them as the sheet has, so a band that reaches past its last line ends there. Where it has none, nothing changes,
+    /// and the answer is false.
+    /// </summary>
+    public bool Delete(SheetAxis axis, int at, int count = 1)
     {
-        if (count < 1) return;
-        Restructure(axis, at, -count);
+        var deleted = Math.Min(count, (axis == SheetAxis.Rows ? Document.Rows : Document.Cols) - at);
+        if (deleted < 1 || at < 0) return false;
+        Restructure(axis, at, -deleted);
+        return true;
     }
 
     /// <summary>
@@ -1215,6 +1227,8 @@ public sealed class SheetController : ISheetSurfaceModel
                 : inserting ? SheetEditKind.InsertCols : SheetEditKind.DeleteCols,
             At = at,
             Count = Math.Abs(delta),
+            RowsBefore = Document.Rows,
+            ColsBefore = Document.Cols,
             SelectionBefore = Selected(),
         };
         using (Document.BeginStep())
@@ -1246,6 +1260,8 @@ public sealed class SheetController : ISheetSurfaceModel
             At = index,
             OldSize = old,
             NewSize = axis == SheetAxis.Rows ? Document.RowHeight(index) : Document.ColWidth(index),
+            RowsBefore = Document.Rows,
+            ColsBefore = Document.Cols,
             SelectionBefore = selected,
             SelectionAfter = selected,
         });
@@ -1255,21 +1271,18 @@ public sealed class SheetController : ISheetSurfaceModel
 
     /// <summary>The selection as TSV — hand it to the platform clipboard and Excel pastes it. While a cell
     /// is being edited, the entry's selected text, and nothing when nothing is selected in it.</summary>
-    public string CopyText() => Editing ? Entry.Document.TextIn(Entry.Selection) : Copy(false);
+    public string CopyText() => Editing ? Entry.Document.TextIn(Entry.Selection) : Copy();
 
-    /// <summary>The selection's text for the clipboard, what its cells SHOW, and, for a sheet that calculates, what the
-    /// sheet remembers of it: the inputs and where they stood, so that a paste of this text is the sheet's own and keeps
-    /// the formulas (<see cref="SheetCopy"/>). A cut remembers its formulas as they are, which a paste does not move.</summary>
-    private string Copy(bool cut)
+    /// <summary>The selection's text for the clipboard, what its cells SHOW, and what the sheet remembers of it: the
+    /// inputs, where they stood and the size of the selection, so that a paste of this text is the sheet's own, keeps the
+    /// formulas and empties what the empty cells land on (<see cref="SheetCopy"/>).</summary>
+    private string Copy()
     {
-        var text = TsvCodec.Serialize(Document, _selection);
-        _copy = Remembered(text, cut);
-        return text;
+        var copy = new SheetCopy(Document, _selection, false);
+        // More than a text holds: nothing was copied, and the clipboard still has the copy before it.
+        if (copy.Text.Length > 0) _copy = copy;
+        return copy.Text;
     }
-
-    /// <summary>What the sheet remembers of the selection it copies: nothing for a sheet with no calculator.</summary>
-    private SheetCopy? Remembered(string text, bool cut) =>
-        Document.Calculator is null ? null : new SheetCopy(Document, _selection, text, cut);
 
     private SheetCopy? _copy;
 
@@ -1288,12 +1301,13 @@ public sealed class SheetController : ISheetSurfaceModel
             LeavePoint();
             return Entry.Cut();
         }
-        var text = TsvCodec.Serialize(Document, _selection);
-        var cut = Remembered(text, true);
+        var cut = new SheetCopy(Document, _selection, true);
+        // More than a text holds: nothing was copied, so nothing is emptied.
+        if (cut.Text.Length == 0) return "";
         // The clear is the cut's own edit and does not end it, as every other edit of the sheet does.
         ClearSelection();
         _copy = cut;
-        return text;
+        return cut.Text;
     }
 
     /// <summary>
@@ -1327,34 +1341,37 @@ public sealed class SheetController : ISheetSurfaceModel
         var copy = _copy is not null && _copy.Matches(text) ? _copy : null;
         // A cut is spent: Excel empties its clipboard with the first paste, so another paste of that text does nothing.
         if (copy is { Consumed: true }) return false;
-        var grid = copy is null ? TsvCodec.Parse(text) : copy.Inputs;
-        if (grid.Count == 0) return false;
+        var grid = copy is null ? TsvCodec.Parse(text) : new List<List<string>>();
+        var rows = copy is null ? grid.Count : copy.Rows;
+        if (rows == 0) return false;
         copy?.Consume();
         _copy = copy;
         var origin = _selection.TopLeft;
 
-        var maxCols = 0;
-        foreach (var line in grid) maxCols = Math.Max(maxCols, line.Count);
-        if (origin.Row + grid.Count > Document.Rows) Document.Rows = origin.Row + grid.Count;
-        if (origin.Col + maxCols > Document.Cols) Document.Cols = Math.Min(origin.Col + maxCols, CellRef.MaxCols);
-
+        var cols = copy is null ? 0 : copy.Cols;
+        foreach (var line in grid) cols = Math.Max(cols, line.Count);
+        // Made before the sheet grows, so that its undo gives back the size the sheet had.
         var write = new SheetWrite(Document, Selected());
+        if (origin.Row + rows > Document.Rows) Document.Rows = origin.Row + rows;
+        if (origin.Col + cols > Document.Cols) Document.Cols = origin.Col + cols;
+        var landed = new SheetRange(origin, Document.Clamp(new CellRef(origin.Row + rows - 1, origin.Col + cols - 1)));
+
         using (Document.BeginStep())
         {
+            copy?.PasteInto(Document, landed, write);
             for (var r = 0; r < grid.Count; r++)
             {
                 var line = grid[r];
                 for (var c = 0; c < line.Count; c++)
                 {
                     var cell = new CellRef(origin.Row + r, origin.Col + c);
-                    if (InBounds(cell)) write.Put(cell, copy is null ? line[c] : copy.Written(Document, r, c, cell));
+                    if (InBounds(cell)) write.Put(cell, line[c]);
                 }
             }
         }
         // The active cell is where the paste landed, as in Excel: one left elsewhere in the old range could
         // fall outside the pasted one, and a redo brings back the active cell the edit recorded.
-        return Landed(write, new SheetRange(origin,
-            Document.Clamp(new CellRef(origin.Row + grid.Count - 1, origin.Col + maxCols - 1))), origin);
+        return Landed(write, landed, origin);
     }
 
     /// <summary>
@@ -2449,6 +2466,8 @@ public sealed class SheetController : ISheetSurfaceModel
         using (Document.BeginStep())
         {
             Apply(edit, forward: false);
+            Document.Rows = edit.RowsBefore ?? Document.Rows;
+            Document.Cols = edit.ColsBefore ?? Document.Cols;
         }
         Restore(edit.SelectionBefore);
         Reveal();
@@ -2464,6 +2483,8 @@ public sealed class SheetController : ISheetSurfaceModel
         using (Document.BeginStep())
         {
             Apply(edit, forward: true);
+            Document.Rows = edit.RowsAfter ?? Document.Rows;
+            Document.Cols = edit.ColsAfter ?? Document.Cols;
         }
         Restore(edit.SelectionAfter);
         Reveal();
@@ -2515,8 +2536,9 @@ public sealed class SheetController : ISheetSurfaceModel
         {
             foreach (var snapshot in edit.After) Document.Restore(snapshot);
         }
-        else if (deleting)
+        else
         {
+            Document.RestoreSizes(axis, edit.RemovedSizes);
             foreach (var snapshot in edit.Removed) Document.Restore(snapshot);
         }
     }
@@ -2525,6 +2547,8 @@ public sealed class SheetController : ISheetSurfaceModel
     {
         // An edit of the cells ends Excel's copy mode; the size of a row or a column does not touch them.
         if (edit.Kind != SheetEditKind.ResizeRow && edit.Kind != SheetEditKind.ResizeCol) EndCopy();
+        edit.RowsAfter = Document.Rows;
+        edit.ColsAfter = Document.Cols;
         History.Push(edit);
         Changed?.Invoke(edit);
     }

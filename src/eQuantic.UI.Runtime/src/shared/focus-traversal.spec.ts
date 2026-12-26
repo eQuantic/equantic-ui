@@ -13,6 +13,7 @@ import { FocusScopeNode } from './components/FocusScopeNode';
 import { FocusAttachment } from './components/FocusAttachment';
 import { TraversalStop } from './components/TraversalStop';
 import type { FocusMove } from './components/FocusMove';
+import { ModalLayer } from './components/ModalLayer';
 import { FocusProbe } from './__fixtures__/FocusProbe';
 import { FocusSearch } from './__fixtures__/FocusSearch';
 import type { Column } from './vocabulary';
@@ -37,8 +38,7 @@ interface NodeSpec {
 
 interface FrameSpec {
   stops: string[][];
-  modal?: string;
-  modalAt?: string;
+  layers?: [scope: string, at?: string | null, hidden?: 'hidden'][];
   autofocus?: string[];
   boxes?: Record<string, [number, number, number, number]>;
 }
@@ -58,6 +58,7 @@ interface StepSpec {
   left?: string;
   measured?: string[];
   apply?: boolean;
+  enter?: boolean;
   add?: string;
   handler?: string;
   removes?: string;
@@ -154,6 +155,7 @@ class Run {
     else if (step.next) this.returns = this.node(step.next).nextFocus();
     else if (step.previous) this.returns = this.node(step.previous).previousFocus();
     else if (step.apply) this.applied(this.manager.takeRequest());
+    else if (step.enter) this.applied(this.manager.enterLayer());
     else if (step.add) this.probe(step.add).add(step.handler!, step.removes ?? null, step.adds ?? null);
     else if (step.remove) this.probe(step.remove).remove(step.handler!);
     else if (step.knob) {
@@ -193,14 +195,16 @@ class Run {
       this.boxes.clear();
       for (const [name, [x, y, width, height]] of Object.entries(frame.boxes)) this.boxes.set(name, new Rect(x, y, width, height));
     }
-    const modal = frame.modal ? (this.node(frame.modal) as FocusScopeNode) : null;
-    const modalAt = frame.modalAt ? this.spot(frame.modalAt) : null;
-    this.manager.attach(stops, modal, modalAt);
+    const layers = frame.layers?.map(
+      ([scope, at, hidden]) => new ModalLayer(this.node(scope) as FocusScopeNode, at ? this.spot(at) : null, hidden === undefined),
+    );
+    this.manager.attach(stops, layers ?? null);
   }
 
   /** The realizer lands where the walk answered, and reports it: leaving the page leaves nothing focused. */
   private land(move: FocusMove): void {
-    this.move = move.leavesView ? 'leaves' : move.to === null ? 'clear' : `to ${this.name(move.to)}`;
+    const way = move.enters ? 'into' : move.opener !== null ? 'back to' : 'to';
+    this.move = move.leavesView ? 'leaves' : move.to === null ? (move.enters ? 'into none' : 'clear') : `${way} ${this.name(move.to)}`;
     this.manager.focused(move.leavesView ? null : move.to);
   }
 
@@ -300,8 +304,6 @@ describe('a component written as an app writes one around the focus (FocusSearch
           new TraversalStop(button, [new FocusAttachment(field, null, false)]),
           new TraversalStop(first, [new FocusAttachment(results, (hasFocus: boolean) => heard.push(hasFocus), false)]),
         ],
-        null,
-        null,
       );
     frame();
 

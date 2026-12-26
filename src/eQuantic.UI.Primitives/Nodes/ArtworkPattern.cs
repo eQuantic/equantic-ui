@@ -91,6 +91,7 @@ public abstract record ArtworkPattern : Pattern
     /// itself; the web writes the lengths and leaves the browser to size it.
     /// </summary>
     /// <exception cref="InvalidOperationException">A tile with neither a length nor a fit.</exception>
+    [ServerOnly]
     public Size SizeIn(Size area, float aspect)
     {
         var shape = aspect > 0 && float.IsFinite(aspect) ? aspect : 1;

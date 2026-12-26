@@ -12,7 +12,7 @@ internal static class TestSettings
 {
     public static readonly SystemSettings Light = new()
     {
-        Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = 1,
+        Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = TypeScale.None,
     };
 
     public static readonly SystemSettings Dark = Light with { Mode = ThemeMode.Dark };

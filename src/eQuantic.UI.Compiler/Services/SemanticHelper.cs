@@ -1,6 +1,8 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.FlowAnalysis;
+using Microsoft.CodeAnalysis.Operations;
 
 namespace eQuantic.UI.Compiler.Services;
 
@@ -119,9 +121,16 @@ public class SemanticHelper
     /// </summary>
     public IOperation? GetOperation(SyntaxNode node)
     {
+        if (_operationOverrides.TryGetValue(node, out var overridden)) return overridden;
         node = Original(node);
         return Knows(node) ? ModelOf(node).GetOperation(node) : null;
     }
+
+    /// <summary>The OPERATION a synthetic node stands for, where the bound tree has one no syntax of its own
+    /// spells: the receiver a guarded call is made on, which C# converts inside the tail.</summary>
+    internal void MapOperation(SyntaxNode synthetic, IOperation operation) => _operationOverrides[synthetic] = operation;
+
+    private readonly Dictionary<SyntaxNode, IOperation> _operationOverrides = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>What a <c>foreach</c> binds to — the element type, the conversion from the element
     /// to the loop variable, the enumerator — Original-aware and guarded.</summary>
@@ -245,6 +254,7 @@ public class SemanticHelper
         _originals.Clear();
         _typeOverrides.Clear();
         _symbolOverrides.Clear();
+        _operationOverrides.Clear();
         _speculated.Clear();
     }
 
@@ -257,6 +267,41 @@ public class SemanticHelper
     public bool Knows(SyntaxNode node) =>
         _semanticModel is not null
         && (ReferenceEquals(node.SyntaxTree, _semanticModel.SyntaxTree) || _speculated.ContainsKey(node.SyntaxTree));
+
+    /// <summary>
+    /// C#'s flow graph of the function <paramref name="body"/> is the body of, a method's, an accessor's, an operator's or a local
+    /// function's, or of the one a strategy's copy stands for. The graph of a function written inside another is asked of the
+    /// other's. Null where the file's model cannot be asked.
+    /// </summary>
+    internal ControlFlowGraph? FlowOf(BlockSyntax body)
+    {
+        if (Original(body).Parent is not { } declaration || _semanticModel is not { } model
+            || !ReferenceEquals(declaration.SyntaxTree, model.SyntaxTree) || model.GetOperation(declaration) is not { } operation)
+            return null;
+
+        var around = new Stack<IOperation>();
+        for (; operation.Parent is { } outer; operation = outer)
+            if (operation is ILocalFunctionOperation or IAnonymousFunctionOperation) around.Push(operation);
+
+        var graph = operation switch
+        {
+            IMethodBodyOperation method => ControlFlowGraph.Create(method),
+            IConstructorBodyOperation constructor => ControlFlowGraph.Create(constructor),
+            IBlockOperation block => ControlFlowGraph.Create(block),
+            IFieldInitializerOperation field => ControlFlowGraph.Create(field),
+            IPropertyInitializerOperation property => ControlFlowGraph.Create(property),
+            _ => null,
+        };
+        while (graph is not null && around.TryPop(out var inner))
+            graph = inner is ILocalFunctionOperation { Symbol: var local }
+                ? graph.LocalFunctions.Contains(local, SymbolEqualityComparer.Default) ? graph.GetLocalFunctionControlFlowGraph(local) : null
+                : graph.Blocks.SelectMany(block => block.BranchValue is { } value ? block.Operations.Append(value) : block.Operations)
+                    .SelectMany(run => run.DescendantsAndSelf()).OfType<IFlowAnonymousFunctionOperation>()
+                    .FirstOrDefault(lambda => ReferenceEquals(lambda.Syntax, inner.Syntax)) is { } written
+                    ? graph.GetAnonymousFunctionControlFlowGraph(written)
+                    : null;
+        return graph;
+    }
 
     /// <summary>The model that answers for <paramref name="node"/>: the one a tree was speculated in
     /// (<see cref="Speculate"/>), and the file's otherwise.</summary>
@@ -288,6 +333,29 @@ public class SemanticHelper
         if (!constant.HasValue) return false;
         value = constant.Value;
         return value != null;
+    }
+
+    /// <summary>What the variables of <paramref name="code"/>, an expression or a statement of the file, are read and written
+    /// by, or null where the model cannot say. Kept: each write into a value asks it of the whole member it is in.</summary>
+    internal DataFlowAnalysis? FlowOf(SyntaxNode code)
+    {
+        code = Original(code);
+        if (_semanticModel is null || !ReferenceEquals(code.SyntaxTree, _semanticModel.SyntaxTree)) return null;
+        if (_flows.TryGetValue(code, out var known)) return known;
+        return _flows[code] = Analyzed(code);
+    }
+
+    private readonly Dictionary<SyntaxNode, DataFlowAnalysis?> _flows = new(ReferenceEqualityComparer.Instance);
+
+    private DataFlowAnalysis? Analyzed(SyntaxNode code)
+    {
+        var flow = code switch
+        {
+            ExpressionSyntax expression => _semanticModel!.AnalyzeDataFlow(expression),
+            StatementSyntax statement => _semanticModel!.AnalyzeDataFlow(statement),
+            _ => null,
+        };
+        return flow is { Succeeded: true } ? flow : null;
     }
 
     /// <summary>Whether the expression is the constant null — <c>null</c>, or a reference type's

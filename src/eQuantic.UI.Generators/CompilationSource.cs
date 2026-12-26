@@ -11,15 +11,15 @@ namespace eQuantic.UI.Generators;
 /// does not contain. Taking "has syntax" for "is the app's own", the hydration manifest asked a semantic
 /// model of a referenced project's tree, which throws, and failed on every hot reload of a page whose
 /// base or whose callee lived in another project (CS8785, #627). Asked this way, the workspace reads the
-/// same app the build reads.
+/// same app the build reads. What the other projects declare is eqc's to describe, which holds their source (#2958).
 /// </summary>
-internal static class CompilationSource
+internal sealed class CompilationSource(Compilation compilation) : ComponentSource
 {
-    /// <summary>The declarations of <paramref name="symbol"/> that <paramref name="compilation"/> holds.</summary>
-    public static IEnumerable<SyntaxReference> SourceIn(this ISymbol symbol, Compilation compilation) =>
+    public override IEnumerable<SyntaxReference> DeclarationsOf(ISymbol symbol) =>
         symbol.DeclaringSyntaxReferences.Where(reference => compilation.ContainsSyntaxTree(reference.SyntaxTree));
 
-    /// <summary>Whether <paramref name="compilation"/> holds a declaration of <paramref name="symbol"/>.</summary>
-    public static bool IsDeclaredIn(this ISymbol symbol, Compilation compilation) =>
-        symbol.SourceIn(compilation).Any();
+    public override SemanticModel? ModelOf(SyntaxTree tree) =>
+        compilation.ContainsSyntaxTree(tree) ? compilation.GetSemanticModel(tree) : null;
+
+    public override INamedTypeSymbol? BuiltBy(string factory) => FactorySurface.Resolve(compilation, factory);
 }

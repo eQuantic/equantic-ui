@@ -112,13 +112,11 @@ public sealed class RadioGroup : StatelessComponent
             // states what it is: a radio, checked or not, outside the tab order (the group is
             // the Tab stop).
             options.Add(new Pressable(row,
-                Disabled || OnChanged is null || isSelected ? null : () => OnChanged(index))
-            {
-                Disabled = Disabled,
-                Label = Options[i],
-                Role = PressableRole.Radio,
-                Selected = isSelected,
-            });
+                Disabled || OnChanged is null || isSelected ? null : () => OnChanged(index),
+                disabled: Disabled,
+                label: Options[i],
+                role: PressableRole.Radio,
+                selected: isSelected));
         }
 
         // The group is ONE Tab stop and the arrows move the choice, wrapping at the ends — the

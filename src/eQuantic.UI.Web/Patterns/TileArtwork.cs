@@ -34,10 +34,10 @@ internal static class TileArtwork
         if (DrawingElements.Inherits(artwork)) attributes["color"] = WebRealizer.CssColor(tint);
         var svg = new RealizedElement("svg") { RawAttributes = attributes };
 
-        var defs = new RealizedElement("defs");
-        foreach (var gradient in WebRealizer.Gradients(artwork))
-            defs.Children.Add(WebRealizer.GradientElement(gradient.Key, gradient.Value));
-        if (defs.Children.Count > 0) svg.Children.Add(defs);
+        // The tile is a document of its own, so its gradients are declared in a sink of its own.
+        var gradients = new GradientSink();
+        var paths = DrawingElements.Shapes(artwork, gradients);
+        if (!gradients.IsEmpty) svg.Children.Add(gradients.Defs());
 
         // The shapes inside ONE group at the opacity, so they composite as one picture and an overlap
         // inside the artwork does not blend twice.
@@ -50,7 +50,7 @@ internal static class TileArtwork
             };
             svg.Children.Add(shapes);
         }
-        foreach (var path in DrawingElements.Shapes(artwork)) shapes.Children.Add(path);
+        foreach (var path in paths) shapes.Children.Add(path);
         return svg;
     }
 }

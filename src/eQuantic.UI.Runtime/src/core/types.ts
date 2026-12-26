@@ -62,14 +62,17 @@ export interface RenderContext {
   /** Which way this component's text runs (C# `context.TextDirection`): the nearest `Directionality`
    * above it, or the UI culture's. REQUIRED for the reason `density` is. */
   readonly textDirection: import('../shared/enums.generated').TextDirectionValue;
-  /** The type scale multiplier the target is rendering at (C# `context.TypeScale`). REQUIRED for
-   * the reason `density` is: a twin multiplies by it, and an optional mirror of a non-nullable
-   * float is a `number | undefined` the twin cannot compile against. Every context the runtime
-   * builds sets it. */
-  typeScale: number;
+  /** The person's text size as the frame states it (C# `context.TypeScale`): the factor and the size the
+   * platform sets a text of a given size at. REQUIRED for the reason `density` is: a twin reads its
+   * `factor`, and an optional mirror of a non-nullable member is a twin that cannot compile against it.
+   * Every context the runtime builds sets it. */
+  typeScale: import('../shared/value-types').TypeScale;
   /** Whether the person asked for less motion (C# `context.ReducedMotion`). REQUIRED for the reason
    * `density` is: a twin reads it into a `bool`, and every context the runtime builds states it. */
   readonly reducedMotion: boolean;
+  /** The mode the app draws in (C# `context.AppMode`), for what shows it, never for a colour. REQUIRED for the reason
+   * `density` is. */
+  readonly appMode: import('../shared/enums.generated').ThemeModeValue;
   /** How wide a string WOULD be, in dp, at a given type style (C# `context.MeasureText`). A
    * component that has to size a column to its content — a code gutter, a numeric field — cannot
    * guess it, and guessing is how a gutter ends up too narrow for a four-digit line number. A position's

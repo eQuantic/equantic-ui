@@ -115,10 +115,9 @@ public sealed class NodeElement : Element
     }
 
     /// <summary>
-    /// Whether <paramref name="child"/> is the position in this node's deferred slot: a layer the
-    /// realizer shows over the page and lays out on its own (an overlay's child, an anchored panel's
-    /// layer). A host that asks whether one position lies inside another's box stops here, since a
-    /// layer is drawn inside none of the boxes above it.
+    /// Whether <paramref name="child"/> is the position in this node's deferred slot, the one the realizer
+    /// builds when it shows it: a layer over the page, laid out on its own (an overlay's child, an anchored
+    /// panel's layer), or what a builder answers, which stands where the builder does.
     /// </summary>
     public bool HoldsDeferred(Element child) => _deferred >= 0 && ReferenceEquals(ChildAt(_deferred), child);
 

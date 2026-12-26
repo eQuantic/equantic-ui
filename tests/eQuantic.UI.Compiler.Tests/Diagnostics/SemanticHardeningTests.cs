@@ -104,13 +104,11 @@ public class SemanticHardeningTests
     }
 
     [Fact]
-    public void AFileWhoseTypesAlsoExistInAReference_DemotesItselfToTheHeuristics()
+    public void AFileWhoseTypesAlsoExistInAReference_IsCheckedAsAnyOther()
     {
-        // The SDK feeds the component LIBRARY's own sources through eqc while the library's dll
-        // sits among the references — every type in such a file exists twice, its statics resolve
-        // ambiguously, and "unbound" carries no signal there. The file must demote itself instead
-        // of erroring: this declares eQuantic.UI.Components.Button in source while the real
-        // Components.dll is referenced, and the unbindable call inside it must NOT raise EQ2006.
+        // C# gives the name to the type the source declares, so the file binds and an unbindable call in it is its own
+        // error. Such a file kept the heuristics while an app's build compiled the component library's sources beside the
+        // library's dll, which no build does any more (#2758): an app's own `Button` was guessed at with them.
         var source = """
             using eQuantic.UI.Primitives;
 
@@ -128,7 +126,8 @@ public class SemanticHardeningTests
 
         var result = Compile(source, withProjectCompilation: true);
 
-        Assert.DoesNotContain(result.Errors, e => e.Code == "EQ2006");
+        Assert.False(result.Success);
+        Assert.Contains(result.Errors, e => e.Code == "EQ2006" && e.Message.Contains("NotBindable"));
     }
 
     [Fact]

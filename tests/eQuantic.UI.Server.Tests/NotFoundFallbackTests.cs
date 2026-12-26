@@ -69,7 +69,7 @@ public class NotFoundFallbackTests
             // SSR OFF by default: most of these pin the ROUTING contract — the status, and which
             // page boots — and the routing pages are not real components. The payload test turns it
             // on, because what it compares is what SSR hands over.
-            options.EnableSsr = ssr;
+            options.ServerRendering = ssr;
             if (scanTestPages) options.ScanAssembly(Assembly.GetExecutingAssembly());
         });
 

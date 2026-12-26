@@ -15,6 +15,7 @@ internal sealed class MetalCommandList : IRhiCommandList
     private readonly IntPtr _encoder;
     private readonly ulong _pixelFormat;
     private readonly IntPtr _drawable;
+    private RhiScissor? _scissor;
     private bool _ended;
 
     internal MetalCommandList(MetalDevice device, IntPtr commandBuffer, IntPtr encoder, ulong pixelFormat, IntPtr drawable)
@@ -37,8 +38,9 @@ internal sealed class MetalCommandList : IRhiCommandList
         ObjC.SendVoid(_encoder, Sel("setFragmentSamplerState:atIndex:"), _device.Sampler(filter), 0ul);
     }
 
-    public void Draw(in DrawUniforms uniforms)
+    public void Draw(in DrawUniforms uniforms, in RhiScissor scissor)
     {
+        SetScissor(in scissor);
         unsafe
         {
             fixed (DrawUniforms* bytes = &uniforms)
@@ -48,6 +50,19 @@ internal sealed class MetalCommandList : IRhiCommandList
             }
         }
         ObjC.SendVoid(_encoder, Sel("drawPrimitives:vertexStart:vertexCount:"), PrimitiveTypeTriangle, 0, 3);
+    }
+
+    /// <summary>Bounds the draws that follow to <paramref name="scissor"/>, a rectangle of the target (#2608). An
+    /// encoder's scissor holds until it is set again, so it is set only when it moves. The first draw sets it, and every
+    /// one after reads it, whatever the pass began with.</summary>
+    private void SetScissor(in RhiScissor scissor)
+    {
+        if (_scissor == scissor) return;
+        _scissor = scissor;
+        ObjC.SendVoid(_encoder, Sel("setScissorRect:"), new MTLScissorRect
+        {
+            X = (ulong)scissor.X, Y = (ulong)scissor.Y, Width = (ulong)scissor.Width, Height = (ulong)scissor.Height,
+        });
     }
 
     public void Submit(bool waitUntilCompleted)

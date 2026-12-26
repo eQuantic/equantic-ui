@@ -7,6 +7,7 @@ HtmlElement	children
 HtmlElement	constructor
 HtmlElement	htmlNode
 HtmlElement	render
+StatelessComponent	_appModeChanged
 StatelessComponent	_instances
 StatelessComponent	_invalidate
 StatelessComponent	_mounted
@@ -32,6 +33,7 @@ StatelessComponent	nodeKind
 StatelessComponent	render
 StatelessComponent	serviceProvider
 StatefulComponent	_alsoMountedAt
+StatefulComponent	_appModeChanged
 StatefulComponent	_instances
 StatefulComponent	_invalidate
 StatefulComponent	_lifecycleMounted

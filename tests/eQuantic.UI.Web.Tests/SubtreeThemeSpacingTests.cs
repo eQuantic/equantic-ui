@@ -24,7 +24,7 @@ public class SubtreeThemeSpacingTests
 
     /// <summary>The atomic class of one space variable's declaration under <paramref name="scale"/>, as both producers hash it.</summary>
     private static string Variable(SpaceStep step, SpaceScale scale) =>
-        StyleAtomizer.AtomicClass($"{TokenCss.SpaceVariable(step)}:{TokenCss.SpaceRung(scale.Of(step))}");
+        StyleAtomizer.AtomicClass(StyleAtomizer.HashState($"{TokenCss.SpaceVariable(step)}:{TokenCss.SpaceRung(scale.Of(step))}"), probe: 0);
 
     private static string[] ScopeOf(SpaceScale scale) =>
         ["eq-space-scope", .. Rungs.Select(step => Variable(step, scale))];
@@ -192,7 +192,7 @@ public class SubtreeThemeSpacingTests
         if (!framed)
         {
             var sink = new StyleSink();
-            return (WebRealizer.Lower(node, theme, 1f, sink).Render(), sink.Css);
+            return (WebRealizer.Lower(node, theme, null, sink).Render(), sink.Css);
         }
         var channels = new RenderChannels(theme);
         var host = new MarkupHost(theme);

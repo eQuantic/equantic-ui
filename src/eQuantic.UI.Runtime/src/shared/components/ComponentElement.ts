@@ -6,6 +6,7 @@ export class ComponentElement extends Element {
     constructor(component: UiComponent) {
         const $$frameReaderIndex: number = -1;
         const $$routeReaderIndex: number = -1;
+        const $$appModeReaderIndex: number = -1;
         super(component);
         this._child = null;
         this._context = null;
@@ -16,6 +17,7 @@ export class ComponentElement extends Element {
         this.dependenciesChanged = false;
         this.frameReaderIndex = $$frameReaderIndex;
         this.routeReaderIndex = $$routeReaderIndex;
+        this.appModeReaderIndex = $$appModeReaderIndex;
         this.component = component;
     }
 
@@ -28,6 +30,7 @@ export class ComponentElement extends Element {
     dependenciesChanged!: boolean;
     frameReaderIndex!: number;
     routeReaderIndex!: number;
+    appModeReaderIndex!: number;
 
     get context(): BuildContext {
         return this._context ?? (this._context = new ComponentContext(this));
@@ -148,6 +151,7 @@ export class ComponentElement extends Element {
     onDeactivated() {
         this.owner.forgetFrameReader(this);
         this.owner.forgetRouteReader(this);
+        this.owner.forgetAppModeReader(this);
         if (!(this._dependencies == null)) {
             for (const dependency of this._dependencies) dependency.removeDependent(this);
             this._dependencies = null;
