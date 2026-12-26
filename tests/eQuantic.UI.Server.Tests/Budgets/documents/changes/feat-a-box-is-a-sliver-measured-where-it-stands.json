@@ -1,24 +1,9 @@
 {
   "deltaBytes": 743,
   "routes": {
-    "/404": 752,
-    "/board": 752,
-    "/charts": 752,
-    "/colors": 752,
-    "/declarative": 752,
-    "/desk": 752,
-    "/field-guide": 1028,
-    "/files": 752,
-    "/focus": 752,
-    "/focus/layers": 752,
-    "/gestures": 752,
-    "/header": 752,
-    "/identity": 752,
-    "/map": 752,
-    "/rows": 1028,
-    "/server-data": 754,
-    "/specimen-wall": 1028,
-    "/week": 752
+    "/field-guide": 1019,
+    "/rows": 1019,
+    "/specimen-wall": 1019
   },
   "bought": "The console\u0027s menu leads to the trail log (#2067), and every page of the sample draws the menu"
 }
