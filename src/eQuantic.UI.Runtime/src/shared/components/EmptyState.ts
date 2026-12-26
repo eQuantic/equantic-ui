@@ -11,12 +11,6 @@ export class EmptyState extends StatelessComponent {
 
     constructor(icon?: any, title?: any, content: any = null, style: any = null, action: any = null, secondaryAction: any = null, props?: any) {
         super();
-        if (icon !== undefined) this.icon = icon;
-        if (title !== undefined) this.title = title;
-        if (content !== undefined) this.content = content;
-        if (style !== undefined) this.style = style;
-        if (action !== undefined) this.action = action;
-        if (secondaryAction !== undefined) this.secondaryAction = secondaryAction;
         this.action = action;
         this.secondaryAction = secondaryAction;
         this.icon = icon;

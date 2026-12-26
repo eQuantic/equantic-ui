@@ -24,8 +24,8 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// cycle's included, waits for nothing. A static with no initializer takes part too: the static
 /// constructor is what sets it, and a read of it is what has to run that constructor; so does a
 /// static field-like event, whose subscription is a use of the type. A type whose initializers are
-/// constants, which read nothing, keeps its statics as fields. One mechanism for a record, a struct, a
-/// class, a static class and a component.
+/// constants, which read nothing, keeps its statics as fields, unless a class that derives from it may write
+/// one through its own name (#2885). One mechanism for a record, a struct, a class, a static class and a component.
 /// </para>
 /// <para>
 /// A type whose initialization threw stays failed: every use of it throws the
@@ -165,16 +165,54 @@ internal static class TypeInitializer
     /// initializer starts at a zero that constructs a twin (<c>static Cell Origin;</c>), which built
     /// while the module is evaluated could meet, through an import cycle, a class not yet defined
     /// (measured: <c>Cannot access 'Alpha' before initialization</c>); or the type has a static
-    /// constructor. A constant reads nothing, being written as its value (<see cref="Constant"/>), so a
-    /// type of constants keeps its fields.
+    /// constructor; or one of them may be written through a derived class's name
+    /// (<see cref="IsWrittenThroughADerivedName"/>). A constant reads nothing, being written as its value
+    /// (<see cref="Constant"/>), so a type of constants keeps its fields.
     /// </summary>
     public static bool Orders(TypeDeclarationSyntax type, Func<SyntaxNode, SemanticModel?> modelFor) =>
         HasStaticConstructor(type)
-        || Stores(type, modelFor).Any(store => store.Initializer is { } initializer
-            ? !IsConstant(initializer, modelFor(initializer))
-            : Strategies.DefaultValue.Constructs(modelFor(store.Type)?.GetTypeInfo(store.Type).Type));
+        || Stores(type, modelFor).Any(store => IsWrittenThroughADerivedName(type, store, modelFor)
+            || (store.Initializer is { } initializer
+                ? !IsConstant(initializer, modelFor(initializer))
+                : Strategies.DefaultValue.Constructs(modelFor(store.Type)?.GetTypeInfo(store.Type).Type)));
 
-    private static bool IsConstant(EqualsValueClauseSyntax initializer, SemanticModel? model) =>
+    /// <summary>
+    /// Whether C# may write the static through the name of a class that derives from its own: <c>Kid.Count++</c>, over
+    /// <c>class Kid : Bag</c> and <c>Bag</c>'s <c>static int Count</c>, is <c>Bag.Count++</c>, since there is one. A field of
+    /// <c>Bag</c> made a second one there: a JavaScript class inherits its base's static to read, and an assignment through it
+    /// makes a property of its own, so the two answered apart from the first write on (#2885). An accessor pair is inherited
+    /// to write too. A static only the initialization writes stays a field, and so do those of a type nothing derives from.
+    /// One whose writes are private is written by its own class's code alone, so it counts where that code names it through
+    /// a derived class.
+    /// A generic class keeps what it had: it has one twin for all its closed types, whose statics .NET keeps apart, so
+    /// <c>Users : Store&lt;Users&gt;</c> and <c>Orders : Store&lt;Orders&gt;</c>, which count apart by the property each write
+    /// makes, would share the one (#2813).
+    /// </summary>
+    private static bool IsWrittenThroughADerivedName(TypeDeclarationSyntax type, Store store, Func<SyntaxNode, SemanticModel?> modelFor) =>
+        modelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol
+            { TypeKind: TypeKind.Class, IsSealed: false, IsStatic: false, IsGenericType: false }
+        && modelFor(store.Declaration)?.GetDeclaredSymbol(store.Declaration) is { } declared
+        && declared switch
+        {
+            IFieldSymbol { IsReadOnly: true } => null,
+            // One whose accessors guard a store of its own is written by its getter too: `=> field ??= Compute()`.
+            IPropertySymbol when Strategies.Expressions.FieldExpressionStrategy.UsesBackingField((PropertyDeclarationSyntax)store.Declaration) => declared,
+            IPropertySymbol property => property.SetMethod,
+            _ => declared,
+        } is { } writer
+        && (writer.DeclaredAccessibility != Accessibility.Private || IsNamedThroughADerivedClass(type, declared, modelFor));
+
+    /// <summary>Whether <paramref name="type"/>'s own code names its <paramref name="member"/> through another class,
+    /// <c>Kid._count</c> inside <c>Bag</c>, a nested class's code included.</summary>
+    private static bool IsNamedThroughADerivedClass(TypeDeclarationSyntax type, ISymbol member, Func<SyntaxNode, SemanticModel?> modelFor) =>
+        type.DescendantNodes().OfType<MemberAccessExpressionSyntax>().Any(access =>
+            access.Name.Identifier.ValueText == member.Name
+            && modelFor(access) is { } model
+            && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(access).Symbol, member)
+            && !SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(access.Expression).Symbol, member.ContainingType));
+
+    /// <summary>Whether an initializer folds to a constant, so starting its member runs no code.</summary>
+    internal static bool IsConstant(EqualsValueClauseSyntax initializer, SemanticModel? model) =>
         model is not null
             ? ConstantValue(initializer, model) is not null
             : initializer.Value is LiteralExpressionSyntax

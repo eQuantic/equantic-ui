@@ -64,7 +64,8 @@ public static class TypeDeclarationExtensions
                 if (declaredInBody.Contains(name)) continue;
                 if (isRecord && InheritedProperty(type, self, name)) continue;
                 if (!type.HoldsParameter(p, model)) continue;
-                members.Add(new ValueMember(name, name.ToCamelCase(), name.ToCamelCase(), TsTypeFor(p.Type, model), p));
+                var slot = p.HeldSlot(model);
+                members.Add(new ValueMember(name, slot, slot, TsTypeFor(p.Type, model), p));
             }
         }
 
@@ -117,12 +118,20 @@ public static class TypeDeclarationExtensions
     /// C# 12 idiom (<c>struct Point(int x) { public int X { get; } = x; }</c>), is the constructor's,
     /// which the twin's constructor reads as its own; held as well, it shared the slot of the property
     /// of its name.
+    /// <para>
+    /// An <c>HtmlElement</c>'s instance holds every one of them: its twin writes no field and starts only the public
+    /// properties (#1541), so a private field an initializer gives the parameter is read as what the parameter's name
+    /// holds. The one exception is a parameter that only initializes the member of its name, which is that member
+    /// (<see cref="OnlyInitializesItsNamesake"/>).
+    /// </para>
     /// </summary>
     internal static bool HoldsParameter(this TypeDeclarationSyntax type, ParameterSyntax parameter, SemanticModel? model)
     {
         if (type is RecordDeclarationSyntax) return true;
         var name = parameter.Identifier.ValueText;
         var symbol = model is not null && model.SyntaxTree == parameter.SyntaxTree ? model.GetDeclaredSymbol(parameter) : null;
+        if (symbol?.ContainingType.ResolveComponentBase() == ComponentBaseKind.HtmlElement)
+            return !OnlyInitializesItsNamesake(type, parameter, symbol, model!);
         foreach (var member in type.Members)
         {
             // A field's initializer runs in the constructor, and so does a property's (skipped below). A local's
@@ -130,7 +139,9 @@ public static class TypeDeclarationExtensions
             // skipped as well, a parameter read only there was the constructor's, and the method read it as
             // undefined (a width of NaN, #2033).
             if (member is BaseFieldDeclarationSyntax) continue;
-            foreach (var identifier in member.DescendantNodes(node => node is not EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax })
+            // Nor does `nameof(title)` read it: it is the name, and C# keeps no field for it.
+            foreach (var identifier in member.DescendantNodes(node => node is not EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax }
+                             && !(node is InvocationExpressionSyntax invocation && invocation.IsNameOf(model)))
                          .OfType<IdentifierNameSyntax>())
             {
                 if (identifier.Identifier.ValueText != name) continue;
@@ -139,6 +150,71 @@ public static class TypeDeclarationExtensions
             }
         }
         return false;
+    }
+
+    /// <summary>
+    /// Whether an <c>HtmlElement</c>'s parameter is read nowhere but as the whole initializer of the auto-property or the
+    /// field of its name, whatever its case and in any parentheses (<c>PolicyHref { get; init; } = policyHref</c>, the
+    /// C# 12 idiom), with no conversion between the two: the twin's constructor writes the parameter into that member's
+    /// slot, and the initializer, which runs only where the slot is still empty, would have written the same value. Any
+    /// other initializer is skipped there (<c>= policyHref?.Trim()</c> held the untrimmed value, and <c>long Count =
+    /// count</c> an int where every read takes a long), and any other read sees the slot after a prop wrote it.
+    /// </summary>
+    private static bool OnlyInitializesItsNamesake(TypeDeclarationSyntax type, ParameterSyntax parameter, IParameterSymbol symbol,
+        SemanticModel model)
+    {
+        var name = parameter.Identifier.ValueText;
+        var reads = type.Members.SelectMany(member => member.DescendantNodes().OfType<IdentifierNameSyntax>())
+            .Where(identifier => identifier.Identifier.ValueText == name
+                && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(identifier).Symbol, symbol))
+            .Take(2)
+            .ToList();
+        if (reads is not [ExpressionSyntax whole]) return false;
+        while (whole.Parent is ParenthesizedExpressionSyntax parenthesized) whole = parenthesized;
+        if (whole.Parent is not EqualsValueClauseSyntax initializer) return false;
+        // A property with an accessor of its own is written through it: the constructor's write ran its setter
+        // (`init => field = value * 2` held 6 for 3), where C# initializes the store.
+        var member = initializer.Parent switch
+        {
+            PropertyDeclarationSyntax property when PropertyStore.IsAuto(property) => property.Identifier.ValueText,
+            VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Parent: FieldDeclarationSyntax } } variable =>
+                variable.Identifier.ValueText,
+            _ => null,
+        };
+        return member?.ToCamelCase() == name.ToCamelCase() && model.GetConversion(initializer.Value).IsIdentity;
+    }
+
+    /// <summary>
+    /// Whether a function an initializer or the base clause makes shares <paramref name="parameter"/> with the
+    /// members: <c>Func&lt;int&gt; _read = () =&gt; count;</c> beside a method that steps <c>count</c>. C# keeps one
+    /// <c>count</c> for both. Over a base the twin evaluates the initializer before there is a <c>this</c>, so the
+    /// function reads the constructor's own parameter, and the instance reads and writes that same one
+    /// (<see cref="TwinConstructor.Shared"/>) instead of a copy of it (#2772). Whether anything writes it is not
+    /// asked: a deconstruction, a member of a struct, a method that writes its own value and a page's hydration all
+    /// do, and one of them missed is two values where C# has one.
+    /// </summary>
+    internal static bool SharesParameter(this TypeDeclarationSyntax type, ParameterSyntax parameter, SemanticModel? model)
+    {
+        var name = parameter.Identifier.ValueText;
+        var symbol = model?.SyntaxTree == parameter.SyntaxTree ? model.GetDeclaredSymbol(parameter) : null;
+        var named = type.DescendantNodes().OfType<IdentifierNameSyntax>()
+            .Where(identifier => identifier.Identifier.ValueText == name
+                && (symbol is null || SymbolEqualityComparer.Default.Equals(model!.GetSymbolInfo(identifier).Symbol, symbol)))
+            .ToList();
+        return named.Any(KeptByAFunctionOfTheConstructors) && type.HoldsParameter(parameter, model);
+
+        bool KeptByAFunctionOfTheConstructors(IdentifierNameSyntax identifier)
+        {
+            var inAFunction = false;
+            for (var node = identifier.Parent; node is not null && node != type; node = node.Parent)
+            {
+                inAFunction |= node is AnonymousFunctionExpressionSyntax;
+                if (node is BaseListSyntax
+                    or EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax or VariableDeclaratorSyntax { Parent.Parent: BaseFieldDeclarationSyntax } })
+                    return inAFunction;
+            }
+            return false;
+        }
     }
 
     /// <summary>

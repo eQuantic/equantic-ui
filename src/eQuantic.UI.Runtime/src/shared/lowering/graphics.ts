@@ -3,6 +3,7 @@
  */
 
 import type { EventHandler, HtmlNode } from '../../core/types';
+import { installPressKeys } from '../../dom/press-keys';
 import { num, tokenValue } from '../css-values';
 import { GradientRegistry, drawingShapes, gradientElement } from '../tile-artwork';
 import { artworkAspect } from '../value-types';
@@ -291,7 +292,7 @@ export function lowerDrawing(node: DrawingNode): HtmlNode {
       display: 'block',
       width: fixed ? px(width.value) : sizeValue(width),
       height: fixed
-        ? px(node.height > 0 ? node.height : width.value / aspect)
+        ? px(node.height > 0 ? node.height : Math.fround(width.value / aspect))
         : node.height > 0 ? px(node.height) : undefined,
       'aspect-ratio': !fixed && !(node.height > 0) ? num(aspect) : undefined,
       color: node.tint ? tokenValue(node.tint) : undefined,
@@ -357,13 +358,8 @@ function makeShapeInput(path: HtmlNode, shape: VectorShapeValue): void {
   if (shape.selected != null) path.attributes['aria-pressed'] = shape.selected ? 'true' : 'false';
   const pressed = shape.onPressed!;
   path.events['click'] = (() => pressed()) as unknown as EventHandler;
-  // A path is not a button, so the browser presses it on no key of its own: Enter and Space do here,
-  // and Space scrolls the page no more than it does on a button.
-  path.events['keydown'] = ((event: KeyboardEvent) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    pressed();
-  }) as unknown as EventHandler;
+  // A path is not a button, so the browser presses it on no key of its own.
+  installPressKeys();
   if (shape.hover) {
     const classes = atomizePseudo(':hover', shapeHoverEntries(shape.hover));
     if (classes) path.attributes['class'] = `${path.attributes['class']} ${classes}`;
@@ -386,7 +382,7 @@ function shapeHoverEntries(hover: StyleDiffValue): Record<string, string | undef
 export const iconStrategy: LoweringStrategy<'icon'> = { lower: (node, context) => lowerIcon(node, context) };
 
 /**
- * C# twin: a vector IS an icon free of the §07 size whitelist, and free of the square box.
+ * C# twin: a vector IS an icon free of the square box.
  * C# twin: `WebLoweringVisitor.Graphics.cs`, `LowerVector`.
  */
 export const vectorStrategy: LoweringStrategy<'vector'> = {

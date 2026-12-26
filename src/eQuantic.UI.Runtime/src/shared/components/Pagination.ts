@@ -13,10 +13,6 @@ export class Pagination extends StatelessComponent {
 
     constructor(pageCount?: any, currentPage?: any, onChanged: any = null, style: any = null, props?: any) {
         super();
-        if (pageCount !== undefined) this.pageCount = pageCount;
-        if (currentPage !== undefined) this.currentPage = currentPage;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (style !== undefined) this.style = style;
         if (this.pageCount === undefined) this.pageCount = 0;
         if (this.currentPage === undefined) this.currentPage = 0;
         this.pageCount = pageCount;

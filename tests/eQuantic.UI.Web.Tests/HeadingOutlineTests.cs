@@ -128,6 +128,39 @@ public class HeadingOutlineTests
         Walk(headings[0]).Should().NotContain(n => n.Tag == "button");
     }
 
+    /// <summary>A bar over a part of the screen says its level (#2675), and says nothing else by it: the bar is drawn as
+    /// the one that names the screen is, to the class.</summary>
+    [Fact]
+    public void AnAppBarOverAPartOfTheScreen_TakesItsOwnLevel_AndDrawsTheSame()
+    {
+        var name = Walk(Render(new AppBar("Message"))).ToArray();
+        var part = Walk(Render(new AppBar("Message", headingLevel: 2))).ToArray();
+
+        part.Select(node => node.Tag).Should().Equal(name.Select(node => node.Tag == "h1" ? "h2" : node.Tag));
+        part.Select(node => node.Attributes.GetValueOrDefault("class")).Should()
+            .Equal(name.Select(node => node.Attributes.GetValueOrDefault("class")));
+        part.Should().ContainSingle(node => node.Tag == "h2");
+    }
+
+    /// <summary>A level a bar cannot have is refused where the app writes it, by the type it wrote, and not in the build of
+    /// the bar, where the stack holds none of the app's code.</summary>
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(7)]
+    public void ABarsLevelOutsideTheSixIsRefused_WhereItIsWritten(int level)
+    {
+        Action[] doors =
+        [
+            () => _ = new AppBar("Inbox", headingLevel: level),
+            () => _ = new SliverAppBar("Inbox", headingLevel: level),
+            () => _ = new ListDetail(() => new Text("The list"), headingLevel: level),
+        ];
+
+        foreach (var door in doors)
+            door.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("headingLevel");
+    }
+
     [Fact]
     public void ALevelOutsideTheSixIsRefused_AtEveryDoor()
     {

@@ -416,6 +416,17 @@ public static class Eq
     /// of statics per closed type, and the twin, one class for every type argument, shared them (#1855).</summary>
     public const string Statics = "$eq.statics";
 
+    /// <summary>Hands a derived type's first values to the constructor of the base that can read them (<see cref="HandedStarts"/>,
+    /// #2772): the twin's class and a function that writes them on <c>this</c>. Answers what <see cref="StartsBack"/> takes.</summary>
+    public const string StartsHand = "$eq.starts.hand";
+
+    /// <summary>Takes back what <see cref="StartsHand"/> handed over, once the base's constructor returned or threw.</summary>
+    public const string StartsBack = "$eq.starts.back";
+
+    /// <summary>Writes what the derived types handed over on the instance: the instance, the class being built
+    /// (<c>new.target</c>) and the class whose constructor asks.</summary>
+    public const string StartsTake = "$eq.starts.take";
+
     /// <summary>A copy of a generic record or struct, marked as the value it copies was: a struct's
     /// <c>$clone</c> and a record's <c>with</c> build it without the constructor, and an unmarked copy
     /// of a boxed <c>Pair&lt;double&gt;</c> equalled a <c>Pair&lt;int&gt;</c> (#751).</summary>
@@ -643,6 +654,11 @@ public static class Eq
     public const string ListReverse = "$eq.collections.listReverse";
     /// <summary><c>Array.Reverse(array)</c> and <c>Reverse(array, index, length)</c>: in place, a null array refused.</summary>
     public const string ArrayReverse = "$eq.collections.arrayReverse";
+    /// <summary><c>Array.Clear(array)</c> and <c>Clear(array, index, length)</c>: each element its type's default again,
+    /// in place, the range checked (#2666).</summary>
+    public const string ArrayClear = "$eq.collections.arrayClear";
+    /// <summary><c>Array.Resize(ref array, newSize)</c>: the array the variable holds from then on (#2693).</summary>
+    public const string ArrayResize = "$eq.collections.arrayResize";
     /// <summary><c>List&lt;T&gt;.BinarySearch</c>: .NET's midpoint, the complement of the insertion point for a miss.</summary>
     public const string ListBinarySearch = "$eq.collections.binarySearch";
 
@@ -717,6 +733,14 @@ public static class Eq
     /// <summary><c>new KeyValuePair&lt;K, V&gt;(key, value)</c> and <c>KeyValuePair.Create</c>: the pair a
     /// dictionary yields, which destructures as <c>[key, value]</c> and reads <c>.key</c> and <c>.value</c>.</summary>
     public const string Pair = "$eq.collections.pair";
+
+    /// <summary><c>new T[a, b]</c>: a rectangular array of the sizes it is handed, each element built by the
+    /// function beside them.</summary>
+    public const string Rectangular = "$eq.collections.rectangular";
+
+    /// <summary><c>new T[,] { … }</c>: a rectangular array of the lengths it is handed over its elements, row
+    /// after row.</summary>
+    public const string RectangularOf = "$eq.collections.rectangularOf";
 
     /// <summary>Factory for a value-sorted set (<c>SortedSet&lt;T&gt;</c>).</summary>
     public const string SortedSet = "$eq.collections.sortedSet";

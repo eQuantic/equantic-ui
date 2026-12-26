@@ -13,9 +13,9 @@
 //     The map ties a module's bytes within about a tenth of the metafile's count (a minified line's separators
 //     go to a neighbour), measured on 2026-12-14; the raw column stays the metafile's own.
 //
-// It also prints each core file as the browser receives it today, at Brotli quality 1, which is what the
-// Server's on-the-fly compression (CompressionLevel.Fastest) writes. Then, for the biggest modules, the
-// module of the core that imports each one, so a cut starts from the reason a page downloads it.
+// It also prints each core file as the browser receives it: the copy the build compressed once, at Brotli
+// quality 11 (#2338). Then, for the biggest modules, the module of the core that imports each one, so a cut
+// starts from the reason a page downloads it.
 //
 // usage: dotnet run scripts/runtime-core-split.cs -- [runtime set folder]
 //        (default: src/eQuantic.UI.Server/wwwroot/runtime, which a build of the Server writes)
@@ -97,16 +97,16 @@ if (unnamed.Count > 0 || unknown.Count > 0)
 
 var report = new StringBuilder();
 report.AppendLine("## The core's files").AppendLine();
-report.AppendLine("| File | Raw | Brotli 1 (served today) | Brotli 11 | gzip 9 |");
-report.AppendLine("|---|---:|---:|---:|---:|");
-var totals = new long[4];
+report.AppendLine("| File | Raw | Brotli 11 (served) | gzip 9 |");
+report.AppendLine("|---|---:|---:|---:|");
+var totals = new long[3];
 foreach (var file in files.OrderByDescending(file => file.Bytes.Length))
 {
-    long[] row = [file.Bytes.Length, Compress.Brotli(file.Bytes, 1), Compress.Brotli(file.Bytes, 11), Compress.Gzip(file.Bytes)];
-    for (var i = 0; i < 4; i++) totals[i] += row[i];
-    report.AppendLine($"| `{file.Name.TrimStart('.', '/')}` | {row[0]:N0} | {row[1]:N0} | {row[2]:N0} | {row[3]:N0} |");
+    long[] row = [file.Bytes.Length, Compress.Brotli(file.Bytes, 11), Compress.Gzip(file.Bytes)];
+    for (var i = 0; i < 3; i++) totals[i] += row[i];
+    report.AppendLine($"| `{file.Name.TrimStart('.', '/')}` | {row[0]:N0} | {row[1]:N0} | {row[2]:N0} |");
 }
-report.AppendLine($"| **all** | **{totals[0]:N0}** | **{totals[1]:N0}** | **{totals[2]:N0}** | **{totals[3]:N0}** |").AppendLine();
+report.AppendLine($"| **all** | **{totals[0]:N0}** | **{totals[1]:N0}** | **{totals[2]:N0}** |").AppendLine();
 
 report.AppendLine("## By area").AppendLine();
 report.AppendLine("Raw is the metafile's `bytesInOutput`. A saving is what the core would weigh less, compressed, without that area.").AppendLine();

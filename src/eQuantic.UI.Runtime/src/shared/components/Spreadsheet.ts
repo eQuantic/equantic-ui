@@ -20,7 +20,7 @@ import { TableViewCell } from "../table-nodes";
 export class Spreadsheet extends SheetView {
     static $typeId = 'eQuantic.UI.Spreadsheets.Spreadsheet';
     static firstGuess: number = 768;
-    _scroll: TableScroll = new TableScroll();
+    declare _scroll: TableScroll;
     _rows: any = null;
     _columns: any = null;
     _document: any = null;
@@ -35,9 +35,9 @@ export class Spreadsheet extends SheetView {
     static grip: number = 6;
     static fillHandle: number = 7;
     _resizeBase: number = -1;
-    _offers: CodeOffers = new CodeOffers();
-    _runs: any = $eq.collections.dictionary<bigint, number>();
-    _before: any = $eq.collections.dictionary<bigint, number>();
+    declare _offers: CodeOffers;
+    declare _runs: any;
+    declare _before: any;
     _reader: any = null;
     _measure: ((value: string) => number) | null = null;
     static runReach: number = 256;
@@ -55,7 +55,15 @@ export class Spreadsheet extends SheetView {
     }
 
     constructor(controller?: any, props?: any) {
+        const $$_scroll: TableScroll = new TableScroll();
+        const $$_offers: CodeOffers = new CodeOffers();
+        const $$_runs: any = $eq.collections.dictionary<bigint, number>();
+        const $$_before: any = $eq.collections.dictionary<bigint, number>();
         super(controller);
+        if (this._scroll === undefined) this._scroll = $$_scroll;
+        if (this._offers === undefined) this._offers = $$_offers;
+        if (this._runs === undefined) this._runs = $$_runs;
+        if (this._before === undefined) this._before = $$_before;
         if (this.overscan === undefined) this.overscan = 3;
         this._config = this;
         if (props && typeof props === 'object') Object.assign(this, props);
@@ -88,7 +96,7 @@ export class Spreadsheet extends SheetView {
         let revealed = this.controller.revealCell;
         let ranges = this.controller.ranges;
         let active = this.controller.activeCell;
-        let table = new TableView(this._rows, this._columns, (row: number, column: number) => this.cell(row, column, document, palette, numbers), { pinnedRows: 1, pinnedColumns: 1, overscan: this._config.overscan, width: SizeValue.fill, height: SizeValue.fill, scroll: this._scroll, marks: this.marks(palette, theme), request: new TableScrollRequest(this.controller.revealVersion, { reveal: new TableRange(revealed.row + 1 | 0, revealed.col + 1 | 0) }), onScrolled: $eq.delegates.bound(this, this.scrolled).bind(this), onViewportChanged: $eq.delegates.bound(this, this.viewportChanged).bind(this), canRequestFocus: false, role: 'grid', label: SdkStrings.spreadsheet, cellRole: (row: number, column: number) => Spreadsheet.cellRoleAt(row, column), selected: (row: number, column: number) => row > 0 && column > 0 && Spreadsheet.inAny(ranges, new CellRef(row - 1 | 0, column - 1 | 0)), current: new TableRange(active.row + 1 | 0, active.col + 1 | 0) });
+        let table = new TableView(this._rows, this._columns, (row: number, column: number) => this.cell(row, column, document, palette, numbers), { pinnedRows: 1, pinnedColumns: 1, overscan: this._config.overscan, width: SizeValue.fill, height: SizeValue.fill, scroll: this._scroll, marks: this.marks(palette, theme), request: $eq.withPatch(new TableScrollRequest(this.controller.revealVersion), { reveal: new TableRange(revealed.row + 1 | 0, revealed.col + 1 | 0) }), onScrolled: $eq.delegates.bound(this, this.scrolled).bind(this), onViewportChanged: $eq.delegates.bound(this, this.viewportChanged).bind(this), canRequestFocus: false, role: 'grid', label: SdkStrings.spreadsheet, cellRole: (row: number, column: number) => Spreadsheet.cellRoleAt(row, column), selected: (row: number, column: number) => row > 0 && column > 0 && Spreadsheet.inAny(ranges, new CellRef(row - 1 | 0, column - 1 | 0)), current: new TableRange(active.row + 1 | 0, active.col + 1 | 0) });
         let offers = this.offers(context, numbers);
         return new Box(new BoxStyle({ width: this._config.width, height: this._config.height, borderColor: palette.gridline, borderWidth: 1, clip: true }), new SheetSurface(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }), table), this.controller, { onChanged: () => this.controller.refresh(), label: SdkStrings.spreadsheet, caretColor: palette.cellText, announcement: this.announcement(document), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3] }));
     }

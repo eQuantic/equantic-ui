@@ -7,12 +7,20 @@ namespace eQuantic.UI.Server;
 /// The runtime's set as this assembly embeds it (#2196): the core, the dev runtime and the modules the core does not
 /// carry, each under one URL, <c>/_equantic/runtime/&lt;set hash&gt;/&lt;file&gt;</c>. The hash is written by the build that
 /// wrote the set, from the set's files, so it changes when they do and never with an app's build: a module the page
-/// imports has one URL for the life of the document, a hot reload included, and the browser keeps it forever.
+/// imports has one URL for the life of the document, a hot reload included, and the browser keeps it forever. Beside the
+/// set the assembly embeds each module compressed once, by the same build, at the best level of each encoding a browser
+/// takes (#2338), and a request is answered with those bytes.
 /// </summary>
 internal sealed class ServedRuntimeSet
 {
     /// <summary>The prefix every embedded file of the set carries in the assembly's resource names.</summary>
     private const string ResourcePrefix = "eQuantic.UI.Server.runtime/";
+
+    /// <summary>The prefix of a module's compressed copy, before the encoding's name: <c>…runtime.br/runtime.js</c>.</summary>
+    private const string CopyPrefix = "eQuantic.UI.Server.runtime.";
+
+    /// <summary>The encodings the build compresses a module in, the one a browser is sent first where it prefers none.</summary>
+    private static readonly string[] Encodings = [CompressedCopies.Brotli, CompressedCopies.Gzip];
 
     /// <summary>The URL folder of every set, under which the hash is the next segment.</summary>
     public const string Route = "/_equantic/runtime";
@@ -70,8 +78,16 @@ internal sealed class ServedRuntimeSet
         return devLoop || !_devOnly.Contains(isMap ? file[..^".map".Length] : file);
     }
 
-    /// <summary>The bytes of <paramref name="file"/>, or null where the set holds none.</summary>
-    public Stream? Open(string file) => _files.Contains(file) ? _assembly.GetManifestResourceStream(ResourcePrefix + file) : null;
+    /// <summary>The encodings the set holds a compressed copy of <paramref name="file"/> in: both for a module, and none for
+    /// a map, which Development alone serves.</summary>
+    public IReadOnlyList<string> EncodingsOf(string file) =>
+        _files.Contains(file) && !file.EndsWith(".map", StringComparison.Ordinal) ? Encodings : [];
+
+    /// <summary>The bytes of <paramref name="file"/>, compressed in <paramref name="encoding"/> where one is named, or null
+    /// where the set holds none.</summary>
+    public Stream? Open(string file, string? encoding = null) => _files.Contains(file)
+        ? _assembly.GetManifestResourceStream(encoding is null ? ResourcePrefix + file : $"{CopyPrefix}{encoding}/{file}")
+        : null;
 
     private static ServedRuntimeSet Read(Assembly assembly)
     {

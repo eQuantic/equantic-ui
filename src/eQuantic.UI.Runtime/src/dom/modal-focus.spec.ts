@@ -11,9 +11,21 @@ import { installFocusManager, resetFocusManager, type FocusHostAnswer } from './
 import { FocusAttachment } from '../shared/components/FocusAttachment';
 import { FocusNode } from '../shared/components/FocusNode';
 import { StatefulComponent, StatelessComponent } from '../core/component';
+import { withPatch } from '../eq';
 import { Focus } from '../shared/focus-nodes';
 import { Overlay } from '../shared/overlay-nodes';
-import { Column, Link, Presence, Pressable, Stack, Text, TextEntry, TransitionSpec } from '../shared/vocabulary';
+import {
+  Column,
+  Link,
+  MergeSemantics,
+  Presence,
+  Pressable,
+  Stack,
+  Text,
+  TextEntry,
+  TextRun,
+  TransitionSpec,
+} from '../shared/vocabulary';
 import { StyleChannels } from '../shared/value-types';
 import { Dialog } from '../shared/components/Dialog';
 import { DialogAction } from '../shared/components/DialogAction';
@@ -682,6 +694,30 @@ describe('§10 through a page’s own render and write', () => {
     }
   }
 
+  /** A title with a link in it and the rows of the list beside it, which arrive while a dialog is open and take the
+   * title one level under theirs. */
+  class LoadingPage extends StatefulComponent {
+    asking = false;
+    rows: string[] = [];
+
+    change(to: Partial<Pick<LoadingPage, 'asking' | 'rows'>>): void {
+      this.setState(() => Object.assign(this, to));
+    }
+
+    build(): never {
+      const list = new Column(0);
+      for (const row of this.rows) list.add(new Pressable(new Text(row, 'bodyM'), () => {}, { label: row }) as never);
+      const title = new Text('', null, null, 0, null, false, false, null, 0, false, false, [
+        withPatch(new TextRun('Message'), { destination: '/m/1' }),
+      ]);
+      const page = new Stack();
+      page.add(list as never);
+      page.add(new MergeSemantics(title as never, this.rows.length > 0 ? 2 : 1) as never);
+      if (this.asking) page.add(new Overlay(new Pressable(new Text('Close', 'bodyM'), () => {}, { label: 'Close' }) as never, true, 'Find') as never);
+      return page as never;
+    }
+  }
+
   const nextFrame = () =>
     new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 
@@ -710,6 +746,29 @@ describe('§10 through a page’s own render and write', () => {
     await nextFrame();
     await nextFrame();
     expect(document.activeElement).toBe(labelled('Delete one'));
+  });
+
+  it('gives the focus back to the link in a title whose level changed while the dialog was open (#2675)', async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const page = new LoadingPage();
+    page.mount(host);
+    await nextFrame();
+    const link = document.querySelector('h1 a') as HTMLElement;
+    link.focus();
+    page.change({ asking: true });
+    await nextFrame();
+    await nextFrame();
+    expect(document.activeElement).toBe(labelled('Close'));
+
+    page.change({ rows: ['First', 'Second'] });
+    await nextFrame();
+    expect(document.querySelector('h2 a'), 'the title went one level under with its link').toBe(link);
+    page.change({ asking: false });
+    await nextFrame();
+    await nextFrame();
+
+    expect(document.activeElement, 'and not the row now at its place').toBe(link);
   });
 
   it('a layer that leaves with its exit motion gives the focus back as it starts leaving (#2020)', async () => {

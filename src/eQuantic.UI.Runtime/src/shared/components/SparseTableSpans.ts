@@ -6,9 +6,9 @@ export class SparseTableSpans extends TableSpans {
         this._indices = null!;
         this._extents = null!;
         this._added = null!;
-        this.$count = 0;
+        if (this.$count$SparseTableSpans === undefined) this.$count$SparseTableSpans = 0;
         this.extent = 0;
-        this.count = Math.max(0, count);
+        this.$count$SparseTableSpans = Math.max(0, count);
         this.extent = Math.max(0, extent);
         let kept: number[] = [];
         for (const index of $eq.collections.sequenceWalk(extents.keys())) if (index >= 0 && index < this.count) $eq.collections.listAdd(kept, index);
@@ -25,15 +25,15 @@ export class SparseTableSpans extends TableSpans {
     _indices!: number[];
     _extents!: number[];
     _added!: number[];
-    $count!: number;
+    declare $count$SparseTableSpans: number;
     extent!: number;
 
     get count(): number {
-        return this.$count;
+        return this.$count$SparseTableSpans;
     }
 
     set count(value: number) {
-        this.$count = value;
+        this.$count$SparseTableSpans = value;
     }
 
     get total(): number {

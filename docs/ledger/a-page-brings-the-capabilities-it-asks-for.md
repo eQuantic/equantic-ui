@@ -5,5 +5,5 @@
   (`$eq.services.provide('ICamera', () => new $WebCamera(), 'singleton')`), and the page's module imports it from the set.
   The runtime says what a browser can do in one list (`CAPABILITIES`), which the set's manifest carries to eqc. An app's
   own `IClock` is asked for by its full name now: the browser's was registered first under the short one, and the page was
-  handed a clock with none of the app's members. The core is DELTA_RAW bytes smaller, DELTA_GZIP gzipped, and a test reads
+  handed a clock with none of the app's members. The core is 32,511 bytes smaller, 11,048 gzipped, and a test reads
   the set's metafile and fails on any capability in it (`openspec/specs/app-services`, `openspec/specs/served-runtime`).

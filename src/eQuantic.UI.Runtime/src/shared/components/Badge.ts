@@ -12,13 +12,6 @@ export class Badge extends StatelessComponent {
 
     constructor(count: any = 0, max: any = 99, variant: any = 'destructive', style: any = null, neutral: any = false, dot: any = false, ring: any = false, props?: any) {
         super();
-        if (count !== undefined) this.count = count;
-        if (max !== undefined) this.max = max;
-        if (variant !== undefined) this.variant = variant;
-        if (style !== undefined) this.style = style;
-        if (neutral !== undefined) this.neutral = neutral;
-        if (dot !== undefined) this.dot = dot;
-        if (ring !== undefined) this.ring = ring;
         if (this.count === undefined) this.count = 0;
         if (this.max === undefined) this.max = 0;
         if (this.variant === undefined) this.variant = 'primary';

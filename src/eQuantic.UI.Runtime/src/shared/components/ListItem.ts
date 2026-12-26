@@ -16,16 +16,6 @@ export class ListItem extends StatelessComponent {
 
     constructor(title?: any, subtitle: any = null, onPressed: any = null, style: any = null, leading: any = null, trailing: any = null, leadingWidth: any = 24, subtitleLines: any = 1, selected: any = false, disabled: any = false, props?: any) {
         super();
-        if (title !== undefined) this.title = title;
-        if (subtitle !== undefined) this.subtitle = subtitle;
-        if (onPressed !== undefined) this.onPressed = onPressed;
-        if (style !== undefined) this.style = style;
-        if (leading !== undefined) this.leading = leading;
-        if (trailing !== undefined) this.trailing = trailing;
-        if (leadingWidth !== undefined) this.leadingWidth = leadingWidth;
-        if (subtitleLines !== undefined) this.subtitleLines = subtitleLines;
-        if (selected !== undefined) this.selected = selected;
-        if (disabled !== undefined) this.disabled = disabled;
         if (this.disabled === undefined) this.disabled = false;
         if (this.leadingWidth === undefined) this.leadingWidth = 0;
         if (this.selected === undefined) this.selected = false;
