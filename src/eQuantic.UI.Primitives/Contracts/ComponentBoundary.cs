@@ -328,14 +328,14 @@ public sealed class ComponentBoundary
             diagnostics ? $"{component.GetType().Name} failed to render" : "This section could not be displayed.",
             TypeRole.Caption, tint.OnSubtle, maxLines: 2)
         {
-            StyleOverride = new TypeStyle(13, 18, FontWeight.SemiBold, 0, 1.3f),
+            StyleOverride = new TypeStyle(13, 18, FontWeight.SemiBold, 0, TypeScaling.Linear(1, 1.3f)),
         });
 
         if (diagnostics)
         {
             lines.Add(new Text($"{error.GetType().Name}: {error.Message}", TypeRole.Caption, tint.OnSubtle, maxLines: 6)
             {
-                StyleOverride = new TypeStyle(12, 17, FontWeight.Regular, 0, 1.3f),
+                StyleOverride = new TypeStyle(12, 17, FontWeight.Regular, 0, TypeScaling.Linear(1, 1.3f)),
                 Mono = true,
             });
         }

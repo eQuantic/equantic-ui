@@ -252,9 +252,13 @@ internal sealed class ServerActionsEndpoint
             {
                 args = await DeserializeArgumentsAsync(context, request.Arguments, descriptor.ParameterTypes);
             }
-            catch (JsonException ex)
+            // A value refuses what it cannot hold in its own words too: a type scaling whose growth is negative, and any
+            // argument's own constructor, answer an ArgumentException, which the serializer passes on as it is (#343).
+            // Its message can quote what the caller wrote, so it is logged on one line.
+            catch (Exception ex) when (ex is JsonException or ArgumentException or FormatException)
             {
-                _logger.LogWarning("Server Action {ActionId} refused its arguments: {Reason}", loggedId, ex.Message);
+                _logger.LogWarning("Server Action {ActionId} refused its arguments: {Reason}", loggedId,
+                    AllowedRequestOrigins.ForLog(ex.Message));
                 context.Response.StatusCode = StatusCodes.Status400BadRequest;
                 await WriteErrorResponse(context, "The action's arguments are not what it takes.");
                 return;

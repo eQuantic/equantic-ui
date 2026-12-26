@@ -93,7 +93,7 @@ public sealed class Chip : StatelessComponent
         {
             Role = TypeRole.Caption,
             Type = new TypeStyle(slot?.LabelSize ?? 13, slot?.LabelLineHeight ?? 16,
-                slot?.LabelWeight ?? FontWeight.SemiBold, slot?.LabelTracking ?? 0, 1.3f),
+                slot?.LabelWeight ?? FontWeight.SemiBold, slot?.LabelTracking ?? 0, TypeScaling.Linear(1, 1.3f)),
             MaxLines = 1,
             IconSize = iconSize,
         };

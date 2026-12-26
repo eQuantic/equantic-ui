@@ -81,7 +81,7 @@ public class CanvasUnderALayerTests
     [Fact]
     public void ACanvasThatFollowsADrag_ClaimsTheFinger_AsTheTwinDoes()
     {
-        var rendered = Walk(WebRealizer.Lower(Screen(interactive: true, pressed: true), Theme, 1f, new StyleSink()).Render()).ToList();
+        var rendered = Walk(WebRealizer.Lower(Screen(interactive: true, pressed: true), Theme, TypeScale.None, new StyleSink()).Render()).ToList();
         var svg = rendered.Single(n => n.Tag == "svg");
 
         svg.Attributes.GetValueOrDefault("class").Should().Be("eq-16x7aca eq-182ppyb eq-1jjc6f6 eq-akjizx eq-g7fowl");
@@ -107,7 +107,7 @@ public class CanvasUnderALayerTests
     [Fact]
     public void TheAtomizedCanvas_CarriesTheSameClassesTheTwinProduces()
     {
-        var rendered = Walk(WebRealizer.Lower(Screen(interactive: true), Theme, 1f, new StyleSink()).Render()).ToList();
+        var rendered = Walk(WebRealizer.Lower(Screen(interactive: true), Theme, TypeScale.None, new StyleSink()).Render()).ToList();
         var svg = rendered.Single(n => n.Tag == "svg");
 
         svg.Attributes.GetValueOrDefault("class").Should().Be("eq-16x7aca eq-1jjc6f6 eq-akjizx eq-g7fowl");

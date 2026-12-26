@@ -19,8 +19,8 @@ public class MonoFaceTests
     private static readonly CoreTextService Service = new();
 
     private static float Width(string content, bool mono) =>
-        Service.Measure(content, new TypeStyle(13, 16, FontWeight.Regular, 0f, 1.3f, mono),
-            1f, float.PositiveInfinity, 1).Width;
+        Service.Measure(content, new TypeStyle(13, 16, FontWeight.Regular, 0f, TypeScaling.Linear(1, 1.3f), mono),
+            TypeScale.None, float.PositiveInfinity, 1).Width;
 
     [MacFact]
     public void EveryCharacterTakesTheSameAdvance()
@@ -43,12 +43,12 @@ public class MonoFaceTests
     [MacFact]
     public void TheFaceTravelsOnTheStyle()
     {
-        var proportional = new TypeStyle(13, 16, FontWeight.Regular, 0f, 1.3f);
+        var proportional = new TypeStyle(13, 16, FontWeight.Regular, 0f, TypeScaling.Linear(1, 1.3f));
         var mono = proportional with { Mono = true };
 
         mono.Should().NotBe(proportional, "the cache keys on the style; two faces are two keys");
-        Service.Rasterize("if (x) return;", mono, 1f, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!.Width
+        Service.Rasterize("if (x) return;", mono, TypeScale.None, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!.Width
             .Should().NotBe(
-                Service.Rasterize("if (x) return;", proportional, 1f, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!.Width);
+                Service.Rasterize("if (x) return;", proportional, TypeScale.None, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!.Width);
     }
 }

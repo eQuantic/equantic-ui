@@ -14,11 +14,10 @@
 <div aria-hidden="true" class="eq-1or4gpz eq-bo3n4y">
 </div>
 <div class="eq-box eq-7gvrt4">
-<span class="eq-type-title eq-114sn1y eq-12qw9lh eq-h7owsy eq-mbtjfn eq-mxq5ld eq-pbx3g3 eq-xkrzsg eq-y9mhin">x</span>
+<span class="eq-type-title eq-12qw9lh eq-d6hkzo eq-dgxrh3 eq-h7owsy eq-mbtjfn eq-pbx3g3 eq-xkrzsg eq-y9mhin">x</span>
 </div>
 </div>
 ### css
-.eq-114sn1y{font-size:20px}
 .eq-12qw9lh{-webkit-line-clamp:2}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-16x7aca{display:block}
@@ -38,6 +37,8 @@
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
+.eq-d6hkzo{font-size:clamp(10px, calc(1.25 * var(--eq-rem)), 26px)}
+.eq-dgxrh3{line-height:1.3}
 .eq-ewlixa{align-items:center}
 .eq-h7owsy{display:-webkit-box}
 .eq-kngwsg{pointer-events:none}
@@ -45,7 +46,6 @@
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-mxq5ld{line-height:26px}
 .eq-pbx3g3{letter-spacing:0}
 .eq-xkrzsg{-webkit-box-orient:vertical}
 .eq-y9mhin{font-weight:600}
@@ -77,11 +77,10 @@ EmptyState 0 0 480x202
 <div aria-hidden="true" class="eq-1or4gpz eq-bo3n4y">
 </div>
 <div class="eq-box eq-7gvrt4">
-<span class="eq-type-title eq-114sn1y eq-12qw9lh eq-h7owsy eq-mbtjfn eq-mxq5ld eq-pbx3g3 eq-xkrzsg eq-y9mhin">x</span>
+<span class="eq-type-title eq-12qw9lh eq-d6hkzo eq-dgxrh3 eq-h7owsy eq-mbtjfn eq-pbx3g3 eq-xkrzsg eq-y9mhin">x</span>
 </div>
 </div>
 ### css
-.eq-114sn1y{font-size:20px}
 .eq-12qw9lh{-webkit-line-clamp:2}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-16x7aca{display:block}
@@ -101,6 +100,8 @@ EmptyState 0 0 480x202
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
+.eq-d6hkzo{font-size:clamp(10px, calc(1.25 * var(--eq-rem)), 26px)}
+.eq-dgxrh3{line-height:1.3}
 .eq-ewlixa{align-items:center}
 .eq-h7owsy{display:-webkit-box}
 .eq-kngwsg{pointer-events:none}
@@ -108,7 +109,6 @@ EmptyState 0 0 480x202
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
-.eq-mxq5ld{line-height:26px}
 .eq-pbx3g3{letter-spacing:0}
 .eq-xkrzsg{-webkit-box-orient:vertical}
 .eq-y9mhin{font-weight:600}

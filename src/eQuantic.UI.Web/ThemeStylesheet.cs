@@ -44,6 +44,10 @@ public static class ThemeStylesheet
         // step up at ContrastLevel.More, under the same names.
         var colors = new List<(string Name, ColorToken Token)>();
         css.AppendLine(":root {");
+        // The length 16dp of type becomes at the person's text size, which every size a type style sets is a function
+        // of (TokenCss.FontSize): the browser resolves it, with no script. A registered <length>, so that a rule below
+        // can set it on another element and have it computed THERE.
+        css.AppendLine($"  {TokenCss.RemVariable}: 1rem;");
         css.AppendLine($"  color-scheme: {mode switch
         {
             ThemeMode.Light => "light",
@@ -162,6 +166,16 @@ public static class ThemeStylesheet
         // opacity is the UA's: Firefox draws it at 54% unless told, which is not the theme's colour.
         css.AppendLine("body { margin: 0; background: var(--eq-color-background); color: var(--eq-color-text-primary); "
             + $"font-family: {TokenCss.SansStack}; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }}");
+        // The person's text size on iOS, where neither <meta name="text-scale"> nor env(preferred-text-scale) exists and
+        // Safari leaves the root at 16px at every content size (measured on a simulator, at each of the twelve). WebKit
+        // sets an element in the system's Body style from `font: -apple-system-body`, 17px at the default text size and
+        // Apple's Body column at each of the others, and a registered <length> computes `1em` WHERE it is declared: so the
+        // body carries the keyword and the unit becomes Body's size over 17, times 16. The root stays at 16px, which is
+        // what keeps an app's own `rem` where it was. Held to iOS by the test that is true there and not on macOS, whose
+        // Body is 13 (-webkit-touch-callout). The face is said again, since the shorthand resets it.
+        css.AppendLine($"@property {TokenCss.RemVariable} {{ syntax: \"<length>\"; inherits: true; initial-value: 16px; }}");
+        css.AppendLine("@supports (-webkit-touch-callout: none) { body { font: -apple-system-body; "
+            + $"font-family: {TokenCss.SansStack}; {TokenCss.RemVariable}: calc(1em * 16 / 17); }} }}");
         // A SECTION'S FACES (#2300): a Theme whose faces differ from the ones in effect above it redeclares both
         // face variables on its child's own element, which carries this class. The variables reach every mono
         // class, mono run and named face below, which read them where they are used; `font-family` itself
