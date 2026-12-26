@@ -45,14 +45,6 @@ public sealed class TransitionClock
         Resolve(at, track, 0, target, timeMs, spec, reducedMotion);
 
     /// <summary>
-    /// <paramref name="spec"/> if it animates <paramref name="channel"/>, else null — so a channel
-    /// the author left out of <c>Channels</c> SNAPS through the same <c>Resolve</c> call that glides
-    /// the ones they put in. One code path per property, and the spec decides.
-    /// </summary>
-    public static TransitionSpec? Only(TransitionSpec? spec, StyleChannels channel) =>
-        spec is { } s && (s.Channels & channel) != 0 ? s : null;
-
-    /// <summary>
     /// A colour glide as four float tracks — red, green, blue and alpha interpolated separately in
     /// sRGB bytes, which is what CSS does for <c>transition: background-color</c>: not perceptually
     /// perfect, and exactly what the web realizer's output does, so the two targets agree.
@@ -107,9 +99,16 @@ public sealed class TransitionClock
     private float Resolve(Element? at, TrackKey track, int component, float target, double timeMs,
         TransitionSpec? spec, bool reducedMotion)
     {
-        if (spec is not { } motion || reducedMotion || motion.DurationMs <= 0)
+        if (spec is not { } motion || reducedMotion)
         {
             NodeStates.Find<TransitionState>(at)?.Forget(track, component);
+            return target;
+        }
+
+        // An entry of no time shows the value at once and remembers it, as a browser does: what glides next starts there.
+        if (motion.DurationMs <= 0)
+        {
+            NodeStates.For<TransitionState>(at)?.Hold(track, component, target);
             return target;
         }
 

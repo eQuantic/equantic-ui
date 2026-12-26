@@ -19,7 +19,7 @@ internal sealed partial class EmitVisitor
     /// that draws nothing of its own (#506). A control's pending fill and ring are a BOX's to
     /// take, the first one under the control, so a header leaves them where they are.
     /// </summary>
-    private Border? EmitStyledChrome(BoxStyle style, Box? box, EmitState s)
+    private Border? EmitStyledChrome(BoxStyle style, in BoxMotion motion, Box? box, EmitState s)
     {
         if (style.Cursor != PointerCursor.Default)
             s.Input.Add(new CursorRegion(s.Node.Bounds, style.Cursor));
@@ -29,17 +29,15 @@ internal sealed partial class EmitVisitor
         if (style.BackdropBlur > 0)
             s.Builder.BackdropBlur(new RRect(s.Node.Bounds, style.CornerRadius), style.BackdropBlur);
 
-        // Spec S6 — honoured: `BoxStyle.Transition` glides colours, opacity, transform and
-        // shadow under the box's own spec (the Anchored/Pinned/Text siblings still snap, and
+        // Spec S6 — honoured: the box's motion glides colours, opacity, transform and
+        // shadow, each channel on its own (#2728) (the Anchored/Pinned/Text siblings still snap, and
         // a gradient fill snaps: only solid tokens interpolate). Size glides in layout.
         // Spec S1 FENCE: a gradient's `Via` midpoint is ignored — the shader interpolates two
         // stops, so native paints From→To until the 3-stop paint lands.
 
         // The box's shadows (#2482): its own over its elevation's, the outer ones under the fill, each drawn outside the
         // box alone. Under a Transition over the shadow channel the list GLIDES, by kind and then by position (#508).
-        var glide = s.Motion.Transitions is null
-            ? null
-            : TransitionClock.Only(style.Transition, StyleChannels.Shadow);
+        var glide = s.Motion.Transitions is null ? null : motion.Of(GlideChannel.ShadowColor);
         var shadows = BoxShadows.Of(s.Theme, style.Elevation, style.Shadows, s.Mode, s.Contrast);
         var drawn = glide is null ? null : s.Motion.Transitions!.ShadowsDrawn(s.Node.Element);
 
@@ -56,8 +54,7 @@ internal sealed partial class EmitVisitor
 
         // Colours glide as resolved sRGB (what CSS does), wrapped back into a token that
         // resolves the same in both modes — the interpolation already picked the mode.
-        if (TransitionClock.Only(style.Transition, StyleChannels.Colors) is { } colorSpec
-            && s.Motion.Transitions is { } colorClock)
+        if (motion.Of(GlideChannel.Background) is { } colorSpec && s.Motion.Transitions is { } colorClock)
         {
             var at = s.Node.Element;
             // A member the box's collapsed look names follows the scroll without the transition (#1558): the fill and the
@@ -155,15 +152,17 @@ internal sealed partial class EmitVisitor
     /// colour rather than transparent black: Photon interpolates without premultiplying, and toward
     /// black the veil darkened as it faded, where the browser keeps its hue.
     /// </summary>
-    private static BoxStyle? PinnedStyle(Pinned pinned, bool scrolled)
+    private static BoxStyle? PinnedStyle(Pinned pinned, bool scrolled, out BoxMotion motion)
     {
+        // The header moves as a box does: its own motion, and into its scrolled look that look's (#3012).
+        motion = new BoxMotion(new BoxStyle { Transition = pinned.Transition, Scrolled = pinned.ScrolledStyle },
+            scrolled ? new ActiveStates(pinned.ScrolledStyle, null, null, null, null) : default);
         if (pinned.ScrolledStyle is not { IsEmpty: false } diff) return null;
-        if (!scrolled && pinned.Transition is null) return null;
+        if (!scrolled && !motion.Moves) return null;
         var resting = new BoxStyle
         {
             // A colour fades in from itself at alpha 0; any other fill swaps in when the surface scrolls (#2528).
             Background = diff.Background is SolidBrush veil ? veil.WithOpacity(0) : null,
-            Transition = pinned.Transition,
         };
         return scrolled ? Over(resting, diff) : resting;
     }
@@ -340,27 +339,25 @@ internal sealed partial class EmitVisitor
     /// answer for both halves of the box, the wrapper that fades and moves it and the chrome that
     /// fills, borders and shadows it, so the two cannot disagree about what state the box is in.
     /// </summary>
-    private static BoxStyle EffectiveStyle(Box box, in EmitState s)
+    private static BoxStyle EffectiveStyle(Box box, in EmitState s, out BoxMotion motion)
     {
         var press = s.Press;
         // The states in force (ControlStates, which the measure asks too): the nearest header's scroll, the hover, the
         // control's focus and its press.
         var states = press.Of(box.Style, box, s.Node.Element);
+        // A member the collapsed look names follows the scroll exactly, so it leaves the box's motion wherever the box is,
+        // in a collapsing header or not (#1558).
+        motion = new BoxMotion(box.Style, states,
+            box.Style.Collapsed is { IsEmpty: false } followed ? CollapsedLook.Follows(followed) : StyleChannels.None);
         // The radii each look is drawn with (#2569), held as the web writes them.
         var corners = new StateCorners(box.Style);
         var style = box.Style with { CornerRadius = corners.Resting };
         // The nearest header's scroll, under every state of the box's own and its control's (#1769).
         if (states.Scrolled is { } scrolled) style = Lay(style, scrolled, corners);
-        // The nearest collapsing header's collapse, over the scroll and under every state (#1558). A member it names follows
-        // the scroll exactly, so it leaves the box's transition wherever the box is, in a header or not.
-        if (box.Style.Collapsed is { IsEmpty: false } collapsed)
-        {
-            if (press.CollapseFraction is { } fraction)
-                style = new CollapsedLook(box.Style, collapsed, fraction, states.Hover, states.Focus, states.Pressed,
-                    s.Ink(null), s.Theme, s.Mode, s.Contrast).Over(style);
-            if (style.Transition is { } transition)
-                style = style with { Transition = transition with { Channels = transition.Channels & ~CollapsedLook.Follows(collapsed) } };
-        }
+        // The nearest collapsing header's collapse, over the scroll and under every state (#1558).
+        if (box.Style.Collapsed is { IsEmpty: false } collapsed && press.CollapseFraction is { } fraction)
+            style = new CollapsedLook(box.Style, collapsed, fraction, states.Hover, states.Focus, states.Pressed,
+                s.Ink(null), s.Theme, s.Mode, s.Contrast).Over(style);
         // The control holding text (#3010), over the scroll and the collapse and under every other state.
         if (states.Populated is { } populated) style = Lay(style, populated, corners);
         if (states.Hover is { } hover) style = Lay(style, hover, corners);
@@ -376,17 +373,17 @@ internal sealed partial class EmitVisitor
 
     /// <summary>
     /// The radii the chrome, the clip and the focus ring draw this frame (#2569): the effective style's, each corner gliding
-    /// on a track of its own under the geometry channel, and, for a box that holds its radii, none past half the shorter
+    /// on a track of its own under the corners' channel, and, for a box that holds its radii, none past half the shorter
     /// side of the rectangle this frame draws, which a size that is gliding passes through.
     /// </summary>
-    private static CornerRadii DrawnCorners(in BoxStyle style, Box? box, in EmitState s)
+    private static CornerRadii DrawnCorners(in BoxStyle style, in BoxMotion motion, Box? box, in EmitState s)
     {
         var radii = style.CornerRadius;
         var at = s.Node.Element;
         // Corners the box's collapsed look names follow the scroll without the transition, as its other members do (#1558).
         if (box?.Style.Collapsed?.CornerRadius is null
             && s.Motion.Transitions is { } clock
-            && TransitionClock.Only(style.Transition, StyleChannels.Size) is { } spec)
+            && motion.Of(GlideChannel.Corner) is { } spec)
         {
             var (time, reduced) = (s.Motion.TimeMs, s.Motion.Reduced);
             radii = new CornerRadii(
@@ -443,12 +440,11 @@ internal sealed partial class EmitVisitor
     private static Matrix2D? DrawnUnder(LayoutNode node, in EmitState s)
     {
         if (node.Source is not Box box) return null;
-        var style = EffectiveStyle(box, s with { Node = node });
+        var style = EffectiveStyle(box, s with { Node = node }, out var motion);
         // A fraction is of the box as laid out, so it becomes units here, before the glide: the
         // transition then animates one offset, whatever mix of the two the states declare (#614).
         var transform = (style.Transform ?? IdentityTransform).Resolved(node.Bounds.Width, node.Bounds.Height);
-        if (style.Transition is { } glide && s.Motion.Transitions is { } store
-            && (glide.Channels & StyleChannels.Transform) != 0)
+        if (motion.Of(GlideChannel.TranslateX) is { } glide && s.Motion.Transitions is { } store)
             transform = GlideTransform(store, node.Element, transform, s.Motion.TimeMs, glide, s.Motion.Reduced);
         return transform.IsIdentity ? null : CenterAnchored(transform, node.Bounds.Center);
     }

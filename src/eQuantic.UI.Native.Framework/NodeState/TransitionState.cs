@@ -19,6 +19,10 @@ internal sealed class TransitionState
         public float DurationMs;
         public float DelayMs;
         public Curve Easing;
+        // The value the glide under way left, and how much of its way it makes: sent back to that value, it takes only
+        // the part of its time it has gone (CSS's reversing shortening factor, #3012).
+        public float Left;
+        public float Factor = 1;
     }
 
     /// <summary>The tracks, by key and colour component (0 for a number, 0 to 3 for a colour's red,
@@ -43,7 +47,7 @@ internal sealed class TransitionState
             // First sighting: mount AT the target — transitions animate changes, not appearances.
             _tracks[(key, component)] = new Track
             {
-                From = target, To = target, StartMs = timeMs,
+                From = target, To = target, StartMs = timeMs, Left = target,
                 DurationMs = motion.DurationMs, DelayMs = motion.DelayMs, Easing = motion.Easing,
             };
             moving = false;
@@ -55,17 +59,33 @@ internal sealed class TransitionState
         {
             // Retarget: continue from wherever the interpolation currently is, under the spec in
             // force NOW — an author who changed the duration between renders meant the new one.
+            var (left, factor) = (current, 1f);
+            if (target == track.Left && track.From != track.To && timeMs < track.StartMs + track.DelayMs + track.DurationMs)
+            {
+                factor = Math.Clamp(MathF.Abs(Progress(track, timeMs) * track.Factor + (1 - track.Factor)), 0f, 1f);
+                left = track.To;
+            }
             track.From = current;
             track.To = target;
+            track.Left = left;
+            track.Factor = factor;
             track.StartMs = timeMs;
-            track.DurationMs = motion.DurationMs;
-            track.DelayMs = motion.DelayMs;
+            track.DurationMs = motion.DurationMs * factor;
+            // A wait is waited whole; a head start is part of the way, and shortens with it.
+            track.DelayMs = motion.DelayMs >= 0 ? motion.DelayMs : motion.DelayMs * factor;
             track.Easing = motion.Easing;
             current = ValueAt(track, timeMs);
         }
 
         moving = current != track.To;
         return current;
+    }
+
+    /// <summary>Shows <paramref name="value"/> at once and remembers it, so what glides next starts there.</summary>
+    public void Hold(TrackKey key, int component, float value)
+    {
+        if (!_tracks.TryGetValue((key, component), out var track)) _tracks[(key, component)] = track = new Track();
+        (track.From, track.To, track.Left, track.Factor) = (value, value, value, 1);
     }
 
     /// <summary>Snaps a track: forgets it, so a later spec starts from the value shown.</summary>
@@ -78,10 +98,18 @@ internal sealed class TransitionState
     private static float ValueAt(Track track, double timeMs)
     {
         if (track.From == track.To) return track.To;
+        return track.From + (track.To - track.From) * Progress(track, timeMs);
+    }
+
+    /// <summary>How far along its curve the glide is.</summary>
+    private static float Progress(Track track, double timeMs)
+    {
         // The delay holds the FROM value; the curve is the author's, evaluated for real — the
         // smoothstep that stood in here made every Photon animation move on one curve while the
         // web moved on the one the token named.
-        var t = Math.Clamp((float)(timeMs - track.StartMs - track.DelayMs) / track.DurationMs, 0f, 1f);
-        return track.From + (track.To - track.From) * track.Easing.Ease(t);
+        var waited = timeMs - track.StartMs - track.DelayMs;
+        // Turned round before it had moved, a glide has no way to make and no time to make it in.
+        if (track.DurationMs <= 0) return waited >= 0 ? 1 : 0;
+        return track.Easing.Ease(Math.Clamp((float)waited / track.DurationMs, 0f, 1f));
     }
 }

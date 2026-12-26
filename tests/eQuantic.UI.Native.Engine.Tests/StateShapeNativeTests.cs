@@ -297,8 +297,10 @@ public class StateShapeNativeTests
         Drawn(Frame(host, 1050), Handle).Should().Be(new Rect(5, 5, 22, 22));
         host.PressUp(26, 16);
         Drawn(Frame(host, 1050), Handle).Should().Be(new Rect(5, 5, 22, 22), "the glide back starts from what is drawn");
+        // Sent back half way, it takes half of its 100 ms back, as a browser reverses a transition (#3012): 19 at 25 ms.
         // 19 about (16, 16) is 6.5 to 25.5, and a fill's edges are drawn on whole device pixels, half going up (#1344).
-        Drawn(Frame(host, 1100), Handle).Should().Be(new Rect(7, 7, 19, 19));
+        Drawn(Frame(host, 1075), Handle).Should().Be(new Rect(7, 7, 19, 19));
+        Drawn(Frame(host, 1100), Handle).Should().Be(new Rect(8, 8, 16, 16));
     }
 
     /// <summary>The spec's switch, whose handle rests at <see cref="Resting"/>.</summary>
