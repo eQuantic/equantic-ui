@@ -463,6 +463,12 @@ every line but one.
 | A child that reads a custom property its parent's state sets | it takes the parent's state's 400 ms; with a declaration of its own, its own 70 ms |
 | A list of four entries, two reading `--gc` (15 ms at rest, 45 ms under one state) and one reading `--gk` (no time at rest, 300 ms under a second state held with the first), one literal at 100 ms | into the first state the colour takes 45 ms; into the second the corners take 300 ms and the literal 100; when the second ends and the first holds the corners change at once; when the first ends the colour takes 15 ms |
 
+Read again while the change was built, in `androidx-main` at commit `81a15b38f0c76e5c8f3c242ba72e4bcda1daaa32` (#1045
+pins no Compose version; the token files say `VERSION: 41.1.19`): `Ripple.kt` (`DefaultTweenSpec`, 15 ms linear; 45 ms
+linear into a focus or a drag; out of a focus, a hover or a press 15 ms, out of a drag 150), `internal/Elevation.kt`
+(`DefaultIncomingSpec` 120 ms `FastOutSlowInEasing`; `HoveredOutgoingSpec` 120 ms and `DefaultOutgoingSpec` 150 ms on
+(0.4, 0, 0.6, 1)), `FilledButtonTokens` and `ElevatedButtonTokens` (the levels of the table below). No value differs.
+
 Read in code and not run: Photon's whole restart of a reversed glide (`TransitionState.Resolve`). Not measured:
 WebKit, which the delivery's runner has; the allocation of a merged transition on Photon, which task 4 measures in
 the harness.

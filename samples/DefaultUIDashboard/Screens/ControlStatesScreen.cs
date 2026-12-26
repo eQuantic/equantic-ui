@@ -23,6 +23,7 @@ public sealed class ControlStatesScreen : StatefulComponent
     private string _email = "";
     private string _name = "";
     private string _city = "Lisbon";
+    private bool _moved;
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -41,6 +42,21 @@ public sealed class ControlStatesScreen : StatefulComponent
                 Morph(primary, "Morph"),
                 Simulated(SimulatedState.Pressed, Morph(primary, "Pictured pressed")),
             ]),
+            // Each channel on its own motion (#2728), and into a hover on the hover's motion (#3012).
+            Row(gap: Space.S3, cross: CrossAlign.Center, children:
+            [
+                Pressable(TwoMotions(theme, primary, _moved), onPressed: () => SetState(() => _moved = !_moved),
+                    label: "Two motions"),
+                Box(new BoxStyle
+                {
+                    Width = 96,
+                    Height = 40,
+                    Background = primary.Base,
+                    Opacity = 0.4f,
+                    Transition = new TransitionSpec(StyleChannels.Opacity, Motion.FastMs),
+                    Hover = new StyleDiff { Opacity = 1, Transition = new TransitionSpec(StyleChannels.Opacity, 400) },
+                }),
+            ]),
             Field(theme, primary),
             // A label that follows whether its field holds text (#3010), one empty and one the server sends a value in.
             Floating(theme, primary, "Name", _name, value => SetState(() => _name = value)),
@@ -50,6 +66,18 @@ public sealed class ControlStatesScreen : StatefulComponent
                 onPressed: () => SetState(() => _locked = !_locked)),
         ]);
     }
+
+    /// <summary>A box whose colour crosses in 100 ms while its corners take 400.</summary>
+    private static VisualNode TwoMotions(IAppTheme theme, VariantColors primary, bool moved) =>
+        Box(new BoxStyle
+        {
+            Width = 96,
+            Height = 40,
+            Background = moved ? primary.Base : theme.BorderStrong,
+            CornerRadius = new CornerRadii(moved ? 20 : 4),
+            Transition = new TransitionSpec(StyleChannels.Colors, Motion.FastMs)
+                .And(new TransitionSpec(StyleChannels.Corners, 400)),
+        });
 
     /// <summary>A track of 52 by 32 and its handle, which a press grows about its own centre.</summary>
     private static VisualNode Switch(IAppTheme theme, VariantColors primary, string label, bool on, Action toggle)

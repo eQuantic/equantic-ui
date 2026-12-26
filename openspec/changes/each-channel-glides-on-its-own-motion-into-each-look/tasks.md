@@ -16,20 +16,20 @@ and every group ends with the check that proves it against the real thing. `desi
 - [ ] 1.3 In `PerfHarnessTests`, what a frame allocates for a pressed box whose press states a transition, with the
       merged transition built each frame; it decides between keeping the merged value with the node's tracks and
       resolving a channel through the layers (`design.md` D8).
-- [ ] 1.4 Read Compose's `Ripple.kt`, `internal/Elevation.kt` and the two button token files again at the version
+- [x] 1.4 Read Compose's `Ripple.kt`, `internal/Elevation.kt` and the two button token files again at the version
       #1045 pins.
 - [ ] 1.5 Proof: 1.2, 1.3 and 1.4 are each a line under "Measured" with the test or the file that showed it, and a
       difference from 1.1 stops the group that rests on it.
 
 ## 2. The vocabulary, its twins and its merges
 
-- [ ] 2.1 `TransitionSpec.Others`, `.And`, `.Merge`, `.MotionOf` and `.Snap`, and its equality by entries. One place
+- [x] 2.1 `TransitionSpec.Others`, `.And`, `.Merge`, `.MotionOf` and `.Snap`, and its equality by entries. One place
       that says which family every glided number belongs to and what `Corners` covers, asked by both realizers.
       `StyleChannels.Corners = 64`, with the enum's summary saying what a family is.
-- [ ] 2.2 `StyleDiff.Transition` (in `IsEmpty`); `BoxStyle.Collapsed` refuses one, naming `Transition`.
+- [x] 2.2 `StyleDiff.Transition` (in `IsEmpty`); `BoxStyle.Collapsed` refuses one, naming `Transition`.
       `PartDiff.Transition` (in `Merge` and `Resolve`); `PartStyle.Merge` and `PartStyle.ApplyTo` lay transitions over
       by channel, the disabled diff's included.
-- [ ] 2.3 The twins: `TransitionSpec` and `StyleChannels` in `shared/vocabulary.ts`, `TransitionSpecValue` and
+- [x] 2.3 The twins: `TransitionSpec` and `StyleChannels` in `shared/vocabulary.ts`, `TransitionSpecValue` and
       `StyleDiffValue` in `shared/nodes.ts`, the part diff in `shared/theme-slots.ts`, the theme's JSON in
       `ThemeBridge.cs`, the generated enum union.
 - [ ] 2.4 `./scripts/public-api.sh update`, and read the diff: eight members arrive, nothing leaves.
@@ -42,11 +42,11 @@ and every group ends with the check that proves it against the real thing. `desi
 
 ## 3. The web writes an entry per channel (C# and its twin together)
 
-- [ ] 3.1 `TokenCss`: every list takes each property's timing from `MotionOf` of its channel (`Transition`,
+- [x] 3.1 `TokenCss`: every list takes each property's timing from `MotionOf` of its channel (`Transition`,
       `TransitionExcept`, `OutlineColorTransition`, `SizeTransition`, `TypeTransition`), and so do a pinned header's
       list, a text's and an anchored panel's (`MotionTransition`). A property is written once, in today's order.
-- [ ] 3.2 The twin in `lowering/styles.ts` and `lowering/containers.ts`, byte for byte.
-- [ ] 3.3 The enumeration: every property a list can write names its family, and one with none fails.
+- [x] 3.2 The twin in `lowering/styles.ts` and `lowering/containers.ts`, byte for byte.
+- [x] 3.3 The enumeration: every property a list can write names its family, and one with none fails.
 - [ ] 3.4 Proof: `S6TransitionRealizerTests` pins today's declaration of every one-entry spec the components and the
       samples write and finds the same bytes; two motions are one list with each property once; the later entry
       wins; `Snap` leaves its properties out. The twin's spec asserts the server's strings. Each fails with the first
@@ -54,13 +54,13 @@ and every group ends with the check that proves it against the real thing. `desi
 
 ## 4. Photon runs each track on its channel's entry
 
-- [ ] 4.1 Every site that asks `TransitionClock.Only(style.Transition, channel)`, or tests a spec's `Channels`
+- [x] 4.1 Every site that asks `TransitionClock.Only(style.Transition, channel)`, or tests a spec's `Channels`
       itself, asks `MotionOf` of the box's effective transition: opacity, blur and transform in `EmitVisitor.cs`; shadows, colours, the border's colours
       and the corners in `EmitVisitor.Chrome.cs`; the sizes, a state's size and the type in
       `MeasureVisitor.Containers.cs`; a table's marks. A source guard refuses a realizer that reads a transition's
       `DurationMs`, `DelayMs`, `Easing` or `Channels` outside `MotionOf`.
-- [ ] 4.2 A collapsed look's channels leave the transition as an entry of no time laid over it.
-- [ ] 4.3 The enumeration: every `GlideChannel` names its family.
+- [x] 4.2 A collapsed look's channels leave the transition as an entry of no time laid over it.
+- [x] 4.3 The enumeration: every `GlideChannel` names its family.
 - [ ] 4.4 Proof: frames at fixed times in `S6PaintTransitionTests` and `StateShapeNativeTests`: the colours on 100 ms
       and the corners on 400, half way and at 100 ms; the corners alone; one for everything and another for the
       colours. `PerfHarnessTests.AGlidingScene_ItsSteadyFrameStaysUnderItsCeiling` keeps its ceiling, and a scene whose
@@ -69,12 +69,12 @@ and every group ends with the check that proves it against the real thing. `desi
 
 ## 5. A state's motion on both realizers
 
-- [ ] 5.1 The web, C#: a box one of whose states states a transition declares `--eq-glide-<channel>` at rest and in
+- [x] 5.1 The web, C#: a box one of whose states states a transition declares `--eq-glide-<channel>` at rest and in
       each such state's family, and its list reads it (`design.md` D7); the slot of a box a state resizes, a type's
       properties and an outline's colour the same way; a pinned header's scrolled style; a `Simulated` state. Every
       time through `TokenCss.MotionTime`.
-- [ ] 5.2 The twin, byte for byte.
-- [ ] 5.3 Photon: `EmitVisitor.Over` lays a state's transition over the style's, the measure walk reads the same
+- [x] 5.2 The twin, byte for byte.
+- [x] 5.3 Photon: `EmitVisitor.Over` lays a state's transition over the style's, the measure walk reads the same
       answer through `ControlStates`, and a box in a state allocates nothing more per frame (1.3).
 - [ ] 5.4 Proof, the web: realizer tests of the declarations of the specs' scenarios, the twin's of the same strings;
       a browser test in Chrome and Firefox (`control-states.spec.ts`, or a file beside it) that reads each
@@ -89,7 +89,7 @@ and every group ends with the check that proves it against the real thing. `desi
 
 ## 6. A glide turned round
 
-- [ ] 6.1 `TransitionState`: a track keeps the value its glide left and its factor, and `Resolve` shortens a glide
+- [x] 6.1 `TransitionState`: a track keeps the value its glide left and its factor, and `Resolve` shortens a glide
       sent back to that value (`design.md` D5).
 - [ ] 6.2 Proof: Photon frames at 0, 12.5 and 25 ms after a glide of 400 ms is turned round at a quarter onto a way
       back of 100, and the same three values read in Chrome and Firefox by seeking the transition; a third value
@@ -98,7 +98,7 @@ and every group ends with the check that proves it against the real thing. `desi
 
 ## 7. Material's buttons
 
-- [ ] 7.1 `MaterialButtons`: the colours at 15 ms linear and 45 ms linear into a focus; the shadows at 120 ms on
+- [x] 7.1 `MaterialButtons`: the colours at 15 ms linear and 45 ms linear into a focus; the shadows at 120 ms on
       (0.4, 0, 0.2, 1) into a hover and 120 ms on (0.4, 0, 0.6, 1) at rest; the corners on an entry of their own, with
       the value they have today and a comment that it waits for #2465 and #341; `Disabled` with
       `TransitionSpec.Snap()`. Each value with its file and constant beside it.
@@ -108,7 +108,7 @@ and every group ends with the check that proves it against the real thing. `desi
 
 ## 8. Coverage, budgets and the two targets side by side
 
-- [ ] 8.1 `StyleCoverageTests` asks `BoxStyle.Transition.Others` and each state's `Transition` of the web's lowering,
+- [x] 8.1 `StyleCoverageTests` asks `BoxStyle.Transition.Others` and each state's `Transition` of the web's lowering,
       its twin and Photon, and each draws it; the email baseline gains no line and a test holds a message's bytes
       with and without them.
 - [ ] 8.2 The served runtime's delta under `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/`, with what it
