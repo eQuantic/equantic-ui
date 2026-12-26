@@ -12,6 +12,10 @@ namespace eQuantic.UI.Web;
 /// </summary>
 internal sealed partial class WebLoweringVisitor
 {
+    /// <summary>The class of everything drawn that is no text: an icon, a drawing, a canvas that listens to nothing, a
+    /// picture, a spinner, a camera's preview. The theme's stylesheet gives it the pointer (TS twin: <c>INK</c>).</summary>
+    internal const string Ink = "eq-ink";
+
     /// <summary>
     /// Spec B15, drawn inside the fence: an SVG of 8 rrect bars (2×5 in the 16 viewBox) rotated
     /// i·45° about the center; the phase stagger rides per-bar NEGATIVE animation-delays over the
@@ -23,7 +27,7 @@ internal sealed partial class WebLoweringVisitor
     {
         var svg = new RealizedElement("svg")
         {
-            ClassName = "eq-spinner",
+            ClassName = $"{Ink} eq-spinner",
             Style = new HtmlStyle
             {
                 Width = TokenCss.Px(spinner.Size),
@@ -146,11 +150,9 @@ internal sealed partial class WebLoweringVisitor
         }
         else
         {
-            // A DECORATIVE canvas must not swallow the press that belongs to what is under it —
-            // Photon's hit-testing skips a canvas with no handlers (it registers no region at all),
-            // and the DOM has no such rule: a filling svg over a Stack would eat every click. This
-            // is the line that makes the two targets behave the same.
-            svg.Style.PointerEvents = "none";
+            // One that listens to nothing is a picture: what stands behind it is not under the pointer
+            // there, as behind an icon or an image (#2871). In a control it is the control's.
+            svg.ClassName = Ink;
         }
 
         foreach (var shape in painter.Shapes) svg.Children.Add(shape);
@@ -189,6 +191,7 @@ internal sealed partial class WebLoweringVisitor
     {
         var svg = new RealizedElement("svg")
         {
+            ClassName = Ink,
             Style = new HtmlStyle
             {
                 // Block for the same reason a glyph is: an inline svg sits on the text baseline of
@@ -291,6 +294,7 @@ internal sealed partial class WebLoweringVisitor
     {
         var svg = new RealizedElement("svg")
         {
+            ClassName = Ink,
             Style = new HtmlStyle
             {
                 // Block, not inline: an inline svg sits on the TEXT BASELINE of whatever box
@@ -359,9 +363,10 @@ internal sealed partial class WebLoweringVisitor
             Background = "var(--eq-color-surface-subtle)",
             BorderRadius = camera.CornerRadius.IsZero ? null : TokenCss.Radius(camera.CornerRadius),
         };
-        if (camera.Session is null) return new RealizedElement("div") { Style = style };
+        if (camera.Session is null) return new RealizedElement("div") { ClassName = Ink, Style = style };
         return new RealizedElement("video")
         {
+            ClassName = Ink,
             Style = style,
             RawAttributes = new Dictionary<string, string>
             {
@@ -492,6 +497,7 @@ internal sealed partial class WebLoweringVisitor
         var radius = image.CornerRadius.IsZero ? null : TokenCss.Radius(image.CornerRadius);
         var element = new RealizedElement("img")
         {
+            ClassName = Ink,
             Style = new HtmlStyle
             {
                 Width = TokenCss.Px(image.Width),
@@ -518,10 +524,10 @@ internal sealed partial class WebLoweringVisitor
         // A PAIR of artworks, resolved the way a ColorToken is: both ship, CSS shows one. The
         // generated .eq-themed-* rules follow the OS preference AND the app's own forced mode
         // (the theme controller stamps data-theme), so nothing decides this at paint time.
-        element.ClassName = "eq-themed-light";
+        element.ClassName = $"{Ink} eq-themed-light";
         var dark = new RealizedElement("img")
         {
-            ClassName = "eq-themed-dark",
+            ClassName = $"{Ink} eq-themed-dark",
             Style = element.Style,
             RawAttributes = new Dictionary<string, string>
             {

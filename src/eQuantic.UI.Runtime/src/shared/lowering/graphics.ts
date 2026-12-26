@@ -9,7 +9,7 @@ import { artworkAspect } from '../value-types';
 import { atomizePseudo } from '../style-atomizer';
 import type { ColorTokenValue, DrawingNode, IconGlyphValue, IconNode, ImageNode, SpinnerNode, StyleDiffValue, VectorPaintValue, VectorShapeValue } from '../nodes';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { atomicAttrs, px, radiusValue, sizeValue } from './styles';
+import { INK, atomicAttrs, px, radiusValue, sizeValue } from './styles';
 
 /** Spec A11 mirror: explicitly sized <img> with object-fit and the rrect clip. */
 export function lowerImage(node: ImageNode): HtmlNode {
@@ -35,7 +35,7 @@ export function lowerImage(node: ImageNode): HtmlNode {
     'object-position': origin,
     transform: zoomed ? `scale(${num(zoom)})` : undefined,
     'transform-origin': zoomed ? origin : undefined,
-  });
+  }, INK);
   const framed = (picture: HtmlNode): HtmlNode =>
     zoomed
       ? {
@@ -106,7 +106,7 @@ export function lowerSpinner(node: SpinnerNode): HtmlNode {
           height: px(node.size),
           color: node.color ? tokenValue(node.color) : undefined,
         },
-        'eq-spinner',
+        `${INK} eq-spinner`,
       ),
       viewBox: '0 0 16 16',
       fill: 'currentColor',
@@ -170,7 +170,7 @@ export function lowerGlyph(
       // dir="ltr" surface and follows a culture switch with no new build. The individual `scale`
       // property composes with any `transform` the glyph's author or parent writes.
       scale: glyph.matchTextDirection ? 'var(--eq-inline, 1) 1' : undefined,
-    }),
+    }, INK),
     viewBox: glyph.viewBox ?? '0 0 24 24',
   };
   // Fill glyphs are alpha masks; stroke glyphs are the outline family (2dp round — spec §07).
@@ -295,7 +295,7 @@ export function lowerDrawing(node: DrawingNode): HtmlNode {
         : node.height > 0 ? px(node.height) : undefined,
       'aspect-ratio': !fixed && !(node.height > 0) ? num(aspect) : undefined,
       color: node.tint ? tokenValue(node.tint) : undefined,
-    }),
+    }, INK),
     viewBox: `${num(artwork.minX)} ${num(artwork.minY)} ${num(artwork.width)} ${num(artwork.height)}`,
     preserveAspectRatio: 'none',
     fill: 'none',

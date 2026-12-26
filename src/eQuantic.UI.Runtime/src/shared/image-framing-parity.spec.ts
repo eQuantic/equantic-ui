@@ -24,7 +24,7 @@ describe('image framing parity (C# ImageRealizerTests cross-pin)', () => {
     expect(frame.children).toHaveLength(1);
     const picture = frame.children[0] as { tag: string; attributes: Record<string, string> };
     expect(picture.tag).toBe('img');
-    expect(picture.attributes['class']).toBe('eq-12dgucd eq-18isjz0 eq-19qisgk eq-1cnz5gh eq-1fusabo eq-racph6');
+    expect(picture.attributes['class']).toBe('eq-ink eq-12dgucd eq-18isjz0 eq-19qisgk eq-1cnz5gh eq-1fusabo eq-racph6');
   });
 
   it('a held picture with no zoom stays one img, positioned', () => {

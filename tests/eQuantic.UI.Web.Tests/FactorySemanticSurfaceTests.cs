@@ -411,13 +411,13 @@ public class CanvasCrossTargetTests
     }
 
     [Fact]
-    public void ADecorativeCanvasDoesNotSwallowThePressUnderIt()
+    public void ACanvasThatListensToNothing_IsAPicture()
     {
-        // Photon registers NO region for a handler-less canvas, so the press reaches what is under
-        // it. The DOM has no such rule — a filling svg over a Stack eats every click — so the
-        // decorative case says so in CSS.
+        // Flutter's CustomPaint, whose hitTestSelf is true: what is drawn is under the pointer there, and what stands behind
+        // it is not (#2871). It carries the class of what draws, whose rule the theme's stylesheet states.
         var decorative = Render(new Canvas(_ => { })).First(n => n.Tag == "svg");
-        decorative.Attributes["style"].Should().Contain("pointer-events");
+        decorative.Attributes["class"].Should().Be("eq-ink");
+        decorative.Attributes["style"].Should().NotContain("pointer-events");
 
         // A canvas that listens must RECEIVE — and says so, because `pointer-events` inherits and
         // the layers of a Stack switch it off: silent, a chart's canvas inside its plot Stack let

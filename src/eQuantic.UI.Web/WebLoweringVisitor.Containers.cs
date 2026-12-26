@@ -137,6 +137,7 @@ internal sealed partial class WebLoweringVisitor
             var shift = TokenCss.Shift(positioned.ShiftX, positioned.ShiftY);
             var anchor = new RealizedElement("div")
             {
+                ClassName = Layer,
                 Style = new HtmlStyle
                 {
                     Position = Position.Absolute,
@@ -184,6 +185,7 @@ internal sealed partial class WebLoweringVisitor
         // while a hug child sits at the Stack.Align anchor.
         var cell = new RealizedElement("div")
         {
+            ClassName = Layer,
             Style = new HtmlStyle
             {
                 GridArea = "1 / 1",
@@ -206,29 +208,11 @@ internal sealed partial class WebLoweringVisitor
                 // A grid item takes z-index without needing `position` — this is what keeps a
                 // filtered child from jumping above the siblings drawn after it.
                 ZIndex = depth.ToString(),
-                // …and a cell whose LAYER is intangible has to be intangible too. The cell stretches
-                // to the whole stack and carries the layer's z-index, so a closed Drawer (a bare
-                // Box, see PaintsNothing) covered the viewport with an invisible interactive
-                // rectangle: on a phone the shell's own menu button could not be tapped. Marking
-                // only the inner box left the cell in the way. The layer is read through every wrapper
-                // the vocabulary calls layout-transparent (LayerCore): an OpacityMask around that box
-                // left the cell spanning the stack at the top and taking the presses meant for what lies
-                // under it, where Photon gives the box no target (#1938). A wrapper that takes the
-                // pointer itself (a Pressable) writes `pointer-events: auto` on its own element, so it
-                // still takes the press inside it.
-                PointerEvents = LayerCore(child) is Box bare && PaintsNothing(bare) ? "none" : null,
             },
         };
         cell.Children.Add(content);
         return cell;
     }
-
-    /// <summary>
-    /// What a stack's layer draws, seen through every wrapper the vocabulary calls layout-transparent: the node
-    /// those wrappers stand in for, whose box spans the cell (TS twin: <c>layerCore</c>).
-    /// </summary>
-    private static VisualNode LayerCore(VisualNode layer) =>
-        layer is SingleChildNode wrapper && wrapper.IsLayoutTransparent() ? LayerCore(wrapper.Child) : layer;
 
     /// <summary>
     /// The axes a Stack caps a layer on, where Photon measures the layer against the stack's own
@@ -981,6 +965,12 @@ internal sealed partial class WebLoweringVisitor
     /// name (<c>LAYOUT_BOX</c>).
     /// </summary>
     internal const string LayoutBox = "eq-box";
+
+    /// <summary>The class of the element a stack puts around each of its layers, the cell of one it aligns and the anchor of
+    /// one it places. It draws nothing, so the theme's stylesheet makes it no target: a press beside what the layer draws
+    /// belongs to what lies under the layer, as in Flutter, whose RenderStack answers false for itself (#2865). What the layer
+    /// holds speaks for itself. TS twin: <c>LAYER</c>.</summary>
+    internal const string Layer = "eq-layer";
 
     private HtmlElement LowerBox(Box box)
     {

@@ -114,14 +114,15 @@ public class CanvasUnderALayerTests
         StyleOf(svg).Should().BeEmpty("every declaration became a shared class");
     }
 
+    /// <summary>One that listens to nothing is a picture, and takes the pointer by the class of what draws rather than by a
+    /// declaration of its own: in a control it is then the control's (#2871).</summary>
     [Fact]
-    public void ADecorativeCanvasInTheSameLayout_StaysOutOfTheWay()
+    public void ACanvasThatListensToNothing_CarriesTheClassOfWhatDraws()
     {
         var rendered = Walk(WebRealizer.Lower(Screen(interactive: false), Theme).Render()).ToList();
         var svg = rendered.Should().ContainSingle(n => n.Tag == "svg").Subject;
 
-        StyleOf(svg).Should().Contain("pointer-events: none",
-            "a canvas with no handlers must not swallow the press that belongs under it");
-        StyleOf(svg).Should().NotContain("touch-action");
+        svg.Attributes.GetValueOrDefault("class").Should().Be("eq-ink");
+        StyleOf(svg).Should().NotContain("pointer-events").And.NotContain("touch-action");
     }
 }

@@ -10,7 +10,7 @@ import { declareCanvas } from '../canvas-surface';
 import type { CanvasNodeValue } from '../nodes';
 import { positionOf } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
-import { atomicAttrs, px } from './styles';
+import { INK, atomicAttrs, px } from './styles';
 
 /** W3: the app's own drawing as one inline `<svg>`, with its pointer handlers attached. */
 /**
@@ -84,20 +84,17 @@ export function lowerCanvas(node: CanvasNodeValue, context: LoweringContext): Ht
       display: 'block',
       width: width > 0 ? px(width) : '100%',
       height: height > 0 ? px(height) : '100%',
-      // A canvas that listens TAKES the pointer, and one that does not stays out of the way.
-      // `pointer-events` inherits, and a layout node that paints nothing disclaims it (see
-      // LowerFlex), so an interactive canvas inside almost any layout inherited the disclaimer and
-      // went mute: the handlers were never called and the arithmetic behind them stayed right,
-      // which is how a green suite kept saying nothing was wrong. Photon needs neither line — it
-      // registers a region per canvas and skips one with no handlers — so this is the same rule
-      // said in the DOM's language. The C# realizer writes the identical pair.
-      'pointer-events': listens ? 'auto' : 'none',
+      // A canvas that listens takes the pointer, and says so for itself: `pointer-events` inherits, a layout node that
+      // paints nothing gives it up (see LowerFlex), and an interactive canvas inside almost any layout inherited that
+      // and went mute, with the handlers never called and the arithmetic behind them right. One that listens to nothing
+      // is a picture and carries its class (#2871). The C# realizer writes the identical pair.
+      'pointer-events': listens ? 'auto' : undefined,
       // A finger's drag is the canvas's, not the page's, when its handlers follow one (#1786): with
       // the default `touch-action` a phone scrolled the sheet and cancelled the pointer stream they
       // were following. A canvas that only hovers or only takes a press leaves the finger to the
       // page. The C# realizer writes the same declaration.
       'touch-action': drags ? 'none' : undefined,
-    }),
+    }, listens ? undefined : INK),
   };
   // A viewBox only when the box is known: a filling canvas draws in the same coordinates the
   // browser lays out, so nothing should scale.

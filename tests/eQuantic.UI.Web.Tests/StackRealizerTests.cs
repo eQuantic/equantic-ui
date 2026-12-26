@@ -24,45 +24,46 @@ public class StackRealizerTests
         // hug children anchor at the 9-point alignment — the native MeasureStack contract).
         node.Children[0].Attributes["style"].Should().Contain(
             "display: flex; grid-area: 1 / 1; z-index: 1; justify-content: center; align-items: center; width: 100%; height: 100%");
-        // …and the cell of a layer that paints NOTHING is intangible. It stretches to the whole
-        // stack and carries the layer's z-index, so a closed Drawer — a bare Box — covered the
-        // viewport with an invisible interactive rectangle and the compact shell's own menu button
-        // could not be tapped. Only `element.click()` reached it, which is why the tests did not
-        // notice. CROSS-PINNED: stack.spec.ts asserts the same property on the same cell.
-        node.Children[0].Attributes["style"].Should().Contain("pointer-events: none");
         // CROSS-PIN: asserted verbatim by the TS lowering spec (hydration parity).
         node.Children[1].Attributes["style"].Should().Be("position: absolute; top: -4px; inset-inline-end: -4px; z-index: 2");
     }
 
     /// <summary>
-    /// A layer that paints nothing is intangible through every layout-transparent wrapper around it (#1938, the
-    /// gate's D2): an <see cref="OpacityMask"/> around an empty box that fills the stack left its cell spanning the
-    /// stack at the top z-index, taking every press meant for the content under it, while Photon gives that box no
-    /// target. A <see cref="Pressable"/> around the same box still takes the press: its own element says
-    /// <c>pointer-events: auto</c>, inside a cell that no longer does. CROSS-PINNED by stack.spec.ts.
+    /// The elements a stack puts around its layers are no target, whatever a layer holds, so a press beside what it draws
+    /// reaches what lies under it (#2865); what it holds takes the pointer by itself: a box that paints and a control by the
+    /// rule of the class each carries, and what draws by its own. An empty box gives it up, through the wrappers around it
+    /// (#1938). CROSS-PINNED by stack.spec.ts.
     /// </summary>
     [Fact]
-    public void ALayerThatPaintsNothing_IsIntangible_ThroughTheWrappersAroundIt_AndAPressableStillTakesThePress()
+    public void TheElementsAroundALayer_AreNoTarget_AndWhatItHoldsStillIs()
     {
         var empty = () => new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill });
+        var painted = () => new Primitives.Box(new BoxStyle { Width = 40, Height = 40, BorderWidth = 1 });
         var mask = new LinearOpacityGradient(90, [new(0, 1), new(1, 0)]);
         var stack = new Stack();
-        stack.Add(new Primitives.Box(new BoxStyle { Width = 40, Height = 40, BorderWidth = 1 }));
-        stack.Add(new OpacityMask(mask, empty()));
-        stack.Add(new OpacityMask(mask, new Hoverable(empty(), _ => { })));
+        stack.Add(painted());
+        stack.Add(new Positioned(painted(), top: 0, start: 0, end: 0));
         stack.Add(new Pressable(empty(), () => { }));
-        stack.Add(new OpacityMask(mask, new Primitives.Box(new BoxStyle { Width = 10, Height = 10, BorderWidth = 1 })));
+        stack.Add(new Primitives.Text("words", TypeRole.BodyM));
+        stack.Add(new OpacityMask(mask, new Hoverable(empty(), _ => { })));
 
         var cells = Render(stack).Children;
 
-        cells[0].Attributes["style"].Should().NotContain("pointer-events", "the content paints");
-        cells[1].Attributes["style"].Should().Contain("pointer-events: none", "a mask around a box that paints nothing");
-        cells[2].Attributes["style"].Should().Contain("pointer-events: none", "and through two wrappers");
-        cells[3].Attributes["style"].Should().Contain("pointer-events: none", "the cell of a pressable's empty box");
-        cells[3].Children[0].Attributes["class"]!.Split(' ').Should().Contain("eq-press",
-            "while the pressable takes the press over its own box, by the reset every pressable's class states (#2283)");
-        ThemeStylesheet.Generate(PhotonTheme.Instance).Should().MatchRegex(@"\n\.eq-press \{[^}]*pointer-events: auto;");
-        cells[4].Attributes["style"].Should().NotContain("pointer-events", "a mask around a box that paints");
+        cells.Should().HaveCount(5).And.OnlyContain(cell => Classes(cell).Contains("eq-layer") && !Style(cell).Contains("pointer-events"));
+        foreach (var layer in cells.Take(2))
+        {
+            Classes(layer.Children[0]).Should().Contain("eq-box");
+            Style(layer.Children[0]).Should().NotContain("pointer-events", "a box that paints keeps its class's rule");
+        }
+        Classes(cells[2].Children[0]).Should().Contain("eq-press");
+        Classes(cells[3].Children[0]).Should().Contain("eq-type-bodym");
+        Walk(cells[4]).Where(node => Classes(node).Contains("eq-box")).Should().ContainSingle()
+            .Which.Attributes["style"].Should().Contain("pointer-events: none", "an empty box draws nothing");
+
+        // While something in it is pressed it is one, so a selection begun in its words follows the mouse past their end.
+        var css = ThemeStylesheet.Generate(PhotonTheme.Instance);
+        css.Should().Contain("\n.eq-layer { pointer-events: none; }\n.eq-layer:active { pointer-events: auto; }\n");
+        css.Should().MatchRegex(@"\n\.eq-press \{[^}]*pointer-events: auto;");
     }
 
     /// <summary>
@@ -291,6 +292,10 @@ public class StackRealizerTests
         Style(cells[0].Children.Should().ContainSingle().Which).Should().Contain("width: 100%").And.Contain("height: 100%");
         Style(cells[1]).Should().Contain("z-index: 2");
     }
+
+    private static string[] Classes(HtmlNode node) => (node.Attributes.GetValueOrDefault("class") ?? "").Split(' ');
+
+    private static IEnumerable<HtmlNode> Walk(HtmlNode node) => node.Children.SelectMany(Walk).Prepend(node);
 
     private static string Style(HtmlNode node) => node.Attributes.GetValueOrDefault("style") ?? "";
 }

@@ -4,9 +4,7 @@ import {
   Box,
   BoxStyle,
   Column,
-  DescriptionPart,
   Hoverable,
-  LabelPart,
   LinearOpacityGradient,
   Drawing,
   OpacityMask,
@@ -25,6 +23,7 @@ import {
 } from './vocabulary';
 import { CornerRadii, EdgeInsets, Point, SizeValue } from './value-types';
 import { StatelessComponent } from '../core/component';
+import type { HtmlNode } from '../core/types';
 
 describe('Stack (spec A3) client lowering', () => {
   it('lowers to a single-cell grid with the cross-pinned positioned anchor', () => {
@@ -35,13 +34,9 @@ describe('Stack (spec A3) client lowering', () => {
     const node = stack.render();
     expect(effectiveStyle(node)).toContain('display: grid');
     expect(effectiveStyle(node)).toContain('position: relative');
-    // `pointer-events: none` rides along because this layer is a BARE box: it paints nothing and
-    // holds nothing, so it intercepts nothing (see paintsNothing). A cell that stretches to the
-    // whole stack and takes the layer's z-index would otherwise cover everything under it with an
-    // invisible target — which is what a CLOSED Drawer did to the compact shell's own menu button.
     expect(effectiveStyle(node.children[0])).toContain(
       'align-items: center; display: flex; grid-area: 1 / 1; height: 100%; justify-content: center; ' +
-        'pointer-events: none; width: 100%',
+        'width: 100%',
     );
     // Spec A3: paint order IS child order — each cell carries its DEPTH, so a child with a filter
     // (which creates a stacking context) can't jump above the siblings drawn after it.
@@ -52,41 +47,35 @@ describe('Stack (spec A3) client lowering', () => {
     );
   });
 
-  // C# twin: ALayerThatPaintsNothing_IsIntangible_ThroughTheWrappersAroundIt_AndAPressableStillTakesThePress (#1938).
-  it('makes a layer that paints nothing intangible through the wrappers around it, and a pressable still takes the press', () => {
+  // C# twin: TheElementsAroundALayer_AreNoTarget_AndWhatItHoldsStillIs (#2865).
+  it('puts no target around a layer, and what the layer holds still is one', () => {
     const empty = () => new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }));
+    const painted = () => new Box(new BoxStyle({ width: 40, height: 40, borderWidth: 1 }));
     const mask = new LinearOpacityGradient(90, [new OpacityStop(0, 1), new OpacityStop(1, 0)]);
     const stack = new Stack();
-    stack.add(new Box(new BoxStyle({ width: 40, height: 40, borderWidth: 1 })));
-    stack.add(new OpacityMask(mask, empty()));
-    stack.add(new OpacityMask(mask, new Hoverable(empty(), () => {})));
+    stack.add(painted());
+    stack.add(new Positioned(painted(), 0, 0, null, 0));
     stack.add(new Pressable(empty(), () => {}));
-    stack.add(new OpacityMask(mask, new Box(new BoxStyle({ width: 10, height: 10, borderWidth: 1 }))));
+    stack.add(new Text('words'));
+    stack.add(new OpacityMask(mask, new Hoverable(empty(), () => {})));
 
     const cells = stack.render().children;
+    const classes = (node: HtmlNode) => (node.attributes['class'] ?? '').split(' ');
+    const walk = (node: HtmlNode): HtmlNode[] => [node, ...node.children.flatMap(walk)];
 
-    expect(effectiveStyle(cells[0])).not.toContain('pointer-events');
-    expect(effectiveStyle(cells[1])).toContain('pointer-events: none');
-    expect(effectiveStyle(cells[2])).toContain('pointer-events: none');
-    expect(effectiveStyle(cells[3])).toContain('pointer-events: none');
-    // By the reset every pressable's class states, whose rule says `pointer-events: auto` (#2283).
-    expect(cells[3].children[0].attributes['class']?.split(' ')).toContain('eq-press');
-    expect(effectiveStyle(cells[4])).not.toContain('pointer-events');
-  });
-
-  // The parts that name or describe their nameable are layout-transparent in C#, so they stand in for their child
-  // here too (#2056): a cell around one kept taking the presses meant for what lies under it, in the browser only.
-  it("sees through a label's and a description's part to a layer that paints nothing", () => {
-    const empty = () => new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }));
-    const stack = new Stack();
-    stack.add(new Box(new BoxStyle({ width: 40, height: 40, borderWidth: 1 })));
-    stack.add(new LabelPart(empty()));
-    stack.add(new DescriptionPart(empty()));
-
-    const cells = stack.render().children;
-
-    expect(effectiveStyle(cells[1])).toContain('pointer-events: none');
-    expect(effectiveStyle(cells[2])).toContain('pointer-events: none');
+    expect(cells).toHaveLength(5);
+    for (const cell of cells) {
+      expect(classes(cell)[0]).toBe('eq-layer');
+      expect(effectiveStyle(cell)).not.toContain('pointer-events');
+    }
+    for (const layer of cells.slice(0, 2)) {
+      expect(classes(layer.children[0])).toContain('eq-box');
+      expect(effectiveStyle(layer.children[0])).not.toContain('pointer-events');
+    }
+    expect(classes(cells[2].children[0])).toContain('eq-press');
+    expect(classes(cells[3].children[0])).toContain('eq-type-bodyl');
+    const boxes = walk(cells[4]).filter((node) => classes(node).includes('eq-box'));
+    expect(boxes.map(effectiveStyle)).toEqual([expect.stringContaining('pointer-events: none')]);
   });
 
   it('places by fractions of the stack and shifts by fractions of the child', () => {
