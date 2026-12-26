@@ -23,8 +23,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 /// fallback member-access applies.
 /// <para>
 /// A <c>const</c> is written as its value in its C# type (<see cref="ConstantLiteral"/>), reached
-/// through its type (<c>decimal.MaxValue</c>) or, for one with no source here to emit a twin from,
-/// by its bare name under a <c>using static</c>.
+/// through its type (<c>decimal.MaxValue</c>) or, for one no twin holds (its type has no source here, or
+/// is <c>[ServerOnly]</c>), by its bare name under a <c>using static</c>.
 /// </para>
 /// </summary>
 public class InlinedConstantStrategy : IConversionStrategy
@@ -115,12 +115,13 @@ public class InlinedConstantStrategy : IConversionStrategy
                 break;
             // `using static System.Math;` then a bare `PI` reads the constant `Math.PI` reads, so it
             // inlines as that one does: it fell to the rule for the app's own statics and read
-            // `Math.pI` (#485). Only a constant no source here declares: an app's own, reached by
-            // its simple name, stays its twin's static. In a glyph written away from its class it is
+            // `Math.pI` (#485). Only a constant no twin holds, since no source here declares it or
+            // since its class is `[ServerOnly]`: an app's own, reached by its simple name, stays its
+            // twin's static. In a glyph written away from its class it is
             // its value whoever declares it: `new("wave", WavePath)` was a pack's `AcmeIcons.wavePath`,
             // of a class no module declares (#2594).
             case IdentifierNameSyntax name when name.StandsAlone()
-                && (awayFromItsClass || !owner.Locations.Any(location => location.IsInSource)):
+                && (awayFromItsClass || !owner.Locations.Any(location => location.IsInSource) || owner.IsKeptOut()):
                 break;
             default:
                 return null;

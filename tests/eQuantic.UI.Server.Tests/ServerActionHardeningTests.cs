@@ -118,7 +118,6 @@ public class ServerActionHardeningTests
                 ActionId = method,
                 ComponentType = typeof(HardenedActions),
                 Method = info,
-                ParameterTypes = info.GetParameters().Select(parameter => parameter.ParameterType).ToArray(),
             });
         }
         var options = new UIOptions().ScanAssembly(typeof(ServerActionHardeningTests).Assembly);
