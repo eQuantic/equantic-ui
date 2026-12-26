@@ -1,3 +1,0 @@
-#nullable enable
-static eQuantic.UI.Material.MaterialButtons.Elevated.get -> eQuantic.UI.Primitives.ButtonTheme!
-eQuantic.UI.Material.MaterialButtons
