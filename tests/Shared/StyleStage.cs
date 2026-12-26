@@ -90,8 +90,10 @@ internal sealed class StyleStage
     {
         NodeRecipe.Of(typeof(Text), "A staged text, long enough to wrap"),
         NodeRecipe.Of(typeof(Icon), Square),
-        // Zoomed past its fit, so the picture is cropped on both axes and a focal point moves it on either.
-        NodeRecipe.Of(typeof(Image), "https://img.example/photo.png", 64f, 40f).With("zoom", 1.5f),
+        // Zoomed past its fit, so the picture is cropped on both axes and a focal point moves it on either. A width
+        // alone, so the aspect decides the height and a declared one is drawn (#682).
+        NodeRecipe.Of(typeof(Image), new ImageSource("https://img.example/photo.png", 64, 40))
+            .With("width", (SizeValue)64f).With("zoom", 1.5f),
         NodeRecipe.Of(typeof(Vector), Square, 24f),
         NodeRecipe.Of(typeof(Drawing), Art, SizeValue.Fixed(48)),
         NodeRecipe.Of(typeof(Spinner)),

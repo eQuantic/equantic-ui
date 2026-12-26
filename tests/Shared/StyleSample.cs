@@ -34,7 +34,7 @@ internal static class StyleSample
     [
         typeof(bool), typeof(byte), typeof(int), typeof(long), typeof(float), typeof(double), typeof(string),
         typeof(ColorToken), typeof(Color), typeof(SizeValue), typeof(TileLength), typeof(FontFamily), typeof(VectorDrawing),
-        typeof(IconGlyph),
+        typeof(IconGlyph), typeof(ImageSource),
     ];
 
     /// <summary>True for a type a member is set to whole: an enum, or a type with a sample here.</summary>
@@ -85,6 +85,9 @@ internal static class StyleSample
         if (core == typeof(FontFamily)) return [new FontFamily("Sample Face"), new FontFamily("Other Face")];
         if (core == typeof(VectorDrawing)) return [Mark];
         if (core == typeof(IconGlyph)) return [new IconGlyph("diamond", "M2 12 L12 2 L22 12 L12 22 Z")];
+        // A picture is set whole: its address and the size it states go together (#682).
+        if (core == typeof(ImageSource))
+            return [new ImageSource("https://sample.example/photo.png", 64, 40), new ImageSource("https://sample.example/other.png", 32, 20)];
         if (StyleSurface.ElementOf(core) is { } element)
         {
             // A list of whole values: the stage's, one longer.
