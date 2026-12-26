@@ -237,7 +237,10 @@ public sealed record NodeList(
 /// they have to search rather than read.
 /// </param>
 /// <param name="Name">The component's type name, as the palette lists it.</param>
-/// <param name="Snippet">The smallest call that compiles, which is what an insert writes.</param>
+/// <param name="Snippet">
+/// The smallest call that compiles, which is what an insert writes. A list of components it takes is written empty,
+/// <c>Column(children: [])</c>, so a container that was just added takes a child.
+/// </param>
 /// <param name="Summary">Its doc comment's summary, when it has one.</param>
 public sealed record PaletteEntry(
     [property: JsonPropertyName("name")] string Name,

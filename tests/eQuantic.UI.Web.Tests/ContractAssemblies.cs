@@ -46,7 +46,7 @@ internal static class ContractAssemblies
     /// The assembly of every project of <c>src/</c> that declares a public API, as this configuration built it into
     /// the project's <c>bin/</c>, and the ones that are not there. The experimental native track is left out.
     /// </summary>
-    private static (List<string> Built, List<string> Missing) BuiltApiAssemblies()
+    public static (List<string> Built, List<string> Missing) BuiltApiAssemblies()
     {
         var configuration = typeof(ContractAssemblies).Assembly
             .GetCustomAttributes(typeof(System.Reflection.AssemblyConfigurationAttribute), false)
@@ -74,7 +74,7 @@ internal static class ContractAssemblies
         Path.GetFileNameWithoutExtension(Directory.GetFiles(directory, "*.csproj").Single());
 
     /// <summary>The surface class <paramref name="assembly"/> says it has, from its <c>AssemblyMetadata</c>.</summary>
-    private static string? SurfaceOf(IAssemblySymbol assembly) =>
+    public static string? SurfaceOf(IAssemblySymbol assembly) =>
         assembly.GetAttributes()
             .Where(attribute => attribute.AttributeClass?.ToDisplayString() == typeof(System.Reflection.AssemblyMetadataAttribute).FullName)
             .Select(attribute => attribute.ConstructorArguments)
