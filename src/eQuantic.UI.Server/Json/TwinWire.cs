@@ -104,25 +104,18 @@ internal sealed class TwinWire
         foreach (var property in type.Properties)
         {
             if (property.Get is null) continue;
-            var member = derived is null ? null : TwinsMember(property);
-            if (member is not null && derived!.Contains(member)) property.Get = null;
-            else if (member is null || CrossingOf(property.PropertyType) == Crossing.Whole)
+            var described = derived is not null && IsDescribed(property);
+            if (described && derived!.Contains(((MemberInfo)property.AttributeProvider!).Name)) property.Get = null;
+            else if (!described || CrossingOf(property.PropertyType) == Crossing.Whole)
                 property.CustomConverter ??= (JsonConverter)Activator.CreateInstance(
                     typeof(WholeConverter<>).MakeGenericType(property.PropertyType))!;
         }
     }
 
-    /// <summary>
-    /// The C# name of the member the twin knows <paramref name="property"/> by, or null where the browser takes it for no
-    /// member of the twin's: one that crosses under another name (<c>[JsonPropertyName]</c>, or the serializer's camel case
-    /// where it is not the twin's), and one <c>[JsonInclude]</c> adds, which the twin's map does not describe.
-    /// </summary>
-    private static string? TwinsMember(JsonPropertyInfo property) => property.AttributeProvider switch
-    {
-        PropertyInfo { GetMethod.IsPublic: true } declared when TwinName.Of(declared.Name) == property.Name => declared.Name,
-        FieldInfo { IsPublic: true } declared when TwinName.Of(declared.Name) == property.Name => declared.Name,
-        _ => null,
-    };
+    /// <summary>Whether the twin's map says how the browser reads <paramref name="property"/>: it says so of the public
+    /// members, and nothing of one <c>[JsonInclude]</c> adds. Each has its twin's name already (<see cref="MemberNames"/>).</summary>
+    private static bool IsDescribed(JsonPropertyInfo property) =>
+        property.AttributeProvider is PropertyInfo { GetMethod.IsPublic: true } or FieldInfo { IsPublic: true };
 
     private Crossing CrossingOf(Type type) => _crossings.GetOrAdd(type, one => Decide(one, 0));
 
@@ -170,15 +163,13 @@ internal sealed class TwinWire
     /// <summary>
     /// Whether the browser rebuilds a <paramref name="type"/> on its twin from what the serializer writes of it by its
     /// members alone. One that writes itself another way crosses whole: by a converter of its own or of a member's, by the
-    /// type it is at run time (<c>[JsonDerivedType]</c>), with extension data or its numbers as text. So does a constructed
-    /// generic that comes back to itself, whose inner one eqc describes by the twin alone, which does not know what
-    /// <c>T</c> is.
+    /// type it is at run time (<c>[JsonDerivedType]</c>) or with its numbers as text. So does a constructed generic that
+    /// comes back to itself, whose inner one eqc describes by the twin alone, which does not know what <c>T</c> is.
     /// </summary>
     private bool IsRebuilt(Type type) =>
         _twins.ContainsKey(Name(type))
         && Contract(type) is { Kind: JsonTypeInfoKind.Object, PolymorphismOptions: null, NumberHandling: null } contract
-        && contract.Properties.All(property => property is
-            { CustomConverter: null, NumberHandling: null, ObjectCreationHandling: null, IsExtensionData: false })
+        && contract.Properties.All(property => property is { CustomConverter: null, NumberHandling: null, ObjectCreationHandling: null })
         && !ComesBack(type, []);
 
     /// <summary>Whether a constructed generic twin reaches itself through the members of such twins, on the path eqc's

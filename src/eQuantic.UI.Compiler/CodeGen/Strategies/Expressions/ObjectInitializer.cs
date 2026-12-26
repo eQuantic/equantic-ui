@@ -181,7 +181,8 @@ internal static class ObjectInitializer
                     ? targetType is null ? null : add.ReduceExtensionMethod(targetType)
                     : add;
                 if (extension is null) return null;
-                return InvocationStrategy.Extension(extension, extension.Name, receiver, [.. arguments.Select(Part)], element, context);
+                return InvocationStrategy.Extension(extension, extension.Name, VariableReference.Given(VariableReference.ReceiverOf(extension), receiver),
+                    VariableReference.Given(extension, arguments.Select(Part)), element, context);
             }
 
             var declaring = add?.ContainingType;
@@ -196,7 +197,7 @@ internal static class ObjectInitializer
                 return Primitives.ListMethodStrategy.Add(add, receiver, [.. arguments.Select(Part)], context);
 
             if (declaring is not null && TwinCarries(declaring))
-                return JsExpr.Call(JsExpr.Member(receiver, TwinMethodName.Of(add!)), [.. arguments.Select(Part)]);
+                return JsExpr.Call(JsExpr.Member(receiver, TwinMethodName.Of(add!)), VariableReference.Given(add, arguments.Select(Part)));
             return null;
         }
 

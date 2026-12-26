@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading.Tasks;
 using eQuantic.UI.Server.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -50,12 +51,16 @@ internal sealed class ServerActionsEndpoint
     public const string Path = "/api/_equantic/actions";
 
     /// <summary>
-    /// How an action's arguments are read: as the wire writes them, an <see cref="Primitives.UploadedFile"/>
-    /// refused anywhere but as an action's own parameter (<see cref="UploadedFileArgumentConverter"/>).
+    /// How an action's arguments are read: as the wire writes them, in whatever case a client of the app's own writes a
+    /// name, unless the case is what tells two members apart (<see cref="Json.CaseApartArgumentConverter"/>), and an
+    /// <see cref="Primitives.UploadedFile"/> refused anywhere but as an action's own parameter
+    /// (<see cref="UploadedFileArgumentConverter"/>).
     /// </summary>
     private static readonly JsonSerializerOptions ArgumentOptions = new(Json.EqJson.Options)
     {
-        Converters = { new UploadedFileArgumentConverter() },
+        PropertyNameCaseInsensitive = true,
+        Converters = { new UploadedFileArgumentConverter(), new Json.CaseApartArgumentConverter() },
+        TypeInfoResolver = Json.EqJson.Options.TypeInfoResolver!.WithAddedModifier(Json.CaseApartArgumentConverter.TakeDiscriminators),
     };
 
     public ServerActionsEndpoint(

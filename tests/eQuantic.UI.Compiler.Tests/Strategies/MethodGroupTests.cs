@@ -105,15 +105,15 @@ public class MethodGroupTests
             .And.Contain("let mine = $eq.delegates.bound(this, this.mine);");
     }
 
-    /// <summary>A record's own <c>Deconstruct</c> has no method on its twin to make a delegate of: its group is refused
-    /// where it is written, beside its call, which reads the record's members (#2561).</summary>
+    /// <summary>A record's own <c>Deconstruct</c> has no method on its twin (#2561): its group is a function over what its
+    /// call is, which reads the record's members into the caller's variables (#2653).</summary>
     [Fact]
-    public void AGroupOfARecordsOwnDeconstruct_IsRefused_AndItsCallIsNot()
+    public void AGroupOfARecordsOwnDeconstruct_ReadsItsMembers_AsItsCallDoes()
     {
         const string parts = "public record Pair(int A, int B); public delegate void Parts(out int a, out int b); ";
-        Convert(parts + "public class Sample { public object Run() { Parts take = new Pair(1, 2).Deconstruct; take(out var a, out _); return a; } }")
-            .Diagnostics.Should().ContainSingle().Which.Should().Match<ConversionDiagnostic>(
-                d => d.Code == "EQ2004" && d.Message.Contains("'Pair.Deconstruct' has no JavaScript translation as a delegate"));
+        var (group, none) = Convert(parts + "public class Sample { public object Run() { Parts take = new Pair(1, 2).Deconstruct; take(out var a, out _); return a; } }");
+        none.Should().BeEmpty();
+        group.Should().Contain("($p1.v = $o.a, $p2.v = $o.b))(__target, A, B))(new Pair(1, 2));").And.NotContain("deconstruct");
         var (js, diagnostics) = Convert(parts + "public class Sample { public object Run() { new Pair(1, 2).Deconstruct(out var a, out _); return a; } }");
         diagnostics.Should().BeEmpty();
         js.Should().Contain("(($o) => (a = $o.a, $o.b))(new Pair(1, 2))").And.NotContain("deconstruct");
