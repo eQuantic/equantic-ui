@@ -596,8 +596,8 @@ public sealed partial class PhotonHost
     private ScrollPan? _panBeside;
 
     /// <summary>A finger's pan of one scroll view: the axis it moves along, where the finger and the view stood when it was
-    /// armed, how fast the finger last went, what takes the screen to the space the view was laid out in, and what its content had
-    /// moved the view by.</summary>
+    /// armed, how fast the finger last went, what takes the screen to the space the view was laid out in, and what its
+    /// content had moved the view by.</summary>
     private record struct ScrollPan(Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
         float LastAt, double LastTimeMs, float Velocity, bool Active, Matrix2D? Space, float Corrected);
 
@@ -3528,9 +3528,11 @@ public sealed partial class PhotonHost
             {
                 table.Viewport.Scroll.Pointer(PointerPhase.Up, local, kind, _lastTimeMs);
                 // What the scrollers around it took of the pan carries on, as a flick of their own does.
-                if (_pan is { Active: true } around && _scrolls.Fling(around.Element, -around.Velocity, EndOf(around.Element, around.MaxOffset, around.Corrected)))
+                if (_pan is { Active: true } around && _scrolls.Fling(around.Element, -around.Velocity,
+                    EndOf(around.Element, around.MaxOffset, around.Corrected)))
                     NeedsRender = true;
-                if (_panBeside is { Active: true } beside && _scrolls.Fling(beside.Element, -beside.Velocity, EndOf(beside.Element, beside.MaxOffset, beside.Corrected)))
+                if (_panBeside is { Active: true } beside && _scrolls.Fling(beside.Element, -beside.Velocity,
+                    EndOf(beside.Element, beside.MaxOffset, beside.Corrected)))
                     NeedsRender = true;
                 _pan = null;
                 _panBeside = null;
