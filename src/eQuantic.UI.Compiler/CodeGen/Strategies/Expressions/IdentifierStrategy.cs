@@ -155,7 +155,8 @@ public class IdentifierStrategy : IExpressionIrStrategy
                 // its slot, which moves a case apart from another member (FieldSlotExtensions, #396).
                 if (!symbol.IsStatic && symbol.ContainingType != null)
                 {
-                    var slot = symbol is IFieldSymbol field ? field.TwinSlot() : Named(symbol, name);
+                    var slot = symbol is IFieldSymbol field ? field.TwinSlot()
+                        : PropertyStore.WrittenWithNoSetter(symbol, identifier) ?? Named(symbol, name);
                     if (isMemberName) return JsExpr.Identifier(slot);
 
                     // A bare member is `this.` its name, and the fence answers it as it answers
@@ -201,15 +202,16 @@ public class IdentifierStrategy : IExpressionIrStrategy
             }
 
             // C# 12 primary-constructor parameter captured in an instance member (e.g. referenced in Build):
-            // it behaves like an instance field, so emit `this.<name>`. In a twin constructor's own
-            // initializers it is that constructor's parameter, named as the constructor names it: a
-            // legal JavaScript name too, since a parameter `class` does not parse where `this.class` does.
+            // it behaves like an instance field, so emit `this.<name>`. Where the constructor runs its
+            // initializers and its base clause, it may be the parameter itself (ConstructorPhase), named as the
+            // constructor names it: a legal JavaScript name too, since a parameter `class` does not parse where
+            // `this.class` does.
             if (symbol.IsPrimaryConstructorParameter())
             {
                 if (isMemberName) return JsExpr.Identifier(name.ToCamelCase());
-                return context.ConstructorParametersInScope
+                return ReadsTheParameterItself((IParameterSymbol)symbol, context)
                     ? JsExpr.Identifier(name.ToCamelCase().ToJsIdentifier())
-                    : JsExpr.ThisMember(name.ToCamelCase());
+                    : JsExpr.ThisMember(((IParameterSymbol)symbol).HeldSlot());
             }
         }
 
@@ -247,6 +249,15 @@ public class IdentifierStrategy : IExpressionIrStrategy
 
         return JsExpr.Identifier(name.ToJsIdentifier());
     }
+
+    /// <summary>Whether code the constructor runs reads a primary constructor's parameter itself rather than the
+    /// state the instance holds it in (<see cref="ConstructorPhase"/>).</summary>
+    private static bool ReadsTheParameterItself(IParameterSymbol parameter, ConversionContext context) => context.Constructing switch
+    {
+        ConstructorPhase.None => false,
+        ConstructorPhase.BeforeTheBase => true,
+        _ => !parameter.IsHeldByItsInstance(context.SemanticModel),
+    };
 
     /// <summary>The name a member holds on its twin: a method's own, which one that hides a member has of
     /// its own (#563), a field's slot (<see cref="FieldSlotExtensions"/>), and any other member's

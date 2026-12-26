@@ -14,12 +14,6 @@ export class FormSubmit extends StatelessComponent {
 
     constructor(form?: any, child?: any, onSubmit?: any, variant: any = 'primary', size: any = 'medium', style: any = null, props?: any) {
         super();
-        if (form !== undefined) this.form = form;
-        if (child !== undefined) this.child = child;
-        if (onSubmit !== undefined) this.onSubmit = onSubmit;
-        if (variant !== undefined) this.variant = variant;
-        if (size !== undefined) this.size = size;
-        if (style !== undefined) this.style = style;
         if (this.variant === undefined) this.variant = 'primary';
         if (this.size === undefined) this.size = 'small';
         if (this.wide === undefined) this.wide = false;

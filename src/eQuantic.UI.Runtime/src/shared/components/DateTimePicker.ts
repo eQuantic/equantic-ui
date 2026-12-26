@@ -24,20 +24,6 @@ export class DateTimePicker extends StatefulComponent {
 
     constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, stepMinutes: any = 30, dateTitle: any = null, timeTitle: any = null, style: any = null, calendarStyle: any = null, firstDayOfWeek: any = null, dateSemanticLabel: any = null, timeSemanticLabel: any = null, titleHidden: any = false, disabled: any = false, props?: any) {
         super();
-        if (selected !== undefined) this.selected = selected;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (min !== undefined) this.min = min;
-        if (max !== undefined) this.max = max;
-        if (stepMinutes !== undefined) this.stepMinutes = stepMinutes;
-        if (dateTitle !== undefined) this.dateTitle = dateTitle;
-        if (timeTitle !== undefined) this.timeTitle = timeTitle;
-        if (style !== undefined) this.style = style;
-        if (calendarStyle !== undefined) this.calendarStyle = calendarStyle;
-        if (firstDayOfWeek !== undefined) this.firstDayOfWeek = firstDayOfWeek;
-        if (dateSemanticLabel !== undefined) this.dateSemanticLabel = dateSemanticLabel;
-        if (timeSemanticLabel !== undefined) this.timeSemanticLabel = timeSemanticLabel;
-        if (titleHidden !== undefined) this.titleHidden = titleHidden;
-        if (disabled !== undefined) this.disabled = disabled;
         if (this.stepMinutes === undefined) this.stepMinutes = 0;
         if (this.disabled === undefined) this.disabled = false;
         if (this.titleHidden === undefined) this.titleHidden = false;

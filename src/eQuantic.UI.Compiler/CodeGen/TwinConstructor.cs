@@ -60,9 +60,13 @@ internal sealed class TwinConstructor
     /// <summary>One member the constructor starts: the slot it is held in on the instance, what it starts
     /// as, whether evaluating that can do anything but read a value, which is what a derived type
     /// evaluates before its base's constructor runs, the C# that declares it, which the statements
-    /// that start it map to, so a frame thrown in an initializer leads to its own line (#293), and what
-    /// TypeScript reads the member as, which the local a derived type evaluates it into is declared as.</summary>
-    public readonly record struct Start(string Slot, JsExpr Value, bool RunsCode, SyntaxNode? Origin, string TsType);
+    /// that start it map to, so a frame thrown in an initializer leads to its own line (#293), what
+    /// TypeScript reads the member as, which the local a derived type evaluates it into is declared as, and whether
+    /// its base's constructor may have written it already, through a setter it overrides or a member the derived type
+    /// supplies. C# starts it before that constructor, so what was written there stands, and the twin, which can only
+    /// start it after, leaves it as it is (#2772).</summary>
+    public readonly record struct Start(string Slot, JsExpr Value, bool RunsCode, SyntaxNode? Origin, string TsType,
+        bool WrittenByTheBase = false);
 
     /// <summary>
     /// What a member starts as, as C# starts it: a primary constructor's parameter the parameter
@@ -78,20 +82,26 @@ internal sealed class TwinConstructor
     /// a member skipped its initializer, and `new Counted { B = 10 }` ran one `++N` where C# runs two.
     /// </para>
     /// </summary>
-    public Start StartOf(string slot, SyntaxNode declaration, string tsType)
+    /// <param name="slot">Where the instance holds it.</param>
+    /// <param name="declaration">The C# that declares it.</param>
+    /// <param name="tsType">What TypeScript reads it as.</param>
+    /// <param name="hasBase">Whether the twin calls a base's constructor, which an initializer runs before.</param>
+    public Start StartOf(string slot, SyntaxNode declaration, string tsType, bool hasBase)
     {
+        var phase = hasBase ? ConstructorPhase.BeforeTheBase : ConstructorPhase.OnTheInstance;
         var (value, runsCode) = declaration switch
         {
             ParameterSyntax parameter => (ParameterName(parameter, primary: true), false),
-            PropertyDeclarationSyntax property when property.StartValue() is { } initializer => (Initialized(initializer.Value, property.Type), true),
+            PropertyDeclarationSyntax property when property.StartValue() is { } initializer => (Initialized(initializer.Value, property.Type, phase), true),
             PropertyDeclarationSyntax property => (DefaultOf(property.Type), false),
             VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax declared } variable => variable.Initializer is { } given
-                ? (Initialized(given.Value, declared.Type), true)
+                ? (Initialized(given.Value, declared.Type, phase), true)
                 : (DefaultOf(declared.Type), false),
             _ => ("null", false),
         };
         if (value is "null" or "undefined" && _annotations && !Nullable(tsType)) value += "!";
-        return new Start(slot, JsExpr.Opaque(value), runsCode, declaration, tsType);
+        return new Start(slot, JsExpr.Opaque(value), runsCode, declaration, tsType,
+            hasBase && declaration is PropertyDeclarationSyntax overriding && PropertyStore.KeepsAnOverridesStore(overriding));
     }
 
     /// <summary>
@@ -121,6 +131,8 @@ internal sealed class TwinConstructor
     {
         var constructors = ConstructorsOf(type);
         _converter.SetCurrentClass(type.TwinTypeName());
+        var symbol = hasBase || type is not StructDeclarationSyntax ? _modelFor(type)?.GetDeclaredSymbol(type) as INamedTypeSymbol : null;
+        var hands = hasBase && HandedStarts.AreHandedBy(symbol);
         var single = constructors.Roots.Count == 1 ? constructors.Roots[0] : null;
         var arrived = single is null ? "$a" : "arguments";
 
@@ -175,33 +187,19 @@ internal sealed class TwinConstructor
 
         if (hasBase)
         {
-            // Each in a local under a name no member and no name of the constructor's own can take: a
-            // C# name holds no `$`, and the constructor's are `$` and a letter (`$a`, `$k`, `$c0`). A
-            // member `A` or `K` was `const $a` beside the rest parameter `$a`, and the module did not load.
-            foreach (var start in state)
-                // Declared as the member is: inferred from the value alone, an empty list was an
-                // `any[]` the checker refused (#1307).
-                if (start.RunsCode)
-                    statements.Add(JsStatement.Const(Evaluated(start.Slot), start.Value, _annotations ? Annotated(start) : "")
-                        with { Origin = start.Origin });
+            statements.AddRange(EvaluatedBeforeTheBase(state));
             var implicitException = ImplicitExceptionBase(type);
-            if (single is not null)
-                statements.AddRange(SuperCall(single, clause, implicitException));
-            else
-                // Every branch calls it, the last one whatever arrived, as JavaScript requires of a
-                // derived class's constructor.
-                statements.Add(Chain(constructors.Roots.Select((root, i) => (
+            // Every branch calls it, the last one whatever arrived, as JavaScript requires of a derived class's
+            // constructor.
+            IReadOnlyList<JsStatement> baseCall = single is not null
+                ? SuperCall(single, clause, implicitException)
+                : [Chain(constructors.Roots.Select((root, i) => (
                     i == constructors.Roots.Count - 1 ? null : (JsExpr?)JsExpr.Binary(JsExpr.Identifier("$k"), "===", JsExpr.Literal(i.ToString())),
-                    SuperCall(root, clause, implicitException))).ToList()));
-            foreach (var start in state)
-                statements.Add(Assign(JsExpr.ThisMember(start.Slot), start.RunsCode ? JsExpr.Identifier(Evaluated(start.Slot)) : start.Value)
-                    with { Origin = start.Origin });
+                    SuperCall(root, clause, implicitException))).ToList())];
+            statements.AddRange(hands ? Handing(type.TwinTypeName(), [], state, baseCall) : baseCall);
         }
-        else
-        {
-            foreach (var start in state)
-                statements.Add(Assign(JsExpr.ThisMember(start.Slot), start.Value) with { Origin = start.Origin });
-        }
+        if (!hands) statements.AddRange(Started(state, hasBase));
+        if (HandedStarts.AreTakenBy(symbol)) statements.Add(Taking(type.TwinTypeName()));
 
         if (single is not null)
             statements.AddRange(RootBody(single, constructors.Alternates));
@@ -212,6 +210,71 @@ internal sealed class TwinConstructor
                         JsStatement.Block(body), null));
         statements.AddRange(AlternateBodies(constructors.Alternates, arrived));
         return JsClassMember.Constructor(parameters, JsStatement.Block(statements));
+    }
+
+    /// <summary>
+    /// What a derived type evaluates before its base's constructor runs, each in a local under a name no member and
+    /// no name of the constructor's own can take: a C# name holds no `$`, and the constructor's are `$` and a letter
+    /// (`$a`, `$k`, `$c0`). A member `A` or `K` was `const $a` beside the rest parameter `$a`, and the module did not
+    /// load. Declared as the member is: inferred from the value alone, an empty list was an `any[]` the checker
+    /// refused (#1307).
+    /// </summary>
+    internal IEnumerable<JsStatement> EvaluatedBeforeTheBase(IReadOnlyList<Start> state) =>
+        state.Where(start => start.RunsCode).Select(start =>
+            JsStatement.Const(Evaluated(start.Slot), start.Value, _annotations ? Annotated(start) : "") with { Origin = start.Origin });
+
+    /// <summary>The members, each written onto the instance: what <see cref="EvaluatedBeforeTheBase"/> evaluated
+    /// where there is a base, and its start where there is none, unless the base's constructor wrote it.</summary>
+    internal IEnumerable<JsStatement> Started(IReadOnlyList<Start> state, bool hasBase) =>
+        state.Select(start => (hasBase && start.Origin is ParameterSyntax { Parent.Parent: TypeDeclarationSyntax type } parameter
+                && type is not RecordDeclarationSyntax && type.SharesParameter(parameter, _modelFor(parameter))
+            ? Shared(start.Slot, ParameterName(parameter, primary: true))
+            : Written(start, hasBase)) with { Origin = start.Origin });
+
+    /// <summary>The base's call with the members handed over around it (<see cref="HandedStarts"/>): each is written before
+    /// the base's constructor could write it, whatever it is.</summary>
+    /// <param name="twin">The twin whose constructor calls its base.</param>
+    /// <param name="first">What is written before them: the parameters a component's instance holds.</param>
+    /// <param name="state">The members.</param>
+    /// <param name="baseCall">The call.</param>
+    internal IReadOnlyList<JsStatement> Handing(string twin, IReadOnlyList<JsStatement> first, IReadOnlyList<Start> state,
+        IReadOnlyList<JsStatement> baseCall)
+    {
+        List<JsStatement> starts = [.. first, .. Started([.. state.Select(start => start with { WrittenByTheBase = false })], hasBase: true)];
+        if (starts.Count > 0) _converter.UsedHelpers.Add(Eq.Import);
+        return HandedStarts.Handing(twin, starts, baseCall, _annotations, _layout);
+    }
+
+    /// <summary>What takes the members the derived types handed over (<see cref="HandedStarts"/>).</summary>
+    internal JsStatement Taking(string twin)
+    {
+        _converter.UsedHelpers.Add(Eq.Import);
+        return HandedStarts.Taking(twin);
+    }
+
+    private static JsStatement Written(Start start, bool hasBase)
+    {
+        var slot = JsExpr.ThisMember(start.Slot);
+        var write = Assign(slot, hasBase && start.RunsCode ? JsExpr.Identifier(Evaluated(start.Slot)) : start.Value);
+        return start.WrittenByTheBase
+            ? JsStatement.If(JsExpr.Binary(slot, "===", JsExpr.Identifier("undefined")), write, null)
+            : write;
+    }
+
+    /// <summary>
+    /// A held parameter's slot, reading and writing the constructor's own parameter
+    /// (<see cref="TypeDeclarationExtensions.SharesParameter"/>).
+    /// </summary>
+    internal static JsStatement Shared(string slot, string parameter)
+    {
+        var held = JsExpr.Identifier(parameter);
+        return JsStatement.Expression(JsExpr.Call(JsExpr.Member(JsExpr.Identifier("Object"), "defineProperty"),
+            JsExpr.This, JsExpr.Literal($"'{slot}'"), JsExpr.Object([
+                new("get", JsExpr.Arrow("", held)),
+                new("set", JsExpr.Arrow("$v", JsExpr.Binary(held, "=", JsExpr.Identifier("$v")))),
+                new("enumerable", JsExpr.Literal("true")),
+                new("configurable", JsExpr.Literal("true")),
+            ])));
     }
 
     /// <summary>
@@ -443,7 +506,7 @@ internal sealed class TwinConstructor
     private (JsExpr Test, List<JsStatement> Body)? Mapped(Alternate alternate, string arrived, JsStatement? selected)
     {
         var chain = alternate.Constructor.Initializer!;
-        var (evaluated, landed) = Landed(chain, alternate.Target);
+        var (evaluated, landed) = Landed(chain, alternate.Target.Parameters, alternate.Target.Primary, i => $"$c{i}");
         if (landed.Count == 0 && selected is null) return null;
         var body = new List<JsStatement>();
         if (evaluated.Count > 0)
@@ -465,24 +528,23 @@ internal sealed class TwinConstructor
 
     /// <summary>
     /// What a `: this(…)` chain evaluates, in the order C# evaluates it, each into the temporary
-    /// <c>$c</c> and its index, and what each of its root's parameters takes: the temporary of the
+    /// <paramref name="temporary"/> names by its index, and what each parameter of the constructor it reaches takes: the temporary of the
     /// argument that reaches it, its default where the chain leaves it out, which would otherwise hold
     /// whatever argument arrived in its place, and for a <c>params</c> one the array C# passes, its
     /// elements gathered when the chain lists them. Read from the bound tree (<see cref="BoundArguments"/>),
     /// and from the syntax in its order where there is no model to ask.
     /// </summary>
     private (IReadOnlyList<JsExpr> Evaluated, IReadOnlyList<(string Parameter, JsExpr Value)> Landed) Landed(
-        ConstructorInitializerSyntax chain, Root root)
+        ConstructorInitializerSyntax chain, IReadOnlyList<ParameterSyntax> parameters, bool primary, Func<int, string> temporary)
     {
-        var parameters = root.Parameters;
         JsExpr Default(int i) => JsExpr.Opaque(parameters[i].Default is { } given
             ? _converter.ConvertExpression(given.Value, parameters[i].Type?.ValueText())
             : DefaultOf(parameters[i].Type!));
-        string Name(int i) => ParameterName(parameters[i], root.Primary);
+        string Name(int i) => ParameterName(parameters[i], primary);
         // A params parameter takes the array C# passes, the elements a chain lists gathered into one, whether the
         // twin holds it as a rest parameter or as the array it is (IsRest decides only how a call arrives).
         bool IsParams(int i) => parameters[i].Modifiers.Any(SyntaxKind.ParamsKeyword);
-        JsExpr Temporary(int index) => JsExpr.Identifier($"$c{index}");
+        JsExpr Temporary(int index) => JsExpr.Identifier(temporary(index));
 
         if (BoundArguments.Of(_modelFor(chain)?.GetOperation(chain), _converter.ConvertConstructorArgument)
                 is { } bound && bound.ByParameter.Count == parameters.Count)
@@ -624,13 +686,52 @@ internal sealed class TwinConstructor
     /// </summary>
     private IReadOnlyList<JsStatement> RootBody(Root root, IReadOnlyList<Alternate> alternates)
     {
-        if (root.Explicit is not { } own || Body(own) is not { Count: > 0 } body) return [];
-        var returns = own.Body?.DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
+        if (root.Explicit is not { } own) return [];
+        return alternates.Any(alternate => alternate.Target == root && Body(alternate.Constructor).Count > 0) ? FollowedBody(own) : Body(own);
+    }
+
+    /// <summary>A constructor's own statements where another's run after them, which a <c>return</c> among them does not
+    /// end.</summary>
+    private IReadOnlyList<JsStatement> FollowedBody(ConstructorDeclarationSyntax constructor)
+    {
+        var body = Body(constructor);
+        var returns = constructor.Body?.DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
             .OfType<ReturnStatementSyntax>().Any() == true;
-        var followed = alternates.Any(alternate => alternate.Target == root && Body(alternate.Constructor).Count > 0);
-        return returns && followed
+        return returns
             ? [JsStatement.Expression(JsExpr.Call(JsExpr.ArrowBlock("", JsStatement.Block(body), _layout, _converter.Depth + 1)))]
             : body;
+    }
+
+    /// <summary>
+    /// What a constructor that chains with <c>: this(…)</c> runs before its own body, in the twin of a component, whose one
+    /// constructor is the widest of its C# ones (#2772): the arguments, each in a temporary, and then everything the
+    /// constructor they reach runs, in a block where that one's parameters are bound to them. The block is what lets the two
+    /// name their parameters and their locals alike, and what the arguments declare (<c>out var n</c>) stays in the scope of
+    /// the constructor that writes them, whose body may read it. The twin ran the widest one's body alone, over a parameter
+    /// written to the property of its name: whatever else the other constructor wrote was in no twin, and an initializer
+    /// that read a parameter of the primary one read a name nothing declared.
+    /// </summary>
+    /// <param name="chain">The <c>: this(…)</c>.</param>
+    /// <param name="reached">The constructor it reaches, by its declaration: null for the primary one.</param>
+    /// <param name="parameters">The parameters that one takes.</param>
+    /// <param name="depth">How many chains this one is inside. An inner block binds a parameter to the temporary of the
+    /// block around it, which one of its own of the same name would hide.</param>
+    /// <param name="before">What the constructor it reaches runs before its own body.</param>
+    internal IReadOnlyList<JsStatement> Chained(ConstructorInitializerSyntax chain, ConstructorDeclarationSyntax? reached,
+        IReadOnlyList<ParameterSyntax> parameters, int depth, Func<IReadOnlyList<JsStatement>> before)
+    {
+        string Temporary(int index) => $"$c{depth}_{index}";
+        var (evaluated, landed) = Landed(chain, parameters, primary: reached is null, Temporary);
+        return
+        [
+            .. chain.ArgumentList.Arguments.Select(argument => Declarations(argument.Expression)).OfType<JsStatement>(),
+            .. evaluated.Select((value, i) => JsStatement.Const(Temporary(i), value, Annotation)),
+            JsStatement.Block([
+                .. landed.Select(bound => JsStatement.Let(bound.Parameter, Annotation, bound.Value)),
+                .. before(),
+                .. reached is null ? [] : FollowedBody(reached),
+            ]),
+        ];
     }
 
     /// <summary>A constructor's own statements, or none for an empty body.</summary>
@@ -702,7 +803,7 @@ internal sealed class TwinConstructor
     /// <summary>An argument of the base clause, which runs before `super()`, where the parameters are
     /// the constructor's own and `this` cannot be read: `: Base(X + 1)` wrote `super(this.x + 1)`.</summary>
     private JsExpr InPrimaryScope(ExpressionSyntax argument) =>
-        _converter.WithConstructorParametersInScope(() => _converter.ConvertConstructorArgument(argument));
+        _converter.InConstructor(ConstructorPhase.BeforeTheBase, () => _converter.ConvertConstructorArgument(argument));
 
     private IReadOnlyList<JsStatement> Super(ArgumentListSyntax list, BoundArguments? bound, Func<ExpressionSyntax, JsExpr> convert,
         IMethodSymbol? exceptionBase = null)
@@ -893,10 +994,11 @@ internal sealed class TwinConstructor
     internal static string ParameterName(ParameterSyntax parameter, bool primary) =>
         (primary ? parameter.Identifier.ValueText.ToCamelCase() : parameter.Identifier.ValueText).ToJsIdentifier();
 
-    /// <summary>An initializer, converted in the constructor's parameter scope: a positional parameter
-    /// it reads (`Tag = "#" + Id`) is the parameter itself, since no member is set yet.</summary>
-    private string Initialized(ExpressionSyntax initializer, TypeSyntax type) =>
-        _converter.ConvertInitializer(initializer, () => _converter.WithConstructorParametersInScope(
+    /// <summary>An initializer, converted where the constructor runs it: a positional parameter it reads
+    /// (`Tag = "#" + Id`) is the parameter itself, or the state the instance holds it in
+    /// (<see cref="ConstructorPhase"/>).</summary>
+    private string Initialized(ExpressionSyntax initializer, TypeSyntax type, ConstructorPhase phase) =>
+        _converter.ConvertInitializer(initializer, () => _converter.InConstructor(phase,
             () => _converter.ConvertExpression(initializer, type.ValueText())), _annotations);
 
     /// <summary>

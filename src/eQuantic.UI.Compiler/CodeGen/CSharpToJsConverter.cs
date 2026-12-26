@@ -136,26 +136,22 @@ public class CSharpToJsConverter
         _context.FallbackRuntimeTypes = runtimeTypes;
     }
 
-    /// <summary>Names the array an ITERATOR method is filling — null outside one.</summary>
-    /// <summary>See <see cref="ConversionContext.ConstructorParametersInScope"/>.</summary>
     /// <summary>
-    /// Converts with a constructor's parameters in scope as bare names (see
-    /// <see cref="ConversionContext.ConstructorParametersInScope"/>), and puts back the scope in
-    /// force before: a record's member defaults and its base clause both run where no member of the
-    /// instance is set yet, and a base clause runs before <c>super()</c>, where reading
-    /// <c>this</c> throws.
+    /// Converts what a constructor runs besides its body, an initializer or a base clause's argument, with a
+    /// primary constructor's parameters read as <paramref name="phase"/> reads them, and puts back the phase in
+    /// force before.
     /// </summary>
-    public T WithConstructorParametersInScope<T>(Func<T> convert)
+    internal T InConstructor<T>(ConstructorPhase phase, Func<T> convert)
     {
-        var previous = _context.ConstructorParametersInScope;
-        _context.ConstructorParametersInScope = true;
+        var previous = _context.Constructing;
+        _context.Constructing = phase;
         try
         {
             return convert();
         }
         finally
         {
-            _context.ConstructorParametersInScope = previous;
+            _context.Constructing = previous;
         }
     }
 
@@ -164,6 +160,7 @@ public class CSharpToJsConverter
     internal JsExpr ConvertConstructorArgument(ExpressionSyntax argument) =>
         VariableReference.To(argument, _context) ?? JsExpr.Opaque(ConvertExpression(argument));
 
+    /// <summary>Names the array an ITERATOR method is filling — null outside one.</summary>
     public void SetIteratorBuffer(string? buffer)
     {
         _context.IteratorBuffer = buffer;

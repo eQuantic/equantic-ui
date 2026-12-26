@@ -382,7 +382,7 @@ public class RecordTypeEmitter
         // class's constructor comes from, so the two reach, chain and base alike.
         var twin = new TwinConstructor(_converter, _lowering, ModelFor, _annotations, JsLayout.Compact);
         sb.Append(Written(twin.Build(type,
-            members.Select(member => twin.StartOf(member.Store, member.Declaration, member.TsType)).ToList(),
+            members.Select(member => twin.StartOf(member.Store, member.Declaration, member.TsType, hasBase: baseName is not null)).ToList(),
             hasBase: baseName is not null, clause,
             TypeInitializer.HasStaticConstructor(type) ? TypeInitializer.Start(name) : null)));
 
@@ -487,12 +487,13 @@ public class RecordTypeEmitter
             // reload carries a value's twin as its data while it leaves a class's object to its
             // initializer (dev/hot-reload-state.ts).
             sb.Append("static $record = true; ");
-            // A value from the wire is built through its primary constructor where it holds what the wire does not
-            // carry, a private field above all: its initializer may read the parameters, and equality compares it
-            // (hydrate.ts, #590).
-            if (type is RecordDeclarationSyntax { ParameterList.Parameters: { Count: > 0 } primary }
-                && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol held && HoldsAField(held))
-                sb.Append($"static $primary = [{string.Join(", ", primary.Select(parameter => $"'{parameter.Identifier.ValueText.ToCamelCase()}'"))}]; ");
+            // A value from the wire is built through its constructor where it holds what the wire does not carry, a
+            // private field or the store of a property a derived record overrides: its initializer may read the
+            // parameters, and equality compares it (hydrate.ts, #590, #2772).
+            if (type is RecordDeclarationSyntax revived
+                && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol held && HoldsWhatTheWireLeavesOut(held)
+                && BuiltFromTheWireWith(revived, held) is { } parameters)
+                sb.Append($"static $primary = [{string.Join(", ", parameters.Select(parameter => $"'{parameter.ToCamelCase()}'"))}]; ");
             // Each interface typed Equals the type answers, to the method answering it: what a call through the
             // interface, a collection of the type and generic code ask, by the contract.
             if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol equatable
@@ -781,15 +782,44 @@ public class RecordTypeEmitter
         }
     }
 
-    /// <summary>A struct, or a record struct, whose declaration is a record's.</summary>
-    /// <summary>Whether a value of <paramref name="type"/> holds a field, its own or a base record's.</summary>
-    private static bool HoldsAField(INamedTypeSymbol type)
+    /// <summary>
+    /// Whether a value of <paramref name="type"/> holds what the wire, which carries each public property once, says nothing
+    /// of, its own or a base record's: a field, and the compiler's field behind a property that is not public or that a more
+    /// derived record overrides, each of which C#'s equality compares.
+    /// </summary>
+    private static bool HoldsWhatTheWireLeavesOut(INamedTypeSymbol type)
     {
+        var overridden = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         for (var at = type; at is not null && at.Locations.Any(location => location.IsInSource); at = at.BaseType)
-            if (at.GetMembers().OfType<IFieldSymbol>().Any(field => field is { IsStatic: false, IsImplicitlyDeclared: false })) return true;
+        {
+            if (at.GetMembers().OfType<IFieldSymbol>().Any(field => !field.IsStatic && (!field.IsImplicitlyDeclared
+                    || field.AssociatedSymbol is IPropertySymbol property
+                        && (property.DeclaredAccessibility != Accessibility.Public || overridden.Contains(property.OriginalDefinition)))))
+                return true;
+            foreach (var property in at.GetMembers().OfType<IPropertySymbol>())
+                if (property.OverriddenProperty is { } below) overridden.Add(below.OriginalDefinition);
+        }
         return false;
     }
 
+    /// <summary>
+    /// The parameters of the constructor a record from the wire is built through, by name: its primary constructor's, or
+    /// the one <c>System.Text.Json</c> would call, its public one that takes nothing or else its only one. Null for a record
+    /// with several and none that takes nothing, which that serializer refuses, and for a record struct with no primary
+    /// one, which starts at its zero.
+    /// </summary>
+    private static IEnumerable<string>? BuiltFromTheWireWith(RecordDeclarationSyntax type, INamedTypeSymbol symbol)
+    {
+        if (type.ParameterList is { Parameters: { Count: > 0 } primary }) return primary.Select(parameter => parameter.Identifier.ValueText);
+        if (IsStruct(type)) return null;
+        var constructors = symbol.InstanceConstructors
+            .Where(constructor => constructor.DeclaredAccessibility == Accessibility.Public && !IsCopyConstructor(constructor)).ToList();
+        var chosen = constructors.FirstOrDefault(constructor => constructor.Parameters.IsEmpty)
+            ?? (constructors.Count == 1 ? constructors[0] : null);
+        return chosen?.Parameters.Select(parameter => parameter.Name);
+    }
+
+    /// <summary>A struct, or a record struct, whose declaration is a record's.</summary>
     internal static bool IsStruct(TypeDeclarationSyntax type) =>
         type is StructDeclarationSyntax
         || type is RecordDeclarationSyntax record && record.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword);

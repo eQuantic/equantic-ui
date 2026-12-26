@@ -274,6 +274,7 @@ import {
   zero as enumZero,
 } from './utils/enums';
 import { closing, closingLike, sameClosure, statics } from './utils/closures';
+import { back, hand, take } from './utils/handed-starts';
 import {
   throwIfEqual,
   throwIfGreaterThan,
@@ -426,6 +427,8 @@ export const $eq = {
   /** A generic record's closed type, by value, and the comparison of two — see `closing`. */
   closing,
   closingLike,
+  /** A derived type's first values, written before its base's constructor reads them (#2772) — see `hand`. */
+  starts: { hand, back, take },
   /** A static generic class's statics for one closed type — see `statics`. */
   statics,
   sameClosure,

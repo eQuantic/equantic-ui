@@ -136,6 +136,7 @@ public class MemberAccessStrategy : IExpressionIrStrategy
 
         // A field is read in its slot, which moves a case apart from another member (#396).
         if (symbol is IFieldSymbol field) name = field.TwinSlot();
+        else if (PropertyStore.WrittenWithNoSetter(symbol, memberAccess) is { } store) name = store;
 
         // `base.At` names what this object holds, a field or a property its twin holds as one: `super` reads the base's
         // prototype, which has neither, and answered undefined.

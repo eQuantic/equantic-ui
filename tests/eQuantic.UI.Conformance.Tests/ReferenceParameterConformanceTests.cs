@@ -400,4 +400,119 @@ public class ReferenceParameterConformanceTests
             public class Low : High { public int Up() { var before = base.Level; base.Level = 5; return before * 10 + base.Level; } }
             """, typeAnnotations: false, ("it", statements));
     }
+
+    /// <summary>
+    /// A component's constructor, where the one it chains to or its base takes a reference: the chain is read before the
+    /// instance is made (#2772), where the caller's own variable is what the reference names, and what an initializer hands
+    /// is the parameter the instance holds.
+    /// </summary>
+    private const string Components = """
+        using System;
+        using eQuantic.UI.Primitives;
+        using eQuantic.UI.Web;
+
+        public struct Cell { public int Value; public void Up() => Value++; }
+        public static class Shared { public static int At = 1; public static int Bump(ref int n) => n += 10; public static int Seen(in int n) => n; }
+
+        public sealed class Counted : StatelessComponent
+        {
+            public string Shown = "";
+            private Counted(ref int at, int by) { at += by; Shown = "r" + at; }
+            public Counted(int by, string end, bool _) : this(ref Shared.At, by) { Shown += "|" + by + end; }
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+        public sealed class Worded : StatelessComponent
+        {
+            public string Shown = "";
+            private Worded(ref string text) { text += "!"; Shown = text; }
+            public Worded(string text, int n) : this(ref text) { Shown += "|" + text + n; }
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+        public sealed class Rooted : StatefulComponent
+        {
+            public string Shown = "";
+            private int _seen = Shared.At;
+            private Rooted(ref Cell cell, int by) { cell.Value += by; cell.Up(); Shown += "c" + cell.Value + _seen; }
+            public Rooted(Cell cell, int by, bool deep) : this(ref cell, 5) { Shown += "|" + cell.Value + by; }
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+        public sealed class Handed : StatelessComponent
+        {
+            public string Shown = "";
+            private Handed(ref int at, in Cell cell) { at += cell.Value; Shown = "h" + at + cell.Value; }
+            public Handed(ref int at, in Cell cell, string end) : this(ref at, in cell) { at++; Shown += end + at + cell.Value; }
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+        public sealed class Given : StatelessComponent
+        {
+            public string Shown = "";
+            private Given(out int given) { given = 7; Shown = "o" + given; }
+            public Given(out int given, string end) : this(out given) { given++; Shown += end + given; }
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+        public sealed class Local : StatelessComponent
+        {
+            public string Shown = "";
+            private Local(out int given, int by) { given = by * 2; Shown = "l" + given; }
+            public Local(int by, string end, int more) : this(out var given, by) { Shown += end + given + more; given++; Shown += given; }
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+
+        public abstract class Based : StatelessComponent
+        {
+            public string Shown = "";
+            protected Based(ref int at) { at++; Shown = "b" + at; }
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+        public sealed class Derived : Based { public Derived(int n) : base(ref n) { Shown += "|" + n; } }
+        public sealed class Below : Based { private int _n = Shared.At; public Below(int n, string end) : base(ref n) { Shown += end + n + _n; } }
+        public sealed class Primary(int n) : Based(ref Shared.At) { public string All => Shown + n; }
+        public sealed class Own(int n) : Based(ref n) { public string All => Shown + n; }
+        public sealed class Bumped(int n) : StatelessComponent
+        {
+            private readonly int _at = Shared.Bump(ref n);
+            private readonly int _seen = Shared.Seen(in n);
+            public string Shown => _at + "|" + n + _seen;
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+        public sealed class Once(int n) : StatelessComponent
+        {
+            private readonly int _at = Shared.Bump(ref n);
+            private readonly int _after = n;
+            public string Shown => _at + "|" + _after;
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+        public sealed class ByRef(ref int n) : StatelessComponent
+        {
+            private readonly int _at = Shared.Bump(ref n);
+            private readonly int _after = n++;
+            public string Shown => _at + "|" + _after;
+            public override VisualNode Build(ComponentContext context) => new Text(Shown);
+        }
+        public sealed class Tagged(ref string id) : HtmlElement
+        {
+            public int Length { get; } = id.Length;
+            public override HtmlNode Render() => new HtmlNode { Tag = "div" };
+        }
+        """;
+
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AComponentsConstructor_HandsAReferenceOn(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(Components, typeAnnotations,
+            ("a static by reference through a chain", "Shared.At = 1; var c = new Counted(4, \"e\", true); return c.Shown + Shared.At;"),
+            ("a parameter by reference through a chain", "var s = \"a\"; var c = new Worded(s, 2); return c.Shown + s;"),
+            ("a value by reference through a chain", "Shared.At = 1; var a = new Cell { Value = 2 }; var c = new Rooted(a, 3, true); return c.Shown + a.Value;"),
+            ("a caller's references handed on", "var n = 3; var cell = new Cell { Value = 4 }; var c = new Handed(ref n, in cell, \"e\"); return c.Shown + n;"),
+            ("an out handed on", "var c = new Given(out var given, \"e\"); return c.Shown + given;"),
+            ("an out of its own", "return new Local(3, \"e\", 4).Shown;"),
+            ("a parameter by reference to a base", "var n = 3; var c = new Derived(n); return c.Shown + n;"),
+            ("a parameter by reference to a base over an initializer", "Shared.At = 1; var n = 3; var c = new Below(n, \"e\"); return c.Shown + n;"),
+            ("a static by reference to a base's clause", "Shared.At = 1; var c = new Primary(4); return c.All + Shared.At;"),
+            ("a primary parameter by reference to a base's clause", "var n = 4; var c = new Own(n); return c.All + n;"),
+            ("a primary parameter an initializer hands by reference", "var n = 3; var c = new Bumped(n); return c.Shown + n;"),
+            ("one only initializers read", "var n = 3; var c = new Once(n); return c.Shown + n;"),
+            ("a primary parameter by reference", "var n = 3; var c = new ByRef(ref n); return c.Shown + n;"),
+            ("an element's, of the name of a member it inherits", "var s = \"abc\"; var c = new Tagged(ref s); return c.Length + (c.Id ?? \"none\");"));
 }

@@ -949,7 +949,13 @@ A generic record or struct SHALL carry its closed type where generic code builds
 
 ### Requirement: A hydrated value holds what the wire does not carry
 
-A record that declares a field SHALL be rebuilt from the wire through its primary constructor, and a struct from its zero, before the payload's members are adopted, so a hydrated value equals the same value built in the browser and its private state answers. A private field the server changed SHALL NOT cross.
+A record that declares a field, that declares a property which is not public, or that overrides a property its base keeps a value of, SHALL be rebuilt from the wire through its constructor, its primary one or the one `System.Text.Json` would call, and a struct from its zero, before the payload's members are adopted, so a hydrated value equals the same value built in the browser and its private state answers. A private field the server changed SHALL NOT cross.
+
+#### Scenario: A record that overrides a stored property
+
+- **WHEN** a page prefetches `new Square()`, a record that overrides `public virtual string Kind { get; init; } = "shape";`
+  with `= "square"`
+- **THEN** after hydration it equals `new Square()`, as in .NET, where the base's value was missing
 
 #### Scenario: A record with private fields
 
