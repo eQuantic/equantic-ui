@@ -1,0 +1,27 @@
+name: What the catalogue costs
+
+on:
+  push:
+    branches: ["test/what-the-catalogue-costs"]
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: The wiki
+        run: git clone -q https://github.com/eQuantic/equantic-ui.wiki.git ../equantic-ui.wiki
+      - name: The guard, the ledger and the pins
+        run: dotnet test tests/eQuantic.UI.Web.Tests -c Release --filter "FullyQualifiedName~HostHand|FullyQualifiedName~Hydrat|FullyQualifiedName~Ledger|FullyQualifiedName~Transpil|FullyQualifiedName~Surface"
+      - name: The crossing, and the sheet in the browser's twin
+        if: always()
+        run: dotnet test tests/eQuantic.UI.Conformance.Tests -c Release --filter "FullyQualifiedName~HydrationCrossing|FullyQualifiedName~WhatATwinComputes|FullyQualifiedName~TheListOfWhatTwins"
