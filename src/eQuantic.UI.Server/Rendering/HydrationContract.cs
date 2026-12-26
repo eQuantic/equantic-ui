@@ -67,7 +67,8 @@ internal sealed class HydrationContract
         foreach (var entry in manifest[key])
         {
             if (Reader(component, entry) is var (read, declared) && read is not null)
-                values.Add(new HydratedValue(NameOf(component, entry), read, entry.Projection, declared!));
+                values.Add(new HydratedValue(NameOf(component, entry), read, entry.Projection, declared!,
+                    IsErased: Reader(Definition(component), entry).Declared is { ContainsGenericParameters: true }));
             else
                 unresolved.Add($"{entry.DeclaringType}.{entry.Member} ({entry.Kind})");
         }

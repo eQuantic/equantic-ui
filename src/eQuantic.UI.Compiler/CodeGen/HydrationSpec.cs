@@ -388,13 +388,17 @@ public static class HydrationSpec
     /// <summary>The <c>name: spec</c> entries of the members that need coercion, named as EqJson writes them: the
     /// type's own and those it inherits from bases outside the platform, as EqJson writes them too. A kind held as
     /// itself lost the members its base declares (<c>RadialOpacityGradient</c>'s <c>Stops</c>, #1938).</summary>
-    private static List<string> MemberEntries(INamedTypeSymbol named, References referenced, HashSet<INamedTypeSymbol> visiting)
+    private static List<string> MemberEntries(INamedTypeSymbol named, References referenced, HashSet<INamedTypeSymbol> visiting) =>
+        MemberEntries(named, type => Of(type, referenced, visiting));
+
+    /// <summary>The same entries, each member's type described by <paramref name="describe"/>.</summary>
+    private static List<string> MemberEntries(INamedTypeSymbol named, Func<ITypeSymbol, string?> describe)
     {
         var members = new List<(string Name, ITypeSymbol Type)>();
         for (var type = named; type is not null && !BoundaryShape.IsPlatform(type); type = type.BaseType)
             members.AddRange(DataMembers(type, named).Where(member => !members.Any(known => known.Name == member.Name)));
         return members
-            .Select(member => (member.Name, Spec: Of(member.Type, referenced, visiting)))
+            .Select(member => (member.Name, Spec: describe(member.Type)))
             .Where(member => member.Spec is not null)
             .Select(member => $"{member.Name.ToCamelCase()}: {member.Spec}")
             .ToList();
@@ -539,16 +543,29 @@ public static class HydrationSpec
             })
             .OfType<(string, ITypeSymbol)>();
 
-    /// <summary>The member map for a record/struct twin — <c>{ id: 'long', price: Money }</c> with
-    /// the twin's camelCased member names — or null when no member needs hydration. <paramref name="wrote"/>
-    /// is told of what it writes, as <see cref="Of(ITypeSymbol?, ISet{string}, ISet{string}, Action{INamedTypeSymbol}?)"/> tells it.</summary>
+    /// <summary>
+    /// The member map for a record/struct twin — <c>{ id: 'long', price: Money }</c> with the twin's camelCased member
+    /// names, its bases' members included — or null when the twin needs none of its own. <paramref name="wrote"/> is told
+    /// of what it writes, as <see cref="Of(ITypeSymbol?, ISet{string}, ISet{string}, Action{INamedTypeSymbol}?)"/> tells it.
+    /// <para>
+    /// The map is a static of the twin, and a derived twin's own hides its base's, so it names every member the value holds:
+    /// written with the members the type declares alone, a <c>Priced(decimal Discount)</c> over an <c>Entry(long Id)</c>
+    /// arrived with its id as the text the wire writes (#2980). A derived twin whose members are its base's is written none
+    /// and inherits the one map. A base that is a constructed generic describes its members with the arguments the derived
+    /// type gave it, which its own twin's map, written once for every <c>T</c>, cannot.
+    /// </para>
+    /// </summary>
     public static string? Members(INamedTypeSymbol type, ISet<string> referenced, ISet<string> runtime, Action<INamedTypeSymbol>? wrote = null)
     {
-        var entries = DataMembers(type, type)
-            .Select(m => (m.Name, Spec: Of(m.Type, referenced, runtime, wrote)))
-            .Where(m => m.Spec is not null)
-            .Select(m => $"{m.Name.ToCamelCase()}: {m.Spec}")
-            .ToList();
-        return entries.Count > 0 ? $"{{ {string.Join(", ", entries)} }}" : null;
+        var inherited = type.BaseType is { } parent && RecordTypeEmitter.EmitsTwin(parent.OriginalDefinition)
+            ? Entries(parent.OriginalDefinition, new HashSet<string>(), new HashSet<string>())
+            : [];
+        if (Entries(type, new HashSet<string>(), new HashSet<string>()).SequenceEqual(inherited)) return null;
+        return MemberMap(Entries(type, referenced, runtime, wrote));
     }
+
+    /// <summary>The entries of a twin's own map, where each member is a value of its own, described as one is
+    /// (<see cref="Of(ITypeSymbol?, ISet{string}, ISet{string}, Action{INamedTypeSymbol}?)"/>).</summary>
+    private static List<string> Entries(INamedTypeSymbol type, ISet<string> referenced, ISet<string> runtime, Action<INamedTypeSymbol>? wrote = null) =>
+        MemberEntries(type, member => Of(member, referenced, runtime, wrote));
 }
