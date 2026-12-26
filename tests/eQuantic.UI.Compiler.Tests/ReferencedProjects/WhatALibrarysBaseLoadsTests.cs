@@ -124,8 +124,8 @@ public class WhatALibrarysBaseLoadsTests
 
     /// <summary>
     /// A base says the same of itself wherever it is declared: the slot of a property an override has a store of its own
-    /// for, the one of a captured parameter whose name its base has too (#2772), and an object of the app's whose code the
-    /// browser runs (#2922).
+    /// for, the one of a captured parameter whose name its base has too (#2772), whether it crosses or is only handed, and
+    /// an object of the app's whose code the browser runs (#2922).
     /// </summary>
     [Fact]
     public void WhatABaseHolds_IsAdoptedAlike_InALibraryAndInTheApp()
@@ -144,18 +144,19 @@ public class WhatALibrarysBaseLoadsTests
                 public void Add(string line) => _lines.Add(line);
             }
 
-            public abstract class Shell(string title) : StatelessComponent
+            public abstract class Shell(string title, FocusNode focus) : StatelessComponent
             {
                 public string Title { get; set; } = title;
                 public virtual string Note { get; protected set; } = "none";
+                protected bool IsOutside => focus.HasFocus;
             }
 
-            public abstract class Stock(string title) : Shell(title + "!"), IServerPrefetch
+            public abstract class Stock(string title, FocusNode focus) : Shell(title + "!", new FocusNode()), IServerPrefetch
             {
                 private readonly Basket _basket = new();
                 private Basket? _found;
                 public override string Note { get; protected set; } = "mine";
-                protected string Shown => title + string.Join('+', _basket.Lines) + (_found?.Lines.Count ?? 0);
+                protected string Shown => title + focus.HasFocus + string.Join('+', _basket.Lines) + (_found?.Lines.Count ?? 0);
                 protected void Take() => _basket.Add("salt");
 
                 [ServerOnly]
@@ -175,10 +176,10 @@ public class WhatALibrarysBaseLoadsTests
 
             namespace App;
 
-            public sealed class Shelf() : Stock("tea")
+            public sealed class Shelf() : Stock("tea", new FocusNode())
             {
                 public override VisualNode Build(ComponentContext context) =>
-                    new Pressable(new Text(Shown + Title + Note, TypeRole.BodyM), Take);
+                    new Pressable(new Text(Shown + Title + Note + IsOutside, TypeRole.BodyM), Take);
             }
             """;
         using var apart = new Solution().Library("Common", files: ("Stock.cs", stock)).App("App", ["Common"], files: ("Screens/Shelf.cs", shelf)).WithTheSdk("App");
@@ -194,6 +195,8 @@ public class WhatALibrarysBaseLoadsTests
             .And.Contain(entry => entry.StartsWith("$note:", StringComparison.Ordinal))
             .And.Contain(entry => entry.StartsWith("_basket: { same:", StringComparison.Ordinal));
         Adopted(library, "Shelf").Should().BeEquivalentTo(Adopted(app, "Shelf"));
+        Handed(app, "Shelf").Should().Contain(["'focus$Stock'", "'focus'", "'title$Stock'"]);
+        Handed(library, "Shelf").Should().BeEquivalentTo(Handed(app, "Shelf"));
     }
 
     /// <summary>What a base of the app's own project loads, its assembly says, so the file says nothing and is not written.</summary>
@@ -338,7 +341,7 @@ public class WhatALibrarysBaseLoadsTests
 
         built.Failed.Should().BeFalse(built.Errors);
         Said(built, "App:App.Row").Should().BeEquivalentTo([.. OfLoading, "Common.Loading.heading CapturedParameter"]);
-        Regex.Match(built.Module("Row")!, @"\$handed\b[^\[]*\[([^\]]*)\]").Groups[1].Value.Split(", ").Should().Contain(["'heading'", "'focus'"]);
+        Handed(built, "Row").Should().Contain(["'heading'", "'focus'"]);
     }
 
     /// <summary>A page of a plain library, which holds a service the container hands it.</summary>
@@ -783,6 +786,10 @@ public class WhatALibrarysBaseLoadsTests
     private static IReadOnlyList<string> Adopted(Built built, string component) =>
         Regex.Match(built.Module(component)!, @"static get \$hydration\(\) \{\s*return \{ (.*) \};").Groups[1].Value
             .Split(", ", StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>The slots the twin says its parent hands it.</summary>
+    private static IReadOnlyList<string> Handed(Built built, string component) =>
+        Regex.Match(built.Module(component)!, @"\$handed\b[^\[]*\[([^\]]*)\]").Groups[1].Value.Split(", ");
 
     /// <summary>What the build wrote for the server beside the bundle, or null where it wrote nothing.</summary>
     private static string? Hydration(Built built)

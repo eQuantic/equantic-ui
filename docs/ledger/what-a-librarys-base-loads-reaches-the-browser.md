@@ -4,5 +4,6 @@
   that writes the hydration manifest reads the app's source, and the library is metadata to it. eqc reads the source of
   every project, so it now writes what the generator could not see in `_equantic/hydration.json`, and the server reads
   both (`openspec/specs/hydration-contract`). One rule describes both: it moved from the generator to `src/Shared`, with
-  the refusals `EQ2114` and `EQ2117`, which a library's own file meets now. A component, a record or a class the
-  browser's code names, over a package's type with no source, was written over a name nothing defines, and is `EQ2004`.
+  the refusals `EQ2114` and `EQ2117`, which a library's own file meets now. A plain class over a
+  package's type with no source, a database context say, is asked where the browser's code names it, so one only the
+  server uses builds with no mark, where #2552 refused it as it does a component or a record, where it is declared.
