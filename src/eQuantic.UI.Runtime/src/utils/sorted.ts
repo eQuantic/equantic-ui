@@ -771,27 +771,32 @@ export class SortedMap<K, V> implements Iterable<Pair<K, V>> {
 }
 
 /**
- * `new SortedDictionary<K, V>(…)`: the pairs it copies, in the order `compare` says. A null dictionary
- * is refused by the parameter the compiler names (`dictionary`), as {@link sortedSet} refuses its
- * collection (#726).
+ * What a sorted dictionary or list is built from: the pairs it copies, the order of its keys, the parameter
+ * the source binds to, which the compiler names where the construction wrote one, and how a refusal writes a
+ * pair ({@link PairParts}).
  */
-export function sortedDictionary<K, V>(
+type SortedSource<K, V> = [
   initial?: Iterable<readonly [K, V]> | null,
   compare?: ((a: K, b: K) => number) | Ordering,
   dictionary?: string,
   parts?: PairParts,
+];
+
+/** A null source is refused by the parameter the compiler names, as {@link sortedSet} refuses its collection (#726). */
+function sortedMap<K, V>(
+  kind: 'dictionary' | 'list',
+  [initial, compare, dictionary, parts]: SortedSource<K, V>,
 ): SortedMap<K, V> {
   if (dictionary !== undefined && initial == null) throw argumentNull(dictionary);
-  return new SortedMap<K, V>(initial ?? undefined, orderOf(compare), 'dictionary', parts);
+  return new SortedMap<K, V>(initial ?? undefined, orderOf(compare), kind, parts);
+}
+
+/** `new SortedDictionary<K, V>(…)`: the pairs it copies, in the order its comparison says. */
+export function sortedDictionary<K, V>(...source: SortedSource<K, V>): SortedMap<K, V> {
+  return sortedMap('dictionary', source);
 }
 
 /** `SortedList<TKey, TValue>` — same observable (key-sorted) behavior as `SortedDictionary` here. */
-export function sortedList<K, V>(
-  initial?: Iterable<readonly [K, V]> | null,
-  compare?: ((a: K, b: K) => number) | Ordering,
-  dictionary?: string,
-  parts?: PairParts,
-): SortedMap<K, V> {
-  if (dictionary !== undefined && initial == null) throw argumentNull(dictionary);
-  return new SortedMap<K, V>(initial ?? undefined, orderOf(compare), 'list', parts);
+export function sortedList<K, V>(...source: SortedSource<K, V>): SortedMap<K, V> {
+  return sortedMap('list', source);
 }
