@@ -209,6 +209,19 @@ public class ImageRenderTests
         SizeOf(ImageIn(Measure(row))).Should().Be((400f, 500f));
     }
 
+    /// <summary>A fill beside a side that is a number is rigid, as the web writes it (600 by 200 in both browsers); a
+    /// fill whose other side is a fill too gives room back.</summary>
+    [Fact]
+    public void AFill_WithAFixedSide_DoesNotGiveRoomBack_AndOneWithoutDoes()
+    {
+        var sibling = () => new Box(new BoxStyle { Width = 200, Height = 10 });
+
+        SizeOf(ImageIn(Measure(new Box(new BoxStyle { Width = 600 }, RowOf(new Image(Wide, SizeValue.Fill, 200), sibling())))))
+            .Should().Be((600f, 200f));
+        SizeOf(ImageIn(Measure(new Box(new BoxStyle { Width = 600, Height = 400 },
+            RowOf(new Image(Wide, SizeValue.Fill, SizeValue.Fill), sibling()))))).Should().Be((400f, 400f));
+    }
+
     [Fact]
     public void ALineThatStretches_DoesNotStretchTheDerivedAxis()
     {

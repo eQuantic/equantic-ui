@@ -145,9 +145,10 @@ internal sealed partial class MeasureVisitor
     {
         Text => false,                       // already asked, above
         Spacer => false,
-        // Only a filling image gives room back on a line: a number and a derived size are rigid, as the web's
-        // `flex-shrink: 0`.
-        Image image => (horizontal ? image.Width : image.Height).Kind == SizeKind.Fill,
+        // An image gives room back only where it fills and its other side is no number, as the web writes its
+        // `flex-shrink: 0` on every other.
+        Image image => (horizontal ? image.Width : image.Height).Kind == SizeKind.Fill
+                       && (horizontal ? image.Height : image.Width).Kind != SizeKind.Fixed,
         // A Flexible gives space back from its START by its own Shrink, whatever its weight, as
         // `flex: 1 1 540px` and `flex: 0 1 540px` both do in CSS: a zero weight from its basis or its
         // content (#680), a weighted one from its basis, and a weighted one without a basis starts
