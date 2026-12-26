@@ -24,6 +24,14 @@ public sealed class BordersScreen : StatelessComponent
                 + "both targets.", TypeRole.BodyM, theme.TextSecondary),
             Section(theme, "One side on a rounded box", "A bottom side tapers around the corners it meets.",
                 new Box(new BoxStyle(), BorderScenes.SideAlone()) { Bookmark = "border-side-alone" }),
+            Section(theme, "Fluent’s input", "One rounded border with a darker bottom, at rest, hovered and pressed.",
+                new Box(new BoxStyle(), BorderScenes.FluentInput()) { Bookmark = "border-fluent-input" }),
+            Section(theme, "Material’s outlined field", "Drawn over the field, so a thicker outline on focus moves nothing.",
+                new Box(new BoxStyle(), BorderScenes.MaterialOutlinedField()) { Bookmark = "border-material-field" }),
+            Section(theme, "Dashed and dotted", "A file drop area’s dashes, and dashes and dots around a radius.",
+                new Box(new BoxStyle(), BorderScenes.DashedAndDotted()) { Bookmark = "border-dashes" }),
+            Section(theme, "Accents", "A bar down one side, and a rule under a header on a rounded card.",
+                new Box(new BoxStyle(), BorderScenes.Accents()) { Bookmark = "border-accents" }),
             Section(theme, "A hover that widens the border", "The content stands still: the wider border is drawn over "
                 + "the padding.",
                 new Box(new BoxStyle
@@ -36,6 +44,13 @@ public sealed class BordersScreen : StatelessComponent
                 {
                     Bookmark = "border-hover",
                 }),
+            Section(theme, "A focus ring under a press", "A box with no room draws a state's border inside its edge, "
+                + "and a second state's shadow leaves it there.",
+                new Box(new BoxStyle(), BorderScenes.FocusUnderPress()) { Bookmark = "border-focus-press" }),
+            Section(theme, "A box inside a box", "Each draws its own hover's border.",
+                new Box(new BoxStyle(), BorderScenes.Nested()) { Bookmark = "border-nested" }),
+            Section(theme, "A border that glides", "The side arrives, and the box's own inner shadow stays.",
+                new Box(new BoxStyle(), BorderScenes.Glide()) { Bookmark = "border-glide" }),
         ]);
     }
 

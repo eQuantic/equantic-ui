@@ -16,7 +16,7 @@ import { createStyleElement } from '../utils/page-nonce';
 import type { HtmlNode } from '../core/types';
 import { reachedInto, writeByRule } from './lowered-records';
 import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from './face-stacks';
-import { REM_VARIABLE } from './css-values';
+import { BORDER_INSET_VARIABLE, REM_VARIABLE } from './css-values';
 import { SPACE_STEPS, spaceVariable } from './space-steps';
 
 /**
@@ -31,6 +31,9 @@ export const SUBTREE_VARIABLES: readonly string[] = [
   FONT_MONO_VARIABLE,
   ...SPACE_STEPS.map(spaceVariable),
   REM_VARIABLE,
+  // The slot a state's inset border is drawn in (#712): declared blank at rest and written by a state's rule, which an
+  // inline declaration would outrank.
+  BORDER_INSET_VARIABLE,
 ];
 
 /** FNV-1a 32-bit over UTF-16 code units, base36 — the exact C# `StyleAtomizer.Hash`. */

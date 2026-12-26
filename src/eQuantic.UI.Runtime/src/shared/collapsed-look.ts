@@ -27,6 +27,7 @@ import { CssBorder, NO_BORDER } from './lowering/borders';
 import {
   blankLayer,
   blendedFill,
+  BORDER_SLOT,
   px,
   RING_SLOT,
   shadowLayers,
@@ -238,6 +239,8 @@ function shadowBlend(style: BoxStyleValue, named: Members): string | undefined {
   const nothing = (like: ShadowLayer): ShadowLayer => blankLayer(like.inner);
   const parts: string[] = [slots.hasInner ? WIDE_RING_SLOT : RING_SLOT];
   for (const inner of [false, true]) {
+    // The border's slot leads the inner layers, as in every list of the box (C# twin).
+    if (inner && slots.borderSlot) parts.push(BORDER_SLOT);
     const from = resting.filter((layer) => layer.inner === inner);
     const to = collapsed.filter((layer) => layer.inner === inner);
     // The outer layers of a box with an inner one are as many as the most of its lists, so the blend lines up with the

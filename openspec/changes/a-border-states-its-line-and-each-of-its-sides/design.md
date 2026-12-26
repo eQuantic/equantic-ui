@@ -151,10 +151,18 @@ side (the start and the end mirrored by `--eq-inline`), composed with the box's 
 alone, so a dashed or dotted state side wider than the room is refused where the box lowers, naming what to add. On
 Photon the whole state border is drawn from the edge in the resting room, under the content.
 
-**Open** (2026-12-26): CSS writes `box-shadow` whole, so while two states hold at once, one drawing an inset side and
-another stating only its elevation, the later rule's list wins and the inset side is hidden (a focus ring on a box with
-no room, under a press that raises it). A uniform state border with no room could be written as an `outline` with a
-negative offset instead, which no shadow replaces, at the price of painting over the content.
+**The inset side has a position of its own in the list** (2026-12-26, in place of the open question). CSS writes
+`box-shadow` whole, so two states that hold at once would have hidden each other: one drawing an inset side and another
+stating only its elevation wrote two lists, and the later rule's won (a focus ring on a box with no room, under a press
+that raises it). A box whose states draw a side with an inset shadow, and only such a box, holds one more position in
+every list it writes, as the focus ring has: `var(--eq-border-inset)`, after the outer layers and before the inner ones.
+The box declares the property blank at rest, so that a box around it does not hand its own state down; a state that
+states a border writes the property, blank where it needs no inset side, and writes `box-shadow` only when it states a
+shadow. A pinned header whose scrolled style states a border is such a node too: its chrome has no resting border, so
+the header declares the property blank and reads it in a list of its own, as a box does. The property holds one layer where every such state's sides are one spread, else four, one a side, the same
+number in every state of the box, so that CSS pairs the lists and glides. The alternative first written, a uniform
+state border as an outline with a negative offset, paints over the content and holds one colour and one width, where
+Photon draws the state's whole border under the content.
 
 ### D4. A state's border is the whole border
 
@@ -248,8 +256,8 @@ the surface (#2482's design, D8). After this a border by side is one command whe
 - Aligned or overlaid: `outline`, with `outline-offset` at minus the width, minus half of it, or zero. Measured in
   Chrome 159: it follows the box's radius at each of the three, stays square on a square box, and takes no room.
   For `Center` that keeps room, the padding grows by half the width.
-- A state's rule writes the state's border and the padding that holds the content still, and D3's inset shadow for what
-  the padding cannot hold. A state over a resting outline writes its own outline, or `outline: none` for one inside; a
+- A state's rule writes the state's border and the padding that holds the content still, and the property that holds
+  D3's inset shadow for what the padding cannot hold. A state over a resting outline writes its own outline, or `outline: none` for one inside; a
   state outline over a resting CSS border makes that border's colour transparent.
 - A shape's hover (`WebLoweringVisitor.Graphics.cs`) reads its stroke from the state's border, its colour and width.
   A path's stroke is one line, so `VectorShape.Hover` refuses a border whose sides differ, whose line is not solid or
@@ -400,8 +408,17 @@ Settled on 2026-12-21 by the epic's session, unless the owner objects:
   <https://github.com/WebKit/WebKit/blob/main/Source/WebCore/platform/graphics/GraphicsContext.cpp> and
   <https://github.com/WebKit/WebKit/blob/main/Source/WebCore/rendering/paint/BorderPainter.cpp>
 
+- Read on 2026-12-26, for the scenes' values (`BorderScenes`, the goldens both targets are compared with):
+  - Fluent's light theme, <https://raw.githubusercontent.com/microsoft/fluentui/master/packages/tokens/src/alias/lightColor.ts>
+    with `global/colors.ts` and `global/borderRadius.ts` beside it: `colorNeutralStroke1` `#d1d1d1`,
+    `colorNeutralStrokeAccessible` `#616161`, hovered `#c7c7c7` and `#575757`, pressed `#b3b3b3` and `#4d4d4d`,
+    `borderRadiusMedium` 4px.
+  - Material 3's `OutlinedTextFieldTokens.kt`, `ColorLightTokens.kt` and `PaletteTokens.kt` (androidx-main):
+    `OutlineWidth` 1dp, `FocusOutlineWidth` 3dp, `Outline` `#79747E`, `Primary` `#6750A4`, `CornerExtraSmall` 4dp.
+  - Carbon's `_file-uploader.scss` and <https://unpkg.com/@carbon/themes/scss/generated/_themes.scss>: a drop area of
+    `1px dashed $border-strong`, 96px tall, `border-strong-01` `#8d8d8d` in the white theme.
+
 What those pages did not say, so this design does not claim it: the order in which Compose's border modifier
-draws the content and the border, beyond that it draws both; the values of Fluent's stroke tokens, which its
-themes hold; whether a Figma stroke counts in auto layout; where a SwiftUI stroke sits against its shape's edge;
+draws the content and the border, beyond that it draws both; whether a Figma stroke counts in auto layout; where a SwiftUI stroke sits against its shape's edge;
 any border value of Apple's. SwiftUI's `strokeBorder` (404 at the address tried) and Ant Design's dashed button
 were not read.
