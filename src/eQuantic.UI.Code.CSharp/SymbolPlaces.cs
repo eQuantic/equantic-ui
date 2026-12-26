@@ -1,4 +1,6 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.FindSymbols;
 
 namespace eQuantic.UI.Code.CSharp;
@@ -15,7 +17,7 @@ internal static class SymbolPlaces
         if (symbol is IAliasSymbol { Target: var target } && target.Locations.Any(location => location.IsInSource)) symbol = target;
         IEnumerable<ISymbol> found = kind switch
         {
-            CodeDefinitionKind.TypeDefinition => TypesOf(symbol),
+            CodeDefinitionKind.TypeDefinition => InSource(await TypeOfAsync(symbol, read, cancellation).ConfigureAwait(false)),
             CodeDefinitionKind.Implementation => await ImplementationsAsync(symbol, read.Project.Solution, cancellation).ConfigureAwait(false),
             _ => [symbol],
         };
@@ -29,7 +31,8 @@ internal static class SymbolPlaces
         var places = new List<Location>(Declarations(symbol));
         foreach (var each in found)
         {
-            places.AddRange(Declarations(each.Definition));
+            // What reads and what writes a property come with it, and are written nowhere of their own.
+            if (each.Definition is not IMethodSymbol { AssociatedSymbol: not null }) places.AddRange(Declarations(each.Definition));
             places.AddRange(each.Locations.Select(place => place.Location));
         }
         return await new FilePlaces(read).OfAsync(places, cancellation).ConfigureAwait(false);
@@ -38,9 +41,10 @@ internal static class SymbolPlaces
     /// <summary>Every place <paramref name="symbol"/> is written: each part of a partial type, and both of a partial member.</summary>
     private static IEnumerable<Location> Declarations(ISymbol symbol)
     {
-        ISymbol? other = symbol switch
+        // One of a List<int> knows no other part: the one of the List<T> does.
+        ISymbol? other = (symbol is IMethodSymbol { ReducedFrom: { } from } ? from : symbol).OriginalDefinition switch
         {
-            IMethodSymbol method => (method.ReducedFrom ?? method) is var whole ? whole.PartialImplementationPart ?? whole.PartialDefinitionPart : null,
+            IMethodSymbol method => method.PartialImplementationPart ?? method.PartialDefinitionPart,
             IPropertySymbol property => property.PartialImplementationPart ?? property.PartialDefinitionPart,
             IEventSymbol happening => happening.PartialImplementationPart ?? happening.PartialDefinitionPart,
             _ => null,
@@ -48,28 +52,38 @@ internal static class SymbolPlaces
         return other is null ? symbol.Locations : symbol.Locations.Concat(other.Locations);
     }
 
-    /// <summary>The type of what <paramref name="symbol"/> is, or, for a collection or a task of the framework, the types it is
-    /// of.</summary>
-    private static IEnumerable<ISymbol> TypesOf(ISymbol symbol)
+    private static async Task<ITypeSymbol?> TypeOfAsync(ISymbol symbol, Document read, CancellationToken cancellation) => symbol switch
     {
-        var type = symbol switch
-        {
-            ILocalSymbol local => local.Type,
-            IParameterSymbol parameter => parameter.Type,
-            IFieldSymbol field => field.Type,
-            IPropertySymbol property => property.Type,
-            IEventSymbol happening => happening.Type,
-            IMethodSymbol { MethodKind: MethodKind.Constructor } constructor => constructor.ContainingType,
-            IMethodSymbol method => method.ReturnType,
-            IDiscardSymbol discard => discard.Type,
-            ITypeSymbol itself => itself,
-            _ => null,
-        };
-        return type is null ? [] : InSource(type);
+        ILocalSymbol local => local.Type,
+        IParameterSymbol parameter => parameter.Type,
+        IFieldSymbol field => field.Type,
+        IPropertySymbol property => property.Type,
+        IEventSymbol happening => happening.Type,
+        IMethodSymbol { MethodKind: MethodKind.Constructor } constructor => constructor.ContainingType,
+        IMethodSymbol method => method.ReturnType,
+        IDiscardSymbol discard => discard.Type,
+        IRangeVariableSymbol variable => await TypeOfAsync(variable, read, cancellation).ConfigureAwait(false),
+        ITypeSymbol itself => itself,
+        _ => null,
+    };
+
+    /// <summary>The type of a query's variable, which its symbol does not know: what its name is wherever the query can say it.</summary>
+    private static async Task<ITypeSymbol?> TypeOfAsync(IRangeVariableSymbol variable, Document read, CancellationToken cancellation)
+    {
+        var root = await read.GetSyntaxRootAsync(cancellation).ConfigureAwait(false);
+        var model = await read.GetSemanticModelAsync(cancellation).ConfigureAwait(false);
+        return root!.FindNode(variable.Locations[0].SourceSpan).FirstAncestorOrSelf<QueryExpressionSyntax>()!.DescendantNodes()
+            .Where(node => node is SelectOrGroupClauseSyntax || node is IdentifierNameSyntax name && name.Identifier.ValueText == variable.Name)
+            .Select(node => node.GetLastToken().SpanStart)
+            .Where(at => model!.LookupSymbols(at, name: variable.Name).Contains(variable, SymbolEqualityComparer.Default))
+            .Select(at => model!.GetSpeculativeTypeInfo(at, SyntaxFactory.IdentifierName(variable.Name), SpeculativeBindingOption.BindAsExpression).Type)
+            .FirstOrDefault();
     }
 
-    private static IEnumerable<ISymbol> InSource(ITypeSymbol type) => type switch
+    /// <summary><paramref name="type"/>, or, for a collection or a task of the framework, the types it is of.</summary>
+    private static IEnumerable<ISymbol> InSource(ITypeSymbol? type) => type switch
     {
+        null => [],
         IArrayTypeSymbol array => InSource(array.ElementType),
         IPointerTypeSymbol pointer => InSource(pointer.PointedAtType),
         INamedTypeSymbol named when !named.Locations.Any(location => location.IsInSource) || named.IsTupleType => named.TypeArguments.SelectMany(InSource),

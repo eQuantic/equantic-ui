@@ -47,6 +47,9 @@ public class CSharpPlacesTests
     [InlineData("class P { void M() { Cir|cle c; } }", "Shapes.cs:1:Circle", "Shapes.cs:7:Circle")]
     [InlineData("public partial class Circle { void Whole() { Ha|lf(); } }", "Shapes.cs:4:Half", "Shapes.cs:7:Half")]
     [InlineData("partial class P { partial int A { get; }\npartial int A => 1;\nint B => |A; }", "here:0:A", "here:1:A")]
+    [InlineData("partial class P<T> { partial void N(); }\npartial class P<T> { partial void N() { } void M(P<int> p) { p.N|(); } }", "here:0:N", "here:1:N")]
+    [InlineData("partial class P { partial void N<T>(T a); }\npartial class P { partial void N<T>(T a) { } void M() { N|(1); } }", "here:0:N", "here:1:N")]
+    [InlineData("partial class P<T> { partial int A { get; } }\npartial class P<T> { partial int A => 1; int B(P<int> p) => p.A|; }", "here:0:A", "here:1:A")]
     [InlineData("class P { void M(string s) { s.Len|gth; } }")]
     [InlineData("class P { // Cir|cle\n}")]
     public async Task AName_LeadsToWhereItIsWritten(string code, params string[] places) => (await DefinitionsAsync(code)).Should().Equal(places);
@@ -57,6 +60,14 @@ public class CSharpPlacesTests
     [InlineData("class P { void M(Circle c) { c.Area|(); } }")]
     [InlineData("class P { P Next() => this;\nvoid M() { Next|(); } }", "here:0:P")]
     [InlineData("class P { (Ring, Point) A|; }", "Shapes.cs:6:Ring", "Shapes.cs:11:Point")]
+    [InlineData("class P { object M(Ring[] a) => from b in a where b|.Area() > 1 select b; }", "Shapes.cs:6:Ring")]
+    [InlineData("class P { object M(Ring[] a) => from b| in a select 1; }", "Shapes.cs:6:Ring")]
+    [InlineData("class P { object M(int[] a, Ring[] b) => from c in a let d| = b[c] select 1; }", "Shapes.cs:6:Ring")]
+    [InlineData("class P { object M(int[] a, Ring[] b) => from c in a join d| in b on c equals d.GetHashCode() into e select 1; }", "Shapes.cs:6:Ring")]
+    [InlineData("class P { object M(int[] a, Ring[] b) => from c in a join d in b on c equals d.GetHashCode() into e| select 1; }", "Shapes.cs:6:Ring")]
+    [InlineData("class P { object M(Point[] a, Ring[] b) => from c in a select from c| in b select 1; }", "Shapes.cs:6:Ring")]
+    [InlineData("class P { object M(Ring[] a) => from b| in a group b by 1 into b select 1; }", "Shapes.cs:6:Ring")]
+    [InlineData("class P { object M(Ring[] a) => from b in a group \"\" by 1 into b| select 1; }")]
     public async Task ItsType_IsTheOneOfItsValue(string code, params string[] places) =>
         (await DefinitionsAsync(code, CodeDefinitionKind.TypeDefinition)).Should().Equal(places);
 
@@ -82,6 +93,10 @@ public class CSharpPlacesTests
     [InlineData("class P { void M(Point p) { var x = p.X|; } }", "Shapes.cs:11:X", "here:0:X")]
     [InlineData("class P { P() { } static P Of() => n|ew(); }", "here:0:P", "here:0:new")]
     [InlineData("class P { void M(string s) { s.Len|gth; } }", "here:0:Length")]
+    [InlineData("class P { int A| { get; set; }\nvoid M() { A = 1; } }", "here:0:A", "here:1:A")]
+    [InlineData("class P { int A => 1 + 1;\nint B => A|; }", "here:0:A", "here:1:A")]
+    [InlineData("class P { int _a; int this|[int a] { get => _a; set => _a = value; } }", "here:0:this")]
+    [InlineData("class P { event Action A| { add { } remove { } }\nvoid M() { A += null; } }", "here:0:A", "here:1:A")]
     [InlineData("class P { using Sys|tem; }")]
     [InlineData("class P { // Cir|cle\n}")]
     public async Task ItsReferences_AreThoseOfTheProject_ItsDeclarationAmongThem(string code, params string[] places) =>

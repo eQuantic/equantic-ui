@@ -89,17 +89,50 @@ internal sealed class SignatureAnswer
         var group = _model.GetMemberGroup(called).OfType<IMethodSymbol>().ToList();
         if (group.Count == 0 && _model.GetTypeInfo(called).Type is INamedTypeSymbol { DelegateInvokeMethod: { } invoke }) return [invoke];
         group.RemoveAll(each => !_model.IsAccessible(_at, each));
-        if (called is SimpleNameSyntax) return IsStatic(called) ? group.Where(each => each.IsStatic || each.MethodKind == MethodKind.LocalFunction) : group;
+        if (called is SimpleNameSyntax)
+        {
+            // The instance is the one of the class the code is in, which has nothing of the class that one is written in.
+            var instance = IsStatic(called) ? null : TypesAround().FirstOrDefault();
+            return group.Where(each => each.IsStatic || each.MethodKind == MethodKind.LocalFunction || (instance is not null && IsOf(instance, each.ContainingType)));
+        }
+        if (called is MemberBindingExpressionSyntax) return group.Where(each => !each.IsStatic && IsReached(each, ReceiverOf(called)));
         if (called is not MemberAccessExpressionSyntax { Expression: var on }) return group;
         // A type has the static ones, and a value the others. A property named as its type is both.
         var holder = _model.GetSymbolInfo(on).Symbol;
-        var ofType = holder is INamespaceOrTypeSymbol;
-        if (!ofType && holder is not null && holder.Name == _model.GetTypeInfo(on).Type?.Name) return group;
-        return group.Where(each => each.IsStatic == ofType);
+        if (holder is INamespaceOrTypeSymbol) return group.Where(each => each.IsStatic);
+        var isBoth = holder is not null && holder.Name == _model.GetTypeInfo(on).Type?.Name;
+        return group.Where(each => each.IsStatic ? isBoth : IsReached(each, on));
     }
 
-    /// <summary>Whether <paramref name="place"/> has no instance: a static member or function, a field's value, what a constructor hands
-    /// to another, an attribute.</summary>
+    /// <summary>Whether the code can call <paramref name="method"/> on <paramref name="on"/>: a class reaches what its base protects on
+    /// a value of its own, and on no other of its base's.</summary>
+    private bool IsReached(ISymbol method, ExpressionSyntax? on) => on is BaseExpressionSyntax || TypesAround().FirstOrDefault() is not { } within
+        || _model.Compilation.IsSymbolAccessibleWithin(method, within, TypeOf(on));
+
+    /// <summary>The types <see cref="_at"/> is in, the innermost first.</summary>
+    private IEnumerable<INamedTypeSymbol> TypesAround()
+    {
+        for (var each = _model.GetEnclosingSymbol(_at); each is not null; each = each.ContainingSymbol)
+        {
+            if (each is INamedTypeSymbol type) yield return type;
+        }
+    }
+
+    /// <summary>Whether <paramref name="type"/> is <paramref name="other"/> or has what it declares, from its bases and
+    /// interfaces.</summary>
+    private static bool IsOf(ITypeSymbol type, ITypeSymbol other)
+    {
+        // An interface's code has it too, and no base says so.
+        if (other.SpecialType == SpecialType.System_Object) return true;
+        for (var each = type; each is not null; each = each.BaseType)
+        {
+            if (SymbolEqualityComparer.Default.Equals(each.OriginalDefinition, other.OriginalDefinition)) return true;
+        }
+        return type.AllInterfaces.Any(each => SymbolEqualityComparer.Default.Equals(each.OriginalDefinition, other.OriginalDefinition));
+    }
+
+    /// <summary>Whether <paramref name="place"/> has no instance: a static member or function, a statement of the file's own, a field's
+    /// value, what a constructor hands to another, an attribute.</summary>
     private static bool IsStatic(SyntaxNode place)
     {
         foreach (var node in place.Ancestors())
@@ -112,14 +145,26 @@ internal sealed class SignatureAnswer
                 case EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax or VariableDeclaratorSyntax { Parent.Parent: BaseFieldDeclarationSyntax } }:
                     return true;
                 case MemberDeclarationSyntax member:
-                    return member.Modifiers.Any(SyntaxKind.StaticKeyword);
+                    return member is GlobalStatementSyntax || member.Modifiers.Any(SyntaxKind.StaticKeyword);
             }
         }
         return false;
     }
 
-    private IEnumerable<ISymbol> Indexers(ExpressionSyntax? on) => TypeOf(on) is { } type
-        ? _model.LookupSymbols(_at, type, WellKnownMemberNames.Indexer).Where(each => each is IPropertySymbol { IsIndexer: true }) : [];
+    private IEnumerable<ISymbol> Indexers(ExpressionSyntax? on)
+    {
+        if (TypeOf(on) is not { } type) return [];
+        // What a base protects is reached through the word, and not through a value of the base.
+        var all = on is BaseExpressionSyntax ? _model.LookupBaseMembers(_at, WellKnownMemberNames.Indexer) : _model.LookupSymbols(_at, type, WellKnownMemberNames.Indexer);
+        var found = all.OfType<IPropertySymbol>().Where(each => each.IsIndexer).ToList();
+        return found.Where(each => !found.Exists(other => Hides(other, each)));
+    }
+
+    /// <summary>Whether <paramref name="indexer"/> overrides or hides <paramref name="other"/>, one its type has from a base.</summary>
+    private static bool Hides(IPropertySymbol indexer, IPropertySymbol other) =>
+        !SymbolEqualityComparer.Default.Equals(indexer.ContainingType, other.ContainingType) && IsOf(indexer.ContainingType, other.ContainingType)
+        && indexer.Parameters.Length == other.Parameters.Length && indexer.Parameters.Zip(other.Parameters).All(each =>
+            each.First.RefKind == each.Second.RefKind && SymbolEqualityComparer.Default.Equals(each.First.Type, each.Second.Type));
 
     /// <summary>What <paramref name="binding"/> is asked of, in <c>a?.B</c> and <c>a?[0]</c>. In <c>a?[0]?.B</c> the index is itself what
     /// the second is asked of, and is asked of <c>a</c>.</summary>
@@ -142,14 +187,8 @@ internal sealed class SignatureAnswer
         _ => true,
     });
 
-    private bool IsOfItsOwn(INamedTypeSymbol type)
-    {
-        for (var each = _model.GetEnclosingSymbol(_at); each is not null; each = each.ContainingSymbol)
-        {
-            if (SymbolEqualityComparer.Default.Equals(each.OriginalDefinition, type.OriginalDefinition)) return true;
-        }
-        return false;
-    }
+    private bool IsOfItsOwn(INamedTypeSymbol type) =>
+        TypesAround().Any(each => SymbolEqualityComparer.Default.Equals(each.OriginalDefinition, type.OriginalDefinition));
 
     private IEnumerable<IMethodSymbol> Constructors(ITypeSymbol? type) => type is INamedTypeSymbol { TypeKind: not TypeKind.Delegate } named
         ? named.InstanceConstructors.Where(each => _model.IsAccessible(_at, each)) : [];

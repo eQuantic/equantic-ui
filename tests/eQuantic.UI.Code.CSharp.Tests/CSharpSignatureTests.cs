@@ -156,6 +156,76 @@ public class CSharpSignatureTests
         (said?.Signatures.Select(each => each.Label) ?? []).Should().Equal(signatures);
     }
 
+    /// <summary>What a value has is an instance's, one the code can reach on that value, and an instance's method is of the class
+    /// the code is in, and of no class around it.</summary>
+    [Theory]
+    [InlineData("void M(P p) { p?.N(|); }", "void P.N(string a)")]
+    [InlineData("void M(P p) { p?.Next.N(|); }", "void P.N(string a)")]
+    [InlineData("void M(P p) { p?.Next?.N(|); }", "void P.N(string a)")]
+    [InlineData("class Q { void M() { N(|); } }", "void P.N(int a)")]
+    [InlineData("class Q : P { void M() { N(|); } }", "void P.N(int a)", "void P.N(string a)")]
+    [InlineData("class Q { void M() { Equals(|); } }", "bool object.Equals(object? obj)", "bool object.Equals(object? objA, object? objB)")]
+    [InlineData("interface Q { void M() { GetHashCode(|); } }", "int object.GetHashCode()")]
+    [InlineData("class Q { void M() { void L() { } L(|); } }", "void L()")]
+    [InlineData("void M(Base b) { b.Kept(|); }")]
+    [InlineData("void M(Base b) { b?.Kept(|); }")]
+    [InlineData("void M(P p) { p.Kept(|); }", "void Base.Kept(int a)")]
+    [InlineData("void M(P p) { p?.Kept(|); }", "void Base.Kept(int a)")]
+    [InlineData("void M<T>(T p) where T : P { p.Kept(|); }", "void Base.Kept(int a)")]
+    [InlineData("void M() { this.Kept(|); }", "void Base.Kept(int a)")]
+    [InlineData("void M() { base.Kept(|); }", "void Base.Kept(int a)")]
+    [InlineData("void M() { Kept(|); }", "void Base.Kept(int a)", "void Base.Kept(string a)")]
+    [InlineData("void M(Base b) { b.Held(|); }")]
+    [InlineData("void M(Base b) { b?.Held(|); }")]
+    [InlineData("void M<T>(T b) where T : Base { b.Held(|); }")]
+    [InlineData("class Q { void M(Base b) { b.Held(|); } }")]
+    [InlineData("void M(P p) { p.Held(|); }", "void Base.Held()")]
+    [InlineData("void M() { base.Held(|); }", "void Base.Held()")]
+    [InlineData("void M() { Held(|); }", "void Base.Held()")]
+    [InlineData("Base Base => this; void M() { Base.Held(|); }")]
+    [InlineData("void M(P p) { var a = p[|]; }", "int Base.this[int a]")]
+    [InlineData("void M() { var a = base[|]; }", "int Base.this[int a]")]
+    [InlineData("void M(Base b) { var a = b[|]; }")]
+    [InlineData("class Q { void M(P p) { p.Kept(|); } }", "void Base.Kept(int a)")]
+    [InlineData("Base Base => this; void M() { Base.Kept(|); }", "void Base.Kept(string a)")]
+    [InlineData("P Self => this; void M() { Self.N(|); }", "void P.N(string a)")]
+    public async Task AValue_HasWhatTheCodeCanCallOnIt(string member, params string[] signatures)
+    {
+        var said = await InAsync($$"""
+            class P : Base { static void N(int a) { } void N(string a) { } P Next => this; {{member}} }
+            class Base { protected void Kept(int a) { } protected static void Kept(string a) { } protected void Held() { } protected int this[int a] => 1; }
+            """);
+
+        (said?.Signatures.Select(each => each.Label) ?? []).Should().BeEquivalentTo(signatures);
+    }
+
+    /// <summary>The statements of a file run with no instance of the Program they are in.</summary>
+    [Fact]
+    public async Task AStatementOfTheFile_CallsNoInstanceMethod() =>
+        (await InAsync("void L() { N(|); }\npartial class Program { static void N(int a) { } void N() { } }"))!.Signatures.Select(each => each.Label)
+            .Should().Equal("void Program.N(int a)");
+
+    /// <summary>One that overrides or hides its base's is the one there is, and one of other parameters stands beside it.</summary>
+    [Theory]
+    [InlineData("Over", "int Over.this[int a]", "int Base.this[string a]")]
+    [InlineData("New", "string New.this[int a]", "int Base.this[string a]")]
+    [InlineData("INew", "string INew.this[int a]", "int IBase.this[string a]")]
+    [InlineData("Of<int>", "int Of<int>.this[int a]", "int Base.this[string a]")]
+    [InlineData("Refs", "int Refs.this[int a]", "int Refs.this[in int a]")]
+    [InlineData("Two<int>", "int Two<int>.this[int a]", "int Two<int>.this[int a]")]
+    public async Task AnIndexer_IsSaidOnce(string type, params string[] signatures) =>
+        (await InAsync($$"""
+            class P { void M({{type}} a) { var b = a[|]; } }
+            class Base { public virtual int this[int a] => 1; public int this[string a] => 1; }
+            class Over : Base { public override int this[int a] => 2; }
+            class New : Base { public new string this[int a] => ""; }
+            class Of<T> : Base { public new T this[T a] => a; }
+            class Refs { public int this[int a] => 1; public int this[in int a] => 1; }
+            class Two<T> { public int this[int a] => 1; public int this[T a] => 1; }
+            interface IBase { int this[int a] { get; } int this[string a] { get; } }
+            interface INew : IBase { new string this[int a] { get; } }
+            """))!.Signatures.Select(each => each.Label).Should().BeEquivalentTo(signatures);
+
     [Theory]
     [InlineData("class P : Circle { P() : base(|) { } }", 3)]
     [InlineData("class P { protected P(int a) { } void M() { new P(|); } }", 1)]
@@ -235,6 +305,8 @@ public class CSharpSignatureTests
     [Theory]
     [InlineData("class P : Q { /// <inheritdoc/>\npublic override void N(int a) { } void Z() { N(|); } }")]
     [InlineData("class P : IQ { /// <inheritdoc/>\npublic void N(int a) { } void Z() { N(|); } }")]
+    [InlineData("class P : Q { /// <inheritdoc/>\npublic override void N<T>(T a) { } void Z() { N<int>(|); } }")]
+    [InlineData("class P : IQ { /// <inheritdoc/>\npublic void N<T>(T a) { } void Z() { N<int>(|); } }")]
     [InlineData("class O : Q { /// <inheritdoc/>\npublic override void N(int a) { } }\nclass P : O { /// <inheritdoc/>\npublic override void N(int a) { } void Z() { N(|); } }")]
     public async Task AMemberThatInheritsItsWords_SaysItsBases(string code)
     {
@@ -242,10 +314,16 @@ public class CSharpSignatureTests
 
             class Q { /// <summary>N's.</summary>
             /// <param name="a">The one.</param>
-            public virtual void N(int a) { } }
+            public virtual void N(int a) { }
+            /// <summary>N's.</summary>
+            /// <param name="a">The one.</param>
+            public virtual void N<T>(T a) { } }
             interface IQ { /// <summary>N's.</summary>
             /// <param name="a">The one.</param>
-            void N(int a); }
+            void N(int a);
+            /// <summary>N's.</summary>
+            /// <param name="a">The one.</param>
+            void N<T>(T a); }
             """))!.Signatures[0];
 
         said.Documentation.Should().Be("N's.");

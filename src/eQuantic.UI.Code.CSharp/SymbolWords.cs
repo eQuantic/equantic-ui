@@ -17,7 +17,8 @@ internal sealed class SymbolWords
     {
         _model = model;
         var read = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
-        var each = symbol is IMethodSymbol { ReducedFrom: { } from } ? from : symbol;
+        // As it is declared: one with its type arguments written overrides nothing.
+        var each = symbol is IMethodSymbol method ? (method.ReducedFrom ?? method).ConstructedFrom : symbol;
         while (each is not null && read.Add(each) && CommentOf(each) is { } comment)
         {
             _comments.Add(comment);
