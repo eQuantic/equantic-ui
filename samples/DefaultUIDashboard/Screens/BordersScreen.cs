@@ -61,6 +61,24 @@ public sealed class BordersScreen : StatelessComponent
                 {
                     Bookmark = "border-cutout-rtl",
                 }),
+            Section(theme, "A gap below, and in a centred border", "The bottom side makes way too, and a border that "
+                + "stands on the edge is cut where the child is.",
+                new Box(new BoxStyle(), BorderScenes.CutoutBottomAndCentred()) { Bookmark = "border-cutout-bottom" }),
+            Section(theme, "A gap in sides of their own", "Four different sides, and a box with no top side around a "
+                + "child across both edges.",
+                new Box(new BoxStyle(), BorderScenes.CutoutSides()) { Bookmark = "border-cutout-sides" }),
+            Section(theme, "A raised child of a cut box", "A border drawn over its box holds nothing in it, and one drawn "
+                + "inside the edge holds the box’s content under what follows.",
+                new Box(new BoxStyle(), BorderScenes.CutoutUnderARaisedChild()) { Bookmark = "border-cutout-raised" }),
+            Section(theme, "A gap that collapses", "Its colour follows the header’s scroll, as a plain border’s does.",
+                new Box(new BoxStyle(), Row(gap: Space.S4, children: [
+                    new Box(BorderScenes.Collapsing(cutout: false)) { Bookmark = "border-collapsing-plain" },
+                    new Box(BorderScenes.Collapsing(cutout: true),
+                        BorderCutout(Text("Label", TypeRole.Caption, theme.TextPrimary))) { Bookmark = "border-collapsing-cut" },
+                ]))
+                {
+                    Bookmark = "border-cutout-collapsing",
+                }),
         ]);
     }
 

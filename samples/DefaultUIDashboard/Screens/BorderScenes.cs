@@ -147,6 +147,37 @@ public static class BorderScenes
             Cutout = true,
         }, -8, height: 72)));
 
+    /// <summary>Two cut-out boxes, each with a raised child that reaches past its bottom edge and over a raised box that
+    /// follows it, 240 × 80 dp on white (#3011): the first draws its border over itself, the second inside its edge.</summary>
+    public static VisualNode CutoutUnderARaisedChild() => Scene(240, 80, White,
+        Place(10, 10, Raised(new Border(1, Black) { Overlay = true, Cutout = true })),
+        Place(130, 10, Raised(new Border(1, Black) { Cutout = true })));
+
+    private static VisualNode Raised(Border border) => Column(cross: CrossAlign.Start, children:
+    [
+        Box(new BoxStyle { Width = 100, Height = 30, Border = border }, Column(cross: CrossAlign.Start, children:
+        [
+            BorderCutout(Box(new BoxStyle { Width = 40, Height = 16 })),
+            Box(new BoxStyle { Width = 40, Height = 30, Background = Rgb(0x008000), Elevation = 2 }),
+        ])),
+        Box(new BoxStyle { Width = 100, Height = 30, Background = Rgb(0xFF0000), Elevation = 1 }),
+    ]);
+
+    /// <summary>A box of 100 × 40 whose border turns red as the header around it collapses, gliding under its other
+    /// changes, with a gap or without one (#3011).</summary>
+    public static BoxStyle Collapsing(bool cutout)
+    {
+        var line = new Border(1, Black) { Overlay = true, Cutout = cutout };
+        return new BoxStyle
+        {
+            Width = 100,
+            Height = 40,
+            Border = line,
+            Collapsed = new StyleDiff { Border = line.WithColor(Rgb(0xFF0000)) },
+            Transition = new TransitionSpec(StyleChannels.Colors | StyleChannels.Size, 200),
+        };
+    }
+
     private static Brush Gradient() => Brush.Linear(GradientDirection.ToRight, Rgb(0xFF8888), Rgb(0x8888FF));
 
     /// <summary>A box of 200 × 56 on a radius of 4 whose <paramref name="border"/> makes way for a child of 60 by

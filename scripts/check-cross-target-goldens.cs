@@ -122,12 +122,17 @@ const int RimEdge = 36;
 // Chrome's arcs and Photon's are (worst 255/255, 0.90% of the scene beyond 4/255 on Linux, 2026-12-26), so that scene is
 // held by its share of pixels alone, which caught Photon picking the dash rule by the wrong pixels (2.17%).
 const int DashEdge = 255;
+// A corner that tapers into a side of no width ends in a point, which the two antialias each their own way: 55/255 on 90
+// of 168,960 pixels of the four different sides (Chrome, Apple silicon). The browser draws those corners as it draws a
+// plain box's of the same border (0/255), so a cut adds nothing to the difference.
+const int TaperEdge = 60;
 // Each scene with the golden it is held to, its own but for the cut-out mirrored by a right-to-left direction (#3011):
 // Photon lays out left to right until it mirrors its layout, so its picture of that page is the child at the end.
 (string Id, string Golden, int Edge)[] BorderScenes = [("border-fluent-input", "border-fluent-input", RimEdge),
     ("border-material-field", "border-material-field", RimEdge), ("border-dashes", "border-dashes", DashEdge),
     ("border-accents", "border-accents", RimEdge), ("border-cutout", "border-cutout", RimEdge),
-    ("border-cutout-end", "border-cutout-end", RimEdge), ("border-cutout-rtl", "border-cutout-end", RimEdge)];
+    ("border-cutout-end", "border-cutout-end", RimEdge), ("border-cutout-rtl", "border-cutout-end", RimEdge),
+    ("border-cutout-bottom", "border-cutout-bottom", RimEdge), ("border-cutout-sides", "border-cutout-sides", TaperEdge)];
 // The slabs, each held as the hero is, with its own edge bound.
 string[] Slabs = ["azulejo-quote", "azulejo-pre-registration", "azulejo-get-started"];
 // The run's own limit, which a run slow at every wait reaches before the CI step's 10 minutes (#2402): the step measured
