@@ -50,6 +50,7 @@ public interface IMotionSensor
 /// <see cref="IMotionSensor"/> still constructs — the check is `IsAvailable`, not a null test,
 /// and the fallback UI is the page's own.
 /// </summary>
+[ServerOnly]
 public sealed class AbsentMotionSensor : IMotionSensor
 {
     public bool IsAvailable => false;

@@ -11,7 +11,7 @@ export class SheetWrite {
         this.edit = null!;
         this._document = document;
         let $n0: SheetEdit; 
-        this.edit = ($n0 = new SheetEdit(), $n0.kind = 'setCells', $n0.selectionBefore = selectionBefore, $n0);
+        this.edit = ($n0 = new SheetEdit(), $n0.kind = 'setCells', $n0.rowsBefore = document.rows, $n0.colsBefore = document.cols, $n0.selectionBefore = selectionBefore, $n0);
     }
 
     _document!: SheetDocument;
