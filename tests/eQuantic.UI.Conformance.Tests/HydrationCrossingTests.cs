@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using eQuantic.UI.Conformance.Tests.Hydration;
@@ -284,6 +285,25 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         drawn[1].Should().Be(drawn[0]);
     }
 
+    [Fact]
+    public async Task AValueOfASheet_IsInTheBrowserTheOneTheServerHad()
+    {
+        // A text arrived with its kind and without its characters, in a field, in a list, inside a step and from an
+        // action: the twin kept them where the wire's name does not reach (#3001).
+        var (html, served, navigated) = await ServedAsync("/crossing-sheet-values");
+        var loaded = twins.Draw(nameof(CrossingSheetValuesPage), "/crossing-sheet-values", served, navigated);
+        var answered = twins.DrawAnswered(nameof(CrossingSheetValuesPage), "/crossing-sheet-values", served,
+            await AnsweredAsync(nameof(CrossingSheetValuesPage), nameof(CrossingSheetValuesPage.AskAsync)));
+
+        const string ofEachKind = "[/True][/True][/True][kept/True][/True][/True][/True][/True]";
+        string[] expected = ["field kept/True", "unset /True True", "step kept/True", $"loaded {ofEachKind}", "answered ."];
+        foreach (var line in expected) html.Should().Contain(line);
+        loaded[0].Split(" | ").Should().Equal(expected);
+        loaded[1].Should().Be(loaded[0]);
+        answered[0].Should().Be(loaded[0]);
+        answered[1].Split(" | ").Should().Equal([.. expected[..4], $"answered {ofEachKind}."]);
+    }
+
     /// <summary>
     /// The page served for a load, and what its twin draws on the payload of that load and on the state
     /// a navigation to it receives.
@@ -297,6 +317,38 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     /// <summary>The page the server writes, the payload it writes into the document, and the one a client navigation
     /// is answered with.</summary>
     private static async Task<(string Html, string Served, string Navigated)> ServedAsync(string path)
+    {
+        await using var app = await StartedAsync();
+        var client = app.GetTestClient();
+
+        var html = await client.GetStringAsync(path);
+        var served = Regex.Match(html, @"window\.__INITIAL_STATE__\s*=\s*(\{.*?\});", RegexOptions.Singleline);
+        served.Success.Should().BeTrue("a page whose state crosses carries it in the document");
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add("X-EQ-Navigate", "1");
+        var response = await client.SendAsync(request);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var navigation = await response.Content.ReadAsStringAsync();
+        navigation.Should().NotContain(ApiKey).And.NotContain("crossing-tenant");
+        using var state = JsonDocument.Parse(navigation);
+
+        return (html, served.Groups[1].Value, state.RootElement.GetProperty("state").GetRawText());
+    }
+
+    /// <summary>The text the server answers a page's action with, called as the browser calls it.</summary>
+    private static async Task<string> AnsweredAsync(string page, string action)
+    {
+        await using var app = await StartedAsync();
+        var response = await app.GetTestClient().PostAsJsonAsync("/api/_equantic/actions",
+            new { actionId = $"{typeof(CrossingPage).Namespace}.{page}/{action}", arguments = Array.Empty<object>() });
+        var answer = await response.Content.ReadAsStringAsync();
+        response.StatusCode.Should().Be(HttpStatusCode.OK, answer);
+        return answer;
+    }
+
+    /// <summary>The app that serves the fixtures, started.</summary>
+    private static async Task<WebApplication> StartedAsync()
     {
         JsExecutor.RequireBun().Should().NotBeNullOrEmpty();
 
@@ -321,21 +373,6 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         var app = builder.Build();
         app.MapUI();
         await app.StartAsync();
-        await using var _ = app;
-        var client = app.GetTestClient();
-
-        var html = await client.GetStringAsync(path);
-        var served = Regex.Match(html, @"window\.__INITIAL_STATE__\s*=\s*(\{.*?\});", RegexOptions.Singleline);
-        served.Success.Should().BeTrue("a page whose state crosses carries it in the document");
-
-        using var request = new HttpRequestMessage(HttpMethod.Get, path);
-        request.Headers.Add("X-EQ-Navigate", "1");
-        var response = await client.SendAsync(request);
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var navigation = await response.Content.ReadAsStringAsync();
-        navigation.Should().NotContain(ApiKey).And.NotContain("crossing-tenant");
-        using var state = JsonDocument.Parse(navigation);
-
-        return (html, served.Groups[1].Value, state.RootElement.GetProperty("state").GetRawText());
+        return app;
     }
 }

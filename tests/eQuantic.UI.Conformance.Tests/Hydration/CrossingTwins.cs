@@ -77,6 +77,17 @@ public sealed class CrossingTwins : IDisposable
         show(page);
         """);
 
+    /// <summary>What a page's twin draws on the payload, and what the same page draws once its <c>LoadAsync()</c> has the
+    /// answer the server gave its action, <paramref name="answer"/> being the text of that answer.</summary>
+    public string[] DrawAnswered(string page, string path, string payload, string answer) => Drawn(page, path, 2, $$"""
+        globalThis.__INITIAL_STATE__ = {{payload}};
+        globalThis.fetch = async () => new Response({{JsonSerializer.Serialize(answer)}}, { headers: { 'Content-Type': 'application/json' } });
+        const page = new {{page}}();
+        show(page);
+        await page.loadAsync();
+        show(page);
+        """);
+
     /// <summary>The lines <paramref name="steps"/> shows of a page's twin, each what one build draws.</summary>
     private string[] Drawn(string page, string path, int count, string steps)
     {
