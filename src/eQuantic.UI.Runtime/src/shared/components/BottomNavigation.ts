@@ -50,7 +50,7 @@ export class BottomNavigation extends StatelessComponent {
             let type = new TypeStyle(slot?.barLabelSize ?? 11, slot?.barLabelLineHeight ?? 14, slot?.barLabelWeight ?? 'bold', slot?.barLabelTracking ?? Math.fround(0.1), TypeScaling.linear(1, Math.fround(1.3)));
             let builder: any; 
             if ((builder = this.destinationBuilder) != null) column.add(new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ role: 'caption', type: type, maxLines: 1 }) }), builder(index))); else column.add(new Text(item.label, 'caption', tint, 1, null, false, false, null, 0, false, false, null, null, null, { styleOverride: type }));
-            row.add(new Flexible(new Pressable(column, this.onSelect == null ? null : () => this.onSelect!(index), { label: item.label, role: 'destination', selected: isActive })));
+            row.add(new Flexible(new Pressable(column, this.onSelect == null ? null : () => this.onSelect!(index), item.label, isActive, false, null, 'destination')));
         }
         return new Box(new BoxStyle({ width: SizeValue.fill, height: slot?.barHeight ?? 56, background: slot?.background ?? theme.surface }), row);
     }

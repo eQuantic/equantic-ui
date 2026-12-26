@@ -120,15 +120,13 @@ public sealed class BottomNavigation : StatelessComponent
             else
                 column.Add(new Text(item.Label, TypeRole.Caption, tint, maxLines: 1) { StyleOverride = type });
 
-            row.Add(new Flexible(new Pressable(column, OnSelect is null ? null : () => OnSelect(index))
-            {
-                Label = item.Label,
+            row.Add(new Flexible(new Pressable(column, OnSelect is null ? null : () => OnSelect(index),
+                label: item.Label,
                 // The pill and the tint say "you are here" to everyone who can see them. This says
                 // it to everyone else: aria-current="page" on the web, the selected trait on both
                 // mobiles.
-                Role = PressableRole.Destination,
-                Selected = isActive,
-            }));
+                role: PressableRole.Destination,
+                selected: isActive)));
         }
 
         return new Box(new BoxStyle

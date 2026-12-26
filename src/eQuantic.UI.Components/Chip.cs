@@ -20,8 +20,10 @@ public enum ChipKind : byte
 /// </summary>
 public sealed class Chip : StatelessComponent
 {
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2143).</summary>
     public Chip(VisualNode child, ChipKind kind = ChipKind.Filter, bool selected = false,
-        Action? onPressed = null, Action? onRemove = null, VisualNode? avatar = null, ChipTheme? style = null)
+        Action? onPressed = null, Action? onRemove = null, VisualNode? avatar = null, ChipTheme? style = null,
+        Variant variant = Variant.Secondary)
     {
         Child = child;
         Avatar = avatar;
@@ -30,6 +32,7 @@ public sealed class Chip : StatelessComponent
         OnPressed = onPressed;
         OnRemove = onRemove;
         Style = style;
+        Variant = variant;
     }
 
     /// <summary>
@@ -52,7 +55,7 @@ public sealed class Chip : StatelessComponent
     public Action? OnRemove { get; init; }
 
     /// <summary>Status tint for Tag chips (Subtle pair); ignored by Filter (Primary-driven).</summary>
-    public Variant Variant { get; init; } = Variant.Secondary;
+    public Variant Variant { get; }
 
     /// <summary>
     /// This chip's own style, member by member ahead of the theme's <see cref="IAppTheme.Chip"/>
@@ -112,10 +115,8 @@ public sealed class Chip : StatelessComponent
         if (Kind == ChipKind.Input && OnRemove != null)
         {
             // B8's frame draws the ✕ a tier below the label, TextMuted, so the name reads first.
-            content.Add(new Pressable(new Icon(Icons.Close, slot?.RemoveIconSize ?? IconSize.Dense, theme.TextMuted), OnRemove)
-            {
-                Label = SdkStrings.Remove,
-            });
+            content.Add(new Pressable(new Icon(Icons.Close, slot?.RemoveIconSize ?? IconSize.Dense, theme.TextMuted), OnRemove,
+                label: SdkStrings.Remove));
         }
 
         // §10 hover, pointer-only. B8: "outlined/quiet chips = SurfaceSubtle; filled chips =
@@ -153,15 +154,13 @@ public sealed class Chip : StatelessComponent
 
         // Filter chips toggle; Tags are static annotations; Input chips act through the remove glyph.
         return Kind == ChipKind.Filter && OnPressed != null
-            ? new Pressable(box, OnPressed)
-            {
+            ? new Pressable(box, OnPressed,
                 // No Label: the chip is named by the words of its child, as both targets name a control that
                 // states none (#1607).
                 // B8: a filter chip is a TOGGLE button — "Income, filter, selected". A filter chip
                 // always carries selection (that is what makes it a filter), so false is the honest
                 // answer for an unselected one rather than silence.
-                Selected = Selected,
-            }
+                selected: Selected)
             : box;
     }
 }

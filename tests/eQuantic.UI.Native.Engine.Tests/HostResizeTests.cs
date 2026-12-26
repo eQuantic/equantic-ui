@@ -15,7 +15,7 @@ public class HostResizeTests
     {
         var presses = 0;
         var root = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
-        root.Add(new Button("Go", onPressed: () => presses++) { Expand = true });
+        root.Add(new Button("Go", onPressed: () => presses++, expand: true));
 
         var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var before = host.RenderFrame(new DisplayListBuilder());
