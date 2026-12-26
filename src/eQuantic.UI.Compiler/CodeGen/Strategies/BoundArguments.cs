@@ -182,8 +182,7 @@ internal sealed class BoundArguments
     internal static bool IsRest(ParameterSyntax parameter, Compilation? compilation) =>
         parameter.Modifiers.Any(SyntaxKind.ParamsKeyword)
         && (compilation?.Assembly is not { } assembly || assembly.IsSdk()
-            // The build of the SDK's own twins is no SDK assembly by name: ask what the call sites ask, of the
-            // parameter's own symbol, where the syntax is one the build holds.
+            // The SDK's twins compile as no SDK assembly by name, so ask the type, once, as the call sites do.
             || compilation.ContainsSyntaxTree(parameter.SyntaxTree)
             && compilation.GetSemanticModel(parameter.SyntaxTree).GetDeclaredSymbol(parameter) is
                 { ContainingSymbol.ContainingType: { } type } && type.IsFramework());
