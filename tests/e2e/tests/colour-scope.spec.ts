@@ -27,12 +27,27 @@ const INK = { light: ['#7A1020', '#4A000C'], dark: ['#FFB0B8', '#FFDDE0'] };
 const HINT = { light: ['#105A7A', '#003046'], dark: ['#A0D8F0', '#D8F2FF'] };
 const PAGE = { light: ['#171B21', '#171B21'], dark: ['#F2F4F7', '#F2F4F7'] };
 const LINK = { light: ['#0050A0', '#0050A0'], dark: ['#81BAF3', '#81BAF3'] };
+const RING = { light: ['#B00060', '#700040'], dark: ['#FF90D0', '#FFD0EE'] };
+const PAGE_RING = { light: ['#0050A0', '#0050A0'], dark: ['#81BAF3', '#81BAF3'] };
 const SELECTED = 'rgb(240, 240, 16)';
 
 const labelled = (page: Page, text: string) => page.getByText(text, { exact: true });
 
 const colourOf = (page: Page, text: string): Promise<string> =>
   labelled(page, text).evaluate((element) => getComputedStyle(element).color);
+
+/** The line of the ring drawn inside the control that holds `text`, once Tab reaches it (#2807), or null while the control
+ * draws none there. */
+async function ringInside(page: Page, text: string): Promise<string | null> {
+  const control = page.locator('.eq-pressable').filter({ has: page.getByText(text, { exact: true }) });
+  for (let stop = 0; stop < 12; stop++) {
+    if (await control.evaluate((element) => element === document.activeElement)) break;
+    await page.keyboard.press('Tab');
+  }
+  await expect(control, `Tab reaches "${text}"`).toBeFocused();
+  return control.evaluate((element) =>
+    element.getAttribute('data-eq-ring') === 'over' ? getComputedStyle(element, '::after').borderTopColor : null);
+}
 
 /** The colour of a glyph that fills its box, selected: `::selection`'s own answer, not the engine's computed style of it. */
 async function selectedGlyph(page: Page, near: string): Promise<string> {
@@ -117,6 +132,9 @@ for (const scheme of ['light', 'dark'] as const) {
         await labelled(page, 'pressed 0').click();
         await expect(labelled(page, 'pressed 1')).toBeVisible();
         expect(await colourOf(page, 'pressed 1'), 'a component drawn again alone').toBe(rgb(INK[scheme][level]));
+
+        expect(await ringInside(page, 'rung in the section'), 'the ring of a control in the section').toBe(rgb(RING[scheme][level]));
+        expect(await ringInside(page, 'rung on the page'), 'and of one that holds a section').toBe(rgb(PAGE_RING[scheme][level]));
 
         expect(apart(await selectedGlyph(page, 'inside'), SELECTED), 'a selected glyph in the section').toBeLessThanOrEqual(BLEND);
         expect(apart(await selectedGlyph(page, 'back on the page'), SELECTED), 'and in the one that states no colour for it').toBeGreaterThan(BLEND);

@@ -201,6 +201,25 @@ public class SubtreeThemeColoursTests
         Strokes(Frame(host)).Should().Equal(App.Surface.Resolve(mode, contrast), App.FocusRing.Resolve(mode, contrast));
     }
 
+    /// <summary>A control with no room around it has its ring inside, over what it holds (#2807): in the colours of the
+    /// section the control stands in, whatever section it holds. The web draws that one on the control too.</summary>
+    [Theory]
+    [MemberData(nameof(Levels))]
+    public void ARingInsideAControl_IsTheSectionsTheControlStandsIn(ThemeMode mode, ContrastLevel contrast)
+    {
+        VisualNode Filled() => new Box(new BoxStyle { Width = 40, Height = 40 });
+        VisualNode Cut(VisualNode child) => new Box(new BoxStyle { Width = 40, Height = 40, Clip = true }, new Pressable(child, () => { }));
+        var host = Host(Column(new Theme(Brand, Cut(Filled())), Cut(new Theme(Brand, Filled()))), TestSettings.In(mode) with { Contrast = contrast });
+        host.RenderFrame(new DisplayListBuilder());
+
+        host.FocusNext().Should().BeTrue();
+        Strokes(Frame(host)).Should().Equal([Ring.Resolve(mode, contrast), Gap.Resolve(mode, contrast)], "the control is in the section");
+
+        host.FocusNext();
+        Strokes(Frame(host)).Should().Equal([App.FocusRing.Resolve(mode, contrast), App.Surface.Resolve(mode, contrast)],
+            "the section is in the control");
+    }
+
     [Fact]
     public void APatternThatNamesNoTint_IsDrawnInTheSectionsInk()
     {

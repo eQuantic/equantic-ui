@@ -186,8 +186,8 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         using (var client = site.CreateClient())
         {
             var page = await client.GetStringAsync("/colours");
-            System.Text.RegularExpressions.Regex.Matches(page, "class=\"[^\"]*eq-color-scope").Should().HaveCount(4,
-                "the section, the one nested in it and the two under a box each declare their colours on their own element");
+            System.Text.RegularExpressions.Regex.Matches(page, "class=\"[^\"]*eq-color-scope").Should().HaveCount(5,
+                "the section, the one nested in it, the two under a box and the one in a control each declare their colours on their own element");
         }
 
         var report = await HydrationAssert.PageAsync(site, "/colours");

@@ -48,6 +48,11 @@ them, and the platform's when it states none under a theme that does.
 - **WHEN** a `TextEntry` stands in a section whose theme answers its own `TextPrimary`, `FocusRing` and `Placeholder`
 - **THEN** its text, its caret, its focus ring and its placeholder are drawn in the section's colours
 
+#### Scenario: A focus ring drawn inside its control
+
+- **WHEN** a control with no room for a ring around it has the keyboard's focus
+- **THEN** the ring drawn inside it is in the colours of the section the control stands in, and not of a section it holds
+
 #### Scenario: A section with no selected text colour
 
 - **WHEN** the page's theme answers `OnSelection` and a section's theme answers none

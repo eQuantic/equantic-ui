@@ -102,6 +102,7 @@ server drew (scripts off) and once after the runtime has adopted the page:
 2. **A foreground a box states above a section wins**, at rest, and under the pointer when only its hover states one.
 3. **A component of the section drawn again alone keeps the section's ink** after a press.
 4. **A selected glyph is the section's `OnSelection`**, and keeps its own colour where the nearest theme states none.
+5. **A focus ring drawn inside a control is the colour of the section the control stands in** (#2807), and not of one it holds.
 
 CI does not run it; `HydrationAssertTests` serves the same page in-process and holds its hydration and its scopes.
 
