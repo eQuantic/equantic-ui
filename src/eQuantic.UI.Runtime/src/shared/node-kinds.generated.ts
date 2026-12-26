@@ -11,8 +11,8 @@
  */
 
 export const NODE_KINDS = [
-  'adaptive', 'adjustable', 'anchored', 'animatedBuilder', 'box', 'cameraPreview', 'canvas',
-  'codeSurface', 'column', 'contextTarget', 'control', 'customMultiChildLayout',
+  'adaptive', 'adjustable', 'anchored', 'animatedBuilder', 'borderCutout', 'box', 'cameraPreview',
+  'canvas', 'codeSurface', 'column', 'contextTarget', 'control', 'customMultiChildLayout',
   'customSingleChildLayout', 'descriptionPart', 'dragDismiss', 'dragItem', 'draggable', 'drawing',
   'dropTarget', 'dropZone', 'excludeSemantics', 'flexible', 'focus', 'focusScope', 'grid', 'group',
   'hoverable', 'icon', 'image', 'inFlow', 'inView', 'labelPart', 'layoutBuilder', 'layoutId',

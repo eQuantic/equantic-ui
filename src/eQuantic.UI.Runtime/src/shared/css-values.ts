@@ -19,6 +19,11 @@ export const REM_VARIABLE = '--eq-rem';
  */
 export const BORDER_INSET_VARIABLE = '--eq-border-inset';
 
+/** The properties a cut-out box draws its border from (C# `TokenCss.CutoutVariables`, #3011), rest and states alike. */
+export const CUTOUT_VARIABLES: readonly string[] = [
+  't', 'b', 's', 'e', 'yb', 'yi', 'cb', 'ci', 'o', 'r', 'x', 'z', 'p', 'pad',
+].map((name) => `--eq-cut-${name}`);
+
 /**
  * A float as C#'s `ToString("0.##")`, with as many `#` as `places`, writes it, which the server's
  * `TokenCss` does and an atomic class is named from: its seven significant digits, a tie among them going

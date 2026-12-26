@@ -1214,6 +1214,14 @@ export interface LabelPartNode extends VisualNodeValue {
   namesContainer?: boolean;
 }
 
+/** The child a border makes way for (C# twin: BorderCutout, #3011). */
+export interface BorderCutoutNode extends VisualNodeValue {
+  nodeKind: 'borderCutout';
+  child: VisualNodeValue;
+  /** How far the gap reaches past each end of the child; absent reads as 0. */
+  padding?: number;
+}
+
 /** The part that describes its nearest nameable (C# twin: DescriptionPart, #1916). */
 export interface DescriptionPartNode extends VisualNodeValue {
   nodeKind: 'descriptionPart';

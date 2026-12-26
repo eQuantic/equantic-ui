@@ -2596,6 +2596,23 @@ export class LabelPart extends VisualNode {
 }
 
 /**
+ * Mirror of the C# `BorderCutout` node (#3011): the child a border makes way for. It lays out as its child and draws
+ * nothing of its own.
+ */
+export class BorderCutout extends VisualNode {
+  readonly nodeKind = 'borderCutout';
+  child: VisualNode;
+  padding = 0;
+
+  constructor(child: VisualNode, padding = 0, config?: SingleChildNodeConfig) {
+    super();
+    this.child = child;
+    this.padding = padding;
+    if (config) Object.assign(this, config);
+  }
+}
+
+/**
  * Mirror of the C# `DescriptionPart` node (#1916): the part that describes its nearest nameable, read after its name
  * and state. It draws nothing and adds no geometry.
  */

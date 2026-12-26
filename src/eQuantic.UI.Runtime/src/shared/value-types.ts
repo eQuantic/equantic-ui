@@ -1537,6 +1537,9 @@ export class Border extends FourSides<BorderSide, ColorToken> {
   /** C# `default(Border)`. */
   static readonly $zero = (): Border => new Border();
 
+  /** C# `Cutout`, set by an initializer or a `with` (#3011): the border makes way for the child that sits on it. */
+  readonly cutout: boolean = false;
+
   /** C# `Border.Only(sides, width, color, line)`: `sides` alone, a number of the `BorderSides` flags. */
   static only(sides: number, width: number, color: ColorToken, line: BorderLineValue = 'solid'): Border {
     const side = width === 0 ? new BorderSide() : new BorderSide(width, color, line);
@@ -1563,7 +1566,14 @@ export class Border extends FourSides<BorderSide, ColorToken> {
 
   /** C# `WithColor`: the same border in `color`, a side of no width left none. */
   withColor(color: ColorToken): Border {
-    return this.mapped(Border, (side) => (side.isNone ? side : new BorderSide(side.width, color, side.line)));
+    return Object.assign(this.mapped(Border, (side: BorderSide) => (side.isNone ? side : new BorderSide(side.width, color, side.line))), {
+      cutout: this.cutout,
+    });
+  }
+
+  /** C#'s record equality, `Cutout` included. */
+  override equals(other: unknown): boolean {
+    return super.equals(other) && (other as Border).cutout === this.cutout;
   }
 }
 

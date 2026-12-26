@@ -389,6 +389,16 @@ public static class TokenCss
             ? TransitionExcept(spec with { Channels = StyleChannels.Size }, Corners)
             : null;
 
+    /// <summary>The properties a cut-out box draws its border from, at rest and in every state (#3011). The TypeScript twin
+    /// is <c>CUTOUT_VARIABLES</c>.</summary>
+    internal static readonly IReadOnlyList<string> CutoutVariables =
+        [.. new[] { "t", "b", "s", "e", "yb", "yi", "cb", "ci", "o", "r", "x", "z", "p", "pad" }.Select(name => $"--eq-cut-{name}")];
+
+    /// <summary>The entry for a gap's progress, or null where the spec does not name <see cref="StyleChannels.Size"/>: what a
+    /// cut-out box glides beside its sizes (#3011). The TypeScript twin is <c>cutoutTransition</c>.</summary>
+    internal static string? CutoutTransition(TransitionSpec spec) =>
+        spec.Channels.HasFlag(StyleChannels.Size) ? $"--eq-cut-p {Timing(spec)}" : null;
+
     /// <summary>The type's four properties, or null where the spec does not name <see cref="StyleChannels.Size"/>: what a
     /// box whose states change the type it hands down glides beside its sizes (#3010). The TypeScript twin is
     /// <c>typeTransition</c>.</summary>

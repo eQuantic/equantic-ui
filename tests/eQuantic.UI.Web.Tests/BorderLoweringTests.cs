@@ -51,6 +51,10 @@ public class BorderLoweringTests
         ("state-takes-it-away", new() { Border = new Border(1, Edge), Hover = new StyleDiff { Border = default(Border) } }),
         ("state-takes-an-outline-away", new() { Border = new Border(1, Edge) { Overlay = true }, Hover = new StyleDiff { Border = default(Border) } }),
         ("outline-glides", new() { Border = new Border(1, Edge) { Overlay = true }, Transition = new TransitionSpec(StyleChannels.Colors, 200) }),
+        // A box whose border states a cutout, which each holds a BorderCutout to make way for (#3011).
+        ("cut-out", new() { CornerRadius = new CornerRadii(4), Border = new Border(1, Edge) { Overlay = true, Cutout = true } }),
+        ("cut-out-inside", new() { Padding = EdgeInsets.All(4), CornerRadius = new CornerRadii(8), Border = new Border(new(2, Strong), new(1, Edge, BorderLine.Dashed), new(2, Strong), new(1, Edge)) { Cutout = true } }),
+        ("cut-out-on-focus", new() { Border = new Border(1, Edge) { Overlay = true }, Focus = new StyleDiff { Border = new Border(2, Ring) { Overlay = true, Cutout = true } }, Transition = new TransitionSpec(StyleChannels.Size, 200) }),
     ];
 
     /// <summary>A pinned header whose scrolled style states a border: a state of a node that is no box, over no resting
@@ -59,7 +63,11 @@ public class BorderLoweringTests
 
     private static VisualNode Node(string name) => name == PinnedHeader
         ? new Pinned(new Primitives.Box(new BoxStyle { Height = 40 })) { ScrolledStyle = new StyleDiff { Border = Border.Only(BorderSides.Bottom, 1, Edge) } }
-        : new Primitives.Box(Cases.Single(c => c.Name == name).Style);
+        : Box(Cases.Single(c => c.Name == name).Style);
+
+    private static Primitives.Box Box(BoxStyle style) => style.StatesCutout
+        ? new Primitives.Box(style, new BorderCutout(new Primitives.Box(new BoxStyle { Height = 16 }), padding: 4))
+        : new Primitives.Box(style);
 
     private static IEnumerable<string> Names => Cases.Select(c => c.Name).Append(PinnedHeader);
 

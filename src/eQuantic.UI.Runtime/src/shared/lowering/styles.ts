@@ -8,6 +8,7 @@ import { assertNever } from '../../utils/assert-never';
 import type { HtmlNode } from '../../core/types';
 import { BORDER_INSET_VARIABLE, floatText, hex, motionTime, num, pair, px, tokenValue } from '../css-values';
 import { CssBorder, NO_BORDER, StateBorders, statesABorder } from './borders';
+import { cutoutDeclarations, statesCutout } from './cutout';
 import { cssUrl, dataUrlText, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme } from '../photon-context';
 import type { Brush, DrawingPattern, GradientLine, GradientStop, GridPattern, ImagePattern, LayeredBrush, LinearGradient, RadialExtent, RadialGradient, SolidBrush } from '../vocabulary';
@@ -526,6 +527,11 @@ export function typeTransition(spec: TransitionSpecValue): string | undefined {
     : undefined;
 }
 
+/** C# `TokenCss.CutoutTransition`: the entry for a gap's progress, under the geometry channel (#3011). */
+export function cutoutTransition(spec: TransitionSpecValue): string | undefined {
+  return (spec.channels ?? 0) & StyleChannels.size ? `--eq-cut-p ${timingOf(spec)}` : undefined;
+}
+
 /** The declarations of a family, as the classes it hashes them to, after the element's own. */
 export function appendEntries(node: HtmlNode, pseudo: string, entries: Record<string, string | undefined>): void {
   const classes = atomizePseudo(pseudo, entries);
@@ -544,11 +550,15 @@ export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue, variants
   if (diff.type) Object.assign(entries, typeEntries(diff.type));
   // The state's border in place of the box's, in the room the resting one keeps (C# `StateBorders`, #712).
   const borders = new StateBorders(style);
-  const stateWidths = diff.border != null ? borders.widthsUnder(diff.border) : null;
-  if (diff.border != null) Object.assign(entries, borders.entries(diff.border));
+  const cut = statesCutout(style);
+  const stateWidths = !cut && diff.border != null ? borders.widthsUnder(diff.border) : null;
+  // A cut-out box's border is its custom properties, at rest and in every state that changes it or its corners (C# twin).
+  if (cut && (diff.border != null || diff.cornerRadius != null))
+    Object.assign(entries, cutoutDeclarations(diff.border ?? style.border ?? NO_BORDER, diff.cornerRadius ?? new StateCorners(style).resting));
+  else if (diff.border != null) Object.assign(entries, borders.entries(diff.border));
   // A box whose states draw inset sides: every state that states a border writes the slot, blank where it needs none, so
   // that the later of two states holds it, and a state of shadows alone leaves it as it is (C# twin).
-  if (diff.border != null && borders.slotLayers > 0) entries[BORDER_INSET_VARIABLE] = borderSlotValue(borders, diff.border);
+  if (!cut && diff.border != null && borders.slotLayers > 0) entries[BORDER_INSET_VARIABLE] = borderSlotValue(borders, diff.border);
   const shadows = stateShadowList(style, diff);
   if (shadows !== undefined) entries['box-shadow'] = shadows;
   if (diff.opacity != null) entries['opacity'] = num(diff.opacity);

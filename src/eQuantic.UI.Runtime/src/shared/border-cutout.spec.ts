@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { lowerVisualNode, type LoweringContext } from './lowering';
+import './overlay-nodes';
+import { photonTheme } from './design-system.generated';
+import type { HtmlNode } from '../core/types';
+import type { VisualNodeValue } from './nodes';
+import { withPatch } from '../eq';
+import { Border, CornerRadii } from './value-types';
+
+const ctx: LoweringContext = { textPrimary: photonTheme.textPrimary };
+
+const cut = withPatch(new Border(1, photonTheme.border), { overlay: true, cutout: true });
+const field = { cornerRadius: new CornerRadii(4), border: cut };
+const label = { nodeKind: 'box', style: { height: { kind: 'fixed', value: 16 } } };
+const mark = { nodeKind: 'borderCutout', padding: 4, child: label };
+
+const lower = (node: unknown): HtmlNode => lowerVisualNode(node as VisualNodeValue, ctx);
+const classes = (node: HtmlNode): string[] => (node.attributes['class'] ?? '').split(' ');
+const all = (node: HtmlNode): HtmlNode[] => [node, ...node.children.flatMap((child) => all(child))];
+const having = (node: HtmlNode, name: string) => all(node).filter((each) => classes(each).includes(name));
+
+/** A border's cut-out (#3011), the twin's scenarios beside the classes `border-lowering.spec.ts` pins. */
+describe('a border that states a cutout', () => {
+  it('draws its line by the pieces around the child it claims', () => {
+    const box = lower({ nodeKind: 'box', style: field, child: mark });
+
+    expect(classes(box)).toContain('eq-cut');
+    expect(box.children.slice(1).map((piece) => piece.attributes['class'])).toEqual([
+      'eq-cut-rest', 'eq-cut-start', 'eq-cut-end', 'eq-cut-top', 'eq-cut-bottom',
+    ]);
+    expect(having(box, 'eq-cut-mark')).toHaveLength(1);
+  });
+
+  it('claims through a box that states none, and leaves a mark no box claims as its child', () => {
+    const through = lower({ nodeKind: 'box', style: field, child: { nodeKind: 'box', style: {}, child: mark } });
+    const unclaimed = lower({ nodeKind: 'box', style: {}, child: mark });
+
+    expect(having(through, 'eq-cut-mark')).toHaveLength(1);
+    expect(having(unclaimed, 'eq-cut-mark')).toHaveLength(0);
+    expect(having(unclaimed, 'eq-cut')).toHaveLength(0);
+  });
+
+  it.each([
+    ['no mark', label],
+    ['a mark behind a layer', { nodeKind: 'overlay', open: true, child: mark }],
+  ])('refuses a box with %s, naming the member', (_, child) => {
+    expect(() => lower({ nodeKind: 'box', style: field, child })).toThrow(/Border\.Cutout.*BorderCutout/);
+  });
+});

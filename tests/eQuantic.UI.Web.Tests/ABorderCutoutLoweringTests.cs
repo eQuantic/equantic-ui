@@ -68,7 +68,7 @@ public class ABorderCutoutLoweringTests
     {
         var style = new BoxStyle { Padding = EdgeInsets.All(8), Border = new Border(2, Edge) { Cutout = true } };
 
-        Lowered(Marked(style)).Written.Should().Contain("padding:10px")
+        Lowered(Marked(style)).Written.Should().Contain("padding:10px 10px 10px 10px")
             .And.NotContain(declaration => declaration.StartsWith("border:"));
     }
 
@@ -101,5 +101,19 @@ public class ABorderCutoutLoweringTests
         var lower = () => Lowered(new Primitives.Box(Field, inside));
 
         lower.Should().Throw<InvalidOperationException>().WithMessage("*Border.Cutout*BorderCutout*");
+    }
+
+    /// <summary>The sheet keeps a gap off a corner and a side, at the reading direction's own ends (#3011): the pieces are
+    /// placed by logical insets alone, so a right to left page's gap follows its child.</summary>
+    [Fact]
+    public void TheSheet_KeepsAGapClearOfCornersAndSides_FromTheReadingDirectionsStart()
+    {
+        var css = ThemeStylesheet.Generate(Theme);
+        const string radius = "min(var(--eq-cut-x), anchor-size(--eq-cut-box height) / 2)";
+
+        css.Should().Contain($"calc(max({radius}, var(--eq-cut-s)) - var(--eq-cut-o))")
+            .And.Contain($"calc(max({radius}, var(--eq-cut-e)) - var(--eq-cut-o))")
+            .And.Contain(".eq-cut > .eq-cut-top, .eq-cut > .eq-cut-bottom { inset-inline-start: min(max(")
+            .And.Contain("@supports not (anchor-scope: --eq-cut)");
     }
 }
