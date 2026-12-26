@@ -56,6 +56,7 @@ ChipTheme.Controls.Radius.Small  moves nothing  #2572: no component reads it
 ChipTheme.Controls.Radius.XLarge  moves nothing  #2572: no component reads it
 ChipTheme.PressOpacity  moves nothing  #2572: read by Chip.cs, in no cell the census draws
 ChipTheme.RemoveIconSize  moves nothing  #2572: read by Chip.cs, in no cell the census draws
+ControlsTheme.Container.All.Foreground  moves nothing  kept: a button's ink is its kind's, which the SDK's own slot states nearer than the control ladder, and the other sized controls read a size's type and corners alone
 IconButton  Box.Background  Colors(Primary).Base  #2572
 IconButton  Box.Background  Colors(Primary).Subtle  #2572
 IconButton  Box.Foreground  Colors(Primary).Base  #2572

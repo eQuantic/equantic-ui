@@ -50,6 +50,24 @@ public class MaterialButtonsTests
 
     [Theory]
     [MemberData(nameof(Cells))]
+    public void EveryRecipe_IsCompleteAtEverySize_LaidOverThePhotonDefault(int themeIndex, Variant variant, bool disabled)
+    {
+        var theme = Themes[themeIndex];
+        foreach (var size in Enum.GetValues<SizeVariant>())
+        {
+            // Within a layer the size's look and then the kind's, as the button lays them (#2570).
+            PartStyle Layer(ButtonTheme slot) =>
+                PartStyle.Merge(slot.Controls!.Container!.Of(size), slot.Container!.Of(variant))!;
+            var alone = Layer(theme.Button!);
+            var over = PartStyle.Merge(Layer(ButtonTheme.Default), alone)!;
+
+            over.ApplyTo(Anatomy, theme, variant, disabled).Should().Be(alone.ApplyTo(Anatomy, theme, variant, disabled),
+                $"{variant} {size}{(disabled ? " disabled" : "")}: a member Photon's button states and Material's does not would show through");
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Cells))]
     public void TheElevatedButton_DrawsTheSame_InEveryVariant(int themeIndex, Variant variant, bool disabled)
     {
         var theme = Themes[themeIndex];
