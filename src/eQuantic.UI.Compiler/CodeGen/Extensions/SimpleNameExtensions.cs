@@ -17,4 +17,8 @@ internal static class SimpleNameExtensions
         QualifiedNameSyntax qualified => qualified.Right != name,
         _ => true,
     };
+
+    /// <summary><c>this._items</c> of <c>_items</c> there, which is what an assignment writes to and what a method group is.</summary>
+    internal static ExpressionSyntax WithReceiver(this SimpleNameSyntax name) =>
+        name.Parent is MemberAccessExpressionSyntax access && access.Name == name ? access : name;
 }

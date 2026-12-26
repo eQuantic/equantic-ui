@@ -20,12 +20,12 @@ internal static class HydrationManifest
     private const string AttributeName = "eQuantic.UI.Primitives.HydratedMemberAttribute";
 
     /// <summary>
-    /// Each value <paramref name="component"/> carries: the twin's name for it, its C# type, and the
-    /// projection it crosses as when it is a server value (null when it crosses whole).
+    /// Each value <paramref name="component"/> carries: the twin's name for it, the C# member that holds it with its
+    /// type, and the projection it crosses as when it is a server value (null when it crosses whole).
     /// </summary>
-    public static IReadOnlyList<(string Key, ITypeSymbol? Type, string? Projection)> Of(INamedTypeSymbol component, Compilation compilation)
+    public static IReadOnlyList<CarriedValue> Of(INamedTypeSymbol component, Compilation compilation)
     {
-        var carried = new List<(string Key, ITypeSymbol? Type, string? Projection)>();
+        var carried = new List<CarriedValue>();
         foreach (var attribute in compilation.Assembly.GetAttributes())
         {
             if (attribute.AttributeClass?.ToDisplayString() != AttributeName) continue;
@@ -49,7 +49,8 @@ internal static class HydrationManifest
                 2 when ParameterOf(declaring, member) is { } captured => captured.HeldSlot(),
                 _ => member.ToCamelCase(),
             };
-            carried.Add((key, TypeOf(declaring, member, kind), projection));
+            var held = MemberOf(declaring, member, kind);
+            carried.Add(new CarriedValue(key, held, held.TypeHeld(), projection));
         }
 
         return carried;
@@ -72,15 +73,15 @@ internal static class HydrationManifest
     private static IPropertySymbol? PropertyOf(INamedTypeSymbol? declaring, string member) =>
         declaring?.GetMembers(member).OfType<IPropertySymbol>().FirstOrDefault();
 
-    /// <summary>The C# type of the member an entry names, by the kind it was declared with.</summary>
-    private static ITypeSymbol? TypeOf(INamedTypeSymbol? declaring, string member, int kind) => kind switch
+    /// <summary>The member an entry names, by the kind it was declared with.</summary>
+    private static ISymbol? MemberOf(INamedTypeSymbol? declaring, string member, int kind) => kind switch
     {
         // HydratedMemberKind.Field
-        0 => declaring?.GetMembers(member).OfType<IFieldSymbol>().FirstOrDefault()?.Type,
+        0 => declaring?.GetMembers(member).OfType<IFieldSymbol>().FirstOrDefault(),
         // HydratedMemberKind.Property, and HydratedMemberKind.BackingField, whose store is of the property's type
-        1 or 3 => PropertyOf(declaring, member)?.Type,
+        1 or 3 => PropertyOf(declaring, member),
         // HydratedMemberKind.CapturedParameter: a parameter of the primary constructor.
-        2 => ParameterOf(declaring, member)?.Type,
+        2 => ParameterOf(declaring, member),
         _ => null,
     };
 
