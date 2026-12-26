@@ -262,6 +262,20 @@ public class ImageRenderTests
         box.Bounds.Height.Should().Be(400);
     }
 
+    /// <summary>A height that fills a column that takes its height from its content has nothing to fill: the box is the
+    /// source's own size, which the web states in the picture's place (<c>contain-intrinsic-size</c>), and none where the
+    /// source states none.</summary>
+    [Fact]
+    public void AHeightThatFillsNothing_IsTheSourcesOwnSize_OrNothing()
+    {
+        SizeOf(ImageIn(Measure(Column600(ColumnOf(CrossAlign.Start, new Image(Wide, height: SizeValue.Fill))))))
+            .Should().Be((1200f, 900f));
+        SizeOf(ImageIn(Measure(Column600(ColumnOf(CrossAlign.Start,
+            new Image(Wide, height: SizeValue.Fill, aspectRatio: 4f / 5)))))).Should().Be((1200f, 1500f));
+        SizeOf(ImageIn(Measure(Column600(ColumnOf(CrossAlign.Start,
+            new Image("a.png", height: SizeValue.Fill, aspectRatio: 4f / 5)))))).Should().Be((0f, 0f));
+    }
+
     [Fact]
     public void AFill_InAVerticalScroller_KeepsItsAspectAndScrolls()
     {

@@ -15,7 +15,8 @@ import { atomicAttrs, px, radiusValue, rigid, sizeValue, type StyleEntries } fro
  * The declarations an image's box is laid out by before its file is read (C# twin: `ImageBox`, #682), and whether both
  * sizes are pixels. A size the box does not give is computed from the other where that one is a number, and otherwise
  * left to `fit-content` and the ratio, so no line stretches the axis the aspect decides. The ratio is a bare number,
- * never `auto`; an image whose sizes say nothing of its shape takes no extent from its picture (`contain: size`).
+ * never `auto`; an image whose sizes say nothing of its shape, or whose height fills with its width left out, takes no
+ * extent from its picture (`contain: size`).
  */
 function imageBox(node: ImageNode, horizontalAxis: boolean | null): { box: StyleEntries; inPixels: boolean } {
   const aspect = node.aspect;
@@ -35,6 +36,8 @@ function imageBox(node: ImageNode, horizontalAxis: boolean | null): { box: Style
   }
 
   const inPixels = width.kind === 'fixed' && height.kind === 'fixed';
+  // A height that fills with the width left out takes nothing from the picture that might arrive (C# twin).
+  const filledHeight = fitWidth && height.kind === 'fill';
   return {
     inPixels,
     box: {
@@ -43,7 +46,11 @@ function imageBox(node: ImageNode, horizontalAxis: boolean | null): { box: Style
       width: fitWidth ? 'fit-content' : sizeValue(width),
       height: fitHeight ? 'fit-content' : sizeValue(height, true),
       'aspect-ratio': !inPixels && aspect > 0 ? num(aspect) : undefined,
-      contain: !inPixels && aspect <= 0 ? 'size' : undefined,
+      contain: !inPixels && (aspect <= 0 || filledHeight) ? 'size' : undefined,
+      'contain-intrinsic-size':
+        filledHeight && node.source.width > 0
+          ? `${px(node.source.width)} ${px(node.heightAt(node.source.width))}`
+          : undefined,
       // A filling one may shrink, as every filling box may.
       'min-width': width.kind === 'fill' ? '0' : undefined,
       'min-height': height.kind === 'fill' ? '0' : undefined,

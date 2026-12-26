@@ -177,6 +177,36 @@ public class ImageRealizerTests
             .And.Contain("min-height", "0");
     }
 
+    /// <summary>A height that fills with the width left out has nothing to bound it where the column takes its height from
+    /// its content, and the picture decided it once it arrived: it takes nothing from the picture, and states the size the
+    /// source states in its place, the rectangle Photon measures there.</summary>
+    [Fact]
+    public void AHeightThatFillsAlone_TakesNoExtentFromTheFileThatArrives()
+    {
+        BoxOf(new Primitives.Image(Photograph, height: SizeValue.Fill)).Should()
+            .Contain("contain", "size").And.Contain("contain-intrinsic-size", "1200px 900px");
+        BoxOf(new Primitives.Image(Photograph, height: SizeValue.Fill, aspectRatio: 4f / 5)).Should()
+            .Contain("contain", "size").And.Contain("contain-intrinsic-size", "1200px 1500px");
+        BoxOf(new Primitives.Image("/a.png", height: SizeValue.Fill, aspectRatio: 4f / 5)).Should()
+            .Contain("contain", "size").And.NotContainKey("contain-intrinsic-size");
+        Declarations(Render(new Primitives.Image(Photograph, height: SizeValue.Fill, zoom: 1.5f))).Should()
+            .Contain("contain", "size").And.Contain("contain-intrinsic-size", "1200px 900px");
+    }
+
+    /// <summary>A window less an inset is a height the browser knows before any file, and a width given is not the file's.</summary>
+    [Fact]
+    public void WhereTheHeightIsKnownOrTheWidthGiven_NothingIsContained()
+    {
+        foreach (var image in new[]
+        {
+            new Primitives.Image(Photograph, height: SizeValue.WindowMinus(200)),
+            new Primitives.Image(Photograph, SizeValue.Fill, aspectRatio: 4f / 5),
+            new Primitives.Image(Photograph, SizeValue.Fill, SizeValue.Fill),
+            new Primitives.Image(Photograph, 320, SizeValue.Fill),
+        })
+            BoxOf(image).Should().NotContainKey("contain").And.NotContainKey("contain-intrinsic-size");
+    }
+
     [Fact]
     public void TheRatio_IsNeverAutoAndNoAttributeStatesASize()
     {

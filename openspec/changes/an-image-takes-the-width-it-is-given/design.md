@@ -365,6 +365,7 @@ One function decides the box's declarations, shared by the `<img>` and by the fr
 | both given | `width: W; height: H`. When one of them is not a number: `aspect-ratio` too if an aspect is known, and `contain: size` if none is |
 | one given as a number, the other left out | both in px, the second computed (`HeightAt`, `WidthAt`), as `Drawing` writes a dp width |
 | one given as a fill or the window, the other left out | the given one, `fit-content` on the other, and `aspect-ratio` |
+| the height a FILL, the width left out | the row above, and `contain: size` with `contain-intrinsic-size` at the source's size where it states one (its width, and that over the aspect) |
 | both left out | both in px, from the source's size |
 
 Beside them, on every image: `display: block`; `min-width: 0` or `min-height: 0` on an axis that fills, as
@@ -509,9 +510,27 @@ browsers draw it 20×40; `WicImageLoader` reads the first frame with no transfor
 backend (driven) and in the Metal and Vulkan shader (read, `textured_rgba_fragment` loads a texel). Both are
 bugs of their own under #2451, and neither is fixed here.
 
-**One case where the box still moves:** a height that fills with the width left out, in a column that takes its
-height from its content (the row above): nothing bounds the height, so the picture decides it once it arrives.
-`contain: size` with `contain-intrinsic-size` at the source's size holds it, and is not part of decision 6.
+**A height that fills with the width left out, in a column that takes its height from its content** (the row
+above), moved: nothing bounds the height, so the picture decided it once it arrived. Decision 6 now writes
+`contain: size` and `contain-intrinsic-size` there. Measured again over seventeen parents, with the picture held
+and released, Chromium 145.0.7632.6 and Firefox 146.0.1 (the 1200 by 900 file, declared 4:5 and its own 4:3):
+
+- Where nothing states the height (a column, a block or a hugging row of content height), the box is the source's
+  stated one, 1200×1500 at 4:5, before and after: Photon's rectangle. It was 0×0 and then 1200×1500.
+- Where the height is known (a column, row or block 400 tall, with and without a sibling, a scroller, a
+  `Flexible`'s slot, a column inside a row 400 tall), the box is what it was without the two declarations, and the
+  aspect still decides the width: 320×400.
+- In an overflowing row, Chromium squeezes a contained picture to 100×400, since containment takes away its
+  automatic minimum. The `flex-shrink: 0` of a derived size along the line holds 320×400, which is Photon's.
+- A source with an aspect and no size (`new ImageSource(url)` with `aspectRatio`) writes `contain: size` alone:
+  where nothing states the height the box is 0×0 before and after, on both targets, and it never moves; where the
+  height is known the aspect gives the width.
+- A grid cell stretched by a 900 tall neighbour is read two ways, neither moving: Chromium treats the height as
+  unstated (1200×1500), Firefox as the track's (720×900).
+
+**Two cases still move, both a WIDTH that fills where the parent takes its width from its content** (a hugging row
+inside a hugging column; a hugging column inside a row): 0 and then the room's width, in both engines, while Photon
+gives the source's width. Not settled by this change (see Open 8).
 
 **Not measured:** WebKit (not installed here), so Safari's handling of `fit-content` and `contain: size`
 on an `<img>`, and of `cover` under `contain: size`, is unverified and is tasks 1.1 and 1.2's last leg;
@@ -572,3 +591,8 @@ Each is the owner's, with a recommendation.
 7. **The points.** The plan said 5. The header reader for six formats, the catalog's targets and the
    analyzer were not in that estimate. **Recommended:** 8, in one pull request; or 5 and 5, with task
    groups 7 and 8 as a sub-issue of #682, since they depend only on group 2.
+8. **A width that fills where nothing states a width** still moves when the file arrives (measured above): the
+   parent sizes from its content and the content is the picture. The same two declarations would hold it
+   (`contain: size` with the source's size), at the cost of the zoom and of every filling photograph writing them,
+   and `width: 100%` under containment in a hugging parent has not been measured. **Recommended:** a Task under
+   #2451 that measures it, beside the same case of `Drawing`.

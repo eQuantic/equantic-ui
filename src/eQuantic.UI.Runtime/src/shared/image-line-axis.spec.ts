@@ -56,3 +56,31 @@ describe('an image on a line (C# ImageRealizerTests cross-pin)', () => {
     expect(classesOf(lowerVisualNode(wide(), context))).toContain(rigidClass());
   });
 });
+
+describe('a height that fills with the width left out (C# ImageRealizerTests cross-pin)', () => {
+  const classFor = (property: string, value: string) => atomicAttrs({ [property]: value })['class']!;
+  const lowered = (image: unknown) => classesOf(lowerVisualNode(image as never, context));
+  const tallAlone = (source: ImageSource, zoom = 1, ratio = 0) =>
+    new Image(source, undefined, SizeValue.fill, 'cover', '', null, null, null, zoom, ratio);
+
+  it('takes no extent from the file, and states the size the source states in its place', () => {
+    const classes = lowered(tallAlone(photograph()));
+    expect(classes).toContain(classFor('contain', 'size'));
+    expect(classes).toContain(classFor('contain-intrinsic-size', '1200px 900px'));
+    expect(lowered(tallAlone(photograph(), 1, 0.8))).toContain(classFor('contain-intrinsic-size', '1200px 1500px'));
+    expect(lowered(tallAlone(photograph(), 1.5))).toContain(classFor('contain-intrinsic-size', '1200px 900px'));
+  });
+
+  it('states no size where the source states none', () => {
+    const classes = lowered(tallAlone(new ImageSource('/a.png'), 1, 0.8));
+    expect(classes).toContain(classFor('contain', 'size'));
+    expect(classes.join(' ')).not.toContain(classFor('contain-intrinsic-size', '0px 0px'));
+  });
+
+  it('contains nothing where the height is known or the width given', () => {
+    const contained = classFor('contain', 'size');
+    expect(lowered(new Image(photograph(), undefined, SizeValue.windowMinus(200)))).not.toContain(contained);
+    expect(lowered(new Image(photograph(), SizeValue.fill, SizeValue.fill))).not.toContain(contained);
+    expect(lowered(new Image(photograph(), SizeValue.fixed(320), SizeValue.fill))).not.toContain(contained);
+  });
+});

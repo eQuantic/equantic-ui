@@ -143,10 +143,16 @@ public class HtmlStyle
     public string? ObjectPosition { get; set; }
 
     /// <summary>
-    /// The CSS <c>contain</c>: <c>size</c> on an image whose sizes say nothing of its shape, so its box takes no extent
-    /// from the picture and does not move when the file arrives (#682).
+    /// The CSS <c>contain</c>: <c>size</c> on an image whose box must take no extent from the picture, so that it does
+    /// not move when the file arrives (#682).
     /// </summary>
     public string? Contain { get; set; }
+
+    /// <summary>
+    /// The CSS <c>contain-intrinsic-size</c>: the size a contained image stands in for its picture with, where nothing
+    /// else states one (#682).
+    /// </summary>
+    public string? ContainIntrinsicSize { get; set; }
 
     #region Typography
 
@@ -355,6 +361,7 @@ public class HtmlStyle
         AddProperty(properties, "object-fit", ObjectFit);
         AddProperty(properties, "object-position", ObjectPosition);
         AddProperty(properties, "contain", Contain);
+        AddProperty(properties, "contain-intrinsic-size", ContainIntrinsicSize);
 
         AddProperty(properties, "color", Color);
         AddProperty(properties, "font-family", FontFamily);

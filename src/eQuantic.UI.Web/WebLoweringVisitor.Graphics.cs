@@ -553,7 +553,8 @@ internal sealed partial class WebLoweringVisitor
     /// other where that one is a number, and otherwise left to <c>fit-content</c> and the ratio, so no line stretches the
     /// axis the aspect decides. The ratio is a bare number, never <c>auto</c>, which would yield to the file's; no
     /// <c>width</c> or <c>height</c> attribute is written, since they map to <c>auto w / h</c>. An image whose sizes say
-    /// nothing of its shape takes no extent from its picture (<c>contain: size</c>). The twin writes the same.
+    /// nothing of its shape, or whose height fills with its width left out, takes no extent from its picture
+    /// (<c>contain: size</c>). The twin writes the same.
     /// </summary>
     private (HtmlStyle Box, bool InPixels) ImageBox(Primitives.Image image, bool? horizontalAxis)
     {
@@ -573,6 +574,10 @@ internal sealed partial class WebLoweringVisitor
         }
 
         var inPixels = width.Kind == SizeKind.Fixed && height.Kind == SizeKind.Fixed;
+        // A height that fills with the width left out is bounded by nothing where the parent takes its height from its
+        // content, and the picture decided it once it arrived: contained, with the source's size standing in for it,
+        // which is Photon's rectangle there. Where the height is known, the ratio gives the width either way.
+        var filledHeight = fitWidth && height.Kind == SizeKind.Fill;
         return (new HtmlStyle
         {
             // Every image is a block, as a drawing is: an inline one leaves the text line's descent under it.
@@ -580,7 +585,10 @@ internal sealed partial class WebLoweringVisitor
             Width = fitWidth ? "fit-content" : Size(width),
             Height = fitHeight ? "fit-content" : Size(height, vertical: true),
             AspectRatio = !inPixels && image.Aspect > 0 ? TokenCss.Number(image.Aspect) : null,
-            Contain = !inPixels && image.Aspect <= 0 ? "size" : null,
+            Contain = !inPixels && (image.Aspect <= 0 || filledHeight) ? "size" : null,
+            ContainIntrinsicSize = filledHeight && image.Source.Width > 0
+                ? $"{TokenCss.Px(image.Source.Width)} {TokenCss.Px(image.HeightAt(image.Source.Width))}"
+                : null,
             // A filling one may shrink, as every filling box may.
             MinWidth = width.Kind == SizeKind.Fill ? "0" : null,
             MinHeight = height.Kind == SizeKind.Fill ? "0" : null,

@@ -106,7 +106,10 @@ file's own aspect. Every image SHALL be a block. With both sizes given it SHALL 
 height, and, when one of them is not a number, `aspect-ratio` if an aspect is known and `contain: size` if
 none is. With one size given as a number and the other left out, and with both left out, it SHALL write
 both in px, the derived one computed. With one size given as a fill or as the window less an inset and the
-other left out, it SHALL write the given size, `fit-content` on the other axis, and `aspect-ratio`. The
+other left out, it SHALL write the given size, `fit-content` on the other axis, and `aspect-ratio`. With the
+height a fill and the width left out it SHALL also write `contain: size`, and `contain-intrinsic-size` at the
+source's width and that width over the aspect where the source states a size, so that the box takes nothing from
+the file where its parent states no height. The
 ratio SHALL be written as a bare number and never with `auto`, and no `width` or `height` attribute SHALL
 be written. An axis that fills SHALL write `min-width: 0` or `min-height: 0`. An image on a line SHALL write
 `flex-shrink: 0` when its size ALONG the line is a number, given or computed, or is derived by the ratio
@@ -131,6 +134,23 @@ and the corner radius, and both artworks of a dark pair SHALL carry the same one
 - **WHEN** that image stands in a row whose cross alignment is `Stretch`, beside a sibling 900 tall, its
   share of the row 400 wide
 - **THEN** its box is 400 by 500 on the web and on Photon
+
+#### Scenario: A height that fills a column of content height
+
+- **WHEN** `Image(new ImageSource("/a.png", 1200, 900), height: SizeValue.Fill, aspectRatio: 4f / 5)` stands in a
+  column that takes its height from its content, and its file arrives late
+- **THEN** its box is 1200 by 1500 before and after, on the web and on Photon
+
+#### Scenario: The same height where it is known
+
+- **WHEN** that image stands in a row 400 tall
+- **THEN** its box is 320 by 400, the aspect deciding the width
+
+#### Scenario: An aspect and no size, where nothing states the height
+
+- **WHEN** `Image("/a.png", height: SizeValue.Fill, aspectRatio: 4f / 5)` stands in a column that takes its height
+  from its content
+- **THEN** its box has no extent, on the web and on Photon, before and after its file arrives
 
 #### Scenario: A logo in a column
 
