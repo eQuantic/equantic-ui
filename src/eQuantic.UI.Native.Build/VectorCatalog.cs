@@ -26,9 +26,10 @@ public static class VectorCatalog
     /// drawings it carried — zero writes nothing at all, so an app with no artwork gets no file
     /// and no empty class to wonder about, and REMOVES the catalog an earlier build wrote: an app
     /// whose last SVG went kept compiling `Vectors.Mark` from that file on Photon, whose SDK has no
-    /// prune of stale generated files to take it out (#1946).
+    /// prune of stale generated files to take it out (#1946). A file that gets no member is said
+    /// to <paramref name="log"/>, one line each.
     /// </summary>
-    public static int Write(string assetsDir, string outputPath, string @namespace)
+    public static int Write(string assetsDir, string outputPath, string @namespace, TextWriter log)
     {
         if (!Directory.Exists(assetsDir)) return Nothing(outputPath);
 
@@ -37,30 +38,37 @@ public static class VectorCatalog
             .ToList();
         if (files.Count == 0) return Nothing(outputPath);
 
-        var drawings = new List<(string Member, string Source, VectorDrawing Drawing)>();
+        var drawings = new List<(string Member, WrittenPath Source, VectorDrawing Drawing)>();
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var file in files)
         {
+            var relative = Path.GetRelativePath(assetsDir, file);
+            if (WrittenPath.From(relative) is not { } source)
+            {
+                log.WriteLine($"eqicon: {WrittenPath.OnALine(relative)} has a name the catalog cannot write — skipped.");
+                continue;
+            }
+
             var drawing = SvgDocument.Parse(File.ReadAllText(file));
             // A file the subset cannot read is SKIPPED and said out loud: a member that draws
             // nothing would be a compile-time promise the screen does not keep.
             if (drawing.IsEmpty)
             {
-                Console.Error.WriteLine(
-                    $"eqicon: {Path.GetFileName(file)} has no shapes this subset can carry — skipped.");
+                log.WriteLine(
+                    $"eqicon: {WrittenPath.OnALine(Path.GetFileName(file))} has no shapes this subset can carry — skipped.");
                 continue;
             }
 
-            var member = MemberName(Path.GetRelativePath(assetsDir, file));
+            var member = MemberName(source.Relative);
             // Two files that reduce to the same member name would generate the same property twice
             // and fail to compile far from the cause.
             if (!names.Add(member))
             {
-                Console.Error.WriteLine(
-                    $"eqicon: {Path.GetFileName(file)} would be a second '{member}' — skipped.");
+                log.WriteLine(
+                    $"eqicon: {WrittenPath.OnALine(Path.GetFileName(file))} would be a second '{member}' — skipped.");
                 continue;
             }
-            drawings.Add((member, Path.GetRelativePath(assetsDir, file).Replace('\\', '/'), drawing));
+            drawings.Add((member, source, drawing));
         }
 
         if (drawings.Count == 0) return Nothing(outputPath);
@@ -85,7 +93,7 @@ public static class VectorCatalog
         {
             foreach (var (member, source, drawing) in drawings)
             {
-                code.AppendLine($"/// <summary><c>{source}</c> — {Number(drawing.Width)}×{Number(drawing.Height)}, "
+                code.AppendLine($"/// <summary><c>{source.Documentation}</c> — {Number(drawing.Width)}×{Number(drawing.Height)}, "
                     + $"{drawing.Shapes.Count} shape{(drawing.Shapes.Count == 1 ? "" : "s")}.</summary>");
                 code.AppendLine($"public static readonly VectorDrawing {member} = new VectorDrawing(");
                 code.IndentLevel++;
@@ -120,7 +128,7 @@ public static class VectorCatalog
     private static string Shape(VectorShape shape)
     {
         var text = new StringBuilder("new VectorShape(");
-        text.Append(Literal(shape.Path)).Append(", ").Append(Paint(shape.Fill));
+        text.Append(WrittenPath.Literal(shape.Path)).Append(", ").Append(Paint(shape.Fill));
         // Only as far as the defaults require — the emitted file is read by people diffing artwork.
         var needsStroke = shape.Stroke.Paints;
         var needsWidth = needsStroke || shape.StrokeWidth != 1;
@@ -188,8 +196,6 @@ public static class VectorCatalog
         if (name.Length == 0) return "Drawing";
         return char.IsDigit(name[0]) ? "_" + name : name.ToString();
     }
-
-    private static string Literal(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
     private static string Number(float value) => value.ToString("0.####", CultureInfo.InvariantCulture);
 }

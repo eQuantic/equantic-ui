@@ -26,6 +26,29 @@ public class S4GridRealizerTests
         ((HtmlElement)element.Children[1]).Style!.ToCssString().Should().NotContain("grid-column");
     }
 
+    /// <summary>A flexible track's minimum is the first half of its minmax, and 0 with none (#2722).</summary>
+    [Fact]
+    public void FlexTrack_LowersToAMinmaxOfItsMinimum()
+    {
+        var grid = new Grid([GridTrack.Flex(2, 64.5f), GridTrack.Flex(1, 0), GridTrack.Fixed(40)], gap: 10);
+
+        var style = WebRealizer.Lower(grid, PhotonTheme.Instance).Style!.ToCssString();
+
+        style.Should().Contain("grid-template-columns: minmax(64.5px, 2fr) minmax(0, 1fr) 40px");
+    }
+
+    /// <summary>Weights under 1 are written in proportion, the least of them as <c>1fr</c>: CSS leaves a part of the width to no
+    /// column where the weights it shares by add up to less than 1, as they can once a track is held at its minimum (#2722).</summary>
+    [Fact]
+    public void FlexTracks_OfWeightsUnderOne_AreWrittenInProportion()
+    {
+        var grid = new Grid([GridTrack.Flex(0.5f, 64), GridTrack.Flex(0.3f, 64), GridTrack.Flex(0.2f, 64), GridTrack.Flex(0)], gap: 0);
+
+        var style = WebRealizer.Lower(grid, PhotonTheme.Instance).Style!.ToCssString();
+
+        style.Should().Contain("grid-template-columns: minmax(64px, 2.5fr) minmax(64px, 1.5fr) minmax(64px, 1fr) minmax(0, 0fr)");
+    }
+
     /// <summary>An auto-fill track is the whole column list: as many as fit the minimum, sharing the rest.</summary>
     [Fact]
     public void AutoFill_LowersToARepeatOfAMinmax()

@@ -29,14 +29,28 @@ internal static class PartialMemberExtensions
     /// <summary>Whether <paramref name="member"/> is the defining half of a partial property, indexer or
     /// event whose implementing half its own declaration holds: one member with it, written from that half.</summary>
     internal static bool DefinesAPartialBesideItsImplementation(this MemberDeclarationSyntax member) =>
-        Defines(member) && member.Parent is TypeDeclarationSyntax type
-        && type.Members.Any(other => other != member && other.Modifiers.Any(SyntaxKind.PartialKeyword)
-            && !Defines(other) && Key(other) is { } key && key == Key(member));
+        Defines(member) && OtherHalf(member) is not null;
+
+    /// <summary>What the store of <paramref name="property"/> starts as: its initializer, which C# 14 takes on either half
+    /// of a partial property, and which was dropped with the defining one.</summary>
+    internal static EqualsValueClauseSyntax? StartValue(this PropertyDeclarationSyntax property) =>
+        property.Initializer ?? (Defines(property) ? null : (OtherHalf(property) as PropertyDeclarationSyntax)?.Initializer);
+
+    /// <summary>The half its own declaration holds beside <paramref name="member"/>, or null for a member with no other.</summary>
+    private static MemberDeclarationSyntax? OtherHalf(MemberDeclarationSyntax member) =>
+        member.Modifiers.Any(SyntaxKind.PartialKeyword) && Key(member) is { } key && member.Parent is TypeDeclarationSyntax type
+            ? type.Members.FirstOrDefault(other => other != member && other.Modifiers.Any(SyntaxKind.PartialKeyword)
+                && Defines(other) != Defines(member) && Key(other) == key)
+            : null;
 
     /// <summary>The members <paramref name="type"/>'s twin is written from: every member it declares but
-    /// the defining half of a partial property, indexer or event whose implementing half it declares too.</summary>
+    /// the defining half of a partial property, indexer or event whose implementing half it declares too, and of an
+    /// interface whose statics are written, those statics alone (<see cref="InterfaceStatics"/>). They come in the order C#
+    /// starts them, which puts a partial property where its initializer stands.</summary>
     internal static IEnumerable<MemberDeclarationSyntax> TwinMembers(this TypeDeclarationSyntax type) =>
-        type.Members.Where(member => !member.DefinesAPartialBesideItsImplementation());
+        type.Members.Where(member => !member.DefinesAPartialBesideItsImplementation()
+            && (type is not InterfaceDeclarationSyntax face || !InterfaceStatics.AreWritten(face) || InterfaceStatics.Holds(member)))
+            .OrderBy(member => ((member as PropertyDeclarationSyntax)?.StartValue() ?? (SyntaxNode)member).SpanStart);
 
     /// <summary>Whether <paramref name="member"/> is a partial member's defining half.</summary>
     private static bool Defines(MemberDeclarationSyntax member) =>

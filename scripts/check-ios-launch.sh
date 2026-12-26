@@ -18,9 +18,16 @@
 # Apple's packaging merges it only when it is handed over in time. Handed over late, the build is
 # green, the file is there, and the Info.plist ships without a key the app said it needed.
 #
+# So is every list the app declares AND its own Info.plist fills (#2658): the Wallet is built here with
+# an Info.plist that lists a sign-in's scheme, the schemes it asks about, an orientation and a device
+# capability, beside a scheme declared in C# (check-ios-launch/). Apple's packaging takes a list whole
+# from the last manifest that holds it, so one side's went without a word. Both have to be in the
+# bundle, each entry once, and a link on the declared scheme has to open the app.
+#
 #   ./scripts/check-ios-launch.sh            # build the sample in Release, then launch it
 #   EQ_IOS_APP=<path>.app ./scripts/...      # launch an app that is already built
-#   EQ_IOS_DECLARED=<path>.plist             # with EQ_IOS_APP: the partial manifest that app's build wrote
+#   EQ_IOS_DECLARED=<folder>                 # with EQ_IOS_APP: the folder that app's build wrote its partial manifests in
+#   EQ_IOS_OWN=<Info.plist>                  # with EQ_IOS_DECLARED: the app's own Info.plist, when it has one
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -28,6 +35,7 @@ frames=60
 
 app=${EQ_IOS_APP:-}
 declared=${EQ_IOS_DECLARED:-}
+own=${EQ_IOS_OWN:-}
 if [ -z "$app" ]; then
   # Release: a Debug build installs a .app without its assemblies, which crashes on launch. The
   # simulator runs the machine's own architecture.
@@ -35,11 +43,12 @@ if [ -z "$app" ]; then
     arm64) rid=iossimulator-arm64 ;;
     *) rid=iossimulator-x64 ;;
   esac
-  dotnet build "$root/samples/WalletMobile" -f net10.0-ios -r "$rid" -c Release
+  dotnet build "$root/samples/WalletMobile" -f net10.0-ios -r "$rid" -c Release \
+    -p:CustomAfterMicrosoftCommonTargets="$root/scripts/check-ios-launch/Wallet.targets"
   # Read back from what the build wrote, rather than a path spelled here.
   app=$(find "$root/samples/WalletMobile/bin/Release" -maxdepth 4 -path "*/$rid/*" -name "*.app" | head -1)
-  # The sample declares what it asks of the device, so its build writes this file.
-  declared="$root/samples/WalletMobile/obj/eQuantic/Capabilities.plist"
+  declared="$root/samples/WalletMobile/obj/eQuantic"
+  own="$root/scripts/check-ios-launch/Info.plist"
 fi
 if [ ! -f "$app/Info.plist" ]; then
   echo "::error::no app at $app, so this would launch nothing"
@@ -57,23 +66,42 @@ if [ "$(plist UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes)" !
 fi
 
 # Every key the SDK wrote from the app's own declarations, compared with what the bundle carries.
-# Derived from the partial manifest, never listed here: a key the sample starts declaring is checked
-# the day it is declared.
+# Derived from the partial manifests, never listed here: a key the sample starts declaring is checked
+# the day it is declared. The sample declares what it asks of the device and states facts about itself,
+# so its build writes both files.
+#
+# A LIST has to hold what the app declared and what its own Info.plist lists, each entry once. A single
+# value the app states by name wins over its Info.plist's, and the sentence behind a permission does not.
+# What the SDK says until the app says otherwise is the app's when it does, except what the device must
+# have, which is both.
+json() { if [ -n "$1" ] && [ -f "$1" ]; then plutil -convert json -o - "$1"; else echo '{}'; fi; }
+schemes=""
 if [ -n "$declared" ]; then
-  if [ ! -f "$declared" ]; then
-    echo "::error::no partial manifest at $declared, so nothing the app declared was checked"
-    exit 1
-  fi
-  missing=$(jq -rn \
-    --argjson declared "$(plutil -convert json -o - "$declared")" \
-    --argjson built "$(plutil -convert json -o - "$app/Info.plist")" \
-    '$declared | to_entries[] | select($built[.key] != .value) | .key')
-  if [ -n "$missing" ]; then
-    echo "::error::$app/Info.plist does not carry what the app declared. Written to $declared and not merged:"
-    echo "$missing"
-    exit 1
-  fi
-  echo "Declared and in the Info.plist: $(plutil -convert json -o - "$declared" | jq -r 'keys | join(", ")')."
+  for file in Capabilities.plist Facts.plist PhotonDefaults.plist; do
+    manifest="$declared/$file"
+    if [ "$file" = PhotonDefaults.plist ]; then manifest="$root/src/eQuantic.UI.Sdk.Native/Sdk/$file"; fi
+    # One that says nothing is what an earlier build's leaves behind once the app stops declaring.
+    if [ "$(json "$manifest")" = "{}" ]; then
+      echo "::error::no key in a partial manifest at $manifest, so nothing the app declared in it was checked"
+      exit 1
+    fi
+    wrong=$(jq -rn --arg file "$file" --argjson declared "$(json "$manifest")" --argjson own "$(json "$own")" \
+      --argjson built "$(json "$app/Info.plist")" '
+      def entries($key): (. // []) | if $key == "CFBundleURLTypes" then [.[].CFBundleURLSchemes[]?] else . end | sort;
+      $declared | to_entries[] | .key as $key
+      | if (.value | type) == "array" and ($file == "Capabilities.plist" or $key == "UIRequiredDeviceCapabilities")
+        then { want: ((.value | entries($key)) + ($own[$key] | entries($key)) | unique), got: ($built[$key] | entries($key)) }
+        elif $file == "Facts.plist" then { want: .value, got: $built[$key] }
+        else { want: (if $own | has($key) then $own[$key] else .value end), got: $built[$key] } end
+      | select(.want != .got) | "\($key): \(.got) where it should be \(.want)"')
+    if [ -n "$wrong" ]; then
+      echo "::error::$app/Info.plist does not carry what $manifest and the app's own Info.plist say:"
+      echo "$wrong"
+      exit 1
+    fi
+    echo "Declared and in the Info.plist: $(json "$manifest" | jq -r 'keys | join(", ")')."
+  done
+  schemes=$(json "$declared/Capabilities.plist" | jq -r '.CFBundleURLTypes[]?.CFBundleURLSchemes[]?')
 fi
 
 runtime=${EQ_IOS_RUNTIME:-$(xcrun simctl list runtimes --json | jq -r '
@@ -178,3 +206,22 @@ launch_and_check "" "its first screen, under the scene life cycle"
 # asks no autofill. Not a screen that merely HAS a field (that waits for a tap): an app that closed
 # on the keyboard's first description of one (#2047) passed the screen above and died on this one.
 launch_and_check Detail "a text field with the caret in it"
+
+# A link on a scheme the app declared in C# opens it (#777, #2658). The app is closed first, so the process that is
+# there afterwards is the one the link started. simctl fails when no app answers the scheme. The first link of a scheme
+# would wait on "Open in Wallet?", a question for a person, so the simulator is told the answer the way it keeps one.
+for scheme in $schemes; do
+  xcrun simctl terminate "$udid" "$bundle" >/dev/null 2>&1 || true
+  xcrun simctl spawn "$udid" defaults write com.apple.launchservices.schemeapproval \
+    "com.apple.CoreSimulator.CoreSimulatorBridge-->$scheme" -string "$bundle"
+  if ! xcrun simctl openurl "$udid" "$scheme://check"; then
+    echo "::error::nothing on the simulator answers $scheme://, which $bundle declared"
+    exit 1
+  fi
+  for _ in $(seq 1 30); do if running; then break; fi; sleep 1; done
+  if ! running; then
+    echo "::error::a link on $scheme:// did not open $bundle"
+    exit 1
+  fi
+  echo "A link on $scheme:// opened $bundle."
+done

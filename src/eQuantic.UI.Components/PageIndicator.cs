@@ -75,11 +75,9 @@ public sealed class PageIndicator : StatelessComponent
 
             row.Add(OnSelected is null
                 ? dot
-                : new Pressable(HitPadded(dot), () => OnSelected(index))
-                {
-                    Label = $"Page {index + 1}",
-                    Selected = current,
-                });
+                : new Pressable(HitPadded(dot), () => OnSelected(index),
+                    label: $"Page {index + 1}",
+                    selected: current));
         }
 
         return row;

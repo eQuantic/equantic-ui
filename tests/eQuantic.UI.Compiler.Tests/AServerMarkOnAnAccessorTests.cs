@@ -84,6 +84,18 @@ public sealed class AServerMarkOnAnAccessorTests
             "public static Safe Make() => new Safe(); public static string Read(Safe s) => ((ISecret)s).Secret;",
             "Secret"
         },
+        // An interface's static is in a module of the interface's own (#2655), a partial one's from the half that has
+        // the code, and the mark may stand on the other: its server code reached the browser, or an action no one calls.
+        {
+            "an interface's static property get marked [ServerOnly] on the half that defines it", "Model/IVault.cs",
+            "public static string Read() => IVault.Secret;",
+            "Secret"
+        },
+        {
+            "an interface's static property get marked [ServerAction] on the half that defines it", "Model/IDoor.cs",
+            "public static bool Read() => IDoor.Open;",
+            "Open"
+        },
         // A nested type is a module of its own (#584), checked as one.
         {
             "a nested class's property get marked [ServerAction]", "Screens/Home.cs",
@@ -134,6 +146,24 @@ public sealed class AServerMarkOnAnAccessorTests
             namespace App.Model;
             public interface ISecret { string Secret { [ServerOnly] get => "kept on the server"; } }
             public sealed class Safe : ISecret { }
+            """,
+        ["Model/IVault.cs"] = """
+            using eQuantic.UI.Primitives;
+            namespace App.Model;
+            public partial interface IVault
+            {
+                static partial string Secret { [ServerOnly] get; }
+                static partial string Secret { get => "kept on the server"; }
+            }
+            """,
+        ["Model/IDoor.cs"] = """
+            using eQuantic.UI.Primitives;
+            namespace App.Model;
+            public partial interface IDoor
+            {
+                static partial bool Open { [ServerAction] get; }
+                static partial bool Open { get => true; }
+            }
             """,
         ["Model/Gadget.Part.cs"] = """
             using eQuantic.UI.Primitives;

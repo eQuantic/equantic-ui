@@ -157,7 +157,7 @@ public class SystemBackTests
 
     private static VisualNode Inbox() => new ScrollView(new Column(gap: 0)
     {
-        new ListItem("First message", "Someone") { OnPressed = () => { } },
+        new ListItem("First message", "Someone", onPressed: () => { }),
     });
 
     /// <summary>On a phone the chosen item is a PLACE, and back leaves it for the list.</summary>
@@ -165,10 +165,8 @@ public class SystemBackTests
     public void OnAPhone_BackLeavesTheDetailForTheList()
     {
         var backs = 0;
-        var host = Open(new ListDetail(Inbox, () => new Text("The message body"), onBack: () => backs++)
-        {
-            Title = () => "Message detail",
-        });
+        var host = Open(new ListDetail(Inbox, () => new Text("The message body"), onBack: () => backs++,
+            title: () => "Message detail"));
 
         host.CanGoBack.Should().BeTrue();
         host.Back().Should().BeTrue();
@@ -181,10 +179,8 @@ public class SystemBackTests
     public void OnATablet_BackIsTheSystems()
     {
         var backs = 0;
-        var host = Open(new ListDetail(Inbox, () => new Text("The message body"), onBack: () => backs++)
-        {
-            Title = () => "Message detail",
-        }, width: 1100);
+        var host = Open(new ListDetail(Inbox, () => new Text("The message body"), onBack: () => backs++,
+            title: () => "Message detail"), width: 1100);
 
         host.CanGoBack.Should().BeFalse();
         host.Back().Should().BeFalse();
@@ -194,7 +190,7 @@ public class SystemBackTests
     [Fact]
     public void WithTheListOnScreen_BackIsTheSystems()
     {
-        var host = Open(new ListDetail(Inbox, onBack: () => { }) { ListTitle = () => "Inbox" });
+        var host = Open(new ListDetail(Inbox, onBack: () => { }, listTitle: () => "Inbox"));
 
         host.CanGoBack.Should().BeFalse("the list is the first screen, and back from it leaves the app");
     }

@@ -4,6 +4,8 @@ import { bagEntries, bagSize, Dictionary, dictionary, keyText, pair } from './di
 import { dec } from './decimal';
 import { dateTime, TimeSpan } from './datetime';
 import { equals } from './equals';
+import { tupleText } from './format';
+import { mapGet } from './overflow';
 
 // Every order below was measured on .NET 10: a dictionary enumerates by slot, and an insertion takes
 // the slot freed last.
@@ -507,6 +509,25 @@ describe('bagEntries / bagSize — a DOM bag in either form', () => {
     expect(() => dictionary([['a', 1], ['a', 2]])).toThrow('Key: a');
     expect(dictionary<string, number>().set('a', 1).set('a', 2).get('a')).toBe(2);
     expect(dictionary<string, number>().add('a', 1).add('b', 2).size).toBe(2);
+  });
+
+  it('writes a key as its type does in what it refuses, a missing one included', () => {
+    const tuple = dictionary<unknown, number>([[[1, true], 1]], true, undefined, [
+      (v) => tupleText(v),
+    ]);
+    expect(() => tuple.add([1, true], 2)).toThrow('Key: (1, True)');
+    expect(() => mapGet(tuple, [2, false])).toThrow("The given key '(2, False)' was not present");
+    const sized = dictionary<string, number>(4, false, undefined, [(v) => String(v).toUpperCase()]);
+    expect(() => sized.add('red', 1).add('red', 2)).toThrow('Key: RED');
+  });
+
+  it('writes a double as one where the type says so, and an integer with no sign on its zero', () => {
+    const doubles = dictionary<number, number>(null, undefined, undefined, ['double'])
+      .add(-0, 1)
+      .add(1e21, 1);
+    expect(() => doubles.add(-0, 2)).toThrow('Key: -0');
+    expect(() => doubles.add(1e21, 2)).toThrow('Key: 1E+21');
+    expect(() => dictionary<number, number>().add(-0, 1).add(-0, 2)).toThrow(/Key: 0$/);
   });
 });
 

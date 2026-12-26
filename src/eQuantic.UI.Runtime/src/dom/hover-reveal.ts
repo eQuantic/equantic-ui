@@ -8,7 +8,7 @@
  * leaving the host (pointer out, focus out) clears it, so the NEXT hover or focus reveals again —
  * which is the WCAG contract, not a quirk. Esc is a "not now", never a "never again".
  *
- * One capture-phase keydown serves the page (the focus-trap controller's shape). It never consumes
+ * One capture-phase keydown serves the page (the shortcut dispatcher's shape). It never consumes
  * the event: a dialog's own Escape must still close the dialog — hiding a tooltip is not an answer
  * to Escape, it is a side effect of it.
  */

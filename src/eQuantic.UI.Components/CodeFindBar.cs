@@ -170,8 +170,5 @@ internal static class CodeFindBar
     /// its selected icon, which is what has the button say it is off, where one that names none does not toggle.</summary>
     private static IconButton Choice(string mark, string label, bool on, Action pressed) =>
         new(new Text(mark, TypeRole.LabelSmall), label, on ? IconButtonKind.Tonal : IconButtonKind.Standard,
-            SizeVariant.Small, pressed, selectedIcon: new Text(mark, TypeRole.LabelSmall))
-        {
-            Selected = on,
-        };
+            SizeVariant.Small, pressed, selectedIcon: new Text(mark, TypeRole.LabelSmall), selected: on);
 }

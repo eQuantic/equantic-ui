@@ -104,7 +104,7 @@ public class FocusManagerTests
         manager.Attach([
             new TraversalStop(a, Under(plain)),
             new TraversalStop(d, [new FocusAttachment(dialog, null, false)]),
-        ], dialog);
+        ], [new ModalLayer(dialog, null, true)]);
         manager.Walks(a).Should().BeFalse("behind a modal scope nothing is walked");
         manager.Walks(d).Should().BeTrue();
     }

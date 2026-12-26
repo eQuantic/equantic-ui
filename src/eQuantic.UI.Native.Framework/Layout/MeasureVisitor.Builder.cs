@@ -87,7 +87,7 @@ internal sealed partial class MeasureVisitor
                 "An AnimatedBuilder was measured with no position to keep its run at: its child is built in "
                 + "layout, at the node's own position.");
 
-        double now = ctx.TimeMs;
+        var now = ctx.TimeMs;
         ValueAnimation animation;
         if (holder.State is ValueAnimation kept)
         {

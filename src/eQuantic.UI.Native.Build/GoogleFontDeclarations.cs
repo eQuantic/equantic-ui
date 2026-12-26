@@ -149,5 +149,5 @@ public static class GoogleFontDeclarations
         return $"{span.Path}({span.StartLinePosition.Line + 1},{span.StartLinePosition.Character + 1})";
     }
 
-    private static string Error(string place, string message) => $"{place}: error {UnreadableCode}: {message}.";
+    private static string Error(string place, string message) => WrittenPath.OnALine($"{place}: error {UnreadableCode}: {message}.");
 }

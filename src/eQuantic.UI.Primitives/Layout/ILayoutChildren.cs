@@ -8,6 +8,7 @@ namespace eQuantic.UI.Primitives;
 /// <remarks>
 /// The browser binds the children with the runtime's own <c>LayoutChildren</c>, in <c>layout-delegates.ts</c>.
 /// </remarks>
+[NotAService]
 public interface ILayoutChildren
 {
     /// <summary>Whether a child carries <paramref name="id"/>.</summary>

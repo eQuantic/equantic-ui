@@ -11,7 +11,8 @@ namespace eQuantic.UI.Server;
 /// The <see cref="IUploadStorage"/> an app has until it registers its own: each upload's bytes in a file
 /// named by its id, and its record beside them as <c>&lt;id&gt;.upload.json</c>, in the folder the options
 /// name. The records are read back the first time the storage is asked, so an upload cut off by a restart
-/// or a deploy can still be continued, and received, by its owner and nobody else.
+/// or a deploy can still be continued, and received, by its owner and nobody else. The folder is private to
+/// the account that runs the app, unless it was there already with permissions the app's owner gave it.
 /// <para>
 /// Once read, the records are held in memory, since this storage is the only writer of its folder: it
 /// serves ONE instance of the app. An app that runs several registers a storage they all reach.
@@ -24,6 +25,9 @@ internal sealed class FolderUploadStorage : IUploadStorage
     /// <summary>The size of the buffer a file is written and read through.</summary>
     private const int BufferSize = 81920;
 
+    /// <summary>What a folder of uploads allows, where permissions are Unix's: everything to its account, and nothing to any other.</summary>
+    private const UnixFileMode OwnerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+
     private readonly ConcurrentDictionary<string, StoredUpload> _records = new(StringComparer.Ordinal);
     private readonly Lazy<Task> _loaded;
     private readonly ILogger<FolderUploadStorage> _logger;
@@ -32,7 +36,8 @@ internal sealed class FolderUploadStorage : IUploadStorage
     {
         _logger = logger;
         Folder = FolderOf(options.Value, environment);
-        Directory.CreateDirectory(Folder);
+        if (string.IsNullOrWhiteSpace(options.Value.Folder)) CreateOwn(Folder);
+        else Create(Folder);
         logger.LogInformation("Uploads are kept in {Folder}", Folder);
         _loaded = new Lazy<Task>(LoadAsync);
     }
@@ -147,15 +152,55 @@ internal sealed class FolderUploadStorage : IUploadStorage
 
     /// <summary>
     /// The folder the options name, under the app's content root when relative, or else one of the
-    /// app's own under the system's temporary folder: two apps on one machine never share uploads they
-    /// did not choose to share.
+    /// account's and the app's own in the system's temporary folder: two apps on one machine never share
+    /// uploads they did not choose to share, and neither do two accounts that run the same app. It stands
+    /// in the temporary folder itself, since a folder between the two would belong to whichever account ran
+    /// an app first, and no other could write in it (#3009).
     /// </summary>
     internal static string FolderOf(UploadsOptions options, IHostEnvironment environment)
     {
         if (!string.IsNullOrWhiteSpace(options.Folder))
             return Path.GetFullPath(options.Folder, environment.ContentRootPath);
         var invalid = Path.GetInvalidFileNameChars();
-        var app = new string(environment.ApplicationName.Select(c => invalid.Contains(c) ? '-' : c).ToArray());
-        return Path.Combine(Path.GetTempPath(), "equantic-uploads", app.Length > 0 ? app : "app");
+        // An account with no name, as a container's may be, leaves its part out.
+        var name = string.Join('-', new[] { "equantic-uploads", Environment.UserName, environment.ApplicationName }
+            .Where(part => !string.IsNullOrEmpty(part)));
+        return Path.Combine(Path.GetTempPath(), new string(name.Select(c => invalid.Contains(c) ? '-' : c).ToArray()));
+    }
+
+    /// <summary>Creates a folder nobody but this account reads. One that is there keeps the permissions it has.</summary>
+    private static void Create(string folder)
+    {
+        // Windows gives a new folder the permissions of the one it is in, and its temporary folder is the account's.
+        if (OperatingSystem.IsWindows()) Directory.CreateDirectory(folder);
+        else Directory.CreateDirectory(folder, OwnerOnly);
+    }
+
+    /// <summary>
+    /// Creates the folder no setting named, or takes back the one an earlier run left. Every account of a Unix
+    /// machine writes in the same temporary folder, so one that is there is used only when it is this account's,
+    /// which is the one its permissions can be set by.
+    /// </summary>
+    private static void CreateOwn(string folder)
+    {
+        Create(folder);
+        if (OperatingSystem.IsWindows()) return;
+        UnauthorizedAccessException? refused = null;
+        if (new DirectoryInfo(folder).LinkTarget is null)
+        {
+            try
+            {
+                File.SetUnixFileMode(folder, OwnerOnly);
+                return;
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                refused = exception;
+            }
+        }
+
+        throw new InvalidOperationException(
+            $"Uploads cannot be kept in {folder}, the folder used when {UploadsOptions.SectionName}:{nameof(UploadsOptions.Folder)} " +
+            "names none: it is not this account's own. Name a folder of the app's there.", refused);
     }
 }

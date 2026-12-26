@@ -51,7 +51,7 @@ public class SortWordsTests
     [Fact]
     public void ATreeThatMovesItsNodes_SaysTheSdksWords()
     {
-        var tree = new TreeView([new TreeNode("a", "a") { IsLeaf = true }]) { OnMoved = _ => Task.CompletedTask };
+        var tree = new TreeView([new TreeNode("a", "a") { IsLeaf = true }], onMoved: _ => Task.CompletedTask);
         var list = Find(WebRealizer.Lower(tree, PhotonTheme.Instance).Render(),
             node => node.Attributes.TryGetValue("data-eq-sort-id", out var id) && id == "tree");
 

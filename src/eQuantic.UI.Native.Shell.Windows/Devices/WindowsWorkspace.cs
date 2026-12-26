@@ -14,16 +14,16 @@ namespace eQuantic.UI.Native.Shell.Windows;
 /// link is <see cref="WindowsLinks"/>'s.
 /// </para>
 /// </summary>
-public sealed unsafe class WindowsWorkspace : IWorkspace
+public sealed unsafe partial class WindowsWorkspace : IWorkspace
 {
-    [DllImport("shell32.dll", EntryPoint = "ILCreateFromPathW", CharSet = CharSet.Unicode)]
-    private static extern IntPtr ILCreateFromPath(string path);
+    [LibraryImport("shell32.dll", EntryPoint = "ILCreateFromPathW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial IntPtr ILCreateFromPath(string path);
 
-    [DllImport("shell32.dll")]
-    private static extern void ILFree(IntPtr idList);
+    [LibraryImport("shell32.dll")]
+    private static partial void ILFree(IntPtr idList);
 
-    [DllImport("shell32.dll")]
-    private static extern int SHOpenFolderAndSelectItems(IntPtr folder, uint count, IntPtr* items, uint flags);
+    [LibraryImport("shell32.dll")]
+    private static partial int SHOpenFolderAndSelectItems(IntPtr folder, uint count, IntPtr* items, uint flags);
 
     /// <inheritdoc />
     public bool Reveal(string path)
