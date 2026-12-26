@@ -185,6 +185,22 @@ The element tree that persists between builds, and what lets a build skip a subt
 - MAUI: [`VisualStateManager.cs`](https://github.com/dotnet/maui/blob/main/src/Controls/src/Core/VisualStateManager.cs),
   [`AppThemeBinding.cs`](https://github.com/dotnet/maui/blob/main/src/Controls/src/Core/AppThemeBinding.cs).
 
+### Images
+
+- Flutter: [`image.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/rendering/image.dart)
+  (`RenderImage._sizeForConstraints`: the smallest size the constraints allow until the picture is decoded);
+  docs: [`Image`](https://api.flutter.dev/flutter/widgets/Image-class.html),
+  [`AspectRatio`](https://api.flutter.dev/flutter/widgets/AspectRatio-class.html),
+  [`FittedBox`](https://api.flutter.dev/flutter/widgets/FittedBox-class.html),
+  [`ResizeImage`](https://api.flutter.dev/flutter/painting/ResizeImage-class.html).
+- MAUI: [`ImageHandler.Android.cs`](https://github.com/dotnet/maui/blob/main/src/Core/src/Handlers/Image/ImageHandler.Android.cs),
+  [`ImageHandler.iOS.cs`](https://github.com/dotnet/maui/blob/main/src/Core/src/Handlers/Image/ImageHandler.iOS.cs)
+  (the measure waits for the file); docs: [`Image`](https://learn.microsoft.com/en-us/dotnet/maui/user-interface/controls/image).
+- Blazor: [`Image.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Media/src/Image.cs), an `<img>` whose
+  sizes are the app's HTML and CSS.
+- A build that reads a picture's size: [Next.js `Image`](https://nextjs.org/docs/app/api-reference/components/image),
+  [Astro images](https://docs.astro.build/en/guides/images/).
+
 ### Forms and validation
 
 - Flutter: [`form.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/widgets/form.dart).
