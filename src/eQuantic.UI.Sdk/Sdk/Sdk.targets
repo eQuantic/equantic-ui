@@ -966,10 +966,10 @@
         package mode because the SDK ships it under tools/; the only way to get here without it is a
         broken package or a broken tree, and that deserves its own name.
     -->
-    <Target Name="EqRequireIconTool" BeforeTargets="EqVectors;EqFonts;EqWebAppIcon"
-        Condition="(Exists('$(EqAssetsDir)') OR '$(EqAppIconSource)' != '') AND !Exists('$(_EqIconToolDir)eqicon.dll')">
+    <Target Name="EqRequireIconTool" BeforeTargets="EqVectors;EqImages;EqFonts;EqWebAppIcon"
+        Condition="(Exists('$(EqAssetsDir)') OR '$(EqAppIconSource)' != '' OR Exists('$(MSBuildProjectDirectory)/wwwroot')) AND !Exists('$(_EqIconToolDir)eqicon.dll')">
         <Error Code="EQ4001"
-            Text="This project generates assets with the eQuantic icon tool (the vector and font catalogs from '$(EqAssetsDir)', the app icon from '$(EqAppIconSource)'), and the tool is missing at '$(_EqIconToolDir)eqicon.dll'. In a source-tree build this is a broken build graph (eQuantic.UI.Native.Build did not build first); from a package it is a broken SDK package. Neither is fixed by building twice." />
+            Text="This project generates assets with the eQuantic icon tool (the vector and font catalogs from '$(EqAssetsDir)', the image catalog from wwwroot, the app icon from '$(EqAppIconSource)'), and the tool is missing at '$(_EqIconToolDir)eqicon.dll'. In a source-tree build this is a broken build graph (eQuantic.UI.Native.Build did not build first); from a package it is a broken SDK package. Neither is fixed by building twice." />
     </Target>
 
     <!--
@@ -1022,6 +1022,63 @@
         <ItemGroup>
             <Compile Include="$(EqVectorsFile)" Condition="Exists('$(EqVectorsFile)')" />
             <FileWrites Include="$(EqVectorsFile)" Condition="Exists('$(EqVectorsFile)')" />
+        </ItemGroup>
+    </Target>
+
+    <!--
+        The app's PICTURES: every raster and SVG under its web root, the SDK's own `_equantic/` left out, read
+        here and written as one C# class with an `ImageSource` per file (#682). Layout needs a picture's aspect
+        before the file arrives, so a screen writes `Image(Images.Hero, SizeValue.Fill)` and states nothing.
+        The web root is the one folder the server answers from, so only this SDK has the catalog.
+    -->
+    <PropertyGroup>
+        <EqImagesFile Condition="'$(EqImagesFile)' == ''">$(_EqGeneratedDir)eQuantic.UI.Images/Images.g.cs</EqImagesFile>
+        <EqImagesNamespace Condition="'$(EqImagesNamespace)' == ''">$(RootNamespace)</EqImagesNamespace>
+        <EqImagesNamespace Condition="'$(EqImagesNamespace)' == ''">$(AssemblyName)</EqImagesNamespace>
+    </PropertyGroup>
+
+    <!--
+        What the catalog is made from, as `_EqVectorInputs` records it: the SET of files, which notices a
+        picture removed or added with an old time, the namespace, the path the web root is served under, and the
+        SDK's version. The extension is read whatever its case: a glob is case-sensitive on Linux.
+    -->
+    <Target Name="_EqImageInputs" Condition="Exists('$(MSBuildProjectDirectory)/wwwroot')">
+        <ItemGroup>
+            <_EqWebRootFile Include="$(MSBuildProjectDirectory)/wwwroot/**/*" Exclude="$(MSBuildProjectDirectory)/wwwroot/_equantic/**" />
+            <_EqImageSource Include="@(_EqWebRootFile)"
+                Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Extension)', '(?i)^\.(png|jpe?g|gif|webp|avif|svg)$'))" />
+        </ItemGroup>
+        <PropertyGroup>
+            <_EqImageInputsFile>$(IntermediateOutputPath)equantic.images.inputs</_EqImageInputsFile>
+        </PropertyGroup>
+        <WriteLinesToFile File="$(_EqImageInputsFile)"
+            Lines="@(_EqImageSource->'%(FullPath)');namespace=$(EqImagesNamespace);base=$(StaticWebAssetBasePath);sdk=$(_EqSdkVersion)"
+            Overwrite="true" WriteOnlyWhenDifferent="true" />
+    </Target>
+
+    <!-- Every web app has a web root, and many have no picture in it: eqicon starts only where there is one, or a
+         catalog of pictures now gone to remove. That is asked of the TASK: a target's condition is read before
+         the targets it depends on run, so it sees none of the pictures `_EqImageInputs` lists. The Compile and
+         FileWrites items are added inside, as `EqVectors` adds its own, and for its reasons. -->
+    <Target Name="EqImages" BeforeTargets="BeforeCompile;EqCompile"
+        DependsOnTargets="_EqImageInputs"
+        Condition="Exists('$(MSBuildProjectDirectory)/wwwroot')"
+        Inputs="@(_EqImageSource);$(_EqImageInputsFile);$(_EqIconToolDir)eqicon.dll"
+        Outputs="$(EqImagesFile)">
+        <ItemGroup>
+            <_EqImagesArgument Include="tool" Value="$(_EqIconToolDir)eqicon.dll" />
+            <_EqImagesArgument Include="command" Value="images" />
+            <_EqImagesArgument Include="root" Option="--web-root" Value="$(MSBuildProjectDirectory)/wwwroot" />
+            <_EqImagesArgument Include="base" Option="--base" Value="/$(StaticWebAssetBasePath)" />
+            <_EqImagesArgument Include="catalog" Option="--out" Value="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(EqImagesFile)'))" />
+            <_EqImagesArgument Include="namespace" Option="--namespace" Value="$(EqImagesNamespace)" />
+        </ItemGroup>
+        <RunProgram Program="dotnet" Arguments="@(_EqImagesArgument)" StandardOutputImportance="normal"
+            Condition="'@(_EqImageSource)' != '' OR Exists('$(EqImagesFile)')" />
+        <Touch Files="$(EqImagesFile)" Condition="Exists('$(EqImagesFile)')" />
+        <ItemGroup>
+            <Compile Include="$(EqImagesFile)" Condition="Exists('$(EqImagesFile)')" />
+            <FileWrites Include="$(EqImagesFile)" Condition="Exists('$(EqImagesFile)')" />
         </ItemGroup>
     </Target>
 

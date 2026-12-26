@@ -89,6 +89,18 @@ public class VectorCatalogTests
     /// A file this subset cannot carry is SKIPPED, not emitted empty: a member that draws nothing
     /// is a compile-time promise the screen does not keep. The others still generate.
     /// </summary>
+    /// <summary>Both catalogs name by one rule (#682), so a folder that says the catalog's own name is not said twice, and a
+    /// drawing named as the class itself has no member, which would not compile.</summary>
+    [Fact]
+    public void AFolderNamedAsTheCatalog_IsNotSaidTwice_AndNoMemberTakesTheClasssName()
+    {
+        var (source, count) = Generate(("vectors/mark.svg", Mark), ("vectors.svg", Mark));
+
+        count.Should().Be(1);
+        source.Should().Contain("public static readonly VectorDrawing Mark").And.NotContain("VectorsMark")
+            .And.NotContain("VectorDrawing Vectors =");
+    }
+
     [Fact]
     public void AFileTheSubsetCannotCarryIsLeftOut()
     {

@@ -38,7 +38,8 @@ public static class VectorCatalog
         if (files.Count == 0) return Nothing(outputPath);
 
         var drawings = new List<(string Member, string Source, VectorDrawing Drawing)>();
-        var names = new HashSet<string>(StringComparer.Ordinal);
+        // The class's own name is taken: a member of it would not compile.
+        var names = new HashSet<string>(StringComparer.Ordinal) { "Vectors" };
         foreach (var file in files)
         {
             var drawing = SvgDocument.Parse(File.ReadAllText(file));
@@ -51,7 +52,7 @@ public static class VectorCatalog
                 continue;
             }
 
-            var member = MemberName(Path.GetRelativePath(assetsDir, file));
+            var member = CatalogMemberName.From(Path.GetRelativePath(assetsDir, file), "Vectors", "Drawing");
             // Two files that reduce to the same member name would generate the same property twice
             // and fail to compile far from the cause.
             if (!names.Add(member))
@@ -161,32 +162,6 @@ public static class VectorCatalog
             $"new VectorStop({Number(stop.Offset)}f, Color.FromRgba({stop.Color.R}, {stop.Color.G}, {stop.Color.B}, {stop.Color.A}))"));
         return $"new VectorGradient({Number(run.X1)}f, {Number(run.Y1)}f, {Number(run.X2)}f, "
             + $"{Number(run.Y2)}f, {Number(run.Radius)}f, {(run.UserSpace ? "true" : "false")}, [{stops}])";
-    }
-
-    /// <summary>
-    /// A file path as a C# member: <c>brand/logo-dark.svg</c> → <c>BrandLogoDark</c>. Folders are
-    /// part of the name rather than nested classes, because a folder in an assets tree is how a
-    /// designer groups files, not a namespace the app agreed to.
-    /// </summary>
-    private static string MemberName(string relativePath)
-    {
-        var withoutExtension = relativePath[..^Path.GetExtension(relativePath).Length];
-        var name = new StringBuilder();
-        var capitalize = true;
-        foreach (var c in withoutExtension)
-        {
-            if (c is '/' or '\\' or '-' or '_' or ' ' or '.')
-            {
-                capitalize = true;
-                continue;
-            }
-            if (!char.IsLetterOrDigit(c)) continue;
-            name.Append(capitalize ? char.ToUpperInvariant(c) : c);
-            capitalize = false;
-        }
-        // A member cannot start with a digit, and `_2024Report` is what C# itself would need.
-        if (name.Length == 0) return "Drawing";
-        return char.IsDigit(name[0]) ? "_" + name : name.ToString();
     }
 
     private static string Literal(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
