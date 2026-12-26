@@ -25,6 +25,8 @@ public class ThemeValuesConformanceTests
 
         public sealed record Marks(string Label, int Weight);
 
+        public record struct Tint(int Shade);
+
         public sealed record Derived : Base;
 
         public record Base
@@ -54,6 +56,12 @@ public class ThemeValuesConformanceTests
 
             public static string Read(IAppTheme theme) => Swatch.Says(new ComponentContext(theme));
 
+            public static string Refusal(System.Func<ThemeValues> build)
+            {
+                try { return build().All.Count.ToString(); }
+                catch (System.ArgumentException e) { return e.ParamName + "|" + e.Message; }
+            }
+
             public static string Missing(IAppTheme theme)
             {
                 try { return theme.Value<Inks>().Gap.ToString(); }
@@ -81,6 +89,10 @@ public class ThemeValuesConformanceTests
         ("the set's With replaces the record of its type and keeps the rest",
             "var values = ThemeValues.Of(new Marks(\"a\", 1), new Inks()).With(new Marks(\"b\", 2));"
             + " return values.All.Count + \"|\" + values.Get<Marks>()?.Label + \"|\" + values.Get<Inks>()?.Gap;"),
+        ("two records of one type are refused by the name C# gave it", "return Themes.Refusal(() => ThemeValues.Of(new Marks(\"a\", 1), new Marks(\"b\", 2)));"),
+        ("a nested record given twice", "return Themes.Refusal(() => ThemeValues.None.With(new Palette.Shade(\"a\", 1), new Palette.Shade(\"b\", 2)));"),
+        ("a struct is a value type", "return Themes.Refusal(() => ThemeValues.Of(new Tint(1)));"),
+        ("a struct beside a record", "return Themes.Refusal(() => ThemeValues.None.With(new Marks(\"a\", 1), new Tint(1)));"),
     ];
 
     [SkippableTheory]

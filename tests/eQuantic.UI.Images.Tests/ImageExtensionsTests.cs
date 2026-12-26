@@ -37,12 +37,14 @@ public class ImageExtensionsTests
     [Fact]
     public void Configuration_SaysEachSetting_UnderTheCode()
     {
+        // Whole on every system: a folder said from the root alone is, on Windows, of the drive the app runs on.
+        var folder = Path.Combine(Path.GetTempPath(), "cache", "shop");
         var options = Read(images => images.CacheTtlSeconds = 60,
-            ("Eq:Images:CacheTtlSeconds", "3600"), ("Eq:Images:MaxCacheSize", "1048576"), ("Eq:Images:CacheDirectory", "/var/cache/shop"));
+            ("Eq:Images:CacheTtlSeconds", "3600"), ("Eq:Images:MaxCacheSize", "1048576"), ("Eq:Images:CacheDirectory", folder));
 
         options.CacheTtlSeconds.Should().Be(60, "what Program.cs says stands over configuration");
         options.MaxCacheSize.Should().Be(1048576);
-        options.CacheDirectory.Should().Be(Path.GetFullPath("/var/cache/shop"));
+        options.CacheDirectory.Should().Be(folder);
     }
 
     /// <summary>A library and the app each register the optimizer: the second call read configuration again, over what the

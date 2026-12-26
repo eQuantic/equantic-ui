@@ -18,6 +18,7 @@ msbuild eQuantic.UI.Sdk.Native EqBundleId
 msbuild eQuantic.UI.Sdk.Native EqConsole
 msbuild eQuantic.UI.Sdk.Native EqFontsFile
 msbuild eQuantic.UI.Sdk.Native EqFontsNamespace
+msbuild eQuantic.UI.Sdk.Native EqGenerateFactorySurface
 msbuild eQuantic.UI.Sdk.Native EqGeneratedAssetsDir
 msbuild eQuantic.UI.Sdk.Native EqHardenedRuntime
 msbuild eQuantic.UI.Sdk.Native EqImplicitComponentAliases
