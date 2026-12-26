@@ -6,6 +6,7 @@
 import type { HtmlNode } from '../../core/types';
 import { openRecord, reachedFrom, type LoweredRecord } from '../lowered-records';
 import type { VisualNodeValue } from '../nodes';
+import { Scoped } from '../scoped';
 import {
   atomicDeclaration,
   mergeAtomicDeclaration,
@@ -29,23 +30,12 @@ interface Slotted {
 
 const EMPTY: Slotted = { element: null, keepsWidth: true, keepsHeight: true, leaves: [] };
 
-let standing = false;
-let slotted: Slotted = EMPTY;
+const standing = new Scoped(false);
+const slotted = new Scoped(EMPTY);
 
 /** Whether the node being lowered stands in a slot: one of the walk's ambients, so a component lowered alone stands there too. */
 export function standsInSlot(): boolean {
-  return standing;
-}
-
-/** Runs `lower` with the slot standing or not, and puts it back. */
-function withSlot<T>(value: boolean, lower: () => T): T {
-  const outer = standing;
-  standing = value;
-  try {
-    return lower();
-  } finally {
-    standing = outer;
-  }
+  return standing.value;
 }
 
 /** A slot's own declarations (C# `MakeCell`). */
@@ -58,13 +48,7 @@ export const CELL = {
 /** What a `Flexible` holds, lowered in its slot, or what is lowered alone where it `stands`, in a slot or in none: either
  * starts with nothing of what was lowered before it. */
 export function lowerSlotted<T>(lower: () => T, stands = true): T {
-  const outer = slotted;
-  slotted = EMPTY;
-  try {
-    return withSlot(stands, lower);
-  } finally {
-    slotted = outer;
-  }
+  return slotted.during(EMPTY, () => standing.during(stands, lower));
 }
 
 /**
@@ -72,15 +56,16 @@ export function lowerSlotted<T>(lower: () => T, stands = true): T {
  * what wraps the node keeps an axis only when every arm keeps it.
  */
 export function lowerArm(lower: () => HtmlNode | null): HtmlNode | null {
-  if (!standing) return lower();
-  const before = slotted;
-  slotted = EMPTY;
+  if (!standing.value) return lower();
+  const before = slotted.value;
+  slotted.value = EMPTY;
   const lowered = lower();
-  slotted = {
-    element: slotted.element,
-    keepsWidth: before.keepsWidth && slotted.keepsWidth,
-    keepsHeight: before.keepsHeight && slotted.keepsHeight,
-    leaves: [...before.leaves, ...slotted.leaves],
+  const arm = slotted.value;
+  slotted.value = {
+    element: arm.element,
+    keepsWidth: before.keepsWidth && arm.keepsWidth,
+    keepsHeight: before.keepsHeight && arm.keepsHeight,
+    leaves: [...before.leaves, ...arm.leaves],
   };
   return lowered;
 }
@@ -94,16 +79,19 @@ export interface DrawnInSlot {
 
 /** What such a node just drew, asked as soon as it has, or null where it stands in no slot (`outgrows`). */
 export function drawnInSlot(): DrawnInSlot | null {
-  return standing ? { slotted, reads: slotted.leaves.map((leaf) => leaf.reads) } : null;
+  if (!standing.value) return null;
+  return { slotted: slotted.value, reads: slotted.value.leaves.map((leaf) => leaf.reads) };
 }
 
 /** Whether what was just drawn in the place of `drawn` keeps other axes than it, so that a wrapper around the node, sized by
  * `drawn` and not lowered with it, has to be. Such a wrapper reads what was just drawn from here on, so that is marked read. */
 export function outgrows(drawn: DrawnInSlot | null): boolean {
   if (!drawn?.slotted.leaves.some((leaf, at) => leaf.reads > drawn.reads[at])) return false;
-  markRead(slotted.leaves);
-  const { keepsWidth, keepsHeight } = drawn.slotted;
-  return slotted.keepsWidth !== keepsWidth || slotted.keepsHeight !== keepsHeight;
+  const now = slotted.value;
+  markRead(now.leaves);
+  return (
+    now.keepsWidth !== drawn.slotted.keepsWidth || now.keepsHeight !== drawn.slotted.keepsHeight
+  );
 }
 
 /** What a wrapper keeps was read from `leaves`, so no component between the two is lowered without it. */
@@ -116,15 +104,15 @@ function markRead(leaves: readonly Leaf[]): void {
 
 /** Runs `lower` with the slot carried to what `node` holds, or ended there. */
 export function inSlot(node: VisualNodeValue, lower: () => HtmlNode | null): HtmlNode | null {
-  if (!standing) return lower();
-  const lowered = withSlot(carriesTheSlot(node), lower);
+  if (!standing.value) return lower();
+  const lowered = standing.during(carriesTheSlot(node), lower);
   settleSlot(node, lowered);
   return lowered;
 }
 
 /** What a node lowers beside the child it stands in for: an anchor's panel and its scrim. */
 export function outsideTheSlot<T>(lower: () => T): T {
-  return withSlot(false, lower);
+  return standing.during(false, lower);
 }
 
 /**
@@ -247,25 +235,26 @@ function settleSlot(node: VisualNodeValue, lowered: HtmlNode | null): void {
   if (!carriesTheSlot(node)) {
     const { width, height } = keptSize(node);
     const leaves = [{ within: openRecord(), reads: 0 }];
-    slotted = { element: lowered, keepsWidth: width, keepsHeight: height, leaves };
+    slotted.value = { element: lowered, keepsWidth: width, keepsHeight: height, leaves };
     return;
   }
-  if (node.nodeKind === 'pinned') slotted = { ...slotted, keepsHeight: true };
+  if (node.nodeKind === 'pinned') slotted.value = { ...slotted.value, keepsHeight: true };
+  const held = slotted.value;
   const wraps = node.nodeKind === 'anchored' || isLayoutTransparent(node);
   if (
     !wraps ||
     !lowered ||
-    lowered === slotted.element ||
+    lowered === held.element ||
     atomicDeclaration(lowered, 'display') !== undefined
   )
     return;
 
-  markRead(slotted.leaves);
+  markRead(held.leaves);
   for (const [property, value] of Object.entries(CELL))
     mergeAtomicDeclaration(lowered, property, value);
-  if (slotted.keepsWidth) mergeAtomicDeclaration(lowered, 'justify-self', 'start');
+  if (held.keepsWidth) mergeAtomicDeclaration(lowered, 'justify-self', 'start');
   else if (atomicDeclaration(lowered, 'width') === 'fit-content')
     removeAtomicDeclaration(lowered, 'width');
-  if (slotted.keepsHeight) mergeAtomicDeclaration(lowered, 'align-self', 'start');
-  slotted = { ...slotted, element: lowered };
+  if (held.keepsHeight) mergeAtomicDeclaration(lowered, 'align-self', 'start');
+  slotted.value = { ...held, element: lowered };
 }

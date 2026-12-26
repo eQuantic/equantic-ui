@@ -32,6 +32,7 @@
 
 import type { HtmlNode } from '../core/types';
 import type { Element as Position } from './components/Element';
+import { Scoped } from './scoped';
 import { isAtomicClass } from './style-atomizer';
 
 /** A node of a lowering as its own lowering left it, before any parent acted on it. */
@@ -88,7 +89,7 @@ const byRoot = new WeakMap<object, LoweredRecord>();
 /** The rules kept for a node nothing has a record of, one list for each who draws it again (`rulesOn`): an animated
  * builder inside another holds the same nodes as the one around it, and each draws frames of its own. */
 const followed = new WeakMap<object, RootRule[][]>();
-let open: LoweredRecord | null = null;
+const open = new Scoped<LoweredRecord | null>(null);
 
 /** The positions the owner built while `collectBuilds` runs, in the order they built. */
 let built: Position[] | null = null;
@@ -112,7 +113,7 @@ export function collectBuilds<T>(build: () => T): { result: T; positions: Positi
 
 /** The component lowering in flight, innermost first: what declares a shortcut now. */
 export function openRecord(): LoweredRecord | null {
-  return open;
+  return open.value;
 }
 
 /**
@@ -142,7 +143,7 @@ export function lowerRecorded(
   position: Position,
   inputs: unknown,
   lower: () => HtmlNode | null,
-  parent: LoweredRecord | null = open,
+  parent: LoweredRecord | null = open.value,
 ): HtmlNode | null {
   if ((position.configuration as { nodeKind?: string }).nodeKind === 'component') lowerings++;
   const record: LoweredRecord = {
@@ -162,13 +163,7 @@ export function lowerRecorded(
 
 /** Runs `lower` with `record` as the lowering in flight, so what is lowered and declared in it stands below `record`. */
 export function lowerWithin<T>(record: LoweredRecord, lower: () => T): T {
-  const outer = open;
-  open = record;
-  try {
-    return lower();
-  } finally {
-    open = outer;
-  }
+  return open.during(record, lower);
 }
 
 /** Keeps `lowered` as what `record`'s position drew, as its own lowering left it. */
