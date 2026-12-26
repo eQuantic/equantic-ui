@@ -12,6 +12,7 @@ import { hydration } from '../support/pages';
  * context with touch, which Chromium turns into its own gestures and scrolls, as a phone's finger is; the arena's
  * cases are `gesture-arena.spec.ts`'s, and its rule is `gesture-arena.fixture.json`'s on both targets.
  */
+// Firefox too: a link inside a gesture is one of its cases, and the two engines do not send its clicks alike (#2756).
 
 /** What the page saw of a finger: every `touchmove` (cancelable, prevented), every `pointercancel`. */
 interface Seen {
@@ -98,7 +99,95 @@ class Finger {
   }
 }
 
+/**
+ * The two links a card holds: the title of "Book the venue", a run of its text that links to the board, and a `Link` as
+ * the lowering writes one, put around another card's title. The run is the one a click did not reach (#2825). Both are
+ * real anchors, whose click the browser fires itself and the app's router reads first.
+ */
+const LINKS: Record<string, (page: Page) => Promise<{ x: number; y: number }>> = {
+  'A run that links': (page) => titleOf(page, 'Book the venue'),
+  'A Link': async (page) => {
+    await page.getByRole('group', { name: 'Draft the brief', exact: true }).getByText('Draft the brief', { exact: true }).evaluate((title) => {
+      const link = document.createElement('a');
+      link.className = 'eq-link';
+      link.setAttribute('href', '/board');
+      link.style.pointerEvents = 'auto';
+      title.replaceWith(link);
+      link.append(title);
+    });
+    return titleOf(page, 'Draft the brief');
+  },
+};
+
+for (const [what, put] of Object.entries(LINKS)) {
+  test.describe(`${what} inside a gesture of the app's own`, () => {
+    test('a hold the recognizer won follows no link (#2756)', async ({ page }) => {
+      await open(page);
+      const at = await put(page);
+
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.waitForTimeout(600);
+      await page.mouse.up();
+
+      await expect(report(page, 'Moved'), 'the hold was the card\'s').toContainText('by (0, 0)');
+      // A navigation the click began would have changed the address by now: the router writes it as it starts.
+      await page.waitForTimeout(300);
+      await expect(page).toHaveURL(/\/gestures$/);
+    });
+
+    test('a click follows it', async ({ page }) => {
+      await open(page);
+      const at = await put(page);
+
+      await page.mouse.click(at.x, at.y);
+
+      await expect(page).toHaveURL(/\/board$/);
+    });
+
+    // A middle button's release is an `auxclick`, which no `click` listener hears and which opens the link in a tab.
+    test('a middle button held until the recognizer won opens no tab, and a middle click opens one', async ({ page, context }) => {
+      await open(page);
+      const at = await put(page);
+      // The sample's recognizer takes the primary button alone: it is told this one is, and the browser is not.
+      await page.evaluate(() => window.addEventListener('pointerdown', (down) => {
+        Object.defineProperty(down, 'buttons', { value: 1 });
+      }, { capture: true }));
+
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down({ button: 'middle' });
+      await page.waitForTimeout(600);
+      await page.mouse.up({ button: 'middle' });
+
+      await expect(report(page, 'Moved'), 'the hold was the card\'s').toContainText('by (0, 0)');
+      await page.waitForTimeout(500);
+      expect(context.pages()).toHaveLength(1);
+
+      const opened = context.waitForEvent('page');
+      await page.mouse.click(at.x, at.y, { button: 'middle' });
+      await opened;
+      await expect(page).toHaveURL(/\/gestures$/);
+    });
+
+    // Firefox counts one click for Enter on a link, as for a pointer's, and says the pointer it has none of is -1.
+    test('Enter on it follows it while a pointer the recognizer won is still held there', async ({ page }) => {
+      await open(page);
+      const at = await put(page);
+
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.waitForTimeout(600);
+      await page.evaluate(([x, y]) => document.elementFromPoint(x, y)!.closest('a')!.focus(), [at.x, at.y]);
+      await page.keyboard.press('Enter');
+
+      await expect(page).toHaveURL(/\/board$/);
+      await page.mouse.up();
+    });
+  });
+}
+
 test.describe('A gesture of the app\'s own, with a finger', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'the finger is one Chromium\'s own protocol sends');
   test.use({ hasTouch: true });
 
   test('a hold then a drag moves the card, and the list does not scroll', async ({ page }) => {
