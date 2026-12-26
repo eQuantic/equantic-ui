@@ -1,7 +1,8 @@
 {
   "route": "/gallery",
-  "bytes": 85482,
+  "bytes": 86302,
   "holds": [
-    "feat-an-element-flies-between-routes"
+    "feat-an-element-flies-between-routes",
+    "fix-a-ring-with-no-room-is-drawn-inside"
   ]
 }
