@@ -26,6 +26,8 @@ public class AFieldKeepsItsInkTests
         {
             TextRasterizer = new FixedWidthRasterizer(),
             SmoothScroll = false,
+            // The editor's keys below are the Mac's, whatever machine runs the test.
+            KeyboardConvention = KeyboardConvention.Apple,
         };
 
     /// <summary>What a frame writes in its entries: each text's ink and the height of its line.</summary>
