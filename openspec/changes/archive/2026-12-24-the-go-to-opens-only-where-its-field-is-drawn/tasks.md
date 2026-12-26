@@ -3,7 +3,7 @@
 - [x] 1.1 `CodeGoTo.HasField`, set by `CodeEditor`
 - [x] 1.2 `GoToLine` and `GoToSymbol` answer false without it, and `CanExecute` says the same
 - [x] 1.3 Several places go to the first without it, held for F4, and nothing found keeps no message
-- [x] 1.4 A diff is drawn again when an answer moves its caret
+- [x] 1.4 A diff, and a sheet whose cell is being edited, is drawn again when an answer moves the caret
 
 ## 2. Proof
 
@@ -16,7 +16,7 @@
 - [x] 2.4 The twin's sessions run one in four with no field, on both sides
 - [x] 2.5 A diff in a browser: the chord, then what is typed
 - [x] 2.6 `OnPhoton_AnAnswerThatArrivesLater_DrawsADiffAgain` and `code-diff.spec.ts` fail over a diff that does not hear
-  its go-to
+  its go-to, and `AnAnswerThatArrivesLater_DrawsTheSheetAgain_WhereItMovedTheCaret` over a sheet that does not
 
 ## 3. Around the change
 
