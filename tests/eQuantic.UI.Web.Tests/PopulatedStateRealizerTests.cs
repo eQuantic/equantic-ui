@@ -1,0 +1,161 @@
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+
+namespace eQuantic.UI.Web.Tests;
+
+/// <summary>
+/// A control's parts follow whether its entry holds text, and a state changes the type of the text a box hands down
+/// (#3010). The TypeScript twin is <c>populated-state.spec.ts</c>, and Photon's half <c>PopulatedStateNativeTests</c>.
+/// </summary>
+public class PopulatedStateRealizerTests
+{
+    private static readonly IAppTheme Theme = PhotonTheme.Instance;
+
+    private static (HtmlElement Root, string Css) Lowered(VisualNode node)
+    {
+        var sink = new StyleSink();
+        var root = WebRealizer.Lower(node, Theme, TypeScale.None, sink);
+        return (root, sink.Css);
+    }
+
+    private static HtmlElement Child(HtmlElement element, int at = 0) =>
+        element.Children.OfType<HtmlElement>().ElementAt(at);
+
+    private static HtmlElement Input(HtmlElement root) => Inputs(root).Single();
+
+    private static IEnumerable<HtmlElement> Inputs(HtmlElement element) =>
+        element.Render().Tag is "input" or "textarea"
+            ? [element]
+            : element.Children.OfType<HtmlElement>().SelectMany(Inputs);
+
+    private static string[] Classes(HtmlElement element) =>
+        (element.ClassName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+    private static string[] Rules(HtmlElement element, string css, string declaration) =>
+        [.. css.Split('}').Where(rule => rule.Contains('{') && rule.EndsWith(declaration, StringComparison.Ordinal))
+            .Select(rule => rule[..rule.LastIndexOf('{')])
+            .Where(selector => Classes(element).Any(cls => selector.Contains("." + cls)))];
+
+    private static BoxStyle Label() => new()
+    {
+        Height = 20,
+        Populated = new StyleDiff { Opacity = 0.5f },
+        Content = new ContentStyle { Role = TypeRole.BodyL },
+    };
+
+    [Fact]
+    public void ABoxInAControl_AnswersToAnEntryOfItsOwnThatShowsAValue()
+    {
+        var (root, css) = Lowered(new Control(new Box(Label())));
+        var box = Child(root);
+
+        var rule = Rules(box, css, "opacity:0.5").Should().ContainSingle().Subject;
+        var cls = Classes(box).Single(c => rule.Contains("." + c));
+        rule.Should().Be("html body :where(:is(.eq-control, .eq-control-disabled):is(.eq-populated, :not(.eq-unpopulated)"
+            + ":has(:is(input, textarea):is(:not(:placeholder-shown), :autofill):not("
+            + ":is(.eq-control, .eq-control-disabled) :is(.eq-control, .eq-control-disabled) *)))) ."
+            + $"{cls}:not(eq-none)");
+    }
+
+    [Fact]
+    public void OutsideEveryControl_TheDiffNeverApplies()
+    {
+        var (root, css) = Lowered(new Box(Label()));
+
+        Rules(root, css, "opacity:0.5").Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true, "eq-populated")]
+    [InlineData(false, "eq-unpopulated")]
+    public void AControlThatSaysSo_WritesIt(bool populated, string marker)
+    {
+        var (root, _) = Lowered(new Control(new Box(Label()), populated: populated));
+
+        Classes(root).Should().Contain(marker);
+    }
+
+    [Fact]
+    public void ANestedControl_SaysItsDepth_AndItsBoxesAnswerToIt()
+    {
+        var (root, css) = Lowered(new Control(new Box(default, new Control(new Box(Label())))));
+        var inner = Child(Child(root));
+
+        Classes(inner).Should().Contain("eq-control-2");
+        Rules(Child(inner), css, "opacity:0.5").Should().ContainSingle()
+            .Which.Should().Contain(".eq-control-2:is(.eq-populated");
+    }
+
+    [Fact]
+    public void EveryEntryInAControl_WritesAPlaceholder_ASpaceWhereItHasNone()
+    {
+        var (root, _) = Lowered(new Control(new TextEntry("")));
+
+        Input(root).Render().Attributes["placeholder"].Should().Be(" ");
+    }
+
+    [Fact]
+    public void AnEntry_TakesTheInkAndTheTypeItsBoxHandsDown()
+    {
+        var type = new TypeStyle(16f, 24f, FontWeight.Regular, 0f, TypeScaling.Fixed);
+        var (root, css) = Lowered(new Box(new BoxStyle
+        {
+            Content = new ContentStyle { Type = type, Caret = new ColorToken(Color.FromRgb(1, 2, 3)) },
+        }, new TextEntry("Ada")));
+        var entry = Input(root);
+
+        css.Should().Contain("caret-color:");
+        Rules(entry, css, "color:inherit").Should().ContainSingle();
+        Rules(entry, css, "font-size:16px").Should().ContainSingle();
+    }
+
+    [Fact]
+    public void AStateThatChangesTheType_IsSaidByTheBox_AndInheritedByTheTextsThatStateNone()
+    {
+        var style = new BoxStyle
+        {
+            Content = new ContentStyle { Role = TypeRole.BodyL },
+            Populated = new StyleDiff { Type = new TypeStyle(12f, 16f, FontWeight.Medium, 0f, TypeScaling.Fixed) },
+        };
+        var (root, css) = Lowered(new Control(new Box(style,
+            new Column { new Text("Email"), new Text("own", role: TypeRole.BodyM) })));
+        var box = Child(root);
+        var column = Child(box);
+
+        Classes(box).Should().Contain("eq-type-bodyl");
+        Classes(Child(column)).Should().Contain("eq-type-inherit");
+        Classes(Child(column, 1)).Should().Contain("eq-type-bodym");
+        Rules(box, css, "font-size:12px").Should().ContainSingle();
+    }
+
+    [Fact]
+    public void AnEntryMayLeaveItsPlaceholderToTheField_AndSayItAllTheSame()
+    {
+        var (root, _) = Lowered(new TextEntry("", placeholder: "name@example.com", drawsPlaceholder: false));
+
+        var entry = Input(root);
+        entry.Render().Attributes["placeholder"].Should().Be("name@example.com");
+        Classes(entry).Should().Contain("eq-quiet-placeholder");
+    }
+
+    [Fact]
+    public void AReadOnlyEntry_SaysSo_AndAnswersNoEdit()
+    {
+        var (root, _) = Lowered(new TextEntry("Ada", _ => { }, readOnly: true));
+
+        Input(root).Render().Attributes.Should().ContainKey("readonly");
+        ((RealizedElement)Input(root)).CustomEvents.Should().NotContainKey("input");
+        ((RealizedElement)Input(Lowered(new TextEntry("Ada", _ => { })).Root)).CustomEvents.Should().ContainKey("input");
+    }
+
+    [Fact]
+    public void ACollapsedLook_CannotChangeTheType()
+    {
+        var collapsed = () => new BoxStyle
+        {
+            Collapsed = new StyleDiff { Type = new TypeStyle(12f, 16f, FontWeight.Medium, 0f, TypeScaling.Fixed) },
+        };
+
+        collapsed.Should().Throw<ArgumentException>().WithParameterName("Collapsed");
+    }
+}
