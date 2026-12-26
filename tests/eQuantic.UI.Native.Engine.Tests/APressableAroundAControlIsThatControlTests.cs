@@ -48,7 +48,8 @@ public class APressableAroundAControlIsThatControlTests
     public void APressableAroundATreeItem_LendsItNothing_OnEitherTarget()
     {
         VisualNode Tree() => new Pressable(
-            new Pressable(new Text("Docs"), () => { }) { Role = PressableRole.TreeItem }, () => { }) { Label = "Open" };
+            new Pressable(new Text("Docs"), () => { }, role: PressableRole.TreeItem), () => { },
+            label: "Open");
 
         Web(Tree()).Should().Equal([("Open", (bool?)null)], "the web's pressable is a <button> around the item");
         Photon(Tree()).Should().Equal([("Open", (bool?)null)], "Photon reads the pressable, as the web does");
@@ -60,8 +61,9 @@ public class APressableAroundAControlIsThatControlTests
     public void TwoPressablesAroundOneButton_NameItByTheOuterOne_OnEitherTarget()
     {
         VisualNode Tree(string? outer) => new Pressable(
-            new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { }) { Label = "Inner", Expanded = true },
-            () => { }) { Label = outer };
+            new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { }, label: "Inner", expanded: true),
+            () => { },
+            label: outer);
 
         Web(Tree("Outer")).Should().Equal([("Outer", (bool?)true)], "the web writes the outer one's name over the inner's");
         Photon(Tree("Outer")).Should().Equal([("Outer", (bool?)true)], "and Photon keeps the outer one's");
@@ -74,7 +76,7 @@ public class APressableAroundAControlIsThatControlTests
     [Fact]
     public void AnEmptyLabel_LeavesTheButtonItsOwnName_OnEitherTarget()
     {
-        VisualNode Tree() => new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { }) { Label = "" };
+        VisualNode Tree() => new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { }, label: "");
 
         Web(Tree()).Should().Equal([("Help", (bool?)null)], "the web keeps the icon button's name");
         Photon(Tree()).Should().Equal([("Help", (bool?)null)], "Photon keeps it as well");
@@ -90,7 +92,7 @@ public class APressableAroundAControlIsThatControlTests
     public void WhetherItIsSelected_IsTheButtonsToSay_OnEitherTarget(bool? around, bool? button, bool? said)
     {
         VisualNode Tree() => new Pressable(
-            new Pressable(new Text("Income"), () => { }) { Selected = button }, () => { }) { Selected = around };
+            new Pressable(new Text("Income"), () => { }, selected: button), () => { }, selected: around);
 
         using var tester = new ComponentTester(Theme);
         tester.Pump(Tree());
@@ -109,8 +111,7 @@ public class APressableAroundAControlIsThatControlTests
     public void WhetherItIsSelected_IsNotACheckboxesToSay_OnEitherTarget(PressableRole role)
     {
         VisualNode Tree() => new Pressable(
-            new Pressable(new Text("Income"), () => { }) { Role = role }, () => { })
-            { Selected = true };
+            new Pressable(new Text("Income"), () => { }, role: role), () => { }, selected: true);
 
         using var tester = new ComponentTester(Theme);
         tester.Pump(Tree());
@@ -132,8 +133,8 @@ public class APressableAroundAControlIsThatControlTests
     {
         VisualNode Tree() => new Pressable(
             new Pressable(
-                new Pressable(new Text("Income"), () => { }) { Selected = button }, () => { }) { Selected = inner },
-            () => { }) { Selected = outer };
+                new Pressable(new Text("Income"), () => { }, selected: button), () => { }, selected: inner),
+            () => { }, selected: outer);
 
         using var tester = new ComponentTester(Theme);
         tester.Pump(Tree());
@@ -150,7 +151,8 @@ public class APressableAroundAControlIsThatControlTests
     public void APressableAroundAPressableThatYielded_LendsItselfToIt_OnEitherTarget()
     {
         VisualNode Tree() => new Pressable(
-            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }), () => { }) { Label = "Open" };
+            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }), () => { },
+            label: "Open");
 
         Web(Tree()).Should().Equal([("Open", (bool?)null)], "the web reads the inner pressable, named by the outer one");
         Photon(Tree()).Should().Equal([("Open", (bool?)null)], "Photon reads the same button");
@@ -171,8 +173,9 @@ public class APressableAroundAControlIsThatControlTests
     public void APressableAroundAYieldedCheckbox_LendsItselfToIt_OnEitherTarget()
     {
         VisualNode Tree() => new Pressable(
-            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }) { Role = PressableRole.Checkbox },
-            () => { }) { Label = "Open" };
+            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }, role: PressableRole.Checkbox),
+            () => { },
+            label: "Open");
 
         using var tester = new ComponentTester(Theme);
         tester.Pump(Tree());
@@ -193,8 +196,9 @@ public class APressableAroundAControlIsThatControlTests
     public void APressableAroundADisabledPressable_LendsItNothing_OnEitherTarget()
     {
         VisualNode Tree() => new Pressable(
-            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }) { Disabled = true },
-            () => { }) { Label = "Open" };
+            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }, disabled: true),
+            () => { },
+            label: "Open");
 
         using var tester = new ComponentTester(Theme);
         tester.Pump(Tree());

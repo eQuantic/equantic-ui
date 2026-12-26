@@ -947,9 +947,9 @@ public class SharedComponentTranspilationTests
         // iterator fills one and returns it. As a JS generator it looked right and then read as
         // undefined the moment any LINQ operator touched the result.
         counter.Should().Contain("cells() {").And.NotContain("*cells(");
-        counter.Should().Contain("const _seq = []");
-        counter.Should().Contain("_seq.push(new Text('a', 'caption'))");
-        counter.Should().Contain("if (this._count > 3) return _seq;", "`yield break` returns what it built");
+        counter.Should().Contain("const $seq$ = []");
+        counter.Should().Contain("$seq$.push(new Text('a', 'caption'))");
+        counter.Should().Contain("if (this._count > 3) return $seq$;", "`yield break` returns what it built");
     }
 
     [Fact]
