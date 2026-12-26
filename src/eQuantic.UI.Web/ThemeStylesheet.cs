@@ -191,9 +191,12 @@ public static class ThemeStylesheet
             + $"[aria-disabled=\"true\"]) *, .eq-overlay-passthrough :not(.{WebLoweringVisitor.PressableReset} *)) "
             + "{ pointer-events: inherit; }");
         // A stack's layer is no target beside what it holds (#2865), but while something in it is pressed: a selection
-        // that began in its words follows the mouse past their end, and over what lies behind it would jump there.
+        // that began in its words follows the mouse past their end, and over what lies behind it would jump there. No
+        // selection begins on a link or a picture, which the browser drags instead, and Firefox leaves what it dragged
+        // pressed after the button is up: a layer that was one's would swallow the next press beside it.
         css.AppendLine($".{WebLoweringVisitor.Layer} {{ pointer-events: none; }}");
-        css.AppendLine($".{WebLoweringVisitor.Layer}:active {{ pointer-events: auto; }}");
+        css.AppendLine($".{WebLoweringVisitor.Layer}:active:not(:has(a:active, .{WebLoweringVisitor.Ink}:active)) "
+            + "{ pointer-events: auto; }");
         css.AppendLine(".eq-loading { display: flex; justify-content: center; align-items: center; height: 100vh; font-size: 1.5rem; }");
         // The page's own scrollbars only when the theme has an opinion on them. `scrollbar-color` is
         // inherited by every element, and Chromium ignores `::-webkit-scrollbar` wherever it is set,

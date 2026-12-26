@@ -62,7 +62,7 @@ public class StackRealizerTests
 
         // While something in it is pressed it is one, so a selection begun in its words follows the mouse past their end.
         var css = ThemeStylesheet.Generate(PhotonTheme.Instance);
-        css.Should().Contain("\n.eq-layer { pointer-events: none; }\n.eq-layer:active { pointer-events: auto; }\n");
+        css.Should().Contain("\n.eq-layer { pointer-events: none; }\n.eq-layer:active:not(:has(a:active, .eq-ink:active)) { pointer-events: auto; }\n");
         css.Should().MatchRegex(@"\n\.eq-press \{[^}]*pointer-events: auto;");
     }
 

@@ -18,10 +18,19 @@ theme's sheet is written once a page, or once an app that links the sheet.
 
 ### In a control they are the control's
 
-A press on a button's label is the button's, and the browser gives it to the button since the label is in it. A disabled button takes
-none, and its label with it: the press goes to the card around. So inside a control words and pictures inherit, and so they do in a
-layer the page is used through (`eq-overlay-passthrough`), a toast's, which stays out of the page's way unless something in it
-answers.
+A press on a button's label is the button's, and the browser gives it to the button since the label is in it, past the button's edge
+too. So words and pictures take the pointer in a control as anywhere else. What they do not take is what a control has given up: one
+that is off inside another takes no press, and its label inherits that, so the press goes to the card around. A layer the page is used
+through (`eq-overlay-passthrough`), a toast's, has given it up too, and its words inherit, but for those of a control in it.
+
+The first version had every word of a control inherit. In a layer of a stack inside the control that is the layer's `none`: a word past
+the control's edge ran what is behind it, and one over a button in a card ran that button.
+
+### What is in the page's way says so
+
+`.eq-overlay` takes the pointer by itself. It is as wide as the window whatever it holds, and in a layer, or in a row that paints
+nothing, it had given up what a modal layer is for. A `Pinned` header's scrolled look adds the pointer when it paints a fill, a border
+or a shadow, in the variant that paints it, so the page is in reach under the header until then.
 
 ### The layer's element gives it up, except while it is pressed
 
@@ -31,16 +40,20 @@ pointer up now, so there is nothing to look for.
 
 A selection is why it is not always so. Once a selection has begun in a layer's words, the browser extends it to the element under the
 mouse, and past the end of the words that is now what lies behind: the selection jumped there. While something in the layer is pressed
-the layer takes the pointer (`:active`), so the selection goes on in it, as before.
+the layer takes the pointer (`:active`), so the selection goes on in it, as before. A link and a picture are left out of that. No
+selection begins on one, since the browser drags it, and Firefox keeps what it dragged `:active` after the button is up: the layer went
+on taking the pointer, and swallowed the next press beside it.
 
 ### Alternatives
 
 - **`pointer-events: none` on the layer alone** loses the words: the layer's text gave every press to what is behind, and could not be
   selected. This is what #2865 warned of.
+- **Every box that paints nothing giving the pointer up**, the one that holds something too, is the rest of Flutter's answer. It is not
+  this change: a box can paint in a state, on hover or once its header collapses, and each of those has to say so first (#3004).
 - **Asking the app**, as MAUI does, puts a target's word into the vocabulary for something the SDK knows.
 
 ## What it costs
 
-Four rules in the theme's sheet and a class on each layer, icon, picture and canvas: 474 bytes on most pages of the sample, 1.3%
-of one at most, and 179 bytes at most compressed. The walk it replaces was longer than all of it, so the served runtime is 116
-bytes smaller.
+Four rules in the theme's sheet and a class on each layer, icon, picture and canvas: 595 bytes on most pages of the sample, 1.4%
+of one at most, and 215 bytes at most compressed. The walk it replaces was longer than all of it, so the served runtime is 51 bytes
+smaller.

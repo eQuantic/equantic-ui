@@ -9,9 +9,10 @@ import { hydration } from '../support/pages';
  * a control's own words are the control's. The tree is mounted by the runtime the page is served with, in the dashboard's page.
  */
 type Layer =
-  | 'a row at the top' | 'a column on four edges' | 'a bare row' | 'a bare column' | 'a picture' | 'an icon' | 'a paragraph with a link'
+  | 'a row at the top' | 'a column on four edges' | 'a bare row' | 'a bare column' | 'a picture' | 'an icon' | 'a paragraph with a link' | 'a row with a link'
   | 'a button' | 'a disabled button in a card' | 'a canvas in a button' | 'a layer the page is used through'
-  | 'a word past the edge of its button' | 'a word over a button in a card' | 'a modal overlay' | 'a header painted once scrolled'
+  | 'a word past the edge of its button' | 'a word over a button in a card' | 'the same card in a layer the page is used through'
+  | 'a modal overlay' | 'a header painted once scrolled'
   | 'a painted box' | 'a field' | 'a canvas that listens' | 'an opaque listener' | 'a scroll view' | 'an empty box';
 
 /** A button of 400 by 400 that a file can be dropped on, or a listener or a list of that size, and the layer over it. */
@@ -33,6 +34,7 @@ async function mount(page: Page, layer: Layer, listening = false, turning = fals
       for (const layer of layers) all.add(layer);
       return all;
     };
+    const card = () => press(stack(filled(200, 100), press(filled(100, 48), 'inner'), new v.Positioned(words(), 0, null, null, 0)), 'card');
     const layers: Record<string, () => unknown> = {
       'a row at the top': () => new v.Positioned(row(), 0, 0, null, 0),
       'a column on four edges': () => new v.Positioned(column(), 0, 0, 0, 0),
@@ -41,16 +43,17 @@ async function mount(page: Page, layer: Layer, listening = false, turning = fals
       'a picture': () => new v.Row(0, { width: v.SizeValue.fill }).with(new v.Canvas(() => undefined, 50, 24)),
       'an icon': () => new v.Row(0, { width: v.SizeValue.fill }).with(new v.Icon(v.IconGlyph.fromIcons('check'), 24)),
       'a paragraph with a link': () => new v.Positioned(new v.Link('#there', words()), 0, null, null, 0),
+      'a row with a link': () => new v.Row(0, { width: v.SizeValue.fill }).with(new v.Link('#there', words())),
       'a button': () => new v.Positioned(press(new v.Row(0, {}).with(words()), 'front'), 0, null, null, 0),
       'a disabled button in a card': () =>
         new v.Positioned(press(filled(200, 100, press(new v.Row(0, {}).with(words()), 'inner', true)), 'card'), 0, null, null, 0),
       'a canvas in a button': () => new v.Positioned(press(new v.Row(0, {}).with(new v.Canvas(() => undefined, 50, 24)), 'front'), 0, null, null, 0),
-      'a layer the page is used through': () => new v.Overlay(new v.Positioned(words(), 80, null, null, 300), false),
+      'a layer the page is used through': () => new v.Overlay(stack(new v.Positioned(words(), 80, null, null, 300)), false),
       'a word past the edge of its button': () =>
         new v.Positioned(press(stack(filled(100, 48), new v.Positioned(words(), 48, null, null, 0)), 'front'), 0, null, null, 0),
-      'a word over a button in a card': () =>
-        new v.Positioned(press(stack(filled(200, 100), press(filled(100, 48), 'inner'), new v.Positioned(words(), 0, null, null, 0)), 'card'), 0, null, null, 0),
-      'a modal overlay': () => new v.Overlay(new v.Positioned(filled(100, 48), 80, null, null, 300)),
+      'a word over a button in a card': () => new v.Positioned(card(), 0, null, null, 0),
+      'the same card in a layer the page is used through': () => new v.Overlay(stack(new v.Positioned(card(), 80, null, null, 300)), false),
+      'a modal overlay': () => new v.Overlay(stack(new v.Positioned(filled(100, 48), 80, null, null, 300))),
       'a header painted once scrolled': () =>
         new v.Pinned(row(), 80, { float: true, scrolledStyle: new v.StyleDiff({ background: v.getPhotonTheme().surface }) }),
       'a painted box': () => new v.Positioned(filled(100, 48), 0, null, null, 0),
@@ -158,6 +161,16 @@ test('the words of a link over a button follow the link', async ({ page }) => {
   expect(new URL(page.url()).hash).toBe('#there');
 });
 
+test('a link the browser dragged out of a layer leaves the next press beside it alone', async ({ page }) => {
+  await mount(page, 'a row with a link');
+
+  await page.mouse.move(312, 92);
+  await page.mouse.down();
+  await page.mouse.move(352, 212, { steps: 10 });
+  await page.mouse.up();
+  expect(await click(page, 200, 12)).toEqual(['behind']);
+});
+
 test("a button's own words and pictures press the button", async ({ page }) => {
   await mount(page, 'a button');
   expect(await click(page, 12, 12)).toEqual(['front']);
@@ -170,9 +183,11 @@ test("a button's words press it past its edge, and a card's press the card over 
   await mount(page, 'a word past the edge of its button');
   expect(await click(page, 12, 60)).toEqual(['front']);
 
-  await mount(page, 'a word over a button in a card');
-  expect(await click(page, 12, 12), 'on the word').toEqual(['card']);
-  expect(await click(page, 80, 40), 'beside it').toEqual(['inner', 'card']);
+  for (const layer of ['a word over a button in a card', 'the same card in a layer the page is used through'] as Layer[]) {
+    await mount(page, layer);
+    expect(await click(page, 12, 12), `on the word: ${layer}`).toEqual(['card']);
+    expect(await click(page, 80, 40), `beside it: ${layer}`).toEqual(['inner', 'card']);
+  }
 });
 
 test("a disabled button's words give the press to the card around it", async ({ page }) => {
