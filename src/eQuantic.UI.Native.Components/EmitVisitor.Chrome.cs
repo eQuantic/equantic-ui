@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
@@ -71,6 +72,9 @@ internal sealed partial class EmitVisitor
             if (collapsed?.Border is null)
                 border = Glided(border, colorClock, at, colorSpec, s);
         }
+
+        // The list is one property, both kinds: it is sent to its targets before either kind is resolved.
+        if (glide is { } moving) RetargetShadows(s, shadows, moving, drawn);
 
         // The outer shadows, under everything the box paints: after the colours are settled, since what covers the box's
         // edge decides how much shadow that edge's pixels keep.
@@ -296,37 +300,73 @@ internal sealed partial class EmitVisitor
             var blurTrack = new TrackKey(GlideChannel.ShadowBlur, index);
             var spreadTrack = new TrackKey(GlideChannel.ShadowSpread, index);
             var colorTrack = new TrackKey(GlideChannel.ShadowColor, index);
-            var target = shadows.LayerOf(inner, i);
-            Color color;
-            if (target is { } shown)
-            {
-                color = shown.Color;
-                // New in a list drawn before: start from nothing, then glide to the target.
-                if (drawn is not null && clock.Target(at, offsetYTrack) is null)
-                {
-                    clock.Resolve(at, offsetXTrack, 0, time, spec, reduced);
-                    clock.Resolve(at, offsetYTrack, 0, time, spec, reduced);
-                    clock.Resolve(at, blurTrack, 0, time, spec, reduced);
-                    clock.Resolve(at, spreadTrack, 0, time, spec, reduced);
-                    clock.ResolveColor(at, colorTrack, color with { A = 0 }, time, spec, reduced);
-                }
-            }
-            else
-            {
-                // Gone from the list: fade the colour it had, rather than toward black.
-                color = (clock.TargetColor(at, colorTrack) ?? default) with { A = 0 };
-            }
+            var gone = shadows.LayerOf(inner, i) is null;
+            var target = ShadowTarget(s, shadows, spec, drawn is not null, inner, i);
             var layer = new ShadowLayer(inner,
-                clock.Resolve(at, offsetXTrack, target?.OffsetX ?? 0, time, spec, reduced),
-                clock.Resolve(at, offsetYTrack, target?.OffsetY ?? 0, time, spec, reduced),
-                clock.Resolve(at, blurTrack, target?.Blur ?? 0, time, spec, reduced),
-                clock.Resolve(at, spreadTrack, target?.Spread ?? 0, time, spec, reduced),
-                clock.ResolveColor(at, colorTrack, color, time, spec, reduced));
+                clock.Resolve(at, offsetXTrack, target.OffsetX, time, spec, reduced),
+                clock.Resolve(at, offsetYTrack, target.OffsetY, time, spec, reduced),
+                clock.Resolve(at, blurTrack, target.Blur, time, spec, reduced),
+                clock.Resolve(at, spreadTrack, target.Spread, time, spec, reduced),
+                clock.ResolveColor(at, colorTrack, target.Color, time, spec, reduced));
             var visible = (layer.OffsetX != 0 || layer.OffsetY != 0 || layer.Blur > 0 || layer.Spread != 0) && layer.Color.A > 0;
-            if (target is null && visible) leaving = true;
+            if (gone && visible) leaving = true;
             if (visible) layer.Paint(s.Builder, box, covered);
         }
         return leaving ? positions : listed;
+    }
+
+    /// <summary>
+    /// Where the shadow at position <paramref name="i"/> of a kind is going: its own numbers, or, gone from the list, its
+    /// last colour at no alpha, rather than toward black. One new to a list drawn before (<paramref name="seed"/>) is
+    /// first mounted at nothing, so it glides in.
+    /// </summary>
+    private static ShadowLayer ShadowTarget(in EmitState s, in BoxShadows shadows, in TransitionSpec spec, bool seed,
+        bool inner, int i)
+    {
+        var (clock, at, time, reduced) = (s.Motion.Transitions!, s.Node.Element, s.Motion.TimeMs, s.Motion.Reduced);
+        var index = i * 2 + (inner ? 1 : 0);
+        var colorTrack = new TrackKey(GlideChannel.ShadowColor, index);
+        if (shadows.LayerOf(inner, i) is not { } shown)
+            return new ShadowLayer(inner, 0, 0, 0, 0, (clock.TargetColor(at, colorTrack) ?? default) with { A = 0 });
+
+        if (seed && clock.Target(at, new TrackKey(GlideChannel.ShadowOffsetY, index)) is null)
+        {
+            clock.Resolve(at, new TrackKey(GlideChannel.ShadowOffsetX, index), 0, time, spec, reduced);
+            clock.Resolve(at, new TrackKey(GlideChannel.ShadowOffsetY, index), 0, time, spec, reduced);
+            clock.Resolve(at, new TrackKey(GlideChannel.ShadowBlur, index), 0, time, spec, reduced);
+            clock.Resolve(at, new TrackKey(GlideChannel.ShadowSpread, index), 0, time, spec, reduced);
+            clock.ResolveColor(at, colorTrack, shown.Color with { A = 0 }, time, spec, reduced);
+        }
+        return shown;
+    }
+
+    /// <summary>A box's shadow list is one property, <c>box-shadow</c>: every number of every shadow of both kinds is sent
+    /// to its target together, so the list turns round as one.</summary>
+    private static void RetargetShadows(in EmitState s, in BoxShadows shadows, in TransitionSpec spec,
+        (int Outer, int Inner)? drawn)
+    {
+        var clock = s.Motion.Transitions!;
+        var property = clock.Property;
+        property.Clear();
+        for (var kind = 0; kind < 2; kind++)
+        {
+            var inner = kind == 1;
+            var positions = Math.Max((inner ? drawn?.Inner : drawn?.Outer) ?? 0, shadows.CountOf(inner));
+            for (var i = 0; i < positions; i++)
+            {
+                var target = ShadowTarget(s, shadows, spec, drawn is not null, inner, i);
+                var index = i * 2 + kind;
+                property.Add((new TrackKey(GlideChannel.ShadowOffsetX, index), 0, target.OffsetX));
+                property.Add((new TrackKey(GlideChannel.ShadowOffsetY, index), 0, target.OffsetY));
+                property.Add((new TrackKey(GlideChannel.ShadowBlur, index), 0, target.Blur));
+                property.Add((new TrackKey(GlideChannel.ShadowSpread, index), 0, target.Spread));
+                property.Add((new TrackKey(GlideChannel.ShadowColor, index), 0, target.Color.R));
+                property.Add((new TrackKey(GlideChannel.ShadowColor, index), 1, target.Color.G));
+                property.Add((new TrackKey(GlideChannel.ShadowColor, index), 2, target.Color.B));
+                property.Add((new TrackKey(GlideChannel.ShadowColor, index), 3, target.Color.A));
+            }
+        }
+        clock.Retarget(s.Node.Element, CollectionsMarshal.AsSpan(property), s.Motion.TimeMs, spec, s.Motion.Reduced);
     }
 
     /// <summary>
@@ -421,6 +461,13 @@ internal sealed partial class EmitVisitor
         double timeMs, TransitionSpec? spec, bool reduced)
     {
         if (clock is null) return target;
+        // The five components are one property (Retarget).
+        clock.Retarget(at,
+        [
+            (GlideChannel.TranslateX, 0, target.TranslateX), (GlideChannel.TranslateY, 0, target.TranslateY),
+            (GlideChannel.Rotation, 0, target.RotationDegrees), (GlideChannel.ScaleX, 0, target.ScaleX),
+            (GlideChannel.ScaleY, 0, target.ScaleY),
+        ], timeMs, spec, reduced);
         return new Transform2D(
             clock.Resolve(at, GlideChannel.TranslateX, target.TranslateX, timeMs, spec, reduced),
             clock.Resolve(at, GlideChannel.TranslateY, target.TranslateY, timeMs, spec, reduced),

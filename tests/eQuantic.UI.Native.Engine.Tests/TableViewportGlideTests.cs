@@ -95,6 +95,26 @@ public class TableViewportGlideTests
     /// column is pinned, 96 wide.</summary>
     private static float LeftOf(int column) => column * 96f;
 
+    /// <summary>A mark is followed, as an implicit animation of Flutter's is and as the web plays it: sent back half way,
+    /// it takes its whole duration.</summary>
+    [Fact]
+    public void AMarkSentBack_TakesItsWholeDuration()
+    {
+        var glide = new MotionSpec(150, new Curve(0f, 0f, 1f, 1f));
+        var (host, marks, _) = Open(reducedMotion: false, Cursor(2, 2, glide));
+        DrawnX(host, 100);
+        marks[0] = Cursor(2, 3, glide);
+        host.Invalidate();
+        DrawnX(host, 200);
+
+        var turned = DrawnX(host, 250);
+        marks[0] = Cursor(2, 2, glide);
+        host.Invalidate();
+        DrawnX(host, 250);
+
+        DrawnX(host, 325).Should().BeApproximately((turned + LeftOf(2)) / 2, 1, "half of 150 ms, not of the 50 it had gone");
+    }
+
     [Fact]
     public void AMarkMovedACell_GlidesThere()
     {

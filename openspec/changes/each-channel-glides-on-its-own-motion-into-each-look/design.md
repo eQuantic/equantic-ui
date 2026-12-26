@@ -275,6 +275,12 @@ browser applies whatever is written, so Photon's clock takes it:
   is `clamp(eased * old + (1 - old), 0, 1)`, `eased` being the old glide's curve at the moment of the change and `old`
   its factor; its duration is the new motion's times that factor; a delay of zero or more is kept whole.
 - Any other new target starts a whole glide from the value drawn, factor 1.
+- It is judged over a whole CSS property, never one track: CSS's reversing-adjusted start value is the property's value.
+  A colour's four components, a transform's five and every number of a shadow list are shortened only where all of them
+  go back to where they left; where one does not, the property takes a whole glide. `TransitionState.Retarget` decides
+  it, once for every group of tracks.
+- A table's and a sheet's mark is not a CSS transition on the web (the runtime plays it, as Flutter's implicit
+  animations play theirs), so it glides whole on Photon too.
 
 Compose's `Animatable.animateTo` starts a duration-based glide again with its whole time (as it is known to; its
 source was not read for this change: unverified). That would be the author's own behaviour for the 120 ms elevation

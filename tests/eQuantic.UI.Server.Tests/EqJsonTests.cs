@@ -369,4 +369,18 @@ public class EqJsonTests
         token.MoreLight.Should().Be(a, "More answers the Medium pair, whose light leg is the Standard one");
         token.MoreDark.Should().Be(c);
     }
+
+    /// <summary>A transition crosses whole both ways: the entries after the first are read back from what was written
+    /// (#2728), though no code outside the type can set them.</summary>
+    [Fact]
+    public void ATransitionsEntries_CrossTheWireBothWays()
+    {
+        var sent = TransitionSpec.All(400).And(TransitionSpec.Colors(15)).And(TransitionSpec.Snap(StyleChannels.Opacity));
+
+        var json = JsonSerializer.Serialize(sent, EqJson.Options);
+        var read = JsonSerializer.Deserialize<TransitionSpec>(json, ServerActionsEndpoint.ArgumentOptions);
+
+        read.Should().Be(sent);
+    }
+
 }

@@ -59,9 +59,7 @@ public class TransitionSpecTests
         both.DurationMs.Should().Be(1);
         both.Others!.Select(entry => entry.DurationMs).Should().Equal(2f, 3f, 4f);
         both.Others!.Should().OnlyContain(entry => entry.Others == null);
-        (TransitionSpec.Colors(1) with { Others = [TransitionSpec.Colors(2).And(TransitionSpec.Colors(3))] })
-            .Others!.Select(entry => entry.DurationMs).Should().Equal(2f, 3f);
-        (TransitionSpec.Colors(1) with { Others = [] }).Others.Should().BeNull();
+        TransitionSpec.Colors(1).Others.Should().BeNull();
     }
 
     [Fact]

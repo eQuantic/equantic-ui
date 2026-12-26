@@ -3,7 +3,7 @@ namespace eQuantic.UI.Native.Framework;
 /// <summary>
 /// What a transition track glides: one number a node lays out or paints with, under its
 /// <see cref="Primitives.TransitionSpec"/>. A colour is one channel and four tracks (red, green, blue
-/// and alpha, each retargeting on its own, as CSS interpolates a colour); a member of a list is one
+/// and alpha, each interpolated on its own, as CSS interpolates a colour, and all sent to their targets together); a member of a list is one
 /// channel at an index (<see cref="TrackKey"/>).
 /// </summary>
 public enum GlideChannel

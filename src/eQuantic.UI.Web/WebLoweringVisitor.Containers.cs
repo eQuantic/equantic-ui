@@ -963,7 +963,7 @@ internal sealed partial class WebLoweringVisitor
         if (layered) left.Add("background-color");
         var kept = TokenCss.TransitionList(glides, TokenCss.Glided, left);
         var swaps = layered && (glides.Moves || states.Any(fill => fill is not null));
-        return Joined(kept, outline) ?? (swaps ? "background-color 0s" : null);
+        return Joined(kept, outline) ?? (swaps ? "background-color 0s" : TokenCss.SaysNone(glides));
     }
 
     private static string? Joined(string? list, string? more) =>

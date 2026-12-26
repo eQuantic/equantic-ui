@@ -1379,6 +1379,11 @@ export const CuratedIcons = {
 /** Mirror of the C# `TransitionSpec` record struct (spec S6): which channels glide, for how long,
  * along which bezier. `easing` is the curve's own data, as the generated `Curve` exports a preset. */
 export class TransitionSpec {
+  /** What a value from the server rebuilds: its singles, and each further entry a twin of its own. */
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { durationMs: 'single', delayMs: 'single', others: [TransitionSpec] };
+  }
+
   channels: number;
   durationMs: number;
   delayMs: number;

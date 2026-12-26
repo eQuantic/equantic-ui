@@ -60,6 +60,9 @@ public sealed class TransitionClock
             return target;
         }
 
+        // The four components are one property (Retarget).
+        Retarget(at, [(track, 0, target.R), (track, 1, target.G), (track, 2, target.B), (track, 3, target.A)], timeMs,
+            spec, false);
         return new Color(
             Byte(Resolve(at, track, 0, target.R, timeMs, spec, false)),
             Byte(Resolve(at, track, 1, target.G, timeMs, spec, false)),
@@ -96,8 +99,30 @@ public sealed class TransitionClock
             Byte(state.Target(track, 3) ?? 0));
     }
 
-    private float Resolve(Element? at, TrackKey track, int component, float target, double timeMs,
+    /// <summary>Where a property of more tracks than the stack holds is listed for <see cref="Retarget"/>, kept so a frame
+    /// allocates nothing for it.</summary>
+    internal List<(TrackKey Key, int Component, float Target)> Property { get; } = [];
+
+    /// <summary>A value that is followed rather than turned round, a table's mark: sent back, it takes its whole time, as
+    /// the web plays it and as an implicit animation of Flutter's does.</summary>
+    internal float Follow(Element? at, TrackKey track, float target, double timeMs, TransitionSpec? spec,
+        bool reducedMotion) =>
+        Resolve(at, track, 0, target, timeMs, spec, reducedMotion, shorten: false);
+
+    /// <summary>The tracks of one property, sent to their targets together before any is resolved
+    /// (<see cref="TransitionState.Retarget"/>).</summary>
+    internal void Retarget(Element? at, ReadOnlySpan<(TrackKey Key, int Component, float Target)> property, double timeMs,
         TransitionSpec? spec, bool reducedMotion)
+    {
+        if (spec is not { } motion || reducedMotion || IsAtOnce(motion)) return;
+        NodeStates.Find<TransitionState>(at)?.Retarget(property, timeMs, motion);
+    }
+
+    /// <summary>An entry of no time and no wait: a wait is waited, as a browser waits it.</summary>
+    private static bool IsAtOnce(TransitionSpec motion) => motion is { DurationMs: <= 0, DelayMs: <= 0 };
+
+    private float Resolve(Element? at, TrackKey track, int component, float target, double timeMs,
+        TransitionSpec? spec, bool reducedMotion, bool shorten = true)
     {
         if (spec is not { } motion || reducedMotion)
         {
@@ -106,14 +131,14 @@ public sealed class TransitionClock
         }
 
         // An entry of no time shows the value at once and remembers it, as a browser does: what glides next starts there.
-        if (motion.DurationMs <= 0)
+        if (IsAtOnce(motion))
         {
             NodeStates.For<TransitionState>(at)?.Hold(track, component, target);
             return target;
         }
 
         if (NodeStates.For<TransitionState>(at) is not { } state) return target;
-        var value = state.Resolve(track, component, target, timeMs, motion, out var moving);
+        var value = state.Resolve(track, component, target, timeMs, motion, out var moving, shorten);
         if (moving) AnyActive = true;
         return value;
     }

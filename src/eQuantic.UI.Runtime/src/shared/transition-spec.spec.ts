@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PhotonTheme } from './design-system.generated';
 import { PartDiff, PartStyle } from './theme-slots';
+import { hydrate } from '../utils/hydrate';
 import { StyleChannels } from './value-types';
 import { BoxStyle, StyleDiff, TransitionSpec } from './vocabulary';
 
@@ -74,5 +75,13 @@ describe('TransitionSpec entries', () => {
     expect(() => new BoxStyle({ collapsed: new StyleDiff({ opacity: 0, transition: TransitionSpec.colors() }) })).toThrow(
       'Transition',
     );
+  });
+
+  it('answers for one read from the wire as for one written here, its further entries included', () => {
+    const entry = (channels: number, durationMs: number) => ({ channels, durationMs, delayMs: 0, easing: { x1: 0, y1: 0, x2: 1, y2: 1 } });
+    const sent = { ...entry(StyleChannels.all, 400), others: [entry(StyleChannels.colors, 15)] };
+    const read = hydrate(sent, TransitionSpec) as TransitionSpec;
+    expect(read.motionOf(StyleChannels.colors)!.durationMs).toBe(15);
+    expect(read.motionOf(StyleChannels.opacity)!.durationMs).toBe(400);
   });
 });

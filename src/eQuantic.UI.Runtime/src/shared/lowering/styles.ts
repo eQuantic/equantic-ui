@@ -218,16 +218,25 @@ export function transitionList(
   return list.length > 0 ? list.join(', ') : undefined;
 }
 
-/** C# `TokenCss.Transition`: the list of a spec with no state's motion, empty where nothing it names glides. */
+/** C# `TokenCss.Transition`: the list of a spec with no state's motion, `none` where several entries all snap. */
 export function transitionValue(spec: TransitionSpecValue): string {
-  return transitionList(new GlideTimings(spec)) ?? '';
+  const glides = new GlideTimings(spec);
+  return transitionList(glides) ?? saysNone(glides) ?? '';
 }
 
-/** C# `TokenCss.WholeList`: a box's whole list, or undefined where nothing of it glides. */
+/**
+ * C# `TokenCss.SaysNone`: what a list of several entries writes where nothing of it glides, `none`, since a list left out
+ * would leave a press surface the theme sheet's own fade. A spec of one entry, and a box with no motion, write nothing.
+ */
+export function saysNone(glides: GlideTimings): string | undefined {
+  return glides.rest?.others ? 'none' : undefined;
+}
+
+/** C# `TokenCss.WholeList`: a box's whole list, or undefined where it states no motion. */
 export function wholeList(glides: GlideTimings): string | undefined {
   if (!glides.moves) return undefined;
   const one = glides.states === StyleChannels.none && glides.rest && !glides.rest.others ? glides.rest : undefined;
-  return one ? transitionValue(one) : transitionList(glides);
+  return one ? transitionValue(one) : (transitionList(glides) ?? saysNone(glides));
 }
 
 /** The `outline-color` entry beside the box's list: what a border drawn with an outline glides its colour by (C#, #712). */
@@ -240,10 +249,11 @@ export function outlineColorTransition(glides: GlideTimings): string | undefined
  * colour (C# `SizeTransition`).
  */
 export function sizeTransition(glides: GlideTimings): string | undefined {
-  return transitionList(
+  const list = transitionList(
     glides,
     GLIDED.filter(([channel]) => channel === StyleChannels.size),
   );
+  return list ?? saysNone(glides);
 }
 
 /**

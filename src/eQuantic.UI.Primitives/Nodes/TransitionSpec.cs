@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace eQuantic.UI.Primitives;
 
 /// <summary>
@@ -20,11 +22,12 @@ public readonly record struct TransitionSpec(StyleChannels Channels, float Durat
     public Curve Easing { get; init; } = Curve.Standard;
 
     /// <summary>The entries after this one, each with its own channels, duration, delay and curve, or null where there is
-    /// one. None of them holds a list of its own.</summary>
+    /// one. None of them holds a list of its own: <see cref="And"/> is what adds one, and the wire reads them back.</summary>
+    [JsonInclude]
     public IReadOnlyList<TransitionSpec>? Others
     {
         get => _others;
-        init => _others = Flattened(value);
+        private init => _others = Flattened(value);
     }
 
     private readonly IReadOnlyList<TransitionSpec>? _others;

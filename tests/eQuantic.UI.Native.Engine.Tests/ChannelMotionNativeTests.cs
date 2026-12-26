@@ -278,6 +278,115 @@ public class ChannelMotionNativeTests
     }
 
     [Fact]
+    public void AGlideSentToAThirdValue_TakesItsWholeTime()
+    {
+        var run = new Run(Plain(Over(StyleChannels.Opacity, 400)) with { Opacity = 0.2f });
+        run.Stage.Change(() => run.Stage.Style = run.Stage.Style with { Opacity = 1 });
+        run.At(1000);
+        Alpha(run.At(1100)).Should().BeApproximately(0.4f, 0.001f);
+
+        run.Stage.Change(() => run.Stage.Style = run.Stage.Style with { Opacity = 0.6f });
+        run.At(1100);
+        Alpha(run.At(1300)).Should().BeApproximately(0.5f, 0.001f, "half of 400 ms, from 0.4 to 0.6");
+    }
+
+    /// <summary>The second turn shortens by what the first one left: |0.5 x 0.25 + 0.75| of 400 ms (CSS).</summary>
+    [Fact]
+    public void AGlideTurnedRoundTwice_CountsTheFirstTurnsPart()
+    {
+        var run = new Run(Hovering(
+            new StyleDiff { Opacity = 1, Transition = Over(StyleChannels.Opacity, 400) }, Over(StyleChannels.Opacity, 100)));
+        run.Turn(SimulatedState.Hovered, 1000);
+        run.At(1100);
+        run.Turn(SimulatedState.None, 1100);
+        Alpha(run.At(1112.5f)).Should().BeApproximately(0.3f, 0.001f);
+
+        run.Turn(SimulatedState.Hovered, 1112.5f);
+        Alpha(run.At(1287.5f)).Should().BeApproximately(0.65f, 0.001f, "half of 350 ms, from 0.3 to 1");
+        Alpha(run.At(1462.5f)).Should().Be(1);
+    }
+
+    /// <summary>A browser judges the way back of a whole property: a transform that returns in its translation and not in
+    /// its scale is a new glide, and takes its whole time.</summary>
+    [Fact]
+    public void ATransformThatReturnsInOneComponentOnly_TakesItsWholeTime()
+    {
+        var run = new Run(Plain(Over(StyleChannels.Transform, 400)) with
+        {
+            Hover = new StyleDiff { Transform = Transform2D.Translate(10) },
+            Pressed = new StyleDiff { Transform = Transform2D.Scale(0.9f) },
+        });
+        // Where the matrix sends the box's centre, (50, 20): the rectangle it is applied to is snapped to the pixel grid.
+        static (float Move, float Scale) Drawn(DrawCommand[] commands)
+        {
+            var matrix = Fill(commands).Transform;
+            return (matrix.Transform(new Point(50, 20)).X - 50, matrix.M11);
+        }
+
+        run.Turn(SimulatedState.Hovered, 1000);
+        Drawn(run.At(1100)).Move.Should().BeApproximately(2.5f, 0.001f);
+        run.Turn(SimulatedState.Hovered | SimulatedState.Pressed, 1100);
+        var half = Drawn(run.At(1300));
+        half.Move.Should().BeApproximately(1.25f, 0.001f, "half of 400 ms from 2.5 to 0");
+        half.Scale.Should().BeApproximately(0.95f, 0.001f);
+    }
+
+    [Fact]
+    public void AColourThatReturnsInSomeComponents_TakesItsWholeTime_AndOneThatReturnsWholeIsShortened()
+    {
+        var mix = new ColorToken(new Color(200, 0, 100, 255));
+        var run = new Run(Plain(Over(StyleChannels.Colors, 400)) with
+        {
+            Hover = new StyleDiff { Background = Blue },
+            Pressed = new StyleDiff { Background = mix },
+        });
+        run.Turn(SimulatedState.Hovered, 1000);
+        Fill(run.At(1100)).Paint.Color.Should().Be(new Color(150, 0, 50, 255));
+
+        run.Turn(SimulatedState.Hovered | SimulatedState.Pressed, 1100);
+        Fill(run.At(1300)).Paint.Color.Should().Be(new Color(175, 0, 75, 255), "the red returns and the blue does not");
+
+        run.At(2000);
+        run.Turn(SimulatedState.None, 2000);
+        run.At(2400);
+        run.Turn(SimulatedState.Hovered, 3000);
+        run.At(3100);
+        run.Turn(SimulatedState.None, 3100);
+        Fill(run.At(3150)).Paint.Color.Should().Be(new Color(175, 0, 25, 255), "half of the 100 ms it takes back");
+    }
+
+    /// <summary>A box's shadow list is one property: an offset that returns beside a blur that does not is a new glide.</summary>
+    [Fact]
+    public void AShadowThatReturnsInItsOffsetOnly_TakesItsWholeTime()
+    {
+        var shade = new ColorToken(new Color(0, 0, 0, 200));
+        var run = new Run(Plain(Over(StyleChannels.Shadow, 400)) with
+        {
+            Shadows = [new ShadowSpec(0, 0, 4, 0, shade)],
+            Hover = new StyleDiff { Shadows = [new ShadowSpec(0, 10, 4, 0, shade)] },
+            Pressed = new StyleDiff { Shadows = [new ShadowSpec(0, 0, 12, 0, shade)] },
+        });
+        static float Offset(DrawCommand[] commands) =>
+            commands.Single(c => c.Kind == DrawCommandKind.ShadowRRect).Paint.GradientStart.Y;
+
+        run.Turn(SimulatedState.Hovered, 1000);
+        Offset(run.At(1100)).Should().BeApproximately(2.5f, 0.001f);
+        run.Turn(SimulatedState.Hovered | SimulatedState.Pressed, 1100);
+        Offset(run.At(1300)).Should().BeApproximately(1.25f, 0.001f, "half of 400 ms from 2.5 to 0");
+    }
+
+    /// <summary>An entry of no time waits its delay, as a browser does.</summary>
+    [Fact]
+    public void AnEntryOfNoTimeWithADelay_WaitsIt()
+    {
+        var run = new Run(Plain(new TransitionSpec(StyleChannels.Opacity, 0, 100)) with { Opacity = 0.2f });
+        run.Stage.Change(() => run.Stage.Style = run.Stage.Style with { Opacity = 1 });
+        run.At(1000);
+        Alpha(run.At(1099)).Should().BeApproximately(0.2f, 0.001f);
+        Alpha(run.At(1100)).Should().Be(1);
+    }
+
+    [Fact]
     public void EveryGlideChannel_BelongsToOneFamily()
     {
         var all = new BoxMotion(new BoxStyle { Transition = TransitionSpec.All() });

@@ -391,19 +391,29 @@ public static class TokenCss
     /// <summary>
     /// Spec S6: a <see cref="TransitionSpec"/> as the CSS transition list, one entry per property a channel of the spec
     /// covers, each with the timing of the entry that channel takes (<see cref="TransitionSpec.MotionOf"/>). Where
-    /// every channel it names is snapped, <c>none</c>.
+    /// every channel several entries name is snapped, <c>none</c>.
     /// </summary>
-    public static string Transition(TransitionSpec spec) =>
-        TransitionList(new GlideTimings(spec, StyleChannels.None), Glided) ?? string.Empty;
+    public static string Transition(TransitionSpec spec)
+    {
+        var glides = new GlideTimings(spec, StyleChannels.None);
+        return TransitionList(glides, Glided) ?? SaysNone(glides) ?? string.Empty;
+    }
 
     /// <summary>
-    /// A box's whole list, or null where nothing of it glides: one motion writes what it always wrote, the empty list of
+    /// What a list of several entries writes where nothing of it glides: <c>none</c>, since a list left out would leave a
+    /// press surface the theme sheet's own fade, where Photon changes at once. A spec of one entry, and a box with no
+    /// motion, write nothing, as they did. The TypeScript twin is <c>saysNone</c>.
+    /// </summary>
+    internal static string? SaysNone(GlideTimings glides) => glides.Rest is { Others: not null } ? "none" : null;
+
+    /// <summary>
+    /// A box's whole list, or null where it states no motion: one motion writes what it always wrote, the empty list of
     /// one that names nothing included.
     /// </summary>
     internal static string? WholeList(GlideTimings glides) =>
         !glides.Moves ? null
         : glides.States == StyleChannels.None && glides.Rest is { Others: null } one ? Transition(one)
-        : TransitionList(glides, Glided);
+        : TransitionList(glides, Glided) ?? SaysNone(glides);
 
     /// <summary>
     /// The list of <paramref name="properties"/> under <paramref name="glides"/>, without <paramref name="left"/>'s, or
@@ -432,7 +442,7 @@ public static class TokenCss
     /// (#2569), which draws no corner and no colour. The TypeScript twin is <c>sizeTransition</c>.
     /// </summary>
     internal static string? SizeTransition(GlideTimings glides) =>
-        TransitionList(glides, Glided.Where(entry => entry.Channel == StyleChannels.Size).ToArray());
+        TransitionList(glides, Glided.Where(entry => entry.Channel == StyleChannels.Size).ToArray()) ?? SaysNone(glides);
 
     /// <summary>The type's four properties, or null where nothing glides the geometry: what a box whose states change the
     /// type it hands down glides beside its sizes (#3010). The TypeScript twin is <c>typeTransition</c>.</summary>

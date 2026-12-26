@@ -21,6 +21,8 @@ public class TransitionReadingTests
         "TokenCss.Timing",
         // Asks only whether a spec is one entry, which writes what it always wrote.
         "TokenCss.WholeList",
+        // Asks only whether a spec is several entries, which says none where all of them snap.
+        "TokenCss.SaysNone",
         // Writes the theme's JSON, entry by entry.
         "ThemeBridge.TransitionJson",
         // The clock and its tracks take an entry, asked of BoxMotion.

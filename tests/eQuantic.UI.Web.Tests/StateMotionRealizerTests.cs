@@ -85,7 +85,48 @@ public class StateMotionRealizerTests
             .Should().Contain($"background-color {Ms(400)}").And.NotContain(Ms(100));
         TransitionOf(new BoxStyle { Transition = TransitionSpec.All().And(TransitionSpec.Snap(StyleChannels.Colors)) })
             .Should().StartWith("opacity ").And.NotContain("background-color").And.NotContain(" color ");
-        TransitionOf(new BoxStyle { Transition = TransitionSpec.All().And(TransitionSpec.Snap()) }).Should().BeNull("nothing is listed where all snaps");
+        TransitionOf(new BoxStyle { Transition = TransitionSpec.All().And(TransitionSpec.Snap()) }).Should().Be("none");
+    }
+
+    /// <summary>Several entries that all snap say <c>none</c>: a list left out would leave a press surface the theme
+    /// sheet's own fade, where Photon changes at once.</summary>
+    [Fact]
+    public void SeveralEntriesThatAllSnap_SayNone_OnEveryList()
+    {
+        var snaps = TransitionSpec.All().And(TransitionSpec.Snap());
+        var sized = new BoxStyle
+        {
+            Width = 10,
+            Height = 10,
+            Border = new Border(1, Theme.Border) { Align = BorderAlign.Outside },
+            Transition = snaps,
+            Pressed = new StyleDiff { Width = 20, Height = 20, Type = TypeStyle.OfSize(20, FontWeight.Bold, 0f, TypeScaling.Platform) },
+        };
+
+        var slot = WebRealizer.Lower(new Primitives.Box(sized), Theme);
+        slot.Style!.Transition.Should().Be("none", "the slot glides nothing");
+        ((RealizedElement)slot.Children.Single()).Style!.Transition.Should().Be("none", "the outline and the type are on this list");
+
+        TransitionOf(new BoxStyle { Transition = snaps, Collapsed = new StyleDiff { Opacity = 0 } }).Should().Be("none");
+        WebRealizer.Lower(new Pinned(new Primitives.Box(default)) { Transition = snaps }, Theme).Style!.Transition.Should().Be("none");
+        TokenCss.Transition(snaps).Should().Be("none");
+
+        TransitionOf(new BoxStyle { Transition = TransitionSpec.Snap() }).Should().Contain("background-color calc(0ms",
+            "one entry writes what it says, as it did");
+        TransitionOf(new BoxStyle()).Should().BeNull("a look with no motion says none of it");
+    }
+
+    /// <summary>A panel's and a layer's open and close motion writes its delay, on the panel and on the scrim.</summary>
+    [Fact]
+    public void AnOpenAndCloseMotion_WaitsItsDelay()
+    {
+        var delayed = new TransitionSpec(StyleChannels.Opacity | StyleChannels.Transform, 100, 40) { Easing = Line };
+        var waiting = $"{Ms(100)} {Linear} {Ms(40)}";
+
+        CssOf(new Anchored(new Primitives.Box(default), new Primitives.Box(default), motion: delayed))
+            .Should().Contain($"{{transition:opacity {waiting}, transform {waiting}, visibility {waiting}}}");
+        CssOf(new Overlay(new Primitives.Box(default), motion: delayed))
+            .Should().Contain($"{{transition:opacity {waiting}, visibility {waiting}}}");
     }
 
     [Fact]

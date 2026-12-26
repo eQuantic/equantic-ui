@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { lowerVisualNode } from './lowering';
 import { photonTheme } from './design-system.generated';
-import { StyleChannels } from './value-types';
+import { Border, StyleChannels } from './value-types';
+import { withPatch } from '../eq';
 import type { LoweringContext } from './lowering';
 import type { VisualNodeValue } from './nodes';
 
@@ -49,9 +50,46 @@ describe('an entry per channel and a state motion (C# cross-pin)', () => {
     const snapped = rulesOf(box({ transition: { ...over(StyleChannels.all, 200), others: [over(StyleChannels.colors, 0)] } }));
     expect(snapped).toContain(`opacity ${ms(200)}`);
     expect(snapped).not.toContain('background-color');
-    expect(rulesOf(box({ transition: { ...over(StyleChannels.all, 200), others: [over(StyleChannels.all, 0)] } }))).not.toContain(
-      'transition:',
+    const snaps = { ...over(StyleChannels.all, 200), others: [over(StyleChannels.all, 0)] };
+    expect(rulesOf(box({ transition: snaps }))).toContain('transition: none');
+  });
+
+  it('says none on every list of several entries that all snap, and keeps the bytes of one', () => {
+    const snaps = { ...over(StyleChannels.all, 200), others: [over(StyleChannels.all, 0)] };
+    const slot = lowerVisualNode(
+      box({
+        width: { kind: 'fixed', value: 10 },
+        height: { kind: 'fixed', value: 10 },
+        border: withPatch(new Border(1, photonTheme.textPrimary), { align: 'outside' }),
+        transition: snaps,
+        pressed: { width: 20, height: 20 },
+      }) as unknown as VisualNodeValue,
+      ctx,
     );
+    const rules = (node: { attributes: Record<string, string | undefined> }) => {
+      const classes = (node.attributes['class'] ?? '').split(' ').filter((name) => name.length > 0);
+      return css()
+        .split('\n')
+        .filter((rule) => classes.some((name) => new RegExp(`\\.${name}(?![\\w-])`).test(rule)))
+        .join('\n');
+    };
+    expect(rules(slot)).toContain('transition: none');
+    expect(rules(slot.children[0])).toContain('transition: none');
+    expect(rulesOf(box({ transition: snaps, collapsed: { opacity: 0 } }))).toContain('transition: none');
+    expect(rulesOf(box({ transition: over(StyleChannels.all, 0) }))).toContain(`background-color ${ms(0)}`);
+    expect(rulesOf(box({ opacity: 0.5 }))).not.toContain('transition');
+  });
+
+  it('writes the delay of an open and close motion', () => {
+    const delayed = { channels: StyleChannels.opacity, durationMs: 100, delayMs: 40, easing: linear };
+    const waiting = `${ms(100)} ${curve} ${ms(40)}`;
+    lower({
+      nodeKind: 'anchored',
+      anchor: { nodeKind: 'text', content: 'd', role: 'label' },
+      panel: { nodeKind: 'text', content: 'q', role: 'label' },
+      motion: delayed,
+    });
+    expect(css()).toContain(`transition: opacity ${waiting}, transform ${waiting}, visibility ${waiting}`);
   });
 
   it('writes a state motion as a custom property per channel, at rest and in the state rule', () => {
