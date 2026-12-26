@@ -125,6 +125,11 @@ are the start of another's: `TypeReference` becomes `TypedReference`, and `IForm
 refuses there, so the `(` typed next wrote code that does not compile. The type is left out, and the space that would have opened a
 list on it opens none.
 
+**A bracket and a brace after `new` begin something else.** Roslyn has the type expected taken by both, and leaves the brace out
+for `object` alone, whose `new {` is an anonymous object. The same holds beside it: `new [] { 1, 2 }` handed to an `object` became
+an array of objects, and `Aggregate(new { Sum = 0 }, …)` became the `Func` of the first overload. So neither takes a type
+expected. The parenthesis does, as in Visual Studio, since `new (1)` and `new Line(1)` are one object.
+
 **What is written ends its lines as the editor does.** Roslyn writes a member with the system's own line ends, two characters on
 Windows, and an editor's document has one kind. A project carries a global analyzer config that says `end_of_line = lf`. The
 option of the workspace that names the line end changed nothing here, and neither did a section of an `.editorconfig`.
