@@ -809,8 +809,8 @@ translation change must execute identically on both sides.
 - C# 13: `params` collections, `System.Threading.Lock` (inert object), `\e`, dictionary-key
   initializers as computed keys (`[^i] =` in initializers is fenced, EQ2008)
 - C# 14: null-conditional assignment (`a?.B = v`, guarded single-eval lowering), `field`-backed
-  properties, extension members (blocks lower to statics; call sites follow), out-lambdas with the
-  callee contract, `nameof(List<>)`; same-file partial declarations are fenced (EQ2009)
+  properties, extension members (blocks lower to statics; call sites follow), lambdas with `ref` and `out`
+  parameters, `nameof(List<>)`; same-file partial declarations are fenced (EQ2009)
 - C# 15 (preview; eqc parses with `LanguageVersion.Preview` — see `Services/ParseDefaults`):
   labeled `break`/`continue` (1:1 JS labels), collection-expression `with(...)` (capacity drops,
   comparers are EQ2007), `union` declarations (TS union alias module), `closed` hierarchies,
@@ -889,8 +889,11 @@ request):
    server preloads the core's closure and that graph with one `<link rel="modulepreload">` each, with the page's nonce,
    after the import map, each by the URL the page then imports it by, so a first load fetches its graph in one round
    and each module once (#2196)
-4. **strings/`<culture>`.json** — the culture catalogs, when the app has `.resx`
-5. **icons/** — the app icon sizes, the tab's `favicon.ico` (answered at `/favicon.ico` too) and the web manifest, when an `AppIcon` is declared
+4. **hydration.json** — what a component carries that its assembly's hydration manifest cannot say: the members a base of
+   another project declares, and every component of a project the source generator does not run in. eqc writes it from
+   their source, the server reads it beside the manifest, and an app with no such component has none (#2958)
+5. **strings/`<culture>`.json** — the culture catalogs, when the app has `.resx`
+6. **icons/** — the app icon sizes, the tab's `favicon.ico` (answered at `/favicon.ico` too) and the web manifest, when an `AppIcon` is declared
 
 The styles are not a file of the build: the server writes them. A page's atomic classes are written inline
 (`<style id="eq-atomic">`), and the shell's frame, the theme's faces and its token sheet, the same for every

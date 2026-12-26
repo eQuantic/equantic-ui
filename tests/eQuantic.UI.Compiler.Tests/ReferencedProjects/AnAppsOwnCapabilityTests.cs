@@ -389,6 +389,43 @@ public sealed class AnAppsOwnCapabilityTests : IDisposable
         else built.Errors.Should().NotContain("error EQ");
     }
 
+    /// <summary>A class over a package's, or one that takes a class of the server's, has no module that loads (#2958), and it
+    /// answered on the server alone until the app's own classes answered here: each reason says the mark that leaves it there.</summary>
+    [Theory]
+    [InlineData("ShopConsent : Http.Session, IConsent", "error EQ2004: 'Http.Session'")]
+    [InlineData("ShopConsent(Vault vault) : IConsent", "error EQ2010: 'App.Vault'")]
+    public void AClassNoModuleCouldLoadFor_IsRefused_AndIsToldTheMark(string declared, string reason)
+    {
+        var built = Build(new Solution()
+            .Package("Http", ("Session.cs", "namespace Http;\n\npublic class Session { public string? Id { get; set; } }\n"))
+            .App("App", references: ["Http"], files:
+            [
+                ("Program.cs", Program("services.AddUI(); services.AddSingleton<Vault>(); services.AddScoped<IConsent, ShopConsent>();")),
+                ("Server.cs", Server),
+                ("Pages.cs", Pages),
+                ("Types.cs",
+                    $$"""
+                    using eQuantic.UI.Primitives;
+
+                    namespace App;
+
+                    [ServerOnly]
+                    public sealed class Vault { }
+
+                    public sealed class {{declared}}
+                    {
+                        public ConsentState State => ConsentState.Unknown;
+                        public void Grant() { }
+                        public void Deny() { }
+                    }
+                    """),
+            ]));
+
+        built.Failed.Should().BeTrue();
+        built.ErrorsIn("App").Should().Contain(line => line.Contains("Pages.cs(") && line.Contains(reason))
+            .And.OnlyContain(line => line.Contains("Mark ShopConsent with [ServerOnly] if it is the server's answer alone"));
+    }
+
     /// <summary>The interface of the app's own domain that carries a capability's name is another service, beside the one the
     /// app registers for the capability.</summary>
     [Fact]

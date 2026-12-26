@@ -148,8 +148,13 @@ internal static class BrowserServices
     /// built: whatever keeps it out of the browser, the browser has an answer of its own, and the message says so.</param>
     private sealed record Asking(SyntaxNode At, ConversionContext Context, HashSet<string> Building, INamedTypeSymbol? AnswersACapability)
     {
-        public void Refuse(string message) => Context.Report(At, ConversionSeverity.Error, "EQ2116",
-            AnswersACapability is { } registered ? $"{message} {CapabilityRegistrations.KeepsOnTheServer(registered.Name)}" : message);
+        /// <summary>What leaves the class on the server, after the reason of a refusal: nothing for a service of the app's own.</summary>
+        private string Remedy => AnswersACapability is { } registered ? " " + CapabilityRegistrations.KeepsOnTheServer(registered.Name) : "";
+
+        public void Refuse(string message) => Context.Report(At, ConversionSeverity.Error, "EQ2116", message + Remedy);
+
+        /// <summary>Whether no module of <paramref name="type"/> could load in the browser, which is reported here.</summary>
+        public bool RefusesKeptOut(INamedTypeSymbol type) => type.ReportIfKeptOut(At, Context, Remedy);
     }
 
     /// <summary>
@@ -180,6 +185,7 @@ internal static class BrowserServices
                 + "the most parameters, and the container cannot choose between them. Keep one.");
             return null;
         }
+        if (asking.RefusesKeptOut(implementation)) return null;
         var constructor = ServiceRegistrations.ConstructorOf(implementation);
         if (constructor is null)
         {

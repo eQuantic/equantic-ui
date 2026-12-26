@@ -1,4 +1,5 @@
 #nullable enable
+eQuantic.UI.Material.MaterialButtons
 eQuantic.UI.Material.MaterialColorRoles
 eQuantic.UI.Material.MaterialColorRoles.<Clone>$() -> eQuantic.UI.Material.MaterialColorRoles!
 eQuantic.UI.Material.MaterialColorRoles.Equals(eQuantic.UI.Material.MaterialColorRoles? other) -> bool
@@ -94,6 +95,7 @@ eQuantic.UI.Material.MaterialTheme.Values.get -> eQuantic.UI.Primitives.ThemeVal
 override eQuantic.UI.Material.MaterialColorRoles.Equals(object? obj) -> bool
 override eQuantic.UI.Material.MaterialColorRoles.GetHashCode() -> int
 override eQuantic.UI.Material.MaterialColorRoles.ToString() -> string!
+static eQuantic.UI.Material.MaterialButtons.Elevated.get -> eQuantic.UI.Primitives.ButtonTheme!
 static eQuantic.UI.Material.MaterialColorRoles.operator !=(eQuantic.UI.Material.MaterialColorRoles? left, eQuantic.UI.Material.MaterialColorRoles? right) -> bool
 static eQuantic.UI.Material.MaterialColorRoles.operator ==(eQuantic.UI.Material.MaterialColorRoles? left, eQuantic.UI.Material.MaterialColorRoles? right) -> bool
 static eQuantic.UI.Material.MaterialTheme.FromSeed(eQuantic.UI.Primitives.Color seed) -> eQuantic.UI.Material.MaterialTheme!
