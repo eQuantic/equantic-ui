@@ -78,7 +78,7 @@ paint.
       the box's children.
 - [x] 6.2 A state's border is drawn in the resting room. The colour glide runs a side at a time. The native
       collapsed look blends each side's colour.
-- [ ] 6.3 Check: 1.4 passes on Photon; the run lengths of a dashed and of a dotted side are within a device pixel
+- [x] 6.3 Check: 1.4 passes on Photon; the run lengths of a dashed and of a dotted side are within a device pixel
       of 1.1's; the interaction suites whole.
 
 ## 7. The part look (after #2568 and #2482 are on `main`)
