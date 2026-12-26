@@ -207,15 +207,19 @@ internal sealed class BoundArguments
     /// whose <c>Go(int by = 2)</c> answers <c>IStep.Go(int by = 1)</c> ran with 2 where .NET hands 1, and one that
     /// declares no default ran with <c>undefined</c>. So they are for a partial method, whose twin is written from the
     /// half that implements it and whose default is the other half's, and for a caller-info parameter, which C# fills
-    /// with the caller's name, line or text. Every other call hands nothing, as it did.
+    /// with the caller's name, line or text. Every other call hands nothing, as it did, and so does one of a method of
+    /// .NET's, whose translation takes the arguments the call writes.
     /// </summary>
     internal static JsExpr?[] HandedForOmitted(InvocationExpressionSyntax call, IMethodSymbol? method, ConversionContext context)
     {
         var handed = new JsExpr?[method?.Parameters.Length ?? 0];
-        if (method is null || handed.Length == 0 || context.SemanticHelper.GetOperation(call) is not IInvocationOperation bound) return handed;
+        if (method is null || handed.Length == 0 || BoundaryShape.IsPlatform(method.ContainingType)
+            || context.SemanticHelper.GetOperation(call) is not IInvocationOperation bound)
+            return handed;
         // A reduced extension's receiver is an argument of the method the bound tree calls, and none of the call's.
         var receiver = bound.TargetMethod.Parameters.Length - handed.Length;
-        var every = method.PartialImplementationPart is not null || RunsWhatItFinds(call, method);
+        // Asked of the definition: a generic one, or one of a generic class, is constructed here, and names no other half.
+        var every = method.OriginalDefinition.PartialImplementationPart is not null || RunsWhatItFinds(call, method);
         foreach (var argument in bound.Arguments)
             if (argument is { ArgumentKind: ArgumentKind.DefaultValue, Parameter: { } parameter } && parameter.Ordinal >= receiver
                 && (every || !IsItsParametersOwn(argument)))
@@ -240,34 +244,43 @@ internal sealed class BoundArguments
     /// Whether <paramref name="call"/> runs whatever method it finds, rather than the one <paramref name="method"/>
     /// names: a member of an interface, a virtual, an abstract or an overriding one that a derived type may override,
     /// and a delegate. The SDK's own interfaces are asked too, since an app may answer one with a service of its own. Not
-    /// a call through <c>base</c>, which runs the base's own, and not a member of a type of .NET's, whose translation
-    /// takes the arguments the call writes.
+    /// a call through <c>base</c>, which runs the base's own.
     /// </summary>
     private static bool RunsWhatItFinds(InvocationExpressionSyntax call, IMethodSymbol method) =>
         method.MethodKind == MethodKind.DelegateInvoke
         || method is { IsStatic: false, ContainingType: { } type }
             && (type.TypeKind == TypeKind.Interface
                 || (method.IsVirtual || method.IsAbstract || method is { IsOverride: true, IsSealed: false }) && !type.IsSealed)
-            && call.Expression is not MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax }
-            && !BoundaryShape.IsPlatform(type);
+            && call.Expression is not MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax };
 
     /// <summary>Whether what C# hands for an omitted argument is the default its parameter declares, which a caller-info
     /// parameter's is not where the caller is known.</summary>
     private static bool IsItsParametersOwn(IArgumentOperation omitted) =>
         omitted.Value.ConstantValue is not { HasValue: true } handed
         || !omitted.Parameter!.HasExplicitDefaultValue
+        || IsTheSourcesPath(omitted.Parameter)
         || Equals(handed.Value, omitted.Parameter.ExplicitDefaultValue);
+
+    /// <summary>
+    /// Whether <paramref name="parameter"/> is one C# fills with the path of the caller's file, which stays its own
+    /// default in the browser: the path is the build machine's, the developer's folders and name in it, and what a page
+    /// serves is public. It would also make a bundle differ from one machine to the next.
+    /// </summary>
+    private static bool IsTheSourcesPath(IParameterSymbol parameter) =>
+        parameter.GetAttributes().Any(attribute => attribute.AttributeClass is
+            { Name: nameof(System.Runtime.CompilerServices.CallerFilePathAttribute) } named && BoundaryShape.IsPlatform(named));
 
     /// <summary>
     /// What C# hands for an argument a call leaves out: the constant the bound tree passes for it (its parameter's
     /// default, or what a caller-info attribute supplies), in the parameter's type, or the type's zero for a
     /// <c>default</c> that is no constant, a struct's. A nullable's constant stands under the conversion to it, which is
-    /// none, so its parameter says it: <c>int? by = 3</c> was handed null.
+    /// none, so its parameter says it: <c>int? by = 3</c> was handed null. A parameter filled with the caller's file takes
+    /// its own default (<see cref="IsTheSourcesPath"/>).
     /// </summary>
     internal static JsExpr LeftOut(IArgumentOperation omitted, ConversionContext context)
     {
         var parameter = omitted.Parameter!;
-        var value = omitted.Value.ConstantValue is { HasValue: true, Value: var constant } ? constant
+        var value = omitted.Value.ConstantValue is { HasValue: true, Value: var constant } && !IsTheSourcesPath(parameter) ? constant
             : parameter.HasExplicitDefaultValue ? parameter.ExplicitDefaultValue : null;
         return (value is not null || omitted.Value.ConstantValue.HasValue) && ConstantLiteral.Write(value, parameter.Type, context) is { } literal
             ? JsExpr.Literal(literal)

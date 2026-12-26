@@ -25,7 +25,8 @@ An array handed from a `params` parameter to a plain one of another interface wa
 - **A call hands the argument C# hands.** A call through an interface, of a virtual, an abstract or an overriding method,
   and of a delegate writes the default its own member declares for each argument it leaves out. So does a call of a partial
   method, whose default is the defining half's, and one that leaves out a caller-info parameter
-  (`[CallerMemberName]`), which C# fills with the caller's name. Every other call is written as it was: the method it
+  (`[CallerMemberName]`), which C# fills with the caller's name. The path of the caller's file
+  (`[CallerFilePath]`) is not handed: it is the build machine's, and a page's modules are public. Every other call is written as it was: the method it
   names is the one that runs.
 - **The SDK's own interfaces are asked too**, since an app may answer one with a service of its own. A type of .NET's is
   not: its translation takes the arguments the call writes.

@@ -2098,7 +2098,9 @@ declares, whichever method runs. A call through an interface, a constrained type
 abstract or an overriding method a derived type may override, and of a delegate SHALL hand that default for each argument
 it leaves out, in the parameter's type, a struct's zero included, so the method that runs answers as in .NET whatever
 default it declares, or none. A call of a partial method SHALL hand the default of the half that defines it, and a call
-that leaves out a caller-info parameter what C# fills it with. A call through `base`, and every other call, whose method
+that leaves out a caller-info parameter what C# fills it with, save the path of the caller's file (`[CallerFilePath]`),
+which is the build machine's: that parameter SHALL take its own default, so no module a page serves names a folder of the
+machine that built it. A call through `base`, and every other call, whose method
 is the one that runs, MAY leave the argument to the method's own default. A call of a member of a .NET type SHALL hand what
 it writes.
 
@@ -2134,6 +2136,12 @@ it writes.
 
 - **WHEN** `Name([CallerMemberName] string name = "none")` answers `name`, and `Ask()` calls it with nothing
 - **THEN** it answers `Ask`, as in .NET, where it answered `none`
+
+#### Scenario: The path of the caller's file
+
+- **WHEN** `At([CallerFilePath] string path = "here")` is called with nothing, straight, through an interface, or as an
+  indexer's key
+- **THEN** the module holds `here`, and no path of the machine that built it
 
 #### Scenario: A call of the method it names
 

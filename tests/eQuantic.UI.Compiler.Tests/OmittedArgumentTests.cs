@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using eQuantic.UI.Compiler;
 using FluentAssertions;
@@ -14,12 +15,20 @@ public class OmittedArgumentTests
 {
     private static string Compile(string source, string name)
     {
-        // As an app's build compiles it, with the SDK's references: a file alone is bound without them.
-        var compiler = new ComponentCompiler();
-        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Probe.cs"));
-        var result = compiler.CompileSource(source, "Probe.cs").Single(each => each.ComponentName == name);
+        var result = Compiled(source, name);
         result.Errors.Should().BeEmpty();
         return result.TypeScript;
+    }
+
+    /// <summary>The module of <paramref name="name"/> as an app's build compiles it, with the SDK's references, which a
+    /// file alone is bound without. A static class that holds no state is a module for each of its methods (#2196), and
+    /// each probe has one.</summary>
+    private static CompilationResult Compiled(string source, string name)
+    {
+        var compiler = new ComponentCompiler();
+        compiler.SetProjectCompilation(GeneratedProject.Of(source, "Probe.cs"));
+        return compiler.CompileSource(source, "Probe.cs")
+            .Single(each => each.ComponentName == name || each.ComponentName.StartsWith(name + "$", StringComparison.Ordinal));
     }
 
     private const string Types = """
@@ -63,6 +72,34 @@ public class OmittedArgumentTests
             }
             """, "Page").Should().Contain("return this._step.go(1);").And.Contain("this.read() + this._step.go(1)");
 
+    /// <summary>What C# fills with the caller's file is the build machine's path, the developer's folders in it, and a
+    /// page's modules are public: the parameter keeps its own default, called straight, through an interface and as an
+    /// indexer's key, while the caller's name beside it is filled.</summary>
+    [Fact]
+    public void TheCallersFile_NeverReachesTheBrowser()
+    {
+        var written = Compile("""
+            using System.Runtime.CompilerServices;
+            public interface ILog { string At([CallerFilePath] string path = "here", [CallerMemberName] string name = ""); }
+            public class Log
+            {
+                public static string Of([CallerFilePath] string path = "there", [CallerMemberName] string name = "") => path + name;
+                public string this[int i, [CallerFilePath] string path = "key"] => path + i;
+            }
+            public static class Reader { public static string Read(ILog log, Log own) => log.At() + Log.Of() + own[1]; }
+            """, "Reader");
+
+        written.Should().Contain("log.at('here', 'Read')").And.Contain("Log.of(undefined, 'Read')").And.Contain("own.item(1, 'key')");
+        written.Should().NotContain("Probe.cs");
+    }
+
+    /// <summary>A method of .NET's is translated from the arguments the call writes, so a caller-info one it fills is not
+    /// among them.</summary>
+    [Fact]
+    public void AMethodOfDotNets_IsHandedWhatTheCallWrites() =>
+        Compiled("public static class Reader { public static void Read(int x) => System.Diagnostics.Debug.Assert(x > 41); }", "Reader")
+            .TypeScript.Should().Contain("(x > 41)").And.NotContain("'x > 41'");
+
     /// <summary>An interface of the SDK's is asked as an app's own is, since an app may answer it with a service of its
     /// own, and a type of .NET's is not: its translation takes the arguments the call writes.</summary>
     [Fact]
@@ -73,7 +110,6 @@ public class OmittedArgumentTests
             public static class Reader
             {
                 public static object Where(ILocation location) => location.GetCurrentAsync();
-                public static string Text(object value) => value.ToString()!;
             }
             """, "Reader");
 
