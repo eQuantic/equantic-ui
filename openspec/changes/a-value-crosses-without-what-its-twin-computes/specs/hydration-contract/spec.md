@@ -33,7 +33,8 @@ names.
 
 Where the browser does not rebuild a value on its twin, the server SHALL write every public member of it and of what it
 holds: under a declared `object` or an interface, inside a class or a package's type, in a shape the browser holds as no
-class of its own, and where the value's own type is not the one declared.
+class of its own, where the value's own type is not the one declared, and in a member a generic component declares by a type
+parameter of its own. A member the app keeps from the wire SHALL stay out of it whichever way the value is written.
 
 #### Scenario: The same record in a plain class
 
@@ -50,6 +51,16 @@ class of its own, and where the value's own type is not the one declared.
 
 - **WHEN** a page's field declared `Shape` holds a `Circle`, a record derived from it that computes `Area`
 - **THEN** `area` crosses
+
+#### Scenario: A row held by a generic component
+
+- **WHEN** a page composes a `Feed<GridRow>`, whose loaded field is declared `T`
+- **THEN** the row crosses with its `total`, which the component reads in the browser
+
+#### Scenario: A member the app hides
+
+- **WHEN** a modifier on the wire's options leaves a record's `Notes` out, and a Server Action answers that record
+- **THEN** its response holds no `notes`
 
 ### Requirement: A derived twin reads its base's members back as their types
 

@@ -14,7 +14,8 @@ It was split from #2293, whose half is the table's cells.
 - A member the twin computes is left out of what the server writes, wherever the browser rebuilds the value on that
   twin: a page's state, a Server Action's result and a topic's payload.
 - Wherever the browser reads the value as the JSON it arrived as, it keeps every member: a value held as `object`,
-  one inside a plain class, one of a package's type, one in a pair or in a dictionary the browser has no class of.
+  one inside a plain class, one of a package's type, one in a pair or in a dictionary the browser has no class of, one a
+  generic component declares by its own type parameter.
 - eqc writes which members those are beside the bundle, from the twins it wrote. A server with no such file writes
   everything, as today.
 

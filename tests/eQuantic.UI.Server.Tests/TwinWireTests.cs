@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using eQuantic.UI.Server.Json;
 using Microsoft.Extensions.FileProviders;
 
@@ -102,8 +103,30 @@ public sealed class TwinWireTests : IDisposable
         public int Twice => Qty * 2;
     }
 
+    /// <summary>A record whose notes the app keeps from the wire with a modifier of its own, which this assembly adds as an
+    /// app does, before anything is written.</summary>
+    public sealed record Customer(string Name, string Notes)
+    {
+        public int Length => Name.Length;
+    }
+
+#pragma warning disable CA2255 // The options take a resolver until their first use, as an app's Program.cs gives it.
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void KeepTheNotes() => EqJson.Options.TypeInfoResolver = new DefaultJsonTypeInfoResolver
+    {
+        Modifiers =
+        {
+            type =>
+            {
+                if (type.Type == typeof(Customer)) type.Properties.Remove(type.Properties.Single(property => property.Name == "notes"));
+            },
+        },
+    };
+#pragma warning restore CA2255
+
     private static readonly Dictionary<Type, string[]> Twins = new()
     {
+        [typeof(Customer)] = ["Length"],
         [typeof(Row)] = ["Total"],
         [typeof(Cell)] = ["First"],
         [typeof(Order)] = [],
@@ -205,6 +228,13 @@ public sealed class TwinWireTests : IDisposable
         Declared(new Written(2)).Should().Be("""{"qty":"2","twice":"4"}""");
         Declared(new Basket("b")).Should().Be($"[{Lean}]", "a record that enumerates is the array of its rows, and those are rebuilt");
         Declared(new Unlisted(2)).Should().Be("""{"qty":2,"twice":4}""");
+    }
+
+    [Fact]
+    public void WhatTheAppKeepsFromTheWire_IsKeptFromThisOneToo()
+    {
+        JsonSerializer.Serialize(new Customer("ann", "private"), EqJson.Options).Should().Be("""{"name":"ann","length":3}""");
+        Declared(new Customer("ann", "private")).Should().Be("""{"name":"ann"}""");
     }
 
     [Fact]

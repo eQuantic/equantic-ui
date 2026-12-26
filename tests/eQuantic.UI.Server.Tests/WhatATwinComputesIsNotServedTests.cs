@@ -44,6 +44,45 @@ public class WhatATwinComputesIsNotServedTests
         public Task<object> LoadAny() => Task.FromResult<object>(new StockRow(2, 3));
     }
 
+    /// <summary>A component of any row. Its browser class is one for every closing, and its map says <c>'declared'</c> of a
+    /// <c>T</c>, so what it holds is read as the JSON it arrived as.</summary>
+    public sealed class StockFeed<T>(T first) : StatefulComponent, IServerPrefetch
+    {
+        private T? _best;
+        private List<T> _rows = [];
+        private StockRow? _own;
+
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _best = first;
+            _rows = [first];
+            _own = new StockRow(2, 3);
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => new Text($"{_best} {_rows.Count} {_own}", TypeRole.BodyM);
+    }
+
+    public abstract class RowsOf<T> : StatefulComponent
+    {
+        protected List<T> _held = [];
+    }
+
+    /// <summary>A page that says what its base's <c>T</c> is, which its own map then says too.</summary>
+    [Page("/stock-feed")]
+    public sealed class FeedPage : RowsOf<StockRow>, IServerPrefetch
+    {
+        [ServerOnly]
+        public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+        {
+            _held = [new StockRow(2, 3)];
+            return Task.CompletedTask;
+        }
+
+        public override VisualNode Build(ComponentContext context) => new StockFeed<StockRow>(_held[0]);
+    }
+
     private static readonly ServerTopic<StockRow> Stock = new("stock-rows");
     private static readonly ServerTopic<object> Any = new("stock-any");
 
@@ -63,6 +102,25 @@ public class WhatATwinComputesIsNotServedTests
         var state = payload.RootElement.GetProperty("state").GetProperty(Web.ComponentIdentity.Key(typeof(StockPage), 0));
         state.GetProperty("_rows").GetRawText().Should().Be("""[{"qty":2,"price":3}]""");
         state.GetProperty("_any").GetRawText().Should().Be("""{"qty":2,"price":3,"total":6}""");
+    }
+
+    [Fact]
+    public async Task WhatAGenericComponentHoldsOfItsParameter_CrossesWhole()
+    {
+        await using var app = await App.Start();
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/stock-feed");
+        request.Headers.Add("X-EQ-Navigate", "1");
+        using var response = await app.Client.SendAsync(request);
+        using var payload = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var state = payload.RootElement.GetProperty("state");
+
+        var feed = PayloadKeys.Get(state, typeof(StockFeed<StockRow>));
+        feed.GetProperty("_best").GetRawText().Should().Be("""{"qty":2,"price":3,"total":6}""");
+        feed.GetProperty("_rows").GetRawText().Should().Be("""[{"qty":2,"price":3,"total":6}]""");
+        feed.GetProperty("_own").GetRawText().Should().Be("""{"qty":2,"price":3}""", "its definition says what this one is");
+        state.GetProperty(Web.ComponentIdentity.Key(typeof(FeedPage), 0)).GetProperty("_held").GetRawText().Should().Be("""[{"qty":2,"price":3}]""",
+            "the page says what its base holds");
     }
 
     [Fact]

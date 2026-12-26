@@ -54,12 +54,18 @@ constructed generic of the list. Under the lean contract, a listed type's own me
 revived, and through the wire as it is when it is not. Nothing else is ever written under the lean contract, so a shape
 nobody thought of keeps all it has.
 
-Three positions look revived and are not:
+Four positions look revived and are not:
 
 - **a value whose own type is not the declared one**, a `Circle` in a field declared `Shape`: the page's state is written
   by the value's own type, and the browser rebuilds it on `Shape`, which computes nothing of `Circle`'s;
 - **a type that writes its derived types** (`[JsonDerivedType]`), for the same reason;
-- **a generic type that holds itself with a longer argument**, which the spec stops describing at a depth.
+- **a generic type that holds itself with a longer argument**, which the spec stops describing at a depth;
+- **a member a generic component declares by its own parameter**, the `List<T>` of a `Feed<T>`. The server holds a
+  `Feed<Row>`, and the browser has one class for every closing, whose map cannot say what a `T` is. The component's
+  definition is asked, not the closed type: a page over `RowsOf<Row>` says what its base's `T` is, and its map does too.
+
+The lean contract is built over the resolver the wire has, so a member an app keeps from the wire with a modifier of its own
+is kept from this one too.
 
 ## The map a derived twin carries names its base's members
 

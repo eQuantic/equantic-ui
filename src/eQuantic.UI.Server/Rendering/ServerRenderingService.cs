@@ -991,7 +991,7 @@ public class ServerRenderingService : IServerRenderingService
                 else
                 {
                     // Without what the browser's twin of it computes, where the browser rebuilds it (#2357).
-                    stateDict[hydrated.Name] = twins.Held(hydrated.Declared, value);
+                    stateDict[hydrated.Name] = hydrated.IsErased ? value : twins.Held(hydrated.Declared, value);
                 }
             }
 

@@ -164,7 +164,7 @@ public class TheListOfWhatTwinsComputeTests
         var built = solution.Build(bun: bun);
 
         built.Failed.Should().BeFalse(built.Errors);
-        ListOf(built).Trim().Should().Be("{}");
+        Lines(ListOf(built)).Should().BeEmpty();
     }
 
     private static Solution App(string page) => new Solution()
@@ -195,7 +195,7 @@ public class TheListOfWhatTwinsComputeTests
             var loaded = context.LoadFromAssemblyName(new AssemblyName(assembly.Name)).GetType(type.Name)!;
             return new object[]
             {
-                $"{assembly.Name} {type.Name}", loaded.Name.Split('`')[0],
+                $"{assembly.Name} {type.Name}", type.Name[(type.Name.LastIndexOf('.') + 1)..].Split('`')[0].Replace('+', '$'),
                 loaded.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(property => property.GetIndexParameters().Length == 0)
                     .Select(property => property.Name).Distinct().Order(StringComparer.Ordinal).ToArray(),
             };

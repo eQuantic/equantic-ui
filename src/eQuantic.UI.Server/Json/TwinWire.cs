@@ -53,7 +53,9 @@ internal sealed class TwinWire
         _twins = twins;
         _lean = new JsonSerializerOptions(EqJson.Options)
         {
-            TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { Trim } },
+            // Over the resolver the wire has, whose modifiers may hide a member of the app's: with one of its own, the
+            // lean contract sent it.
+            TypeInfoResolver = (EqJson.Options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver()).WithAddedModifier(Trim),
         };
     }
 
