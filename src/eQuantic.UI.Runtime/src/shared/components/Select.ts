@@ -23,17 +23,6 @@ export class Select extends StatefulComponent {
 
     constructor(options: any = null, selectedIndex: any = -1, onChanged: any = null, hint: any = null, groups: any = null, style: any = null, optionBuilder: any = null, title: any = null, semanticLabel: any = null, titleHidden: any = false, disabled: any = false, props?: any) {
         super();
-        if (options !== undefined) this.options = options;
-        if (selectedIndex !== undefined) this.selectedIndex = selectedIndex;
-        if (onChanged !== undefined) this.onChanged = onChanged;
-        if (hint !== undefined) this.hint = hint;
-        if (groups !== undefined) this.groups = groups;
-        if (style !== undefined) this.style = style;
-        if (optionBuilder !== undefined) this.optionBuilder = optionBuilder;
-        if (title !== undefined) this.title = title;
-        if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
-        if (titleHidden !== undefined) this.titleHidden = titleHidden;
-        if (disabled !== undefined) this.disabled = disabled;
         if (this.selectedIndex === undefined) this.selectedIndex = 0;
         if (this.titleHidden === undefined) this.titleHidden = false;
         if (this.disabled === undefined) this.disabled = false;

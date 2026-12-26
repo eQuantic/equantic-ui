@@ -149,6 +149,7 @@ public abstract class VisualNode
     /// the precise span with the caller's.
     /// </para>
     /// </summary>
+    [ServerOnly]
     public static class DesignOrigin
     {
         private static readonly System.Reflection.PropertyInfo OriginProperty =

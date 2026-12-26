@@ -448,7 +448,7 @@ public class ExplicitImplementationTests
             """, "Made");
 
         result.Errors.Should().BeEmpty();
-        result.TypeScript.Should().Contain("static make$").And.Contain("static make()");
+        result.TypeScript.Should().Contain("static get make$()").And.Contain("static make()");
     }
 
     public static TheoryData<string, string, string, string> RefusedAcrossTheChain => new()

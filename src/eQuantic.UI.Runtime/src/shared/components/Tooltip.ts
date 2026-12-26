@@ -9,10 +9,6 @@ export class Tooltip extends StatelessComponent {
 
     constructor(child?: any, message?: any, style: any = null, placement: any = 'topCenter', props?: any) {
         super();
-        if (child !== undefined) this.child = child;
-        if (message !== undefined) this.message = message;
-        if (style !== undefined) this.style = style;
-        if (placement !== undefined) this.placement = placement;
         if (this.placement === undefined) this.placement = 'bottomStart';
         this.placement = placement;
         this.child = child;

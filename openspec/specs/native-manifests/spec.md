@@ -70,13 +70,58 @@ between them.
 #### Scenario: A key the project settles
 
 - **WHEN** an app states `CFBundleIdentifier` on `builder.Bundle` and is built for iOS
-- **THEN** the bundle keeps the project's `ApplicationId`, and the compiler reports `EQ3009` at the line, naming the key
-  and the property
+- **THEN** the bundle keeps the app's id, and the compiler reports `EQ3009` at the line, naming the key and `EqBundleId`
 
 #### Scenario: A list the app's own file holds
 
 - **WHEN** an app's `Info.plist` lists a scheme under `CFBundleURLTypes` and its `Program.cs` states `UrlScheme("acme")`
 - **THEN** the built `Info.plist` still lists the scheme of the app's file
+
+### Requirement: An app states its id once
+
+The native SDK SHALL take the app's id from `EqBundleId`, or from .NET's `ApplicationId` when only that is stated, and
+SHALL give the same id to the Mac's bundle and its signature, to the iPhone's bundle and to Android's package. An
+executable that states none SHALL have `com.equantic.` and its assembly's name, in letters that Apple's and Android's
+systems both accept, and a build of it for a phone or a Mac that is not Debug SHALL warn (EQ4015) and name the property
+that sets the id. The SDK SHALL refuse a project that states two different ids, before it restores, and two that differ in
+the case of a letter are different. An id stated in a file MSBuild reads after the project's body
+(`Directory.Build.targets`, the project's `.user` file) SHALL count as one stated in the project.
+
+#### Scenario: The id is stated
+
+- **WHEN** an app states `<EqBundleId>com.acme.cash</EqBundleId>` and is built for the Mac, for iOS and for Android
+- **THEN** the three have the id `com.acme.cash`
+
+#### Scenario: The template's app moves to a phone
+
+- **WHEN** the app `dotnet new equantic-native` writes has its `TargetFramework` changed to `net10.0-ios` or to
+  `net10.0-android`, and nothing else
+- **THEN** it builds, under the default id `com.equantic.` and its name
+
+#### Scenario: A name one of the systems refuses
+
+- **WHEN** an app that states no id has the assembly's name `Cash_Flow-2`, `2048` or `Acme.New`
+- **THEN** its id is `com.equantic.cashflow2`, `com.equantic.app2048` or `com.equantic.acme.appnew`
+
+#### Scenario: Two ids
+
+- **WHEN** a project states `EqBundleId` and a different `ApplicationId`, or the same one with a capital letter
+- **THEN** the restore fails with EQ4014, which names both values
+
+#### Scenario: The id is stated for every project of a repository
+
+- **WHEN** a repository states `EqBundleId`, or `ApplicationId`, in its `Directory.Build.targets`
+- **THEN** its app has that id on the Mac, on iOS and on Android
+
+#### Scenario: A default id in a build that may ship
+
+- **WHEN** an app that states no id is published for a Mac or a phone, in Release
+- **THEN** the build warns with EQ4015, which says the id and names `EqBundleId`, and the same app's Debug build says nothing
+
+#### Scenario: The app's own AndroidManifest.xml names a package
+
+- **WHEN** an app's own `AndroidManifest.xml` has a `package`
+- **THEN** Android's app keeps that package, whatever the project states
 
 ### Requirement: A list two sides fill holds what both say
 

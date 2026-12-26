@@ -14,7 +14,7 @@ namespace eQuantic.UI.Server;
 /// <c>AbsentCapabilities</c> draws for storage, which the server genuinely does not have.
 /// </para>
 /// </summary>
-public sealed class SsrConsent(IHttpContextAccessor? requests = null) : IConsent
+internal sealed class SsrConsent(IHttpContextAccessor? requests = null) : IConsent
 {
     public ConsentState State => ConsentCookie.Resolve(requests?.HttpContext);
 

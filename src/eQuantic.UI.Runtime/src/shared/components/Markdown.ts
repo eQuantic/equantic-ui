@@ -13,8 +13,6 @@ export class Markdown extends StatelessComponent {
 
     constructor(source?: any, style: any = null, props?: any) {
         super();
-        if (source !== undefined) this.source = source;
-        if (style !== undefined) this.style = style;
         this.source = source;
         this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);

@@ -12,8 +12,6 @@
 # Regenerate with EQ_UPDATE_NULL_ARGUMENT_BASELINE=1 after a REMOVAL. It carries every reason across and
 # writes "not looked at yet" for a probe newly in the list, which is not an approval: the diff is where
 # that gets noticed. No count is quoted here, because regeneration keeps this header verbatim.
-Array.Clear(Array) array  type  lowered to the array's own method, which reads a null array or delegate through null: refusing it by name is a guard at every call, which is a design decision
-Array.Clear(Array,Int32,Int32) array  type  lowered to the array's own method, which reads a null array or delegate through null: refusing it by name is a guard at every call, which is a design decision
 Array.Exists(T[],Predicate<T>) array  type  lowered to the array's own method, which reads a null array or delegate through null: refusing it by name is a guard at every call, which is a design decision
 Array.Exists(T[],Predicate<T>) match  type  lowered to the array's own method, which reads a null array or delegate through null: refusing it by name is a guard at every call, which is a design decision
 Array.FindAll(T[],Predicate<T>) array  type  lowered to the array's own method, which reads a null array or delegate through null: refusing it by name is a guard at every call, which is a design decision

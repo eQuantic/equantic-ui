@@ -48,53 +48,18 @@ import { TransitionSpec } from './vocabulary';
 // carried, which a primary-constructor parameter of the same name shadowed. The page failed only in
 // the browser. A static home cannot be shadowed by a field.
 const NO_TWIN_OWED = new Set([
-  // Never in a page bundle: host and server plumbing, or an abstract base.
-  'AbsentMotionSensor',
-  // `ComponentBoundary`, `FaceResolution` and `EffectiveTypeStyle` used to be named here. They are
-  // `[ServerOnly]` now, the compiler REFUSES a client reference to them (EQ2010), and the C# side
-  // drops them from the pinned list by that rule — so they are gone from here rather than excused
-  // here. A list kept by hand in two files had already drifted between them. `ComponentInstanceStore`
-  // left this list in #950 with the type itself: Photon's instances are kept by the element tree,
-  // whose types are `[ServerOnly]` until the browser drives the same engine.
-  // `FlexNode` left this list in #228, the same way and for the same reason: it is `[ServerOnly]`
-  // now, so the compiler refuses a page that names the shape (EQ2010) and the C# side drops it by
-  // that rule. It waited a release behind `SingleChildNode` because fencing a SHIPPED type refuses
-  // code that compiled yesterday — so the radius was measured first, and nothing outside the
-  // framework's own machinery names it.
-  // BUILD TIME ONLY: reading a `.svg` and normalizing its path data happens where FILES exist,
-  // and the browser has none. What crosses is the DRAWING those produce — VectorDrawing and its
-  // shapes are exported; the reader, the normalizer and its geometry are not.
-  'SvgDocument',
-  'VectorPath',
-  'VectorSegment',
+  // What only a host or a build uses is `[ServerOnly]`, and is not named here (#2552): the compiler refuses a
+  // page that names it (EQ2010), and the C# side drops it from the pinned list by that rule. The reader of a
+  // `.svg`, the path geometry behind it, the policy a shell opens a link by, the relay behind `IDeepLinks`, the
+  // settings a host draws at and the sensor a desktop has not were excused here, where a page that named one built.
+  //
   // The seam a HOST arms so `context.GetService<T>()` can answer. A page names the capability, not
-  // the scope; the client's twin of it is the ComponentContext.getService method.
+  // the scope; the client's twin of it is the ComponentContext.getService method, which
+  // `CapabilityScope.Resolve<T>()` in a page's code is written as.
   'CapabilityScope',
-  // `UiDispatcher` used to be named here, as a seam only a native host arms. Write-once code asks it
-  // too (the code engine's completion applies a provider's answer on the thread the list is read
-  // on), so it has a twin, whose `current` is null: what one thread looks like, by its own docs.
-  // HOST CONFIGURATION, composed in Program.cs and consulted by the native shells: which URL
-  // schemes IUrlLauncher.OpenUrlAsync hands to the operating system. A page names the capability
-  // (IUrlLauncher, an interface, resolved by name); the policy is what the shell behind it applies,
-  // and the browser registers no IUrlLauncher at all: a link there is an anchor the browser already
-  // routes, and nothing in a page bundle ever asks this.
-  'OpenUrlPolicy',
-  // `CurveEvaluator`, the cubic-bezier solver behind `Curve`, used to be named here. A web transition
-  // IS a CSS timing function, so nothing in a page bundle asks it, and it is `[ServerOnly]` now: the
-  // compiler REFUSES `curve.Ease(t)` in a component (EQ2010), where the call built and threw in the
-  // browser (#518), and the C# side drops it from the pinned list by that rule.
-  // The frame clock's tick payload. `IFrameTicker` is realized per target (requestAnimationFrame
-  // here), and the web realization defines its own tick shape in devices/frame-ticker.ts rather
-  // than importing a C# record's twin.
+  // The frame clock's tick: its twin is its data, `{ timeMs, deltaMs }`, which the clock hands a subscriber
+  // (devices/frame-ticker.ts). It has no static and no method, so nothing the build writes names it.
   'FrameTick',
-  // The buffering and fan-out behind `IDeepLinks`, which is Photon-only BY DESIGN: on the web a
-  // deep link is the address bar and the router already owns it. Nothing in a page bundle can
-  // construct one or be handed one — the capability is not registered on this target at all.
-  'DeepLinkRelay',
-  // What a native HOST draws at (#499): a shell reads the person's settings from its platform and builds
-  // its host with the record. A page reads the one a component's behaviour needs, `context.reducedMotion`;
-  // the browser resolves the mode and the contrast from the stylesheet, and its frame keeps no record.
-  'SystemSettings',
 ]);
 
 /**

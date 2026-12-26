@@ -483,6 +483,56 @@ describe('lists a pointer sorts', () => {
       }
     });
 
+    it('speaks through a region the page holds, empty, before the card is picked up', () => {
+      // #2841: the region came with its first words, and a reader says none of a region it did not know.
+      const container = mount(new Board());
+      item(container, 'a').focus();
+      const region = document.querySelector('[data-eq-sort-announcer]');
+      expect(region?.parentElement, 'in the page').toBe(document.body);
+      expect(region?.getAttribute('aria-live')).toBe('polite');
+      expect(said()).toBe('');
+      press(' ');
+      expect(said()).toBe('Picked up a, position 1 of 4 in To do.');
+      expect(document.querySelectorAll('[data-eq-sort-announcer]')).toHaveLength(1);
+      expect(document.querySelector('[data-eq-sort-announcer]')).toBe(region);
+    });
+
+    it('is ready for an item that had the focus before the page came alive', async () => {
+      // The server draws the items, so a person can stand on one before the page's code runs.
+      const container = document.createElement('div');
+      container.innerHTML =
+        '<div data-eq-sort="" data-eq-sort-id="served" data-eq-sort-say-instructions="Press Space." data-eq-sort-say-picked-up="Took {0}.">' +
+        '<div data-eq-sort-item="a" tabindex="0">a</div></div>';
+      document.body.appendChild(container);
+      item(container, 'a').focus();
+      expect(document.querySelector('[data-eq-sort-announcer]')).toBeNull();
+      mount(new Board());
+      await Promise.resolve();
+      expect(said()).toBe('');
+      expect(document.querySelector('[data-eq-sort-announcer]')).not.toBeNull();
+      expect(document.getElementById('eq-sort-instructions')?.textContent).toBe('Press Space.');
+    });
+
+    it('speaks from inside the modal dialog its list stands in, and from the page once out of it', () => {
+      // #2841: VoiceOver says nothing from outside a modal dialog.
+      const container = mount(new Board(false, null, 'board', ['d']));
+      const dialog = document.createElement('div');
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('aria-modal', 'true');
+      document.body.appendChild(dialog);
+      item(container, 'd').focus();
+      dialog.appendChild(container);
+      item(container, 'a').focus();
+      const inside = dialog.querySelector(':scope > [data-eq-sort-announcer]');
+      expect(inside, 'in the dialog, before the card is picked up').not.toBeNull();
+      press(' ');
+      press('ArrowDown');
+      expect(inside?.textContent).toBe('a is at position 2 of 4 in To do.');
+      expect(document.querySelector('body > [data-eq-sort-announcer]')?.textContent).toBe('');
+      press('Escape');
+      expect(inside?.textContent).toBe('Put a back where it was.');
+    });
+
     it('puts the card back on Escape, and on Tab', () => {
       const container = mount(new Board());
       item(container, 'a').focus();

@@ -12,6 +12,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 /// - new int[] { 1, 2, 3 }  → [1, 2, 3]   (explicit, with initializer)
 /// - new T[5]               → new Array(5).fill(default(T))  (sized, default-initialized), or one
 ///   zero struct per element (see <see cref="Sized"/>)
+/// A rectangular array's, of more than one dimension, is <see cref="Types.RectangularArrayStrategy"/>'s.
 /// </summary>
 public class ArrayCreationStrategy : IConversionStrategy
 {
@@ -34,7 +35,7 @@ public class ArrayCreationStrategy : IConversionStrategy
         {
             var elements = initializer.Expressions.Select(e => context.Converter.ConvertExpression(e));
             var literal = $"[{string.Join(", ", elements)}]";
-            return EnumUnion(node, context) is { } union ? $"({literal} as {union}[])" : literal;
+            return EnumUnion(context.SemanticHelper.GetType(node), context) is { } union ? $"({literal} as {union}[])" : literal;
         }
 
         // Sized array without initializer: new T[n] → new Array(n).fill(<default for T>).
@@ -97,10 +98,10 @@ public class ArrayCreationStrategy : IConversionStrategy
     /// <c>string</c>, to a parameter of the enum's type, which failed to type-check. A [Flags] enum is
     /// a number, and plain JavaScript has no annotation to write.
     /// </summary>
-    private static string? EnumUnion(SyntaxNode node, ConversionContext context)
+    internal static string? EnumUnion(ITypeSymbol? type, ConversionContext context)
     {
         if (!context.TypeAnnotations) return null;
-        if (context.SemanticHelper.GetType(node) is not IArrayTypeSymbol
+        if (type is not IArrayTypeSymbol
             {
                 ElementType: { TypeKind: TypeKind.Enum } element,
             })

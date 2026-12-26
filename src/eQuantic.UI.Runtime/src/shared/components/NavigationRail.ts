@@ -23,12 +23,6 @@ export class NavigationRail extends StatelessComponent {
 
     constructor(items?: any, selected?: any, onSelect: any = null, style: any = null, destinationBuilder: any = null, leading: any = null, props?: any) {
         super();
-        if (items !== undefined) this.items = items;
-        if (selected !== undefined) this.selected = selected;
-        if (onSelect !== undefined) this.onSelect = onSelect;
-        if (style !== undefined) this.style = style;
-        if (destinationBuilder !== undefined) this.destinationBuilder = destinationBuilder;
-        if (leading !== undefined) this.leading = leading;
         if (this.selected === undefined) this.selected = 0;
         if (this.alignment === undefined) this.alignment = 'start';
         this.$items = null!;
