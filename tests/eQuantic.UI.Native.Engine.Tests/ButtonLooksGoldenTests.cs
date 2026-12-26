@@ -36,7 +36,7 @@ public class ButtonLooksGoldenTests
 
     private static ButtonSheet SheetOf(int theme, ButtonLook look) => new(Themes[theme],
         Enum.GetValues<Variant>().Select<Variant, (string, Func<bool, Button>)>(variant =>
-            (variant.ToString(), disabled => new Button(variant.ToString(), variant) { Disabled = disabled })).ToList(), look);
+            (variant.ToString(), disabled => new Button(variant.ToString(), variant, disabled: disabled))).ToList(), look);
 
     /// <summary>What each kind of Photon's button is in each state, from the palette alone: the fill the pointer, the
     /// press and the page's rest leave, and the ink and the border on it.</summary>

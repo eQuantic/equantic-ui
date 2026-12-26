@@ -121,7 +121,7 @@ public class DestinationSemanticsTests
     {
         static HtmlNode Anchor(bool current) =>
             Walk(WebRealizer.Lower(
-                    new Link("/payments", new Text("Payments")) { Current = current }, Theme).Render())
+                    new Link("/payments", new Text("Payments"), current: current), Theme).Render())
                 .Single(node => node.Tag == "a");
 
         Anchor(true).Attributes["aria-current"].Should().Be("page");

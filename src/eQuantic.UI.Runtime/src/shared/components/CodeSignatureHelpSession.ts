@@ -99,8 +99,8 @@ export class CodeSignatureHelpSession {
         let triggered = false;
         let retriggered = false;
         for (const provider of $eq.collections.sequenceWalk(this.providers)) {
-            triggered = $eq.logic.or(triggered, provider.triggerCharacters.includes(typed));
-            retriggered = $eq.logic.or(retriggered, provider.retriggerCharacters.includes(typed));
+            triggered = $eq.logic.or(triggered, provider.signatureTriggerCharacters.includes(typed));
+            retriggered = $eq.logic.or(retriggered, provider.signatureRetriggerCharacters.includes(typed));
         }
         if (!triggered && !(retriggered && this.isOpen)) return;
         let $n3: CodeSignatureContext; 

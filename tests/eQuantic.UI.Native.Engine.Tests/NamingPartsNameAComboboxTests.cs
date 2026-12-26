@@ -39,7 +39,7 @@ public class NamingPartsNameAComboboxTests
 
     /// <summary>A trigger a listbox hangs from, named by <paramref name="label"/> or by nothing.</summary>
     private static Anchored Combobox(string? label = null) =>
-        new(new Pressable(new Text("Lisbon"), () => { }) { Label = label }, new Column(gap: 0),
+        new(new Pressable(new Text("Lisbon"), () => { }, label: label), new Column(gap: 0),
             panelRole: AnchorPanelRole.Listbox);
 
     private static Row WithAnIcon(string words)

@@ -192,7 +192,7 @@ public class AGestureThatTakesAPressEndsTheOthersTests
         var grid = new Stack { Width = 200, Height = 100 };
         grid.Add(new Positioned(new DragItem(Filled(200, 80), "event"), top: 0, start: 0));
         var list = new Column(gap: 0);
-        list.Add(new SortableItem(new Pressable(Filled(200, 80), () => { }) { Label = "item" }, "item"));
+        list.Add(new SortableItem(new Pressable(Filled(200, 80), () => { }, label: "item"), "item"));
         var page = new Column(gap: 0);
         page.Add(new DropZone(grid, "day", _ => { }) { OnHovered = _ => heard.Add("zone") });
         page.Add(new Sortable(list, "list", _ => { }) { OnHovered = _ => heard.Add("list") });

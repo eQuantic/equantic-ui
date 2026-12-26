@@ -1,0 +1,8 @@
+#nullable enable
+eQuantic.UI.Primitives.HandedMemberAttribute
+eQuantic.UI.Primitives.HandedMemberAttribute.Component.get -> string!
+eQuantic.UI.Primitives.HandedMemberAttribute.DeclaringType.get -> string!
+eQuantic.UI.Primitives.HandedMemberAttribute.HandedMemberAttribute(string! component, string! declaringType, string! member) -> void
+eQuantic.UI.Primitives.HandedMemberAttribute.Member.get -> string!
+eQuantic.UI.Primitives.ToldByWhatItHoldsAttribute
+eQuantic.UI.Primitives.ToldByWhatItHoldsAttribute.ToldByWhatItHoldsAttribute() -> void

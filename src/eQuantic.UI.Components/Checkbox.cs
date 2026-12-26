@@ -13,13 +13,19 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Checkbox : StatelessComponent
 {
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2143).</summary>
     public Checkbox(bool @checked, Action? onChanged = null, VisualNode? title = null,
-        SelectionControlsTheme? style = null)
+        SelectionControlsTheme? style = null, bool disabled = false, string? label = null, bool error = false,
+        bool indeterminate = false)
     {
         Checked = @checked;
         OnChanged = onChanged;
         Title = title;
         Style = style;
+        Disabled = disabled;
+        Label = label;
+        Error = error;
+        Indeterminate = indeterminate;
     }
 
     public bool Checked { get; init; }
@@ -36,12 +42,12 @@ public sealed class Checkbox : StatelessComponent
     /// switch: a box in a table's row that selects the row, or one in a toolbar whose purpose its place shows (#2432).
     /// A <see cref="Title"/>, and a part that reaches the box, name it over this. The checked state is announced by the
     /// role's own attribute, so it never goes here.</summary>
-    public string? Label { get; init; }
+    public string? Label { get; }
 
-    public bool Disabled { get; init; }
+    public bool Disabled { get; }
 
     /// <summary>Validation state (e.g. required terms) — Destructive border while unchecked.</summary>
-    public bool Error { get; init; }
+    public bool Error { get; }
 
     /// <summary>
     /// PARTLY true — the "select all" box over a mixed set. It fills like a checked box but shows a
@@ -49,7 +55,7 @@ public sealed class Checkbox : StatelessComponent
     /// Pressing it is the caller's call (usually: select all, then clear). Wins over
     /// <see cref="Checked"/>, since indeterminate is a statement about the whole set.
     /// </summary>
-    public bool Indeterminate { get; init; }
+    public bool Indeterminate { get; }
 
     /// <summary>
     /// This checkbox's own style, member by member ahead of the theme's <see cref="IAppTheme.SelectionControls"/>
@@ -105,15 +111,13 @@ public sealed class Checkbox : StatelessComponent
         // The STATE goes in aria-checked, never in the name. A label-less checkbox announcing
         // "Checked" twice over was noise, and a name that CHANGED with the state read as a
         // different control to assistive tech every time it toggled.
-        return new Pressable(content, Disabled ? null : OnChanged)
-        {
-            Disabled = Disabled,
-            Role = PressableRole.Checkbox,
-            Selected = Checked,
-            Mixed = Indeterminate,
+        return new Pressable(content, Disabled ? null : OnChanged,
+            disabled: Disabled,
+            role: PressableRole.Checkbox,
+            selected: Checked,
+            mixed: Indeterminate,
             // Named by its title, through the part around it (#1607), over the label a box with no words beside it
             // carries (#2432).
-            Label = Label,
-        };
+            label: Label);
     }
 }

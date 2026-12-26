@@ -42,7 +42,7 @@ internal sealed class Construction
     public Construction(INamedTypeSymbol type, Compilation compilation, HeldChanges changes, OutsideReads outside)
     {
         (_type, _compilation, _outside, _constructor) = (type, compilation, outside, ClassTwin.ConstructorOf(type));
-        var chain = new ComponentChain(type);
+        var chain = type.Chain(compilation);
         var setters = OwnState.Shown(type).Select(property => property.SetMethod?.OriginalDefinition).OfType<ISymbol>()
             .ToHashSet(SymbolEqualityComparer.Default);
         _isAlone = chain.Types.All(at => at.InstanceConstructors.Length == 1);
@@ -60,7 +60,7 @@ internal sealed class Construction
 
         HashSet<ISymbol> ChangedBy(IEnumerable<IMethodSymbol> methods, Func<HeldWork, bool> counts)
         {
-            var writes = new MemberWrites(chain, compilation);
+            var writes = new MemberWrites(chain);
             foreach (var method in methods) writes.Read(method);
             return writes.Work
                 .Where(work => !work.At.IsKind(SyntaxKind.CoalesceAssignmentExpression) && changes.MayChange(work) && counts(work))

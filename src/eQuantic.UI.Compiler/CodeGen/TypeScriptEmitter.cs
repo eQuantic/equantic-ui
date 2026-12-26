@@ -113,6 +113,15 @@ public class TypeScriptEmitter
     private string DefaultOf(TypeSyntax type) =>
         BindType(type) is { } symbol ? _converter.DefaultAt(symbol, type) : TypeDeclarationExtensions.DefaultFor(type);
 
+    /// <summary>Whether an action's parameter is the request's cancellation token, which never crosses: a
+    /// <c>CancellationToken</c> or a nullable one, the rule the server reads by
+    /// (<c>ServerActionsEndpoint</c>).</summary>
+    private bool IsCancellationToken(ParameterDefinition parameter) => BindType(parameter.Node?.Type) switch
+    {
+        null or IErrorTypeSymbol => parameter.Type.TrimEnd('?') is "CancellationToken" or "System.Threading.CancellationToken",
+        var type => type.IsNamed("System.Threading.CancellationToken"),
+    };
+
     /// <summary>The VALUE a [ServerAction] resolves to on the client: its return type with the
     /// task unwrapped — <c>Task&lt;List&lt;Todo&gt;&gt;</c> is <c>List&lt;Todo&gt;</c>; void and a
     /// bare Task carry nothing.</summary>
@@ -201,7 +210,8 @@ public class TypeScriptEmitter
     /// Which members the parent hands a component the server carries values to:
     /// <c>static get $handed() { return ['symbol']; }</c>. The runtime knows the component by them once
     /// its tree changes, and a member it does not name is always the server's (<see cref="HandedMembers"/>).
-    /// <c>$loads</c> names the ones among them the server's own code writes, or may.
+    /// <c>$loads</c> names the ones among them the server's own code writes, or may. Each is named by the slot
+    /// the twin keeps it in, and a slot a type and its base each keep a member in is named once.
     /// </summary>
     private static void EmitHandedMembers(TypeScriptCodeBuilder.ClassBuilder c, IReadOnlyList<HandedMember> handed)
     {
@@ -210,7 +220,7 @@ public class TypeScriptEmitter
 
         void Names(string getter, IEnumerable<HandedMember> members)
         {
-            var names = string.Join(", ", members.Select(member => $"'{member.Name}'"));
+            var names = string.Join(", ", members.Select(member => $"'{member.Member.TwinSlot()}'").Distinct());
             if (names.Length > 0)
                 c.Member(JsClassMember.Getter("static ", getter, "", JsStatement.Raw($"return [{names}];")));
         }
@@ -249,7 +259,8 @@ public class TypeScriptEmitter
     /// <summary>What a value of <paramref name="type"/> becomes in the browser, where the component's own code says what it
     /// runs of the app's classes.</summary>
     private string? SpecOf(ITypeSymbol? type, HeldObjects held, bool isHeld) =>
-        HydrationSpec.For(type, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote, held, isHeld);
+        HydrationSpec.For(type, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote, held, isHeld,
+            _converter.PairParts);
 
     /// <summary>The members of one level that need coercing, or null when every one crosses as it is.</summary>
     private string? Members(ProjectionReads node, HeldObjects held)
@@ -397,6 +408,8 @@ public class TypeScriptEmitter
         // A component's DEPENDENCY is resolved from the container, and held apart; an HtmlElement's is passed as written.
         foreach (var param in constructor.Parameters.Where(parameter => component.IsPrimitive || !parameter.IsService))
         {
+            // A reference to the caller's variable is no value a member holds: what the constructor runs reads it (VariableReference).
+            if (param.Node is { } reference && VariableReference.Is(reference)) continue;
             if (!IsHeld(component, param)) continue;
             var slot = param.Node is { } held ? held.HeldSlot(ModelFor(held)) : param.Name.ToCamelCase();
             var local = ParameterName(param, primary: true);
@@ -553,7 +566,7 @@ public class TypeScriptEmitter
     /// failed to load.
     /// </summary>
     internal IReadOnlyList<JsImport> RuntimeImportsOf(IEnumerable<string> names, SyntaxNode? at) =>
-        (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => ProjectCompilation)).Of(names,
+        (_runtimeImports ??= new RuntimeImports(() => RuntimeModules, () => ProjectCompilation, () => Capabilities)).Of(names,
             name => { if (at is not null) _converter.Report(at, ConversionSeverity.Error, "EQ0003", RecordTypeEmitter.RuntimeSetRefusal(name)); });
 
     /// <summary>Forwarded to the converter — see <see cref="CSharpToJsConverter.ProjectCompilation"/>.</summary>
@@ -568,6 +581,13 @@ public class TypeScriptEmitter
     {
         get => _converter.ResourceIds;
         set => _converter.ResourceIds = value;
+    }
+
+    /// <summary>Forwarded to the converter: see <see cref="ConversionContext.Capabilities"/>.</summary>
+    internal IReadOnlyDictionary<string, string> Capabilities
+    {
+        get => _converter.Capabilities;
+        set => _converter.Capabilities = value;
     }
 
     /// <summary>Forwarded to the converter — see <see cref="CSharpToJsConverter.AppServices"/>.</summary>
@@ -596,6 +616,10 @@ public class TypeScriptEmitter
     /// into the per-culture catalog set.</summary>
     public IReadOnlyList<Services.ResourceUse> GetLastResourceUses() => _converter.ResourceUses;
 
+    /// <summary>What the last component emitted carries to the browser, which its twin adopts; null for a module of any
+    /// other kind.</summary>
+    internal HydrationManifest? LastManifest { get; private set; }
+
     /// <summary>
     /// Where every module this emitter writes starts, a component's and a class's alike: from a
     /// converter that holds nothing of the module written before it (<see cref="ConversionContext.Reset"/>),
@@ -617,6 +641,7 @@ public class TypeScriptEmitter
         _semanticModel = semanticModel;
         _converter.SetSemanticModel(semanticModel);
         _converter.SetCurrentClass(className);
+        LastManifest = null;
         _hydrationReferences.Clear();
         _hydrationRuntimeReferences.Clear();
         _annotationReferences.Clear();
@@ -763,14 +788,17 @@ public class TypeScriptEmitter
                     && ModelFor(declaration) is { } classModel
                     && classModel.GetDeclaredSymbol(declaration) is INamedTypeSymbol componentSymbol)
                 {
-                    var carried = HydrationManifest.Of(componentSymbol, classModel.Compilation);
+                    LastManifest = HydrationManifest.Of(componentSymbol, classModel.Compilation, AppServices.IsPage(componentSymbol));
                     held = new HeldObjects(componentSymbol, classModel.Compilation,
                         (at, severity, message) => _converter.Report(at, severity, "EQ2021", message));
                     held.RefuseWhatIsLeftOut();
-                    EmitHydrationMap(c, component, carried, held);
-                    if (carried.Count > 0)
-                        EmitHandedMembers(c, HandedMembers.Of(componentSymbol,
-                            carried.Select(value => value.Key).ToHashSet(StringComparer.Ordinal), classModel.Compilation));
+                    EmitHydrationMap(c, component, LastManifest.Carried, held);
+                    if (LastManifest.Carried.Count > 0)
+                    {
+                        var heldIn = LastManifest.Carried.Select(value => value.Key).Concat(LastManifest.Handed).ToHashSet(StringComparer.Ordinal);
+                        EmitHandedMembers(c, HandedMembers.Of(componentSymbol, parameter => heldIn.Contains(parameter.HeldSlot()),
+                            new BuildSource(classModel.Compilation)));
+                    }
                 }
 
                 // Computed/get-set/static properties, the statics that initialize in order, the operators and
@@ -1111,13 +1139,20 @@ public class TypeScriptEmitter
                 {
                     ClassBuilder = c;
                     // Each parameter under a legal JS name, the same one the invocation passes on:
-                    // `Run(int @class)` wrote `run(class)` and `[class]`, a module that did not parse.
-                    var paramsList = string.Join(", ", action.Parameters.Select(p => Lowering.Param(p.Name.ToJsIdentifier(), Annotate(p.Type))));
+                    // `Run(int @class)` wrote `run(class)` and `[class]`, a module that did not parse. With its C#
+                    // default, which a call that leaves it out is sent with: written without one, `Find("tea")` over
+                    // `int page = 1` posted null for the page, and the server refused it.
+                    var paramsList = string.Join(", ", action.Parameters.Select(p => Lowering.ParamWithDefault(p.Name.ToJsIdentifier(), Annotate(p.Type),
+                        p.DefaultValueNode is { } value ? _converter.ConvertExpression(value, p.Type) : null,
+                        p.Node is { } written && Strategies.BoundArguments.IsRest(written, _converter.Compilation))));
                     // The stub annotates each parameter with its type's name, so one the build writes no
                     // module for names a twin nothing declares, where the module writes it (#823).
                     foreach (var parameter in action.SyntaxNode?.ParameterList.Parameters ?? default)
                         if (parameter.Type is { } typed) _converter.RefuseKeptOutIn(BindType(typed), typed);
-                    var argsList = string.Join(", ", action.Parameters.Select(p => p.Name.ToJsIdentifier()));
+                    // A cancellation token is the request's, which the server hands the action itself: the caller's
+                    // stays in the browser, where cancelling it ends the request (#3013).
+                    var tokens = action.Parameters.ToLookup(IsCancellationToken, p => p.Name.ToJsIdentifier());
+                    var argsList = string.Join(", ", tokens[false]);
                     var returnType = Annotate(action.ReturnType);
 
                     // The action's RESULT crosses the typed boundary too: a Task<decimal> arrives
@@ -1125,14 +1160,15 @@ public class TypeScriptEmitter
                     // the spec of the C# return type, so the caller computes with runtime types.
                     // An action that states how long the browser waits for it hands the runtime its
                     // own timeout; one that states none keeps the runtime's default, and its old shape.
-                    var options = action.TimeoutSeconds is > 0 and var seconds
-                        ? $", {{ timeoutMs: {seconds * 1000} }}"
-                        : "";
+                    var stated = new List<string>();
+                    if (action.TimeoutSeconds is > 0 and var seconds) stated.Add($"timeoutMs: {seconds * 1000}");
+                    if (tokens.Contains(true)) stated.Add($"cancellationTokens: [{string.Join(", ", tokens[true])}]");
+                    var options = stated.Count > 0 ? $", {{ {string.Join(", ", stated)} }}" : "";
                     var invoke = $"getServerActionsClient().invoke('{action.ActionId}', [{argsList}]{options})";
                     var result = ActionValueType(action.SyntaxNode);
                     if (action.SyntaxNode is { } declaredAction) held?.RefuseWhatIsLost(declaredAction, result);
                     var resultSpec = held is null
-                        ? HydrationSpec.Of(result, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote)
+                        ? HydrationSpec.Of(result, _hydrationReferences, _hydrationRuntimeReferences, _converter.WrittenTwins.Wrote, _converter.PairParts)
                         : SpecOf(result, held, isHeld: false);
                     if (resultSpec is not null) component.UsedHelpers.Add(Eq.Import);
 
@@ -2534,12 +2570,12 @@ public class TypeScriptEmitter
     private JsStatement? OperatorBody(BaseMethodDeclarationSyntax op) =>
         op.Body is null && op.ExpressionBody is null
             ? null
-            : Lowering.Body(op.Body, op.ExpressionBody?.Expression, isIterator: false, byReference: []);
+            : Lowering.Body(op.Body, op.ExpressionBody?.Expression);
 
     /// <summary>An extension property's or indexer's getter: its expression, or its block lowered as
     /// an accessor's is, an iterator's included (#432).</summary>
     private JsStatement ExtensionGetter(BlockSyntax? block, ExpressionSyntax? expression) =>
-        block is not null ? Lowering.AccessorBody(block) : Lowering.Body(null, expression, isIterator: false, []);
+        block is not null ? Lowering.AccessorBody(block) : Lowering.Body(null, expression);
 
     /// <summary>
     /// C# 14 extension blocks (<c>extension(T receiver) { … }</c>): every member lowers to a
@@ -2559,7 +2595,10 @@ public class TypeScriptEmitter
             var receiverName = receiverParameter?.Identifier.ValueText is { Length: > 0 } named
                 ? named.ToJsIdentifier()
                 : null;
-            var receiverType = receiverParameter?.Type is { } rt ? DeclaredType(rt) : "any";
+            var receiverType = VariableReference.Type(receiverParameter, receiverParameter?.Type is { } rt ? DeclaredType(rt) : "any");
+            // A static member of the block is called on no receiver, and its twin takes none.
+            Func<string, string> Taking(MemberDeclarationSyntax member) =>
+                receiverName is null || member.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.StaticKeyword) ? rest => rest : WithReceiver;
             string WithReceiver(string rest) => receiverName is null
                 ? rest
                 : rest.Length == 0 ? Lowering.Param(receiverName, receiverType) : $"{Lowering.Param(receiverName, receiverType)}, {rest}";
@@ -2579,7 +2618,7 @@ public class TypeScriptEmitter
                                 $"extension property '{property.Identifier.ValueText}' has no getter body the compiler can lower — auto-accessors have no store on a receiver.");
                             break;
                         }
-                        c.Member(JsClassMember.Method("static ", property.Identifier.ValueText.ToCamelCase(), "", WithReceiver(""),
+                        c.Member(JsClassMember.Method("static ", property.Identifier.ValueText.ToCamelCase(), "", Taking(property)(""),
                             Annotation(DeclaredType(property.Type)), ExtensionGetter(getterBlock, body)), property);
                         ReportExtensionSetter(property.AccessorList?.Accessors, property.Identifier.ValueText);
                         break;
@@ -2606,15 +2645,9 @@ public class TypeScriptEmitter
 
                     case MethodDeclarationSyntax method:
                     {
-                        if (OutParameters.Of(method.ParameterList).Count > 0)
-                        {
-                            _converter.Report(method, ConversionSeverity.Error, "EQ2008",
-                                $"extension method '{method.Identifier.ValueText}' with out/ref parameters is not lowered yet.");
-                            break;
-                        }
                         // The one method lowering, its receiver in front (#432): it wrote `yield` outside
                         // a generator for an iterator, and asked the return type's name whether it was async.
-                        if (Lowering.Method(method, asStatic: true, DeclaredType, WithReceiver, TupleReturn) is { } lowered)
+                        if (Lowering.Method(method, asStatic: true, DeclaredType, Taking(method), TupleReturn) is { } lowered)
                             c.Member(lowered, method);
                         break;
                     }
@@ -2659,7 +2692,7 @@ public class TypeScriptEmitter
         var super = JsExpr.Identifier("super");
         if (call is not { List.Arguments.Count: > 0 } found) return [JsStatement.Expression(JsExpr.Call(super))];
         JsExpr Convert(ExpressionSyntax argument) =>
-            JsExpr.Opaque(_converter.InConstructor(ConstructorPhase.BeforeTheBase, () => _converter.ConvertExpression(argument)));
+            _converter.InConstructor(ConstructorPhase.BeforeTheBase, () => _converter.ConvertConstructorArgument(argument));
         var called = ModelFor(found.At)?.GetOperation(found.At);
         var bound = BoundArguments.Of(called, Convert);
         if (bound is null)
@@ -3626,7 +3659,7 @@ public class TypeScriptEmitter
         // Params the body never mentions get the TS underscore convention (noUnusedParameters), by the
         // rule every function's parameters take (UnreadParameters).
         var names = method.SyntaxNode is { } declaredMethod
-            ? UnreadParameters.Of(declaredMethod.ParameterList.Parameters.Where(parameter => !OutParameters.IsOut(parameter)),
+            ? UnreadParameters.Of(declaredMethod.ParameterList.Parameters,
                 (SyntaxNode?)declaredMethod.Body ?? declaredMethod.ExpressionBody,
                 node => ModelFor(node)?.GetSymbolInfo(node).Symbol, node => ModelFor(node)?.GetDeclaredSymbol(node))
             : null;
@@ -3636,16 +3669,8 @@ public class TypeScriptEmitter
         // it into the same literal the rest of the emit uses (enums → their member string, consts
         // inlined).
         var syntaxParameters = method.SyntaxNode?.ParameterList.Parameters;
-        // `out` parameters leave the signature and come back in the returned object — OutParameters.
-        var byReference = OutParameters.Of(method.SyntaxNode?.ParameterList);
-        var outNames = byReference.Where(OutParameters.IsOut)
-            .Select(p => p.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
-        var parameters = string.Join(", ", method.Parameters
-            .Select((p, index) => (Parameter: p, Index: index))
-            .Where(entry => !outNames.Contains(entry.Parameter.Name))
-            .Select(entry =>
+        var parameters = string.Join(", ", method.Parameters.Select((p, index) =>
         {
-            var (p, index) = entry;
             var name = names is not null && syntaxParameters is { } declaredList && index < declaredList.Count
                 ? names.NameOf(declaredList[index])
                 : p.Name.ToJsIdentifier();
@@ -3654,9 +3679,10 @@ public class TypeScriptEmitter
                 : null;
             var isRest = syntaxParameters is { } paramList && index < paramList.Count
                 && Strategies.BoundArguments.IsRest(paramList[index], _converter.Compilation);
+            var declaredAs = syntaxParameters is { } typed && index < typed.Count ? typed[index] : null;
             return Lowering.ParamWithDefault(name,
-                Recorded(DeclarationType(component, p.Type), syntaxParameters is { } typed && index < typed.Count ? typed[index].Type : null),
-                defaultValue is null ? null : _converter.ConvertExpression(defaultValue), isRest);
+                VariableReference.Type(declaredAs, Recorded(DeclarationType(component, p.Type), declaredAs?.Type)),
+                defaultValue is null ? null : VariableReference.Default(declaredAs!, _converter.ConvertExpression(defaultValue)), isRest);
         }));
         // The name every call bound to it reaches: a method that hides one holds a name of its own (#563).
         var methodName = method.SyntaxNode is { } declared
@@ -3678,12 +3704,6 @@ public class TypeScriptEmitter
         var isAsync = method.SyntaxNode is { } declaration
             ? Lowering.IsAsync(declaration)
             : method.ReturnType != null && method.ReturnType.StartsWith("Task");
-        // An iterator method (yield in its OWN body — nested lambdas/local functions don't count)
-        // MATERIALISES: it fills an array and returns it. A JS generator would look right and then
-        // read as undefined the moment a LINQ operator touched the result, because every sequence
-        // in the emitted world is an array. See ConversionContext.IteratorBuffer.
-        var isIterator = method.SyntaxNode?.Body.IsIteratorBody() == true;
-        if (isIterator) Lowering.ReportIfEndless(method.SyntaxNode!.Body);
         var asyncPrefix = isAsync ? "async " : "";
         var promiseReturnType = isAsync && returnType == "void" ? "Promise<void>" : 
                                  isAsync ? $"Promise<{returnType}>" : returnType;
@@ -3691,7 +3711,7 @@ public class TypeScriptEmitter
         if (method.SyntaxNode != null)
         {
             _converter.SetCurrentClass(className);
-            var body = Lowering.Body(method.SyntaxNode.Body, method.SyntaxNode.ExpressionBody?.Expression, isIterator, byReference);
+            var body = Lowering.Body(method.SyntaxNode.Body, method.SyntaxNode.ExpressionBody?.Expression);
             c.Member(JsClassMember.Method((method.IsStatic ? "static " : "") + asyncPrefix, methodName,
                 Lowering.TypeParameters(method.SyntaxNode), parameters,
                 Lowering.Returns(method.SyntaxNode, DeclaredType, TupleReturn), body), method.SyntaxNode);
@@ -3715,9 +3735,7 @@ public class TypeScriptEmitter
     /// parameters typed as an override's are (an optional one marked optional, since a declaration
     /// carries no default), and its return as C# declares it. An override that is
     /// `async` answers a promise, so a task-shaped return is declared as one; `async` itself is not
-    /// legal on an abstract member. An `out` parameter leaves the signature and its value comes back
-    /// in the returned object (<see cref="OutParameters"/>), a shape no annotation here names, so
-    /// that method's return is left as `any`.
+    /// legal on an abstract member.
     /// </summary>
     private JsClassMember AbstractMethod(MethodDeclarationSyntax method)
     {
@@ -3730,16 +3748,12 @@ public class TypeScriptEmitter
     private (string Head, string Returns) MethodSignature(MethodDeclarationSyntax method)
     {
         var model = ModelFor(method);
-        var outNames = OutParameters.Of(method.ParameterList).Where(OutParameters.IsOut)
-            .Select(p => p.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
         var parameters = string.Join(", ", method.ParameterList.Parameters
-            .Where(p => !outNames.Contains(p.Identifier.ValueText))
-            .Select(p => Lowering.ParamWithDefault(p.Identifier.ValueText.ToJsIdentifier(), DeclaredType(p.Type),
+            .Select(p => Lowering.ParamWithDefault(p.Identifier.ValueText.ToJsIdentifier(), VariableReference.Type(p, DeclaredType(p.Type)),
                 // A declaration takes no initializer (TS2371): an optional parameter is optional.
                 p.Default is null ? null : "undefined",
                 p.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.ParamsKeyword))));
-        var returns = outNames.Count > 0 ? "any" : AbstractReturn(method.ReturnType, model);
-        return (TwinMethodName.Of(method, model) + Lowering.TypeParameters(method) + $"({parameters})", returns);
+        return (TwinMethodName.Of(method, model) + Lowering.TypeParameters(method) + $"({parameters})", AbstractReturn(method.ReturnType, model));
     }
 
     /// <summary>What an abstract method's caller receives: a task as the promise its override answers.</summary>

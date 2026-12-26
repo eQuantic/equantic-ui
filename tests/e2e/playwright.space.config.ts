@@ -1,13 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // The cases that run against the hydration site, which holds the pages they read, not the dashboard: the spacing scale's
-// (#2448) and what a page keeps beside its server's data (#2922).
+// (#2448), what a page keeps beside its server's data (#2922) and a search that stops the Server Action before it (#3013).
 // `E2E_SPACE_PORT=5231 npx playwright test -c playwright.space.config.ts`.
 const port = process.env.E2E_SPACE_PORT ?? '5231';
 
 export default defineConfig({
   testDir: './tests',
-  testMatch: /(space-scope|held-objects)\.spec\.ts/,
+  testMatch: /(space-scope|held-objects|customer-search)\.spec\.ts/,
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],

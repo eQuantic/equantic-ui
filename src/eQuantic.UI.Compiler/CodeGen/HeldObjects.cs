@@ -57,9 +57,9 @@ internal sealed class HeldObjects
         _changes = new HeldChanges(compilation, _outside);
         _made = new MadeInPlace(compilation);
         _report = report;
-        _chain = new ComponentChain(component);
+        _chain = component.Chain(compilation);
         _browser = new(() => new BrowserCode(_chain, compilation, _outside));
-        _server = new(() => new ServerWrites(_chain, compilation));
+        _server = new(() => new ServerWrites(_chain));
         // A primary constructor's declaration is the whole type, and it has no body of its own.
         _starts = new(() => WorkOf(_chain.Types.SelectMany(type => type.InstanceConstructors)
             .Where(made => made.ReadDeclarations().Any(reference => reference.GetSyntax() is ConstructorDeclarationSyntax))));
@@ -72,7 +72,7 @@ internal sealed class HeldObjects
 
     private MemberWrites WorkOf(IEnumerable<IMethodSymbol> methods)
     {
-        var writes = new MemberWrites(_chain, _compilation);
+        var writes = new MemberWrites(_chain);
         foreach (var method in methods) writes.Read(method);
         return writes;
     }
@@ -240,7 +240,7 @@ internal sealed class HeldObjects
             case KeptReason.Derived when AsksWhich(owner) is { } asked:
                 return (AsksWhichOf(owner, asked),
                     work => _changes.MayGive(work, owner, given => _made.IsGivenBy(given, owner))
-                        || _changes.MayCall(work, owner, called => Below(owner).Any(below => new ComponentChain(below).OverridesOf(called).Any())));
+                        || _changes.MayCall(work, owner, called => Below(owner).Any(below => below.Chain(_compilation).OverridesOf(called).Any())));
             case KeptReason.Hides when Runs(owner):
                 var read = state.Hidden.Select(hidden => (Hidden: hidden, Reader: _browser.Value.ReaderOf(hidden)))
                     .Where(pair => pair.Reader is not null).ToList();
