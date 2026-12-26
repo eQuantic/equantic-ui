@@ -4,10 +4,19 @@
  * before the node is built (openspec: the-web-realizer-lowers-each-node-through-its-own-strategy).
  */
 import type { Size } from './value-types';
-import { ReportingNode } from './vocabulary';
+import { type EqConfig, type VisualChild, VisualNode } from './vocabulary';
 import './lowering/measured';
 
 /** Mirror of the C# `Measured`: reports the size its child was laid out at, the first included. */
-export class Measured extends ReportingNode<Size> {
+export class Measured extends VisualNode {
   readonly nodeKind = 'measured';
+
+  constructor(
+    public child: VisualChild,
+    public onChanged: (size: Size) => void,
+    config?: EqConfig,
+  ) {
+    super();
+    if (config) Object.assign(this, config);
+  }
 }

@@ -1083,26 +1083,18 @@ export class InView extends VisualNode {
   }
 }
 
-/**
- * A wrapper that tells the app something about its child and draws nothing of its own, which is all `Hoverable` and
- * `Measured` (`measured-node.ts`) are. A class that derives from it declares no field with a default: the default would be written after
- * `config`, and over it.
- */
-export abstract class ReportingNode<T> extends VisualNode {
+/** Mirror of the C# `Hoverable` — pointer-presence callback (S5 programmable hover). */
+export class Hoverable extends VisualNode {
+  readonly nodeKind = 'hoverable';
   child: VisualChild;
-  onChanged: (value: T) => void;
+  onChanged: (entered: boolean) => void;
 
-  constructor(child: VisualChild, onChanged: (value: T) => void, config?: EqConfig) {
+  constructor(child: VisualChild, onChanged: (entered: boolean) => void, config?: EqConfig) {
     super();
     this.child = child;
     this.onChanged = onChanged;
     if (config) Object.assign(this, config);
   }
-}
-
-/** Mirror of the C# `Hoverable` — pointer-presence callback (S5 programmable hover). */
-export class Hoverable extends ReportingNode<boolean> {
-  readonly nodeKind = 'hoverable';
 }
 
 /** Mirror of the C# `DropTarget` — an area a person drops files onto. */
