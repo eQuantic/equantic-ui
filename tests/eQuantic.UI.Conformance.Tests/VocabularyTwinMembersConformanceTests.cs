@@ -94,7 +94,7 @@ public class VocabularyTwinMembersConformanceTests
     [InlineData("var s = new BoxStyle { Width = 12, MaxHeight = 4 }; return s.Width.Kind + \"|\" + s.Width.Value + \"|\" + s.Height.Kind;")]
     // A control's populated state, a state's type and an entry's look (#3010).
     [InlineData("var e = new TextEntry(\"\", _ => { }); return (e.Role == null) + \"|\" + e.DrawsPlaceholder + \"|\" + e.ReadOnly + \"|\" + new Control(new Text(\"a\")).Populated.HasValue + \"|\" + new Control(new Text(\"a\"), populated: true).Populated;")]
-    [InlineData("var s = new BoxStyle { Populated = new StyleDiff { Type = PhotonTheme.Instance.Type(TypeRole.Caption) }, Content = new ContentStyle { Caret = default(ColorToken) } }; return s.Populated.Type.Size + \"|\" + s.Populated.IsEmpty + \"|\" + StyleDiff.ChangesType(s) + \"|\" + StyleDiff.ChangesType(new BoxStyle()) + \"|\" + s.Content.Caret.HasValue;")]
+    [InlineData("var s = new BoxStyle { Populated = new StyleDiff { Type = PhotonTheme.Instance.Type(TypeRole.Caption) }, Content = new ContentStyle { Caret = PhotonTheme.Instance.Border } }; return s.Populated.Type.Value.Size + \"|\" + s.Populated.IsEmpty + \"|\" + StyleDiff.ChangesType(s) + \"|\" + StyleDiff.ChangesType(new BoxStyle()) + \"|\" + s.Content.Caret.HasValue;")]
     public void AMemberTheTwinLacked_AnswersAsInDotNet(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
