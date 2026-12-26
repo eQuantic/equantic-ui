@@ -11,7 +11,8 @@ import { CssBorder, NO_BORDER, StateBorders, statesABorder } from './borders';
 import { cssUrl, dataUrlText, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme } from '../photon-context';
 import type { Brush, DrawingPattern, GradientLine, GradientStop, GridPattern, ImagePattern, LayeredBrush, LinearGradient, RadialExtent, RadialGradient, SolidBrush } from '../vocabulary';
-import { Space, StyleChannels, cssFontWeight, type Border } from '../value-types';
+import { Space, StyleChannels, cssFontWeight, isWellFormedFace, type Border } from '../value-types';
+import { MONO_STACK, faceStack } from '../face-stacks';
 import { CONTROL_FOCUS, CONTROL_PRESSED, HEADER_SCROLLED, NODE_POPULATED, atomizeEntries, atomizePseudo } from '../style-atomizer';
 import { fontSize, letterSpacing, lineHeight } from '../type-css';
 import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, EdgeInsetsValue, KeyChordValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue, TypeStyleValue, VectorDrawingValue } from '../nodes';
@@ -503,6 +504,13 @@ export function typeEntries(type: TypeStyleValue): StyleEntries {
     'line-height': lineHeight(type),
     'font-weight': String(cssFontWeight(type.weight)),
     'letter-spacing': letterSpacing(type),
+    // A face or a slant the type names; one it leaves unnamed stays the box's (C# twin).
+    ...(isWellFormedFace(type.family?.name)
+      ? { 'font-family': faceStack(type.family!.name, type.mono === true) }
+      : type.mono === true
+        ? { 'font-family': MONO_STACK }
+        : {}),
+    ...(type.italic === true ? { 'font-style': 'italic' } : {}),
   };
 }
 

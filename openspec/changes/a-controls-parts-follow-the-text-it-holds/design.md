@@ -80,8 +80,9 @@ states a type is a box that TYPES its text:
 - every text and entry under it that states no type of its own takes `eq-type-inherit` in place of a role's class and
   writes no type of its own, so it inherits; a box between them that states a `Role` or a `Type` of its own hands down
   its own, as before;
-- each state writes `font-size`, `line-height`, `letter-spacing` and `font-weight` on the box, and the box's transition
-  on the geometry channel names the four.
+- each state writes `font-size`, `line-height`, `letter-spacing` and `font-weight` on the box, and `font-family` and
+  `font-style` where its type names a face or a slant (one it leaves unnamed stays the box's, on both targets), and the
+  box's transition on the geometry channel names the first four: a face does not interpolate.
 
 A rich paragraph's runs that state a size keep it.
 

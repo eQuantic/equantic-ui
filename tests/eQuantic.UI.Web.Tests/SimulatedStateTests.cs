@@ -162,6 +162,7 @@ public class SimulatedStateTests
         var t when t == typeof(CornerRadii) => new CornerRadii(4, 8, 12, 16),
         var t when t == typeof(SizeValue) => SizeValue.Fixed(24),
         var t when t == typeof(int) => 3,
+        var t when t == typeof(TypeStyle) => new TypeStyle(12, 16, FontWeight.Medium, 0.2f, TypeScaling.Fixed),
         var t when t == typeof(Brush) => Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle),
         var t when t == typeof(Transform2D) => Transform2D.Translate(0, -2),
         var t when t == typeof(IReadOnlyList<ShadowSpec>) => new[] { new ShadowSpec(0, 4, 8, 0, Theme.Border) },

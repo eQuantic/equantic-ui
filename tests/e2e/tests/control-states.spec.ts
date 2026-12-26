@@ -267,3 +267,62 @@ test('a press or a focus in a disabled control inside a field is not the field\'
   await nextFrames(page);
   expect(await style(label, 'color'), 'a focus in the disabled control').toBe(ink);
 });
+
+/** The type an element's text is set in. */
+const typed = (element: Locator) => element.evaluate((node) => {
+  const { fontSize, lineHeight, fontWeight } = getComputedStyle(node);
+  return { fontSize, lineHeight, fontWeight };
+});
+
+test('a label follows whether its field holds text, gliding, and follows it back', async ({ page }) => {
+  await drawn(page);
+  const field = page.getByRole('textbox', { name: 'Name' });
+  const label = page.getByText('Name', { exact: true });
+  const filled = await typed(page.getByText('City', { exact: true }));
+  const empty = await typed(label);
+  expect(Number.parseFloat(filled.fontSize)).toBeLessThan(Number.parseFloat(empty.fontSize));
+  const top = (await rect(field)).y;
+
+  await field.pressSequentially('A');
+  // The box that hands the type down glides; the text inside it and the entry under it are read half way.
+  const half = await label.evaluate((node) => {
+    const box = node.parentElement!;
+    getComputedStyle(box).fontSize;
+    const animations = box.getAnimations();
+    for (const animation of animations) {
+      animation.pause();
+      animation.currentTime = Number(animation.effect!.getComputedTiming().duration) / 2;
+    }
+    const { fontSize, lineHeight, fontWeight } = getComputedStyle(node);
+    const read = {
+      moving: animations.length, fontSize, lineHeight, fontWeight,
+      entry: node.closest('.eq-control')!.querySelector('input')!.getBoundingClientRect().y,
+    };
+    for (const animation of animations) animation.play();
+    return read;
+  });
+  console.log('half way', test.info().project.name, JSON.stringify({ empty, half, filled, top }));
+  expect(half.moving).toBeGreaterThan(0);
+  expect(Number.parseFloat(half.fontSize)).toBeLessThan(Number.parseFloat(empty.fontSize));
+  expect(Number.parseFloat(half.fontSize)).toBeGreaterThan(Number.parseFloat(filled.fontSize));
+
+  await expect.poll(() => typed(label)).toEqual(filled);
+  expect((await rect(field)).y).toBeLessThan(top);
+
+  await field.fill('');
+  await expect.poll(() => typed(label)).toEqual(empty);
+});
+
+test.describe('with scripts off', () => {
+  test.use({ javaScriptEnabled: false });
+
+  // The server's page of a field with a value is already populated: nothing flashes, and nothing waits for the script.
+  test('a field the server sends a value in is drawn populated', async ({ page }) => {
+    await page.goto('/control-states');
+    const city = await typed(page.getByText('City', { exact: true }));
+    const name = await typed(page.getByText('Name', { exact: true }));
+    expect(Number.parseFloat(city.fontSize)).toBeLessThan(Number.parseFloat(name.fontSize));
+    await page.getByRole('textbox', { name: 'Name' }).pressSequentially('A');
+    await expect.poll(() => typed(page.getByText('Name', { exact: true }))).toEqual(city);
+  });
+});

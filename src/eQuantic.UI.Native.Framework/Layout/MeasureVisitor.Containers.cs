@@ -459,6 +459,8 @@ internal sealed partial class MeasureVisitor
             {
                 Size = state.Size, LineHeight = state.LineHeight, Weight = state.Weight, Tracking = state.Tracking,
                 Scaling = state.Scaling, Fluid = state.Fluid,
+                // A face or a slant the state names; one it leaves unnamed stays the box's, as on the web.
+                Family = state.Family ?? rest.Family, Mono = state.Mono || rest.Mono, Italic = state.Italic || rest.Italic,
             }
             : rest;
         if (ctx.Transitions is { } clock && TransitionClock.Only(style.Transition, StyleChannels.Size) is { } spec)

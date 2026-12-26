@@ -1390,15 +1390,19 @@ internal sealed partial class WebLoweringVisitor
         return declarations;
     }
 
-    /// <summary>The four declarations a type is, on a box whose states change the one it hands down (#3010). The
-    /// TypeScript twin is <c>typeEntries</c>.</summary>
-    private static (string Property, string Value)[] TypeDeclarations(TypeStyle type) =>
-    [
-        ("font-size", TokenCss.FontSize(type)),
-        ("line-height", TokenCss.LineHeight(type)),
-        ("font-weight", ((int)type.Weight).ToString(System.Globalization.CultureInfo.InvariantCulture)),
-        ("letter-spacing", TokenCss.LetterSpacing(type)),
-    ];
+    /// <summary>The declarations a type is, on a box whose states change the one it hands down (#3010): its size, line box,
+    /// weight and tracking, and a face or a slant where it names one, else the box's stand. The TypeScript twin is
+    /// <c>typeEntries</c>.</summary>
+    private static IEnumerable<(string Property, string Value)> TypeDeclarations(TypeStyle type)
+    {
+        yield return ("font-size", TokenCss.FontSize(type));
+        yield return ("line-height", TokenCss.LineHeight(type));
+        yield return ("font-weight", ((int)type.Weight).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        yield return ("letter-spacing", TokenCss.LetterSpacing(type));
+        if (FaceName.Usable(type.Family?.Name) is { } face) yield return ("font-family", TokenCss.Face(face, type.Mono));
+        else if (type.Mono) yield return ("font-family", TokenCss.MonoStack);
+        if (type.Italic) yield return ("font-style", "italic");
+    }
 
     /// <summary>
     /// What a box whose states change the type it hands down says it hands down at rest (#3010): the type of its look, as
@@ -1451,6 +1455,8 @@ internal sealed partial class WebLoweringVisitor
             case "line-height": style.LineHeight = value; break;
             case "font-weight": style.FontWeight = value; break;
             case "letter-spacing": style.LetterSpacing = value; break;
+            case "font-family": style.FontFamily = value; break;
+            case "font-style": style.FontStyle = value; break;
             case "border": style.Border = value; break;
             case "border-block-style": style.BorderBlockStyle = value; break;
             case "border-inline-style": style.BorderInlineStyle = value; break;

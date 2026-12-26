@@ -149,6 +149,18 @@ public class PopulatedStateRealizerTests
     }
 
     [Fact]
+    public void ADisabledControl_KeepsWhatBeingPopulatedChanges_InTheDisabledColours()
+    {
+        var ink = new ColorToken(Color.FromRgb(10, 20, 30));
+        var look = new PartStyle { Populated = new PartDiff { Foreground = ink, Role = TypeRole.Caption } };
+
+        var box = look.ApplyTo(default, Theme, disabled: true);
+
+        box.Populated!.Foreground.Should().Be(ink.WithOpacity(Theme.DisabledOpacity));
+        box.Populated.Type.Should().Be(Theme.Type(TypeRole.Caption), "a role is read as its type");
+    }
+
+    [Fact]
     public void ACollapsedLook_CannotChangeTheType()
     {
         var collapsed = () => new BoxStyle

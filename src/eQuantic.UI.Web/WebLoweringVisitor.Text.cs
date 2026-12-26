@@ -61,7 +61,6 @@ internal sealed partial class WebLoweringVisitor
         if (!inherits && look.StyleOverride is { } handed)
         {
             foreach (var (property, value) in TypeDeclarations(handed)) Declare(element.Style!, property, value);
-            if (FaceName.Usable(handed.Family?.Name) is { } face) element.Style!.FontFamily = TokenCss.Face(face, handed.Mono);
         }
         if (multiline) element.InnerHtml = entry.Value;
         else WriteKind(element.RawAttributes, entry);

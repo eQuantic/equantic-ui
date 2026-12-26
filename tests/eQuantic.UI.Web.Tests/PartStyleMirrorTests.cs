@@ -112,12 +112,14 @@ public class PartStyleMirrorTests
     [Fact]
     public void EveryMemberOfThePartLook_MirrorsOneOfTheStyleVocabulary_ButTheOnesItAdds()
     {
-        // The members that are no mirror: a step of the theme's shape scale, on a look and on a state of it (#2569), and
-        // the disabled condition.
+        // The members that are no mirror: a step of the theme's shape scale, on a look and on a state of it (#2569), the
+        // disabled condition, and a state's type role.
         var added = new[]
         {
             (typeof(PartStyle), nameof(PartStyle.Shape)), (typeof(PartStyle), nameof(PartStyle.Disabled)),
             (typeof(PartDiff), nameof(PartDiff.Shape)),
+            // The role of the type a state hands down, read into its Type (#3010).
+            (typeof(PartDiff), nameof(PartDiff.Role)),
         };
         var wrong = new List<string>();
         foreach (var (mirror, sources) in new[]
@@ -161,7 +163,7 @@ public class PartStyleMirrorTests
         var diff = (PartDiff)Distinct(typeof(PartDiff));
         var resolved = diff.Resolve(theme);
         typeof(PartDiff).GetProperties().Where(p => p.CanWrite && p.Name != "EqualityContract")
-            .Where(p => p.Name != nameof(PartDiff.Shape) && typeof(StyleDiff).GetProperty(p.Name)!.GetValue(resolved) is null)
+            .Where(p => p.Name is not (nameof(PartDiff.Shape) or nameof(PartDiff.Role)) && typeof(StyleDiff).GetProperty(p.Name)!.GetValue(resolved) is null)
             .Select(p => p.Name).Should().BeEmpty("a diff resolves every member it carries");
         box.Hover.Should().NotBeNull();
         box.Focus.Should().NotBeNull();

@@ -13,7 +13,7 @@ import type { ContentStyleValue, TextEntryNode, TextNode } from '../nodes';
 import type { TextEntryKindValue } from '../enums.generated';
 import { writtenDestination } from '../../utils/link-scheme';
 import { declareFamily } from '../face-declarations';
-import { MONO_STACK, SANS_STACK } from '../face-stacks';
+import { MONO_STACK, faceStack } from '../face-stacks';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { backgroundEntries, element, prependClass, textControlOf, transitionValue, typeEntries, type StyleEntries } from './styles';
 import { warmsOnHover } from './interaction';
@@ -83,7 +83,6 @@ export function lowerTextEntry(node: TextEntryNode, context: LoweringContext): H
     color: 'inherit',
     ...(multiline ? { resize: 'vertical' } : {}),
     ...(handed ? typeEntries(handed) : {}),
-    ...(handed && isWellFormedFace(handed.family?.name) ? { 'font-family': faceStack(handed.family!.name, handed.mono === true) } : {}),
   });
   const type = `eq-entry eq-type-${inherits ? 'inherit' : role.toLowerCase()}`;
   prependClass(input, quiet ? `${type} eq-quiet-placeholder` : type);
@@ -188,19 +187,6 @@ function nodeMono(text: TextNode): boolean {
   return text.mono === true || text.styleOverride?.mono === true;
 }
 
-/**
- * A NAMED face in front of the stack the page would have used anyway — byte-for-byte the C# twin
- * (`TokenCss.Face`), because the atomic class name is a hash of this string and a difference of one
- * character is SSR and hydration disagreeing on the class.
- *
- * Quoted always: the common case has a space in it ("IBM Plex Sans"), and an unquoted family is a
- * parse error that takes the whole declaration with it.
- */
-function faceStack(family: string, mono: boolean): string {
-  // QUOTES, does not sanitise — `isWellFormedFace` is what makes quoting sufficient, and the C#
-  // twin carries the identical note.
-  return `"${family}", ` + (mono ? MONO_STACK : SANS_STACK);
-}
 
 /** A text as drawn under the look in effect: every member resolved (C# `Text.Under`, #1577). */
 interface ResolvedText extends TextNode {
