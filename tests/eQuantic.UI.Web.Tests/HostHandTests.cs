@@ -524,20 +524,24 @@ public class HostHandTests
     [
         ("a public property answers it, and its setter fills it with what it was given once it has checked it",
         [
-            "eQuantic.UI.Primitives.BoxStyle._collapsed", "eQuantic.UI.Primitives.BoxStyle._patterns",
-            "eQuantic.UI.Primitives.ContentStyle._iconSize", "eQuantic.UI.Primitives.VectorShape._hover",
+            "eQuantic.UI.Primitives.BoxStyle._background", "eQuantic.UI.Primitives.BoxStyle._collapsed",
+            "eQuantic.UI.Primitives.ContentStyle._iconSize", "eQuantic.UI.Primitives.StyleDiff._background",
+            "eQuantic.UI.Primitives.VectorShape._hover",
         ]),
         ("the wire writes a token by its legs, and each side reads them back (EqJson)",
         [
             "eQuantic.UI.Primitives.ColorToken._mediumDark", "eQuantic.UI.Primitives.ColorToken._mediumLight",
             "eQuantic.UI.Primitives.ColorToken._moreDark", "eQuantic.UI.Primitives.ColorToken._moreLight",
         ]),
-        ("the stops are the constructor's, which Stops answers and the twin holds, and the rest is computed from them",
+        ("the stops and the layers are the constructor's, which Stops and Layers answer and the twin holds, and the rest is computed from them",
         [
+            "eQuantic.UI.Primitives.Gradient._resolved", "eQuantic.UI.Primitives.Gradient._stops",
+            "eQuantic.UI.Primitives.LayeredBrush._layers",
             "eQuantic.UI.Primitives.OpacityGradient._resolved", "eQuantic.UI.Primitives.OpacityGradient._stops",
         ]),
         ("the twin holds the members the wire writes, which each of them shows",
         [
+            "eQuantic.UI.Primitives.ThemeBrush._colors", "eQuantic.UI.Primitives.ThemeBrush._opacity",
             "eQuantic.UI.Primitives.ThemeColor._node", "eQuantic.UI.Primitives.TileLength._given",
             "eQuantic.UI.Primitives.WebContent._value",
         ]),
