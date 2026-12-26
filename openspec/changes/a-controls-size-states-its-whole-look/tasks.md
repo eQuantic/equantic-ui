@@ -11,7 +11,7 @@ delta's two modified requirements are written on #712's text. No realizer change
 
 ## 1. Measure what the design rests on
 
-- [ ] 1.1 Pin the start on the branch as cut: the variant matrix, the component parity fixture, the transpiled
+- [x] 1.1 Pin the start on the branch as cut: the variant matrix, the component parity fixture, the transpiled
       pins, `ThemeBridgeTests`' and `PartStyleFixtureTests`' pins, and the census's baselines. Keep the outputs.
 - [x] 1.2 The frame after a press in `PerfHarnessTests`, in bytes, under `PhotonTheme` and under `MaterialTheme`,
       before any edit. Write both in `design.md` under "Measured, and not".
@@ -55,7 +55,7 @@ delta's two modified requirements are written on #712's text. No realizer change
 - [x] 3.3 `DesignSystemTsGenerator.AppendSizeSwitch`: a `case` per value and a `default` that throws naming the
       size. Regenerate the design system and the enum unions; read the diff: the four existing sizes' numbers are
       unchanged.
-- [ ] 3.4 Proof: `ThemeSlotsTests` passes with every new member held to its form and its `Merge`;
+- [x] 3.4 Proof: `ThemeSlotsTests` passes with every new member held to its form and its `Merge`;
       `ThemeBridgeTests`' pin moves by the new members alone, read line by line; the runtime's suite
       (`dotnet build src/eQuantic.UI.Runtime -t:TestRuntime`) passes, with a spec that reads a theme's JSON
       holding a `SizeStyles` and answers the same look as the C# for each size.
@@ -75,7 +75,7 @@ delta's two modified requirements are written on #712's text. No realizer change
 - [x] 4.4 `TextInput`, `NumberInput` and `MoneyInput` refuse the extra small as they refuse the small, in one
       sentence that names both.
 - [x] 4.5 Regenerate the transpiled pins and the component parity fixture; read the diffs.
-- [ ] 4.6 Proof: 1.4's test passes unchanged; the variant matrix's existing cells and the parity fixture's
+- [x] 4.6 Proof: 1.4's test passes unchanged; the variant matrix's existing cells and the parity fixture's
       existing entries are byte for byte what 1.1 kept; the frame after a press is within `PerfHarnessTests`'
       ceiling, and its number is in `design.md` beside 1.2's; `VariantSwitchTests` passes, and its sibling for a
       size (no `SizeVariant.` member in `Button.cs` but a default) fails on the tree as cut.
@@ -87,7 +87,7 @@ delta's two modified requirements are written on #712's text. No realizer change
 - [x] 5.2 `UI.cs`'s factories follow their constructors; the generated factory surface is rebuilt.
 - [x] 5.3 `ControlMatrix.CellsOf` adds, for a control with a size axis, the cell with no size stated. The new
       cells are appended to each pin.
-- [ ] 5.4 Proof: under `PhotonTheme` the cell with no size is the cell of the component's own default, byte for
+- [x] 5.4 Proof: under `PhotonTheme` the cell with no size is the cell of the component's own default, byte for
       byte; under a theme that states `DefaultSize = SizeVariant.Small` in its `Button` slot, `Button("Save")`
       is the small cell on the web and on Photon; a call site that names a size compiles unchanged across `src`
       and `samples`.
@@ -97,12 +97,12 @@ delta's two modified requirements are written on #712's text. No realizer change
 - [x] 6.1 `PhotonTheme.Controls`: the numbers from `Sizing`, and `Container` and `CompactContainer` as D8 has
       them. `ButtonTheme.Default`: its `Controls` with the button's label per size and density, its icons and its
       shape step; `Container.All` loses its `Role` and `Type`.
-- [ ] 6.2 `docs/design/tokens.json`: `controlMetrics.xsmall` with its compact numbers, `avatar.xsmall`,
+- [x] 6.2 `docs/design/tokens.json`: `controlMetrics.xsmall` with its compact numbers, `avatar.xsmall`,
       `sizeVariants.values[4]`, and the API notes that name four sizes. The handoff pages that print the ladder
       gain the rung, each figure a `data-token`.
-- [ ] 6.3 Measure the theme's JSON again and write the bytes beside 1.3's. Where `PhotonTheme`'s grew by more
+- [x] 6.3 Measure the theme's JSON again and write the bytes beside 1.3's. Where `PhotonTheme`'s grew by more
       than the looks it now states, say why in `design.md`.
-- [ ] 6.4 Proof: `HandoffTokenPinTests`, `HandoffSdkCoverageTests`, `HandoffFigureTests` and
+- [x] 6.4 Proof: `HandoffTokenPinTests`, `HandoffSdkCoverageTests`, `HandoffFigureTests` and
       `HandoffVocabularyTests` pass; the variant matrix under `PhotonTheme` differs from 1.1's by appended cells
       alone; `NoShippedThemesSlot_CopiesOneOfItsRoles` passes, the shape step named and no radius copied.
 
@@ -118,7 +118,7 @@ delta's two modified requirements are written on #712's text. No realizer change
       a shipped language theme's slots and fails on a `SizeLadder` that states some rungs and not all.
 - [x] 7.4 The package's README says where it states the tokens and Compose's code departs: the 2dp and 3dp
       outlines, and no 36dp button under a pointer.
-- [ ] 7.5 Proof: a test beside the recipes asserts each cell of the table from the theme (height, padding, gap,
+- [x] 7.5 Proof: a test beside the recipes asserts each cell of the table from the theme (height, padding, gap,
       icon, the label's size, line box, weight and tracking, the outline's width, the pressed step) and fails on
       the tree as cut at every size but the small's height; the completeness test of #2568 passes (laid over
       `ButtonTheme.Default`, each recipe draws what it draws alone, at every size).
@@ -127,10 +127,10 @@ delta's two modified requirements are written on #712's text. No realizer change
 
 - [ ] 8.1 The fall-through assertion of D1 over the matrix: no sized control's extra small cell equals another
       size's of the same variant and density. It fails with any one discard arm put back.
-- [ ] 8.2 Goldens under `MaterialTheme`, on the web and on Photon: the filled and the outlined button at each of
+- [x] 8.2 Goldens under `MaterialTheme`, on the web and on Photon: the filled and the outlined button at each of
       the five sizes, at rest and pressed, and the square style at rest. Beside each, an assertion of its height,
       its outline's width and its corners (pressed: 8, 8, 12, 16, 16).
-- [ ] 8.3 Goldens under `PhotonTheme`: the extra small button, icon button, segmented control, stepper and avatar,
+- [x] 8.3 Goldens under `PhotonTheme`: the extra small button, icon button, segmented control, stepper and avatar,
       comfortable and compact, on both targets.
 - [ ] 8.4 The census (`CatalogLookTests`): no entry for `Button` arrives; every rung of `ControlsTheme.Container`,
       `.CompactContainer` and `.OutlineWidth` moves a button; a line that names a member this slice removed is
