@@ -62,6 +62,17 @@ internal static class PropertyStore
         : IsKeptUnderItsName(property) ? TwinName.Of(property.Identifier.ValueText)
         : null;
 
+    /// <summary>
+    /// The slot of an instance property by its symbol, by the rule the source generator names a store with in the hydration
+    /// manifest (<see cref="ComponentChain.KeepsItsOwnStore"/>), so what the server sends for one lands where the twin keeps
+    /// it. An override's slot names its type.
+    /// </summary>
+    public static string? SlotOf(IPropertySymbol property) =>
+        ComponentChain.KeepsItsOwnStore(property, property.ReadDeclarations().AsEnumerable())
+            ? TwinName.BackingSlot(property.Name, property.IsOverride ? property.ContainingType.TwinTypeName() : null)
+        : ComponentChain.KeepsAStore(property) ? TwinName.Of(property.Name)
+        : null;
+
     /// <summary>Whether an instance property of a class, a record or a struct keeps its value under its
     /// own name: an auto-property no override can reach, which the twin holds as a field, so reading it
     /// runs nothing.</summary>

@@ -13,6 +13,10 @@ namespace eQuantic.UI.Web;
 /// The server and the component tester run the same rounds (<see cref="RunAsync"/>). What each does when
 /// a page never settles is its own: the server draws what it has and says so in its log, a test fails.
 /// </para>
+/// <para>
+/// A live host goes on drawing the page after them, and its later frames make fresh instances again, so a page that
+/// settles leaves it what each component loaded (<see cref="LoadedData"/>).
+/// </para>
 /// </summary>
 public sealed class ServerDataRounds
 {
@@ -130,6 +134,10 @@ public sealed class ServerDataRounds
         // in the browser from the same data, rather than the values its parent had before it loaded (#1776).
         var owner = _host.Owner;
         var kept = owner.KeepsInstance;
+        var loaded = new Dictionary<UiComponent, List<ComponentElement>>(ReferenceEqualityComparer.Instance);
+        var data = owner.Live ? new LoadedData() : null;
+        _host.Loaded = data;
+        var settled = false;
         owner.KeepsInstance = static component => component is IServerPrefetch;
         try
         {
@@ -137,12 +145,24 @@ public sealed class ServerDataRounds
             for (var frames = 1; ; frames++)
             {
                 var due = Next(frame());
-                if (due.Count == 0) return true;
+                if (due.Count == 0)
+                {
+                    if (data is not null && loaded.Count > 0 && owner.Root is { } root)
+                    {
+                        Collect(root, loaded);
+                        data.Settle(root, loaded);
+                        settled = true;
+                    }
+
+                    return true;
+                }
+
                 if ((ReachedNew && ++rounds >= maxRounds) || frames >= maxRounds * FramesPerRound) return false;
 
                 foreach (var component in due)
                 {
                     await load(component).ConfigureAwait(false);
+                    if (component is UiComponent loader) loaded[loader] = [];
                     Loaded(component);
                 }
             }
@@ -150,6 +170,7 @@ public sealed class ServerDataRounds
         finally
         {
             owner.KeepsInstance = kept;
+            if (!settled) _host.Loaded = null;
         }
     }
 

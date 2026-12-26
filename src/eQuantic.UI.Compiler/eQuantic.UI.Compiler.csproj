@@ -36,6 +36,14 @@
         <Compile Include="../Shared/CapabilityRule.cs" Link="Shared/CapabilityRule.cs" />
         <Compile Include="../Shared/TwinName.cs" Link="Shared/TwinName.cs" />
         <Compile Include="../Shared/JsNames.cs" Link="Shared/JsNames.cs" />
+        <!-- Which members of a component its parent hands it (#2677): eqc writes them on the twin, and the hydration
+             manifest says the same to what draws the component on .NET (#2726). -->
+        <Compile Include="../Shared/ComponentChain.cs" Link="Shared/ComponentChain.cs" />
+        <Compile Include="../Shared/ConstructionReads.cs" Link="Shared/ConstructionReads.cs" />
+        <Compile Include="../Shared/HandedMember.cs" Link="Shared/HandedMember.cs" />
+        <Compile Include="../Shared/HandedMembers.cs" Link="Shared/HandedMembers.cs" />
+        <Compile Include="../Shared/MemberWrites.cs" Link="Shared/MemberWrites.cs" />
+        <Compile Include="../Shared/ServerWrites.cs" Link="Shared/ServerWrites.cs" />
         <Compile Include="../Shared/RuntimeAssemblyNames.cs" Link="Shared/RuntimeAssemblyNames.cs" />
         <Compile Include="../Shared/ResourceShape.cs" Link="Shared/ResourceShape.cs" />
         <!-- What a theme's record may hold and which calls read one (#2464): the analyzer both SDKs carry asks the
