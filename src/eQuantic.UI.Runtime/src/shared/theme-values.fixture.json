@@ -263,8 +263,10 @@
               "roleVariant": null,
               "layer": null,
               "opacity": 1,
-              "under": null
-            }
+              "under": null,
+              "midpoint": null
+            },
+            "midpoint": null
           },
           "border": null,
           "cornerRadius": null,
@@ -296,8 +298,10 @@
                     "roleVariant": null,
                     "layer": null,
                     "opacity": 1,
-                    "under": null
-                  }
+                    "under": null,
+                    "midpoint": null
+                  },
+                  "midpoint": null
                 }
               ],
               "opacity": 1,
@@ -325,7 +329,8 @@
                   "roleVariant": null,
                   "layer": null,
                   "opacity": 0.33333334,
-                  "under": null
+                  "under": null,
+                  "midpoint": null
                 }
               ],
               "opacity": 1,

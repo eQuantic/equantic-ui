@@ -55,9 +55,9 @@ public class MaterialIconButtonAndChipGoldenTests
         Math.Abs(a.R - b.R) <= 2 && Math.Abs(a.G - b.G) <= 2 && Math.Abs(a.B - b.B) <= 2;
 
     [Theory]
-    [InlineData(SizeVariant.Small, ButtonLook.Rest, 500)]
-    [InlineData(SizeVariant.Small, ButtonLook.Pressed, 500)]
-    [InlineData(SizeVariant.Small, ButtonLook.Disabled, 500)]
+    [InlineData(SizeVariant.Small, ButtonLook.Rest, 584)]
+    [InlineData(SizeVariant.Small, ButtonLook.Pressed, 584)]
+    [InlineData(SizeVariant.Small, ButtonLook.Disabled, 584)]
     [InlineData(SizeVariant.Large, ButtonLook.Rest, 1256)]
     [InlineData(SizeVariant.Large, ButtonLook.Pressed, 1256)]
     [InlineData(SizeVariant.Large, ButtonLook.Disabled, 1256)]
@@ -89,7 +89,10 @@ public class MaterialIconButtonAndChipGoldenTests
         if (look == ButtonLook.Disabled) return;
         var filled = drawn.Buttons[6];
         var inset = size == SizeVariant.Small ? 4 : 8;
-        Near(drawn.At((int)filled.X + inset, (int)filled.Y + inset), Light(M.Colors(Variant.Primary).Base)).Should()
+        var colors = M.Colors(Variant.Primary);
+        // While pressed the container has the ink's state layer over it.
+        var drawnAs = look == ButtonLook.Pressed ? colors.OnBase.WithOpacity(0.1f).Over(colors.Base) : colors.Base;
+        Near(drawn.At((int)filled.X + inset, (int)filled.Y + inset), Light(drawnAs)).Should()
             .Be(look == ButtonLook.Pressed, $"{look}: that point is inside the container only while its corners are square");
     }
 

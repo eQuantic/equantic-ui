@@ -176,11 +176,6 @@
       "tableBorderColor",
       "tableHeaderFill"
     ],
-    "iconButton": [
-      "outlineColor",
-      "glyphColor",
-      "quietFill"
-    ],
     "input": [
       "borderColor",
       "fill",
@@ -200,10 +195,6 @@
       "thumbFill",
       "trackBorderColor",
       "borderColor"
-    ],
-    "chip": [
-      "fill",
-      "outlineColor"
     ]
   },
   "lists": {
@@ -235,6 +226,9 @@
       "icon.warning",
       "icon.info",
       "icon.tertiary"
+    ],
+    "chip": [
+      "remove"
     ]
   },
   "lookColours": [

@@ -51,10 +51,10 @@ export class Button extends StatelessComponent {
         let gap = ControlMetrics$gap(context, size, ladder, (floor?.controls ?? null));
         let outline = ControlMetrics$outlineWidth(context, size, ladder, (floor?.controls ?? null));
         let laid: PartStyle | null = null;
-        if (!(floor == null)) laid = this.laid(context, size, floor.controls, floor.container, laid);
+        if (!(floor == null)) laid = ControlMetrics$laid(context, size, floor.controls, laid, (floor.container?.of(this.variant) ?? null));
         laid = ControlMetrics$laid(context, size, theme.controls, laid);
-        laid = this.laid(context, size, (slot?.controls ?? null), (slot?.container ?? null), laid);
-        laid = this.laid(context, size, (this.style?.controls ?? null), (this.style?.container ?? null), laid);
+        laid = ControlMetrics$laid(context, size, (slot?.controls ?? null), laid, (slot?.container?.of(this.variant) ?? null));
+        laid = ControlMetrics$laid(context, size, (this.style?.controls ?? null), laid, (this.style?.container?.of(this.variant) ?? null));
         let look = laid ?? new PartStyle();
         let wide: any; 
         if ((wide = outline) != null) look = look.withOutlineWidth(wide);
@@ -69,11 +69,6 @@ export class Button extends StatelessComponent {
         content.add(this.child);
         let container = new Box(look.applyTo(new BoxStyle({ height: height, width: this.expand ? SizeValue.fill : SizeValue.hug, minWidth: this.style?.minWidth ?? (slot?.minWidth ?? (own.minWidth ?? 64)), padding: EdgeInsets.symmetric(padX, 0), content: new ContentStyle({ maxLines: 1, iconSize: iconSize }) }), theme, this.variant, inert), content);
         return new Pressable(container, inert ? null : this.onPressed, { disabled: inert });
-    }
-
-    laid(context: BuildContext, size: $SizeVariantValue, ladder: any, kinds: any, under: any) {
-        let look = ControlMetrics$laid(context, size, ladder, under);
-        return kinds == null ? look : PartStyle.merge(look, kinds.of(this.variant));
     }
 }
 

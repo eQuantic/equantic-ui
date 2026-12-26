@@ -39,7 +39,7 @@ import type { SheetSurface } from './sheet-surface-node';
 import type { SheetTheme } from './sheet-theme';
 import type { Sortable, SortableItem } from './sortable-nodes';
 import type { TableViewCell, TableViewport } from './table-nodes';
-import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, DensityPair, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SizeStyles, SortableTheme, TableTheme, ThemeBorder, ThemeBorderSide, ThemeBrush, ThemeColor, ThemeShadow, VariantStyles } from './theme-slots';
+import type { AppThemeExtensions, BadgeTheme, ButtonTheme, CalendarTheme, CardTheme, ChipStyles, ChipTheme, ColorRoleExtensions, ControlsTheme, DensityLadder, DensityPair, IconButtonStyles, IconButtonTheme, InputTheme, ListTheme, MarkdownTheme, MenuTheme, ModalTheme, NavigationTheme, NoticeTheme, PartDiff, PartStyle, ProgressTheme, SegmentedTheme, SelectionControlsTheme, SizeLadder, SizeStyles, SortableTheme, TableTheme, ThemeBorder, ThemeBorderSide, ThemeBrush, ThemeColor, ThemeShadow, VariantStyles } from './theme-slots';
 import type { Upload } from './upload';
 import type { Border, BorderSide, BoxConstraints, Color, ColorToken, ContextRequest, CornerRadii, EdgeInsets, FaceName, FluidSize, FontFamily, FontFile, FrameMessage, FramePost, LayoutMetrics, Point, PointerEvent, Rect, ResolvedInsets, ScrollRequest, ShadowSpec, Size, SizeValue, SortAnnouncements, SortDrop, Space, SpaceScale, TableOffset, TableRange, TableScrollRequest, TextEdit, TextEditingValue, TextReading, ThemeValues, Transform2D, TreePlace, TypeScale, TypeScaling, TypeStop, TypeStyle, VariantColors, WebContent, ZoneAnnouncements, ZoneDrop } from './value-types';
 import type { VisualNodeExtensions } from './visual-node-extensions';
@@ -187,8 +187,15 @@ export type CardThemeMembers = [
     Calls<typeof CardTheme, 'merge'>,
 ];
 
+export type ChipStylesMembers = [
+    MayRead<ChipStyles, 'all' | 'filter' | 'input' | 'tag'>,
+    Calls<ChipStyles, 'of'>,
+    Calls<typeof ChipStyles, 'every' | 'merge'>,
+];
+
 export type ChipThemeMembers = [
-    MayRead<ChipTheme, 'controls' | 'fill' | 'gap' | 'iconSize' | 'labelLineHeight' | 'labelSize' | 'labelTracking' | 'labelWeight' | 'outlineColor' | 'outlineWidth' | 'paddingX' | 'pressOpacity' | 'radius' | 'removeIconSize' | 'selectedBorderWidth'>,
+    MayRead<ChipTheme, 'compactContainer' | 'container' | 'gap' | 'icon' | 'remove' | 'selected' | 'selectedIcon'>,
+    Reads<typeof ChipTheme, 'default'>,
     Calls<typeof ChipTheme, 'merge'>,
 ];
 
@@ -204,7 +211,7 @@ export type ColorMembers = [
 ];
 
 export type ColorRoleExtensionsMembers = [
-    Calls<typeof ColorRoleExtensions, 'over' | 'resolve' | 'withOpacity'>,
+    Calls<typeof ColorRoleExtensions, 'midpointWith' | 'over' | 'resolve' | 'withOpacity'>,
 ];
 
 export type ColorTokenMembers = [
@@ -244,7 +251,7 @@ export type ControlMembers = [
 ];
 
 export type ControlsThemeMembers = [
-    MayRead<ControlsTheme, 'compactContainer' | 'container' | 'defaultSize' | 'gap' | 'height' | 'outlineWidth' | 'paddingX'>,
+    MayRead<ControlsTheme, 'compactContainer' | 'container' | 'defaultSize' | 'gap' | 'height' | 'outlineWidth' | 'paddingX' | 'selected'>,
     Calls<typeof ControlsTheme, 'merge'>,
 ];
 
@@ -473,8 +480,15 @@ export type IconMembers = [
     MayRead<Icon, 'alignSelf' | 'bookmark' | 'color' | 'globalKey' | 'key' | 'label' | 'size'>,
 ];
 
+export type IconButtonStylesMembers = [
+    MayRead<IconButtonStyles, 'all' | 'filled' | 'outline' | 'standard' | 'tonal'>,
+    Calls<IconButtonStyles, 'of'>,
+    Calls<typeof IconButtonStyles, 'every' | 'merge'>,
+];
+
 export type IconButtonThemeMembers = [
-    MayRead<IconButtonTheme, 'controls' | 'glyphColor' | 'iconSize' | 'outlineColor' | 'outlineWidth' | 'quietFill' | 'radius' | 'tonalPressOpacity'>,
+    MayRead<IconButtonTheme, 'container' | 'controls' | 'selected' | 'unselected'>,
+    Reads<typeof IconButtonTheme, 'default'>,
     Calls<typeof IconButtonTheme, 'merge'>,
 ];
 
@@ -1079,8 +1093,8 @@ export type ThemeBrushMembers = [
 
 export type ThemeColorMembers = [
     Reads<ThemeColor, 'isNone' | 'opacity'>,
-    MayRead<ThemeColor, 'layer' | 'role' | 'roleVariant' | 'token' | 'under'>,
-    Calls<ThemeColor, 'over' | 'resolve' | 'withOpacity'>,
+    MayRead<ThemeColor, 'layer' | 'midpoint' | 'role' | 'roleVariant' | 'token' | 'under'>,
+    Calls<ThemeColor, 'midpointWith' | 'over' | 'resolve' | 'withOpacity'>,
     Reads<typeof ThemeColor, 'none'>,
     Calls<typeof ThemeColor, 'of'>,
 ];

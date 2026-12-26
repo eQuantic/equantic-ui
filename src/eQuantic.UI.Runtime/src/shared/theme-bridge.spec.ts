@@ -309,12 +309,12 @@ describe('theme bridge: the form control slots cross (E6b, #1242)', () => {
     expect(theme.chip).toEqual(photonTheme.chip);
   });
 
-  it('carries each kind of member: a number, a ladder, a value by density, a colour and an enum', () => {
-    expect(theme.chip?.paddingX).toBe(12);
-    expect(theme.iconButton?.iconSize?.small).toBe(16);
+  it('carries each kind of member: a number, a table of looks, a value by density, a role and an enum', () => {
+    expect(theme.chip?.gap).toBe(6);
+    expect(theme.iconButton?.controls?.container?.small?.iconSize).toBe(16);
     expect(theme.selectionControls?.box?.compact).toBe(20);
     expect(theme.input?.labelRole).toBe('label');
-    expect(theme.chip?.labelWeight).toBe('semiBold');
+    expect(theme.chip?.container?.all?.type?.weight).toBe('semiBold');
   });
 
   // Photon leaves a colour that is one of its roles null, so the control reads the role itself and a
@@ -334,9 +334,9 @@ describe('theme bridge: the form control slots cross (E6b, #1242)', () => {
   });
 
   it("answers a member the server's theme names, and leaves a slot it does not answer null", () => {
-    const custom = materializeTheme({ ...(photonData as unknown as ThemeData), chip: { paddingX: 20 }, input: undefined });
-    expect(custom.chip?.paddingX).toBe(20);
-    expect(custom.chip?.gap).toBeNull();
+    const custom = materializeTheme({ ...(photonData as unknown as ThemeData), chip: { gap: 20 }, input: undefined });
+    expect(custom.chip?.gap).toBe(20);
+    expect(custom.chip?.container).toBeNull();
     expect(custom.input).toBeNull();
   });
 });
