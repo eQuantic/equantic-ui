@@ -6,7 +6,8 @@ A host SHALL say whether it draws the go-to field and the message that nothing w
 ready-made `CodeEditor` SHALL say that it does. Where the host draws none, `GoToLine` and `GoToSymbol` SHALL do nothing
 and their keys SHALL be left to the host. Several places answered SHALL NOT be listed there: the first the caret does not
 stand in SHALL be gone to as a single answer is, all of them held for `NextReference` and `PreviousReference`. With none
-found, nothing SHALL be held for Escape to clear. A diff SHALL be drawn again when an answer moves its caret.
+found, nothing SHALL be held for Escape to clear. A diff, and a sheet whose cell is being edited, SHALL be drawn again
+when an answer moves the caret.
 
 #### Scenario: The chord in a diff
 

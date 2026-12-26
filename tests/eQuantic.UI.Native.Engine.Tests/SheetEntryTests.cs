@@ -740,4 +740,33 @@ public class SheetEntryTests
 
         Key(sheet, "Tab").Should().BeTrue();
     }
+
+    [Fact]
+    public void AnAnswerThatArrivesLater_DrawsTheSheetAgain_WhereItMovedTheCaret()
+    {
+        var waiting = new Waiting();
+        var sheet = Sheet();
+        sheet.Entry.Definitions.Providers.Add(waiting);
+        sheet.BeginEdit("=A1+A1", SheetEditMode.Edit);
+        sheet.Entry.Execute(CodeCommand.GoToDefinition).Should().BeTrue();
+        var drawn = 0;
+        sheet.Refreshed += () => drawn++;
+
+        waiting.Answer.SetResult([Named(1), Named(4)]);
+
+        sheet.Entry.Selection.Focus.Should().Be(new CodePosition(0, 1));
+        drawn.Should().BeGreaterThan(0, "the caret has to be seen where it went");
+    }
+
+    private static CodeLocation Named(int column) =>
+        new(new CodeRange(new CodePosition(0, column), new CodePosition(0, column + 2)));
+
+    /// <summary>A provider an app adds to a cell's entry, which answers when the test says.</summary>
+    private sealed class Waiting : ICodeDefinitionProvider
+    {
+        public readonly TaskCompletionSource<IReadOnlyList<CodeLocation>> Answer = new();
+
+        public Task<IReadOnlyList<CodeLocation>> DefinitionsAsync(CodeDocument document, CodePosition position,
+            CodeDefinitionKind kind, CancellationToken cancellation) => Answer.Task;
+    }
 }
