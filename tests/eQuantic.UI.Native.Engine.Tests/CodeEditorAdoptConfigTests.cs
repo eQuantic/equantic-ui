@@ -19,7 +19,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class CodeEditorAdoptConfigTests
 {
     private static CodeEditor Editor(IReadOnlyList<CodeDecoration>? marks = null, string? search = null) =>
-        new("var x = 1;", "csharp") { Decorations = marks ?? [], Search = search };
+        new("var x = 1;", "csharp") { Decorations = marks ?? [], Search = search is null ? null : new CodeSearch(search) };
 
     private static CodeDecoration Squiggle(int line) =>
         new(new CodeRange(new CodePosition(line, 0), new CodePosition(line, 4)), CodeDecorationKind.Squiggle);
@@ -55,7 +55,7 @@ public class CodeEditorAdoptConfigTests
 
         retained.AdoptConfig(Editor(search: "needle"));
 
-        retained.Search.Should().Be("needle");
+        retained.Search.Should().Be(new CodeSearch("needle"));
     }
 
     /// <summary>
@@ -84,6 +84,6 @@ public class CodeEditorAdoptConfigTests
         retained.AdoptConfig(new TextInput("unrelated"));
 
         retained.Decorations.Should().ContainSingle();
-        retained.Search.Should().Be("keep");
+        retained.Search.Should().Be(new CodeSearch("keep"));
     }
 }

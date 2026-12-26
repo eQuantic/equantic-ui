@@ -75,5 +75,9 @@ describe('a value answers for itself', () => {
     const index = hydrateValue(sortedDictionary<string, number>(), [['b', 2], ['a', 1]]) as SortedMap<string, number>;
     expect(index.kind).toBe('dictionary');
     expect([...index].map((entry) => entry.key)).toEqual(['a', 'b']);
+    // How its key and its value are written, which its type says, stays with it.
+    const written = sortedDictionary<string, string>(null, undefined, undefined, [null, (value) => String(value).toUpperCase()]);
+    const again = hydrateValue(written, [['red', 'low']]) as SortedMap<string, string>;
+    expect(() => again.add('red', 'high')).toThrow('Key: [red, HIGH]');
   });
 });
