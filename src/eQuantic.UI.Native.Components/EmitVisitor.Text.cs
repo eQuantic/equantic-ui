@@ -23,7 +23,7 @@ internal sealed partial class EmitVisitor
         foreach (var link in RichTextRuns.LinksOf(s.Node, align))
         {
             foreach (var rect in link.Rects)
-                s.Input.Add(new LinkRegion(rect, link.Destination, link.Id));
+                s.Input.Add(new LinkRegion(rect, link.Destination, link.Id, PositionOf(s.Node)));
             s.Input.Add(new FocusStop(link.Id, PositionOf(s.Node), null, null, link.Bounds));
 
             // Focused by its id alone: a run is not a node, so nothing up the dispatch could have

@@ -1,9 +1,11 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 // Another port when a second checkout runs its own server beside this one's: `E2E_PORT=5210 npm test`.
 const port = process.env.E2E_PORT ?? '5200';
 
-export default defineConfig({
+const config = defineConfig({
   testDir: './tests',
   // The spacing scale's case reads a page of the hydration site, not the dashboard: playwright.space.config.ts runs it (#2448).
   testIgnore: /space-scope\.spec\.ts/,
@@ -56,3 +58,12 @@ export default defineConfig({
     stderr: 'pipe',
   },
 });
+
+// Firefox is asked the specs its project names, and every one that says so itself, on a line of its own that starts with
+// `// Firefox too:` and gives the reason: a list here is one line that every change with such a spec would edit.
+const firefox = config.projects!.find((project) => project.name === 'firefox')!;
+const saysSo = readdirSync(join(__dirname, 'tests')).filter((name) =>
+  /^\/\/ Firefox too: \S/m.test(readFileSync(join(__dirname, 'tests', name), 'utf8')));
+firefox.testMatch = [firefox.testMatch as RegExp, ...saysSo.map((name) => `**/${name}`)];
+
+export default config;

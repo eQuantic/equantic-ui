@@ -52441,6 +52441,7 @@
             {
               "tag": "a",
               "attrs": {
+                "class": "eq-g7fowl",
                 "data-prefetch": "",
                 "href": "/home"
               },
@@ -52805,6 +52806,7 @@
                   "tag": "a",
                   "attrs": {
                     "aria-labelledby": "eq-merge-18ceyi2-0 eq-merge-18ceyi2-c",
+                    "class": "eq-g7fowl",
                     "data-prefetch": "",
                     "href": "/home",
                     "id": "eq-merge-18ceyi2-c"
@@ -64699,6 +64701,7 @@
             {
               "tag": "a",
               "attrs": {
+                "class": "eq-g7fowl",
                 "href": "tel:\u002B351210000000"
               },
               "events": [],
@@ -64715,6 +64718,7 @@
             {
               "tag": "a",
               "attrs": {
+                "class": "eq-g7fowl",
                 "href": "HTTPS://example.com"
               },
               "events": [],
@@ -64731,6 +64735,7 @@
             {
               "tag": "a",
               "attrs": {
+                "class": "eq-g7fowl",
                 "href": "#top"
               },
               "events": [],
@@ -64747,6 +64752,7 @@
             {
               "tag": "a",
               "attrs": {
+                "class": "eq-g7fowl",
                 "href": "docs/next?page=2"
               },
               "events": [],
@@ -64807,6 +64813,7 @@
                 {
                   "tag": "a",
                   "attrs": {
+                    "class": "eq-g7fowl",
                     "href": "https://example.com/docs"
                   },
                   "events": [],
@@ -64912,6 +64919,7 @@
             {
               "tag": "a",
               "attrs": {
+                "class": "eq-g7fowl",
                 "data-prefetch": "",
                 "href": "/pt-BR/terms"
               },
@@ -64943,6 +64951,7 @@
             {
               "tag": "a",
               "attrs": {
+                "class": "eq-g7fowl",
                 "href": "https://example.com/docs"
               },
               "events": [],
@@ -64973,6 +64982,7 @@
             {
               "tag": "a",
               "attrs": {
+                "class": "eq-g7fowl",
                 "href": "//cdn.example.com/x"
               },
               "events": [],
