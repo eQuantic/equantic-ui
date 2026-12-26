@@ -19,6 +19,8 @@ public class TransitionReadingTests
     [
         // Writes an entry's time and curve: every caller hands it one MotionOf answered, or a spec of one entry.
         "TokenCss.Timing",
+        // Asks only whether a spec is one entry, which writes what it always wrote.
+        "TokenCss.WholeList",
         // Writes the theme's JSON, entry by entry.
         "ThemeBridge.TransitionJson",
         // The clock and its tracks take an entry, asked of BoxMotion.
