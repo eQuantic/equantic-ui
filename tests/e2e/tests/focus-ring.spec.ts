@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { hydration, nextFrames, open } from '../support/pages';
 
 /**
  * A control that fills a box that clips shows its focus ring (#2807), in the dashboard's own page, with its stylesheet and
@@ -237,6 +238,48 @@ test('A menu that opens in a control with its ring inside is over the page, and 
 
   expect(await page.evaluate(() => [[150, 340], [500, 340]].map(([x, y]) => document.elementFromPoint(x, y)?.id))).toEqual(['panel', 'scrim']);
 });
+
+for (const asks of [false, true])
+  test(`A control as wide as the box that clips its panel's anchor has its ring outside, over the page${asks ? ', given the focus as the panel opens' : ''}`, async ({ page }) => {
+    await open(page, '/');
+    await hydration(page);
+    await page.evaluate(async (asks) => {
+      const { StatefulComponent, Text, SizeValue, Column, Box, BoxStyle, Pressable, Anchored, getPhotonTheme } =
+        (await import('@equantic/runtime')) as Record<string, any>;
+      const { Focus } = (await import(`@equantic/runtime/${'focus-nodes'}.js`)) as Record<string, any>;
+      class Card extends StatefulComponent {
+        open = false;
+        build() {
+          const filled = (height: number, words: string) => new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(height), background: getPhotonTheme().surface }), new Text(words));
+          const opener = new Pressable(filled(40, 'Open'), () => this.setState(() => (this.open = true)));
+          const inside = new Pressable(filled(40, 'Inside'), () => {});
+          const panel = new Box(new BoxStyle({ width: SizeValue.fixed(300), height: SizeValue.fixed(80), background: getPhotonTheme().surface }),
+            asks ? new Focus(inside, null, true) : inside);
+          return new Box(new BoxStyle({ width: SizeValue.fixed(300), height: SizeValue.fixed(40), clip: true }),
+            new Anchored(opener, panel, 'bottomStart', null, 20, this.open, () => {}));
+        }
+      }
+      const host = document.createElement('div');
+      host.id = 'scene';
+      host.style.cssText = 'position: absolute; left: 100px; top: 100px; width: 300px; height: 300px; z-index: 9; background: white;';
+      document.body.appendChild(host);
+      new Card().mount(host);
+    }, asks);
+    await page.locator('#scene').getByRole('button', { name: 'Open' }).focus();
+    await page.keyboard.press('Enter');
+    const inside = page.locator('#scene').getByRole('button', { name: 'Inside' });
+    await expect(inside).toBeVisible();
+    await nextFrames(page);
+    if (!asks) await page.keyboard.press('Tab');
+    await expect(inside).toBeFocused();
+    await nextFrames(page);
+
+    expect(await inside.evaluate((control) => ({
+      over: control.closest('.eq-anchor-panel')!.matches(':popover-open'),
+      ring: control.getAttribute('data-eq-ring'),
+      drawn: getComputedStyle(control.firstElementChild!).boxShadow.includes('4px'),
+    }))).toEqual({ over: true, ring: null, drawn: true });
+  });
 
 test('A list that is a stop of its own keeps its ring while it scrolls', async ({ page }) => {
   await focus(page, `<div tabindex="0" id="control" style="height:100%;overflow:auto">

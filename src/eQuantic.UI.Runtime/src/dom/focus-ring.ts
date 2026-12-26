@@ -12,6 +12,8 @@
  * is measured too, since the next key can make its focus one that shows.
  */
 
+import { isInTopLayer } from './top-layer';
+
 const PRESSABLE = 'eq-pressable';
 const LINK = 'eq-link';
 /** On a control that draws its ring itself: `over` what it holds, or as an outline of its own (`edge`) when what is placed
@@ -55,6 +57,13 @@ export function installFocusRing(): void {
   document.addEventListener('focusin', onFocusIn);
   const { activeElement } = document;
   if (activeElement !== document.body && activeElement instanceof HTMLElement) ring(activeElement);
+}
+
+/** Measures the ring of a control in `box` again, once what is around `box` cuts it no more, or does again: a panel that goes
+ * up over the page (#2806) can have been given the focus before it was there. */
+export function measureRingIn(box: Element): void {
+  const { activeElement } = document;
+  if (installed && activeElement instanceof HTMLElement && box.contains(activeElement)) ring(activeElement);
 }
 
 /** Test seam: uninstall and forget, for a spec that counts what else reads the page. */
@@ -186,7 +195,10 @@ function clipsAround(control: Element): Clip[] {
   // An edge the content scrolls under is no edge of the content, and neither is one around the scroller, which the content
   // passes in the same move: a row half scrolled out keeps the ring it had, in a list that fills its card or the window too.
   let [movesAcross, movesDown] = [false, false];
-  for (let at = control.parentElement; at && at !== page && at !== document.body; at = at.parentElement) {
+  // Nothing around an open panel reaches it over the page, where it is drawn (#2806).
+  let over = false;
+  for (let at = control.parentElement; at && !over && at !== page && at !== document.body; at = at.parentElement) {
+    over = isInTopLayer(at);
     const style = getComputedStyle(at);
     // An absolute box is held, and clipped, by the nearest positioned one around it, and by what holds that. A fixed one is
     // the window's. One that is transformed or filtered holds both.

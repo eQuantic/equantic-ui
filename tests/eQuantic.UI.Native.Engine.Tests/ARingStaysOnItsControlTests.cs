@@ -342,6 +342,33 @@ public class ARingStaysOnItsControlTests
         Scrolled(wide, 100, 0)[0].Color.Should().Be(Gap, "outside");
     }
 
+    /// <summary>A panel is a layer of its own (#2806): no box around its anchor cuts it, so none takes a control's room. Its
+    /// own box does, cut to the room the window has, and the rows it scrolls pass under its two ends.</summary>
+    [Theory]
+    [InlineData(2, false, "the panel is whole, and its rows have the room around it")]
+    [InlineData(20, true, "the panel is cut and scrolls: its sides are the rows' own")]
+    public void ARowOfAPanel_AsksThePanelForItsRoom_AndNotTheBoxAroundItsAnchor(int count, bool inside, string because)
+    {
+        var rows = new Column(gap: 0) { Width = SizeValue.Fill };
+        for (var row = 0; row < count; row++) rows.Add(Press(Filled(SizeValue.Fill, 40)));
+        var panel = new Box(new BoxStyle { Width = 200, Background = PhotonTheme.Instance.Surface }) { Child = rows };
+        var host = new PhotonHost(Clipped(new Anchored(Filled(200, 40), panel, AnchorPlacement.BottomStart, gap: 4, open: true, onDismiss: () => { }), 200, 40),
+            PhotonTheme.Instance, TestSettings.Light, 500, 300);
+        for (var i = 0; i < 4; i++) host.RenderFrame(new DisplayListBuilder(), i * 16);
+        host.KeyDown("Tab").Should().BeTrue();
+        if (inside) host.ScrollBy(100, 100, 0, 30).Should().BeTrue();
+        for (var at = 100f; at < 5000 && host.WantsFrame(at); at += 16) host.RenderFrame(new DisplayListBuilder(), at);
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder, 5000);
+        var ring = builder.Build().Commands.ToArray().Where(c => c.StrokeWidth > 0).Select(c => (c.Shape.Rect, c.Paint.Color)).ToArray();
+
+        var first = host.LastFrame!.FocusStops.Single(stop => stop.Id == host.FocusedId).Bounds;
+        first.Should().Be(new Rect(first.X, inside ? 14 : 44, 200, 40), "the first row, 30 up once the panel scrolls");
+        ring.Should().Equal(inside
+            ? [(first.Inflate(-1), Focus), (first.Inflate(-3), Gap)]
+            : new[] { (first.Inflate(1), Gap), (first.Inflate(3), Focus) }, because);
+    }
+
     /// <summary>A list that scrolls both ways is as wide as its content on Photon, and moves down alone: its sides cut the
     /// row, as they do in a browser.</summary>
     [Fact]

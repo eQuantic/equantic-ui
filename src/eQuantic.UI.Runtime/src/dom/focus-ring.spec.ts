@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { StatefulComponent } from '../core/component';
 import { DynamicElement } from '../core/dynamic-element';
 import { RING, installFocusRing, resetFocusRing } from './focus-ring';
+import { RAISED } from './top-layer';
 
 type Box = [left: number, top: number, width: number, height: number];
 
@@ -210,6 +211,24 @@ describe('the focus ring of a control', () => {
     expect(within('')).toBe('outside');
     expect(within('transform: translateX(10px)')).toEqual({ inset: WHOLE, radius: WHOLE });
     expect(within('filter: blur(2px)')).toEqual({ inset: WHOLE, radius: WHOLE });
+  });
+
+  it('asks nothing around a panel that is drawn over the page, and the panel itself', () => {
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
+      return selector === ':popover-open' ? this.hasAttribute('popover') : matches.call(this, selector);
+    });
+    const panelled = (style: string): HTMLElement => {
+      const control = pressable([100, 144, 300, 40]);
+      const panel = el('div', [100, 140, 300, 120], `position: absolute; ${style}`, control);
+      panel.setAttribute(RAISED, '');
+      panel.setAttribute('popover', 'manual');
+      // As wide as the control, transformed, so it holds what is fixed too, and cut above the panel.
+      focus(el('div', [100, 100, 300, 40], 'overflow: hidden; transform: scale(1)', panel), control);
+      return control;
+    };
+    expect(placeOf(panelled(''))).toBe('outside');
+    expect(placeOf(panelled('overflow: hidden'))).toEqual({ inset: WHOLE, radius: WHOLE });
   });
 
   it('is inside a control from one side of the window to the other, and not one taller than a page that scrolls', () => {
