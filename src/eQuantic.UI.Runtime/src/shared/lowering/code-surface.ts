@@ -18,8 +18,8 @@ import { cssCursor, element, prependClass } from './styles';
 import { lowerNode } from './walk';
 import { textLeaves } from './text';
 import { lowerOffers } from './offers';
-import { doorModifiers, mark, openTextDoor, readAfterRender, textDoor } from './text-door';
 import { keyboardConvention } from '../../dom/keyboard';
+import { doorModifiers, mark, openTextDoor, readAfterRender, textDoor } from './text-door';
 
 /**
  * The editable code surface. The child renders the lines and every mark under them — the active
