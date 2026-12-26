@@ -1,3 +1,0 @@
-#nullable enable
-*REMOVED*eQuantic.UI.Server.ServerActionDescriptor.ParameterTypes.get -> System.Type![]!
-*REMOVED*eQuantic.UI.Server.ServerActionDescriptor.ParameterTypes.set -> void
