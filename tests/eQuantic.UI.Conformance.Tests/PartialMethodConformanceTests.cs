@@ -35,6 +35,9 @@ public class PartialMethodConformanceTests
             partial void OnSaved(int n);
             partial void OnSaved(int n) => Seen.Note("saved" + n);
             public string Saved() { OnSaved(3); return Seen.Log; }
+            partial void OnMoved(int n);
+            private void OnMoved(string to) => Seen.Note("moved " + to);
+            public string Moved() { OnMoved(Seen.Note("argument")); OnMoved("up"); return Seen.Log; }
             public override partial VisualNode Build(ComponentContext context) => new Text(Of("a"), TypeRole.BodyM);
             public override partial VisualNode Build(ComponentContext context);
         }
@@ -67,6 +70,11 @@ public class PartialMethodConformanceTests
             partial void OnChanged(int n);
             public string Changed() { OnChanged(Seen.Note("argument")); return Seen.Log; }
             public string ChangedOf(Plain? other) { other?.OnChanged(Seen.Note("argument")); this.OnChanged(int.TryParse("4", out var n) ? n : 0); n = 7; return Seen.Log + n; }
+            partial void OnMoved(int n);
+            private void OnMoved(string to) => Seen.Note("moved " + to);
+            public string Moved() { OnMoved(Seen.Note("argument")); OnMoved("up"); return Seen.Log; }
+            private Plain Made() { Seen.Note("receiver"); return this; }
+            public string ChangedOfMade() { Made().OnChanged(1); Made()?.OnChanged(2); return Seen.Log; }
             private void Arrow() => OnChanged(Seen.Note("argument"));
             public string Lambda() { Action change = () => OnChanged(Seen.Note("argument")); change(); Arrow(); return Seen.Log; }
         }
@@ -99,6 +107,9 @@ public class PartialMethodConformanceTests
             public partial int Own(int n) => n * N;
             public static partial Row Of(int n);
             public static partial Row Of(int n) { return new Row(n); }
+            partial void OnMoved(int n);
+            private void OnMoved(string to) => Seen.Note("moved " + to);
+            public string Moved() { OnMoved(Seen.Note("argument")); OnMoved("up"); return Seen.Log; }
         }
 
         public partial struct Cell
@@ -130,6 +141,9 @@ public class PartialMethodConformanceTests
             ("a generic one", """return string.Join(',', new Board().Twice("x"));"""),
             ("a component's nobody implements", """Seen.Log = ""; return new Board().Changed();"""),
             ("a component's private one", """Seen.Log = ""; return new Board().Saved();"""),
+            ("a component's nobody implements, beside an overload", """Seen.Log = ""; return new Board().Moved();"""),
+            ("a class's nobody implements, beside an overload", """Seen.Log = ""; return new Plain().Moved();"""),
+            ("a record's nobody implements, beside an overload", """Seen.Log = ""; return new Row(1).Moved();"""),
             ("a stateful component's", "var counter = new Counter(); counter.Next(2); return counter.Next(3);"),
             ("an element's static one", """return Mark.Of("b");"""),
             ("an element's own", "return new Mark().Own();"),
@@ -137,6 +151,7 @@ public class PartialMethodConformanceTests
             ("a class's static one", """return Plain.Of("c");"""),
             ("a class's nobody implements", """Seen.Log = ""; return new Plain().Changed();"""),
             ("a class's nobody implements, through another", """Seen.Log = ""; return new Plain().ChangedOf(new Plain());"""),
+            ("a class's nobody implements, of what a call answers", """Seen.Log = ""; return new Plain().ChangedOfMade();"""),
             ("a class's nobody implements, in a lambda and an arrow", """Seen.Log = ""; return new Plain().Lambda();"""),
             ("a class's constructor", "return new Built(4).Kept;"),
             ("a struct's constructor", "var pair = new Pair(1, 2); return pair.Left * 10 + pair.Right;"),

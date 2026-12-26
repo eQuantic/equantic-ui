@@ -20,17 +20,19 @@ namespace eQuantic.UI.Compiler.CodeGen.Extensions;
 /// a defining half whose implementing half the same declaration holds. The syntax decides, with no model:
 /// C# refuses a defining half with a body and an implementing half without one, so a <c>partial</c>
 /// property or indexer whose accessors have no body is the defining one, a <c>partial</c> method with none is, and a
-/// <c>partial</c> field-like event is too, an implementing half being an event with accessors. A defining half whose implementing
-/// half is in another declaration of the type, a generated file's, stays: eqc writes one module per
-/// declaration (EQ1006), and left out, the member was in no twin at all.
+/// <c>partial</c> field-like event is too, an implementing half being an event with accessors. The defining half of a property,
+/// an indexer or an event whose implementing half is in another declaration of the type, a generated file's, stays: eqc
+/// writes one module per declaration (EQ1006), and left out, the member was in no twin at all.
 /// </para>
 /// </summary>
 internal static class PartialMemberExtensions
 {
-    /// <summary>Whether <paramref name="member"/> is the defining half of a partial method, property,
-    /// indexer or event whose implementing half its own declaration holds: one member with it, written from that half.</summary>
-    internal static bool DefinesAPartialBesideItsImplementation(this MemberDeclarationSyntax member) =>
-        Defines(member) && OtherHalf(member) is not null;
+    /// <summary>Whether <paramref name="member"/> is a defining half its type's twin is not written from: that of a partial
+    /// property, indexer or event whose implementing half its own declaration holds, and that of any partial method or
+    /// constructor. Those have nothing to write, whether the other half is beside them, in another declaration, or nowhere,
+    /// where C# drops the method.</summary>
+    internal static bool IsLeftToItsImplementation(this MemberDeclarationSyntax member) =>
+        Defines(member) && (member is BaseMethodDeclarationSyntax || OtherHalf(member) is not null);
 
     /// <summary>What the store of <paramref name="property"/> starts as: its initializer, which C# 14 takes on either half
     /// of a partial property, and which was dropped with the defining one.</summary>
@@ -45,11 +47,11 @@ internal static class PartialMemberExtensions
             : null;
 
     /// <summary>The members <paramref name="type"/>'s twin is written from: every member it declares but
-    /// the defining half of a partial method, property, indexer or event whose implementing half it declares too, and of an
+    /// a defining half its implementation is written for (<see cref="IsLeftToItsImplementation"/>), and of an
     /// interface whose statics are written, those statics alone (<see cref="InterfaceStatics"/>). They come in the order C#
     /// starts them, which puts a partial property where its initializer stands.</summary>
     internal static IEnumerable<MemberDeclarationSyntax> TwinMembers(this TypeDeclarationSyntax type) =>
-        type.Members.Where(member => !member.DefinesAPartialBesideItsImplementation()
+        type.Members.Where(member => !member.IsLeftToItsImplementation()
             && (type is not InterfaceDeclarationSyntax face || !InterfaceStatics.AreWritten(face) || InterfaceStatics.Holds(member)))
             .OrderBy(member => ((member as PropertyDeclarationSyntax)?.StartValue() ?? (SyntaxNode)member).SpanStart);
 
@@ -65,30 +67,17 @@ internal static class PartialMemberExtensions
             _ => false,
         };
 
-    /// <summary>What the two halves of one partial member share: a property's or an event's name, a method's with its
-    /// parameter types, a constructor's and an indexer's parameter types, read without the whitespace C# ignores, so <c>Dictionary&lt;int, string&gt;</c>
+    /// <summary>What the two halves of one partial member share: a property's or an event's name, and an
+    /// indexer's parameter types, read without the whitespace C# ignores, so <c>Dictionary&lt;int, string&gt;</c>
     /// and <c>Dictionary&lt;int,string&gt;</c> are one signature, as C# reads them.</summary>
     private static string? Key(MemberDeclarationSyntax member) => member switch
     {
         PropertyDeclarationSyntax property => "property " + property.Identifier.ValueText,
-        IndexerDeclarationSyntax indexer => "indexer " + Signature(indexer.ParameterList, null),
-        MethodDeclarationSyntax method =>
-            $"method {method.Identifier.ValueText}`{method.Arity} {Signature(method.ParameterList, method.TypeParameterList)}",
-        ConstructorDeclarationSyntax constructor => "constructor " + Signature(constructor.ParameterList, null),
+        IndexerDeclarationSyntax indexer =>
+            "indexer " + string.Join(",", indexer.ParameterList.Parameters.Select(parameter =>
+                string.Concat(parameter.Type?.DescendantTokens().Select(token => token.Text) ?? []))),
         EventDeclarationSyntax handler => "event " + handler.Identifier.ValueText,
         EventFieldDeclarationSyntax { Declaration.Variables: [var variable] } => "event " + variable.Identifier.ValueText,
         _ => null,
     };
-
-    /// <summary>The parameters' types, each with how it is passed, since a method that takes a <c>ref int</c> overloads one
-    /// that takes an <c>int</c>. A type parameter is its place in the list, which is what C# matches it by.</summary>
-    private static string Signature(BaseParameterListSyntax parameters, TypeParameterListSyntax? generic)
-    {
-        var places = generic?.Parameters.Select(parameter => parameter.Identifier.ValueText).ToList() ?? [];
-        return string.Join(",", parameters.Parameters.Select(parameter =>
-            string.Concat(parameter.Modifiers.Where(modifier => modifier.Kind()
-                    is SyntaxKind.RefKeyword or SyntaxKind.OutKeyword or SyntaxKind.InKeyword or SyntaxKind.ReadOnlyKeyword)
-                .Concat(parameter.Type?.DescendantTokens() ?? [])
-                .Select(token => places.IndexOf(token.ValueText) is >= 0 and var place ? $"!{place}" : token.Text + " "))));
-    }
 }

@@ -103,7 +103,7 @@ internal static class PropertyStore
             .Select(reference => reference.GetSyntax())
             .OfType<PropertyDeclarationSyntax>()
             // A partial property is its implementing half (#1172).
-            .Where(declaration => !declaration.DefinesAPartialBesideItsImplementation())
+            .Where(declaration => !declaration.IsLeftToItsImplementation())
             .Any(KeepsAStore));
     }
 

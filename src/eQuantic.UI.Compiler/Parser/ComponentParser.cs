@@ -413,7 +413,7 @@ public class ComponentParser
         foreach (var method in methods)
         {
             // A partial method is one action, stubbed from the half with the body.
-            if (SymbolOf(method, model) is { } symbol ? symbol.PartialImplementationPart is not null : method.DefinesAPartialBesideItsImplementation())
+            if (SymbolOf(method, model) is { } symbol ? symbol.PartialImplementationPart is not null : method.IsLeftToItsImplementation())
                 continue;
 
             var serverActionAttr = ServerActionMark(method, model);
