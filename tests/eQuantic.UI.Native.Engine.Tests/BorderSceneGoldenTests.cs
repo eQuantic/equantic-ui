@@ -67,6 +67,9 @@ public class BorderSceneGoldenTests
             ShouldBeNear(At(drawn, 120, top + 31.75f), accessible, "the bottom side");
             ShouldBeNear(At(drawn, 120, top + 30.5f), 0xFFFFFF, "1dp of it and no more");
         }
+
+        // Where the darker bottom meets a side, on the line from the box's corner to the inner one, a pixel is a mix of both.
+        At(drawn, 21.5f, 38).R.Should().BeInRange(0x61 + 40, 0xD1 - 20, "the seam of the first field's bottom start corner");
     }
 
     [Fact]
