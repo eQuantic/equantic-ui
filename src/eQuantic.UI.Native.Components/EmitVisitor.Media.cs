@@ -14,12 +14,12 @@ internal sealed partial class EmitVisitor
     // engine gains texture upload (M4) - the documented placeholder pattern.
     private void EmitImageNode(Image image, EmitState s)
     {
-        EmitImage(s.Node, image, s.Theme, s.Mode, s.Contrast, s.Builder, s.Motion);
+        EmitImage(s.Node, image, s.Section, s.Mode, s.Contrast, s.Builder, s.Motion);
     }
 
     private void EmitCamera(CameraPreview camera, EmitState s)
     {
-        EmitCameraPreview(s.Node, camera, s.Theme, s.Mode, s.Contrast, s.Builder, s.Motion);
+        EmitCameraPreview(s.Node, camera, s.Section, s.Mode, s.Contrast, s.Builder, s.Motion);
     }
 
     // Spec A10, W4 fence: a tinted disc at 30% alpha stands in for the glyph until the atlas
@@ -80,13 +80,13 @@ internal sealed partial class EmitVisitor
         {
             // No platform service (tests, headless): the documented placeholder, one box
             // rather than one per shape — it stands for the artwork, not for its parts.
-            var box = (drawing.Tint ?? s.Theme.TextPrimary).Resolve(s.Mode, s.Contrast).WithOpacity(0.30f);
+            var box = s.Ink(drawing.Tint).Resolve(s.Mode, s.Contrast).WithOpacity(0.30f);
             s.Builder.FillRRect(new RRect(s.Node.Bounds, new CornerRadii(0)), Paint.Solid(box));
             return;
         }
 
         var curve = CurveOf(s);
-        var inherited = (drawing.Tint ?? s.Theme.TextPrimary).Resolve(s.Mode, s.Contrast);
+        var inherited = s.Ink(drawing.Tint).Resolve(s.Mode, s.Contrast);
         // The laid-out box, not the node's own numbers: a filling drawing learns its size there.
         var paints = new ArtworkPaint(drawing.Artwork, s.Node.Bounds);
         var shapes = drawing.Artwork.Shapes;
@@ -112,7 +112,7 @@ internal sealed partial class EmitVisitor
             // around a concelho's box would cross its neighbours.
             if (id != 0 && s.Press.FocusedId == id)
                 EmitShape(shape with { StrokeWidth = FocusRingOnTheGrid(drawing.Artwork, s.Node.Bounds), Opacity = 1 },
-                    IconGlyphStyle.Stroke, VectorPaint.Solid(s.Theme.FocusRing.Resolve(s.Mode, s.Contrast)));
+                    IconGlyphStyle.Stroke, VectorPaint.Solid(s.Section.FocusRing.Resolve(s.Mode, s.Contrast)));
         }
 
         void EmitShape(VectorShape shape, IconGlyphStyle style, VectorPaint paint)

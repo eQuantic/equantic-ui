@@ -19,16 +19,18 @@ import { FocusNode } from './components/FocusNode';
 import { TableScroll } from './components/TableScroll';
 import { UniformTableSpans } from './components/UniformTableSpans';
 import { CustomMultiChildLayout } from './custom-layout-nodes';
+import { photonTheme } from './design-system.generated';
 import { WebFrameTicker } from './devices/frame-ticker';
 import { Focus } from './focus-nodes';
 import { LayoutBuilder } from './layout-builder-node';
 import { MultiChildLayoutDelegate } from './layout-delegates';
 import { componentLowerings } from './lowered-records';
+import { COLOR_SCOPE } from './markers';
 import type { VisualNodeValue } from './nodes';
 import { Overlay } from './overlay-nodes';
 import { MotionSpec } from './runtime-exports';
 import { TableViewport } from './table-nodes';
-import { ColorToken, FramePost, Point, Size, WebContent, type BoxConstraints } from './value-types';
+import { ColorToken, FramePost, Point, Size, WebContent, type AppTheme, type BoxConstraints } from './value-types';
 import { VisualNodeComponent } from './visual-node-component';
 import { WebFrame } from './web-frame-node';
 import {
@@ -47,6 +49,7 @@ import {
   Shortcut,
   Text,
   TextEntry,
+  Theme,
   type VisualNode,
 } from './vocabulary';
 
@@ -1069,6 +1072,31 @@ describe('what a frame costs', () => {
     await frame(0);
     await frame(100);
     expect(input(container).value).toBe('0.5');
+  });
+});
+
+describe('a builder in a section of other colours', () => {
+  // The section's own background, which a page around it reads as a colour of no theme (#2310, #2311).
+  const PLUM = new ColorToken({ r: 90, g: 20, b: 80, a: 255 } as never, { r: 240, g: 200, b: 235, a: 255 } as never);
+  const BRAND = { ...photonTheme, textPrimary: PLUM, background: PLUM } as AppTheme;
+  const panel = (value: number): VisualNode => {
+    const style = Object.assign(new BoxStyle(), { background: PLUM, opacity: value });
+    return new Box(style, text('panel') as never) as unknown as VisualNode;
+  };
+  const classesOf = (element: Element): string[] => [...element.classList].sort();
+
+  it('draws each frame in the colours of the section, inside the scope the page wrote', async () => {
+    const { container } = await mounted(() => new Theme(BRAND, moving(panel) as never) as unknown as VisualNode);
+    await frame(100);
+    const scoped = container.querySelector(`.${COLOR_SCOPE}`)!;
+    const drawn = classesOf(scoped.firstElementChild!);
+
+    const rendered = await mounted(() => new Theme(BRAND, panel(0.5) as never) as unknown as VisualNode);
+    const whole = classesOf(rendered.container.querySelector(`.${COLOR_SCOPE}`)!);
+
+    expect(scoped.textContent).toBe('panel');
+    expect(drawn, 'the frame drew it').not.toContain(COLOR_SCOPE);
+    expect(whole, 'a frame reads a colour as a render does').toEqual(expect.arrayContaining(drawn));
   });
 });
 

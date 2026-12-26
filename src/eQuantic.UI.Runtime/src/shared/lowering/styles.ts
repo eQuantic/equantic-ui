@@ -7,11 +7,12 @@ import { assertNever } from '../../utils/assert-never';
 import type { HtmlNode } from '../../core/types';
 import { floatText, hex, motionTime, num, tokenValue } from '../css-values';
 import { cssUrl, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
-import { getPhotonTheme } from '../photon-context';
+import { getPhotonTheme, sectionInEffect } from '../photon-context';
 import { NO_COLOR, Space, StyleChannels } from '../value-types';
 import { atomizeEntries, atomizePseudo } from '../style-atomizer';
 import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, DrawingPatternValue, EdgeInsetsValue, ImagePatternValue, KeyChordValue, LinearGradientValue, PatternValue, RadialGradientValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue } from '../nodes';
 import type { BoxAreaValue, TileRepeatValue } from '../enums.generated';
+import { INHERITED_INK, INK_VARIABLE } from '../markers';
 import { spaceVariable } from '../space-steps';
 import { Curve, Motion } from '../design-system.generated';
 
@@ -417,18 +418,22 @@ export function laidOver(under: StyleDiffValue, over: StyleDiffValue): StyleDiff
   return laid as StyleDiffValue;
 }
 
-/** Spec S5 mirror of the C# AppendDiff — identical declaration strings, pseudo-hashed classes. */
-export function appendDiff(node: HtmlNode, pseudo: string, diff: StyleDiffValue, style: BoxStyleValue): void {
-  appendEntries(node, pseudo, diffEntries(diff, style));
-}
-
-/** The declarations of a family, as the classes it hashes them to, after the element's own. */
-export function appendEntries(node: HtmlNode, pseudo: string, entries: Record<string, string | undefined>): void {
-  const classes = atomizePseudo(pseudo, entries);
+/**
+ * The declarations of a family, as the classes it hashes them to, after the element's own (C# `AppendDiff`, spec S5).
+ * `inks` where the element says no colour at rest: a foreground among them is then handed to a section below through the
+ * cascade ({@link handsItsInk}).
+ */
+export function appendEntries(node: HtmlNode, pseudo: string, entries: Record<string, string | undefined>, inks = false): void {
+  const classes = atomizePseudo(pseudo, inks ? handsItsInk(entries) : entries);
   if (classes) {
     const existing = node.attributes['class'];
     node.attributes['class'] = existing ? `${existing} ${classes}` : classes;
   }
+}
+
+/** `entries`, and beside a foreground among them the variable a section below reads it by (C# `InkVariable`, #2310). */
+export function handsItsInk(entries: Record<string, string | undefined>): Record<string, string | undefined> {
+  return entries['color'] === undefined ? entries : { ...entries, [INK_VARIABLE]: INHERITED_INK };
 }
 
 /** The C# `DiffDeclarations`: the declarations a state's diff carries over the base it changes, in
@@ -614,7 +619,7 @@ function patternLayers(pattern: PatternValue, index: number, variants: Record<st
       }));
     }
     case 'drawing': {
-      const tint = pattern.tint ?? getPhotonTheme().textPrimary;
+      const tint = pattern.tint ?? sectionInEffect().colors.textPrimary;
       const inherits = drawingInherits(pattern.artwork);
       const opacity = pattern.opacity ?? 1;
       const documents = new Map<string, string>();

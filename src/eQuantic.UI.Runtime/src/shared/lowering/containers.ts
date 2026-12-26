@@ -23,7 +23,7 @@ import { LAYOUT_BOX } from '../layout-box';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, edge, element, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, textControlOf, lentControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
+import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, edge, element, handsItsInk, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, textControlOf, lentControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
 import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
@@ -582,12 +582,15 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
   // border-box and a target, by the class every layout box carries (C# twin, WebLoweringVisitor.LayoutBox, #2283).
   prependClass(result, LAYOUT_BOX);
 
+  // A foreground at rest is what the box hands down. One only a state says reaches a section below through the
+  // cascade (C# twin, #2310).
+  const says = entries['color'] !== undefined;
+  const appendDiff = (family: string, diff: StyleDiffValue): void => appendEntries(result, family, diffEntries(diff, style), !says);
   // Inside an enabled control the hover is the control's (C# twin, #614).
   if (style.hover && !(walkState.simulatedState & SIMULATED_HOVERED))
-    appendDiff(result, walkState.inEnabledControl ? CONTROL_HOVER : ':hover', style.hover, style);
-  if (focus && !(walkState.simulatedState & SIMULATED_FOCUSED)) appendDiff(result, CONTROL_FOCUS, focus, style);
-  if (pressed && !(walkState.simulatedState & SIMULATED_PRESSED))
-    appendDiff(result, CONTROL_PRESSED, pressed, style);
+    appendDiff(walkState.inEnabledControl ? CONTROL_HOVER : ':hover', style.hover);
+  if (focus && !(walkState.simulatedState & SIMULATED_FOCUSED)) appendDiff(CONTROL_FOCUS, focus);
+  if (pressed && !(walkState.simulatedState & SIMULATED_PRESSED)) appendDiff(CONTROL_PRESSED, pressed);
   // The HEADER's scroll (C# twin, #1769): a rule on the nearest header's attribute, which the
   // controller sets, so a header with no scrolled style of its own is tracked as soon as a box asks.
   // A simulated state was written into the resting declarations, which the scrolled rule outweighs,
@@ -597,7 +600,7 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     if (style.hover && walkState.simulatedState & SIMULATED_HOVERED) scrolled = laidOver(scrolled, style.hover);
     if (focus && walkState.simulatedState & SIMULATED_FOCUSED) scrolled = laidOver(scrolled, focus);
     if (pressed && walkState.simulatedState & SIMULATED_PRESSED) scrolled = laidOver(scrolled, pressed);
-    appendDiff(result, HEADER_SCROLLED, scrolled, style);
+    appendDiff(HEADER_SCROLLED, scrolled);
     installScrolledController();
   }
   // The HEADER's collapse (C# twin, #1558), over its scroll and under the states above: ordinary rules that blend the
@@ -608,13 +611,14 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     if (style.hover && walkState.simulatedState & SIMULATED_HOVERED) shown.push(style.hover);
     if (focus && walkState.simulatedState & SIMULATED_FOCUSED) shown.push(focus);
     if (pressed && walkState.simulatedState & SIMULATED_PRESSED) shown.push(pressed);
-    appendEntries(result, HEADER_COLLAPSED, collapsedDeclarations(style, style.collapsed, shown));
+    appendEntries(result, HEADER_COLLAPSED, collapsedDeclarations(style, style.collapsed, shown), !says);
     installScrolledController();
   }
 
   if (box.child) {
-    // This box's look laid over the one around it, for what it holds (C# twin, #1577).
-    const inside = style.content ? { ...context, content: ContentStyle.merge(context.content, style.content) } : context;
+    // This box's look laid over the one around it, for what it holds (C# twin, #1577), and its foreground at rest.
+    let inside = style.content ? { ...context, content: ContentStyle.merge(context.content, style.content) } : context;
+    if (says && !context.underForeground) inside = { ...inside, underForeground: true };
     const child = lowerNode(box.child, inside, null, path + '/0');
     if (child) {
       // A box with a DECIDED height hands it to an auto-sized CONTAINER child — the C# twin, and
@@ -1398,7 +1402,7 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
   // use, over the header's own base. The variant applies while the runtime marks the header
   // scrolled, from the surface the header pins to (scrolled-pinned.ts).
   if (node.scrolledStyle) {
-    const classes = atomizeScrolled(diffEntries(node.scrolledStyle, PINNED_BASE));
+    const classes = atomizeScrolled(handsItsInk(diffEntries(node.scrolledStyle, PINNED_BASE)));
     if (classes) mergeScrolledClasses(wrapper, classes);
     installScrolledController();
   }

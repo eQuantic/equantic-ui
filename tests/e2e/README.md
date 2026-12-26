@@ -91,6 +91,20 @@ drew (scripts off) and once after the runtime has adopted the page:
 CI does not run Playwright (no job serves a site to it); `HydrationAssertTests` in `eQuantic.UI.Testing.Tests` serves
 the same page in-process and holds its hydration and its two scopes.
 
+### `colour-scope.spec.ts`
+
+The colours of a section (#2310, #2311), read on the hydration site's `/colours` page with the same config, in Chromium
+and Firefox, in both modes and at Standard and More. Each case reads what the browser PAINTS, once on the markup the
+server drew (scripts off) and once after the runtime has adopted the page:
+
+1. **What names no colour is the nearest theme's**: a text in the section, in the page's theme nested in it and outside
+   both, a field's text and hint, and the scrollbars.
+2. **A foreground a box states above a section wins**, at rest, and under the pointer when only its hover states one.
+3. **A component of the section drawn again alone keeps the section's ink** after a press.
+4. **A selected glyph is the section's `OnSelection`**, and keeps its own colour where the nearest theme states none.
+
+CI does not run it; `HydrationAssertTests` serves the same page in-process and holds its hydration and its scopes.
+
 ### `held-objects.spec.ts`
 
 What a page keeps beside what its prefetch loads (#2922), read on five pages of the hydration site and run with the same config
@@ -294,7 +308,7 @@ What the `/sheet` screen's copy puts on the browser's own clipboard, and what a 
 ```
 tests/e2e/
 ├── playwright.config.ts    # Configuração do Playwright
-├── playwright.space.config.ts # The cases served by tests/HydrationSite: the spacing scale's and the kept objects'
+├── playwright.space.config.ts # The cases served by tests/HydrationSite: the spacing scale's, the colours' and the kept objects'
 ├── support/
 │   └── pages.ts               # The sample's routes, and the bounded waits for a page to load and hydrate
 ├── tests/
@@ -311,6 +325,7 @@ tests/e2e/
 │   ├── held-objects.spec.ts   # What a page keeps beside its server's data (#2922; playwright.space.config.ts)
 │   ├── sheet-clipboard.spec.ts # A sheet's copy and paste on the browser's clipboard (#2269)
 │   ├── space-scope.spec.ts    # A theme's spacing scale, nearest wins (#2448; playwright.space.config.ts)
+│   ├── colour-scope.spec.ts   # A section's colours, nearest wins (#2310, #2311; playwright.space.config.ts)
 │   ├── uploads.spec.ts        # Uploads through FileUpload (#1215)
 │   └── ssr-hydration.spec.ts  # Testes de SSR/hidratação
 └── package.json

@@ -79,20 +79,22 @@ internal sealed partial class WebLoweringVisitor(
     }
 
     /// <summary>
-    /// The faces the text being lowered is set in, by the names a page can spell (<see cref="FaceName.Usable"/>,
-    /// null for the platform's): the app theme's at the root, and the nearest <see cref="Theme"/>'s under one
-    /// (#2300). A field of the visitor for the reason <see cref="_direction"/> is, and set with a frame and
-    /// without one: a position answers its theme from the tree, and the markup is this walk's to write.
+    /// The theme in effect where the node being lowered stands: the app's at the root, and the nearest
+    /// <see cref="Theme"/>'s under one. What the markup picks for itself comes from it: a field's ink, a caret's, a
+    /// pattern's tint (#2310, #2311), and where a section needs a scope of its own for its faces (#2300), its spacing
+    /// (#2448) and its colours (<see cref="Scope"/>). A field of the visitor for the reason <see cref="_direction"/> is,
+    /// and set with a frame and without one: a position answers its theme from the tree, and the markup is this walk's
+    /// to write.
     /// </summary>
-    private (string? Text, string? Mono) _faces = FacesOf(context.Theme);
+    private IAppTheme _section = context.Theme;
 
     /// <summary>
-    /// The spacing scale in effect where the node being lowered stands (#2448): the app theme's at the root, and the
-    /// nearest <see cref="Theme"/>'s under one. A field for the reason <see cref="_faces"/> is. The markup does not
-    /// resolve a step with it: a step is written as the variable the scale is declared through, and this decides where
-    /// a section's scale needs its own declaration (<see cref="LowerTheme"/>).
+    /// True while a box above the node being lowered has a foreground at rest, a simulated state's included: what names
+    /// no colour inherits it, across a section's edge too, as Photon hands it down, so a section below writes no ink of
+    /// its own (<see cref="ScopeWhereColorsDiffer"/>). CSS tells no inherited foreground from the page's ink, so the walk
+    /// carries it. Set around a box's child and restored after it, as <see cref="_content"/> is.
     /// </summary>
-    private SpaceScale _spacing = context.Theme.Spacing;
+    private bool _underForeground;
 
     /// <summary>The faces <paramref name="theme"/> sets text and code in, by the names a page can spell.</summary>
     private static (string? Text, string? Mono) FacesOf(IAppTheme theme) =>
@@ -477,11 +479,8 @@ internal sealed partial class WebLoweringVisitor(
     /// </summary>
     private HtmlElement? LowerTheme(Theme theme, bool? horizontalAxis)
     {
-        var outer = _faces;
-        var outerSpacing = _spacing;
-        var faces = FacesOf(theme.Value);
-        _faces = faces;
-        _spacing = theme.Value.Spacing;
+        var outer = _section;
+        _section = theme.Value;
         HtmlElement? child;
         try
         {
@@ -489,32 +488,35 @@ internal sealed partial class WebLoweringVisitor(
         }
         finally
         {
-            _faces = outer;
-            _spacing = outerSpacing;
+            _section = outer;
         }
-        ScopeWhereFacesDiffer(child, theme.Value, faces, outer);
-        ScopeWhereSpacingDiffers(child, theme.Value.Spacing, outerSpacing);
+        if (child is not null) Scope(child, theme.Value, outer);
         return child;
     }
 
     /// <summary>
-    /// The root of a tree drawn in this lowering's theme, which is its own, where <paramref name="around"/>'s faces are
-    /// in effect (<see cref="MarkupHost.StandsIn"/>): a bridge drawn in a theme of its own carries the face scope of
-    /// that theme on its root where its faces differ, as a <see cref="Theme"/>'s child does (review of #2315).
+    /// The root of a tree drawn in this lowering's theme, which is its own, where <paramref name="around"/> is in effect
+    /// (<see cref="MarkupHost.StandsIn"/>): a bridge drawn in a theme of its own carries the scopes of that theme on its
+    /// root where they differ, as a <see cref="Theme"/>'s child does (review of #2315).
     /// </summary>
-    internal void ScopeRoot(HtmlElement root, IAppTheme around)
+    internal void ScopeRoot(HtmlElement root, IAppTheme around) => Scope(root, _context.Theme, around);
+
+    /// <summary>What <paramref name="theme"/> scopes on <paramref name="element"/>, the root of what is drawn in it, where
+    /// <paramref name="outer"/> is in effect: its faces, its spacing and its colours, each where it differs.</summary>
+    private void Scope(HtmlElement element, IAppTheme theme, IAppTheme outer)
     {
-        ScopeWhereFacesDiffer(root, _context.Theme, FacesOf(_context.Theme), FacesOf(around));
-        ScopeWhereSpacingDiffers(root, _context.Theme.Spacing, around.Spacing);
+        ScopeWhereFacesDiffer(element, theme, FacesOf(theme), FacesOf(outer));
+        ScopeWhereSpacingDiffers(element, theme.Spacing, outer.Spacing);
+        ScopeWhereColorsDiffer(element, theme, outer);
     }
 
     /// <summary>The face scope of <paramref name="theme"/>'s <paramref name="faces"/> on <paramref name="element"/>,
     /// the root of what is drawn in it, where they differ from <paramref name="outer"/>, the faces in effect where it
     /// stands, and no nearer scope stands on it already (TS twin: <c>scopeWhereFacesDiffer</c>).</summary>
-    private void ScopeWhereFacesDiffer(HtmlElement? element, IAppTheme theme, (string? Text, string? Mono) faces,
+    private void ScopeWhereFacesDiffer(HtmlElement element, IAppTheme theme, (string? Text, string? Mono) faces,
         (string? Text, string? Mono) outer)
     {
-        if (faces != outer && element is not null && !Carries(element, FaceScope)) ScopeFaces(element, theme, faces);
+        if (faces != outer && !Carries(element, FaceScope)) ScopeFaces(element, theme, faces);
     }
 
     /// <summary>Writes the face scope of <paramref name="theme"/>'s <paramref name="faces"/> on <paramref name="element"/>.</summary>
@@ -540,15 +542,70 @@ internal sealed partial class WebLoweringVisitor(
     /// <c>var(--eq-space-s4)</c> resolves to the section's own dp where the cascade reads it. No element is added, and no
     /// rule: a custom property inherits by itself (TS twin: <c>scopeWhereSpacingDiffers</c>).
     /// </summary>
-    private static void ScopeWhereSpacingDiffers(HtmlElement? element, SpaceScale scale, SpaceScale outer)
+    private static void ScopeWhereSpacingDiffers(HtmlElement element, SpaceScale scale, SpaceScale outer)
     {
-        if (scale == outer || element is null || Carries(element, SpaceScope)) return;
+        if (scale == outer || Carries(element, SpaceScope)) return;
         element.ClassName = string.IsNullOrEmpty(element.ClassName) ? SpaceScope : $"{SpaceScope} {element.ClassName}";
         element.Style ??= new HtmlStyle();
         element.Style.CustomProperties ??= new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var step in Enum.GetValues<SpaceStep>().Where(step => step != SpaceStep.None))
             element.Style.CustomProperties[TokenCss.SpaceVariable(step)] = TokenCss.SpaceRung(scale.Of(step));
     }
+
+    /// <summary>The class of the element a section's colours are declared on (#2310, #2311): a marker, which a nearer scope
+    /// on the same element leaves to be the one that stands, and which a copy laid outside the section finds its colours by
+    /// (TS twin: <c>COLOR_SCOPE</c>).</summary>
+    internal const string ColorScope = "eq-color-scope";
+
+    /// <summary>
+    /// The COLOUR SCOPE of <paramref name="theme"/> on <paramref name="element"/>, the root of what is drawn in it, where its
+    /// colours differ from <paramref name="outer"/>'s, the ones in effect where it stands, and no nearer scope stands on it
+    /// already: the marker, and every <c>--eq-color-*</c> the theme declares in ONE class (<see cref="ThemeColors.Block"/>),
+    /// which the atomizer writes and reads the literals below through (<see cref="RealizedElement.Colors"/>). No element is
+    /// added, and nothing is written where the colours are the ones in effect, which is the ordinary case: a list wraps its
+    /// rows in a theme that changes a slot.
+    /// <para>
+    /// Two colours inherit as COMPUTED values, resolved outside the section, so the scope says them again. The INK, where
+    /// no foreground is in effect above (<see cref="_underForeground"/>) and the element says none: a foreground above
+    /// wins over a section's ink on every target. <see cref="InkVariable"/> leads it, for a foreground only a state says.
+    /// The SCROLLBARS of the browser, where the element says none: the section's when its theme states them, and
+    /// <c>auto</c>, the platform's, when only the one outside does. A section that shares its element with a nearer one
+    /// says them still, since the nearer one compared itself with this one (TS twin: <c>scopeWhereColorsDiffer</c>).
+    /// </para>
+    /// </summary>
+    private void ScopeWhereColorsDiffer(HtmlElement element, IAppTheme theme, IAppTheme outer)
+    {
+        if (element is not RealizedElement root || ThemeColors.Same(theme, outer)) return;
+        var colors = ThemeColors.Of(theme);
+        if (root.Colors is null)
+        {
+            root.Colors = colors;
+            root.ClassName = string.IsNullOrEmpty(root.ClassName) ? ColorScope : $"{ColorScope} {root.ClassName}";
+            root.Style ??= new HtmlStyle();
+            if (!_underForeground && root.Style.Color is null)
+            {
+                root.Style.Color = $"var({InkVariable}, {colors.TextPrimary})";
+                // A header's collapsed colour outranks the resting one at every fraction, so it starts from the same ink.
+                for (var at = 0; at < root.PseudoDeclarations.Count; at++)
+                    if (root.PseudoDeclarations[at] is { Pseudo: StyleSink.HeaderCollapsed, Prop: "color" } collapsed)
+                        root.PseudoDeclarations[at] = collapsed with { Value = CollapsedLook.From(collapsed.Value, colors.TextPrimary) };
+            }
+        }
+        root.ScrollbarColor ??= colors.StatesScrollbars ? ThemeColors.Scrollbars
+            : ThemeColors.Of(outer).StatesScrollbars ? "auto"
+            : null;
+    }
+
+    /// <summary>
+    /// The custom property a STATE's foreground sets beside its <c>color</c>, on a box with none at rest: no walk can know
+    /// whether the box is hovered, so a section below reads the answer from the cascade. Its value is
+    /// <see cref="InheritedInk"/>, and it is not set at rest, where the section draws its own ink.
+    /// </summary>
+    internal const string InkVariable = "--eq-ink";
+
+    /// <summary><c>color: currentcolor</c> is <c>color: inherit</c>, so a section under a state's foreground takes the box's
+    /// colour as it is, mid transition too.</summary>
+    internal const string InheritedInk = "currentcolor";
 
     /// <summary>Whether <paramref name="element"/>'s class attribute holds <paramref name="className"/>.</summary>
     private static bool Carries(HtmlElement element, string className) =>

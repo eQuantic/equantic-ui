@@ -8,7 +8,6 @@ import { pointIn } from '../../dom/point-in';
 import { clickWithEvent } from '../../dom/reconciler';
 import { speak } from '../../dom/spoken';
 import { afterWrite } from '../after-write';
-import { getPhotonTheme } from '../photon-context';
 import type { SheetSurfaceNode } from '../nodes';
 import { positionOf } from '../node-states';
 import { Point } from '../value-types';
@@ -136,7 +135,7 @@ export function lowerSheetSurface(
   sayAfterWrite(position, id, said);
 
   // The entry's carets, over everything the child drew, in the cell text's ink.
-  const caretInk = tokenValue(node.caretColor ?? getPhotonTheme().textPrimary);
+  const caretInk = tokenValue(node.caretColor ?? context.textPrimary);
   for (const caret of model.carets) {
     view.children.push(mark(caret.x, caret.y, caret.width, caret.height, 'eq-code-caret', caretInk, 0));
   }

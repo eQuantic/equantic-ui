@@ -310,6 +310,22 @@ public class ComponentParityFixtureTests
             new Text("after", TypeRole.BodyM, Theme.TextPrimary),
             new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(6)), new Text("again", TypeRole.BodyM, Theme.TextPrimary)))),
             NoPresses),
+        // A section of other colours (#2310, #2311): the marker, one class with every colour of its theme, and its ink where no
+        // foreground is in effect. A literal in it is read back through ITS colours, a box's foreground above it wins, a
+        // foreground only a hover says reaches it through the cascade, and of two sections on one element the nearest is
+        // written. The page's theme inside another writes its colours back, and one of the same colours writes nothing.
+        ("theme-colours-differ", new Primitives.Theme(BrandColours, ColouredLines()), NoPresses),
+        ("theme-colours-equal", new Primitives.Theme(Theme.With(list: new ListTheme { ItemHeight = 61 }), ColouredLines()), NoPresses),
+        ("theme-colours-nested", new Primitives.Theme(BrandColours, new Primitives.Theme(StatedColours, new Text("Pricing"))), NoPresses),
+        ("theme-colours-nested-apart", new Primitives.Theme(StatedColours, Stack(Space.S2,
+            new Primitives.Theme(Theme, ColouredLines()), new Text("after"),
+            new Primitives.Theme(StatedColours, new Text("again")))), NoPresses),
+        ("theme-colours-under-a-foreground", new Box(new BoxStyle { Foreground = Theme.LinkColor },
+            new Primitives.Theme(BrandColours, new Text("Pricing"))), NoPresses),
+        ("theme-colours-under-a-hover", new Box(new BoxStyle { Hover = new StyleDiff { Foreground = Theme.LinkColor } },
+            new Primitives.Theme(BrandColours, new Pressable(new Text("Pricing"), () => { }))), NoPresses),
+        ("theme-colours-on-a-collapsing-header", new Pinned(new Primitives.Theme(BrandColours, new Box(
+            new BoxStyle { Collapsed = new StyleDiff { Foreground = Theme.LinkColor } }, new Text("Pricing")))) { CollapseExtent = 144 }, NoPresses),
         // A child centred by a start at half the stack and a shift of half itself back: the shift moves
         // toward the end through the token sheet's --eq-inline, so it stays centred in both directions.
         ("shifted-centre", ShiftedCentre(), NoPresses),
@@ -1087,6 +1103,8 @@ public class ComponentParityFixtureTests
         // A bridge on another grid than the document's carries the space scope on its root (#2448).
         ("bridge-spacing-differ", FacedLines(), Theme.With(spacing: SpaceScale.OnGrid(6)), null),
         ("bridge-spacing-equal", FacedLines(), Theme.With(spacing: SpaceScale.OnGrid(4)), null),
+        // And one of other colours the colour scope (#2310).
+        ("bridge-colours-differ", ColouredLines(), BrandColours, null),
         ("bridge-styled-list", new List([new ListItem("Inbox")], style: new ListTheme { ItemHeight = 61 }),
             new SubtreeFacesTheme(Theme, text: null, SubtreeFacesTheme.VictorMono), null),
         // A bridge with no theme of its own, in a document whose text face is not Photon's, holding a section with
@@ -1105,6 +1123,20 @@ public class ComponentParityFixtureTests
         using (RenderChannels.BridgeWith(new RenderChannels(document ?? Theme)))
             return new VisualNodeComponent(node, theme).Render();
     }
+
+    /// <summary>The section the colour cases place: Photon's theme with an ink that is the page's background and a background of
+    /// its own (TS twin: <c>brandColours</c>).</summary>
+    private static readonly IAppTheme BrandColours = RecolouredTheme.Of(Theme,
+        (nameof(IAppTheme.TextPrimary), Theme.Background), (nameof(IAppTheme.Background), Theme.LinkColor));
+
+    /// <summary>One that states what Photon's leaves unsaid too, its scrollbars and the text a selection covers.</summary>
+    private static readonly IAppTheme StatedColours = RecolouredTheme.Of(Theme,
+        (nameof(IAppTheme.TextPrimary), Theme.LinkColor), (nameof(IAppTheme.OnSelection), Theme.TextInverse),
+        (nameof(IAppTheme.ScrollbarThumb), Theme.LinkColor));
+
+    /// <summary>What a section's colours reach: a text that names none, a fill that is the page's background, and a field.</summary>
+    private static VisualNode ColouredLines() => Stack(Space.S2, new Text("Pricing"),
+        new Box(new BoxStyle { Background = Theme.Background }, new Text("literal")), new TextEntry("typed", null, "Field"));
 
     /// <summary>The text and the code of the face cases: a column of a paragraph and a line of code.</summary>
     private static VisualNode FacedLines() => Stack(Space.S2, new Text("Pricing", TypeRole.BodyM, Theme.TextPrimary),

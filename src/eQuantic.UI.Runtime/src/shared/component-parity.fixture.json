@@ -1607,7 +1607,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-1101vyj eq-14ryg0 eq-15hzg9j eq-17mminu eq-1a36kfj eq-1l7p381 eq-1lo0c6t eq-1yxcnfo eq-3dgspv eq-5hocaj eq-896ur4 eq-8duhgr eq-bo3n4y eq-box eq-ky8syl eq-mhh7oh"
+                "class": "eq-1101vyj eq-14ryg0 eq-15hzg9j eq-17mminu eq-1a36kfj eq-1l7p381 eq-1lo0c6t eq-1y0mn0p eq-1yxcnfo eq-3dgspv eq-5hocaj eq-896ur4 eq-8duhgr eq-bo3n4y eq-box eq-ky8syl eq-mhh7oh"
               },
               "events": [],
               "children": []
@@ -1645,7 +1645,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-1101vyj eq-14ryg0 eq-15hzg9j eq-17mminu eq-1a36kfj eq-1l7p381 eq-1lo0c6t eq-1yxcnfo eq-3dgspv eq-5hocaj eq-896ur4 eq-8duhgr eq-bo3n4y eq-box eq-ky8syl eq-mhh7oh"
+                "class": "eq-1101vyj eq-14ryg0 eq-15hzg9j eq-17mminu eq-1a36kfj eq-1l7p381 eq-1lo0c6t eq-1y0mn0p eq-1yxcnfo eq-3dgspv eq-5hocaj eq-896ur4 eq-8duhgr eq-bo3n4y eq-box eq-ky8syl eq-mhh7oh"
               },
               "events": [],
               "children": []
@@ -2387,6 +2387,411 @@
               "attrs": {},
               "events": [],
               "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "theme-colours-differ": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-11yg588 eq-19dgm5h eq-1wkfgrs eq-aexooi eq-box eq-color-scope eq-kngwsg eq-m92pvu eq-mc2xdp eq-wvkv7i"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-type-bodyl"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "Pricing",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1yl1030 eq-box"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-16x7aca eq-type-bodyl"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "literal",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-field"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "input",
+              "attrs": {
+                "aria-label": "Field",
+                "class": "eq-1etnzxl eq-1ldy4ot eq-1uykvw eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                "type": "text",
+                "value": "typed"
+              },
+              "events": [],
+              "children": []
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-desc",
+                "hidden": ""
+              },
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "theme-colours-equal": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-11yg588 eq-19dgm5h eq-aexooi eq-box eq-kngwsg eq-m92pvu eq-mc2xdp"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-type-bodyl"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "Pricing",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1fgorjw eq-box"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-16x7aca eq-type-bodyl"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "literal",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-field"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "input",
+              "attrs": {
+                "aria-label": "Field",
+                "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                "type": "text",
+                "value": "typed"
+              },
+              "events": [],
+              "children": []
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-desc",
+                "hidden": ""
+              },
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "theme-colours-nested": [
+    {
+      "tag": "span",
+      "attrs": {
+        "class": "eq-16x7aca eq-1b756m8 eq-1o2f0yz eq-color-scope eq-st6iwl eq-type-bodyl"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "#text",
+          "text": "Pricing",
+          "attrs": {},
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "theme-colours-nested-apart": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-11yg588 eq-19dgm5h eq-1b756m8 eq-1o2f0yz eq-aexooi eq-box eq-color-scope eq-kngwsg eq-m92pvu eq-mc2xdp eq-st6iwl"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-11yg588 eq-19dgm5h eq-1uci93g eq-1yqg3ls eq-aexooi eq-box eq-color-scope eq-kngwsg eq-m92pvu eq-mc2xdp eq-qrttap"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-16x7aca eq-type-bodyl"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "Pricing",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1fgorjw eq-box"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "span",
+                  "attrs": {
+                    "class": "eq-16x7aca eq-type-bodyl"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "literal",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-field"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "input",
+                  "attrs": {
+                    "aria-label": "Field",
+                    "class": "eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                    "type": "text",
+                    "value": "typed"
+                  },
+                  "events": [],
+                  "children": []
+                },
+                {
+                  "tag": "span",
+                  "attrs": {
+                    "class": "eq-desc",
+                    "hidden": ""
+                  },
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-type-bodyl"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "after",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-type-bodyl"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "again",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "theme-colours-under-a-foreground": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-box eq-i29sta"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-1wkfgrs eq-color-scope eq-type-bodyl"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "Pricing",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "theme-colours-under-a-hover": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-a7bqkw eq-box eq-yvcq90"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "button",
+          "attrs": {
+            "class": "eq-1wkfgrs eq-color-scope eq-press eq-pressable eq-wvkv7i"
+          },
+          "events": [
+            "click"
+          ],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-16x7aca eq-type-bodyl"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "Pricing",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "theme-colours-on-a-collapsing-header": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1yhij0h eq-2jl817 eq-ff4ib8",
+        "data-eq-collapse": "144",
+        "data-eq-pinned": "1"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1vrcgri eq-1wkfgrs eq-1y0mn0p eq-box eq-color-scope eq-wvkv7i"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-16x7aca eq-type-bodyl"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "Pricing",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
             }
           ]
         }
@@ -67734,6 +68139,87 @@
               "tag": "#text",
               "text": "let x = 1;",
               "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "bridge-colours-differ": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-11yg588 eq-19dgm5h eq-1wkfgrs eq-aexooi eq-box eq-color-scope eq-kngwsg eq-m92pvu eq-mc2xdp eq-wvkv7i"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-type-bodyl"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "Pricing",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1yl1030 eq-box"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-16x7aca eq-type-bodyl"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "literal",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-field"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "input",
+              "attrs": {
+                "aria-label": "Field",
+                "class": "eq-1etnzxl eq-1ldy4ot eq-1uykvw eq-akjizx eq-byqqyj eq-entry eq-g7fowl eq-type-bodyl",
+                "type": "text",
+                "value": "typed"
+              },
+              "events": [],
+              "children": []
+            },
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-desc",
+                "hidden": ""
+              },
               "events": [],
               "children": []
             }

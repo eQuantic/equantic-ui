@@ -38,7 +38,7 @@ internal sealed partial class WebLoweringVisitor
                 Padding = "0",
                 Background = "none",
                 Border = "none",
-                Color = TokenCss.Value(_context.Theme.TextPrimary),
+                Color = TokenCss.Value(_section.TextPrimary),
                 Resize = multiline ? "vertical" : null,
             },
             RawAttributes = multiline
@@ -229,7 +229,7 @@ internal sealed partial class WebLoweringVisitor
 
         // The entry's carets, in the cell text's ink, hidden by the generated sheet until the surface
         // holds the keyboard; a server never draws a cell being edited, so there are none in practice.
-        var ink = TokenCss.Value(sheet.CaretColor ?? _context.Theme.TextPrimary);
+        var ink = TokenCss.Value(sheet.CaretColor ?? _section.TextPrimary);
         foreach (var caret in sheet.Model.Carets)
             element.Children.Add(CaretMark(caret, ink));
 
@@ -320,7 +320,7 @@ internal sealed partial class WebLoweringVisitor
             element.Children.Add(child);
         }
 
-        var ink = TokenCss.Value(surface.CaretColor ?? _context.Theme.TextPrimary);
+        var ink = TokenCss.Value(surface.CaretColor ?? _section.TextPrimary);
         var carets = surface.Model.Carets;
         foreach (var caret in carets)
             element.Children.Add(CaretMark(caret, ink));

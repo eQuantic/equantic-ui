@@ -565,9 +565,33 @@ export function rememberDensity(density: DensityValue): void {
   }
 }
 
+/**
+ * The section the lowering stands in (C# `WebLoweringVisitor._section`): the nearest `Theme`'s, and the active theme's
+ * outside every one. What the markup picks for itself comes from it: a field's ink, a caret's, a pattern's tint (#2310,
+ * #2311), the variable a literal is read back to (`style-atomizer.ts`), and where a nearer theme needs a scope of its own.
+ */
+export interface Section {
+  readonly theme: AppTheme;
+  /** The theme whose colours are in effect: `theme`, or the one around it where the two answer the same colours, so a
+   * theme a list makes anew for each row is read once and every row after it finds what the first one wrote. */
+  readonly colors: AppTheme;
+}
+
+let section: Section = { theme: photonTheme, colors: photonTheme };
+
+export function sectionInEffect(): Section {
+  return section;
+}
+
+/** Sets the section, and answers the one that was in effect, which who sets it puts back. */
+export function setSection(next: Section): Section {
+  const outer = section;
+  section = next;
+  return outer;
+}
+
 export function setPhotonTheme(theme: AppTheme, typeScale = 1): void {
-  activeTheme = theme;
-  activeTypeScale = typeScale;
+  setAmbientTheme(theme, typeScale);
   documentTheme = theme;
 }
 
@@ -579,6 +603,7 @@ export function setPhotonTheme(theme: AppTheme, typeScale = 1): void {
 export function setAmbientTheme(theme: AppTheme, typeScale = 1): void {
   activeTheme = theme;
   activeTypeScale = typeScale;
+  section = { theme, colors: theme };
 }
 
 export function getPhotonTheme(): AppTheme {
