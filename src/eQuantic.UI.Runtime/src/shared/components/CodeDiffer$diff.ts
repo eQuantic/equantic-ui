@@ -1,3 +1,4 @@
+import { $eq } from "../runtime-exports";
 import { CodeDiffer$bisect } from "./CodeDiffer$bisect";
 
 export function CodeDiffer$diff(a: number[], aLo: number, aHi: number, b: number[], bLo: number, bHi: number, removed: boolean[], added: boolean[]) {
@@ -10,11 +11,11 @@ export function CodeDiffer$diff(a: number[], aLo: number, aHi: number, b: number
         bHi = bHi - 1 | 0;
     }
     if (aLo === aHi) {
-        for (let j = bLo; j < bHi; j = j + 1 | 0) added[j] = true;
+        for (let j = bLo; j < bHi; j = j + 1 | 0) $eq.collections.arraySet(added, j, true);
         return;
     }
     if (bLo === bHi) {
-        for (let i = aLo; i < aHi; i = i + 1 | 0) removed[i] = true;
+        for (let i = aLo; i < aHi; i = i + 1 | 0) $eq.collections.arraySet(removed, i, true);
         return;
     }
     CodeDiffer$bisect(a, aLo, aHi, b, bLo, bHi, removed, added);

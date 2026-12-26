@@ -9,7 +9,7 @@ export class CodeLineAdvances {
         this._cells = cells;
         this._measure = measure;
         this._advances = new Array(cells.count + 1 | 0).fill(0);
-        for (let i = 1; i < this._advances.length; i = i + 1 | 0) this._advances[i] = NaN;
+        for (let i = 1; i < this._advances.length; i = i + 1 | 0) $eq.collections.arraySet(this._advances, i, NaN);
     }
 
     _cells!: CodeLineCells;
@@ -29,7 +29,7 @@ export class CodeLineAdvances {
         if (!Number.isNaN(advance)) return advance;
         let column = index < this._cells.count ? this._cells.elementAt(index).start : this._cells.text.length;
         advance = this._measure($eq.text.substring(this._cells.text, 0, column));
-        this._advances[index] = advance;
+        $eq.collections.arraySet(this._advances, index, advance);
         return advance;
     }
 

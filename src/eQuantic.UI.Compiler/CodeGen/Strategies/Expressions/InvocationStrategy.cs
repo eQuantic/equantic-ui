@@ -49,7 +49,7 @@ public class InvocationStrategy : IExpressionIrStrategy
             return Deconstructed(invocation, symbol, context);
         var handsBack = OutParameters.HandsBack(symbol);
         var taken = handsBack ? TakenArguments.Of(invocation, context) : TakenArguments.None;
-        var call = ValueCopies.OnACopy(invocation, ConvertCall(invocation, context, taken), context);
+        var call = ValueCopies.OnACopyOfThis(invocation, ConvertCall(invocation, context, taken), context);
 
         // A generic method builds its record where the type arguments are only known at run time, and the value
         // comes back unmarked to the code that knows them: the call's own type closes it (#687).
