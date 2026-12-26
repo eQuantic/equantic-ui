@@ -121,8 +121,8 @@ export const ICodeCompletionProvider = {
 
 /** `ICodeSignatureProvider`'s defaults. */
 export const ICodeSignatureProvider = {
-  /** `IReadOnlyList<char> TriggerCharacters => ['('];` — a new list per read, as C#'s is. */
-  triggerCharacters: (_provider: unknown): string[] => ['('],
-  /** `IReadOnlyList<char> RetriggerCharacters => [','];` */
-  retriggerCharacters: (_provider: unknown): string[] => [','],
+  /** `IReadOnlyList<char> SignatureTriggerCharacters => ['('];` — a new list per read, as C#'s is. */
+  signatureTriggerCharacters: (_provider: unknown): string[] => ['('],
+  /** `IReadOnlyList<char> SignatureRetriggerCharacters => [','];` */
+  signatureRetriggerCharacters: (_provider: unknown): string[] => [','],
 };

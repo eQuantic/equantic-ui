@@ -15,11 +15,11 @@ internal sealed class SheetEntrySignatures : ICodeSignatureProvider
 
     public SheetEntrySignatures(SheetDocument document) => _document = document;
 
-    public IReadOnlyList<char> TriggerCharacters =>
-        _document.Calculator?.Assist is { } assist ? assist.Signatures.TriggerCharacters : [];
+    public IReadOnlyList<char> SignatureTriggerCharacters =>
+        _document.Calculator?.Assist is { } assist ? assist.Signatures.SignatureTriggerCharacters : [];
 
-    public IReadOnlyList<char> RetriggerCharacters =>
-        _document.Calculator?.Assist is { } assist ? assist.Signatures.RetriggerCharacters : [];
+    public IReadOnlyList<char> SignatureRetriggerCharacters =>
+        _document.Calculator?.Assist is { } assist ? assist.Signatures.SignatureRetriggerCharacters : [];
 
     public Task<CodeSignatureHelp?> SignatureHelpAsync(CodeDocument document, CodePosition position,
         CodeSignatureContext context, CancellationToken cancellation) =>

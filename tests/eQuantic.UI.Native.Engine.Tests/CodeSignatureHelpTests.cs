@@ -519,4 +519,22 @@ public class CodeSignatureHelpTests : IDisposable
 
         signature.ParameterStart(index).Should().Be(start);
     }
+
+    /// <summary>A label searched for is found in the tuple first, and a place that does not hold the label marks nothing.</summary>
+    [Theory]
+    [InlineData(null, 1, 8)]
+    [InlineData(31, 1, 31)]
+    [InlineData(30, 1, -1)]
+    [InlineData(-1, 1, -1)]
+    [InlineData(35, 1, -1)]
+    [InlineData(24, 0, 24)]
+    public void AParameter_StandsWhereItsProviderSays(int? said, int index, int start)
+    {
+        var signature = new CodeSignature("(int A, int B) Shape.Of(int A, int B)")
+        {
+            Parameters = [new CodeSignatureParameter("int A") { Start = index == 0 ? said : null }, new CodeSignatureParameter("int B") { Start = said }],
+        };
+
+        signature.ParameterStart(index).Should().Be(start);
+    }
 }

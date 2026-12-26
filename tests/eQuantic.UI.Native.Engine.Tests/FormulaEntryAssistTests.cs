@@ -404,7 +404,7 @@ public class FormulaEntryAssistTests : IDisposable
         In("pt-PT", () =>
         {
             Hint("=SUM(1;").Should().Be(("SUM(number1; [number2]; ...)", "[number2]"));
-            Assist().Signatures.RetriggerCharacters.Should().Equal(';');
+            Assist().Signatures.SignatureRetriggerCharacters.Should().Equal(';');
         });
     }
 
