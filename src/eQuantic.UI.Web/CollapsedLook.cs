@@ -201,6 +201,8 @@ internal sealed class CollapsedLook
         var parts = new List<string> { slots.HasInner ? TokenCss.WideRingSlot : TokenCss.RingSlot };
         foreach (var inner in (ReadOnlySpan<bool>)[false, true])
         {
+            // The border's slot leads the inner layers, as in every list of the box.
+            if (inner && slots.BorderSlot) parts.Add(TokenCss.BorderSlot);
             var from = resting.Where(layer => layer.Inner == inner).ToList();
             var to = collapsed.Where(layer => layer.Inner == inner).ToList();
             // The outer layers of a box with an inner one are as many as the most of its lists, so the blend lines up

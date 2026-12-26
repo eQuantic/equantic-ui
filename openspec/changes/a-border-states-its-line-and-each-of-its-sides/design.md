@@ -151,10 +151,18 @@ side (the start and the end mirrored by `--eq-inline`), composed with the box's 
 alone, so a dashed or dotted state side wider than the room is refused where the box lowers, naming what to add. On
 Photon the whole state border is drawn from the edge in the resting room, under the content.
 
-**Open** (2026-12-26): CSS writes `box-shadow` whole, so while two states hold at once, one drawing an inset side and
-another stating only its elevation, the later rule's list wins and the inset side is hidden (a focus ring on a box with
-no room, under a press that raises it). A uniform state border with no room could be written as an `outline` with a
-negative offset instead, which no shadow replaces, at the price of painting over the content.
+**The inset side has a position of its own in the list** (2026-12-26, in place of the open question). CSS writes
+`box-shadow` whole, so two states that hold at once would have hidden each other: one drawing an inset side and another
+stating only its elevation wrote two lists, and the later rule's won (a focus ring on a box with no room, under a press
+that raises it). A box whose states draw a side with an inset shadow, and only such a box, holds one more position in
+every list it writes, as the focus ring has: `var(--eq-border-inset)`, after the outer layers and before the inner ones.
+The box declares the property blank at rest, so that a box around it does not hand its own state down; a state that
+states a border writes the property, blank where it needs no inset side, and writes `box-shadow` only when it states a
+shadow. A pinned header whose scrolled style states a border is such a node too: its chrome has no resting border, so
+the header declares the property blank and reads it in a list of its own, as a box does. The property holds one layer where every such state's sides are one spread, else four, one a side, the same
+number in every state of the box, so that CSS pairs the lists and glides. The alternative first written, a uniform
+state border as an outline with a negative offset, paints over the content and holds one colour and one width, where
+Photon draws the state's whole border under the content.
 
 ### D4. A state's border is the whole border
 
@@ -181,19 +189,34 @@ CSS states none, so the rule is the measured browser's, and Photon draws it. Chr
 |---|---|---|---|
 | Dashed | below 3 | three widths | two widths |
 | Dashed | 3 and up | two widths | one width |
-| Dotted | 1 to 3 | a SQUARE dot one width across | one width |
+| Dotted | 1 to 3 | a SQUARE dot one width across | one width, never given along an open side |
 | Dotted | above 3 | a round dot one width across | one width |
 
 This corrects "round dots" as first written: Chrome draws square dots up to 3 wide (it dashes a thin dotted line),
 and round ones above.
 
-- **The gaps give.** A line of length `L` takes `n` dashes of length `d` with `(L - n d) / (n - 1)` between them,
-  `n` the count whose gap is nearest the nominal one, so a side begins and ends on a whole dash. A line no longer
-  than two dashes is drawn whole, and one no longer than two dashes and a gap takes two, both scaled to fit.
+The widths of the table are **device pixels**: Chrome paints at the device's scale and picks the rule there, so a 2
+wide border at scale 2 is 4 pixels, which dashes two widths and one and dots round. Read in Chromium on Linux at scale 2,
+2026-12-26 (the cross-target check of the dashes scene).
+
+- **The gaps give, for dashes, round dots and closed lines.** A line of length `L` takes `n` dashes of length `d` with
+  `(L - n d) / (n - 1)` between them, `n` the count whose gap is nearest the nominal one, so a side begins and ends on a
+  whole dash. A line no longer than two dashes is drawn whole, and one no longer than two dashes and a gap takes two,
+  both scaled to fit.
+- **The gaps of square dots along an open side never give.** Up to 3 wide, a dot off the pixel grid reads grey, so
+  the dots stay one width apart, with a whole dot at each end, and the side takes what its length leaves,
+  `(L - w) mod 2w`, at its ends. Less than half a period is added to the gaps: one pixel to the start's, two pixels one
+  to each end's. More than half a period leaves the rest of one short, taken from them the same way. Exactly half a
+  period is taken from them at 1 and 2 wide, and at 3 wide makes both end dots 4 long. Each case is Chromium 145's,
+  pixel for pixel, read on the top side of boxes 40 to 45 long on Linux (2026-12-26,
+  `AThinDottedSideEndsAsChromeDrawsItTests`).
 - **A square corner** belongs to both of its sides' dashes: a side's line runs the box's whole outer length, along
   the middle of its width.
 - **A border with four sides alike on a rounded box** is one closed line around the middle of its width,
-  starting at the end of the top start corner's arc, with `n` dashes and `n` gaps, `(L - n d) / n` between them.
+  starting at the end of the top start corner's arc, with `n` dashes and `n` gaps, `(L - n d) / n` between them. A round
+  dot of a closed line is centred where its dash starts, as Blink strokes dashes of no length with round caps. Square
+  dots give here too: around arcs no gap keeps them on the grid, and keeping it at one width left a long dash where the
+  line closes (seen 2026-12-26).
 - **A border whose sides differ, on a rounded box**, carries each side's pattern on its own line, from one corner's
   join to the next, ending on whole dashes.
 
@@ -203,6 +226,12 @@ Photon states this in `Sdf.cs`, and `Sdf.slang` transliterates it.
 rounds them from 3 wide. WebKit (`GraphicsContext::dashedLinePatternWidthForStrokeWidth`) draws dashes and gaps of
 three widths and fills each corner with a square, and strokes a rounded border's path with dashes of three widths.
 So the dashes of a browser other than Chrome differ from Photon's, which CSS allows.
+
+**WebKit 26 and Firefox 146, measured on Linux (2026-12-26).** At one device pixel a unit, WebKit draws a dashed side of 1,
+2 and 3 as dashes and gaps of three widths, and dots as Chrome does; Firefox shifts some runs by a pixel. The join of two
+colours and the taper of a side that meets none are Chrome's in WebKit but for the levels of antialiasing along the line,
+and an outline at offsets of minus the width, minus half and zero is Chrome's pixel for pixel in WebKit; Firefox differs
+in a few antialiased pixels on a radius.
 
 A dash array of the author's own (the tokens format's `dashArray`, Figma's dash and gap, MAUI's
 `StrokeDashArray`) is not in this change. No design language read states one, and the web cannot write one as a
@@ -248,8 +277,8 @@ the surface (#2482's design, D8). After this a border by side is one command whe
 - Aligned or overlaid: `outline`, with `outline-offset` at minus the width, minus half of it, or zero. Measured in
   Chrome 159: it follows the box's radius at each of the three, stays square on a square box, and takes no room.
   For `Center` that keeps room, the padding grows by half the width.
-- A state's rule writes the state's border and the padding that holds the content still, and D3's inset shadow for what
-  the padding cannot hold. A state over a resting outline writes its own outline, or `outline: none` for one inside; a
+- A state's rule writes the state's border and the padding that holds the content still, and the property that holds
+  D3's inset shadow for what the padding cannot hold. A state over a resting outline writes its own outline, or `outline: none` for one inside; a
   state outline over a resting CSS border makes that border's colour transparent.
 - A shape's hover (`WebLoweringVisitor.Graphics.cs`) reads its stroke from the state's border, its colour and width.
   A path's stroke is one line, so `VectorShape.Hover` refuses a border whose sides differ, whose line is not solid or
@@ -400,8 +429,17 @@ Settled on 2026-12-21 by the epic's session, unless the owner objects:
   <https://github.com/WebKit/WebKit/blob/main/Source/WebCore/platform/graphics/GraphicsContext.cpp> and
   <https://github.com/WebKit/WebKit/blob/main/Source/WebCore/rendering/paint/BorderPainter.cpp>
 
+- Read on 2026-12-26, for the scenes' values (`BorderScenes`, the goldens both targets are compared with):
+  - Fluent's light theme, <https://raw.githubusercontent.com/microsoft/fluentui/master/packages/tokens/src/alias/lightColor.ts>
+    with `global/colors.ts` and `global/borderRadius.ts` beside it: `colorNeutralStroke1` `#d1d1d1`,
+    `colorNeutralStrokeAccessible` `#616161`, hovered `#c7c7c7` and `#575757`, pressed `#b3b3b3` and `#4d4d4d`,
+    `borderRadiusMedium` 4px.
+  - Material 3's `OutlinedTextFieldTokens.kt`, `ColorLightTokens.kt` and `PaletteTokens.kt` (androidx-main):
+    `OutlineWidth` 1dp, `FocusOutlineWidth` 3dp, `Outline` `#79747E`, `Primary` `#6750A4`, `CornerExtraSmall` 4dp.
+  - Carbon's `_file-uploader.scss` and <https://unpkg.com/@carbon/themes/scss/generated/_themes.scss>: a drop area of
+    `1px dashed $border-strong`, 96px tall, `border-strong-01` `#8d8d8d` in the white theme.
+
 What those pages did not say, so this design does not claim it: the order in which Compose's border modifier
-draws the content and the border, beyond that it draws both; the values of Fluent's stroke tokens, which its
-themes hold; whether a Figma stroke counts in auto layout; where a SwiftUI stroke sits against its shape's edge;
+draws the content and the border, beyond that it draws both; whether a Figma stroke counts in auto layout; where a SwiftUI stroke sits against its shape's edge;
 any border value of Apple's. SwiftUI's `strokeBorder` (404 at the address tried) and Ant Design's dashed button
 were not read.

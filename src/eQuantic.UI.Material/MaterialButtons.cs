@@ -82,8 +82,9 @@ public static class MaterialButtons
     /// <summary>Filled tonal: <c>SecondaryContainer</c> under <c>OnSecondaryContainer</c>, at the filled button's levels.</summary>
     internal static PartStyle FilledTonal { get; } = Contained(ColorRole.Subtle, ColorRole.OnSubtle, 0, 1, 0, 0);
 
-    // ButtonSmallTokens.OutlinedOutlineWidth of OutlineVariant.
-    private static ThemeBorder Outline { get; } = new ThemeBorder(1, ColorRole.Border);
+    // ButtonSmallTokens.OutlinedOutlineWidth of OutlineVariant. Compose draws it over the container (Modifier.border),
+    // so it takes no room: the label sits where the other buttons' does (#712).
+    private static ThemeBorder Outline { get; } = new ThemeBorder(1, ColorRole.Border) { Overlay = true };
 
     /// <summary>
     /// Outlined: no container, a label of <c>OnSurfaceVariant</c> and a 1dp outline of <c>OutlineVariant</c>

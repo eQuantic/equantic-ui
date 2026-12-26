@@ -22,6 +22,8 @@ BoxStyle.Background:RadialGradient.Area.*  fence #2556: an email writes a brush 
 BoxStyle.Background:RadialGradient.ClipTo.*  fence #2556: an email writes a brush on the whole cell, with no box to lay or clip it in (EmailFill); which box a client takes is #2556's to decide
 BoxStyle.Background:SolidBrush.Area.*  fence #2556: an email writes a brush on the whole cell, with no box to lay or clip it in (EmailFill); which box a client takes is #2556's to decide
 BoxStyle.Background:SolidBrush.ClipTo.*  fence #2556: an email writes a brush on the whole cell, with no box to lay or clip it in (EmailFill); which box a client takes is #2556's to decide
+BoxStyle.Border.Align.*  fence #2556: an email writes a border inside its box, with no outline a mail client can be trusted with (EmailVisitor.Visit(Box))
+BoxStyle.Border.Overlay  fence #2556: an email writes a border inside its box, with no outline a mail client can be trusted with (EmailVisitor.Visit(Box))
 BoxStyle.BackdropBlur  fence #2529: slice 4's frosted brush gives a message its opaque leg
 BoxStyle.Blur  fence #2556: an email writes no blur; whether a mail client draws one is #2556's to decide from the clients' documentation or a measured render
 BoxStyle.Clip  fence #2556: an email writes nothing for it on the box's cell (EmailVisitor.Visit(Box))

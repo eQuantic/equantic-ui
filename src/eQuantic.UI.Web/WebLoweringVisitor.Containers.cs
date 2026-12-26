@@ -744,6 +744,8 @@ internal sealed partial class WebLoweringVisitor
         // no room and draws inside the header's edge (#712).
         var chrome = new BoxStyle { Scrolled = pinned.ScrolledStyle };
         StyleDiff.RequireStatedSize(chrome);
+        // A scrolled border is drawn in the border's slot, which the header declares and reads as a box does.
+        if (DeclareBorderSlot(element.Style!, chrome)) element.Style!.BoxShadow = ShadowList(chrome);
         if (pinned.ScrolledStyle is { IsEmpty: false } scrolled)
             element.ScrolledDeclarations.AddRange(DiffDeclarations(scrolled, chrome));
 
@@ -1107,6 +1109,7 @@ internal sealed partial class WebLoweringVisitor
         // The border: CSS's own where it keeps room inside, an outline where it takes none (CssBorder).
         foreach (var (property, value) in border.Declarations())
             Declare(element.Style!, property, value);
+        DeclareBorderSlot(element.Style!, style);
 
         // ELEVATION DECIDES WHAT IS ON TOP, not just how deep the shadow is.
         //
@@ -1265,6 +1268,16 @@ internal sealed partial class WebLoweringVisitor
         };
     }
 
+    /// <summary>Declares the slot a state's inset border is drawn in, blank at rest so that a box around this one does not
+    /// hand it down (#712), and answers whether the style's states draw in one. The list that reads it is
+    /// <see cref="ShadowList"/>'s.</summary>
+    private static bool DeclareBorderSlot(HtmlStyle target, in BoxStyle style)
+    {
+        if (!StateBorders.StatesABorder(style) || new StateBorders(style) is not { SlotLayers: > 0 } states) return false;
+        Declare(target, TokenCss.BorderInsetVariable, states.SlotValue(null));
+        return true;
+    }
+
     /// <summary>
     /// The ONE box-shadow list of a box (#2482): the focus ring's slot, then the outer layers and the inner ones, each the
     /// box's own before its elevation's (null when it has none). A shadow with nothing to draw is left out. The TypeScript
@@ -1273,12 +1286,13 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private string? ShadowList(in BoxStyle style)
     {
-        // Most boxes have no shadow at all, and every box asks.
-        if (style.Elevation <= 0 && style.Shadows is not { Count: > 0 }) return null;
+        // Most boxes have no shadow and no state that draws one, and every box asks.
+        if (style.Elevation <= 0 && style.Shadows is not { Count: > 0 } && !StateBorders.StatesABorder(style)) return null;
         var layers = ShadowLayer.Of(_context.Theme, style.Elevation, style.Shadows);
         // The focus ring's slot leads the list, so a focused control draws the ring beside its own
         // shadows rather than instead of them (#508).
-        return layers.Count == 0 ? null : ShadowSlots.Of(_context.Theme, style).Css(layers);
+        var slots = ShadowSlots.Of(_context.Theme, style);
+        return layers.Count == 0 && !slots.BorderSlot ? null : slots.Css(layers);
     }
 
     /// <summary>
@@ -1287,20 +1301,13 @@ internal sealed partial class WebLoweringVisitor
     /// part writes every part again: a hover that only raised the elevation used to write the
     /// elevation's shadow alone and took the glow away under the pointer. The state's own shadows
     /// replace the base's. When the state leaves nothing to draw it writes the focus ring's slot alone,
-    /// which is how a hover drops a shadow and keeps the ring (#508).
+    /// which is how a hover drops a shadow and keeps the ring (#508). What a state's border draws with a
+    /// shadow is not here: it is the border's slot, a custom property the list reads (#712).
     /// </summary>
     private string? StateShadowList(in BoxStyle style, StyleDiff diff)
     {
-        var borders = new StateBorders(style);
-        var inset = diff.Border is not null && borders.UsesInsetShadow;
-        if (diff.Elevation is null && diff.Shadows is null && !inset) return null;
+        if (diff.Elevation is null && diff.Shadows is null) return null;
         var layers = ShadowLayer.Of(_context.Theme, diff.Elevation ?? style.Elevation, diff.Shadows ?? style.Shadows);
-        // What the state's border draws with a shadow sits over the box's own inner shadows, as a border does.
-        if (inset)
-        {
-            var first = layers.FindIndex(layer => layer.Inner);
-            layers.InsertRange(first < 0 ? layers.Count : first, borders.InsetShadows(diff.Border!.Value));
-        }
         return ShadowSlots.Of(_context.Theme, style).Css(layers);
     }
 
@@ -1322,6 +1329,10 @@ internal sealed partial class WebLoweringVisitor
         var borders = new StateBorders(style);
         var stateWidths = diff.Border is { } stated ? borders.WidthsUnder(stated) : (EdgeInsets?)null;
         if (diff.Border is { } border) declarations.AddRange(borders.Declarations(border));
+        // A box whose states draw inset sides: every state that states a border writes the slot, blank where it needs
+        // none, so that the later of two states holds it, and a state of shadows alone leaves it as it is.
+        if (diff.Border is { } drawn && borders.SlotLayers > 0)
+            declarations.Add((TokenCss.BorderInsetVariable, borders.SlotValue(drawn)));
         if (StateShadowList(style, diff) is { } shadows) declarations.Add(("box-shadow", shadows));
         if (diff.Opacity is { } alpha) declarations.Add(("opacity", TokenCss.Number(alpha)));
         // A state's fill replaces the base's whole: CSS replaces each background property on its own, so every

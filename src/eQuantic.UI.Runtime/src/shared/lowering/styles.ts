@@ -6,12 +6,12 @@
 import { StateCorners } from '../state-corners';
 import { assertNever } from '../../utils/assert-never';
 import type { HtmlNode } from '../../core/types';
-import { floatText, hex, motionTime, num, pair, px, tokenValue } from '../css-values';
-import { CssBorder, NO_BORDER, StateBorders } from './borders';
+import { BORDER_INSET_VARIABLE, floatText, hex, motionTime, num, pair, px, tokenValue } from '../css-values';
+import { CssBorder, NO_BORDER, StateBorders, statesABorder } from './borders';
 import { cssUrl, dataUrlText, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme } from '../photon-context';
 import type { Brush, DrawingPattern, GradientLine, GradientStop, GridPattern, ImagePattern, LayeredBrush, LinearGradient, RadialExtent, RadialGradient, SolidBrush } from '../vocabulary';
-import { Space, StyleChannels } from '../value-types';
+import { Space, StyleChannels, type Border } from '../value-types';
 import { CONTROL_FOCUS, CONTROL_PRESSED, HEADER_SCROLLED, atomizeEntries, atomizePseudo } from '../style-atomizer';
 import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, EdgeInsetsValue, KeyChordValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue, VectorDrawingValue } from '../nodes';
 import type { BoxAreaValue, TileRepeatValue } from '../enums.generated';
@@ -307,6 +307,8 @@ export function appendAtomic(node: HtmlNode, entries: StyleEntries): void {
 
 /** The focus ring's place in a shadow list: the C# `TokenCss.RingSlot` (#508). */
 export const RING_SLOT = 'var(--eq-ring, 0 0 #0000)';
+/** The position in a box's shadow list its states' inset border is drawn in (C# `TokenCss.BorderSlot`, #712). */
+export const BORDER_SLOT = `var(${BORDER_INSET_VARIABLE})`;
 
 /**
  * `RING_SLOT` as wide as the ring it holds, two shadows, for a box with an inner shadow: CSS does not interpolate two
@@ -369,6 +371,8 @@ export function shadowLayers(elevation: number, shadows: readonly ShadowSpecValu
 export interface ShadowSlots {
   readonly hasInner: boolean;
   readonly outer: number;
+  /** Whether the lists hold the position a state's inset border is drawn in (#712). */
+  readonly borderSlot: boolean;
 }
 
 /** The slots of a box: what its own list and the lists its states and its collapsed look write in its place call for. */
@@ -387,21 +391,35 @@ export function slotsOf(style: BoxStyleValue): ShadowSlots {
   for (const diff of [style.hover, style.focus, style.pressed, style.scrolled, style.collapsed])
     if (diff && (diff.elevation != null || diff.shadows != null))
       count(shadowLayers(diff.elevation ?? style.elevation ?? 0, diff.shadows ?? style.shadows));
-  // A state that draws part of its border with an inset shadow adds an inner layer to its list (C# twin, #712).
-  if (new StateBorders(style).usesInsetShadow) hasInner = true;
-  return { hasInner, outer };
+  // A box whose states draw part of their border with an inset shadow holds the slot in every list, inner layers a
+  // custom property carries (C# twin, #712).
+  const borderSlot = new StateBorders(style).slotLayers > 0;
+  return { hasInner: hasInner || borderSlot, outer, borderSlot };
 }
 
 /** The list as CSS writes it (C# `ShadowSlots.Css`): the ring's slot, the outer layers, the blank ones the box's other
- * lists call for, then the inner layers. */
+ * lists call for, the border's slot, then the inner layers. */
 function slotsCss(slots: ShadowSlots, layers: ShadowLayer[]): string {
   const parts = [slots.hasInner ? WIDE_RING_SLOT : RING_SLOT];
   const outer = layers.filter((layer) => !layer.inner);
   parts.push(...outer.map(layerCss));
   if (slots.hasInner)
     for (let blank = outer.length; blank < slots.outer; blank++) parts.push(layerCss(blankLayer(false)));
+  if (slots.borderSlot) parts.push(BORDER_SLOT);
   parts.push(...layers.filter((layer) => layer.inner).map(layerCss));
   return parts.join(', ');
+}
+
+/** The declaration of the slot at rest, for a box whose states draw inset sides, and none otherwise (C# twin). */
+export function borderSlotEntry(style: BoxStyleValue): StyleEntries {
+  if (!statesABorder(style)) return {};
+  const borders = new StateBorders(style);
+  return borders.slotLayers > 0 ? { [BORDER_INSET_VARIABLE]: borderSlotValue(borders) } : {};
+}
+
+/** What the border's slot holds under `state`, or at rest where there is none (C# `SlotValue`). */
+export function borderSlotValue(borders: StateBorders, state?: Border): string {
+  return borders.slot(state).map((layer) => layerCss(layer ?? blankLayer(true))).join(', ');
 }
 
 /** A list of shadows as a box-shadow value, the first on top, `none` for a list with none (C# `TokenCss.Shadows`). */
@@ -418,29 +436,25 @@ export function shadowsValue(shadows: readonly ShadowSpecValue[]): string {
  * declaration hashes to is how hydration recognises the server's markup.
  */
 export function shadowList(style: BoxStyleValue): string | undefined {
-  // Most boxes have no shadow at all, and every box asks (C# twin).
-  if ((style.elevation ?? 0) <= 0 && !(style.shadows && style.shadows.length > 0)) return undefined;
+  // Most boxes have no shadow and no state that draws one, and every box asks (C# twin).
+  const bare = (style.elevation ?? 0) <= 0 && !(style.shadows && style.shadows.length > 0);
+  if (bare && !statesABorder(style)) return undefined;
   const layers = shadowLayers(style.elevation ?? 0, style.shadows);
   // The focus ring's slot leads the list (the C# twin), so a focused control keeps its shadows.
-  return layers.length > 0 ? slotsCss(slotsOf(style), layers) : undefined;
+  const slots = slotsOf(style);
+  return layers.length > 0 || slots.borderSlot ? slotsCss(slots, layers) : undefined;
 }
 
 /**
  * The C# `StateShadowList`: the list while a state is active, or undefined when the state changes no
  * shadow and the base's stands. CSS replaces box-shadow whole, so a state that changes one part
  * writes every part again; its own shadows replace the base's. The ring's slot alone
- * when nothing is left to draw (#504, #508).
+ * when nothing is left to draw (#504, #508). What a state's border draws with a shadow is not here: it is the
+ * border's slot, a custom property the list reads (#712).
  */
 function stateShadowList(style: BoxStyleValue, diff: StyleDiffValue): string | undefined {
-  const borders = new StateBorders(style);
-  const inset = diff.border != null && borders.usesInsetShadow;
-  if (diff.elevation == null && diff.shadows == null && !inset) return undefined;
+  if (diff.elevation == null && diff.shadows == null) return undefined;
   const layers = shadowLayers(diff.elevation ?? style.elevation ?? 0, diff.shadows ?? style.shadows);
-  // What the state's border draws with a shadow sits over the box's own inner shadows, as a border does.
-  if (inset) {
-    const first = layers.findIndex((layer) => layer.inner);
-    layers.splice(first < 0 ? layers.length : first, 0, ...borders.insetShadows(diff.border!));
-  }
   return slotsCss(slotsOf(style), layers);
 }
 
@@ -498,6 +512,9 @@ export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue, variants
   const borders = new StateBorders(style);
   const stateWidths = diff.border != null ? borders.widthsUnder(diff.border) : null;
   if (diff.border != null) Object.assign(entries, borders.entries(diff.border));
+  // A box whose states draw inset sides: every state that states a border writes the slot, blank where it needs none, so
+  // that the later of two states holds it, and a state of shadows alone leaves it as it is (C# twin).
+  if (diff.border != null && borders.slotLayers > 0) entries[BORDER_INSET_VARIABLE] = borderSlotValue(borders, diff.border);
   const shadows = stateShadowList(style, diff);
   if (shadows !== undefined) entries['box-shadow'] = shadows;
   if (diff.opacity != null) entries['opacity'] = num(diff.opacity);

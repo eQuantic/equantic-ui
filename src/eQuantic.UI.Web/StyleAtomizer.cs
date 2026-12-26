@@ -61,6 +61,9 @@ public static class StyleAtomizer
         TokenCss.FontFamilyVariable, TokenCss.FontMonoVariable,
         .. Enum.GetValues<SpaceStep>().Where(step => step != SpaceStep.None).Select(TokenCss.SpaceVariable),
         TokenCss.RemVariable,
+        // The slot a state's inset border is drawn in (#712): declared blank at rest and written by a state's rule,
+        // which an inline declaration would outrank.
+        TokenCss.BorderInsetVariable,
     ];
 
     /// <summary>The custom properties of <paramref name="custom"/> that stay inline: all of them but the

@@ -207,6 +207,17 @@ public static class TokenCss
     internal const string RingSlot = "var(--eq-ring, 0 0 #0000)";
 
     /// <summary>
+    /// The custom property a box's states draw their inset sides in (#712): a position of its own in the box's shadow
+    /// list, which a state's border writes and a state's shadow does not, so a focus ring drawn there stays under a press
+    /// that raises the box. A box with the position declares it blank at rest. The TypeScript twin is
+    /// <c>BORDER_INSET_VARIABLE</c>.
+    /// </summary>
+    internal const string BorderInsetVariable = "--eq-border-inset";
+
+    /// <summary>The position in a box's shadow list the property is drawn in. The TypeScript twin is <c>BORDER_SLOT</c>.</summary>
+    internal const string BorderSlot = "var(" + BorderInsetVariable + ")";
+
+    /// <summary>
     /// <see cref="RingSlot"/> as wide as the ring it holds, two shadows, for a box with an inner shadow: CSS does not
     /// interpolate two lists whose kinds differ at one position, so a ring that grew the slot from one layer to two would
     /// move every inner layer of the list and make the change jump (#2482). The TypeScript twin is <c>WIDE_RING_SLOT</c>.

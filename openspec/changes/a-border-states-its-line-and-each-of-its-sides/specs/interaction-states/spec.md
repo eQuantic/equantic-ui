@@ -47,6 +47,18 @@ web as on Photon, in the room the box's resting border keeps. A diff that sets n
   `Focus = new StyleDiff { Border = new Border(3, primary) { Overlay = true } }` and its control takes focus
 - **THEN** both targets draw 3 units of `primary` inside its edge, and its content does not move
 
+#### Scenario: A focus ring on a box with no room, under a press that raises it
+
+- **WHEN** a box with neither padding nor border declares `Focus = new StyleDiff { Border = new Border(2, ring) }`
+  and `Pressed = new StyleDiff { Elevation = 2 }`, and its control is focused and held down
+- **THEN** both targets draw the ring inside the box's edge and the raised shadow
+
+#### Scenario: A box inside a box, each drawing a state's border with no room
+
+- **WHEN** the pointer is over an outer box and not over the box inside it, and both declare a hover border their
+  padding cannot hold
+- **THEN** the outer box draws its border and the inner one draws none
+
 ### Requirement: A collapsed look interpolates or is refused
 
 `BoxStyle.Collapsed` SHALL refuse, where it is written, a diff whose `Background` is not one plain colour (a solid

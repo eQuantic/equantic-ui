@@ -73,7 +73,8 @@ public class MaterialButtonSizesGoldenTests
             if (look == ButtonLook.Rest)
                 css.Should().Contain($"{{border-radius:{token.Height / 2}px}}", $"{what}: the pill, held to half the height");
             if (i >= Tokens.Length)
-                css.Should().Contain($"{{border:{token.Outline}px solid", what);
+                css.Should().Contain($"{{outline:{token.Outline}px solid", what)
+                    .And.Contain($"{{outline-offset:-{token.Outline}px}}", $"{what}: the outline lies over the button and takes no room");
         }
 
         // Photon's corner, read on the filled buttons: a point on the diagonal midway between where an arc of the pressed

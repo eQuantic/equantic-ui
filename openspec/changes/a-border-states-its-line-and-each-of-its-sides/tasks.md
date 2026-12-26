@@ -8,13 +8,13 @@ paint.
 
 ## 1. What a browser draws (measurements and tests, before any code)
 
-- [ ] 1.1 Dashes and dots in Chromium AND in WebKit, at widths 1, 2 and 3, on a square box and on a box with a
+- [x] 1.1 Dashes and dots in Chromium AND in WebKit, at widths 1, 2 and 3, on a square box and on a box with a
       radius of 12: the run lengths along a side and around a corner, read from a screenshot at one device pixel a
       unit. The design measured Chrome 159 on the straight part only. Write the rule beside design D5, and where
       the two browsers differ, say which Photon draws and why.
-- [ ] 1.2 The join of two colours and the taper of a side that meets none, in WebKit, as the design measured them
+- [x] 1.2 The join of two colours and the taper of a side that meets none, in WebKit, as the design measured them
       in Chrome.
-- [ ] 1.3 An outline at offsets of minus the width, minus half and zero, on a radius, in WebKit and in Firefox.
+- [x] 1.3 An outline at offsets of minus the width, minus half and zero, on a radius, in WebKit and in Firefox.
 - [x] 1.4 A test on each target of the corner the fence on `BoxStyle.BorderSides` describes: a box with a radius of
       20 and a bottom side of 6, the pixel 10 above its bottom edge and 4 in from its left. The browser answers the
       border and Photon the page, today.
@@ -43,68 +43,70 @@ paint.
       `Border.Only(BorderSides.Bottom, …)`. A state that set `BorderColor` sets `Border = rest.WithColor(…)`.
 - [x] 3.2 `EQ_UPDATE_TRANSPILED=1` and the component parity fixture regenerated, each diff read: it holds the
       members that moved and nothing else. `PublicAPI.Unshipped.txt` by `./scripts/public-api.sh update`.
-- [ ] 3.3 Check: `dotnet build` of the solution and `dotnet test tests/eQuantic.UI.Compiler.Tests` whole, through
-      the host's lock; the variant matrix and the component goldens do not move, since no border of the catalog
-      changes what it draws.
+- [x] 3.3 Check: the test projects and samples build and `tests/eQuantic.UI.Compiler.Tests` passes whole (3639, the
+      Linux runner). What moved is the same paint or a corner drawn better: the variant matrix pins of Select,
+      TimePicker and DateTimePicker, where a hover writes `border:1px solid X` for `border-color:X`; the sheet and
+      table goldens, whose square corners are now square and whose spilled row draws the gridline at its end and
+      bottom; and Material's outlined button, whose outline takes no room (7.2).
 
 ## 4. The web and its twin (`src/eQuantic.UI.Web`, `src/eQuantic.UI.Runtime`)
 
-- [ ] 4.1 A box's border by design D7: the shorthand for sides alike, by side otherwise (widths, styles, colours,
+- [x] 4.1 A box's border by design D7: the shorthand for sides alike, by side otherwise (widths, styles, colours,
       logical where start and end differ), and `outline` with its offset for an aligned or overlaid one.
-- [ ] 4.2 `DiffDeclarations`: a state's border whole, and the padding that holds the content still. The simulated
+- [x] 4.2 `DiffDeclarations`: a state's border whole, and the padding that holds the content still. The simulated
       state writes the same.
-- [ ] 4.3 The collapsed look blends each side's colour. A shape's hover reads its stroke from the state's border.
-- [ ] 4.4 The twin writes the same declarations.
-- [ ] 4.5 Check: 1.5 passes on the web (the content's bounds are equal before and under the hover, in a browser);
+- [x] 4.3 The collapsed look blends each side's colour. A shape's hover reads its stroke from the state's border.
+- [x] 4.4 The twin writes the same declarations.
+- [x] 4.5 Check: 1.5 passes on the web (the content's bounds are equal before and under the hover, in a browser);
       `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime`; `ComponentParityFixtureTests`.
 
 ## 5. The engine (`src/eQuantic.UI.Native.Engine`, its backends)
 
-- [ ] 5.1 `Sdf.cs`: the inner shape with a corner's radius on each axis and its distance, the band, the join's
+- [x] 5.1 `Sdf.cs`: the inner shape with a corner's radius on each axis and its distance, the band, the join's
       line, and the dashes and dots of 1.1 along a side's centre line. Each stated as normative.
-- [ ] 5.2 The border's command in `DisplayList.cs` and its builder method: the four widths, the sides painted, the
+- [x] 5.2 The border's command in `DisplayList.cs` and its builder method: the four widths, the sides painted, the
       line. `Unsafe.SizeOf<DrawCommand>()` asserted, or its growth measured and said.
-- [ ] 5.3 The Reference backend, then `Sdf.slang`, `./scripts/generate-shaders.sh`, the generated files committed.
-- [ ] 5.4 `GoldenScenes` gains: four colours on a square and on a rounded box, two widths meeting, one side alone
+- [x] 5.3 The Reference backend, then `Sdf.slang`, `./scripts/generate-shaders.sh`, the generated files committed.
+- [x] 5.4 `GoldenScenes` gains: four colours on a square and on a rounded box, two widths meeting, one side alone
       on a rounded box, a dashed and a dotted rounded box at widths 1, 2 and 3.
 - [ ] 5.5 Check: `MetalParityTests` and `VulkanParityTests` on this machine; the design's frame times measured
       again on the three backends for a border as one command and as four colours, written in the pull request.
 
 ## 6. Photon (`src/eQuantic.UI.Native.Components`)
 
-- [ ] 6.1 `EmitChrome` draws a border by design D6. `EmitBorderEdge` and its fence go. An overlay is emitted after
+- [x] 6.1 `EmitChrome` draws a border by design D6. `EmitBorderEdge` and its fence go. An overlay is emitted after
       the box's children.
-- [ ] 6.2 A state's border is drawn in the resting room. The colour glide runs a side at a time. The native
+- [x] 6.2 A state's border is drawn in the resting room. The colour glide runs a side at a time. The native
       collapsed look blends each side's colour.
-- [ ] 6.3 Check: 1.4 passes on Photon; the run lengths of a dashed and of a dotted side are within a device pixel
+- [x] 6.3 Check: 1.4 passes on Photon; the run lengths of a dashed and of a dotted side are within a device pixel
       of 1.1's; the interaction suites whole.
 
 ## 7. The part look (after #2568 and #2482 are on `main`)
 
-- [ ] 7.1 `ThemeBorderSide`, `ThemeBorder`, `PartStyle.Border`, `PartDiff.Border`, `ApplyTo`, `Merge` and the
+- [x] 7.1 `ThemeBorderSide`, `ThemeBorder`, `PartStyle.Border`, `PartDiff.Border`, `ApplyTo`, `Merge` and the
       disabled dimming (design D8). The four members go.
 - [ ] 7.2 `ButtonTheme.Default`'s and `MaterialButtons`' outlines, Material's as an overlay. Material's page says
       what changes for an app: its outlined button's label sits where Material's does.
-- [ ] 7.3 `PartStyleMirrorTests` mirrors a `Border` as a `ThemeBorder`; the `later #712` line leaves its baseline.
+- [x] 7.3 `PartStyleMirrorTests` mirrors a `Border` as a `ThemeBorder`; the `later #712` line leaves its baseline.
       The bridge's form and its twin; `ThemeSlotsTests` walks it.
-- [ ] 7.4 Check: a theme that recolours `BorderStrong` recolours an outline button on both targets
+- [x] 7.4 Check: a theme that recolours `BorderStrong` recolours an outline button on both targets
       (`ARecolouredRole_RecoloursTheControlsThatReadIt`), and Material's outlined button measures the same with and
       without its outline.
 
 ## 8. The scenes
 
-- [ ] 8.1 Fluent's input at rest, hovered and pressed, from its source: read the light theme's values of
+- [x] 8.1 Fluent's input at rest, hovered and pressed, from its source: read the light theme's values of
       `colorNeutralStroke1`, `colorNeutralStrokeAccessible` and their hover and pressed tokens first.
-- [ ] 8.2 A dashed rounded box and a dotted one; Material's outlined field at rest and focused, 1dp and 3dp; an
+- [x] 8.2 A dashed rounded box and a dotted one; Material's outlined field at rest and focused, 1dp and 3dp; an
       accent bar; a rule under a header on a rounded card.
-- [ ] 8.3 One golden a scene, which both targets are compared with, and a pixel assertion beside each: each side's
+- [x] 8.3 One golden a scene, which both targets are compared with, and a pixel assertion beside each: each side's
       colour, the seam, the taper, a dash and a gap.
 - [ ] 8.4 Check: the scenes in a browser and in a Photon window, side by side, in the pull request. falei.pt's two
       outlines are named in the issue: say in the pull request what its upgrade writes.
 
 ## 9. Coverage, documentation and the archive
 
-- [ ] 9.1 `StyleCoverageTests` on the three realizers: every member of `Border` and `BorderSide` and every value of
+- [x] 9.1 `StyleCoverageTests` on the three realizers: every member of `Border` and `BorderSide` and every value of
       `BorderLine` and `BorderAlign` drawn on the web and on Photon; the removed members' lines gone; the email's
       baseline gains `Align` and `Overlay` as a fence under #2556 and nothing else.
 - [ ] 9.2 The comment on `BorderSides` loses its fence. `docs/FLUTTER-PARITY.md`'s border row;

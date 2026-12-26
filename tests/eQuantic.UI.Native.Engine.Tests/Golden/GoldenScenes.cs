@@ -383,6 +383,20 @@ public static class GoldenScenes
             b.Pop();
         },
 
+        // A box and its outer shadow share its rounded edge (#2482): the command carries what the box covers there, and
+        // each GPU backend divides the cut by it as the Reference does, or the page shows through along the arc.
+        ["shadow-under-its-box"] = b =>
+        {
+            var black = Color.FromRgb(0, 0, 0);
+            b.FillRect(new Rect(0, 0, Width, Height), Paint.Solid(Color.FromRgb(255, 255, 255)));
+            var opaque = new RRect(new Rect(12, 24, 60, 56), new CornerRadii(24));
+            b.ShadowRRect(opaque, 0, 0, 0, 6, black, covered: 1);
+            b.FillRRect(opaque, Paint.Solid(black));
+            var half = new RRect(new Rect(88, 24, 60, 56), new CornerRadii(24));
+            b.ShadowRRect(half, 0, 0, 0, 6, black, covered: 128 / 255f);
+            b.FillRRect(half, Paint.Solid(black.WithOpacity(128 / 255f)));
+        },
+
         ["shadow-rrect"] = b =>
         {
             var card = new RRect(new Rect(30, 20, 100, 70), new CornerRadii(14));
@@ -491,6 +505,63 @@ public static class GoldenScenes
             b.FillRect(new Rect(104, 80, 30, 30), Paint.Solid(Warm));
             b.PopLayer();
             b.PopLayer();
+        },
+        // #712: the border's own command. Four colours on a square and on a rounded box, where two colours meet on the
+        // line from the outer corner to the inner one.
+        ["border-four-colours"] = b =>
+        {
+            foreach (var (x, radius) in new[] { (10f, 0f), (90f, 16f) })
+                b.Border(new RRect(new Rect(x, 30, 60, 60), new CornerRadii(radius)),
+                    new BorderEdge(8, Accent), new BorderEdge(8, Warm), new BorderEdge(8, Mint), new BorderEdge(8, Color.White));
+        },
+
+        // Two widths and two colours meeting on a radius: the inner corner is an ellipse's arc and the join still runs
+        // from corner to corner.
+        ["border-two-widths"] = b =>
+            b.Border(new RRect(new Rect(15, 15, 130, 90), new CornerRadii(30)),
+                new BorderEdge(24, Accent), new BorderEdge(4, Warm), new BorderEdge(8, Accent), new BorderEdge(16, Warm)),
+
+        // One side alone on a rounded box tapers around the corners it meets.
+        ["border-side-alone"] = b =>
+        {
+            b.Border(new RRect(new Rect(10, 30, 66, 60), new CornerRadii(20)), default, default, default, new BorderEdge(8, Accent));
+            b.Border(new RRect(new Rect(86, 30, 64, 60), new CornerRadii(20)), new BorderEdge(12, Warm), default, default, default);
+        },
+
+        // Dashes above and dots below, at widths 1, 2 and 3, around a radius of 12.
+        ["border-dashed-dotted"] = b =>
+        {
+            foreach (var (line, y) in new[] { (BorderLine.Dashed, 10f), (BorderLine.Dotted, 66f) })
+                for (var width = 1; width <= 3; width++)
+                {
+                    var edge = new BorderEdge(width, Color.White, line);
+                    b.Border(new RRect(new Rect(6 + (width - 1) * 52, y, 44, 44), new CornerRadii(12)), edge, edge, edge, edge);
+                }
+        },
+
+        // Dotted sides up to 3 wide on square corners, whose dots stay a width apart and whose ends take what each length
+        // leaves: a pixel more at the start, two shared between the ends, both end dots longer, or none.
+        ["border-thin-dots"] = b =>
+        {
+            foreach (var (x, y, width, size) in new[]
+                     {
+                         (6f, 8f, 1, 44f), (58f, 8f, 2, 44f), (110f, 8f, 3, 42f),
+                         (6f, 66f, 1, 41f), (58f, 66f, 2, 43f), (110f, 66f, 3, 43f),
+                     })
+            {
+                var edge = new BorderEdge(width, Color.White, BorderLine.Dotted);
+                b.Border(new RRect(new Rect(x, y, size, size)), edge, edge, edge, edge);
+            }
+        },
+
+        // A dotted line wider than 3 is round dots, and a dashed side that meets a solid one carries its own dashes.
+        ["border-round-dots"] = b =>
+        {
+            var dots = new BorderEdge(6, Accent, BorderLine.Dotted);
+            b.Border(new RRect(new Rect(10, 20, 64, 80), new CornerRadii(16)), dots, dots, dots, dots);
+            var dashes = new BorderEdge(4, Warm, BorderLine.Dashed);
+            b.Border(new RRect(new Rect(86, 20, 64, 80), new CornerRadii(16)), dashes, new BorderEdge(4, Mint), dashes,
+                new BorderEdge(4, Mint));
         },
     };
 

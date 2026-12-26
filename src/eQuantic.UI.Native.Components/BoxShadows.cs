@@ -50,14 +50,15 @@ internal readonly record struct BoxShadows(IReadOnlyList<ShadowSpec>? Own, IRead
     }
 
     /// <summary>The shadows of one kind, painted from the last to the first, so the first is on top: outer ones around
-    /// <paramref name="box"/>, inner ones inside it, which is then the padding box.</summary>
-    internal void Paint(DisplayListBuilder builder, in RRect box, bool inner)
+    /// <paramref name="box"/>, inner ones inside it, which is then the padding box. <paramref name="covered"/> is the alpha
+    /// of what the box paints over its own edge.</summary>
+    internal void Paint(DisplayListBuilder builder, in RRect box, bool inner, float covered = 0)
     {
         for (var i = Count - 1; i >= 0; i--)
         {
             var spec = At(i);
             if (spec.Inner != inner || spec.IsNone) continue;
-            Layer(spec).Paint(builder, box);
+            Layer(spec).Paint(builder, box, covered);
         }
     }
 

@@ -7,4 +7,4 @@ namespace eQuantic.UI.Native.Engine;
 /// offset, blur and spread as its author states them, whether it is inside its box, and the shape they make of the box,
 /// which <see cref="Sdf.ShadowCoverage"/> blurs.
 /// </summary>
-public readonly record struct ShadowCast(Point Offset, float Blur, float Spread, bool Inner, RRect Shape);
+public readonly record struct ShadowCast(Point Offset, float Blur, float Spread, bool Inner, RRect Shape, float Covered);

@@ -20,7 +20,7 @@
 </div>
 <div class="eq-box eq-19fn805 eq-1uhnwvg eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <button class="eq-pressable eq-press">
-<div class="eq-box eq-16wciwa eq-1o6atz3 eq-1skipv9 eq-bo3n4y eq-cgeu3m eq-cl6mtg eq-kxq7ao eq-xhcqoy eq-z5ug94 eq-12s08g4 eq-15sneyq eq-cyu48s">
+<div class="eq-box eq-1k32sqx eq-1skipv9 eq-9bxjbh eq-bo3n4y eq-cgeu3m eq-cl6mtg eq-kxq7ao eq-nx8qqp eq-xhcqoy eq-z5ug94 eq-12s08g4 eq-15sneyq eq-cyu48s">
 <div class="eq-box eq-18mx06j eq-19dgm5h eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu">
 <span class="eq-type-label eq-1566de eq-16x7aca eq-1fk3e4g eq-1i8ai6f eq-1xqhk2i eq-epaxs4 eq-mbtjfn eq-u9ged6">Outlined</span>
 </div>
@@ -70,7 +70,7 @@
 .eq-1i8ai6f{font-size:calc(0.875 * var(--eq-rem))}
 .eq-1jjc6f6{height:100%}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-1jtcxnv:not(:where(.eq-pressable:not(:active) .eq-1jtcxnv)){background-color:light-dark(#e8e1f1, #2f2b37)}
-.eq-1o6atz3{border:1px solid var(--eq-color-border, light-dark(#cac4d0, #49454f))}
+.eq-1k32sqx{outline-offset:-1px}
 .eq-1pwthtl{z-index:1}
 .eq-pressable:focus-visible .eq-1qs3tmj:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-1qs3tmj)){box-shadow:var(--eq-ring, 0 0 #0000)}
 .eq-1skipv9{min-width:58px}
@@ -82,6 +82,7 @@
 .eq-5ew4ww{min-width:0}
 .eq-pressable:focus-visible .eq-63n0ai:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-63n0ai)){background-color:light-dark(#7662ad, #c1acf1)}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-96rhxd:not(:where(.eq-pressable:not(:active) .eq-96rhxd)){box-shadow:var(--eq-ring, 0 0 #0000)}
+.eq-9bxjbh{outline:1px solid var(--eq-color-border, light-dark(#cac4d0, #49454f))}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-axobad:not(:where(.eq-pressable:not(:active) .eq-axobad)){background-color:light-dark(#6750a41a, #d0bcff1a)}
@@ -99,6 +100,7 @@
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
+.eq-nx8qqp{transition:background-color calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), background-image calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), border-color calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), color calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), fill calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), stroke calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), width calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), height calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), max-width calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), max-height calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), border-radius calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1), outline-color calc(100ms * var(--eq-motion, 1)) cubic-bezier(0.2, 0, 0, 1)}
 .eq-pressable.eq-pressable:active:not(:where(:has(.eq-pressable:active))) .eq-r5j44s:not(:where(.eq-pressable:not(:active) .eq-r5j44s)){background-color:light-dark(#7662ad, #c1acf1)}
 .eq-pressable:focus-visible .eq-rc4qwu:not(:where(.eq-pressable:focus-visible .eq-pressable .eq-rc4qwu)){box-shadow:var(--eq-ring, 0 0 #0000), 0 1px 3px 1px #00000026, 0 1px 2px 0 #0000004c}
 .eq-tyx18q{background-color:light-dark(#ece5f3, #2b2831)}

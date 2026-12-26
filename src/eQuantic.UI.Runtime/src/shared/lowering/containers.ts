@@ -6,7 +6,7 @@
 import { COLLAPSE_MARKER, PINNED_MARKER } from '../markers';
 import type { EventHandler, HtmlNode } from '../../core/types';
 import { holdsFocusable, keepTheKeyboard } from './focusables';
-import { num, tokenValue } from '../css-values';
+import { num, tokenValue, BORDER_INSET_VARIABLE } from '../css-values';
 import type { ComponentPosition } from '../element-frame';
 import type { Element as Position } from '../components/Element';
 import { noteThreshold } from '../adaptive-window';
@@ -25,7 +25,7 @@ import { LAYOUT_BOX } from '../layout-box';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, motionTransition, outlineColorTransition, paddingEntries, prependClass, px, radiusValue, rigid, shadowList, shift, sizeValue, solidColor, stateFills, textControlOf, lentControlOf, transformValue, sizeTransition, transitionValue, type StyleEntries } from './styles';
+import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, chordId, comboboxOf, cssCursor, diffEntries, drawsBorder, edge, element, isZeroRadii, laidOver, motionTransition, outlineColorTransition, paddingEntries, prependClass, px, radiusValue, rigid, shadowList, shift, sizeValue, solidColor, stateFills, textControlOf, borderSlotEntry, lentControlOf, transformValue, sizeTransition, transitionValue, type StyleEntries } from './styles';
 import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
@@ -538,6 +538,8 @@ export function lowerBox(box: BoxNode, context: LoweringContext, path: string, e
     // Depth (elevation), the custom shadows and the inset highlight compose as one list — the C#
     // twin's ShadowList, in its order.
     'box-shadow': shadowList(style),
+    // The slot a state's inset border is drawn in, blank at rest so that a box around this one does not hand it down.
+    ...borderSlotEntry(style),
     ...border.entries(),
     // The container side of loop motion: children clip to the rrect (native PushClip twin).
     overflow: style.clip ? 'hidden' : undefined,
@@ -1414,6 +1416,11 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
   // A COLLAPSING header scrolls away by its collapse range before it sticks, so it pins that much above its offset
   // (C# twin, #1558). A floating header is fixed to the viewport and scrolls nowhere, so it has nothing to give up.
   const collapseExtent = float ? 0 : (node.collapseExtent ?? 0);
+  // The header's chrome, as a box's: its scrolled state over no resting style, which is where its border finds no
+  // room and draws inside the header's edge (C# twin, #712).
+  const chrome = { scrolled: node.scrolledStyle } as BoxStyleValue;
+  // A scrolled border is drawn in the border's slot, which the header declares and reads as a box does.
+  const slot = borderSlotEntry(chrome);
   const wrapper = element('div', {
     // Floating chrome (the fixed header) paints above the page; plain pinned stays in flow.
     position: float ? 'fixed' : 'sticky',
@@ -1427,15 +1434,14 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
     'z-index': float ? FLOATING_CHROME_LAYER : PINNED_LAYER,
     // Spec S6 (C# twin): the scrolled swap GLIDES instead of flipping in one frame.
     transition: node.transition ? transitionValue(node.transition) : undefined,
+    'box-shadow': BORDER_INSET_VARIABLE in slot ? shadowList(chrome) : undefined,
+    ...slot,
   });
 
   // SCROLL-LINKED diff (C# twin, #506): every member of it, through the builder a box's states
   // use, over the header's own base. The variant applies while the runtime marks the header
   // scrolled, from the surface the header pins to (scrolled-pinned.ts).
   // A header's chrome is no box and states no size, so a scrolled style that sets one is refused (C# twin, #2569).
-  // The header's chrome, as a box's: its scrolled state over no resting style, which is where its border finds no
-  // room and draws inside the header's edge (C# twin, #712).
-  const chrome = { scrolled: node.scrolledStyle } as BoxStyleValue;
   requireStatedSize(chrome);
   if (node.scrolledStyle) {
     const classes = atomizeScrolled(diffEntries(node.scrolledStyle, chrome));
