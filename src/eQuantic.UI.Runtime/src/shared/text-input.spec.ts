@@ -1,3 +1,4 @@
+import { TypeScale } from './value-types';
 /**
  * Text input end to end (spec B9/B10, REAL eqc output): typing into the real <input> drives the
  * CONTROLLED loop — onChanged → app setState → rebuild → the positional reconciler retains the
@@ -31,7 +32,7 @@ const nextFrame = () =>
 const lower = (node: unknown) =>
   lowerVisualNode(node as never, {
     textPrimary: photonTheme.textPrimary,
-    componentContext: { theme: photonTheme, typeScale: 1 },
+    componentContext: { theme: photonTheme, typeScale: TypeScale.none },
   });
 
 /** The entry now lowers inside the stable .eq-field shell \u2014 input first, sr-only twin second. */
@@ -492,7 +493,7 @@ describe('a text input hands its formatter to its entry (#1974)', () => {
     return found;
   };
   const entryOf = (input: TextInput) =>
-    walk(input.build({ theme: photonTheme, typeScale: 1 } as never)).find((node) => node instanceof TextEntry) as TextEntry;
+    walk(input.build({ theme: photonTheme, typeScale: TypeScale.none } as never)).find((node) => node instanceof TextEntry) as TextEntry;
   const formatter = () => ({
     format: (current: unknown) => current,
     command: () => null,

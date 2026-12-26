@@ -19,11 +19,12 @@ internal sealed partial class MeasureVisitor
         // Under the look the boxes above it state (#1577): a text that names no role, no line
         // limit, is measured in theirs, exactly as the emit pass paints it.
         var look = text.Under(_content);
-        var style = text.Resolve(ctx.Theme, _faces, _content).AtWindow(ctx.WindowWidth);
+        var original = text.Resolve(ctx.Theme, _faces, _content);
+        var style = original.AtWindow(ctx.WindowWidth, ctx.TypeScale);
         var maxLines = LineCap(look.MaxLines, constraints);
         if (text.Spans is { Count: > 0 } spans)
         {
-            MeasureRuns(result, text, spans, style, maxW, maxLines, ctx);
+            MeasureRuns(result, text, spans, style, original, maxW, maxLines, ctx);
         }
         else
         {
@@ -73,7 +74,7 @@ internal sealed partial class MeasureVisitor
     /// </para>
     /// </summary>
     private LayoutNode MeasureRuns(LayoutNode result, Text text, IReadOnlyList<TextRun> spans,
-        TypeStyle paragraph, float maxW, int maxLines, LayoutContext ctx)
+        TypeStyle paragraph, TypeStyle original, float maxW, int maxLines, LayoutContext ctx)
     {
         var lineHeight = paragraph.ScaledLineHeight(ctx.TypeScale);
         // ONLY INFINITY IS UNBOUNDED. A zero-width slot is a real constraint — the flex pass hands
@@ -117,7 +118,7 @@ internal sealed partial class MeasureVisitor
         foreach (var run in spans)
         {
             if (cut) break;
-            var runStyle = run.Resolve(paragraph, _faces);
+            var runStyle = run.Resolve(paragraph, original, _faces);
 
             foreach (var word in Words(run.Content))
             {
@@ -331,7 +332,7 @@ internal sealed partial class MeasureVisitor
     private LayoutNode MeasureTextEntry(TextEntry entry, float maxW, LayoutContext ctx, Element? at)
     {
         var result = ctx.Node(entry);
-        var style = entry.Resolve(ctx.Theme, _faces).AtWindow(ctx.WindowWidth);
+        var style = entry.Resolve(ctx.Theme, _faces).AtWindow(ctx.WindowWidth, ctx.TypeScale);
         var text = FieldText.Of(at, entry);
         var shown = text.Length > 0 ? text : entry.Placeholder ?? string.Empty;
         var lines = Math.Max(1, entry.Lines);

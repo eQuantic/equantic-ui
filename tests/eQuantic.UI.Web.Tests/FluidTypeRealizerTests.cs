@@ -21,12 +21,12 @@ public class FluidTypeRealizerTests
     {
         var text = new Text("Fala com Portugal", TypeRole.BodyM)
         {
-            StyleOverride = TypeStyle.OfSize(40, FontWeight.Bold).WithFluidSize(34, 4.2f, 54),
+            StyleOverride = TypeStyle.OfSize(40, FontWeight.Bold, 0f, TypeScaling.Platform).WithFluidSize(34, 4.2f, 54),
         };
 
         var style = StyleOf(text);
 
-        style.Should().Contain("font-size: clamp(34px, 4.2vw, 54px)");
+        style.Should().Contain("font-size: clamp(calc(2.125 * var(--eq-rem)), 4.2vw, calc(3.375 * var(--eq-rem)))");
         style.Should().Contain("line-height: 1.25");
     }
 
@@ -36,16 +36,16 @@ public class FluidTypeRealizerTests
     {
         var text = new Text("Fala", TypeRole.BodyM)
         {
-            StyleOverride = new TypeStyle(54, 53, FontWeight.ExtraBold, -1.89f, 1.3f).WithFluidSize(34, 4.2f, 54),
+            StyleOverride = new TypeStyle(54, 53, FontWeight.ExtraBold, -1.89f, TypeScaling.Linear(1, 1.3f)).WithFluidSize(34, 4.2f, 54),
         };
 
         StyleOf(text).Should().Contain("letter-spacing: -0.035em");
     }
 
     [Fact]
-    public void ASizeInDp_IsUnchanged()
+    public void ASizeThatDoesNotGrow_IsUnchanged()
     {
-        var text = new Text("Fala", TypeRole.BodyM) { StyleOverride = TypeStyle.OfSize(16, FontWeight.Regular) };
+        var text = new Text("Fala", TypeRole.BodyM) { StyleOverride = TypeStyle.OfSize(16, FontWeight.Regular, 0f, TypeScaling.Fixed) };
 
         var style = StyleOf(text);
 
@@ -60,6 +60,7 @@ public class FluidTypeRealizerTests
         var css = ThemeStylesheet.Generate(new NamedFaceTests.RoleTheme(Theme, TypeRole.Display,
             Theme.Type(TypeRole.Display).WithFluidSize(34, 4.2f, 54)));
 
-        css.Should().Contain("font-size: clamp(34px, 4.2vw, 54px);");
+        css.Should().Contain("font-size: clamp(clamp(28.9px, calc(23.8px + 0.6375 * var(--eq-rem)), 39.1px), 4.2vw, "
+            + "clamp(45.9px, calc(37.8px + 1.0125 * var(--eq-rem)), 62.1px));", "both ends grow as the role grows");
     }
 }

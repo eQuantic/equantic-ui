@@ -1,12 +1,12 @@
 # The looks the catalog writes that no slot of the theme moves, in navigation (CatalogLookTests, #2567). The format is README.md's.
 AppBar  Box.Content.IconSize  24  #2574
 AppBar  Box.Content.Role  Title  #2574
-AppBar  Box.Content.Type.MaxScale  1.3  #2574
+AppBar  Box.Content.Type.Scaling  Linear(1,1.3)  #2574
 BottomNavigation  Box.Background  Colors(Primary).Subtle  #2574
 BottomNavigation  Box.Foreground  Colors(Primary).OnSubtle  #2574
 BottomNavigation  Text.Color  Colors(Primary).OnSubtle  #2574
 BottomNavigation  Text.Role  Caption  #2574
-BottomNavigation  Text.StyleOverride.MaxScale  1.3  #2574
+BottomNavigation  Text.StyleOverride.Scaling  Linear(1,1.3)  #2574
 Breadcrumb  Box.Content.Role  Caption  #2574
 Breadcrumb  Text.Role  Caption  #2574
 NavigationRail  Box.Background  Colors(Primary).Subtle  #2574
@@ -14,7 +14,7 @@ NavigationRail  Box.BorderSides  End  #2574
 NavigationRail  Box.Foreground  Colors(Primary).OnSubtle  #2574
 NavigationRail  Text.Color  Colors(Primary).OnSubtle  #2574
 NavigationRail  Text.Role  Caption  #2574
-NavigationRail  Text.StyleOverride.MaxScale  1.3  #2574
+NavigationRail  Text.StyleOverride.Scaling  Linear(1,1.3)  #2574
 NavigationTheme.CurrentDotWidth  moves nothing  #2574: read by PageIndicator.cs, in no cell the census draws
 NavigationTheme.EllipsisColor  moves nothing  #2574: read by Pagination.cs, in no cell the census draws
 NavigationTheme.PageColor  moves nothing  #2574: read by PageIndicator.cs, Pagination.cs, in no cell the census draws
@@ -34,8 +34,8 @@ Pagination  Text.Role  Caption  #2574
 Pagination  Text.Tabular  True  #2574
 Tabs  Box.Background  Colors(Primary).Base  #2574
 Tabs  Box.Content.Role  Caption  #2574
-Tabs  Box.Content.Type.MaxScale  1.3  #2574
+Tabs  Box.Content.Type.Scaling  Linear(1,1.3)  #2574
 Tabs  Box.Foreground  Colors(Primary).Base  #2574
 Tabs  Text.Color  Colors(Primary).Base  #2574
 Tabs  Text.Role  Caption  #2574
-Tabs  Text.StyleOverride.MaxScale  1.3  #2574
+Tabs  Text.StyleOverride.Scaling  Linear(1,1.3)  #2574

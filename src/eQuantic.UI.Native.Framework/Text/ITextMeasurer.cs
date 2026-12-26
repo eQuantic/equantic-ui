@@ -64,8 +64,8 @@ public sealed class TextMeasurement
 public interface ITextMeasurer
 {
     /// <summary>
-    /// Measures <paramref name="content"/> in <paramref name="style"/> (already Dynamic-Type scaled by
-    /// the caller via <paramref name="typeScale"/>), wrapped at <paramref name="maxWidth"/>
+    /// Measures <paramref name="content"/> in <paramref name="style"/> (set at the size the person's text size gives it,
+    /// <see cref="TypeStyle.ScaledSize(TypeScale)"/> at <paramref name="typeScale"/>), wrapped at <paramref name="maxWidth"/>
     /// (<see cref="float.PositiveInfinity"/> = unconstrained) and truncated to
     /// <paramref name="maxLines"/> (0 = unlimited) with a trailing ellipsis.
     ///
@@ -85,7 +85,7 @@ public interface ITextMeasurer
     /// `TruncationContractTests` asks them now.
     /// </para>
     /// </summary>
-    TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines);
+    TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines);
 }
 
 /// <summary>
@@ -103,11 +103,11 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
     private const float WideAdvance = 0.82f;
     private const float EllipsisAdvance = 0.60f;
 
-    public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+    public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
     {
         var size = style.ScaledSize(typeScale);
         var lineHeight = style.ScaledLineHeight(typeScale);
-        var tracking = style.Tracking;
+        var tracking = style.ScaledTracking(typeScale);
 
         var lines = new List<MeasuredLine>();
         var maxLineWidth = 0f;

@@ -526,9 +526,11 @@ internal sealed partial class WebLoweringVisitor
                         FontWeight = run.Weight is { } runWeight ? ((int)runWeight).ToString() : null,
                         FontStyle = run.Italic ? "italic" : null,
                         // SIZE only — no line-height. A run keeps the paragraph's line box, which
-                        // is what makes it a run rather than a line of its own.
+                        // is what makes it a run rather than a line of its own. The size grows as the
+                        // paragraph around it grows (EffectiveTypeStyle.Resolve(run, …) on Photon), so it is
+                        // the paragraph's style at the run's size, written as that style is.
                         FontSize = run.StyleOverride is { } runStyle
-                            ? TokenCss.Px(runStyle.ScaledSize(_context.TypeScale))
+                            ? TokenCss.FontSize((look.StyleOverride ?? _context.Theme.Type(look.Role)).WithSize(runStyle.Size))
                             : null,
                     },
                 };

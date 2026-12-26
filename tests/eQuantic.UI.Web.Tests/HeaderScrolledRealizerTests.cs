@@ -26,7 +26,7 @@ public class HeaderScrolledRealizerTests
     private static (HtmlElement Header, string Css) InAHeader(VisualNode child, StyleDiff? headerOwn = null)
     {
         var sink = new StyleSink();
-        var header = WebRealizer.Lower(new Pinned(child) { ScrolledStyle = headerOwn }, Theme, 1f, sink);
+        var header = WebRealizer.Lower(new Pinned(child) { ScrolledStyle = headerOwn }, Theme, TypeScale.None, sink);
         return (header, sink.Css);
     }
 

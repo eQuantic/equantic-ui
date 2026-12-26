@@ -42,7 +42,7 @@ internal sealed class BuiltTree
         // place is a tree of its own, which a comparison would read as every look moved. A build that did not happen
         // surfaces as the exception.
         var owner = BuildOwner.Structural((component, context, _) => component.Build(context));
-        var element = owner.Build(root, new ComponentContext(theme, 1f, density), width, rebuildAll: true);
+        var element = owner.Build(root, new ComponentContext(theme, density: density), width, rebuildAll: true);
         ShowLayers(element);
         return new BuiltTree(element, handed);
     }

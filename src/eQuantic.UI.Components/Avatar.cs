@@ -110,7 +110,7 @@ public sealed class Avatar : StatelessComponent
                 Content = new ContentStyle
                 {
                     Role = TypeRole.Caption,
-                    Type = new TypeStyle(labelSize, labelSize, slot?.AvatarLabelWeight ?? FontWeight.SemiBold, 0, 1.3f),
+                    Type = new TypeStyle(labelSize, labelSize, slot?.AvatarLabelWeight ?? FontWeight.SemiBold, 0, TypeScaling.Linear(1, 1.3f)),
                     MaxLines = 1,
                 },
             }, child)

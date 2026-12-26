@@ -11,7 +11,7 @@ namespace eQuantic.UI.Web.Tests;
 /// </summary>
 public class ContentStyleMergeTests
 {
-    private static readonly TypeStyle ButtonLabel = TypeStyle.OfSize(15, FontWeight.SemiBold);
+    private static readonly TypeStyle ButtonLabel = TypeStyle.OfSize(15, FontWeight.SemiBold, 0f, TypeScaling.Platform);
 
     [Fact]
     public void WithNothingOnOneSide_TheOtherIsTheLook()

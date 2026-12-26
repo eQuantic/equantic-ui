@@ -847,7 +847,7 @@ public class WordSelectionTests
         // uses. A fraction of the FIELD would miss — the field fills 400dp, the text does not.
         var style = PhotonTheme.Instance.Type(TypeRole.BodyL);
         var x = bounds.X + Framework.ApproximateTextMeasurer.Instance
-            .Measure("hello br", style, 1f, float.PositiveInfinity, 1).Lines[0].Width;
+            .Measure("hello br", style, TypeScale.None, float.PositiveInfinity, 1).Lines[0].Width;
         host.PressDown(x, bounds.Center.Y, clickCount: 2);
         host.PressUp(x, bounds.Center.Y);
 
@@ -1095,7 +1095,7 @@ public class CaretFollowTests
     /// <summary>8dp per character, deterministic — long text vs a 100dp field is the scenario.</summary>
     private sealed class WideRasterizer : Framework.ITextRasterizer
     {
-        public Framework.TextRaster? Rasterize(string content, TypeStyle style, float typeScale,
+        public Framework.TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale,
             float maxWidth, int maxLines, float scale, TextAlignment align)
         {
             if (string.IsNullOrEmpty(content)) return null;

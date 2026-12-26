@@ -56,7 +56,7 @@ public sealed record ButtonTheme
             Container = new VariantStyles
             {
                 // Every kind's label is the ink on its container, in the label's type.
-                All = new PartStyle { Foreground = ColorRole.OnBase, Role = TypeRole.Label, Type = TypeStyle.OfSize(13, FontWeight.SemiBold, 0.1f) },
+                All = new PartStyle { Foreground = ColorRole.OnBase, Role = TypeRole.Label, Type = TypeStyle.OfSize(13, FontWeight.SemiBold, 0.1f, TypeScaling.Linear(1, 1.3f)) },
                 Primary = filled,
                 Secondary = filled,
                 Destructive = filled,

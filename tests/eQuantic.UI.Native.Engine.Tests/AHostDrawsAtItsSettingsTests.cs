@@ -74,7 +74,7 @@ public class AHostDrawsAtItsSettingsTests
     {
         public override VisualNode Build(ComponentContext context)
         {
-            log.Entries.Add(FormattableString.Invariant($"motion {context.ReducedMotion} scale {context.TypeScale}"));
+            log.Entries.Add(FormattableString.Invariant($"motion {context.ReducedMotion} scale {context.TypeScale.Factor}"));
             return new Text("settings", TypeRole.BodyM);
         }
     }
@@ -212,7 +212,7 @@ public class AHostDrawsAtItsSettingsTests
 
         host.Settings = new SystemSettings
         {
-            Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = 1,
+            Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = TypeScale.None,
         };
 
         host.NeedsRender.Should().BeFalse("a record equal to the one the host holds changes nothing a frame draws");
@@ -242,7 +242,7 @@ public class AHostDrawsAtItsSettingsTests
         host.RenderFrame(new DisplayListBuilder());
         log.Entries.Clear();
 
-        host.Settings = host.Settings with { TypeScale = 1.3f };
+        host.Settings = host.Settings with { TypeScale = TypeScale.Proportional(1.3f) };
 
         host.NeedsRender.Should().BeTrue();
         host.RenderFrame(new DisplayListBuilder());
@@ -256,7 +256,7 @@ public class AHostDrawsAtItsSettingsTests
         var log = new Log();
         var settings = new SystemSettings
         {
-            Mode = ThemeMode.Dark, Contrast = ContrastLevel.More, ReducedMotion = true, TypeScale = 1.3f,
+            Mode = ThemeMode.Dark, Contrast = ContrastLevel.More, ReducedMotion = true, TypeScale = TypeScale.Proportional(1.3f),
         };
         var host = new PhotonHost(new Column { new SettingsReader(log), Fill() }, Theme, settings, 400, 300);
         var builder = new DisplayListBuilder();

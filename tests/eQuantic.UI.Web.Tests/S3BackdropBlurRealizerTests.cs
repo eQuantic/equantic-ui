@@ -48,7 +48,7 @@ public class S3BackdropBlurRealizerTests
     public void BackdropBlur_RidesTheAtomicPipeline_AsOneAtomNamingBothEngines()
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(new Primitives.Box(new BoxStyle { BackdropBlur = 8, Width = SizeValue.Fill }), Theme, 1f, sink);
+        WebRealizer.Lower(new Primitives.Box(new BoxStyle { BackdropBlur = 8, Width = SizeValue.Fill }), Theme, TypeScale.None, sink);
 
         sink.Css.Should().Contain("{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}");
         sink.Css.Should().NotContain("{-webkit-backdrop-filter:blur(8px)}",
