@@ -27,4 +27,4 @@
 ## 5. Proof
 
 - [x] 5.1 Each wrong version of the rules fails a row.
-- [ ] 5.2 The committed twins and baselines are written again and read.
+- [x] 5.2 The committed twins and baselines are written again and read.

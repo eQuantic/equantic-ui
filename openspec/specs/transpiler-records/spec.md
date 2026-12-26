@@ -745,19 +745,22 @@ SHALL keep the closed type of the value it copies. A value whose type arguments 
 ### Requirement: A mutable struct and a value tuple are copied where C# copies them
 
 A value tuple, and a struct of the compilation that is not readonly, SHALL behave as values: a write of
-a member through one name, or a call of a method that writes the value's own state, SHALL NOT show
+a member through one name, or a member of the value's own that writes its state, SHALL NOT show
 through any other name the value was assigned, passed, returned or boxed to. The twin SHALL copy on
 write: before such a write, the variable, parameter, field or array element that holds the value is
 given a copy of it, each value along the path first. `this` SHALL be copied where it leaves its struct's
 member for a variable, an argument, a return or a boxing, and a mutating call on a property's or a
 call's result SHALL run on a copy. A capture SHALL read the variable, as a C# closure does. A write
-through a readonly field outside its constructor, a `foreach` or `using` variable, an `in` or `ref`
-parameter, or a path whose evaluation has effects is done in place.
+through a readonly field outside its constructor, an `in` or `ref` parameter, or a path whose evaluation
+has effects is done in place.
 
-A method that writes the value's own state, called on a value C# only reads where it stands, SHALL run on a copy each time
-and leave that value as it was: a readonly field outside its constructor, a `using` variable, an `in` or `ref readonly`
-parameter, a field of a value inside one of these or inside a `foreach` variable, and, in a readonly member of a struct, a
-field of `this`. A field of an object one of these holds is that object's, and is written.
+A member that writes the value's own state is a method, a property's getter, an accessor of an indexer or an accessor of an
+event. Run on a value C# only reads where it stands, it SHALL run on a copy each time and leave that value as it was: a
+readonly field outside its constructor, an `in` or `ref readonly` parameter, the value a `?.` over a nullable found, a field
+of a value inside one of these or inside a `foreach` or a `using` variable, and, in a readonly member of a struct, a field of
+`this`. A field of an object one of these holds is that object's, and is written. Run on a `foreach` or a `using` variable
+itself, it SHALL write that variable, as C# does, and leave what the variable was given from as it was. A pattern that reads
+such a getter SHALL leave every other name of the value it matches as it was.
 
 #### Scenario: A tuple and a struct assigned to another variable
 
@@ -789,6 +792,28 @@ field of `this`. A field of an object one of these holds is that object's, and i
 
 - **WHEN** `readonly int Peeked() => A.Up() + A.V;` runs over an `A.V` of 1
 - **THEN** it answers 3 and `A.V` is still 1, as in .NET
+
+#### Scenario: A getter that writes its struct
+
+- **WHEN** `var b = a; var n = b.Next;` runs over `public int Next { get { Value++; return Value; } }` and an `a.Value` of 1
+- **THEN** `a.Value` is 1, `b.Value` 2 and `n` 2, as in .NET, where the browser changed `a` too
+
+#### Scenario: An indexer's accessor and an event's
+
+- **WHEN** `var b = a;` is followed by `b[2]` over an indexer whose getter counts its reads, by `b[2] = 5`, or by
+  `b.Rung += Answer`
+- **THEN** `a` keeps what it held
+
+#### Scenario: A loop's variable that its own method writes
+
+- **WHEN** `foreach (var one in cells) { one.Up(); text += one.Up(); }` runs, `Up` being `int Up() => ++Value;` and each
+  `Value` being 1
+- **THEN** each second call answers 3 and every element of `cells` still holds 1, as in .NET, where the browser answered 2
+
+#### Scenario: A nullable's value
+
+- **WHEN** `maybe?.Up()` runs twice over a `Cell?` whose `Value` is 1
+- **THEN** both answer 2 and `maybe` still holds 1, as in .NET
 
 ### Requirement: A value tuple prints as .NET does
 
@@ -1104,3 +1129,36 @@ variables the constructor's own body reads and writes.
 - **WHEN** `public Outs(string text) : this(out var q, 5) { Seen += q; }` runs over a constructor that writes 5 to its `out`
   and 100 to `Seen`
 - **THEN** `Seen` ends in 105, where the browser threw
+
+### Requirement: A struct's method and its variable's name write one value
+
+A member of a struct that runs on a static, a field of an object or an element of an array, or on a value one of them holds,
+runs on that variable. What the member writes by the variable's own name SHALL be written to its `this`, and what it writes
+to `this` SHALL be read by the name: an assignment of a member or of the whole value, a compound, a step, a deconstruction,
+an `out`, a `ref` and a write behind `?.` alike. Where the name is another variable's, or the member runs on another value of
+that type, each SHALL keep its own. What the member reads by the name and keeps SHALL be a copy, and so SHALL the old value a
+step answers. A member that writes only by the name writes its value, one marked `readonly` included, so every other name of
+the value keeps what it held.
+
+What code outside the struct writes to that variable while the member runs is not covered.
+
+#### Scenario: A static written while its method runs
+
+- **WHEN** `public void Shared() { Value++; Holder.At.Value += 10; Value++; }` runs as `Holder.At.Shared()` over a `Value` of 1
+- **THEN** `Holder.At.Value` is 13, as in .NET, where the browser answered 12
+
+#### Scenario: Another value of the type
+
+- **WHEN** the same method runs on a local whose `Value` is 100
+- **THEN** the local holds 102 and `Holder.At.Value` is 11
+
+#### Scenario: The whole value
+
+- **WHEN** a method runs `Value++; Holder.At = new Cell { Value = 50 }; Value++;` on `Holder.At`
+- **THEN** `Holder.At.Value` is 51
+
+#### Scenario: An element of an array, of a rectangular one too
+
+- **WHEN** `cells[1].Element(cells, 1)` and `grid[1, 0].Cross(grid, 1, 0)` each run `Value++`, add 10 to the element by its
+  indexes and run `Value++` again, over a `Value` of 1
+- **THEN** each element holds 13, and called with another index each element keeps its own writes
