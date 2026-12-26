@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { hydration } from '../support/pages';
 
 /** The page's own scroll view, which stands in the layout's: every scroll view carries the marker. */
 const VIEW = '[data-eq-scroll] [data-eq-scroll]';
@@ -81,8 +82,7 @@ async function open(page: Page): Promise<void> {
   // The console's frame is at its widest, so the scroller's own width is the test's to choose and never the frame's.
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/specimen-wall');
-  await page.waitForFunction(() => '__EQ_HYDRATION__' in window);
-  await page.waitForLoadState('networkidle');
+  await hydration(page);
 }
 
 /**

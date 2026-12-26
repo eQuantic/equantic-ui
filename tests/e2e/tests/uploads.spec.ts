@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
+import { hydration } from '../support/pages';
 
 /**
  * Files sent to the server in parts (#1215), on the sample's /uploads page: the FileUpload component
@@ -50,6 +51,7 @@ test.describe('Uploads', () => {
       if (request.url().includes('/api/_equantic/uploads')) parts.push(`${request.method()} ${request.headers()['upload-offset'] ?? ''}`.trim());
     });
     await page.goto('/uploads');
+    await hydration(page);
     const bytes = model(20 * 1024 * 1024 + 123);
     const sha256 = createHash('sha256').update(bytes).digest('hex');
 
@@ -72,6 +74,7 @@ test.describe('Uploads', () => {
       if (request.url().includes('/api/_equantic/uploads')) sent.push(request.method());
     });
     await page.goto('/uploads');
+    await hydration(page);
 
     await choose(page, [{ name: 'setup.exe', mimeType: 'application/octet-stream', buffer: Buffer.from([1, 2, 3]) }]);
 
@@ -90,6 +93,7 @@ test.describe('Uploads', () => {
       route.fulfill({ status: 413, body: 'The file is larger than the 64 MB accepted here.' }),
     );
     await page.goto('/uploads');
+    await hydration(page);
 
     await choose(page, [{ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') }]);
 

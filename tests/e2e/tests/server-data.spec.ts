@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { hydration } from '../support/pages';
 
 /**
  * What the server loaded stays with the component it was loaded for (#2677). The dashboard's /server-data serves one
@@ -19,7 +20,7 @@ const press = (page: Page, name: string) => page.getByRole('button', { name, exa
 
 async function open(page: Page, path: string): Promise<void> {
   await page.goto(path);
-  await page.waitForFunction(() => '__EQ_HYDRATION__' in window);
+  await hydration(page);
 }
 
 test('the rows left after the first one is removed keep their own data (#2677)', async ({ page }) => {

@@ -1,4 +1,5 @@
 import { test, expect, type Frame, type Page } from '@playwright/test';
+import { hydration } from '../support/pages';
 
 /**
  * A page that frames another and talks to it both ways, in a real browser (#2078). The sample's
@@ -44,6 +45,7 @@ test.describe('Frame messages', () => {
 
   test('the framed page posts select, the frame hears it with its origin, and refresh goes back', async ({ page }) => {
     await page.goto(`http://localhost:${port}/frames`);
+    await hydration(page);
     const inside = await framed(page);
     expect(new URL(inside.url()).origin).toBe(`http://127.0.0.1:${port}`);
 
@@ -67,6 +69,7 @@ test.describe('Frame messages', () => {
 
   test('a message from any other window or origin is dropped on both sides', async ({ page }) => {
     await page.goto(`http://localhost:${port}/frames`);
+    await hydration(page);
     const inside = await framed(page);
 
     // The framing page's own window, from its own origin: not the frame's window, not the frame's origin.
@@ -86,6 +89,7 @@ test.describe('Frame messages', () => {
     // 127.0.0.1 may frame the app's pages (frame-ancestors) and is not a frame host: it frames the app
     // at localhost, which posts only to the origins it allows, and drops what this page posts.
     await page.goto(`http://127.0.0.1:${port}/frames`);
+    await hydration(page);
     const inside = await framed(page);
     expect(new URL(inside.url()).origin).toBe(`http://localhost:${port}`);
 
@@ -113,6 +117,7 @@ test.describe('Frame messages', () => {
     // The server renders it unframed, and the browser's first frame is that one.
     expect(await response!.text()).toContain('Not in a frame');
     await expect(page.getByText('Not in a frame', { exact: true })).toBeVisible({ timeout: 20_000 });
+    await hydration(page);
     await page.getByRole('button', { name: 'Select the title', exact: true }).click();
     await page.waitForTimeout(300);
 

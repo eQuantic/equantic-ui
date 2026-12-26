@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Request } from '@playwright/test';
+import { hydration } from '../support/pages';
 
 /**
  * Passkeys from one C# contract (#1017), on the sample's /passkeys page. Chrome's virtual authenticator,
@@ -64,6 +65,7 @@ test.describe('Passkeys', () => {
   test('a passkey is created, signs in, and is not created twice for the account', async ({ page }) => {
     const { cdp, authenticatorId } = await withAuthenticator(page);
     await page.goto('/passkeys');
+    await hydration(page);
 
     await press(page, 'Create a passkey');
     await expect(
@@ -98,6 +100,7 @@ test.describe('Passkeys', () => {
       await route.continue();
     });
     await page.goto('/passkeys');
+    await hydration(page);
 
     await press(page, 'Create a passkey');
     await expect(page.getByText('The server did not take the answer: press again.')).toBeVisible({
@@ -111,6 +114,7 @@ test.describe('Passkeys', () => {
   test('options the server cannot renew are asked for again outside the press', async ({ page }) => {
     await page.clock.install();
     await page.goto('/passkeys');
+    await hydration(page);
     const create = page.getByRole('button', { name: 'Create a passkey', exact: true });
     await expect(create).toBeEnabled({ timeout: 20_000 });
 
@@ -132,6 +136,7 @@ test.describe('Passkeys', () => {
     const { cdp, authenticatorId } = await withAuthenticator(page);
     await page.clock.install();
     await page.goto('/passkeys');
+    await hydration(page);
     const create = page.getByRole('button', { name: 'Create a passkey', exact: true });
     await expect(create).toBeEnabled({ timeout: 20_000 });
 
@@ -155,6 +160,7 @@ test.describe('Passkeys', () => {
     const outsider = new URL('/passkeys', baseURL);
     outsider.hostname = 'passkeys.test';
     await page.goto(outsider.href);
+    await hydration(page);
 
     // A string, so the test runner's transform leaves the module import for the browser to resolve
     // through the page's own import map.

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { hydration } from '../support/pages';
 
 /**
  * The keyboard focus moved from code, and one walk for Tab (#1897), and by direction (#1898).
@@ -21,7 +22,7 @@ import { test, expect, type Page } from '@playwright/test';
 async function open(page: Page, route: string): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(route);
-  await page.waitForLoadState('networkidle');
+  await hydration(page);
 }
 
 const keyboardLine = (page: Page) => page.getByRole('group', { name: 'Keyboard', exact: true });
@@ -328,6 +329,8 @@ async function navigate(page: Page, route: string): Promise<void> {
   await page.locator(`nav a[href="${route}"], a[href="${route}"]`).first().click();
   await page.waitForFunction((path) => location.pathname === path, route);
   await page.waitForLoadState('load');
+  // A link to the page it is on loads the document again, and that one has to hydrate before a link in it is the client's.
+  await hydration(page);
   if (route in PASSED_THROUGH) await expect(page.locator(PASSED_THROUGH[route])).toHaveCount(1);
   if (leaving !== undefined) {
     await expect(page.locator(leaving), 'the screen the walk came through has left').toHaveCount(0);
@@ -396,7 +399,7 @@ test.describe('The dashboard\'s dialogs walked by Tab', () => {
   test('the compact drawer keeps Tab inside while it is open', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/charts');
-    await page.waitForLoadState('networkidle');
+    await hydration(page);
     await page.getByRole('button', { name: /menu|navigation/i }).filter({ visible: true }).first().click();
     const drawer = page.getByRole('dialog').filter({ visible: true }).first();
     await expect(drawer).toBeVisible();

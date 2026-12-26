@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { hydration } from '../support/pages';
 
 /**
  * The boxes INSIDE a pinned header follow its scrolled state (#1769), on the sample's `/header` page:
@@ -36,7 +37,7 @@ async function open(page: Page): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/header');
-  await page.waitForLoadState('networkidle');
+  await hydration(page);
   return errors;
 }
 

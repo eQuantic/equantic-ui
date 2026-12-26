@@ -87,7 +87,6 @@ function watch(page: Page): string[] {
 async function open(page: Page): Promise<void> {
   await page.goto('/field-guide');
   await hydration(page);
-  await page.waitForLoadState('networkidle');
 }
 
 /** Scrolls the guide's own view, the surface the bar and the headers pin to. */

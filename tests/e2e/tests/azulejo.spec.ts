@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateSync } from 'node:zlib';
+import { hydration } from '../support/pages';
 
 /**
  * Cura's azulejo in FIREFOX, held to the goldens Photon's Reference backend draws (#1938). CI holds Chrome to them
@@ -131,7 +132,7 @@ test.describe('The azulejo, held to the goldens Photon draws', () => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/azulejo');
-    await page.waitForLoadState('networkidle');
+    await hydration(page);
 
     const probe = await photograph(page, 'fade-probe');
     const probeGolden = decode(readFileSync(join(goldens, 'fade-probe.png')));
@@ -211,7 +212,7 @@ test.describe("A mask held in a page's state, in Chrome and in Firefox", () => {
     page.on('pageerror', (error) => errors.push(error.message));
 
     await page.goto('/azulejo');
-    await page.waitForLoadState('networkidle');
+    await hydration(page);
     await keptMaskHoldsAndTakesThePress(page, 1);
 
     // Away and back through the app's own links: the document stays, and the state arrives by the navigation's
@@ -227,7 +228,7 @@ test.describe("A mask held in a page's state, in Chrome and in Firefox", () => {
     await keptMaskHoldsAndTakesThePress(page, 1);
 
     await page.reload();
-    await page.waitForLoadState('networkidle');
+    await hydration(page);
     await keptMaskHoldsAndTakesThePress(page, 1);
 
     expect(errors).toEqual([]);

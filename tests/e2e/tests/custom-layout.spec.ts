@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { hydration } from '../support/pages';
 
 /**
  * A layout delegate written in C# in a real browser (#1556): the dashboard's /layout page lays out a masonry grid
@@ -45,6 +46,7 @@ test('the server writes every child of a custom layout into the page', async ({ 
 test('a masonry grid places each tile under the shortest column, and is as tall as its tallest', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/layout');
+  await hydration(page);
   await expect(page.getByText('tile 7', { exact: true })).toBeVisible();
 
   // Three columns of (600 - 2 * 12) / 3 = 192, the tiles' heights 120, 64, 96, 140, 72, 88 and 110 in that order.
@@ -67,6 +69,7 @@ test('a masonry grid places each tile under the shortest column, and is as tall 
 test("a radial menu centres each action on its circle, the first at the top and the rest clockwise", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/layout');
+  await hydration(page);
   await expect(page.getByText('drop', { exact: true })).toBeVisible();
 
   const menu = await placesOf(page, 'copy');

@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { hydration } from '../support/pages';
 
 /**
  * What follows the direction (#1569), on the dashboard's `/i18n` screen, whose last section holds a calendar, a
@@ -17,7 +18,7 @@ async function open(page: Page, culture: 'ar' | 'en'): Promise<string[]> {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1280, height: 1600 });
   await page.goto(`/i18n?culture=${culture}`);
-  await page.waitForLoadState('networkidle');
+  await hydration(page);
   await expect(page.getByRole('tablist')).toBeVisible();
   return errors;
 }

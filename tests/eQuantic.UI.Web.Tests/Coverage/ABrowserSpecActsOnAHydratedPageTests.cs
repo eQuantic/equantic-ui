@@ -1,0 +1,83 @@
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
+using FluentAssertions;
+
+namespace eQuantic.UI.Web.Tests.Coverage;
+
+/// <summary>
+/// A browser spec that presses, types or moves the pointer waits for the page to hydrate first, each time it opens one (#2968).
+/// Before that the server's markup is on screen with no handler behind it, so what the spec does reaches nothing and the case
+/// fails on a busy machine with nothing wrong in the SDK, or passes one that says nothing happened. The network going quiet is
+/// not that moment, only usually after it. CI runs no browser spec, so this reads them.
+/// </summary>
+public partial class ABrowserSpecActsOnAHydratedPageTests
+{
+    private static string Specs([CallerFilePath] string here = "") =>
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "e2e", "tests"));
+
+    [Fact]
+    public void EverySpecThatActs_WaitsForThePageItOpened()
+    {
+        var specs = Directory.GetFiles(Specs(), "*.spec.ts");
+        specs.Should().HaveCountGreaterThan(20, "the browser specs are read from {0}", Specs());
+
+        specs.SelectMany(path => Unwaited(File.ReadAllText(path)).Select(line => $"{Path.GetFileName(path)}:{line}"))
+            .Should().BeEmpty("`await hydration(page)`, from support/pages.ts, comes right after the page is opened, before anything is done to it");
+    }
+
+    [Theory]
+    [InlineData("await page.goto('/form');\nawait page.getByRole('button').click();", 1)]
+    [InlineData("await page.goto('/form');\nawait page.waitForLoadState('networkidle');\nawait page.mouse.move(1, 1);", 1)]
+    [InlineData("async function start(page) {\n  await page.goto('/form');\n}\ntest('a', async ({ page }) => {\n  await page.keyboard.press('a');\n});", 2)]
+    [InlineData("import { open } from '../support/pages';\nawait open(page, '/form');\nawait page.keyboard.press('a');", 2)]
+    [InlineData("await page.goto('/a');\nawait hydration(page);\nawait page.reload();\nawait page.keyboard.press('a');", 3)]
+    public void ASpecThatDoesNot_IsNamedByTheLineThatOpensThePage(string spec, int line) => Unwaited(spec).Should().Equal(line);
+
+    [Theory]
+    [InlineData("await page.goto('/form');\n// The server's markup has no handler yet.\nawait hydration(page);\nawait page.getByRole('button').click();")]
+    [InlineData("await page.goto('/');\nexpect(await page.evaluate(() => document.title)).toBe('a');")]
+    [InlineData("// await page.goto('/form');\nawait page.keyboard.press('a');")]
+    public void ASpecThatWaits_OrDoesNothingToThePage_IsNot(string spec) => Unwaited(spec).Should().BeEmpty();
+
+    /// <summary>The lines of a spec that open a page and are followed by another step before the wait, when the spec acts at all.</summary>
+    private static List<int> Unwaited(string spec)
+    {
+        spec = Comment().Replace(spec, comment => new string('\n', comment.Value.Count(c => c == '\n')));
+        var found = new List<int>();
+        if (!Act().IsMatch(spec)) return found;
+
+        var opensBySupport = SupportsOpen().IsMatch(spec);
+        int? opened = null;
+        foreach (Match step in Step().Matches(spec))
+        {
+            if (step.Groups["open"].Success && !opensBySupport) continue;
+            if (step.Groups["wait"].Success)
+            {
+                opened = null;
+                continue;
+            }
+
+            if (opened is { } line) found.Add(line);
+            opened = step.Groups["goto"].Success || step.Groups["open"].Success ? spec.AsSpan(0, step.Index).Count('\n') + 1 : null;
+        }
+
+        if (opened is { } last) found.Add(last);
+        return found;
+    }
+
+    [GeneratedRegex(@"/\*.*?\*/|(?<=^|\s)//[^\n]*", RegexOptions.Singleline)]
+    private static partial Regex Comment();
+
+    private const string Acts =
+        @"\.(click|dblclick|fill|press|pressSequentially|type|tap|hover|check|uncheck|selectOption|setInputFiles|dragTo)\(|\.(keyboard|mouse|touchscreen)\.";
+
+    [GeneratedRegex(Acts)]
+    private static partial Regex Act();
+
+    [GeneratedRegex(@"import \{[^}]*\bopen\b[^}]*\} from '\.\./support/pages'")]
+    private static partial Regex SupportsOpen();
+
+    [GeneratedRegex(@"(?<goto>\.(goto|reload)\()|(?<open>\bopen\(\w*[pP]age\b)|(?<wait>\bhydrat(ion|ed)\(|__EQ_HYDRATION__)|(?<act>" + Acts
+        + @")|(?<edge>^\s*(test(\.\w+)*\(|(async )?function\b|(export )?const \w+ = (async )?\())", RegexOptions.Multiline)]
+    private static partial Regex Step();
+}

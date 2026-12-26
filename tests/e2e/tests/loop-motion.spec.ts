@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { hydration } from '../support/pages';
 
 /**
  * Loops in a real browser (#713): the dashboard's /layout page draws a live dot whose ring pulses and a typing line
@@ -14,6 +15,7 @@ const TYPING_MS = 900;
 
 async function open(page: Page) {
   await page.goto('/layout');
+  await hydration(page);
   await expect(page.locator('.eq-loop')).toHaveCount(5);
 }
 
