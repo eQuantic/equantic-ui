@@ -14,7 +14,7 @@ drawing, a picture, a canvas nothing listens to, a spinner and a camera's previe
 paints has had it from `.eq-box` already, and a control, a field, a scroll view and an opaque listener write it for themselves.
 
 Each of them could have said it in an atomic class of its own, which is a class more on every text of every page. One rule in the
-sheet the pages share costs nothing a page.
+theme's sheet is written once a page, or once an app that links the sheet.
 
 ### In a control they are the control's
 
@@ -41,5 +41,6 @@ the layer takes the pointer (`:active`), so the selection goes on in it, as befo
 
 ## What it costs
 
-A class on each layer and on each icon, picture and canvas, and a rule of four lines in the shared sheet. The walk it replaces was
-longer than all of it, so the served runtime shrinks.
+Four rules in the theme's sheet and a class on each layer, icon, picture and canvas: 474 bytes on most pages of the sample, 1.3%
+of one at most, and 179 bytes at most compressed. The walk it replaces was longer than all of it, so the served runtime is 116
+bytes smaller.

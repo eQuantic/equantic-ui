@@ -6,7 +6,8 @@
   word drawn over a button ran the button. Words, icons, pictures and canvases take it where they are drawn, by one rule of the
   theme's sheet, except in a control, whose they are. A layer pressed inside keeps the pointer until the button is up: a selection
   dragged past the end of its words jumped to the text behind. Eight versions of the rules, each without one part, are refused by
-  a case of `what-draws-takes-the-press.spec.ts`, in Chromium. The served runtime is 70 bytes smaller. On Photon a press on words
+  a case of `what-draws-takes-the-press.spec.ts`, in Chromium. A page is 179 bytes larger at most, compressed, and the served
+  runtime 116 smaller. On Photon a press on words
   still goes through ([#2923](https://github.com/eQuantic/equantic-ui/issues/2923)), and an item that is carried finds its zone
   through what stands over it until [#2834](https://github.com/eQuantic/equantic-ui/issues/2834)
   ([#2865](https://github.com/eQuantic/equantic-ui/issues/2865), [#2871](https://github.com/eQuantic/equantic-ui/issues/2871)).
