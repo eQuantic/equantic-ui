@@ -251,6 +251,7 @@ public sealed class TextInput : StatefulComponent
             },
             kind: Kind,
             formatter: Formatter,
+            role: TypeRole.BodyL,
             autofocus: Autofocus), 1));
         if (Suffix is { Length: > 0 } suffix) row.Add(Affix(suffix, theme));
         if (Trailing is { } trailing)
@@ -263,6 +264,9 @@ public sealed class TextInput : StatefulComponent
             Width = SizeValue.Fill,
             Height = height,
             Background = Disabled ? (slot?.DisabledFill ?? theme.SurfaceSubtle) : (slot?.Fill ?? theme.Surface),
+            // The entry takes the ink and the type of the box it is in, so a field says both: the app may put it in a
+            // section of another ink.
+            Foreground = theme.TextPrimary,
             CornerRadius = new CornerRadii(slot?.Radius ?? theme.Shape(ShapeScale.Medium)),
             Border = new Border(borderWidth, borderColor),
             Padding = EdgeInsets.Symmetric(paddingX, 0),

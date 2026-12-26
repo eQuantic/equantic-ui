@@ -330,7 +330,7 @@ export class TreeView extends StatefulComponent {
         let entry = new TextEntry(this._editText, (text: string) => this._editText = text, SdkStrings.treeItemName, null, false, false, null, false, () => this.commit(serial, true), (focused: boolean) => {
             if (!focused) this.commit(serial, false);
         }, 'text', null, 'bodyM', true, true);
-        let field: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, border: new Border(1, theme.colors('primary').base), cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(4, 0) }), entry);
+        let field: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, foreground: theme.textPrimary, border: new Border(1, theme.colors('primary').base), cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(4, 0) }), entry);
         return new Shortcut(field, KeyChord.escape, () => this.closeEdit(serial), true);
     }
 

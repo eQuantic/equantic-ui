@@ -1094,6 +1094,7 @@ public sealed class CodeEditor : StatefulComponent
             label: SdkStrings.Find,
             placeholder: SdkStrings.Find,
             onSubmit: () => Step(true),
+            role: TypeRole.BodyL,
             autofocus: true)));
         row.Add(new Text(matches.Count == 0 ? (_findText.Length == 0 ? "" : "0") : $"{index}/{matches.Count}",
             TypeRole.LabelSmall, theme.TextMuted, maxLines: 1)
@@ -1119,6 +1120,7 @@ public sealed class CodeEditor : StatefulComponent
         return new Box(new BoxStyle
         {
             Background = theme.Surface,
+            Foreground = theme.TextPrimary,
             Border = new Border(1, theme.Border),
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
             Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
