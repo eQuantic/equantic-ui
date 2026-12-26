@@ -272,6 +272,19 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
         drawn[1].Should().Be(drawn[0]);
     }
 
+    [Fact]
+    public async Task AStepOfASheet_UndoesInTheBrowserToTheSheetTheServerHad()
+    {
+        // What a step keeps to undo itself is all public, the sizes included: a member the wire leaves out is one the
+        // browser's undo does without (#2268).
+        var (html, drawn) = await CrossAsync("/crossing-sheet-step", nameof(CrossingSheetStepPage));
+
+        var expected = "delete 10 16384 150 kept. | insert 10 16384 96 .".Split(" | ");
+        foreach (var line in expected) html.Should().Contain(line);
+        drawn[0].Split(" | ").Should().Equal(expected);
+        drawn[1].Should().Be(drawn[0]);
+    }
+
     /// <summary>
     /// What a page holds and works with, a form or a focus node, is the one its own constructor made in the browser. It
     /// came back as a bare object of the class with the public members the wire carries, and threw at its first use

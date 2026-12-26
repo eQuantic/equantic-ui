@@ -52,7 +52,7 @@ public class AFactAPhoneLeavesOutTests
     }
 
     [Theory]
-    [InlineData("CFBundleIdentifier", "the project's ApplicationId")]
+    [InlineData("CFBundleIdentifier", "the project's EqBundleId")]
     [InlineData("MinimumOSVersion", "the project's SupportedOSPlatformVersion")]
     [InlineData("CFBundleExecutable", "the project's AssemblyName")]
     [InlineData("LSMinimumSystemVersion", "only a Mac reads it")]

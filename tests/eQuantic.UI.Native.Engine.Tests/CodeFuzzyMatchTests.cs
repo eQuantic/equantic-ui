@@ -83,6 +83,40 @@ public class CodeFuzzyMatchTests
             .BeGreaterThan(CodeFuzzyMatch.Of("bar", "FooBar")!.Score);
     }
 
+    /// <summary>The capitals of a longer name score more a character than a word's own letters do, and a list whose entries accept
+    /// a space wrote <c>IFormatProvider</c> for <c>if</c> (#2933).</summary>
+    [Theory]
+    [InlineData("if", "if", "IFormatProvider")]
+    [InlineData("if", "If", "IFormatProvider")]
+    [InlineData("readonly", "readonly", "ReadOnlyMemory")]
+    [InlineData("i", "I", "i1")]
+    [InlineData("abc", "ABC", "aBcD")]
+    [InlineData("Is", "Is", "is")]
+    [InlineData("is", "is", "Is")]
+    public void AWordTypedWhole_RanksAboveEveryOther(string typed, string whole, string other)
+    {
+        var match = CodeFuzzyMatch.Of(typed, whole)!;
+
+        match.Score.Should().BeGreaterThan(CodeFuzzyMatch.Of(typed, other)!.Score);
+        match.Positions.Should().Equal(Enumerable.Range(0, whole.Length));
+    }
+
+    /// <summary>The most a longer word scores is a part started by every character, each after the one before and in its case.</summary>
+    [Fact]
+    public void NoLongerWord_ScoresAsAWholeOne()
+    {
+        // A capital after a digit starts a part, and so does a digit after a separator.
+        for (var length = 1; length <= 12; length++)
+        {
+            var typed = string.Concat(Enumerable.Range(0, length).Select(at => at % 2 == 0 ? "A" : "1"));
+            var whole = CodeFuzzyMatch.Of(typed, typed.ToLowerInvariant())!.Score;
+
+            CodeFuzzyMatch.Of(typed, typed + "b")!.Score.Should().BeLessThan(whole);
+            // The rule's own bound: 1, the case, and 8 for the first, then 1, the case, 6 and 5 for each of the others.
+            whole.Should().BeGreaterThan(10 + 13 * (length - 1));
+        }
+    }
+
     [Fact]
     public void ARunOfCharacters_RanksAboveTheSameCharactersApart()
     {
