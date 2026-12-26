@@ -1,7 +1,10 @@
-import { $eq, $TypeRoleValue, $UploadStateValue, Box, BoxStyle, BuildContext, ColorToken, Column, ContentStyle, CornerRadii, DropTarget, EdgeInsets, Flexible, InputTheme, LiveRegion, PickedFile, Row, SizeValue, StatefulComponent, Text, UiComponent, Upload, UploadedFile, UploadPolicy, VisualNode } from "../runtime-exports";
+import { $eq, $TypeRoleValue, $UploadStateValue, Box, BoxStyle, BuildContext, ColorToken, Column, ContentStyle, CornerRadii, DropTarget, EdgeInsets, Flexible, InputTheme, LiveRegion, PickedFile, Row, SizeValue, StatefulComponent, Text, UiComponent, UploadedFile, UploadPolicy, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { ProgressBar } from "./ProgressBar";
 import { SdkStrings } from "./SdkStrings";
+import { Upload } from "../upload";
+import { WebFilePicker as $WebFilePicker } from "../devices/file-picker";
+import { WebUploads as $WebUploads } from "../devices/uploads";
 
 export class FileUpload extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.FileUpload';
@@ -35,8 +38,8 @@ export class FileUpload extends StatefulComponent {
     build(context: BuildContext) {
         let theme = context.theme;
         let config = this._config;
-        let picker = context.getService('IFilePicker');
-        let uploads = context.getService('IUploads');
+        let picker = context.getService($eq.services.provide('IFilePicker', () => new $WebFilePicker(), 'singleton'));
+        let uploads = context.getService($eq.services.provide('IUploads', () => new $WebUploads(), 'singleton'));
         let slot = InputTheme.merge(theme.input, config.style);
         let enabled = this._live && (picker != null && picker.isAvailable === true) && (uploads != null && uploads.isAvailable === true);
         let invitation = new Column(8, 'start', 'center');

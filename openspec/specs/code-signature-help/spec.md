@@ -10,7 +10,7 @@ completion list and under a hover card, and what it shows.
 
 ### Requirement: A trigger character opens the panel
 
-Typing a character that a signature provider declares in `TriggerCharacters` (`(` by default) SHALL ask
+Typing a character that a signature provider declares in `SignatureTriggerCharacters` (`(` by default) SHALL ask
 every provider, with the trigger `Character` and that character, as VS Code's `provideSignatureHelp` asks
 every provider it holds, and SHALL show the first answer, in the order of `Providers`, that holds a
 signature. ⌘⇧Space (Ctrl+Shift+Space) SHALL ask every
@@ -32,9 +32,9 @@ of these keys and ask nothing.
 
 While the panel shows, every edit and every move of the caret SHALL ask the providers again, with the
 trigger `ContentChange` as a retrigger carrying what shows, after `Delay` (120 ms) without a newer one,
-and a provider's `RetriggerCharacters` (`,` by default) SHALL ask at once with the trigger `Character`.
-At most one request SHALL be out: a newer one cancels it, and an answer that arrives after a newer
-request SHALL be dropped. The panel SHALL show the newest answer's active signature and parameter.
+and a provider's `SignatureRetriggerCharacters` (`,` by default) SHALL ask at once with the trigger
+`Character`. At most one request SHALL be out: a newer one cancels it, and an answer that arrives after a
+newer request SHALL be dropped. The panel SHALL show the newest answer's active signature and parameter.
 
 #### Scenario: Walking Column's arguments
 
@@ -108,9 +108,9 @@ holds as many signatures SHALL keep the signature chosen.
 
 ### Requirement: A parameter is found in its signature's label
 
-A parameter's label SHALL be found in its signature's label in order, each after the one before it and
-after the label's first opening parenthesis, and only as a whole word; the found span SHALL be the one
-marked when the parameter is active. A label not found SHALL mark nothing.
+A parameter whose provider says where it stands in its signature's label SHALL be marked there. The label of any other SHALL be
+found in its signature's label in order, each after the one before it and after the label's first opening parenthesis, and only as
+a whole word; the found span SHALL be the one marked when the parameter is active. A label not found SHALL mark nothing.
 
 #### Scenario: Two parameters that begin alike
 
@@ -121,6 +121,11 @@ marked when the parameter is active. A label not found SHALL mark nothing.
 
 - **WHEN** a signature `x(int x)` has the parameter `x`
 - **THEN** the marked span is the parameter's `x`, at column 6, not the function's name
+
+#### Scenario: A method that returns a tuple
+
+- **WHEN** a signature `(int A, int B) Size(int B)` has the parameter `int B`, whose provider says it stands at column 20
+- **THEN** the marked span is the one at column 20, and not the tuple's element
 
 ### Requirement: The panel stands over the caret
 
@@ -141,3 +146,13 @@ region on both targets.
 
 - **WHEN** the panel shows and a word typed opens the completion list below the line
 - **THEN** both show, the panel above the line and the list below it
+
+### Requirement: One class answers every question about a language
+
+A class SHALL be able to answer every provider contract of the editor at once, on every target, with each contract's members its own.
+No two of them SHALL declare a member of the same name.
+
+#### Scenario: Completion and signatures from one class
+
+- **WHEN** a class answers completion and signature help, says that `.` opens its list, and says nothing of the characters of its signatures
+- **THEN** `.` opens its list, `(` opens its signatures, and a page that holds it builds
