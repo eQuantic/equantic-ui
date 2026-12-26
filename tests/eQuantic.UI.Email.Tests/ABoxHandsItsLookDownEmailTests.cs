@@ -33,7 +33,7 @@ public class ABoxHandsItsLookDownEmailTests
     [Fact]
     public void ATextThatNamesItsOwnRole_KeepsThatRolesTypeWhole()
     {
-        var look = new ContentStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(15, FontWeight.SemiBold) };
+        var look = new ContentStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(15, FontWeight.SemiBold, 0f, TypeScaling.Platform) };
 
         Html(Within(look, new Text("Note", TypeRole.Caption))).Should().Be(Html(Within(null, new Text("Note", TypeRole.Caption))));
         Html(Within(look, new Text("Save"))).Should().Contain("font-size: 15px").And.Contain("font-weight: 600");

@@ -4,6 +4,7 @@
 
 - [x] 1.1 `takeServerData` leaves an object its parent handed where the server left it alone, and lands what the server's code made of it. Verify: `loaded-values.spec.ts`, by identity, on a rebuild, a row its key moves and a navigation, and with a list the prefetch changed in place
 - [x] 1.2 `applyServerFields` lands a copy of the document's value. Verify: `loaded-values.spec.ts`, with a list, a dictionary, a set and one inside another, and the document's entry unchanged
+- [x] 1.3 `ComponentTester` tells an argument by the object too, as the runtime does. Verify: `LoadedDataTests`, with a list the page keeps, one the server packed into, two that say the same and two made anew
 
 ## 2. Proof
 

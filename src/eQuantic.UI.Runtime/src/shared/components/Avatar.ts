@@ -1,4 +1,4 @@
-import { $eq, $SizeVariantValue, $VariantValue, BadgeTheme, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, Icon, IconGlyph, Image, Positioned, Sizing, Stack, StatelessComponent, Text, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $SizeVariantValue, $VariantValue, BadgeTheme, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, Icon, IconGlyph, Image, Positioned, Sizing, Stack, StatelessComponent, Text, TypeScaling, TypeStyle, VisualNode, VisualNodeExtensions } from "../runtime-exports";
 import { ControlMetrics$atSize } from "./ControlMetrics$atSize";
 
 export class Avatar extends StatelessComponent {
@@ -65,7 +65,7 @@ export class Avatar extends StatelessComponent {
         let hasInitials = !(drawn == null);
         let glyphSize = ControlMetrics$atSize((slot?.avatarGlyphSize ?? null), this.size) ?? (() => { const $s = this.size; if ($s === 'small') return 16; if ($s === 'medium') return 20; if ($s === 'large') return 24; return 32; })();
         let child: any; 
-        let face = (child = drawn) != null ? new Box(new BoxStyle({ maxWidth: side, foreground: tint.onSubtle, content: new ContentStyle({ role: 'caption', type: new TypeStyle(labelSize, labelSize, slot?.avatarLabelWeight ?? 'semiBold', 0, Math.fround(1.3)), maxLines: 1 }) }), child) : new Icon(IconGlyph.fromIcons('person'), glyphSize, slot?.avatarGlyphColor ?? theme.textMuted);
+        let face = (child = drawn) != null ? new Box(new BoxStyle({ maxWidth: side, foreground: tint.onSubtle, content: new ContentStyle({ role: 'caption', type: new TypeStyle(labelSize, labelSize, slot?.avatarLabelWeight ?? 'semiBold', 0, TypeScaling.linear(1, Math.fround(1.3))), maxLines: 1 }) }), child) : new Icon(IconGlyph.fromIcons('person'), glyphSize, slot?.avatarGlyphColor ?? theme.textMuted);
         let content = VisualNodeExtensions.centered(face);
         let circle = new Box(new BoxStyle({ width: side, height: side, background: hasInitials ? tint.subtle : slot?.avatarFill ?? theme.surfaceSubtle, cornerRadius: new CornerRadii(theme.shape('full')) }), content);
         return this.status === 'none' ? circle : this.withStatusDot(circle, side, theme);

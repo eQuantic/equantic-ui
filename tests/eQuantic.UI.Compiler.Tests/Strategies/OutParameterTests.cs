@@ -139,12 +139,13 @@ public class OutParameterTests
         js.Should().Contain("($o => (total = $o.count, $o.$))(this.bump(total))");
     }
 
-    /// <summary>A place is held before the call only where something could move it (#2672): over locals no other code writes,
-    /// the call reads as it is written.</summary>
+    /// <summary>An element is held before the call (#2672), at a position its array has, which .NET asks before the call too
+    /// (#2857): a `ref` to a place past the end throws there, and never reaches the method. A local is read as it is written.</summary>
     [Theory]
-    [InlineData("Swap(ref cells[i], ref cells[j]);", "($o => (cells[i] = $o.a, cells[j] = $o.b, $o.$))(swap(cells[i], cells[j]))")]
-    [InlineData("Swap(ref i, ref cells[i]);", "($n0 = [cells, i], ($o => (i = $o.a, $n0[0][$n0[1]] = $o.b, $o.$))(swap(i, $n0[0][$n0[1]])))")]
-    public void AnElementIsHeldBeforeTheCall_WhereSomethingMovesIt(string call, string written) =>
+    [InlineData("Swap(ref cells[i], ref cells[j]);", "($n0 = [cells, $eq.collections.arrayIndex(cells, i)], $n1 = [cells, $eq.collections.arrayIndex(cells, j)], ($o => ($n0[0][$n0[1]] = $o.a, $n1[0][$n1[1]] = $o.b, $o.$))(swap($n0[0][$n0[1]], $n1[0][$n1[1]])))")]
+    [InlineData("Swap(ref i, ref cells[i]);", "($n0 = [cells, $eq.collections.arrayIndex(cells, i)], ($o => (i = $o.a, $n0[0][$n0[1]] = $o.b, $o.$))(swap(i, $n0[0][$n0[1]])))")]
+    [InlineData("Swap(ref i, ref j);", "($o => (i = $o.a, j = $o.b, $o.$))(swap(i, j))")]
+    public void AnElementIsHeldBeforeTheCall_AtAPositionItsArrayHas(string call, string written) =>
         TestHelper.ConvertCodeBlock($$"""
             { void Swap(ref int a, ref int b) { var kept = a; a = b; b = kept; } var cells = new int[3]; var i = 0; var j = 1; {{call}} }
             """).Should().Contain(written);

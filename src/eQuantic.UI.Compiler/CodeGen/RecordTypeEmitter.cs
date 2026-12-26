@@ -346,6 +346,7 @@ public class RecordTypeEmitter
         var printedName = type.Identifier.ValueText;
         _startsInitialization = TypeInitializer.HasStaticConstructor(type) ? name : null;
         TwinOwnMembers.RefuseKeptOnTheServer(type, ModelFor(type), _converter);
+        TwinBase.RefuseOneWithNoTwin(type, ModelFor(type), _converter);
         var members = type.ValueMembers(ModelFor(type));
         var (baseName, clause) = BaseInfo(type);
 
@@ -489,11 +490,14 @@ public class RecordTypeEmitter
             sb.Append("static $record = true; ");
             // A value from the wire is built through its constructor where it holds what the wire does not carry, a
             // private field or the store of a property a derived record overrides: its initializer may read the
-            // parameters, and equality compares it (hydrate.ts, #590, #2772).
+            // parameters, and equality compares it (hydrate.ts, #590, #2772, #2902).
             if (type is RecordDeclarationSyntax revived
                 && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol held && HoldsWhatTheWireLeavesOut(held)
                 && BuiltFromTheWireWith(revived, held) is { } parameters)
                 sb.Append($"static $primary = [{string.Join(", ", parameters.Select(parameter => $"'{parameter.ToCamelCase()}'"))}]; ");
+            if (type is RecordDeclarationSyntax && ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol answering
+                && ClassTwin.AnsweredAlone(answering) is { Count: > 0 } answered)
+                sb.Append($"static $stores = {{ {string.Join(", ", answered.Select(property => $"{property.Name.ToCamelCase()}: null"))} }}; ");
             // Each interface typed Equals the type answers, to the method answering it: what a call through the
             // interface, a collection of the type and generic code ask, by the contract.
             if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol equatable
@@ -565,9 +569,12 @@ public class RecordTypeEmitter
             // `$eq.hydrate` rebuilds a payload object on this prototype and coerces by this map.
             if (ModelFor(type)?.GetDeclaredSymbol(type) is INamedTypeSymbol symbol
                 && HydrationSpec.Members(symbol, new HashSet<string>(), new HashSet<string>(), _converter.WrittenTwins.Wrote) is { } hydration)
+            {
+                if (HydrationSpec.NamesItself(hydration)) _converter.UsedHelpers.Add(Eq.Import);
                 // A getter, for the reason TypeScriptEmitter's map is one: a static initializer
                 // naming another class runs before an import cycle has defined it.
                 sb.Append($"static get $hydration() {{ return {hydration}; }} ");
+            }
 
             // A member kept in a store (PropertyStore, #591, #615) is written in JSON under its
             // property's name, read through the property, as System.Text.Json writes the property:

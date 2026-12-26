@@ -17,7 +17,7 @@ namespace eQuantic.UI.Server;
 /// per request — arming it would be a claim that is false the moment two requests overlap.
 /// </para>
 /// </summary>
-public sealed class SsrUiDispatcher : IUiDispatcher
+internal sealed class SsrUiDispatcher : IUiDispatcher
 {
     public bool IsOnUiThread => true;
 

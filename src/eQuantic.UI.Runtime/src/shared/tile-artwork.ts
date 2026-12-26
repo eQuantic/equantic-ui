@@ -12,7 +12,7 @@ import { NameProbes, hashName, hashState } from './style-atomizer';
 import type { ColorValue, VectorDrawingValue, VectorGradientValue, VectorPaintValue } from './nodes';
 
 /** Whether a paint is a run of colours rather than one — the twin of `VectorPaint.IsGradient`. */
-export function isGradient(value: VectorPaintValue): boolean {
+export function isGradient(value: { readonly kind: string; readonly gradient?: VectorGradientValue | null }): boolean {
   return (value.kind === 'linearGradient' || value.kind === 'radialGradient') && !!value.gradient;
 }
 

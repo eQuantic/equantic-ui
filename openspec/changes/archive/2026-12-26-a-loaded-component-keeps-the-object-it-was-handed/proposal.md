@@ -68,9 +68,11 @@ A list a component that loads on the server holds belonged to nobody in particul
 ### Modified Capabilities
 
 - `hydration-contract`: "What the server loaded stays with its component" says whose an object is.
+- `component-testing`: "A page a test changes keeps what it loaded" tells an argument by the object too, as the browser does.
 
 ## Impact
 
-`src/eQuantic.UI.Runtime` alone: `core/component.ts`, `shared/lowering/server-data.ts` and `utils/own-copy.ts`. The
+`src/eQuantic.UI.Runtime`: `core/component.ts`, `shared/lowering/server-data.ts` and `utils/own-copy.ts`. The
+tester's copy of the same rule (#2726), in `eQuantic.UI.Web`: `LoadedData`, `LoadedClaim` and `HandedValues`. The
 wire, the server and what eqc writes do not change. An app that read the page's list after a component had changed it
 now sees the change, which the migration notes say.

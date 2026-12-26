@@ -56,7 +56,11 @@ function page(body: () => readonly unknown[]): { readonly shows: () => string | 
 }
 
 /** What a component of `spec` does with the `value` its page hands it, beside a title the server loads. */
-function over(spec: HydrationSpec | 'declared', base: typeof StatelessComponent | typeof StatefulComponent = StatelessComponent) {
+function over(
+  spec: HydrationSpec | 'declared',
+  base: typeof StatelessComponent | typeof StatefulComponent = StatelessComponent,
+  shown?: (value: unknown) => string,
+) {
   class Watch extends (base as typeof StatelessComponent) {
     static $typeId = 'App.Watch';
     static $hydration = { value: spec, title: 'declared' } as const;
@@ -68,6 +72,7 @@ function over(spec: HydrationSpec | 'declared', base: typeof StatelessComponent 
     }
 
     build(): VisualNodeValue {
+      if (shown) return text(`${this.title}: ${shown(this.value)};`);
       // Of a list of records it reads nothing: one of them may throw, and what a build throws is written to the console.
       const names = Array.isArray(this.value) && this.value.every((item) => typeof item === 'string');
       return text(`${this.title}: ${names ? JSON.stringify(this.value) : ''};`);
@@ -173,6 +178,11 @@ class Priority extends Order {
 }
 
 const grey = (level: number) => ({ r: level, g: level, b: level, a: 255 });
+
+/** A class of the app's, which is no record. */
+class Basket {
+  constructor(public lines: string[]) {}
+}
 
 class Shape {
   constructor(public name: string) {}
@@ -452,6 +462,35 @@ describe('what a page hands a component that loads', () => {
     await draw();
 
     expect(shows()).toBe('Loaded: ["acme","found"];acme');
+  });
+
+  // An object of a class of the app's, which no code of the server's gave another in place of (#2922).
+  it.each<[string, HydrationSpec]>([
+    ['with no code of its own on the page', { same: { members: {} } }],
+    ['whose code the page runs', { same: { members: {}, of: Basket as never, own: true, with: ['lines'] } }],
+  ])('is the page’s own object, given what the server’s code made of it: one %s', async (_, spec) => {
+    const Watch = over(spec, StatelessComponent, (value) => (value as Basket).lines.join('+'));
+    win.__INITIAL_STATE__ = loaded({ lines: ['tea', 'found'] });
+    const kept = new Basket(['tea']);
+    const { shows, draw } = page(() => [new Watch(kept), text(kept.lines.join('+'))]);
+    expect(shows(), 'the page wrote its own line before the component loaded, as on the server').toBe('Loaded: tea+found;tea');
+    kept.lines.push('salt');
+    await draw();
+
+    expect(shows(), 'what the page does to it since').toBe('Loaded: tea+found+salt;tea+found+salt');
+  });
+
+  it.each<[string, HydrationSpec]>([
+    ['with no code of its own on the page', { same: { members: {} } }],
+    ['whose code the page runs', { same: { members: {}, of: Basket as never, own: true, with: ['lines'] } }],
+  ])('is what the server made of it on every build, where the page makes a new one each time: one %s', async (_, spec) => {
+    const Watch = over(spec, StatelessComponent, (value) => (value as Basket).lines.join('+'));
+    win.__INITIAL_STATE__ = loaded({ lines: ['tea', 'found'] });
+    const { shows, draw } = page(() => [new Watch(new Basket(['tea']))]);
+    await draw();
+    await draw();
+
+    expect(shows()).toBe('Loaded: tea+found;');
   });
 
   it('is null where the server wrote null over what the page handed none for', () => {

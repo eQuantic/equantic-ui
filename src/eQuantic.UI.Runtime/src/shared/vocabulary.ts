@@ -660,7 +660,7 @@ export class LayoutId extends VisualNode {
 
 /** Mirror of the C# `GridTrack` statics. */
 export class GridTrack {
-  /** The narrowest an auto-fill track may be, in dp; 0 for every other track. */
+  /** The narrowest a flexible or an auto-fill track may be, in dp; 0 for every other track. */
   readonly min: number = 0;
   /** Whether this track repeats as often as it fits (`autoFill`). */
   readonly repeats: boolean = false;
@@ -673,8 +673,10 @@ export class GridTrack {
   static fixed(dp: number): GridTrack {
     return new GridTrack('fixed', dp);
   }
-  static flex(weight = 1): GridTrack {
-    return new GridTrack('fill', weight);
+  static flex(weight = 1, min = 0): GridTrack {
+    // The C# refusal, word for word.
+    if (!(min >= 0) || !Number.isFinite(min)) throw refused('min', 'A flexible track needs a finite minimum of at least 0dp.');
+    return Object.assign(new GridTrack('fill', weight), { min });
   }
   static get auto(): GridTrack {
     return new GridTrack('hug', 0);

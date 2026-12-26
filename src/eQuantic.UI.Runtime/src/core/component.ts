@@ -281,14 +281,16 @@ function applyServerFields(
     // assigning the first swapped the component's prototype for the payload's object.
     if (!Object.prototype.hasOwnProperty.call(specs, key) || typeof payload[key] === 'function') continue;
     const spec = specs[key];
-    const land = (): unknown => {
-      // A COPY: the entry stays, for the next instance that takes it, and what this one does to a list of its
-      // own is not what the server loaded (#2943).
+    const held = (target as Record<string, unknown>)[key];
+    // A COPY: the entry stays, for the next instance that takes it, and what this one does to a list of its
+    // own is not what the server loaded (#2943). What would land is asked with nothing in its place, since what
+    // the browser holds there may be given it itself (#2922).
+    const land = (into?: unknown): unknown => {
       const loaded = ownCopy(payload[key]);
-      return spec === 'declared' ? hydrateValue((target as Record<string, unknown>)[key], loaded) : hydrate(loaded, spec);
+      return spec === 'declared' ? hydrateValue(held, loaded) : hydrate(loaded, spec, into);
     };
     if (!accepts(key, land)) continue;
-    adoptMember(target, key, land());
+    adoptMember(target, key, land(held));
     adopted = true;
   }
   // NOT DELETED once read, which the flat payload did: it was a single-render handoff to one owner,
@@ -378,8 +380,8 @@ function pageContext(serviceProvider: ServiceProvider, roots: ElementRoots): Ren
       return appMode();
     },
     // No `Theme` stands above a page, so its faces are the active theme's (#2300).
-    measureText: (text, style, faces) => measurePhotonText(text, style, 1, faces ?? getPhotonTheme()),
-    monoAdvance: (style) => photonMonoAdvance(style, 1, getPhotonTheme()),
+    measureText: (text, style, faces) => measurePhotonText(text, style, getPhotonTypeScale(), faces ?? getPhotonTheme()),
+    monoAdvance: (style) => photonMonoAdvance(style, getPhotonTypeScale(), getPhotonTheme()),
   };
 }
 

@@ -34,6 +34,10 @@ namespace eQuantic.UI.Generators;
 /// reads of it, whether the page prefetches or not, and a use the projection cannot follow fails the
 /// build with EQ2114. A page is a type with <c>[Page]</c>, or one an app routes with <c>MapPage&lt;T&gt;</c>.
 /// </para>
+/// <para>
+/// Beside what crosses, one <c>[assembly: HandedMember(...)]</c> per member the component's parent hands it, by the rule
+/// eqc writes them on the twin with (<see cref="HandedMembers"/>): what a component test knows a component by (#2726).
+/// </para>
 /// </summary>
 [Generator]
 public sealed class HydrationManifestGenerator : IIncrementalGenerator
@@ -43,6 +47,9 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
     private const string WebComponent = "eQuantic.UI.Web.IComponent";
     private const string Attribute = "global::eQuantic.UI.Primitives.HydratedMember";
     private const string Kind = "global::eQuantic.UI.Primitives.HydratedMemberKind";
+    private const string HandedAttribute = "global::eQuantic.UI.Primitives.HandedMember";
+    /// <summary>What says the generator read this assembly's components, whether it named anything of them or not.</summary>
+    private const string Mark = "eQuantic.HydrationManifest";
 
     internal static readonly DiagnosticDescriptor ServerValueEscapes = new(
         "EQ2114", "A server value is used in a way the browser cannot follow",
@@ -104,16 +111,18 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
     /// </summary>
     private sealed class Described
     {
-        public Described(string component, bool isPage, IReadOnlyList<Entry> entries,
+        public Described(string component, bool isPage, bool prefetches, IReadOnlyList<Entry> entries,
             IReadOnlyList<Entry> projected, IReadOnlyCollection<(string Declaring, string Member)> server,
-            IReadOnlyList<BoundaryStop> stops, IReadOnlyList<(string Declaring, string Member, BoundaryStop Stop)> filled)
+            IReadOnlyList<BoundaryStop> stops, IReadOnlyList<(string Declaring, string Member, BoundaryStop Stop)> filled,
+            IReadOnlyList<(string Declaring, string Member)> handed, IReadOnlyList<(string Declaring, string Member)> handedAsPage)
         {
-            Component = component; IsPage = isPage; Entries = entries;
-            Projected = projected; Server = server; Stops = stops; Filled = filled;
+            Component = component; IsPage = isPage; Prefetches = prefetches; Entries = entries;
+            Projected = projected; Server = server; Stops = stops; Filled = filled; Handed = handed; HandedAsPage = handedAsPage;
         }
 
         public string Component { get; }
         public bool IsPage { get; }
+        public bool Prefetches { get; }
         /// <summary>What crosses whole, when it prefetches.</summary>
         public IReadOnlyList<Entry> Entries { get; }
         /// <summary>As a page: each server value the browser reads, with its projection.</summary>
@@ -125,6 +134,11 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
         /// <summary>When it prefetches: where its server-only code fills in a hand of the host, and the member that holds
         /// it.</summary>
         public IReadOnlyList<(string Declaring, string Member, BoundaryStop Stop)> Filled { get; }
+        /// <summary>What its parent hands it.</summary>
+        public IReadOnlyList<(string Declaring, string Member)> Handed { get; }
+        /// <summary>As a page: the same, but a parameter holding a server value the browser never reads, which its twin
+        /// does not hold.</summary>
+        public IReadOnlyList<(string Declaring, string Member)> HandedAsPage { get; }
     }
 
     private static string? Routed(GeneratorSyntaxContext ctx, System.Threading.CancellationToken token) =>
@@ -174,18 +188,32 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
             .ThenBy(e => e.DeclaringType, System.StringComparer.Ordinal)
             .ThenBy(e => e.Member, System.StringComparer.Ordinal)
             .ToList();
-        if (entries.Count == 0) return;
+        if (entries.Count == 0 && !all.Any(c => c is { Prefetches: true })) return;
+
+        // Said of what crosses alone, as eqc writes it on a twin that adopts something.
+        var crossing = new HashSet<string>(entries.Select(e => e.Component), System.StringComparer.Ordinal);
+        var handed = all.Where(c => c is not null && crossing.Contains(c.Component))
+            .SelectMany(c => (c!.IsPage || pages.Contains(c.Component) ? c.HandedAsPage : c.Handed).Select(member => (c.Component, member.Declaring, member.Member)))
+            .Distinct()
+            .OrderBy(e => e.Component, System.StringComparer.Ordinal)
+            .ThenBy(e => e.Declaring, System.StringComparer.Ordinal)
+            .ThenBy(e => e.Member, System.StringComparer.Ordinal);
 
         var source = new StringBuilder();
         source.AppendLine("// <auto-generated/>");
         source.AppendLine("// What each component carries from its server render to the browser. The server writes a page's");
-        source.AppendLine("// state from these entries alone, and eqc writes each twin's adoption from them.");
+        source.AppendLine("// state from these entries alone, and eqc writes each twin's adoption from them. A HandedMember is");
+        source.AppendLine("// what a component's parent hands it, which a component test knows it by. The mark says the components");
+        source.AppendLine("// were read, so one with no entry has nothing that crosses.");
+        source.AppendLine($"[assembly: global::System.Reflection.AssemblyMetadataAttribute(\"{Mark}\", \"written\")]");
         foreach (var entry in entries)
             source.AppendLine(
                 $"[assembly: {Attribute}(\"{entry.Component}\", \"{entry.DeclaringType}\", "
                 + $"\"{entry.Member}\", {Kind}.{entry.Kind}"
                 + (entry.Projection is null ? "" : $", Projection = \"{entry.Projection}\"")
                 + ")]");
+        foreach (var (component, declaring, member) in handed)
+            source.AppendLine($"[assembly: {HandedAttribute}(\"{component}\", \"{declaring}\", \"{member}\")]");
 
         spc.AddSource("HydrationManifest.g.cs", source.ToString());
     }
@@ -217,10 +245,29 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
                 projected.Add(new Entry(component, DeclaringName(pair.Key), pair.Key.Name, KindOf(pair.Key), pair.Value.ToString()));
         }
 
-        return new Described(component, FactorySurface.IsPage(symbol), entries, projected, server,
+        var handed = Handed(symbol, [], ctx.SemanticModel.Compilation, token);
+        return new Described(component, FactorySurface.IsPage(symbol), prefetches, entries, projected, server,
             servers?.Stops ?? (IReadOnlyList<BoundaryStop>)new List<BoundaryStop>(),
             HostHandUse.StopsOf(symbol, hands, ctx.SemanticModel.Compilation, token)
-                .Select(filled => (DeclaringName(filled.Hand), filled.Hand.Name, filled.Stop)).ToList());
+                .Select(filled => (DeclaringName(filled.Hand), filled.Hand.Name, filled.Stop)).ToList(),
+            handed,
+            servers is null ? handed : Handed(symbol,
+                servers.Storage.Where(value => !servers.Projections.ContainsKey(value)).ToList(), ctx.SemanticModel.Compilation, token));
+    }
+
+    /// <summary>The members the component's parent hands it, each with the type that declares it. The twin holds no parameter
+    /// in <paramref name="unread"/>, the server values the browser never reads.</summary>
+    private static List<(string Declaring, string Member)> Handed(
+        INamedTypeSymbol symbol, IReadOnlyCollection<ISymbol> unread, Compilation compilation, System.Threading.CancellationToken token)
+    {
+        var captured = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        for (var type = symbol; type is not null && type.IsDeclaredIn(compilation); type = type.BaseType)
+            foreach (var parameter in CapturedParameters(type, compilation, token))
+                if (!Excluded(parameter.Type) && !unread.Contains(parameter, SymbolEqualityComparer.Default)) captured.Add(parameter.OriginalDefinition);
+
+        return HandedMembers.Of(symbol, captured.Contains, compilation, declared => declared.SourceIn(compilation))
+            .Select(handed => (DeclaringName(handed.Member), handed.Member.Name))
+            .ToList();
     }
 
     /// <summary>The type that keeps a member, by the name the runtime gives it.</summary>
@@ -235,26 +282,10 @@ public sealed class HydrationManifestGenerator : IIncrementalGenerator
     private static string KindOf(ISymbol storage) => storage switch
     {
         IParameterSymbol => "CapturedParameter",
-        IPropertySymbol property when KeepsItsOwnStore(property) => "BackingField",
+        IPropertySymbol property when ComponentChain.KeepsItsOwnStore(property, property.DeclaringSyntaxReferences) => "BackingField",
         IPropertySymbol => "Property",
         _ => "Field",
     };
-
-    /// <summary>
-    /// Whether the twin keeps a property's value in a store of its own (eqc's <c>PropertyStore.KeepsAStore</c>): it has
-    /// a field the compiler declares, and either accessors of its own that read or write it, through C#'s <c>field</c>,
-    /// or an auto-property's that a derived type can override. That one's getter and setter are the most derived
-    /// type's: carried through them, a base's title crossed as the title of the page that overrides it, and was
-    /// adopted through its setter a second time (#2772).
-    /// </summary>
-    private static bool KeepsItsOwnStore(IPropertySymbol property) =>
-        property.ContainingType.GetMembers().OfType<IFieldSymbol>()
-            .Any(field => field.IsImplicitlyDeclared && SymbolEqualityComparer.Default.Equals(field.AssociatedSymbol, property))
-        && (property.IsVirtual || property.IsOverride || property.DeclaringSyntaxReferences
-            .Select(reference => reference.GetSyntax())
-            .OfType<PropertyDeclarationSyntax>()
-            .Any(declaration => declaration.ExpressionBody is not null
-                || declaration.AccessorList?.Accessors.Any(a => a.Body is not null || a.ExpressionBody is not null) == true));
 
     /// <summary>Every member a prefetching component holds, which crosses whole, but the ones that stay:
     /// <paramref name="hands"/> gains each member that holds a hand of the host.</summary>
