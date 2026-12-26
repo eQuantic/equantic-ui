@@ -15,6 +15,31 @@ internal static unsafe partial class DWrite
     private static readonly Guid IID_IDWriteFactory = new("b859ee5a-d838-4b5b-a2e8-1adc7d93db48");
     private static readonly Guid IID_IDWriteFactory5 = new("958db99a-be2a-4f09-af7d-65189803d1d3");
     private static readonly Guid IID_IDWriteTextFormat3 = new("6d3b5641-e550-430d-a85b-b7bf48a93427");
+    private static readonly Guid IID_IDWriteTextLayout1 = new("9064d822-80a7-465c-a986-df65f78b8feb");
+
+    /// <summary>DWRITE_TEXT_RANGE: the first code unit and how many, passed by value.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public readonly struct TextRange(uint start, uint length)
+    {
+        public readonly uint Start = start;
+        public readonly uint Length = length;
+    }
+
+    /// <summary>DWRITE_FONT_FEATURE: a font feature's tag and its value, 0 for off, passed by value.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public readonly struct FontFeature(uint tag, uint parameter)
+    {
+        public readonly uint Tag = tag;
+        public readonly uint Parameter = parameter;
+    }
+
+    /// <summary>DWRITE_FONT_FEATURE_TAG_STANDARD_LIGATURES (<c>liga</c>), _CONTEXTUAL_LIGATURES (<c>clig</c>), _KERNING
+    /// (<c>kern</c>) and _CONTEXTUAL_ALTERNATES (<c>calt</c>), as DWRITE_MAKE_OPENTYPE_TAG lays a tag out: the first
+    /// letter in the lowest byte.</summary>
+    public const uint StandardLigatures = 'l' | 'i' << 8 | 'g' << 16 | 'a' << 24;
+    public const uint ContextualLigatures = 'c' | 'l' << 8 | 'i' << 16 | 'g' << 24;
+    public const uint Kerning = 'k' | 'e' << 8 | 'r' << 16 | 'n' << 24;
+    public const uint ContextualAlternates = 'c' | 'a' << 8 | 'l' << 16 | 't' << 24;
 
     /// <summary>DWRITE_FONT_AXIS_TAG_WEIGHT, <c>wght</c> as DWRITE_MAKE_FONT_AXIS_TAG lays it out: the first
     /// character in the lowest byte.</summary>
@@ -139,6 +164,10 @@ internal static unsafe partial class DWrite
         uint style, uint stretch, float size, char* locale, void** format) =>
         ((delegate* unmanaged<void*, char*, void*, int, uint, uint, float, char*, void**, int>)Com.Method(factory, 15))(
             factory, familyName, collection, weight, style, stretch, size, locale, format);
+
+    /// <summary>An empty IDWriteTypography, the font features a range of a layout is shaped with. Slot 16.</summary>
+    public static int CreateTypography(void* factory, void** typography) =>
+        ((delegate* unmanaged<void*, void**, int>)Com.Method(factory, 16))(factory, typography);
 
     public static int CreateTextLayout(void* factory, char* text, uint length, void* format,
         float maxWidth, float maxHeight, void** layout) =>
@@ -308,6 +337,12 @@ internal static unsafe partial class DWrite
     public static int SetMaxHeight(void* layout, float maxHeight) =>
         ((delegate* unmanaged<void*, float, int>)Com.Method(layout, 29))(layout, maxHeight);
 
+    public static int SetTypography(void* layout, void* typography, TextRange range) =>
+        ((delegate* unmanaged<void*, void*, TextRange, int>)Com.Method(layout, 40))(layout, typography, range);
+
+    public static float GetMaxWidth(void* layout) =>
+        ((delegate* unmanaged<void*, float>)Com.Method(layout, 42))(layout);
+
     public static int GetLineMetrics(void* layout, LineMetrics* lines, uint maxLineCount, uint* actualLineCount) =>
         ((delegate* unmanaged<void*, LineMetrics*, uint, uint*, int>)Com.Method(layout, 59))(layout, lines, maxLineCount, actualLineCount);
 
@@ -319,4 +354,30 @@ internal static unsafe partial class DWrite
 
     public static int GetClusterMetrics(void* layout, ClusterMetrics* clusters, uint maxClusterCount, uint* actualClusterCount) =>
         ((delegate* unmanaged<void*, ClusterMetrics*, uint, uint*, int>)Com.Method(layout, 62))(layout, clusters, maxClusterCount, actualClusterCount);
+
+    // ---- IDWriteTypography (its first method is AddFontFeature) --------------------------------
+
+    public static int AddFontFeature(void* typography, FontFeature feature) =>
+        ((delegate* unmanaged<void*, FontFeature, int>)Com.Method(typography, 3))(typography, feature);
+
+    // ---- IDWriteTextLayout1 -------------------------------------------------------------------
+    //
+    // IDWriteTextLayout's own run to 66 (HitTestTextRange); IDWriteTextLayout1 adds SetPairKerning (67),
+    // GetPairKerning (68) and SetCharacterSpacing (69).
+
+    /// <summary>The layout as an IDWriteTextLayout1 (Windows 8 and later), or null where the system has none. IUnknown's
+    /// QueryInterface; the caller releases what it answers.</summary>
+    public static void* QueryTextLayout1(void* layout)
+    {
+        void* layout1;
+        var iid = IID_IDWriteTextLayout1;
+        return ((delegate* unmanaged<void*, Guid*, void**, int>)Com.Method(layout, 0))(layout, &iid, &layout1) < 0
+            ? null
+            : layout1;
+    }
+
+    /// <summary>The space before and after every character of <paramref name="range"/>, and the least advance a
+    /// character keeps, in dp (#2584).</summary>
+    public static int SetCharacterSpacing(void* layout1, float leading, float trailing, float minimumAdvance, TextRange range) =>
+        ((delegate* unmanaged<void*, float, float, float, TextRange, int>)Com.Method(layout1, 69))(layout1, leading, trailing, minimumAdvance, range);
 }

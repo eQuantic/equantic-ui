@@ -147,7 +147,7 @@ internal sealed partial class EmitVisitor
                     // text's own box on the declared direction, matching what `background-clip:text`
                     // does on web (the gradient box is the element): a CSS gradient's line, whose
                     // corners run through the other two (#1955), with its stops premultiplied (#1956).
-                    var (start, end) = GradientLine.Across(rect, g.Direction);
+                    var (start, end) = GradientLine.Across(rect with { Width = raster.TextWidth / drawn }, g.Direction);
                     builder.Glyphs(rect,
                         Paint.Linear(start, end, g.From.Resolve(mode, contrast), g.To.Resolve(mode, contrast),
                             GradientInterpolation.Premultiplied),
@@ -236,13 +236,13 @@ internal sealed partial class EmitVisitor
             // browser's own input behaviour. Bounded-and-ellipsized is for reading, and an ellipsis
             // in a field someone is typing into hides exactly the characters they just typed.
             // Start: a field is not a paragraph, and the caret arithmetic below reads the raster's
-            // WIDTH as the text's width — an aligned one is padded and would lie about it.
+            // width, less the ink past the text, as the text's — an aligned one is padded and would lie about it.
             var raster = (motion.TextCache ?? TextRasterCache.Shared)
                 .Get(rasterizer, shown, style, motion.TypeScale,
                     editing ? float.MaxValue : node.Bounds.Width, 1, motion.RenderScale, TextAlignment.Start);
             if (raster is not null)
             {
-                var width = raster.Texture.Width / motion.RenderScale;
+                var width = raster.TextWidth / motion.RenderScale;
                 // Where the caret goes is a measurement of the text BEFORE it, not a fraction of the
                 // whole: proportional glyphs make "iii" and "WWW" different widths at equal length.
                 advance = effectiveCaret >= value.Length
@@ -411,6 +411,6 @@ internal sealed partial class EmitVisitor
         var raster = (motion.TextCache ?? TextRasterCache.Shared).Get(
             rasterizer, value[..Math.Min(count, value.Length)], style, motion.TypeScale, float.MaxValue, 1,
             motion.RenderScale, TextAlignment.Start);   // a PREFIX's width: padding it would move the caret
-        return raster is null ? 0 : raster.Texture.Width / motion.RenderScale;
+        return raster is null ? 0 : raster.TextWidth / motion.RenderScale;
     }
 }

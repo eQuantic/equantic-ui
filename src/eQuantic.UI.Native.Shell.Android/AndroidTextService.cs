@@ -6,6 +6,7 @@ using eQuantic.UI.Primitives;
 // platform Paint; the engine's never reaches this file, because a coverage raster carries no colour.
 using Canvas = Android.Graphics.Canvas;
 using Color = Android.Graphics.Color;
+using InkBounds = Android.Graphics.Rect;
 
 namespace eQuantic.UI.Native.Shell.Android;
 
@@ -21,7 +22,7 @@ namespace eQuantic.UI.Native.Shell.Android;
 /// </summary>
 public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
 {
-    private readonly Dictionary<(float Size, FontWeight Weight, bool Mono, bool Italic, FontFamily? Family), TextPaint> _paints = new();
+    private readonly Dictionary<(float Size, FontWeight Weight, bool Mono, bool Italic, FontFamily? Family, float Spacing), TextPaint> _paints = new();
 
     // A face the app SHIPS (#1055). Android opens a typeface from a FILE, so each one is written once
     // to the app's cache, whole or not at all (ShippedFaces.CacheFile), and opened there: one typeface
@@ -78,7 +79,7 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
         var lines = Break(content, style, typeScale, maxWidth, maxLines);
         if (lines.Count == 0) return null;
 
-        var paint = PaintFor(style.ScaledSize(typeScale) * scale, style.Weight, style.Mono, style.Italic, style.Family);
+        var paint = PaintFor(style.ScaledSize(typeScale) * scale, style.Weight, style.Mono, style.Italic, style.Family, TextTracking.Ems(style));
         // Measured with the SCALED paint, because a glyph's advance is not exactly linear in its
         // size: a width taken at 1x and multiplied comes out a hair short, and the last character
         // of every line is what gets sliced off.
@@ -87,7 +88,18 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
         // scaled to meet them before anything is centred against it.
         var blockPx = align.BlockWidth(lineWidths.Max(),
             float.IsFinite(maxWidth) ? maxWidth * scale : maxWidth);
-        var width = (int)MathF.Ceiling(blockPx);
+        // The ink past the last letter's advance: a letter that leans over the next one, or a negative tracking, which takes
+        // the room after the last letter as after every other. One dp of guard, for the antialiasing.
+        using var ink = new InkBounds();
+        var inkRight = blockPx;
+        for (var i = 0; i < lines.Count; i++)
+        {
+            paint.GetTextBounds(lines[i].Text, 0, lines[i].Text.Length, ink);
+            inkRight = MathF.Max(inkRight, align.Offset(blockPx, lineWidths[i]) + ink.Right);
+        }
+        var textPx = (int)MathF.Ceiling(blockPx);
+        var padRight = inkRight > blockPx ? Math.Max(0, (int)MathF.Ceiling(inkRight) - textPx) + (int)MathF.Ceiling(scale) : 0;
+        var width = textPx + padRight;
         var height = (int)MathF.Ceiling(lines.Count * lineHeight * scale);
         if (width <= 0 || height <= 0) return null;
         var metrics = paint.GetFontMetrics()!;
@@ -111,7 +123,7 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
         var alpha = new byte[argb.Length];
         for (var i = 0; i < argb.Length; i++) alpha[i] = (byte)((argb[i] >> 24) & 0xFF);
 
-        return new TextRaster(width, height, alpha);
+        return new TextRaster(width, height, alpha, PadRight: padRight);
     }
 
     /// <summary>
@@ -142,7 +154,7 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
     /// <summary>Where the lines break, and what each one ends up saying.</summary>
     private List<Line> Break(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
     {
-        var paint = PaintFor(style.ScaledSize(typeScale), style.Weight, style.Mono, style.Italic, style.Family);
+        var paint = PaintFor(style.ScaledSize(typeScale), style.Weight, style.Mono, style.Italic, style.Family, TextTracking.Ems(style));
         // An unconstrained paragraph still needs a number; the text's own width is the smallest one
         // that changes nothing.
         var wrapAt = float.IsPositiveInfinity(maxWidth)
@@ -171,15 +183,27 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
         return lines;
     }
 
-    private TextPaint PaintFor(float size, FontWeight weight, bool mono, bool italic, FontFamily? family = null)
+    private TextPaint PaintFor(float size, FontWeight weight, bool mono, bool italic, FontFamily? family, float spacing)
     {
-        if (_paints.TryGetValue((size, weight, mono, italic, family), out var cached)) return cached;
+        if (_paints.TryGetValue((size, weight, mono, italic, family, spacing), out var cached)) return cached;
 
         var paint = new TextPaint(PaintFlags.AntiAlias | PaintFlags.SubpixelText)
         {
             TextSize = size,
             TextAlign = Paint.Align.Left,
+            LetterSpacing = spacing,
         };
+        if (spacing != 0)
+        {
+            // A tracked run takes no optional ligature, as in CSS and on the other shells (#2584). Android turns them
+            // off by itself only past 0.03em, and most roles track by less: at 0.018em, Material's Body Medium,
+            // "office" kept its ffi joined on Android 9 and on Android 16.
+            paint.FontFeatureSettings = "'liga' 0, 'clig' 0";
+            // And linear, so the tracking is the one asked for. Android 9 rounds it to a whole pixel otherwise, at 1x
+            // to measure and at the screen's density to draw: Body Medium's 0.25 measured as none and drew as a third
+            // of a dp, and Body Large's 0.5 measured as 1.
+            paint.LinearText = true;
+        }
         // The FAMILY carries the face (the platform's own monospace), the STYLE carries the two
         // axes — and they are asked for together, because Android has one enum for the pair:
         // BoldItalic is not Bold applied twice, it is a fourth value. The style is what a version
@@ -250,7 +274,7 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
         if (variable is not null)
             paint.SetFontVariationSettings(FormattableString.Invariant(
                 $"'wght' {Math.Clamp((int)weight, variable.MinWeight, variable.MaxWeight)}"));
-        _paints[(size, weight, mono, italic, family)] = paint;
+        _paints[(size, weight, mono, italic, family, spacing)] = paint;
         return paint;
     }
 }

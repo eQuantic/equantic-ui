@@ -107,7 +107,7 @@ public sealed class ApproximateTextMeasurer : ITextMeasurer
     {
         var size = style.ScaledSize(typeScale);
         var lineHeight = style.ScaledLineHeight(typeScale);
-        var tracking = style.Tracking;
+        var tracking = style.ScaledTracking(typeScale);
 
         var lines = new List<MeasuredLine>();
         var maxLineWidth = 0f;

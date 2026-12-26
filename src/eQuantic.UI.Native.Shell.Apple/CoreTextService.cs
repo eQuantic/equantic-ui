@@ -249,6 +249,12 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
     private static partial IntPtr dlsym(IntPtr handle, string symbol);
 
     private static readonly IntPtr FontAttributeName = LoadGlobal(CoreTextLib, "kCTFontAttributeName");
+    // The space after every character, in points: a type style's tracking (#2584), which the web writes as
+    // letter-spacing. Set in the attributes every line of a block is built from, the truncated last one included.
+    // The TRACKING attribute and not the kern: a tracked run takes no optional ligature, as in CSS, where the kern leaves
+    // them joined. Measured on "office" in Helvetica Neue at 2 points: the kern kept its ligature and added 8, for 4
+    // glyphs, and the tracking drew six letters and added 12.
+    private static readonly IntPtr TrackingAttributeName = LoadGlobal(CoreTextLib, "kCTTrackingAttributeName");
     private static readonly IntPtr FontFamilyNameAttribute = LoadGlobal(CoreTextLib, "kCTFontFamilyNameAttribute");
     private static readonly IntPtr FontTraitsAttribute = LoadGlobal(CoreTextLib, "kCTFontTraitsAttribute");
     private static readonly IntPtr FontWeightTrait = LoadGlobal(CoreTextLib, "kCTFontWeightTrait");
@@ -388,11 +394,18 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
     /// <summary>The framesetter + laid-out frame for a block (caller releases all three handles).</summary>
     private (IntPtr Framesetter, IntPtr Frame, IntPtr Path, IntPtr Attributed, IntPtr CfText, IntPtr Dict)
         Layout(string content, float fontSize, FontWeight weight, float maxWidth, bool mono, bool italic,
-            FontFamily? family)
+            FontFamily? family, float tracking)
     {
         var cfText = CFStringCreateWithCString(IntPtr.Zero, content.Length == 0 ? " " : content, Utf8);
-        var dict = CFDictionaryCreateMutable(IntPtr.Zero, 1, KeyCallbacks, ValueCallbacks);
+        var dict = CFDictionaryCreateMutable(IntPtr.Zero, 2, KeyCallbacks, ValueCallbacks);
         CFDictionarySetValue(dict, FontAttributeName, FontFor(fontSize, weight, mono, italic, family));
+        if (tracking != 0)
+        {
+            double points = tracking;
+            var number = CFNumberCreate(IntPtr.Zero, 13 /* kCFNumberDoubleType */, ref points);
+            CFDictionarySetValue(dict, TrackingAttributeName, number);
+            CFRelease(number);
+        }
         var attributed = CFAttributedStringCreate(IntPtr.Zero, cfText, dict);
         var framesetter = CTFramesetterCreateWithAttributedString(attributed);
         var width = float.IsFinite(maxWidth) && maxWidth > 0 ? maxWidth : 100_000f;
@@ -536,7 +549,8 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
     {
         var size = style.ScaledSize(typeScale);
         var lineHeight = style.ScaledLineHeight(typeScale);
-        var layout = Layout(content, size, style.Weight, maxWidth, style.Mono, style.Italic, style.Family);
+        var layout = Layout(content, size, style.Weight, maxWidth, style.Mono, style.Italic, style.Family,
+            style.ScaledTracking(typeScale));
         try
         {
             var ctLines = CTFrameGetLines(layout.Frame);
@@ -580,7 +594,8 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
         if (content.Length == 0) return null;
         var size = style.ScaledSize(typeScale);
         var lineHeight = style.ScaledLineHeight(typeScale);
-        var layout = Layout(content, size, style.Weight, maxWidth, style.Mono, style.Italic, style.Family);
+        var layout = Layout(content, size, style.Weight, maxWidth, style.Mono, style.Italic, style.Family,
+            style.ScaledTracking(typeScale));
         // A truncated line is created +1 and must outlive the drawing, so it is released with the
         // layout rather than at the end of the loop that made it.
         var truncated = new List<IntPtr>(1);
@@ -618,6 +633,7 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
             // about the LINE, and glyph outlines are free to break it.
             var inkTop = 0f;
             var inkBottom = shown * lineHeight;
+            var inkRight = blockDp;
             for (var i = 0; i < shown; i++)
             {
                 var image = CTLineGetImageBounds(metrics[i].Line, IntPtr.Zero);
@@ -629,6 +645,10 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
                     + (lineHeight - (metrics[i].Ascent + metrics[i].Descent)) / 2 + metrics[i].Ascent;
                 inkTop = MathF.Min(inkTop, baseline - above);
                 inkBottom = MathF.Max(inkBottom, baseline + below);
+                // Past the advance too: a "k" leans over the letter after it, and a negative tracking takes the room after
+                // the last letter as after every other. A line of spaces has no ink, and no place for it either.
+                if (image.Width > 0)
+                    inkRight = MathF.Max(inkRight, align.Offset(blockDp, metrics[i].Width) + (float)(image.X + image.Width));
             }
             // Rounded UP in DEVICE pixels — a fraction of a dp is still a row of glyph on screen,
             // and one extra row absorbs the antialiasing at the edge.
@@ -642,7 +662,9 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
             // The bitmap ends where the INK ends, measured from the padded top — deriving the
             // bottom from a second rounded pad left the last row of the descender outside by a
             // fraction of a pixel, which is exactly enough to cut a 'g'.
-            var pxWidth = Math.Max(1, (int)MathF.Ceiling(blockDp * scale));
+            var textPx = Math.Max(1, (int)MathF.Ceiling(blockDp * scale));
+            var padRightPx = inkRight > blockDp ? Math.Max(0, (int)MathF.Ceiling(inkRight * scale) - textPx) + guardPx : 0;
+            var pxWidth = textPx + padRightPx;
             var pxHeight = Math.Max(1,
                 (int)MathF.Ceiling(MathF.Max(padDp + inkBottom, shown * lineHeight) * scale)) + guardPx;
 
@@ -667,7 +689,7 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
                 if (data == IntPtr.Zero) return null;
                 var alpha = new byte[pxWidth * pxHeight];
                 Marshal.Copy(data, alpha, 0, alpha.Length);
-                return new TextRaster(pxWidth, pxHeight, alpha, padTopPx);
+                return new TextRaster(pxWidth, pxHeight, alpha, padTopPx, padRightPx);
             }
             finally
             {

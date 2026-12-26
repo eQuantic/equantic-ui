@@ -1,0 +1,9 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.TextRaster.Deconstruct(out int Width, out int Height, out byte[]! Alpha, out int PadTop) -> void
+*REMOVED*[EQX0001]eQuantic.UI.Native.Framework.TextRaster.TextRaster(int Width, int Height, byte[]! Alpha, int PadTop = 0) -> void
+[EQX0001]eQuantic.UI.Native.Framework.TextRaster.Deconstruct(out int Width, out int Height, out byte[]! Alpha, out int PadTop, out int PadRight) -> void
+[EQX0001]eQuantic.UI.Native.Framework.TextRaster.PadRight.get -> int
+[EQX0001]eQuantic.UI.Native.Framework.TextRaster.PadRight.init -> void
+[EQX0001]eQuantic.UI.Native.Framework.TextRaster.TextRaster(int Width, int Height, byte[]! Alpha, int PadTop = 0, int PadRight = 0) -> void
+[EQX0001]eQuantic.UI.Native.Framework.TextTracking
+[EQX0001]static eQuantic.UI.Native.Framework.TextTracking.Ems(eQuantic.UI.Primitives.TypeStyle style) -> float
