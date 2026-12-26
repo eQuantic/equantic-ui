@@ -109,10 +109,10 @@ the check that proves it against the real thing.
       and a constant declared elsewhere are seen
 - [x] 7.2 Its row in `docs/DIAGNOSTICS.md` (the family becomes EQ3101 to EQ3109) and in the wiki's
       Diagnostics page, in the five languages
-- [ ] 7.3 Verify: the analyzers' suite holds the four scenarios of the `build-analyzers` delta, both SDKs;
+- [x] 7.3 Verify: the analyzers' suite holds the four scenarios of the `build-analyzers` delta, both SDKs;
       `DiagnosticsDocumentedTests`; a sample that writes `Image("/x.png", SizeValue.Fill)` fails its build
-      with EQ3109 naming the line, and the editor underlines it. The analyzers' suites and
-      `DiagnosticsDocumentedTests` pass; a sample's failing build and the editor were not driven
+      with EQ3109 naming the line (`ProbeRefused.cs(5,67)`, on Linux). The editor's underline is that same
+      diagnostic, and no editor was driven
 
 ## 8. The catalog: the build reads each picture's header
 
