@@ -1,7 +1,7 @@
 namespace eQuantic.UI.Compiler.CodeGen.Ir;
 
 /// <summary>One <c>import { names } from "from";</c>. The names are whatever the emitter decided the
-/// module needs; ordering them is the writer's.</summary>
+/// module needs, one taken under another name as <c>WebCamera as $WebCamera</c>; ordering them is the writer's.</summary>
 public sealed record JsImport(IReadOnlyList<string> Names, string From);
 
 /// <summary>

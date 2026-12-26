@@ -23,11 +23,13 @@ import { speak } from './spoken';
 import { num, tokenValue } from '../shared/css-values';
 import { getPhotonTheme } from '../shared/photon-context';
 import type { SortableTheme } from '../shared/theme-slots';
+import { hangCopied } from './anchor-panels';
 import type { ClickGuards } from './click-guard';
 import { FIELD } from './field';
 import { followPointer, pointerDownDelegate } from './pointer-gesture';
 import { holdShortcuts } from './shortcuts';
 import { keepSectionValues } from './section-values';
+import { keepOnTop } from './top-layer';
 import { reducedMotion } from '../utils/reduced-motion';
 
 /** The copy's shadow: the theme's for the look's elevation level, in the C# `TokenCss.Shadow` spelling. */
@@ -49,6 +51,7 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
     element.removeAttribute('id');
     for (const mark of marks) element.removeAttribute(mark);
   }
+  hangCopied(item, copy);
   copy.setAttribute('aria-hidden', 'true');
   // Nothing in it is under the pointer, its words included, which say they are (the theme's sheet): what is behind the
   // copy is what a wheel turns and what the item is let go over.
@@ -71,6 +74,8 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
     transition: 'rotate 0.1s ease-out',
   });
   item.ownerDocument.body.appendChild(copy);
+  // Over the panel it is carried from too, which the browser draws over every z-index (#2806).
+  keepOnTop(copy);
   return copy;
 }
 

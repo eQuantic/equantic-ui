@@ -73,7 +73,7 @@ public class WhatABuilderAnswersTests
         var dropped = new List<string>();
         var list = new Column(gap: 0);
         foreach (var id in (string[])["a", "b", "c"])
-            list.Add(new SortableItem(new Pressable(new Box(new BoxStyle { Width = 100, Height = 40 }), () => { }) { Label = id }, id));
+            list.Add(new SortableItem(new Pressable(new Box(new BoxStyle { Width = 100, Height = 40 }), () => { }, label: id), id));
         var host = Host(new Sortable(Through(builder, list), "list", drop => dropped.Add($"{drop.Item} at {drop.Index}"))
             { Label = "Cards" });
 

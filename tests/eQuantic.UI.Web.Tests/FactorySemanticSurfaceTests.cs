@@ -14,7 +14,8 @@ namespace eQuantic.UI.Web.Tests;
 /// because of it. The fix widened the FACTORY pair (C# here, the runtime's <c>UI.ts</c> twin, and
 /// the transpiled pin) rather than the constructor, because the constructor's trailing slot is
 /// where the compiler lands object initializers — reshaping it would have broken every emitted
-/// initializer. These tests author nodes EXACTLY as a declarative screen does (<c>using static</c>
+/// initializer. Since #2143 each is a constructor parameter the factory mirrors, and no initializer
+/// sets it. These tests author nodes EXACTLY as a declarative screen does (<c>using static</c>
 /// factories, no <c>new</c>, no initializers) and assert the semantics reach the rendered HTML.
 /// </para>
 /// </summary>

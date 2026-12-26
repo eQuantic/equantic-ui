@@ -223,7 +223,7 @@ export type Printed = NumberKind | ((value: any) => string);
 export type PrintedMember = string | readonly [string, Printed];
 
 /** A value written as a concatenation writes it (#454), by what its type says ({@link Printed}). */
-function printed(value: unknown, how: Printed | null | undefined): string {
+export function printed(value: unknown, how: Printed | null | undefined): string {
   return typeof how === 'function' ? how(value) : format(value, null, undefined, undefined, how ?? undefined);
 }
 

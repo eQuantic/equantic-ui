@@ -224,11 +224,9 @@ public sealed class PaymentsPage : StatefulComponent
 
     private VisualNode RangeControl() =>
         new SegmentedControl(["7d", "30d", "90d"], (int)_range,
-            i => SetState(() => _range = (DateRange)i))
-        {
-            Size = SizeVariant.Small,
-            Stretch = false,
-        };
+            i => SetState(() => _range = (DateRange)i),
+            size: SizeVariant.Small,
+            stretch: false);
 
     private VisualNode ExportMenu() =>
         new Menu(
@@ -635,10 +633,8 @@ public sealed class PaymentsPage : StatefulComponent
         var schedule = new Column(gap: 5) { Width = SizeValue.Fill };
         schedule.Add(new Text("Schedule", TypeRole.Caption, theme.TextSecondary, maxLines: 1));
         schedule.Add(new SegmentedControl(["Daily", "Weekly", "Manual"], _schedule,
-            i => SetState(() => _schedule = i))
-        {
-            Size = SizeVariant.Small,
-        });
+            i => SetState(() => _schedule = i),
+            size: SizeVariant.Small));
 
         var minimum = new Column(gap: 5) { Width = SizeValue.Fill };
         minimum.Add(new Text("Minimum", TypeRole.Caption, theme.TextSecondary, maxLines: 1));
@@ -654,18 +650,16 @@ public sealed class PaymentsPage : StatefulComponent
 
         var actions = new Row(gap: Space.S2) { Width = SizeValue.Fill, Main = MainAlign.End };
         var dirty = (_schedule, _receipts, _account) != _savedPayout;
-        actions.Add(new Button("Cancel", Variant.Ghost, SizeVariant.Small)
+        actions.Add(new Button("Cancel", Variant.Ghost, SizeVariant.Small, disabled: !dirty)
         {
-            Disabled = !dirty,
             OnPressed = () => SetState(() =>
             {
                 (_schedule, _receipts, _account) = _savedPayout;
                 _payoutNotice = null;
             }),
         });
-        actions.Add(new Button("Save changes", Variant.Primary, SizeVariant.Small)
+        actions.Add(new Button("Save changes", Variant.Primary, SizeVariant.Small, disabled: !dirty)
         {
-            Disabled = !dirty,
             OnPressed = () => SetState(() =>
             {
                 _savedPayout = (_schedule, _receipts, _account);

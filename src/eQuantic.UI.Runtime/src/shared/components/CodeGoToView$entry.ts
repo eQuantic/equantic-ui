@@ -21,7 +21,8 @@ export function CodeGoToView$entry(theme: any, metrics: CodeBlock$CodeMetrics, e
         let container = CodeCompletionView$fit(held, room);
         row.add(new Text(container, 'labelSmall', theme.textMuted, 1, null, true, false, metrics.style, 0, false, false, CodeCompletionView$marked(container, entry.containerMatches, theme.textMuted, accent)));
     }
+    let $n0: any; let $n1: any; let $n2: any; let $n3: any; 
     let container2: any; 
-    return new Pressable(new Box(new BoxStyle({ width: SizeValue.fill, height: metrics.lineHeight, padding: EdgeInsets.symmetric(8, 0), background: selected ? theme.colors('primary').subtle : null, hover: selected ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), pressed, { role: 'option', selected: selected, canRequestFocus: false, label: (($0) => (($0 != null && $0.length > 0) && (container2 = $0, true)))(entry.container) ? entry.name + ', ' + container2 : entry.name });
+    return new Pressable(($n0 = new Box(new BoxStyle({ width: SizeValue.fill, height: metrics.lineHeight, padding: EdgeInsets.symmetric(8, 0), background: selected ? theme.colors('primary').subtle : null, hover: selected ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), $n1 = pressed, $n2 = selected, $n3 = (($0) => (($0 != null && $0.length > 0) && (container2 = $0, true)))(entry.container) ? entry.name + ', ' + container2 : entry.name, $n0), $n1, $n3, $n2, false, null, 'option', false);
 }
 
