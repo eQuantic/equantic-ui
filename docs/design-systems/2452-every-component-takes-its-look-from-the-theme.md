@@ -314,6 +314,9 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | R18 | A button's shape does not change when it is pressed | `ButtonSmallTokens.PressedContainerShape` | the corner joins `StyleDiff`, and the mirror brings it to `PartDiff`, with the theme's step beside it (`PartDiff.Shape`) | 3 |
 | R20 | A box glides every channel on one motion | Compose glides a button's state layer in 15 ms, its shape on a spring of damping 1.0 and stiffness 1600, a switch's handle on one of 0.9 and 1400 (`Ripple.kt`, `Button.kt`, `Switch.kt`, read on 2026-12-22); `BoxStyle.Transition` is one `TransitionSpec` | a box's transition states a motion per channel | #2728 |
 | R19 | A look cannot take a member back: a style that is a whole kind restates the padding and the outline of every recipe it lies over | `MaterialButtons.Elevated` states `Padding`, `BorderWidth` and `BorderColor` for that, and its padding ignores the ladder's density | a member of `PartStyle` that says "the box's own", as `ThemeColor.None` does for a colour | 6 to 12 |
+| R21 | Nothing places or moves a box by where layout put another, so a mark cannot travel between places of unequal width | `Tabs.Build` draws an indicator per tab that does not slide; Compose's `tabIndicatorOffset(index, matchContentSize)`; Material Web's `tab.ts` and Fluent's `useTabAnimatedIndicator`, which move the selected tab's indicator from the last one's rectangle; #814's G4 | `Hero` and `HeroScope`: a box glides from where the box of its tag last stood | 10 (N1, proposed under #2451) |
+| R22 | A collapse blends every member in proportion to the scroll | `CollapsedLook.cs` writes `calc(from + (to - from) * var(--eq-collapse, 0))`; Compose's `TopTitleAlphaEasing = CubicBezierEasing(.8, 0, .8, .15)` and `FastOutLinearInEasing` for the container | `BoxStyle.CollapseCurve` | 10 (N4) |
+| R23 | A bar's title is at the start, its collapse scales one title, and a destination's indicator is the box around its icon | `AppBar`'s own summary; `SliverAppBar.ExpandedTitle`; `BottomNavigation.Build`; Compose's two titles and its indicator laid out at `totalIndicatorWidth * progress` behind an icon that does not move | closed sets in the slot (`TitleAlignment`, `TitleCollapse`) and the indicator as a part of its own | 10 (N3, N4) |
 
 ## 4. The surface that moves
 
@@ -446,6 +449,12 @@ family's slot record and its baseline are its own files.
   choice, which the slot states (`Overflow = Wrap`), and Material's package states `Clip`. The
   slice also gives the control Material's own anatomy (joined segments, the selected one filled,
   from `OutlinedSegmentedButtonTokens`), which the thumb over a track cannot draw.
+- **Slice 10** is #2574, designed on 2026-12-26 in `navigation-takes-every-parts-look-from-the-theme` at 32 points
+  and not the 8 above: Material's navigation has a colour per part and state where `NavigationTheme` has 60 loose
+  members, and three of its looks need the SDK changed (R21 to R23). Five slices: a box glides from where the box of
+  its tag last stood (8, proposed under #2451), tabs (8), the navigation bar and the rail (5), app bars (8), and
+  breadcrumb, pagination and the page indicator (3). The bar's and the rail's markup pins move once, with their
+  goldens held: their indicator becomes a box beside the icon.
 - **Slice 12** is #813. Cura's header is the brand's measure, and Fluent's header cell and Ant
   Design's table tokens the two authors'. No data table was found in Material 3: Compose's token
   directory has no file for one, Material Web lists none, and Flutter's follows Material 2.
