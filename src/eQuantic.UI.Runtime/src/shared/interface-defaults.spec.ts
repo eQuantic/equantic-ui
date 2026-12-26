@@ -62,8 +62,8 @@ describe('the vocabulary interface defaults (cross-pinned with VocabularyInterfa
     const item = { label: 'Theme' };
     await expect(defaults.ICodeCompletionProvider.resolveAsync({}, item, null)).resolves.toBe(item);
     // A call opens at its parenthesis and moves to its next argument at a comma, unless a provider says otherwise.
-    expect(defaults.ICodeSignatureProvider.triggerCharacters({})).toEqual(['(']);
-    expect(defaults.ICodeSignatureProvider.retriggerCharacters({})).toEqual([',']);
+    expect(defaults.ICodeSignatureProvider.signatureTriggerCharacters({})).toEqual(['(']);
+    expect(defaults.ICodeSignatureProvider.signatureRetriggerCharacters({})).toEqual([',']);
     expect(defaults.IAppTheme.monoFamily(photonTheme)).toBeNull();
     expect(defaults.IAppTheme.data(photonTheme)).toBe(DataPalette.default);
     expect(defaults.IAppTheme.code(photonTheme, 'keyword')).toEqual(
