@@ -25,6 +25,8 @@
 [EQX0001]eQuantic.UI.Native.Shell.iOS.PhotonViewController.PhotonViewController(eQuantic.UI.Primitives.VisualNode! root, eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.ThemeMode? forcedMode = null) -> void
 [EQX0001]eQuantic.UI.Native.Shell.iOS.PhotonViewController.SmoothScroll.get -> bool
 [EQX0001]eQuantic.UI.Native.Shell.iOS.PhotonViewController.SmoothScroll.set -> void
+[EQX0001]eQuantic.UI.Native.Shell.iOS.PhotonViewController.ThemeController.get -> eQuantic.UI.Native.Hosting.PhotonThemeController?
+[EQX0001]eQuantic.UI.Native.Shell.iOS.PhotonViewController.ThemeController.init -> void
 [EQX0001]override eQuantic.UI.Native.Shell.iOS.PhotonApp.PhotonAppDelegate.FinishedLaunching(UIKit.UIApplication! application, Foundation.NSDictionary? launchOptions) -> bool
 [EQX0001]override eQuantic.UI.Native.Shell.iOS.PhotonApp.PhotonAppDelegate.GetConfiguration(UIKit.UIApplication! application, UIKit.UISceneSession! connectingSceneSession, UIKit.UISceneConnectionOptions! options) -> UIKit.UISceneConfiguration!
 [EQX0001]override eQuantic.UI.Native.Shell.iOS.PhotonApp.PhotonSceneDelegate.DidBecomeActive(UIKit.UIScene! scene) -> void
@@ -44,5 +46,5 @@
 [EQX0001]override eQuantic.UI.Native.Shell.iOS.PhotonViewController.TraitCollectionDidChange(UIKit.UITraitCollection? previous) -> void
 [EQX0001]override eQuantic.UI.Native.Shell.iOS.PhotonViewController.ViewDidLayoutSubviews() -> void
 [EQX0001]override eQuantic.UI.Native.Shell.iOS.PhotonViewController.ViewDidLoad() -> void
-[EQX0001]static eQuantic.UI.Native.Shell.iOS.PhotonApp.Run(string![]! args, System.Func<eQuantic.UI.Primitives.VisualNode!>! root, eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.ThemeMode? forcedMode = null, int maxFrames = 0, bool smoothScroll = true, eQuantic.UI.Primitives.ComponentBoundary? boundary = null) -> void
+[EQX0001]static eQuantic.UI.Native.Shell.iOS.PhotonApp.Run(string![]! args, System.Func<eQuantic.UI.Primitives.VisualNode!>! root, eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.ThemeMode? forcedMode = null, int maxFrames = 0, bool smoothScroll = true, eQuantic.UI.Primitives.ComponentBoundary? boundary = null, eQuantic.UI.Native.Hosting.PhotonThemeController? themeController = null) -> void
 [EQX0001]static eQuantic.UI.Native.Shell.iOS.PhotonView.GetLayerClass() -> ObjCRuntime.Class!

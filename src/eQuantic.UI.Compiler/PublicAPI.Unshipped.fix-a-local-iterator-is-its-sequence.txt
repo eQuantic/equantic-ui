@@ -1,2 +1,0 @@
-#nullable enable
-*REMOVED*eQuantic.UI.Compiler.CodeGen.CSharpToJsConverter.SetIteratorBuffer(string? buffer) -> void

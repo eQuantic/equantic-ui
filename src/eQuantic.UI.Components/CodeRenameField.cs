@@ -35,12 +35,14 @@ internal static class CodeRenameField
         var lowest = view.Height >= 2 * Height ? view.Height - Height : view.Height;
         var top = MathF.Max(0, MathF.Min(above ? at.Y - Height : below, lowest));
 
-        var field = new Shortcut(new Focus(new TextEntry(rename.Text,
+        var entry = new TextEntry(rename.Text,
             typed => act(() => rename.Text = typed),
             label: SdkStrings.NewName,
             onSubmit: () => act(() => rename.Accept()),
             autofocus: true,
-            selectOnFocus: true), focusNode: stop), KeyChord.Escape, () => act(() => rename.Close()), focusScoped: true);
+            selectOnFocus: true);
+        var field = new Shortcut(new Focus(entry, stop, false, focused => rename.FieldFocusChanged(focused)),
+            KeyChord.Escape, () => act(() => rename.Close()), focusScoped: true);
         return new Positioned(CodeFindBar.Coat(context.Theme, field, width), top: top, start: x);
     }
 }

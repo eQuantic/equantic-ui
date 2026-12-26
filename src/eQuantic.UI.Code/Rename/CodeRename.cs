@@ -24,7 +24,8 @@ public sealed class CodeRename
     private CodeRange? _range;
     private int _by;
     private string _text = "";
-    // Whether the code has lost the keyboard since the field opened, which is the field having it.
+    // Whether the field has the keyboard, and whether it has had it since it opened.
+    private bool _focused;
     private bool _held;
     private readonly ProviderQuestion _question;
     // The reasons of the providers that refused what is being asked, a line each.
@@ -44,8 +45,8 @@ public sealed class CodeRename
 
     /// <summary>
     /// Whether the host draws the field. The ready-made <c>CodeEditor</c> says it does, and an app that draws one of its
-    /// own over a controller says so too. Off, as in a diff's sides and in a cell being edited, F2 opens nothing
-    /// nobody would see, and goes on to the app.
+    /// own over a controller says so too, and tells <see cref="FieldFocusChanged"/>. Off, as in a diff's sides and in a cell
+    /// being edited, F2 opens nothing nobody would see, and goes on to the app.
     /// </summary>
     public bool HasField { get; set; }
 
@@ -140,19 +141,25 @@ public sealed class CodeRename
     }
 
     /// <summary>
+    /// The field took the keyboard, or lost it, which the host that draws it says. Only the field knows: the code may be
+    /// without the keyboard already when the field opens, a button having asked for the rename, and the keyboard may leave
+    /// the field for the find's.
+    /// </summary>
+    public void FieldFocusChanged(bool focused)
+    {
+        _focused = focused;
+        if (focused) _held = true;
+    }
+
+    /// <summary>
     /// The code took the keyboard, or lost it. Taking it back from the field leaves the rename, a press on the name
     /// itself too, which moves no caret. Taking it before the field ever had it does not: a menu or a palette that asked
     /// for the rename gives the code the keyboard back as it closes, with the field open already. Losing it drops a
-    /// rename whose field does not show yet, and one whose field shows took the keyboard itself.
+    /// rename whose field does not show yet, and one whose field shows goes on.
     /// </summary>
     internal void CodeFocusChanged(bool focused)
     {
-        if (!IsOpen)
-        {
-            if (!focused) Dismiss();
-        }
-        else if (!focused) _held = true;
-        else if (_held) Dismiss();
+        if (focused ? IsOpen && _held : !IsOpen) Dismiss();
     }
 
     /// <summary>Takes down what was said about a rename that wrote nothing. Answers whether something was.</summary>
@@ -171,8 +178,8 @@ public sealed class CodeRename
         if (!IsOpen && !_question.IsOut) return;
         var selection = _editor.Selection;
         if (!edited && _range is { } name && name.Start <= selection.Start && selection.End <= name.End) return;
-        // The field goes, and the keyboard was in it.
-        if (!Close()) End();
+        // The code has the keyboard back when it was in the field, and from anywhere else, the find's field, it is not taken.
+        if (!_focused || !Close()) End();
     }
 
     /// <summary>Drops what is being asked, and closes the field.</summary>
@@ -234,7 +241,8 @@ public sealed class CodeRename
         _by = by;
         Name = name ?? document.TextIn(held);
         _text = Name;
-        _held = false;
+        // A rename asked for again from its own field opens on the one that has the keyboard already.
+        _held = _focused;
         IsOpen = true;
         Changed?.Invoke();
         Opened?.Invoke();
