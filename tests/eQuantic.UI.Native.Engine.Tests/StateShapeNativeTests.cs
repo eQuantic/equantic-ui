@@ -93,8 +93,8 @@ public class StateShapeNativeTests
         })));
 
         Fill(pressed, Surface).Shape.Radii.Should().Be(new CornerRadii(8));
-        pressed.Single(c => c.Kind == DrawCommandKind.StrokeRRect).Shape.Radii.Should()
-            .Be(stated.Single(c => c.Kind == DrawCommandKind.StrokeRRect).Shape.Radii);
+        pressed.Single(c => c.Kind == DrawCommandKind.Border).Shape.Radii.Should()
+            .Be(stated.Single(c => c.Kind == DrawCommandKind.Border).Shape.Radii);
         pressed.Single(c => c.Kind == DrawCommandKind.ShadowRRect).Shape.Radii.Should()
             .Be(stated.Single(c => c.Kind == DrawCommandKind.ShadowRRect).Shape.Radii);
     }
