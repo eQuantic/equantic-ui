@@ -25,7 +25,7 @@ import { CodeSurface } from "../code-surface-node";
 export class CodeEditor extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CodeEditor';
     _editor: any = null;
-    _findField: FocusNode = new FocusNode();
+    _findField!: FocusNode;
     _offset: number = 0;
     _viewport: number = 0;
     _viewportWidth: number = 0;
@@ -85,6 +85,7 @@ export class CodeEditor extends StatefulComponent {
 
     constructor(code: any = '', language: any = null, props?: any) {
         super();
+        this._findField = new FocusNode();
         this._offers = new CodeOffers();
         this.height = SizeValue.hug;
         this.gutterMarkers = [];

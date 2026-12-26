@@ -119,6 +119,6 @@ public sealed class Stepper : StatelessComponent
 
         var box = new Box(new BoxStyle { Width = height, Height = SizeValue.Fill }, centered);
 
-        return new Pressable(box, enabled ? onPressed : null) { Disabled = !enabled, Label = label };
+        return new Pressable(box, enabled ? onPressed : null, disabled: !enabled, label: label);
     }
 }

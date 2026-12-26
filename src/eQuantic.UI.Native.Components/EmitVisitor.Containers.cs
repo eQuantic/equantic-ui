@@ -140,7 +140,7 @@ internal sealed partial class EmitVisitor
         var layer = new Stack();
         // Hover-open panels take no scrim: leaving the anchor closes them.
         layer.Add(anchored.OnDismiss is { } dismiss && !hoverOpen
-            ? new Pressable(filler, dismiss) { Label = "Dismiss" }
+            ? new Pressable(filler, dismiss, label: "Dismiss")
             : filler);
         // Same rule for an anchored panel — a menu you opened with the keyboard has to be
         // closable with it. Hover-open panels are excluded: leaving closes them, and there is

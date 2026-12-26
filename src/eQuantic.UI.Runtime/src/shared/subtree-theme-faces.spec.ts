@@ -63,11 +63,7 @@ class Glider extends StatefulComponent {
   build(): VisualNodeValue {
     const press = new Pressable(
       new Text(`glide: ${this.count}`, 'label'),
-      () => this.setState(() => this.count++),
-      {
-        label: 'bump',
-      },
-    );
+      () => this.setState(() => this.count++), 'bump');
     return new LoopMotion(press, 'slideX', this.count / 10, 1, 1000) as unknown as VisualNodeValue;
   }
 }
@@ -79,11 +75,7 @@ class Rebrands extends StatefulComponent {
   build(): VisualNodeValue {
     const press = new Pressable(
       new Text('rebrand', 'label'),
-      () => this.setState(() => (this.pressed = true)),
-      {
-        label: 'bump',
-      },
-    );
+      () => this.setState(() => (this.pressed = true)), 'bump');
     return (this.pressed
       ? new Theme(faced('Newsreader'), press)
       : press) as unknown as VisualNodeValue;
@@ -97,11 +89,7 @@ class Unfences extends StatefulComponent {
   build(): VisualNodeValue {
     const press = new Pressable(
       new Text('unfence', 'label'),
-      () => this.setState(() => (this.pressed = true)),
-      {
-        label: 'bump',
-      },
-    );
+      () => this.setState(() => (this.pressed = true)), 'bump');
     return (this.pressed
       ? press
       : new Directionality('leftToRight', press)) as unknown as VisualNodeValue;

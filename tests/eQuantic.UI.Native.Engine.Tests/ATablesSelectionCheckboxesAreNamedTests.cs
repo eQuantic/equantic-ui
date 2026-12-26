@@ -92,7 +92,7 @@ public class ATablesSelectionCheckboxesAreNamedTests
     [Fact]
     public void ANamedCheckbox_IsNamedSo_WhereverItIsDrawn()
     {
-        static VisualNode Box() => new Checkbox(false, () => { }) { Label = "Accept the terms" };
+        static VisualNode Box() => new Checkbox(false, () => { }, label: "Accept the terms");
 
         using var tester = new ComponentTester(Theme);
         tester.Pump(Box());

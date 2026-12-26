@@ -171,34 +171,25 @@ public static class UI
     /// <paramref name="canRequestFocus"/> false is a control pressed while the keyboard stays
     /// where it is: a formatting toolbar's buttons beside the text they format, a list of
     /// suggestions under a field.
-    /// <see cref="Primitives.Pressable.Mixed"/> stays initializer-only: it belongs to the components
-    /// that own the pattern.</summary>
+    /// <paramref name="mixed"/> is a "select all" box over a partly selected set, and
+    /// <paramref name="treePlace"/> says where a tree item stands (#2143).</summary>
     public static Pressable Pressable(VisualNode child, Action? onPressed = null,
         string? label = null, bool? selected = null, bool disabled = false, bool? expanded = null,
-        PressableRole role = PressableRole.Button, bool canRequestFocus = true, string? key = null) =>
-        new Pressable(child, onPressed)
-        {
-            Label = label,
-            Selected = selected,
-            Disabled = disabled,
-            Expanded = expanded,
-            Role = role,
-            CanRequestFocus = canRequestFocus, Key = key,
-        };
+        PressableRole role = PressableRole.Button, bool canRequestFocus = true, bool mixed = false,
+        TreePlace? treePlace = null, string? key = null) =>
+        new Pressable(child, onPressed, label, selected, disabled, expanded, role, canRequestFocus, mixed,
+            treePlace) { Key = key };
 
     /// <summary>Navigation semantics: the child becomes a link to <paramref name="destination"/>.
     /// <paramref name="label"/> names an icon-only link; <paramref name="current"/> marks the link
     /// that points at the page the reader is ON (<c>aria-current="page"</c> — a sidebar's active
     /// row stated to assistive tech, not just painted); <paramref name="opensBeside"/> opens the
-    /// destination beside the page, keeping the reader where they are (#941).</summary>
+    /// destination beside the page, keeping the reader where they are (#941);
+    /// <paramref name="keepsPosition"/> starts the new page where the reader had scrolled to instead of at its
+    /// top (#2143).</summary>
     public static Link Link(string destination, VisualNode child, string? label = null,
-        bool current = false, bool opensBeside = false, string? key = null) =>
-        new Link(destination, child)
-        {
-            Label = label,
-            Current = current,
-            OpensBeside = opensBeside, Key = key,
-        };
+        bool current = false, bool opensBeside = false, bool keepsPosition = false, string? key = null) =>
+        new Link(destination, child, label, current, opensBeside, keepsPosition) { Key = key };
 
     /// <summary>
     /// A glyph at any size — curated (<c>Icon(Icons.Close)</c>) or a
@@ -626,8 +617,12 @@ public static class UI
     /// <summary>The design-system Button (spec A12) without <c>new</c>.</summary>
     public static Button Button(VisualNode child, Variant variant = Variant.Primary,
         SizeVariant size = SizeVariant.Medium, Action? onPressed = null, ButtonTheme? style = null,
-        VisualNode? leading = null, string? key = null) =>
-        new Button(child, variant, size, onPressed, style, leading) { Key = key };
+        VisualNode? leading = null, bool disabled = false, bool expand = false, bool loading = false,
+        string? key = null) =>
+        new Button(child, variant, size, onPressed, style, leading, disabled, expand, loading)
+        {
+            Key = key,
+        };
 
     /// <summary>The GDPR/LGPD consent card — drawn while the visitor's answer is unknown, gone after
     /// it; <paramref name="policyHref"/> adds the privacy-policy link the card should never lack.</summary>
@@ -642,8 +637,9 @@ public static class UI
 
     /// <summary>Compact tag/filter control.</summary>
     public static Chip Chip(VisualNode child, ChipKind kind = ChipKind.Filter, bool selected = false,
-        Action? onPressed = null, Action? onRemove = null, VisualNode? avatar = null, ChipTheme? style = null, string? key = null) =>
-        new Chip(child, kind, selected, onPressed, onRemove, avatar, style) { Key = key };
+        Action? onPressed = null, Action? onRemove = null, VisualNode? avatar = null, ChipTheme? style = null,
+        Variant variant = Variant.Secondary, string? key = null) =>
+        new Chip(child, kind, selected, onPressed, onRemove, avatar, style, variant) { Key = key };
 
     /// <summary>Count badge (spec A11).</summary>
     public static Badge Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive,
@@ -677,8 +673,9 @@ public static class UI
     /// a batch operation turns on across a whole list, and the label a reader hears where no words are drawn beside
     /// the box (#2432).</summary>
     public static Checkbox Checkbox(bool @checked, Action? onChanged = null, VisualNode? title = null,
-        SelectionControlsTheme? style = null, bool disabled = false, string? label = null, string? key = null) =>
-        new Checkbox(@checked, onChanged, title, style) { Disabled = disabled, Label = label, Key = key };
+        SelectionControlsTheme? style = null, bool disabled = false, string? label = null, bool error = false,
+        bool indeterminate = false, string? key = null) =>
+        new Checkbox(@checked, onChanged, title, style, disabled, label, error, indeterminate) { Key = key };
 
     /// <summary>One choice of several, every option a radio named by its entry in
     /// <paramref name="options"/>; <paramref name="optionBuilder"/> draws what an option shows, by its
@@ -842,8 +839,9 @@ public static class UI
     /// </summary>
     public static IconButton IconButton(VisualNode icon, string label,
         IconButtonKind kind = IconButtonKind.Standard, SizeVariant size = SizeVariant.Medium,
-        Action? onPressed = null, IconButtonTheme? style = null, VisualNode? selectedIcon = null, string? key = null) =>
-        new IconButton(icon, label, kind, size, onPressed, style, selectedIcon) { Key = key };
+        Action? onPressed = null, IconButtonTheme? style = null, VisualNode? selectedIcon = null,
+        bool disabled = false, bool selected = false, string? key = null) =>
+        new IconButton(icon, label, kind, size, onPressed, style, selectedIcon, disabled, selected) { Key = key };
 
     /// <summary>The nothing-here state (spec B12).</summary>
     public static EmptyState EmptyState(VisualNode icon, VisualNode title, VisualNode? content = null,
@@ -856,8 +854,11 @@ public static class UI
     /// wants).</summary>
     public static SegmentedControl SegmentedControl(IReadOnlyList<string> segments, int selectedIndex,
         Action<int>? onChanged = null, SegmentedTheme? style = null, Func<int, VisualNode>? segmentBuilder = null,
-        bool stretch = true, string? key = null) =>
-        new SegmentedControl(segments, selectedIndex, onChanged, style, segmentBuilder) { Stretch = stretch, Key = key };
+        bool stretch = true, SizeVariant size = SizeVariant.Medium, bool disabled = false, string? key = null) =>
+        new SegmentedControl(segments, selectedIndex, onChanged, style, segmentBuilder, stretch, size, disabled)
+        {
+            Key = key,
+        };
 
     /// <summary>Horizontal tab strip.</summary>
     public static Tabs Tabs(IReadOnlyList<string> labels, int selected, Action<int>? onSelect = null,
