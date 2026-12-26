@@ -322,14 +322,27 @@ public class SubtreeThemeColoursTests
         wrong.Should().BeEmpty();
     }
 
+    /// <summary>The parts of a theme's JSON its colours are read from. The rest is left out, so a size, a type style or a
+    /// component's slot that changes does not rewrite the fixture.</summary>
+    private static readonly string[] ColourParts = ["surfaces", "variants", "onSelection", "code", "data"];
+
+    private static string ColoursOnTheWire(IAppTheme theme)
+    {
+        var whole = JsonNode.Parse(ThemeBridge.SerializeJson(theme,
+            record => JsonSerializer.Serialize(record, record.GetType(), EqJson.Options)))!.AsObject();
+        foreach (var part in whole.Select(entry => entry.Key).Except(ColourParts).ToList()) whole.Remove(part);
+        return whole.ToJsonString();
+    }
+
     private static string FixturePath([CallerFilePath] string sourcePath = "") => Path.Combine(
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourcePath)!, "..", "..")),
         "src", "eQuantic.UI.Runtime", "src", "shared", "theme-colours.fixture.json");
 
     /// <summary>
-    /// The block both producers write, for the two themes the SDK ships and one that answers what they do not: each theme as
-    /// the bridge hands it to the browser, beside the block, whether it states its scrollbars and the variable of each
-    /// literal. <c>theme-colours.spec.ts</c> revives the theme and compares. Refresh with <c>EQ_UPDATE_THEME_JSON=1</c>.
+    /// The block both producers write, for the two themes the SDK ships and one that answers what they do not: the colours of
+    /// each theme as the bridge hands them to the browser, beside the block, whether it states its scrollbars and the
+    /// variable of each literal. <c>theme-colours.spec.ts</c> revives the theme and compares. Refresh with
+    /// <c>EQ_UPDATE_THEME_JSON=1</c>.
     /// </summary>
     [Fact]
     public void TheFixture_IsWhatThisSideDeclares()
@@ -347,8 +360,7 @@ public class SubtreeThemeColoursTests
             return KeyValuePair.Create(entry.Name, (JsonNode?)new JsonObject
             {
                 // One line of text each: indented, every number of them would be a line of the file.
-                ["theme"] = ThemeBridge.SerializeJson(entry.Theme,
-                    record => JsonSerializer.Serialize(record, record.GetType(), EqJson.Options)),
+                ["theme"] = ColoursOnTheWire(entry.Theme),
                 ["block"] = colors.Block,
                 ["textPrimary"] = colors.TextPrimary,
                 ["statesScrollbars"] = colors.StatesScrollbars,

@@ -1,7 +1,7 @@
 /**
  * The colours a section's scope declares, held to C#'s `ThemeColors` (#2310, #2311): a class both producers write is named by
  * its text, so one name or one value out of order would have hydration find no rule of its own. The fixture is what
- * `SubtreeThemeColoursTests` writes, each theme as the bridge hands it over beside what .NET declares for it.
+ * `SubtreeThemeColoursTests` writes, the colours of each theme as the bridge hands them over beside what .NET declares for it.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -14,7 +14,9 @@ import fixture from './theme-colours.fixture.json';
 
 type Declared = { theme: string; block: string; textPrimary: string; statesScrollbars: boolean; literals: Record<string, string> };
 const cases = Object.entries(fixture as unknown as Record<string, Declared>);
-const revived = (declared: Declared): AppTheme => materializeTheme(JSON.parse(declared.theme) as ThemeData);
+/** What a theme's JSON holds that is no colour, which the fixture leaves out. */
+const UNCOLOURED = { disabledOpacity: 1, type: {}, elevations: [], shape: {} };
+const revived = (declared: Declared): AppTheme => materializeTheme({ ...UNCOLOURED, ...JSON.parse(declared.theme) } as ThemeData);
 
 describe('the colours of a theme are the ones .NET declares', () => {
   it.each(cases)('%s', (_name, declared) => {
