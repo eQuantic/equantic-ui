@@ -16,10 +16,12 @@ import { photonTheme } from './design-system.generated';
 import { lowerVisualNode } from './lowering';
 import { setPhotonTheme } from './photon-context';
 import { rendersOfOnePage } from './test-positions';
+import { TypeScale } from './value-types';
 
 const context = {
   theme: photonTheme,
   textPrimary: photonTheme.textPrimary,
+  typeScale: TypeScale.none,
   density: 'comfortable',
   measureText: (text: string) => text.length * 7,
   monoAdvance: () => 7,
