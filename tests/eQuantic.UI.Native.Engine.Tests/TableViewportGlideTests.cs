@@ -25,8 +25,7 @@ public class TableViewportGlideTests
         {
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
-            BorderColor = new ColorToken(Ink, Ink),
-            BorderWidth = 2,
+            Border = new Border(2, new ColorToken(Ink, Ink)),
         }), mark: true, glide: glide)
         {
             Key = "cursor",
@@ -70,8 +69,7 @@ public class TableViewportGlideTests
         {
             Width = SizeValue.Fill,
             Height = SizeValue.Fill,
-            BorderColor = new ColorToken(Ink, Ink),
-            BorderWidth = 2,
+            Border = new Border(2, new ColorToken(Ink, Ink)),
         }, new Box(new BoxStyle { Width = 6, Height = 6, Background = new ColorToken(Handle, Handle) })), mark: true, columns: columns, glide: glide)
         {
             Key = "cursor",

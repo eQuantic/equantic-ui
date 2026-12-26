@@ -1119,8 +1119,7 @@ public sealed class CodeEditor : StatefulComponent
         return new Box(new BoxStyle
         {
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
             CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
             Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
             Elevation = 2,

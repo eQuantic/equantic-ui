@@ -204,8 +204,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             Height = ToolbarHeight,
             Padding = EdgeInsets.Symmetric(Space.S3, 0),
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
         },
         Row(gap: Space.S2, width: SizeValue.Fill, height: SizeValue.Fill, children: [
             IconButton(Icon(Icons.Menu), "Navigation", IconButtonKind.Standard, SizeVariant.Small,
@@ -220,8 +219,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             Height = ToolbarHeight,
             Padding = EdgeInsets.Symmetric(Space.S5, 0),
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
         },
         // Height=Fill, or Cross=Center centers nothing: a hugging row inside a fixed-height Box sits
         // at its TOP, and a 40dp row in a 56dp bar reads as "glued to the top". The same contract
@@ -257,8 +255,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
             Height = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S3),
             Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
+            Border = new Border(1, theme.Border),
         }, SidebarContent(theme, lit));
 
     /// <summary>The nav itself, homeless: the persistent rail boxes it, the compact Drawer hosts it

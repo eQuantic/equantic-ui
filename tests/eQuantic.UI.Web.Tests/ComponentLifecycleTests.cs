@@ -242,9 +242,7 @@ public class BorderSidesTests
 
     private static Primitives.Box Ruled(BorderSides sides) => new(new BoxStyle
     {
-        BorderWidth = 1,
-        BorderColor = Theme.Border,
-        BorderSides = sides,
+        Border = Border.Only(sides, 1, Theme.Border),
     }, new Text("x", TypeRole.BodyM));
 
     [Fact]

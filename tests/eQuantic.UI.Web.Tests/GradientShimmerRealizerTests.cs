@@ -384,8 +384,7 @@ public class GradientShimmerRealizerTests
         {
             Width = 400,
             Height = 240,
-            BorderWidth = borderWidth,
-            BorderColor = Theme.Border,
+            Border = new Border(borderWidth, Theme.Border),
             Background = fill,
         })).Attributes["style"]!;
 
@@ -413,7 +412,7 @@ public class GradientShimmerRealizerTests
             var sink = new StyleSink();
             WebRealizer.Lower(new Box(new BoxStyle
             {
-                Background = fill, BorderWidth = resting, BorderColor = Theme.Border,
+                Background = fill, Border = new Border(resting, Theme.Border),
                 Hover = new StyleDiff { BorderWidth = 8 },
             }), Theme, TypeScale.None, sink);
             return sink.Css;

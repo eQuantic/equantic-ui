@@ -79,7 +79,7 @@ public class AbstractNodeGoldenTests
             Width = 40, Height = 40,
             Background = primary.Subtle,
             CornerRadius = new CornerRadii(Radius.Full),
-            BorderColor = primary.Base, BorderWidth = 2,
+            Border = new Border(2, primary.Base),
         }));
         header.Add(new Flexible(identity));
 
@@ -97,7 +97,7 @@ public class AbstractNodeGoldenTests
         {
             Width = 96, Height = 36,
             CornerRadius = new CornerRadii(Radius.Md),
-            BorderColor = Theme.BorderStrong, BorderWidth = 1,
+            Border = new Border(1, Theme.BorderStrong),
             Padding = EdgeInsets.Symmetric(Space.S3, 10),
         }, new Text("Extrato", TypeRole.Label, Theme.TextPrimary, maxLines: 1)));
 

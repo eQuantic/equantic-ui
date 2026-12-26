@@ -264,8 +264,7 @@ public sealed class TextInput : StatefulComponent
             Height = height,
             Background = Disabled ? (slot?.DisabledFill ?? theme.SurfaceSubtle) : (slot?.Fill ?? theme.Surface),
             CornerRadius = new CornerRadii(slot?.Radius ?? theme.Shape(ShapeScale.Medium)),
-            BorderWidth = borderWidth,
-            BorderColor = borderColor,
+            Border = new Border(borderWidth, borderColor),
             Padding = EdgeInsets.Symmetric(paddingX, 0),
         }, row);
 

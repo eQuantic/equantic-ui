@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { withPatch } from '../eq';
 import type { HtmlNode } from '../core/types';
 import { effectiveStyle, HEADER_COLLAPSED, stateSelector, stateStyle } from './style-atomizer';
-import { Color, ColorToken, StyleChannels, Transform2D } from './value-types';
+import { Border, Color, ColorToken, StyleChannels, Transform2D } from './value-types';
 import {
   Box, BoxStyle, Brush, GridPattern, Pinned, Pressable, ShadowSpec, Simulated, SolidBrush, StyleDiff, TransitionSpec,
 } from './vocabulary';
@@ -58,7 +58,7 @@ describe('a box blends into its collapsed look as its header collapses', () => {
     );
     expect(
       collapsed(
-        new BoxStyle({ borderWidth: 1, borderColor: solid(1), collapsed: new StyleDiff({ borderColor: solid(2) }) }),
+        new BoxStyle({ border: new Border(1, solid(1)), collapsed: new StyleDiff({ border: new Border(1, solid(2)) }) }),
       ),
     ).toBe(`border-color: ${mix(2, css(1))}`);
   });

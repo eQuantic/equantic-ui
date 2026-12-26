@@ -122,8 +122,7 @@ public class ShadowDefinitionTests
         var pixels = Render(new BoxStyle
         {
             Background = new ColorToken(Blue),
-            BorderWidth = 3,
-            BorderColor = new ColorToken(Red),
+            Border = new Border(3, new ColorToken(Red)),
             Shadows = [new ShadowSpec(0, 0, 0, 4, new ColorToken(Black)) { Inner = true }],
         });
 

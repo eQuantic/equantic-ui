@@ -14,7 +14,7 @@ struct DrawUniforms
     float4 colorA;    // sRGB 0..1 straight alpha (solid / gradient start)
     float4 colorB;    // sRGB 0..1 straight alpha (gradient end)
     float4 gradient;  // start.x, start.y, end.x, end.y (LOCAL space)
-    float4 flags;     // x: 0 fill | 1 stroke | 2 outer shadow | 3 annular | 4 inner shadow · y: 0 solid | 1 linear | 2 radial | 3 linear table | 4 radial table · z: 1 = clipped · w: 1 = premultiplied stops
+    float4 flags;     // x: 0 fill | 1 stroke | 2 outer shadow | 3 annular | 4 inner shadow | 5 border · y: 0 solid | 1 linear | 2 radial | 3 linear table | 4 radial table · z: 1 = clipped · w: 1 = premultiplied stops
     float4 clipRect;  // DEVICE-space clip: center.x, center.y, halfSize.w, halfSize.h
     float4 clipRadii; // tl, tr, br, bl
 };
@@ -226,6 +226,246 @@ float sdAnnularSector(float2 p, float innerRadius, float outerRadius,
     return d - rounding;
 }
 
+// A border (#712), Sdf.Border and what it reads, transliterated. radii: tl, tr, br, bl; widths and over: left, top,
+// right, bottom; a side's bit in `painted` is BorderSides': top 1, right 2, bottom 4, left 8.
+float cornerRadius(float4 radii, bool left, bool top)
+{
+    return left ? (top ? radii.x : radii.w) : (top ? radii.y : radii.z);
+}
+
+float sdInnerBorder(float2 p, float2 halfSize, float4 radii, float4 widths)
+{
+    float2 inner = float2(halfSize.x - (widths.x + widths.z) / 2.0, halfSize.y - (widths.y + widths.w) / 2.0);
+    if (inner.x <= 0.0 || inner.y <= 0.0) return 3.402823e38;
+
+    float2 at = float2(p.x - (widths.x - widths.z) / 2.0, p.y - (widths.y - widths.w) / 2.0);
+    bool left = at.x < 0.0;
+    bool top = at.y < 0.0;
+    float r = cornerRadius(radii, left, top);
+    float rx = max(0.0, r - (left ? widths.x : widths.z));
+    float ry = max(0.0, r - (top ? widths.y : widths.w));
+    float qx = abs(at.x) - (inner.x - rx);
+    float qy = abs(at.y) - (inner.y - ry);
+    if (rx > 0.0 && ry > 0.0 && qx > 0.0 && qy > 0.0)
+    {
+        float k0 = sqrt(qx / rx * (qx / rx) + qy / ry * (qy / ry));
+        float k1 = sqrt(qx / (rx * rx) * (qx / (rx * rx)) + qy / (ry * ry) * (qy / (ry * ry)));
+        return k0 * (k0 - 1.0) / k1;
+    }
+
+    float mx = abs(at.x) - inner.x;
+    float my = abs(at.y) - inner.y;
+    float2 outside = float2(max(mx, 0.0), max(my, 0.0));
+    return sqrt(outside.x * outside.x + outside.y * outside.y) + min(max(mx, my), 0.0);
+}
+
+float nearestGap(float fewer, float more, float nominal)
+{
+    return more <= 0.0 || abs(fewer - nominal) < abs(more - nominal) ? fewer : more;
+}
+
+// Sdf.Pattern: line 1 dashed, 2 dotted.
+float linePattern(float s, float t, float length_, float width, int lineKind, bool closed, float scale)
+{
+    bool dotted = lineKind == 2;
+    float dash = dotted ? width : width < 3.0 ? 3.0 * width : 2.0 * width;
+    float gap = dotted ? width : width < 3.0 ? 2.0 * width : width;
+    if (!(dash + gap > 0.0)) return 1.0;
+
+    if (closed)
+    {
+        float fewest = floor(length_ / (dash + gap));
+        if (fewest < 1.0) return 1.0;
+        gap = nearestGap((length_ - fewest * dash) / fewest, (length_ - (fewest + 1.0) * dash) / (fewest + 1.0), gap);
+    }
+    else if (length_ <= 2.0 * dash)
+    {
+        return 1.0;
+    }
+    else if (length_ <= 2.0 * dash + gap)
+    {
+        float squeeze = length_ / (2.0 * dash + gap);
+        dash *= squeeze;
+        gap *= squeeze;
+    }
+    else
+    {
+        float fewest = floor((length_ + gap) / (dash + gap));
+        gap = nearestGap((length_ - fewest * dash) / (fewest - 1.0), (length_ - (fewest + 1.0) * dash) / fewest, gap);
+    }
+
+    float period = dash + gap;
+    float distance;
+    if (dotted && width > 3.0)
+    {
+        float nearest = floor((s - dash / 2.0) / period + 0.5);
+        if (!closed) nearest = clamp(nearest, 0.0, floor((length_ - dash) / period + 0.5));
+        float along = s - (nearest * period + dash / 2.0);
+        distance = sqrt(along * along + t * t) - width / 2.0;
+    }
+    else if (!closed && s <= dash)
+    {
+        distance = s - dash;
+    }
+    else if (!closed && s >= length_ - dash)
+    {
+        distance = length_ - dash - s;
+    }
+    else
+    {
+        float phase = s - floor(s / period) * period;
+        distance = phase <= dash ? -min(phase, dash - phase) : min(phase - dash, period - phase);
+    }
+    return clamp(0.5 - distance * scale, 0.0, 1.0);
+}
+
+// Sdf.CornerArc: the centre line's radius, the angle to the join and the arc's length.
+float3 cornerArc(float radius, float width, float beside)
+{
+    if (radius <= 0.0) return float3(0.0, 0.0, 0.0);
+    float middle = max(0.0, radius - (width + beside) / 4.0);
+    float a = beside * beside + width * width;
+    float b = -2.0 * radius * (beside + width);
+    float c = 2.0 * radius * radius - middle * middle;
+    float disc = b * b - 4.0 * a * c;
+    float angle;
+    if (a <= 0.0 || disc < 0.0)
+    {
+        angle = beside < width ? 1.5707963 : 0.0;
+    }
+    else
+    {
+        float at = (-b - sqrt(disc)) / (2.0 * a);
+        angle = clamp(atan2(radius - at * beside, radius - at * width), 0.0, 1.5707963);
+    }
+    return float3(middle, angle, middle * angle);
+}
+
+float sideLine(float2 p, float2 halfSize, float4 radii, float4 widths, bool horizontal, int lineKind, float scale)
+{
+    bool left = p.x < 0.0;
+    bool top = p.y < 0.0;
+    float u_ = halfSize.x - abs(p.x);
+    float v = halfSize.y - abs(p.y);
+    float width = horizontal ? (top ? widths.y : widths.w) : (left ? widths.x : widths.z);
+    float beside = horizontal ? (left ? widths.x : widths.z) : (top ? widths.y : widths.w);
+    float other = horizontal ? (left ? widths.z : widths.x) : (top ? widths.w : widths.y);
+    float here = cornerRadius(radii, left, top);
+    float there = horizontal ? cornerRadius(radii, !left, top) : cornerRadius(radii, left, !top);
+    float span = horizontal ? 2.0 * halfSize.x : 2.0 * halfSize.y;
+    float along = horizontal ? u_ : v;
+    float across = horizontal ? v : u_;
+
+    float3 near = cornerArc(here, width, beside);
+    float3 far = cornerArc(there, width, other);
+    float length_ = near.z + max(0.0, span - here - there) + far.z;
+
+    float s;
+    float t;
+    if (here > 0.0 && along < here)
+    {
+        float phi = clamp(atan2(max(here - along, 0.0), here - across), 0.0, near.y);
+        s = near.x * (near.y - phi);
+        t = sqrt((here - along) * (here - along) + (here - across) * (here - across)) - near.x;
+    }
+    else
+    {
+        s = near.z + (along - here);
+        t = across - width / 2.0;
+    }
+    if (horizontal ? !left : !top) s = length_ - s;
+    return linePattern(clamp(s, 0.0, length_), t, length_, width, lineKind, false, scale);
+}
+
+float closedLine(float2 p, float2 halfSize, float4 radii, float width, int lineKind, float scale)
+{
+    float hw = halfSize.x - width / 2.0;
+    float hh = halfSize.y - width / 2.0;
+    float tl = max(0.0, radii.x - width / 2.0);
+    float tr = max(0.0, radii.y - width / 2.0);
+    float br = max(0.0, radii.z - width / 2.0);
+    float bl = max(0.0, radii.w - width / 2.0);
+    const float quarter = 1.5707963;
+    float topSide = max(0.0, 2.0 * hw - tl - tr);
+    float rightSide = max(0.0, 2.0 * hh - tr - br);
+    float bottomSide = max(0.0, 2.0 * hw - br - bl);
+    float leftSide = max(0.0, 2.0 * hh - bl - tl);
+    float rightStart = topSide + quarter * tr;
+    float bottomStart = rightStart + rightSide + quarter * br;
+    float leftStart = bottomStart + bottomSide + quarter * bl;
+    float length_ = leftStart + leftSide + quarter * tl;
+
+    bool left = p.x < 0.0;
+    bool top = p.y < 0.0;
+    float r = left ? (top ? tl : bl) : (top ? tr : br);
+    float qx = abs(p.x) - (hw - r);
+    float qy = abs(p.y) - (hh - r);
+
+    float s;
+    float t;
+    if (r > 0.0 && qx > 0.0 && qy > 0.0)
+    {
+        float phi = atan2(qx, qy);
+        t = sqrt(qx * qx + qy * qy) - r;
+        s = top ? (left ? length_ - r * phi : topSide + r * phi)
+                : (left ? bottomStart + bottomSide + r * phi : rightStart + rightSide + r * (quarter - phi));
+    }
+    else if (abs(p.y) - hh >= abs(p.x) - hw)
+    {
+        t = abs(p.y) - hh;
+        s = top ? clamp(p.x + hw - tl, 0.0, topSide) : bottomStart + clamp(hw - br - p.x, 0.0, bottomSide);
+    }
+    else
+    {
+        t = abs(p.x) - hw;
+        s = left ? leftStart + clamp(hh - bl - p.y, 0.0, leftSide) : rightStart + clamp(p.y + hh - tr, 0.0, rightSide);
+    }
+    return linePattern(s, t, length_, width, lineKind, true, scale);
+}
+
+// Sdf.Border: one command's coverage of its border.
+float borderCoverage(float2 p, float2 halfSize, float4 radii, float4 widths, float4 over, int code, float scale)
+{
+    float outer = clamp(0.5 - sdRoundedRect(p, halfSize, radii) * scale, 0.0, 1.0);
+    if (outer <= 0.0) return 0.0;
+    float band = outer - clamp(0.5 - sdInnerBorder(p, halfSize, radii, widths) * scale, 0.0, 1.0);
+    if (band <= 0.0) return 0.0;
+
+    int painted = code & 15;
+    int lineKind = code >> 4;
+    bool left = p.x < 0.0;
+    bool top = p.y < 0.0;
+    float u_ = halfSize.x - abs(p.x);
+    float v = halfSize.y - abs(p.y);
+    float wx = left ? widths.x : widths.z;
+    float wy = top ? widths.y : widths.w;
+    float horizontal = wy <= 0.0 ? 0.0 : wx <= 0.0 ? 1.0
+        : clamp(0.5 + (u_ * wy - v * wx) / sqrt(wx * wx + wy * wy) * scale, 0.0, 1.0);
+    float vertical = 1.0 - horizontal;
+
+    int horizontalSide = top ? 1 : 4;
+    int verticalSide = left ? 8 : 2;
+    float mine = 0.0;
+    bool closed = lineKind != 0 && painted == 15
+        && widths.x == widths.y && widths.z == widths.y && widths.w == widths.y
+        && (radii.x > 0.0 || radii.y > 0.0 || radii.z > 0.0 || radii.w > 0.0);
+    if (closed)
+    {
+        mine = closedLine(p, halfSize, radii, widths.y, lineKind, scale);
+    }
+    else
+    {
+        if (horizontal > 0.0 && (painted & horizontalSide) != 0)
+            mine += horizontal * (lineKind == 0 ? 1.0 : sideLine(p, halfSize, radii, widths, true, lineKind, scale));
+        if (vertical > 0.0 && (painted & verticalSide) != 0)
+            mine += vertical * (lineKind == 0 ? 1.0 : sideLine(p, halfSize, radii, widths, false, lineKind, scale));
+    }
+    if (mine <= 0.0) return 0.0;
+
+    float covered = horizontal * (top ? over.y : over.w) + vertical * (left ? over.x : over.z);
+    return clamp(band * mine / max(1.0 - band * covered, 0.0001), 0.0, 1.0);
+}
+
 [shader("vertex")]
 float4 fullscreen_vertex(uint vid: SV_VertexID) : SV_Position
 {
@@ -243,9 +483,15 @@ float4 sdf_fragment(float4 position: SV_Position) : SV_Target
         pixel.x * u.inv0.x + pixel.y * u.inv0.y + u.inv0.z,
         pixel.x * u.inv1.x + pixel.y * u.inv1.y + u.inv1.z);
 
-    // flags.x: 0 fill · 1 stroke · 2 outer shadow · 3 ANNULAR SECTOR (radii slots carry its params) · 4 inner shadow.
+    // flags.x: 0 fill · 1 stroke · 2 outer shadow · 3 ANNULAR SECTOR (radii slots carry its params) · 4 inner shadow ·
+    // 5 border (#712): rect and radii its outer shape, gradient its widths, colorB the alphas painted over it, inv1.w the
+    // sides it paints and its line.
     float coverage;
-    if (u.flags.x > 1.5 && (u.flags.x < 2.5 || u.flags.x > 3.5))
+    if (u.flags.x > 4.5)
+    {
+        coverage = borderCoverage(local - u.rect.xy, u.rect.zw, u.radii, u.gradient, u.colorB, int(u.inv1.w), u.inv0.w);
+    }
+    else if (u.flags.x > 1.5 && (u.flags.x < 2.5 || u.flags.x > 3.5))
     {
         // A shadow (#2482): rect and radii are its blurred shape, colorB and gradient the box it is cut against.
         float inside = clamp(0.5 - sdRoundedRect(local - u.colorB.xy, u.colorB.zw, u.gradient) * u.inv0.w, 0.0, 1.0);

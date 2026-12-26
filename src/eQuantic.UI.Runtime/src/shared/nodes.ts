@@ -13,6 +13,7 @@ import type {
 } from './value-types';
 import type { PickedFile } from './picked-file';
 import type { Brush, Gradient, OpacityGradient } from './vocabulary';
+import type { Border } from './value-types';
 /**
  * The SHARED abstract vocabulary on the client (docs/SHARED-COMPONENTS-PLAN.md) — the JS shapes of
  * `eQuantic.UI.Primitives` nodes as the transpiler emits them (camelCase properties, enums as
@@ -352,10 +353,8 @@ export interface BoxStyleValue {
   /** C# `BoxStyle.Content` (#1577): what a text and an icon that name none take from this box. */
   content?: ContentStyleValue | null;
   cornerRadius?: CornerRadiiValue;
-  borderWidth?: number;
-  borderColor?: ColorTokenValue;
-  /** Which edges the border draws on — the C# `BorderSides` flags as their numeric value. */
-  borderSides?: number;
+  /** C# `BoxStyle.Border` (#712): four sides, where it sits and whether it is drawn over the box. */
+  border?: Border;
   /** Elevation level 0-5 (§05) — resolved through the active theme's ShadowSpec. */
   elevation?: number;
   /** Clip children to the rrect (native PushClip / CSS overflow:hidden) — loop-motion container. */
@@ -394,8 +393,8 @@ export interface StyleDiffValue {
   background?: Brush | ColorTokenValue | null;
   /** C# `StyleDiff.Foreground` (#614). */
   foreground?: ColorTokenValue | null;
-  borderColor?: ColorTokenValue | null;
-  borderWidth?: number | null;
+  /** The border while active, replacing the base's (C# `StyleDiff.Border`, #712). */
+  border?: Border | null;
   elevation?: number | null;
   opacity?: number | null;
   /** Backdrop blur radius while active (the scrolled header's frosted veil). */

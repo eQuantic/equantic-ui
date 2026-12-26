@@ -253,7 +253,7 @@ public class ACollapsedLookOnPhotonTests
         var colour = new SolidBrush(new ColorToken(Color.FromRgb(0, 100, 200))) { ClipTo = BoxArea.Padding };
         var box = new Box(new BoxStyle
         {
-            Width = 80, Height = 32, BorderWidth = 4, BorderColor = Black,
+            Width = 80, Height = 32, Border = new Border(4, Black),
             Background = layered ? Brush.Layered(colour, new GridPattern(8, White)) : colour,
             Collapsed = new StyleDiff { Background = new ColorToken(Color.FromRgb(200, 100, 0)) },
         });
@@ -268,7 +268,7 @@ public class ACollapsedLookOnPhotonTests
     {
         var box = new Box(new BoxStyle
         {
-            Width = 80, Height = 32, BorderWidth = 4, BorderColor = Black,
+            Width = 80, Height = 32, Border = new Border(4, Black),
             Background = Brush.Linear(GradientDirection.ToRight, Black, White) with { ClipTo = BoxArea.Padding },
             Collapsed = new StyleDiff { Background = White },
         });
@@ -285,7 +285,7 @@ public class ACollapsedLookOnPhotonTests
     {
         var box = new Box(new BoxStyle
         {
-            Width = 80, Height = 32, BorderWidth = 1, BorderColor = Black,
+            Width = 80, Height = 32, Border = new Border(1, Black),
             Collapsed = new StyleDiff { BorderColor = White },
         });
 

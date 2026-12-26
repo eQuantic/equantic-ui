@@ -971,7 +971,7 @@ public sealed class CodeBlock : StatelessComponent
                 CodeDecorationKind.Outline => new Positioned(new Box(new BoxStyle
                 {
                     Width = width, Height = metrics.LineHeight,
-                    BorderWidth = 1, BorderColor = color,
+                    Border = new Border(1, color),
                     CornerRadius = new CornerRadii(2),
                 }), top: top, start: left),
 

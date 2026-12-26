@@ -429,7 +429,7 @@ public class WikiClaimsCompile
             pinnedColumns: 1,
             width: SizeValue.Fill,
             height: SizeValue.Fill,
-            marks: [TableViewCell(row: 4, column: 2, Box(new BoxStyle { BorderWidth = 2, BorderColor = theme.FocusRing }),
+            marks: [TableViewCell(row: 4, column: 2, Box(new BoxStyle { Border = new Border(2, theme.FocusRing), }),
                 mark: true, rows: 3, columns: 2)],
             request: new TableScrollRequest(version) { Reveal = new TableRange(1_048_575, 0) },
             label: "Sheet");
@@ -487,15 +487,11 @@ public class WikiClaimsCompile
 
         _ = new BoxStyle
         {
-            BorderWidth = 1,
-            BorderColor = theme.Border,
-            BorderSides = BorderSides.Top,
+            Border = Border.Only(BorderSides.Top, 1, theme.Border),
         };
         _ = new BoxStyle
         {
-            BorderWidth = 3,
-            BorderColor = theme.Colors(Variant.Primary).Base,
-            BorderSides = BorderSides.Start,
+            Border = Border.Only(BorderSides.Start, 3, theme.Colors(Variant.Primary).Base),
         };
 
         // The claims added for preview.15–18.
@@ -556,7 +552,7 @@ public class WikiClaimsCompile
             Elevation = 2,
             Transition = new TransitionSpec(StyleChannels.Transform, Motion.BaseMs),
             Pressed = new StyleDiff { Transform = Transform2D.Scale(0.985f) },
-            Focus = new StyleDiff { BorderColor = theme.FocusRing, BorderWidth = 2 },
+            Focus = new StyleDiff { Border = new Border(2, theme.FocusRing), },
         }, Text("label", TypeRole.BodyM)), onPressed: save);
 
         // Styling, "A header the content scrolls under" (preview.61): a floating header that frosts,
@@ -569,8 +565,7 @@ public class WikiClaimsCompile
             {
                 Background = theme.Surface,
                 Elevation = 2,
-                BorderWidth = 1,
-                BorderColor = theme.Border,
+                Border = new Border(1, theme.Border),
                 BackdropBlur = 24,
             },
             Transition = new TransitionSpec(StyleChannels.Colors | StyleChannels.Shadow),

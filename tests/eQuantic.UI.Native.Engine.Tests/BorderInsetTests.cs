@@ -33,8 +33,7 @@ public class BorderInsetTests
         var box = Layout(new BoxStyle
         {
             Padding = EdgeInsets.All(4),
-            BorderWidth = 2,
-            BorderColor = new ColorToken(Color.FromRgb(0, 0, 0)),
+            Border = new Border(2, new ColorToken(Color.FromRgb(0, 0, 0))),
         });
         var child = box.Children[0];
 
@@ -50,9 +49,7 @@ public class BorderInsetTests
         var box = Layout(new BoxStyle
         {
             Padding = EdgeInsets.All(4),
-            BorderWidth = 3,
-            BorderColor = new ColorToken(Color.FromRgb(0, 0, 0)),
-            BorderSides = BorderSides.Start,
+            Border = Border.Only(BorderSides.Start, 3, new ColorToken(Color.FromRgb(0, 0, 0))),
         });
         var child = box.Children[0];
 

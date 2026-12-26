@@ -23,7 +23,7 @@ import {
   VectorShape,
   VisualNode,
 } from './vocabulary';
-import { CornerRadii, EdgeInsets, Point, SizeValue } from './value-types';
+import { Border, CornerRadii, EdgeInsets, NO_COLOR, Point, SizeValue } from './value-types';
 import { StatelessComponent } from '../core/component';
 
 describe('Stack (spec A3) client lowering', () => {
@@ -57,11 +57,11 @@ describe('Stack (spec A3) client lowering', () => {
     const empty = () => new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }));
     const mask = new LinearOpacityGradient(90, [new OpacityStop(0, 1), new OpacityStop(1, 0)]);
     const stack = new Stack();
-    stack.add(new Box(new BoxStyle({ width: 40, height: 40, borderWidth: 1 })));
+    stack.add(new Box(new BoxStyle({ width: 40, height: 40, border: new Border(1, NO_COLOR) })));
     stack.add(new OpacityMask(mask, empty()));
     stack.add(new OpacityMask(mask, new Hoverable(empty(), () => {})));
     stack.add(new Pressable(empty(), () => {}));
-    stack.add(new OpacityMask(mask, new Box(new BoxStyle({ width: 10, height: 10, borderWidth: 1 }))));
+    stack.add(new OpacityMask(mask, new Box(new BoxStyle({ width: 10, height: 10, border: new Border(1, NO_COLOR) }))));
 
     const cells = stack.render().children;
 
@@ -79,7 +79,7 @@ describe('Stack (spec A3) client lowering', () => {
   it("sees through a label's and a description's part to a layer that paints nothing", () => {
     const empty = () => new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }));
     const stack = new Stack();
-    stack.add(new Box(new BoxStyle({ width: 40, height: 40, borderWidth: 1 })));
+    stack.add(new Box(new BoxStyle({ width: 40, height: 40, border: new Border(1, NO_COLOR) })));
     stack.add(new LabelPart(empty()));
     stack.add(new DescriptionPart(empty()));
 

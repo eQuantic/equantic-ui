@@ -133,10 +133,9 @@ public sealed class TimePicker : StatefulComponent
             Padding = EdgeInsets.Symmetric(paddingX, 0),
             Background = input?.Fill ?? theme.Surface,
             CornerRadius = new CornerRadii(radius),
-            BorderWidth = borderWidth,
-            BorderColor = input?.BorderColor ?? theme.BorderStrong,
+            Border = new Border(borderWidth, input?.BorderColor ?? theme.BorderStrong),
             Opacity = Disabled ? theme.DisabledOpacity : null,
-            Hover = Disabled ? null : new StyleDiff { BorderColor = theme.Colors(Variant.Primary).Base },
+            Hover = Disabled ? null : new StyleDiff { Border = new Border(borderWidth, theme.Colors(Variant.Primary).Base) },
         }, field);
 
         var list = new Column(gap: 0) { Width = SizeValue.Fill };
@@ -171,8 +170,7 @@ public sealed class TimePicker : StatefulComponent
         {
             Background = theme.Surface,
             CornerRadius = new CornerRadii(radius),
-            BorderWidth = borderWidth,
-            BorderColor = input?.PanelBorderColor ?? theme.Border,
+            Border = new Border(borderWidth, input?.PanelBorderColor ?? theme.Border),
             Elevation = input?.PanelElevation ?? 2,
             Padding = EdgeInsets.Symmetric(0, Space.S1),
             // A day of half-hours is 48 rows; the panel scrolls rather than growing past the page.

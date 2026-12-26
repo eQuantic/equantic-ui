@@ -98,7 +98,7 @@ public struct DrawUniforms
     public Float4 ColorA;    // sRGB 0..1 straight alpha (solid / gradient start)
     public Float4 ColorB;    // sRGB 0..1 straight alpha (gradient end)
     public Float4 Gradient;  // start.x, start.y, end.x, end.y (LOCAL space) | texture w/h for textured draws
-    public Float4 Flags;     // x: 0 fill | 1 stroke | 2 outer shadow | 3 annular | 4 inner shadow · y: GradientKind · z: 1 = clipped · w: 1 = premultiplied stops
+    public Float4 Flags;     // x: 0 fill | 1 stroke | 2 outer shadow | 3 annular | 4 inner shadow | 5 border · y: GradientKind · z: 1 = clipped · w: 1 = premultiplied stops
     public Float4 ClipRect;  // DEVICE-space clip: center.x, center.y, halfSize.w, halfSize.h
     public Float4 ClipRadii; // tl, tr, br, bl
 
@@ -141,6 +141,7 @@ public struct DrawUniforms
                 DrawCommandKind.StrokeRRect => 1,
                 DrawCommandKind.ShadowRRect => command.Shadow is { Inner: true } ? 4 : 2,
                 DrawCommandKind.FillAnnularSector => 3,
+                DrawCommandKind.Border => 5,
                 _ => 0,
             },
             // 0 solid · 1 linear · 2 radial — the paint kinds share the `Gradient` slot, so a radial

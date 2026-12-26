@@ -62,6 +62,16 @@ public enum DrawCommandKind : byte
     /// <see cref="DrawCommand.Clip"/>.
     /// </summary>
     TiledTexture = 9,
+
+    /// <summary>
+    /// A border (#712): the band between <see cref="DrawCommand.Shape"/> and the shape inside it by four widths, a
+    /// corner's inner curve an ellipse's arc where the two widths that meet there differ, as CSS shapes it. A command
+    /// paints the sides that share a colour and a line, the pixel on the seam between two commands a mix of the two, and a
+    /// dashed or dotted line runs as <see cref="Sdf.Border"/> says. Slot reuse, the idiom <see cref="FillAnnularSector"/>
+    /// set, so the command costs no byte more: the solid paint's two points carry the widths, its end colour the alphas of
+    /// the sides painted over this one, and <see cref="DrawCommand.StrokeWidth"/> the sides painted and the line.
+    /// </summary>
+    Border = 10,
 }
 
 /// <summary>
@@ -197,6 +207,16 @@ public readonly record struct DrawCommand
     public ShadowCast? Shadow => Kind == DrawCommandKind.ShadowRRect
         ? new ShadowCast(Paint.GradientStart, StrokeWidth, Paint.GradientEnd.X, Paint.GradientEnd.Y > 0,
             Sdf.ShadowShape(Shape, Paint.GradientStart, Paint.GradientEnd.X, Paint.GradientEnd.Y > 0))
+        : null;
+
+    /// <summary>The border a <see cref="DrawCommandKind.Border"/> paints (#712), read from the slots its kind reuses; null
+    /// for every other kind.</summary>
+    public BorderStroke? Border => Kind == DrawCommandKind.Border
+        ? new BorderStroke(
+            new EdgeInsets(Paint.GradientStart.X, Paint.GradientStart.Y, Paint.GradientEnd.X, Paint.GradientEnd.Y),
+            (BorderSides)((int)StrokeWidth & 15),
+            (BorderLine)((int)StrokeWidth >> 4),
+            new EdgeInsets(Paint.EndColor.R / 255f, Paint.EndColor.G / 255f, Paint.EndColor.B / 255f, Paint.EndColor.A / 255f))
         : null;
 
     /// <summary>The mask of a <see cref="DrawCommandKind.BeginLayer"/> that carries one (#1938), read from the slots
@@ -753,6 +773,63 @@ public sealed class DisplayListBuilder
             Transform = _current,
             Clip = _clip,
         });
+    }
+
+    /// <summary>
+    /// Records a border (#712) within <paramref name="outer"/>, its outer edge: one side a
+    /// <see cref="BorderEdge"/>, physical, <paramref name="left"/> being the layout's start. The sides that share a colour
+    /// and a line are one command, whatever their widths, painted in the order the four are given; a side of no width or of
+    /// a transparent colour paints nothing and still shapes the band where its width is. A side's line runs as
+    /// <see cref="Sdf.Border"/> says.
+    /// </summary>
+    public void Border(in RRect outer, in BorderEdge left, in BorderEdge top, in BorderEdge right, in BorderEdge bottom)
+    {
+        ReadOnlySpan<BorderEdge> edges = [left, top, right, bottom];
+        ReadOnlySpan<BorderSides> sides = [BorderSides.Start, BorderSides.Top, BorderSides.End, BorderSides.Bottom];
+        var widths = new EdgeInsets(MathF.Max(0, left.Width), MathF.Max(0, top.Width),
+            MathF.Max(0, right.Width), MathF.Max(0, bottom.Width));
+        // The command each side is painted by: the first of the sides that share its colour and line, or none.
+        Span<int> command = [-1, -1, -1, -1];
+        for (var side = 0; side < 4; side++)
+        {
+            if (!(edges[side].Width > 0) || edges[side].Color.A == 0) continue;
+            command[side] = side;
+            for (var earlier = 0; earlier < side; earlier++)
+            {
+                if (command[earlier] != earlier || edges[earlier].Color != edges[side].Color
+                    || edges[earlier].Line != edges[side].Line) continue;
+                command[side] = earlier;
+                break;
+            }
+        }
+
+        var shape = outer.Normalized();
+        for (var first = 0; first < 4; first++)
+        {
+            if (command[first] != first) continue;
+            var painted = BorderSides.None;
+            Span<byte> over = [0, 0, 0, 0];
+            for (var side = 0; side < 4; side++)
+            {
+                if (command[side] == first) painted |= sides[side];
+                else if (command[side] > first) over[side] = edges[side].Color.A;
+            }
+
+            _commands.Add(new DrawCommand
+            {
+                Kind = DrawCommandKind.Border,
+                Shape = shape,
+                Paint = Paint.Solid(edges[first].Color) with
+                {
+                    EndColor = new Color(over[0], over[1], over[2], over[3]),
+                    GradientStart = new Point(widths.Start, widths.Top),
+                    GradientEnd = new Point(widths.End, widths.Bottom),
+                },
+                StrokeWidth = (int)painted | (int)edges[first].Line << 4,
+                Transform = _current,
+                Clip = _clip,
+            });
+        }
     }
 
     /// <summary>

@@ -405,22 +405,16 @@ internal sealed partial class MeasureVisitor
     };
 
     /// <summary>
-    /// What a box keeps between its edge and its child: its padding, and its border on every side the
-    /// border is drawn on. The web lowers a box <c>border-box</c>, and Flutter's <c>Container</c> insets
-    /// its child by its decoration's border too. Photon read the padding alone, so it laid the child
-    /// over the border and a hugging box came out two borders smaller than its web twin (#629).
+    /// What a box keeps between its edge and its child: its padding, and the room its resting border takes inside the
+    /// edge (<see cref="Border.Room"/>, #712). The web lowers a box <c>border-box</c>, and Flutter's <c>Container</c>
+    /// insets its child by its decoration's border too. Photon read the padding alone, so it laid the child over the
+    /// border and a hugging box came out two borders smaller than its web twin (#629).
     /// </summary>
     internal static EdgeInsets InsetsOf(BoxStyle style)
     {
         var padding = style.Padding;
-        var border = style.BorderWidth;
-        if (border <= 0) return padding;
-        var sides = style.BorderSides;
-        return new EdgeInsets(
-            padding.Start + ((sides & BorderSides.Start) != 0 ? border : 0),
-            padding.Top + ((sides & BorderSides.Top) != 0 ? border : 0),
-            padding.End + ((sides & BorderSides.End) != 0 ? border : 0),
-            padding.Bottom + ((sides & BorderSides.Bottom) != 0 ? border : 0));
+        var room = style.Border.Room;
+        return new EdgeInsets(padding.Start + room.Start, padding.Top + room.Top, padding.End + room.End, padding.Bottom + room.Bottom);
     }
 
     /// <summary>

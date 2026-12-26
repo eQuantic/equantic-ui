@@ -38,6 +38,11 @@ export function floatText(value: number, places: number): string {
   return `${negative ? '-' : ''}${text.slice(0, -places)}${fraction === '' ? '' : `.${fraction}`}`;
 }
 
+/** The two sides of one axis as a logical shorthand writes them (C# `TokenCss.Pair`): one length when equal. */
+export function pair(first: string, second: string): string {
+  return first === second ? first : `${first} ${second}`;
+}
+
 /** dp → px, 1:1 on the web, two decimals — mirrors C# `TokenCss.Px`; a zero is written without a unit. */
 export function px(dp: number): string {
   if (dp === 0) return '0';

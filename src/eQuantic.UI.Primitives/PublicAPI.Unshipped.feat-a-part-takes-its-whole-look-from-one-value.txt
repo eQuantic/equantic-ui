@@ -56,10 +56,6 @@ static eQuantic.UI.Primitives.PartDiff.operator ==(eQuantic.UI.Primitives.PartDi
 eQuantic.UI.Primitives.PartDiff.Background.init -> void
 eQuantic.UI.Primitives.PartDiff.Foreground.get -> eQuantic.UI.Primitives.ThemeColor?
 eQuantic.UI.Primitives.PartDiff.Foreground.init -> void
-eQuantic.UI.Primitives.PartDiff.BorderColor.get -> eQuantic.UI.Primitives.ThemeColor?
-eQuantic.UI.Primitives.PartDiff.BorderColor.init -> void
-eQuantic.UI.Primitives.PartDiff.BorderWidth.get -> float?
-eQuantic.UI.Primitives.PartDiff.BorderWidth.init -> void
 eQuantic.UI.Primitives.PartDiff.Elevation.get -> int?
 eQuantic.UI.Primitives.PartDiff.Elevation.init -> void
 eQuantic.UI.Primitives.PartDiff.Opacity.get -> float?
@@ -81,10 +77,6 @@ eQuantic.UI.Primitives.PartStyle.Padding.init -> void
 eQuantic.UI.Primitives.PartStyle.Background.init -> void
 eQuantic.UI.Primitives.PartStyle.Foreground.get -> eQuantic.UI.Primitives.ThemeColor?
 eQuantic.UI.Primitives.PartStyle.Foreground.init -> void
-eQuantic.UI.Primitives.PartStyle.BorderColor.get -> eQuantic.UI.Primitives.ThemeColor?
-eQuantic.UI.Primitives.PartStyle.BorderColor.init -> void
-eQuantic.UI.Primitives.PartStyle.BorderWidth.get -> float?
-eQuantic.UI.Primitives.PartStyle.BorderWidth.init -> void
 eQuantic.UI.Primitives.PartStyle.CornerRadius.get -> eQuantic.UI.Primitives.CornerRadii?
 eQuantic.UI.Primitives.PartStyle.CornerRadius.init -> void
 eQuantic.UI.Primitives.PartStyle.Shape.get -> eQuantic.UI.Primitives.ShapeScale?

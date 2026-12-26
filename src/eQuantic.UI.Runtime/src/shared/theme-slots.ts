@@ -10,6 +10,8 @@
 
 import { hashesByValue } from '../utils/hash';
 import {
+  Border,
+  BorderSide,
   Color,
   ColorToken,
   CornerRadii,
@@ -31,6 +33,7 @@ import { equals } from '../utils/equals';
 import { exception } from '../utils/exceptions';
 import { invalidArgument } from '../utils/guards';
 import { initialize, type Settled } from '../utils/initializer';
+import type { BorderAlignValue, BorderLineValue } from './enums.generated';
 import type { ColorValue, ContentStyleValue, TransitionSpecValue, TypeStyleValue } from './nodes';
 import { ContentStyle } from './content-style';
 import { SheetTheme } from './sheet-theme';
@@ -550,6 +553,152 @@ export class ThemeShadow {
   }
 }
 
+/** C# `ThemeBorderSide` (#712): a side a part of a component states, its colour a `ThemeColor`. */
+export class ThemeBorderSide implements Settled {
+  constructor(
+    readonly width = 0,
+    readonly color: ThemeColor = new ThemeColor(),
+    readonly line: BorderLineValue = 'solid',
+  ) {
+    this.$settle();
+  }
+
+  static readonly $hydration: Readonly<Record<string, HydrationSpec>> = { color: ThemeColor };
+
+  static readonly $zero = (): ThemeBorderSide => new ThemeBorderSide();
+
+  /** The side's width is a `BorderSide`'s, refused as it refuses one. */
+  $settle(): void {
+    new BorderSide(this.width);
+  }
+
+  /** Whether it has no width. */
+  get isNone(): boolean {
+    return this.width === 0;
+  }
+
+  /** C# `implicit operator ThemeBorderSide(BorderSide)`: a literal. */
+  static fromBorderSide(side: BorderSide): ThemeBorderSide {
+    return new ThemeBorderSide(side.width, ThemeColor.fromColorToken(side.color), side.line);
+  }
+
+  /** C# `Resolve(theme, variant)`: none where the width is 0 or the colour resolves to none. */
+  resolve(theme: AppTheme, variant: VariantValue = 'primary'): BorderSide {
+    const color = this.isNone ? null : this.color.resolve(theme, variant);
+    return color === null ? new BorderSide() : new BorderSide(this.width, color, this.line);
+  }
+
+  /** C# `WithOpacity`, internal. */
+  withOpacity(opacity: number): ThemeBorderSide {
+    return new ThemeBorderSide(this.width, this.color.withOpacity(opacity), this.line);
+  }
+
+  /** Value equality, as the record struct's in C#. */
+  equals(other: unknown): boolean {
+    return (
+      other instanceof ThemeBorderSide &&
+      other.width === this.width &&
+      other.line === this.line &&
+      other.color.equals(this.color)
+    );
+  }
+}
+
+/** C# `ThemeBorder` (#712): a border a part of a component states, resolved where a component builds. */
+export class ThemeBorder implements Settled {
+  readonly start: ThemeBorderSide;
+  readonly top: ThemeBorderSide;
+  readonly end: ThemeBorderSide;
+  readonly bottom: ThemeBorderSide;
+  /** C# `Align`, set by an initializer or a `with`. */
+  readonly align: BorderAlignValue = 'inside';
+  /** C# `Overlay`, set by an initializer or a `with`. */
+  readonly overlay: boolean = false;
+
+  /** C#'s constructors: `(width, color, line?)` for four sides alike, `(start, top, end, bottom)` for four of their own. */
+  constructor(
+    first?: number | ThemeBorderSide,
+    second?: ThemeColor | ThemeBorderSide,
+    third?: BorderLineValue | ThemeBorderSide,
+    fourth?: ThemeBorderSide,
+  ) {
+    if (typeof first === 'number') {
+      const side = new ThemeBorderSide(first, second as ThemeColor, (third as BorderLineValue | undefined) ?? 'solid');
+      this.start = this.top = this.end = this.bottom = side;
+    } else {
+      this.start = first ?? new ThemeBorderSide();
+      this.top = (second as ThemeBorderSide | undefined) ?? new ThemeBorderSide();
+      this.end = (third as ThemeBorderSide | undefined) ?? new ThemeBorderSide();
+      this.bottom = fourth ?? new ThemeBorderSide();
+    }
+  }
+
+  static readonly $zero = (): ThemeBorder => new ThemeBorder();
+
+  /** What the `Align` and `Overlay` init accessors refuse, `Border`'s words. */
+  $settle(): void {
+    if (this.align !== 'inside' && !this.isUniform) {
+      throw invalidArgument(
+        "A border centred on its box's edge or outside it has four sides alike: state one width, colour and line.",
+        'Align',
+      );
+    }
+    if (this.overlay && !this.isUniform) {
+      throw invalidArgument('A border drawn over its box has four sides alike: state one width, colour and line.', 'Overlay');
+    }
+  }
+
+  get isUniform(): boolean {
+    return this.top.equals(this.start) && this.end.equals(this.start) && this.bottom.equals(this.start);
+  }
+
+  get isNone(): boolean {
+    return this.start.isNone && this.top.isNone && this.end.isNone && this.bottom.isNone;
+  }
+
+  /** C# `implicit operator ThemeBorder(Border)`: a literal. */
+  static fromBorder(border: Border): ThemeBorder {
+    const side = (from: BorderSide) => ThemeBorderSide.fromBorderSide(from);
+    return Object.assign(
+      new ThemeBorder(side(border.start), side(border.top), side(border.end), side(border.bottom)),
+      { align: border.align, overlay: border.overlay },
+    );
+  }
+
+  /** C# `Resolve(theme, variant)`: each side resolved, where it sits as stated. */
+  resolve(theme: AppTheme, variant: VariantValue = 'primary'): Border {
+    const side = (from: ThemeBorderSide) => from.resolve(theme, variant);
+    return Object.assign(new Border(side(this.start), side(this.top), side(this.end), side(this.bottom)), {
+      align: this.align,
+      overlay: this.overlay,
+    });
+  }
+
+  /** C# `WithOpacity`, internal: how a disabled part with no look of its own is dimmed. */
+  withOpacity(opacity: number): ThemeBorder {
+    return Object.assign(
+      new ThemeBorder(
+        this.start.withOpacity(opacity), this.top.withOpacity(opacity),
+        this.end.withOpacity(opacity), this.bottom.withOpacity(opacity),
+      ),
+      { align: this.align, overlay: this.overlay },
+    );
+  }
+
+  /** Value equality, as the record struct's in C#. */
+  equals(other: unknown): boolean {
+    return (
+      other instanceof ThemeBorder &&
+      other.align === this.align &&
+      other.overlay === this.overlay &&
+      other.start.equals(this.start) &&
+      other.top.equals(this.top) &&
+      other.end.equals(this.end) &&
+      other.bottom.equals(this.bottom)
+    );
+  }
+}
+
 /** A list of part shadows resolved (C# `ThemeShadow.Resolve`): a shadow whose colour is none left out, the order kept,
  * undefined for no list. */
 const resolvedShadows = (
@@ -563,8 +712,7 @@ const resolvedShadows = (
 export class PartDiff {
   background: ThemeBrush | null = null;
   foreground: ThemeColor | null = null;
-  borderColor: ThemeColor | null = null;
-  borderWidth: number | null = null;
+  border: ThemeBorder | null = null;
   elevation: number | null = null;
   opacity: number | null = null;
   shadows: readonly ThemeShadow[] | null = null;
@@ -592,8 +740,7 @@ export class PartDiff {
     return new (styled().StyleDiff)({
       background: this.background?.resolve(theme, variant) ?? undefined,
       foreground: this.foreground?.resolve(theme, variant) ?? undefined,
-      borderColor: this.borderColor?.resolve(theme, variant) ?? undefined,
-      borderWidth: this.borderWidth ?? undefined,
+      border: this.border?.resolve(theme, variant) ?? undefined,
       elevation: this.elevation ?? undefined,
       opacity: this.opacity ?? undefined,
       shadows: resolvedShadows(this.shadows, theme, variant),
@@ -609,8 +756,7 @@ const sayingSomething = (diff: Record<string, unknown>): boolean =>
   [
     'background',
     'foreground',
-    'borderColor',
-    'borderWidth',
+    'border',
     'elevation',
     'opacity',
     'backdropBlur',
@@ -626,8 +772,7 @@ export class PartStyle implements Settled {
   padding: EdgeInsets | null = null;
   background: ThemeBrush | null = null;
   foreground: ThemeColor | null = null;
-  borderColor: ThemeColor | null = null;
-  borderWidth: number | null = null;
+  border: ThemeBorder | null = null;
   cornerRadius: CornerRadii | null = null;
   shape: ShapeScaleValue | null = null;
   width: SizeValue | null = null;
@@ -679,15 +824,13 @@ export class PartStyle implements Settled {
 
   /** C# `ApplyTo`: the box with the look laid over it; a member the look leaves null keeps the box's. */
   applyTo(box: Partial<BoxStyle>, theme: AppTheme, variant: VariantValue = 'primary', disabled = false): BoxStyle {
-    let { background, foreground, borderColor, borderWidth, elevation, opacity, shadows, cornerRadius, shape, width, height } =
-      this;
+    let { background, foreground, border, elevation, opacity, shadows, cornerRadius, shape, width, height } = this;
     if (disabled) {
       const dimmed = this.disabled;
       if (dimmed !== null) {
         background = dimmed.background ?? background;
         foreground = dimmed.foreground ?? foreground;
-        borderColor = dimmed.borderColor ?? borderColor;
-        borderWidth = dimmed.borderWidth ?? borderWidth;
+        border = dimmed.border ?? border;
         elevation = dimmed.elevation ?? elevation;
         opacity = dimmed.opacity ?? opacity;
         shadows = dimmed.shadows ?? shadows;
@@ -699,12 +842,10 @@ export class PartStyle implements Settled {
         const dim = theme.disabledOpacity;
         background = background?.withOpacity(dim) ?? null;
         foreground = foreground?.withOpacity(dim) ?? null;
-        borderColor = borderColor?.withOpacity(dim) ?? null;
+        border = border?.withOpacity(dim) ?? null;
       }
     }
 
-    // An outline stated as none has no line to draw, whatever width the look or the box holds (C# `ApplyTo`).
-    const noOutline = borderColor !== null && borderColor.resolve(theme, variant) === null;
     const corners = cornerRadius ?? (shape !== null ? new CornerRadii(theme.shape(shape)) : (box.cornerRadius as CornerRadii));
     const content =
       this.role === null && this.type === null && this.iconSize === null
@@ -724,8 +865,7 @@ export class PartStyle implements Settled {
       padding: this.padding ?? box.padding,
       background: background !== null ? background.resolve(theme, variant) : box.background,
       foreground: foreground !== null ? foreground.resolve(theme, variant) : box.foreground,
-      borderColor: borderColor !== null ? (borderColor.resolve(theme, variant) ?? undefined) : box.borderColor,
-      borderWidth: noOutline ? 0 : (borderWidth ?? box.borderWidth),
+      border: border !== null ? border.resolve(theme, variant) : (box.border ?? new Border()),
       cornerRadius: corners,
       width: width ?? box.width,
       height: height ?? box.height,
@@ -1633,6 +1773,20 @@ export function slotThemeShadows(data: unknown): ThemeShadow[] | null {
   });
 }
 
+/** A part look's border as the bridge wrote it: its four sides, each `[width, colour, line]`, where it sits and
+ * whether it is drawn over the box (C# `ThemeBorderJson`). */
+export function slotThemeBorder(data: unknown): ThemeBorder | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  const [start, top, end, bottom] = (d.sides as [number, unknown, BorderLineValue][]).map(
+    ([width, color, line]) => new ThemeBorderSide(width, slotThemeColor(color)!, line),
+  );
+  return Object.assign(new ThemeBorder(start, top, end, bottom), {
+    align: d.align as BorderAlignValue,
+    overlay: d.overlay as boolean,
+  });
+}
+
 /** A state's diff as the bridge wrote it. */
 export function slotPartDiff(data: unknown): PartDiff | null {
   if (!data) return null;
@@ -1640,8 +1794,7 @@ export function slotPartDiff(data: unknown): PartDiff | null {
   return new PartDiff({
     background: slotThemeBrush(d.background),
     foreground: slotThemeColor(d.foreground),
-    borderColor: slotThemeColor(d.borderColor),
-    borderWidth: slotValue<number>(d.borderWidth),
+    border: slotThemeBorder(d.border),
     elevation: slotValue<number>(d.elevation),
     opacity: slotValue<number>(d.opacity),
     shadows: slotThemeShadows(d.shadows),
@@ -1660,8 +1813,7 @@ export function slotPartStyle(data: unknown): PartStyle | null {
     padding: slotInsets(d.padding),
     background: slotThemeBrush(d.background),
     foreground: slotThemeColor(d.foreground),
-    borderColor: slotThemeColor(d.borderColor),
-    borderWidth: slotValue<number>(d.borderWidth),
+    border: slotThemeBorder(d.border),
     cornerRadius: slotCorners(d.cornerRadius),
     shape: slotValue<ShapeScaleValue>(d.shape),
     width: slotSize(d.width),

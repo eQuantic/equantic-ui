@@ -363,6 +363,11 @@ public static class TokenCss
         return kept.Count == 0 ? null : string.Join(", ", kept);
     }
 
+    /// <summary>The <c>outline-color</c> entry beside <see cref="Transition"/>'s, or null where the spec does not name
+    /// <see cref="StyleChannels.Colors"/>: what a border drawn with an outline glides its colour by (#712).</summary>
+    internal static string? OutlineColorTransition(TransitionSpec spec) =>
+        spec.Channels.HasFlag(StyleChannels.Colors) ? $"outline-color {Timing(spec)}" : null;
+
     /// <summary>
     /// The list for the sizes alone, or null where the spec does not name <see cref="StyleChannels.Size"/>: what the slot
     /// of a box a state resizes glides (#2569), which draws no corner and no colour. The TypeScript twin is

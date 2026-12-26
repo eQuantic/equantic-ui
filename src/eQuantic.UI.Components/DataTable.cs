@@ -286,8 +286,7 @@ public sealed class DataTable : StatefulComponent
         {
             Width = SizeValue.Fill,
             Background = slot?.HeaderFill ?? theme.SurfaceSubtle,
-            BorderWidth = slot?.BorderWidth ?? 1,
-            BorderColor = slot?.BorderColor ?? theme.Border,
+            Border = new Border(slot?.BorderWidth ?? 1, slot?.BorderColor ?? theme.Border),
         }, row);
     }
 
@@ -359,11 +358,8 @@ public sealed class DataTable : StatefulComponent
             Width = SizeValue.Fixed(HandleWidth),
             Height = SizeValue.Fill,
             Cursor = PointerCursor.ColResize,
-            BorderSides = BorderSides.End,
-            BorderWidth = 0,
-            BorderColor = color,
             // Under the pointer the edge shows; under the keyboard the focus ring says where it is.
-            Hover = new StyleDiff { BorderWidth = EdgeLineWidth },
+            Hover = new StyleDiff { Border = Border.Only(BorderSides.End, EdgeLineWidth, color) },
         });
 
         // The gesture's offset IS the width: it starts at the width the column has and adds the pointer's
@@ -501,8 +497,7 @@ public sealed class DataTable : StatefulComponent
             Width = SizeValue.Fill,
             MinHeight = slot?.DataRowHeight ?? 52,
             Background = selected ? theme.Colors(Variant.Primary).Subtle : null,
-            BorderWidth = slot?.BorderWidth ?? 1,
-            BorderColor = slot?.BorderColor ?? theme.Border,
+            Border = new Border(slot?.BorderWidth ?? 1, slot?.BorderColor ?? theme.Border),
             // Declarative, so hovering a row never re-renders the table.
             Hover = new StyleDiff { Background = slot?.HoverFill ?? theme.SurfaceSubtle },
             Transition = TransitionSpec.Of(StyleChannels.Colors, Motion.Press),
@@ -540,8 +535,7 @@ public sealed class DataTable : StatefulComponent
         {
             Width = SizeValue.Fill,
             MinHeight = slot?.DataRowHeight ?? 52,
-            BorderWidth = slot?.BorderWidth ?? 1,
-            BorderColor = slot?.BorderColor ?? theme.Border,
+            Border = new Border(slot?.BorderWidth ?? 1, slot?.BorderColor ?? theme.Border),
         }, grid)
         {
             Key = $"pending-{index}",

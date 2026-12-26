@@ -88,8 +88,7 @@ internal sealed class StyleStage
         Padding = new EdgeInsets(8, 6, 10, 4),
         Background = Fill,
         CornerRadius = new CornerRadii(8, 10, 12, 6),
-        BorderWidth = 2,
-        BorderColor = Rule,
+        Border = new Border(2, Rule),
         Elevation = 1,
         Clip = true,
     }, new[]

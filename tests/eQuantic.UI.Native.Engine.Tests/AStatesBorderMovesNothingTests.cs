@@ -19,8 +19,7 @@ public class AStatesBorderMovesNothingTests
         var box = new Box(new BoxStyle
         {
             Padding = EdgeInsets.All(4),
-            BorderWidth = 1,
-            BorderColor = new ColorToken(Color.Black),
+            Border = new Border(1, new ColorToken(Color.Black)),
             Hover = new StyleDiff { BorderWidth = 3 },
         }, new Box(new BoxStyle { Width = 10, Height = 10, Background = Ink }));
         var host = new PhotonHost(new Column(gap: 0) { box }, PhotonTheme.Instance, TestSettings.Light, 100, 100);

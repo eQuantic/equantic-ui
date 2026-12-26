@@ -47,8 +47,7 @@ public class PartStyleTests
             Padding = EdgeInsets.Symmetric(6, 2),
             Background = ColorRole.Surface,
             Foreground = ColorRole.TextSecondary,
-            BorderColor = ColorRole.BorderStrong,
-            BorderWidth = 3,
+            Border = new Border(3, ColorRole.BorderStrong),
             CornerRadius = new CornerRadii(5),
             Elevation = 2,
             Opacity = 0.7f,
@@ -203,8 +202,7 @@ public class PartStyleTests
             Padding = EdgeInsets.All(seed),
             Background = seed == 1 ? ColorRole.Surface : ColorRole.SurfaceSubtle,
             Foreground = seed == 1 ? ColorRole.TextPrimary : ColorRole.TextMuted,
-            BorderColor = seed == 1 ? ColorRole.Border : ColorRole.BorderStrong,
-            BorderWidth = seed,
+            Border = new Border(seed, seed == 1 ? ColorRole.Border : ColorRole.BorderStrong),
             CornerRadius = new CornerRadii(seed),
             Shape = seed == 1 ? ShapeScale.Small : ShapeScale.Large,
             Elevation = seed,
@@ -227,7 +225,7 @@ public class PartStyleTests
     public void AnOutlineStatedAsNone_HasNoWidth_WhateverWidthIsStatedBesideIt(bool disabled)
     {
         // A look that names no outline colour over a box with a 1dp border, and one that states a width with none.
-        var none = new PartStyle { BorderColor = ThemeColor.None, BorderWidth = 2 }.ApplyTo(Anatomy, Theme, disabled: disabled);
+        var none = new PartStyle { Border = new Border(2, ThemeColor.None), }.ApplyTo(Anatomy, Theme, disabled: disabled);
         var overTheBox = new PartStyle { BorderColor = ThemeColor.None }.ApplyTo(Anatomy, Theme, disabled: disabled);
 
         none.BorderWidth.Should().Be(0, "no colour is no line: the server drew a transparent 2dp border where the web drew none");

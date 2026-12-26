@@ -19,7 +19,7 @@ public class PinnedScrolledNativeTests
     private static readonly ColorToken Veil = new(Color.FromRgb(0x10, 0x20, 0x30));
     private static readonly ColorToken Hairline = new(Color.FromRgb(0x40, 0x50, 0x60));
 
-    private static readonly StyleDiff Frosted = new() { Background = Veil, BorderWidth = 1, BorderColor = Hairline };
+    private static readonly StyleDiff Frosted = new() { Background = Veil, Border = new Border(1, Hairline), };
 
     private static Pinned Header(StyleDiff? scrolled = null, TransitionSpec? transition = null) =>
         new(new Box(new BoxStyle { Width = 200, Height = 40 }))

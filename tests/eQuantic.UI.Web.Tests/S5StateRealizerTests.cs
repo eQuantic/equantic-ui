@@ -53,7 +53,7 @@ public class S5StateRealizerTests
         var sink = new StyleSink();
         WebRealizer.Lower(new Primitives.Box(new BoxStyle
         {
-            Focus = new StyleDiff { BorderWidth = 2, BorderColor = Theme.FocusRing },
+            Focus = new StyleDiff { Border = new Border(2, Theme.FocusRing), },
             Width = 10, Height = 10,
         }), Theme, TypeScale.None, sink);
 

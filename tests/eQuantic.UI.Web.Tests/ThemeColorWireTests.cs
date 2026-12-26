@@ -56,8 +56,7 @@ public class ThemeColorWireTests
         {
             Background = ColorRole.Base,
             Foreground = Brand,
-            BorderColor = ColorRole.BorderStrong.WithOpacity(0.5f),
-            BorderWidth = 1,
+            Border = new Border(1, ColorRole.BorderStrong.WithOpacity(0.5f)),
             Elevation = 2,
             Hover = new PartDiff { Background = ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base), Elevation = 3 },
             Pressed = new PartDiff { Background = ((ThemeColor)Brand).Over(ColorRole.Base) },

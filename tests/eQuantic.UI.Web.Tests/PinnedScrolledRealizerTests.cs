@@ -54,7 +54,7 @@ public class PinnedScrolledRealizerTests
     [Fact]
     public void TheBorder_IsTheHairlineAlongTheBottomEdge()
     {
-        var css = ScrolledSheet(new StyleDiff { BorderWidth = 1, BorderColor = Theme.Border });
+        var css = ScrolledSheet(new StyleDiff { Border = new Border(1, Theme.Border), });
 
         css.Should().Contain("[data-eq-scrolled]{border-width:0 0 1px 0}");
         css.Should().Contain("[data-eq-scrolled]{border-style:solid}");
@@ -79,8 +79,8 @@ public class PinnedScrolledRealizerTests
         var sink = new StyleSink();
         WebRealizer.Lower(new Box(new BoxStyle
         {
-            Width = 40, Height = 40, BorderWidth = 1, BorderColor = Theme.Border, BorderSides = BorderSides.Bottom,
-            Hover = new StyleDiff { BorderWidth = 2, BorderColor = Theme.FocusRing },
+            Width = 40, Height = 40, Border = Border.Only(BorderSides.Bottom, 1, Theme.Border),
+            Hover = new StyleDiff { Border = new Border(2, Theme.FocusRing), },
         }), Theme, styles: sink).Render();
 
         sink.Css.Should().Contain(":hover{border-width:0 0 2px 0}");
@@ -94,7 +94,7 @@ public class PinnedScrolledRealizerTests
         var sink = new StyleSink();
         WebRealizer.Lower(new Box(new BoxStyle
         {
-            Width = 40, Height = 40, BorderWidth = 1, BorderColor = Theme.Border,
+            Width = 40, Height = 40, Border = new Border(1, Theme.Border),
             Hover = new StyleDiff { BorderWidth = 2 },
         }), Theme, styles: sink).Render();
 
