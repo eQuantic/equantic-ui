@@ -45,7 +45,7 @@ test('a title that goes one level under keeps the link in it, and the focus on i
   await open(page, '/');
   await hydration(page);
   await page.evaluate(async () => {
-    const { Column, Pressable, Stack, StatefulComponent, Text, TextRun } =
+    const { $eq, Column, Pressable, Stack, StatefulComponent, Text, TextRun } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const { ListDetail } = (await import('@equantic/runtime/ListDetail.js' as string)) as Record<string, any>;
     const { Dialog } = (await import('@equantic/runtime/Dialog.js' as string)) as Record<string, any>;
@@ -55,7 +55,7 @@ test('a title that goes one level under keeps the link in it, and the focus on i
       finding = false;
       build() {
         const link = () => new Text('', null, null, 0, null, false, false, null, 0, false, false,
-          [new TextRun('Message', null, false, { destination: '/m/1' })]);
+          [$eq.withPatch(new TextRun('Message'), { destination: '/m/1' })]);
         const list = () => {
           const rows = new Column(0);
           if (this.folder !== null) for (const row of ['First', 'Second']) rows.add(new Pressable(new Text(row), () => {}, { label: row }));
