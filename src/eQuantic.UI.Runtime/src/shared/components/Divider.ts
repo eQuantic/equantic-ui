@@ -9,9 +9,6 @@ export class Divider extends StatelessComponent {
 
     constructor(inset: any = 'none', axis: any = 'horizontal', style: any = null, props?: any) {
         super();
-        if (inset !== undefined) this.inset = inset;
-        if (axis !== undefined) this.axis = axis;
-        if (style !== undefined) this.style = style;
         if (this.inset === undefined) this.inset = 'none';
         if (this.axis === undefined) this.axis = 'horizontal';
         this.inset = inset;

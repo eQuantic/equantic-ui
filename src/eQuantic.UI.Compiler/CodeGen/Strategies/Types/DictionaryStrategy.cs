@@ -230,7 +230,8 @@ internal sealed class DictionaryStrategy : IExpressionIrStrategy
     /// keys keep their type's order (<see cref="ValueOrdering"/>) rather than the one <c>&lt;</c> gives,
     /// or the order its comparer asked for (<paramref name="asked"/>). A seed the construction copies
     /// is followed by the name of the parameter it binds to (<paramref name="copied"/>), by which the
-    /// factory refuses a null one, as .NET does (#726).</summary>
+    /// factory refuses a null one, as .NET does (#726). Last, how its key is written where only its type
+    /// says it (<see cref="StringConversion.PairParts"/>), an enum's name or a tuple's text.</summary>
     private static JsExpr Factory(string factory, ITypeSymbol? type, JsExpr? seed, ConversionContext context,
         string? asked = null, string? copied = null)
     {
@@ -245,6 +246,12 @@ internal sealed class DictionaryStrategy : IExpressionIrStrategy
         if (second is not null) arguments.Add(JsExpr.Literal(second));
         else if (named) arguments.Add(JsExpr.Literal("undefined"));
         if (named) arguments.Add(JsExpr.Literal($"'{copied}'"));
+        if (StringConversion.PairParts(type, context) is { } parts)
+        {
+            if (arguments.Count == 0) arguments.Add(JsExpr.Literal("null"));
+            while (arguments.Count < 3) arguments.Add(JsExpr.Literal("undefined"));
+            arguments.Add(parts);
+        }
         // Its key's and value's types, so a read from a local dictionary lands in a typed variable (#1866).
         return JsExpr.Call(JsExpr.Identifier(factory + TsNamedType.TypeArguments(type, context)), arguments);
     }

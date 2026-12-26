@@ -7,19 +7,19 @@ using Microsoft.CodeAnalysis.Operations;
 namespace eQuantic.UI;
 
 /// <summary>
-/// A constant handed to a parameter outside the values it allows (EQ3106): an <c>Icon</c> of 22 dp,
-/// which the node refuses when it is built, on the server and in the browser alike, so the page that
-/// builds it breaks where nothing in the build looked.
+/// A constant handed to a parameter outside the values it allows (EQ3106): <c>Tile(span: 3)</c> where an app's
+/// component takes a span of 1 or 2 and refuses the rest when it is built, on the server and in the browser alike, so
+/// the page that builds it breaks where nothing in the build looked.
 /// <para>
 /// The values a parameter allows are declared with .NET's own <c>[AllowedValues]</c>
-/// (<c>System.ComponentModel.DataAnnotations</c>), never listed here: the vocabulary marks the
-/// parameter, and every call that hands it a constant is read against the mark, an app's own
-/// parameters included. A value only known when the code runs is left to the parameter's own check,
+/// (<c>System.ComponentModel.DataAnnotations</c>), never listed here: the parameter is
+/// marked where it is declared, and every call that hands it a constant is read against the mark, through the
+/// factory the SDK writes for it too. A value only known when the code runs is left to the parameter's own check,
 /// since no build can read it.
 /// </para>
 /// <para>
-/// One file, linked into the web SDK's generator and the native SDK's, since an <c>Icon</c> throws on
-/// Photon as it does on the web.
+/// One file, linked into the web SDK's generator and the native SDK's, since a
+/// component refuses a value on Photon as it does on the web.
 /// </para>
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -79,8 +79,8 @@ public sealed class AllowedValueAnalyzer : DiagnosticAnalyzer
 
     /// <summary>
     /// The value the call wrote, out of the conversion to <c>Nullable&lt;T&gt;</c> a nullable parameter wraps it in:
-    /// C# never makes that conversion a constant, so <c>Icon(glyph, 22)</c> handed to a <c>float?</c> size would read
-    /// as a value only the run knows and pass (#1577). Written or not, <c>(float?)22</c> included, the constant inside
+    /// C# never makes that conversion a constant, so <c>Tile(3)</c> handed to a <c>float?</c> span would read
+    /// as a value only the run knows and pass (#1577). Written or not, <c>(float?)3</c> included, the constant inside
     /// is read when it reaches <c>T</c> without losing anything (an implicit conversion), so the value compared is the
     /// value the parameter receives. Any other conversion is left as it is.
     /// </summary>

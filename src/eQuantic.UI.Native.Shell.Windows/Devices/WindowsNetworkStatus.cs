@@ -19,7 +19,7 @@ namespace eQuantic.UI.Native.Shell.Windows;
 /// <c>SetState</c> marshals the consequence into the next frame.
 /// </para>
 /// </summary>
-public sealed unsafe class WindowsNetworkStatus : INetworkStatus, IDisposable
+public sealed unsafe partial class WindowsNetworkStatus : INetworkStatus, IDisposable
 {
     [StructLayout(LayoutKind.Sequential)]
     private struct NL_NETWORK_CONNECTIVITY_HINT
@@ -36,15 +36,15 @@ public sealed unsafe class WindowsNetworkStatus : INetworkStatus, IDisposable
     private const int LevelNone = 1;
     private const int LevelUnknown = 0;
 
-    [DllImport("iphlpapi.dll")]
-    private static extern int GetNetworkConnectivityHint(NL_NETWORK_CONNECTIVITY_HINT* hint);
+    [LibraryImport("iphlpapi.dll")]
+    private static partial int GetNetworkConnectivityHint(NL_NETWORK_CONNECTIVITY_HINT* hint);
 
-    [DllImport("iphlpapi.dll")]
-    private static extern int NotifyNetworkConnectivityHintChange(IntPtr callback, IntPtr context,
+    [LibraryImport("iphlpapi.dll")]
+    private static partial int NotifyNetworkConnectivityHintChange(IntPtr callback, IntPtr context,
         [MarshalAs(UnmanagedType.U1)] bool initialNotification, IntPtr* handle);
 
-    [DllImport("iphlpapi.dll")]
-    private static extern int CancelMibChangeNotify2(IntPtr handle);
+    [LibraryImport("iphlpapi.dll")]
+    private static partial int CancelMibChangeNotify2(IntPtr handle);
 
     private static readonly Lock Gate = new();
     private static readonly List<WindowsNetworkStatus> Listening = [];

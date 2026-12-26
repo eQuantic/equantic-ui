@@ -24,6 +24,7 @@ import type { Element as Position } from './components/Element';
 import type { VisualNodeValue } from './nodes';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
 import { passInvalidator } from './pass-invalidator';
+import { registerSurface } from './surfaces';
 
 /** The box a builder's position measures, and which position that is. */
 interface MeasuredBox extends HTMLElement {
@@ -218,3 +219,6 @@ export function commitLayoutBuilders(): void {
     state.remeasure();
   }
 }
+
+// A builder's box is measured once the pass is written, and a new room builds the component that holds the builder.
+registerSurface('layoutBuilder', { settle: scheduleLayoutBuilderCommit });

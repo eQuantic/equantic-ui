@@ -144,7 +144,7 @@ public static class HydrationAssert
         // And for the scheme the person's system is in.
         start.ArgumentList.Add(options.SystemMode == eQuantic.UI.Primitives.ThemeMode.Dark ? "dark" : "light");
 
-        using var process = Process.Start(start) ?? throw new InvalidOperationException($"The bun at '{start.FileName}' did not start.");
+        using var process = BusyProgram.StartedOnceLetGo(() => Process.Start(start)) ?? throw new InvalidOperationException($"The bun at '{start.FileName}' did not start.");
         var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
         var errors = process.StandardError.ReadToEndAsync(cancellationToken);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

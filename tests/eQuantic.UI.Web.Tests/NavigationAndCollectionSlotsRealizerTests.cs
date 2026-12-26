@@ -98,7 +98,7 @@ public class NavigationAndCollectionSlotsRealizerTests
     private static string Css(VisualNode node, IAppTheme theme)
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(node, theme, 1f, sink, Density.Comfortable).Render();
+        WebRealizer.Lower(node, theme, TypeScale.None, sink, Density.Comfortable).Render();
         return sink.Css;
     }
 }

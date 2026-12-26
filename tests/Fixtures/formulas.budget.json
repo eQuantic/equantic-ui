@@ -2,21 +2,35 @@
   "chain": 100000,
   "measuredWith": "the fastest of three loads of the chain and of five changes of its head, the engine alone, no browser pane",
   "dotNet": {
-    "bindingMilliseconds": 325,
+    "bindingMilliseconds": 376,
     "runningTotals": {
       "rows": 5000,
-      "bindingMilliseconds": 1557,
-      "recalculationMilliseconds": 778
+      "bindingMilliseconds": 587,
+      "recalculationMilliseconds": 85
     },
-    "recalculationMilliseconds": 59
+    "recalculationMilliseconds": 35,
+    "waitingRecalculationMilliseconds": 36,
+    "volatileRecalculationMilliseconds": 35,
+    "lookupsAndConditionalSums": {
+      "rows": 5000,
+      "bindingMilliseconds": 3089,
+      "recalculationMilliseconds": 682
+    }
   },
   "runtime": {
     "runningTotals": {
       "rows": 5000,
-      "bindingMilliseconds": 2205,
-      "recalculationMilliseconds": 1686
+      "bindingMilliseconds": 2601,
+      "recalculationMilliseconds": 1759
     },
-    "bindingMilliseconds": 622,
-    "recalculationMilliseconds": 227
+    "bindingMilliseconds": 952,
+    "recalculationMilliseconds": 274,
+    "waitingRecalculationMilliseconds": 285,
+    "volatileRecalculationMilliseconds": 273,
+    "lookupsAndConditionalSums": {
+      "rows": 5000,
+      "bindingMilliseconds": 7380,
+      "recalculationMilliseconds": 809
+    }
   }
 }

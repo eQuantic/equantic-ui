@@ -18,7 +18,8 @@ public sealed record CodeSignature(string Label)
 
     /// <summary>
     /// Where the parameter at <paramref name="index"/> starts in <see cref="Label"/>, or -1 when its label
-    /// is not there. Each is found in order, after the one before it and after the label's first opening
+    /// is not there: where its provider says it does (<see cref="CodeSignatureParameter.Start"/>), or where it
+    /// is found. Each is found in order, after the one before it and after the label's first opening
     /// parenthesis, and only as a whole word, so <c>int x</c> and <c>int xy</c> in <c>f(int x, int xy)</c>
     /// are each their own, and a parameter named like the function is not found in its name.
     /// </summary>
@@ -29,12 +30,16 @@ public sealed record CodeSignature(string Label)
         for (var i = 0; i <= index; i++)
         {
             var label = Parameters[i].Label;
-            var at = Find(label, from);
+            var at = Parameters[i].Start is { } said ? Stands(label, said) : Find(label, from);
             if (i == index) return at;
             if (at >= 0) from = at + label.Length;
         }
         return -1;
     }
+
+    /// <summary><paramref name="at"/> when <paramref name="text"/> stands there, or -1.</summary>
+    private int Stands(string text, int at) =>
+        at >= 0 && text.Length > 0 && at + text.Length <= Label.Length && Label.Substring(at, text.Length) == text ? at : -1;
 
     /// <summary>The first place at or after <paramref name="from"/> where <paramref name="text"/> stands as
     /// a whole word, or -1.</summary>

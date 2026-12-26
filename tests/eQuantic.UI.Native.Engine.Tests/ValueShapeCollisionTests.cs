@@ -69,8 +69,8 @@ public class ValueShapeCollisionTests
             + "the other and never mixes them. "
             + "Nothing here composes with anything else here."),
         ["Single,Single"] = (
-            ["FrameTick", "OpacityStop", "Point", "Size"],
-            "a position, an extent, a clock reading (seconds and delta), and a mask's stop (#1938). Point "
+            ["OpacityStop", "Point", "Size"],
+            "a position, an extent, and a mask's stop (#1938). Point "
             + "and Size are deliberately NOT one type: adding two sizes is meaningless and adding two points "
             + "is not, which is the distinction dart:ui draws with Offset and Size and we draw here. "
             + "OpacityStop JOINED this group asked its own reason rather than let in on theirs: it is an "
@@ -83,9 +83,13 @@ public class ValueShapeCollisionTests
             + "side and how many it hides) and a tree item's level and place among its siblings (#1529). "
             + "Neither is ever read as the other."),
         ["Int32,Int32,Int32,Int32"] = (
-            ["CodeCell", "TableRange"],
+            ["CodeCell", "RhiScissor", "TableRange"],
             "a code view's cell and a table's rectangle of cells: one is a place in a run of text, the "
-            + "other a span of rows and columns in a grid. Nothing here converts one into the other."),
+            + "other a span of rows and columns in a grid. Nothing here converts one into the other. "
+            + "RhiScissor JOINED this group asked its own reason rather than let in on theirs (#2608): it is a "
+            + "rectangle of device pixels inside a GPU pass's target, a first column and row and how many of "
+            + "each, handed to a command list before a draw. It counts pixels, where the other two index "
+            + "text and cells, and nothing outside the engine ever holds one."),
         ["Int32,Int32"] = (
             ["CellRef", "CodePosition", "TextSelection"],
             "a spreadsheet cell is (row, column) and a caret is (line, character). They look alike "
@@ -99,7 +103,7 @@ public class ValueShapeCollisionTests
             + "whether it is a fraction of the area rather than dp. One is a measurement the text engine answers, "
             + "the other a request a pattern makes; neither is ever read as the other."),
         ["Single,Single,Single"] = (
-            ["FluidSize", "MotionVector", "RangeValue", "SpringSpec"],
+            ["FluidSize", "MotionVector", "RangeValue", "SpringSpec", "TypeStop"],
             "a device's three axes of acceleration, a spring's stiffness, damping and mass, and "
             + "where a value sits between two ends. RangeValue JOINED this group when #243 moved "
             + "the WORDS off it onto the nodes — it was (Single,Single,Single,String) and is now "
@@ -108,7 +112,9 @@ public class ValueShapeCollisionTests
             + "are independent and a spring's three are unrelated units. None of them adds to, "
             + "converts to, or is ever passed as another. FluidSize joined with #652, asked its own "
             + "reason too: a type size's floor, share of the window and ceiling, a clamp that "
-            + "resolves to ONE number in dp and is read nowhere but a TypeStyle."),
+            + "resolves to ONE number in dp and is read nowhere but a TypeStyle. TypeStop joined with #343, asked "
+            + "its own reason: a factor of the person's text size and the size and the line box a style has at it, "
+            + "a row of a table that is read nowhere but a TypeScaling."),
     };
 
     /// <summary>

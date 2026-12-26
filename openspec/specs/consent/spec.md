@@ -25,10 +25,10 @@ SHALL read as unanswered.
 
 ### Requirement: The GTM installer waits for consent and follows every answer
 
-Unless the app says `WithoutConsent()`, the installer SHALL declare every Consent Mode signal `denied` by
+Unless the app sets `RequireConsent` to `false`, the installer SHALL declare every Consent Mode signal `denied` by
 default, SHALL load the container on the first grant and turn on `analytics_storage` alone, or the signals
-the app named with `WithConsentGrants`, and SHALL turn every signal back to `denied` on a denial. With
-`WithoutConsent()` it SHALL load the container on every page.
+the app named with `ConsentGrants`, and SHALL turn every signal back to `denied` on a denial. With
+`RequireConsent` at `false` it SHALL load the container on every page.
 
 #### Scenario: A plain UseGtm
 
@@ -38,7 +38,7 @@ the app named with `WithConsentGrants`, and SHALL turn every signal back to `den
 
 #### Scenario: An app that asks nothing
 
-- **WHEN** an app says `WithoutConsent()`
+- **WHEN** an app sets `RequireConsent` to `false`
 - **THEN** the container loads on every page and no consent default is declared
 
 #### Scenario: A denial after a grant
@@ -48,7 +48,7 @@ the app named with `WithConsentGrants`, and SHALL turn every signal back to `den
 
 #### Scenario: A grant that covers advertising too
 
-- **WHEN** an app says `WithConsentGrants(GtmConsentSignals.All)` and the visitor grants
+- **WHEN** an app sets `ConsentGrants` to `GtmConsentSignals.All` and the visitor grants
 - **THEN** all four signals are updated to `granted`
 
 ### Requirement: A configured name stays inside its string

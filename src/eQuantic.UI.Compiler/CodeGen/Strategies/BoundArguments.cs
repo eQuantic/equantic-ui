@@ -159,21 +159,36 @@ internal sealed class BoundArguments
     /// and the list, not being an array, arrived as one (Copilot's second review of #1062).
     /// </summary>
     private static bool IsHandedWhole(ArgumentSyntax argument, ConversionContext context) =>
-        context.SemanticHelper.GetOperation(argument) is IArgumentOperation
+        (context.SemanticHelper.GetOperation(argument) as IArgumentOperation ?? OfItsCall(argument, context)) is
         {
             ArgumentKind: ArgumentKind.Explicit, Parameter: { IsParams: true } parameter,
         } && !TakesAnArray(parameter);
+
+    /// <summary>The argument as its call binds it, for one the model answers nothing of by itself: <c>files!</c>, whose
+    /// operation is the array's.</summary>
+    private static IArgumentOperation? OfItsCall(ArgumentSyntax argument, ConversionContext context)
+    {
+        if (argument.Parent?.Parent is not ExpressionSyntax call) return null;
+        var bound = context.SemanticHelper.GetOperation(call) switch
+        {
+            IInvocationOperation invocation => invocation.Arguments,
+            IObjectCreationOperation creation => creation.Arguments,
+            _ => [],
+        };
+        return bound.FirstOrDefault(each => argument.Span.Contains(each.Syntax.Span));
+    }
 
     /// <summary>
     /// Whether a params parameter is the array it is in C#, on a twin a build writes, this one's or a referenced
     /// project's, which reaches it as metadata: a call that lists its elements packs them, and an array handed whole is
     /// passed as it is, so it meets no argument cap and the callee holds the caller's array (#1159). A constructor's
     /// too, whose overloads count it as the one argument it is (#1192). A parameter of the SDK's own stays a rest
-    /// parameter, which a hand-written twin may spell.
+    /// parameter, which a hand-written twin may spell, and which the SDK's builds write (<see cref="IsRest"/>), a
+    /// package that carries its sources among them.
     /// </summary>
     internal static bool TakesAnArray(IParameterSymbol parameter) =>
         parameter is { IsParams: true, ContainingSymbol: IMethodSymbol { ContainingType: { } type } }
-        && !type.IsFramework() && !BoundaryShape.IsPlatform(type);
+        && type.ContainingAssembly?.IsSdk() != true && !type.HasARuntimeTwin() && !BoundaryShape.IsPlatform(type);
 
     /// <summary>Whether a method's parameter a build of <paramref name="compilation"/> writes is a rest parameter: a
     /// params one that does not <see cref="TakesAnArray"/>. The method is that build's own, and a component's arrives
@@ -199,10 +214,9 @@ internal sealed class BoundArguments
         if (method?.Parameters is not [.., { IsParams: true } last] || !TakesAnArray(last) || bound.IsDefault
             || !bound.Any(argument => argument.ArgumentKind is ArgumentKind.ParamArray or ArgumentKind.ParamCollection))
             return arguments;
-        var before = last.Ordinal - method.Parameters.Take(last.Ordinal).Count(parameter => parameter.RefKind == RefKind.Out);
         // An optional parameter a call left out before it takes its default.
-        var missing = Enumerable.Repeat<JsExpr>(JsExpr.Identifier("undefined"), Math.Max(0, before - arguments.Count));
-        return [.. arguments.Take(before), .. missing, JsExpr.Array(arguments.Skip(before).ToList())];
+        var missing = Enumerable.Repeat<JsExpr>(JsExpr.Identifier("undefined"), Math.Max(0, last.Ordinal - arguments.Count));
+        return [.. arguments.Take(last.Ordinal), .. missing, JsExpr.Array(arguments.Skip(last.Ordinal).ToList())];
     }
 
     /// <summary>
@@ -231,7 +245,7 @@ internal sealed class BoundArguments
     /// written. Null where a parameter takes nothing. A place kept one argument, so the elements a call
     /// lists past the parameter count were dropped: <c>new FontFamily(Name: "Brand", regular, italic)</c>
     /// lost its italic file in the browser (Copilot's third review of #1062). By the index, and never a list
-    /// of what was converted: a call that converts no <c>out</c> argument paired the argument after one with
+    /// of what was converted: a call that converted no <c>out</c> argument paired the argument after one with
     /// the value of the next (#1071).
     /// </summary>
     public static IReadOnlyList<int>?[] InPlaces(SeparatedSyntaxList<ArgumentSyntax> arguments, IMethodSymbol method)
@@ -266,11 +280,9 @@ internal sealed class BoundArguments
     /// <param name="written">Each written argument converted, by its index in the list written.</param>
     /// <param name="slots">What the call passes, in parameter order: the index of the written argument a slot
     /// holds, or -1 with the slot's own value (a default).</param>
-    /// <param name="taken">The by-reference arguments whose place the call took before it, which each written
-    /// argument reads through (an element counted from the end, #1190).</param>
     /// <param name="context">Where the temporaries are declared.</param>
     public static List<JsExpr> PassedAsWritten(SeparatedSyntaxList<ArgumentSyntax> arguments, IReadOnlyList<JsExpr> written,
-        IReadOnlyList<(int Written, JsExpr? Own)> slots, IReadOnlySet<ArgumentSyntax> taken, ConversionContext context)
+        IReadOnlyList<(int Written, JsExpr? Own)> slots, ConversionContext context)
     {
         JsExpr Placed(int at, Func<int, JsExpr> read) => slots[at].Written is var index and >= 0 ? read(index) : slots[at].Own!;
         static JsExpr Value(JsExpr part) => part is JsSpread spread ? spread.Operand : part;
@@ -284,13 +296,13 @@ internal sealed class BoundArguments
         // incremented i twice.
         bool Fixed(int index) => arguments[index].Expression is AnonymousFunctionExpressionSyntax
             || RunsNothing(arguments[index], context);
-        // A reference (`ref`, `in`) is read by the callee, after every argument ran, so one whose place runs
-        // nothing (a variable, a field of this) is read where it is passed, never held: held where it is
-        // written, `Pair(b: ref i, a: ++i)` passed the i from before the increment. One whose place the call
-        // took before it is read through what took it, which runs nothing more.
-        bool AtTheCall(int index) => arguments[index].RefKindKeyword.Kind() is SyntaxKind.RefKeyword or SyntaxKind.InKeyword
-            && (taken.Contains(arguments[index])
-                || arguments[index].Expression is IdentifierNameSyntax or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax });
+        // What is handed by reference is read by the callee, after every argument ran, so one whose place runs nothing (a
+        // variable, a field of this, one the call declares) is passed where it stands, never held: held where it is
+        // written, `Pair(b: in i, a: ++i)` passed the i from before the increment.
+        bool AtTheCall(int index) =>
+            arguments[index].RefKindKeyword.Kind() is SyntaxKind.RefKeyword or SyntaxKind.OutKeyword or SyntaxKind.InKeyword
+            && arguments[index].Expression is IdentifierNameSyntax or DeclarationExpressionSyntax
+                or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax };
         bool Runs(int index) => !Fixed(index) && !AtTheCall(index) && Value(written[index]) is not JsIdentifier;
         var order = slots.Where(slot => slot.Written >= 0 && !Fixed(slot.Written)).Select(slot => slot.Written).ToList();
         var lastRun = order.Where(Runs).DefaultIfEmpty(-1).Max();
@@ -298,8 +310,8 @@ internal sealed class BoundArguments
             return slots.Select((_, at) => Placed(at, index => written[index])).ToList();
 
         // What is passed is read where it stands, after every temporary was assigned, so a temporary holds
-        // what runs and a name written before what runs. An argument no slot passes (an `out` one, a
-        // dependency the twin resolves itself) is not run here, as it never was.
+        // what runs and a name written before what runs. An argument no slot passes (a dependency the twin
+        // resolves itself) is not run here, as it never was.
         var holds = order.Where(index => !AtTheCall(index) && (Runs(index) || index < lastRun)).ToHashSet();
         var temporaries = new string?[written.Count];
         var assignments = new List<JsExpr>();
@@ -373,17 +385,18 @@ internal sealed class BoundArguments
             if (ordinal == packed) (start, count) = (slots.Count, supplied.Count);
             slots.AddRange(supplied.Select(index => (index, (JsExpr?)null)));
         }
-        var passed = PassedAsWritten(arguments, written, slots, ImmutableHashSet<ArgumentSyntax>.Empty, context);
+        var passed = PassedAsWritten(arguments, written, slots, context);
         return start < 0 ? passed
             : [.. passed.Take(start), JsExpr.Array(passed.Skip(start).Take(count).ToList()), .. passed.Skip(start + count)];
     }
 
     /// <summary>A call's written argument converted as its parameter takes it, where the call is read
     /// from its syntax: spread where it hands a collection whole to a params parameter
-    /// (<see cref="IsHandedWhole"/>), and as it is otherwise.</summary>
+    /// (<see cref="IsHandedWhole"/>), a reference where it hands a variable
+    /// (<see cref="VariableReference"/>), and as it is otherwise.</summary>
     public static JsExpr Convert(ArgumentSyntax argument, ConversionContext context)
     {
-        var value = context.Converter.ConvertIr(argument.Expression);
+        var value = VariableReference.Argument(argument.Expression, context);
         return IsHandedWhole(argument, context) ? JsExpr.Spread(value) : value;
     }
 

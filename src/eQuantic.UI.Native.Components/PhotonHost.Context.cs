@@ -14,7 +14,7 @@ public sealed partial class PhotonHost
     /// <summary>A finger pressing a target that may become a long press: where, the frame time its press was first
     /// seen at (a press carries no time of its own), and the target's position, by which it takes its place in the
     /// pointer's arena (#1563).</summary>
-    private (Point At, float? PressedAtMs, Element Target, PointerKind Kind)? _contextHold;
+    private (Point At, double? PressedAtMs, Element Target, PointerKind Kind)? _contextHold;
 
     /// <summary>
     /// A shell's secondary click at (<paramref name="x"/>, <paramref name="y"/>): the right button, a Control-click on
@@ -170,7 +170,7 @@ public sealed partial class PhotonHost
     /// <see cref="ContextTarget.HoldMs"/> it is a long press. The target under it hears the request, and the press it
     /// began presses nothing on release: the menu was the answer.
     /// </summary>
-    private void TickContext(float timeMs)
+    private void TickContext(double timeMs)
     {
         if (_contextHold is not { } hold) return;
         // A hold that lifted a sortable item is the lift's (250 ms, before this one's 500): it asks for nothing.
@@ -194,6 +194,6 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>When a finger's hold is due, for a frame then even if nothing else asks for one.</summary>
-    private float? ContextDueMs() =>
+    private double? ContextDueMs() =>
         _contextHold is { PressedAtMs: { } pressedAt } ? pressedAt + ContextTarget.HoldMs : null;
 }

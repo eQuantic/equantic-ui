@@ -19,7 +19,7 @@ public class AppFactorySurfaceGeneratorTests
 
     /// <summary>The surface for <paramref name="appCode"/>, and the errors of the app compiled with it.</summary>
     private static (string Source, IReadOnlyList<Diagnostic> Diagnostics, IReadOnlyList<Diagnostic> Errors) RunCompiled(
-        string appCode, string? secondFile = null)
+        string appCode, string? secondFile = null, string assemblyName = "App", string? factories = null, bool warningsAsErrors = false)
     {
         var trees = new List<SyntaxTree> { CSharpSyntaxTree.ParseText(appCode, path: "App.cs") };
         if (secondFile is not null) trees.Add(CSharpSyntaxTree.ParseText(secondFile, path: "Second.cs"));
@@ -29,11 +29,12 @@ public class AppFactorySurfaceGeneratorTests
             .Select(p => (MetadataReference)TestReferences.Of(p))
             .Append(TestReferences.Of(typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location))
             .Append(TestReferences.Of(typeof(eQuantic.UI.Primitives.PageAttribute).Assembly.Location));
-        var compilation = CSharpCompilation.Create("App", trees, references,
+        var compilation = CSharpCompilation.Create(assemblyName, trees, references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,
-                nullableContextOptions: NullableContextOptions.Enable));
+                nullableContextOptions: NullableContextOptions.Enable, allowUnsafe: true,
+                generalDiagnosticOption: warningsAsErrors ? ReportDiagnostic.Error : ReportDiagnostic.Default));
 
-        var driver = CSharpGeneratorDriver.Create(new AppFactorySurfaceGenerator())
+        var driver = CSharpGeneratorDriver.Create([new AppFactorySurfaceGenerator().AsSourceGenerator()], optionsProvider: new Properties(factories))
             .RunGeneratorsAndUpdateCompilation(compilation, out var withSurface, out _);
         var result = driver.GetRunResult().Results.Single();
 
@@ -42,6 +43,85 @@ public class AppFactorySurfaceGeneratorTests
             : "";
         var errors = withSurface.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
         return (generated, result.Diagnostics, errors);
+    }
+
+    /// <summary>The project's compiler-visible property as the compiler hands it: the value it was given, or nothing at all.</summary>
+    private sealed class Properties(string? factories) : AnalyzerConfigOptionsProvider
+    {
+        public override AnalyzerConfigOptions GlobalOptions { get; } = new Values(factories);
+        public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => GlobalOptions;
+        public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => GlobalOptions;
+
+        private sealed class Values(string? factories) : AnalyzerConfigOptions
+        {
+            public override bool TryGetValue(string key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? value) =>
+                (value = key == "build_property.EqGenerateFactorySurface" ? factories : null) is not null;
+        }
+    }
+
+    /// <summary>
+    /// The app's surface reaches every file through a <c>global using static</c>, so its namespace is nobody's to type,
+    /// and components that share none still have one (#2744): a screen linked from another app's folder keeps that
+    /// app's namespace, and with it in the project no component had a factory, with no word said. The surface then lives
+    /// under the assembly's name, written the way .NET names a root namespace.
+    /// </summary>
+    [Theory]
+    [InlineData("Shop.Desk", "Shop.Desk")]
+    [InlineData("my-shop", "my_shop")]
+    [InlineData("3d.new", "_3d._new")]
+    public void ComponentsThatShareNoNamespace_HaveTheirFactories_UnderTheAssemblysName(string assembly, string surface)
+    {
+        var (source, _, errors) = RunCompiled("""
+            using eQuantic.UI.Primitives;
+
+            namespace Till.Screens
+            {
+                public sealed class Desk : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) => Seal(24);
+                }
+            }
+            """, """
+            using eQuantic.UI.Primitives;
+
+            namespace Brand
+            {
+                public sealed class Seal(float size) : StatelessComponent
+                {
+                    public float Size { get; } = size;
+                    public override VisualNode Build(ComponentContext context) => new Text("seal " + Size);
+                }
+            }
+            """, assembly);
+
+        errors.Should().BeEmpty();
+        source.Should().Contain($"global using static {surface}.AppUI;").And.Contain($"namespace {surface};");
+    }
+
+    /// <summary>
+    /// <c>EqGenerateFactorySurface</c> is read here, by the generator it names, and an unwritten one, which the compiler
+    /// hands over as an empty value, asks for the factories as no value does.
+    /// </summary>
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("", true)]
+    [InlineData("true", true)]
+    [InlineData("false", false)]
+    [InlineData("False", false)]
+    public void AnAppThatTurnsTheSurfaceOff_GetsNone(string? written, bool expected)
+    {
+        var (source, _, _) = RunCompiled("""
+            using eQuantic.UI.Primitives;
+
+            namespace Demo;
+
+            public sealed class Seal : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text("seal");
+            }
+            """, factories: written);
+
+        (source.Length > 0).Should().Be(expected);
     }
 
     /// <summary>
@@ -77,6 +157,297 @@ public class AppFactorySurfaceGeneratorTests
         source.Should().Contain("string? eyebrow = null");
         source.Should().Contain("string? headline = null");
         source.Should().NotContain("string eyebrow = null");
+    }
+
+    /// <summary>
+    /// A component whose caller sets a <c>required</c> member has no factory (#2744): a factory takes the constructor's
+    /// parameters, so the one written for it built <c>new Tile()</c> with the title missing, and the app stopped at
+    /// CS9035 in a file nobody wrote. It is composed as C# composes any such type. A constructor that says it sets the
+    /// members leaves nothing to the caller, and its component keeps the factory.
+    /// </summary>
+    [Fact]
+    public void AComponentWithAMemberItsCallerMustSet_IsComposedWithNew_AndTheAppCompiles()
+    {
+        var (source, diagnostics, errors) = RunCompiled("""
+            using System.Diagnostics.CodeAnalysis;
+            using eQuantic.UI.Primitives;
+
+            namespace Demo;
+
+            public sealed class Tile : StatelessComponent
+            {
+                public required string Title { get; init; }
+                public override VisualNode Build(ComponentContext context) => new Text(Title);
+            }
+
+            public abstract class Named : StatelessComponent
+            {
+                public required string Name;
+            }
+
+            public sealed class Badge(int count) : Named
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(Name + count);
+            }
+
+            public sealed class Seal : StatelessComponent
+            {
+                [SetsRequiredMembers]
+                public Seal(string maker) => Maker = maker;
+                public required string Maker { get; init; }
+                public override VisualNode Build(ComponentContext context) => new Text(Maker);
+            }
+
+            public sealed class Stamp : StatelessComponent
+            {
+                [UiFactory, SetsRequiredMembers]
+                public Stamp(string maker) => Maker = maker;
+                public Stamp(string maker, int year) { }
+                public required string Maker { get; init; }
+                public override VisualNode Build(ComponentContext context) => new Text(Maker);
+            }
+
+            public sealed class Mark : StatelessComponent
+            {
+                [SetsRequiredMembers]
+                public Mark(string maker) => Maker = maker;
+                public Mark(string maker, int year) { }
+                public required string Maker { get; init; }
+                public override VisualNode Build(ComponentContext context) => new Text(Maker);
+            }
+
+            public static class Screen
+            {
+                public static VisualNode[] All() =>
+                    [new Tile { Title = "a" }, new Badge(2) { Name = "b" }, Seal("c"), Stamp("d"), new Mark("e")];
+            }
+            """);
+
+        errors.Should().BeEmpty();
+        diagnostics.Should().BeEmpty();
+        source.Should().Contain("Seal(string maker, string? key = null)").And.Contain("Stamp(string maker, string? key = null)")
+            .And.NotContain("Tile(").And.NotContain("Badge(")
+            .And.NotContain("Mark(", "the constructor mirrored is the widest, and it leaves the member to the caller");
+    }
+
+    /// <summary>
+    /// A constructor that takes a variable of its caller's, or a pointer, is one no factory can call, and the one written for
+    /// it stopped the app (CS1620, CS0214, #2744). Its component is composed with <c>new</c>. An <c>in</c> parameter takes a
+    /// value, so its component keeps the factory.
+    /// </summary>
+    [Fact]
+    public void AComponentThatTakesItsCallersVariable_IsComposedWithNew_AndTheAppCompiles()
+    {
+        var (source, _, errors) = RunCompiled("""
+            using eQuantic.UI.Primitives;
+
+            namespace Demo;
+
+            public sealed class Counted : StatelessComponent
+            {
+                public Counted(ref int seen) => seen++;
+                public override VisualNode Build(ComponentContext context) => new Text("x");
+            }
+
+            public sealed class Said : StatelessComponent
+            {
+                public Said(out string said) => said = "x";
+                public override VisualNode Build(ComponentContext context) => new Text("x");
+            }
+
+            public sealed class Watched : StatelessComponent
+            {
+                public Watched(ref readonly int seen) { }
+                public override VisualNode Build(ComponentContext context) => new Text("x");
+            }
+
+            public sealed unsafe class Raw : StatelessComponent
+            {
+                public Raw(int* at) { }
+                public override VisualNode Build(ComponentContext context) => new Text("x");
+            }
+
+            public sealed class Given(in int seen) : StatelessComponent
+            {
+                private readonly int _seen = seen;
+                public override VisualNode Build(ComponentContext context) => new Text("x" + _seen);
+            }
+
+            public static class Screen
+            {
+                public static VisualNode[] All()
+                {
+                    var seen = 1;
+                    return [new Counted(ref seen), new Said(out var said), Watched(seen), Given(seen)];
+                }
+            }
+            """, warningsAsErrors: true);
+
+        errors.Should().BeEmpty(source);
+        source.Should().Contain("Given(int seen, string? key = null)").And.Contain("Watched(int seen, string? key = null)")
+            .And.NotContain("Counted(").And.NotContain("Said(").And.NotContain("Raw(");
+    }
+
+    /// <summary>
+    /// An app that treats warnings as errors builds with its surface (#2744). The generated file names every component and
+    /// every parameter's type whether the app uses them or not, so what C# has to say of them stopped the app in a file
+    /// nobody wrote. What the component's author says to whoever builds one, <c>[Obsolete]</c> or <c>[Experimental]</c>, is
+    /// said by the factory to the screen that calls it, as <c>new</c> says it.
+    /// </summary>
+    [Fact]
+    public void AnAppWhoseWarningsAreErrors_BuildsWithItsSurface_AndItsCallsAreTold()
+    {
+        const string Components = """
+            using System.Diagnostics.CodeAnalysis;
+            using eQuantic.UI.Primitives;
+
+            namespace Demo
+            {
+                [System.Obsolete("Use \"Tile\".", DiagnosticId = "SHOP1")]
+                public sealed class Old(string text) : StatelessComponent
+                {
+                    public const int Wide = 2;
+                    public override VisualNode Build(ComponentContext context) => new Text(text);
+                }
+
+                [System.Obsolete("Gone.", true)]
+                public sealed class Gone : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) => new Text("x");
+                }
+
+                public sealed class Tile : StatelessComponent
+                {
+                    [System.Obsolete]
+                    public Tile(string text, int span) { }
+                    public Tile(string text) { }
+                    public override VisualNode Build(ComponentContext context) => new Text("x");
+                }
+
+                [System.Obsolete("The shelf is gone.", DiagnosticId = "SHOP4")]
+                public static class Shelf
+                {
+                    public sealed class Tag(string text) : StatelessComponent
+                    {
+                        public override VisualNode Build(ComponentContext context) => new Text(text);
+                    }
+                }
+
+                [Experimental("SHOP2")]
+                public sealed class Early(string text) : StatelessComponent
+                {
+                    public static string Named => "early";
+                    public override VisualNode Build(ComponentContext context) => new Text(text);
+                }
+
+                [Experimental("SHOP3")]
+                public sealed class Trial { }
+
+            #pragma warning disable SHOP3
+                public sealed class Tried(Trial? trial = null, string text = null!) : StatelessComponent
+                {
+                    private readonly Trial? _trial = trial;
+                    public override VisualNode Build(ComponentContext context) => new Text(text + _trial);
+                }
+            #pragma warning restore SHOP3
+            }
+
+            #nullable disable
+            namespace Demo
+            {
+                public sealed class Plain(string text = null) : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) => new Text(text);
+                }
+            }
+            """;
+
+        var (source, diagnostics, errors) = RunCompiled(Components, warningsAsErrors: true);
+        errors.Should().BeEmpty(source);
+        diagnostics.Should().BeEmpty();
+
+        // A second file calls each of them, and is told what a `new` there would be.
+        foreach (var (call, constructed, told) in new[]
+                 {
+                     ("Old(\"a\")", "Old(\"a\")", "SHOP1"), ("Gone()", "Gone()", "CS0619"), ("Tile(\"a\", 2)", "Tile(\"a\", 2)", "CS0612"),
+                     ("Early(\"a\")", "Early(\"a\")", "SHOP2"), ("Tag(\"a\")", "Shelf.Tag(\"a\")", "SHOP4"),
+                 })
+            foreach (var written in new[] { call, "new " + constructed })
+                RunCompiled(Components, $"namespace Demo; public static class Screen {{ public static object First() => {written}; }}", warningsAsErrors: true)
+                    .Errors.Select(error => error.Id).Distinct().Should().Equal([told], written);
+        RunCompiled(Components, "namespace Demo; public static class Screen { public static object[] All() => [Tried(), Plain()]; }", warningsAsErrors: true)
+            .Errors.Should().BeEmpty();
+    }
+
+    /// <summary>A parameter named by a word of C#'s own is written as the constructor writes it.</summary>
+    [Fact]
+    public void AParameterNamedByAKeyword_IsWrittenWithItsSign()
+    {
+        var (source, _, errors) = RunCompiled("""
+            using eQuantic.UI.Primitives;
+
+            namespace Demo;
+
+            public sealed class Entry(string @event, bool @checked = false) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(@event + @checked);
+            }
+
+            public static class Screen
+            {
+                public static VisualNode First() => Entry("opened", @checked: true);
+            }
+            """);
+
+        errors.Should().BeEmpty();
+        source.Should().Contain("Entry(string @event, bool @checked = false, string? key = null) => new global::Demo.Entry(@event, @checked)");
+    }
+
+    /// <summary>
+    /// A default is written so that a call which leaves it out builds what the constructor alone builds (#2744): a text
+    /// or a character with one that has to be escaped, a number no literal writes, and an enum's value where the
+    /// parameter is nullable or the value is flags with no member of their own. Each of the first ones stopped the app
+    /// in the generated file, and the last one built with another value and said nothing.
+    /// </summary>
+    [Theory]
+    [InlineData("string text = \"a\\n\\\"b\\\\\"", "string text = \"a\\n\\\"b\\\\\"")]
+    [InlineData("char mark = '\\''", "char mark = '\\''")]
+    [InlineData("char mark = '\\\\'", "char mark = '\\\\'")]
+    [InlineData("char mark = '\\n'", "char mark = '\\n'")]
+    [InlineData("float most = float.PositiveInfinity", "float most = float.PositiveInfinity")]
+    [InlineData("float? least = float.NegativeInfinity", "float? least = float.NegativeInfinity")]
+    [InlineData("double none = double.NaN", "double none = double.NaN")]
+    [InlineData("double share = 0.1", "double share = 0.1d")]
+    [InlineData("double zero = -0.0", "double zero = -0d")]
+    [InlineData("long far = long.MinValue", "long far = -9223372036854775808")]
+    [InlineData("byte? few = 5", "byte? few = 5")]
+    [InlineData("System.DayOfWeek? day = System.DayOfWeek.Friday", "global::System.DayOfWeek? day = global::System.DayOfWeek.Friday")]
+    [InlineData("SafeEdges edges = SafeEdges.Top | SafeEdges.Start", "global::eQuantic.UI.Primitives.SafeEdges edges = (global::eQuantic.UI.Primitives.SafeEdges)(5)")]
+    [InlineData("SafeEdges? edges = SafeEdges.Top | SafeEdges.Start", "global::eQuantic.UI.Primitives.SafeEdges? edges = (global::eQuantic.UI.Primitives.SafeEdges)(5)")]
+    [InlineData("Turn turn = Turn.@default", "global::Demo.Turn turn = global::Demo.Turn.@default")]
+    public void ADefault_IsWrittenAsTheValueItIs(string parameter, string written)
+    {
+        var (source, _, errors) = RunCompiled($$"""
+            using eQuantic.UI.Primitives;
+
+            namespace Demo;
+
+            public enum Turn { left = 1, @default = 2 }
+
+            public sealed class Tile({{parameter}}) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text("x");
+                private readonly object? _kept = {{parameter.Split(' ')[1]}};
+            }
+
+            public static class Screen
+            {
+                public static VisualNode First() => Tile();
+            }
+            """);
+
+        errors.Should().BeEmpty(source);
+        source.Should().Contain($"Tile({written}");
     }
 
     private const string Card = """
@@ -323,8 +694,9 @@ public class AppFactorySurfaceGeneratorTests
 
     /// <summary>
     /// A component whose constructor ends in a <c>params</c> array keeps a factory that compiles (#2500, found by the
-    /// review): the factory writes the array as a plain array, so the key follows it, as an optional parameter must.
-    /// Placed before it, the key was an optional parameter before a required one (CS1737) and the app did not build.
+    /// review), and one that may be called without the array, as the constructor may: it took a plain array, which a
+    /// caller had to pass, and which after a parameter with a default was an optional parameter before a required one,
+    /// CS1737 (#2744).
     /// </summary>
     [Fact]
     public void AComponentWithAParamsArray_KeepsAFactoryThatCompiles_TheKeyAfterIt()
@@ -339,15 +711,29 @@ public class AppFactorySurfaceGeneratorTests
                 public override VisualNode Build(ComponentContext context) => new Text(title + items.Length);
             }
 
+            public sealed class Tally(string tag, int size = 2, params int[]? items) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(tag + size + items!.Length);
+            }
+
+            public sealed class Marks(string tag, params System.ReadOnlySpan<int> items) : StatelessComponent
+            {
+                private readonly int _count = items.Length;
+                public override VisualNode Build(ComponentContext context) => new Text(tag + _count);
+            }
+
             public sealed class Screen : StatelessComponent
             {
                 public override VisualNode Build(ComponentContext context) => Tags("t", ["a", "b"], key: "tags");
+                public VisualNode[] Without() => [Tags("t"), Tally("t"), Tally("t", 3, [1]), Marks("t"), Marks("t", [1, 2])];
             }
             """);
 
         diagnostics.Should().BeEmpty();
         errors.Should().BeEmpty(source);
-        source.Should().Contain("Tags(string title, string[] items, string? key = null) => new global::Demo.Tags(title, items) { Key = key };");
+        source.Should().Contain("Tags(string title, string[]? items = null, string? key = null) => new global::Demo.Tags(title, items ?? []) { Key = key };")
+            .And.Contain("Tally(string tag, int size = 2, int[]? items = null, string? key = null) => new global::Demo.Tally(tag, size, items ?? []) { Key = key };")
+            .And.Contain("Marks(string tag, global::System.ReadOnlySpan<int> items = default, string? key = null) => new global::Demo.Marks(tag, items) { Key = key };");
     }
 
     [Fact]
@@ -394,6 +780,29 @@ public class AppFactorySurfaceGeneratorTests
         source.Should().Contain("CapabilityScope.Require<global::eQuantic.UI.Primitives.IClock>(\"Ticker\")");
         source.Should().Contain("CapabilityScope.Resolve<global::eQuantic.UI.Primitives.IClock>()",
             "a component that declared it copes is left to cope");
+    }
+
+    /// <summary>An interface that says it is a value stays in the signature, and is handed over as any other (#2070).</summary>
+    [Fact]
+    public void AnInterfaceTheAuthorPasses_StaysInTheSignature()
+    {
+        var (source, diagnostics) = Run("""
+            using eQuantic.UI.Primitives;
+
+            namespace Demo;
+
+            [NotAService]
+            public interface IMark { string Of(string text); }
+
+            public sealed class Ruled(IClock? clock, IMark mark, ITextInputFormatter? rule = null) : StatefulComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(mark.Of("a"));
+            }
+            """);
+
+        diagnostics.Should().BeEmpty();
+        source.Should().Contain("Ruled(global::Demo.IMark mark, global::eQuantic.UI.Primitives.ITextInputFormatter? rule = null, string? key = null)");
+        source.Should().Contain("new global::Demo.Ruled(global::eQuantic.UI.Primitives.CapabilityScope.Resolve<global::eQuantic.UI.Primitives.IClock>(), mark, rule)");
     }
 
     [Fact]
@@ -460,6 +869,7 @@ public class AppFactorySurfaceGeneratorTests
             {
                 [UiFactory] public Badge(string label) { }
                 [UiFactory] public Badge(int count) { }
+                public required string Name { get; init; }
                 public override VisualNode Build(ComponentContext context) => new Text("x");
             }
             """);

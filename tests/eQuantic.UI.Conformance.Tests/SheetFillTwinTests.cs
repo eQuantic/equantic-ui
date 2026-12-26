@@ -10,7 +10,7 @@ namespace eQuantic.UI.Conformance.Tests;
 /// <summary>
 /// The fill handle continues a source alike on both sides (#987): the C# engine and its twin in the bundle the Server
 /// serves, run by the SDK's embedded Bun in the page's culture, over numbers, a trend, dates, the culture's weekday and
-/// month names, numbered texts, percents, copies swapped in and fills that count back.
+/// month names, numbered texts, percents, copies swapped in and fills that count back, past the calendar's ends too.
 /// </summary>
 public class SheetFillTwinTests
 {
@@ -25,12 +25,12 @@ public class SheetFillTwinTests
         ?
         [
             ["1", "3"], ["7"], ["1", "3", "4"], ["10/12/2026"], ["seg"], ["dezembro"], ["Item 1"], ["10%", "20%"],
-            ["14:30"], ["sábado"], ["jan"],
+            ["14:30"], ["sábado"], ["jan"], ["30/12/9999"], ["01/01/1900"],
         ]
         :
         [
             ["1", "3"], ["7"], ["1", "3", "4"], ["12/10/2026"], ["Mon"], ["December"], ["Item 1"], ["10%", "20%"],
-            ["2:30 PM"], ["SATURDAY"], ["jan"],
+            ["2:30 PM"], ["SATURDAY"], ["jan"], ["12/30/9999"], ["1/1/1900"],
         ];
 
     [SkippableTheory]

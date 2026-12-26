@@ -244,7 +244,9 @@ pass it before the pull request opens:
   milestone, created with `scripts/new-issue.py`, with its points. Group the findings one pull request would fix
   together (one family, one assembly) into one issue, so the lanes take them as families. The release is not tagged
   while one of them is open.
-- **A finding confined to the inner layers** becomes an issue after the release.
+- **A finding that is a defect an app can meet** becomes an issue of type Bug, wherever in the layers it is. An
+  open Bug holds the tag of a stable major (`scripts/check-known-defects.sh`, #2811).
+- **Any other finding confined to the inner layers** becomes an issue after the release.
 - **A finding answered as it stands** keeps its reason in the report and opens nothing.
 - A trial round files nothing (section 1).
 - Tell the release's coordinator which issues the review opened: they take the lanes first, ahead of anything that is

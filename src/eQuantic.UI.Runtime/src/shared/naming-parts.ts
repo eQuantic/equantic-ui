@@ -43,6 +43,12 @@ export interface PartsMark {
   readonly controls: number;
 }
 
+/** What each part's host was lowered as: nothing on the element says it. */
+const hosts = new WeakMap<HtmlNode, 'label' | 'description'>();
+
+/** Whether `node` is the host of a label part or of a description part, which its element does not say. */
+export const partOf = (node: HtmlNode): 'label' | 'description' | undefined => hosts.get(node);
+
 let pending: Pending[] = [];
 let controls: Candidate[] = [];
 
@@ -53,6 +59,8 @@ let controls: Candidate[] = [];
  * A walk that lowers components again alone (`relowerBuilt`) needs nothing more: a part that reached a nameable
  * outside the component it was lowered in, or a control a part outside reached, wrote into that component's lowering
  * from above, which marks it reached into (`reach`), so it is never lowered alone and draws again with its ancestor.
+ * One that nothing reached and that now leaves another part or another control to the nodes above it is told by what it
+ * leaves (`leftOpen`), and draws again with its ancestor too.
  */
 export function inPartsWalk<T>(walk: () => T): T {
   const outer = { pending, controls };
@@ -72,6 +80,20 @@ export function beginParts(): PartsMark {
 }
 
 /**
+ * What the nodes above will settle of what lies past the mark: each part that reached nothing yet and each control it
+ * met, in reading order, by what the rules below read of them. Two lowerings of one subtree that leave the same are
+ * settled the same way, whatever the subtree draws. Which element each part is drawn by is `partOf`'s to say.
+ */
+export function leftOpen(at: PartsMark): string {
+  if (pending.length === at.parts && controls.length === at.controls) return '';
+  const parts = pending.slice(at.parts).map((part) => (part.describes ? 'd' : 'l') + (part.containerOnly ? '-' : ''));
+  const met = controls
+    .slice(at.controls)
+    .map((control) => (control.claimed ? 'x' : 'c') + (control.named ? 'n' : ''));
+  return `${parts.join()}|${met.join()}`;
+}
+
+/**
  * A part lowered to `host`: it waits for the nameable it reaches. A part inside it is already among its words, so it
  * waits no more, and a control inside it is no candidate. A part that names a container only (`containerOnly`, the
  * vocabulary's `namesContainer`) is born in the state a part reaches by passing a node holding a control.
@@ -79,6 +101,7 @@ export function beginParts(): PartsMark {
 export function partLowered(at: PartsMark, describes: boolean, host: HtmlNode, id: string, containerOnly: boolean): void {
   pending.length = at.parts;
   controls.length = at.controls;
+  hosts.set(host, describes ? 'description' : 'label');
   pending.push({ describes, host, id, within: openRecord(), containerOnly });
 }
 

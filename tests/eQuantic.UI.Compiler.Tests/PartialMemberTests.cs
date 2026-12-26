@@ -59,6 +59,19 @@ public class PartialMemberTests
         result.TypeScript.Should().NotMatchRegex(Held("level"));
     }
 
+    /// <summary>C# takes a partial property's initializer on either half, and it was dropped with the defining one.</summary>
+    [Theory]
+    [MemberData(nameof(Properties))]
+    public void APartialProperty_StartsAsItsDefiningHalfSays(string source)
+    {
+        var started = source.Replace("partial int Level { get; set; }", "partial int Level { get; set; } = 41;");
+
+        var result = Compile(started, "Gauge");
+
+        result.Errors.Should().BeEmpty();
+        result.TypeScript.Should().MatchRegex(@"\$level\b[^;\n]*41", "its store starts as the initializer says");
+    }
+
     /// <summary>
     /// A defining half whose implementing half is in another declaration, a generated file's, stays in the
     /// twin of its own declaration: eqc writes one module per declaration (EQ1006), and left out, the
