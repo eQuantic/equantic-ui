@@ -49,7 +49,8 @@ async function visit(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
 }
 
-const view = (page: Page) => page.locator('[data-eq-scroll]');
+/** The page's own scroll view, which stands in the console's. */
+const view = (page: Page) => page.locator('[data-eq-scroll] [data-eq-scroll]');
 
 /** Sizes the scroller as a resized window would, the room inside it being `width`. */
 async function widen(page: Page, width: number): Promise<void> {
@@ -315,7 +316,8 @@ test.describe('the trail log, measured in the browser', () => {
 async function reportsOf(page: Page, child: 'itself' | 'words' | 'scroller', then: (page: Page) => Promise<unknown>) {
   await page.evaluate(async (kind) => {
     const runtime = (await import('@equantic/runtime' as string)) as Record<string, any>;
-    const { StatefulComponent, Measured, Column, ScrollView, Box, BoxStyle, Text, SizeValue } = runtime;
+    const { StatefulComponent, Column, ScrollView, Box, BoxStyle, Text, SizeValue } = runtime;
+    const { Measured } = (await import('@equantic/runtime/measured-node.js' as string)) as Record<string, any>;
     const box = (width: number, height: number) => new Box(new BoxStyle({ width, height }));
     const steps: [string, number][] = [['one', 200], ['one', 320], ['other', 260]];
     class Itself extends StatefulComponent {
