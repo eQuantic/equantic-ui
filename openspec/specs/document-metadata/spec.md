@@ -10,7 +10,7 @@ full load and a client navigation alike), and the configuration it hands the cli
 
 A served document's title and description SHALL be the page's own (`IHandleMetadata`) where it
 gives them, then its route's (`[Page(Route, Title, Description)]` or `MapPage<T>(route, title)`),
-then the app's (`SetTitle`, the shell's default metadata). A full load and a client navigation to the
+then the app's (the shell's `Title` and its default metadata). A full load and a client navigation to the
 same route SHALL answer the same title and description, and a page declared at two routes SHALL be
 titled by the route it was reached at.
 
@@ -55,7 +55,7 @@ a marked payload whatever its status.
 
 #### Scenario: A page the server does not render
 
-- **WHEN** a client navigation reaches a page declared `[Page("/client-only", Title = "Client only", Description = "Drawn in the browser", DisableSsr = true)]`
+- **WHEN** a client navigation reaches a page declared `[Page("/client-only", Title = "Client only", Description = "Drawn in the browser", ServerRendering = false)]`
 - **THEN** its payload carries the title `Client only` and the description, each tag marked
 
 #### Scenario: The translation group follows the navigation

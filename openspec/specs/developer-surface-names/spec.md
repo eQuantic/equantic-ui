@@ -105,9 +105,9 @@ SDK's own, that it is to be removed). The SDK SHALL NOT read the retired name's 
 ### Requirement: The SDK's configuration lives under one root, Eq
 
 Every configuration section the SDK binds SHALL be a child of the root `Eq`: `Eq:ServerActions`,
-`Eq:FrameHost`, `Eq:ServerEvents`, `Eq:Uploads`, `Eq:ContentSecurityPolicy` and `Eq:Photon`, and every
-section a later change binds SHALL be one too. A key is matched as the configuration system matches every
-key, without regard to case.
+`Eq:FrameHost`, `Eq:ServerEvents`, `Eq:Uploads`, `Eq:ContentSecurityPolicy`, `Eq:UI`, `Eq:ThemeCookie`, `Eq:Gtm`,
+`Eq:Images` and `Eq:Photon`, and every section a later change binds SHALL be one too. A key is matched as the
+configuration system matches every key, without regard to case.
 
 #### Scenario: A limit from the environment
 

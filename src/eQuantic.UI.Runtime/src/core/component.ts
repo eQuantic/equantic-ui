@@ -281,13 +281,8 @@ function applyServerFields(
     if (!Object.prototype.hasOwnProperty.call(specs, key) || typeof payload[key] === 'function') continue;
     if (!accepts(key)) continue;
     const spec = specs[key];
-    adoptMember(
-      target,
-      key,
-      spec === 'declared'
-        ? hydrateValue((target as Record<string, unknown>)[key], payload[key])
-        : hydrate(payload[key], spec),
-    );
+    const held = (target as Record<string, unknown>)[key];
+    adoptMember(target, key, spec === 'declared' ? hydrateValue(held, payload[key]) : hydrate(payload[key], spec, held));
     adopted = true;
   }
   // NOT DELETED once read, which the flat payload did: it was a single-render handoff to one owner,
