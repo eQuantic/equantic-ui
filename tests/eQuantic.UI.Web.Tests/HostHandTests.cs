@@ -506,12 +506,13 @@ public class HostHandTests
     [Fact]
     public void AValueOfTheContract_ShowsAllItKeeps()
     {
-        var kept = TypesOfTheContract().Where(type => type.TypeKind == TypeKind.Struct || type.IsRecord).ToList();
-        kept.Should().HaveCountGreaterThan(80).And.Contain(type => type.Name == "SheetValue");
+        var values = TypesOfTheContract().Where(type => type.TypeKind == TypeKind.Struct || type.IsRecord).ToList();
+        values.Should().HaveCountGreaterThan(80).And.Contain(type => type.Name == "SheetValue");
 
-        string.Join(Environment.NewLine, kept.SelectMany(type => KeptFromTheWire(type).Select(name => $"{NameOf(type)}.{name}"))
-                .Order(StringComparer.Ordinal)).Should()
-            .Be(string.Join(Environment.NewLine, BroughtBack.SelectMany(one => one.Stores).Order(StringComparer.Ordinal)));
+        var kept = values.SelectMany(type => KeptFromTheWire(type).Select(name => $"{NameOf(type)}.{name}")).ToList();
+        var listed = BroughtBack.SelectMany(one => one.Stores).ToList();
+        kept.Except(listed).Should().BeEmpty("the browser makes a value again from what it shows, and gives nothing back to these");
+        listed.Except(kept).Should().BeEmpty("the list names what is there, and only shrinks");
     }
 
     private static readonly (string How, string[] Stores)[] BroughtBack =
@@ -534,6 +535,11 @@ public class HostHandTests
         [
             "eQuantic.UI.Primitives.ThemeColor._node", "eQuantic.UI.Primitives.TileLength._given",
             "eQuantic.UI.Primitives.WebContent._value",
+        ]),
+        ("a formula's function is the code that computes it, which no wire carries, so each side makes its own catalogue",
+        [
+            "eQuantic.UI.Sheet.Formulas.FormulaFunction.LocalName", "eQuantic.UI.Sheet.Formulas.FormulaFunction.MeasuresArrays",
+            "eQuantic.UI.Sheet.Formulas.FormulaFunction.Placed", "eQuantic.UI.Sheet.Formulas.FormulaFunction.ShapedLikeFirst",
         ]),
         ("a scope one build opens and closes, which no page keeps",
         [
