@@ -2,7 +2,7 @@
 
 ## 1. Measure what the design rests on
 
-- [ ] 1.1 What a control says (role, name, value, state), on the web and in Photon's semantics, pinned before any
+- [x] 1.1 What a control says (role, name, value, state), on the web and in Photon's semantics, pinned before any
       edit; the variant matrix, the transpiled pins, `ThemeBridgeTests` and the census as cut.
 - [x] 1.2 A state layer and layout, on the web and on Photon.
 - [ ] 1.3 A box inside a `Draggable`, while it is dragged, on both targets.
