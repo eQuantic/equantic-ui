@@ -250,7 +250,11 @@ record an app hands as `style:` (`style: MaterialButtons.Elevated`), which #1545
 
 **C5. The ladder states everything a size varies, and there is a fifth size.** A rung of
 `ControlsTheme` gains the label's type as a style (where it has a size alone), the outline's width
-and the shapes. `SizeVariant` gains `XSmall`, appended.
+and the shapes. `SizeVariant` gains `XSmall`, appended. As delivered by #2570: a rung's type, icon
+and shapes are a part look (`SizeStyles`, in `ControlsTheme.Container` and `.CompactContainer`) and
+no ladders of their own, so `Icon` and `Radius` leave the ladder with `LabelSize`; the outline's width
+is `ControlsTheme.OutlineWidth`; and the size a control takes when none is stated is the theme's
+(`ControlsTheme.DefaultSize`).
 
 **C6. A state changes a box's shape and its own size.** `StyleDiff` gains the corner radii and the
 box's width and height. The shape glides (Material's button morphs to its pressed shape), and the
@@ -296,7 +300,7 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | R4 | Disabled is one opacity over the whole control | `IAppTheme.DisabledOpacity` in 11 components; Material's 0.1 and 0.38 (0.04 for a field's container); Fluent's three tokens | a condition laid over (C3) | 2, then each family |
 | R5 | What a kind draws is a switch in the component, and a language cannot state a kind | `Button.Build`; Material's five, Fluent's five, SwiftUI's twelve | a table of part looks per variant, and named styles (C4) | 2, 6 |
 | R6 | A state cannot change a box's shape or its size | `StyleDiff`'s ten members; `ButtonShapes(shape, pressedShape)`; `PressedHandleWidth = 28.0.dp` | `StyleDiff` gains both (C6) | 3 |
-| R7 | A size states six numbers, and there are four | `ControlsTheme`, `SizeVariant`; Material's five button sizes, each with a type role, an outline and three shapes; SwiftUI's five control sizes | the rung widens, `XSmall` (C5) | 4 |
+| R7 | A size states six numbers, and there are four | `ControlsTheme`, `SizeVariant`; Material's five button sizes, each with a type role, an outline and three shapes; SwiftUI's five control sizes | the rung widens, `XSmall` (C5) | 4, delivered by #2570 |
 | R8 | An icon is 16, 20, 24 or 32, or it throws | `src/eQuantic.UI.Primitives/Nodes/Icon.cs`; `MaterialTheme.cs`, three times; Material's 18dp, 20dp and 40dp | the vocabulary takes any size; Photon rasterizes a glyph at the size asked, as it does a `Drawing` (C10) | 5 |
 | R9 | A field's label is above it, and nowhere else | `TextInput.Build`; Compose's three label positions; Material's filled field, whose label is inside and whose container has two round corners and an indicator | the label's placement, a closed set (C7) | 7 |
 | R10 | Segments that do not fit are cut, and segments are a thumb over a track and nothing else | `SegmentedControl.Build`; Material's joined segments, each shaped by its index; #814 | the control's overflow and its selection mark, closed sets (C7) | 8 |
@@ -412,7 +416,12 @@ theme's small step while pressed at every size; the pressed shapes the larger si
 slice 4's (#2570).
 
 **Slice 4** closes R7: Material's five button sizes from `ButtonXSmallTokens` to
-`ButtonXLargeTokens`, each with its label's role, its outline and its three shapes.
+`ButtonXLargeTokens`, each with its label's role, its outline and its three shapes. Delivered by #2570
+(`a-controls-size-states-its-whole-look`). Four gaps it found are for later slices: a minimum width by
+size, which Fluent's button states and `ButtonTheme.MinWidth` cannot (#2454); a field's refusal of the
+small sizes, written in the component (#815); the default looks of the segmented control, the stepper
+and the code block, still code (#814, #2573, #2576); and a size stated by a subtree, which only a
+`Theme` node's `DefaultSize` says today (#2454).
 
 **Slice 5** closes R8. It is a paint primitive, proposed under #2451 as #2450's plan proposed
 #2482. Done when an icon of 18dp and one of 40dp are drawn on both targets, `MaterialTheme`'s three
@@ -424,6 +433,9 @@ components draw today and `MaterialTheme` from the family's token files, and tak
 census baseline to its `kept:` entries. They run beside each other once slice 2 is on `main`: a
 family's slot record and its baseline are its own files.
 
+- **Slice 6** is #2572, delivered in three parts. The first is #2997: an icon button and a chip take
+  their look from a table per kind of their slot, at rest, off and on, and Material's come from its
+  token files.
 - **Slice 7** is #815. Material's filled and outlined fields from `FilledTextFieldTokens` and
   `OutlinedTextFieldTokens`: the label inside or cut into the border, the indicator, the two round
   corners, every part in rest, hover, focus, error and disabled. Cura's field is the brand's
