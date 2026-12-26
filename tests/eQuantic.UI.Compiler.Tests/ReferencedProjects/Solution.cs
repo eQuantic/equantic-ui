@@ -88,6 +88,10 @@ internal sealed class Solution : IDisposable
         /// <summary>Files from outside its directory its project file links (<c>&lt;Compile Include Link&gt;</c>).</summary>
         public List<string> Linked { get; } = [];
 
+        /// <summary>Whether the SDK builds it, and so its source generator reads it: the app, and a library whose project
+        /// file names <c>eQuantic.UI.Sdk</c>.</summary>
+        public bool IsBuiltWithTheSdk { get; set; }
+
         /// <summary>The reference assembly MSBuild writes beside it under <c>obj</c>: its metadata
         /// with no method body and no private member, which is what the SDK hands the build.</summary>
         public string? ReferenceAssembly { get; set; }
@@ -176,6 +180,14 @@ internal sealed class Solution : IDisposable
         // Where the build of a project writes its generated usings, which eqc reads from there.
         Write(project.Name, Path.Combine("obj", "Debug", "net10.0", project.Name + ".GlobalUsings.g.cs"),
             ImplicitUsings + project.GlobalUsings);
+        return this;
+    }
+
+    /// <summary>The projects the SDK builds, whose source generator writes the hydration manifest of each into its assembly
+    /// and beside its sources, where eqc reads it. Any other is a plain class library, which has none.</summary>
+    public Solution WithTheSdk(params string[] projects)
+    {
+        foreach (var project in projects) _projects.Single(candidate => candidate.Name == project).IsBuiltWithTheSdk = true;
         return this;
     }
 
@@ -370,9 +382,9 @@ internal sealed class Solution : IDisposable
     private void Compile(Project project)
     {
         var directory = DirectoryOf(project.Name);
-        // What a component carries from its server render, which the C# compiler's generator writes before eqc reads the app.
-        var manifest = Path.Combine(directory, "obj", "Debug", "net10.0", "HydrationManifest.g.cs");
-        File.Delete(manifest);
+        // Where the C# compiler writes what the SDK's source generator adds, in a folder named after its assembly.
+        var generated = Path.Combine(directory, "obj", "Debug", "net10.0", "generated", "eQuantic.UI.Generators");
+        if (Directory.Exists(generated)) Directory.Delete(generated, recursive: true);
         var options = ParseDefaults.Options.WithPreprocessorSymbols(
             project.Symbols.Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         var trees = Compiled(project)
@@ -386,12 +398,7 @@ internal sealed class Solution : IDisposable
             .Concat(Reached(project).Select(reference => reference.Compilation!.ToMetadataReference()));
         var compilation = CSharpCompilation.Create(project.AssemblyName, trees, references,
             new CSharpCompilationOptions(kind, nullableContextOptions: NullableContextOptions.Enable));
-        if (project.IsApp && GeneratedProject.Generated(compilation).SyntaxTrees.Skip(trees.Count).FirstOrDefault() is { } generated)
-        {
-            File.WriteAllText(manifest, generated.ToString());
-            compilation = compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText(File.ReadAllText(manifest), options, path: manifest));
-        }
-
+        if (project.IsBuiltWithTheSdk) compilation = Generated(compilation, generated);
         compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .Select(diagnostic => diagnostic.ToString())
             .Should().BeEmpty($"{project.Name} is C# that compiles");
@@ -425,6 +432,22 @@ internal sealed class Solution : IDisposable
             compilation.Emit(image, options: new EmitOptions(metadataOnly: true, includePrivateMembers: false))
                 .Success.Should().BeTrue($"{project.Name} emits its reference assembly");
         project.ReferenceAssembly = reference;
+    }
+
+    /// <summary>The compilation with what the SDK's source generator writes of it, on disk too, where eqc reads it. What the
+    /// generator refuses is the test's to see: an app it refuses never reaches eqc.</summary>
+    private static CSharpCompilation Generated(CSharpCompilation compilation, string directory)
+    {
+        var written = GeneratedProject.Generated(compilation, out var refused);
+        refused.Select(diagnostic => diagnostic.ToString()).Should().BeEmpty("the generator takes the project");
+        foreach (var tree in written.SyntaxTrees.Except(compilation.SyntaxTrees).ToList())
+        {
+            var path = Path.Combine(directory, Path.GetFileName(tree.FilePath));
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(path, tree.ToString());
+            written = written.ReplaceSyntaxTree(tree, tree.WithFilePath(path));
+        }
+        return (CSharpCompilation)written;
     }
 
     /// <summary>The project's string files, each beside the class that reads it, by the name MSBuild embeds a class's strings
