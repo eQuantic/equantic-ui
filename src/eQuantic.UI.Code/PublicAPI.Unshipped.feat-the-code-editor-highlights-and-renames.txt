@@ -81,6 +81,7 @@ eQuantic.UI.Code.CodeRename.Changed -> System.Action?
 eQuantic.UI.Code.CodeRename.Opened -> System.Action?
 eQuantic.UI.Code.CodeRename.Failed -> System.Action<System.Exception!>?
 eQuantic.UI.Code.CodeRename.Start() -> bool
+eQuantic.UI.Code.CodeRename.FieldFocusChanged(bool focused) -> void
 static eQuantic.UI.Code.CodeRenameEdits.Here(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeTextEdit>! edits) -> eQuantic.UI.Code.CodeRenameEdits!
 static eQuantic.UI.Code.CodeRenameEdits.Refused(string! reason) -> eQuantic.UI.Code.CodeRenameEdits!
 eQuantic.UI.Code.CodeRenameEdits

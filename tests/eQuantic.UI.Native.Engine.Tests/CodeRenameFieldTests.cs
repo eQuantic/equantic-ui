@@ -226,6 +226,100 @@ public class CodeRenameFieldTests : IDisposable
         editor.Editor.Document.Text.Should().Be("sum = sum + 1;");
     }
 
+    /// <summary>The find bar open beside the rename's field keeps the keyboard the person gave it: its own Enter moves the
+    /// caret off the name, which ends the rename, and a second one goes on to the next match where it wrote a line break
+    /// over the first.</summary>
+    [Fact]
+    public void TheFindSteppingOffTheName_EndsTheRename_AndKeepsTheKeyboard()
+    {
+        var screen = new Screen("total = total + 1;\nif (total > 0) return;\nif (total > 1) return;", new Words());
+        screen.Editor.Editor.Find.Search = new CodeSearch("if");
+        screen.Editor.Editor.Find.Open();
+        screen.Draw();
+        screen.Caret(0, 2);
+        screen.Editor.Editor.Execute(CodeCommand.Rename).Should().BeTrue();
+        screen.Draw();
+        screen.InField.Should().BeTrue();
+
+        var find = screen.Host.Semantics().Single(node => node.Role == SemanticRole.TextField && node.Label == "Find");
+        screen.Host.PressDown(find.Bounds.X + find.Bounds.Width / 2, find.Bounds.Y + find.Bounds.Height / 2);
+        screen.Host.PressUp(find.Bounds.X + find.Bounds.Width / 2, find.Bounds.Y + find.Bounds.Height / 2);
+        screen.Draw();
+        screen.Open.Should().BeTrue("the keyboard went elsewhere, and the name is still being given");
+
+        screen.Press("Enter");
+        screen.Open.Should().BeFalse("the step took the caret off the name");
+        screen.Press("Enter");
+        screen.Text.Should().Be("total = total + 1;\nif (total > 0) return;\nif (total > 1) return;");
+        screen.Editor.Editor.Selection.Start.Should().Be(new CodePosition(2, 0));
+    }
+
+    /// <summary>A field that closed with the keyboard in it says that it lost it, so the next rename opens on a field that
+    /// has not had it, and a palette giving the keyboard back to the code leaves that one open.</summary>
+    [Theory]
+    [InlineData("Escape")]
+    [InlineData("Enter")]
+    public void AFieldThatClosed_LeavesNothingToTheNextOne(string key)
+    {
+        var screen = new Screen("total = total + 1;", new Words());
+        screen.Press("F2");
+        screen.InField.Should().BeTrue();
+        if (key == "Enter") screen.Type("sum");
+        screen.Press(key);
+        screen.Open.Should().BeFalse();
+        screen.Draw();
+
+        screen.Editor.Editor.Execute(CodeCommand.Rename).Should().BeTrue();
+        screen.Editor.Editor.FocusChanged(true);
+        screen.Editor.Editor.Rename.IsOpen.Should().BeTrue();
+    }
+
+    /// <summary>An editor under a button of the app's that asks for the rename.</summary>
+    private sealed class Tooled(CodeEditor editor) : StatefulComponent
+    {
+        public override VisualNode Build(ComponentContext context)
+        {
+            var page = new Column { Width = SizeValue.Fill, Height = SizeValue.Fill };
+            page.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(48) }),
+                () => SetState(() => editor.Editor.Execute(CodeCommand.Rename)), label: "Rename symbol"));
+            page.Add(new Flexible(editor));
+            return page;
+        }
+    }
+
+    /// <summary>The code is without the keyboard before the button's rename opens its field, and taking it from the field
+    /// still ends the rename.</summary>
+    [Fact]
+    public void ARenameAButtonAskedFor_EndsAsTheKeyboardGoesFromTheFieldToTheCode()
+    {
+        var editor = new CodeEditor("total = total + 1;", "csharp") { Height = SizeValue.Fill, RenameProviders = [new Words()] };
+        var host = new PhotonHost(new Tooled(editor), PhotonTheme.Instance, TestSettings.Light, 700, 400)
+        {
+            TextRasterizer = new FixedWidthRasterizer(),
+            KeyboardConvention = KeyboardConvention.Standard,
+        };
+        var code = default(Rect);
+        void Draw()
+        {
+            for (var i = 0; i < 3; i++) code = host.RenderFrame(new DisplayListBuilder()).CodeRegions.Single().Bounds;
+        }
+        Draw();
+        host.KeyDown("Tab", KeyModifiers.None);
+        Draw();
+        (host.Focused?.Label).Should().Be("Rename symbol");
+        host.ActivateFocused().Should().BeTrue();
+        Draw();
+        editor.Editor.Rename.IsOpen.Should().BeTrue();
+
+        // On the name still, so that the caret going elsewhere is not what ends it.
+        host.PressDown(code.X + 4, code.Y + 4);
+        host.PressUp(code.X + 4, code.Y + 4);
+        Draw();
+        editor.Editor.Rename.IsOpen.Should().BeFalse();
+        host.TextInput("x");
+        editor.Editor.Document.Text.Should().Be("xtotal = total + 1;", "the code has the keyboard");
+    }
+
     private sealed class TwoFiles : ICodeRenameProvider
     {
         public Task<CodeRenameTarget?> PrepareAsync(CodeDocument document, CodePosition position, CancellationToken cancellation) =>
