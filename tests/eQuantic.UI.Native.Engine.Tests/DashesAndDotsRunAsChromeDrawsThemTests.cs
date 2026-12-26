@@ -16,28 +16,31 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class DashesAndDotsRunAsChromeDrawsThemTests
 {
     [Theory]
-    [InlineData(BorderLine.Dashed, 1, 3, 2)]
-    [InlineData(BorderLine.Dashed, 2, 6, 4)]
-    [InlineData(BorderLine.Dashed, 3, 6, 3)]
-    [InlineData(BorderLine.Dotted, 2, 2, 2)]
-    [InlineData(BorderLine.Dotted, 3, 3, 3)]
-    public void TheTopSide(BorderLine line, int width, int dash, int gap)
+    [InlineData(BorderLine.Dashed, 1, 1, 3, 2)]
+    [InlineData(BorderLine.Dashed, 2, 1, 6, 4)]
+    [InlineData(BorderLine.Dashed, 3, 1, 6, 3)]
+    [InlineData(BorderLine.Dotted, 2, 1, 2, 2)]
+    [InlineData(BorderLine.Dotted, 3, 1, 3, 3)]
+    // At scale 2 the rule is picked by the device pixels, as Chrome picks it: 2 wide is 4 pixels, two widths and one.
+    [InlineData(BorderLine.Dashed, 1, 2, 6, 4)]
+    [InlineData(BorderLine.Dashed, 2, 2, 8, 4)]
+    public void TheTopSide(BorderLine line, int width, int scale, int dash, int gap)
     {
         var box = new Box(new BoxStyle { Width = 200, Height = 60, Border = new Border(width, new ColorToken(Color.Black), line) });
         var stack = new Stack();
         stack.Add(new Positioned(box, top: 10, start: 10));
-        var host = new PhotonHost(stack, PhotonTheme.Instance, TestSettings.Light, 220, 80) { SmoothScroll = false };
+        var host = new PhotonHost(stack, PhotonTheme.Instance, TestSettings.Light, 220, 80) { RenderScale = scale, SmoothScroll = false };
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         using var backend = new ReferenceBackend();
-        using var surface = backend.CreateSurface(220, 80);
+        using var surface = backend.CreateSurface(220 * scale, 80 * scale);
         backend.Render(builder.Build(), surface);
-        var pixels = new byte[220 * 80 * 4];
+        var pixels = new byte[220 * 80 * 4 * scale * scale];
         surface.ReadPixelsSrgb(pixels);
 
         // Read as Chrome's screenshot was: along the middle of the side every tenth of a pixel, the darkness of the two by
         // two pixels around the point.
-        double Coverage(int x, int y) => 1 - pixels[(y * 220 + x) * 4] / 255.0;
+        double Coverage(int x, int y) => 1 - pixels[(y * 220 * scale + x) * 4] / 255.0;
         bool DarkAt(double x, double y)
         {
             var (fx, fy) = (x - 0.5, y - 0.5);
@@ -48,10 +51,10 @@ public class DashesAndDotsRunAsChromeDrawsThemTests
         }
 
         var runs = new List<(bool Dark, double Length)>();
-        var half = width / 2.0;
-        for (var at = 0.05; at < 200 - width; at += 0.1)
+        var half = width * scale / 2.0;
+        for (var at = 0.05; at < (200 - width) * scale; at += 0.1)
         {
-            var dark = DarkAt(10 + half + at, 10 + half);
+            var dark = DarkAt(10 * scale + half + at, 10 * scale + half);
             if (runs.Count > 0 && runs[^1].Dark == dark) runs[^1] = (dark, runs[^1].Length + 0.1);
             else runs.Add((dark, 0.1));
         }

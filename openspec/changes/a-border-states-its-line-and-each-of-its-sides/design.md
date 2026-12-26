@@ -195,13 +195,18 @@ CSS states none, so the rule is the measured browser's, and Photon draws it. Chr
 This corrects "round dots" as first written: Chrome draws square dots up to 3 wide (it dashes a thin dotted line),
 and round ones above.
 
+The widths of the table are **device pixels**: Chrome paints at the device's scale and picks the rule there, so a 2
+wide border at scale 2 is 4 pixels, which dashes two widths and one and dots round. Read in Chromium on Linux at scale 2,
+2026-12-26 (the cross-target check of the dashes scene).
+
 - **The gaps give.** A line of length `L` takes `n` dashes of length `d` with `(L - n d) / (n - 1)` between them,
   `n` the count whose gap is nearest the nominal one, so a side begins and ends on a whole dash. A line no longer
   than two dashes is drawn whole, and one no longer than two dashes and a gap takes two, both scaled to fit.
 - **A square corner** belongs to both of its sides' dashes: a side's line runs the box's whole outer length, along
   the middle of its width.
 - **A border with four sides alike on a rounded box** is one closed line around the middle of its width,
-  starting at the end of the top start corner's arc, with `n` dashes and `n` gaps, `(L - n d) / n` between them.
+  starting at the end of the top start corner's arc, with `n` dashes and `n` gaps, `(L - n d) / n` between them. A round
+  dot of a closed line is centred where its dash starts, as Blink strokes dashes of no length with round caps.
 - **A border whose sides differ, on a rounded box**, carries each side's pattern on its own line, from one corner's
   join to the next, ending on whole dashes.
 

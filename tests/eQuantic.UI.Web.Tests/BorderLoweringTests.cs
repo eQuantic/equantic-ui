@@ -184,7 +184,7 @@ public class BorderLoweringTests
         var expected = new SortedDictionary<string, string>(Names.ToDictionary(name => name, name => Lowered(name).Classes), StringComparer.Ordinal);
         var path = FixturePath();
         if (Environment.GetEnvironmentVariable("EQ_UPDATE_BORDER_FIXTURE") == "1")
-            File.WriteAllText(path, JsonSerializer.Serialize(expected, new JsonSerializerOptions { WriteIndented = true }).ReplaceLineEndings("\n") + "\n");
+            File.WriteAllText(path, FixtureJson.Write(expected));
         File.Exists(path).Should().BeTrue($"run once with EQ_UPDATE_BORDER_FIXTURE=1 to create {path}");
         JsonSerializer.Deserialize<SortedDictionary<string, string>>(File.ReadAllText(path))
             .Should().Equal(expected, "regenerate with EQ_UPDATE_BORDER_FIXTURE=1, read the diff and run vitest");

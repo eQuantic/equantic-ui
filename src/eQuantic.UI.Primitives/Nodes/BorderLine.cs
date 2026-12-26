@@ -6,7 +6,8 @@ namespace eQuantic.UI.Primitives;
 /// The lengths of a dashed and of a dotted line are the browser's on the web, and Photon draws what Chrome draws: a
 /// dashed side below 3 wide has dashes of three widths and gaps of two, from 3 up dashes of two widths and gaps of one,
 /// and a dotted side has dots one width across, square up to 3 wide and round above, a width apart. A side begins and
-/// ends on a whole dash, the gaps taking up what its length leaves.
+/// ends on a whole dash, the gaps taking up what its length leaves. The widths that pick the rule are device pixels, as
+/// Chrome's are: a 2 wide line at scale 2 is 4 pixels, dashed two widths and one and dotted round.
 /// </para>
 /// </summary>
 public enum BorderLine : byte

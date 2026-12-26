@@ -268,8 +268,9 @@ float nearestGap(float fewer, float more, float nominal)
 float linePattern(float s, float t, float length_, float width, int lineKind, bool closed, float scale)
 {
     bool dotted = lineKind == 2;
-    float dash = dotted ? width : width < 3.0 ? 3.0 * width : 2.0 * width;
-    float gap = dotted ? width : width < 3.0 ? 2.0 * width : width;
+    float pixels = width * scale;
+    float dash = dotted ? width : pixels < 3.0 ? 3.0 * width : 2.0 * width;
+    float gap = dotted ? width : pixels < 3.0 ? 2.0 * width : width;
     if (!(dash + gap > 0.0)) return 1.0;
 
     if (closed)
@@ -296,11 +297,12 @@ float linePattern(float s, float t, float length_, float width, int lineKind, bo
 
     float period = dash + gap;
     float distance;
-    if (dotted && width > 3.0)
+    if (dotted && pixels > 3.0)
     {
-        float nearest = floor((s - dash / 2.0) / period + 0.5);
+        float first = closed ? 0.0 : dash / 2.0;
+        float nearest = floor((s - first) / period + 0.5);
         if (!closed) nearest = clamp(nearest, 0.0, floor((length_ - dash) / period + 0.5));
-        float along = s - (nearest * period + dash / 2.0);
+        float along = s - (nearest * period + first);
         distance = sqrt(along * along + t * t) - width / 2.0;
     }
     else if (!closed && s <= dash)

@@ -442,13 +442,19 @@ abstract class InsetSums {
 }
 
 export class EdgeInsets extends InsetSums {
-  constructor(
-    readonly start = 0,
-    readonly top = 0,
-    readonly end = 0,
-    readonly bottom = 0,
-  ) {
+  readonly start: number;
+  readonly top: number;
+  readonly end: number;
+  readonly bottom: number;
+
+  // Each held as the C# `float` holds it: the lowering builds insets of its own, to hold the content still under a
+  // state's border.
+  constructor(start = 0, top = 0, end = 0, bottom = 0) {
     super();
+    this.start = Math.fround(start);
+    this.top = Math.fround(top);
+    this.end = Math.fround(end);
+    this.bottom = Math.fround(bottom);
   }
 
   static all(value: number): EdgeInsets {
@@ -1522,11 +1528,12 @@ export class BorderSide implements Settled {
   /** C# `default(BorderSide)`. */
   static readonly $zero = (): BorderSide => new BorderSide();
 
-  /** C# `BorderSide.Width`'s init accessor: zero or more. */
+  /** C# `BorderSide.Width`'s init accessor: zero or more, held as the C# `float` holds it. */
   $settle(): void {
     if (!Number.isFinite(this.width) || this.width < 0) {
       throw refusedSingle('Width', this.width, "A border's width is zero or more.");
     }
+    (this as { width: number }).width = f(this.width);
   }
 
   /** Whether it has no width, so there is nothing to draw. */
@@ -2221,6 +2228,8 @@ hashesByValue(
   SizeValue,
   WebContent,
   EdgeInsets,
+  Border,
+  BorderSide,
   Point,
   Size,
   Rect,

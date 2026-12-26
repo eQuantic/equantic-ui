@@ -400,7 +400,7 @@ public static class Sdf
     /// <summary>
     /// The coverage of a dashed or dotted line at <paramref name="s"/> along its <paramref name="length"/> and
     /// <paramref name="t"/> across it, as Blink draws one (<c>StyledStrokeData</c>): a dash of three widths and a gap of two
-    /// below 3 wide, of two and one from 3; a dot one width across, a gap one width, square up to 3 wide and round above. The
+    /// below 3 wide, of two and one from 3; a dot one width across, a gap one width, square up to 3 wide and round above. Those widths are device pixels. The
     /// gaps give, to the count whose gap is nearest: an open line begins and ends on a whole dash, is whole when no longer
     /// than two dashes and takes two scaled to fit when no longer than two and a gap; a closed one has as many gaps as
     /// dashes. NORMATIVE.
@@ -408,8 +408,10 @@ public static class Sdf
     private static float Pattern(float s, float t, float length, float width, BorderLine line, bool closed, float deviceScale)
     {
         var dotted = line == BorderLine.Dotted;
-        var dash = dotted ? width : width < 3 ? 3 * width : 2 * width;
-        var gap = dotted ? width : width < 3 ? 2 * width : width;
+        // The thresholds are the width's in device pixels, the pixels Blink paints and picks them in.
+        var pixels = width * deviceScale;
+        var dash = dotted ? width : pixels < 3 ? 3 * width : 2 * width;
+        var gap = dotted ? width : pixels < 3 ? 2 * width : width;
         if (!(dash + gap > 0)) return 1;
 
         if (closed)
@@ -436,11 +438,14 @@ public static class Sdf
 
         var period = dash + gap;
         float distance;
-        if (dotted && width > 3)
+        if (dotted && pixels > 3)
         {
-            var nearest = MathF.Floor((s - dash / 2) / period + 0.5f);
+            // A closed line's dots are centred from its start, as Blink strokes dashes of no length with round caps; an
+            // open one's from half a dot in, so it begins on a whole dot.
+            var first = closed ? 0 : dash / 2;
+            var nearest = MathF.Floor((s - first) / period + 0.5f);
             if (!closed) nearest = Math.Clamp(nearest, 0f, MathF.Floor((length - dash) / period + 0.5f));
-            var along = s - (nearest * period + dash / 2);
+            var along = s - (nearest * period + first);
             distance = MathF.Sqrt(along * along + t * t) - width / 2;
         }
         else if (!closed && s <= dash)

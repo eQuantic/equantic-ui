@@ -79,7 +79,7 @@ the line a mix of the two, on every target.
 A side whose line is `BorderLine.Dashed` SHALL be drawn as square-ended dashes and one whose line is
 `BorderLine.Dotted` as dots one width across, square up to 3 wide and round above. Photon SHALL draw the lengths
 measured in the browser: for a dashed side below 3 wide, dashes of three widths and gaps of two; from 3 up, dashes of
-two widths and gaps of one; for a dotted side, gaps of one width. A side of a square-cornered box, and each side of
+two widths and gaps of one; for a dotted side, gaps of one width. The widths that choose between these, and between square and round dots, SHALL be device pixels, as the measured browser chooses them. A side of a square-cornered box, and each side of
 a border whose sides differ, SHALL begin and end on a whole dash, the gaps taking up what its length leaves; a side
 too short for two dashes and the gap between them SHALL be drawn whole. A border with four sides alike on a rounded
 box SHALL carry one pattern around its centre line, closed on itself. The web SHALL write the side's line and leave
@@ -95,6 +95,11 @@ its lengths to the browser.
 
 - **WHEN** the same box's border is 4 wide
 - **THEN** Photon draws runs of 8 pixels and gaps of 4
+
+#### Scenario: A dashed side of 2 at scale 2
+
+- **WHEN** the same box's border is 2 wide and dashed, at scale 2
+- **THEN** Photon draws runs of 8 device pixels and gaps of 4
 
 #### Scenario: A dotted side of 3
 
