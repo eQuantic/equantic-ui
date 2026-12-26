@@ -372,7 +372,7 @@ internal sealed class StyleStage
         var property = Member(owner, name);
         try
         {
-            if (property.SetMethod is { IsPublic: true })
+            if (StyleSurface.IsSet(property))
                 try
                 {
                     var copy = Copy(owner);
@@ -430,7 +430,7 @@ internal sealed class StyleStage
         var named = parameters.Select(parameter => parameter.Name!).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (!named.Contains(name)) Member(rebuilt, name).SetValue(rebuilt, value);
         foreach (var settable in type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                     .Where(p => p.SetMethod is { IsPublic: true } && !named.Contains(p.Name) && p.Name != name))
+                     .Where(p => StyleSurface.IsSet(p) && !named.Contains(p.Name) && p.Name != name))
         {
             var was = settable.GetValue(owner);
             if (Equals(was, settable.GetValue(rebuilt))) continue;

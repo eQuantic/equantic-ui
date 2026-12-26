@@ -218,6 +218,29 @@ public class StateMotionRealizerTests
         css.Should().Contain($"{{--eq-glide-opacity:{Ms(400)} {Linear}}}").And.NotContain($"{{--eq-glide-opacity:{Ms(100)}");
     }
 
+    /// <summary>A pictured press is laid over the rule of a populated or a header-scrolled look, which outweighs the resting
+    /// declarations, and its motion with it, channel by channel.</summary>
+    [Theory]
+    [InlineData(true, ".eq-populated")]
+    [InlineData(false, "[data-eq-scrolled]")]
+    public void APicturedStateOverALookThatOutweighsIt_GlidesOnBoth_ByChannel(bool populated, string selector)
+    {
+        var look = new StyleDiff { Opacity = 0.5f, Transition = Over(StyleChannels.Opacity | StyleChannels.Transform, 250) };
+        var box = new Primitives.Box(new BoxStyle
+        {
+            Transition = Over(StyleChannels.Opacity, 100),
+            Populated = populated ? look : null,
+            Scrolled = populated ? null : look,
+            Pressed = new StyleDiff { Opacity = 1, Transition = Over(StyleChannels.Opacity, 40) },
+        });
+
+        var css = CssOf(new Simulated(SimulatedState.Pressed, new Control(box, populated: true)));
+
+        var glides = css.Split('}').Where(rule => rule.Contains(selector) && rule.Contains("{--eq-glide-"))
+            .Select(rule => rule[(rule.LastIndexOf('{') + 1)..]);
+        glides.Should().BeEquivalentTo($"--eq-glide-opacity:{Ms(40)} {Linear}", $"--eq-glide-transform:{Ms(250)} {Linear}");
+    }
+
     [Fact]
     public void APinnedHeadersScrolledStyle_StatesItsMotion()
     {

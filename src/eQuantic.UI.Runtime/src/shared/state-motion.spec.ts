@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { lowerVisualNode } from './lowering';
+import { SIMULATED_PRESSED } from './lowering/styles';
 import { photonTheme } from './design-system.generated';
 import { Border, StyleChannels } from './value-types';
+import { Box, Control, Simulated } from './vocabulary';
 import { withPatch } from '../eq';
 import type { LoweringContext } from './lowering';
 import type { VisualNodeValue } from './nodes';
@@ -104,6 +106,29 @@ describe('an entry per channel and a state motion (C# cross-pin)', () => {
     expect(rules).toContain('transition: opacity var(--eq-glide-opacity)');
     expect(rules).toMatch(/:hover[^{]*\{ ?--eq-glide-opacity: calc\(400ms/);
     expect(rules).not.toContain('--eq-glide-colors');
+  });
+
+  it.each([
+    ['populated', '.eq-populated'],
+    ['scrolled', '[data-eq-scrolled]'],
+  ])('lays the motion of a pictured press over the one of a %s look, by channel', (member, selector) => {
+    const style = {
+      transition: over(StyleChannels.opacity, 100),
+      [member]: { opacity: 0.5, transition: over(StyleChannels.opacity | StyleChannels.transform, 250) },
+      pressed: { opacity: 1, transition: over(StyleChannels.opacity, 40) },
+    };
+    const control = new Control(new Box(style as never), false, true);
+    const node = lowerVisualNode(new Simulated(SIMULATED_PRESSED, control) as unknown as VisualNodeValue, ctx);
+    const inside = (node.children[0] as { attributes: Record<string, string | undefined> }).attributes['class'] ?? '';
+    const glides = css()
+      .split('\n')
+      .filter((rule) => rule.includes(selector) && inside.split(' ').some((name) => rule.includes(`.${name}`)))
+      .filter((rule) => rule.includes('--eq-glide-'))
+      .map((rule) => rule.slice(rule.lastIndexOf('{') + 1, rule.lastIndexOf('}')).trim());
+    expect(glides.sort()).toEqual([
+      `--eq-glide-opacity: ${ms(40)} ${curve};`,
+      `--eq-glide-transform: ${ms(250)} ${curve};`,
+    ]);
   });
 
   it('lists a channel only a state glides, with no time at rest', () => {

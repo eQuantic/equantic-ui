@@ -400,7 +400,8 @@ public class FlutterParityPinTests
         ["AnimationController"] = () => Has("IFrameTicker") && Has("LoopMotion") && Has("Presence"),
         ["Tween"] = () => Nothing("Tween", "ColorTween"),
         ["Curves"] = () => Has("Curve") && HasMember("Motion", "FastMs"),
-        ["AnimatedContainer"] = () => Has("TransitionSpec"),
+        ["AnimatedContainer"] = () => HasMember("TransitionSpec", "And") && HasMember("BoxStyle", "Transition")
+            && HasMember("StyleDiff", "Transition") && HasMember("PartDiff", "Transition"),
         // The declarative answer (#1559): a node holding the target, run by a value written once, and no widget to
         // subclass and no controller to drive.
         ["AnimatedBuilder"] = () => typeof(AnimatedBuilder).Assembly == typeof(VisualNode).Assembly
