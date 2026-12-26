@@ -41,7 +41,8 @@ public class AModuleImportsATypeFromTheModuleThatExportsItTests
           "entries": { {{(withTheEditor ? "\"CodeEditor\": \"CodeEditor\"," : "")}} "CodeRange": "eQuantic.UI.Code", "CodePosition": "eQuantic.UI.Code" },
           "closure": ["runtime.js"],
           "devClosure": ["runtime.dev.js"],
-          "imports": {}
+          "imports": {},
+          "capabilities": {}
         }
         """;
 

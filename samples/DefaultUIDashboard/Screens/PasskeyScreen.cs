@@ -35,6 +35,8 @@ public sealed class PasskeyScreen : StatefulComponent
     private DateTime _issued;
     private string _said = "";
     private bool _busy;
+    /// <summary>The page is in a browser. The server has no passkeys to offer, so the first frame draws what it drew.</summary>
+    private bool _live;
 
     public PasskeyScreen(IPasskeys? passkeys = null, IClock? clock = null)
     {
@@ -45,6 +47,7 @@ public sealed class PasskeyScreen : StatefulComponent
     protected override void OnMount()
     {
         if (_passkeys is not { IsAvailable: true }) return;
+        SetState(() => _live = true);
         _ = Renew(_said);
         _renewal = _clock?.Every(PasskeyTiming.Renewal, () =>
         {
@@ -168,7 +171,7 @@ public sealed class PasskeyScreen : StatefulComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var available = _passkeys is { IsAvailable: true };
+        var available = _live;
         return Box(new BoxStyle
             {
                 Width = SizeValue.Fill,

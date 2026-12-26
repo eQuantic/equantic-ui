@@ -4,6 +4,7 @@ import { CultureOption } from "./CultureOption";
 import { Menu } from "./Menu";
 import { MenuItem } from "./MenuItem";
 import { SegmentedControl } from "./SegmentedControl";
+import { WebCultureController as $WebCultureController } from "../devices/culture-controller";
 
 export class CultureSwitcher extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.CultureSwitcher';
@@ -26,7 +27,7 @@ export class CultureSwitcher extends StatelessComponent {
 
     build(context: BuildContext) {
         if ($eq.collections.count(this.options) === 0) return new Box();
-        let controller = context.getService('ICultureController');
+        let controller = context.getService($eq.services.provide('ICultureController', () => new $WebCultureController(), 'singleton'));
         let current = controller?.uICulture ?? '';
         let selected = 0;
         for (let i = 0; i < $eq.collections.count(this.options); i = i + 1 | 0) {
