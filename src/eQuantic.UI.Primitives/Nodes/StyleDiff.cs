@@ -90,9 +90,9 @@ public sealed record StyleDiff
     /// The type while active, REPLACING the type the box hands down to the text and the entry inside it that state none
     /// of their own (<see cref="ContentStyle.Type"/>, or its role's): a field's label that shrinks as it rises. A text
     /// that names its own role keeps it. It glides with the geometry, <see cref="StyleChannels.Size"/>: the size, the
-    /// line height and the tracking interpolate, and the weight is drawn at the nearest the face has. Of the style, the
-    /// size, the line height, the weight and the tracking are drawn: the face and the slant stay the box's. <c>null</c> =
-    /// keep the base (#3010).
+    /// line height and the tracking interpolate, and the weight is drawn at the nearest the face has. A face or a slant
+    /// it names is drawn too, at once, and one it leaves unnamed stays the box's. <c>null</c> = keep the base
+    /// (#3010).
     /// </summary>
     public TypeStyle? Type { get; init; }
 

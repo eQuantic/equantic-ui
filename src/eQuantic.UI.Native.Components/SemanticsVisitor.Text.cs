@@ -39,8 +39,9 @@ internal sealed partial class SemanticsVisitor
     }
 
     /// <summary>
-    /// The explicit Label names the field; the placeholder is only the fallback name (visually it
-    /// vanishes under text). The VALUE is what the field holds, which is what its position keeps
+    /// The explicit Label names the field and the placeholder is said beside it
+    /// (<see cref="SemanticNode.Placeholder"/>, #3010); a field with no label is named by its placeholder, said once
+    /// (visually it vanishes under text). The VALUE is what the field holds, which is what its position keeps
     /// (<see cref="FieldText"/>): a reader hears the text the field draws.
     /// <para>
     /// A field a listbox hangs from is an EDITABLE COMBOBOX (#1088), named and valued the same way, with
@@ -62,11 +63,13 @@ internal sealed partial class SemanticsVisitor
         var text = FieldText.Of(laidOut.Element, node);
         // A text entry is a nameable control: the parts that reach it name it over its label, and describe it after its
         // own description (#1916).
+        var name = NameOf(laidOut, node.Label) ?? node.Placeholder ?? "";
         return Announce(new(listbox is null ? SemanticRole.TextField : SemanticRole.EditableComboBox,
-            IdOf(laidOut), laidOut.Bounds, NameOf(laidOut, node.Label) ?? node.Placeholder ?? "",
+            IdOf(laidOut), laidOut.Bounds, name,
             node.Obscure ? new string('\u2022', text.Length) : text, node.Disabled, Expanded: listbox?.Open,
             Invalid: node.Invalid,
-            Description: DescriptionOf(laidOut, node.Description), Obscured: node.Obscure, ReadOnly: node.ReadOnly));
+            Description: DescriptionOf(laidOut, node.Description), Obscured: node.Obscure, ReadOnly: node.ReadOnly,
+            Placeholder: node.Placeholder is { Length: > 0 } hint && hint != name ? hint : null));
     }
 
     /// <summary>The <see cref="Anchored"/> whose listbox this text control is the field of, or null: the nearest

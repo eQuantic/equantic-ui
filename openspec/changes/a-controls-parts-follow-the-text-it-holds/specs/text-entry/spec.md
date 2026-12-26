@@ -29,10 +29,26 @@ to assistive technology as its placeholder, on the web and on Photon.
   words in a box of its own over the entry
 - **THEN** the words are drawn once, and the entry's accessible placeholder is "name@example.com" on both targets
 
+### Requirement: A field says its placeholder beside its name
+
+A field with a label SHALL be named by the label and SHALL say its placeholder as a placeholder, in its platform's own
+property. A field with no label SHALL be named by its placeholder, and the words SHALL be said once.
+
+#### Scenario: A labelled field with a placeholder
+
+- **WHEN** a Photon field is `TextEntry("", label: "Email", placeholder: "name@example.com")`
+- **THEN** its node is named "Email" and carries "name@example.com" as its placeholder
+
+#### Scenario: A field with no label
+
+- **WHEN** a Photon field is `TextEntry("", placeholder: "Search")`
+- **THEN** its node is named "Search" and carries no placeholder
+
 ### Requirement: An entry may be read and not changed
 
 A `TextEntry` whose `ReadOnly` is true SHALL keep its text selectable and reachable by the keyboard, SHALL refuse
-every edit, and SHALL say it is read-only to assistive technology, on the web and on Photon.
+every edit, and SHALL say it is read-only to assistive technology on the web, on Windows and on Android. macOS and
+iOS have no property for it.
 
 #### Scenario: Typing into a read-only entry
 

@@ -402,7 +402,7 @@ public sealed class StyleSink
     /// <summary>What an entry that shows a value matches: it shows no placeholder, or the browser filled it in (measured,
     /// #3010). Every entry inside a control writes a placeholder, a space when it has none, or an empty one would
     /// match.</summary>
-    private const string ShownValue = ":is(input, textarea):is(:not(:placeholder-shown), :autofill)";
+    private const string ShownValue = ".eq-entry:is(:not(:placeholder-shown), :autofill)";
 
     /// <summary>The classes of a <see cref="Primitives.Control"/>'s host: its marker, its depth where it is nested in
     /// another, and what it says about being populated. The TypeScript twin is <c>controlClasses</c>.</summary>

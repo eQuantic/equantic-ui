@@ -266,4 +266,31 @@ public class PopulatedStateNativeTests
         Frame(host).Should().ContainSingle(c => c.Kind == DrawCommandKind.FillRRect && c.Shape.Rect.Width == 2)
             .Which.Paint.Color.Should().Be(Of(caret));
     }
+
+    [Theory]
+    [InlineData("Email", "name@example.com", "Email", "name@example.com")]
+    [InlineData(null, "name@example.com", "name@example.com", null)]
+    [InlineData("Search", "Search", "Search", null)]
+    public void AFieldSaysItsPlaceholder_BesideItsName_AndOnce(string? label, string placeholder, string name,
+        string? said)
+    {
+        var host = Host(new TextEntry("", label: label, placeholder: placeholder));
+        Frame(host);
+
+        var field = host.Semantics().Single(node => node.Role == SemanticRole.TextField);
+
+        (field.Label, field.Placeholder).Should().Be((name, said));
+    }
+
+    [Fact]
+    public void AFieldThatDrawsItsOwnPlaceholder_ExcludesThatText_AndItIsSaidOnce()
+    {
+        var drawn = new Text("name@example.com", excludeFromSemantics: true);
+        var host = Host(Stacked(drawn,
+            new TextEntry("", label: "Email", placeholder: "name@example.com", drawsPlaceholder: false)));
+        Frame(host);
+
+        host.Semantics().SelectMany(node => new[] { node.Label, node.Placeholder })
+            .Should().ContainSingle(words => words == "name@example.com");
+    }
 }

@@ -92,6 +92,11 @@ internal readonly record struct UiaNode(SemanticNode Node)
     /// </summary>
     public bool ValueIsReadOnly => !IsField || Node.Disabled || Node.ReadOnly;
 
+    // UI Automation's help text is where an edit control's placeholder goes, the words before what the user types
+    // (#3010); what describes the field follows it.
+    private string Help => string.Join(", ", new[] { FieldReading.ShownPlaceholder(Node), Node.Description }
+        .Where(words => words is { Length: > 0 }));
+
     /// <summary>Whether <see cref="UiaPattern.RangeValue"/> refuses a new value: a range nothing adjusts (a
     /// progress bar), or one that is disabled.</summary>
     public bool RangeIsReadOnly => !Native.Adjustable || Node.Disabled;
@@ -114,7 +119,7 @@ internal readonly record struct UiaNode(SemanticNode Node)
         UiaProperty.IsKeyboardFocusable => UiaValue.Of((Native.Activatable || Native.Adjustable) && !Node.Disabled),
         UiaProperty.HasKeyboardFocus => UiaValue.Of(hasFocus),
         // What a reader hears after the name and the state, as aria-describedby says it on the web (#1916).
-        UiaProperty.HelpText => Node.Description is { Length: > 0 } words ? UiaValue.Of(words) : UiaValue.Empty,
+        UiaProperty.HelpText => Help is { Length: > 0 } words ? UiaValue.Of(words) : UiaValue.Empty,
         UiaProperty.HeadingLevel => Node.HeadingLevel > 0
             ? UiaValue.Of(HeadingLevelNone + Math.Min(Node.HeadingLevel, 9))
             : UiaValue.Empty,

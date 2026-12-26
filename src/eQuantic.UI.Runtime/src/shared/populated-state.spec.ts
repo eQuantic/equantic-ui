@@ -4,6 +4,13 @@ import { NODE_POPULATED, effectiveStyle, stateSelector, stateStyle } from './sty
 import { PartDiff, PartStyle, ThemeColor } from './theme-slots';
 import { ContentStyle } from './content-style';
 import { ColorToken, TypeScaling, TypeStyle } from './value-types';
+import { CodeEditorController } from './components/CodeEditorController';
+import { CodeGrid } from './components/CodeGrid';
+import { CodeLanguages } from './components/CodeLanguages';
+import { SheetController } from './components/SheetController';
+import { CodeSurface } from './code-surface-node';
+import { SheetSurface } from './sheet-surface-node';
+import { Point, Size } from './value-types';
 import { Box, BoxStyle, Column, Control, StyleDiff, Text, TextEntry, type VisualChild } from './vocabulary';
 import { getPhotonTheme } from './photon-context';
 
@@ -28,7 +35,7 @@ describe('a populated control', () => {
   const label = () => new BoxStyle({ height: 20, populated: new StyleDiff({ opacity: 0.5 }), content: new ContentStyle({ role: 'bodyL' }) });
   const depthOne =
     'html body :where(:is(.eq-control, .eq-control-disabled):is(.eq-populated, :not(.eq-unpopulated)'
-    + ':has(:is(input, textarea):is(:not(:placeholder-shown), :autofill):not('
+    + ':has(.eq-entry:is(:not(:placeholder-shown), :autofill):not('
     + ':is(.eq-control, .eq-control-disabled) :is(.eq-control, .eq-control-disabled) *)))) .a:not(eq-none)';
 
   it('selects the control at its depth, as the server does', () => {
@@ -90,5 +97,33 @@ describe('a populated control', () => {
 
   it('refuses a collapsed look that changes the type', () => {
     expect(() => new BoxStyle({ collapsed: new StyleDiff({ type }) })).toThrow(/Type/);
+  });
+
+  it('reads an entry\'s value alone, and no other input inside the control', () => {
+    const editor = new CodeEditorController('var x', CodeLanguages.for('csharp'));
+    editor.grid = new CodeGrid(new Point(12, 12), new Size(8, 18));
+    // An input an app writes by hand: it shows no placeholder, and it is no entry of the control's.
+    const checkbox: HtmlNode = { tag: 'input', attributes: { type: 'checkbox' }, events: {}, children: [] };
+    const node = new Control(column(
+      new TextEntry(''),
+      new CodeSurface(new Text(''), editor),
+      new SheetSurface(new Box(), new SheetController(20, 6)),
+    )).render();
+    node.children.push(checkbox);
+
+    const made = (from: HtmlNode): Element => {
+      const element = document.createElement(from.tag);
+      for (const [name, value] of Object.entries(from.attributes)) element.setAttribute(name, value as string);
+      for (const child of from.children)
+        if (typeof child === 'object' && child !== null && 'tag' in child) element.appendChild(made(child as HtmlNode));
+      return element;
+    };
+    const host = made(node);
+    expect(host.querySelectorAll('input, textarea').length).toBe(4);
+
+    // What the selector asks to show a value, less the pseudo-class that says it does.
+    const [, shown] = stateSelector(NODE_POPULATED + 1, 'a').match(/:has\((.*?):is\(:not\(:placeholder-shown\)/)!;
+    expect([...host.querySelectorAll(shown)].map((element) => element.getAttribute('class')))
+      .toEqual([expect.stringContaining('eq-entry')]);
   });
 });

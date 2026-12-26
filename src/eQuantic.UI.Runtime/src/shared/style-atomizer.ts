@@ -765,7 +765,7 @@ export const POPULATED_MARKER = 'eq-populated';
 export const UNPOPULATED_MARKER = 'eq-unpopulated';
 
 /** An entry that shows a value: no placeholder shown, or the browser filled it in (C# `ShownValue`). */
-const SHOWN_VALUE = ':is(input, textarea):is(:not(:placeholder-shown), :autofill)';
+const SHOWN_VALUE = '.eq-entry:is(:not(:placeholder-shown), :autofill)';
 const ANY_CONTROL = `:is(.${CONTROL_MARKER}, .${DISABLED_CONTROL_MARKER})`;
 
 /** The classes of a `Control`'s host (C# `StyleSink.ControlClasses`). */

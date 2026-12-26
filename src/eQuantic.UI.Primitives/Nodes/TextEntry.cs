@@ -124,7 +124,9 @@ public sealed class TextEntry : VisualNode
 
     /// <summary>
     /// Whether the entry draws its <see cref="Placeholder"/> itself. False draws none, and the entry still announces it
-    /// as its placeholder: a field that draws its own, as a part a theme styles and a state hides (#3010).
+    /// as its placeholder: a field that draws its own, as a part a theme styles and a state hides (#3010). The
+    /// <see cref="Text"/> that draws those words is marked <see cref="Text.ExcludeFromSemantics"/>, or a reader hears them
+    /// twice.
     /// </summary>
     public bool DrawsPlaceholder { get; }
 

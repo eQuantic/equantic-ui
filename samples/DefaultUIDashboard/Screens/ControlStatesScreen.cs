@@ -102,6 +102,10 @@ public sealed class ControlStatesScreen : StatefulComponent
             Padding = EdgeInsets.Symmetric(Space.S3, Space.S2),
             Border = new Border(1, theme.Border),
             CornerRadius = new CornerRadii(Radius.Md),
+            // A field that holds text has a line of its own, which the hover and the focus still lie over.
+            Populated = new StyleDiff { Border = new Border(1, theme.BorderStrong) },
+            Hover = new StyleDiff { Border = new Border(1, theme.TextPrimary) },
+            Focus = new StyleDiff { Border = new Border(1, primary.Base) },
         }, Column(children:
         [
             Box(new BoxStyle

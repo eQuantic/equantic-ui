@@ -193,8 +193,12 @@ internal sealed class PhotonAccessibility : AccessibilityNodeProvider
         var described = string.IsNullOrEmpty(node.Description) ? null : node.Description;
         var typedInto = FieldReading.TypedInto(node);
         // A field that holds nothing yet (a sheet's surface before it has anything to say) still says what describes it.
-        var named = !typedInto || described is null ? node.Label
-            : node.Label.Length == 0 ? described : $"{node.Label}, {described}";
+        // An empty field's placeholder rides the hint too, after the label (#3010): the hint is what Android shows while a
+        // field holds nothing (AccessibilityNodeInfo.setHintText).
+        var hinted = FieldReading.ShownPlaceholder(node) is not { } placeholder ? node.Label
+            : node.Label.Length == 0 ? placeholder : $"{node.Label}, {placeholder}";
+        var named = !typedInto || described is null ? hinted
+            : hinted.Length == 0 ? described : $"{hinted}, {described}";
         var (part, stands) = FieldReading.PartOf(node, FieldReading.AndroidLimit);
         if (typedInto && node.Value is not null)
         {

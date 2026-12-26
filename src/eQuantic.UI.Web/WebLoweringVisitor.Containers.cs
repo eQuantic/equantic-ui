@@ -1160,9 +1160,6 @@ internal sealed partial class WebLoweringVisitor
             if (simulated.HasFlag(SimulatedState.Pressed)) ApplyDiff(element.Style, pressed, box.Style);
             else AppendDiff(element, _inControlNode ? StyleSink.NodePressed : StyleSink.ControlPressed, pressed, box.Style);
         }
-        // The HEADER's scroll (#1769): the nearest pinned header around the box decides, whoever
-        // lowers it, so it is a rule on the header's attribute and never a flag of this walk, which a
-        // component boundary would hide. Its weight puts it under the three above.
         // The control's POPULATED state (#3010), under the states above and over the scroll and the collapse: a rule on
         // the control, never a flag of this walk, so the server's page of a field with a value is populated before any
         // script runs. Outside every Control it never applies. A SIMULATED state was written into the resting
@@ -1178,6 +1175,9 @@ internal sealed partial class WebLoweringVisitor
             AppendDiff(element, StyleSink.NodePopulated + _controlDepth.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 populated, box.Style);
         }
+        // The HEADER's scroll (#1769): the nearest pinned header around the box decides, whoever
+        // lowers it, so it is a rule on the header's attribute and never a flag of this walk, which a
+        // component boundary would hide. Its weight puts it under every state above.
         if (box.Style.Scrolled is { IsEmpty: false } headerScrolled)
         {
             // A SIMULATED state was written into the resting declarations above, which the scrolled
